@@ -14,9 +14,10 @@ import { Truck, ShieldCheck, RotateCcw } from 'lucide-react';
 
 export interface ElessiMainBuyboxProps {
   ctrl: ProductInfoController;
+  showTrustBadges?: boolean;
 }
 
-export const ElessiMainBuybox: React.FC<ElessiMainBuyboxProps> = ({ ctrl }) => {
+export const ElessiMainBuybox: React.FC<ElessiMainBuyboxProps> = ({ ctrl, showTrustBadges: propShowTrustBadges }) => {
   const {
     product,
     prefersArabicCopy,
@@ -39,7 +40,10 @@ export const ElessiMainBuybox: React.FC<ElessiMainBuyboxProps> = ({ ctrl }) => {
     mergedInlinePdpQuickOrder,
     inlineQuantityOffers,
     isPrimaryQuantityOffersDecision,
+    showTrustBadges: ctrlShowTrustBadges,
   } = ctrl;
+
+  const showTrustBadges = propShowTrustBadges !== undefined ? propShowTrustBadges : ctrlShowTrustBadges;
 
   if (!product) return null;
 
@@ -158,7 +162,8 @@ export const ElessiMainBuybox: React.FC<ElessiMainBuyboxProps> = ({ ctrl }) => {
                 </div>
               ) : null}
 
-              {(!ctrl.isAhmedGad &&
+              {(showTrustBadges !== false &&
+                !ctrl.isAhmedGad &&
                 ctrl.sectionSettings?.showTrustStrip !== false &&
                 ctrl.sectionSettings?.showShippingBadges !== false &&
                 ctrl.sectionSettings?.showDeliveryHighlights !== false) ? (
