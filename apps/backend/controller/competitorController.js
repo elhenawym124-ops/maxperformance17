@@ -267,7 +267,7 @@ exports.listReports = async (req, res) => {
 exports.getAllReports = async (req, res) => {
   try {
     const { companyId } = req.user;
-    const limit = parseInt(req.query.limit, 10) || 100;
+    const limit = parseInt(req.query?.limit, 10) || 100;
     const where = { companyId };
     const [data, total] = await Promise.all([
       getPrisma().competitorReport.findMany({
