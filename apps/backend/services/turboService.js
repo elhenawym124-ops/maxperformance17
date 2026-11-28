@@ -16,9 +16,9 @@ const { handleError } = require('../utils/turbo/errorHandler');
 class TurboService {
   constructor(apiKey = null, companyId = null) {
     this._client = new TurboApiClient(apiKey, companyId);
-    this._location = new LocationService(this._client);
-    this._shipment = new ShipmentService(this._client, this._location);
+    this._shipment = new ShipmentService(this._client);
     this._tracking = new TrackingService(this._client, companyId);
+    this._location = new LocationService(this._client);
     this._label = new LabelService(this._client);
     this._ticket = new TicketService(this._client);
     this._message = new MessageService(this._client);
@@ -70,6 +70,7 @@ class TurboService {
   async trackShipment(t) { return this._tracking.trackShipment(t); }
   async getShipmentStatus(i) { return this._tracking.getShipmentStatus(i); }
   async fetchAllStatuses(f, t) { return this._tracking.fetchAllStatuses(f, t); }
+  async findShipmentByInvoiceNumber(i) { return this._tracking.findShipmentByInvoiceNumber(i); }
 
   // ── Locations ──────────────────────────────────────────
   async getGovernments() { return this._location.getGovernments(); }

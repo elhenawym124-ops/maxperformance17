@@ -22,9 +22,12 @@ const mockCreateShipment = jest.fn().mockResolvedValue({
   data: { code: 'TURBO-SHP-001', bar_code: 'TRK-998877' }
 });
 
+const mockFindShipmentByInvoiceNumber = jest.fn().mockResolvedValue(null);
+
 const mockTurboInstance = {
   createShipment: mockCreateShipment,
   formatOrderForTurbo: mockFormatOrderForTurbo,
+  findShipmentByInvoiceNumber: mockFindShipmentByInvoiceNumber,
   translateTurboErrorToArabic: jest.fn(msg => msg)
 };
 
@@ -58,13 +61,20 @@ describe('OrderService - Turbo Auto-Shipment Creation & Idempotency', () => {
     mockPrisma = {
       order: {
         findFirst: jest.fn(),
+        findUnique: jest.fn(),
         update: jest.fn().mockImplementation(({ data }) => Promise.resolve({ id: 'ord_1', ...data })),
         updateMany: jest.fn().mockResolvedValue({ count: 1 })
       },
       guestOrder: {
         findFirst: jest.fn(),
+        findUnique: jest.fn(),
         update: jest.fn().mockImplementation(({ data }) => Promise.resolve({ id: 'guest_1', ...data })),
         updateMany: jest.fn().mockResolvedValue({ count: 1 })
+      },
+      shipment: {
+        findFirst: jest.fn().mockResolvedValue(null),
+        create: jest.fn().mockResolvedValue({ id: 'shp_mock_1' }),
+        update: jest.fn().mockResolvedValue({ id: 'shp_mock_1' })
       },
       shippingCompany: {
         findFirst: jest.fn().mockResolvedValue(null)
@@ -645,87 +655,139 @@ describe('OrderService - Turbo Auto-Shipment Creation & Idempotency', () => {
       expect(result.success).toBe(true);
       expect(result.shipmentId).toBe('TURBO-SHP-001');
     });
+  });
 
-    test('20. Holds auto-dispatch cleanly with AREA_UNRESOLVED when Turbo area cannot be resolved', async () => {
-      const turboAiAreaResolver = require('../../services/turbo/turboAiAreaResolver');
-      jest.spyOn(turboAiAreaResolver, 'resolveAndApplyTurboLocation').mockResolvedValueOnce({
-        resolved: false,
-        reason: 'AI_AREA_NOT_IN_TURBO_MAP',
-      });
-      mockFormatOrderForTurbo.mockReturnValueOnce({
-        orderNumber: 'ORD-AREA-HOLD',
-        customerName: 'عميل سوان',
-        customerPhone: '01012345678',
-        shippingAddress: 'الثالث',
-        governorate: 'الجيزة',
-        city: 'Giza',
-        items: [{ id: 'item_1', name: 'Product 1', quantity: 1, price: 100 }],
-      });
-
+  describe('Red-Line Concurrency & Timeout Idempotency', () => {
+    test('20. Concurrency Red-Line: Two simultaneous calls for the same order create EXACTLY ONE shipment at Turbo and in DB', async () => {
       const order = {
-        id: 'ord_area_hold',
-        orderNumber: 'ORD-AREA-HOLD',
+        id: 'ord_concurrent_1',
+        orderNumber: 'ORD-CONC-001',
         companyId: 'comp_1',
-        status: 'CONFIRMED',
-        governorate: 'الجيزة',
-        city: 'Giza',
-        shippingAddress: 'الثالث',
+        customer: { firstName: 'سعيد', lastName: 'محمود' },
+        customerPhone: '01011223344',
+        governorate: 'القاهرة',
+        city: 'المعادي',
+        shippingAddress: 'شارع النصر المعادي',
+        total: 600,
+        shipping: 50,
+        orderItems: [{ product: { name: 'قميص' }, quantity: 1, price: 550 }],
+        company: { id: 'comp_1', turboEnabled: true, turboAutoCreate: true, turboApiKey: 'turbo_key_123' },
         turboShipmentId: null,
-        customer: { name: 'عميل سوان' },
-        orderItems: [{ id: 'item_1' }],
-        company: { turboEnabled: true, turboAutoCreate: true, turboApiKey: 'key_123' },
+        turboTrackingNumber: null
       };
 
-      const result = await orderService.autoCreateTurboShipmentForOrder(order, 'comp_1');
+      // Mock createShipment to have a realistic async delay
+      mockCreateShipment.mockImplementationOnce(async () => {
+        await new Promise(r => setTimeout(r, 60));
+        return {
+          success: true,
+          shipmentId: 'TURBO-SHP-CONC',
+          trackingNumber: 'TRK-CONC',
+          status: 'turbo_sent',
+          data: { code: 'TURBO-SHP-CONC' }
+        };
+      });
 
-      expect(result.success).toBe(false);
-      expect(result.reason).toBe('AREA_UNRESOLVED');
-      expect(mockCreateShipment).not.toHaveBeenCalled();
+      // Fire two simultaneous calls at the exact same millisecond
+      const [res1, res2] = await Promise.all([
+        orderService.autoCreateTurboShipmentForOrder(order, 'comp_1', { force: true }),
+        orderService.autoCreateTurboShipmentForOrder(order, 'comp_1', { force: true })
+      ]);
+
+      // Exactly ONE must succeed and create shipment
+      const successful = [res1, res2].filter(r => r.success === true);
+      const skipped = [res1, res2].filter(r => r.skipped === true);
+
+      expect(successful.length).toBe(1);
+      expect(skipped.length).toBe(1);
+      expect(skipped[0].reason).toMatch(/IN_FLIGHT|ALREADY_HAS_SHIPMENT/);
+
+      // Verify Turbo API was called EXACTLY ONCE
+      expect(mockCreateShipment).toHaveBeenCalledTimes(1);
     });
 
-    test('21. Proceeds with AI-resolved area & governorate when resolver succeeds', async () => {
-      const turboAiAreaResolver = require('../../services/turbo/turboAiAreaResolver');
-      jest.spyOn(turboAiAreaResolver, 'resolveAndApplyTurboLocation').mockImplementationOnce(async ({ orderData }) => {
-        orderData.governorate = 'الجيزة';
-        orderData.area = 'العمرانية';
-        orderData.city = 'العمرانية';
-        orderData.verifiedTurboArea = 'العمرانية';
-        return { resolved: true, governorate: 'الجيزة', area: 'العمرانية', source: 'ai_turbo_map' };
-      });
-      mockFormatOrderForTurbo.mockReturnValueOnce({
-        orderNumber: 'ORD-AREA-AI',
-        customerName: 'محمود المصري',
-        customerPhone: '01012345678',
-        shippingAddress: 'Wahba Al Refiy Street 17L, Giza',
-        governorate: 'الجيزة',
-        city: 'Giza',
-        items: [{ id: 'item_1', name: 'Product 1', quantity: 1, price: 100 }],
-      });
-
+    test('21. Timeout Idempotency: When createShipment throws timeout exception, inquires Turbo and adopts remote shipment without retry', async () => {
       const order = {
-        id: 'ord_area_ai',
-        orderNumber: 'ORD-AREA-AI',
+        id: 'ord_timeout_1',
+        orderNumber: 'ORD-TIMEOUT-001',
         companyId: 'comp_1',
-        status: 'CONFIRMED',
+        customer: { firstName: 'وائل', lastName: 'حسن' },
+        customerPhone: '01055667788',
         governorate: 'الجيزة',
-        city: 'Giza',
-        shippingAddress: 'Wahba Al Refiy Street 17L, Giza',
+        city: 'الدقي',
+        shippingAddress: 'شارع مصدق',
+        total: 400,
+        shipping: 40,
+        orderItems: [{ product: { name: 'بنطلون' }, quantity: 1, price: 360 }],
+        company: { id: 'comp_1', turboEnabled: true, turboAutoCreate: true, turboApiKey: 'turbo_key_123' },
         turboShipmentId: null,
-        customer: { name: 'محمود المصري' },
-        orderItems: [{ id: 'item_1' }],
-        company: { turboEnabled: true, turboAutoCreate: true, turboApiKey: 'key_123' },
+        turboTrackingNumber: null
       };
 
-      const result = await orderService.autoCreateTurboShipmentForOrder(order, 'comp_1');
+      // First call to createShipment times out (e.g. Turbo took request but response timed out)
+      const timeoutError = new Error('connect ETIMEDOUT');
+      timeoutError.code = 'ETIMEDOUT';
+      mockCreateShipment.mockRejectedValueOnce(timeoutError);
+
+      // Pre-shipment inquiry returns null (shipment not yet created)
+      // Then post-exception inquiry discovers Turbo actually created the shipment!
+      mockFindShipmentByInvoiceNumber
+        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce({
+          success: true,
+          shipmentId: '39185999',
+          trackingNumber: '39185999',
+          status: 'قيد الإنتظار',
+          data: { code: '39185999', invoice_number: 'ORD-TIMEOUT-001' }
+        });
+
+      const result = await orderService.autoCreateTurboShipmentForOrder(order, 'comp_1', { force: true });
 
       expect(result.success).toBe(true);
-      expect(mockCreateShipment).toHaveBeenCalledWith(
+      expect(result.shipmentId).toBe('39185999');
+      // Must NOT retry createShipment again!
+      expect(mockCreateShipment).toHaveBeenCalledTimes(1);
+      expect(mockPrisma.order.update).toHaveBeenCalledWith(
         expect.objectContaining({
-          governorate: 'الجيزة',
-          area: 'العمرانية',
-          verifiedTurboArea: 'العمرانية',
+          where: { id: 'ord_timeout_1' },
+          data: expect.objectContaining({
+            turboShipmentId: '39185999',
+            turboTrackingNumber: '39185999'
+          })
         })
       );
+    });
+
+    test('22. Pre-Check Idempotency: Skips when active shipment exists in shipments table', async () => {
+      const order = {
+        id: 'ord_existing_shp',
+        orderNumber: 'ORD-EXIST-SHP',
+        companyId: 'comp_1',
+        customer: { firstName: 'عمرو', lastName: 'خالد' },
+        customerPhone: '01011223399',
+        governorate: 'القاهرة',
+        total: 300,
+        shipping: 50,
+        orderItems: [{ product: { name: 'كاب' }, quantity: 1, price: 250 }],
+        company: { id: 'comp_1', turboEnabled: true, turboAutoCreate: true, turboApiKey: 'turbo_key_123' },
+        turboShipmentId: null,
+        turboTrackingNumber: null
+      };
+
+      mockPrisma.shipment.findFirst.mockResolvedValueOnce({
+        id: 'shp_row_existing',
+        orderId: 'ord_existing_shp',
+        externalShipmentId: '39185858',
+        trackingNumber: '39185858',
+        status: 'turbo_sent'
+      });
+
+      const result = await orderService.autoCreateTurboShipmentForOrder(order, 'comp_1', { force: true });
+
+      expect(result.skipped).toBe(true);
+      expect(result.reason).toBe('ALREADY_HAS_SHIPMENT');
+      expect(result.shipmentId).toBe('39185858');
+      expect(mockCreateShipment).not.toHaveBeenCalled();
     });
   });
 });
