@@ -26,7 +26,7 @@ jobs:
           port: ${{ env.SERVER_SSH_PORT }}
           key: ${{ secrets.SERVER_SSH_KEY }}
 
-      - name: Check Cloudflare Token
+      - name: Check Cloudflare Rules
         uses: appleboy/ssh-action@v1.0.3
         with:
           host: ${{ secrets.SERVER_HOST }}
@@ -35,19 +35,14 @@ jobs:
           port: ${{ env.SERVER_SSH_PORT }}
           command_timeout: 5m
           script: |
-            echo "=== Cloudflare.ini details ==="
-            head -n 5 /root/.secrets/cloudflare.ini | sed 's/=.*/=[REDACTED]/'
             CF_TOKEN=$(grep -oP '(?<=dns_cloudflare_api_token = ).*' /root/.secrets/cloudflare.ini || true)
-            if [ -n "$CF_TOKEN" ]; then
-              echo "Token found, testing Cloudflare API verify:"
-              curl -s -X GET "https://api.cloudflare.com/client/v4/user/tokens/verify" \
-                -H "Authorization: Bearer $CF_TOKEN" \
-                -H "Content-Type:application/json" | jq -c '.'
-              
-              echo "Listing Zones:"
-              curl -s -X GET "https://api.cloudflare.com/client/v4/zones?name=maxp.online" \
-                -H "Authorization: Bearer $CF_TOKEN" \
-                -H "Content-Type:application/json" | jq -c '{success: .success, result: [.result[] | {id: .id, name: .name}]}'
-            else
-              echo "No dns_cloudflare_api_token found in ini"
-            fi
+            ZONE_ID="f73b7e4ae3a73cb3636a9dda28ad1c96"
+            echo "Checking existing Page Rules:"
+            curl -s -X GET "https://api.cloudflare.com/client/v4/zones/$ZONE_ID/pagerules" \
+              -H "Authorization: Bearer $CF_TOKEN" \
+              -H "Content-Type:application/json" | jq -c '.'
+            
+            echo "Checking Cache Rules Ruleset:"
+            curl -s -X GET "https://api.cloudflare.com/client/v4/zones/$ZONE_ID/rulesets/phases/http_request_cache_settings/entrypoint" \
+              -H "Authorization: Bearer $CF_TOKEN" \
+              -H "Content-Type:application/json" | jq -c '.'
