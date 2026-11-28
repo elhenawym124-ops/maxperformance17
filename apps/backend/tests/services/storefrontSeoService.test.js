@@ -775,5 +775,43 @@ describe("storefrontSeoService", () => {
     expect(updated).toContain('<meta property="og:title" content="sswan" />');
     expect(updated).toContain('<title>sswan | Swan</title>');
   });
+
+  test("Task 2 regression: og:image falls back to companySettings.storeLogo, designTokens logo, or first product before platform cover", () => {
+    // 1. Fallback to companySettings.storeLogo when company.logo is null
+    const metaWithSettingsLogo = buildStorefrontSeoMetadata({
+      pathname: "/",
+      currentUrl: "https://swan.maxp.online/",
+      company: {
+        name: "Swan",
+        logo: null,
+        settings: JSON.stringify({ storeLogo: "/uploads/stores/swan-custom-logo.png" }),
+      },
+    });
+    expect(metaWithSettingsLogo.image).toBe("https://swan.maxp.online/uploads/stores/swan-custom-logo.png");
+
+    // 2. Fallback to designTokens.header.logo when company settings logo is absent
+    const metaWithTokensLogo = buildStorefrontSeoMetadata({
+      pathname: "/",
+      currentUrl: "https://swan.maxp.online/",
+      company: { name: "Swan", logo: null },
+      storefrontSettings: {
+        designTokens: {
+          header: { logo: "https://swan.maxp.online/uploads/stores/header-logo.png" },
+        },
+      },
+    });
+    expect(metaWithTokensLogo.image).toBe("https://swan.maxp.online/uploads/stores/header-logo.png");
+
+    // 3. Fallback to firstProductImage when no logo exists
+    const metaWithProductFallback = buildStorefrontSeoMetadata({
+      pathname: "/",
+      currentUrl: "https://swan.maxp.online/",
+      company: { name: "Swan", logo: null },
+      products: [
+        { id: "prod-1", name: "كوتشي لمسه", mainImage: "/uploads/products/kotchii-lamsa-10.png" },
+      ],
+    });
+    expect(metaWithProductFallback.image).toBe("https://swan.maxp.online/uploads/products/kotchii-lamsa-10.png");
+  });
 });
 
