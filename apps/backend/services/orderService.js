@@ -3582,26 +3582,47 @@ class OrderService {
       }
 
       // Before retrying after a transient failure, verify if Turbo actually created the shipment
-      if (attempt > 1 && orderNumber && typeof turboService.trackShipment === 'function') {
-        try {
-          const remoteCheck = await turboService.trackShipment(orderNumber);
-          const remoteRaw = remoteCheck?.data?.raw;
-          if (remoteCheck?.success && (remoteRaw?.code || remoteRaw?.bar_code)) {
-            console.log(`🛡️ [TURBO-AUTO] Found existing Turbo shipment via /search-order before retry ${attempt} for ${orderNumber}`);
-            return {
-              shipmentResult: {
-                success: true,
-                shipmentId: remoteRaw.code || remoteRaw.bar_code,
-                trackingNumber: remoteRaw.bar_code || remoteRaw.code,
-                status: 'turbo_sent',
-                labelUrl: null,
-                data: remoteRaw,
-              },
-              lastCallError: null,
-              attempts,
-            };
-          }
-        } catch (_) {}
+      if (attempt > 1 && orderNumber) {
+        if (typeof turboService.findShipmentByInvoiceNumber === 'function') {
+          try {
+            const remoteFound = await turboService.findShipmentByInvoiceNumber(orderNumber);
+            if (remoteFound && (remoteFound.shipmentId || remoteFound.trackingNumber)) {
+              console.log(`🛡️ [TURBO-AUTO] Found existing Turbo shipment via findShipmentByInvoiceNumber before retry ${attempt} for ${orderNumber}`);
+              return {
+                shipmentResult: {
+                  success: true,
+                  shipmentId: remoteFound.shipmentId || remoteFound.trackingNumber,
+                  trackingNumber: remoteFound.trackingNumber || remoteFound.shipmentId,
+                  status: remoteFound.status || 'turbo_sent',
+                  labelUrl: remoteFound.labelUrl || null,
+                  data: remoteFound.data || {},
+                },
+                lastCallError: null,
+                attempts,
+              };
+            }
+          } catch (_) {}
+        } else if (typeof turboService.trackShipment === 'function') {
+          try {
+            const remoteCheck = await turboService.trackShipment(orderNumber);
+            const remoteRaw = remoteCheck?.data?.raw;
+            if (remoteCheck?.success && (remoteRaw?.code || remoteRaw?.bar_code)) {
+              console.log(`🛡️ [TURBO-AUTO] Found existing Turbo shipment via /search-order before retry ${attempt} for ${orderNumber}`);
+              return {
+                shipmentResult: {
+                  success: true,
+                  shipmentId: remoteRaw.code || remoteRaw.bar_code,
+                  trackingNumber: remoteRaw.bar_code || remoteRaw.code,
+                  status: 'turbo_sent',
+                  labelUrl: null,
+                  data: remoteRaw,
+                },
+                lastCallError: null,
+                attempts,
+              };
+            }
+          } catch (_) {}
+        }
       }
 
       try {
