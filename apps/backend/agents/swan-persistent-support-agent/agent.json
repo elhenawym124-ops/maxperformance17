@@ -1,0 +1,89 @@
+{
+  "slug": "swan-persistent-support-agent",
+  "name": "Swan Persistent Customer Agent",
+  "companyId": "cmleybpf70028juo2wwpmp8rt",
+  "companyName": "Swan Shoes",
+  "role": "SUPPORT",
+  "version": "1.0.0",
+  "modelPolicy": {
+    "default": "deepseek-flash",
+    "fallback": "groq/openai/gpt-oss-120b"
+  },
+  "instructions": {
+    "agents": "AGENTS.md",
+    "soul": "SOUL.md",
+    "tools": "TOOLS.md",
+    "persona": "PERSONA.md"
+  },
+  "personaMeta": {
+    "language": "arabic",
+    "dialect": "egyptian_white",
+    "tone": "warm_concise_helpful",
+    "formality": "polite_friendly"
+  },
+  "channels": [
+    "whatsapp",
+    "messenger",
+    "instagram",
+    "store_chat"
+  ],
+  "operationalPolicy": {
+    "persistentWorker": true,
+    "browserIndependent": true,
+    "maxResponseLatencySeconds": 300,
+    "retryPolicy": {
+      "maxAttempts": 3,
+      "backoffMs": 2000,
+      "deadLetterQueue": "swan_support_dlq"
+    },
+    "rateLimiting": {
+      "messagesPerMinute": 30,
+      "burstLimit": 10
+    },
+    "budget": {
+      "dailyBudgetUsd": 5.0,
+      "maxCostPerMessageUsd": 0.005
+    },
+    "killSwitch": {
+      "global": false,
+      "byChannel": {
+        "whatsapp": false,
+        "messenger": false,
+        "instagram": false,
+        "store_chat": false
+      }
+    },
+    "rollout": {
+      "currentPhase": 1,
+      "shadowMode": true,
+      "shadowChannels": ["whatsapp"],
+      "liveChannels": []
+    }
+  },
+  "guardrails": {
+    "readOnlyOnly": true,
+    "strictNoDiscount": true,
+    "strictNoHallucination": true,
+    "mandatoryEscalationOnAnger": true,
+    "mandatoryEscalationOnLegal": true,
+    "mandatoryEscalationOnRefund": true,
+    "singleResponsePerMessage": true,
+    "dedupeWindowMinutes": 10
+  },
+  "allowedTools": [
+    "product.search",
+    "order.lookup",
+    "knowledge.search",
+    "agent.handoff.to"
+  ],
+  "forbiddenTools": [
+    "order.create",
+    "order.cancel",
+    "order.refund",
+    "order.update",
+    "discount.apply",
+    "coupon.create",
+    "payment.execute",
+    "shipping.update"
+  ]
+}
