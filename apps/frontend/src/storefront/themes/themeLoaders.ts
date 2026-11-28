@@ -147,6 +147,14 @@ export const DYNAMIC_THEME_REGISTRY: Record<string, ThemeLoaderFn> = {
   "tpl-034-skincare-pure-neve": () => import("./tpl-034-skincare-pure-neve.json"),
   "tpl-035-skincare-ritual-cod": () => import("./tpl-035-skincare-ritual-cod.json"),
   "tpl-036-skincare-atelier-origin": () => import("./tpl-036-skincare-atelier-origin.json"),
+  "tpl-069-noor-pharmacy": () => import("./tpl-069-noor-pharmacy.json"),
+  "tpl-069-modular-catalog-pharmacy": () => import("./tpl-069-noor-pharmacy.json"),
+  "tpl-070-afia-pharmacy": () => import("./tpl-070-afia-pharmacy.json"),
+  "tpl-070-multi-department-pharmacy": () => import("./tpl-070-afia-pharmacy.json"),
+  "tpl-071-salama-pharmacy": () => import("./tpl-071-salama-pharmacy.json"),
+  "tpl-071-local-market-pharmacy": () => import("./tpl-071-salama-pharmacy.json"),
+  "tpl-072-original-pharmacy": () => import("./tpl-072-original-pharmacy.json"),
+  "tpl-072-sehaty-pharmacy": () => import("./tpl-072-sehaty-pharmacy.json"),
 };
 
 const THEME_CACHE = new Map<string, StorefrontTheme>();
