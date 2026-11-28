@@ -16,17 +16,7 @@ jobs:
     runs-on: ubuntu-latest
     
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v5
-
       - name: Setup SSH Key
-        uses: ./.github/actions/setup-ssh
-        with:
-          host: ${{ secrets.SERVER_HOST }}
-          port: ${{ env.SERVER_SSH_PORT }}
-          key: ${{ secrets.SERVER_SSH_KEY }}
-
-      - name: Check Cloudflare Rules
         uses: appleboy/ssh-action@v1.0.3
         with:
           host: ${{ secrets.SERVER_HOST }}
@@ -35,14 +25,8 @@ jobs:
           port: ${{ env.SERVER_SSH_PORT }}
           command_timeout: 5m
           script: |
-            CF_TOKEN=$(grep -oP '(?<=dns_cloudflare_api_token = ).*' /root/.secrets/cloudflare.ini || true)
-            ZONE_ID="f73b7e4ae3a73cb3636a9dda28ad1c96"
-            echo "Checking existing Page Rules:"
-            curl -s -X GET "https://api.cloudflare.com/client/v4/zones/$ZONE_ID/pagerules" \
-              -H "Authorization: Bearer $CF_TOKEN" \
-              -H "Content-Type:application/json" | jq -c '.'
-            
-            echo "Checking Cache Rules Ruleset:"
-            curl -s -X GET "https://api.cloudflare.com/client/v4/zones/$ZONE_ID/rulesets/phases/http_request_cache_settings/entrypoint" \
-              -H "Authorization: Bearer $CF_TOKEN" \
-              -H "Content-Type:application/json" | jq -c '.'
+            echo "=== Checking env and secret files on server ==="
+            ls -la /root/.secrets/ || true
+            cat /root/.secrets/cloudflare.ini || true
+            grep -i cloudflare /var/www/backend2/.env 2>/dev/null || true
+            grep -i -E "cf_|cloudflare" /root/.bashrc /root/.profile /etc/environment 2>/dev/null || true
