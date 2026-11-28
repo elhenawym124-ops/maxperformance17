@@ -242,6 +242,17 @@ exports.generateReport = async (req, res) => {
   }
 };
 
+exports.generateAllReports = async (req, res) => {
+  try {
+    const { companyId } = req.user;
+    const reports = await CompetitorService.generateAllReports(companyId, req.body.type || 'weekly');
+    res.json({ success: true, count: reports.length, data: reports });
+  } catch (error) {
+    console.error('Error generating all reports:', error);
+    res.status(500).json({ success: false, error: t('competitor.report_create_failed') });
+  }
+};
+
 exports.listReports = async (req, res) => {
   try {
     const { companyId } = req.user;
@@ -256,19 +267,213 @@ exports.listReports = async (req, res) => {
 exports.getAllReports = async (req, res) => {
   try {
     const { companyId } = req.user;
+    const limit = parseInt(req.query?.limit, 10) || 100;
     const where = { companyId };
     const [data, total] = await Promise.all([
       getPrisma().competitorReport.findMany({
         where,
         include: { competitor: { select: { id: true, name: true, status: true } } },
         orderBy: { generatedAt: 'desc' },
-        take: 20,
+        take: limit,
       }),
       getPrisma().competitorReport.count({ where }),
     ]);
-    res.json({ success: true, data, pagination: { total } });
+
+    // Parse data and insights safely so frontend receives clean objects
+    const sanitizedData = data.map(r => {
+      let parsedInsights = r.insights;
+      if (typeof parsedInsights === 'string') {
+        try { parsedInsights = JSON.parse(parsedInsights); } catch { parsedInsights = {}; }
+      }
+      let parsedData = r.data;
+      if (typeof parsedData === 'string') {
+        try { parsedData = JSON.parse(parsedData); } catch { parsedData = {}; }
+      }
+      return {
+        ...r,
+        insights: parsedInsights || {},
+        data: parsedData || {},
+      };
+    });
+
+    res.json({ success: true, data: sanitizedData, pagination: { total } });
   } catch (error) {
     res.status(500).json({ success: false, error: t('competitor.reports_list_failed') });
+  }
+};
+
+function checkCompanyAdmin(req, res) {
+  const role = req.user?.role;
+  const isSuper = req.user?.isSuperAdmin;
+  if (role === 'COMPANY_ADMIN' || role === 'SUPER_ADMIN' || isSuper === true) {
+    return true;
+  }
+  res.status(403).json({
+    success: false,
+    error: 'صلاحية أدمن الشركة COMPANY_ADMIN مطلوبة فقط لإدارة بيانات الاعتماد',
+  });
+  return false;
+}
+
+exports.getCredentials = async (req, res) => {
+  try {
+    if (!checkCompanyAdmin(req, res)) return;
+    const { companyId } = req.user;
+    const creds = await CompetitorService.getCredentials(companyId, req.params.id, req.user);
+    if (!creds) return res.status(404).json({ success: false, error: t('competitor.not_found') });
+    res.json({ success: true, data: creds });
+  } catch (error) {
+    console.error('Error getting credentials:', error);
+    res.status(500).json({ success: false, error: 'Failed to get competitor credentials' });
+  }
+};
+
+exports.setCredentials = async (req, res) => {
+  try {
+    if (!checkCompanyAdmin(req, res)) return;
+    const { companyId } = req.user;
+    const { username, password, notes } = req.body;
+    const result = await CompetitorService.setCredentials(companyId, req.params.id, { username, password, notes }, req.user);
+    if (!result) return res.status(404).json({ success: false, error: t('competitor.not_found') });
+    res.json({ success: true, data: result });
+  } catch (error) {
+    console.error('Error setting credentials:', error);
+    res.status(500).json({ success: false, error: 'Failed to set competitor credentials' });
+  }
+};
+
+exports.deleteCredentials = async (req, res) => {
+  try {
+    if (!checkCompanyAdmin(req, res)) return;
+    const { companyId } = req.user;
+    const ok = await CompetitorService.deleteCredentials(companyId, req.params.id, req.user);
+    if (!ok) return res.status(404).json({ success: false, error: t('competitor.not_found') });
+    res.json({ success: true, message: 'تم حذف بيانات الاعتماد بنجاح' });
+  } catch (error) {
+    console.error('Error deleting credentials:', error);
+    res.status(500).json({ success: false, error: 'Failed to delete competitor credentials' });
+  }
+};
+
+exports.markCredentialsUsed = async (req, res) => {
+  try {
+    if (!checkCompanyAdmin(req, res)) return;
+    const { companyId } = req.user;
+    const result = await CompetitorService.markCredentialsUsed(companyId, req.params.id, req.user);
+    if (!result) return res.status(404).json({ success: false, error: t('competitor.not_found') });
+    res.json({ success: true, data: result });
+  } catch (error) {
+    console.error('Error marking credentials used:', error);
+    res.status(500).json({ success: false, error: 'Failed to update credentials usage' });
+  }
+};
+
+exports.exportCompetitor = async (req, res) => {
+  try {
+    const { companyId } = req.user;
+    const { format } = req.query;
+    const result = await CompetitorService.exportCompetitorData(companyId, req.params.id, {
+      format,
+    });
+    if (!result) {
+      return res.status(404).json({ success: false, error: t('competitor.not_found') });
+    }
+
+    res.setHeader('Content-Type', result.mimeType);
+    res.setHeader('Content-Disposition', `attachment; filename="${encodeURIComponent(result.filename)}"`);
+
+    if (result.format === 'pdf') {
+      return res.send(result.buffer);
+    }
+    return res.send(result.content);
+  } catch (error) {
+    console.error('Error exporting competitor data:', error);
+    res.status(500).json({ success: false, error: 'Failed to export competitor data' });
+  }
+};
+
+exports.exportReport = async (req, res) => {
+  try {
+    const { companyId } = req.user;
+    const { format } = req.query;
+    const result = await CompetitorService.exportCompetitorData(companyId, req.params.id, {
+      reportId: req.params.reportId,
+      format,
+    });
+    if (!result) {
+      return res.status(404).json({ success: false, error: t('competitor.not_found') });
+    }
+
+    res.setHeader('Content-Type', result.mimeType);
+    res.setHeader('Content-Disposition', `attachment; filename="${encodeURIComponent(result.filename)}"`);
+
+    if (result.format === 'pdf') {
+      return res.send(result.buffer);
+    }
+    return res.send(result.content);
+  } catch (error) {
+    console.error('Error exporting report:', error);
+    res.status(500).json({ success: false, error: 'Failed to export report' });
+  }
+};
+
+exports.getChanges = async (req, res) => {
+  try {
+    const { companyId } = req.user;
+    const changelogService = require('../services/competitorChangelogService');
+    const changes = await changelogService.getChanges(companyId, req.params.id);
+    res.json({ success: true, count: changes.length, data: changes });
+  } catch (error) {
+    console.error('Error fetching competitor changes:', error);
+    res.status(500).json({ success: false, error: 'Failed to fetch competitor changelog' });
+  }
+};
+
+exports.checkChangesNow = async (req, res) => {
+  try {
+    const { companyId } = req.user;
+    const changelogService = require('../services/competitorChangelogService');
+    const result = await changelogService.detectAndRecordChanges(companyId, req.params.id);
+    res.json({ success: true, ...result });
+  } catch (error) {
+    console.error('Error checking competitor changes:', error);
+    res.status(500).json({ success: false, error: 'Failed to check competitor changes' });
+  }
+};
+
+exports.runChangelogCycle = async (req, res) => {
+  try {
+    const { companyId } = req.user;
+    const changelogService = require('../services/competitorChangelogService');
+    const results = await changelogService.runScheduledCycle(companyId);
+    res.json({ success: true, data: results });
+  } catch (error) {
+    console.error('Error running changelog cycle:', error);
+    res.status(500).json({ success: false, error: 'Failed to run changelog cycle' });
+  }
+};
+
+exports.syncCreatives = async (req, res) => {
+  try {
+    const { companyId } = req.user;
+    const competitorId = req.params.id || null;
+    const result = await CompetitorService.syncCreatives(companyId, competitorId);
+    res.json({ success: true, data: result });
+  } catch (error) {
+    console.error('Error syncing creatives:', error);
+    res.status(500).json({ success: false, error: 'Failed to sync creatives' });
+  }
+};
+
+exports.scanTech = async (req, res) => {
+  try {
+    const { companyId } = req.user;
+    const result = await CompetitorService.scanTech(companyId, req.params.id);
+    if (!result) return res.status(404).json({ success: false, error: t('competitor.not_found') });
+    res.json({ success: true, data: result });
+  } catch (error) {
+    console.error('Error scanning competitor tech:', error);
+    res.status(500).json({ success: false, error: 'Failed to scan competitor technologies' });
   }
 };
 

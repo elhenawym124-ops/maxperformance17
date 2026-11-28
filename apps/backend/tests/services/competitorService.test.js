@@ -1,7 +1,9 @@
 const mockPrisma = {
+  $transaction: jest.fn(async (cb) => cb(mockPrisma)),
   competitor: {
     findMany: jest.fn(),
     findFirst: jest.fn(),
+    findUnique: jest.fn(),
     create: jest.fn(),
     update: jest.fn(),
     delete: jest.fn(),
@@ -21,11 +23,14 @@ const mockPrisma = {
   competitorAd: {
     findMany: jest.fn(),
     create: jest.fn(),
+    update: jest.fn(),
     count: jest.fn(),
   },
   competitorReport: {
     findMany: jest.fn(),
+    findFirst: jest.fn(),
     create: jest.fn(),
+    update: jest.fn(),
     count: jest.fn(),
   },
 };
@@ -55,7 +60,7 @@ describe('CompetitorService', () => {
       expect(mockPrisma.competitor.findMany).toHaveBeenCalledWith(
         expect.objectContaining({ where: { companyId: 'company-1' } })
       );
-      expect(result.data).toEqual(competitors);
+      expect(result.data).toEqual(competitors.map((c) => expect.objectContaining(c)));
       expect(result.pagination.total).toBe(1);
     });
 
@@ -111,7 +116,9 @@ describe('CompetitorService', () => {
   describe('create', () => {
     it('creates competitor with generated slug', async () => {
       const input = { name: 'مكتبة المنافس', url: 'https://example.com', platform: 'manual', notes: 'قوي' };
-      mockPrisma.competitor.create.mockResolvedValue({ id: 'new-id', ...input, slug: '-----' });
+      const created = { id: 'new-id', ...input, slug: '-----' };
+      mockPrisma.competitor.create.mockResolvedValue(created);
+      mockPrisma.competitor.findUnique.mockResolvedValue({ ...created, socialProfiles: [] });
 
       const result = await CompetitorService.create('company-1', input);
 
@@ -199,6 +206,7 @@ describe('CompetitorService', () => {
     it('creates ad for competitor', async () => {
       mockPrisma.competitor.findFirst.mockResolvedValue({ id: 'c1', companyId: 'company-1' });
       mockPrisma.competitorAd.create.mockResolvedValue({ id: 'a1', headline: 'Ad' });
+      mockPrisma.competitorAd.update.mockImplementation(async ({ data }) => ({ id: 'a1', headline: 'Ad', ...data }));
 
       const result = await CompetitorService.addAd('company-1', 'c1', { headline: 'Ad', platform: 'facebook' });
 

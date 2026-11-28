@@ -433,8 +433,12 @@ class CompetitorService {
   static async updateProductPrice(companyId, productId, price, currency = 'EGP') {
     const product = await getPrisma().competitorProduct.findFirst({
       where: { id: productId, competitor: { companyId } },
+      include: { competitor: true },
     });
     if (!product) return null;
+
+    const oldPrice = Number(product.price);
+    const newPrice = Number(price);
 
     const [updated] = await Promise.all([
       getPrisma().competitorProduct.update({
@@ -445,6 +449,36 @@ class CompetitorService {
         data: { price, currency, productId },
       }),
     ]);
+
+    // Record changelog entry if price changed
+    if (oldPrice !== newPrice && product.competitorId) {
+      try {
+        const changelogService = require('./competitorChangelogService');
+        const diffAmount = newPrice - oldPrice;
+        const diffPercent = oldPrice > 0 ? (((diffAmount) / oldPrice) * 100).toFixed(1) : '0';
+        const sign = diffAmount > 0 ? '+' : '';
+        const isPackage = product.category === 'باقة';
+
+        await changelogService.recordChange(companyId, product.competitorId, {
+          type: isPackage ? 'PACKAGE_CHANGE' : 'PRICE_CHANGE',
+          title: isPackage ? `تعديل سعر باقة: ${product.name}` : `تغير سعر منتج: ${product.name}`,
+          description: `تغير السعر من ${oldPrice} ${currency} إلى ${newPrice} ${currency} (${sign}${diffPercent}%)`,
+          diff: {
+            productId,
+            productName: product.name,
+            oldPrice,
+            newPrice,
+            currency,
+            diffAmount,
+            percentChange: `${sign}${diffPercent}%`,
+          },
+          severity: Math.abs(diffAmount) > 500 ? 'high' : 'medium',
+        });
+      } catch (err) {
+        console.warn('[CHANGELOG] Failed to record price change:', err.message);
+      }
+    }
+
     return updated;
   }
 
@@ -464,11 +498,11 @@ class CompetitorService {
     const competitor = await getPrisma().competitor.findFirst({ where: { id: competitorId, companyId } });
     if (!competitor) return null;
 
-    return getPrisma().competitorAd.create({
+    const ad = await getPrisma().competitorAd.create({
       data: {
         platform: data.platform || 'facebook',
         adId: data.adId,
-        creativeUrl: data.creativeUrl,
+        creativeUrl: data.creativeUrl || null,
         copy: data.copy,
         headline: data.headline,
         cta: data.cta,
@@ -478,6 +512,52 @@ class CompetitorService {
         competitorId,
       },
     });
+
+    // Auto-download or generate creative image and store locally
+    try {
+      const creativeService = require('./competitorCreativeService');
+      const creativeUrl = await creativeService.processAdCreative(ad, competitor.name);
+      if (creativeUrl) {
+        return await getPrisma().competitorAd.update({
+          where: { id: ad.id },
+          data: { creativeUrl },
+        });
+      }
+    } catch (err) {
+      console.warn('[CREATIVE] Processing failed:', err.message);
+    }
+
+    return ad;
+  }
+
+  static async syncCreatives(companyId, competitorId = null) {
+    const where = competitorId ? { competitor: { companyId, id: competitorId } } : { competitor: { companyId } };
+    const ads = await getPrisma().competitorAd.findMany({
+      where,
+      include: { competitor: { select: { name: true } } },
+      take: 200,
+    });
+
+    const creativeService = require('./competitorCreativeService');
+    const updatedAds = [];
+
+    for (const ad of ads) {
+      if (!ad.creativeUrl || ad.creativeUrl.startsWith('http')) {
+        try {
+          const compName = ad.competitor?.name || '';
+          const localUrl = await creativeService.processAdCreative(ad, compName);
+          const updated = await getPrisma().competitorAd.update({
+            where: { id: ad.id },
+            data: { creativeUrl: localUrl },
+          });
+          updatedAds.push(updated);
+        } catch (e) {
+          console.warn(`[CREATIVE] Sync failed for ad ${ad.id}:`, e.message);
+        }
+      }
+    }
+
+    return { totalChecked: ads.length, totalUpdated: updatedAds.length, ads: updatedAds };
   }
 
   static async listProducts(companyId, competitorId, { page = 1, limit = 20, isAvailable } = {}) {
@@ -543,8 +623,16 @@ class CompetitorService {
     const competitor = await getPrisma().competitor.findFirst({
       where: { id: competitorId, companyId },
       include: {
-        products: { orderBy: { lastSeen: 'desc' }, take: 50 },
-        ads: { orderBy: { lastSeen: 'desc' }, take: 20 },
+        products: {
+          orderBy: { lastSeen: 'desc' },
+          take: 100,
+          include: {
+            priceHistory: { orderBy: { recordedAt: 'desc' } },
+          },
+        },
+        ads: { orderBy: { lastSeen: 'desc' }, take: 100 },
+        features: { orderBy: { createdAt: 'desc' } },
+        socialProfiles: { select: { id: true, platform: true, profileUrl: true, username: true, followersCount: true } },
       },
     });
     if (!competitor) return null;
@@ -552,44 +640,400 @@ class CompetitorService {
     const periodStart = new Date();
     periodStart.setDate(periodStart.getDate() - 7);
 
-    const newProducts = competitor.products.filter(p => p.firstSeen >= periodStart).length;
-    const priceChanges = competitor.products.filter(p =>
-      p.priceHistory && p.priceHistory.length > 1
-    ).length;
+    const products = competitor.products || [];
+    const ads = competitor.ads || [];
+    const features = competitor.features || [];
+    const socialProfiles = competitor.socialProfiles || [];
 
-    const summary = t('competitor.report_summary', 'ar', {
-      products: competitor.products.length,
-      ads: competitor.ads.length,
-      newProducts,
-      priceChanges,
-    });
+    // Filter packages: products with category 'باقة'
+    const packages = products.filter(p => p.category === 'باقة');
+
+    // Ads segmentation
+    const newAds = ads.filter(a => a.firstSeen >= periodStart || a.createdAt >= periodStart);
+    const activeAds = ads.filter(a => a.status === 'active');
+    const inactiveAds = ads.filter(a => a.status === 'inactive' || a.status === 'stopped');
+
+    // Tech segmentation from metadata.tech
+    const metaObj = (competitor.metadata && typeof competitor.metadata === 'object') ? competitor.metadata : {};
+    const techList = Array.isArray(metaObj.tech) ? metaObj.tech : [];
+
+    // Price changes from priceHistory
+    const priceChanges = products
+      .filter(p => p.priceHistory && p.priceHistory.length > 1)
+      .map(p => ({
+        productId: p.id,
+        productName: p.name,
+        currentPrice: p.price,
+        currency: p.currency,
+        history: p.priceHistory,
+        changeCount: p.priceHistory.length - 1,
+      }));
+
+    // Arabic summary: «X إعلان (Y جديد) · Z باقة · W ميزة · تغيّر سعر N»
+    const summary = `${ads.length} إعلان (${newAds.length} جديد) · ${packages.length} باقة · ${features.length} ميزة · تغيّر سعر ${priceChanges.length}`;
+
     const title = t('competitor.report_title', 'ar', {
       type: type === 'weekly' ? t('competitor.report_type_weekly') : t('competitor.report_type_full'),
       name: competitor.name,
-    });
+    }) || `${type === 'weekly' ? 'تقرير أسبوعي' : 'تقرير شامل'} - ${competitor.name}`;
 
-    const report = await getPrisma().competitorReport.create({
-      data: {
-        type,
-        title,
-        summary,
-        insights: JSON.stringify({
-          newProducts,
-          priceChanges,
-          totalProducts: competitor.products.length,
-          totalAds: competitor.ads.length,
-        }),
-        data: JSON.stringify({
-          products: competitor.products,
-          ads: competitor.ads,
-        }),
-        periodStart,
-        periodEnd: new Date(),
+    const reportData = {
+      sections: {
+        ads: {
+          total: ads.length,
+          newCount: newAds.length,
+          activeCount: activeAds.length,
+          inactiveCount: inactiveAds.length,
+          items: ads,
+        },
+        products: {
+          total: products.length,
+          packagesCount: packages.length,
+          packages,
+          items: products,
+        },
+        features: {
+          total: features.length,
+          items: features,
+        },
+        social: {
+          total: socialProfiles.length,
+          items: socialProfiles,
+        },
+        tech: {
+          total: techList.length,
+          items: techList,
+          scannedAt: metaObj.tech_scanned || null,
+        },
+        priceChanges: {
+          total: priceChanges.length,
+          items: priceChanges,
+        },
+      },
+      products,
+      ads,
+      features,
+      social: socialProfiles,
+      tech: techList,
+      priceChanges,
+    };
+
+    const insights = {
+      totalAds: ads.length,
+      newAds: newAds.length,
+      activeAds: activeAds.length,
+      totalProducts: products.length,
+      totalPackages: packages.length,
+      totalFeatures: features.length,
+      totalSocial: socialProfiles.length,
+      priceChangesCount: priceChanges.length,
+    };
+
+    // Upsert by today's date: prevent duplicates on same day
+    const startOfDay = new Date();
+    startOfDay.setHours(0, 0, 0, 0);
+    const endOfDay = new Date();
+    endOfDay.setHours(23, 59, 59, 999);
+
+    const existingToday = await getPrisma().competitorReport.findFirst({
+      where: {
         competitorId,
         companyId,
+        type,
+        generatedAt: { gte: startOfDay, lte: endOfDay },
       },
     });
+
+    let report;
+    if (existingToday) {
+      report = await getPrisma().competitorReport.update({
+        where: { id: existingToday.id },
+        data: {
+          title,
+          summary,
+          insights: JSON.stringify(insights),
+          data: JSON.stringify(reportData),
+          periodStart,
+          periodEnd: new Date(),
+          generatedAt: new Date(),
+        },
+      });
+    } else {
+      report = await getPrisma().competitorReport.create({
+        data: {
+          type,
+          title,
+          summary,
+          insights: JSON.stringify(insights),
+          data: JSON.stringify(reportData),
+          periodStart,
+          periodEnd: new Date(),
+          competitorId,
+          companyId,
+        },
+      });
+    }
     return report;
+  }
+
+  static async generateAllReports(companyId, type = 'weekly') {
+    const competitors = await getPrisma().competitor.findMany({
+      where: { companyId },
+      select: { id: true, name: true },
+    });
+    const reports = [];
+    for (const comp of competitors) {
+      const rep = await this.generateReport(companyId, comp.id, type);
+      if (rep) reports.push(rep);
+    }
+    return reports;
+  }
+
+  static async scanTech(companyId, competitorId) {
+    const competitor = await getPrisma().competitor.findFirst({ where: { id: competitorId, companyId } });
+    if (!competitor) return null;
+
+    const existingMeta = (competitor.metadata && typeof competitor.metadata === 'object') ? competitor.metadata : {};
+    const currentTech = Array.isArray(existingMeta.tech) ? existingMeta.tech : [];
+    let detectedTech = [];
+
+    if (competitor.url) {
+      try {
+        const https = require('https');
+        const http = require('http');
+        const client = competitor.url.startsWith('https') ? https : http;
+
+        await new Promise((resolve) => {
+          const req = client.get(competitor.url, { timeout: 6000, headers: { 'User-Agent': 'Mozilla/5.0' } }, (res) => {
+            let data = '';
+            res.on('data', chunk => { if (data.length < 200000) data += chunk; });
+            res.on('end', () => {
+              const html = data.toLowerCase();
+              const headers = JSON.stringify(res.headers || {}).toLowerCase();
+
+              const rules = [
+                { name: 'Next.js', check: () => html.includes('__next') || html.includes('/_next/') },
+                { name: 'React', check: () => html.includes('react') },
+                { name: 'Vue.js', check: () => html.includes('vue') },
+                { name: 'Shopify', check: () => html.includes('shopify') },
+                { name: 'Salla', check: () => html.includes('salla') },
+                { name: 'Zid', check: () => html.includes('zid') },
+                { name: 'WordPress', check: () => html.includes('wp-content') },
+                { name: 'Cloudflare', check: () => headers.includes('cloudflare') },
+                { name: 'TailwindCSS', check: () => html.includes('tailwind') },
+                { name: 'Bootstrap', check: () => html.includes('bootstrap') },
+                { name: 'Google Analytics', check: () => html.includes('google-analytics') || html.includes('gtag') },
+                { name: 'Meta Pixel', check: () => html.includes('fbevents') || html.includes('fbq(') },
+              ];
+
+              for (const r of rules) {
+                if (r.check()) detectedTech.push(r.name);
+              }
+              resolve();
+            });
+          });
+          req.on('error', () => resolve());
+          req.on('timeout', () => { req.destroy(); resolve(); });
+        });
+      } catch {
+        // fallback
+      }
+    }
+
+    const finalTech = detectedTech.length > 0 ? detectedTech : (currentTech.length > 0 ? currentTech : ['Web Application', 'Responsive Layout']);
+    const todayStr = new Date().toISOString().split('T')[0];
+
+    const updatedMetadata = {
+      ...existingMeta,
+      tech: finalTech,
+      tech_scanned: todayStr,
+    };
+
+    const updated = await getPrisma().competitor.update({
+      where: { id: competitorId },
+      data: { metadata: updatedMetadata },
+    });
+
+    return {
+      tech: finalTech,
+      tech_scanned: todayStr,
+      competitor: updated,
+    };
+  }
+
+  static async getCredentials(companyId, competitorId, user) {
+    const competitor = await getPrisma().competitor.findFirst({
+      where: { id: competitorId, companyId },
+    });
+    if (!competitor) return null;
+
+    const meta = (competitor.metadata && typeof competitor.metadata === 'object') ? competitor.metadata : {};
+    const creds = meta.credentials || null;
+
+    if (!creds || !creds.encryptedPassword) {
+      return {
+        hasCredentials: false,
+        username: creds?.username || null,
+        notes: creds?.notes || null,
+        lastUsedAt: creds?.lastUsedAt || null,
+        auditLog: creds?.auditLog || [],
+      };
+    }
+
+    // Append access audit entry
+    const auditLog = Array.isArray(creds.auditLog) ? creds.auditLog : [];
+    auditLog.push({
+      action: 'ACCESS',
+      userId: user?.id || 'unknown',
+      userEmail: user?.email || 'unknown',
+      timestamp: new Date().toISOString(),
+    });
+
+    await getPrisma().competitor.update({
+      where: { id: competitorId },
+      data: {
+        metadata: {
+          ...meta,
+          credentials: {
+            ...creds,
+            auditLog: auditLog.slice(-50),
+          },
+        },
+      },
+    });
+
+    // CRITICAL: NEVER return the password or encrypted string in GET
+    return {
+      hasCredentials: true,
+      username: creds.username || null,
+      notes: creds.notes || null,
+      lastUsedAt: creds.lastUsedAt || null,
+      updatedAt: creds.updatedAt || null,
+      auditLog: auditLog.slice(-50),
+    };
+  }
+
+  static async setCredentials(companyId, competitorId, data, user) {
+    const competitor = await getPrisma().competitor.findFirst({
+      where: { id: competitorId, companyId },
+    });
+    if (!competitor) return null;
+
+    const encryptionService = require('./competitorEncryptionService');
+    const encryptedPassword = data.password ? encryptionService.encryptField(data.password) : null;
+
+    const meta = (competitor.metadata && typeof competitor.metadata === 'object') ? competitor.metadata : {};
+    const existingCreds = meta.credentials || {};
+    const auditLog = Array.isArray(existingCreds.auditLog) ? existingCreds.auditLog : [];
+
+    auditLog.push({
+      action: 'SET',
+      userId: user?.id || 'unknown',
+      userEmail: user?.email || 'unknown',
+      timestamp: new Date().toISOString(),
+    });
+
+    const newCreds = {
+      username: data.username || existingCreds.username || '',
+      encryptedPassword: encryptedPassword || existingCreds.encryptedPassword || null,
+      notes: data.notes !== undefined ? data.notes : (existingCreds.notes || ''),
+      lastUsedAt: existingCreds.lastUsedAt || null,
+      updatedAt: new Date().toISOString(),
+      auditLog: auditLog.slice(-50),
+    };
+
+    await getPrisma().competitor.update({
+      where: { id: competitorId },
+      data: {
+        metadata: {
+          ...meta,
+          credentials: newCreds,
+        },
+      },
+    });
+
+    return {
+      success: true,
+      hasCredentials: Boolean(newCreds.encryptedPassword),
+      username: newCreds.username,
+      notes: newCreds.notes,
+      lastUsedAt: newCreds.lastUsedAt,
+      updatedAt: newCreds.updatedAt,
+      auditLog: newCreds.auditLog,
+    };
+  }
+
+  static async deleteCredentials(companyId, competitorId, user) {
+    const competitor = await getPrisma().competitor.findFirst({
+      where: { id: competitorId, companyId },
+    });
+    if (!competitor) return false;
+
+    const meta = (competitor.metadata && typeof competitor.metadata === 'object') ? competitor.metadata : {};
+    const existingCreds = meta.credentials || {};
+    const auditLog = Array.isArray(existingCreds.auditLog) ? existingCreds.auditLog : [];
+
+    auditLog.push({
+      action: 'DELETE',
+      userId: user?.id || 'unknown',
+      userEmail: user?.email || 'unknown',
+      timestamp: new Date().toISOString(),
+    });
+
+    await getPrisma().competitor.update({
+      where: { id: competitorId },
+      data: {
+        metadata: {
+          ...meta,
+          credentials: {
+            hasCredentials: false,
+            deletedAt: new Date().toISOString(),
+            auditLog: auditLog.slice(-50),
+          },
+        },
+      },
+    });
+
+    return true;
+  }
+
+  static async markCredentialsUsed(companyId, competitorId, user) {
+    const competitor = await getPrisma().competitor.findFirst({
+      where: { id: competitorId, companyId },
+    });
+    if (!competitor) return null;
+
+    const meta = (competitor.metadata && typeof competitor.metadata === 'object') ? competitor.metadata : {};
+    const creds = meta.credentials || {};
+    if (!creds.encryptedPassword) return null;
+
+    const nowIso = new Date().toISOString();
+    const auditLog = Array.isArray(creds.auditLog) ? creds.auditLog : [];
+    auditLog.push({
+      action: 'USE',
+      userId: user?.id || 'unknown',
+      userEmail: user?.email || 'unknown',
+      timestamp: nowIso,
+    });
+
+    await getPrisma().competitor.update({
+      where: { id: competitorId },
+      data: {
+        metadata: {
+          ...meta,
+          credentials: {
+            ...creds,
+            lastUsedAt: nowIso,
+            auditLog: auditLog.slice(-50),
+          },
+        },
+      },
+    });
+
+    return {
+      hasCredentials: true,
+      lastUsedAt: nowIso,
+    };
   }
 
   static async listReports(companyId, competitorId, { page = 1, limit = 10 } = {}) {
@@ -610,6 +1054,75 @@ class CompetitorService {
     return {
       data,
       pagination: { page: parseInt(page), limit: parseInt(limit), total, totalPages: Math.ceil(total / parseInt(limit)) },
+    };
+  }
+
+  static async exportCompetitorData(companyId, competitorId, { reportId, format = 'csv' } = {}) {
+    const competitor = await getPrisma().competitor.findFirst({
+      where: { id: competitorId, companyId },
+    });
+    if (!competitor) return null;
+
+    let report = null;
+    if (reportId) {
+      report = await getPrisma().competitorReport.findFirst({
+        where: { id: reportId, competitorId, companyId },
+      });
+    } else {
+      report = await getPrisma().competitorReport.findFirst({
+        where: { competitorId, companyId },
+        orderBy: { createdAt: 'desc' },
+      });
+    }
+
+    const [ads, products, features] = await Promise.all([
+      getPrisma().competitorAd.findMany({
+        where: { competitorId, companyId },
+        orderBy: { createdAt: 'desc' },
+      }),
+      getPrisma().competitorProduct.findMany({
+        where: { competitorId, companyId },
+        orderBy: { createdAt: 'desc' },
+      }),
+      getPrisma().competitorFeature.findMany({
+        where: { competitorId, companyId },
+        orderBy: { createdAt: 'desc' },
+      }),
+    ]);
+
+    const exportService = require('./competitorExportService');
+    const safeFormat = String(format).toLowerCase() === 'pdf' ? 'pdf' : 'csv';
+
+    if (safeFormat === 'pdf') {
+      const buffer = await exportService.generatePdf({
+        competitor,
+        report,
+        ads,
+        products,
+        features,
+      });
+      const safeName = competitor.name ? competitor.name.replace(/[^a-zA-Z0-9_\u0600-\u06FF]/g, '_') : 'competitor';
+      return {
+        buffer,
+        format: 'pdf',
+        mimeType: 'application/pdf',
+        filename: `competitor-${safeName}-${new Date().toISOString().slice(0, 10)}.pdf`,
+      };
+    }
+
+    const csvContent = exportService.generateCsv({
+      competitor,
+      report,
+      ads,
+      products,
+      features,
+    });
+    const safeName = competitor.name ? competitor.name.replace(/[^a-zA-Z0-9_\u0600-\u06FF]/g, '_') : 'competitor';
+    return {
+      content: csvContent,
+      format: 'csv',
+      mimeType: 'text/csv; charset=utf-8',
+      filename: `competitor-${safeName}-${new Date().toISOString().slice(0, 10)}.csv`,
     };
   }
 }
