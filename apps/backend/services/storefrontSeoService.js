@@ -738,12 +738,15 @@ const buildStorefrontSeoMetadata = ({
 
   const storeLogo =
     resolveAbsoluteUrl(company?.logo, currentUrl) ||
+    resolveAbsoluteUrl(companySettings?.storeLogo, currentUrl) ||
+    resolveAbsoluteUrl(companySettings?.logo, currentUrl) ||
+    resolveAbsoluteUrl(designTokens?.header?.logo, currentUrl) ||
     resolveAbsoluteUrl(designTokens.logoUrl, currentUrl) ||
     resolveAbsoluteUrl(designTokens.logo, currentUrl) ||
     resolveAbsoluteUrl(designTokens?.global?.header?.logoUrl, currentUrl) ||
     resolveAbsoluteUrl(designTokens?.global?.logo, currentUrl) ||
     resolveAbsoluteUrl(designTokens?.header?.logoUrl, currentUrl) ||
-    resolveAbsoluteUrl(companySettings?.logo, currentUrl) ||
+    resolveAbsoluteUrl(storefrontSettings?.logo, currentUrl) ||
     null;
 
   const storeCustomOgImage =
@@ -757,6 +760,8 @@ const buildStorefrontSeoMetadata = ({
     resolveAbsoluteUrl(designTokens?.settings?.seo?.image, currentUrl) ||
     resolveAbsoluteUrl(companySettings?.ogImage, currentUrl) ||
     resolveAbsoluteUrl(companySettings?.socialImage, currentUrl) ||
+    resolveAbsoluteUrl(companySettings?.coverImage, currentUrl) ||
+    resolveAbsoluteUrl(storefrontSettings?.coverImage, currentUrl) ||
     null;
 
   const fallbackProductImage =
