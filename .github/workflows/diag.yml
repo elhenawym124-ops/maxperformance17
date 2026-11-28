@@ -31,13 +31,52 @@ jobs:
             node -e "
             const { PrismaClient } = require('@prisma/client');
             const p = new PrismaClient();
-            async function fix() {
-              const res = await p.facebookApp.update({
-                where: { key: 'growth' },
-                data: { configId: null }
+            async function run() {
+              console.log('=== REAL PRODUCTION QUERIES ===');
+              
+              // 1. Notifications Audit
+              const totalNotifs = await p.notification.count();
+              const unreadNotifs = await p.notification.count({ where: { unread: true } });
+              const nullUserNotifs = await p.notification.count({ where: { userId: null } });
+              
+              const swanCompany = await p.company.findFirst({ where: { slug: 'swan' } });
+              const swanNotifs = swanCompany ? await p.notification.count({ where: { companyId: swanCompany.id } }) : 0;
+              
+              // Find active non-trashed order notification
+              const recentOrderNotifs = await p.notification.findMany({
+                where: {
+                  userId: { not: null },
+                  type: { contains: 'ORDER' }
+                },
+                orderBy: { createdAt: 'desc' },
+                take: 5
               });
-              console.log('GROWTH_APP_CONFIG_ID_CLEARED:', JSON.stringify(res, null, 2));
+              
+              console.log('NOTIFICATIONS_AUDIT_REAL:', JSON.stringify({
+                total: totalNotifs,
+                unread: unreadNotifs,
+                nullUser: nullUserNotifs,
+                swanCompanyId: swanCompany ? swanCompany.id : null,
+                swanTotal: swanNotifs,
+                recentOrderNotifs: recentOrderNotifs
+              }, null, 2));
+
+              // 2. Turbo Shipments Audit
+              const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+              const totalOrders30d = await p.order.count({ where: { createdAt: { gte: thirtyDaysAgo } } });
+              const totalTurbo30d = await p.shipment.count({
+                where: {
+                  courier: { contains: 'turbo', mode: 'insensitive' },
+                  createdAt: { gte: thirtyDaysAgo }
+                }
+              });
+
+              console.log('TURBO_AUDIT_REAL:', JSON.stringify({
+                totalOrders30d,
+                totalTurbo30d
+              }, null, 2));
+
               process.exit(0);
             }
-            fix().catch(e => { console.error(e); process.exit(1); });
+            run().catch(e => { console.error('QUERY_ERROR:', e); process.exit(1); });
             "
