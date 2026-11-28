@@ -25,12 +25,7 @@ jobs:
           port: ${{ env.SERVER_SSH_PORT }}
           command_timeout: 5m
           script: |
-            export NVM_DIR="$HOME/.nvm"
-            [ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh"
-            cd /var/www/backend2
-            echo "=== Facebook Apps in DB ==="
-            node -e "
-            const { PrismaClient } = require('@prisma/client');
-            const p = new PrismaClient();
-            p.facebookApp.findMany().then(r => console.log(JSON.stringify(r, null, 2))).catch(e => console.error(e)).finally(() => p.\$disconnect());
-            "
+            echo "=== facebook-oauth-config.json ==="
+            cat /var/www/backend2/data/facebook-oauth-config.json 2>/dev/null || true
+            echo "=== Grep growth in backend2 .env ==="
+            grep -i growth /var/www/backend2/.env 2>/dev/null || true
