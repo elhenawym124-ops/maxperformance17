@@ -25,12 +25,23 @@ jobs:
           port: ${{ env.SERVER_SSH_PORT }}
           command_timeout: 5m
           script: |
-            APP_ID="1121885177390870"
-            APP_SECRET="4770d30073b3a7496643792f9071b063"
-            TOKEN="${APP_ID}|${APP_SECRET}"
-            echo "=== Querying Meta Graph API for Growth App ==="
-            curl -s "https://graph.facebook.com/v21.0/${APP_ID}?fields=id,name,link,category&access_token=${TOKEN}" | jq -c '.'
-            echo "=== Querying Login Configurations ==="
-            curl -s "https://graph.facebook.com/v21.0/${APP_ID}/login_configurations?access_token=${TOKEN}" | jq -c '.'
-            echo "=== Querying Permissions / App Review status ==="
-            curl -s "https://graph.facebook.com/v21.0/${APP_ID}/permissions?access_token=${TOKEN}" | jq -c '.'
+            export NVM_DIR="$HOME/.nvm"
+            [ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh"
+            cd /var/www/backend2
+            echo "=== Updating configId in facebook_apps for growth ==="
+            node -e "
+            const { PrismaClient } = require('@prisma/client');
+            const p = new PrismaClient();
+            async function main() {
+              const updated = await p.facebookApp.update({
+                where: { key: 'growth' },
+                data: { configId: '2158986791329815' }
+              });
+              console.log('Updated growth app row:', JSON.stringify(updated, null, 2));
+              const metaService = require('./services/metaAppRegistryService');
+              const connTest = await metaService.testAppConnection('growth');
+              console.log('=== testAppConnection(growth) RESULT ===');
+              console.log(JSON.stringify(connTest, null, 2));
+            }
+            main().catch(console.error).finally(() => p.\$disconnect());
+            "
