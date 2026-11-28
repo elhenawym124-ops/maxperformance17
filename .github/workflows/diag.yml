@@ -28,20 +28,17 @@ jobs:
             export NVM_DIR="$HOME/.nvm"
             [ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh"
             cd /var/www/backend2
-            echo "=== Updating configId in facebook_apps for growth ==="
             node -e "
             const { PrismaClient } = require('@prisma/client');
             const p = new PrismaClient();
-            async function main() {
-              const updated = await p.facebookApp.update({
-                where: { key: 'growth' },
-                data: { configId: '2158986791329815' }
-              });
-              console.log('Updated growth app row:', JSON.stringify(updated, null, 2));
-              const metaService = require('./services/metaAppRegistryService');
-              const connTest = await metaService.testAppConnection('growth');
-              console.log('=== testAppConnection(growth) RESULT ===');
-              console.log(JSON.stringify(connTest, null, 2));
-            }
-            main().catch(console.error).finally(() => p.\$disconnect());
+            p.facebookApp.update({
+              where: { key: 'growth' },
+              data: { configId: '2158986791329815' }
+            }).then(r => {
+              console.log('SUCCESS_UPDATED_GROWTH_APP:', JSON.stringify(r));
+              process.exit(0);
+            }).catch(e => {
+              console.error('ERROR:', e.message);
+              process.exit(1);
+            });
             "
