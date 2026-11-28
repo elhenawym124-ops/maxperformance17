@@ -25,8 +25,12 @@ jobs:
           port: ${{ env.SERVER_SSH_PORT }}
           command_timeout: 5m
           script: |
-            echo "=== Checking env and secret files on server ==="
-            ls -la /root/.secrets/ || true
-            cat /root/.secrets/cloudflare.ini || true
-            grep -i cloudflare /var/www/backend2/.env 2>/dev/null || true
-            grep -i -E "cf_|cloudflare" /root/.bashrc /root/.profile /etc/environment 2>/dev/null || true
+            export NVM_DIR="$HOME/.nvm"
+            [ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh"
+            cd /var/www/backend2
+            echo "=== Facebook Apps in DB ==="
+            node -e "
+            const { PrismaClient } = require('@prisma/client');
+            const p = new PrismaClient();
+            p.facebookApp.findMany().then(r => console.log(JSON.stringify(r, null, 2))).catch(e => console.error(e)).finally(() => p.\$disconnect());
+            "
