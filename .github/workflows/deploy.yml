@@ -407,6 +407,12 @@ jobs:
         run: node scripts/i18n-check.js
         continue-on-error: false
 
+      # 🛡️ App Contract & Modular Tools Publish Gate (Mandatory CI Enforcement)
+      - name: Validate App Contract & Modular Tool Manifests
+        run: |
+          node apps/backend/scripts/validate-app-contract.js
+        continue-on-error: false
+
       # Packaging for reliable transfer (Optimized parallel creation with fast compression & exclusions)
       - name: Package Assets
         env:
