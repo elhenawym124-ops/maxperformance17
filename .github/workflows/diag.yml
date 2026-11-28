@@ -43,19 +43,25 @@ jobs:
             const { getSharedPrismaClientAsync } = require('./services/sharedDatabase');
             async function main() {
               const prisma = await getSharedPrismaClientAsync();
-              const company = await prisma.company.findFirst({
-                where: { OR: [{ id: 'cmleybpf70028juo2wwpmp8rt' }, { name: { contains: 'Swan', mode: 'insensitive' } }] },
-                select: { id: true, turboApiKey: true }
+              const company = await prisma.company.findUnique({
+                where: { id: 'cmleybpf70028juo2wwpmp8rt' },
+                select: { id: true, name: true, turboApiKey: true, turboEnabled: true, settings: true }
               });
               let apiKey = company?.turboApiKey;
-              const carrier = await prisma.shippingCompany.findFirst({ where: { companyId: company?.id, providerKey: 'TURBO' } });
+              const carrier = await prisma.shippingCompany.findFirst({
+                where: { companyId: 'cmleybpf70028juo2wwpmp8rt', providerKey: 'TURBO' }
+              });
               let mainClientCode = 37321;
               if (carrier) {
                 let s = typeof carrier.settings === 'string' ? JSON.parse(carrier.settings || '{}') : (carrier.settings || {});
                 if (!apiKey) apiKey = carrier.apiKey || s.apiKey;
-                mainClientCode = s.mainClientCode || s.clientCode || 37321;
+                mainClientCode = s.mainClientCode || s.clientCode || s.main_client_code || 37321;
               }
-              console.log('Using apiKey:', apiKey ? apiKey.substring(0, 8) + '...' : 'NULL', 'clientCode:', mainClientCode);
+              if (!apiKey && company?.settings) {
+                let cs = typeof company.settings === 'string' ? JSON.parse(company.settings || '{}') : (company.settings || {});
+                apiKey = cs.turboApiKey || cs.shipping?.turbo?.apiKey || cs.shipping?.apiKey;
+              }
+              console.log('Company:', company?.name, 'Using apiKey:', apiKey ? apiKey.substring(0, 8) + '...' : 'NULL', 'clientCode:', mainClientCode);
               const TurboService = require('./services/turboService');
               const turboService = new TurboService(apiKey, company.id);
               try {
