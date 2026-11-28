@@ -75,8 +75,16 @@ jobs:
             exit 0
           fi
           BASE="${{ github.event.before }}"
-          if [ -z "$BASE" ] || [ "$BASE" = "0000000000000000000000000000000000000000" ]; then
-            BASE="$(git rev-parse HEAD^ 2>/dev/null || echo '')"
+          if [ -z "$BASE" ] || [ "$BASE" = "0000000000000000000000000000000000000000" ] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            # Dependabot force-pushes its branch, so github.event.before can point at a commit
+            # that no longer exists in the checkout — `git diff <bad object>` then exits 128.
+            # Fall back to the merge-base with main (whole branch change set), then to HEAD^
+            # for a single-commit push on main.
+            BASE="$(git merge-base HEAD origin/main 2>/dev/null || echo '')"
+            if [ -z "$BASE" ] || [ "$BASE" = "$(git rev-parse HEAD)" ]; then
+              BASE="$(git rev-parse HEAD^ 2>/dev/null || echo '')"
+            fi
+            echo "::warning::github.event.before is unreachable — using base ${BASE:-none}"
           fi
           if [ -n "$BASE" ]; then
             FILES=$(git diff --name-only "$BASE" HEAD -- 'apps/frontend/src/storefront/themes/*.json' ':(exclude)apps/frontend/src/storefront/themes/themes-manifest.json' | tr '\n' ' ')
