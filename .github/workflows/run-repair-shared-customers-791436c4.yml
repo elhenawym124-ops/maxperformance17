@@ -47,7 +47,7 @@ jobs:
           overwrite: true
 
       - name: Execute repair script on server
-        uses: appleboy/ssh-action@v1.0.3
+        uses: appleboy/ssh-action@v1.2.5
         env:
           COMPANY: ${{ github.event.inputs.company }}
           APPLY: ${{ github.event.inputs.apply }}
