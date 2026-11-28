@@ -25,7 +25,12 @@ jobs:
           port: ${{ env.SERVER_SSH_PORT }}
           command_timeout: 5m
           script: |
-            echo "=== facebook-oauth-config.json ==="
-            cat /var/www/backend2/data/facebook-oauth-config.json 2>/dev/null || true
-            echo "=== Grep growth in backend2 .env ==="
-            grep -i growth /var/www/backend2/.env 2>/dev/null || true
+            APP_ID="1121885177390870"
+            APP_SECRET="4770d30073b3a7496643792f9071b063"
+            TOKEN="${APP_ID}|${APP_SECRET}"
+            echo "=== Querying Meta Graph API for Growth App ==="
+            curl -s "https://graph.facebook.com/v21.0/${APP_ID}?fields=id,name,link,category&access_token=${TOKEN}" | jq -c '.'
+            echo "=== Querying Login Configurations ==="
+            curl -s "https://graph.facebook.com/v21.0/${APP_ID}/login_configurations?access_token=${TOKEN}" | jq -c '.'
+            echo "=== Querying Permissions / App Review status ==="
+            curl -s "https://graph.facebook.com/v21.0/${APP_ID}/permissions?access_token=${TOKEN}" | jq -c '.'
