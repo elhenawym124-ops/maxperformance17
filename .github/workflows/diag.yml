@@ -16,7 +16,21 @@ jobs:
     runs-on: ubuntu-latest
     
     steps:
-      - name: Setup SSH Key
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Run Turbo AutoCreate Jest Test
+        run: |
+          cd apps/backend
+          npm install --no-audit --no-fund
+          npx jest tests/services/orderService.turboAutoCreate.test.js --verbose --colors false
+
+      - name: Setup SSH Key and Run Queries
         uses: appleboy/ssh-action@v1.0.3
         with:
           host: ${{ secrets.SERVER_HOST }}
@@ -28,20 +42,22 @@ jobs:
             export NVM_DIR="$HOME/.nvm"
             [ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh"
             cd /var/www/backend2
-            node -e "
+            
+            cat << 'EOF' > /tmp/audit_script.js
             const { PrismaClient } = require('@prisma/client');
             const p = new PrismaClient();
+
             async function run() {
               console.log('=== REAL PRODUCTION QUERIES START ===');
-              
+
               // --- 1. NOTIFICATIONS AUDIT ---
               const totalNotifs = await p.notification.count();
               const unreadNotifs = await p.notification.count({ where: { isRead: false } });
               const nullUserNotifs = await p.notification.count({ where: { userId: null } });
-              
+
               const swanCompany = await p.company.findFirst({ where: { slug: 'swan' } });
               const swanNotifs = swanCompany ? await p.notification.count({ where: { companyId: swanCompany.id } }) : 0;
-              
+
               // 26 null user notifications after Nov 24
               const nullSinceNov24 = await p.notification.findMany({
                 where: {
@@ -49,23 +65,26 @@ jobs:
                   createdAt: { gte: new Date('2026-11-24T07:00:00Z') }
                 },
                 orderBy: { createdAt: 'desc' },
-                take: 10,
-                select: { id: true, type: true, title: true, createdAt: true }
+                select: { id: true, type: true, title: true, createdAt: true, companyId: true }
               });
 
-              // Find active non-trashed order with its notification
-              // Search orders created recently that have a notification
-              const recentActiveOrders = await p.order.findMany({
+              const typeCounts = {};
+              for (const n of nullSinceNov24) {
+                typeCounts[n.type] = (typeCounts[n.type] || 0) + 1;
+              }
+
+              // Candidate active non-trashed orders
+              const candidateOrders = await p.order.findMany({
                 where: {
                   status: { notIn: ['TRASH', 'CANCELLED'] }
                 },
                 orderBy: { createdAt: 'desc' },
-                take: 20,
-                select: { id: true, orderNumber: true, status: true, companyId: true, createdAt: true }
+                take: 50,
+                select: { id: true, orderNumber: true, status: true, companyId: true, createdAt: true, customerName: true, total: true }
               });
 
               let matchedOrderNotif = null;
-              for (const ord of recentActiveOrders) {
+              for (const ord of candidateOrders) {
                 const notif = await p.notification.findFirst({
                   where: {
                     companyId: ord.companyId,
@@ -83,11 +102,15 @@ jobs:
                 }
               }
 
-              // Also check any recent unread notification with userId
-              const sampleUnreadNotifs = await p.notification.findMany({
+              const recentOrderNotifications = await p.notification.findMany({
                 where: {
                   userId: { not: null },
-                  isRead: false
+                  isRead: false,
+                  OR: [
+                    { type: { contains: 'ORDER' } },
+                    { title: { contains: 'ORD-' } },
+                    { message: { contains: 'ORD-' } }
+                  ]
                 },
                 orderBy: { createdAt: 'desc' },
                 take: 5
@@ -100,10 +123,11 @@ jobs:
                 swanCompanyId: swanCompany ? swanCompany.id : null,
                 swanTotal: swanNotifs,
                 nullSinceNov24Count: nullSinceNov24.length,
-                nullSinceNov24Sample: nullSinceNov24,
+                nullSinceNov24Types: typeCounts,
+                nullSinceNov24Sample: nullSinceNov24.slice(0, 5),
                 matchedOrderNotif: matchedOrderNotif,
-                sampleUnreadNotifs: sampleUnreadNotifs
-              }));
+                recentOrderNotifications: recentOrderNotifications
+              }, null, 2));
 
               // --- 2. TURBO SHIPMENTS AUDIT ---
               const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
@@ -115,18 +139,16 @@ jobs:
                 }
               });
 
-              // Duplicate turbo shipments per order in last 30d
-              const dupOrders = await p.$queryRaw\`
+              const dupOrders = await p.$queryRaw`
                 SELECT "orderId", count(*)::int as cnt
                 FROM "shipments"
                 WHERE LOWER("courier") LIKE '%turbo%'
-                AND "createdAt" >= \${thirtyDaysAgo}
+                AND "createdAt" >= ${thirtyDaysAgo}
                 AND "orderId" IS NOT NULL
                 GROUP BY "orderId"
                 HAVING count(*) > 1
-              \`;
+              `;
 
-              // Check specific orders ORD-105695-607 and ORD-751652-608
               const specificShipments = await p.shipment.findMany({
                 where: {
                   trackingNumber: { in: ['39185858', '39185859', '39185936', '39185938'] }
@@ -147,22 +169,17 @@ jobs:
                 totalOrders30d,
                 totalTurbo30d,
                 dupOrdersCount: dupOrders.length,
+                dupOrdersSample: dupOrders.slice(0, 10),
                 specificShipments,
                 ord751652,
                 ord105695
-              }));
+              }, null, 2));
 
               console.log('=== REAL PRODUCTION QUERIES END ===');
               process.exit(0);
             }
-            run().catch(e => { console.error('QUERY_ERROR:', e); process.exit(1); });
-            "
 
-            echo "=== RUNNING JEST TEST FOR TURBO ==="
-            if [ -f "/var/www/backend2/tests/services/orderService.turboAutoCreate.test.js" ]; then
-              cd /var/www/backend2 && npx jest tests/services/orderService.turboAutoCreate.test.js --no-cache || true
-            elif [ -f "/var/www/maxperformance17/apps/backend/tests/services/orderService.turboAutoCreate.test.js" ]; then
-              cd /var/www/maxperformance17/apps/backend && npx jest tests/services/orderService.turboAutoCreate.test.js --no-cache || true
-            else
-              find /var/www -name "orderService.turboAutoCreate.test.js" 2>/dev/null
-            fi
+            run().catch(e => { console.error('QUERY_ERROR:', e); process.exit(1); });
+EOF
+
+            node /tmp/audit_script.js
