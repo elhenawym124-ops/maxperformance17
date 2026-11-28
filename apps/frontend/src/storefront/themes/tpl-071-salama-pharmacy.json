@@ -422,5 +422,7 @@
         }
       ]
     }
-  }
+  },
+  "version": "1.0.1",
+  "visualGateAuditedAt": "2026-11-28"
 }
