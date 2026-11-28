@@ -31,14 +31,12 @@ jobs:
             node -e "
             const { PrismaClient } = require('@prisma/client');
             const p = new PrismaClient();
-            p.facebookApp.update({
-              where: { key: 'growth' },
-              data: { configId: '2158986791329815' }
-            }).then(r => {
-              console.log('SUCCESS_UPDATED_GROWTH_APP:', JSON.stringify(r));
+            async function inspect() {
+              const apps = await p.facebookApp.findMany();
+              console.log('FACEBOOK_APPS_ROWS:', JSON.stringify(apps, null, 2));
+              console.log('ENV_GROWTH_APP_ID:', process.env.FB_GROWTH_APP_ID || process.env.FACEBOOK_GROWTH_APP_ID || 'none');
+              console.log('ENV_GROWTH_CONFIG_ID:', process.env.FB_GROWTH_LOGIN_CONFIG_ID || process.env.FACEBOOK_GROWTH_LOGIN_CONFIG_ID || process.env.FB_GROWTH_CONFIG_ID || 'none');
               process.exit(0);
-            }).catch(e => {
-              console.error('ERROR:', e.message);
-              process.exit(1);
-            });
+            }
+            inspect().catch(e => { console.error(e); process.exit(1); });
             "
