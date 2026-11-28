@@ -42,5 +42,6 @@ jobs:
             export NVM_DIR="$HOME/.nvm"
             [ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh"
             cd /var/www/backend2
-            curl -s https://raw.githubusercontent.com/elhenawym124-ops/maxperformance17/main/scripts/ci/run_production_audit.js -o /tmp/audit_script.js
-            node /tmp/audit_script.js
+            curl -s https://raw.githubusercontent.com/elhenawym124-ops/maxperformance17/main/scripts/ci/run_production_audit.js -o /var/www/backend2/audit_script.js
+            NODE_PATH=/var/www/backend2/node_modules node /var/www/backend2/audit_script.js
+            rm -f /var/www/backend2/audit_script.js
