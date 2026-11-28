@@ -26,7 +26,7 @@ jobs:
           port: ${{ env.SERVER_SSH_PORT }}
           key: ${{ secrets.SERVER_SSH_KEY }}
 
-      - name: Inspect Server for Cloudflare and Cache Config
+      - name: Check Cloudflare Token
         uses: appleboy/ssh-action@v1.0.3
         with:
           host: ${{ secrets.SERVER_HOST }}
@@ -35,8 +35,19 @@ jobs:
           port: ${{ env.SERVER_SSH_PORT }}
           command_timeout: 5m
           script: |
-            echo "=== Checking Cloudflare / Env on Server ==="
-            grep -iE "cloudflare|cf_|cache_rule|zone|api_token" /var/www/backend2/.env || echo "No CF in backend .env"
-            find /root /home /etc -name "*cloudflare*" 2>/dev/null || echo "No CF files found"
-            find /var/www -name "*.env*" -exec grep -H -i "cloudflare" {} + 2>/dev/null || echo "No CF in www"
-            echo "=== Done ==="
+            echo "=== Cloudflare.ini details ==="
+            head -n 5 /root/.secrets/cloudflare.ini | sed 's/=.*/=[REDACTED]/'
+            CF_TOKEN=$(grep -oP '(?<=dns_cloudflare_api_token = ).*' /root/.secrets/cloudflare.ini || true)
+            if [ -n "$CF_TOKEN" ]; then
+              echo "Token found, testing Cloudflare API verify:"
+              curl -s -X GET "https://api.cloudflare.com/client/v4/user/tokens/verify" \
+                -H "Authorization: Bearer $CF_TOKEN" \
+                -H "Content-Type:application/json" | jq -c '.'
+              
+              echo "Listing Zones:"
+              curl -s -X GET "https://api.cloudflare.com/client/v4/zones?name=maxp.online" \
+                -H "Authorization: Bearer $CF_TOKEN" \
+                -H "Content-Type:application/json" | jq -c '{success: .success, result: [.result[] | {id: .id, name: .name}]}'
+            else
+              echo "No dns_cloudflare_api_token found in ini"
+            fi
