@@ -395,11 +395,13 @@ jobs:
         run: node scripts/check-entry-chunks.cjs
         continue-on-error: false
 
-      # ⚡ Storefront Performance & Dedupe Unit Tests
-      - name: Storefront Dedupe & Image Optimization Tests
+      # ⚡ Storefront Performance, Dedupe & Search Navigation Regression Unit Tests
+      - name: Storefront Dedupe, Image Optimization & Search Navigation Tests
         if: steps.diff-check.outputs.fe-needed == 'true'
         working-directory: ./apps/frontend
-        run: node node_modules/vitest/vitest.mjs run src/storefront/__tests__/storefrontPerfDedupeAndImages.test.tsx
+        run: |
+          node node_modules/vitest/vitest.mjs run src/storefront/__tests__/storefrontPerfDedupeAndImages.test.tsx
+          node node_modules/vitest/vitest.mjs run src/storefront/__tests__/storefrontSearchResultsNavigation.test.tsx
         continue-on-error: false
 
       - name: Check i18n Consistency (AR vs EN)
