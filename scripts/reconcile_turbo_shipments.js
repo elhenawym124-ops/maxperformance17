@@ -26,7 +26,7 @@ async function reconcileTurboShipments(options = {}) {
 
     const totalTurboShipments = await prisma.shipment.count({
       where: {
-        courier: { contains: 'turbo', mode: 'insensitive' },
+        carrierType: { contains: 'TURBO', mode: 'insensitive' },
         createdAt: { gte: sinceDate }
       }
     });
@@ -35,7 +35,7 @@ async function reconcileTurboShipments(options = {}) {
     const duplicateGroups = await prisma.$queryRaw`
       SELECT "orderId", COUNT(*)::int as shipment_count
       FROM "shipments"
-      WHERE LOWER("courier") LIKE '%turbo%'
+      WHERE UPPER("carrierType") LIKE '%TURBO%'
         AND "createdAt" >= ${sinceDate}
         AND "orderId" IS NOT NULL
       GROUP BY "orderId"
@@ -53,7 +53,7 @@ async function reconcileTurboShipments(options = {}) {
       const shipments = await prisma.shipment.findMany({
         where: {
           orderId: group.orderId,
-          courier: { contains: 'turbo', mode: 'insensitive' }
+          carrierType: { contains: 'TURBO', mode: 'insensitive' }
         },
         orderBy: { createdAt: 'asc' }
       });

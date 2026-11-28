@@ -88,7 +88,7 @@ async function run() {
   const totalOrders30d = await p.order.count({ where: { createdAt: { gte: thirtyDaysAgo } } });
   const totalTurbo30d = await p.shipment.count({
     where: {
-      courier: { contains: 'turbo', mode: 'insensitive' },
+      carrierType: { contains: 'TURBO', mode: 'insensitive' },
       createdAt: { gte: thirtyDaysAgo }
     }
   });
@@ -96,7 +96,7 @@ async function run() {
   const dupOrders = await p.$queryRaw`
     SELECT "orderId", count(*)::int as cnt
     FROM "shipments"
-    WHERE LOWER("courier") LIKE '%turbo%'
+    WHERE UPPER("carrierType") LIKE '%TURBO%'
     AND "createdAt" >= ${thirtyDaysAgo}
     AND "orderId" IS NOT NULL
     GROUP BY "orderId"
