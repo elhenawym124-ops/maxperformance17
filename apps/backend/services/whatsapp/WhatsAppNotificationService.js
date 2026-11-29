@@ -1485,6 +1485,7 @@ async function sendNotification(options) {
     // 3. التحقق من ساعات الهدوء
     // استثناء: الطلبات الحرجة وتأكيدات الطلب الفورية ورسائل onboarding / الاشتراك الخاصة بالشركات تُرسل فوراً.
     const bypassQuietHours =
+      Boolean(options.bypassQuietHours) ||
       eventType === 'ORDER_CREATED' ||
       eventType === 'ORDER_CONFIRMED' ||
       eventType === 'CONFIRMED' ||
@@ -2732,14 +2733,29 @@ async function scheduleNotification(options) {
       console.log(`📅 [WHATSAPP-QUEUE] No session at schedule time for company ${deliveryCompanyId} — will defer session resolution to processing.`);
     }
 
-    // 3. جلب القالب
-    let template = await prisma.whatsAppNotificationTemplate.findFirst({
-      where: { companyId: deliveryCompanyId, eventType, isActive: true }
-    });
+    // 3. تحديد مزوّد الجلسة ثم جلب القالب الأنسب له (نفضّل قالب META_CLOUD المعتمد لـ META_CLOUD)
+    let scheduledProvider = 'BAILEYS';
+    if (sessionId) {
+      const scheduledSession = await safeQuery(() => prisma.whatsAppSession.findUnique({
+        where: { id: sessionId },
+        select: { provider: true }
+      }));
+      if (scheduledSession?.provider) scheduledProvider = scheduledSession.provider;
+    }
+
+    let template = await safeQuery(() => findNotificationTemplateForEvent(
+      deliveryCompanyId,
+      eventType,
+      scheduledProvider,
+      prisma
+    ));
     if (!template && deliveryCompanyId !== companyId) {
-      template = await prisma.whatsAppNotificationTemplate.findFirst({
-        where: { companyId, eventType, isActive: true }
-      });
+      template = await safeQuery(() => findNotificationTemplateForEvent(
+        companyId,
+        eventType,
+        scheduledProvider,
+        prisma
+      ));
     }
 
     const isOrderEvent = isOrderCategory(category, eventType);
@@ -2758,14 +2774,6 @@ async function scheduleNotification(options) {
 
     // 🛡️ نفس الحارس المركزي قبل كتابة أي صف في الطابور: رسالة ميتا بدون قالب
     // معتمد مالهاش أي فرصة نجاح — منعها هنا بيمنع آلاف محاولات الـ retry لاحقًا.
-    let scheduledProvider = 'BAILEYS';
-    if (sessionId) {
-      const scheduledSession = await safeQuery(() => prisma.whatsAppSession.findUnique({
-        where: { id: sessionId },
-        select: { provider: true }
-      }));
-      if (scheduledSession?.provider) scheduledProvider = scheduledSession.provider;
-    }
     const scheduleGate = NotificationSendGuard.guardNotificationSend({
       companyId,
       eventType,
@@ -3978,6 +3986,75 @@ async function processNotificationQueue() {
               `🚫 [WHATSAPP-QUEUE] ${notification.eventType} dropped for company ${notification.companyId} ` +
               `(code=${queueGate.errorCode}) — zero Meta calls, zero retries.`
             );
+            continue;
+          }
+
+          // ☁️ [META-CLOUD] السلات غير المكتملة المجدولة (مثل رسالة الـ 15 دقيقة INCOMPLETE_CART_FIRST_APPEARANCE):
+          // نعيد بناء المتغيرات الطازجة من GuestCart ونمر عبر sendNotification ليُرسل بقالب ميتا المعتمد لا بنص حر.
+          if (notification.cartId && queueTemplate?.metaTemplateName) {
+            const { formatCartItemsText } = require('./orderItemFormatter');
+            const { buildCartRecoveryUrl } = require('../../utils/cartRecoveryHelper');
+            const cart = await safeQuery(() => prisma.guestCart.findFirst({
+              where: {
+                companyId: notification.companyId,
+                OR: [{ cartId: notification.cartId }, { id: notification.cartId }]
+              }
+            }));
+            let checkoutData = {};
+            let items = [];
+            try {
+              checkoutData = typeof cart?.checkoutData === 'string'
+                ? JSON.parse(cart.checkoutData)
+                : (cart?.checkoutData || {});
+            } catch { checkoutData = {}; }
+            try {
+              items = typeof cart?.items === 'string'
+                ? JSON.parse(cart.items)
+                : (cart?.items || []);
+            } catch { items = []; }
+
+            const canonicalCartId = cart?.cartId || notification.cartId;
+            const customerName = notification.recipientName || checkoutData?.guestName || checkoutData?.customerName || checkoutData?.fullName || checkoutData?.name || 'عميلنا العزيز';
+            const total = cart ? (typeof cart.total === 'string' ? parseFloat(cart.total) || 0 : Number(cart.total || 0)) : 0;
+            const itemCount = (Array.isArray(items) ? items.length : 0).toString();
+            const orderItems = formatCartItemsText(items);
+            const cartUrl = await buildCartRecoveryUrl(notification.companyId, canonicalCartId);
+
+            const sendRes = await sendNotification({
+              companyId: notification.companyId,
+              recipientPhone: notification.recipientPhone,
+              recipientName: customerName,
+              recipientType: notification.recipientType || 'CUSTOMER',
+              category: 'ABANDONED_CART',
+              eventType: notification.eventType,
+              preferredTemplateId: queueTemplate.id,
+              channel: 'META_CLOUD',
+              variables: {
+                customerName,
+                orderItems,
+                itemCount,
+                itemsCount: itemCount,
+                total: total.toString(),
+                cartTotal: total.toString(),
+                currency: 'EGP',
+                cartUrl,
+                checkoutUrl: cartUrl,
+                cartId: canonicalCartId
+              },
+              customerId: notification.customerId,
+              cartId: canonicalCartId,
+              priority: notification.priority || 3,
+              scheduleAt: null,
+              bypassQuietHours: true
+            });
+
+            await prisma.whatsAppNotificationQueue.update({
+              where: { id: notification.id },
+              data: {
+                status: sendRes?.success ? 'SENT' : 'FAILED',
+                processedAt: new Date()
+              }
+            });
             continue;
           }
         }

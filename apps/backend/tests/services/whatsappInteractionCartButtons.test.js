@@ -119,4 +119,30 @@ describe('WhatsAppInteractionService incomplete cart button actions', () => {
       expect.any(String)
     );
   });
+
+  test('DUPLICATE_ORDER from confirm_cart sends chat confirmation reply when order stays DUPLICATE_ORDER', async () => {
+    mockConvertSingleIncompleteCart.mockResolvedValue({
+      success: true,
+      data: { id: 'ord-dup-1', orderNumber: 'ORD-999مكرر', status: 'DUPLICATE_ORDER' },
+    });
+    WhatsAppInteractionService.updateOrderStatus = jest.fn().mockResolvedValue({
+      id: 'ord-dup-1',
+      orderNumber: 'ORD-999مكرر',
+      status: 'DUPLICATE_ORDER',
+    });
+
+    const result = await WhatsAppInteractionService.handleButtonResponse(
+      'sess-1',
+      'cmp-1',
+      '201145291197@s.whatsapp.net',
+      { id: 'confirm_cart_cart-dup-1', text: 'تأكيد الطلب' }
+    );
+
+    expect(mockSendText).toHaveBeenCalledWith(
+      'sess-1',
+      '201145291197@s.whatsapp.net',
+      expect.stringContaining('ORD-999مكرر')
+    );
+    expect(result.status).toBe('DUPLICATE_ORDER');
+  });
 });

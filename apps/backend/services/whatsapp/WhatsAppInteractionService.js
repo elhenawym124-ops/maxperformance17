@@ -504,12 +504,23 @@ const WhatsAppInteractionService = {
             });
 
             if (converted?.success && converted.data?.id) {
-                return await this.updateOrderStatus(
+                const updated = await this.updateOrderStatus(
                     converted.data.id,
                     companyId,
                     'CONFIRMED',
                     'تم تأكيد الطلب غير المكتمل مباشرة عبر زر واتساب ✅'
                 );
+                if (
+                    String(converted.data.status || '').toUpperCase() === 'DUPLICATE_ORDER' &&
+                    (!updated || String(updated.status || '').toUpperCase() !== 'CONFIRMED')
+                ) {
+                    await WhatsAppMessageHandler.sendText(
+                        sessionId,
+                        remoteJid,
+                        `تم استلام تأكيدك وتسجيل الطلب رقم ${converted.data.orderNumber || ''} بنجاح ✅\nسيقوم فريقنا بمراجعته وتجهيزه لك في أسرع وقت 🙏`
+                    );
+                }
+                return updated || { success: true, orderId: converted.data.id, orderNumber: converted.data.orderNumber };
             }
 
             if (converted?.code === 'CART_ALREADY_CONVERTED' && converted.orderId) {

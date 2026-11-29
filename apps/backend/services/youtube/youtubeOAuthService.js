@@ -6,6 +6,7 @@
 
 const { getSharedPrismaClient } = require('../sharedDatabase');
 const youtubeTransport = require('./youtubeTransport');
+const { encryptField, decryptField } = require('../../utils/fieldEncryption');
 
 const GOOGLE_AUTH_BASE = 'https://accounts.google.com/o/oauth2/v2/auth';
 const GOOGLE_TOKEN_URL = 'https://oauth2.googleapis.com/token';
@@ -54,10 +55,18 @@ async function getSettings(companyId) {
 }
 
 async function getAccount(companyId) {
-  return prisma().youTubeAccount.findFirst({
+  const account = await prisma().youTubeAccount.findFirst({
     where: { companyId, status: 'connected' },
     orderBy: { updatedAt: 'desc' },
   });
+  if (!account) return null;
+
+  // Tokens are encrypted at rest (enc:v1:...); legacy plaintext rows pass through unchanged.
+  return {
+    ...account,
+    accessToken: decryptField(account.accessToken) || null,
+    refreshToken: decryptField(account.refreshToken) || null,
+  };
 }
 
 async function upsertAccount(companyId, data) {
@@ -103,8 +112,8 @@ async function saveToken(companyId, tokenData, channelInfo = {}) {
     channelId,
     channelTitle,
     avatarUrl,
-    accessToken,
-    refreshToken: refreshToken || null,
+    accessToken: encryptField(accessToken),
+    refreshToken: refreshToken ? encryptField(refreshToken) : null,
     tokenExpiresAt,
     scopes,
     source: 'oauth',
@@ -197,8 +206,8 @@ async function getValidAccessToken(account, companyId) {
       await prisma().youTubeAccount.update({
         where: { id: account.id },
         data: {
-          accessToken: newToken,
-          refreshToken: data?.refresh_token || account.refreshToken,
+          accessToken: encryptField(newToken),
+          refreshToken: encryptField(data?.refresh_token || account.refreshToken),
           tokenExpiresAt,
         },
       });
