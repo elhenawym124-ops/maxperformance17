@@ -22,8 +22,8 @@
   "marketplace": {
     "category": "sales",
     "kind": "solo",
-    "tier": "pro",
-    "priceMonthly": 390,
+    "tier": "free",
+    "priceMonthly": 0,
     "visible": true,
     "requiredAppSlug": "whatsapp-business",
     "allowedCompanyIds": [],
