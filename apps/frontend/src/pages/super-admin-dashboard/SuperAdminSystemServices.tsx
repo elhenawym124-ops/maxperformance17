@@ -3,6 +3,7 @@ import { Layers, Power, PowerOff } from "lucide-react";
 
 import { Badge } from "../../components/ui/badge";
 import { cn } from "../../lib/utils";
+import { formatNumber } from "../../utils/formatNumber";
 import { DashboardData } from "./types";
 
 interface SuperAdminSystemServicesProps {
@@ -100,7 +101,7 @@ export const SuperAdminSystemServices: React.FC<SuperAdminSystemServicesProps> =
           </div>
         </div>
         <Badge variant="outline" className="text-[10px] font-mono">
-          {systems.length} خدمة
+          {formatNumber(systems.length)} خدمة
         </Badge>
       </div>
       <div className="grid gap-2.5 sm:grid-cols-2">

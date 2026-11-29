@@ -177,7 +177,8 @@ async function runE2ESimulation() {
   console.log('\n🎉 ALL E2E PERSISTENT AGENT & WORKER SIMULATION TESTS PASSED (100%)!');
 }
 
-runE2ESimulation().catch(err => {
-  console.error('❌ E2E Simulation Failed:', err);
-  process.exit(1);
+describe('Swan Persistent Agent & Worker', () => {
+  test('E2E Simulation: Multi-channel, Dedupe, Kill-Switch, Escalations & Worker', async () => {
+    await runE2ESimulation();
+  }, 30000);
 });

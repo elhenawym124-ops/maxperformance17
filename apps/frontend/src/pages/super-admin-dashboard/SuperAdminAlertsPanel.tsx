@@ -3,6 +3,7 @@ import { AlertTriangle, XCircle } from "lucide-react";
 
 import { Badge } from "../../components/ui/badge";
 import { cn } from "../../lib/utils";
+import { formatNumber } from "../../utils/formatNumber";
 import { DashboardData } from "./types";
 
 interface SuperAdminAlertsPanelProps {
@@ -62,7 +63,7 @@ export const SuperAdminAlertsPanel: React.FC<SuperAdminAlertsPanelProps> = ({
           </div>
         </div>
         <Badge variant="outline" className="text-[10px] font-mono">
-          {alerts.length} تنبيه
+          {formatNumber(alerts.length)} تنبيه
         </Badge>
       </div>
       <div className="space-y-2">

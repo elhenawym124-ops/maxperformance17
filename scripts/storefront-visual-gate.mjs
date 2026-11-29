@@ -151,7 +151,7 @@ const collect = async (browser, themeId, direction, shotsPrefix, shifts) => {
       }).observe({ type: 'layout-shift', buffered: true });
     } catch { /* older chromium */ }
   });
-  const url = `${BASE_URL}/store?previewTheme=${themeId}&previewSource=marketplace&preview=1`;
+  const url = `${BASE_URL}/store?companyId=company123&previewTheme=${themeId}&previewSource=marketplace&preview=1`;
   const result = { url };
   try {
     await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 60000 });

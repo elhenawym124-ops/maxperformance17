@@ -47,6 +47,28 @@ async function resolveCompanyRecipientUserIds(companyId, preferredUserId = null)
     if (anyUser) {
       return [anyUser.id];
     }
+
+    // 3. Fallback: company creator
+    const company = await db.company.findUnique({
+      where: { id: companyId },
+      select: { createdById: true },
+    }).catch(() => null);
+    if (company?.createdById) {
+      return [company.createdById];
+    }
+
+    // 4. Fallback: any active platform super-admin or admin
+    const adminUser = await db.user.findFirst({
+      where: {
+        isActive: true,
+        role: { in: ['SUPER_ADMIN', 'ADMIN'] },
+      },
+      select: { id: true },
+      orderBy: { createdAt: 'asc' },
+    }).catch(() => null);
+    if (adminUser) {
+      return [adminUser.id];
+    }
   } catch (err) {
     console.warn('[notificationService] Error resolving company users:', err.message);
   }
@@ -162,23 +184,9 @@ async function createOrderNotification({ companyId, order, source = 'storefront'
       }
     }
   } else {
-    // Fallback only if no users exist for company
-    try {
-      const notif = await db.notification.create({
-        data: {
-          companyId,
-          userId: null,
-          type: 'order_created',
-          title,
-          message,
-          data: metaData,
-          isRead: false,
-        },
-      });
-      createdNotifications.push(notif);
-    } catch (err) {
-      console.warn('[notificationService] Fallback order notif creation failed:', err.message);
-    }
+    // 🛡️ Strict Red-Line Guard: NEVER create order_created notifications with userId: null
+    console.warn(`⚠️ [notificationService] Zero recipients resolved for company ${companyId} on order ${orderNumber}. Suppressing notification to guarantee zero NULL userId rows.`);
+    return null;
   }
 
   // Also emit to company room
@@ -243,6 +251,11 @@ async function createNotification({
     if (targetUsers.length > 0) {
       resolvedUserId = targetUsers[0];
     }
+  }
+
+  if (!resolvedUserId) {
+    console.warn(`⚠️ [notificationService] Suppressing notification "${title}" for company ${companyId}: No valid recipient user resolved.`);
+    return null;
   }
 
   try {
