@@ -17,6 +17,10 @@ import {
   Trash2,
   Users,
 } from "lucide-react";
+import { EventsSection } from "./status-alerts/EventsSection";
+import { MessageContentSection } from "./status-alerts/MessageContentSection";
+import { DeliveryLogSection } from "./status-alerts/DeliveryLogSection";
+import type { StatusAlertEvents, StatusAlertMessageFields } from "./status-alerts/types";
 
 interface OrderStatusItem {
   id?: string;
@@ -42,6 +46,8 @@ interface ChannelStatusMeta {
 
 export interface StatusAlertSettings {
   enabled: boolean;
+  events: StatusAlertEvents;
+  messageFields: StatusAlertMessageFields;
   statuses: string[];
   channels: {
     inApp: boolean;
@@ -98,6 +104,8 @@ const WINDOW_PRESETS = [0, 5, 15, 30, 60];
 
 const DEFAULT_SETTINGS: StatusAlertSettings = {
   enabled: true,
+  events: { newOrder: false, statusChange: true },
+  messageFields: { items: true, totals: true, address: true, payment: true, orderLink: true },
   statuses: ["SHIPPED"],
   channels: { inApp: true, whatsapp: true, telegram: false },
   recipients: {
@@ -115,6 +123,17 @@ function normalizeClientSettings(raw?: Partial<StatusAlertSettings> | null): Sta
   const source = raw || {};
   return {
     enabled: typeof source.enabled === "boolean" ? source.enabled : true,
+    events: {
+      newOrder: source.events?.newOrder === true,
+      statusChange: source.events?.statusChange !== false,
+    },
+    messageFields: {
+      items: source.messageFields?.items !== false,
+      totals: source.messageFields?.totals !== false,
+      address: source.messageFields?.address !== false,
+      payment: source.messageFields?.payment !== false,
+      orderLink: source.messageFields?.orderLink !== false,
+    },
     statuses: Array.isArray(source.statuses) ? source.statuses : ["SHIPPED"],
     channels: {
       inApp: source.channels?.inApp ?? true,
@@ -157,6 +176,8 @@ export const StatusAlertsSettings: React.FC<StatusAlertsSettingsProps> = ({
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [testing, setTesting] = useState(false);
+  const [testingNewOrder, setTestingNewOrder] = useState(false);
+  const [logsRefreshToken, setLogsRefreshToken] = useState(0);
   const [newPhone, setNewPhone] = useState("");
   const [newTelegramChatId, setNewTelegramChatId] = useState("");
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
@@ -233,6 +254,8 @@ export const StatusAlertsSettings: React.FC<StatusAlertsSettingsProps> = ({
       setSaving(true);
       const res = await apiClient.put("/order-status-alerts", {
         enabled: next.enabled,
+        events: next.events,
+        messageFields: next.messageFields,
         statuses: next.statuses,
         channels: next.channels,
         recipients: next.recipients,
@@ -300,6 +323,26 @@ export const StatusAlertsSettings: React.FC<StatusAlertsSettingsProps> = ({
           : [...prev.statuses, code],
       };
     });
+  };
+
+  const handleToggleEvent = (key: keyof StatusAlertEvents) => {
+    applyAndPersist((prev) => ({
+      ...prev,
+      events: {
+        ...prev.events,
+        [key]: !prev.events[key],
+      },
+    }));
+  };
+
+  const handleToggleMessageField = (key: keyof StatusAlertMessageFields) => {
+    applyAndPersist((prev) => ({
+      ...prev,
+      messageFields: {
+        ...prev.messageFields,
+        [key]: !prev.messageFields[key],
+      },
+    }));
   };
 
   const handleToggleChannel = (channel: "inApp" | "whatsapp" | "telegram") => {
@@ -441,8 +484,11 @@ export const StatusAlertsSettings: React.FC<StatusAlertsSettingsProps> = ({
     try {
       setTesting(true);
       setTestResult(null);
-      const res = await apiClient.post("/order-status-alerts/test", {
+      const res = await apiClient.post<{ success?: boolean; message?: string; data?: TestAlertResult }>("/order-status-alerts/test", {
+        event: settings.events.newOrder ? "newOrder" : "statusChange",
         enabled: settings.enabled,
+        events: settings.events,
+        messageFields: settings.messageFields,
         statuses: settings.statuses,
         channels: settings.channels,
         recipients: settings.recipients,
@@ -456,6 +502,7 @@ export const StatusAlertsSettings: React.FC<StatusAlertsSettingsProps> = ({
         } else {
           toast.warning("تمت محاولة الاختبار — راجع حالة القنوات أدناه");
         }
+        setLogsRefreshToken((token) => token + 1);
       } else {
         toast.error(res.data?.message || "فشل إرسال التنبيه التجريبي");
       }
@@ -464,6 +511,39 @@ export const StatusAlertsSettings: React.FC<StatusAlertsSettingsProps> = ({
       toast.error(error?.response?.data?.message || "حدث خطأ أثناء اختبار التنبيه");
     } finally {
       setTesting(false);
+    }
+  };
+
+  const handleTestNewOrder = async () => {
+    try {
+      setTestingNewOrder(true);
+      const res = await apiClient.post<{ success?: boolean; message?: string; data?: TestAlertResult }>("/order-status-alerts/test", {
+        event: "newOrder",
+        enabled: settings.enabled,
+        events: { ...settings.events, newOrder: true },
+        messageFields: settings.messageFields,
+        statuses: settings.statuses,
+        channels: settings.channels,
+        recipients: settings.recipients,
+        windowMinutes: settings.windowMinutes,
+      });
+      if (res.data?.success && res.data?.data) {
+        const result: TestAlertResult = res.data.data;
+        setTestResult(result);
+        if (result.inApp || result.whatsapp?.success || result.telegram?.success) {
+          toast.success("تم إرسال نموذج رسالة الطلب");
+        } else {
+          toast.warning("تمت المحاولة — راجع سبب الفشل في السجل");
+        }
+        setLogsRefreshToken((token) => token + 1);
+      } else {
+        toast.error(res.data?.message || "فشل إرسال نموذج رسالة الطلب");
+      }
+    } catch (error: any) {
+      console.error("Error sending new order test alert:", error);
+      toast.error(error?.response?.data?.message || "حدث خطأ أثناء اختبار رسالة الطلب");
+    } finally {
+      setTestingNewOrder(false);
     }
   };
 
@@ -484,7 +564,7 @@ export const StatusAlertsSettings: React.FC<StatusAlertsSettingsProps> = ({
   return (
     <div
       dir="rtl"
-      className={isEmbedded ? "space-y-4" : "max-w-5xl mx-auto p-4 sm:p-6 space-y-4"}
+      className={isEmbedded ? "space-y-4" : "max-w-5xl mx-auto px-0 py-4 sm:p-6 space-y-4"}
     >
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-card border border-border/70 rounded-xl p-4 shadow-2xs">
@@ -496,16 +576,16 @@ export const StatusAlertsSettings: React.FC<StatusAlertsSettingsProps> = ({
               </span>
               <span className="text-xs text-muted-foreground">/</span>
               <span className="text-xs font-semibold text-foreground">
-                تنبيهات تغيير الحالة
+                تنبيهات الطلبات
               </span>
             </div>
           )}
           <h1 className="text-base font-semibold text-foreground flex items-center gap-2">
             <BellRing className="w-4 h-4 text-primary" />
-            إعدادات التنبيه الفوري لتغيير حالة الطلب
+            تنبيهات الطلبات على واتساب وتيليجرام
           </h1>
           <p className="text-xs text-muted-foreground">
-            تنبيه فوري للفريق والمالك داخل التطبيق وعبر واتساب وتيليجرام عند انتقال الطلب لأي حالة مختارة
+            تنبيه فوري للمالك والفريق داخل التطبيق وعبر واتساب وتيليجرام عند وصول طلب جديد أو انتقاله لحالة مختارة
           </p>
         </div>
 
@@ -603,17 +683,17 @@ export const StatusAlertsSettings: React.FC<StatusAlertsSettingsProps> = ({
       <div className="bg-card border border-border/70 rounded-xl p-4 flex items-center justify-between gap-4">
         <div className="space-y-0.5">
           <div className="text-sm font-semibold text-foreground">
-            تفعيل تنبيهات تغيير الحالة
+            تفعيل تنبيهات الطلبات
           </div>
           <p className="text-xs text-muted-foreground">
-            عند التعطيل لن يتم إرسال أي إشعار داخلي أو رسالة واتساب أو تيليجرام تلقائية عند تغيير حالة الطلب
+            عند التعطيل لن يتم إرسال أي إشعار داخلي أو رسالة واتساب أو تيليجرام تلقائية للطلبات
           </p>
         </div>
         <button
           type="button"
           role="switch"
           aria-checked={settings.enabled}
-          aria-label="تفعيل تنبيهات تغيير الحالة"
+          aria-label="تفعيل تنبيهات الطلبات"
           onClick={handleToggleMaster}
           disabled={saving}
           className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors ${
@@ -627,6 +707,9 @@ export const StatusAlertsSettings: React.FC<StatusAlertsSettingsProps> = ({
           />
         </button>
       </div>
+
+      {/* Event selection */}
+      <EventsSection events={settings.events} disabled={saving} onToggle={handleToggleEvent} />
 
       {/* Status toggles */}
       <div className="bg-card border border-border/70 rounded-xl p-4 space-y-3">
@@ -837,6 +920,15 @@ export const StatusAlertsSettings: React.FC<StatusAlertsSettingsProps> = ({
         </div>
       </div>
 
+      {/* New-order message content */}
+      <MessageContentSection
+        fields={settings.messageFields}
+        disabled={saving}
+        testing={testingNewOrder}
+        onToggle={handleToggleMessageField}
+        onTest={handleTestNewOrder}
+      />
+
       {/* Recipients */}
       <div className="bg-card border border-border/70 rounded-xl p-4 space-y-4">
         <div>
@@ -917,7 +1009,7 @@ export const StatusAlertsSettings: React.FC<StatusAlertsSettingsProps> = ({
             <Phone className="w-3.5 h-3.5 text-primary" />
             أرقام واتساب إضافية (يدوية)
           </label>
-          <div className="flex items-center gap-2 max-w-md">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2 w-full max-w-md">
             <input
               type="text"
               value={newPhone}
@@ -930,13 +1022,13 @@ export const StatusAlertsSettings: React.FC<StatusAlertsSettingsProps> = ({
               }}
               placeholder="مثال: 201012345678"
               dir="ltr"
-              className="flex-1 h-9 px-3 rounded-lg border border-border bg-background text-xs font-mono"
+              className="w-full min-w-0 h-9 px-3 rounded-lg border border-border bg-background text-xs font-mono"
             />
             <button
               type="button"
               onClick={handleAddPhone}
               disabled={!newPhone.trim() || saving}
-              className="inline-flex items-center gap-1 px-3 h-9 rounded-lg border border-border bg-muted/50 hover:bg-muted text-xs font-medium disabled:opacity-50 cursor-pointer"
+              className="inline-flex items-center justify-center gap-1 px-3 h-9 rounded-lg border border-border bg-muted/50 hover:bg-muted text-xs font-medium disabled:opacity-50 cursor-pointer shrink-0"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>إضافة رقم</span>
@@ -980,7 +1072,7 @@ export const StatusAlertsSettings: React.FC<StatusAlertsSettingsProps> = ({
             <Send className="w-3.5 h-3.5 text-primary" />
             معرّفات تيليجرام (Telegram Chat IDs)
           </label>
-          <div className="flex items-center gap-2 max-w-md">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2 w-full max-w-md">
             <input
               type="text"
               value={newTelegramChatId}
@@ -993,13 +1085,13 @@ export const StatusAlertsSettings: React.FC<StatusAlertsSettingsProps> = ({
               }}
               placeholder="مثال: 123456789 أو -1001234567890"
               dir="ltr"
-              className="flex-1 h-9 px-3 rounded-lg border border-border bg-background text-xs font-mono"
+              className="w-full min-w-0 h-9 px-3 rounded-lg border border-border bg-background text-xs font-mono"
             />
             <button
               type="button"
               onClick={handleAddTelegramChatId}
               disabled={!newTelegramChatId.trim() || saving}
-              className="inline-flex items-center gap-1 px-3 h-9 rounded-lg border border-border bg-muted/50 hover:bg-muted text-xs font-medium disabled:opacity-50 cursor-pointer"
+              className="inline-flex items-center justify-center gap-1 px-3 h-9 rounded-lg border border-border bg-muted/50 hover:bg-muted text-xs font-medium disabled:opacity-50 cursor-pointer shrink-0"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>إضافة معرّف</span>
@@ -1030,6 +1122,9 @@ export const StatusAlertsSettings: React.FC<StatusAlertsSettingsProps> = ({
           )}
         </div>
       </div>
+
+      {/* Delivery log */}
+      <DeliveryLogSection refreshToken={logsRefreshToken} />
     </div>
   );
 };

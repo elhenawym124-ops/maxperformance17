@@ -928,6 +928,29 @@ class OrderService {
       }
 
       //console.log('✅ Order created successfully:', order.orderNumber);
+      // OWNER ALERT: notify owner/team on WhatsApp/Telegram for new conversation orders (opt-in)
+      if (!isDuplicate) {
+        try {
+          const { alertNewOrder } = require('./orderStatusAlertService');
+          void alertNewOrder({
+            companyId,
+            order: {
+              ...order,
+              orderItems: order.orderItems || order.items || [],
+              customerName: order.customerName || customerName,
+              customerPhone: order.customerPhone || customerPhone,
+            },
+            orderId: order.id,
+            source: 'conversation',
+            prisma: this.getPrisma(),
+          }).catch((alertErr) => {
+            console.warn('WARN [ORDER-NEW-ALERT] conversation dispatch failed:', alertErr?.message || alertErr);
+          });
+        } catch (alertBootstrapError) {
+          console.warn('WARN [ORDER-NEW-ALERT] conversation bootstrap failed:', alertBootstrapError?.message);
+        }
+      }
+
       return { ...order, customer };
 
     } catch (error) {

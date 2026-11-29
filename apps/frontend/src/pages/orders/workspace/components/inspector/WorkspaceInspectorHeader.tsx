@@ -4,6 +4,7 @@ import {
   CalendarIcon,
   ArrowTopRightOnSquareIcon,
   ShieldCheckIcon,
+  PaperAirplaneIcon,
 } from '@heroicons/react/24/outline';
 import { AgentWorkload, WorkspaceOrder } from '../../types';
 import { WorkspaceCustomerEditor } from '../../WorkspaceCustomerEditor';
@@ -14,6 +15,7 @@ interface WorkspaceInspectorHeaderProps {
   isReadOnly: boolean;
   onOpenDetailsModal: (order: WorkspaceOrder) => void;
   onOpenWhatsAppDrawer: () => void;
+  onOpenForward: () => void;
   onConfirm: (order: WorkspaceOrder) => void;
   onCancel: (order: WorkspaceOrder) => void;
   onLogCall: (order: WorkspaceOrder, result: string) => void;
@@ -44,6 +46,7 @@ export const WorkspaceInspectorHeader: React.FC<WorkspaceInspectorHeaderProps> =
   isReadOnly,
   onOpenDetailsModal,
   onOpenWhatsAppDrawer,
+  onOpenForward,
   onConfirm,
   onCancel,
   onLogCall,
@@ -112,6 +115,19 @@ export const WorkspaceInspectorHeader: React.FC<WorkspaceInspectorHeaderProps> =
             >
               <ChatBubbleOvalLeftEllipsisIcon className="h-4 w-4" />
               <span>{isArabic ? 'واتساب' : 'WhatsApp'}</span>
+            </button>
+          )}
+
+          {!isReadOnly && (
+            <button
+              type="button"
+              onClick={onOpenForward}
+              data-testid="workspace-forward-order-btn"
+              className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border/60 bg-muted/30 px-2.5 text-xs font-bold text-muted-foreground transition-transform active:scale-[0.98] hover:bg-muted/60 hover:text-foreground"
+              title={isArabic ? 'إرسال تفاصيل الطلب لواتساب أو تيليجرام (المالك/رقم محدد)' : 'Forward order to WhatsApp or Telegram'}
+            >
+              <PaperAirplaneIcon className="h-4 w-4" />
+              <span className="hidden sm:inline">{isArabic ? 'إرسال' : 'Send'}</span>
             </button>
           )}
 

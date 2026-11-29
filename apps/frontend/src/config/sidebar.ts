@@ -1337,7 +1337,7 @@ export const getSidebarConfig = (
                     label: t('sidebar.ordersSettings'),
                     requiredPermissions: ['orders.settings.view', 'orders.customer-blocks.view', 'orders.workflow.view', 'orders.whatsapp-notifications.view', 'orders.integrations.view'],
                     children: [
-                        { to: '/settings/orders/status-alerts', label: isEn ? 'Order Status Alerts' : 'تنبيهات حالات الطلبات', requiredPermissions: ['orders.settings.view'] },
+                        { to: '/settings/orders/status-alerts', label: isEn ? 'Order Alerts' : 'تنبيهات الطلبات', requiredPermissions: ['orders.settings.view'] },
                         { to: '/settings/customer-blocks', label: t('sidebar.customerBlockSettings'), requiredPermissions: ['orders.customer-blocks.view'], hidden: !isAppActive('customer-blocks') },
                         { to: '/settings/order-workflow', label: t('sidebar.orderWorkflow'), requiredPermissions: ['orders.workflow.view'], hidden: !isAppActive('order-workflow') },
                         { to: '/settings/cod-deposit', label: t('sidebar.codDeposit'), requiredPermissions: ['orders.settings.view'], hidden: !isAppActive('cod-deposit') },

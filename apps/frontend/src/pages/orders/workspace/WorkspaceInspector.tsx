@@ -11,6 +11,7 @@ import { WorkspaceInspectorHeader } from './components/inspector/WorkspaceInspec
 import { WorkspaceInspectorItemsSection } from './components/inspector/WorkspaceInspectorItemsSection';
 import { WorkspaceInspectorDispositions } from './components/inspector/WorkspaceInspectorDispositions';
 import { WorkspaceInspectorActionBar } from './components/inspector/WorkspaceInspectorActionBar';
+import { WorkspaceForwardOrderModal } from './components/inspector/WorkspaceForwardOrderModal';
 
 export interface WorkspaceInspectorProps {
   order: WorkspaceOrder | null;
@@ -73,10 +74,12 @@ export const WorkspaceInspector: React.FC<WorkspaceInspectorProps> = ({
 
   const [isEditingItems, setIsEditingItems] = useState(false);
   const [isWhatsAppDrawerOpen, setIsWhatsAppDrawerOpen] = useState(false);
+  const [isForwardOpen, setIsForwardOpen] = useState(false);
 
   // Close WhatsApp drawer whenever order switches
   useEffect(() => {
     setIsWhatsAppDrawerOpen(false);
+    setIsForwardOpen(false);
   }, [order?.id]);
 
   if (!order) {
@@ -101,6 +104,7 @@ export const WorkspaceInspector: React.FC<WorkspaceInspectorProps> = ({
         isReadOnly={isReadOnly}
         onOpenDetailsModal={onOpenDetailsModal}
         onOpenWhatsAppDrawer={() => setIsWhatsAppDrawerOpen(true)}
+        onOpenForward={() => setIsForwardOpen(true)}
         onConfirm={onConfirm}
         onCancel={onCancel}
         onLogCall={onLogCall}
@@ -158,6 +162,12 @@ export const WorkspaceInspector: React.FC<WorkspaceInspectorProps> = ({
         isOpen={isWhatsAppDrawerOpen}
         onClose={() => setIsWhatsAppDrawerOpen(false)}
         order={order}
+      />
+
+      {/* Manual forward to WhatsApp / Telegram */}
+      <WorkspaceForwardOrderModal
+        order={isForwardOpen ? order : null}
+        onClose={() => setIsForwardOpen(false)}
       />
     </div>
   );

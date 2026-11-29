@@ -542,6 +542,26 @@ class WholesalePortalController {
         console.warn('⚠️ [WHOLESALE-PORTAL] Notification warning:', notifyErr.message);
       }
 
+      // 🔔 تنبيه المالك/الفريق على واتساب وتيليجرام بطلب الجملة (اختياري)
+      try {
+        const { alertNewOrder } = require('../services/orderStatusAlertService');
+        void alertNewOrder({
+          companyId,
+          order: {
+            ...order,
+            customerName: customerFullName,
+            customerPhone: wc.customer?.phone || order.customerPhone,
+          },
+          orderId: order.id,
+          source: 'wholesale',
+          prisma,
+        }).catch((alertErr) => {
+          console.warn('⚠️ [ORDER-NEW-ALERT] wholesale dispatch failed:', alertErr?.message || alertErr);
+        });
+      } catch (alertBootstrapError) {
+        console.warn('⚠️ [ORDER-NEW-ALERT] wholesale bootstrap failed:', alertBootstrapError?.message);
+      }
+
       return res.status(201).json({
         success: true,
         message: 'تم إنشاء طلب الجملة بنجاح وهو قيد المراجعة في مركز التأكيد',

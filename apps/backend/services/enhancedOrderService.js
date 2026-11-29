@@ -649,6 +649,31 @@ class EnhancedOrderService {
           console.error('❌ [ORDER-NOTIFY] Failed to broadcast order creation:', notifyErr.message);
         }
 
+        // 🔔 تنبيه المالك/الفريق على واتساب وتيليجرام بالطلب الجديد (يُفعّل من إعدادات الطلبات)
+        try {
+          const { alertNewOrder } = require('./orderStatusAlertService');
+          const alertSource =
+            order.orderSource === 'WHOLESALE' || order.wholesaleCustomerId
+              ? 'wholesale'
+              : order.sourceType || data.sourceType || 'dashboard';
+          void alertNewOrder({
+            companyId: data.companyId,
+            order: {
+              ...order,
+              orderItems: order.orderItems || order.items || [],
+              customerName: order.customerName || data.customerName,
+              customerPhone: order.customerPhone || data.customerPhone,
+            },
+            orderId: order.id,
+            source: alertSource,
+            prisma: this.getPrisma(),
+          }).catch((alertErr) => {
+            console.warn('⚠️ [ORDER-NEW-ALERT] dashboard dispatch failed:', alertErr?.message || alertErr);
+          });
+        } catch (alertBootstrapErr) {
+          console.warn('⚠️ [ORDER-NEW-ALERT] dashboard bootstrap failed:', alertBootstrapErr?.message);
+        }
+
         // 🏢 إشعار داخلي للموظف عند إنشاء طلب جملة (ORDER_CREATED مع orderSource=WHOLESALE)
         const isWholesaleOrder =
           order.orderSource === 'WHOLESALE' ||

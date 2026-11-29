@@ -23,6 +23,8 @@ const VALID_USER_COMPANY_ROLES = new Set([
 
 const ALLOWED_TOP_LEVEL_KEYS = new Set([
   'enabled',
+  'events',
+  'messageFields',
   'statuses',
   'channels',
   'recipients',
@@ -33,7 +35,50 @@ const ALLOWED_TOP_LEVEL_KEYS = new Set([
 
 const ALLOWED_CHANNEL_KEYS = new Set(['inApp', 'whatsapp', 'telegram']);
 const ALLOWED_RECIPIENT_KEYS = new Set(['roles', 'userIds', 'phones', 'telegramChatIds']);
+const ALLOWED_EVENT_KEYS = new Set(['newOrder', 'statusChange']);
+const ALLOWED_MESSAGE_FIELD_KEYS = new Set(['items', 'totals', 'address', 'payment', 'orderLink']);
 const MAX_LIST_ITEMS = 50;
+
+const DEFAULT_EVENTS = { newOrder: false, statusChange: true };
+const DEFAULT_MESSAGE_FIELDS = {
+  items: true,
+  totals: true,
+  address: true,
+  payment: true,
+  orderLink: true,
+};
+
+const PAYMENT_METHOD_LABELS = {
+  CASH: 'عند الاستلام',
+  COD: 'عند الاستلام',
+  CARD: 'بطاقة',
+  CREDIT_CARD: 'بطاقة',
+  DEBIT_CARD: 'بطاقة',
+  WALLET: 'محفظة',
+  VALU: 'فاليو',
+  INSTAPAY: 'إنستاباي',
+  FAWRY: 'فوري',
+  BANK_TRANSFER: 'تحويل بنكي',
+  PAYMOB: 'بيموب',
+  KASHIER: 'كاشير',
+  SPLIT: 'دفع مقسّم',
+  STORE_CREDIT: 'رصيد المتجر',
+};
+
+const ORDER_SOURCE_LABELS = {
+  storefront: 'الموقع / المتجر',
+  manual: 'إدخال يدوي',
+  dashboard: 'لوحة التحكم',
+  pos: 'نقطة بيع',
+  wholesale: 'الجملة',
+  conversation: 'محادثة / إنبوكس',
+  inbox: 'محادثة / إنبوكس',
+  ai_conversation: 'محادثة / إنبوكس',
+  import: 'استيراد',
+  external: 'قناة خارجية',
+};
+
+const MAX_ALERT_ITEMS = 10;
 
 const SYSTEM_STATUS_LABELS = {
   PENDING: 'قيد الانتظار',
@@ -82,6 +127,8 @@ const NON_RETRYABLE_WHATSAPP_REASONS = new Set([
 function getDefaultStatusAlertSettings() {
   return {
     enabled: true,
+    events: { ...DEFAULT_EVENTS },
+    messageFields: { ...DEFAULT_MESSAGE_FIELDS },
     statuses: ['SHIPPED'],
     channels: {
       inApp: true,
@@ -164,6 +211,25 @@ function normalizeStatusAlertSettings(rawSettings) {
 
   const enabled = raw.enabled !== undefined ? Boolean(raw.enabled) : true;
 
+  const rawEvents = raw.events && typeof raw.events === 'object' && !Array.isArray(raw.events)
+    ? raw.events
+    : {};
+  const events = {
+    newOrder: rawEvents.newOrder === true,
+    statusChange: rawEvents.statusChange !== false,
+  };
+
+  const rawMessageFields = raw.messageFields && typeof raw.messageFields === 'object' && !Array.isArray(raw.messageFields)
+    ? raw.messageFields
+    : {};
+  const messageFields = {
+    items: rawMessageFields.items !== false,
+    totals: rawMessageFields.totals !== false,
+    address: rawMessageFields.address !== false,
+    payment: rawMessageFields.payment !== false,
+    orderLink: rawMessageFields.orderLink !== false,
+  };
+
   const statuses = Array.isArray(raw.statuses)
     ? normalizeCodeList(raw.statuses, [])
     : ['SHIPPED'];
@@ -193,6 +259,8 @@ function normalizeStatusAlertSettings(rawSettings) {
 
   const normalized = {
     enabled,
+    events,
+    messageFields,
     statuses,
     channels,
     recipients: {
@@ -232,6 +300,38 @@ function validateStatusAlertSettings(payload) {
 
   if (payload.enabled !== undefined && typeof payload.enabled !== 'boolean') {
     return { isValid: false, message: 'قيمة التفعيل يجب أن تكون منطقية (true/false)' };
+  }
+
+  if (payload.events !== undefined) {
+    if (typeof payload.events !== 'object' || payload.events === null || Array.isArray(payload.events)) {
+      return { isValid: false, message: 'إعدادات الأحداث غير صالحة' };
+    }
+    for (const [key, value] of Object.entries(payload.events)) {
+      if (!ALLOWED_EVENT_KEYS.has(key)) {
+        return { isValid: false, message: `حدث غير معروف: ${key}` };
+      }
+      if (value !== undefined && typeof value !== 'boolean') {
+        return { isValid: false, message: 'قيمة تفعيل الحدث يجب أن تكون true أو false' };
+      }
+    }
+  }
+
+  if (payload.messageFields !== undefined) {
+    if (
+      typeof payload.messageFields !== 'object' ||
+      payload.messageFields === null ||
+      Array.isArray(payload.messageFields)
+    ) {
+      return { isValid: false, message: 'إعدادات محتوى الرسالة غير صالحة' };
+    }
+    for (const [key, value] of Object.entries(payload.messageFields)) {
+      if (!ALLOWED_MESSAGE_FIELD_KEYS.has(key)) {
+        return { isValid: false, message: `حقل رسالة غير معروف: ${key}` };
+      }
+      if (value !== undefined && typeof value !== 'boolean') {
+        return { isValid: false, message: 'قيمة حقل الرسالة يجب أن تكون true أو false' };
+      }
+    }
   }
 
   if (payload.statuses !== undefined) {
@@ -337,11 +437,237 @@ function isStatusAlertEnabled(settings, statusCode) {
   if (!settings || settings.enabled !== true) {
     return false;
   }
+  if (settings.events && settings.events.statusChange === false) {
+    return false;
+  }
   const code = String(statusCode || '').trim().toUpperCase();
   if (!code || !Array.isArray(settings.statuses)) {
     return false;
   }
   return settings.statuses.some((s) => String(s || '').trim().toUpperCase() === code);
+}
+
+function isNewOrderAlertEnabled(settings) {
+  return Boolean(settings && settings.enabled === true && settings.events && settings.events.newOrder === true);
+}
+
+function formatAlertMoney(value, currency) {
+  const amount = Number(value);
+  const safeAmount = Number.isFinite(amount) ? amount : 0;
+  const symbolMap = { EGP: 'ج.م', SAR: 'ر.س', AED: 'د.إ', USD: '$', EUR: '€' };
+  const code = String(currency || 'EGP').trim().toUpperCase();
+  const symbol = symbolMap[code] || code;
+  const formatted = safeAmount.toLocaleString('en-US', {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+  });
+  return `${formatted} ${symbol}`;
+}
+
+function normalizeAlertOrderItems(order) {
+  if (!order) return [];
+  if (Array.isArray(order.orderItems) && order.orderItems.length > 0) {
+    return order.orderItems;
+  }
+  if (Array.isArray(order.items) && order.items.length > 0) {
+    return order.items;
+  }
+  if (typeof order.items === 'string' && order.items.trim()) {
+    try {
+      const parsed = JSON.parse(order.items);
+      if (Array.isArray(parsed)) return parsed;
+    } catch (_) {}
+  }
+  return [];
+}
+
+function formatAlertAddress(order) {
+  const rawAddress = order?.shippingAddress || order?.customerAddress || '';
+  let addressText = '';
+  if (typeof rawAddress === 'string' && rawAddress.trim()) {
+    const trimmed = rawAddress.trim();
+    if (trimmed.startsWith('{')) {
+      try {
+        const parsed = JSON.parse(trimmed);
+        addressText = [
+          parsed?.address,
+          parsed?.street,
+          parsed?.building,
+          parsed?.details,
+          parsed?.formattedAddress,
+        ]
+          .filter((part) => typeof part === 'string' && part.trim())
+          .join(' - ');
+      } catch (_) {
+        addressText = '';
+      }
+    } else {
+      addressText = trimmed;
+    }
+  } else if (rawAddress && typeof rawAddress === 'object') {
+    addressText = [
+      rawAddress.address,
+      rawAddress.street,
+      rawAddress.building,
+      rawAddress.details,
+      rawAddress.formattedAddress,
+    ]
+      .filter((part) => typeof part === 'string' && part.trim())
+      .join(' - ');
+  }
+
+  const areaText = [order?.governorate, order?.city]
+    .filter((part) => typeof part === 'string' && part.trim())
+    .join(' – ');
+
+  const parts = [areaText, addressText].filter(Boolean);
+  if (parts.length === 0) return '';
+  const merged = parts.join(' · ');
+  return merged.length > 140 ? `${merged.slice(0, 137)}…` : merged;
+}
+
+function buildOrderDashboardUrl(orderNumber) {
+  const base = String(process.env.FRONTEND_URL || 'https://maxp.online').replace(/\/+$/, '');
+  return `${base}/orders/${encodeURIComponent(String(orderNumber || ''))}`;
+}
+
+/**
+ * Builds the new-order alert copy shared by WhatsApp and Telegram.
+ * `fields` mirrors `settings.messageFields`.
+ */
+function buildNewOrderMessages({
+  order,
+  orderNumber,
+  fields = DEFAULT_MESSAGE_FIELDS,
+  orderUrl = '',
+  sourceLabel = '',
+  now = Date.now(),
+}) {
+  const effectiveFields = { ...DEFAULT_MESSAGE_FIELDS, ...(fields || {}) };
+  const currency = order?.currency || 'EGP';
+  const items = normalizeAlertOrderItems(order);
+  const customerName =
+    order?.customerName ||
+    order?.guestName ||
+    [order?.customer?.firstName, order?.customer?.lastName].filter(Boolean).join(' ').trim() ||
+    'عميل';
+  const customerPhone = order?.customerPhone || order?.guestPhone || order?.customer?.phone || '';
+  const total = order?.finalTotal ?? order?.total ?? 0;
+  const paymentRaw = String(order?.paymentMethod || '').trim().toUpperCase();
+  const paymentLabel = PAYMENT_METHOD_LABELS[paymentRaw] || (order?.paymentMethod ? String(order.paymentMethod) : '');
+  const addressText = formatAlertAddress(order);
+
+  const lines = [`🛒 طلب جديد #${orderNumber}`, `👤 ${customerName}${customerPhone ? ` · ${customerPhone}` : ''}`];
+
+  if (effectiveFields.payment && paymentLabel) {
+    lines.push(`💳 الدفع: ${paymentLabel}`);
+  }
+  if (effectiveFields.totals) {
+    lines.push(`💰 الإجمالي: ${formatAlertMoney(total, currency)}`);
+  }
+  if (effectiveFields.items && items.length > 0) {
+    lines.push(`📦 ${items.length} ${items.length === 1 ? 'صنف' : 'أصناف'}:`);
+    for (const item of items.slice(0, MAX_ALERT_ITEMS)) {
+      const itemName = item?.productName || item?.name || item?.product?.name || 'منتج';
+      const quantity = Number(item?.quantity) || 1;
+      const lineTotal =
+        item?.total !== undefined && item?.total !== null
+          ? Number(item.total)
+          : (Number(item?.price) || 0) * quantity;
+      const variant = [item?.color || item?.productColor, item?.size || item?.productSize]
+        .filter((part) => part !== undefined && part !== null && String(part).trim())
+        .join(' / ');
+      const priceText = lineTotal > 0 ? ` — ${formatAlertMoney(lineTotal, currency)}` : '';
+      lines.push(`• ${itemName}${variant ? ` (${variant})` : ''} ×${quantity}${priceText}`);
+    }
+    if (items.length > MAX_ALERT_ITEMS) {
+      lines.push(`… +${items.length - MAX_ALERT_ITEMS} صنف آخر`);
+    }
+  }
+  if (effectiveFields.address && addressText) {
+    lines.push(`📍 ${addressText}`);
+  }
+  if (effectiveFields.orderLink && orderUrl) {
+    lines.push(`🔗 ${orderUrl}`);
+  }
+  if (sourceLabel) {
+    lines.push(`📥 المصدر: ${sourceLabel}`);
+  }
+
+  const timeText = new Date(now).toLocaleString('ar-EG', {
+    timeZone: 'Africa/Cairo',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+
+  const title = `🛒 طلب جديد #${orderNumber}`;
+  const inAppMessage = `طلب جديد #${orderNumber} · ${customerName}${
+    effectiveFields.totals ? ` · ${formatAlertMoney(total, currency)}` : ''
+  } · ${timeText}`;
+
+  return { title, inAppMessage, whatsappContent: lines.join('\n'), timeText };
+}
+
+function resolveAlertSourceLabel(source) {
+  const key = String(source || '').trim().toLowerCase();
+  return ORDER_SOURCE_LABELS[key] || '';
+}
+
+function mapWhatsAppFailureReason(rawReason) {
+  const text = String(rawReason || '');
+  if (/131047|re-engagement|outside.{0,12}window|24\s*hour/i.test(text)) {
+    return 'outside_24h_window';
+  }
+  return text || 'send_failed';
+}
+
+/**
+ * Persists one delivery attempt into `WhatsAppNotificationLog` (recipientType ADMIN).
+ * Telegram rows use `messageType: TELEGRAM` and a `telegram:` sessionId prefix — the table
+ * has no foreign keys on sessionId, so this stays additive and safe.
+ */
+async function recordOrderAlertLog(prisma, {
+  companyId,
+  channel,
+  recipient,
+  recipientName = null,
+  success,
+  reason = null,
+  content = '',
+  orderId = null,
+  eventType = 'ORDER_CREATED',
+  sessionId = null,
+  messageType = null,
+}) {
+  try {
+    if (!prisma?.whatsAppNotificationLog?.create || !companyId || !recipient) return;
+    const isTelegram = channel === 'telegram';
+    await prisma.whatsAppNotificationLog.create({
+      data: {
+        companyId,
+        sessionId: isTelegram ? `telegram:${sessionId || 'bot'}` : String(sessionId || 'no_session'),
+        recipientPhone: String(recipient).slice(0, 64),
+        recipientName: recipientName ? String(recipientName).slice(0, 120) : null,
+        recipientType: 'ADMIN',
+        category: 'ORDER',
+        eventType: eventType || 'ORDER_CREATED',
+        rawEventType: isTelegram ? 'TELEGRAM_ALERT' : null,
+        content: String(content || '').slice(0, 4000),
+        orderId: orderId || null,
+        status: success ? 'SENT' : 'FAILED',
+        messageType: messageType || (isTelegram ? 'TELEGRAM' : 'TEXT'),
+        sentAt: success ? new Date() : null,
+        failedAt: success ? null : new Date(),
+        failureReason: success ? null : String(reason || 'send_failed').slice(0, 255),
+        errorCode: success ? null : String(reason || 'send_failed').slice(0, 60),
+      },
+    });
+  } catch (err) {
+    console.warn('⚠️ [ORDER-ALERT-LOG] Failed to persist delivery attempt:', err?.message || err);
+  }
 }
 
 function parseCompanySettings(rawSettings) {
@@ -820,6 +1146,7 @@ async function dispatchWhatsAppAlert({
   if (whatsappService) {
     let sentCount = 0;
     let lastReason = null;
+    const results = [];
 
     for (const recipient of recipients) {
       try {
@@ -841,8 +1168,16 @@ async function dispatchWhatsAppAlert({
 
         if (waResult?.success) {
           sentCount += 1;
+          results.push({ recipient: recipient.phone, name: recipient.name, ok: true, reason: null, sessionId: null });
         } else {
           lastReason = waResult?.reason || waResult?.errorCode || 'send_failed';
+          results.push({
+            recipient: recipient.phone,
+            name: recipient.name,
+            ok: false,
+            reason: mapWhatsAppFailureReason(lastReason),
+            sessionId: null,
+          });
           const reasonKey = String(lastReason).toLowerCase();
           const errorCodeKey = String(waResult?.errorCode || '').toLowerCase();
           console.warn(
@@ -857,6 +1192,13 @@ async function dispatchWhatsAppAlert({
         }
       } catch (waErr) {
         lastReason = waErr?.message || 'whatsapp_exception';
+        results.push({
+          recipient: recipient.phone,
+          name: recipient.name,
+          ok: false,
+          reason: mapWhatsAppFailureReason(lastReason),
+          sessionId: null,
+        });
         console.warn(
           `⚠️ [ORDER-STATUS-ALERT] WhatsApp threw for ${recipient.phone}: ${lastReason}`
         );
@@ -868,6 +1210,7 @@ async function dispatchWhatsAppAlert({
       reason: sentCount > 0 ? null : lastReason || 'send_failed',
       attempted: recipients.length,
       sent: sentCount,
+      results,
     };
   }
 
@@ -881,14 +1224,23 @@ async function dispatchWhatsAppAlert({
   const fullText = `${title}\n${content}`;
   let sentCount = 0;
   let lastReason = null;
+  const results = [];
 
   for (const recipient of recipients) {
     try {
       const formattedPhone = formatPhoneNumber(recipient.phone) || recipient.phone;
       await WhatsAppMessageHandler.sendText(session.id, formattedPhone, fullText);
       sentCount += 1;
+      results.push({ recipient: recipient.phone, name: recipient.name, ok: true, reason: null, sessionId: session.id });
     } catch (waErr) {
-      lastReason = waErr?.message || 'send_failed';
+      lastReason = mapWhatsAppFailureReason(waErr?.message || 'send_failed');
+      results.push({
+        recipient: recipient.phone,
+        name: recipient.name,
+        ok: false,
+        reason: lastReason,
+        sessionId: session.id,
+      });
       console.warn(
         `⚠️ [ORDER-STATUS-ALERT] Direct WhatsApp send failed for ${recipient.phone}: ${lastReason}`
       );
@@ -900,6 +1252,8 @@ async function dispatchWhatsAppAlert({
     reason: sentCount > 0 ? null : lastReason || 'send_failed',
     attempted: recipients.length,
     sent: sentCount,
+    sessionId: session.id,
+    results,
   };
 }
 
@@ -914,19 +1268,22 @@ async function dispatchTelegramAlert({
 
   if (telegramService?.sendDirectMessage) {
     if (targets.length === 0) {
-      return { success: false, reason: 'no_telegram_chat_ids', attempted: 0, sent: 0 };
+      return { success: false, reason: 'no_telegram_chat_ids', attempted: 0, sent: 0, results: [] };
     }
     let sent = 0;
     let lastReason = null;
+    const results = [];
     for (const chatId of targets) {
       try {
         await telegramService.sendDirectMessage({ companyId, chatId, content: messageText });
         sent += 1;
+        results.push({ recipient: chatId, name: null, ok: true, reason: null, sessionId: null });
       } catch (err) {
         lastReason = err?.message || 'telegram_send_failed';
+        results.push({ recipient: chatId, name: null, ok: false, reason: lastReason, sessionId: null });
       }
     }
-    return { success: sent > 0, reason: sent > 0 ? null : lastReason, attempted: targets.length, sent };
+    return { success: sent > 0, reason: sent > 0 ? null : lastReason, attempted: targets.length, sent, results };
   }
 
   const tgConfig = await resolveActiveTelegramConfig(companyId, prisma || getPrismaClient());
@@ -935,30 +1292,37 @@ async function dispatchTelegramAlert({
       try {
         const telegramAlertService = require('./telegramAlertService');
         await telegramAlertService.sendAlert(messageText);
-        return { success: true, reason: null, attempted: 1, sent: 1 };
+        return { success: true, reason: null, attempted: 1, sent: 1, results: [] };
       } catch (err) {
-        return { success: false, reason: err?.message || 'telegram_env_failed', attempted: 1, sent: 0 };
+        return { success: false, reason: err?.message || 'telegram_env_failed', attempted: 1, sent: 0, results: [] };
       }
     }
-    return { success: false, reason: 'no_telegram_chat_ids', attempted: 0, sent: 0 };
+    return { success: false, reason: 'no_telegram_chat_ids', attempted: 0, sent: 0, results: [] };
   }
 
   if (!tgConfig) {
-    return { success: false, reason: 'no_telegram_config', attempted: targets.length, sent: 0 };
+    return { success: false, reason: 'no_telegram_config', attempted: targets.length, sent: 0, results: [] };
   }
 
   let sent = 0;
   let lastReason = null;
+  const results = [];
 
   if (tgConfig.type === 'USERBOT') {
     const TelegramUserbotService = require('./TelegramUserbotService');
     for (const chatId of targets) {
       try {
         const res = await TelegramUserbotService.sendMessage(tgConfig.id, companyId, chatId, messageText);
-        if (res?.success) sent += 1;
-        else lastReason = res?.error || 'telegram_userbot_failed';
+        if (res?.success) {
+          sent += 1;
+          results.push({ recipient: chatId, name: null, ok: true, reason: null, sessionId: tgConfig.id });
+        } else {
+          lastReason = res?.error || 'telegram_userbot_failed';
+          results.push({ recipient: chatId, name: null, ok: false, reason: lastReason, sessionId: tgConfig.id });
+        }
       } catch (err) {
         lastReason = err?.message || 'telegram_userbot_exception';
+        results.push({ recipient: chatId, name: null, ok: false, reason: lastReason, sessionId: tgConfig.id });
       }
     }
   } else {
@@ -972,8 +1336,10 @@ async function dispatchTelegramAlert({
           content: messageText,
         });
         sent += 1;
+        results.push({ recipient: chatId, name: null, ok: true, reason: null, sessionId: tgConfig.id });
       } catch (err) {
         lastReason = err?.message || 'telegram_bot_failed';
+        results.push({ recipient: chatId, name: null, ok: false, reason: lastReason, sessionId: tgConfig.id });
       }
     }
   }
@@ -983,6 +1349,8 @@ async function dispatchTelegramAlert({
     reason: sent > 0 ? null : lastReason || 'telegram_send_failed',
     attempted: targets.length,
     sent,
+    configId: tgConfig.id,
+    results,
   };
 }
 
@@ -1213,6 +1581,316 @@ async function alertStatusChange({
 }
 
 /**
+ * Shared dispatcher for the "new order" alert (automatic + manual send).
+ * Returns the per-channel outcome; never throws.
+ */
+async function dispatchNewOrderAlert({
+  companyId,
+  order,
+  orderNumber,
+  settings,
+  prisma,
+  source = '',
+  orderId = null,
+  channels = null,
+  whatsappService = null,
+  telegramService = null,
+  notificationSvc = null,
+  now = Date.now(),
+  isTest = false,
+} = {}) {
+  const effectiveChannels = {
+    inApp: channels?.inApp !== undefined ? Boolean(channels.inApp) : Boolean(settings.channels?.inApp),
+    whatsapp: channels?.whatsapp !== undefined ? Boolean(channels.whatsapp) : Boolean(settings.channels?.whatsapp),
+    telegram: channels?.telegram !== undefined ? Boolean(channels.telegram) : Boolean(settings.channels?.telegram),
+  };
+
+  const targets = await resolveAlertTargets({ companyId, settings, prisma });
+  const orderUrl = buildOrderDashboardUrl(orderNumber);
+  const { title, inAppMessage, whatsappContent, timeText } = buildNewOrderMessages({
+    order,
+    orderNumber,
+    fields: settings.messageFields,
+    orderUrl,
+    sourceLabel: resolveAlertSourceLabel(source),
+    now,
+  });
+  const displayTitle = isTest ? `[تجربة] ${title}` : title;
+  const logEventType = 'ORDER_CREATED';
+
+  let inAppResult = false;
+  if (effectiveChannels.inApp) {
+    try {
+      const notifService = notificationSvc || require('./notificationService');
+      const recipientUsers = targets.userIds.length > 0 ? targets.userIds : [null];
+      let createdAny = false;
+      let firstCreatedId = null;
+      const metadataPayload = {
+        eventType: isTest ? 'NEW_ORDER_TEST' : 'NEW_ORDER',
+        orderId: order?.id || null,
+        orderNumber,
+        total: order?.finalTotal ?? order?.total ?? null,
+        customerName: order?.customerName || order?.guestName || null,
+        customerPhone: order?.customerPhone || order?.guestPhone || null,
+        formattedTime: timeText,
+        timestamp: new Date(now).toISOString(),
+        url: `/orders/${encodeURIComponent(String(orderNumber || ''))}`,
+      };
+
+      for (const uid of recipientUsers) {
+        const created = await notifService.createNotification({
+          companyId,
+          title: displayTitle,
+          message: inAppMessage,
+          type: 'order_status_alert',
+          userId: uid,
+          metadata: metadataPayload,
+        });
+        if (created) {
+          createdAny = true;
+          if (!firstCreatedId) firstCreatedId = created.id;
+        }
+      }
+
+      emitStatusAlertSocket({
+        companyId,
+        targetUserIds: targets.userIds,
+        payload: {
+          id: firstCreatedId || `alert-new-${orderNumber}-${now}`,
+          title: displayTitle,
+          message: inAppMessage,
+          createdAt: new Date(now).toISOString(),
+          ...metadataPayload,
+        },
+      });
+      inAppResult = createdAny;
+    } catch (inAppErr) {
+      console.warn('⚠️ [ORDER-NEW-ALERT] In-app notification failed:', inAppErr.message);
+    }
+  }
+
+  let whatsappResult = { success: false, reason: 'channel_disabled', results: [] };
+  if (effectiveChannels.whatsapp) {
+    whatsappResult = await dispatchWhatsAppAlert({
+      companyId,
+      orderId: order?.id,
+      title: displayTitle,
+      content: whatsappContent,
+      recipients: targets.whatsAppRecipients,
+      whatsappService,
+      prisma,
+    });
+
+    const attemptResults = Array.isArray(whatsappResult?.results) && whatsappResult.results.length > 0
+      ? whatsappResult.results
+      : targets.whatsAppRecipients.map((recipient) => ({
+          recipient: recipient.phone,
+          name: recipient.name,
+          ok: false,
+          reason: whatsappResult?.reason || 'not_sent',
+          sessionId: whatsappResult?.sessionId || null,
+        }));
+
+    for (const attempt of attemptResults) {
+      await recordOrderAlertLog(prisma, {
+        companyId,
+        channel: 'whatsapp',
+        recipient: attempt.recipient,
+        recipientName: attempt.name,
+        success: Boolean(attempt.ok),
+        reason: attempt.reason,
+        content: whatsappContent,
+        orderId: isTest ? null : orderId,
+        eventType: logEventType,
+        sessionId: attempt.sessionId,
+      });
+    }
+  }
+
+  let telegramResult = { success: false, reason: 'channel_disabled', results: [] };
+  if (effectiveChannels.telegram) {
+    telegramResult = await dispatchTelegramAlert({
+      companyId,
+      chatIds: targets.telegramChatIds,
+      messageText: `${displayTitle}\n${whatsappContent}`,
+      telegramService,
+      prisma,
+    });
+
+    const attemptResults = Array.isArray(telegramResult?.results) && telegramResult.results.length > 0
+      ? telegramResult.results
+      : targets.telegramChatIds.map((chatId) => ({
+          recipient: chatId,
+          name: null,
+          ok: false,
+          reason: telegramResult?.reason || 'not_sent',
+          sessionId: telegramResult?.configId || null,
+        }));
+
+    for (const attempt of attemptResults) {
+      await recordOrderAlertLog(prisma, {
+        companyId,
+        channel: 'telegram',
+        recipient: attempt.recipient,
+        recipientName: attempt.name,
+        success: Boolean(attempt.ok),
+        reason: attempt.reason,
+        content: `${displayTitle}\n${whatsappContent}`,
+        orderId: isTest ? null : orderId,
+        eventType: logEventType,
+        sessionId: attempt.sessionId,
+        messageType: 'TELEGRAM',
+      });
+    }
+  }
+
+  return {
+    skipped: false,
+    orderNumber,
+    inApp: inAppResult,
+    whatsapp: {
+      success: Boolean(whatsappResult?.success),
+      reason: whatsappResult?.reason || null,
+      attempted: whatsappResult?.attempted ?? targets.whatsAppRecipients.length,
+      sent: whatsappResult?.sent ?? 0,
+    },
+    telegram: {
+      success: Boolean(telegramResult?.success),
+      reason: telegramResult?.reason || null,
+      attempted: telegramResult?.attempted ?? targets.telegramChatIds.length,
+      sent: telegramResult?.sent ?? 0,
+    },
+  };
+}
+
+/**
+ * Fires when a new order is created (storefront, dashboard, POS, wholesale, conversation).
+ * Never throws — the order write path is never blocked by alerting.
+ */
+async function alertNewOrder({
+  companyId,
+  order,
+  source = 'storefront',
+  orderId = null,
+  prisma: prismaOverride = null,
+  whatsappService = null,
+  telegramService = null,
+  notificationSvc = null,
+  settings: settingsOverride = null,
+  now = Date.now(),
+} = {}) {
+  try {
+    if (!companyId || !order) {
+      return { skipped: true, reason: 'missing_context' };
+    }
+    if (String(order.status || '').toUpperCase() === 'DUPLICATE_ORDER') {
+      return { skipped: true, reason: 'duplicate_order' };
+    }
+
+    const prisma = getPrismaClient(prismaOverride);
+    const settings = settingsOverride || (await getStatusAlertSettings(companyId, prisma));
+
+    if (!isNewOrderAlertEnabled(settings)) {
+      return { skipped: true, reason: settings?.enabled === false ? 'disabled' : 'event_disabled' };
+    }
+    if (!settings.channels?.inApp && !settings.channels?.whatsapp && !settings.channels?.telegram) {
+      return { skipped: true, reason: 'no_channels_enabled' };
+    }
+
+    const orderNumber = order.orderNumber || order.id;
+    if (!orderNumber) {
+      return { skipped: true, reason: 'missing_order_number' };
+    }
+
+    const dedup = checkStatusAlertDedup({
+      companyId,
+      orderId: order.id || orderNumber,
+      statusCode: 'NEW_ORDER',
+      // A new order must alert once per order — a fixed 24h guard survives retries.
+      windowMinutes: 1440,
+      now,
+    });
+    if (!dedup.allowed) {
+      return { skipped: true, reason: 'deduplicated', retryAfterMs: dedup.retryAfterMs };
+    }
+
+    return await dispatchNewOrderAlert({
+      companyId,
+      order,
+      orderNumber,
+      settings,
+      prisma,
+      source,
+      orderId,
+      whatsappService,
+      telegramService,
+      notificationSvc,
+      now,
+    });
+  } catch (err) {
+    console.warn('⚠️ [ORDER-NEW-ALERT] alertNewOrder error:', err?.message || err);
+    return { skipped: true, reason: 'error', error: err?.message || String(err) };
+  }
+}
+
+/**
+ * Manual send from the order workspace: ignores the event toggle (explicit user action),
+ * keeps channel selection explicit and always logs the attempt.
+ */
+async function sendOrderAlertNow({
+  companyId,
+  order,
+  source = 'manual',
+  orderId = null,
+  channels = null,
+  prisma: prismaOverride = null,
+  whatsappService = null,
+  telegramService = null,
+  notificationSvc = null,
+  settings: settingsOverride = null,
+  now = Date.now(),
+} = {}) {
+  try {
+    if (!companyId || !order) {
+      return { skipped: true, reason: 'missing_context' };
+    }
+    const orderNumber = order.orderNumber || order.id;
+    if (!orderNumber) {
+      return { skipped: true, reason: 'missing_order_number' };
+    }
+
+    const prisma = getPrismaClient(prismaOverride);
+    const settings = settingsOverride || (await getStatusAlertSettings(companyId, prisma));
+    const requestedChannels = {
+      inApp: Boolean(channels?.inApp),
+      whatsapp: channels?.whatsapp !== undefined ? Boolean(channels.whatsapp) : true,
+      telegram: Boolean(channels?.telegram),
+    };
+    if (!requestedChannels.inApp && !requestedChannels.whatsapp && !requestedChannels.telegram) {
+      return { skipped: true, reason: 'no_channels_selected' };
+    }
+
+    return await dispatchNewOrderAlert({
+      companyId,
+      order,
+      orderNumber,
+      settings,
+      prisma,
+      source,
+      orderId,
+      channels: requestedChannels,
+      whatsappService,
+      telegramService,
+      notificationSvc,
+      now,
+    });
+  } catch (err) {
+    console.warn('⚠️ [ORDER-NEW-ALERT] sendOrderAlertNow error:', err?.message || err);
+    return { skipped: true, reason: 'error', error: err?.message || String(err) };
+  }
+}
+
+/**
  * Sends a synthetic test alert scoped cleanly without mutating any order rows.
  */
 async function sendTestAlert({
@@ -1223,12 +1901,62 @@ async function sendTestAlert({
   whatsappService = null,
   telegramService = null,
   notificationSvc = null,
+  event = 'statusChange',
   now = Date.now(),
 } = {}) {
   const prisma = getPrismaClient(prismaOverride);
   const settings = settingsOverride
     ? normalizeStatusAlertSettings(settingsOverride)
     : await getStatusAlertSettings(companyId, prisma);
+
+  if (String(event || '').toLowerCase() === 'neworder') {
+    const sampleOrder = {
+      id: null,
+      orderNumber: 'TEST-1001',
+      customerName: 'عميل تجريبي',
+      customerPhone: '01000000000',
+      total: 1250,
+      currency: 'EGP',
+      paymentMethod: 'CASH',
+      governorate: 'القاهرة',
+      city: 'مدينة نصر',
+      shippingAddress: '12 شارع الجلاء',
+      sourceType: 'storefront',
+      items: [
+        { productName: 'تيشيرت أحمر', quantity: 2, price: 350, total: 700, size: 'L' },
+        { productName: 'بنطلون أسود', quantity: 1, price: 550, total: 550, size: '32' },
+      ],
+    };
+    try {
+      const result = await dispatchNewOrderAlert({
+        companyId,
+        order: sampleOrder,
+        orderNumber: 'TEST-1001',
+        settings,
+        prisma,
+        source: 'storefront',
+        whatsappService,
+        telegramService,
+        notificationSvc,
+        now,
+        isTest: true,
+      });
+      return {
+        event: 'newOrder',
+        inApp: result.inApp,
+        whatsapp: { success: Boolean(result.whatsapp?.success), reason: result.whatsapp?.reason || null },
+        telegram: { success: Boolean(result.telegram?.success), reason: result.telegram?.reason || null },
+      };
+    } catch (err) {
+      console.warn('⚠️ [ORDER-STATUS-ALERT] New-order test alert failed:', err?.message || err);
+      return {
+        event: 'newOrder',
+        inApp: false,
+        whatsapp: { success: false, reason: 'test_failed' },
+        telegram: { success: false, reason: 'test_failed' },
+      };
+    }
+  }
 
   const actorName =
     [user?.firstName, user?.lastName].filter(Boolean).join(' ').trim() ||
@@ -1345,11 +2073,15 @@ module.exports = {
   normalizeStatusAlertSettings,
   validateStatusAlertSettings,
   isStatusAlertEnabled,
+  isNewOrderAlertEnabled,
+  buildNewOrderMessages,
   getStatusAlertSettings,
   getSettingsPageContext,
   getCompanyTeamUsers,
   resolveAlertTargets,
   resolveAlertRecipients,
   alertStatusChange,
+  alertNewOrder,
+  sendOrderAlertNow,
   sendTestAlert,
 };

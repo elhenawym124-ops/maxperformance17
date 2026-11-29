@@ -271,6 +271,22 @@ const createPOSOrder = async (req, res) => {
       console.log('⚠️ [POS] WooCommerce auto-export skipped:', wooError.message);
     }
 
+    // 🔔 تنبيه المالك/الفريق على واتساب وتيليجرام بطلب نقطة البيع (اختياري)
+    try {
+      const { alertNewOrder } = require('../services/orderStatusAlertService');
+      void alertNewOrder({
+        companyId,
+        order: result,
+        orderId: result.id,
+        source: 'pos',
+        prisma: getSharedPrismaClient(),
+      }).catch((alertErr) => {
+        console.warn('⚠️ [ORDER-NEW-ALERT] pos dispatch failed:', alertErr?.message || alertErr);
+      });
+    } catch (alertBootstrapError) {
+      console.warn('⚠️ [ORDER-NEW-ALERT] pos bootstrap failed:', alertBootstrapError?.message);
+    }
+
     res.json({
       success: true,
       message: 'تم إنشاء الطلب بنجاح',

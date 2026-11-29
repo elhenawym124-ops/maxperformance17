@@ -2906,6 +2906,22 @@ router.post('/', async (req, res) => {
       console.error('❌ [NOTIFICATION] Failed to create order notification:', notifBootstrapError.message);
     }
 
+    // 🔔 تنبيه المالك/الفريق على واتساب وتيليجرام بالطلب الجديد (يُفعّل من إعدادات الطلبات)
+    try {
+      const { alertNewOrder } = require('../services/orderStatusAlertService');
+      void alertNewOrder({
+        companyId: company.id,
+        order,
+        orderId: createdOrder?.id || null,
+        source: 'storefront',
+        prisma,
+      }).catch((alertErr) => {
+        console.warn('⚠️ [ORDER-NEW-ALERT] storefront dispatch failed:', alertErr?.message || alertErr);
+      });
+    } catch (alertBootstrapError) {
+      console.warn('⚠️ [ORDER-NEW-ALERT] storefront bootstrap failed:', alertBootstrapError?.message);
+    }
+
     // 🤖 تحديد منطقة تربو بالذكاء الاصطناعي للطلبات الجديدة (اختياري، غير معطّل للاستجابة)
     setImmediate(() => {
       try {

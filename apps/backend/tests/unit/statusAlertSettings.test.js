@@ -5,6 +5,9 @@ const {
   validateStatusAlertSettings,
   isStatusAlertEnabled,
   alertStatusChange,
+  alertNewOrder,
+  sendOrderAlertNow,
+  buildNewOrderMessages,
 } = require('../../services/orderStatusAlertService');
 const { clearStatusAlertDedupCache } = require('../../utils/statusAlertDedup');
 
@@ -241,5 +244,186 @@ test('TASK 1eff9f7a: statusAlertSettings normalization, validation, and gating',
     assert.equal(waRes.whatsapp.success, false);
     assert.equal(waRes.whatsapp.reason, 'no_template_configured');
     assert.equal(waAttempts, 1);
+  });
+
+  await t.test('new-order event defaults to OFF and message fields default to ON (backward compatible)', () => {
+    const settings = normalizeStatusAlertSettings(undefined);
+    assert.deepEqual(settings.events, { newOrder: false, statusChange: true });
+    assert.deepEqual(settings.messageFields, {
+      items: true,
+      totals: true,
+      address: true,
+      payment: true,
+      orderLink: true,
+    });
+
+    const enabledSettings = normalizeStatusAlertSettings({
+      enabled: true,
+      events: { newOrder: true },
+      messageFields: { totals: false },
+    });
+    assert.equal(enabledSettings.events.newOrder, true);
+    assert.equal(enabledSettings.events.statusChange, true);
+    assert.equal(enabledSettings.messageFields.totals, false);
+    assert.equal(enabledSettings.messageFields.items, true);
+
+    assert.equal(validateStatusAlertSettings({ events: { newOrder: true } }).isValid, true);
+    assert.equal(validateStatusAlertSettings({ events: { unknownEvent: true } }).isValid, false);
+    assert.equal(validateStatusAlertSettings({ events: { newOrder: 'yes' } }).isValid, false);
+    assert.equal(validateStatusAlertSettings({ messageFields: { items: false } }).isValid, true);
+    assert.equal(validateStatusAlertSettings({ messageFields: { hacker: true } }).isValid, false);
+  });
+
+  await t.test('buildNewOrderMessages renders order details, respects field toggles, and uses latin digits', () => {
+    const order = {
+      id: 'ord-300',
+      orderNumber: 'ORD-300',
+      customerName: 'أحمد محمد',
+      customerPhone: '01001234567',
+      total: 1250,
+      currency: 'EGP',
+      paymentMethod: 'CASH',
+      governorate: 'القاهرة',
+      city: 'مدينة نصر',
+      shippingAddress: '12 شارع الجلاء',
+      orderItems: [
+        { productName: 'تيشيرت أحمر', quantity: 2, price: 350, total: 700, size: 'L' },
+      ],
+    };
+
+    const full = buildNewOrderMessages({
+      order,
+      orderNumber: 'ORD-300',
+      fields: { items: true, totals: true, address: true, payment: true, orderLink: true },
+      orderUrl: 'https://maxp.online/orders/ORD-300',
+    });
+    assert.match(full.whatsappContent, /طلب جديد #ORD-300/);
+    assert.match(full.whatsappContent, /أحمد محمد/);
+    assert.match(full.whatsappContent, /1,250 ج\.م/);
+    assert.match(full.whatsappContent, /عند الاستلام/);
+    assert.match(full.whatsappContent, /تيشيرت أحمر \(L\) ×2/);
+    assert.match(full.whatsappContent, /القاهرة/);
+    assert.match(full.whatsappContent, /https:\/\/maxp\.online\/orders\/ORD-300/);
+
+    const minimal = buildNewOrderMessages({
+      order,
+      orderNumber: 'ORD-300',
+      fields: { items: false, totals: false, address: false, payment: false, orderLink: false },
+      orderUrl: 'https://maxp.online/orders/ORD-300',
+    });
+    assert.doesNotMatch(minimal.whatsappContent, /تيشيرت أحمر/);
+    assert.doesNotMatch(minimal.whatsappContent, /1,250/);
+    assert.doesNotMatch(minimal.whatsappContent, /القاهرة/);
+    assert.doesNotMatch(minimal.whatsappContent, /https:\/\/maxp/);
+  });
+
+  await t.test('alertNewOrder stays silent until the new-order event is enabled, then dedups and logs delivery', async () => {
+    const logs = [];
+    const notifications = [];
+    const sentMessages = [];
+
+    const stubPrisma = {
+      userCompany: { findMany: async () => [] },
+      user: { findMany: async () => [] },
+      hRSettings: { findUnique: async () => null },
+      company: { findUnique: async () => ({ phone: null, name: 'Test Co' }) },
+      whatsAppNotificationLog: {
+        create: async ({ data }) => {
+          logs.push(data);
+          return data;
+        },
+      },
+    };
+
+    const order = {
+      id: 'ord-400',
+      orderNumber: 'ORD-400',
+      customerName: 'سارة',
+      customerPhone: '201001112223',
+      total: 480,
+      currency: 'EGP',
+      paymentMethod: 'CASH',
+      orderItems: [{ productName: 'حقيبة', quantity: 1, price: 480, total: 480 }],
+    };
+
+    const offSettings = normalizeStatusAlertSettings({ enabled: true, events: { newOrder: false } });
+    const offRes = await alertNewOrder({
+      companyId: 'comp-new-1',
+      order,
+      settings: offSettings,
+      prisma: stubPrisma,
+      notificationSvc: { createNotification: async (payload) => (notifications.push(payload), { id: 'n1' }) },
+      whatsappService: { sendNotification: async (payload) => (sentMessages.push(payload), { success: true }) },
+    });
+    assert.equal(offRes.skipped, true);
+    assert.equal(offRes.reason, 'event_disabled');
+    assert.equal(notifications.length, 0);
+    assert.equal(sentMessages.length, 0);
+    assert.equal(logs.length, 0);
+
+    const onSettings = normalizeStatusAlertSettings({
+      enabled: true,
+      events: { newOrder: true },
+      channels: { inApp: true, whatsapp: true, telegram: false },
+      recipients: { roles: [], phones: ['201001112223'] },
+    });
+
+    const sentRes = await alertNewOrder({
+      companyId: 'comp-new-1',
+      order,
+      orderId: 'ord-400',
+      source: 'storefront',
+      settings: onSettings,
+      prisma: stubPrisma,
+      notificationSvc: { createNotification: async (payload) => (notifications.push(payload), { id: 'n1' }) },
+      whatsappService: { sendNotification: async (payload) => (sentMessages.push(payload), { success: true }) },
+      now: 1_700_000_100_000,
+    });
+
+    assert.equal(sentRes.skipped, false);
+    assert.equal(sentRes.inApp, true);
+    assert.equal(sentRes.whatsapp.success, true);
+    assert.equal(notifications.length, 1);
+    assert.equal(notifications[0].type, 'order_status_alert');
+    assert.equal(notifications[0].metadata.eventType, 'NEW_ORDER');
+    assert.equal(sentMessages.length, 1);
+    assert.equal(sentMessages[0].recipientType, 'ADMIN');
+    assert.equal(logs.length, 1);
+    assert.equal(logs[0].recipientType, 'ADMIN');
+    assert.equal(logs[0].eventType, 'ORDER_CREATED');
+    assert.equal(logs[0].status, 'SENT');
+
+    // Same order again -> deduplicated (24h guard)
+    const dupRes = await alertNewOrder({
+      companyId: 'comp-new-1',
+      order,
+      settings: onSettings,
+      prisma: stubPrisma,
+      notificationSvc: { createNotification: async (payload) => (notifications.push(payload), { id: 'n1' }) },
+      whatsappService: { sendNotification: async (payload) => (sentMessages.push(payload), { success: true }) },
+      now: 1_700_000_200_000,
+    });
+    assert.equal(dupRes.skipped, true);
+    assert.equal(dupRes.reason, 'deduplicated');
+    assert.equal(sentMessages.length, 1);
+
+    // Manual send bypasses the event toggle and logs the attempt
+    const manualSettings = normalizeStatusAlertSettings({
+      enabled: true,
+      events: { newOrder: false },
+      channels: { inApp: false, whatsapp: true },
+      recipients: { roles: [], phones: ['201001112223'] },
+    });
+    const manualRes = await sendOrderAlertNow({
+      companyId: 'comp-new-2',
+      order,
+      settings: manualSettings,
+      prisma: stubPrisma,
+      channels: { whatsapp: true, telegram: false, inApp: false },
+      whatsappService: { sendNotification: async (payload) => (sentMessages.push(payload), { success: true }) },
+    });
+    assert.equal(manualRes.skipped, false);
+    assert.equal(manualRes.whatsapp.success, true);
+    assert.equal(logs.length, 2);
   });
 });
