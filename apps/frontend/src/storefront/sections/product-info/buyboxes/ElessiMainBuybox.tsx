@@ -111,8 +111,8 @@ export const ElessiMainBuybox: React.FC<ElessiMainBuyboxProps> = ({ ctrl, showTr
             ) : null}
 
             {!isKhemetInlineQuickOrderBuybox && !isRedlineAuto ? (
-              <p className="text-sm leading-7 text-[#6f5a54]">
-                {shortDescription || descriptionPreviewText}
+              <p className="text-sm leading-7 text-muted-foreground">
+                {shortDescription || descriptionPreviewText || product.description || ''}
               </p>
             ) : null}
 
@@ -168,23 +168,19 @@ export const ElessiMainBuybox: React.FC<ElessiMainBuyboxProps> = ({ ctrl, showTr
                 ctrl.sectionSettings?.showShippingBadges !== false &&
                 ctrl.sectionSettings?.showDeliveryHighlights !== false) ? (
                 <div
-                  className={`mt-3.5 flex flex-wrap items-center justify-around gap-2 rounded-xl border px-3 py-2.5 text-[11px] font-bold sm:text-xs ${
-                    isRedlineAuto
-                      ? 'border-slate-200 bg-slate-50/80 text-slate-700 dark:border-slate-800 dark:bg-slate-900/50 dark:text-slate-300'
-                      : 'border-[#ead8ca]/70 bg-[#fffdfa] text-[#6f5a54]'
-                  }`}
+                  className="mt-3.5 flex flex-wrap items-center justify-around gap-2 rounded-xl border border-border/70 bg-card/60 text-card-foreground px-3 py-2.5 text-[11px] font-bold sm:text-xs"
                 >
                   <div className="flex items-center gap-1.5">
-                    <Truck className={`h-3.5 w-3.5 ${isRedlineAuto ? 'text-red-600' : 'text-[#8f5c44]'}`} />
-                    <span>{prefersArabicCopy ? 'شحن 48 ساعة' : '48h Shipping'}</span>
+                    <Truck className="h-3.5 w-3.5 text-primary" />
+                    <span>{prefersArabicCopy ? 'شحن سريع ومباشر' : 'Fast Direct Delivery'}</span>
                   </div>
                   <div className="flex items-center gap-1.5">
-                    <ShieldCheck className={`h-3.5 w-3.5 ${isRedlineAuto ? 'text-red-600' : 'text-[#8f5c44]'}`} />
-                    <span>{prefersArabicCopy ? 'معاينة وقياس مع المندوب' : 'Inspect before paying'}</span>
+                    <ShieldCheck className="h-3.5 w-3.5 text-primary" />
+                    <span>{prefersArabicCopy ? 'معاينة وفحص عند الاستلام' : 'Inspect before paying'}</span>
                   </div>
                   <div className="flex items-center gap-1.5">
-                    <RotateCcw className={`h-3.5 w-3.5 ${isRedlineAuto ? 'text-red-600' : 'text-[#8f5c44]'}`} />
-                    <span>{prefersArabicCopy ? 'استبدال 14 يوم' : '14-Day Exchange'}</span>
+                    <RotateCcw className="h-3.5 w-3.5 text-primary" />
+                    <span>{prefersArabicCopy ? 'ضمان الجودة والاستبدال' : 'Quality Guarantee'}</span>
                   </div>
                 </div>
               ) : null}

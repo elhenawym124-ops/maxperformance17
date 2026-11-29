@@ -269,9 +269,11 @@ export const fetchStorefrontSettings = async (
       return applyPreviewTheme(fallbackSettings, previewThemeId, previewSource);
     }
 
+    const effectiveThemeId = previewThemeId || 'tpl-001-bulk-commerce-women-fashion';
+    const effectiveSource = previewSource || 'marketplace';
     const previewFallback = await buildPreviewStorefrontSettingsFallback(
-      previewThemeId,
-      previewSource,
+      effectiveThemeId,
+      effectiveSource,
     );
     if (previewFallback) {
       return previewFallback;
@@ -279,9 +281,11 @@ export const fetchStorefrontSettings = async (
 
     throw new Error(storefrontRes?.message || 'Failed to fetch settings');
   } catch (error) {
+    const effectiveThemeId = previewThemeId || 'tpl-001-bulk-commerce-women-fashion';
+    const effectiveSource = previewSource || 'marketplace';
     const previewFallback = await buildPreviewStorefrontSettingsFallback(
-      previewThemeId,
-      previewSource,
+      effectiveThemeId,
+      effectiveSource,
     );
     if (previewFallback) {
       return previewFallback;

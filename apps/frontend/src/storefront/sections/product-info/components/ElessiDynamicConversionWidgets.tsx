@@ -79,8 +79,8 @@ export const ElessiSaleCountdownDisplay: React.FC<ElessiSaleCountdownDisplayProp
   const locale = 'en-US';
   const srLocale = currency === 'SAR' ? 'ar-SA' : currency === 'AED' ? 'ar-AE' : 'ar-EG';
   const countdownLabel = prefersArabicCopy
-    ? 'أسرعي! العرض بيخلص خلال:'
-    : 'Hurry up! Sale end in:';
+    ? 'سارع قبل انتهاء العرض:'
+    : 'Hurry up! Sale ends in:';
 
   const units = [
     {
@@ -204,7 +204,7 @@ export const ElessiSocialProofTickerDisplay: React.FC<ElessiSocialProofTickerDis
             emoji: '🔥',
             key: 'sold' as const,
             label: prefersArabicCopy
-              ? `${animatedRecentOrders} اتباعت في آخر ٧ ساعات`
+              ? `تم طلب ${animatedRecentOrders} قطع خلال الساعات الماضية`
               : `${animatedRecentOrders} sold in the last 7 hours`,
           }
         : null,
@@ -214,8 +214,8 @@ export const ElessiSocialProofTickerDisplay: React.FC<ElessiSocialProofTickerDis
             emoji: '✨',
             key: 'cart' as const,
             label: prefersArabicCopy
-              ? `أكثر من ${animatedCartPressure} عميلة ضافتهم لسلاتهم دلوقتي`
-              : `Hurry! Over ${animatedCartPressure} shoppers have this in their carts`,
+              ? `أكثر من ${animatedCartPressure} عملاء يتصفحون هذا المنتج حالياً`
+              : `Hurry! Over ${animatedCartPressure} shoppers are viewing this product`,
           }
         : null,
     ].filter(Boolean) as Array<{
