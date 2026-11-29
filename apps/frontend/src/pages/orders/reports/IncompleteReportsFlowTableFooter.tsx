@@ -37,12 +37,22 @@ export const IncompleteReportsFlowTableFooter: React.FC<
               {formatPrice(summary.byTeamValue)}
             </div>
           )}
+          {(summary.byWhatsapp ?? 0) > 0 && (
+            <div className="text-[10px] font-medium text-primary mt-0.5">
+              +{(summary.byWhatsapp ?? 0).toLocaleString()} واتساب
+            </div>
+          )}
         </td>
         <td className="px-3.5 py-2.5 text-center text-destructive dark:text-destructive font-mono tabular-nums font-bold">
-          <div>{summary.cancelled.toLocaleString()}</div>
-          {summary.cancelledValue > 0 && (
+          <div>{(summary.cancelledByTeam ?? summary.cancelled).toLocaleString()}</div>
+          {(summary.cancelledByTeamValue ?? summary.cancelledValue) > 0 && (
             <div className="text-muted-foreground text-[11px]">
-              {formatPrice(summary.cancelledValue)}
+              {formatPrice(summary.cancelledByTeamValue ?? summary.cancelledValue)}
+            </div>
+          )}
+          {(summary.cancelledByWhatsapp ?? 0) > 0 && (
+            <div className="text-[10px] font-medium text-destructive/80 mt-0.5">
+              +{(summary.cancelledByWhatsapp ?? 0).toLocaleString()} واتساب
             </div>
           )}
         </td>

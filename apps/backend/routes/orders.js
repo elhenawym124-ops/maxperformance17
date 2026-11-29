@@ -2476,15 +2476,20 @@ router.get('/incomplete/reports', verifyToken.authenticateToken, async (req, res
       return matched && matched.total != null ? Number(matched.total) : Number(c.cartValue || 0);
     };
 
-    // 🎯 فصل تحويلات الفريق عن إكمالات المتجر الطبيعية التلقائية
-    const teamConvWindow = convWindow.filter((c) => c.employeeId || c.channel !== 'natural');
-    const naturalConvWindow = convWindow.filter((c) => !c.employeeId && c.channel === 'natural');
+    const { classifyConversionChannel, isWhatsappCartDismissal } = require('../utils/incompleteReportAttribution');
+
+    // 🎯 فصل تحويلات الفريق عن تحويلات أزرار واتساب وعن إكمالات المتجر الطبيعية
+    const teamConvWindow = convWindow.filter((c) => classifyConversionChannel(c) === 'team');
+    const whatsappConvWindow = convWindow.filter((c) => classifyConversionChannel(c) === 'whatsapp');
+    const naturalConvWindow = convWindow.filter((c) => classifyConversionChannel(c) === 'natural');
 
     const byTeamConverted = teamConvWindow.length;
+    const byWhatsappConverted = whatsappConvWindow.length;
     const naturalConverted = naturalConvWindow.length;
     const teamConvertedValue = teamConvWindow.reduce((s, c) => s + resolvedValue(c), 0);
+    const whatsappConvertedValue = whatsappConvWindow.reduce((s, c) => s + resolvedValue(c), 0);
     const naturalConvertedValue = naturalConvWindow.reduce((s, c) => s + resolvedValue(c), 0);
-    const convertedValue = teamConvertedValue + naturalConvertedValue;
+    const convertedValue = teamConvertedValue + whatsappConvertedValue + naturalConvertedValue;
 
     // قاعدة القمع: سلات الفترة نفسها (المتبقية + اللي استردها الفريق)
     const windowTotal = windowAgg._count._all || 0;
@@ -2586,13 +2591,20 @@ router.get('/incomplete/reports', verifyToken.authenticateToken, async (req, res
       })
       .sort((a, b) => b.conversions - a.conversions || b.value - a.value);
 
-    // تجميع معرفات السلات المستبعدة (ألغاها الفريق بالتأكيد)
+    // تجميع معرفات السلات المستبعدة (فريق vs أزرار واتساب)
     const dismissedSet = new Set();
+    const whatsappDismissedSet = new Set();
+    const teamDismissedSet = new Set();
     contactWindow.forEach((ct) => {
       const res = (ct.result || '').toString().toLowerCase();
       const meth = (ct.method || '').toString().toLowerCase();
       if (meth === 'dismissed' || res === 'cancelled') {
         dismissedSet.add(ct.cartId);
+        if (isWhatsappCartDismissal(ct)) {
+          whatsappDismissedSet.add(ct.cartId);
+        } else {
+          teamDismissedSet.add(ct.cartId);
+        }
       }
     });
 
@@ -2605,16 +2617,23 @@ router.get('/incomplete/reports', verifyToken.authenticateToken, async (req, res
             cartId: { in: windowCartIds },
             OR: [{ method: 'dismissed' }, { result: 'cancelled' }]
           },
-          select: { cartId: true }
+          select: { cartId: true, employeeId: true, employeeName: true, note: true }
         });
-        extraDismissLogs.forEach((ed) => dismissedSet.add(ed.cartId));
+        extraDismissLogs.forEach((ed) => {
+          dismissedSet.add(ed.cartId);
+          if (isWhatsappCartDismissal(ed)) {
+            whatsappDismissedSet.add(ed.cartId);
+          } else {
+            teamDismissedSet.add(ed.cartId);
+          }
+        });
       } catch (_) {}
     }
 
     const convertedSet = new Set(convWindow.map((c) => c.cartId).filter(Boolean));
 
     // 📊 حساب حركة وأفواج السلات اليومية (Daily Cohort Lifecycle)
-    // المعادلة الرياضية المغلقة: الداخل = المحول + المستبعد (ألغاه الفريق) + المفقود بالتقادم + النشط في الطابور
+    // المعادلة الرياضية المغلقة: الداخل = المحول + المستبعد (ألغاه الفريق + زر واتساب) + المفقود بالتقادم + النشط في الطابور
     const cohortMap = new Map();
     const getOrCreateCohort = (dayKey) => {
       let c = cohortMap.get(dayKey);
@@ -2627,10 +2646,16 @@ router.get('/incomplete/reports', verifyToken.authenticateToken, async (req, res
           convertedValue: 0,
           byTeamConverted: 0,
           byTeamConvertedValue: 0,
+          byWhatsappConverted: 0,
+          byWhatsappConvertedValue: 0,
           naturalConverted: 0,
           naturalConvertedValue: 0,
           cancelled: 0,
           cancelledValue: 0,
+          cancelledByTeam: 0,
+          cancelledByTeamValue: 0,
+          cancelledByWhatsapp: 0,
+          cancelledByWhatsappValue: 0,
           lost: 0,
           lostValue: 0,
           active: 0,
@@ -2647,15 +2672,18 @@ router.get('/incomplete/reports', verifyToken.authenticateToken, async (req, res
       const day = c.convertedAt ? localDayKey(c.convertedAt) : 'unknown';
       const entry = getOrCreateCohort(day);
       const val = resolvedValue(c);
-      const isTeam = Boolean(c.employeeId || c.channel !== 'natural');
+      const kind = classifyConversionChannel(c);
 
       entry.entered += 1;
       entry.enteredValue += val;
       entry.converted += 1;
       entry.convertedValue += val;
-      if (isTeam) {
+      if (kind === 'team') {
         entry.byTeamConverted += 1;
         entry.byTeamConvertedValue += val;
+      } else if (kind === 'whatsapp') {
+        entry.byWhatsappConverted += 1;
+        entry.byWhatsappConvertedValue += val;
       } else {
         entry.naturalConverted += 1;
         entry.naturalConvertedValue += val;
@@ -2678,6 +2706,13 @@ router.get('/incomplete/reports', verifyToken.authenticateToken, async (req, res
       if (dismissedSet.has(c.cartId)) {
         entry.cancelled += 1;
         entry.cancelledValue += val;
+        if (!teamDismissedSet.has(c.cartId) && whatsappDismissedSet.has(c.cartId)) {
+          entry.cancelledByWhatsapp += 1;
+          entry.cancelledByWhatsappValue += val;
+        } else {
+          entry.cancelledByTeam += 1;
+          entry.cancelledByTeamValue += val;
+        }
       } else {
         const lastActivity = c.checkoutUpdatedAt || c.checkoutStartedAt || c.updatedAt || c.createdAt;
         const isCurrentlyActive = lastActivity && new Date(lastActivity) >= lostThreshold;
@@ -2737,10 +2772,16 @@ router.get('/incomplete/reports', verifyToken.authenticateToken, async (req, res
       convertedValue: cohorts.reduce((s, c) => s + c.convertedValue, 0),
       byTeam: cohorts.reduce((s, c) => s + c.byTeamConverted, 0),
       byTeamValue: cohorts.reduce((s, c) => s + c.byTeamConvertedValue, 0),
+      byWhatsapp: cohorts.reduce((s, c) => s + (c.byWhatsappConverted || 0), 0),
+      byWhatsappValue: cohorts.reduce((s, c) => s + (c.byWhatsappConvertedValue || 0), 0),
       natural: cohorts.reduce((s, c) => s + c.naturalConverted, 0),
       naturalValue: cohorts.reduce((s, c) => s + c.naturalConvertedValue, 0),
       cancelled: cohorts.reduce((s, c) => s + c.cancelled, 0),
       cancelledValue: cohorts.reduce((s, c) => s + c.cancelledValue, 0),
+      cancelledByTeam: cohorts.reduce((s, c) => s + (c.cancelledByTeam || 0), 0),
+      cancelledByTeamValue: cohorts.reduce((s, c) => s + (c.cancelledByTeamValue || 0), 0),
+      cancelledByWhatsapp: cohorts.reduce((s, c) => s + (c.cancelledByWhatsapp || 0), 0),
+      cancelledByWhatsappValue: cohorts.reduce((s, c) => s + (c.cancelledByWhatsappValue || 0), 0),
       lost: cohorts.reduce((s, c) => s + c.lost, 0),
       lostValue: cohorts.reduce((s, c) => s + c.lostValue, 0),
       active: cohorts.reduce((s, c) => s + c.active, 0),
@@ -2847,6 +2888,12 @@ router.get('/incomplete/reports', verifyToken.authenticateToken, async (req, res
           funnelBase: teamFunnelBase,
           byTeam: byTeamConverted,
           byTeamValue: teamConvertedValue,
+          byWhatsapp: byWhatsappConverted,
+          byWhatsappValue: whatsappConvertedValue,
+          cancelledByTeam: summary.cancelledByTeam,
+          cancelledByTeamValue: summary.cancelledByTeamValue,
+          cancelledByWhatsapp: summary.cancelledByWhatsapp,
+          cancelledByWhatsappValue: summary.cancelledByWhatsappValue,
           natural: naturalConverted,
           naturalValue: naturalConvertedValue,
           allConverted: convWindow.length,
@@ -2856,21 +2903,23 @@ router.get('/incomplete/reports', verifyToken.authenticateToken, async (req, res
         team,
         trend,
         orderSources,
-        recent: [...teamConvWindow, ...naturalConvWindow]
+        recent: [...teamConvWindow, ...whatsappConvWindow, ...naturalConvWindow]
           .sort((a, b) => new Date(b.convertedAt || 0) - new Date(a.convertedAt || 0))
           .slice(0, 20)
           .map((c) => {
             const matched = (c.orderNumber && orderMapByNumber.get(c.orderNumber)) ||
                             (c.orderId && orderMapById.get(c.orderId)) ||
                             null;
-            const isTeam = Boolean(c.employeeId || c.channel !== 'natural');
+            const kind = classifyConversionChannel(c);
+            const isTeam = kind === 'team';
             return {
               cartId: c.cartId,
               orderId: matched?.id || c.orderId || null,
               orderNumber: c.orderNumber || matched?.orderNumber || null,
               orderStatus: matched?.status || null,
-              employeeName: c.employeeName || (isTeam ? 'فريق الاسترداد' : 'إكمال تلقائي من المتجر'),
+              employeeName: c.employeeName || (kind === 'whatsapp' ? 'تأكيد العميل عبر زر واتساب' : isTeam ? 'فريق الاسترداد' : 'إكمال تلقائي من المتجر'),
               isTeam,
+              sourceType: kind,
               channel: c.channel,
               value: resolvedValue(c),
               governorate: c.governorate,

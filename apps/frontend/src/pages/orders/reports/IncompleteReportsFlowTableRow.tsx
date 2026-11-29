@@ -106,16 +106,26 @@ export const IncompleteReportsFlowTableRow: React.FC<
             {formatPrice(row.byTeamConvertedValue)}
           </div>
         )}
+        {(row.byWhatsappConverted ?? 0) > 0 && (
+          <div className="text-[10px] font-medium text-primary font-mono tabular-nums mt-0.5">
+            +{(row.byWhatsappConverted ?? 0).toLocaleString()} واتساب
+          </div>
+        )}
       </td>
 
       {/* ألغاها الفريق بالتأكيد */}
       <td className="px-3.5 py-2.5 text-center">
         <div className="text-xs sm:text-sm font-bold text-destructive dark:text-destructive font-mono tabular-nums">
-          {row.cancelled.toLocaleString()}
+          {(row.cancelledByTeam ?? row.cancelled).toLocaleString()}
         </div>
-        {row.cancelledValue > 0 && (
+        {(row.cancelledByTeamValue ?? row.cancelledValue) > 0 && (
           <div className="text-[11px] text-muted-foreground font-mono tabular-nums">
-            {formatPrice(row.cancelledValue)}
+            {formatPrice(row.cancelledByTeamValue ?? row.cancelledValue)}
+          </div>
+        )}
+        {(row.cancelledByWhatsapp ?? 0) > 0 && (
+          <div className="text-[10px] font-medium text-destructive/80 font-mono tabular-nums mt-0.5">
+            +{(row.cancelledByWhatsapp ?? 0).toLocaleString()} واتساب
           </div>
         )}
       </td>

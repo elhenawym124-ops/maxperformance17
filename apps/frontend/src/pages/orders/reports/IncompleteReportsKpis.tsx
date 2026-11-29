@@ -42,12 +42,21 @@ export const IncompleteReportsKpis: React.FC<IncompleteReportsKpisProps> = ({
           <strong className="text-success dark:text-success font-bold">
             {summary.byTeam.toLocaleString()}
           </strong>{" "}
-          طلب بقيمة {formatPrice(summary.byTeamValue)} | المتبقي:{" "}
+          ({formatPrice(summary.byTeamValue)})
+          {(summary.byWhatsapp ?? 0) > 0 && (
+            <>
+              {" "}· زر واتساب:{" "}
+              <strong className="text-primary font-bold">
+                {(summary.byWhatsapp ?? 0).toLocaleString()}
+              </strong>{" "}
+              ({formatPrice(summary.byWhatsappValue ?? 0)})
+            </>
+          )}{" "}
+          | المتبقي:{" "}
           <strong className="text-foreground font-bold">
             {totalUncompletedCount.toLocaleString()}
           </strong>{" "}
-          (ألغاها: {summary.cancelled}، مفقودة: {summary.lost}، معلقة:{" "}
-          {summary.active})
+          (ملغي: {summary.cancelled}، مفقود: {summary.lost}، معلق: {summary.active})
         </span>
       </div>
 
@@ -88,14 +97,14 @@ export const IncompleteReportsKpis: React.FC<IncompleteReportsKpisProps> = ({
                 </span>
               </div>
               <div className="text-xl sm:text-2xl font-bold text-destructive dark:text-destructive font-mono tabular-nums">
-                {summary.cancelled.toLocaleString()}
+                {(summary.cancelledByTeam ?? summary.cancelled).toLocaleString()}
               </div>
               <div className="text-xs font-semibold text-destructive/90 dark:text-destructive/90 mt-0.5 font-mono tabular-nums">
-                {formatPrice(summary.cancelledValue)}
+                {formatPrice(summary.cancelledByTeamValue ?? summary.cancelledValue)}
               </div>
             </div>
             <div className="text-[11px] text-muted-foreground mt-2.5 pt-2 border-t border-border/40">
-              تم التواصل وتأكيد الإلغاء
+              استبعاد الفريق فقط (بدون أزرار واتساب)
             </div>
           </div>
 
@@ -165,6 +174,49 @@ export const IncompleteReportsKpis: React.FC<IncompleteReportsKpisProps> = ({
             </div>
             <div className="text-[11px] text-muted-foreground mt-2.5 pt-2 border-t border-border/40">
               سلات بدأت الشراء ولم تكتمل
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* قسم أزرار واتساب المستقل (بدون خلط بأرقام الفريق) */}
+      <div className="rounded-xl border border-border/70 bg-card shadow-2xs overflow-hidden">
+        <div className="grid grid-cols-1 sm:grid-cols-2 divide-y divide-border/50 sm:divide-y-0 sm:divide-x rtl:">
+          <div className="p-3.5 sm:px-4 sm:py-3 flex items-center justify-between gap-3">
+            <div>
+              <span className="text-xs font-semibold text-primary">
+                تحويلات أزرار واتساب («تأكيد الطلب»)
+              </span>
+              <p className="text-[11px] text-muted-foreground mt-0.5">
+                سلات أكدها العميل مباشرة بالزر (بدون تدخل الفريق)
+              </p>
+            </div>
+            <div className="text-end font-mono tabular-nums">
+              <div className="text-lg font-bold text-primary">
+                {(summary.byWhatsapp ?? 0).toLocaleString()}
+              </div>
+              <div className="text-[11px] font-semibold text-muted-foreground">
+                {formatPrice(summary.byWhatsappValue ?? 0)}
+              </div>
+            </div>
+          </div>
+
+          <div className="p-3.5 sm:px-4 sm:py-3 flex items-center justify-between gap-3">
+            <div>
+              <span className="text-xs font-semibold text-destructive">
+                إلغاءات أزرار واتساب («إلغاء الطلب»)
+              </span>
+              <p className="text-[11px] text-muted-foreground mt-0.5">
+                سلات ألغاها العميل بالزر وتوقفت متابعتها تلقائياً
+              </p>
+            </div>
+            <div className="text-end font-mono tabular-nums">
+              <div className="text-lg font-bold text-destructive">
+                {(summary.cancelledByWhatsapp ?? 0).toLocaleString()}
+              </div>
+              <div className="text-[11px] font-semibold text-muted-foreground">
+                {formatPrice(summary.cancelledByWhatsappValue ?? 0)}
+              </div>
             </div>
           </div>
         </div>
