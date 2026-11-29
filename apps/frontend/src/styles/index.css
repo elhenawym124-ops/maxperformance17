@@ -1126,7 +1126,7 @@ h3,
 h4,
 h5,
 h6 {
-  font-family: var(--theme-font-heading);
+  font-family: var(--dashboard-font-sans, var(--theme-font-heading));
 }
 
 /* Custom scrollbar */
@@ -1811,10 +1811,14 @@ select {
 
 /* Business OS Theme Foundation */
 [data-theme="business-os-enterprise"] {
-  --theme-font-heading:
-    'IBM Plex Sans Arabic', 'Plus Jakarta Sans', 'Segoe UI', sans-serif;
-  --theme-font-body:
-    'IBM Plex Sans Arabic', 'Plus Jakarta Sans', 'Segoe UI', sans-serif;
+  --theme-font-heading: var(
+    --dashboard-font-sans,
+    'IBM Plex Sans Arabic', 'Plus Jakarta Sans', 'Segoe UI', sans-serif
+  );
+  --theme-font-body: var(
+    --dashboard-font-sans,
+    'IBM Plex Sans Arabic', 'Plus Jakarta Sans', 'Segoe UI', sans-serif
+  );
   --theme-radius: 18px;
   --business-card-border: color-mix(
     in srgb,
