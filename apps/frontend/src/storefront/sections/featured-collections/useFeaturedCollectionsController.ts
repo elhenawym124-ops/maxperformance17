@@ -157,7 +157,10 @@ export const useFeaturedCollectionsController = (
 
   const manualCollections = parseManualCollections(settings?.['collections']);
 
+  const isThemePreview = Boolean(previewThemeId || previewDataset);
+
   const hasOnlyDemoManualCollections =
+    !isThemePreview &&
     manualCollections.length > 0 &&
     manualCollections.every((c) => !c.image || isStorefrontDemoImage(c.image));
 
@@ -170,7 +173,7 @@ export const useFeaturedCollectionsController = (
   const shouldUseManualCollections =
     manualCollections.length > 0 &&
     !hasOnlyDemoManualCollections &&
-    !(preferRuntimeCategories && categories.length > 0);
+    !(preferRuntimeCategories && categories.length > 0 && !isThemePreview);
 
   const preferPreviewProductImagery = previewProducts.length > 0;
 
@@ -234,7 +237,7 @@ export const useFeaturedCollectionsController = (
             collection,
             index,
             fallbackCollections,
-            shouldUseManualCollections ? manualCollections : undefined,
+            manualCollections,
           ),
           image: resolveCollectionImage(collection, index, { isSmartBazaar }),
           href: buildCategoryHref(collection.id),

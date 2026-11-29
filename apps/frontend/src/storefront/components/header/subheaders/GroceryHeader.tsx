@@ -77,11 +77,31 @@ export const GroceryHeader: React.FC<{ controller: StorefrontHeaderController }>
           {/* Logo & Brand */}
           <div className="flex items-center gap-4 shrink-0">
             <StorefrontHomeLink
-              logoUrl={logoUrl}
-              brandName={brandName || "سوبرماركت الخير"}
-              logoWidth={logoWidth || 130}
+              pathname={pathname}
               search={search}
-            />
+              className="flex items-center gap-2.5"
+            >
+              {logoUrl ? (
+                <img
+                  src={logoUrl}
+                  alt={brandName || "سوبرماركت"}
+                  style={{ width: `${logoWidth || 130}px` }}
+                  className="h-auto max-h-12 object-contain"
+                />
+              ) : (
+                <div className="flex items-center gap-2">
+                  <div className="w-10 h-10 rounded-xl bg-emerald-600 flex items-center justify-center text-white font-black text-xl shadow-xs">
+                    🛒
+                  </div>
+                  <div className="flex flex-col text-right">
+                    <span className="font-extrabold text-emerald-950 text-lg leading-tight tracking-tight">
+                      {brandName || "بقالة BAQALA"}
+                    </span>
+                    <span className="text-[11px] text-emerald-700 font-medium">سوبرماركت طازج</span>
+                  </div>
+                </div>
+              )}
+            </StorefrontHomeLink>
           </div>
 
           {/* Supermarket Search */}

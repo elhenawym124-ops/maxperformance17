@@ -42,40 +42,40 @@ export const prepareCollectionCardImage = (imageUrl: string): string =>
 
 export const FALLBACK_COLLECTIONS: CollectionFallback[] = [
   {
-    id: 'heels',
-    name: 'كعب أنيق',
-    slug: 'heels',
-    description: 'موديلات سهرة ولمسات كلاسيك يومية.',
+    id: 'bestsellers',
+    name: 'الأكثر طلباً',
+    slug: 'bestsellers',
+    description: 'تشكيلة مختارة من الأصناف الأكثر طلباً ومبيعاً.',
   },
   {
-    id: 'sneakers',
-    name: 'سنيكرز يومي',
-    slug: 'sneakers',
-    description: 'راحة يومية بتفاصيل أنثوية ناعمة.',
+    id: 'new-arrivals',
+    name: 'وصل حديثاً',
+    slug: 'new-arrivals',
+    description: 'أحدث الإضافات والمنتجات الجديدة بعروض مميزة.',
   },
   {
-    id: 'sandals',
-    name: 'صنادل خفيفة',
-    slug: 'sandals',
-    description: 'خيارات صيفية سريعة ومريحة.',
+    id: 'special-offers',
+    name: 'عروض حصرية',
+    slug: 'special-offers',
+    description: 'خصومات وتخفيضات خاصة متاحة لفترة محدودة.',
   },
   {
-    id: 'flats',
-    name: 'فلات عملي',
-    slug: 'flats',
-    description: 'ستايل عملي مناسب للشغل والخروجات.',
+    id: 'essentials',
+    name: 'أساسيات يومية',
+    slug: 'essentials',
+    description: 'منتجات أساسية بجودة عالية لتلبية احتياجاتك اليومية.',
   },
   {
-    id: 'evening',
-    name: 'لوك سهرة',
-    slug: 'evening',
-    description: 'قطع مختارة للمناسبات والسهرات.',
+    id: 'premium',
+    name: 'مختارات مميزة',
+    slug: 'premium',
+    description: 'باقة منتقاة من أفضل العلامات التجارية والمنتجات.',
   },
   {
-    id: 'work',
-    name: 'شغل وكاجوال',
-    slug: 'work',
-    description: 'خيارات متوازنة للمكتب والتحرك اليومي.',
+    id: 'daily-deals',
+    name: 'صفقات اليوم',
+    slug: 'daily-deals',
+    description: 'عروض سريعة وأسعار تنافسية تناسب متطلبات العائلة.',
   },
 ];
 
@@ -523,13 +523,21 @@ export const resolveCollectionDescription = (
   fallbackCollections: CollectionFallback[],
   manualCollections?: ManualCollectionInput[],
 ): string => {
-  const manualSubtitle = manualCollections?.[index]?.subtitle;
-  if (manualSubtitle) {
-    return manualSubtitle;
+  const manualSubtitle =
+    manualCollections?.[index]?.subtitle ||
+    manualCollections?.[index]?.description;
+  if (manualSubtitle?.trim()) {
+    return manualSubtitle.trim();
+  }
+  if (collection.description?.trim()) {
+    return collection.description.trim();
+  }
+  if (collection.name?.trim()) {
+    return `تصفح تشكيلة ${collection.name.trim()} الأصلية بأفضل الأسعار.`;
   }
   return (
-    collection.description?.trim() ||
-    fallbackCollections[index % fallbackCollections.length]!.description
+    fallbackCollections[index % fallbackCollections.length]?.description ||
+    'تصفح أحدث المنتجات والعروض الحصرية.'
   );
 };
 

@@ -10,11 +10,41 @@ export interface ArchetypeCatalog {
 
 export const PHARMACY_CATALOG: ArchetypeCatalog = {
   categories: [
-    { id: 'medicine', name: 'أدوية علاجية', slug: 'medicine' },
-    { id: 'vitamins', name: 'فيتامينات ومكملات', slug: 'vitamins' },
-    { id: 'skincare', name: 'عناية طبية بالبشرة', slug: 'skincare' },
-    { id: 'baby', name: 'صحة الأم والطفل', slug: 'baby' },
-    { id: 'first-aid', name: 'إسعافات وأجهزة طبية', slug: 'first-aid' },
+    {
+      id: 'medicine',
+      name: 'أدوية علاجية',
+      slug: 'medicine',
+      description: 'مسكنات الصداع وعلاجات البرد ونزلات الإنفلونزا وأدوية الهضم المعتمدة.',
+      image: unsplash('1584308666744-24d5c474f2ae'),
+    },
+    {
+      id: 'vitamins',
+      name: 'فيتامينات ومكملات',
+      slug: 'vitamins',
+      description: 'مكملات غذائية وأوميجا 3 وفيتامينات C و D والزنك لدعم المناعة والنشاط.',
+      image: unsplash('1584362917165-526a968579e8'),
+    },
+    {
+      id: 'skincare',
+      name: 'عناية طبية بالبشرة',
+      slug: 'skincare',
+      description: 'مرطبات علاجية وغسول للوجه وواقيات شمس طبية للبشرة الحساسة.',
+      image: unsplash('1556228720-195a672e8a03'),
+    },
+    {
+      id: 'baby',
+      name: 'صحة الأم والطفل',
+      slug: 'baby',
+      description: 'حليب أطفال معتمد، حفاضات ناعمة، ومستحضرات العناية بجلد الرضع.',
+      image: unsplash('1515488042361-ee00e0ddd4e4'),
+    },
+    {
+      id: 'first-aid',
+      name: 'إسعافات وأجهزة طبية',
+      slug: 'first-aid',
+      description: 'أجهزة قياس السكر والضغط والحرارة الفورية والضمادات المعقمة.',
+      image: unsplash('1631549916768-4119b2e5f926'),
+    },
   ],
   products: [
     {
@@ -79,7 +109,7 @@ export const PHARMACY_CATALOG: ArchetypeCatalog = {
       description: 'يحتوي على مادة الديكسبانثينول التي تتحول إلى فيتامين B5 لتسريع التئام الجلد وترطيبه بعمق.',
       price: 110,
       comparePrice: 130,
-      images: [unsplash('1608248597359-00e9986b6278')],
+      images: [unsplash('1522337360788-8b13dee7a37e')],
       categoryId: 'skincare',
       tags: ['جلدية', 'ترطيب'],
     },
@@ -154,11 +184,41 @@ export const PHARMACY_CATALOG: ArchetypeCatalog = {
 
 export const GROCERY_CATALOG: ArchetypeCatalog = {
   categories: [
-    { id: 'dairy', name: 'ألبان وأجبان', slug: 'dairy' },
-    { id: 'pantry', name: 'زيوت ومؤن المطبخ', slug: 'pantry' },
-    { id: 'produce', name: 'خضروات وفواكه طازجة', slug: 'produce' },
-    { id: 'beverages', name: 'مشروبات وشاي وقهوة', slug: 'beverages' },
-    { id: 'bakery', name: 'مخبوزات وفطور', slug: 'bakery' },
+    {
+      id: 'dairy',
+      name: 'ألبان وأجبان',
+      slug: 'dairy',
+      description: 'حليب طازج، أجبان طبيعية، بيض مزارع، وزبادي طازج يومياً.',
+      image: unsplash('1550583724-b2692b85b150'),
+    },
+    {
+      id: 'pantry',
+      name: 'زيوت ومؤن المطبخ',
+      slug: 'pantry',
+      description: 'زيوت نقية، أرز مصري فاخر، سكر، وبقوليات عالية الجودة.',
+      image: unsplash('1474979266404-7eaacbcd87c5'),
+    },
+    {
+      id: 'produce',
+      name: 'خضروات وفواكه طازجة',
+      slug: 'produce',
+      description: 'خضار وفاكهة طازجة تُنتقى وتُفرز يومياً من المزرعة لبيتك.',
+      image: unsplash('1592924357228-91a4daadcfea'),
+    },
+    {
+      id: 'beverages',
+      name: 'مشروبات وشاي وقهوة',
+      slug: 'beverages',
+      description: 'شاي أصلي، قهوة سريعة التحضير، وعصائر منعشة.',
+      image: unsplash('1576092768241-dec231879fc3'),
+    },
+    {
+      id: 'bakery',
+      name: 'مخبوزات وفطور',
+      slug: 'bakery',
+      description: 'توست طري، مخبوزات طازجة، ومستلزمات الفطور الصباحي.',
+      image: unsplash('1509440159596-0249088772ff'),
+    },
   ],
   products: [
     {
@@ -298,10 +358,34 @@ export const GROCERY_CATALOG: ArchetypeCatalog = {
 
 export const BUTCHERY_CATALOG: ArchetypeCatalog = {
   categories: [
-    { id: 'beef-cuts', name: 'قطعيات لحم بقري بلدي', slug: 'beef-cuts' },
-    { id: 'minced', name: 'لحوم مفرومة طازجة', slug: 'minced' },
-    { id: 'lamb', name: 'لحم ضأن وريش', slug: 'lamb' },
-    { id: 'specialties', name: 'تجهيزات وسجق بلدي', slug: 'specialties' },
+    {
+      id: 'beef-cuts',
+      name: 'قطعيات لحم بقري بلدي',
+      slug: 'beef-cuts',
+      description: 'مكعبات وستيك أحمر بلدي صافي من ذبح اليوم تحت إشراف بيطري.',
+      image: unsplash('1607623814075-e51df1bdc82f'),
+    },
+    {
+      id: 'minced',
+      name: 'لحوم مفرومة طازجة',
+      slug: 'minced',
+      description: 'مفروم بلدي طازج على الطلب بنسب دهن مخصصة للكفتة والبرجر.',
+      image: unsplash('1588347818036-558601350947'),
+    },
+    {
+      id: 'lamb',
+      name: 'لحم ضأن وريش',
+      slug: 'lamb',
+      description: 'ريش وفخذ وكتف ضأن بلدي طري ومتبل للشواء والفرن.',
+      image: unsplash('1544025162-d76694265947'),
+    },
+    {
+      id: 'specialties',
+      name: 'تجهيزات وسجق بلدي',
+      slug: 'specialties',
+      description: 'سجق إسكندراني وحواوشي وكفتة متبلة جاهزة للتسوية الفورية.',
+      image: unsplash('1607623814075-e51df1bdc82f'),
+    },
   ],
   products: [
     {
@@ -353,10 +437,34 @@ export const BUTCHERY_CATALOG: ArchetypeCatalog = {
 
 export const FASHION_CATALOG: ArchetypeCatalog = {
   categories: [
-    { id: 'abayas', name: 'عبايات شرقية فاخرة', slug: 'abayas' },
-    { id: 'dresses', name: 'فساتين وسهرة محتشمة', slug: 'dresses' },
-    { id: 'hijabs', name: 'طرح وشيلات حرير وكريب', slug: 'hijabs' },
-    { id: 'sets', name: 'أطقم كاجوال وأتيليه', slug: 'sets' },
+    {
+      id: 'abayas',
+      name: 'عبايات شرقية فاخرة',
+      slug: 'abayas',
+      description: 'كريب ملكي وتطريز يدوي وتصاميم خليجية ومصرية راقية.',
+      image: unsplash('1583391733956-3750e0ff4e8b'),
+    },
+    {
+      id: 'dresses',
+      name: 'فساتين وسهرة محتشمة',
+      slug: 'dresses',
+      description: 'فساتين كتان وحرير مبطنة للمحجبات والمناسبات الأنيقة.',
+      image: unsplash('1572804013309-59a88b7e92f1'),
+    },
+    {
+      id: 'hijabs',
+      name: 'طرح وشيلات حرير وكريب',
+      slug: 'hijabs',
+      description: 'شيفون ليزر وكريب غير قابل للانزلاق بألوان نود وثابتة.',
+      image: unsplash('1607083206869-4c7672e72a8a'),
+    },
+    {
+      id: 'sets',
+      name: 'أطقم كاجوال وأتيليه',
+      slug: 'sets',
+      description: 'أطقم عملية مريحة مناسبة للعمل والخروجات اليومية.',
+      image: unsplash('1596704017254-9b121068fb31'),
+    },
   ],
   products: [
     {
@@ -408,10 +516,34 @@ export const FASHION_CATALOG: ArchetypeCatalog = {
 
 export const ELECTRONICS_CATALOG: ArchetypeCatalog = {
   categories: [
-    { id: 'laptops', name: 'لابتوبات وشاشات', slug: 'laptops' },
-    { id: 'mobiles', name: 'هواتف ذكية وأجهزة لوحية', slug: 'mobiles' },
-    { id: 'accessories', name: 'إكسسوارات وصوتيات', slug: 'accessories' },
-    { id: 'gaming', name: 'جيمنج ومعدات الألعاب', slug: 'gaming' },
+    {
+      id: 'laptops',
+      name: 'لابتوبات وشاشات',
+      slug: 'laptops',
+      description: 'أجهزة محمولة وشاشات فائقة الدقة للعمل وصناع المحتوى والبرمجة.',
+      image: unsplash('1517336714731-489689fd1ca8'),
+    },
+    {
+      id: 'mobiles',
+      name: 'هواتف ذكية وأجهزة لوحية',
+      slug: 'mobiles',
+      description: 'أحدث هواتف 5G بكاميرات احترافية وبطاريات تدوم طويلاً.',
+      image: unsplash('1511707171634-5f897ff02aa9'),
+    },
+    {
+      id: 'accessories',
+      name: 'إكسسوارات وصوتيات',
+      slug: 'accessories',
+      description: 'سماعات عازلة للضوضاء وشواحن سريعة وبنوك طاقة أصلية.',
+      image: unsplash('1505740420928-5e560c06d30e'),
+    },
+    {
+      id: 'gaming',
+      name: 'جيمنج ومعدات الألعاب',
+      slug: 'gaming',
+      description: 'كيبوردات ميكانيكية وماوسات وشاشات سريعة الاستجابة للجيمرز.',
+      image: unsplash('1587829741301-dc798b83add3'),
+    },
   ],
   products: [
     {
@@ -463,10 +595,34 @@ export const ELECTRONICS_CATALOG: ArchetypeCatalog = {
 
 export const PERFUME_CATALOG: ArchetypeCatalog = {
   categories: [
-    { id: 'oriental', name: 'عطور شرقية وعود', slug: 'oriental' },
-    { id: 'french', name: 'عطور فرنسية نسائية', slug: 'french' },
-    { id: 'men', name: 'عطور رجالية فاخرة', slug: 'men' },
-    { id: 'bakhoor', name: 'بخور ومسك ومعطرات', slug: 'bakhoor' },
+    {
+      id: 'oriental',
+      name: 'عطور شرقية وعود',
+      slug: 'oriental',
+      description: 'عود كمبودي معتق وعنبر ملكي وزعفران بفوحان وثبات يدوم.',
+      image: unsplash('1541643600914-78b084683601'),
+    },
+    {
+      id: 'french',
+      name: 'عطور فرنسية نسائية',
+      slug: 'french',
+      description: 'توليفات زهرية وبودرية ناعمة بإطلالة أنثوية منعشة.',
+      image: unsplash('1594035910387-fea47794261f'),
+    },
+    {
+      id: 'men',
+      name: 'عطور رجالية فاخرة',
+      slug: 'men',
+      description: 'نفحات خشبية وجلدية حادة للمناسبات الرسمية والاجتماعات.',
+      image: unsplash('1541643600914-78b084683601'),
+    },
+    {
+      id: 'bakhoor',
+      name: 'بخور ومسك ومعطرات',
+      slug: 'bakhoor',
+      description: 'رقائق عود موروكي ومسك أبيض ومعطرات مفارش منزلية فخمة.',
+      image: unsplash('1594035910387-fea47794261f'),
+    },
   ],
   products: [
     {
@@ -496,10 +652,34 @@ export const PERFUME_CATALOG: ArchetypeCatalog = {
 
 export const FOOD_DINING_CATALOG: ArchetypeCatalog = {
   categories: [
-    { id: 'grill', name: 'مشويات على الفحم', slug: 'grill' },
-    { id: 'burgers', name: 'برجر وساندوتشات', slug: 'burgers' },
-    { id: 'meals', name: 'وجبات عائلية متكاملة', slug: 'meals' },
-    { id: 'beverages', name: 'عصائر ومشروبات مثلجة', slug: 'beverages' },
+    {
+      id: 'grill',
+      name: 'مشويات على الفحم',
+      slug: 'grill',
+      description: 'كباب وكفتة وشيش متبل مشوي طازج على الفحم مباشرة.',
+      image: unsplash('1555939594-58d7cb561ad1'),
+    },
+    {
+      id: 'burgers',
+      name: 'برجر وساندوتشات',
+      slug: 'burgers',
+      description: 'برجر لحم مشوي على اللهب مع صوصات خاصة وبطاطس كريسبي.',
+      image: unsplash('1568901346375-23c9450c58cd'),
+    },
+    {
+      id: 'meals',
+      name: 'وجبات عائلية متكاملة',
+      slug: 'meals',
+      description: 'صواني مشويات وولائم عائلية مع الأرز والسلطات والمقبلات.',
+      image: unsplash('1555939594-58d7cb561ad1'),
+    },
+    {
+      id: 'beverages',
+      name: 'عصائر ومشروبات مثلجة',
+      slug: 'beverages',
+      description: 'عصائر طبيعية طازجة ومشروبات باردة منعشة مع كل وجبة.',
+      image: unsplash('1556679343-c7306c1976bc'),
+    },
   ],
   products: [
     {
@@ -529,10 +709,34 @@ export const FOOD_DINING_CATALOG: ArchetypeCatalog = {
 
 export const FURNITURE_CATALOG: ArchetypeCatalog = {
   categories: [
-    { id: 'living', name: 'غرف معيشة وأنتريهات', slug: 'living' },
-    { id: 'dining', name: 'طاولات وسفرة', slug: 'dining' },
-    { id: 'office', name: 'مكاتب وكراسي مريحة', slug: 'office' },
-    { id: 'decor', name: 'إضاءة وإكسسوارات منزلية', slug: 'decor' },
+    {
+      id: 'living',
+      name: 'غرف معيشة وأنتريهات',
+      slug: 'living',
+      description: 'ركنات وأنتريهات مودرن بأقمشة معالجة وإسفنج عالي الكثافة.',
+      image: unsplash('1555041469-a586c61ea9bc'),
+    },
+    {
+      id: 'dining',
+      name: 'طاولات وسفرة',
+      slug: 'dining',
+      description: 'طاولات خشب طبيعي وكراسي مريحة بتصاميم عصرية تناسب منزلك.',
+      image: unsplash('1617806118233-18e1de247200'),
+    },
+    {
+      id: 'office',
+      name: 'مكاتب وكراسي مريحة',
+      slug: 'office',
+      description: 'مكاتب عمل وكراسي طبية مصممة لساعات الجلوس الطويلة براحة.',
+      image: unsplash('1517336714731-489689fd1ca8'),
+    },
+    {
+      id: 'decor',
+      name: 'إضاءة وإكسسوارات منزلية',
+      slug: 'decor',
+      description: 'أباجورات وتحف ومرايا ديكورية تضفي لمسة فخامة على الغرف.',
+      image: unsplash('1555041469-a586c61ea9bc'),
+    },
   ],
   products: [
     {
