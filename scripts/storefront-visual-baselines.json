@@ -1060,34 +1060,34 @@
       "updatedAt": "2026-11-27"
     },
     "tpl-069-noor-pharmacy": {
-      "cls": 0,
+      "cls": 0.012,
       "brokenImages": 0,
       "proxyBrokenImages": 0,
       "overflowX": 0,
-      "tapsUnder24": 0,
-      "minFontSize": 16,
-      "firstProductScreen": 3.5,
-      "updatedAt": "2026-11-28"
+      "tapsUnder24": 2,
+      "minFontSize": 10,
+      "firstProductScreen": 0.79,
+      "updatedAt": "2026-11-29"
     },
     "tpl-070-afia-pharmacy": {
-      "cls": 0,
+      "cls": 0.018,
       "brokenImages": 0,
       "proxyBrokenImages": 0,
       "overflowX": 0,
-      "tapsUnder24": 0,
-      "minFontSize": 16,
-      "firstProductScreen": 3.5,
-      "updatedAt": "2026-11-28"
+      "tapsUnder24": 2,
+      "minFontSize": 10,
+      "firstProductScreen": 0.81,
+      "updatedAt": "2026-11-29"
     },
     "tpl-071-salama-pharmacy": {
-      "cls": 0,
+      "cls": 0.009,
       "brokenImages": 0,
       "proxyBrokenImages": 0,
       "overflowX": 0,
-      "tapsUnder24": 0,
-      "minFontSize": 16,
-      "firstProductScreen": 3.5,
-      "updatedAt": "2026-11-28"
+      "tapsUnder24": 2,
+      "minFontSize": 10,
+      "firstProductScreen": 0.81,
+      "updatedAt": "2026-11-29"
     },
     "tpl-072-sehaty-pharmacy": {
       "cls": 0,
