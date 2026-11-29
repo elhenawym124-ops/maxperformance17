@@ -560,7 +560,7 @@ export const SpecializedLanesVariants: React.FC<{
           <Link
             key={collection.id}
             to={collection.href}
-            className={`group overflow-hidden rounded-[1.65rem] border border-[#eadcd4] bg-[linear-gradient(180deg,#fffdfb,#fff7f1)] p-4 shadow-[0_28px_90px_-66px_rgba(76,42,44,0.26)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_36px_100px_-62px_rgba(76,42,44,0.3)] ${
+            className={`group overflow-hidden rounded-[1.65rem] border border-border/70 bg-card text-card-foreground p-4 shadow-[0_28px_90px_-66px_rgba(0,0,0,0.35)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_36px_100px_-62px_rgba(0,0,0,0.45)] ${
               index === 0 ? 'xl:col-span-2' : ''
             }`}
           >
@@ -573,42 +573,42 @@ export const SpecializedLanesVariants: React.FC<{
             >
               <div className="space-y-4">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="inline-flex rounded-full border border-[#eed9ce] bg-white/92 px-3 py-1 text-[11px] font-black tracking-[0.22em] text-[#8f4d41]">
+                  <span className="inline-flex rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-[11px] font-black tracking-[0.22em] text-primary">
                     {index === 0 ? 'الأقرب للطلب' : `مسار ${index + 1}`}
                   </span>
-                  <span className="inline-flex rounded-full bg-[#241d24] px-3 py-1 text-[11px] font-black text-white">
+                  <span className="inline-flex rounded-full bg-secondary text-secondary-foreground px-3 py-1 text-[11px] font-black">
                     {index === 0
                       ? 'من أول نظرة'
                       : index % 2 === 0
-                        ? 'مقاسات أوضح'
-                        : 'لون ولوك'}
+                        ? 'أكثر تميزاً'
+                        : 'خلاصة التوليفة'}
                   </span>
                 </div>
                 <div className="space-y-2">
-                  <h3 className="font-heading text-[1.55rem] font-black tracking-tight text-foreground sm:text-[1.7rem]">
+                  <h3 className="font-heading text-[1.55rem] font-black tracking-tight text-card-foreground sm:text-[1.7rem]">
                     {collection.name}
                   </h3>
-                  <p className="max-w-2xl text-sm leading-7 text-[#6c5860] md:text-base">
+                  <p className="max-w-2xl text-sm leading-7 text-muted-foreground md:text-base">
                     {collection.description}
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  <span className="inline-flex rounded-full border border-[#eadcd4] bg-white px-3 py-1.5 text-xs font-bold text-[#5d4a52]">
+                  <span className="inline-flex rounded-full border border-border/70 bg-muted/60 px-3 py-1.5 text-xs font-bold text-muted-foreground">
                     {index === 0 ? 'صور حقيقية' : 'ترشيح سريع'}
                   </span>
-                  <span className="inline-flex rounded-full border border-[#eadcd4] bg-white px-3 py-1.5 text-xs font-bold text-[#5d4a52]">
-                    {index === 0 ? 'سعر أوضح' : 'اختيار أنعم'}
+                  <span className="inline-flex rounded-full border border-border/70 bg-muted/60 px-3 py-1.5 text-xs font-bold text-muted-foreground">
+                    {index === 0 ? 'سعر أوضح' : 'اختيار راقٍ'}
                   </span>
                 </div>
                 <span className="inline-flex items-center gap-2 text-sm font-black text-primary">
-                  افتحي هذا المسار
+                  اكتشف هذا المسار
                   <span className="transition-transform duration-300 group-hover:-translate-x-1">
                     ←
                   </span>
                 </span>
               </div>
 
-              <div className="relative overflow-hidden rounded-[1.4rem] border border-[#f0dfd6] bg-[#f9efe8] shadow-[0_20px_50px_-38px_rgba(76,42,44,0.24)]">
+              <div className="relative overflow-hidden rounded-[1.4rem] border border-border/50 bg-muted shadow-[0_20px_50px_-38px_rgba(0,0,0,0.3)]">
                 <img
                   src={collection.image}
                   alt={collection.name}
