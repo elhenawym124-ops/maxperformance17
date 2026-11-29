@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useStorefrontTheme } from './ThemeProvider';
 import { useStorefrontSettings } from '../hooks/useStorefrontSettings';
+import { resolvePreviewThemeId } from '../preview/previewContext';
 
 /** Map of route segments to human-readable page names */
 const PAGE_NAME_MAP: Record<string, string> = {
@@ -215,16 +216,18 @@ export const StorefrontHead: React.FC<StorefrontHeadProps> = ({
         ? storefrontSettings.company.settings
         : {};
 
-    // Use storefront settings name → theme brand name → theme name as fallback
-    const storeName =
-      storefrontSettings?.storefront?.settings?.storeName ||
-      storefrontSettings?.storefrontSettings?.storeName ||
-      storefrontSettings?.storefront?.designTokens?.storeName ||
-      (storefrontSettings as any)?.storeName ||
-      theme?.header?.brandName ||
-      storefrontSettings?.company?.name ||
-      theme?.name ||
-      '';
+    // In preview mode, prioritize the template brand/theme name over company tenant data
+    const isPreview = Boolean(resolvePreviewThemeId());
+    const storeName = isPreview
+      ? (theme?.header?.brandName || theme?.name || storefrontSettings?.storefront?.settings?.storeName || storefrontSettings?.company?.name || '')
+      : (storefrontSettings?.storefront?.settings?.storeName ||
+         storefrontSettings?.storefrontSettings?.storeName ||
+         storefrontSettings?.storefront?.designTokens?.storeName ||
+         (storefrontSettings as any)?.storeName ||
+         theme?.header?.brandName ||
+         storefrontSettings?.company?.name ||
+         theme?.name ||
+         '');
     const titleTemplate = resolveTitleTemplate({
       runtimeSeo:
         typeof runtimeSeo === 'object' && runtimeSeo !== null

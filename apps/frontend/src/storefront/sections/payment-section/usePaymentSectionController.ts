@@ -16,6 +16,7 @@ import { useStorefrontTheme } from '../../engine/ThemeProvider';
 import { useCheckoutShippingQuote } from '../../hooks/useCheckoutShippingQuote';
 import { isValidStorefrontPhone } from '../../utils/phoneValidation';
 import { resolveLocationCaptureSettingsFromStorefront } from '../../utils/locationCaptureSettings';
+import { resolveActiveThemePreviewDataset } from '../../preview/themePreviewData';
 import { toast } from 'sonner';
 import {
   getMethodCardClassName,
@@ -32,7 +33,23 @@ export const usePaymentSectionController = (props: PaymentSectionProps) => {
   const { section, settings: sectionSettings } = props;
   const { paymentMethod, setPaymentMethod, formData, appliedCoupon } = useCheckoutStore();
   const { placeOrder, isSubmitting, orderSuccess } = useCheckout();
-  const { items, getSubtotal } = useCartStore();
+  const { items: cartItems, getSubtotal } = useCartStore();
+  const previewDataset = resolveActiveThemePreviewDataset();
+  const sampleProduct = previewDataset?.products?.[0];
+  const previewCartItem = useMemo(() => {
+    if (!sampleProduct) return null;
+    return {
+      id: `preview-${sampleProduct.id}`,
+      productId: sampleProduct.id,
+      name: sampleProduct.name,
+      price: Number(sampleProduct.price) || 0,
+      basePrice: Number(sampleProduct.price) || 0,
+      comparePrice: Number(sampleProduct.compareAtPrice || sampleProduct.comparePrice) || undefined,
+      quantity: 1,
+      imageUrl: sampleProduct.images?.[0]?.src || sampleProduct.imageUrl || '',
+    };
+  }, [sampleProduct]);
+  const items = cartItems.length > 0 ? cartItems : (previewCartItem ? [previewCartItem] : []);
   const { settings: storefrontSettings } = useStorefrontSettings();
   const { trackInitiateCheckoutEvent } = useStorefrontFacebookTracking();
   const { theme } = useStorefrontTheme();
@@ -112,7 +129,7 @@ export const usePaymentSectionController = (props: PaymentSectionProps) => {
     }
   };
 
-  const subtotal = getSubtotal();
+  const subtotal = cartItems.length > 0 ? getSubtotal() : items.reduce((sum, item) => sum + item.price * item.quantity, 0);
   const walletDiscount =
     walletDiscountActive && (paymentMethod === 'wallet' || paymentMethod === 'card')
       ? (Number(subtotal) || 0) * (walletDiscountPercent / 100)

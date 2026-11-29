@@ -5,6 +5,7 @@ import { StorefrontHomeLink } from "../storefrontHeaderHelpers";
 import type { StorefrontHeaderController } from "../storefrontHeaderTypes";
 import { useCartStore } from "../../../store/useCartStore";
 import { formatStorefrontCurrency } from "../../../utils/currency";
+import { buildStorefrontPath } from "../../../utils/paths";
 
 export const GroceryHeader: React.FC<{ controller: StorefrontHeaderController }> = ({ controller }) => {
   const {
@@ -23,11 +24,12 @@ export const GroceryHeader: React.FC<{ controller: StorefrontHeaderController }>
   const items = useCartStore((s) => s.items);
   const cartCount = items.reduce((sum, item) => sum + item.quantity, 0);
   const cartTotal = items.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+  const toPath = (target: string) => buildStorefrontPath(pathname, target, search);
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (searchTerm.trim()) {
-      navigate(`/shop?search=${encodeURIComponent(searchTerm.trim())}`);
+      navigate(toPath(`/shop?search=${encodeURIComponent(searchTerm.trim())}`));
     }
   };
 
@@ -61,7 +63,7 @@ export const GroceryHeader: React.FC<{ controller: StorefrontHeaderController }>
 
           <div className="flex items-center gap-3">
             <Link
-              to="/contact"
+              to={toPath("/contact")}
               className="flex items-center gap-1 hover:text-white transition-colors"
             >
               <Phone className="w-3.5 h-3.5 text-emerald-400" />
@@ -127,7 +129,7 @@ export const GroceryHeader: React.FC<{ controller: StorefrontHeaderController }>
           {/* Cart & Quick Actions */}
           <div className="flex items-center gap-3 shrink-0">
             <Link
-              to="/cart"
+              to={toPath("/cart")}
               className="flex items-center gap-2.5 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-900 px-3.5 py-2 rounded-xl transition-all cursor-pointer shadow-2xs group"
             >
               <div className="relative">
@@ -153,7 +155,7 @@ export const GroceryHeader: React.FC<{ controller: StorefrontHeaderController }>
       <nav className="bg-emerald-700 text-white px-4 sm:px-6 shadow-xs">
         <div className="max-w-7xl mx-auto flex items-center gap-1 overflow-x-auto no-scrollbar py-1">
           <Link
-            to="/collections"
+            to={toPath("/collections")}
             className="flex items-center gap-1.5 bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-bold px-3 py-2 rounded-lg shrink-0 transition-colors"
           >
             <span>جميع الأقسام</span>
@@ -165,7 +167,7 @@ export const GroceryHeader: React.FC<{ controller: StorefrontHeaderController }>
             return (
               <Link
                 key={idx}
-                to={item.to}
+                to={toPath(item.to)}
                 className={`text-xs font-medium px-3 py-2 rounded-lg whitespace-nowrap transition-colors flex items-center gap-1 shrink-0 ${
                   isHot
                     ? "bg-amber-400 text-amber-950 font-bold hover:bg-amber-300 shadow-2xs"

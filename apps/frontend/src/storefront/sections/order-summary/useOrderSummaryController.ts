@@ -20,6 +20,7 @@ import {
   getActiveStorePromotionFromCompany,
   calculateStorePromotionDiscount,
 } from "../../utils/storePromotion";
+import { resolveActiveThemePreviewDataset } from "../../preview/themePreviewData";
 import {
   OrderSummaryProps,
   StorefrontSettingsRecord,
@@ -46,8 +47,24 @@ export function useOrderSummaryController({
   const [isCouponLoading, setIsCouponLoading] = useState(false);
   const location = useLocation();
 
-  const { items, getSubtotal, hasQuantityOfferFreeShipping, updateQuantity } =
+  const { items: cartItems, getSubtotal, hasQuantityOfferFreeShipping, updateQuantity } =
     useCartStore();
+  const previewDataset = resolveActiveThemePreviewDataset();
+  const sampleProduct = previewDataset?.products?.[0];
+  const previewCartItem = useMemo(() => {
+    if (!sampleProduct) return null;
+    return {
+      id: `preview-${sampleProduct.id}`,
+      productId: sampleProduct.id,
+      name: sampleProduct.name,
+      price: Number(sampleProduct.price) || 0,
+      basePrice: Number(sampleProduct.price) || 0,
+      comparePrice: Number(sampleProduct.compareAtPrice || sampleProduct.comparePrice) || undefined,
+      quantity: 1,
+      imageUrl: sampleProduct.images?.[0]?.src || sampleProduct.imageUrl || '',
+    };
+  }, [sampleProduct]);
+  const items = cartItems.length > 0 ? cartItems : (previewCartItem ? [previewCartItem] : []);
   const persistedCartItemCount =
     items.length === 0 ? getPersistedCartItemCount() : 0;
   const {
@@ -74,7 +91,7 @@ export function useOrderSummaryController({
     "/checkout",
     location.search,
   );
-  const subtotal = getSubtotal();
+  const subtotal = cartItems.length > 0 ? getSubtotal() : items.reduce((sum, item) => sum + item.price * item.quantity, 0);
   const quantityOfferFreeShippingActive = hasQuantityOfferFreeShipping();
   const currency =
     storefrontSettings?.storefront?.settings?.currency ||

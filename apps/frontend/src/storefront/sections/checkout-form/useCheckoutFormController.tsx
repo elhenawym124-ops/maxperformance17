@@ -8,6 +8,7 @@ import { isKhemetLuxeTheme } from '../../utils/navigationGuards';
 import { useTierProgress } from '../../hooks/useTierProgress';
 import type { CustomerLocationData } from '../../utils/locationCaptureSettings';
 import type { AutoFillAddressPatch } from '../../components/CustomerLocationPicker';
+import { resolveActiveThemePreviewDataset } from '../../preview/themePreviewData';
 import type { CheckoutFormProps } from './checkoutFormTypes';
 import {
   getStepWrapperClassName,
@@ -20,7 +21,23 @@ import {
 
 export const useCheckoutFormController = ({ section, settings }: CheckoutFormProps) => {
   const { formData, updateFormData, setPaymentMethod, setPendingCouponCode } = useCheckoutStore();
-  const { items, restoreItems } = useCartStore();
+  const { items: cartItems, restoreItems } = useCartStore();
+  const previewDataset = resolveActiveThemePreviewDataset();
+  const sampleProduct = previewDataset?.products?.[0];
+  const previewCartItem = useMemo(() => {
+    if (!sampleProduct) return null;
+    return {
+      id: `preview-${sampleProduct.id}`,
+      productId: sampleProduct.id,
+      name: sampleProduct.name,
+      price: Number(sampleProduct.price) || 0,
+      basePrice: Number(sampleProduct.price) || 0,
+      comparePrice: Number(sampleProduct.compareAtPrice || sampleProduct.comparePrice) || undefined,
+      quantity: 1,
+      imageUrl: sampleProduct.images?.[0]?.src || sampleProduct.imageUrl || '',
+    };
+  }, [sampleProduct]);
+  const items = cartItems.length > 0 ? cartItems : (previewCartItem ? [previewCartItem] : []);
   const { theme } = useStorefrontTheme();
   const location = useLocation();
   const { refreshTierProgress } = useTierProgress();

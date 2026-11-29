@@ -5,6 +5,7 @@ import { StorefrontHomeLink } from "../storefrontHeaderHelpers";
 import type { StorefrontHeaderController } from "../storefrontHeaderTypes";
 import { useCartStore } from "../../../store/useCartStore";
 import { formatStorefrontCurrency } from "../../../utils/currency";
+import { buildStorefrontPath } from "../../../utils/paths";
 
 export const PharmacyHeader: React.FC<{ controller: StorefrontHeaderController }> = ({ controller }) => {
   const {
@@ -27,10 +28,12 @@ export const PharmacyHeader: React.FC<{ controller: StorefrontHeaderController }
   const cartCount = items.reduce((sum, item) => sum + item.quantity, 0);
   const cartTotal = items.reduce((sum, item) => sum + (item.price * item.quantity), 0);
 
+  const toPath = (target: string) => buildStorefrontPath(pathname, target, search);
+
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (searchTerm.trim()) {
-      navigate(`/shop?search=${encodeURIComponent(searchTerm.trim())}`);
+      navigate(toPath(`/shop?search=${encodeURIComponent(searchTerm.trim())}`));
     }
   };
 
@@ -63,7 +66,7 @@ export const PharmacyHeader: React.FC<{ controller: StorefrontHeaderController }
 
           <div className="flex items-center gap-3">
             <Link
-              to="/contact"
+              to={toPath("/contact")}
               className="inline-flex items-center gap-1 text-emerald-200 hover:text-white transition-colors"
             >
               <FileText size={12} />
@@ -133,7 +136,7 @@ export const PharmacyHeader: React.FC<{ controller: StorefrontHeaderController }
           {/* Actions: Rx Consultation + Cart */}
           <div className="flex items-center gap-3 shrink-0">
             <Link
-              to="/contact"
+              to={toPath("/contact")}
               className="hidden lg:inline-flex items-center gap-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 px-3.5 py-2 rounded-xl text-xs font-bold transition-colors"
             >
               <Sparkles size={14} className="text-emerald-600" />
@@ -141,7 +144,7 @@ export const PharmacyHeader: React.FC<{ controller: StorefrontHeaderController }
             </Link>
 
             <Link
-              to="/cart"
+              to={toPath("/cart")}
               className="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-2 rounded-xl shadow-xs transition-all active:scale-95"
             >
               <div className="relative">
@@ -183,7 +186,7 @@ export const PharmacyHeader: React.FC<{ controller: StorefrontHeaderController }
             return (
               <Link
                 key={idx}
-                to={link.to || "/shop"}
+                to={toPath(link.to || "/shop")}
                 className={`shrink-0 px-3 py-1 rounded-lg text-xs font-bold transition-colors ${
                   isSale
                     ? "bg-rose-100 text-rose-700 hover:bg-rose-200"
