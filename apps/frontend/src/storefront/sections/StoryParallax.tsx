@@ -39,17 +39,24 @@ const normalizeStoryVariant = (value: unknown): 'standard' | 'split-editorial' =
 const StoryParallax: React.FC<StoryParallaxProps> = ({ section, settings }) => {
   const location = useLocation();
   const variant = normalizeStoryVariant(section?.variant);
-  const title = settings?.title || 'فن الحرفية المصرية';
+  const title =
+    (typeof settings?.title === 'string' && settings.title.trim()) || 'قصتنا واهتمامنا بالتفاصيل';
+  const badge =
+    (typeof settings?.badge === 'string' && settings.badge.trim()) ||
+    (typeof settings?.eyebrow === 'string' && settings.eyebrow.trim()) ||
+    'عن متجرنا';
   const content =
-    settings?.content ||
-    'كل زوج من الأحذية يمر بـ 30 مرحلة من التصنيع اليدوي لضمان الكمال.';
-  const badge = settings?.badge || 'تراثنا';
+    (typeof settings?.content === 'string' && settings.content.trim()) ||
+    (typeof settings?.subtitle === 'string' && settings.subtitle.trim()) ||
+    (typeof settings?.description === 'string' && settings.description.trim()) ||
+    'نحرص على أعلى معايير الجودة في كل مرحلة من مراحل التحضير والاختيار لنضمن لك تجربة استثنائية.';
   const image =
     settings?.image ||
     'https://images.unsplash.com/photo-1540324155974-7523202daa3f?auto=format&fit=crop&q=80&w=2070';
   const imageAlt = settings?.imageAlt || title;
   const overlayOpacity = settings?.overlayOpacity ?? 0.45;
-  const ctaText = settings?.ctaText || 'اقرئي القصة كاملة';
+  const ctaText =
+    (typeof settings?.ctaText === 'string' && settings.ctaText.trim()) || 'اكتشف المزيد';
   const ctaLink =
     typeof settings?.ctaLink === 'string' && settings.ctaLink.trim()
       ? buildStorefrontPath(

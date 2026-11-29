@@ -96,11 +96,11 @@ const LookbookShowcase: React.FC<LookbookShowcaseProps> = ({ section, settings }
   );
   const isBoutiqueStoryboard = variant === 'boutique-storyboard';
   const badge = settings?.badge || 'Lookbook';
-  const title = settings?.title || 'إطلالات كاملة تبدأ من الحذاء';
+  const title = settings?.title || 'تشكيلات مختارة وتنسيقات مميزة';
   const subtitle =
     settings?.subtitle ||
-    'أفكار سريعة لتنسيق الأحذية حسب المناسبة حتى يتحول التصفح إلى قرار شراء أسرع.';
-  const ctaText = settings?.ctaText || 'تسوقي التشكيلة';
+    'مجموعات متناسقة تم اختيارها بعناية لتناسب كل الأذواق والمناسبات.';
+  const ctaText = settings?.ctaText || 'تصفح التشكيلة';
   const cardCtaText = settings?.cardCtaText;
   const ctaLink =
     typeof settings?.ctaLink === 'string' && settings.ctaLink.trim()

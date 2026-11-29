@@ -389,7 +389,7 @@ export const ProductGridHeader: React.FC<ProductGridHeaderProps> = ({ controller
               <p className="max-w-2xl text-sm leading-7 text-[#6e585f] md:text-base">
                 {typeof settings?.['subtitle'] === 'string' && settings['subtitle'].trim()
                   ? settings['subtitle'].trim()
-                  : 'شبكة بيع أوضح لصور الملابس والأحذية، مع خصومات ومقاسات أقرب للقرار بدل بطاقات عامة متكررة.'}
+                  : 'شبكة بيع أوضح للمنتجات، مع خصومات ومواصفات واضحة تسهّل قرار الشراء.'}
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
