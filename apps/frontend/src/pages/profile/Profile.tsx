@@ -121,7 +121,7 @@ export const Profile: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="w-full h-full min-h-0 flex-1 overflow-y-auto overflow-x-hidden bg-background">
       {fileInput}
 
       <div className="mx-auto max-w-6xl px-4 pb-24 pt-4 sm:px-6 sm:pt-6 lg:px-8">

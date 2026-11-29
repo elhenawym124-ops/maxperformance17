@@ -263,7 +263,7 @@ export default function AcademyLessonViewerPage() {
   const courseTitle = courseOutline?.course?.title || courseOutline?.title || "دورة تعليمية";
 
   return (
-    <div className="min-h-screen bg-background text-foreground p-2 sm:p-5 flex flex-col space-y-4" dir="rtl">
+    <div className="w-full h-full min-h-0 flex-1 overflow-y-auto overflow-x-hidden bg-background text-foreground p-2 sm:p-5 pb-24 sm:pb-12 flex flex-col space-y-4" dir="rtl">
       {/* Top Bar */}
       <AcademyLessonTopBar
         courseTitle={courseTitle}

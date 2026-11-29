@@ -39,7 +39,7 @@ export default function ConversionToolsIndexPage() {
 
   return (
     <div
-      className="conversion-admin-scope mx-auto max-w-7xl space-y-6 sm:space-y-8"
+      className="conversion-admin-scope mx-auto max-w-7xl h-full min-h-0 flex-1 overflow-y-auto overflow-x-hidden p-4 md:p-6 pb-24 sm:pb-12 space-y-6 sm:space-y-8"
       dir={getDirection()}
     >
       {/* Hero Header */}

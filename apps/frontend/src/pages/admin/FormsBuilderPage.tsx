@@ -83,7 +83,7 @@ export default function FormsBuilderPage() {
   const avgConv = totalViews > 0 ? ((totalSubs / totalViews) * 100).toFixed(1) : "0.0";
 
   return (
-    <div className="w-full space-y-3.5" dir="rtl">
+    <div className="w-full h-full min-h-0 flex-1 overflow-y-auto overflow-x-hidden p-4 md:p-6 pb-24 sm:pb-12 space-y-3.5" dir="rtl">
       {/* Linear Single Chassis Control Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border/60 pb-3">
         <div className="flex items-center gap-2.5">

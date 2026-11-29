@@ -118,7 +118,7 @@ export default function AcademyCoursesPage() {
   });
 
   return (
-    <div className="w-full min-h-[calc(100vh-4rem)] bg-background text-foreground p-3.5 sm:p-6 space-y-6" dir="rtl">
+    <div className="w-full h-full min-h-0 flex-1 overflow-y-auto overflow-x-hidden bg-background text-foreground p-3.5 sm:p-6 pb-24 sm:pb-12 space-y-6" dir="rtl">
       {/* Top Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-border/60">
         <div>

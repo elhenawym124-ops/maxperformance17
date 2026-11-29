@@ -109,7 +109,7 @@ export default function AgentCatalogPage() {
   }, [products, totalCount]);
 
   return (
-    <div className="min-h-[calc(100dvh-64px)] bg-background p-4 md:p-6" dir="rtl">
+    <div className="w-full h-full min-h-0 flex-1 overflow-y-auto overflow-x-hidden bg-background p-4 md:p-6 pb-24 sm:pb-12" dir="rtl">
       <AdminPageHeader
         title={t('aiCatalog.title')}
         subtitle={t('aiCatalog.subtitle')}

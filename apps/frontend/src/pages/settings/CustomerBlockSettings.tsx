@@ -44,7 +44,7 @@ const CustomerBlockSettings: React.FC = () => {
   }
 
   return (
-    <div className="px-6 py-6">
+    <div className="px-6 py-6 h-full min-h-0 flex-1 overflow-y-auto overflow-x-hidden pb-24 sm:pb-12">
       <CustomerBlockHeader activeRulesCount={activeRulesCount} />
 
       {feedback && (

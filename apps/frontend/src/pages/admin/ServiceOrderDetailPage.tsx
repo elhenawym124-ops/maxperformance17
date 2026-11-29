@@ -99,7 +99,7 @@ export default function ServiceOrderDetailPage() {
   );
 
   return (
-    <div className="p-3 sm:p-6 max-w-6xl mx-auto space-y-4 sm:space-y-6 rtl" dir="rtl">
+    <div className="h-full min-h-0 flex-1 overflow-y-auto overflow-x-hidden p-3 sm:p-6 max-w-6xl mx-auto pb-24 sm:pb-12 space-y-4 sm:space-y-6 rtl" dir="rtl">
       {/* Top Header & Navigation */}
       <ServiceOrderHeader
         order={order}

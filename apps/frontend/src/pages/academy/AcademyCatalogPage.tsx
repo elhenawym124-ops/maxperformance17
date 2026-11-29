@@ -131,7 +131,7 @@ export default function AcademyCatalogPage() {
   }, [courses, typeFilter, searchQuery]);
 
   return (
-    <div className="w-full min-h-[calc(100vh-4rem)] bg-background text-foreground p-3.5 sm:p-6 space-y-6" dir="rtl">
+    <div className="w-full h-full min-h-0 flex-1 overflow-y-auto overflow-x-hidden bg-background text-foreground p-3.5 sm:p-6 pb-24 sm:pb-12 space-y-6" dir="rtl">
       {/* Top Banner Hero (Single-surface) */}
       <div className="max-w-4xl mx-auto py-4 sm:py-6 text-center space-y-3">
         <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-primary/10 text-primary border border-primary/20 shadow-xs">

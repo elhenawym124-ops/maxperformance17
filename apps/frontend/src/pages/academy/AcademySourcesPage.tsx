@@ -69,7 +69,7 @@ export default function AcademySourcesPage() {
   }, [data]);
 
   return (
-    <div className="p-3 sm:p-6 space-y-5 max-w-7xl mx-auto" dir="rtl">
+    <div className="h-full min-h-0 flex-1 overflow-y-auto overflow-x-hidden p-3 sm:p-6 pb-24 sm:pb-12 space-y-5 max-w-7xl mx-auto" dir="rtl">
       {/* ─── Control Bar ──────────────────────────────────────────────── */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-card border border-border/70 p-4 rounded-2xl shadow-xs">
         <div>

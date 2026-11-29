@@ -330,7 +330,7 @@ export default function ServiceOrdersPage() {
   }
 
   return (
-    <div className="p-3 sm:p-6 max-w-7xl mx-auto space-y-4 sm:space-y-6 rtl" dir="rtl">
+    <div className="h-full min-h-0 flex-1 overflow-y-auto overflow-x-hidden p-3 sm:p-6 max-w-7xl mx-auto pb-24 sm:pb-12 space-y-4 sm:space-y-6 rtl" dir="rtl">
       {/* Top Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2 border-b border-border dark:border-border">
         <div>

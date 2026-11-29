@@ -172,7 +172,7 @@ export default function AIKnowledgeQuestionsPage() {
   const list = tab === "pending" ? pending : answered;
 
   return (
-    <div dir="rtl" className="w-full space-y-3">
+    <div dir="rtl" className="w-full h-full min-h-0 flex-1 overflow-y-auto overflow-x-hidden p-4 md:p-6 pb-24 sm:pb-12 space-y-3">
       {/* Unified control bar */}
       <div className="flex items-center justify-between gap-3 border-b border-border/60 pb-3">
         <div className="flex items-center gap-2.5 min-w-0">

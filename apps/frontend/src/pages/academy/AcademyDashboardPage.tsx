@@ -57,7 +57,7 @@ export default function AcademyDashboardPage() {
   );
 
   return (
-    <div className="w-full max-w-7xl mx-auto p-4 sm:p-6 space-y-4" dir="rtl">
+    <div className="w-full h-full min-h-0 flex-1 overflow-y-auto overflow-x-hidden max-w-7xl mx-auto p-4 sm:p-6 pb-24 sm:pb-12 space-y-4" dir="rtl">
       {/* Top Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border-b border-border/70 pb-3.5">
         <div>
