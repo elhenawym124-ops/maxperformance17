@@ -1,5 +1,5 @@
 import React from "react";
-import { AlertTriangle, CheckCircle2, Loader2, Unplug, Users, X } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Loader2, Star, Unplug, UserCheck, Users, X } from "lucide-react";
 import type {
   FacebookAdsConnectionSourceStatus,
   FacebookAdsRemoteSourceStatus,
@@ -11,10 +11,12 @@ interface Props {
   remoteSourcesById: Map<string, FacebookAdsRemoteSourceStatus>;
   loading: boolean;
   disconnectingSourceId: string | null;
+  settingPrimarySourceId?: string | null;
   confirmSourceId: string | null;
   onConfirmDisconnect: (sourceId: string) => void;
   onCancelConfirm: () => void;
   onStartDisconnect: (sourceId: string) => void;
+  onSetPrimary?: (sourceId: string) => void;
   formatDateTime: (value?: string | null) => string;
   t: AdsConnectionTexts;
 }
@@ -24,10 +26,12 @@ export const FacebookAdsConnectionSources: React.FC<Props> = ({
   remoteSourcesById,
   loading,
   disconnectingSourceId,
+  settingPrimarySourceId,
   confirmSourceId,
   onConfirmDisconnect,
   onCancelConfirm,
   onStartDisconnect,
+  onSetPrimary,
   formatDateTime,
   t,
 }) => {
@@ -57,6 +61,7 @@ export const FacebookAdsConnectionSources: React.FC<Props> = ({
             const isConnected =
               source.status === "connected" && source.hasToken;
             const disconnecting = disconnectingSourceId === source.id;
+            const settingPrimary = settingPrimarySourceId === source.id;
             const isConfirming = confirmSourceId === source.id;
 
             return (
@@ -69,12 +74,28 @@ export const FacebookAdsConnectionSources: React.FC<Props> = ({
                     <Users className="h-4 w-4" />
                   </span>
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-bold text-foreground dark:text-white">
-                      {sourceName}
-                    </p>
-                    <p className="truncate font-mono text-xs tabular-nums text-muted-foreground dark:text-muted-foreground">
-                      {source.facebookUserId}
-                    </p>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <p className="truncate text-sm font-bold text-foreground dark:text-white">
+                        {sourceName}
+                      </p>
+                      {source.isPrimary && (
+                        <span className="inline-flex items-center gap-1 rounded-md border border-primary/30 bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold text-primary">
+                          <Star className="h-2.5 w-2.5 fill-current" />
+                          {t.primaryBadge}
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                      <span className="truncate font-mono tabular-nums">
+                        {source.facebookUserId}
+                      </span>
+                      {source.connectedByUser?.name && (
+                        <span className="inline-flex items-center gap-1 text-[11px] text-foreground/80">
+                          <UserCheck className="h-3 w-3 text-primary" />
+                          {t.connectedByLabel} {source.connectedByUser.name}
+                        </span>
+                      )}
+                    </div>
                   </div>
                 </div>
 
@@ -114,6 +135,21 @@ export const FacebookAdsConnectionSources: React.FC<Props> = ({
                     )}
                     {isConnected ? t.connected : t.disconnected}
                   </span>
+                  {isConnected && !source.isPrimary && onSetPrimary ? (
+                    <button
+                      type="button"
+                      onClick={() => onSetPrimary(source.id)}
+                      disabled={settingPrimary || disconnecting}
+                      className="inline-flex h-8 items-center justify-center gap-1 rounded-lg border border-border bg-white px-2.5 text-xs font-semibold text-foreground transition hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40 dark:border-border dark:bg-muted dark:text-muted-foreground"
+                    >
+                      {settingPrimary ? (
+                        <Loader2 className="h-3 w-3 animate-spin" />
+                      ) : (
+                        <Star className="h-3 w-3 text-primary" />
+                      )}
+                      {settingPrimary ? t.settingPrimary : t.setPrimary}
+                    </button>
+                  ) : null}
                   {isConfirming ? (
                     <div className="inline-flex items-center gap-1 rounded-lg border border-destructive bg-destructive/10 p-1 dark:border-destructive dark:bg-destructive/60">
                       <button

@@ -1,8 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
   Globe,
+  History,
   Loader2,
   LockKeyhole,
   MessageCircle,
@@ -38,6 +39,7 @@ const FacebookAdsConnection: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [connecting, setConnecting] = useState(false);
   const [disconnectingSourceId, setDisconnectingSourceId] = useState<string | null>(null);
+  const [settingPrimarySourceId, setSettingPrimarySourceId] = useState<string | null>(null);
   const [confirmSourceId, setConfirmSourceId] = useState<string | null>(null);
   const [activatingAccountId, setActivatingAccountId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -171,6 +173,20 @@ const FacebookAdsConnection: React.FC = () => {
     }
   };
 
+  const handleSetPrimarySource = async (sourceId: string) => {
+    try {
+      setSettingPrimarySourceId(sourceId);
+      await facebookAdsService.setPrimaryAdsConnectionSource(sourceId);
+      toast.success(t.setPrimarySuccess);
+      await loadStatus();
+    } catch (primaryError: unknown) {
+      console.error("Failed to set primary Facebook Ads source:", primaryError);
+      toast.error(t.setPrimaryFailed);
+    } finally {
+      setSettingPrimarySourceId(null);
+    }
+  };
+
   const handleSetActiveAccount = async (account: FacebookAdsSavedAdAccountStatus) => {
     try {
       setActivatingAccountId(account.id);
@@ -215,6 +231,13 @@ const FacebookAdsConnection: React.FC = () => {
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <StatusPill ok={Boolean(status?.connected)} label={connectionLabel} />
+              <Link
+                to="/settings/facebook-oauth/activity?scope=ads"
+                className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-border bg-white px-3 text-xs font-semibold text-foreground shadow-xs transition-all hover:bg-muted dark:border-border dark:bg-muted dark:text-muted-foreground dark:hover:bg-muted"
+              >
+                <History className="h-3.5 w-3.5 text-primary" />
+                <span>{t.auditLogsButton}</span>
+              </Link>
               <button
                 type="button"
                 onClick={toggleLanguage}
@@ -302,10 +325,12 @@ const FacebookAdsConnection: React.FC = () => {
                 remoteSourcesById={remoteSourcesById}
                 loading={loading}
                 disconnectingSourceId={disconnectingSourceId}
+                settingPrimarySourceId={settingPrimarySourceId}
                 confirmSourceId={confirmSourceId}
                 onConfirmDisconnect={handleDisconnectSource}
                 onCancelConfirm={() => setConfirmSourceId(null)}
                 onStartDisconnect={(id) => setConfirmSourceId(id)}
+                onSetPrimary={handleSetPrimarySource}
                 formatDateTime={formatDateTime}
                 t={t}
               />

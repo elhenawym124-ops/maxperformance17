@@ -269,6 +269,13 @@ router.delete(
   facebookAdsController.disconnectAdsConnectionSource
 );
 
+// POST /api/v1/facebook-ads/connection/sources/:sourceId/set-primary - تعيين مصدر الإعلانات الأساسي
+router.post(
+  '/connection/sources/:sourceId/set-primary',
+  verifyToken.requireRole(["OWNER", "MANAGER", "COMPANY_ADMIN", "SUPER_ADMIN"]),
+  facebookAdsController.setPrimaryAdsConnectionSource
+);
+
 // POST /api/v1/facebook-ads/connection/sources/:sourceId/update-token - مخصص للسوبر أدمن فقط عند الطوارئ
 router.post(
   '/connection/sources/:sourceId/update-token',

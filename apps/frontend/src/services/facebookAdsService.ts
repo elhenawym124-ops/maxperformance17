@@ -593,6 +593,12 @@ export interface FacebookAdsConnectionSourceStatus {
   facebookUserEmail?: string | null;
   status: string;
   hasToken: boolean;
+  isPrimary?: boolean;
+  connectedByUser?: {
+    id: string;
+    name?: string | null;
+    email?: string | null;
+  } | null;
   syncedAdAccountsCount: number;
   connectedAt?: string | null;
   lastSyncedAt?: string | null;
@@ -3707,6 +3713,24 @@ export async function disconnectAdsConnectionSource(
   }
 }
 
+/**
+ * تعيين مصدر إعلانات كالحساب الأساسي للشركة.
+ */
+export async function setPrimaryAdsConnectionSource(
+  sourceId: string,
+): Promise<{ success: boolean; message?: string }> {
+  try {
+    const response = await apiClient.post<{
+      success: boolean;
+      message?: string;
+    }>(`/facebook-ads/connection/sources/${sourceId}/set-primary`);
+    return response.data;
+  } catch (error: unknown) {
+    console.error("❌ Error setting primary Facebook Ads source:", error);
+    throw error;
+  }
+}
+
 export const facebookAdsService = {
   // 🚀 Full Ad Creation (Campaign + AdSet + Ad)
   createFullAd,
@@ -3799,6 +3823,7 @@ export const facebookAdsService = {
   getAdsConnectionStatus,
   getAdsAuthorizationUrl,
   disconnectAdsConnectionSource,
+  setPrimaryAdsConnectionSource,
   getBudgetAlertRules,
   createBudgetAlertRule,
   updateBudgetAlertRule,

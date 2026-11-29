@@ -6,6 +6,7 @@ import {
   useFacebookOAuthController,
   FacebookOAuthHeader,
   FacebookOAuthKPIs,
+  FacebookOAuthAccountsBar,
   FacebookOAuthAlerts,
   FacebookOAuthPagesToolbar,
   FacebookOAuthPagesList,
@@ -37,6 +38,8 @@ const FacebookOAuth: React.FC = () => {
     selectedConnectedPageIds,
     selectedReconnectablePageIds,
     accountGroups,
+    switchingAccountId,
+    disconnectingAccountId,
     loadOAuthStatus,
     resolveSkippedPages,
     forceDisconnectPage,
@@ -45,6 +48,8 @@ const FacebookOAuth: React.FC = () => {
     handleDisconnectPages,
     handleHardDeletePages,
     handleReconnectPages,
+    handleSetPrimaryAccount,
+    handleDisconnectAccount,
     handleTogglePageSelection,
     handleToggleSelectAll,
   } = useFacebookOAuthController();
@@ -83,6 +88,17 @@ const FacebookOAuth: React.FC = () => {
         disconnectedPagesCount={disconnectedPagesCount}
         accountsCount={oauthStatus?.accounts?.length || 0}
         facebookUser={oauthStatus?.facebookUser}
+      />
+
+      {/* 2b. Multi-Account Switcher & Attribution */}
+      <FacebookOAuthAccountsBar
+        accounts={oauthStatus?.accounts || []}
+        loading={loading}
+        switchingAccountId={switchingAccountId}
+        disconnectingAccountId={disconnectingAccountId}
+        onSetPrimary={(accountId) => void handleSetPrimaryAccount(accountId)}
+        onDisconnectAccount={(accountId) => void handleDisconnectAccount(accountId)}
+        onAddAccount={() => handleConnectFacebook(false)}
       />
 
       {/* 3. Actionable Feedback & Status Alerts */}

@@ -273,6 +273,7 @@ const CompanyActivity = () => {
                 <SelectItem value="CONVERSATIONS">{t("companyActivity.categories.CONVERSATIONS")}</SelectItem>
                 <SelectItem value="BILLING">{t("companyActivity.categories.BILLING")}</SelectItem>
                 <SelectItem value="SETTINGS">{t("companyActivity.categories.SETTINGS")}</SelectItem>
+                <SelectItem value="FACEBOOK">فيسبوك (Facebook)</SelectItem>
               </SelectContent>
             </Select>
 
@@ -333,18 +334,30 @@ const CompanyActivity = () => {
                   </TableCell>
                 </TableRow>
               ) : (
-                activities.map((a, idx) => (
-                  <TableRow key={a._id || `act-${idx}`} className="hover:bg-muted/20 transition-colors">
+                activities.map((a, idx) => {
+                  const actor = a.user || a.userInfo || (typeof a.userId === "object" ? a.userId : null);
+                  const actorName =
+                    actor?.name ||
+                    a.metadata?.actorName ||
+                    actor?.email ||
+                    a.metadata?.actorEmail ||
+                    t("companyActivity.activityDetails.unknownUser");
+                  const actorEmail = actor?.email || a.metadata?.actorEmail;
+
+                  return (
+                  <TableRow key={a.id || a._id || `act-${idx}`} className="hover:bg-muted/20 transition-colors">
                     <TableCell>
                       <div className="flex items-center gap-2">
                         <Avatar className="size-6 border border-border/80">
                           <AvatarFallback className="text-[10px] font-mono font-medium">
-                            {a.userId?.name?.charAt(0) || "U"}
+                            {actorName?.charAt(0) || "U"}
                           </AvatarFallback>
                         </Avatar>
                         <div>
-                          <p className="text-xs font-medium text-foreground">{a.userId?.name || t("companyActivity.activityDetails.unknownUser")}</p>
-                          {a.userId?.email && <p className="text-[10px] font-mono text-muted-foreground">{a.userId.email}</p>}
+                          <p className="text-xs font-medium text-foreground">{actorName}</p>
+                          {actorEmail && actorEmail !== actorName && (
+                            <p className="text-[10px] font-mono text-muted-foreground">{actorEmail}</p>
+                          )}
                         </div>
                       </div>
                     </TableCell>
@@ -399,7 +412,8 @@ const CompanyActivity = () => {
                       </Button>
                     </TableCell>
                   </TableRow>
-                ))
+                  );
+                })
               )}
             </TableBody>
           </Table>
@@ -423,11 +437,17 @@ const CompanyActivity = () => {
                 <p className="text-[10px] text-muted-foreground">{t("companyActivity.table.user")}</p>
                 <div className="flex items-center gap-1.5 mt-1">
                   <Avatar className="size-6">
-                    <AvatarFallback className="text-[10px]">{selectedActivity.userId?.name?.charAt(0) || "U"}</AvatarFallback>
+                    <AvatarFallback className="text-[10px]">
+                      {(selectedActivity.user?.name || selectedActivity.metadata?.actorName || selectedActivity.userId?.name || "U").charAt(0)}
+                    </AvatarFallback>
                   </Avatar>
                   <div>
-                    <p className="font-medium text-foreground">{selectedActivity.userId?.name || t("companyActivity.activityDetails.unknownUser")}</p>
-                    <p className="text-[10px] font-mono text-muted-foreground">{selectedActivity.userId?.email}</p>
+                    <p className="font-medium text-foreground">
+                      {selectedActivity.user?.name || selectedActivity.metadata?.actorName || selectedActivity.userId?.name || t("companyActivity.activityDetails.unknownUser")}
+                    </p>
+                    <p className="text-[10px] font-mono text-muted-foreground">
+                      {selectedActivity.user?.email || selectedActivity.metadata?.actorEmail || selectedActivity.userId?.email}
+                    </p>
                   </div>
                 </div>
               </div>

@@ -3,6 +3,7 @@ import React from "react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, waitFor, cleanup, fireEvent } from "@testing-library/react";
 import "@testing-library/jest-dom/vitest";
+import { MemoryRouter } from "react-router-dom";
 import FacebookOAuth from "../../FacebookOAuth";
 
 // Mock auth hook
@@ -122,6 +123,13 @@ const mockStatusEmpty = {
   pages: [],
 };
 
+const renderPage = () =>
+  render(
+    <MemoryRouter initialEntries={["/settings/facebook-oauth"]}>
+      <FacebookOAuth />
+    </MemoryRouter>,
+  );
+
 describe("FacebookOAuth (Batch 422)", () => {
   let originalFetch: typeof global.fetch;
 
@@ -138,7 +146,7 @@ describe("FacebookOAuth (Batch 422)", () => {
 
   it("renders unauthenticated message when user is not logged in", () => {
     mockIsAuthenticated = false;
-    render(<FacebookOAuth />);
+    renderPage();
     expect(screen.getByText("يجب تسجيل الدخول أولاً")).toBeInTheDocument();
   });
 
@@ -156,7 +164,7 @@ describe("FacebookOAuth (Batch 422)", () => {
       });
     }) as any;
 
-    render(<FacebookOAuth />);
+    renderPage();
 
     // Wait for pages to load
     await waitFor(() => {
@@ -184,7 +192,7 @@ describe("FacebookOAuth (Batch 422)", () => {
       });
     }) as any;
 
-    render(<FacebookOAuth />);
+    renderPage();
 
     await waitFor(() => {
       const connectButtons = screen.getAllByRole("button", { name: /ربط مع/i });
@@ -206,7 +214,7 @@ describe("FacebookOAuth (Batch 422)", () => {
       });
     }) as any;
 
-    render(<FacebookOAuth />);
+    renderPage();
 
     await waitFor(() => {
       expect(screen.getByText("MaxP Fashion Store")).toBeInTheDocument();
@@ -223,5 +231,25 @@ describe("FacebookOAuth (Batch 422)", () => {
     // Deselect all
     fireEvent.click(checkboxes[0]);
     expect(screen.getByText("(0 / 2)")).toBeInTheDocument();
+  });
+
+  it("navigates from the header button to the full Facebook activity log page", async () => {
+    global.fetch = vi.fn().mockImplementation((url: string) => {
+      if (url.includes("/facebook-oauth/status")) {
+        return Promise.resolve({
+          ok: true,
+          json: () => Promise.resolve(mockStatusConnected),
+        });
+      }
+      return Promise.resolve({
+        ok: true,
+        json: () => Promise.resolve({ success: true, skippedPages: [] }),
+      });
+    }) as any;
+
+    renderPage();
+
+    const auditLink = await screen.findByRole("link", { name: /سجل الأحداث/i });
+    expect(auditLink).toHaveAttribute("href", "/settings/facebook-oauth/activity");
   });
 });

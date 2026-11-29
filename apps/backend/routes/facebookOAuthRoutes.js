@@ -17,6 +17,11 @@ const {
   buildFacebookTokenUpdateData,
 } = require("../utils/facebookOAuthTokenFields");
 const {
+  fetchUsersLookupMap,
+  getFacebookAuditLogs,
+  recordFacebookAuditEvent,
+} = require("../utils/facebookAuditLog");
+const {
   getMetaGraphApiBaseUrl,
   getMetaGraphApiVersion,
   getMetaOAuthBaseUrl,
@@ -886,6 +891,23 @@ router.post(
       invalidateFacebookPageCache(page.pageId);
       pageTokenCache.delete(page.pageId);
 
+      await recordFacebookAuditEvent({
+        companyId: req.user.companyId || page.companyId,
+        userId: req.user.id,
+        action: "FACEBOOK_PAGE_FORCE_DISCONNECTED",
+        description: `فك ربط صفحة "${page.pageName || page.pageId}" قسرياً من الشركة السابقة`,
+        targetType: "FACEBOOK_PAGE",
+        targetId: page.pageId,
+        targetName: page.pageName || page.pageId,
+        severity: "HIGH",
+        metadata: {
+          scope: "page",
+          pageId: page.pageId,
+          pageName: page.pageName,
+          previousCompanyId: page.companyId,
+        },
+      });
+
       return res.json({
         success: true,
         disconnectedPages,
@@ -1141,7 +1163,64 @@ const loadCompanyFacebookPages = async (
   const disconnectedPages = pages.filter((page) => page.status !== "connected");
   const unhealthyPages = connectedPages.filter((page) => page.needsReconnect);
 
+  const prisma = getSharedPrismaClient();
+  const [companyTokenRow, storedConnections] = await Promise.all([
+    typeof prisma?.company?.findUnique === "function"
+      ? prisma.company.findUnique({
+          where: { id: companyId },
+          select: { facebookUserAccessToken: true },
+        })
+      : null,
+    typeof prisma?.facebookAccountConnection?.findMany === "function"
+      ? prisma.facebookAccountConnection.findMany({
+          where: { companyId },
+          orderBy: [{ status: "asc" }, { lastSyncedAt: "desc" }, { connectedAt: "desc" }],
+          select: {
+            id: true,
+            facebookUserId: true,
+            facebookUserName: true,
+            facebookUserEmail: true,
+            accessToken: true,
+            status: true,
+            connectedByUserId: true,
+            connectedAt: true,
+            lastSyncedAt: true,
+            lastError: true,
+          },
+        })
+      : [],
+  ]);
+
+  const userMap = await fetchUsersLookupMap(
+    prisma,
+    (storedConnections || []).map((conn) => conn.connectedByUserId),
+  );
+
   const accountMap = new Map();
+  for (const conn of storedConnections || []) {
+    accountMap.set(conn.id, {
+      id: conn.id,
+      facebookUserId: conn.facebookUserId,
+      name: conn.facebookUserName || null,
+      email: conn.facebookUserEmail || null,
+      status: conn.status,
+      connectedAt: conn.connectedAt || null,
+      lastSyncedAt: conn.lastSyncedAt || null,
+      lastError: conn.lastError || null,
+      hasToken: Boolean(conn.accessToken),
+      isPrimary: Boolean(
+        companyTokenRow?.facebookUserAccessToken &&
+          conn.accessToken &&
+          conn.accessToken === companyTokenRow.facebookUserAccessToken,
+      ),
+      connectedByUser: conn.connectedByUserId
+        ? userMap.get(conn.connectedByUserId) || { id: conn.connectedByUserId, name: null, email: null }
+        : null,
+      pagesCount: 0,
+      connectedPagesCount: 0,
+    });
+  }
+
   for (const page of pages) {
     if (!page.account) {
       continue;
@@ -1157,6 +1236,12 @@ const loadCompanyFacebookPages = async (
         name: page.account.name,
         email: page.account.email,
         status: page.account.status,
+        connectedAt: null,
+        lastSyncedAt: null,
+        lastError: null,
+        hasToken: true,
+        isPrimary: false,
+        connectedByUser: null,
         pagesCount: 1,
         connectedPagesCount: page.status === "connected" ? 1 : 0,
       });
@@ -1860,7 +1945,33 @@ const handleAdsOAuthCallback = async ({
     );
 
     // 2️⃣ Upsert the isolated connection source for this Facebook account
-    const source = await getSharedPrismaClient().facebookAdsConnectionSource.upsert(
+    const prisma = getSharedPrismaClient();
+    let previousAdsAccount = null;
+    try {
+      const companyToken =
+        typeof prisma?.company?.findUnique === "function"
+          ? await prisma.company.findUnique({
+              where: { id: companyId },
+              select: { facebookAdsAccessToken: true },
+            })
+          : null;
+      if (
+        companyToken?.facebookAdsAccessToken &&
+        typeof prisma?.facebookAdsConnectionSource?.findFirst === "function"
+      ) {
+        previousAdsAccount = await prisma.facebookAdsConnectionSource.findFirst({
+          where: {
+            companyId,
+            status: "connected",
+            facebookUserId: { not: facebookUserId },
+          },
+          orderBy: { lastSyncedAt: "desc" },
+          select: { facebookUserId: true, facebookUserName: true, facebookUserEmail: true },
+        });
+      }
+    } catch (_) {}
+
+    const source = await prisma.facebookAdsConnectionSource.upsert(
       {
         where: {
           companyId_facebookUserId: { companyId, facebookUserId },
@@ -1870,6 +1981,7 @@ const handleAdsOAuthCallback = async ({
           status: "connected",
           facebookUserName,
           facebookUserEmail,
+          connectedByUserId: userId || undefined,
           lastSyncedAt: new Date(),
           lastError: null,
         },
@@ -1977,6 +2089,38 @@ const handleAdsOAuthCallback = async ({
     console.log(
       `✅ [ADS] Synced ${adAccounts.length} ad accounts for company ${companyId}`,
     );
+
+    const isSwitchedAdsAccount = Boolean(
+      previousAdsAccount && previousAdsAccount.facebookUserId !== facebookUserId,
+    );
+    await recordFacebookAuditEvent({
+      companyId,
+      userId: userId || null,
+      action: isSwitchedAdsAccount
+        ? "FACEBOOK_ADS_ACCOUNT_SWITCHED"
+        : "FACEBOOK_ADS_ACCOUNT_CONNECTED",
+      description: isSwitchedAdsAccount
+        ? `تم ربط حساب إعلانات فيسبوك جديد (${facebookUserName || facebookUserId}) وتحديث الحساب الأساسي بدلاً من (${previousAdsAccount.facebookUserName || previousAdsAccount.facebookUserId})`
+        : `تم ربط حساب إعلانات فيسبوك (${facebookUserName || facebookUserId}) ومزامنة ${adAccounts.length} حساب إعلاني`,
+      targetType: "FACEBOOK_ADS_SOURCE",
+      targetId: source.id,
+      targetName: facebookUserName || facebookUserId,
+      severity: isSwitchedAdsAccount ? "HIGH" : "MEDIUM",
+      metadata: {
+        scope: "ads",
+        sourceId: source.id,
+        facebookUserId,
+        facebookUserName,
+        facebookUserEmail,
+        syncedAdAccountsCount: adAccounts.length,
+        previousAccount: previousAdsAccount || null,
+        newAccount: {
+          facebookUserId,
+          facebookUserName,
+          facebookUserEmail,
+        },
+      },
+    });
 
     // 6️⃣ Redirect back to the isolated ads connection page
     return sendCallbackRedirect(
@@ -2194,6 +2338,7 @@ router.get("/callback", async (req, res) => {
 
     // Keep Messenger/page OAuth isolated from Ads and Pixel reconnects.
     // Page OAuth is the only flow allowed to update facebookUserAccessToken.
+    const previousCompanyUserToken = company?.facebookUserAccessToken || null;
     const updateData = buildFacebookTokenUpdateData(userAccessToken, type, callbackAppKey);
 
     await getSharedPrismaClient().company.update({
@@ -2289,6 +2434,65 @@ router.get("/callback", async (req, res) => {
         console.log(
           `✅ [OAUTH] Account connection ready for ${facebookUserName} (${facebookUserId}): ${accountConnectionId}`,
         );
+
+        let previousPageAccount = null;
+        if (previousCompanyUserToken && previousCompanyUserToken !== userAccessToken) {
+          try {
+            const prisma = getSharedPrismaClient();
+            if (typeof prisma?.facebookAccountConnection?.findFirst === "function") {
+              previousPageAccount = await prisma.facebookAccountConnection.findFirst({
+                where: {
+                  companyId,
+                  facebookUserId: { not: facebookUserId },
+                  OR: [
+                    { accessToken: previousCompanyUserToken },
+                    { status: "connected" },
+                  ],
+                },
+                orderBy: { lastSyncedAt: "desc" },
+                select: {
+                  id: true,
+                  facebookUserId: true,
+                  facebookUserName: true,
+                  facebookUserEmail: true,
+                },
+              });
+            }
+          } catch (_) {}
+        }
+
+        const isAccountSwitched = Boolean(
+          previousPageAccount && previousPageAccount.facebookUserId !== facebookUserId,
+        );
+        await recordFacebookAuditEvent({
+          companyId,
+          userId: userId || null,
+          action: isAccountSwitched
+            ? "FACEBOOK_ACCOUNT_SWITCHED"
+            : "FACEBOOK_ACCOUNT_CONNECTED",
+          description: isAccountSwitched
+            ? `تم ربط حساب فيسبوك جديد (${facebookUserName || facebookUserId}) بدلاً من (${previousPageAccount.facebookUserName || previousPageAccount.facebookUserId})`
+            : `تم ربط حساب فيسبوك (${facebookUserName || facebookUserId})`,
+          targetType: "FACEBOOK_ACCOUNT",
+          targetId: accountConnection.id,
+          targetName: facebookUserName || facebookUserId,
+          severity: isAccountSwitched ? "HIGH" : "MEDIUM",
+          metadata: {
+            scope: "page",
+            accountConnectionId: accountConnection.id,
+            facebookUserId,
+            facebookUserName,
+            facebookUserEmail,
+            appKey: callbackAppKey,
+            previousAccount: previousPageAccount || null,
+            newAccount: {
+              id: accountConnection.id,
+              facebookUserId,
+              facebookUserName,
+              facebookUserEmail,
+            },
+          },
+        });
       } catch (accountError) {
         // Page linking without a persisted account connection re-creates the
         // stale-attribution bug (pages silently keep the previous account),
@@ -2609,11 +2813,7 @@ router.get("/status", verifyToken.authenticateToken, async (req, res) => {
       let attribution = "ok";
       if (!page.account) {
         attribution = "unattributed";
-      } else if (
-        facebookUser?.id &&
-        page.account.facebookUserId &&
-        page.account.facebookUserId !== facebookUser.id
-      ) {
+      } else if (page.account.status !== "connected") {
         attribution = "stale";
       }
       return { ...page, attribution };
@@ -2697,6 +2897,27 @@ router.delete("/disconnect", verifyToken.authenticateToken, async (req, res) => 
         permanent: permanent === true,
       });
 
+    if (disconnectedPages.length > 0) {
+      await recordFacebookAuditEvent({
+        companyId,
+        userId: req.user.id,
+        action: permanent === true ? "FACEBOOK_PAGES_DELETED" : "FACEBOOK_PAGES_DISCONNECTED",
+        description:
+          permanent === true
+            ? `تم حذف ${disconnectedPages.length} صفحة فيسبوك نهائياً (${disconnectedPages.map((p) => p.pageName || p.pageId).join("، ")})`
+            : `تم فصل ${disconnectedPages.length} صفحة فيسبوك (${disconnectedPages.map((p) => p.pageName || p.pageId).join("، ")})`,
+        targetType: "FACEBOOK_PAGE",
+        targetId: disconnectedPages.map((p) => p.pageId).join(","),
+        targetName: disconnectedPages.map((p) => p.pageName || p.pageId).join("، "),
+        severity: "HIGH",
+        metadata: {
+          scope: "page",
+          permanent: permanent === true,
+          pages: disconnectedPages.map((p) => ({ id: p.id, pageId: p.pageId, pageName: p.pageName })),
+        },
+      });
+    }
+
     res.json({
       success: true,
       disconnectedCount: disconnectedPages.length,
@@ -2753,6 +2974,23 @@ router.post("/reconnect", verifyToken.authenticateToken, async (req, res) => {
         pageIds,
       });
 
+    if (reconnectedPages.length > 0) {
+      await recordFacebookAuditEvent({
+        companyId,
+        userId: req.user.id,
+        action: "FACEBOOK_PAGES_RECONNECTED",
+        description: `تمت إعادة ربط ${reconnectedPages.length} صفحة فيسبوك (${reconnectedPages.map((p) => p.pageName || p.pageId).join("، ")})`,
+        targetType: "FACEBOOK_PAGE",
+        targetId: reconnectedPages.map((p) => p.pageId).join(","),
+        targetName: reconnectedPages.map((p) => p.pageName || p.pageId).join("، "),
+        severity: "LOW",
+        metadata: {
+          scope: "page",
+          pages: reconnectedPages.map((p) => ({ id: p.id, pageId: p.pageId, pageName: p.pageName })),
+        },
+      });
+    }
+
     return res.json({
       success: failedPages.length === 0,
       reconnectedCount: reconnectedPages.length,
@@ -2773,6 +3011,276 @@ router.post("/reconnect", verifyToken.authenticateToken, async (req, res) => {
       success: false,
       error: error.message,
       message: "Failed to reconnect Facebook pages",
+    });
+  }
+});
+
+/**
+ * 📋 Get Facebook integration audit logs (who connected, switched, disconnected)
+ * GET /api/v1/facebook-oauth/audit-logs?companyId=...&scope=all|page|ads|pixel
+ * ✅ REQUIRES AUTHENTICATION
+ */
+router.get("/audit-logs", verifyToken.authenticateToken, async (req, res) => {
+  try {
+    const companyId = req.query.companyId || req.user?.companyId;
+    if (!companyId) {
+      return res.status(400).json({
+        success: false,
+        error: "Company ID is required",
+        message: "معرف الشركة مطلوب",
+      });
+    }
+
+    if (req.user.companyId !== companyId && req.user.role !== "SUPER_ADMIN") {
+      return res.status(403).json({
+        success: false,
+        error: "Unauthorized access to company",
+        message: "غير مصرح لك بالوصول لهذه الشركة",
+      });
+    }
+
+    const result = await getFacebookAuditLogs(getSharedPrismaClient(), {
+      companyId,
+      scope: req.query.scope || "all",
+      action: req.query.action || null,
+      severity: req.query.severity || null,
+      userId: req.query.userId || null,
+      accountId: req.query.accountId || null,
+      search: req.query.search || null,
+      startDate: req.query.startDate || null,
+      endDate: req.query.endDate || null,
+      limit: req.query.limit || 50,
+      page: req.query.page || 1,
+    });
+
+    return res.json({
+      success: true,
+      ...result,
+    });
+  } catch (error) {
+    console.error("❌ Error fetching Facebook audit logs:", error);
+    return res.status(500).json({
+      success: false,
+      error: error.message,
+      message: "فشل تحميل سجل أحداث فيسبوك",
+    });
+  }
+});
+
+/**
+ * 🔀 Switch the primary connected Facebook account for a company (multi-account support)
+ * POST /api/v1/facebook-oauth/accounts/:accountId/set-primary
+ * ✅ REQUIRES AUTHENTICATION
+ */
+router.post("/accounts/:accountId/set-primary", verifyToken.authenticateToken, async (req, res) => {
+  try {
+    const { accountId } = req.params;
+    const companyId = req.query.companyId || req.body?.companyId || req.user?.companyId;
+
+    if (!companyId || !accountId) {
+      return res.status(400).json({
+        success: false,
+        message: "معرف الشركة ومعرف الحساب مطلوبان",
+      });
+    }
+
+    if (req.user.companyId !== companyId && req.user.role !== "SUPER_ADMIN") {
+      return res.status(403).json({
+        success: false,
+        message: "غير مصرح لك بالوصول لهذه الشركة",
+      });
+    }
+
+    const prisma = getSharedPrismaClient();
+    const account = await prisma.facebookAccountConnection.findFirst({
+      where: { id: accountId, companyId },
+    });
+
+    if (!account) {
+      return res.status(404).json({
+        success: false,
+        message: "حساب فيسبوك غير موجود",
+      });
+    }
+
+    if (!account.accessToken || account.status !== "connected") {
+      return res.status(400).json({
+        success: false,
+        message: "هذا الحساب غير متصل أو لا يملك توكن صالحاً — أعد ربطه أولاً",
+      });
+    }
+
+    const company = await prisma.company.findUnique({
+      where: { id: companyId },
+      select: { facebookUserAccessToken: true },
+    });
+
+    let previousAccount = null;
+    if (company?.facebookUserAccessToken && company.facebookUserAccessToken !== account.accessToken) {
+      previousAccount = await prisma.facebookAccountConnection.findFirst({
+        where: {
+          companyId,
+          accessToken: company.facebookUserAccessToken,
+          id: { not: account.id },
+        },
+        select: {
+          id: true,
+          facebookUserId: true,
+          facebookUserName: true,
+          facebookUserEmail: true,
+        },
+      });
+    }
+
+    const appKey = String(account.fbAppKey || account.facebookAppKey || "primary")
+      .trim()
+      .toLowerCase() || "primary";
+
+    await prisma.company.update({
+      where: { id: companyId },
+      data: buildFacebookTokenUpdateData(account.accessToken, "page", appKey),
+    });
+
+    await recordFacebookAuditEvent({
+      companyId,
+      userId: req.user.id,
+      action: "FACEBOOK_PRIMARY_ACCOUNT_SWITCHED",
+      description: previousAccount
+        ? `تم تبديل حساب فيسبوك الأساسي من (${previousAccount.facebookUserName || previousAccount.facebookUserId}) إلى (${account.facebookUserName || account.facebookUserId})`
+        : `تم تعيين (${account.facebookUserName || account.facebookUserId}) كحساب فيسبوك الأساسي`,
+      targetType: "FACEBOOK_ACCOUNT",
+      targetId: account.id,
+      targetName: account.facebookUserName || account.facebookUserId,
+      severity: "HIGH",
+      metadata: {
+        scope: "page",
+        previousAccount: previousAccount || null,
+        newAccount: {
+          id: account.id,
+          facebookUserId: account.facebookUserId,
+          facebookUserName: account.facebookUserName,
+          facebookUserEmail: account.facebookUserEmail,
+        },
+      },
+    });
+
+    return res.json({
+      success: true,
+      message: `تم تعيين "${account.facebookUserName || account.facebookUserId}" كحساب فيسبوك الأساسي`,
+      account: {
+        id: account.id,
+        facebookUserId: account.facebookUserId,
+        name: account.facebookUserName,
+      },
+    });
+  } catch (error) {
+    console.error("❌ Error switching primary Facebook account:", error);
+    return res.status(500).json({
+      success: false,
+      error: error.message,
+      message: "فشل تبديل الحساب الأساسي",
+    });
+  }
+});
+
+/**
+ * 🔌 Disconnect a specific connected Facebook account (without breaking other accounts)
+ * DELETE /api/v1/facebook-oauth/accounts/:accountId
+ * ✅ REQUIRES AUTHENTICATION
+ */
+router.delete("/accounts/:accountId", verifyToken.authenticateToken, async (req, res) => {
+  try {
+    const { accountId } = req.params;
+    const companyId = req.query.companyId || req.body?.companyId || req.user?.companyId;
+
+    if (!companyId || !accountId) {
+      return res.status(400).json({
+        success: false,
+        message: "معرف الشركة ومعرف الحساب مطلوبان",
+      });
+    }
+
+    if (req.user.companyId !== companyId && req.user.role !== "SUPER_ADMIN") {
+      return res.status(403).json({
+        success: false,
+        message: "غير مصرح لك بالوصول لهذه الشركة",
+      });
+    }
+
+    const prisma = getSharedPrismaClient();
+    const account = await prisma.facebookAccountConnection.findFirst({
+      where: { id: accountId, companyId },
+    });
+
+    if (!account) {
+      return res.status(404).json({
+        success: false,
+        message: "حساب فيسبوك غير موجود",
+      });
+    }
+
+    const company = await prisma.company.findUnique({
+      where: { id: companyId },
+      select: { facebookUserAccessToken: true },
+    });
+
+    await prisma.facebookAccountConnection.update({
+      where: { id: account.id },
+      data: {
+        status: "disconnected",
+        accessToken: null,
+        lastError: "disconnected by user",
+        updatedAt: new Date(),
+      },
+    });
+
+    if (account.accessToken && company?.facebookUserAccessToken === account.accessToken) {
+      const nextAccount = await prisma.facebookAccountConnection.findFirst({
+        where: {
+          companyId,
+          status: "connected",
+          id: { not: account.id },
+          accessToken: { not: null },
+        },
+        orderBy: { lastSyncedAt: "desc" },
+      });
+
+      await prisma.company.update({
+        where: { id: companyId },
+        data: {
+          facebookUserAccessToken: nextAccount?.accessToken || null,
+        },
+      });
+    }
+
+    await recordFacebookAuditEvent({
+      companyId,
+      userId: req.user.id,
+      action: "FACEBOOK_ACCOUNT_DISCONNECTED",
+      description: `تم فصل حساب فيسبوك (${account.facebookUserName || account.facebookUserId})`,
+      targetType: "FACEBOOK_ACCOUNT",
+      targetId: account.id,
+      targetName: account.facebookUserName || account.facebookUserId,
+      severity: "HIGH",
+      metadata: {
+        scope: "page",
+        accountConnectionId: account.id,
+        facebookUserId: account.facebookUserId,
+        facebookUserName: account.facebookUserName,
+      },
+    });
+
+    return res.json({
+      success: true,
+      message: `تم فصل حساب "${account.facebookUserName || account.facebookUserId}" بنجاح`,
+      accountId: account.id,
+    });
+  } catch (error) {
+    console.error("❌ Error disconnecting Facebook account:", error);
+    return res.status(500).json({
+      success: false,
+      error: error.message,
+      message: "فشل فصل حساب فيسبوك",
     });
   }
 });
@@ -3277,6 +3785,25 @@ router.get("/pixel-callback", async (req, res) => {
       data: buildFacebookTokenUpdateData(pixelAccessToken, "pixel", callbackAppKey),
     });
     console.log("✅ [PIXELS] Saved pixel access token to company");
+
+    await recordFacebookAuditEvent({
+      companyId,
+      userId: userId || null,
+      action: company.facebookPixelAccessToken
+        ? "FACEBOOK_PIXEL_UPDATED"
+        : "FACEBOOK_PIXEL_CONNECTED",
+      description: company.facebookPixelAccessToken
+        ? "تم تحديث حساب ربط بيكسل فيسبوك (Meta Pixel)"
+        : "تم ربط حساب بيكسل فيسبوك (Meta Pixel)",
+      targetType: "FACEBOOK_PIXEL",
+      targetId: companyId,
+      targetName: "Meta Pixel",
+      severity: "MEDIUM",
+      metadata: {
+        scope: "pixel",
+        appKey: callbackAppKey,
+      },
+    });
 
     // ✅ توجيه المستخدم إلى صفحة Pixels بعد نجاح الربط
     res.redirect(

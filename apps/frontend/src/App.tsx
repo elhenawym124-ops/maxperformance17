@@ -1012,6 +1012,9 @@ const AbandonedCartAnalytics = React.lazy(
 const FacebookOAuth = React.lazy(
   () => import("./pages/settings/FacebookOAuth"),
 );
+const FacebookActivityLogPage = React.lazy(
+  () => import("./pages/settings/facebook-oauth/FacebookActivityLogPage"),
+);
 const InventoryAiStudioPage = React.lazy(
   () => import("./pages/inventory/studio/InventoryAiStudioPage"),
 );
@@ -6867,6 +6870,14 @@ const AppContent = () => {
                   }
                 />
                 <Route
+                  path="/settings/facebook-oauth/activity"
+                  element={
+                    <Layout>
+                      <FacebookActivityLogPage />
+                    </Layout>
+                  }
+                />
+                <Route
                   path="/orders/stats"
                   element={
                     <Layout>
@@ -8274,6 +8285,14 @@ const AppContent = () => {
                   element={
                     <Layout>
                       <FacebookOAuth />
+                    </Layout>
+                  }
+                />
+                <Route
+                  path="/settings/facebook-oauth/activity"
+                  element={
+                    <Layout>
+                      <FacebookActivityLogPage />
                     </Layout>
                   }
                 />

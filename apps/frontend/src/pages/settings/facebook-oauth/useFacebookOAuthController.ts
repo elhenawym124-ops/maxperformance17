@@ -65,6 +65,9 @@ export function useFacebookOAuthController() {
   const [affectedCompanies, setAffectedCompanies] = useState<AffectedCompany[]>([]);
   const [reconsenting, setReconsenting] = useState(false);
   const [selectedPageIds, setSelectedPageIds] = useState<string[]>([]);
+  const [switchingAccountId, setSwitchingAccountId] = useState<string | null>(null);
+  const [disconnectingAccountId, setDisconnectingAccountId] = useState<string | null>(null);
+  const [auditLogsOpen, setAuditLogsOpen] = useState(false);
   const [importProgress, setImportProgress] = useState<FacebookImportProgress | null>(null);
   /** 0 = مفيش polling شغّال؛ أي رقم = معرّف جلسة polling (بيتيح restart نظيف). */
   const [importPollRunId, setImportPollRunId] = useState(0);
@@ -796,6 +799,62 @@ export function useFacebookOAuthController() {
     );
   };
 
+  const handleSetPrimaryAccount = async (accountId: string) => {
+    if (!user?.companyId || !accountId) return;
+
+    try {
+      setSwitchingAccountId(accountId);
+      setError(null);
+      const response = await fetch(
+        `${envConfig.apiUrl}/facebook-oauth/accounts/${accountId}/set-primary?companyId=${user.companyId}`,
+        {
+          method: "POST",
+          headers: getAuthHeaders({ "Content-Type": "application/json" }),
+        },
+      );
+      const data = await response.json();
+      if (data.success) {
+        setSuccess(data.message || "تم تعيين الحساب الأساسي بنجاح");
+        await loadOAuthStatus();
+      } else {
+        setError(data.message || "فشل تعيين الحساب الأساسي");
+      }
+    } catch {
+      setError("فشل تعيين الحساب الأساسي");
+    } finally {
+      setSwitchingAccountId(null);
+    }
+  };
+
+  const handleDisconnectAccount = async (accountId: string) => {
+    if (!user?.companyId || !accountId) return;
+    if (!window.confirm("هل أنت متأكد من فصل هذا الحساب عن المنصة؟")) return;
+
+    try {
+      setDisconnectingAccountId(accountId);
+      setError(null);
+      const response = await fetch(
+        `${envConfig.apiUrl}/facebook-oauth/accounts/${accountId}?companyId=${user.companyId}`,
+        {
+          method: "DELETE",
+          headers: getAuthHeaders({ "Content-Type": "application/json" }),
+        },
+      );
+      const data = await response.json();
+      if (data.success) {
+        setSuccess(data.message || "تم فصل الحساب بنجاح");
+        await loadOAuthStatus();
+        emitFacebookPageSync(user.companyId);
+      } else {
+        setError(data.message || "فشل فصل الحساب");
+      }
+    } catch {
+      setError("فشل فصل الحساب");
+    } finally {
+      setDisconnectingAccountId(null);
+    }
+  };
+
   const pages = useMemo(() => oauthStatus?.pages || [], [oauthStatus?.pages]);
   const connectedPagesCount =
     oauthStatus?.connectedPagesCount ??
@@ -877,6 +936,10 @@ export function useFacebookOAuthController() {
     selectedReconnectablePageIds,
     accountGroups,
     importProgress,
+    switchingAccountId,
+    disconnectingAccountId,
+    auditLogsOpen,
+    setAuditLogsOpen,
     loadOAuthStatus,
     loadSkippedPages,
     resolveSkippedPages,
@@ -887,6 +950,8 @@ export function useFacebookOAuthController() {
     handleDisconnectPages,
     handleHardDeletePages,
     handleReconnectPages,
+    handleSetPrimaryAccount,
+    handleDisconnectAccount,
     handleTogglePageSelection,
     handleToggleSelectAll,
   };

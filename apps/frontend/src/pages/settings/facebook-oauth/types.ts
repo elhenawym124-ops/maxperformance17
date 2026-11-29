@@ -29,6 +29,15 @@ export interface FacebookAccountSummary {
   name: string | null;
   email: string | null;
   status: string;
+  connectedAt?: string | null;
+  lastSyncedAt?: string | null;
+  hasToken?: boolean;
+  isPrimary?: boolean;
+  connectedByUser?: {
+    id: string;
+    name: string | null;
+    email: string | null;
+  } | null;
   pagesCount: number;
   connectedPagesCount: number;
 }

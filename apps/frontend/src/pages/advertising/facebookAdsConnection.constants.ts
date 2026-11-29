@@ -39,6 +39,13 @@ export const i18nTexts = {
     fromMeta: "من Meta",
     testFailed: "فشل الاختبار",
     notTested: "لم يتم الاختبار",
+    auditLogsButton: "سجل الأحداث",
+    connectedByLabel: "ربطه:",
+    primaryBadge: "الأساسي",
+    setPrimary: "تعيين كأساسي",
+    settingPrimary: "جاري التعيين…",
+    setPrimarySuccess: "تم تعيين حساب فيسبوك الأساسي للإعلانات بنجاح.",
+    setPrimaryFailed: "فشل تعيين حساب فيسبوك الأساسي للإعلانات.",
 
     // Table
     tableAccount: "الحساب الإعلاني",
@@ -122,6 +129,13 @@ export const i18nTexts = {
     fromMeta: "from Meta",
     testFailed: "Test failed",
     notTested: "Not tested",
+    auditLogsButton: "Audit Log",
+    connectedByLabel: "Connected by:",
+    primaryBadge: "Primary",
+    setPrimary: "Set Primary",
+    settingPrimary: "Setting…",
+    setPrimarySuccess: "Primary Facebook Ads account updated.",
+    setPrimaryFailed: "Failed to set primary Facebook Ads account.",
 
     // Table
     tableAccount: "Ad Account",

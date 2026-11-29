@@ -12,6 +12,7 @@ vi.mock("../../../services/facebookAdsService", () => ({
     getAdsConnectionStatus: vi.fn(),
     getAdsAuthorizationUrl: vi.fn(),
     disconnectAdsConnectionSource: vi.fn(),
+    setPrimaryAdsConnectionSource: vi.fn(),
     saveAdAccount: vi.fn(),
   },
 }));
@@ -186,5 +187,44 @@ describe("FacebookAdsConnection Component", () => {
     await waitFor(() => {
       expect(facebookAdsService.disconnectAdsConnectionSource).toHaveBeenCalledWith("src-1");
     });
+  });
+
+  it("opens audit logs modal when clicking 'سجل الأحداث'", async () => {
+    vi.mocked(facebookAdsService.getAdsConnectionStatus).mockResolvedValue(mockStatus as any);
+    const originalFetch = global.fetch;
+    global.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      json: () =>
+        Promise.resolve({
+          success: true,
+          logs: [
+            {
+              id: "ads-log-1",
+              action: "FACEBOOK_ADS_ACCOUNT_CONNECTED",
+              description: "تم ربط حساب إعلانات فيسبوك",
+              severity: "MEDIUM",
+              createdAt: "2026-11-29T10:00:00.000Z",
+              user: { id: "u-2", name: "سارة أحمد", email: "sara@maxp.online" },
+              metadata: { scope: "ads" },
+            },
+          ],
+        }),
+    }) as any;
+
+    render(
+      <MemoryRouter>
+        <FacebookAdsConnection />
+      </MemoryRouter>,
+    );
+
+    const logsButton = await screen.findByRole("button", { name: /سجل الأحداث/i });
+    fireEvent.click(logsButton);
+
+    await waitFor(() => {
+      expect(screen.getByText("سجل أحداث وتغييرات ربط فيسبوك")).toBeInTheDocument();
+      expect(screen.getByText("سارة أحمد")).toBeInTheDocument();
+    });
+
+    global.fetch = originalFetch;
   });
 });

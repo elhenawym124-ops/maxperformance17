@@ -2,6 +2,7 @@ export * from "./types";
 export * from "./useFacebookOAuthController";
 export * from "./FacebookOAuthHeader";
 export * from "./FacebookOAuthKPIs";
+export * from "./FacebookOAuthAccountsBar";
 export * from "./FacebookOAuthAlerts";
 export * from "./FacebookOAuthPagesToolbar";
 export * from "./FacebookOAuthPageCard";

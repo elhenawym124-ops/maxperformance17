@@ -1,6 +1,7 @@
-/**
- * Shared context imports
- */
+const {
+  fetchUsersLookupMap,
+  recordFacebookAuditEvent,
+} = require("../../utils/facebookAuditLog");
 const {
   crypto,
   axios,
@@ -311,6 +312,23 @@ const saveAdAccount = async (req, res) => {
       timezone,
     });
 
+    await recordFacebookAuditEvent({
+      companyId,
+      userId: req.user?.id || null,
+      action: "FACEBOOK_ADS_ACTIVE_ACCOUNT_CHANGED",
+      description: `تم تعيين الحساب الإعلاني النشط (${name} - ${accountId})`,
+      targetType: "FACEBOOK_AD_ACCOUNT",
+      targetId: adAccount?.accountId || accountId,
+      targetName: name,
+      severity: "MEDIUM",
+      metadata: {
+        scope: "ads",
+        accountId: adAccount?.accountId || accountId,
+        name,
+        currency: currency || null,
+      },
+    });
+
     res.json({
       success: true,
       data: sanitizeFacebookAdAccountForClient(adAccount),
@@ -369,7 +387,7 @@ const getAdsConnectionStatus = async (req, res) => {
       });
     }
 
-    const [sources, adAccounts, connectedPagesCount] = await Promise.all([
+    const [sources, adAccounts, connectedPagesCount, companyAdsRow] = await Promise.all([
       getSharedPrismaClient().facebookAdsConnectionSource.findMany({
         where: { companyId },
         orderBy: [{ status: "asc" }, { connectedAt: "desc" }],
@@ -393,7 +411,16 @@ const getAdsConnectionStatus = async (req, res) => {
       getSharedPrismaClient().facebookPage.count({
         where: { companyId, status: "connected" },
       }),
+      getSharedPrismaClient().company.findUnique({
+        where: { id: companyId },
+        select: { facebookAdsAccessToken: true },
+      }),
     ]);
+
+    const userLookup = await fetchUsersLookupMap(
+      getSharedPrismaClient(),
+      (sources || []).map((source) => source.connectedByUserId),
+    );
 
     const connectionSources = sources.map((source) => ({
       id: source.id,
@@ -402,6 +429,18 @@ const getAdsConnectionStatus = async (req, res) => {
       facebookUserEmail: source.facebookUserEmail,
       status: source.status,
       hasToken: Boolean(source.accessToken),
+      isPrimary: Boolean(
+        companyAdsRow?.facebookAdsAccessToken &&
+          source.accessToken &&
+          source.accessToken === companyAdsRow.facebookAdsAccessToken,
+      ),
+      connectedByUser: source.connectedByUserId
+        ? userLookup.get(source.connectedByUserId) || {
+            id: source.connectedByUserId,
+            name: null,
+            email: null,
+          }
+        : null,
       syncedAdAccountsCount: source.adAccounts?.length || 0,
       connectedAt: source.connectedAt,
       lastSyncedAt: source.lastSyncedAt,
@@ -621,6 +660,23 @@ const disconnectAdsConnectionSource = async (req, res) => {
       });
     }
 
+    await recordFacebookAuditEvent({
+      companyId,
+      userId: req.user?.id || null,
+      action: "FACEBOOK_ADS_SOURCE_DISCONNECTED",
+      description: `تم فصل حساب إعلانات فيسبوك (${source.facebookUserName || source.facebookUserId})`,
+      targetType: "FACEBOOK_ADS_SOURCE",
+      targetId: sourceId,
+      targetName: source.facebookUserName || source.facebookUserId,
+      severity: "HIGH",
+      metadata: {
+        scope: "ads",
+        sourceId,
+        facebookUserId: source.facebookUserId,
+        facebookUserName: source.facebookUserName,
+      },
+    });
+
     res.json({
       success: true,
       message: "تم فصل مصدر الإعلانات بنجاح",
@@ -628,6 +684,106 @@ const disconnectAdsConnectionSource = async (req, res) => {
     });
   } catch (error) {
     console.error("❌ Error disconnecting Ads connection source:", error);
+    res.status(500).json({
+      success: false,
+      error: error.message,
+    });
+  }
+};
+
+/**
+ * POST /api/v1/facebook-ads/connection/sources/:sourceId/set-primary
+ * تعيين مصدر إعلانات كالحساب الأساسي للشركة مع تسجيل الحدث
+ */
+const setPrimaryAdsConnectionSource = async (req, res) => {
+  try {
+    const companyId = req.user?.companyId;
+    const { sourceId } = req.params;
+
+    if (!companyId || !sourceId) {
+      return res.status(400).json({
+        success: false,
+        error: "Company ID and source ID are required",
+      });
+    }
+
+    const prisma = getSharedPrismaClient();
+    const source = await prisma.facebookAdsConnectionSource.findFirst({
+      where: { id: sourceId, companyId },
+    });
+
+    if (!source) {
+      return res.status(404).json({
+        success: false,
+        error: "Connection source not found",
+      });
+    }
+
+    if (!source.accessToken || source.status !== "connected") {
+      return res.status(400).json({
+        success: false,
+        error: "Source is not connected",
+        message: "هذا الحساب غير متصل حالياً — أعد ربطه أولاً",
+      });
+    }
+
+    const company = await prisma.company.findUnique({
+      where: { id: companyId },
+      select: { facebookAdsAccessToken: true },
+    });
+
+    let previousSource = null;
+    if (company?.facebookAdsAccessToken && company.facebookAdsAccessToken !== source.accessToken) {
+      previousSource = await prisma.facebookAdsConnectionSource.findFirst({
+        where: {
+          companyId,
+          accessToken: company.facebookAdsAccessToken,
+          id: { not: source.id },
+        },
+        select: {
+          id: true,
+          facebookUserId: true,
+          facebookUserName: true,
+          facebookUserEmail: true,
+        },
+      });
+    }
+
+    await prisma.company.update({
+      where: { id: companyId },
+      data: { facebookAdsAccessToken: source.accessToken },
+    });
+
+    await recordFacebookAuditEvent({
+      companyId,
+      userId: req.user?.id || null,
+      action: "FACEBOOK_ADS_PRIMARY_SOURCE_SWITCHED",
+      description: previousSource
+        ? `تم تبديل حساب الإعلانات الأساسي من (${previousSource.facebookUserName || previousSource.facebookUserId}) إلى (${source.facebookUserName || source.facebookUserId})`
+        : `تم تعيين (${source.facebookUserName || source.facebookUserId}) كحساب الإعلانات الأساسي`,
+      targetType: "FACEBOOK_ADS_SOURCE",
+      targetId: source.id,
+      targetName: source.facebookUserName || source.facebookUserId,
+      severity: "HIGH",
+      metadata: {
+        scope: "ads",
+        previousAccount: previousSource || null,
+        newAccount: {
+          id: source.id,
+          facebookUserId: source.facebookUserId,
+          facebookUserName: source.facebookUserName,
+          facebookUserEmail: source.facebookUserEmail,
+        },
+      },
+    });
+
+    res.json({
+      success: true,
+      message: `تم تعيين "${source.facebookUserName || source.facebookUserId}" كحساب الإعلانات الأساسي`,
+      sourceId: source.id,
+    });
+  } catch (error) {
+    console.error("❌ Error setting primary Ads connection source:", error);
     res.status(500).json({
       success: false,
       error: error.message,
@@ -680,5 +836,6 @@ module.exports = {
   getSavedAdAccounts,
   getAdsConnectionStatus,
   disconnectAdsConnectionSource,
+  setPrimaryAdsConnectionSource,
   getInstagramAccounts,
 };

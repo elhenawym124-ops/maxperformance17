@@ -1,8 +1,10 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { Plus, RefreshCw, ExternalLink } from "lucide-react";
+import { Link } from "react-router-dom";
+import { Plus, RefreshCw, ExternalLink, History } from "lucide-react";
 import { FacebookIcon } from "../../../components/icons/brands";
-import { Button } from "../../../components/ui/button";
+import { buttonVariants, Button } from "../../../components/ui/button";
+import { cn } from "../../../lib/utils";
 
 interface FacebookOAuthHeaderProps {
   loading: boolean;
@@ -39,6 +41,14 @@ export const FacebookOAuthHeader: React.FC<FacebookOAuthHeaderProps> = ({
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
+        <Link
+          to="/settings/facebook-oauth/activity"
+          className={cn(buttonVariants({ variant: "outline", size: "sm" }), "h-8 gap-1.5 text-xs font-medium")}
+        >
+          <History className="h-3.5 w-3.5 text-primary" />
+          {t("facebookOAuth.auditLogs", "سجل الأحداث")}
+        </Link>
+
         <Button
           variant="outline"
           size="sm"
