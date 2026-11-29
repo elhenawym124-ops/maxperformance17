@@ -57,17 +57,19 @@ describe('OrderService - Turbo Auto-Shipment Creation & Idempotency', () => {
       labelUrl: 'https://turbo-eg.com/label/001',
       data: { code: 'TURBO-SHP-001', bar_code: 'TRK-998877' }
     });
+    mockFindShipmentByInvoiceNumber.mockReset();
+    mockFindShipmentByInvoiceNumber.mockResolvedValue(null);
 
     mockPrisma = {
       order: {
-        findFirst: jest.fn(),
-        findUnique: jest.fn(),
+        findFirst: jest.fn().mockResolvedValue(null),
+        findUnique: jest.fn().mockResolvedValue(null),
         update: jest.fn().mockImplementation(({ data }) => Promise.resolve({ id: 'ord_1', ...data })),
         updateMany: jest.fn().mockResolvedValue({ count: 1 })
       },
       guestOrder: {
-        findFirst: jest.fn(),
-        findUnique: jest.fn(),
+        findFirst: jest.fn().mockResolvedValue(null),
+        findUnique: jest.fn().mockResolvedValue(null),
         update: jest.fn().mockImplementation(({ data }) => Promise.resolve({ id: 'guest_1', ...data })),
         updateMany: jest.fn().mockResolvedValue({ count: 1 })
       },
@@ -729,22 +731,20 @@ describe('OrderService - Turbo Auto-Shipment Creation & Idempotency', () => {
       timeoutError.code = 'ETIMEDOUT';
       mockCreateShipment.mockRejectedValueOnce(timeoutError);
 
-      // Pre-shipment inquiry returns null (shipment not yet created)
-      // Then post-exception inquiry discovers Turbo actually created the shipment!
-      mockFindShipmentByInvoiceNumber
-        .mockResolvedValueOnce(null)
-        .mockResolvedValueOnce({
-          success: true,
-          shipmentId: '39185999',
-          trackingNumber: '39185999',
-          status: 'قيد الإنتظار',
-          data: { code: '39185999', invoice_number: 'ORD-TIMEOUT-001' }
-        });
+      // Post-timeout inquiry before retry discovers Turbo actually created the shipment!
+      mockFindShipmentByInvoiceNumber.mockResolvedValueOnce({
+        success: true,
+        shipmentId: '39185999',
+        trackingNumber: '39185999',
+        status: 'قيد الإنتظار',
+        data: { code: '39185999', invoice_number: 'ORD-TIMEOUT-001' }
+      });
 
       const result = await orderService.autoCreateTurboShipmentForOrder(order, 'comp_1', { force: true });
 
       expect(result.success).toBe(true);
       expect(result.shipmentId).toBe('39185999');
+      expect(mockFindShipmentByInvoiceNumber).toHaveBeenCalledWith('ORD-TIMEOUT-001');
       // Must NOT retry createShipment again!
       expect(mockCreateShipment).toHaveBeenCalledTimes(1);
       expect(mockPrisma.order.update).toHaveBeenCalledWith(
