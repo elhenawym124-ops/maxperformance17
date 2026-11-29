@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { ChartBarIcon, CheckCircleIcon } from "@heroicons/react/24/outline";
 import { Type } from "lucide-react";
 import i18n from "../../../i18n";
@@ -26,6 +27,8 @@ export const CompanyAppearanceTab: React.FC<CompanyAppearanceTabProps> = ({
   savingLayout,
   handleLayoutChange,
 }) => {
+  const { i18n: activeI18n } = useTranslation();
+  const isEn = activeI18n?.language?.startsWith("en") ?? false;
   const [dashboardFont, setDashboardFont] = useState<DashboardFontFamily>(getStoredDashboardFont);
 
   // Apply on mount + preload current font
@@ -61,7 +64,7 @@ export const CompanyAppearanceTab: React.FC<CompanyAppearanceTabProps> = ({
       <div className="bg-card shadow rounded-lg p-6 mb-8">
         <h2 className="text-xl font-semibold text-foreground mb-4 flex items-center">
           <ChartBarIcon className="h-6 w-6 text-primary me-2" />
-          نظام القائمة الجانبية
+          {isEn ? "Sidebar Layout" : "نظام القائمة الجانبية"}
         </h2>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {SIDEBAR_LAYOUT_OPTIONS.map((option) => (
@@ -70,7 +73,7 @@ export const CompanyAppearanceTab: React.FC<CompanyAppearanceTabProps> = ({
               type="button"
               onClick={() => handleLayoutChange(option.id)}
               disabled={savingLayout}
-              className={`relative p-4 rounded-xl border-2 text-right transition-[background-color,border-color,color,box-shadow] duration-200 ${
+              className={`relative p-4 rounded-xl border-2 text-start transition-[background-color,border-color,color,box-shadow] duration-200 ${
                 sidebarLayout === option.id
                   ? "border-indigo-500 bg-primary/10 dark:bg-primary/20"
                   : "border-gray-200 dark:border-border hover:border-border"
@@ -102,23 +105,23 @@ export const CompanyAppearanceTab: React.FC<CompanyAppearanceTabProps> = ({
       <div className="bg-card shadow rounded-lg p-6 mb-8">
         <h2 className="text-xl font-semibold text-foreground mb-4 flex items-center">
           <Type className="h-5 w-5 text-primary me-2" />
-          خط الواجهة
+          {isEn ? "Interface Font" : "خط الواجهة"}
         </h2>
         <div className="max-w-md space-y-3">
           <select
-            aria-label="خط الواجهة"
+            aria-label={isEn ? "Interface Font" : "خط الواجهة"}
             value={dashboardFont}
             onChange={(e) => handleFontChange(e.target.value as DashboardFontFamily)}
             className="w-full px-3.5 py-2.5 bg-card border border-border/70 text-foreground rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all shadow-2xs cursor-pointer"
           >
-            <optgroup label="الخطوط العربية (الأكثر استخداماً 2026)">
+            <optgroup label={isEn ? "Arabic Fonts (Most Used 2026)" : "الخطوط العربية (الأكثر استخداماً 2026)"}>
               {arabicFonts.map((font) => (
                 <option key={font.id} value={font.id}>
                   {font.label}
                 </option>
               ))}
             </optgroup>
-            <optgroup label="الخطوط الإنجليزية (الأكثر استخداماً 2026)">
+            <optgroup label={isEn ? "English Fonts (Most Used 2026)" : "الخطوط الإنجليزية (الأكثر استخداماً 2026)"}>
               {englishFonts.map((font) => (
                 <option key={font.id} value={font.id}>
                   {font.label}
@@ -131,9 +134,15 @@ export const CompanyAppearanceTab: React.FC<CompanyAppearanceTabProps> = ({
             className="rounded-xl border border-border/70 bg-muted/30 px-4 py-3 text-sm text-foreground"
             style={{ fontFamily: activeFont.cssStack }}
           >
-            <p className="font-semibold">أهلاً بك في لوحة التحكم — 12,450 ج.م</p>
-            <p className="text-xs text-muted-foreground mt-1" dir="ltr">
-              Dashboard typography preview — 0123456789
+            <p className="font-semibold">
+              {isEn
+                ? "Welcome to your dashboard — 12,450 EGP"
+                : "أهلاً بك في لوحة التحكم — 12,450 ج.م"}
+            </p>
+            <p className="text-xs text-muted-foreground mt-1" dir={isEn ? "rtl" : "ltr"}>
+              {isEn
+                ? "أهلاً بك في لوحة التحكم — 0123456789"
+                : "Dashboard typography preview — 0123456789"}
             </p>
           </div>
         </div>

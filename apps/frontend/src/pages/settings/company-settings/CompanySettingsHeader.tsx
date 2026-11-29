@@ -1,4 +1,5 @@
 import React from "react";
+import { useTranslation } from "react-i18next";
 import {
   BuildingOfficeIcon,
   ChartBarIcon,
@@ -17,31 +18,34 @@ export const CompanySettingsHeader: React.FC<CompanySettingsHeaderProps> = ({
   onTabChange,
   isOwner,
 }) => {
+  const { i18n } = useTranslation();
+  const isEn = i18n?.language?.startsWith("en") ?? false;
+
   const tabs: TabConfig[] = [
-    { id: "general", label: "عام", icon: BuildingOfficeIcon },
-    { id: "appearance", label: "المظهر", icon: ChartBarIcon },
-    { id: "usage", label: "الاستخدام", icon: ChartBarIcon },
+    { id: "general", label: isEn ? "General" : "عام", icon: BuildingOfficeIcon },
+    { id: "appearance", label: isEn ? "Appearance" : "المظهر", icon: ChartBarIcon },
+    { id: "usage", label: isEn ? "Usage" : "الاستخدام", icon: ChartBarIcon },
   ];
 
   if (isOwner) {
-    tabs.push({ id: "ownership", label: "الملكية", icon: ShieldCheckIcon });
+    tabs.push({ id: "ownership", label: isEn ? "Ownership" : "الملكية", icon: ShieldCheckIcon });
   }
 
   return (
     <div className="mb-8">
       <div className="mb-6">
         <h1 className="text-2xl font-bold text-foreground">
-          إعدادات الشركة
+          {isEn ? "Company Settings" : "إعدادات الشركة"}
         </h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          إدارة إعدادات الشركة والاشتراكات
+          {isEn ? "Manage company settings and subscriptions" : "إدارة إعدادات الشركة والاشتراكات"}
         </p>
       </div>
 
       {/* Tabs Header */}
       <div className="border-b border-border dark:border-border">
         <nav
-          className="-mb-px flex space-x-8 space-x-reverse"
+          className="-mb-px flex gap-8"
           aria-label="Tabs"
         >
           {tabs.map((tab) => {
