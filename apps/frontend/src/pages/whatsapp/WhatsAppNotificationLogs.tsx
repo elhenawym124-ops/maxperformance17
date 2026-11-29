@@ -1,6 +1,6 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AlertCircle, ClipboardList, RefreshCw } from 'lucide-react';
+import { AlertCircle, ClipboardList, ExternalLink, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
@@ -12,6 +12,7 @@ import {
   NotificationLogsTable,
   useWhatsAppNotificationLogsController,
 } from './notification-logs';
+import { getMetaErrorInfo } from './notification-logs/metaErrorCodes';
 
 interface WhatsAppNotificationLogsProps {
   companyId?: string;
@@ -62,6 +63,29 @@ const WhatsAppNotificationLogs: React.FC<WhatsAppNotificationLogsProps> = ({
     formatDate,
     handleRefresh,
   } = useWhatsAppNotificationLogsController({ companyId });
+
+  const billingAlert = useMemo(() => {
+    const billingLogs = logs.filter((log) => {
+      if (log.status !== 'FAILED') return false;
+      const code = String(log.errorCode || '');
+      const reason = String(log.failureReason || '').toLowerCase();
+      return (
+        code === '131042' ||
+        code === '141006' ||
+        reason.includes('131042') ||
+        reason.includes('141006') ||
+        reason.includes('billing_hub')
+      );
+    });
+    if (billingLogs.length === 0) return null;
+    const sample = billingLogs[0];
+    const info = getMetaErrorInfo(sample.errorCode, sample.failureReason);
+    return {
+      count: billingLogs.length,
+      code: info.code,
+      actionUrl: info.actionUrl || 'https://business.facebook.com/billing_hub/',
+    };
+  }, [logs]);
 
   if (loading && logs.length === 0) {
     return (
@@ -139,6 +163,34 @@ const WhatsAppNotificationLogs: React.FC<WhatsAppNotificationLogsProps> = ({
           <div className="flex items-center gap-2 rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-xs text-destructive">
             <AlertCircle className="size-4 shrink-0" />
             <span>{error}</span>
+          </div>
+        )}
+
+        {/* Proactive Meta Billing Alert (#131042 / #141006) */}
+        {billingAlert && (
+          <div
+            data-testid="meta-billing-alert"
+            className="flex flex-wrap items-center gap-3 rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-xs text-destructive"
+          >
+            <AlertCircle className="size-4 shrink-0" />
+            <div className="min-w-0 flex-1 space-y-0.5">
+              <div className="font-semibold">
+                تنبيه فوترة Meta (كود <span className="font-mono tabular-nums">{billingAlert.code}</span>) — توقف إرسال{' '}
+                <span className="font-mono tabular-nums">{billingAlert.count}</span> إشعار
+              </div>
+              <div className="text-foreground/80">
+                توجد مستحقات أو مشكلة بوسيلة الدفع في Meta Business تمنع إرسال رسائل واتساب.
+              </div>
+            </div>
+            <a
+              href={billingAlert.actionUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="ms-auto inline-flex items-center gap-1.5 rounded-md border border-destructive/30 bg-background px-2.5 py-1.5 text-xs font-medium text-destructive hover:bg-destructive/10"
+            >
+              <span>تسوية الدفع في Meta</span>
+              <ExternalLink className="size-3.5" />
+            </a>
           </div>
         )}
 
