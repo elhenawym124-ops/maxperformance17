@@ -3,6 +3,7 @@ import { useLocation } from 'react-router-dom';
 import { useStorefrontTheme } from './ThemeProvider';
 import { useStorefrontSettings } from '../hooks/useStorefrontSettings';
 import { resolvePreviewThemeId } from '../preview/previewContext';
+import { resolveActiveThemePreviewDataset } from '../preview/themePreviewData';
 
 /** Map of route segments to human-readable page names */
 const PAGE_NAME_MAP: Record<string, string> = {
@@ -46,12 +47,35 @@ const resolveTitleTemplate = ({
   themeSeo,
   themeBrandNames,
   storeName,
+  isPreview = false,
 }: {
   runtimeSeo: Record<string, unknown>;
   themeSeo: Record<string, unknown>;
   themeBrandNames: string[];
   storeName: string;
+  isPreview?: boolean;
 }): string => {
+  if (isPreview) {
+    const themeTitleTemplate =
+      typeof themeSeo.titleTemplate === 'string'
+        ? themeSeo.titleTemplate.trim()
+        : '';
+    if (themeTitleTemplate) {
+      return themeBrandNames.reduce((template, brandName) => {
+        const trimmedBrandName = brandName.trim();
+        if (!trimmedBrandName || trimmedBrandName === storeName) {
+          return template;
+        }
+
+        return template.replace(
+          new RegExp(escapeRegExp(trimmedBrandName), 'g'),
+          '{{store}}',
+        );
+      }, themeTitleTemplate);
+    }
+    return `%s | ${storeName}`;
+  }
+
   const runtimeTitleTemplate =
     typeof runtimeSeo.titleTemplate === 'string'
       ? runtimeSeo.titleTemplate.trim()
@@ -218,8 +242,9 @@ export const StorefrontHead: React.FC<StorefrontHeadProps> = ({
 
     // In preview mode, prioritize the template brand/theme name over company tenant data
     const isPreview = Boolean(resolvePreviewThemeId());
+    const previewDataset = isPreview ? resolveActiveThemePreviewDataset(location.search) : null;
     const storeName = isPreview
-      ? (theme?.header?.brandName || theme?.name || storefrontSettings?.storefront?.settings?.storeName || storefrontSettings?.company?.name || '')
+      ? (theme?.header?.brandName || theme?.name || previewDataset?.themeName || storefrontSettings?.storefront?.settings?.storeName || storefrontSettings?.company?.name || '')
       : (storefrontSettings?.storefront?.settings?.storeName ||
          storefrontSettings?.storefrontSettings?.storeName ||
          storefrontSettings?.storefront?.designTokens?.storeName ||
@@ -234,10 +259,11 @@ export const StorefrontHead: React.FC<StorefrontHeadProps> = ({
           ? (runtimeSeo as Record<string, unknown>)
           : {},
       themeSeo: themeSeo as Record<string, unknown>,
-      themeBrandNames: [theme?.header?.brandName, theme?.name].filter(
+      themeBrandNames: [theme?.header?.brandName, theme?.name, previewDataset?.themeName].filter(
         (value): value is string => Boolean(value),
       ),
       storeName,
+      isPreview,
     });
     const defaultDescription =
       seo.description ||

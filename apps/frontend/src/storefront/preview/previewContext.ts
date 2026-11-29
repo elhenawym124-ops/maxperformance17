@@ -8,8 +8,95 @@ const getPreviewSearchParams = (search?: string): URLSearchParams => {
 
 const SAFE_PREVIEW_THEME_ID_PATTERN = /^[a-z0-9][a-z0-9-]{0,80}$/i;
 
+export const TPL_PREFIX_TO_CANONICAL_ID: Record<string, string> = {
+  'tpl-001': 'tpl-001-bulk-commerce-women-fashion',
+  'tpl-002': 'tpl-002-marketplace-multi-women-fashion',
+  'tpl-003': 'tpl-003-local-market-women-fashion',
+  'tpl-004': 'tpl-004-original-women-fashion',
+  'tpl-009': 'tpl-009-modular-catalog-kids-fashion',
+  'tpl-010': 'tpl-010-multi-department-kids-fashion',
+  'tpl-011': 'tpl-011-local-market-kids-fashion',
+  'tpl-012': 'tpl-012-original-kids-fashion',
+  'tpl-013': 'tpl-013-modest-warehouse-atelier',
+  'tpl-014': 'tpl-014-modest-porto-editorial',
+  'tpl-015': 'tpl-015-modest-souq-cod',
+  'tpl-016': 'tpl-016-modest-veil-story',
+  'tpl-017': 'tpl-017-shoes-impulse-grid',
+  'tpl-018': 'tpl-018-shoes-kadence-clean',
+  'tpl-019': 'tpl-019-shoes-cairo-cod',
+  'tpl-020': 'tpl-020-shoes-sole-atelier',
+  'tpl-021': 'tpl-021-bags-motion-rail',
+  'tpl-022': 'tpl-022-bags-blocksy-mosaic',
+  'tpl-023': 'tpl-023-bags-souq-bazaar',
+  'tpl-024': 'tpl-024-bags-maison-story',
+  'tpl-025': 'tpl-025-cinematic-fragrance-perfume',
+  'tpl-026': 'tpl-026-paper-fragrance-perfume',
+  'tpl-027': 'tpl-027-attar-market-perfume',
+  'tpl-028': 'tpl-028-ritual-apothecary-perfume',
+  'tpl-029': 'tpl-029-beauty-expanse-editorial',
+  'tpl-030': 'tpl-030-beauty-neve-light',
+  'tpl-031': 'tpl-031-beauty-ritual-cod',
+  'tpl-032': 'tpl-032-beauty-glow-lab',
+  'tpl-033': 'tpl-033-skincare-derme-editorial',
+  'tpl-034': 'tpl-034-skincare-pure-neve',
+  'tpl-035': 'tpl-035-skincare-ritual-cod',
+  'tpl-036': 'tpl-036-skincare-atelier-origin',
+  'tpl-037': 'tpl-037-bilateral-contrast-electronics',
+  'tpl-038': 'tpl-038-lean-panel-electronics',
+  'tpl-039': 'tpl-039-souq-counter-electronics',
+  'tpl-040': 'tpl-040-circuit-atelier-electronics',
+  'tpl-041': 'tpl-041-chroma-drop-mobiles',
+  'tpl-042': 'tpl-042-depot-grid-mobiles',
+  'tpl-043': 'tpl-043-gilded-boutique-mobiles',
+  'tpl-044': 'tpl-044-orbit-motion-mobiles',
+  'tpl-045': 'tpl-045-brightstage-gaming',
+  'tpl-046': 'tpl-046-forgebox-gaming',
+  'tpl-047': 'tpl-047-nocturne-gaming',
+  'tpl-048': 'tpl-048-loadout-arena-gaming',
+  'tpl-049': 'tpl-049-oakline-furniture',
+  'tpl-050': 'tpl-050-marlin-furniture',
+  'tpl-051': 'tpl-051-sadou-furniture',
+  'tpl-052': 'tpl-052-riwaq-furniture',
+  'tpl-053': 'tpl-053-haven-housewares',
+  'tpl-054': 'tpl-054-culina-housewares',
+  'tpl-055': 'tpl-055-daralbait-housewares',
+  'tpl-056': 'tpl-056-beit-housewares',
+  'tpl-057': 'tpl-057-baqala-grocery',
+  'tpl-058': 'tpl-058-souq-grocery',
+  'tpl-059': 'tpl-059-khayr-grocery',
+  'tpl-060': 'tpl-060-makhzan-grocery',
+  'tpl-061': 'tpl-061-bustan-produce',
+  'tpl-062': 'tpl-062-khudra-produce',
+  'tpl-063': 'tpl-063-rawda-produce',
+  'tpl-064': 'tpl-064-mazra3a-produce',
+  'tpl-065': 'tpl-065-qassab-noir',
+  'tpl-066': 'tpl-066-lahma-fresh',
+  'tpl-067': 'tpl-067-dahab-meat',
+  'tpl-068': 'tpl-068-baladi-butchery',
+  'tpl-069': 'tpl-069-noor-pharmacy',
+  'tpl-070': 'tpl-070-afia-pharmacy',
+  'tpl-071': 'tpl-071-salama-pharmacy',
+  'tpl-072': 'tpl-072-sehaty-pharmacy',
+  'tpl-073': 'tpl-073-shawaya-grill',
+  'tpl-074': 'tpl-074-sabah-cafe',
+  'tpl-075': 'tpl-075-layali-dining',
+  'tpl-076': 'tpl-076-wasla-cloud-kitchen',
+};
+
 const THEME_ID_ALIASES: Record<string, string> = {
   allura: 'allure',
+};
+
+export const resolveCanonicalPreviewThemeId = (candidate: string): string => {
+  const normalized = candidate.trim().toLowerCase();
+  if (!normalized) return '';
+  if (THEME_ID_ALIASES[normalized]) return THEME_ID_ALIASES[normalized];
+  if (TPL_PREFIX_TO_CANONICAL_ID[normalized]) return TPL_PREFIX_TO_CANONICAL_ID[normalized];
+  const tplMatch = normalized.match(/^(tpl-\d{3})(?:-.*)?$/i);
+  if (tplMatch && TPL_PREFIX_TO_CANONICAL_ID[tplMatch[1].toLowerCase()]) {
+    return TPL_PREFIX_TO_CANONICAL_ID[tplMatch[1].toLowerCase()];
+  }
+  return normalized;
 };
 
 export const resolvePreviewThemeId = (search?: string): string => {
@@ -24,7 +111,7 @@ export const resolvePreviewThemeId = (search?: string): string => {
 
   const candidate = params.get('previewTheme')?.trim().toLowerCase() || '';
   if (candidate && SAFE_PREVIEW_THEME_ID_PATTERN.test(candidate)) {
-    const resolved = THEME_ID_ALIASES[candidate] || candidate;
+    const resolved = resolveCanonicalPreviewThemeId(candidate);
     if (typeof window !== 'undefined') {
       try {
         sessionStorage.setItem('storefront_preview_theme', resolved);
@@ -38,7 +125,7 @@ export const resolvePreviewThemeId = (search?: string): string => {
     try {
       const stored = sessionStorage.getItem('storefront_preview_theme')?.trim().toLowerCase() || '';
       if (stored && SAFE_PREVIEW_THEME_ID_PATTERN.test(stored)) {
-        return THEME_ID_ALIASES[stored] || stored;
+        return resolveCanonicalPreviewThemeId(stored);
       }
     } catch {}
   }

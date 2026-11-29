@@ -45,6 +45,15 @@ export const ElessiMainBuybox: React.FC<ElessiMainBuyboxProps> = ({ ctrl, showTr
 
   const showTrustBadges = propShowTrustBadges !== undefined ? propShowTrustBadges : ctrlShowTrustBadges;
 
+  const trustBadgeItems: string[] =
+    Array.isArray(ctrl.guaranteeItems) && ctrl.guaranteeItems.length > 0
+      ? ctrl.guaranteeItems.slice(0, 3).map((item: any) => item?.title || String(item))
+      : [
+          prefersArabicCopy ? 'شحن سريع ومباشر' : 'Fast Direct Delivery',
+          prefersArabicCopy ? 'معاينة وفحص عند الاستلام' : 'Inspect before paying',
+          prefersArabicCopy ? 'ضمان الجودة والاستبدال' : 'Quality Guarantee',
+        ];
+
   if (!product) return null;
 
   const isKhemetLuxeTheme = true;
@@ -170,18 +179,18 @@ export const ElessiMainBuybox: React.FC<ElessiMainBuyboxProps> = ({ ctrl, showTr
                 <div
                   className="mt-3.5 flex flex-wrap items-center justify-around gap-2 rounded-xl border border-border/70 bg-card/60 text-card-foreground px-3 py-2.5 text-[11px] font-bold sm:text-xs"
                 >
-                  <div className="flex items-center gap-1.5">
-                    <Truck className="h-3.5 w-3.5 text-primary" />
-                    <span>{prefersArabicCopy ? 'شحن سريع ومباشر' : 'Fast Direct Delivery'}</span>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <ShieldCheck className="h-3.5 w-3.5 text-primary" />
-                    <span>{prefersArabicCopy ? 'معاينة وفحص عند الاستلام' : 'Inspect before paying'}</span>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <RotateCcw className="h-3.5 w-3.5 text-primary" />
-                    <span>{prefersArabicCopy ? 'ضمان الجودة والاستبدال' : 'Quality Guarantee'}</span>
-                  </div>
+                  {trustBadgeItems.map((text, idx) => (
+                    <div key={`${text}-${idx}`} className="flex items-center gap-1.5">
+                      {idx === 0 ? (
+                        <Truck className="h-3.5 w-3.5 text-primary shrink-0" />
+                      ) : idx === 1 ? (
+                        <ShieldCheck className="h-3.5 w-3.5 text-primary shrink-0" />
+                      ) : (
+                        <RotateCcw className="h-3.5 w-3.5 text-primary shrink-0" />
+                      )}
+                      <span>{text}</span>
+                    </div>
+                  ))}
                 </div>
               ) : null}
             </div>

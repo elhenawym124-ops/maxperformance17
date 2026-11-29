@@ -36,7 +36,15 @@ export const ElessiMainLowerPanels: React.FC<ElessiMainLowerPanelsProps> = ({ ct
     value: string;
   }>;
 
-  const elessiExtendedSupportCards = [
+  const guaranteeCards = Array.isArray(ctrl.guaranteeItems) && ctrl.guaranteeItems.length > 0
+    ? ctrl.guaranteeItems.map((g: any, index: number) => ({
+        label: g.badge || g.label || (prefersArabicCopy ? `ضمان ${index + 1}` : `Guarantee ${index + 1}`),
+        title: g.title || (prefersArabicCopy ? 'ضمان الجودة' : 'Quality Guarantee'),
+        description: g.description || (prefersArabicCopy ? 'فحص ومعاينة قبل الاستلام' : 'Inspection before delivery'),
+      }))
+    : null;
+
+  const elessiExtendedSupportCards = guaranteeCards || [
     {
       label: prefersArabicCopy ? 'شحن سريع' : 'Fast shipping',
       title: prefersArabicCopy ? 'توصيل موثوق' : 'Reliable delivery',
@@ -45,7 +53,7 @@ export const ElessiMainLowerPanels: React.FC<ElessiMainLowerPanelsProps> = ({ ct
         : 'Shipping cost and delivery details stay visible in the flow.',
     },
     {
-      label: prefersArabicCopy ? 'معاينة وقياس' : 'Inspection',
+      label: prefersArabicCopy ? 'معاينة وفحص' : 'Inspection',
       title: prefersArabicCopy ? 'اطمئنان كامل' : 'Complete peace of mind',
       description: prefersArabicCopy
         ? 'يمكنك معاينة المنتج والتأكد من الجودة قبل الاستلام.'
