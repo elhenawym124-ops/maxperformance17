@@ -786,6 +786,480 @@ export const FURNITURE_CATALOG: ArchetypeCatalog = {
   ],
 };
 
+export const KIDS_CATALOG: ArchetypeCatalog = {
+  categories: [
+    {
+      id: 'boys',
+      name: 'ملابس وأطقم أولادي',
+      slug: 'boys',
+      description: 'أطقم كاجوال وهوديز وبناطيل مريحة للأولاد بخامات قطنية ناعمة.',
+      image: unsplash('1503919545889-aef636e10ad4'),
+    },
+    {
+      id: 'girls',
+      name: 'فساتين وأطقم بناتي',
+      slug: 'girls',
+      description: 'فساتين وتنانير مناسبات وأطقم يومية مبهجة بتطريزات رقيقة.',
+      image: unsplash('1518831959646-742c3a14ebf7'),
+    },
+    {
+      id: 'baby',
+      name: 'مواليد وحديثي الولادة',
+      slug: 'baby',
+      description: 'سالوبيتات وبافتات وبطاطين قطن طبيعي معقم لبشرة المواليد.',
+      image: unsplash('1515488042361-ee00e0ddd4e4'),
+    },
+    {
+      id: 'shoes',
+      name: 'أحذية وسنيكرز أطفال',
+      slug: 'shoes',
+      description: 'أحذية مرنة وسنيكرز خفيف داعم لخطوات الأطفال بنعل مانع للانزلاق.',
+      image: unsplash('1514989940723-e8e51635b782'),
+    },
+  ],
+  products: [
+    {
+      id: 'boys-cotton-set-hoodie',
+      slug: 'boys-cotton-set-hoodie',
+      name: 'طقم أطفال أولادي قطن شتوي (هودي وبنطلون رياضي)',
+      description: 'ميلتون قطني دافئ 100% مبطن وبر ناعم مع جيوب وأساور مرنة مريحة للحركة اليومية والمدرسة.',
+      price: 580,
+      comparePrice: 690,
+      images: [unsplash('1503919545889-aef636e10ad4')],
+      categoryId: 'boys',
+      tags: ['أولادي', 'شتوي', 'قطن'],
+    },
+    {
+      id: 'girls-tulle-party-dress',
+      slug: 'girls-tulle-party-dress',
+      name: 'فستان بناتي تول ناعم للمناسبات مبطن بقطن طبيعي',
+      description: 'تصميم أميرات رقيق مع طبقات تول خفيف بدون أي ملمس خشن، وسحاب خلفي ناعم سهل الارتداء.',
+      price: 650,
+      comparePrice: 780,
+      images: [unsplash('1518831959646-742c3a14ebf7')],
+      categoryId: 'girls',
+      tags: ['بناتي', 'مناسبات', 'فستان'],
+    },
+    {
+      id: 'baby-romper-organic-cotton',
+      slug: 'baby-romper-organic-cotton',
+      name: 'سالوبيت أطفال مواليد قطن عضوي 100% مع كاب',
+      description: 'أزرار كبس سهلة لتبديل الحفاض بدون إزعاج الطفل، خامة فائقة النعومة معقمة ومضادة للحساسية.',
+      price: 380,
+      comparePrice: 450,
+      images: [unsplash('1515488042361-ee00e0ddd4e4')],
+      categoryId: 'baby',
+      tags: ['مواليد', 'بيبي', 'عضوي'],
+    },
+    {
+      id: 'kids-lightweight-sneaker',
+      slug: 'kids-lightweight-sneaker',
+      name: 'سنيكرز أطفال خفيف الوزن بنعل مرن مانع للانزلاق',
+      description: 'شريط لاصق فيلكرو سهل الارتداء للأطفال، قماش شبكي يسمح بالتنفس ونعل ماص للصدمات.',
+      price: 420,
+      comparePrice: 500,
+      images: [unsplash('1514989940723-e8e51635b782')],
+      categoryId: 'shoes',
+      tags: ['أحذية', 'أطفال', 'سنيكرز'],
+    },
+  ],
+};
+
+export const SHOES_CATALOG: ArchetypeCatalog = {
+  categories: [
+    {
+      id: 'sneakers',
+      name: 'سنيكرز وكاجوال مريح',
+      slug: 'sneakers',
+      description: 'أحذية رياضية وسنيكرز جلد طبيعي خفيف للمشي والارتداء اليومي.',
+      image: unsplash('1552346154-21d32810aba3'),
+    },
+    {
+      id: 'formal',
+      name: 'أحذية كلاسيك ورسمية',
+      slug: 'formal',
+      description: 'أحذية أوكسفورد وديربي جلد طبيعي إيطالي للمناسبات والبدل الرسمية.',
+      image: unsplash('1614252235316-8c857d38b9f4'),
+    },
+    {
+      id: 'heels',
+      name: 'كعب وسواريه نسائي',
+      slug: 'heels',
+      description: 'أحذية كعب عالي بتصاميم سواريه ومخملية مريحة مع دعامة للقوس.',
+      image: unsplash('1543163521-1bf539c55dd2'),
+    },
+    {
+      id: 'loafers',
+      name: 'لوفر وفلات طبي',
+      slug: 'loafers',
+      description: 'لوفرز جلد بدون رباط بفرش ميموري فوم مريح لساعات العمل الطويلة.',
+      image: unsplash('1595950653106-6c9ebd614d3a'),
+    },
+  ],
+  products: [
+    {
+      id: 'classic-white-leather-sneaker',
+      slug: 'classic-white-leather-sneaker',
+      name: 'سنيكرز جلد طبيعي أبيض كاجوال بنعل مريح ممتص للصدمات',
+      description: 'جلد بقري مرن مقاوم للتشقق مع نعل مطاطي خفيف وفرش ميموري فوم يمنحك راحة تامة طوال اليوم.',
+      price: 1250,
+      comparePrice: 1500,
+      images: [unsplash('1552346154-21d32810aba3')],
+      categoryId: 'sneakers',
+      tags: ['سنيكرز', 'جلد طبيعي', 'أبيض'],
+    },
+    {
+      id: 'mens-oxford-italian-leather',
+      slug: 'mens-oxford-italian-leather',
+      name: 'حذاء أوكسفورد رجالي كلاسيك جلد طبيعي أسود مصقول',
+      description: 'تصميم كلاسيكي راقٍ للبدل والمناسبات الرسمية مع نعل جلد مدبوغ مريح ومقاوم للتآكل.',
+      price: 1850,
+      comparePrice: 2200,
+      images: [unsplash('1614252235316-8c857d38b9f4')],
+      categoryId: 'formal',
+      tags: ['كلاسيك', 'رسمي', 'رجالي'],
+    },
+    {
+      id: 'women-velvet-pointed-heels',
+      slug: 'women-velvet-pointed-heels',
+      name: 'حذاء كعب عالي سواريه بتصميم مدبب راقٍ ولون نود',
+      description: 'كعب مريح 7 سم مع بطانة ناعمة لمنع الاحتكاك وتصميم إيطالي يضفي لمسة فخامة على إطلالتك.',
+      price: 1450,
+      comparePrice: 1750,
+      images: [unsplash('1543163521-1bf539c55dd2')],
+      categoryId: 'heels',
+      tags: ['كعب', 'سواريه', 'نسائي'],
+    },
+    {
+      id: 'soft-cushioned-penny-loafer',
+      slug: 'soft-cushioned-penny-loafer',
+      name: 'حذاء لوفر طبي كاجوال جلد طبيعي محبب سهل الارتداء',
+      description: 'خياطة يدوية دقيقة وفرش طبي مرن داعم للقدم لساعات المشي والعمل الممتدة.',
+      price: 980,
+      comparePrice: 1180,
+      images: [unsplash('1595950653106-6c9ebd614d3a')],
+      categoryId: 'loafers',
+      tags: ['لوفر', 'طبي', 'مريح'],
+    },
+  ],
+};
+
+export const BAGS_CATALOG: ArchetypeCatalog = {
+  categories: [
+    {
+      id: 'totes',
+      name: 'حقائب توت باج واسعة',
+      slug: 'totes',
+      description: 'حقائب كتف وتوت جلد طبيعي تتسع للابتوب والمستلزمات اليومية بأناقة.',
+      image: unsplash('1584917865442-de89df76afd3'),
+    },
+    {
+      id: 'crossbody',
+      name: 'حقائب كروس عملية',
+      slug: 'crossbody',
+      description: 'حقائب كروس بودي بحزام مريح وسحاب آمن للخروجات السريعة والسفر.',
+      image: unsplash('1548036328-c9fa89d128fa'),
+    },
+    {
+      id: 'backpacks',
+      name: 'حقائب ظهر فاخرة',
+      slug: 'backpacks',
+      description: 'حقائب ظهر عصرية للعمل والجامعة بجيوب مخصصة ومبطنة للأجهزة.',
+      image: unsplash('1553062407-98eeb64c6a62'),
+    },
+    {
+      id: 'clutches',
+      name: 'كلاتش وسواريه',
+      slug: 'clutches',
+      description: 'كلاتشات سهرة ومناسبات مرصعة ومطعمة بإكسسوارات ذهبية راقية.',
+      image: unsplash('1566150905458-1bf1fc113f0d'),
+    },
+  ],
+  products: [
+    {
+      id: 'structured-leather-tote-bag',
+      slug: 'structured-leather-tote-bag',
+      name: 'حقيبة توت جلد بقري طبيعي مبطنة تتسع للابتوب 14 بوصة',
+      description: 'تصميم هندسي متماسك لا يفقد شكله مع مقابض مريحة للكتف وسحاب معدني متين يضمن أمان أغراضك.',
+      price: 2100,
+      comparePrice: 2450,
+      images: [unsplash('1584917865442-de89df76afd3')],
+      categoryId: 'totes',
+      tags: ['حقائب', 'توت', 'جلد طبيعي'],
+    },
+    {
+      id: 'minimalist-crossbody-flap-bag',
+      slug: 'minimalist-crossbody-flap-bag',
+      name: 'حقيبة كروس بودي جلد ناعم بقفل مغناطيسي وسلسلة ذهبية',
+      description: 'حجم مثالي للهاتف والمحفظة والمفاتيح مع حزام قابل للتعديل وألوان نود هادئة تناسب كل الإطلالات.',
+      price: 1350,
+      comparePrice: 1600,
+      images: [unsplash('1548036328-c9fa89d128fa')],
+      categoryId: 'crossbody',
+      tags: ['كروس', 'حقيبة', 'يومي'],
+    },
+    {
+      id: 'urban-waterproof-laptop-backpack',
+      slug: 'urban-waterproof-laptop-backpack',
+      name: 'حقيبة ظهر عصرية مقاومة للماء مع جيب لابتوب مبطن 15.6',
+      description: 'ظهر شبكي مسامي للتهوية ومقاومة التعرق، مخرج USB خارجي وجيوب سرية للأمان أثناء التنقل.',
+      price: 1150,
+      comparePrice: 1400,
+      images: [unsplash('1553062407-98eeb64c6a62')],
+      categoryId: 'backpacks',
+      tags: ['باك باك', 'ظهر', 'لابتوب'],
+    },
+    {
+      id: 'satin-evening-clutch',
+      slug: 'satin-evening-clutch',
+      name: 'حقيبة كلاتش سواريه ساتان فاخر بقفل مرصع بالكريستال',
+      description: 'إكسسوار راقٍ للمناسبات المسائية والأفراح مع سلسلة كتف داخلية قابلة للإزالة.',
+      price: 850,
+      comparePrice: 1050,
+      images: [unsplash('1566150905458-1bf1fc113f0d')],
+      categoryId: 'clutches',
+      tags: ['كلاتش', 'سواريه', 'مناسبات'],
+    },
+  ],
+};
+
+export const BEAUTY_SKINCARE_CATALOG: ArchetypeCatalog = {
+  categories: [
+    {
+      id: 'serums',
+      name: 'سيرومات وعلاجات مركزة',
+      slug: 'serums',
+      description: 'سيرومات حمض الهيالورونيك وفيتامين سي والنياسيناميد لنضارة وتوحيد البشرة.',
+      image: unsplash('1620916566398-39f1143ab7be'),
+    },
+    {
+      id: 'moisturizers',
+      name: 'مرطبات وترميم الحاجز',
+      slug: 'moisturizers',
+      description: 'كريمات سيراميد وببتيدات لترطيب عميق وحماية حاجز البشرة الواقي.',
+      image: unsplash('1556228720-195a672e8a03'),
+    },
+    {
+      id: 'cleansers',
+      name: 'غسول ومزيلات مكياج',
+      slug: 'cleansers',
+      description: 'غسول رغوي وجل لطيف ينظف المسام بعمق بدون تجريد البشرة من ترطيبها الطبيعي.',
+      image: unsplash('1571781926291-c477ebfd024b'),
+    },
+    {
+      id: 'suncare',
+      name: 'واقيات شمس خفيفة',
+      slug: 'suncare',
+      description: 'حماية واسعة النطاق SPF 50+ بتركيبة فلويد شفافة بدون لمعان أو أثر أبيض.',
+      image: unsplash('1598440947619-2c35fc9aa908'),
+    },
+  ],
+  products: [
+    {
+      id: 'pure-hyaluronic-acid-b5-serum',
+      slug: 'pure-hyaluronic-acid-b5-serum',
+      name: 'سيروم حمض الهيالورونيك النقي المركز مع فيتامين B5 (30 مل)',
+      description: 'ترطيب ثلاثي الطبقات يملأ الخطوط الدقيقة ويعيد للبشرة مرونتها وإشراقتها الطبيعية خلال أسبوع.',
+      price: 480,
+      comparePrice: 580,
+      images: [unsplash('1620916566398-39f1143ab7be')],
+      categoryId: 'serums',
+      tags: ['سيروم', 'هيالورونيك', 'نضارة'],
+    },
+    {
+      id: 'barrier-repair-ceramide-cream',
+      slug: 'barrier-repair-ceramide-cream',
+      name: 'كريم سيراميد مرمم لحاجز البشرة وترطيب مكثف 48 ساعة (50 مل)',
+      description: 'تركيبة غنية بالسيراميدات الأساسية والأحماض الدهنية لتهدئة الاحمرار والجفاف وتقوية مناعة الجلد.',
+      price: 560,
+      comparePrice: 660,
+      images: [unsplash('1556228720-195a672e8a03')],
+      categoryId: 'moisturizers',
+      tags: ['مرطب', 'سيراميد', 'ترميم'],
+    },
+    {
+      id: 'gentle-foaming-cleanser-sensitive',
+      slug: 'gentle-foaming-cleanser-sensitive',
+      name: 'غسول جل رغوي لطيف للبشرة الحساسة والمختلطة (200 مل)',
+      description: 'خالٍ تماماً من الصابون والعطور والكحول، ينقي المسام ويحافظ على توازن درجة الحموضة pH 5.5.',
+      price: 340,
+      comparePrice: 400,
+      images: [unsplash('1571781926291-c477ebfd024b')],
+      categoryId: 'cleansers',
+      tags: ['غسول', 'بشرة حساسة', 'تنظيف'],
+    },
+    {
+      id: 'invisible-fluid-sunscreen-spf50',
+      slug: 'invisible-fluid-sunscreen-spf50',
+      name: 'واقي شمس فلويد شفاف فائق الخفة SPF 50+ مقاوم للمياه',
+      description: 'امتصاص فوري بدون أي ملمس دهني أو علامات بيضاء، مناسب للاستخدام اليومي تحت المكياج.',
+      price: 450,
+      comparePrice: 520,
+      images: [unsplash('1598440947619-2c35fc9aa908')],
+      categoryId: 'suncare',
+      tags: ['صن بلوك', 'واقي شمس', 'SPF50'],
+    },
+  ],
+};
+
+export const PRODUCE_CATALOG: ArchetypeCatalog = {
+  categories: [
+    {
+      id: 'fruits',
+      name: 'فواكه طازجة وموسمية',
+      slug: 'fruits',
+      description: 'تفاح وموز وبرتقال وفواكه صيفية وشتوية طازجة يومياً من البستان.',
+      image: unsplash('1619566636858-adf3ef46400b'),
+    },
+    {
+      id: 'vegetables',
+      name: 'خضروات الطهي اليومية',
+      slug: 'vegetables',
+      description: 'طماطم وخيار وبطاطس وبصل فرز أول طازج جاهز للطبخ والسلطة.',
+      image: unsplash('1592924357228-91a4daadcfea'),
+    },
+    {
+      id: 'greens',
+      name: 'ورقيات وأعشاب خضراء',
+      slug: 'greens',
+      description: 'جرجير وبقدونس وشبت وخس كابوتشا طازج مغسول ومنقى بعناية.',
+      image: unsplash('1540420773420-3366772f4999'),
+    },
+    {
+      id: 'citrus',
+      name: 'موالح وحمضيات طازجة',
+      slug: 'citrus',
+      description: 'ليمون بلدي وبرتقال عصير ويوسفي سكري غني بفيتامين سي.',
+      image: unsplash('1610832958506-aa56368176cf'),
+    },
+  ],
+  products: [
+    {
+      id: 'fresh-red-apples-1kg',
+      slug: 'fresh-red-apples-1kg',
+      name: 'تفاح أحمر فاخر سكري مقرمش فرز أول (1 كجم)',
+      description: 'محصول طازج بحبات صلبة ومذاق سكري مميز غني بالألياف ومثالي للوجبات الخفيفة والعصائر.',
+      price: 75,
+      comparePrice: 90,
+      images: [unsplash('1619566636858-adf3ef46400b')],
+      categoryId: 'fruits',
+      tags: ['تفاح', 'فواكه', 'طازج'],
+    },
+    {
+      id: 'organic-farm-tomatoes-1kg',
+      slug: 'organic-farm-tomatoes-1kg',
+      name: 'طماطم بلدي فرز أول حمراء صلبة من المزرعة (1 كجم)',
+      description: 'طماطم طازجة صلبة ممتازة للسلطات والطهي والتسبيك بدون أي مبيدات ضارة.',
+      price: 25,
+      comparePrice: 30,
+      images: [unsplash('1592924357228-91a4daadcfea')],
+      categoryId: 'vegetables',
+      tags: ['طماطم', 'خضار', 'بلدي'],
+    },
+    {
+      id: 'citrus-valencia-oranges-1kg',
+      slug: 'citrus-valencia-oranges-1kg',
+      name: 'برتقال عصير صيفي سكري مليء بالعصارة (1 كجم)',
+      description: 'حبات مختارة غنية بالعصير الطبيعي وفيتامين سي لإنعاش يومك بكوب عصير طازج.',
+      price: 30,
+      comparePrice: 38,
+      images: [unsplash('1610832958506-aa56368176cf')],
+      categoryId: 'citrus',
+      tags: ['برتقال', 'عصير', 'موالح'],
+    },
+    {
+      id: 'mixed-fresh-greens-bundle',
+      slug: 'mixed-fresh-greens-bundle',
+      name: 'باقة ورقيات خضراء طازجة (جرجير، بقدونس، كزبرة، شبت)',
+      description: 'حزم خضراء مورقة مقطوفة فجراً ومحفوظة بعناية لتزيين مائدتك وسلطاتك اليومية.',
+      price: 15,
+      comparePrice: 20,
+      images: [unsplash('1540420773420-3366772f4999')],
+      categoryId: 'greens',
+      tags: ['ورقيات', 'جرجير', 'خضرة'],
+    },
+  ],
+};
+
+export const CAFE_CATALOG: ArchetypeCatalog = {
+  categories: [
+    {
+      id: 'specialty-coffee',
+      name: 'قهوة مختصة وإسبريسو',
+      slug: 'specialty-coffee',
+      description: 'محاصيل بن مختصة V60 وفلات وايت وإسبريسو محمص طازجاً بدرجات متوازنة.',
+      image: unsplash('1501339847302-ac426a4a7cbb'),
+    },
+    {
+      id: 'bakery',
+      name: 'مخبوزات وكرواسون فرنسي',
+      slug: 'bakery',
+      description: 'كرواسون زبدة مورق، دانماركي بالتوت، وكوكيز شوكولاتة مخبوز يومياً.',
+      image: unsplash('1555507036-ab1f4038808a'),
+    },
+    {
+      id: 'iced-drinks',
+      name: 'مشروبات مثلجة وماتشا',
+      slug: 'iced-drinks',
+      description: 'آيس سبانش لاتيه، ماتشا يابانية فاخرة، وشاي مثلج بالفواكه المنعشة.',
+      image: unsplash('1536256263959-770b48d82b0a'),
+    },
+    {
+      id: 'breakfast',
+      name: 'فطور وتوست خفيف',
+      slug: 'breakfast',
+      description: 'توست ساوردو بالأفوكادو والبيض البوشيه وساندوتشات كافيهات مميزة.',
+      image: unsplash('1525351484163-7529414344d8'),
+    },
+  ],
+  products: [
+    {
+      id: 'specialty-v60-ethiopian-coffee',
+      slug: 'specialty-v60-ethiopian-coffee',
+      name: 'قهوة مختصة V60 محصول إثيوبي فاخر (إيحاءات ياسمين وفواكه)',
+      description: 'تقطير يدوي احترافي بماء متوازن وحبوب بن طازجة التحميص لمذاق نقي ومعقد.',
+      price: 120,
+      comparePrice: 140,
+      images: [unsplash('1501339847302-ac426a4a7cbb')],
+      categoryId: 'specialty-coffee',
+      tags: ['قهوة مختصة', 'V60', 'كافيه'],
+    },
+    {
+      id: 'butter-croissant-almond-french',
+      slug: 'butter-croissant-almond-french',
+      name: 'كرواسون فرنسي بالزبدة الطبيعية محشو ومغطى باللوز المقرمش',
+      description: 'طبقات مورقة هشة ومقرمشة ومحشوة بكريمة اللوز الغنية مع رشة سكر بودرة خفيفة.',
+      price: 75,
+      comparePrice: 90,
+      images: [unsplash('1555507036-ab1f4038808a')],
+      categoryId: 'bakery',
+      tags: ['كرواسون', 'مخبوزات', 'حلويات'],
+    },
+    {
+      id: 'ceremonial-iced-matcha-latte',
+      slug: 'ceremonial-iced-matcha-latte',
+      name: 'آيس ماتشا لاتيه احتفالية يابانية بحليب الشوفان أو اللوز',
+      description: 'بودرة ماتشا أوغانيك يابانية نقية مخفوقة بالفرشاة التقليدية ومقدمة مع حليبك المفضل ومكعبات الثلج.',
+      price: 135,
+      comparePrice: 155,
+      images: [unsplash('1536256263959-770b48d82b0a')],
+      categoryId: 'iced-drinks',
+      tags: ['ماتشا', 'مشروبات باردة', 'لاتيه'],
+    },
+    {
+      id: 'avocado-sourdough-poached-egg',
+      slug: 'avocado-sourdough-poached-egg',
+      name: 'توست ساوردو بالأفوكادو المهروس والبيض البوشيه ورقائق الفلفل',
+      description: 'خبز ساوردو مخمر طبيعياً ومحمص مع هريس أفوكادو طازج، بيضتان بوشيه طريتان وبذور الشيا والجرجير.',
+      price: 165,
+      comparePrice: 195,
+      images: [unsplash('1525351484163-7529414344d8')],
+      categoryId: 'breakfast',
+      tags: ['فطور', 'ساوردو', 'أفوكادو'],
+    },
+  ],
+};
+
 export const resolveArchetypeCatalog = (themeId: string): ArchetypeCatalog => {
   const tid = themeId.toLowerCase();
   
@@ -793,9 +1267,14 @@ export const resolveArchetypeCatalog = (themeId: string): ArchetypeCatalog => {
     return PHARMACY_CATALOG;
   }
   
-  if (tid.includes('grocery') || tid.includes('produce') || 
+  if (tid.includes('produce') || tid.includes('khudra') || tid.includes('bustan') || tid.includes('rawda') || tid.includes('mazra3a') ||
+      (tid.startsWith('tpl-06') && parseInt(tid.slice(4, 7) || '0') >= 61 && parseInt(tid.slice(4, 7) || '0') <= 64)) {
+    return PRODUCE_CATALOG;
+  }
+
+  if (tid.includes('grocery') || 
       (tid.startsWith('tpl-05') && parseInt(tid.slice(4, 7) || '0') >= 57) || 
-      (tid.startsWith('tpl-06') && parseInt(tid.slice(4, 7) || '0') <= 64)) {
+      (tid.startsWith('tpl-06') && parseInt(tid.slice(4, 7) || '0') <= 60)) {
     return GROCERY_CATALOG;
   }
   
@@ -803,25 +1282,36 @@ export const resolveArchetypeCatalog = (themeId: string): ArchetypeCatalog => {
       (tid.startsWith('tpl-06') && parseInt(tid.slice(4, 7) || '0') >= 65 && parseInt(tid.slice(4, 7) || '0') <= 68)) {
     return BUTCHERY_CATALOG;
   }
+
+  if (tid.includes('cafe') || tid.startsWith('tpl-074')) {
+    return CAFE_CATALOG;
+  }
   
-  if (tid.includes('dining') || tid.includes('kitchen') || tid.includes('grill') || tid.includes('cafe') ||
+  if (tid.includes('dining') || tid.includes('kitchen') || tid.includes('grill') ||
       (tid.startsWith('tpl-07') && parseInt(tid.slice(4, 7) || '0') >= 73 && parseInt(tid.slice(4, 7) || '0') <= 76)) {
     return FOOD_DINING_CATALOG;
   }
-  
-  if (tid.includes('fashion') || tid.includes('modest') || tid.includes('abaya') ||
-      tid.startsWith('tpl-001') || tid.startsWith('tpl-002') || tid.startsWith('tpl-003') || tid.startsWith('tpl-004') ||
-      tid.startsWith('tpl-013') || tid.startsWith('tpl-014') || tid.startsWith('tpl-015') || tid.startsWith('tpl-016')) {
-    return FASHION_CATALOG;
-  }
-  
+
   if (tid.includes('kids') || tid.startsWith('tpl-009') || tid.startsWith('tpl-010') || tid.startsWith('tpl-011') || tid.startsWith('tpl-012')) {
-    return FASHION_CATALOG;
+    return KIDS_CATALOG;
+  }
+
+  if (tid.includes('shoes') || (tid.startsWith('tpl-01') && parseInt(tid.slice(4, 7) || '0') >= 17 && parseInt(tid.slice(4, 7) || '0') <= 20)) {
+    return SHOES_CATALOG;
+  }
+
+  if (tid.includes('bags') || (tid.startsWith('tpl-02') && parseInt(tid.slice(4, 7) || '0') >= 21 && parseInt(tid.slice(4, 7) || '0') <= 24)) {
+    return BAGS_CATALOG;
+  }
+
+  if (tid.includes('skincare') || tid.includes('beauty') ||
+      (tid.startsWith('tpl-02') && parseInt(tid.slice(4, 7) || '0') >= 29) ||
+      (tid.startsWith('tpl-03') && parseInt(tid.slice(4, 7) || '0') <= 36)) {
+    return BEAUTY_SKINCARE_CATALOG;
   }
   
-  if (tid.includes('perfume') || tid.includes('beauty') || tid.includes('skincare') || tid.includes('fragrance') ||
-      (tid.startsWith('tpl-02') && parseInt(tid.slice(4, 7) || '0') >= 25) ||
-      (tid.startsWith('tpl-03') && parseInt(tid.slice(4, 7) || '0') <= 36)) {
+  if (tid.includes('perfume') || tid.includes('fragrance') ||
+      (tid.startsWith('tpl-02') && parseInt(tid.slice(4, 7) || '0') >= 25 && parseInt(tid.slice(4, 7) || '0') <= 28)) {
     return PERFUME_CATALOG;
   }
   
@@ -835,6 +1325,12 @@ export const resolveArchetypeCatalog = (themeId: string): ArchetypeCatalog => {
       (tid.startsWith('tpl-04') && parseInt(tid.slice(4, 7) || '0') >= 49) ||
       (tid.startsWith('tpl-05') && parseInt(tid.slice(4, 7) || '0') <= 56)) {
     return FURNITURE_CATALOG;
+  }
+
+  if (tid.includes('fashion') || tid.includes('modest') || tid.includes('abaya') ||
+      tid.startsWith('tpl-001') || tid.startsWith('tpl-002') || tid.startsWith('tpl-003') || tid.startsWith('tpl-004') ||
+      tid.startsWith('tpl-013') || tid.startsWith('tpl-014') || tid.startsWith('tpl-015') || tid.startsWith('tpl-016')) {
+    return FASHION_CATALOG;
   }
 
   return FASHION_CATALOG;
