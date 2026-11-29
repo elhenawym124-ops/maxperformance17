@@ -101,7 +101,7 @@ const DevTaskDetails: React.FC = () => {
   }
 
   return (
-    <div className="w-full pb-10" dir={i18n.dir()}>
+    <div className="w-full h-full min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-4 md:px-6 pt-4 pb-10 space-y-4" dir={i18n.dir()}>
       <DevTaskModals
         toast={toast}
         confirmModal={confirmModal}

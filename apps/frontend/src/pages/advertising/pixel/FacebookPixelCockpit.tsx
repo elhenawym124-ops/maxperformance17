@@ -546,7 +546,7 @@ export const FacebookPixelCockpit: React.FC = () => {
   );
 
   return (
-    <div className="w-full min-h-screen bg-muted dark:bg-muted flex flex-col antialiased">
+    <div className="w-full h-full min-h-0 flex-1 overflow-y-auto overflow-x-hidden bg-muted dark:bg-muted flex flex-col antialiased">
       {/* 1. Header Bar with Telemetry */}
       <PixelHeaderBar
         isPixelActive={isPixelActive}

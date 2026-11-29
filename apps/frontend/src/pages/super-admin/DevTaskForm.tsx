@@ -55,7 +55,7 @@ const DevTaskForm: React.FC = () => {
   }
 
   return (
-    <div className="space-y-6" dir={i18n.dir()}>
+    <div className="w-full h-full min-h-0 flex-1 overflow-y-auto overflow-x-hidden p-4 md:p-6 pb-24 sm:pb-12 space-y-6" dir={i18n.dir()}>
       {/* Page Header */}
       <div className="flex items-center justify-between flex-wrap gap-4 border-b border-border/60 pb-5">
         <div className="flex items-center gap-3">

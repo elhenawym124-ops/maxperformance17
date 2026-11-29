@@ -71,7 +71,7 @@ export function WhatsAppPageShell({
     <section
       dir={i18n.dir()}
       className={cn(
-        "min-h-full space-y-space-4 overflow-x-hidden px-space-1 py-space-2 pb-[calc(var(--space-4)+env(safe-area-inset-bottom))] sm:space-y-space-6 sm:px-space-6 sm:py-space-4 lg:px-space-8",
+        "w-full h-full min-h-0 flex-1 overflow-y-auto overflow-x-hidden space-y-space-4 px-space-1 py-space-2 pb-[calc(var(--space-4)+env(safe-area-inset-bottom))] sm:space-y-space-6 sm:px-space-6 sm:py-space-4 lg:px-space-8",
         className,
       )}
     >

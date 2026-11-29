@@ -156,7 +156,7 @@ const WhatsAppCustomerJourney: React.FC<WhatsAppCustomerJourneyProps> = ({
   return (
     <section
       dir={i18n.dir()}
-      className="w-full space-y-6 overflow-x-hidden px-1 py-2 pb-[calc(var(--space-4)+env(safe-area-inset-bottom))] sm:px-6 sm:py-4 lg:px-8"
+      className="w-full h-full min-h-0 flex-1 overflow-y-auto space-y-6 overflow-x-hidden px-1 py-2 pb-[calc(var(--space-4)+env(safe-area-inset-bottom))] sm:px-6 sm:py-4 lg:px-8"
     >
       <JourneyPageTopBar
         backHref="/orders/status-templates"
