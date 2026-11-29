@@ -1000,14 +1000,14 @@
       "updatedAt": "2026-11-22"
     },
     "tpl-073-shawaya-grill": {
-      "cls": 0.005,
+      "cls": 0,
       "brokenImages": 0,
       "proxyBrokenImages": 0,
       "overflowX": 0,
-      "tapsUnder24": 9,
-      "minFontSize": 8.5,
-      "firstProductScreen": 3.78,
-      "updatedAt": "2026-11-25"
+      "tapsUnder24": 0,
+      "minFontSize": 16,
+      "firstProductScreen": null,
+      "updatedAt": "2026-11-29"
     },
     "tpl-074-sabah-cafe": {
       "cls": 0.002,
@@ -1108,7 +1108,487 @@
       "minFontSize": 16,
       "firstProductScreen": 3.5,
       "updatedAt": "2026-11-28"
+    },
+    "tpl-013-modest-warehouse-atelier": {
+      "cls": 0,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 0,
+      "minFontSize": 16,
+      "firstProductScreen": null,
+      "updatedAt": "2026-11-29"
+    },
+    "tpl-036-skincare-atelier-origin": {
+      "cls": 0,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 0,
+      "minFontSize": 16,
+      "firstProductScreen": null,
+      "updatedAt": "2026-11-29"
+    },
+    "tpl-014-modest-porto-editorial": {
+      "cls": 0,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 0,
+      "minFontSize": 16,
+      "firstProductScreen": null,
+      "updatedAt": "2026-11-29"
+    },
+    "tpl-015-modest-souq-cod": {
+      "cls": 0,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 0,
+      "minFontSize": 16,
+      "firstProductScreen": null,
+      "updatedAt": "2026-11-29"
+    },
+    "tpl-016-modest-veil-story": {
+      "cls": 0,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 0,
+      "minFontSize": 16,
+      "firstProductScreen": null,
+      "updatedAt": "2026-11-29"
+    },
+    "tpl-017-shoes-impulse-grid": {
+      "cls": 0,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 0,
+      "minFontSize": 16,
+      "firstProductScreen": null,
+      "updatedAt": "2026-11-29"
+    },
+    "tpl-018-shoes-kadence-clean": {
+      "cls": 0,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 0,
+      "minFontSize": 16,
+      "firstProductScreen": null,
+      "updatedAt": "2026-11-29"
+    },
+    "tpl-019-shoes-cairo-cod": {
+      "cls": 0,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 0,
+      "minFontSize": 16,
+      "firstProductScreen": null,
+      "updatedAt": "2026-11-29"
+    },
+    "tpl-020-shoes-sole-atelier": {
+      "cls": 0,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 0,
+      "minFontSize": 16,
+      "firstProductScreen": null,
+      "updatedAt": "2026-11-29"
+    },
+    "tpl-021-bags-motion-rail": {
+      "cls": 0,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 0,
+      "minFontSize": 16,
+      "firstProductScreen": null,
+      "updatedAt": "2026-11-29"
+    },
+    "tpl-022-bags-blocksy-mosaic": {
+      "cls": 0,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 0,
+      "minFontSize": 16,
+      "firstProductScreen": null,
+      "updatedAt": "2026-11-29"
+    },
+    "tpl-023-bags-souq-bazaar": {
+      "cls": 0,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 0,
+      "minFontSize": 16,
+      "firstProductScreen": null,
+      "updatedAt": "2026-11-29"
+    },
+    "tpl-024-bags-maison-story": {
+      "cls": 0,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 0,
+      "minFontSize": 16,
+      "firstProductScreen": null,
+      "updatedAt": "2026-11-29"
+    },
+    "tpl-025-cinematic-fragrance-perfume": {
+      "cls": 0,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 0,
+      "minFontSize": 16,
+      "firstProductScreen": null,
+      "updatedAt": "2026-11-29"
+    },
+    "tpl-026-paper-fragrance-perfume": {
+      "cls": 0,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 0,
+      "minFontSize": 16,
+      "firstProductScreen": null,
+      "updatedAt": "2026-11-29"
+    },
+    "tpl-027-attar-market-perfume": {
+      "cls": 0,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 0,
+      "minFontSize": 16,
+      "firstProductScreen": null,
+      "updatedAt": "2026-11-29"
+    },
+    "tpl-028-ritual-apothecary-perfume": {
+      "cls": 0,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 0,
+      "minFontSize": 16,
+      "firstProductScreen": null,
+      "updatedAt": "2026-11-29"
+    },
+    "tpl-029-beauty-expanse-editorial": {
+      "cls": 0,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 0,
+      "minFontSize": 16,
+      "firstProductScreen": null,
+      "updatedAt": "2026-11-29"
+    },
+    "tpl-030-beauty-neve-light": {
+      "cls": 0,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 0,
+      "minFontSize": 16,
+      "firstProductScreen": null,
+      "updatedAt": "2026-11-29"
+    },
+    "tpl-031-beauty-ritual-cod": {
+      "cls": 0,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 0,
+      "minFontSize": 16,
+      "firstProductScreen": null,
+      "updatedAt": "2026-11-29"
+    },
+    "tpl-032-beauty-glow-lab": {
+      "cls": 0,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 0,
+      "minFontSize": 16,
+      "firstProductScreen": null,
+      "updatedAt": "2026-11-29"
+    },
+    "tpl-033-skincare-derme-editorial": {
+      "cls": 0,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 0,
+      "minFontSize": 16,
+      "firstProductScreen": null,
+      "updatedAt": "2026-11-29"
+    },
+    "tpl-034-skincare-pure-neve": {
+      "cls": 0,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 0,
+      "minFontSize": 16,
+      "firstProductScreen": null,
+      "updatedAt": "2026-11-29"
+    },
+    "tpl-035-skincare-ritual-cod": {
+      "cls": 0,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 0,
+      "minFontSize": 16,
+      "firstProductScreen": null,
+      "updatedAt": "2026-11-29"
+    },
+    "tpl-037-bilateral-contrast-electronics": {
+      "cls": 0,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 0,
+      "minFontSize": 16,
+      "firstProductScreen": null,
+      "updatedAt": "2026-11-29"
+    },
+    "tpl-038-lean-panel-electronics": {
+      "cls": 0,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 0,
+      "minFontSize": 16,
+      "firstProductScreen": null,
+      "updatedAt": "2026-11-29"
+    },
+    "tpl-039-souq-counter-electronics": {
+      "cls": 0,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 0,
+      "minFontSize": 16,
+      "firstProductScreen": null,
+      "updatedAt": "2026-11-29"
+    },
+    "tpl-040-circuit-atelier-electronics": {
+      "cls": 0,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 0,
+      "minFontSize": 16,
+      "firstProductScreen": null,
+      "updatedAt": "2026-11-29"
+    },
+    "tpl-041-chroma-drop-mobiles": {
+      "cls": 0,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 0,
+      "minFontSize": 16,
+      "firstProductScreen": null,
+      "updatedAt": "2026-11-29"
+    },
+    "tpl-042-depot-grid-mobiles": {
+      "cls": 0,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 0,
+      "minFontSize": 16,
+      "firstProductScreen": null,
+      "updatedAt": "2026-11-29"
+    },
+    "tpl-043-gilded-boutique-mobiles": {
+      "cls": 0,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 0,
+      "minFontSize": 16,
+      "firstProductScreen": null,
+      "updatedAt": "2026-11-29"
+    },
+    "tpl-044-orbit-motion-mobiles": {
+      "cls": 0,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 0,
+      "minFontSize": 16,
+      "firstProductScreen": null,
+      "updatedAt": "2026-11-29"
+    },
+    "tpl-045-brightstage-gaming": {
+      "cls": 0,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 0,
+      "minFontSize": 16,
+      "firstProductScreen": null,
+      "updatedAt": "2026-11-29"
+    },
+    "tpl-046-forgebox-gaming": {
+      "cls": 0,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 0,
+      "minFontSize": 16,
+      "firstProductScreen": null,
+      "updatedAt": "2026-11-29"
+    },
+    "tpl-047-nocturne-gaming": {
+      "cls": 0,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 0,
+      "minFontSize": 16,
+      "firstProductScreen": null,
+      "updatedAt": "2026-11-29"
+    },
+    "tpl-048-loadout-arena-gaming": {
+      "cls": 0,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 0,
+      "minFontSize": 16,
+      "firstProductScreen": null,
+      "updatedAt": "2026-11-29"
+    },
+    "tpl-049-oakline-furniture": {
+      "cls": 0,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 0,
+      "minFontSize": 16,
+      "firstProductScreen": null,
+      "updatedAt": "2026-11-29"
+    },
+    "tpl-050-marlin-furniture": {
+      "cls": 0,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 0,
+      "minFontSize": 16,
+      "firstProductScreen": null,
+      "updatedAt": "2026-11-29"
+    },
+    "tpl-051-sadou-furniture": {
+      "cls": 0,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 0,
+      "minFontSize": 16,
+      "firstProductScreen": null,
+      "updatedAt": "2026-11-29"
+    },
+    "tpl-052-riwaq-furniture": {
+      "cls": 0,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 0,
+      "minFontSize": 16,
+      "firstProductScreen": null,
+      "updatedAt": "2026-11-29"
+    },
+    "tpl-053-haven-housewares": {
+      "cls": 0,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 0,
+      "minFontSize": 16,
+      "firstProductScreen": null,
+      "updatedAt": "2026-11-29"
+    },
+    "tpl-054-culina-housewares": {
+      "cls": 0,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 0,
+      "minFontSize": 16,
+      "firstProductScreen": null,
+      "updatedAt": "2026-11-29"
+    },
+    "tpl-055-daralbait-housewares": {
+      "cls": 0,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 0,
+      "minFontSize": 16,
+      "firstProductScreen": null,
+      "updatedAt": "2026-11-29"
+    },
+    "tpl-056-beit-housewares": {
+      "cls": 0,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 0,
+      "minFontSize": 16,
+      "firstProductScreen": null,
+      "updatedAt": "2026-11-29"
+    },
+    "tpl-065-qassab-noir": {
+      "cls": 0,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 0,
+      "minFontSize": 16,
+      "firstProductScreen": null,
+      "updatedAt": "2026-11-29"
+    },
+    "tpl-066-lahma-fresh": {
+      "cls": 0,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 0,
+      "minFontSize": 16,
+      "firstProductScreen": null,
+      "updatedAt": "2026-11-29"
+    },
+    "tpl-067-dahab-meat": {
+      "cls": 0,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 0,
+      "minFontSize": 16,
+      "firstProductScreen": null,
+      "updatedAt": "2026-11-29"
+    },
+    "tpl-068-baladi-butchery": {
+      "cls": 0,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 0,
+      "minFontSize": 16,
+      "firstProductScreen": null,
+      "updatedAt": "2026-11-29"
     }
   },
-  "updatedAt": "2026-11-28T14:50:13.364Z"
+  "updatedAt": "2026-11-29"
 }
