@@ -52,7 +52,7 @@
     "imageUrl": "/assets/themes/tpl-048-loadout-arena-gaming/preview.png"
   },
   "header": {
-    "variant": "editorial-soft",
+    "variant": "digital-command",
     "brandName": "LOADOUT ARENA",
     "transparentOnHome": true,
     "showSearch": true,
@@ -294,7 +294,8 @@
           "settings": {
             "title": "أجهزة معروضة",
             "subtitle": "مختارة من اللي بيتباع فعلًا"
-          }
+          },
+          "variant": "elessi-digital-launch-grid"
         },
         {
           "type": "look-mosaic",

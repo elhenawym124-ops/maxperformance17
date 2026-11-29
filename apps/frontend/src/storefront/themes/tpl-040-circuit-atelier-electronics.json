@@ -52,7 +52,7 @@
     "imageUrl": "/assets/themes/tpl-040-circuit-atelier-electronics/preview.png"
   },
   "header": {
-    "variant": "editorial-soft",
+    "variant": "digital-command",
     "brandName": "CIRCUIT ATELIER",
     "transparentOnHome": true,
     "showSearch": true,
@@ -265,7 +265,8 @@
           "type": "product-grid",
           "settings": {
             "title": "الأجهزة المعروضة"
-          }
+          },
+          "variant": "spec-rack"
         },
         {
           "type": "offer-bento",

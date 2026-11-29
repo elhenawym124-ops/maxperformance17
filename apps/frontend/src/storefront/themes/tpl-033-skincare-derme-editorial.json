@@ -169,7 +169,8 @@
           "type": "product-grid",
           "settings": {
             "title": "الأكثر مبيعًا"
-          }
+          },
+          "variant": "boutique-shelf"
         },
         {
           "type": "story-parallax",

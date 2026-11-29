@@ -52,7 +52,7 @@
     "imageUrl": "/assets/themes/tpl-020-shoes-sole-atelier/preview.png"
   },
   "header": {
-    "variant": "editorial-soft",
+    "variant": "retail-direct",
     "brandName": "SOLE ATELIER",
     "transparentOnHome": true,
     "showSearch": true,
@@ -184,7 +184,8 @@
           "type": "product-grid",
           "settings": {
             "title": "المنتجات"
-          }
+          },
+          "variant": "retail-air-grid"
         },
         {
           "type": "reviews",

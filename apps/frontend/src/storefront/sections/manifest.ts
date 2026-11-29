@@ -81,6 +81,8 @@ export const STOREFRONT_PRODUCT_GRID_VARIANTS = [
   { value: "marketplace-tabs", label: "شبكة بتبويبات ماركت بليس" },
   { value: "marketplace-rail", label: "رف ماركت بليس المضغوط (٦ أعمدة)" },
   { value: "warehouse-wholesale", label: "شبكة جملة وتوزيع Warehouse" },
+  { value: "pharmacy-clinical-grid", label: "شبكة صيدلية إكلينيكية (كروت طبية متباينة)" },
+  { value: "grocery-stepper-grid", label: "شبكة بقالة وسوبر ماركت سريعة (عداد كميات مباشر)" },
   { value: "grid", label: "شبكة افتراضية" },
   { value: "playful-toybox", label: "صندوق ألعاب مرح (أطفال)" },
 ] as const satisfies readonly StorefrontSectionVariantDefinition[];

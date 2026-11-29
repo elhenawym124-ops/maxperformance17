@@ -52,7 +52,7 @@
     "imageUrl": "/assets/themes/tpl-055-daralbait-housewares/preview.png"
   },
   "header": {
-    "variant": "editorial-soft",
+    "variant": "retail-direct",
     "brandName": "DAR ALBAIT",
     "transparentOnHome": true,
     "showSearch": true,
@@ -204,7 +204,8 @@
             "title": "قطع بيتباع منها فعلًا",
             "ctaText": "شوف كل القطع",
             "ctaLink": "/shop"
-          }
+          },
+          "variant": "retail-direct-grid"
         },
         {
           "type": "features-bar",

@@ -175,7 +175,8 @@
           "type": "product-grid",
           "settings": {
             "title": "وصل حديثًا"
-          }
+          },
+          "variant": "quick-view-fashion-grid"
         },
         {
           "type": "countdown-banner",

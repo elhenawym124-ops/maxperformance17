@@ -52,7 +52,7 @@
     "imageUrl": "/assets/themes/tpl-039-souq-counter-electronics/preview.png"
   },
   "header": {
-    "variant": "editorial-soft",
+    "variant": "digital-command",
     "brandName": "SOUQ COUNTER",
     "transparentOnHome": true,
     "showSearch": true,
@@ -180,7 +180,8 @@
           "type": "product-grid",
           "settings": {
             "title": "الأجهزة المعروضة"
-          }
+          },
+          "variant": "spec-rack"
         },
         {
           "type": "features-bar",

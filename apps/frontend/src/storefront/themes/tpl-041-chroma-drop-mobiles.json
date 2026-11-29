@@ -52,7 +52,7 @@
     "imageUrl": "/assets/themes/tpl-041-chroma-drop-mobiles/preview.png"
   },
   "header": {
-    "variant": "editorial-soft",
+    "variant": "digital-command",
     "brandName": "CHROMA DROP",
     "transparentOnHome": true,
     "showSearch": true,
@@ -180,7 +180,8 @@
           "type": "product-grid",
           "settings": {
             "title": "الملحقات المعروضة"
-          }
+          },
+          "variant": "spec-rack"
         },
         {
           "type": "look-mosaic",

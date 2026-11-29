@@ -52,7 +52,7 @@
     "imageUrl": "/assets/themes/tpl-043-gilded-boutique-mobiles/preview.png"
   },
   "header": {
-    "variant": "editorial-soft",
+    "variant": "digital-command",
     "brandName": "GILDED MOBILE",
     "transparentOnHome": true,
     "showSearch": true,
@@ -201,7 +201,8 @@
           "type": "product-grid",
           "settings": {
             "title": "الملحقات المعروضة"
-          }
+          },
+          "variant": "spec-rack"
         },
         {
           "type": "story-parallax",

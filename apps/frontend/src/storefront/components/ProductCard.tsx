@@ -22,6 +22,8 @@ import { StandardProductCard } from './product-card/variants/StandardProductCard
 import { MarketplaceRowCard } from './product-card/variants/MarketplaceRowCard';
 import { MarketplaceTileCard } from './product-card/variants/MarketplaceTileCard';
 import { WarehouseProductCard } from './product-card/variants/WarehouseProductCard';
+import { PharmacyProductCard } from './product-card/variants/PharmacyProductCard';
+import { GroceryProductCard } from './product-card/variants/GroceryProductCard';
 
 export type { ProductCardProps, ProductCardVariant, ProductCardController };
 
@@ -63,6 +65,10 @@ const renderVariant = (ctrl: ProductCardController): React.ReactNode => {
       return <MarketplaceRowCard ctrl={ctrl} />;
     case 'marketplace-tile':
       return <MarketplaceTileCard ctrl={ctrl} />;
+    case 'pharmacy-clinical':
+      return <PharmacyProductCard ctrl={ctrl} />;
+    case 'grocery-stepper':
+      return <GroceryProductCard ctrl={ctrl} />;
     case 'warehouse-wholesale':
       return <WarehouseProductCard ctrl={ctrl} />;
     case 'overlay':

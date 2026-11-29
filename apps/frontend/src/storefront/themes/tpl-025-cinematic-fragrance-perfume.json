@@ -52,7 +52,7 @@
     "imageUrl": "/assets/themes/tpl-025-cinematic-fragrance-perfume/preview.png?v=20261111b"
   },
   "header": {
-    "variant": "editorial-soft",
+    "variant": "vela-fashion",
     "brandName": "NOIR ATELIER",
     "transparentOnHome": true,
     "showSearch": true,
@@ -186,7 +186,8 @@
           "type": "product-grid",
           "settings": {
             "title": "الأكثر طلبًا في الأتيليه"
-          }
+          },
+          "variant": "luxury-card"
         },
         {
           "type": "reviews",

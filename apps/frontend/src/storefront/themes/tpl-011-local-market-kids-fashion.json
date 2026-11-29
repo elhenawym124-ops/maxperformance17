@@ -52,7 +52,7 @@
     "imageUrl": "/assets/themes/tpl-011-local-market-kids-fashion/preview.png"
   },
   "header": {
-    "variant": "retail-direct",
+    "variant": "fashion-retail",
     "brandName": "HAPPYCART",
     "transparentOnHome": false,
     "showSearch": true,
@@ -172,7 +172,8 @@
           "type": "product-grid",
           "settings": {
             "title": "الأكثر طلبًا"
-          }
+          },
+          "variant": "quick-view-fashion-grid"
         },
         {
           "type": "features-bar",

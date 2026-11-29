@@ -55,7 +55,7 @@
     "imageUrl": "/assets/themes/tpl-067-dahab-meat/preview.png"
   },
   "header": {
-    "variant": "default",
+    "variant": "butcher-atelier",
     "brandName": "ذهب",
     "transparentOnHome": false,
     "showSearch": true,
@@ -275,7 +275,8 @@
             "productsFoundLabel": "قطعية",
             "emptyTitle": "مفيش قطعيات",
             "emptyText": "جرّب قسم تاني أو امسح الفلاتر."
-          }
+          },
+          "variant": "butcher-atelier-grid"
         },
         {
           "type": "features-bar",

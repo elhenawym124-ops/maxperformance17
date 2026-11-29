@@ -13,6 +13,8 @@ import { AcademyStageHeader } from "./subheaders/AcademyStageHeader";
 import { StandardStorefrontHeader } from "./subheaders/StandardStorefrontHeader";
 import { MarketplaceHeader } from "./subheaders/MarketplaceHeader";
 import { WarehouseMegaHeader } from "./subheaders/WarehouseMegaHeader";
+import { PharmacyHeader } from "./subheaders/PharmacyHeader";
+import { GroceryHeader } from "./subheaders/GroceryHeader";
 import {
   StorefrontHomeLink,
   resolveStorefrontDocumentLanguage,
@@ -28,7 +30,17 @@ import type { StorefrontHeaderProps } from "./storefrontHeaderTypes";
  */
 export const StorefrontHeader: React.FC<StorefrontHeaderProps> = (props) => {
   const controller = useStorefrontHeaderController(props);
-  const { isMinimal, isAcademyStageHeader, isGracefulTheme, isMensGroomingPro, isRedlineAutoHeader, isKhemetLuxe, isKhemetUnifiedHeaderPath, isButcherAtelierHeader, isLegacyDefaultOldHeader, isPcHub, isDigitalCommandHeader, isVelaFashionHeader, isMarketplaceBazaarHeader, isWarehouseMegaHeader } = controller;
+  const { isMinimal, isAcademyStageHeader, isGracefulTheme, isMensGroomingPro, isRedlineAutoHeader, isKhemetLuxe, isKhemetUnifiedHeaderPath, isButcherAtelierHeader, isLegacyDefaultOldHeader, isPcHub, isDigitalCommandHeader, isVelaFashionHeader, isMarketplaceBazaarHeader, isWarehouseMegaHeader, isPharmacyHeader, isGroceryHeader } = controller as any;
+
+  // 0. Pharmacy clinical high-trust header (medical search + Rx consultation)
+  if (isPharmacyHeader && !isMinimal) {
+    return <PharmacyHeader controller={controller} />;
+  }
+
+  // 0. Supermarket / Grocery fresh header
+  if (isGroceryHeader && !isMinimal) {
+    return <GroceryHeader controller={controller} />;
+  }
 
   if (isAcademyStageHeader && !isMinimal) {
     return <AcademyStageHeader controller={controller} />;

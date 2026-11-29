@@ -55,7 +55,7 @@
     "imageUrl": "/assets/themes/tpl-066-lahma-fresh/preview.png"
   },
   "header": {
-    "variant": "default",
+    "variant": "butcher-atelier",
     "brandName": "لحمة",
     "transparentOnHome": false,
     "showSearch": true,
@@ -198,36 +198,31 @@
             "limit": 5,
             "collections": [
               {
-                "title": "لحوم بقري",
-                "subtitle": "ستيك ومكعبات وموزة.",
-                "image": "/assets/themes/tpl-066-lahma-fresh/aisle-2.jpg",
-                "link": "/shop?category=beef"
+                "title": "قطعيات بقري بلدي",
+                "description": "مكعبات كباب حلة، إسكالوب، إنتركوت واستيك بلدي فاخر.",
+                "image": "https://images.unsplash.com/photo-1607623814075-e51df1bdc82f?auto=format&fit=crop&w=600&q=80",
+                "link": "/shop?category=beef-cuts"
               },
               {
-                "title": "ضاني",
-                "subtitle": "ريش وكتف للشوي.",
-                "image": "/assets/themes/tpl-066-lahma-fresh/hero.jpg",
-                "link": "/shop?category=lamb"
-              },
-              {
-                "title": "مفروم",
-                "subtitle": "فرم يومي بنسب دهون واضحة.",
-                "image": "/assets/themes/tpl-066-lahma-fresh/aisle-1.jpg",
+                "title": "مفروم بلدي طازج",
+                "description": "مفروم كندوز طازج بنسب دهن مخصصة للكفتة والبرجر.",
+                "image": "https://images.unsplash.com/photo-1588347818036-558601350947?auto=format&fit=crop&w=600&q=80",
                 "link": "/shop?category=minced"
               },
               {
-                "title": "دواجن",
-                "subtitle": "دجاج بلدي وصدور.",
-                "image": "/assets/themes/tpl-066-lahma-fresh/aisle-2.jpg",
-                "link": "/shop?category=poultry"
+                "title": "ريش ولحم ضأن",
+                "description": "ريش ضأن بلدي، فخدة، ورقبة طرية مناسبة للشواء والفرن.",
+                "image": "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=600&q=80",
+                "link": "/shop?category=lamb"
               },
               {
-                "title": "عروض الأسبوع",
-                "subtitle": "بوكسات توفير للبيت.",
-                "image": "/assets/themes/tpl-066-lahma-fresh/aisle-1.jpg",
-                "link": "/shop?category=offers"
+                "title": "سجق وتتبيلات مخصوصة",
+                "description": "سجق إسكندراني بلدي، برجر متبل، وكفتة حاتي جاهزة للشوي.",
+                "image": "https://images.unsplash.com/photo-1607623814075-e51df1bdc82f?auto=format&fit=crop&w=600&q=80",
+                "link": "/shop?category=specialties"
               }
-            ]
+            ],
+            "preferRuntimeCategories": false
           }
         },
         {
@@ -235,7 +230,7 @@
         },
         {
           "type": "product-grid",
-          "variant": "butcher-cut-grid",
+          "variant": "butcher-atelier-grid",
           "settings": {
             "title": "الأكثر طلبًا",
             "subtitle": "القطعيات اللي بيطلبها البيت كل يوم — بالكيلو والسعر مكتوب.",

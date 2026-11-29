@@ -52,7 +52,7 @@
     "imageUrl": "/assets/themes/tpl-015-modest-souq-cod/preview.png"
   },
   "header": {
-    "variant": "editorial-soft",
+    "variant": "warehouse-mega",
     "brandName": "SOUQ MODEST",
     "transparentOnHome": true,
     "showSearch": true,
@@ -173,7 +173,8 @@
           "type": "product-grid",
           "settings": {
             "title": "المنتجات"
-          }
+          },
+          "variant": "boutique-shelf"
         },
         {
           "type": "promo-strip",

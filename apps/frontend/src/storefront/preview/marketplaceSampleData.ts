@@ -1,5 +1,6 @@
 import type { Category } from "../hooks/useCategories";
 import type { Product, ProductsParams } from "../hooks/useProducts";
+import { resolveArchetypeCatalog } from "./archetypeDatasets";
 import {
   ELESSI_PACK_MARKETPLACE_THEME_IDS,
   ELESSI_PACK_PRODUCTS,
@@ -7284,7 +7285,12 @@ export const getMarketplacePreviewProducts = (
     return null;
   }
 
-  const baseProducts = previewProductsByTheme[previewThemeId] || [];
+  const archetype = resolveArchetypeCatalog(previewThemeId);
+  const baseProducts =
+    previewProductsByTheme[previewThemeId] &&
+    previewProductsByTheme[previewThemeId].length > 0
+      ? previewProductsByTheme[previewThemeId]
+      : (archetype.products as unknown as Product[]);
   const category = normalizeSearch(params.category);
   const search = normalizeSearch(params.search);
   const limit = Number(params.limit) > 0 ? Number(params.limit) : 12;
@@ -7354,8 +7360,16 @@ export const getMarketplacePreviewProduct = (
   }
 
   const needle = normalizeSearch(idOrSlug);
+  const found = previewProductsByTheme[previewThemeId]?.find(
+    (product) =>
+      normalizeSearch(product.id) === needle ||
+      normalizeSearch(product.slug) === needle,
+  );
+  if (found) return found;
+
+  const archetype = resolveArchetypeCatalog(previewThemeId);
   return (
-    previewProductsByTheme[previewThemeId]?.find(
+    (archetype.products as unknown as Product[]).find(
       (product) =>
         normalizeSearch(product.id) === needle ||
         normalizeSearch(product.slug) === needle,
@@ -7370,7 +7384,12 @@ export const getMarketplacePreviewCategories = (
     return null;
   }
 
-  const products = previewProductsByTheme[previewThemeId] || [];
+  const archetype = resolveArchetypeCatalog(previewThemeId);
+  const products =
+    previewProductsByTheme[previewThemeId] &&
+    previewProductsByTheme[previewThemeId].length > 0
+      ? previewProductsByTheme[previewThemeId]
+      : (archetype.products as unknown as Product[]);
   const seen = new Map<string, Category>();
 
   products.forEach((product) => {
@@ -7412,7 +7431,12 @@ export const getMarketplacePreviewRecommendations = (
     return null;
   }
 
-  const products = previewProductsByTheme[previewThemeId] || [];
+  const archetype = resolveArchetypeCatalog(previewThemeId);
+  const products =
+    previewProductsByTheme[previewThemeId] &&
+    previewProductsByTheme[previewThemeId].length > 0
+      ? previewProductsByTheme[previewThemeId]
+      : (archetype.products as unknown as Product[]);
   const sourceProduct = getMarketplacePreviewProduct(
     sourceIdOrSlug,
     previewThemeId,

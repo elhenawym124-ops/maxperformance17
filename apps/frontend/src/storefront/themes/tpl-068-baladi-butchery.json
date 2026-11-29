@@ -55,7 +55,7 @@
     "imageUrl": "/assets/themes/tpl-068-baladi-butchery/preview.png"
   },
   "header": {
-    "variant": "default",
+    "variant": "butcher-atelier",
     "brandName": "جزارة البلد",
     "transparentOnHome": false,
     "showSearch": true,
@@ -203,35 +203,36 @@
             "limit": 4,
             "collections": [
               {
-                "title": "لحوم بلدي",
-                "subtitle": "بقري وضاني طازة.",
-                "image": "/assets/themes/tpl-068-baladi-butchery/hero.jpg",
-                "link": "/shop?category=beef"
+                "title": "قطعيات بقري بلدي",
+                "description": "مكعبات كباب حلة، إسكالوب، إنتركوت واستيك بلدي فاخر.",
+                "image": "https://images.unsplash.com/photo-1607623814075-e51df1bdc82f?auto=format&fit=crop&w=600&q=80",
+                "link": "/shop?category=beef-cuts"
               },
               {
-                "title": "كوارع وموزة",
-                "subtitle": "للتسوية البطيئة والشوربة.",
-                "image": "/assets/themes/tpl-068-baladi-butchery/aisle-2.jpg",
-                "link": "/shop?category=slow-cook"
-              },
-              {
-                "title": "مفروم",
-                "subtitle": "يتفرم قدامك بنسب دهون واضحة.",
-                "image": "/assets/themes/tpl-068-baladi-butchery/aisle-1.jpg",
+                "title": "مفروم بلدي طازج",
+                "description": "مفروم كندوز طازج بنسب دهن مخصصة للكفتة والبرجر.",
+                "image": "https://images.unsplash.com/photo-1588347818036-558601350947?auto=format&fit=crop&w=600&q=80",
                 "link": "/shop?category=minced"
               },
               {
-                "title": "سجق بلدي",
-                "subtitle": "تتبيلة البلد ومتغطي حسب الطلب.",
-                "image": "/assets/themes/tpl-068-baladi-butchery/aisle-2.jpg",
-                "link": "/shop?category=sausage"
+                "title": "ريش ولحم ضأن",
+                "description": "ريش ضأن بلدي، فخدة، ورقبة طرية مناسبة للشواء والفرن.",
+                "image": "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=600&q=80",
+                "link": "/shop?category=lamb"
+              },
+              {
+                "title": "سجق وتتبيلات مخصوصة",
+                "description": "سجق إسكندراني بلدي، برجر متبل، وكفتة حاتي جاهزة للشوي.",
+                "image": "https://images.unsplash.com/photo-1607623814075-e51df1bdc82f?auto=format&fit=crop&w=600&q=80",
+                "link": "/shop?category=specialties"
               }
-            ]
+            ],
+            "preferRuntimeCategories": false
           }
         },
         {
           "type": "product-grid",
-          "variant": "butcher-cut-grid",
+          "variant": "butcher-atelier-grid",
           "settings": {
             "title": "قطعيات النهاردة",
             "subtitle": "كل قطعة بالسعر بالكيلو — اطلب واتساب أو من الموقع.",

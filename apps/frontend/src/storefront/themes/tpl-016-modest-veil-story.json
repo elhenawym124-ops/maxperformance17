@@ -52,7 +52,7 @@
     "imageUrl": "/assets/themes/tpl-016-modest-veil-story/preview.png"
   },
   "header": {
-    "variant": "editorial-soft",
+    "variant": "warehouse-mega",
     "brandName": "VEIL STORY",
     "transparentOnHome": true,
     "showSearch": true,
@@ -184,7 +184,8 @@
           "type": "product-grid",
           "settings": {
             "title": "المنتجات"
-          }
+          },
+          "variant": "boutique-shelf"
         },
         {
           "type": "reviews",

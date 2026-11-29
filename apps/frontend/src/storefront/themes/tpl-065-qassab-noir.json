@@ -221,30 +221,31 @@
             "ctaText": "ادخل القسم",
             "collections": [
               {
-                "title": "لحوم بقري",
-                "subtitle": "ستيك، مكعبات، وموزة للتسوية البطيئة.",
-                "image": "/assets/themes/tpl-065-qassab-noir/hero.jpg",
-                "link": "/shop?category=beef"
+                "title": "قطعيات بقري بلدي",
+                "description": "مكعبات كباب حلة، إسكالوب، إنتركوت واستيك بلدي فاخر.",
+                "image": "https://images.unsplash.com/photo-1607623814075-e51df1bdc82f?auto=format&fit=crop&w=600&q=80",
+                "link": "/shop?category=beef-cuts"
               },
               {
-                "title": "ضاني وشوي",
-                "subtitle": "ريش وريب آي لعزومة على الفحم.",
-                "image": "/assets/themes/tpl-065-qassab-noir/aisle-2.jpg",
-                "link": "/shop?category=lamb"
-              },
-              {
-                "title": "مفروم وسجق",
-                "subtitle": "فرم يومي بنسب دهون مكتوبة.",
-                "image": "/assets/themes/tpl-065-qassab-noir/aisle-1.jpg",
+                "title": "مفروم بلدي طازج",
+                "description": "مفروم كندوز طازج بنسب دهن مخصصة للكفتة والبرجر.",
+                "image": "https://images.unsplash.com/photo-1588347818036-558601350947?auto=format&fit=crop&w=600&q=80",
                 "link": "/shop?category=minced"
               },
               {
-                "title": "دواجن طازة",
-                "subtitle": "دجاج بلدي وصدور متبلة حسب الطلب.",
-                "image": "/assets/themes/tpl-065-qassab-noir/aisle-2.jpg",
-                "link": "/shop?category=poultry"
+                "title": "ريش ولحم ضأن",
+                "description": "ريش ضأن بلدي، فخدة، ورقبة طرية مناسبة للشواء والفرن.",
+                "image": "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=600&q=80",
+                "link": "/shop?category=lamb"
+              },
+              {
+                "title": "سجق وتتبيلات مخصوصة",
+                "description": "سجق إسكندراني بلدي، برجر متبل، وكفتة حاتي جاهزة للشوي.",
+                "image": "https://images.unsplash.com/photo-1607623814075-e51df1bdc82f?auto=format&fit=crop&w=600&q=80",
+                "link": "/shop?category=specialties"
               }
-            ]
+            ],
+            "preferRuntimeCategories": false
           }
         },
         {

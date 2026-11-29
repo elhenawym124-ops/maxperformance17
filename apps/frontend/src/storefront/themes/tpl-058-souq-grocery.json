@@ -52,7 +52,7 @@
     "imageUrl": "/assets/themes/tpl-058-souq-grocery/preview.png"
   },
   "header": {
-    "variant": "default",
+    "variant": "marketplace-bazaar",
     "brandName": "SOUQ MARKET",
     "transparentOnHome": true,
     "showSearch": true,
@@ -230,7 +230,46 @@
             "title": "أقسام الكتالوج",
             "subtitle": "بقالة · منظفات · مخبوزات · مشروبات",
             "ctaText": "شوف الكل",
-            "ctaLink": "/collections"
+            "ctaLink": "/collections",
+            "collections": [
+              {
+                "title": "ألبان وجبن",
+                "description": "حليب طازج، أجبان طبيعية، وزبادي يومي عالي الجودة.",
+                "image": "https://images.unsplash.com/photo-1550583724-b2692b85b150?auto=format&fit=crop&w=600&q=80",
+                "link": "/shop?category=dairy"
+              },
+              {
+                "title": "خضروات وفواكه طازجة",
+                "description": "طماطم، خيار، تفاح وموز طازج مقطوف يومياً من المزارع.",
+                "image": "https://images.unsplash.com/photo-1592924357228-91a4daadcfea?auto=format&fit=crop&w=600&q=80",
+                "link": "/shop?category=produce"
+              },
+              {
+                "title": "زيوت ومؤن المطبخ",
+                "description": "أرز مصري، مكرونة، زيت عباد وشمس، وسكر نقي.",
+                "image": "https://images.unsplash.com/photo-1474979266404-7eaacbcd87c5?auto=format&fit=crop&w=600&q=80",
+                "link": "/shop?category=pantry"
+              },
+              {
+                "title": "مخبوزات وفطور",
+                "description": "خبز توست طازج، كرواسون، بيض مزارع وعسل نحل.",
+                "image": "https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=600&q=80",
+                "link": "/shop?category=bakery"
+              },
+              {
+                "title": "شاي وقهوة ومشروبات",
+                "description": "بن تركي، نسكافيه، شاي كيني وعصائر طبيعية منعشة.",
+                "image": "https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?auto=format&fit=crop&w=600&q=80",
+                "link": "/shop?category=beverages"
+              },
+              {
+                "title": "مجمدات سريعة",
+                "description": "بطاطس نصف مقلية، خضروات مجمدة، ووجبات سريعة التحضير.",
+                "image": "https://images.unsplash.com/photo-1573080496219-bb080dd4f877?auto=format&fit=crop&w=600&q=80",
+                "link": "/shop?category=frozen"
+              }
+            ],
+            "preferRuntimeCategories": false
           }
         },
         {
@@ -278,7 +317,8 @@
             "title": "أصناف بتتباع كل يوم",
             "ctaText": "شوف كل الأصناف",
             "ctaLink": "/shop"
-          }
+          },
+          "variant": "grocery-stepper-grid"
         },
         {
           "type": "features-bar",

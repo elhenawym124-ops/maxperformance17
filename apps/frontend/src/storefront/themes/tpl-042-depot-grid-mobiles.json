@@ -52,7 +52,7 @@
     "imageUrl": "/assets/themes/tpl-042-depot-grid-mobiles/preview.png"
   },
   "header": {
-    "variant": "editorial-soft",
+    "variant": "digital-command",
     "brandName": "DEPOT GRID",
     "transparentOnHome": true,
     "showSearch": true,
@@ -215,7 +215,8 @@
           "type": "product-grid",
           "settings": {
             "title": "الملحقات المعروضة"
-          }
+          },
+          "variant": "spec-rack"
         },
         {
           "type": "features-bar",

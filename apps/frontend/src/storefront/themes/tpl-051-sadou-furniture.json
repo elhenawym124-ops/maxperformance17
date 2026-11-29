@@ -234,7 +234,8 @@
             "title": "قطع بيتباع منها فعلًا",
             "ctaText": "شوف كل القطع",
             "ctaLink": "/shop"
-          }
+          },
+          "variant": "elessi-editorial-stack"
         },
         {
           "type": "features-bar",

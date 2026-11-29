@@ -8,10 +8,33 @@ export const ARABIC_SCRIPT_PATTERN = /[\u0600-\u06FF]/;
 export const STOREFRONT_RUNTIME_PHARMACY_THEME_IDS = new Set([
   'max-care-go',
   'pharmacy-demo',
+  'tpl-069-noor-pharmacy',
+  'tpl-069-modular-catalog-pharmacy',
+  'tpl-070-afia-pharmacy',
+  'tpl-070-multi-department-pharmacy',
+  'tpl-071-salama-pharmacy',
+  'tpl-071-local-market-pharmacy',
+  'tpl-072-sehaty-pharmacy',
+  'tpl-072-original-pharmacy',
 ]);
 
 export const isRuntimePharmacyThemeId = (themeId?: string | null): boolean =>
-  Boolean(themeId && STOREFRONT_RUNTIME_PHARMACY_THEME_IDS.has(themeId));
+  Boolean(themeId && (STOREFRONT_RUNTIME_PHARMACY_THEME_IDS.has(themeId) || themeId.includes('pharmacy')));
+
+export const STOREFRONT_RUNTIME_GROCERY_THEME_IDS = new Set([
+  'district-market',
+  'tpl-057-baqala-grocery',
+  'tpl-058-souq-grocery',
+  'tpl-059-khayr-grocery',
+  'tpl-060-makhzan-grocery',
+  'tpl-061-bustan-produce',
+  'tpl-062-khudra-produce',
+  'tpl-063-rawda-produce',
+  'tpl-064-mazra3a-produce',
+]);
+
+export const isRuntimeGroceryThemeId = (themeId?: string | null): boolean =>
+  Boolean(themeId && (STOREFRONT_RUNTIME_GROCERY_THEME_IDS.has(themeId) || themeId.includes('grocery') || themeId.includes('produce')));
 
 export const parsePositiveNumber = (value: unknown, fallback: number) => {
   const numericValue =

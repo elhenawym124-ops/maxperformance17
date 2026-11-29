@@ -64,6 +64,8 @@ export type ProductGridVariant =
   | 'carousel'
   | 'marketplace-tabs'
   | 'marketplace-rail'
+  | 'pharmacy-clinical-grid'
+  | 'grocery-stepper-grid'
   | 'playful-toybox';
 
 export type CardImagePriorityMode = 'default' | 'mobile-first';

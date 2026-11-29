@@ -52,7 +52,7 @@
     "imageUrl": "/assets/themes/tpl-027-attar-market-perfume/preview.png?v=20261111b"
   },
   "header": {
-    "variant": "retail-direct",
+    "variant": "vela-fashion",
     "brandName": "سوق العطّار",
     "transparentOnHome": false,
     "showSearch": true,
@@ -186,7 +186,8 @@
           "type": "product-grid",
           "settings": {
             "title": "الأكثر طلبًا النهاردة"
-          }
+          },
+          "variant": "luxury-card"
         },
         {
           "type": "reviews",

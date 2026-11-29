@@ -3,6 +3,7 @@ import {
   resolvePreviewSource,
   resolvePreviewThemeId,
 } from './previewContext';
+import { resolveArchetypeCatalog } from './archetypeDatasets';
 
 export interface ThemePreviewCategory {
   id: string;
@@ -214,17 +215,34 @@ const buildPagination = (
 export const getThemePreviewDataset = (
   themeId: string,
 ): ThemePreviewDataset | null => {
+  if (!themeId) return null;
   const dataset = THEME_PREVIEW_DATASETS[themeId];
-  return dataset ? normalizeDataset(dataset) : null;
+  if (dataset) {
+    return normalizeDataset(dataset);
+  }
+
+  const catalog = resolveArchetypeCatalog(themeId);
+  const cleanName = themeId.replace(/^tpl-\d+-/, '').replace(/-/g, ' ');
+  const storeTitle = cleanName.charAt(0).toUpperCase() + cleanName.slice(1);
+
+  const generated: ThemePreviewDataset = {
+    themeId,
+    version: '1.0.0',
+    companyName: storeTitle,
+    companySlug: themeId,
+    storeName: storeTitle,
+    currency: 'EGP',
+    description: `متجر تجريبي لقالب ${storeTitle}`,
+    categories: catalog.categories,
+    products: catalog.products,
+  };
+
+  return normalizeDataset(generated);
 };
 
 export const resolveActiveThemePreviewDataset = (
   search?: string,
 ): ThemePreviewDataset | null => {
-  if (!isMarketplaceThemePreview(search)) {
-    return null;
-  }
-
   const themeId = resolvePreviewThemeId(search);
   return themeId ? getThemePreviewDataset(themeId) : null;
 };

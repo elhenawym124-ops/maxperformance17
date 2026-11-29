@@ -181,7 +181,8 @@
           "type": "product-grid",
           "settings": {
             "title": "الأكثر طلبًا"
-          }
+          },
+          "variant": "boutique-shelf"
         },
         {
           "type": "reviews",

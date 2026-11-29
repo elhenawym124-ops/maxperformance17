@@ -187,7 +187,8 @@
           "settings": {
             "title": "الأكثر مبيعًا",
             "subtitle": "مختار من فريق التنسيق"
-          }
+          },
+          "variant": "quick-view-fashion-grid"
         },
         {
           "type": "look-mosaic",

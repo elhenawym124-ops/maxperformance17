@@ -52,7 +52,7 @@
     "imageUrl": "/assets/themes/tpl-057-baqala-grocery/preview.png"
   },
   "header": {
-    "variant": "default",
+    "variant": "marketplace-bazaar",
     "brandName": "BAQALA",
     "transparentOnHome": true,
     "showSearch": true,
@@ -230,7 +230,8 @@
             "title": "أصناف بتتباع كل يوم",
             "ctaText": "شوف كل الأصناف",
             "ctaLink": "/shop"
-          }
+          },
+          "variant": "grocery-stepper-grid"
         },
         {
           "type": "look-mosaic",

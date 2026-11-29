@@ -17,7 +17,11 @@ import {
   shouldStorefrontForceDocumentNavigation as shouldStorefrontHeaderForceDocumentNavigation,
   isKhemetLuxeTheme,
 } from "../../utils/navigationGuards";
-import { parsePositiveNumber } from "./storefrontHeaderHelpers";
+import {
+  parsePositiveNumber,
+  isRuntimePharmacyThemeId,
+  isRuntimeGroceryThemeId,
+} from "./storefrontHeaderHelpers";
 import { isAhmedGadStore } from "../../utils/quantityTierVariants";
 import type {
   StorefrontHeaderController,
@@ -90,6 +94,17 @@ export const useStorefrontHeaderController = (
   const isLegacyDefaultOldHeader = headerVariant === "legacy-default-old";
   const isVelaFashionHeader = headerVariant === "vela-fashion";
   const isWarehouseMegaHeader = headerVariant === "warehouse-mega" || theme.id.includes("warehouse");
+  const isPharmacyHeader =
+    headerVariant === "pharmacy" ||
+    headerVariant === "pharmacy-clinical" ||
+    isRuntimePharmacyThemeId(theme.id) ||
+    theme.id.includes("pharmacy");
+  const isGroceryHeader =
+    headerVariant === "grocery" ||
+    headerVariant === "grocery-supermarket" ||
+    isRuntimeGroceryThemeId(theme.id) ||
+    theme.id.includes("grocery") ||
+    theme.id.includes("produce");
   const isElessiPackTheme = theme.id?.startsWith("elessi-") === true;
   const isThemePreview = new URLSearchParams(location.search).has(
     "previewTheme",
@@ -496,6 +511,8 @@ export const useStorefrontHeaderController = (
     isMarketplaceBazaarHeader,
     isFashionRetailHeader,
     isWarehouseMegaHeader,
+    isPharmacyHeader,
+    isGroceryHeader,
     isFloatingDarkHeader,
     isKhemetFloatingDarkHeader,
     isVelaInnerPath,

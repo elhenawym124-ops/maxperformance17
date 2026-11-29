@@ -52,7 +52,7 @@
     "imageUrl": "/assets/themes/tpl-019-shoes-cairo-cod/preview.png"
   },
   "header": {
-    "variant": "editorial-soft",
+    "variant": "retail-direct",
     "brandName": "CAIRO STRIDE",
     "transparentOnHome": true,
     "showSearch": true,
@@ -173,7 +173,8 @@
           "type": "product-grid",
           "settings": {
             "title": "المنتجات"
-          }
+          },
+          "variant": "retail-air-grid"
         },
         {
           "type": "offer-bento",

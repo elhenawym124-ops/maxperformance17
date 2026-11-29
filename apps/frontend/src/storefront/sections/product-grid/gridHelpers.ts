@@ -176,6 +176,8 @@ export const resolveCardVariant = (
   if (variant === 'quick-view-fashion-grid') return 'pastel-fashion';
   if (variant === 'fastly-offer-wall') return 'fastly-offer';
   if (variant === 'spec-rack') return 'retail-air';
+  if (variant === 'pharmacy-clinical-grid') return 'pharmacy-clinical';
+  if (variant === 'grocery-stepper-grid') return 'grocery-stepper';
   if (variant === 'elessi-bag-grid' || variant === 'elessi-bag-shop-grid') return 'carry-frame';
   if (variant === 'elessi-spotlight-grid') return 'luxury';
   if (variant === 'elessi-listing-grid') return 'list';

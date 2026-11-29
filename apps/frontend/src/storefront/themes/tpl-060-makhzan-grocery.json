@@ -52,7 +52,7 @@
     "imageUrl": "/assets/themes/tpl-060-makhzan-grocery/preview.png"
   },
   "header": {
-    "variant": "default",
+    "variant": "marketplace-bazaar",
     "brandName": "MAKHZAN",
     "transparentOnHome": true,
     "showSearch": true,
@@ -275,7 +275,8 @@
             "title": "أصناف بتتباع كل يوم",
             "ctaText": "شوف كل الأصناف",
             "ctaLink": "/shop"
-          }
+          },
+          "variant": "grocery-stepper-grid"
         },
         {
           "type": "offer-bento",

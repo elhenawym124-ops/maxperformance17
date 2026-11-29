@@ -26,6 +26,8 @@ export type ProductCardVariant =
   | 'signal-rack'
   | 'marketplace-row'
   | 'marketplace-tile'
+  | 'pharmacy-clinical'
+  | 'grocery-stepper'
   | 'warehouse-wholesale';
 
 export interface ProductCardProps {

@@ -52,7 +52,7 @@
     "imageUrl": "/assets/themes/tpl-014-modest-porto-editorial/preview.png"
   },
   "header": {
-    "variant": "editorial-soft",
+    "variant": "warehouse-mega",
     "brandName": "PORTO EDIT",
     "transparentOnHome": true,
     "showSearch": true,
@@ -186,7 +186,8 @@
           "type": "product-grid",
           "settings": {
             "title": "المنتجات"
-          }
+          },
+          "variant": "boutique-shelf"
         },
         {
           "type": "reviews",

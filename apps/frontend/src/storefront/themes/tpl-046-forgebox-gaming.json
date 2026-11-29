@@ -52,7 +52,7 @@
     "imageUrl": "/assets/themes/tpl-046-forgebox-gaming/preview.png"
   },
   "header": {
-    "variant": "editorial-soft",
+    "variant": "digital-command",
     "brandName": "FORGEBOX",
     "transparentOnHome": true,
     "showSearch": true,
@@ -216,7 +216,8 @@
           "settings": {
             "title": "أجهزة معروضة",
             "subtitle": "مختارة من اللي بيتباع فعلًا"
-          }
+          },
+          "variant": "elessi-digital-launch-grid"
         },
         {
           "type": "features-bar",

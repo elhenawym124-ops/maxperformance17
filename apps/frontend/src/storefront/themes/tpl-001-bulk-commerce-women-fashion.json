@@ -184,7 +184,8 @@
           "type": "product-grid",
           "settings": {
             "title": "الأكثر طلبًا من المحلات"
-          }
+          },
+          "variant": "quick-view-fashion-grid"
         },
         {
           "type": "features-bar",

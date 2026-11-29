@@ -19,6 +19,7 @@ import {
 } from '../../../utils/shopPageStudioConfig';
 import { buildStorefrontPath } from '../../utils/paths';
 import { isKhemetLuxeTheme } from '../../utils/navigationGuards';
+import { isRuntimePharmacyThemeId } from '../../components/header/storefrontHeaderHelpers';
 import {
   type CardImagePriorityMode,
   type ProductCardVariant,
@@ -295,11 +296,24 @@ export const useProductGridController = ({ section, settings }: ProductGridProps
       ? 'list'
       : resolveCardVariant(variant, studioProductCardVariant);
 
+  const isPharmacyTheme = isRuntimePharmacyThemeId(theme.id) || theme.id.includes("pharmacy");
+  const isGroceryTheme = theme.id.includes("grocery") || theme.id.includes("souq") || theme.id.includes("makhzan");
+
   const listCardVariant = viewMode === 'list' ? (isMarketplaceAvenue ? 'marketplace-row' : 'list') : null;
   const resolvedCardVariant: ProductCardVariant =
     listCardVariant ??
     (isMarketplaceAvenue && isShopPage
       ? 'marketplace-tile'
+      : isPharmacyTheme && cardVariant === 'standard'
+      ? 'pharmacy-clinical'
+      : isGroceryTheme && cardVariant === 'standard'
+      ? 'grocery-stepper'
+      : (theme.id.includes("butcher") || theme.id.includes("meat") || theme.id.includes("qassab") || theme.id.startsWith("tpl-065") || theme.id.startsWith("tpl-066") || theme.id.startsWith("tpl-067") || theme.id.startsWith("tpl-068")) && cardVariant === 'standard'
+      ? 'butcher-black-label'
+      : (theme.id.includes("perfume") || theme.id.includes("fragrance") || theme.id.includes("attar") || (theme.id.startsWith("tpl-02") && parseInt(theme.id.slice(4, 7) || "0") >= 25)) && cardVariant === 'standard'
+      ? 'luxury'
+      : (theme.id.includes("warehouse") || theme.id.includes("atelier")) && cardVariant === 'standard'
+      ? 'warehouse-wholesale'
       : isKhemetLuxe &&
         isShopPage &&
         variant === 'editorial-card'

@@ -181,7 +181,8 @@
           "type": "product-grid",
           "settings": {
             "title": "المنتجات"
-          }
+          },
+          "variant": "luxury-card"
         },
         {
           "type": "reviews",

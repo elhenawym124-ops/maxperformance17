@@ -52,7 +52,7 @@
     "imageUrl": "/assets/themes/tpl-004-original-women-fashion/preview.png"
   },
   "header": {
-    "variant": "editorial-soft",
+    "variant": "fashion-retail",
     "brandName": "BENTO STUDIO",
     "transparentOnHome": true,
     "showSearch": true,
@@ -183,7 +183,8 @@
           "type": "product-grid",
           "settings": {
             "title": "قطع الإصدار"
-          }
+          },
+          "variant": "quick-view-fashion-grid"
         },
         {
           "type": "offer-bento",

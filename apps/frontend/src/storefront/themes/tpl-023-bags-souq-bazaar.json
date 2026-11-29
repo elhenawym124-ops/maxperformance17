@@ -52,7 +52,7 @@
     "imageUrl": "/assets/themes/tpl-023-bags-souq-bazaar/preview.png"
   },
   "header": {
-    "variant": "editorial-soft",
+    "variant": "fashion-retail",
     "brandName": "SOUQ BAZAAR",
     "transparentOnHome": true,
     "showSearch": true,
@@ -177,7 +177,8 @@
           "type": "product-grid",
           "settings": {
             "title": "المنتجات"
-          }
+          },
+          "variant": "elessi-bag-grid"
         },
         {
           "type": "reviews",

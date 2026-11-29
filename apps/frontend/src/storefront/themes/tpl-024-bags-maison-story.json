@@ -52,7 +52,7 @@
     "imageUrl": "/assets/themes/tpl-024-bags-maison-story/preview.png"
   },
   "header": {
-    "variant": "editorial-soft",
+    "variant": "fashion-retail",
     "brandName": "MAISON STORY",
     "transparentOnHome": true,
     "showSearch": true,
@@ -185,7 +185,8 @@
           "type": "product-grid",
           "settings": {
             "title": "المنتجات"
-          }
+          },
+          "variant": "elessi-bag-grid"
         },
         {
           "type": "reviews",

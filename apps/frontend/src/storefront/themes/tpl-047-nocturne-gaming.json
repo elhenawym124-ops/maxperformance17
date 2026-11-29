@@ -52,7 +52,7 @@
     "imageUrl": "/assets/themes/tpl-047-nocturne-gaming/preview.png"
   },
   "header": {
-    "variant": "editorial-soft",
+    "variant": "digital-command",
     "brandName": "NOCTURNE",
     "transparentOnHome": true,
     "showSearch": true,
@@ -229,7 +229,8 @@
           "settings": {
             "title": "أجهزة معروضة",
             "subtitle": "مختارة من اللي بيتباع فعلًا"
-          }
+          },
+          "variant": "elessi-digital-launch-grid"
         },
         {
           "type": "reviews",

@@ -52,7 +52,7 @@
     "imageUrl": "/assets/themes/tpl-045-brightstage-gaming/preview.png"
   },
   "header": {
-    "variant": "editorial-soft",
+    "variant": "digital-command",
     "brandName": "BRIGHTSTAGE",
     "transparentOnHome": true,
     "showSearch": true,
@@ -181,7 +181,8 @@
           "settings": {
             "title": "أجهزة معروضة",
             "subtitle": "مختارة من اللي بيتباع فعلًا"
-          }
+          },
+          "variant": "elessi-digital-launch-grid"
         },
         {
           "type": "offer-bento",

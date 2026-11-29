@@ -52,7 +52,7 @@
     "imageUrl": "/assets/themes/tpl-017-shoes-impulse-grid/preview.png"
   },
   "header": {
-    "variant": "editorial-soft",
+    "variant": "retail-direct",
     "brandName": "IMPULSE GRID",
     "transparentOnHome": true,
     "showSearch": true,
@@ -169,7 +169,8 @@
           "type": "product-grid",
           "settings": {
             "title": "المنتجات"
-          }
+          },
+          "variant": "retail-air-grid"
         },
         {
           "type": "offer-bento",

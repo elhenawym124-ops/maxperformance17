@@ -52,7 +52,7 @@
     "imageUrl": "/assets/themes/tpl-018-shoes-kadence-clean/preview.png"
   },
   "header": {
-    "variant": "editorial-soft",
+    "variant": "retail-direct",
     "brandName": "KADENCE CLEAN",
     "transparentOnHome": true,
     "showSearch": true,
@@ -178,7 +178,8 @@
           "type": "product-grid",
           "settings": {
             "title": "المنتجات"
-          }
+          },
+          "variant": "retail-air-grid"
         },
         {
           "type": "reviews",
