@@ -3758,6 +3758,46 @@ class OrderService {
         return { skipped: true, reason: 'ALREADY_HAS_SHIPMENT', shipmentId: order.turboShipmentId, trackingNumber: existingTracking };
       }
 
+      // Pre-check unified shipments table for an active shipment on this order
+      if (!options.replaceExisting && order.id && typeof prisma.shipment?.findFirst === 'function') {
+        const activeShipment = await Promise.resolve(
+          prisma.shipment.findFirst({
+            where: {
+              orderId: order.id,
+              companyId,
+              status: { notIn: ['CANCELLED', 'cancelled', 'FAILED', 'failed'] },
+              OR: [
+                { externalShipmentId: { not: null } },
+                { trackingNumber: { not: null } },
+              ],
+            },
+            select: {
+              id: true,
+              externalShipmentId: true,
+              trackingNumber: true,
+              status: true,
+            },
+          })
+        ).catch(() => null);
+
+        const activeStatusUpper = String(activeShipment?.status || '').toUpperCase();
+        if (
+          activeShipment &&
+          !['CANCELLED', 'FAILED'].includes(activeStatusUpper) &&
+          (activeShipment.externalShipmentId || activeShipment.trackingNumber)
+        ) {
+          const existingShipmentId = activeShipment.externalShipmentId || activeShipment.trackingNumber;
+          const existingShipmentTracking = activeShipment.trackingNumber || activeShipment.externalShipmentId;
+          console.log(`ℹ️ [TURBO-AUTO] Skipping shipment creation for ${order.orderNumber}: active shipment exists in shipments table (id: ${existingShipmentId})`);
+          return {
+            skipped: true,
+            reason: 'ALREADY_HAS_SHIPMENT',
+            shipmentId: existingShipmentId,
+            trackingNumber: existingShipmentTracking,
+          };
+        }
+      }
+
       // Check Turbo configuration across Company and ShippingCompany tables
       let turboEnabled = Boolean(order.company?.turboEnabled);
       let turboAutoCreate = Boolean(order.company?.turboAutoCreate);
@@ -4340,23 +4380,27 @@ class OrderService {
 
         // 🛡️ Sync to twin regular order & unified shipment record if exists
         if (guest.orderNumber) {
-          await prisma.order.updateMany({
-            where: { companyId, orderNumber: guest.orderNumber },
-            data: {
-              turboShipmentId: shipmentId,
-              turboTrackingNumber: trackingNumber,
-              turboShipmentStatus: shipmentStatus,
-              turboLabelUrl: labelUrl,
-              turboMetadata: serializedMeta,
-              metadata: cleanMeta
-            }
-          }).catch(e => console.warn('⚠️ [TURBO-AUTO-GUEST] Regular twin sync warning:', e.message));
+          await Promise.resolve(
+            prisma.order.updateMany({
+              where: { companyId, orderNumber: guest.orderNumber },
+              data: {
+                turboShipmentId: shipmentId,
+                turboTrackingNumber: trackingNumber,
+                turboShipmentStatus: shipmentStatus,
+                turboLabelUrl: labelUrl,
+                turboMetadata: serializedMeta,
+                metadata: cleanMeta
+              }
+            })
+          ).catch(e => console.warn('⚠️ [TURBO-AUTO-GUEST] Regular twin sync warning:', e.message));
 
           if (typeof prisma.order?.findFirst === 'function') {
-            const twinOrder = await prisma.order.findFirst({
-              where: { companyId, orderNumber: guest.orderNumber },
-              select: { id: true, governorate: true, city: true, customerAddress: true, shippingAddress: true, shipping: true, currency: true },
-            }).catch(() => null);
+            const twinOrder = await Promise.resolve(
+              prisma.order.findFirst({
+                where: { companyId, orderNumber: guest.orderNumber },
+                select: { id: true, governorate: true, city: true, customerAddress: true, shippingAddress: true, shipping: true, currency: true },
+              })
+            ).catch(() => null);
             if (twinOrder) {
               await syncTurboShipmentRecord(prisma, {
                 companyId,

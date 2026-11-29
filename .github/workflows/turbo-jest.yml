@@ -1,0 +1,54 @@
+name: Turbo AutoCreate Jest
+
+permissions:
+  contents: read
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      probe_test_fail:
+        description: 'Deliberately fail Jest via temporary probe test (TURBO-JEST-RED-1)'
+        required: false
+        default: false
+        type: boolean
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  turbo-jest:
+    name: Turbo AutoCreate Jest Suite
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install backend dependencies
+        run: |
+          cd apps/backend
+          npm install --no-audit --no-fund
+
+      - name: Run Turbo AutoCreate Jest Test
+        env:
+          PROBE_TEST_FAIL: ${{ inputs.probe_test_fail }}
+        run: |
+          cd apps/backend
+          if [ "$PROBE_TEST_FAIL" = "true" ]; then
+            cat << 'EOF' > tests/services/__probe_deliberate_fail.test.js
+          test('probe', () => { expect(1).toBe(2); });
+          EOF
+            npx jest tests/services/orderService.turboAutoCreate.test.js tests/services/__probe_deliberate_fail.test.js --verbose --colors false
+          else
+            npx jest tests/services/orderService.turboAutoCreate.test.js --verbose --colors false
+          fi
