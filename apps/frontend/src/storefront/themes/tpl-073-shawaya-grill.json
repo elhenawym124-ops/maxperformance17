@@ -193,7 +193,7 @@
           "variant": "fast-nav-grid",
           "settings": {
             "title": "أقسام المنيو",
-            "subtitle": "مشويات · وجبات · مقابلات · مشروبات",
+            "subtitle": "مشويات · وجبات · مقبلات · مشروبات",
             "ctaText": "شوف الكل",
             "ctaLink": "/collections",
             "collections": [
@@ -419,7 +419,7 @@
           "variant": "standard-showcase",
           "settings": {
             "title": "أقسام المنيو",
-            "subtitle": "مشويات · وجبات · مقابلات · مشروبات",
+            "subtitle": "مشويات · وجبات · مقبلات · مشروبات",
             "ctaText": "شوف الكل",
             "ctaLink": "/collections"
           }

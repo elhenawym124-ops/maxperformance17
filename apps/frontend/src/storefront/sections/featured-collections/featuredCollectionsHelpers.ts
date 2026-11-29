@@ -119,12 +119,10 @@ export const SMART_BAZAAR_FALLBACK_COLLECTIONS: CollectionFallback[] = [
 ];
 
 export const IMAGE_FALLBACKS = [
-  '/placeholders/luxury-shoes/pump-black.png',
-  '/placeholders/luxury-shoes/sneaker-white.png',
-  '/placeholders/luxury-shoes/sneakers.png',
-  '/placeholders/luxury-shoes/flats.png',
-  '/placeholders/luxury-shoes/boots.png',
-  '/placeholders/luxury-shoes/hero.png',
+  '/assets/themes/smart-bazaar/daily.png',
+  '/assets/themes/smart-bazaar/home.png',
+  '/assets/themes/smart-bazaar/deals.png',
+  '/assets/themes/smart-bazaar/gifts.png',
 ];
 
 export const SMART_BAZAAR_IMAGE_FALLBACKS = [
@@ -446,29 +444,31 @@ export const resolveFeaturedCollectionCards = ({
   const usedImageKeys = new Set<string>();
 
   return seeds.map((seed, index) => {
+    // If the card has a handcrafted, explicit image from theme JSON or archetype catalog, honor it directly!
+    if (seed.image && hasStrongManualCollectionImage(seed.image)) {
+      return {
+        ...seed,
+        image: seed.image,
+      };
+    }
+
     const previewCandidates = buildPreviewCollectionImageCandidates(
       seed,
       categories,
       previewProducts,
       index,
     );
-    const orderedCandidates = hasStrongManualCollectionImage(seed.image)
+    const orderedCandidates = preferPreviewProductImagery
       ? [
+          ...previewCandidates,
+          seed.image || '',
+          imageFallbacks[index % imageFallbacks.length] || '',
+        ]
+      : [
           seed.image || '',
           ...previewCandidates,
           imageFallbacks[index % imageFallbacks.length] || '',
-        ]
-      : preferPreviewProductImagery
-        ? [
-            ...previewCandidates,
-            seed.image || '',
-            imageFallbacks[index % imageFallbacks.length] || '',
-          ]
-        : [
-            seed.image || '',
-            ...previewCandidates,
-            imageFallbacks[index % imageFallbacks.length] || '',
-          ];
+        ];
     const image =
       chooseUniqueCollectionImage(orderedCandidates, usedImageKeys) ||
       imageFallbacks[index % imageFallbacks.length]!;

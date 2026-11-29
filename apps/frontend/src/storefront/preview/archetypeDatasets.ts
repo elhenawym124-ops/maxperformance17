@@ -384,7 +384,7 @@ export const BUTCHERY_CATALOG: ArchetypeCatalog = {
       name: 'تجهيزات وسجق بلدي',
       slug: 'specialties',
       description: 'سجق إسكندراني وحواوشي وكفتة متبلة جاهزة للتسوية الفورية.',
-      image: unsplash('1607623814075-e51df1bdc82f'),
+      image: unsplash('1529692236671-f1f6cf9683ba'),
     },
   ],
   products: [
