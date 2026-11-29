@@ -534,3 +534,8 @@ screenshots/
 deliverables/
 fb-carousel/
 
+# Local design-lab experiments and QA captures (not product code)
+design-labs/
+.impeccable/
+lab-shots/
+
