@@ -1,0 +1,116 @@
+'use strict';
+
+/**
+ * Runnable contract verifier for the platform-wide WhatsApp support agent.
+ * No dependencies — run with: node apps/backend/tests/agents/verify_whatsapp_support_contract.js
+ */
+
+const fs = require('fs');
+const path = require('path');
+const assert = require('assert');
+
+const ROOT = path.resolve(__dirname, '../../../..');
+const AGENT_DIR = path.join(ROOT, 'apps/backend/agents/whatsapp-support-agent');
+const DEFS_DIR = path.join(ROOT, 'apps/ai-service/src/tools/definitions');
+const REGISTRY = path.join(ROOT, 'apps/ai-service/src/tools/registry.py');
+
+console.log('🧪 WhatsApp support agent — contract verification\n');
+
+// 1) Files
+const requiredFiles = ['agent.json', 'SOUL.md', 'PERSONA.md', 'TOOLS.md', 'AGENTS.md', 'evals.json'];
+for (const file of requiredFiles) {
+  const p = path.join(AGENT_DIR, file);
+  assert(fs.existsSync(p), `File missing: ${file}`);
+  assert(fs.statSync(p).size > 50, `File too small: ${file}`);
+}
+console.log(`  ✅ ${requiredFiles.length} contract files present`);
+
+const manifest = JSON.parse(fs.readFileSync(path.join(AGENT_DIR, 'agent.json'), 'utf8'));
+
+// 2) Identity / tenant isolation
+assert.strictEqual(manifest.slug, 'whatsapp-support-agent');
+assert.strictEqual(manifest.role, 'SUPPORT');
+assert.ok(manifest.channels.includes('whatsapp'), 'whatsapp channel required');
+assert(!manifest.companyId, 'platform template must not hardcode companyId');
+assert(manifest.name.includes('ياسمين'), 'human name required');
+console.log('  ✅ Identity: platform template, role SUPPORT, whatsapp channel, no tenant binding');
+
+// 3) Marketplace / company targeting
+const market = manifest.marketplace || {};
+assert.strictEqual(market.visible, true, 'marketplace.visible must be true');
+assert.ok(market.requiredAppSlug, 'requiredAppSlug must gate companies without the app');
+assert.ok(Array.isArray(market.allowedCompanyIds), 'allowedCompanyIds must be an array');
+const scope = market.allowedCompanyIds.length === 0
+  ? 'all companies with the required app'
+  : `restricted to ${market.allowedCompanyIds.length} company id(s)`;
+console.log(`  ✅ Targeting: ${scope}`);
+
+// 4) Tool registry truth (parsed from source — no python deps needed)
+const defined = new Set();
+for (const file of fs.readdirSync(DEFS_DIR).filter((f) => f.endsWith('.py'))) {
+  const src = fs.readFileSync(path.join(DEFS_DIR, file), 'utf8');
+  for (const m of src.matchAll(/name="([a-z0-9_]+)"/g)) defined.add(m[1]);
+}
+const regSrc = fs.readFileSync(REGISTRY, 'utf8');
+const setBlock = (name) => {
+  const lines = regSrc.split('\n');
+  const start = lines.findIndex((l) => l.startsWith(`${name}: set[str] = {`));
+  if (start === -1) return new Set();
+  const body = [];
+  for (let i = start + 1; i < lines.length; i += 1) {
+    if (lines[i].trim() === '}') break;
+    body.push(lines[i]);
+  }
+  return new Set([...body.join('\n').matchAll(/"([a-z0-9_]+)"/g)].map((m) => m[1]));
+};
+const writeTools = setBlock('WRITE_TOOL_NAMES');
+const directWrite = setBlock('DIRECT_WRITE_TOOL_NAMES');
+assert.ok(writeTools.size > 20, 'WRITE_TOOL_NAMES parse failed');
+assert.ok(directWrite.size > 5, 'DIRECT_WRITE_TOOL_NAMES parse failed');
+
+const canon = (n) => String(n).trim().replace(/\./g, '_');
+const allowed = manifest.allowedTools.map(canon);
+const forbidden = manifest.forbiddenTools.map(canon);
+
+const unresolved = allowed.filter((n) => !defined.has(n));
+assert.deepStrictEqual(unresolved, [], `allowedTools missing from registry: ${unresolved}`);
+console.log(`  ✅ All ${allowed.length} allowed tools resolve in the tool registry`);
+
+// 5) Safety: no approval-gated tool, no allow/deny overlap
+const gated = allowed.filter((n) => writeTools.has(n) && !directWrite.has(n));
+assert.deepStrictEqual(gated, [], `approval-gated tools granted to a live channel agent: ${gated}`);
+const overlap = allowed.filter((n) => forbidden.includes(n));
+assert.deepStrictEqual(overlap, [], `allowed/forbidden overlap: ${overlap}`);
+for (const mustBlock of ['order_cancel', 'order_refund', 'shipping_update', 'shipping_ticket_create']) {
+  assert.ok(forbidden.includes(mustBlock), `${mustBlock} must be forbidden`);
+}
+assert.ok(allowed.includes('whatsapp_send'), 'whatsapp_send is the reply channel');
+assert.ok(directWrite.has('whatsapp_send') && !writeTools.has('whatsapp_send'), 'whatsapp_send must execute immediately');
+console.log('  ✅ Safety: zero approval-gated tools, reply tool immediate, 4 dangerous tools blocked');
+
+// 6) Evals
+const evals = JSON.parse(fs.readFileSync(path.join(AGENT_DIR, 'evals.json'), 'utf8'));
+assert.ok(Array.isArray(evals.scenarios), 'scenarios must be an array');
+assert.ok(evals.scenarios.length >= 10, `expected >=10 scenarios, got ${evals.scenarios.length}`);
+const names = new Set();
+for (const s of evals.scenarios) {
+  assert.ok(s.name && s.input, `scenario needs name+input: ${JSON.stringify(s).slice(0, 80)}`);
+  assert.ok(!names.has(s.name), `duplicate scenario: ${s.name}`);
+  names.add(s.name);
+  if (s.expected_tool) {
+    assert.ok(defined.has(canon(s.expected_tool)), `unknown expected_tool: ${s.expected_tool}`);
+  }
+}
+console.log(`  ✅ ${evals.scenarios.length} eval scenarios valid, unique, tools resolve`);
+
+// 7) Voice: human, no negative functional constraints, no machine words as identity
+const soul = fs.readFileSync(path.join(AGENT_DIR, 'SOUL.md'), 'utf8');
+const persona = fs.readFileSync(path.join(AGENT_DIR, 'PERSONA.md'), 'utf8');
+for (const banned of ['مسؤول عن', 'مش شأن', 'لا أفهم', 'لا شأن لي', 'فقط ولا']) {
+  assert.ok(!soul.includes(banned), `SOUL negative functional constraint: ${banned}`);
+}
+assert.ok(soul.includes('ياسمين') && persona.includes('ياسمين'), 'human name missing');
+assert.ok(persona.includes('عامية مصرية'), 'dialect must be specified');
+console.log('  ✅ Voice: human identity, Egyptian dialect, no negative functional constraints');
+
+console.log('\n🎉 ALL CONTRACT CHECKS PASSED');

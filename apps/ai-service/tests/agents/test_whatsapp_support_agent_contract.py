@@ -1,0 +1,134 @@
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+from src.agents.loader import _discover_templates
+from src.tools.names import canonical_tool_name
+from src.tools.registry import DIRECT_WRITE_TOOL_NAMES, WRITE_TOOL_NAMES, get_tool
+
+AGENT_DIR = Path(__file__).resolve().parents[3] / "backend" / "agents" / "whatsapp-support-agent"
+MANIFEST_PATH = AGENT_DIR / "agent.json"
+
+
+def _manifest() -> dict:
+    with open(MANIFEST_PATH, encoding="utf-8") as f:
+        return json.load(f)
+
+
+def test_contract_folder_has_all_files():
+    for filename in ("agent.json", "SOUL.md", "PERSONA.md", "TOOLS.md", "AGENTS.md", "evals.json"):
+        assert (AGENT_DIR / filename).exists(), filename
+
+
+def test_discovered_by_loader_with_instructions():
+    templates = {t["slug"]: t for t in _discover_templates()}
+    template = templates.get("whatsapp-support-agent")
+    assert template is not None, "whatsapp-support-agent must be discovered from backend/agents"
+    assert template["role"] == "SUPPORT"
+    assert "whatsapp" in template["channels"]
+    assert template["instructions_soul"], "SOUL.md must be attached"
+    assert template["instructions_tools"], "TOOLS.md must be attached"
+    assert template["instructions_persona"], "PERSONA.md must be attached"
+    assert template["instructions_agents"], "AGENTS.md must be attached"
+
+
+def test_platform_template_has_no_tenant_binding():
+    manifest = _manifest()
+    assert "companyId" not in manifest, "platform templates must not hardcode a tenant"
+    assert "companyName" not in manifest
+
+
+def test_every_allowed_tool_resolves_in_registry():
+    manifest = _manifest()
+    unresolved = [
+        name for name in manifest["allowedTools"] if get_tool(canonical_tool_name(name)) is None
+    ]
+    assert unresolved == [], f"allowedTools not found in registry: {unresolved}"
+
+
+def test_allowed_and_forbidden_do_not_overlap():
+    manifest = _manifest()
+    allowed = {canonical_tool_name(n) for n in manifest["allowedTools"]}
+    forbidden = {canonical_tool_name(n) for n in manifest["forbiddenTools"]}
+    assert allowed & forbidden == set(), sorted(allowed & forbidden)
+
+
+def test_agent_grants_no_merchant_approval_writes():
+    """Customer-facing channel agent: every granted tool must be read or an immediate
+    live-conversation write. Any tool in WRITE_TOOL_NAMES would stall a WhatsApp
+    customer behind a merchant approval card."""
+    manifest = _manifest()
+    granted = {canonical_tool_name(n) for n in manifest["allowedTools"]}
+    gated = granted & WRITE_TOOL_NAMES
+    assert gated == set(), f"approval-gated tools must not be granted to this agent: {sorted(gated)}"
+
+
+def test_forbidden_tools_are_real_and_dangerous():
+    manifest = _manifest()
+    forbidden = {canonical_tool_name(n) for n in manifest["forbiddenTools"]}
+    for name in forbidden:
+        assert get_tool(name) is not None, f"forbiddenTools entry does not exist: {name}"
+    for must_block in ("order_cancel", "order_refund", "shipping_update"):
+        assert must_block in forbidden, must_block
+
+
+def test_whatsapp_send_is_immediate_not_gated():
+    manifest = _manifest()
+    granted = {canonical_tool_name(n) for n in manifest["allowedTools"]}
+    assert "whatsapp_send" in granted
+    assert "whatsapp_send" in DIRECT_WRITE_TOOL_NAMES
+    assert "whatsapp_send" not in WRITE_TOOL_NAMES
+
+
+def test_marketplace_entry_matches_catalog_schema():
+    manifest = _manifest()
+    market = manifest.get("marketplace") or {}
+    assert market.get("visible") is True
+    assert market.get("requiredAppSlug"), "companies without the app must not see this agent"
+    assert market.get("category") in {
+        "executive",
+        "sales",
+        "operations",
+        "marketing",
+        "growth",
+        "healthcare",
+        "education",
+        "hospitality",
+        "hr",
+    }
+    assert isinstance(market.get("priceMonthly"), (int, float))
+
+
+def test_evals_scenarios_are_valid():
+    with open(AGENT_DIR / "evals.json", encoding="utf-8") as f:
+        evals = json.load(f)
+    scenarios = evals.get("scenarios") or []
+    assert len(scenarios) >= 10
+    for scenario in scenarios:
+        assert scenario.get("name"), "each scenario needs a name"
+        assert scenario.get("input"), "each scenario needs an input"
+        assert isinstance(scenario.get("forbidden", []), list)
+        tool = scenario.get("expected_tool")
+        if tool:
+            assert get_tool(canonical_tool_name(tool)) is not None, tool
+
+
+def test_soul_has_no_negative_functional_constraints():
+    soul = (AGENT_DIR / "SOUL.md").read_text(encoding="utf-8")
+    banned_patterns = [
+        "مسؤول عن",
+        "مش شأن",
+        "لا أفهم",
+        "لا شأن لي",
+        "فقط ولا",
+    ]
+    hits = [p for p in banned_patterns if p in soul]
+    assert hits == [], f"SOUL.md contains negative functional constraint phrasing: {hits}"
+
+
+def test_persona_carries_human_identity():
+    soul = (AGENT_DIR / "SOUL.md").read_text(encoding="utf-8")
+    persona = (AGENT_DIR / "PERSONA.md").read_text(encoding="utf-8")
+    assert "ياسمين" in soul
+    assert "ياسمين" in persona

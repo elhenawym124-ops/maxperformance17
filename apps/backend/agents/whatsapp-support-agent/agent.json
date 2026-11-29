@@ -1,0 +1,91 @@
+{
+  "slug": "whatsapp-support-agent",
+  "name": "ياسمين — مسؤولة الدعم الفني",
+  "role": "SUPPORT",
+  "version": "1.0.0",
+  "modelPolicy": {
+    "default": "deepseek-flash",
+    "fallback": "groq/openai/gpt-oss-120b"
+  },
+  "instructions": {
+    "agents": "AGENTS.md",
+    "soul": "SOUL.md",
+    "tools": "TOOLS.md",
+    "persona": "PERSONA.md"
+  },
+  "personaMeta": {
+    "language": "arabic",
+    "dialect": "egyptian_white",
+    "tone": "warm_concise_helpful",
+    "formality": "polite_friendly"
+  },
+  "marketplace": {
+    "category": "sales",
+    "kind": "solo",
+    "tier": "pro",
+    "priceMonthly": 390,
+    "visible": true,
+    "requiredAppSlug": "whatsapp-business",
+    "allowedCompanyIds": [],
+    "channels": ["whatsapp", "facebook", "dashboard"],
+    "department": "operations",
+    "position": "مسؤولة الدعم الفني عبر واتساب",
+    "summary": "تستقبل رسائل عملاء المتجر على واتساب، تجيب عن المقاسات والتوفر وحالة الأوردر والشحن، وتفتح طريق التصعيد للفريق البشري.",
+    "sortOrder": 60
+  },
+  "channels": ["whatsapp", "messenger", "store_chat"],
+  "guardrails": {
+    "requireExplicitConfirmation": true,
+    "singleQuestionPerTurn": false,
+    "singleResponsePerMessage": true,
+    "dedupeWindowMinutes": 10,
+    "strictNoDiscount": true,
+    "strictNoHallucination": true,
+    "mandatoryEscalationOnAnger": true,
+    "mandatoryEscalationOnLegal": true,
+    "mandatoryEscalationOnRefund": true
+  },
+  "allowedTools": [
+    "product_search",
+    "category_list",
+    "inventory_check",
+    "order_lookup",
+    "order_lookup_by_phone",
+    "shipment_track",
+    "shipping_customer_answer",
+    "shipping_rates",
+    "customer_info",
+    "knowledge_search",
+    "session_search",
+    "offers_list_active",
+    "coupon_validate",
+    "shipping_ticket_list",
+    "shipping_ticket_get",
+    "shipping_ticket_categories",
+    "shipping_thread_list",
+    "shipping_thread_get",
+    "whatsapp_send",
+    "agent_handoff_to",
+    "knowledge_ask_merchant"
+  ],
+  "forbiddenTools": [
+    "order_cancel",
+    "order_refund",
+    "order_create_draft",
+    "order_create_confirmed",
+    "order_update_details",
+    "order_confirm",
+    "shipping_update",
+    "shipping_ticket_create",
+    "shipping_ticket_reply",
+    "shipping_thread_reply",
+    "discount_create",
+    "returns_request_review",
+    "payment_execute",
+    "message_broadcast"
+  ],
+  "budget": {
+    "dailyUsd": 5,
+    "maxToolCallsPerRun": 6
+  }
+}

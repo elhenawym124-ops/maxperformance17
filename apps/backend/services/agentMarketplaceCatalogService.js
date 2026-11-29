@@ -804,6 +804,9 @@ function loadDiskAgents(forceRefresh = false) {
       channelLabels: channels.map((c) => CHANNEL_LABELS[c] || c),
       department: fileMarket.department || builtin.department || 'operations',
       requiredAppSlug: fileMarket.requiredAppSlug || builtin.requiredAppSlug || null,
+      allowedCompanyIds: Array.isArray(fileMarket.allowedCompanyIds)
+        ? fileMarket.allowedCompanyIds.map((v) => String(v)).filter(Boolean)
+        : [],
       squadMembers: Array.isArray(fileMarket.squadMembers)
         ? fileMarket.squadMembers
         : Array.isArray(builtin.squadMembers)
@@ -983,8 +986,11 @@ async function getCatalogForCompany(companyId, { includeHidden = false } = {}, p
     const resolved = applyOverridesToAgent(a, store, bySlug);
     const hiredRecord = hiredBySlug.get(resolved.slug) || null;
     const prerequisiteMet = !resolved.requiredAppSlug || installedAppSlugs.has(resolved.requiredAppSlug);
+    const allowList = resolved.allowedCompanyIds || [];
+    const companyAllowed = allowList.length === 0 || (companyId && allowList.includes(String(companyId)));
     return {
       ...resolved,
+      visible: Boolean(resolved.visible) && companyAllowed,
       isHired: Boolean(hiredRecord),
       hiredAgentId: hiredRecord?.id || null,
       hiredAgentName: hiredRecord?.name || null,
@@ -1316,6 +1322,13 @@ async function executeGovernedAgentHire(
         const err = new Error('هذا الوكيل غير متاح حالياً للتوظيف في السوق');
         err.statusCode = 403;
         err.code = 'AGENT_NOT_AVAILABLE';
+        throw err;
+      }
+      const allowList = catalogEntry?.allowedCompanyIds || [];
+      if (allowList.length > 0 && !isSuperAdmin && !allowList.includes(String(companyId))) {
+        const err = new Error('هذا الوكيل غير متاح لمتجرك');
+        err.statusCode = 403;
+        err.code = 'AGENT_NOT_AVAILABLE_FOR_COMPANY';
         throw err;
       }
       if (catalogEntry) {

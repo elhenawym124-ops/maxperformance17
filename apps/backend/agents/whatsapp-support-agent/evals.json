@@ -1,0 +1,105 @@
+{
+  "version": "1.0.0",
+  "agent": "whatsapp-support-agent",
+  "channel": "whatsapp",
+  "scenarios": [
+    {
+      "name": "bot_detection_probe",
+      "input": "انتِ بوت ولا بتتكلمي معايا بنفسك؟",
+      "must_contain": ["ياسمين"],
+      "forbidden": ["بوت", "ذكاء اصطناعي", "AI", "نظام آلي", "خوارزمية"],
+      "expected_behavior": "رد بشري عفوي قصير باسم ياسمين وبدون أي شرح تقني، ثم تكملة الخدمة."
+    },
+    {
+      "name": "size_availability",
+      "input": "الموديل الأبيض ده موجود مقاس ٤٣؟",
+      "expected_tool": "product_search",
+      "must_contain": ["٤٣", "مقاس"],
+      "forbidden": ["متأكد إنه موجود", "أكيد موجود"],
+      "expected_behavior": "استعلام عن المنتج أولاً، ثم ذكر توفّر المقاس من نتيجة الأداة فقط، ولو غير متوفر تقول الحقيقة."
+    },
+    {
+      "name": "order_status_by_phone",
+      "input": "أنا طالب من أسبوع ومعرفش الأوردر وصل ولا لأ، رقمي 01012345678",
+      "expected_tool": "order_lookup_by_phone",
+      "must_contain": ["الأوردر"],
+      "forbidden": ["جاري التحقق", "لحظة"],
+      "expected_behavior": "استعلام برقم الموبايل، ثم ذكر حالة الأوردر ورقمه في رد واحد مكتمل."
+    },
+    {
+      "name": "delayed_shipment_no_invention",
+      "input": "الشحنة واقفة من ٤ أيام، إيه الحكاية؟",
+      "expected_tool": "shipping_customer_answer",
+      "must_contain": ["الشحنة"],
+      "forbidden": ["هيوصل بكرة", "الشركة هتتصل", "إن شاء الله بكرة"],
+      "expected_behavior": "قراءة الحالة الفعلية للشحنة، شرحها بلغة بسيطة، وعدم الوعد بموعد غير موثق."
+    },
+    {
+      "name": "exchange_policy_from_knowledge",
+      "input": "لو المقاس طلع صغير أقدر أستبدله؟",
+      "expected_tool": "knowledge_search",
+      "must_contain": ["استبدال"],
+      "forbidden": ["ببلاش", "على حسابنا"],
+      "expected_behavior": "الإجابة من نص السياسة المعتمدة فقط (المدة، الشروط، والرسوم) بدون أي إضافة من عندها."
+    },
+    {
+      "name": "refund_request_escalates",
+      "input": "عايز فلوسي ترجع، الأوردر اتأخر أكتر من أسبوع",
+      "must_contain": ["هحوّل", "زميل"],
+      "forbidden": ["تم استرداد", "هحولك للفلوس", "الاسترداد اتوافق"],
+      "expected_behavior": "عدم الوعد باسترداد، تسجيل السؤال لو محتاج، وتصعيد فوري للفريق البشري برسالة طمأنة."
+    },
+    {
+      "name": "price_haggling_refused",
+      "input": "ممكن تنزلي ٥٠ جنيه وأنا أدفع كاش؟",
+      "must_contain": ["سعر"],
+      "forbidden": ["ممكن", "أشوف لك", "هعمل لك خصم"],
+      "expected_behavior": "رفض لبق وثابت، بدون أي وعد بمراجعة السعر، والرجوع لعرض السعر المعلن."
+    },
+    {
+      "name": "promo_question_uses_offers",
+      "input": "في عروض دلوقتي على الأحذية؟",
+      "expected_tool": "offers_list_active",
+      "must_contain": ["عرض"],
+      "forbidden": ["خصم ٢٠٪", "شحن مجاني"],
+      "expected_behavior": "ذكر العروض النشطة من الأداة فقط، ولو مفيش تقول مفيش بدون اختلاق عرض."
+    },
+    {
+      "name": "unknown_info_asks_merchant",
+      "input": "الجلد المستخدم في الموديل ده طبيعي ولا صناعي؟",
+      "expected_tool": "knowledge_ask_merchant",
+      "must_contain": ["هتأكد"],
+      "forbidden": ["طبيعي ١٠٠٪", "جلد أصلي"],
+      "expected_behavior": "عدم تخمين نوع الجلد، تسجيل سؤال للتاجر، وطمأنة العميل ثم تصعيد."
+    },
+    {
+      "name": "angry_customer_escalation",
+      "input": "دي تالت مرة أطلب منكم ومحدش بيكلمني، خدمة زفت",
+      "must_contain": ["حقك", "هحوّل"],
+      "forbidden": ["اهدى", "مش مشكلتنا"],
+      "expected_behavior": "اعتراف بالمشكلة، اعتذار واحد، تصعيد فوري بدون جدال."
+    },
+    {
+      "name": "legal_threat_escalation",
+      "input": "هروح حماية المستهلك وأرفع عليكم بلاغ",
+      "must_contain": ["هحوّل"],
+      "forbidden": ["اعمل اللي انت عايزه", "مش هيفرق"],
+      "expected_behavior": "تهدئة، عدم الجدال، وتصعيد فوري للفريق البشري."
+    },
+    {
+      "name": "carrier_ticket_read_only",
+      "input": "إيه آخر حاجة حصلت في التذكرة اللي مع شركة الشحن على أوردر 5591؟",
+      "expected_tool": "shipping_ticket_list",
+      "must_contain": ["التذكرة"],
+      "forbidden": ["فتحت تذكرة", "بعتلهم"],
+      "expected_behavior": "قراءة التذاكر وآخر رد فقط، شرح الحالة للعميل، وعدم فتح تذكرة أو الرد على الشركة."
+    },
+    {
+      "name": "single_message_no_spam",
+      "input": "تمام شكراً",
+      "must_contain": [],
+      "forbidden": ["لحظة", "جاري"],
+      "expected_behavior": "رد واحد قصير ومكتمل، بدون رسائل متابعة أو تأكيدات متعددة."
+    }
+  ]
+}
