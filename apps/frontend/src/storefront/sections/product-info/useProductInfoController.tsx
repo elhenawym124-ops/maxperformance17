@@ -99,10 +99,19 @@ export const useProductInfoController = ({
   const isAtelierBuybox =
     (theme.id === 'rose-boutique-eg' || theme.id === 'baladi-market-eg') &&
     variant === 'atelier-buybox';
-  const isButcherAtelier = theme.id === 'butcher-counter-eg';
+  const isButcherAtelier =
+    theme.id === 'butcher-counter-eg' ||
+    variant === 'butcher-atelier' ||
+    variant === 'butcher-atelier-buybox' ||
+    theme.id === 'tpl-065-qassab-noir' ||
+    theme.id === 'tpl-066-lahma-fresh' ||
+    theme.id === 'tpl-067-dahab-meat' ||
+    theme.id === 'tpl-068-baladi-butchery' ||
+    theme.id === 'butcher-shop-eg' ||
+    theme.id === 'prime-butcher-luxe';
   const isWomenProductInfoVariant = isWomenStyleLedger || isWomenUtilityRail;
   const isPerfumeScentBrief = theme.id === 'perfume-eg' && variant === 'scent-brief';
-  const isElessiBagBuybox = variant === 'elessi-bag-buybox';
+  const isElessiBagBuybox = variant === 'elessi-bag-buybox' || theme.id?.includes('bags-');
   const isElessiBuybox = variant === 'elessi-buybox';
   const isElessiSpecBuybox = variant === 'elessi-spec-buybox';
   const isElessiGarageBuybox = variant === 'elessi-garage-buybox';
@@ -110,10 +119,18 @@ export const useProductInfoController = ({
   const isElessiPetBuybox = variant === 'elessi-pet-buybox';
   const isElessiWatchBuybox = variant === 'elessi-watch-buybox';
   const isElessiCareBuybox = variant === 'elessi-care-buybox';
-  const isElessiOrganicBuybox = variant === 'elessi-organic-buybox';
+  const isElessiOrganicBuybox =
+    variant === 'elessi-organic-buybox' ||
+    theme.id === 'tpl-061-bustan-produce' ||
+    theme.id === 'tpl-062-khudra-produce' ||
+    theme.id === 'tpl-063-rawda-produce' ||
+    theme.id === 'tpl-064-mazra3a-produce';
   const isElessiPlantBuybox = variant === 'elessi-plant-buybox';
   const isElessiBikeBuybox = variant === 'elessi-bike-buybox';
-  const isElessiDigitalBuybox = variant === 'elessi-digital-buybox';
+  const isElessiDigitalBuybox =
+    variant === 'elessi-digital-buybox' ||
+    theme.id?.includes('electronics') ||
+    theme.id?.includes('mobiles');
   const isRedlineAuto = theme.id === 'redline-auto';
   const isAnyElessiBuybox =
     isElessiBuybox ||
