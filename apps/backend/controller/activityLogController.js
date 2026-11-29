@@ -1,5 +1,6 @@
 const { getSharedPrismaClient } = require('../services/sharedDatabase');
 const { validationResult } = require('express-validator');
+const { fetchUsersLookupMap } = require('../utils/facebookAuditLog');
 
 /**
  * الحصول على نشاطات المستخدم الحالي
@@ -338,12 +339,21 @@ exports.getCompanyActivities = async (req, res) => {
       prisma.activityLog.count({ where })
     ]);
 
-    // Parse metadata و tags
-    const activities = activitiesRaw.map(activity => ({
-      ...activity,
-      metadata: activity.metadata ? JSON.parse(activity.metadata) : null,
-      tags: activity.tags ? JSON.parse(activity.tags) : null
-    }));
+    // Parse metadata و tags + إرفاق بيانات المستخدم
+    const userMap = await fetchUsersLookupMap(
+      prisma,
+      activitiesRaw.map(activity => activity.userId)
+    );
+    const activities = activitiesRaw.map(activity => {
+      const userObj = activity.userId ? userMap.get(activity.userId) || null : null;
+      return {
+        ...activity,
+        user: userObj,
+        userInfo: userObj,
+        metadata: activity.metadata ? JSON.parse(activity.metadata) : null,
+        tags: activity.tags ? JSON.parse(activity.tags) : null
+      };
+    });
 
     res.json({
       success: true,
@@ -513,12 +523,21 @@ exports.getUserActivities = async (req, res) => {
       prisma.activityLog.count({ where })
     ]);
 
-    // Parse metadata و tags
-    const activities = activitiesRaw.map(activity => ({
-      ...activity,
-      metadata: activity.metadata ? JSON.parse(activity.metadata) : null,
-      tags: activity.tags ? JSON.parse(activity.tags) : null
-    }));
+    // Parse metadata و tags + إرفاق بيانات المستخدم
+    const userMap = await fetchUsersLookupMap(
+      prisma,
+      activitiesRaw.map(activity => activity.userId)
+    );
+    const activities = activitiesRaw.map(activity => {
+      const userObj = activity.userId ? userMap.get(activity.userId) || null : null;
+      return {
+        ...activity,
+        user: userObj,
+        userInfo: userObj,
+        metadata: activity.metadata ? JSON.parse(activity.metadata) : null,
+        tags: activity.tags ? JSON.parse(activity.tags) : null
+      };
+    });
 
     // إحصائيات المستخدم
     const userStatsData = await prisma.activityLog.groupBy({
