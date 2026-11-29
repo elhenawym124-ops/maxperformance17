@@ -581,22 +581,29 @@ const acceptEmployeeInvitation = async (req, res) => {
     let user = existingUser;
 
     if (!user) {
-      // إنشاء مستخدم جديد
-      user = await prisma.user.create({
-        data: {
-          email: normalizedEmail,
-          password: hashedPassword,
-          firstName: cleanFirstName,
-          lastName: cleanLastName,
-          phone: phone ? phone.trim() : null,
-          role: invitation.role || 'AGENT',
-          companyId: invitation.companyId,
-          timezone: invitation.company?.timezone || 'Africa/Cairo',
-          isActive: true,
-          isEmailVerified: true,
-          emailVerifiedAt: new Date()
-        }
-      });
+      // إنشاء مستخدم جديد — مع تحمّل سباق النقر المزدوج: لو طلب متوازي أنشأ نفس الإيميل
+      // بين الـfindUnique والـcreate بيرمي Prisma P2002 → نجيب المستخدم الموجود ونكمل المسار عادي
+      try {
+        user = await prisma.user.create({
+          data: {
+            email: normalizedEmail,
+            password: hashedPassword,
+            firstName: cleanFirstName,
+            lastName: cleanLastName,
+            phone: phone ? phone.trim() : null,
+            role: invitation.role || 'AGENT',
+            companyId: invitation.companyId,
+            timezone: invitation.company?.timezone || 'Africa/Cairo',
+            isActive: true,
+            isEmailVerified: true,
+            emailVerifiedAt: new Date()
+          }
+        });
+      } catch (e) {
+        if (e?.code !== 'P2002') throw e;
+        user = await prisma.user.findUnique({ where: { email: normalizedEmail } });
+        if (!user) throw e;
+      }
     } else {
       // تحديث بيانات المستخدم الحالي إن لم تكن مكتملة
       await prisma.user.update({
