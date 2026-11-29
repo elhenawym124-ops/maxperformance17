@@ -325,11 +325,10 @@ if [ -f "$DEPLOY_STAGING/ai-service.tar.gz" ]; then
     echo "🗄️ Running ai-service database migrations..."
     "$UV_BIN" run alembic upgrade head 2>&1 || echo "⚠️ Migration failed (non-fatal)"
 
-    echo "🌱 Seeding agent templates..."
-    "$UV_BIN" run python -m scripts.seed_agent_templates 2>&1 || {
-      echo "❌ [FATAL] AI agent template seeding failed — aborting deployment (seed fail-closed)"
-      exit 1
-    }
+    # NOTE: agent-template seeding intentionally runs AFTER the backend tarball is
+    # synced (search "🌱 Seeding agent templates"). Seeding here reads
+    # /var/www/backend2/agents BEFORE the new files land, so every newly added
+    # agent contract was seeded one deploy late.
 
     echo "📋 Migrating custom_instructions to PERSONA.md..."
     "$UV_BIN" run python -m scripts.migrate_custom_instructions_to_persona 2>&1 || echo "⚠️ Migration skipped (non-fatal)"
@@ -434,6 +433,18 @@ if [ -f "$DEPLOY_STAGING/backend.tar.gz" ]; then
     "$DEPLOY_STAGING/backend_extract/backend/" /var/www/backend2/
   sudo mkdir -p /var/www/backend2/logs
   sudo chown -R $USER:$USER /var/www/backend2 || true
+
+  # 🌱 Seed agent templates — MUST run after backend/agents is in place, otherwise
+  # the seed reads the previous deploy's contracts (new agents lag one deploy).
+  if [ -d /var/www/ai-service/.venv ]; then
+    echo "🌱 Seeding agent templates..."
+    ( cd /var/www/ai-service && "$UV_BIN" run python -m scripts.seed_agent_templates 2>&1 ) || {
+      echo "❌ [FATAL] AI agent template seeding failed — aborting deployment (seed fail-closed)"
+      exit 1
+    }
+  else
+    echo "⚠️ ai-service .venv missing — skipping agent template seeding"
+  fi
   
   # Restore .env strategy: backup first (preserves real secrets), then fallback to template
   if [ -f "/tmp/backend_env_backup.env" ]; then
