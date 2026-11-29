@@ -445,7 +445,20 @@ async function getNotificationLogs(req, res) {
     const where = { companyId };
 
     if (category) where.category = category;
-    if (eventType) where.eventType = eventType;
+    if (eventType) {
+      where.eventType = eventType === 'ABANDONED_CART'
+        ? {
+            in: [
+              'ABANDONED_CART',
+              'INCOMPLETE_CART_FIRST_APPEARANCE',
+              'CART_ABANDONED_1H',
+              'CART_ABANDONED_24H',
+              'CART_ABANDONED_72H',
+              'CART_ABANDONED_WITH_DISCOUNT'
+            ]
+          }
+        : eventType;
+    }
     if (status) where.status = status;
 
     if (startDate || endDate) {
@@ -576,7 +589,7 @@ async function getStatusReport(req, res) {
     // ORDER / ORDERS / ABANDONED_CART فعلاً.
     // لو اتبعت category في الـ query (مفصولة بفواصل — زي إشعارات العملاء MARKETING)
     // نستخدمها بدل فئات الطلبات الافتراضية.
-    const categories = String(category || '')
+    const categories = String(category || req.query.categories || '')
       .split(',')
       .map((c) => c.trim())
       .filter(Boolean);

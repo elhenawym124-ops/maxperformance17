@@ -72,6 +72,11 @@ export const EVENT_LABELS: Record<string, string> = {
   ORDER_RETURNED: 'تم الإرجاع',
   PAYMENT_REMINDER: 'تذكير بالدفع',
   ABANDONED_CART: 'سلة متروكة',
+  INCOMPLETE_CART_FIRST_APPEARANCE: 'سلة متروكة - 15 دقيقة',
+  CART_ABANDONED_1H: 'تذكير سلة - ساعة',
+  CART_ABANDONED_24H: 'تذكير سلة - 24 ساعة',
+  CART_ABANDONED_72H: 'تذكير سلة - 72 ساعة',
+  CART_ABANDONED_WITH_DISCOUNT: 'تذكير سلة مع خصم',
   WELCOME_MESSAGE: 'رسالة ترحيب',
 };
 

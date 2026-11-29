@@ -223,4 +223,14 @@ describe('GET /whatsapp/notifications/status-report', () => {
     expect(body.items).toEqual([]);
     expect(body.warning).toBeDefined();
   });
+
+  test('يقبل معامل categories الجمع من الواجهة (ORDERS,ORDER,ABANDONED_CART)', async () => {
+    const prisma = buildPrisma({ logs: [makeLog({ category: 'ABANDONED_CART', eventType: 'CART_ABANDONED_24H' })], total: 1 });
+    const { req, res } = makeReqRes(prisma, { categories: 'ORDERS,ORDER,ABANDONED_CART' });
+    await getStatusReport(req, res);
+
+    const where = prisma.whatsAppNotificationLog.findMany.mock.calls[0][0].where;
+    expect(where.category).toEqual({ in: ['ORDERS', 'ORDER', 'ABANDONED_CART'] });
+    expect(res.json.mock.calls[0][0].summary.total).toBe(1);
+  });
 });

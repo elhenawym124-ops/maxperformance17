@@ -57,6 +57,41 @@ function humanizeEventType(code: string): string {
     .toLowerCase();
 }
 
+function normalizeStatusReportResponse(payload: any): StatusReportData | null {
+  if (!payload) return null;
+  if (payload.data && (payload.data.totals || payload.data.byEvent)) {
+    return payload.data as StatusReportData;
+  }
+  const summary = payload.summary;
+  const byStatus = Array.isArray(payload.byStatus) ? payload.byStatus : null;
+  if (!summary && !byStatus) return null;
+
+  const byEvent: StatusReportData["byEvent"] = {};
+  for (const row of byStatus || []) {
+    if (!row?.eventType) continue;
+    byEvent[row.eventType] = {
+      total: row.total || 0,
+      meta: row.meta || 0,
+      regular: row.regular || 0,
+      delivered: (row.delivered || 0) + (row.read || 0) + (row.sent || 0),
+      failed: row.failed || 0,
+    };
+  }
+
+  return {
+    range: payload.range || { startDate: "", endDate: "" },
+    totals: {
+      total: summary?.total || 0,
+      meta: summary?.meta || 0,
+      regular: summary?.regular || 0,
+      delivered: (summary?.delivered || 0) + (summary?.read || 0) + (summary?.sent || 0),
+      failed: summary?.failed || 0,
+    },
+    byEvent,
+    items: Array.isArray(payload.items) ? payload.items : [],
+  };
+}
+
 export default function StatusReportTab({ statuses, config }: StatusReportTabProps) {
   const { t } = useTranslation();
   const noun = config.entityLabel ?? { singular: "حالة", plural: "حالات" };
@@ -110,10 +145,11 @@ export default function StatusReportTab({ statuses, config }: StatusReportTabPro
             ...dates,
             categories,
             eventTypes,
+            limit: 500,
           },
         }
       );
-      setData(res.data?.data || null);
+      setData(normalizeStatusReportResponse(res.data));
     } catch {
       toast.error(t("orders.reportLoadFailed", "فشل تحميل تقرير الإرسال"));
       setData(null);

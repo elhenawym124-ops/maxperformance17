@@ -10,7 +10,7 @@ const { isCartConvertedOrDismissed, normalizePhoneSuffix } = require('../utils/c
  */
 
 const DEFAULT_WINDOWS = [
-  { eventType: 'CART_ABANDONED_1H', settingKey: 'abandonedCartFirstReminder', defaultHours: 1, spanHours: 2 },
+  { eventType: 'CART_ABANDONED_1H', settingKey: 'abandonedCartFirstReminder', defaultHours: 1, spanHours: 12 },
   { eventType: 'CART_ABANDONED_24H', settingKey: 'abandonedCartSecondReminder', defaultHours: 24, spanHours: 24 },
   { eventType: 'CART_ABANDONED_72H', settingKey: 'abandonedCartThirdReminder', defaultHours: 72, spanHours: 24 }
 ];
