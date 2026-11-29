@@ -1070,6 +1070,9 @@ const TikTokPublish = React.lazy(
 const YoutubePublish = React.lazy(
   () => import("./pages/youtube-publish/YoutubePublish"),
 );
+const PublishingHub = React.lazy(
+  () => import("./pages/publishing/PublishingHub"),
+);
 const TikTokShop = React.lazy(() => import("./pages/tiktok-shop/TikTokShop"));
 const TikTokSettings = React.lazy(() => import("./pages/tiktok-settings/TikTokSettings"));
 
@@ -5301,6 +5304,14 @@ const AppContent = () => {
                       <AppAccessRoute requiredAppSlugs={['youtube-publish']}>
                         <YoutubePublish />
                       </AppAccessRoute>
+                    </Layout>
+                  }
+                />
+                <Route
+                  path="/publishing"
+                  element={
+                    <Layout>
+                      <PublishingHub />
                     </Layout>
                   }
                 />

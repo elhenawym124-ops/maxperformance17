@@ -1,0 +1,184 @@
+import type {
+  PlatformKey,
+  PostStatus,
+  SocialPost,
+  SocialPostStatusFilter,
+  TargetStatus,
+} from "../../services/socialPublishingService";
+
+export const PLATFORM_LABELS: Record<PlatformKey, string> = {
+  FACEBOOK: "فيسبوك",
+  INSTAGRAM: "إنستجرام",
+  TIKTOK: "تيك توك",
+  YOUTUBE: "يوتيوب",
+  TELEGRAM: "تيليجرام",
+  WHATSAPP: "واتساب",
+};
+
+export const platformLabel = (platform: PlatformKey): string =>
+  PLATFORM_LABELS[platform] ?? platform;
+
+interface StatusMeta {
+  label: string;
+  pill: string;
+}
+
+export const POST_STATUS_META: Record<PostStatus, StatusMeta> = {
+  DRAFT: {
+    label: "مسودة",
+    pill: "border-border/70 bg-muted/60 text-muted-foreground",
+  },
+  SCHEDULED: {
+    label: "مجدول",
+    pill: "border-persimmon/30 bg-persimmon/10 text-persimmon",
+  },
+  PUBLISHING: {
+    label: "قيد النشر",
+    pill: "border-petrol/30 bg-petrol/10 text-petrol",
+  },
+  PUBLISHED: {
+    label: "منشور",
+    pill: "border-success/30 bg-success/10 text-success",
+  },
+  PARTIAL: {
+    label: "جزئي",
+    pill: "border-warning/30 bg-warning/10 text-warning",
+  },
+  FAILED: {
+    label: "فشل",
+    pill: "border-destructive/30 bg-destructive/10 text-destructive",
+  },
+  CANCELLED: {
+    label: "ملغي",
+    pill: "border-border/70 bg-background text-muted-foreground",
+  },
+};
+
+export const TARGET_STATUS_META: Record<TargetStatus, StatusMeta> = {
+  PENDING: {
+    label: "بالانتظار",
+    pill: "border-border/70 bg-muted/60 text-muted-foreground",
+  },
+  PUBLISHING: {
+    label: "قيد النشر",
+    pill: "border-petrol/30 bg-petrol/10 text-petrol",
+  },
+  PUBLISHED: {
+    label: "منشور",
+    pill: "border-success/30 bg-success/10 text-success",
+  },
+  FAILED: {
+    label: "فشل",
+    pill: "border-destructive/30 bg-destructive/10 text-destructive",
+  },
+  CANCELLED: {
+    label: "ملغي",
+    pill: "border-border/70 bg-background text-muted-foreground",
+  },
+};
+
+export const STATUS_FILTERS: { value: SocialPostStatusFilter; label: string }[] =
+  [
+    { value: "ALL", label: "الكل" },
+    { value: "SCHEDULED", label: "مجدول" },
+    { value: "PUBLISHING", label: "قيد النشر" },
+    { value: "PUBLISHED", label: "منشور" },
+    { value: "PARTIAL", label: "جزئي" },
+    { value: "FAILED", label: "فشل" },
+    { value: "DRAFT", label: "مسودة" },
+    { value: "CANCELLED", label: "ملغي" },
+  ];
+
+export const targetKey = (platform: PlatformKey, ref: string): string =>
+  `${platform}:${ref}`;
+
+export function formatDateTime(value?: string | null): string {
+  if (!value) return "—";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "—";
+  return date.toLocaleString("ar-EG", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+export function extractErrorMessage(err: unknown): string {
+  if (err && typeof err === "object") {
+    const e = err as {
+      response?: {
+        data?: {
+          error?: string | { message?: string };
+          message?: string;
+        };
+      };
+      message?: string;
+    };
+    const errField = e.response?.data?.error;
+    if (typeof errField === "string" && errField.trim()) return errField;
+    if (errField && typeof errField === "object" && errField.message)
+      return errField.message;
+    if (e.response?.data?.message) return e.response.data.message;
+    if (e.message) return e.message;
+  }
+  return "حدث خطأ غير متوقع";
+}
+
+export function defaultScheduleValue(): string {
+  const d = new Date(Date.now() + 30 * 60 * 1000);
+  d.setSeconds(0, 0);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+export function isPostLive(post: SocialPost): boolean {
+  return (
+    post.status === "PUBLISHING" ||
+    post.targets.some((target) => target.status === "PUBLISHING")
+  );
+}
+
+export const actionLabelByStatus: Record<
+  PostStatus,
+  { canPublish: boolean; canCancel: boolean; canRetry: boolean; canDelete: boolean }
+> = {
+  DRAFT: { canPublish: true, canCancel: false, canRetry: false, canDelete: true },
+  SCHEDULED: {
+    canPublish: true,
+    canCancel: true,
+    canRetry: false,
+    canDelete: true,
+  },
+  PUBLISHING: {
+    canPublish: false,
+    canCancel: true,
+    canRetry: false,
+    canDelete: false,
+  },
+  PUBLISHED: {
+    canPublish: false,
+    canCancel: false,
+    canRetry: false,
+    canDelete: true,
+  },
+  PARTIAL: {
+    canPublish: false,
+    canCancel: false,
+    canRetry: true,
+    canDelete: true,
+  },
+  FAILED: {
+    canPublish: false,
+    canCancel: false,
+    canRetry: true,
+    canDelete: true,
+  },
+  CANCELLED: {
+    canPublish: true,
+    canCancel: false,
+    canRetry: true,
+    canDelete: true,
+  },
+};

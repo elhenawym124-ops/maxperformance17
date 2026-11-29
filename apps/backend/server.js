@@ -1815,6 +1815,16 @@ if (process.env.YOUTUBE_CRON !== "off") {
   }
 }
 
+// Start Unified Social Publishing scheduling cron (one post → many destinations)
+if (process.env.SOCIAL_PUBLISH_CRON !== "off") {
+  try {
+    const { startSocialPublishCron } = require("./cron/socialPublishCron");
+    startSocialPublishCron();
+  } catch (error) {
+    console.error("❌ [SOCIAL-PUBLISH-CRON] Failed to start:", error);
+  }
+}
+
 // 🧹 Activity log retention — يُقلّم نبضات النشاط (PULSE) القديمة ليمنع تضخم الجدول
 try {
   const { startActivityLogRetentionCron } = require("./cron/activityLogRetentionCron");
@@ -2197,6 +2207,9 @@ app.use("/api/v1/tiktok/messaging", require("./routes/tiktokMessagingRoutes"));
 // YouTube integrations (publish / auth)
 app.use("/api/v1/youtube/auth", require("./routes/youtubeAuthRoutes"));
 app.use("/api/v1/youtube/publish", require("./routes/youtubePublishRoutes"));
+
+// Unified Social Publishing — one post fanned out to every connected destination
+app.use("/api/v1/social-publishing", require("./routes/socialPublishRoutes"));
 
 // Amazon Affiliate (Amazon Associates product import / buy-on-Amazon)
 app.use("/api/v1/amazon-affiliate", require("./routes/amazonAffiliateRoutes"));

@@ -20,6 +20,7 @@
     "test:performance": "jest --testPathPattern=performance.test.js --testTimeout=60000",
     "test:integration": "jest --testPathPattern=integration --testTimeout=45000",
     "test:learning": "jest --testPathPattern=continuous-learning --testTimeout=30000",
+    "test:social-publishing": "node scripts/social/publish-selftest.js && node scripts/social/adapters-selftest.js",
     "security:isolation": "bash scripts/check-isolation.sh",
     "security:isolation-simple": "powershell -ExecutionPolicy Bypass -File scripts/check-isolation-simple.ps1",
     "security:isolation-basic": "node scripts/check-isolation-basic.js",

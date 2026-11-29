@@ -1,0 +1,81 @@
+// Unified Social Publishing — one post, many destinations.
+// Reuses the existing per-platform account stores (facebookPage, tiktokAccount,
+// youTubeAccount, telegramConfig, whatsAppSession). No credentials are duplicated here.
+// companyId is a plain string (no FK) to stay decoupled, same as youtube.prisma / tiktok.prisma.
+
+enum SocialPlatform {
+  FACEBOOK
+  INSTAGRAM
+  TIKTOK
+  YOUTUBE
+  TELEGRAM
+  WHATSAPP
+
+  @@map("social_platform")
+}
+
+enum SocialPostStatus {
+  DRAFT
+  SCHEDULED
+  PUBLISHING
+  PUBLISHED
+  PARTIAL
+  FAILED
+  CANCELLED
+
+  @@map("social_post_status")
+}
+
+enum SocialTargetStatus {
+  PENDING
+  PUBLISHING
+  PUBLISHED
+  FAILED
+  CANCELLED
+
+  @@map("social_target_status")
+}
+
+model SocialPost {
+  id          String           @id @default(cuid())
+  companyId   String
+  body        String           @db.Text
+  linkUrl     String?
+  mediaUrls   Json             @default("[]")
+  status      SocialPostStatus @default(DRAFT)
+  scheduledAt DateTime?
+  publishedAt DateTime?
+  createdBy   String?
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  targets SocialPostTarget[]
+
+  @@index([companyId, createdAt(sort: Desc)])
+  @@index([status, scheduledAt])
+  @@map("social_posts")
+}
+
+model SocialPostTarget {
+  id           String             @id @default(cuid())
+  postId       String
+  companyId    String
+  platform     SocialPlatform
+  targetRef    String // facebook pageId | instagramAccountId | tiktok openId | youtube channelId | telegram "<configId>|<chatId>" | whatsapp "<sessionId>|<jid>"
+  targetName   String?
+  status       SocialTargetStatus @default(PENDING)
+  externalId   String?
+  permalink    String?            @db.Text
+  errorMessage String?            @db.Text
+  attempts     Int                @default(0)
+  publishedAt  DateTime?
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+
+  post SocialPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@index([postId])
+  @@index([companyId, platform])
+  @@index([status, createdAt])
+  @@map("social_post_targets")
+}

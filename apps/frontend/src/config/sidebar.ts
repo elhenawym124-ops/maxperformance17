@@ -1613,6 +1613,7 @@ export const getSidebarConfig = (
                     label: isEn ? 'Publishing & Channels' : 'النشر والقنوات',
                     children: [
                         { to: '/broadcast', label: isEn ? 'Broadcast' : t('sidebar.broadcast'), hidden: !isAppActive('crm-basic') },
+                        { to: '/publishing', label: isEn ? 'Publishing Hub' : 'إدارة النشر' },
                         { to: '/tiktok/publish', label: isEn ? 'TikTok Publish' : t('sidebar.tiktokPublish'), hidden: !isAppActive('tiktok-integrations') },
                         { to: '/youtube/publish', label: isEn ? 'YouTube Publish' : (t('sidebar.youtubePublish') || 'نشر يوتيوب'), hidden: !isAppActive('youtube-publish') },
                         { to: '/tiktok/shop', label: isEn ? 'TikTok Shop' : t('sidebar.tiktokShop'), hidden: !isAppActive('tiktok-integrations') },
