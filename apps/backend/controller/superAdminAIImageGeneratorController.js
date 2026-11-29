@@ -72,7 +72,7 @@ exports.listCompanies = async (req, res) => {
   try {
     const prisma = getSharedPrismaClient();
     const companies = await prisma.company.findMany({
-      select: { id: true, name: true, domain: true, isActive: true },
+      select: { id: true, name: true, website: true, isActive: true },
       orderBy: { name: 'asc' },
     });
 
@@ -81,8 +81,9 @@ exports.listCompanies = async (req, res) => {
     });
     const config = parseConfig(setting?.config);
 
-    const result = companies.map(c => ({
+    const result = companies.map(({ website, ...c }) => ({
       ...c,
+      domain: website || null,
       overrides: config.companies?.[c.id] || null,
       effectiveTier: config.companies?.[c.id]?.tier || config.defaultTier,
       enabled: config.companies?.[c.id]?.enabled !== undefined ? config.companies[c.id].enabled : true,
