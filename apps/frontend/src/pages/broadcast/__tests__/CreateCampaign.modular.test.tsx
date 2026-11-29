@@ -58,7 +58,7 @@ describe("CreateCampaign Modular Subcomponents", () => {
         <CreateCampaignHeader previewMode={false} onTogglePreview={onToggle} />
       );
 
-      expect(screen.getByText("إنشاء حملة برودكاست جديدة")).toBeTruthy();
+      expect(screen.getByText("حملة ماسنجر جديدة")).toBeTruthy();
       expect(screen.getByText("معاينة")).toBeTruthy();
 
       fireEvent.click(screen.getByText("معاينة"));

@@ -19,6 +19,7 @@ interface ScheduledCampaign {
   name: string;
   message: string;
   targetAudience: string;
+  channel?: string;
   scheduledAt: string;
   status: "scheduled" | "paused" | "cancelled";
   recipientCount: number;
@@ -53,8 +54,11 @@ const ScheduledCampaigns: React.FC = () => {
     try {
       setLoading(true);
 
-      // Load scheduled campaigns from API
-      const campaignsData = await broadcastService.getCampaigns();
+      // Load Facebook (Messenger) campaigns from API
+      const campaignsData = await broadcastService.getCampaigns(
+        { channel: "facebook" },
+        { limit: 50 },
+      );
 
       const allCampaigns = Array.isArray(campaignsData)
         ? campaignsData
@@ -227,7 +231,7 @@ const ScheduledCampaigns: React.FC = () => {
       {/* Header */}
       <div className="flex items-center justify-between">
         <h3 className="text-lg leading-6 font-medium text-foreground">
-          الحملات المجدولة ({filteredCampaigns.length})
+          حملات فيسبوك ({filteredCampaigns.length})
         </h3>
       </div>
 
@@ -304,6 +308,9 @@ const ScheduledCampaigns: React.FC = () => {
                         className={`px-2 py-1 text-xs font-medium rounded-full ${getStatusColor(campaign.status)}`}
                       >
                         {getStatusText(campaign.status)}
+                      </span>
+                      <span className="px-2 py-1 text-xs font-medium rounded-full border border-primary/20 bg-primary/10 text-primary">
+                        {campaign.channel === "whatsapp" ? "واتساب" : "فيسبوك"}
                       </span>
                       <span
                         className={`px-2 py-1 text-xs font-medium rounded-full ${getPriorityColor(campaign.priority)}`}

@@ -62,8 +62,8 @@ const CampaignAnalytics: React.FC = () => {
     try {
       setLoading(true);
 
-      console.log("📊 Loading analytics data for period:", selectedPeriod);
-      const response = await broadcastService.getAnalytics(selectedPeriod);
+      console.log("📊 Loading Facebook analytics data for period:", selectedPeriod);
+      const response = await broadcastService.getAnalytics(selectedPeriod, "facebook");
       console.log("📊 Analytics response:", response);
 
       // Handle different response formats
@@ -163,7 +163,7 @@ const CampaignAnalytics: React.FC = () => {
       {/* Period Selector */}
       <div className="flex items-center justify-between">
         <h3 className="text-lg leading-6 font-medium text-foreground">
-          إحصائيات الحملات
+          إحصائيات حملات فيسبوك
         </h3>
         <div className="flex items-center space-x-2 space-x-reverse">
           <label className="text-sm text-muted-foreground">الفترة:</label>

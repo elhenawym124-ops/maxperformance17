@@ -61,10 +61,10 @@ const BroadcastDashboard: React.FC = () => {
     try {
       setLoading(true);
 
-      // Load campaigns and stats from API
+      // Load Facebook (Messenger) campaigns and channel-scoped stats
       const [campaignsData, statsData] = await Promise.all([
-        broadcastService.getCampaigns(),
-        broadcastService.getAnalytics(),
+        broadcastService.getCampaigns({ channel: "facebook" }, { limit: 50 }),
+        broadcastService.getAnalytics("30d", "facebook"),
       ]);
 
       // Extract campaigns array from response
@@ -130,6 +130,8 @@ const BroadcastDashboard: React.FC = () => {
         return "مجدولة";
       case "sent":
         return "تم الإرسال";
+      case "completed":
+        return "مكتملة";
       case "cancelled":
         return "ملغية";
       default:
@@ -139,11 +141,11 @@ const BroadcastDashboard: React.FC = () => {
 
   const tabs = [
     { id: "overview", name: "نظرة عامة", icon: ChartBarIcon },
-    { id: "create", name: "إنشاء حملة", icon: PlusIcon },
-    { id: "scheduled", name: "الحملات المجدولة", icon: CalendarIcon },
-    { id: "analytics", name: "الإحصائيات", icon: ChartBarIcon },
+    { id: "create", name: "حملة ماسنجر جديدة", icon: PlusIcon },
+    { id: "scheduled", name: "حملات فيسبوك المجدولة", icon: CalendarIcon },
+    { id: "analytics", name: "إحصائيات فيسبوك", icon: ChartBarIcon },
     { id: "lists", name: "قوائم العملاء", icon: UserGroupIcon },
-    { id: "settings", name: "الإعدادات", icon: Cog6ToothIcon },
+    { id: "settings", name: "إعدادات فيسبوك", icon: Cog6ToothIcon },
   ];
 
   if (loading) {
@@ -163,17 +165,21 @@ const BroadcastDashboard: React.FC = () => {
             <MegaphoneIcon className="size-4 text-foreground/80" />
           </div>
           <div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-lg font-bold tracking-tight text-foreground">
-                لوحة البرودكاست
+                برودكاست فيسبوك (ماسنجر)
               </h1>
+              <span className="inline-flex items-center gap-1 rounded-full border border-primary/20 bg-primary/10 px-2 py-0.5 text-[11px] font-mono tabular-nums text-primary">
+                <span className="size-1.5 rounded-full bg-primary" />
+                Facebook Messenger
+              </span>
               <span className="inline-flex items-center gap-1 rounded-full border border-border/70 bg-muted/40 px-2 py-0.5 text-[11px] font-mono tabular-nums text-muted-foreground">
                 <span className="size-1.5 rounded-full bg-success" />
                 {stats?.activeCampaigns ?? 0} حملة نشطة
               </span>
             </div>
             <p className="text-xs text-muted-foreground">
-              إدارة حملات الرسائل الجماعية ومتابعة معدلات الفتح والتفاعل
+              حملات ماسنجر ومتابعة معدلات التسليم والفتح
             </p>
           </div>
         </div>
@@ -185,7 +191,7 @@ const BroadcastDashboard: React.FC = () => {
             className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-primary text-primary-foreground text-xs font-medium hover:opacity-90 active:scale-[0.98] transition-all shrink-0 cursor-pointer shadow-xs"
           >
             <PlusIcon className="size-3.5" />
-            <span>حملة جديدة</span>
+            <span>حملة ماسنجر</span>
           </button>
         </div>
       </div>
@@ -330,6 +336,10 @@ const BroadcastDashboard: React.FC = () => {
                         </div>
 
                         <div className="flex items-center gap-2 shrink-0">
+                          <span className="inline-flex items-center gap-1 rounded-full border border-primary/20 bg-primary/10 px-2 py-0.5 text-[11px] font-mono text-primary">
+                            <span className="size-1.5 rounded-full bg-primary" />
+                            {campaign.channel === "whatsapp" ? "واتساب" : "فيسبوك"}
+                          </span>
                           <span
                             className={cn(
                               "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-mono border",

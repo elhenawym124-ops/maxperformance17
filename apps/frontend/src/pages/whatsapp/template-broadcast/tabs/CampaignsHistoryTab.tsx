@@ -318,6 +318,12 @@ export const CampaignsHistoryTab: React.FC<CampaignsHistoryTabProps> = ({
 
                 <div className="flex items-center gap-2 shrink-0">
                   <Badge
+                    variant="outline"
+                    className="shrink-0 border-success/30 bg-success/10 text-[10px] font-mono px-2 py-0.5 text-success"
+                  >
+                    {c.channel === 'facebook' ? 'فيسبوك' : 'واتساب'}
+                  </Badge>
+                  <Badge
                     variant={getStatusBadgeVariant(c.status)}
                     className="shrink-0 text-[10px] font-mono px-2 py-0.5"
                   >

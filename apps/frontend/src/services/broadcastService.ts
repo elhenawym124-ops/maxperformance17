@@ -305,8 +305,12 @@ class BroadcastService {
   }
 
   // Analytics methods
-  async getAnalytics(period: string = "30d"): Promise<BroadcastAnalytics> {
-    return this.makeRequest(`/broadcast/analytics?period=${period}`);
+  async getAnalytics(
+    period: string = "30d",
+    channel?: "facebook" | "whatsapp",
+  ): Promise<BroadcastAnalytics> {
+    const channelQuery = channel ? `&channel=${channel}` : "";
+    return this.makeRequest(`/broadcast/analytics?period=${period}${channelQuery}`);
   }
 
   async getCampaignAnalytics(campaignId: string): Promise<any> {

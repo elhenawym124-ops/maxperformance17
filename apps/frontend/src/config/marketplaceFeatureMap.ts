@@ -478,7 +478,7 @@ export const marketplaceFeatureMap: MarketplaceFeatureMapEntry[] = [
     currentGate: "broadcast-pro",
     legacyGate: "crm-basic",
     routes: [
-      { path: "/broadcast", label: "Broadcast" },
+      { path: "/broadcast", label: "برودكاست فيسبوك (ماسنجر)" },
       { path: "/facebook/create-post", label: "إنشاء منشور" },
       { path: "/telegram/bulk-messages", label: "رسائل تليجرام جماعية" },
     ],

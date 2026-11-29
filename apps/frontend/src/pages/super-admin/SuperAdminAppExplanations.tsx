@@ -60,7 +60,7 @@ const ROUTE_OPTIONS = [
   { value: "/orders", label: "الطلبات" },
   { value: "/customers", label: "العملاء" },
   { value: "/conversations", label: "المحادثات" },
-  { value: "/broadcast", label: "الحملات والرسائل" },
+  { value: "/broadcast", label: "برودكاست فيسبوك (ماسنجر)" },
   { value: "/invoices", label: "الفواتير" },
   { value: "/settings", label: "الإعدادات" },
   { value: "/facebook-inbox", label: "رسائل فيسبوك" },

@@ -390,10 +390,17 @@ exports.getCampaigns = async (req, res) => {
 
     const skip = (parseInt(page) - 1) * parseInt(limit);
 
+    // Facebook is the default channel for rows created before the channel column existed (null).
+    const channelFilter = channel
+      ? channel === 'facebook'
+        ? { OR: [{ channel: 'facebook' }, { channel: null }] }
+        : { channel }
+      : {};
+
     const where = {
       companyId,
       ...(status && { status }),
-      ...(channel && { channel })
+      ...channelFilter
     };
 
     console.log('🔄 [GET CAMPAIGNS] تنفيذ استعلام قاعدة البيانات');
@@ -1127,7 +1134,13 @@ exports.getAnalytics = async (req, res) => {
   try {
     console.log('📊 [GET ANALYTICS] بدء جلب إحصائيات البرودكاست');
     const companyId = req.user.companyId;
-    const { period = '30d' } = req.query;
+    const { period = '30d', channel } = req.query;
+    // Facebook is the default channel for rows created before the channel column existed (null).
+    const channelFilter = channel
+      ? channel === 'facebook'
+        ? { OR: [{ channel: 'facebook' }, { channel: null }] }
+        : { channel }
+      : {};
     console.log(`🔍 [GET ANALYTICS] معرف الشركة: ${companyId}, الفترة: ${period}`);
 
     // حساب التاريخ بناءً على الفترة
@@ -1153,23 +1166,26 @@ exports.getAnalytics = async (req, res) => {
       allCampaigns
     ] = await Promise.all([
       getSharedPrismaClient().broadcastCampaign.count({
-        where: { companyId }
+        where: { companyId, ...channelFilter }
       }),
       getSharedPrismaClient().broadcastCampaign.count({
         where: {
           companyId,
+          ...channelFilter,
           status: { in: ['sending', 'scheduled'] }
         }
       }),
       getSharedPrismaClient().broadcastCampaign.count({
         where: {
           companyId,
+          ...channelFilter,
           createdAt: { gte: startDate }
         }
       }),
       getSharedPrismaClient().broadcastCampaign.findMany({
         where: {
           companyId,
+          ...channelFilter,
           status: 'sent'
         },
         select: {

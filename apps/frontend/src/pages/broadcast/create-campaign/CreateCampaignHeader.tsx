@@ -14,10 +14,10 @@ export const CreateCampaignHeader: React.FC<CreateCampaignHeaderProps> = ({
     <div className="flex items-center justify-between mb-6">
       <div>
         <h3 className="text-lg leading-6 font-medium text-foreground">
-          إنشاء حملة برودكاست جديدة
+          حملة ماسنجر جديدة
         </h3>
         <p className="mt-1 text-sm text-muted-foreground">
-          قم بإنشاء حملة إرسال جماعي لتصل لعملائك خلال 24 ساعة
+          إرسال عبر صفحة فيسبوك داخل نافذة 24 ساعة من آخر رسالة للعميل
         </p>
       </div>
       <button
