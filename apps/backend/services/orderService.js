@@ -2520,6 +2520,7 @@ class OrderService {
             // وبيتمسح لما التاجر يرجّع لحالة نظامية مباشرة (مش مخصصة).
             customStatusCode: isRequestedCustom ? originalRequestedStatus : null,
             notes: finalOrderNotes,
+            ...((status === 'DELIVERED' && !order.deliveredAt) ? { deliveredAt: new Date() } : {}),
             ...((status === 'RETURNED' || status === 'PARTIALLY_RETURNED' || String(originalRequestedStatus || '').toUpperCase().includes('RETURN')) && notes ? { turboReturnReason: notes } : {}),
             ...(nextMetadata ? { metadata: nextMetadata } : {}),
             ...confirmationData,

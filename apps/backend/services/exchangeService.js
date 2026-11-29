@@ -1,0 +1,314 @@
+'use strict';
+
+/**
+ * 🔄 Exchange Service (خدمة إدارة الاستبدال)
+ *
+ * القواعد الجوهرية:
+ * 1. فصل الحالات: الأوردر الأصلي يظل بحالته الحقيقية (DELIVERED) ولا يتحول لـ EXCHANGED.
+ * 2. الاستبدال كيان مرتبط: يتم تمثيل الاستبدال عبر صف في return_requests + سجلات التدقيق.
+ * 3. حارس التسليم: منع فتح استبدال لأوردر غير متسلّم إلا بطلب صريح مع تسجيل السبب.
+ * 4. ربط السلسلة: ربط الطلب الأصلي والطلب الجديد في metadata و activity_logs.
+ */
+
+const { logOrderEvent, ORDER_EVENT_ACTIONS } = require('./orderEventLogger');
+const exchangeChainGuard = require('./exchangeChainGuard');
+
+function parseMetadata(raw) {
+  if (!raw) return {};
+  if (typeof raw === 'object') return { ...raw };
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return {};
+  }
+}
+
+/**
+ * التحقق من أهلية الطلب الأصلي للاستبدال
+ *
+ * @param {object} params
+ * @param {object} params.originalOrder - كائن الطلب الأصلي من قاعدة البيانات
+ * @param {boolean} [params.allowUndeliveredOverride=false] - تصريح التجاوز للأوردرات غير المتسلمة
+ * @param {string} [params.exchangeReason=null] - سبب الاستبدال / التجاوز
+ * @returns {{allowed: boolean, code: string|null, message: string|null, isDelivered: boolean, hasOverride: boolean}}
+ */
+function validateExchangeEligibility({
+  originalOrder,
+  allowUndeliveredOverride = false,
+  exchangeReason = null
+} = {}) {
+  if (!originalOrder) {
+    return {
+      allowed: false,
+      code: 'ORIGINAL_ORDER_REQUIRED',
+      message: 'طلب الاستبدال يتطلب تحديد الطلب الأصلي',
+      isDelivered: false,
+      hasOverride: false
+    };
+  }
+
+  const origStatusUpper = String(originalOrder.status || '').toUpperCase();
+  const origTurboUpper = String(originalOrder.turboShipmentStatus || '').toUpperCase();
+  const isDelivered =
+    origStatusUpper === 'DELIVERED' ||
+    origTurboUpper === 'DELIVERED' ||
+    origTurboUpper === 'REMITTED';
+
+  const hasOverride =
+    allowUndeliveredOverride === true &&
+    Boolean(exchangeReason && String(exchangeReason).trim().length > 0);
+
+  if (!isDelivered && !hasOverride) {
+    return {
+      allowed: false,
+      code: 'ORIGINAL_ORDER_NOT_DELIVERED',
+      message: `لا يمكن إنشاء طلب استبدال لأوردر لم يتم تسليمه بعد (حالة الطلب: ${origStatusUpper || 'غير معروفة'}). يجب أن يكون الطلب الأصلي مسلماً للعميل أولاً.`,
+      isDelivered: false,
+      hasOverride: false
+    };
+  }
+
+  return {
+    allowed: true,
+    code: null,
+    message: null,
+    isDelivered,
+    hasOverride,
+    overrideReason: hasOverride ? String(exchangeReason).trim() : null
+  };
+}
+
+/**
+ * تسجيل كيان الاستبدال في return_requests و activityLog
+ * مع الإبقاء على حالة الطلب الأصلي (DELIVERED) دون تحويلها لـ EXCHANGED
+ *
+ * @param {object} params
+ * @param {object} params.prisma - عميل Prisma
+ * @param {string} params.companyId - معرّف الشركة
+ * @param {string} [params.originalOrderId] - معرّف الطلب الأصلي
+ * @param {string} [params.originalOrderNumber] - رقم الطلب الأصلي
+ * @param {object} [params.originalOrder] - كائن الطلب الأصلي إن وجد
+ * @param {object} params.newOrder - كائن الطلب الجديد (البديل)
+ * @param {object} [params.user] - المستخدم المنشئ
+ * @param {string} [params.exchangeReason] - سبب الاستبدال
+ * @param {boolean} [params.allowUndeliveredOverride=false] - هل تم بتجاوز للأصل غير المتسلّم
+ * @returns {Promise<object>} تفاصيل الاستبدال المسجلة
+ */
+async function recordExchangeEntity({
+  prisma,
+  companyId,
+  originalOrderId = null,
+  originalOrderNumber = null,
+  originalOrder = null,
+  newOrder,
+  user = null,
+  exchangeReason = null,
+  allowUndeliveredOverride = false
+}) {
+  if (!prisma) {
+    throw new Error('Prisma client is required for recordExchangeEntity');
+  }
+  if (!companyId || !newOrder) {
+    throw new Error('companyId and newOrder are required for recordExchangeEntity');
+  }
+
+  // 1. جلب بيانات الطلب الأصلي إن لم تُمرر
+  let targetOrder = originalOrder;
+  if (!targetOrder && (originalOrderId || originalOrderNumber)) {
+    targetOrder = await prisma.order.findFirst({
+      where: {
+        companyId,
+        OR: [
+          ...(originalOrderId ? [{ id: originalOrderId }] : []),
+          ...(originalOrderNumber ? [{ orderNumber: originalOrderNumber }] : [])
+        ]
+      },
+      select: {
+        id: true,
+        orderNumber: true,
+        customerId: true,
+        status: true,
+        turboShipmentStatus: true,
+        metadata: true,
+        companyId: true
+      }
+    });
+  }
+
+  if (!targetOrder) {
+    console.warn(`⚠️ [EXCHANGE-SERVICE] Original order not found for ${originalOrderNumber || originalOrderId}`);
+    return null;
+  }
+
+  const userId = user?.id || null;
+  const userName = user
+    ? (`${user.firstName || ''} ${user.lastName || ''}`.trim() || user.name || user.email || 'System')
+    : 'System';
+
+  // 2. البحث عن أو إنشاء صف في return_requests
+  let returnRequest = await prisma.returnRequest.findFirst({
+    where: {
+      companyId,
+      orderId: targetOrder.id
+    }
+  });
+
+  const exchangeNotesPayload = {
+    type: 'exchange',
+    originalOrderId: targetOrder.id,
+    originalOrderNumber: targetOrder.orderNumber,
+    newOrderId: newOrder.id,
+    newOrderNumber: newOrder.orderNumber,
+    reason: exchangeReason || 'طلب استبدال',
+    allowUndeliveredOverride: Boolean(allowUndeliveredOverride),
+    recordedAt: new Date().toISOString()
+  };
+
+  if (returnRequest) {
+    let existingAdminNotes = {};
+    try {
+      existingAdminNotes = parseMetadata(returnRequest.adminNotes);
+    } catch (_) {}
+
+    returnRequest = await prisma.returnRequest.update({
+      where: { id: returnRequest.id },
+      data: {
+        adminNotes: JSON.stringify({
+          ...existingAdminNotes,
+          ...exchangeNotesPayload
+        }),
+        customerNotes: `طلب استبدال بالطلب #${newOrder.orderNumber}`,
+        updatedAt: new Date()
+      }
+    });
+  } else {
+    returnRequest = await prisma.returnRequest.create({
+      data: {
+        companyId,
+        orderId: targetOrder.id,
+        customerId: targetOrder.customerId,
+        status: 'APPROVED',
+        adminNotes: JSON.stringify(exchangeNotesPayload),
+        customerNotes: `طلب استبدال بالطلب #${newOrder.orderNumber}`
+      }
+    });
+  }
+
+  // 3. كتابة حدث في return_activity_logs
+  try {
+    await prisma.returnActivityLog.create({
+      data: {
+        returnRequestId: returnRequest.id,
+        userId: userId,
+        action: 'EXCHANGE_CREATED',
+        details: JSON.stringify({
+          originalOrderId: targetOrder.id,
+          originalOrderNumber: targetOrder.orderNumber,
+          newOrderId: newOrder.id,
+          newOrderNumber: newOrder.orderNumber,
+          reason: exchangeReason || 'طلب استبدال'
+        })
+      }
+    });
+  } catch (logErr) {
+    console.warn('⚠️ [EXCHANGE-SERVICE] Failed to create returnActivityLog:', logErr.message);
+  }
+
+  // 4. كتابة صف في OrderStatusHistory على الطلب الأصلي يوثق الاستبدال دون تغيير حالته
+  try {
+    await prisma.orderStatusHistory.create({
+      data: {
+        orderId: targetOrder.id,
+        status: targetOrder.status,
+        oldStatus: targetOrder.status,
+        changedBy: userId,
+        userName: userName,
+        reason: `تم إنشاء طلب استبدال #${newOrder.orderNumber} (الطلب الأصلي محتفظ بحالته ${targetOrder.status})`
+      }
+    });
+  } catch (historyErr) {
+    console.warn('⚠️ [EXCHANGE-SERVICE] Failed to create statusHistory entry:', historyErr.message);
+  }
+
+  // 5. كتابة أحداث في activity_logs للطلب الأصلي والطلب الجديد
+  try {
+    await logOrderEvent({
+      prisma,
+      companyId,
+      orderId: targetOrder.id,
+      orderNumber: targetOrder.orderNumber,
+      action: ORDER_EVENT_ACTIONS.ORDER_UPDATED,
+      userId: userId,
+      userName: userName,
+      description: `تم تسجيل استبدال الطلب بالطلب الجديد #${newOrder.orderNumber}`,
+      metadata: {
+        event: 'exchange_registered',
+        type: 'exchange',
+        originalOrderId: targetOrder.id,
+        originalOrderNumber: targetOrder.orderNumber,
+        newOrderId: newOrder.id,
+        newOrderNumber: newOrder.orderNumber,
+        returnRequestId: returnRequest.id,
+        exchangeReason
+      }
+    });
+
+    await logOrderEvent({
+      prisma,
+      companyId,
+      orderId: newOrder.id,
+      orderNumber: newOrder.orderNumber,
+      action: ORDER_EVENT_ACTIONS.ORDER_CREATED,
+      userId: userId,
+      userName: userName,
+      description: `تم إنشاء طلب استبدال كبديل للطلب الأصلي #${targetOrder.orderNumber}`,
+      metadata: {
+        event: 'exchange_order_created',
+        type: 'exchange',
+        originalOrderId: targetOrder.id,
+        originalOrderNumber: targetOrder.orderNumber,
+        returnRequestId: returnRequest.id
+      }
+    });
+  } catch (eventErr) {
+    console.warn('⚠️ [EXCHANGE-SERVICE] Failed to log order events:', eventErr.message);
+  }
+
+  // 6. تحديث metadata الطلب الأصلي ببيانات الاستبدال
+  try {
+    const origMeta = parseMetadata(targetOrder.metadata);
+    origMeta.exchangeInfo = {
+      isExchanged: true,
+      replacementOrderId: newOrder.id,
+      replacementOrderNumber: newOrder.orderNumber,
+      returnRequestId: returnRequest.id,
+      exchangedAt: new Date().toISOString()
+    };
+
+    await prisma.order.update({
+      where: { id: targetOrder.id },
+      data: {
+        metadata: JSON.stringify(origMeta),
+        updatedAt: new Date()
+      }
+    });
+  } catch (metaErr) {
+    console.warn('⚠️ [EXCHANGE-SERVICE] Failed to update original order metadata:', metaErr.message);
+  }
+
+  return {
+    success: true,
+    returnRequestId: returnRequest.id,
+    originalOrderId: targetOrder.id,
+    originalOrderNumber: targetOrder.orderNumber,
+    newOrderId: newOrder.id,
+    newOrderNumber: newOrder.orderNumber
+  };
+}
+
+module.exports = {
+  validateExchangeEligibility,
+  recordExchangeEntity,
+  // Re-export chain guard methods for consolidated usage
+  ...exchangeChainGuard
+};

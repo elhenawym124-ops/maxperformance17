@@ -470,6 +470,20 @@ async function syncTurboStatusToOrder({
     paymentStatus = 'COMPLETED';
   }
 
+  // 🚚 DELIVERED WEBHOOK RESOLUTION: إذا وصلت حالة تسليم مؤكدة من شركة الشحن
+  const isDeliveredFromTurbo = canonicalTurboStatus === 'delivered' || canonicalTurboStatus === 'remitted' || orderStatus === 'DELIVERED';
+  const resolvedDeliveryDate = isDeliveredFromTurbo
+    ? (payload.delivered_at ? new Date(payload.delivered_at) : (existingOrder.deliveredAt || new Date()))
+    : null;
+
+  // إذا كان الأوردر مسجلاً كـ EXCHANGED وتم تسليمه فعلياً، نعيد حالته لـ DELIVERED مع توثيق التسليم
+  const isExchangedDeliveredRecovery = existingOrder.status === 'EXCHANGED' && isDeliveredFromTurbo;
+  if (isExchangedDeliveredRecovery) {
+    console.log(`🔄 [TURBO-SYNC] Exchanged order ${existingOrder.orderNumber} confirmed DELIVERED by carrier — restoring DELIVERED status and timeline.`);
+    orderStatus = 'DELIVERED';
+    paymentStatus = 'COMPLETED';
+  }
+
   const isTurboIncompleteSync =
     rawStatusStr.includes('incomplet') ||
     locationText.includes('غير مكتمل');
@@ -498,6 +512,7 @@ async function syncTurboStatusToOrder({
     turboShipmentStatus: canonicalTurboStatus,
     turboMetadata: JSON.stringify(turboMetaObj),
     ...(mergedOrderMetaJson ? { metadata: mergedOrderMetaJson } : {}),
+    ...(resolvedDeliveryDate && !existingOrder.deliveredAt ? { deliveredAt: resolvedDeliveryDate } : {}),
     turboCaptainName: payload.captain_name || payload.captain || null,
     turboCaptainPhone: payload.captain_number1 || null,
     turboBranchName: payload.branch_name || payload.branch || null,
@@ -554,22 +569,26 @@ async function syncTurboStatusToOrder({
   // ملاحظة: updateOrderStatus بيجيب الطلب تاني بكل العلاقات (customer/orderItems) وبيشغّل
   // الإشعار في الخلفية (fire-and-forget) + بيخصم الـ dedup — فيتماشى مع مسار الزرار اليدوي.
   // نمرّر له الكود الأصلي (orderStatus) — وهو هيحلّ mapsToSystem ويتأكد إن storage صالح.
+  const effectiveCompanyId = companyId || existingOrder.companyId;
+  const turboReason = payload.return_reason || payload.return_status_text || payload.delay_reason;
+  const noteText = turboReason
+    ? `${turboReason} (تحديث تلقائي من تربو - ${canonicalTurboStatus})`
+    : (isExchangedDeliveredRecovery
+      ? `تم التسليم للكابتن ${payload.captain_name || payload.captain || updateData.turboCaptainName || ''} (تحديث تلقائي من تربو بعد الاستبدال)`
+      : `تحديث تلقائي من تربو (${canonicalTurboStatus})`);
+
   if (statusChanged) {
     try {
-      const turboReason = payload.return_reason || payload.return_status_text || payload.delay_reason;
-      const noteText = turboReason
-        ? `${turboReason} (تحديث تلقائي من تربو - ${canonicalTurboStatus})`
-        : `تحديث تلقائي من تربو (${canonicalTurboStatus})`;
       await orderService.updateOrderStatus(
         existingOrder.orderNumber,
-        companyId,
+        effectiveCompanyId,
         orderStatus,
         noteText,
         'SYSTEM',
         'Turbo Sync',
         null,
         true,
-        { skipCallAttemptGuard: true, skipTransitionValidation: true }
+        { skipCallAttemptGuard: true, skipTransitionValidation: true, source: 'turbo_webhook' }
       );
       // 🛡️ PRODUCTION-FIX (turbo-custom-wipe): المسار الموحد كتب status +
       // customStatusCode بالفعل — لو سيبنا updateData.status هنا، التحديث المباشر
@@ -585,18 +604,76 @@ async function syncTurboStatusToOrder({
   await safeQuery(async () => {
     return prisma.$transaction(async (tx) => {
       // 1. Update Order
+      const finalStatusToSet = isExchangedDeliveredRecovery
+        ? 'DELIVERED'
+        : (updateData.status || undefined);
+
       const updatedOrder = await tx.order.update({
         where: { id: existingOrder.id },
         data: {
           ...updateData,
+          ...(finalStatusToSet ? { status: finalStatusToSet } : {}),
+          ...(isDeliveredFromTurbo && !existingOrder.deliveredAt && resolvedDeliveryDate ? { deliveredAt: resolvedDeliveryDate } : {}),
           // 🛡️ PRODUCTION-FIX (custom-status-persist): المسار الاحتياطي المباشر لما
           // يغيّر status (بعد فشل مسار orderService) لازم يمسح أي كود مخصص قديم —
           // وإلا الطلب هيفضل يعرض الحالة المخصصة الميتة بعد ما الحالة الفعلية اتغيرت.
-          ...(updateData.status && updateData.status !== existingOrder.status
+          ...((finalStatusToSet && finalStatusToSet !== existingOrder.status)
             ? { customStatusCode: null }
             : {}),
         }
       });
+
+      // 🛡️ إذا تم استرداد أوردر استبدال أو تعذر تسجيل التاريخ من orderService، نسجّل الحدث في التايم لاين
+      if (isExchangedDeliveredRecovery || (statusChanged && updateData.status)) {
+        try {
+          const recentHistory = await tx.orderStatusHistory.findFirst({
+            where: {
+              orderId: existingOrder.id,
+              status: storedOrderStatus || 'DELIVERED',
+              createdAt: { gte: new Date(Date.now() - 60000) }
+            }
+          });
+          if (!recentHistory) {
+            await tx.orderStatusHistory.create({
+              data: {
+                orderId: existingOrder.id,
+                status: storedOrderStatus || 'DELIVERED',
+                oldStatus: existingOrder.status,
+                changedBy: 'SYSTEM',
+                userName: 'Turbo Sync',
+                reason: noteText,
+                providerKey: 'TURBO'
+              }
+            });
+          }
+        } catch (histErr) {
+          console.warn('⚠️ [TURBO-SYNC] Failed to write fallback statusHistory:', histErr.message);
+        }
+
+        try {
+          const { logOrderEvent, ORDER_EVENT_ACTIONS } = require('./orderEventLogger');
+          await logOrderEvent({
+            prisma: tx,
+            companyId: existingOrder.companyId,
+            orderId: existingOrder.id,
+            orderNumber: existingOrder.orderNumber,
+            action: ORDER_EVENT_ACTIONS.ORDER_UPDATED,
+            userId: null,
+            actorId: 'SYSTEM',
+            userName: 'Turbo Webhook',
+            description: `تحديث حالة الشحن إلى تم التسليم للكابتن ${payload.captain_name || payload.captain || updateData.turboCaptainName || ''}`,
+            metadata: {
+              source: 'turbo_webhook',
+              canonicalTurboStatus,
+              captainName: payload.captain_name || payload.captain || updateData.turboCaptainName,
+              before: { status: existingOrder.status, turboShipmentStatus: existingOrder.turboShipmentStatus },
+              after: { status: storedOrderStatus || 'DELIVERED', turboShipmentStatus: canonicalTurboStatus, deliveredAt: updateData.deliveredAt || resolvedDeliveryDate }
+            }
+          });
+        } catch (evErr) {
+          console.warn('⚠️ [TURBO-SYNC] Failed to log order event:', evErr.message);
+        }
+      }
 
       // 2. Dual-Table Sync: Update or Create Shipment in same transaction
       const trackingToSet = updateData.turboTrackingNumber || existingOrder.turboTrackingNumber || null;

@@ -7,6 +7,7 @@ const { isProductVisibleToAffiliate } = require('../utils/affiliateProductVisibi
 const { isMerchantUser } = require('../utils/merchantAccountScope');
 const customerBlocklistService = require('../services/customerBlocklistService');
 const exchangeChainGuard = require('../services/exchangeChainGuard');
+const exchangeService = require('../services/exchangeService');
 const { logOrderEvent, ORDER_EVENT_ACTIONS } = require('../services/orderEventLogger');
 
 // const prisma = getSharedPrismaClient(); // ❌ Removed to prevent early loading issues
@@ -738,11 +739,12 @@ router.post('/', manualOrderAccess, async (req, res) => {
       }
     }
 
-    // 🔄 فحص منع استبدال مكرر (Task 4b5b8635)
+    // 🔄 فحص منع استبدال مكرر وحارس التسليم (Task 4b5b8635 & Exchange Guard)
     const isExchangeRequest =
       req.body?.requestType === 'exchange' ||
       String(req.body?.status || '').toUpperCase() === 'EXCHANGED';
 
+    let originalOrderRecord = validatedOriginalOrder;
     if (isExchangeRequest) {
       const targetOrigId = validatedOriginalOrder?.id || req.body?.originalOrderId || null;
       const targetOrigNum = validatedOriginalOrder?.orderNumber || req.body?.originalOrderNumber || null;
@@ -750,15 +752,45 @@ router.post('/', manualOrderAccess, async (req, res) => {
       let effectiveOrigId = targetOrigId;
       let effectiveOrigNum = targetOrigNum;
 
-      if (!effectiveOrigId && effectiveOrigNum) {
-        const foundOrig = await getSharedPrismaClient().order.findFirst({
-          where: { companyId: req.user.companyId, orderNumber: effectiveOrigNum },
-          select: { id: true, orderNumber: true }
+      if (!originalOrderRecord && (effectiveOrigId || effectiveOrigNum)) {
+        originalOrderRecord = await getSharedPrismaClient().order.findFirst({
+          where: {
+            companyId: req.user.companyId,
+            OR: [
+              ...(effectiveOrigId ? [{ id: effectiveOrigId }] : []),
+              ...(effectiveOrigNum ? [{ orderNumber: effectiveOrigNum }] : [])
+            ]
+          },
+          select: {
+            id: true,
+            orderNumber: true,
+            customerId: true,
+            status: true,
+            turboShipmentStatus: true,
+            deliveredAt: true,
+            metadata: true
+          }
         });
-        if (foundOrig) {
-          effectiveOrigId = foundOrig.id;
-          effectiveOrigNum = foundOrig.orderNumber;
-        }
+      }
+
+      if (originalOrderRecord) {
+        effectiveOrigId = originalOrderRecord.id;
+        effectiveOrigNum = originalOrderRecord.orderNumber;
+      }
+
+      // 🛡️ حارس الاستبدال: التحقق من تسليم الطلب الأصلي قبل إنشاء الاستبدال
+      const eligibility = exchangeService.validateExchangeEligibility({
+        originalOrder: originalOrderRecord,
+        allowUndeliveredOverride: req.body?.allowUndeliveredExchange === true,
+        exchangeReason: req.body?.exchangeReason || req.body?.notes || null
+      });
+
+      if (!eligibility.allowed) {
+        return res.status(400).json({
+          success: false,
+          code: eligibility.code,
+          message: eligibility.message
+        });
       }
 
       if (effectiveOrigId) {
@@ -1080,22 +1112,26 @@ router.post('/', manualOrderAccess, async (req, res) => {
     const result = await enhancedOrderService.createEnhancedOrder(orderData);
 
     if (result.success) {
-      // 🔄 تحويل الطلب الأصلي المستبدل إلى EXCHANGED (Task 4b5b8635)
+      // 🔄 تسجيل الاستبدال ككيان مرتبط في return_requests و activityLog مع الإبقاء على حالة الأصل (DELIVERED)
       if (isExchangeRequest) {
-        const targetOrigId = validatedOriginalOrder?.id || req.body?.originalOrderId || null;
-        const targetOrigNum = validatedOriginalOrder?.orderNumber || req.body?.originalOrderNumber || null;
-        if (targetOrigId || targetOrigNum) {
+        const targetOrigId = originalOrderRecord?.id || validatedOriginalOrder?.id || req.body?.originalOrderId || null;
+        const targetOrigNum = originalOrderRecord?.orderNumber || validatedOriginalOrder?.orderNumber || req.body?.originalOrderNumber || null;
+        if (targetOrigId || targetOrigNum || originalOrderRecord) {
           try {
-            const orderService = require('../services/orderService');
-            await orderService.updateOrderStatus(
-              targetOrigId || targetOrigNum,
-              req.user.companyId,
-              'EXCHANGED',
-              `تم استبدال الطلب بطلب جديد #${result.order.orderNumber}`
-            );
-            console.log(`✅ [EXCHANGE] Original order ${targetOrigNum || targetOrigId} status updated to EXCHANGED`);
+            await exchangeService.recordExchangeEntity({
+              prisma: getSharedPrismaClient(),
+              companyId: req.user.companyId,
+              originalOrderId: targetOrigId,
+              originalOrderNumber: targetOrigNum,
+              originalOrder: originalOrderRecord,
+              newOrder: result.order,
+              user: req.user,
+              exchangeReason: req.body?.exchangeReason || req.body?.notes || null,
+              allowUndeliveredOverride: req.body?.allowUndeliveredExchange === true
+            });
+            console.log(`✅ [EXCHANGE] Exchange entity recorded in return_requests for #${targetOrigNum || targetOrigId} -> #${result.order.orderNumber}`);
           } catch (origUpdateErr) {
-            console.warn(`⚠️ [EXCHANGE] Failed to update original order status:`, origUpdateErr.message);
+            console.warn(`⚠️ [EXCHANGE] Failed to record exchange entity:`, origUpdateErr.message);
           }
         }
       }

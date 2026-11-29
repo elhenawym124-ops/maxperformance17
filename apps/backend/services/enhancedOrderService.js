@@ -13,6 +13,7 @@ const { splitCustomerName } = require('../utils/customerName');
 const { serializeTurboMetadata } = require('../utils/turbo/turboMetadata');
 const { isValidOrderStatusEnum } = require('../utils/orderStatusEnum');
 const exchangeChainGuard = require('./exchangeChainGuard');
+const exchangeService = require('./exchangeService');
 const { normalizeOrderLocation } = require('../utils/orderLocationNormalizer');
 
 const VALID_ORDER_SOURCES = new Set([
@@ -256,20 +257,67 @@ class EnhancedOrderService {
         data.requestType === 'exchange' ||
         String(data.status || '').toUpperCase() === 'EXCHANGED';
 
+      let originalOrderRecord = null;
       if (isExchangeOrder) {
         data.requestType = 'exchange';
         if (!data.status || String(data.status).toUpperCase() === 'EXCHANGED') {
           data.status = 'PENDING_PREPARATION';
         }
 
-        // فحص منع استبدال مكرر
+        // جلب الطلب الأصلي للتحقق من أهليته وحالته
         if (data.originalOrderId || data.originalOrderNumber) {
+          try {
+            originalOrderRecord = await this.getPrisma().order.findFirst({
+              where: {
+                companyId: data.companyId,
+                OR: [
+                  ...(data.originalOrderId ? [{ id: data.originalOrderId }] : []),
+                  ...(data.originalOrderNumber ? [{ orderNumber: data.originalOrderNumber }] : [])
+                ]
+              },
+              select: {
+                id: true,
+                orderNumber: true,
+                customerId: true,
+                status: true,
+                turboShipmentStatus: true,
+                metadata: true,
+                deliveredAt: true
+              }
+            });
+          } catch (fetchOrigErr) {
+            console.warn('⚠️ [EXCHANGE] Failed to fetch original order for verification:', fetchOrigErr.message);
+          }
+        }
+
+        // 🛡️ حارس الاستبدال: التحقق من تسليم الطلب الأصلي قبل الاستبدال
+        const eligibility = exchangeService.validateExchangeEligibility({
+          originalOrder: originalOrderRecord,
+          allowUndeliveredOverride: data.allowUndeliveredExchange === true,
+          exchangeReason: data.exchangeReason || data.notes || null
+        });
+
+        if (!eligibility.allowed) {
+          return {
+            success: false,
+            statusCode: 400,
+            code: eligibility.code,
+            message: eligibility.message,
+            error: eligibility.message
+          };
+        }
+
+        const effectiveOrigId = originalOrderRecord?.id || data.originalOrderId || null;
+        const effectiveOrigNum = originalOrderRecord?.orderNumber || data.originalOrderNumber || null;
+
+        // فحص منع استبدال مكرر
+        if (effectiveOrigId || effectiveOrigNum) {
           try {
             const openExchangeRows = await exchangeChainGuard.findOpenExchange(
               this.getPrisma(),
               data.companyId,
-              data.originalOrderId || '',
-              data.originalOrderNumber || null
+              effectiveOrigId || '',
+              effectiveOrigNum || null
             );
 
             const openExchangeVerdict = exchangeChainGuard.buildOpenExchangeVerdict(openExchangeRows);
@@ -289,36 +337,21 @@ class EnhancedOrderService {
         }
 
         // فحص سلسلة الاستبدال (Task 4b5b8635): منع A→B→A ومنع استبدال أوردر استبدال
-        if (data.originalOrderId || data.originalOrderNumber) {
-          let chainRootId = data.originalOrderId || null;
+        if (effectiveOrigId) {
+          const chainVerdict = await exchangeChainGuard.assertExchangeChain(
+            this.getPrisma(),
+            data.companyId,
+            effectiveOrigId
+          );
 
-          if (!chainRootId && data.originalOrderNumber) {
-            const resolvedOriginal = await this.getPrisma().order.findFirst({
-              where: {
-                companyId: data.companyId,
-                orderNumber: data.originalOrderNumber,
-              },
-              select: { id: true },
-            });
-            chainRootId = resolvedOriginal ? resolvedOriginal.id : null;
-          }
-
-          if (chainRootId) {
-            const chainVerdict = await exchangeChainGuard.assertExchangeChain(
-              this.getPrisma(),
-              data.companyId,
-              chainRootId
-            );
-
-            if (!chainVerdict.allowed) {
-              return {
-                success: false,
-                statusCode: 400,
-                code: chainVerdict.code,
-                message: chainVerdict.message,
-                error: chainVerdict.message,
-              };
-            }
+          if (!chainVerdict.allowed) {
+            return {
+              success: false,
+              statusCode: 400,
+              code: chainVerdict.code,
+              message: chainVerdict.message,
+              error: chainVerdict.message,
+            };
           }
         }
       }
@@ -434,18 +467,23 @@ class EnhancedOrderService {
       // إنشاء الطلب في قاعدة البيانات
       const order = await this.createOrderInDatabase(orderData);
 
-      // 🔄 تحويل الطلب الأصلي المستبدل إلى EXCHANGED (Task 4b5b8635)
-      if (isExchangeOrder && (data.originalOrderId || data.originalOrderNumber)) {
+      // 🔄 تسجيل الاستبدال ككيان مرتبط في return_requests و activityLog مع الإبقاء على حالة الأصل
+      if (isExchangeOrder && (data.originalOrderId || data.originalOrderNumber || originalOrderRecord)) {
         try {
-          const orderService = require('./orderService');
-          await orderService.updateOrderStatus(
-            data.originalOrderId || data.originalOrderNumber,
-            data.companyId,
-            'EXCHANGED',
-            `تم استبدال الطلب بطلب جديد #${order.orderNumber}`
-          );
+          await exchangeService.recordExchangeEntity({
+            prisma: this.getPrisma(),
+            companyId: data.companyId,
+            originalOrderId: data.originalOrderId || originalOrderRecord?.id || null,
+            originalOrderNumber: data.originalOrderNumber || originalOrderRecord?.orderNumber || null,
+            originalOrder: originalOrderRecord,
+            newOrder: order,
+            user: { id: data.createdBy, name: data.createdByName, role: data.createdByRole },
+            exchangeReason: data.exchangeReason || data.notes || null,
+            allowUndeliveredOverride: data.allowUndeliveredExchange === true
+          });
+          console.log(`✅ [ENHANCED-ORDER] Exchange recorded in return_requests for #${data.originalOrderNumber || data.originalOrderId} -> #${order.orderNumber}`);
         } catch (origErr) {
-          console.warn('⚠️ [ENHANCED-ORDER] Failed to update original order to EXCHANGED:', origErr.message);
+          console.warn('⚠️ [ENHANCED-ORDER] Failed to record exchange entity:', origErr.message);
         }
       }
 

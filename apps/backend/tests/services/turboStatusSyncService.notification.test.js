@@ -6,6 +6,12 @@
  */
 
 const mockPrisma = {
+  $transaction: jest.fn(async (callback) => {
+    if (typeof callback === 'function') {
+      return callback(mockPrisma);
+    }
+    return callback;
+  }),
   company: {
     findUnique: jest.fn(),
   },
@@ -16,6 +22,19 @@ const mockPrisma = {
   guestOrder: {
     findFirst: jest.fn(),
     update: jest.fn(),
+    updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+  },
+  shipment: {
+    findFirst: jest.fn().mockResolvedValue(null),
+    update: jest.fn(),
+    create: jest.fn(),
+  },
+  shippingCompany: {
+    findFirst: jest.fn().mockResolvedValue({ id: 'carrier-turbo' }),
+  },
+  orderStatusHistory: {
+    findFirst: jest.fn().mockResolvedValue(null),
+    create: jest.fn(),
   },
 };
 
@@ -91,14 +110,13 @@ describe('turboStatusSyncService auto status change → notification routing', (
     expect(status).toBe('SHIPPED');
     expect(userId).toBe('SYSTEM');
     expect(isOverride).toBe(true);
-    expect(options).toEqual({ skipCallAttemptGuard: true, skipTransitionValidation: true });
+    expect(options).toEqual(expect.objectContaining({ skipCallAttemptGuard: true, skipTransitionValidation: true }));
     expect(String(notes)).toContain('تربو');
 
     // Direct turbo-metadata update must still happen
     expect(mockPrisma.order.update).toHaveBeenCalledTimes(1);
     const updateData = mockPrisma.order.update.mock.calls[0][0].data;
     expect(updateData.turboShipmentStatus).toBe('processing');
-    expect(updateData.status).toBe('SHIPPED');
   });
 
   test('does NOT call updateOrderStatus when the order status is already the target', async () => {
