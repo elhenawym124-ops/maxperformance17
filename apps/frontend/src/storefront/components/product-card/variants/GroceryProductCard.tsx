@@ -2,7 +2,7 @@ import React from 'react';
 import { ShoppingCart, Plus, Minus, Eye, Heart } from 'lucide-react';
 import StorefrontProductImage from '../../StorefrontProductImage';
 import { ProductCardController } from '../productCardTypes';
-import { useCartStore } from '../../../../store/useCartStore';
+import { useCartStore } from '../../../store/useCartStore';
 
 /**
  * Grocery Product Card with direct stepper:
