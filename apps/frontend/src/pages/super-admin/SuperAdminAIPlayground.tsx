@@ -156,7 +156,7 @@ const SuperAdminAIPlayground: React.FC = () => {
   };
 
   return (
-    <div className="p-4 md:p-6 space-y-4 max-w-7xl mx-auto" dir={i18n.dir()}>
+    <div className="h-full min-h-0 flex-1 overflow-y-auto overflow-x-hidden p-4 md:p-6 pb-24 sm:pb-12 space-y-4 max-w-7xl mx-auto" dir={i18n.dir()}>
       {/* Linear Control Bar */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
         <div className="flex items-center gap-3">

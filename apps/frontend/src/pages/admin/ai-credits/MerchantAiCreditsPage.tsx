@@ -69,7 +69,7 @@ export default function MerchantAiCreditsPage() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-5 p-3 sm:p-5" dir="rtl">
+    <div className="mx-auto w-full max-w-6xl h-full min-h-0 flex-1 overflow-y-auto overflow-x-hidden pb-24 sm:pb-12 space-y-5 p-3 sm:p-5" dir="rtl">
       {/* Header */}
       <div className="flex items-start justify-between gap-3 border-b border-border/70 pb-3.5">
         <div className="flex items-center gap-2.5">

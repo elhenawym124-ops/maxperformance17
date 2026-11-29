@@ -59,7 +59,7 @@ export const AccountingProfitLossPage: React.FC = () => {
   const netProfit = report?.netProfit ?? report?.summary?.netIncome ?? operatingProfit;
 
   return (
-    <div className="min-h-screen bg-background text-foreground font-sans" dir="rtl">
+    <div className="w-full h-full min-h-0 flex-1 overflow-y-auto overflow-x-hidden bg-background text-foreground font-sans" dir="rtl">
       <AccountingHeader
         title="قائمة الدخل والأرباح والخسائر (Income Statement)"
         actions={

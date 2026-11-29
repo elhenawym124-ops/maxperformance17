@@ -225,7 +225,7 @@ export default function SkillDetailPage() {
   const agentCount = skillAgentCount.get(s.id) || 0;
 
   return (
-    <div className="flex flex-col min-h-[calc(100dvh-64px)] bg-[#f8fafc]" dir="rtl">
+    <div className="flex flex-col w-full h-full min-h-0 flex-1 overflow-y-auto overflow-x-hidden bg-[#f8fafc]" dir="rtl">
       {/* Sticky top nav with high-end glass effect */}
       <div className="shrink-0 border-b border-border bg-white/80 px-6 py-4 backdrop-blur-md sticky top-0 z-10 shadow-sm">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">

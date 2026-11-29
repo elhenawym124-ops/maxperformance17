@@ -171,7 +171,7 @@ export const ManufacturingOrderDetailPage: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-background text-foreground font-sans pb-16" dir="rtl">
+    <div className="w-full h-full min-h-0 flex-1 overflow-y-auto overflow-x-hidden bg-background text-foreground font-sans pb-16" dir="rtl">
       <ManufacturingHeader
         title={`أمر إنتاج: ${order.orderNumber}`}
         subtitle={`موديل: ${order.bom?.name || '—'} (${order.bom?.code || ''})`}

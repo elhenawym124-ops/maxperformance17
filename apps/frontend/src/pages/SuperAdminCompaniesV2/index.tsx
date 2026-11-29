@@ -60,7 +60,7 @@ export default function SuperAdminCompaniesV2() {
   }, [filterBar, facebookLookup]);
 
   return (
-    <div dir="rtl" className="min-h-full pb-6">
+    <div dir="rtl" className="w-full h-full min-h-0 flex-1 overflow-y-auto overflow-x-hidden pb-6">
       <div className="flex w-full flex-col gap-1.5 p-1 md:p-1.5">
         {pageError && (
           <Alert variant="destructive" className="rounded-xl border-destructive/30 bg-white dark:bg-card/90">

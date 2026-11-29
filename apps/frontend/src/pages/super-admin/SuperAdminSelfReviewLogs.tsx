@@ -153,7 +153,7 @@ export function SuperAdminSelfReviewLogs() {
   const totalPages = pd?.total_pages || 0;
 
   return (
-    <div className="w-full max-w-7xl mx-auto p-4 sm:p-6 space-y-4" dir="auto">
+    <div className="w-full h-full min-h-0 flex-1 overflow-y-auto overflow-x-hidden max-w-7xl mx-auto p-4 sm:p-6 pb-24 sm:pb-12 space-y-4" dir="auto">
       {/* Control bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border/70 pb-3.5">
         <div>

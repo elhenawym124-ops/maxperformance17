@@ -126,7 +126,7 @@ export default function SuperAdminAIImageGeneratorSettings() {
   }
 
   return (
-    <div className="w-full space-y-4 p-4 md:p-6 max-w-6xl mx-auto" dir={i18n.dir()}>
+    <div className="w-full h-full min-h-0 flex-1 overflow-y-auto overflow-x-hidden space-y-4 p-4 md:p-6 max-w-6xl mx-auto pb-24 sm:pb-12" dir={i18n.dir()}>
       {/* Top Control Bar */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-b border-border/60 pb-4">
         <div>

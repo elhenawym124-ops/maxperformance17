@@ -132,7 +132,7 @@ const SuperAdminAIConsumption: React.FC = () => {
   const maxCost = sorted.length > 0 ? Math.max(...sorted.map((c) => c.totalCost)) : 0;
 
   return (
-    <div className="w-full space-y-4" dir={i18n.dir()}>
+    <div className="w-full h-full min-h-0 flex-1 overflow-y-auto overflow-x-hidden p-4 md:p-6 pb-24 sm:pb-12 space-y-4" dir={i18n.dir()}>
       {/* Linear Control Bar */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border-b border-border/60 pb-3.5">
         <div className="flex items-center gap-3">

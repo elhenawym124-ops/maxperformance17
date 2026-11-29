@@ -49,7 +49,7 @@ export const AccountingBalanceSheetPage: React.FC = () => {
   const equityItems = report?.equity?.items || (Array.isArray(report?.equity) ? report.equity : []);
 
   return (
-    <div className="min-h-screen bg-background text-foreground font-sans" dir="rtl">
+    <div className="w-full h-full min-h-0 flex-1 overflow-y-auto overflow-x-hidden bg-background text-foreground font-sans" dir="rtl">
       <AccountingHeader
         title="قائمة المركز المالي والميزانية العمومية (Balance Sheet)"
         actions={

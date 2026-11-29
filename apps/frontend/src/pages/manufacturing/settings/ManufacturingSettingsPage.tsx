@@ -233,7 +233,7 @@ export const ManufacturingSettingsPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background text-foreground font-sans pb-16" dir="rtl">
+    <div className="w-full h-full min-h-0 flex-1 overflow-y-auto overflow-x-hidden bg-background text-foreground font-sans pb-16" dir="rtl">
       <ManufacturingHeader
         title="إعدادات نظام إدارة خطوط الإنتاج"
         subtitle="حسابات WIP وضبط التوجيه المحاسبي الآلي ومستودعات الصرف والاستلام"

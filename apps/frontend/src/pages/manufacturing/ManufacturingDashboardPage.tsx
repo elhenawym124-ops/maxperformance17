@@ -84,7 +84,7 @@ export const ManufacturingDashboardPage: React.FC = () => {
     (num || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
   return (
-    <div className="min-h-screen bg-background text-foreground font-sans pb-16" dir="rtl">
+    <div className="w-full h-full min-h-0 flex-1 overflow-y-auto overflow-x-hidden bg-background text-foreground font-sans pb-16" dir="rtl">
       <ManufacturingHeader
         activeTab="dashboard"
         actions={

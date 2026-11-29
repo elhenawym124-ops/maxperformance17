@@ -115,7 +115,7 @@ export const ManufacturingBomsPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background text-foreground font-sans" dir="rtl">
+    <div className="w-full h-full min-h-0 flex-1 overflow-y-auto overflow-x-hidden bg-background text-foreground font-sans" dir="rtl">
       <ManufacturingHeader
         title="قوائم المكونات والوصفات (BOMs)"
         subtitle="إدارة المواصفات الفنية ومصفوفات الخامات ومعدلات الهدر وأجور المراحل"

@@ -76,7 +76,7 @@ export default function SuperAdminSupportSettings() {
   }
 
   return (
-    <div className="w-full space-y-4" dir="rtl">
+    <div className="w-full h-full min-h-0 flex-1 overflow-y-auto overflow-x-hidden p-4 md:p-6 pb-24 sm:pb-12 space-y-4" dir="rtl">
       {/* Linear Single Chassis Control Bar */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border-b border-border/80 bg-card p-4 rounded-xl shadow-xs">
         <div className="flex items-center gap-3">

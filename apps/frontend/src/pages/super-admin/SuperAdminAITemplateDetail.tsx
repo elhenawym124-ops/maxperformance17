@@ -98,7 +98,7 @@ const SuperAdminAITemplateDetail: React.FC = () => {
   ];
 
   return (
-    <div className="flex flex-col h-full bg-background min-h-0" dir={i18n.dir()}>
+    <div className="flex flex-col h-full bg-background min-h-0 overflow-y-auto overflow-x-hidden" dir={i18n.dir()}>
       {/* Header */}
       <div className="px-4 py-2 border-b border-border/80 bg-card/80 backdrop-blur-sm shrink-0">
         <div className="flex items-center gap-2">

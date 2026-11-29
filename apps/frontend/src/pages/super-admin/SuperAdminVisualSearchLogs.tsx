@@ -101,7 +101,7 @@ export default function SuperAdminVisualSearchLogs() {
   }, [logs, searchQuery]);
 
   return (
-    <div dir="rtl" className="w-full max-w-7xl mx-auto p-4 sm:p-6 space-y-4">
+    <div dir="rtl" className="w-full h-full min-h-0 flex-1 overflow-y-auto overflow-x-hidden max-w-7xl mx-auto p-4 sm:p-6 pb-24 sm:pb-12 space-y-4">
       {/* Control bar */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pb-3 border-b border-border/70">
         <div>

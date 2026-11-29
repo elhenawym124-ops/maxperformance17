@@ -62,7 +62,7 @@ export const AccountingPeriodsPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background text-foreground font-sans" dir="rtl">
+    <div className="w-full h-full min-h-0 flex-1 overflow-y-auto overflow-x-hidden bg-background text-foreground font-sans" dir="rtl">
       <AccountingHeader
         title="إدارة الفترات المالية والإقفال الشهري والسنوي"
         actions={
