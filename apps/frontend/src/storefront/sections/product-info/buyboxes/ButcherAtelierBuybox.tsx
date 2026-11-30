@@ -119,7 +119,7 @@ export const ButcherAtelierBuybox: React.FC<ButcherAtelierBuyboxProps> = ({ ctrl
             {/* Master Butcher Notes & Cold-Chain Specs */}
             <div className={`rounded-2xl border p-6 backdrop-blur-sm ${isLight ? 'border-[#e5e3dc] bg-white text-[#1c1c1c] shadow-sm' : isDark ? 'border-[#37312c] bg-[#15110f]' : 'border-[#efe1da] bg-white/70'}`}>
               <h3 className={`mb-5 flex items-center gap-2 font-heading text-lg font-black ${isLight ? 'text-[#1c1c1c]' : isDark ? 'text-[#fff7e8]' : 'text-[#3f0c0d]'}`}>
-                <Scale size={18} className={isLight ? 'text-[#3e4f3a]' : 'text-[#d7b674]'}`} />
+                <Scale size={18} className={isLight ? 'text-[#3e4f3a]' : 'text-[#d7b674]'} />
                 {prefersArabicCopy ? 'مواصفات وضمانات الجزار المعتمد' : 'Master Butcher Specifications'}
               </h3>
               <div className="grid grid-cols-2 gap-4">
