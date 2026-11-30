@@ -94,17 +94,18 @@ export const ButcherAtelierHeader: React.FC<ButcherAtelierHeaderProps> = ({ cont
               <span className="grid h-11 w-11 place-items-center border border-[#8b6b3e] bg-[#15110f] text-[#d7b674] transition-colors group-hover:bg-[#5f1118]">
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
-                  width="18"
-                  height="18"
+                  width="22"
+                  height="22"
                   viewBox="0 0 24 24"
                   fill="none"
                   stroke="currentColor"
-                  strokeWidth="2"
+                  strokeWidth="1.8"
                   strokeLinecap="round"
                   strokeLinejoin="round"
                 >
-                  <path d="M14.5 4.5l5 5L7 22H2v-5L14.5 4.5z" />
-                  <path d="M11.5 7.5l5 5" />
+                  <path d="M3 4h12c1.1 0 2 .9 2 2v6c0 2.8-2.2 5-5 5H3V4z" fill="currentColor" fillOpacity="0.2" />
+                  <circle cx="11.5" cy="7.5" r="1.2" fill="currentColor" />
+                  <path d="M12 17l7 6a2 2 0 0 0 2.8-2.8l-6-7" />
                 </svg>
               </span>
               <span className="flex flex-col text-start leading-none">
