@@ -68,9 +68,9 @@ const ErrorLogsPage: React.FC = () => {
   });
 
   const getStatusColor = (status?: number) => {
-    if (!status) return "bg-gray-100 text-foreground";
-    if (status >= 500) return "bg-red-100 text-destructive";
-    if (status >= 400) return "bg-yellow-100 text-warning";
+    if (!status) return "bg-muted text-foreground";
+    if (status >= 500) return "bg-destructive/10 text-destructive";
+    if (status >= 400) return "bg-warning/10 text-warning";
     return "bg-green-100 text-success";
   };
 
@@ -209,11 +209,11 @@ const ErrorLogsPage: React.FC = () => {
                     <span
                       className={`px-2 py-0.5 rounded text-xs font-medium ${
                         log.errorState.errorType === "server"
-                          ? "bg-red-100 text-destructive"
+                          ? "bg-destructive/10 text-destructive"
                           : log.errorState.errorType === "network"
-                            ? "bg-gray-100 text-foreground"
+                            ? "bg-muted text-foreground"
                             : log.errorState.errorType === "auth"
-                              ? "bg-yellow-100 text-warning"
+                              ? "bg-warning/10 text-warning"
                               : "bg-orange-100 text-warning"
                       }`}
                     >
@@ -247,8 +247,8 @@ const ErrorLogsPage: React.FC = () => {
                   <span
                     className={`px-2.5 py-0.5 rounded-full text-xs font-medium border ${
                       selectedLog.errorState.errorType === "server"
-                        ? "bg-red-100 text-destructive border-destructive"
-                        : "bg-gray-100 text-foreground border-border"
+                        ? "bg-destructive/10 text-destructive border-destructive"
+                        : "bg-muted text-foreground border-border"
                     }`}
                   >
                     {selectedLog.errorState.errorType.toUpperCase()}
@@ -330,7 +330,7 @@ const ErrorLogsPage: React.FC = () => {
                         <div className="text-xs font-medium text-muted-foreground mb-2">
                           Request Body
                         </div>
-                        <pre className="bg-gray-900 text-muted-foreground p-4 rounded-lg text-xs font-mono overflow-auto max-h-40">
+                        <pre className="bg-muted text-foreground p-4 rounded-lg text-xs font-mono overflow-auto max-h-40">
                           {JSON.stringify(
                             selectedLog.errorState.details.requestData,
                             null,
@@ -345,7 +345,7 @@ const ErrorLogsPage: React.FC = () => {
                         <div className="text-xs font-medium text-muted-foreground mb-2">
                           Response Body
                         </div>
-                        <pre className="bg-gray-900 text-muted-foreground p-4 rounded-lg text-xs font-mono overflow-auto max-h-60 border-l-4 border-destructive">
+                        <pre className="bg-muted text-foreground p-4 rounded-lg text-xs font-mono overflow-auto max-h-60 border-l-4 border-destructive">
                           {typeof selectedLog.errorState.details
                             .responseData === "object"
                             ? JSON.stringify(

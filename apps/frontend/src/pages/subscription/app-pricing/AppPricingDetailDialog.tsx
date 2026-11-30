@@ -34,7 +34,7 @@ export const AppPricingDetailDialog: React.FC<{ c: AppPricingController }> = ({ 
         <DialogContent className="max-w-2xl font-cairo">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-slate-800 dark:text-slate-100">
-              <div className="w-8 h-8 rounded-lg bg-indigo-50 dark:bg-indigo-950/50 flex items-center justify-center text-indigo-600">
+              <div className="w-8 h-8 rounded-lg bg-indigo-50 dark:bg-indigo-950/50 flex items-center justify-center text-info">
                 <Layers size={16} />
               </div>
               {detailApp && c.getAppName(detailApp)}
@@ -44,7 +44,7 @@ export const AppPricingDetailDialog: React.FC<{ c: AppPricingController }> = ({ 
           {detailApp && (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 py-2">
               <div className="space-y-1">
-                <p className="text-xs text-slate-400 font-semibold uppercase tracking-wide">
+                <p className="text-xs text-muted-foreground font-semibold uppercase tracking-wide">
                   {t("subscription.pricingModel", "نظام التسعير")}
                 </p>
                 <div>
@@ -53,10 +53,10 @@ export const AppPricingDetailDialog: React.FC<{ c: AppPricingController }> = ({ 
               </div>
 
               <div className="space-y-1">
-                <p className="text-xs text-slate-400 font-semibold uppercase tracking-wide">
+                <p className="text-xs text-muted-foreground font-semibold uppercase tracking-wide">
                   {t("subscription.categoryLabel", "الفئة")}
                 </p>
-                <p className="text-sm font-bold text-slate-700 dark:text-slate-300">
+                <p className="text-sm font-bold text-foreground">
                   {c.getCategoryLabel(detailApp.category)}
                 </p>
               </div>
@@ -64,23 +64,23 @@ export const AppPricingDetailDialog: React.FC<{ c: AppPricingController }> = ({ 
               {detailApp.pricingModel === "SUBSCRIPTION" && (
                 <>
                   <div className="space-y-1">
-                    <p className="text-xs text-slate-400 font-semibold uppercase tracking-wide">
+                    <p className="text-xs text-muted-foreground font-semibold uppercase tracking-wide">
                       {t("subscription.monthlyPrice", "السعر الشهري")}
                     </p>
                     <p className="text-lg font-black font-mono tabular-nums text-slate-800 dark:text-slate-100">
                       {detailApp.monthlyPrice || 0}{" "}
-                      <span className="text-xs font-normal text-slate-400 font-cairo">
+                      <span className="text-xs font-normal text-muted-foreground font-cairo">
                         {t("subscription.egpPerMonth")}
                       </span>
                     </p>
                   </div>
                   <div className="space-y-1">
-                    <p className="text-xs text-slate-400 font-semibold uppercase tracking-wide">
+                    <p className="text-xs text-muted-foreground font-semibold uppercase tracking-wide">
                       {t("subscription.yearlyPrice", "السعر السنوي")}
                     </p>
                     <p className="text-lg font-black font-mono tabular-nums text-slate-800 dark:text-slate-100">
                       {detailApp.yearlyPrice || 0}{" "}
-                      <span className="text-xs font-normal text-slate-400 font-cairo">
+                      <span className="text-xs font-normal text-muted-foreground font-cairo">
                         {t("subscription.egpPerYear")}
                       </span>
                     </p>
@@ -90,12 +90,12 @@ export const AppPricingDetailDialog: React.FC<{ c: AppPricingController }> = ({ 
 
               {detailApp.pricingModel === "PAY_PER_USE" && (
                 <div className="space-y-1 md:col-span-2">
-                  <p className="text-xs text-slate-400 font-semibold uppercase tracking-wide">
+                  <p className="text-xs text-muted-foreground font-semibold uppercase tracking-wide">
                     {t("subscription.usagePricing", "سعر الاستخدام")}
                   </p>
                   <p className="text-lg font-black font-mono tabular-nums text-slate-800 dark:text-slate-100">
                     {detailApp.unitPrice || 0}{" "}
-                    <span className="text-xs font-normal text-slate-400 font-cairo">
+                    <span className="text-xs font-normal text-muted-foreground font-cairo">
                       {t("subscription.egp")} / {detailApp.unitName}
                     </span>
                   </p>
@@ -103,10 +103,10 @@ export const AppPricingDetailDialog: React.FC<{ c: AppPricingController }> = ({ 
               )}
 
               <div className="space-y-1">
-                <p className="text-xs text-slate-400 font-semibold uppercase tracking-wide">
+                <p className="text-xs text-muted-foreground font-semibold uppercase tracking-wide">
                   {t("subscription.freeTrial", "أيام التجربة")}
                 </p>
-                <p className="text-sm font-bold font-mono tabular-nums text-amber-600 dark:text-amber-400">
+                <p className="text-sm font-bold font-mono tabular-nums text-warning">
                   {detailApp.trialDays > 0 ? (
                     <>
                       <span>{detailApp.trialDays}</span>{" "}
@@ -119,24 +119,24 @@ export const AppPricingDetailDialog: React.FC<{ c: AppPricingController }> = ({ 
               </div>
 
               <div className="space-y-1">
-                <p className="text-xs text-slate-400 font-semibold uppercase tracking-wide">
+                <p className="text-xs text-muted-foreground font-semibold uppercase tracking-wide">
                   {t("subscription.status", "الحالة")}
                 </p>
                 <ActiveStatusPill t={t} isActive={detailApp.isActive} />
               </div>
 
               <div className="md:col-span-2 space-y-1">
-                <p className="text-xs text-slate-400 font-semibold uppercase tracking-wide">
+                <p className="text-xs text-muted-foreground font-semibold uppercase tracking-wide">
                   {t("subscription.description", "الوصف")}
                 </p>
-                <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed font-cairo">
+                <p className="text-sm text-muted-foreground dark:text-muted-foreground leading-relaxed font-cairo">
                   {detailApp.description || "-"}
                 </p>
               </div>
 
               <div className="space-y-1">
-                <p className="text-xs text-slate-400 font-semibold uppercase tracking-wide">Slug</p>
-                <code className="text-xs bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 px-2 py-1 rounded font-mono">
+                <p className="text-xs text-muted-foreground font-semibold uppercase tracking-wide">Slug</p>
+                <code className="text-xs bg-muted text-foreground px-2 py-1 rounded font-mono">
                   {detailApp.slug}
                 </code>
               </div>
@@ -180,7 +180,7 @@ export const AppPricingDetailDialog: React.FC<{ c: AppPricingController }> = ({ 
           </DialogHeader>
 
           <div className="py-4">
-            <p className="text-slate-600 dark:text-slate-400">
+            <p className="text-muted-foreground dark:text-muted-foreground">
               {deleteConfirmId === BULK_DELETE_ID
                 ? t("subscription.confirmBulkDelete", "Are you sure you want to delete the selected apps?")
                 : t("subscription.confirmDeleteApp", "Are you sure you want to delete this app?")}

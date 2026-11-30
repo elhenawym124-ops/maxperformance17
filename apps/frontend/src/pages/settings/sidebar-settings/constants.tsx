@@ -30,14 +30,14 @@ export const getRoleLabel = (
 };
 
 export const ROLE_COLORS: Record<string, string> = {
-  SUPER_ADMIN: "bg-red-100 text-destructive dark:bg-destructive/30 dark:text-destructive",
-  COMPANY_ADMIN: "bg-purple-100 text-primary dark:bg-primary/30 dark:text-primary",
-  OWNER: "bg-amber-100 text-warning dark:bg-warning/30 dark:text-warning",
-  MANAGER: "bg-blue-100 text-primary dark:bg-primary/30 dark:text-primary",
-  AGENT: "bg-green-100 text-success dark:bg-success/30 dark:text-success",
-  AFFILIATE: "bg-teal-100 text-success dark:bg-success/30 dark:text-success",
-  MERCHANT: "bg-indigo-100 text-primary dark:bg-primary/30 dark:text-primary",
-  CUSTOMER: "bg-gray-100 text-foreground dark:bg-muted dark:text-muted-foreground",
+  SUPER_ADMIN: "bg-destructive/10 text-destructive",
+  COMPANY_ADMIN: "bg-primary/10 text-primary",
+  OWNER: "bg-warning/10 text-warning",
+  MANAGER: "bg-info/10 text-info",
+  AGENT: "bg-success/10 text-success",
+  AFFILIATE: "bg-success/10 text-success",
+  MERCHANT: "bg-primary/10 text-primary",
+  CUSTOMER: "bg-muted text-muted-foreground",
 };
 
 export const CATEGORY_MAP: Record<string, string> = {

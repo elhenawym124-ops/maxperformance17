@@ -21,7 +21,7 @@ export const AffiliateStatusCards: React.FC<AffiliateStatusCardsProps> = ({
         className={`text-lg font-bold border-b pb-2 ${
           isDark
             ? "text-white border-border"
-            : "text-gray-900 border-border"
+            : "text-foreground border-border"
         }`}
       >
         حالة النظام والتسجيل
@@ -32,11 +32,11 @@ export const AffiliateStatusCards: React.FC<AffiliateStatusCardsProps> = ({
         className={`p-5 rounded-xl border transition-all ${
           isDark
             ? settings.isActive
-              ? "border-blue-700/60 bg-primary/20"
-              : "border-gray-700 bg-muted"
+              ? "border-info/60 bg-primary/20"
+              : "border-border bg-muted"
             : settings.isActive
-              ? "border-blue-200 bg-primary/50"
-              : "border-gray-200 bg-muted"
+              ? "border-info/20 bg-primary/50"
+              : "border-border/70 bg-muted"
         }`}
       >
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -44,7 +44,7 @@ export const AffiliateStatusCards: React.FC<AffiliateStatusCardsProps> = ({
             <div className="flex flex-wrap items-center gap-2">
               <h3
                 className={`font-bold text-base ${
-                  isDark ? "text-white" : "text-gray-900"
+                  isDark ? "text-white" : "text-foreground"
                 }`}
               >
                 حالة نظام المسوقين (تسجيل المسوقين)
@@ -62,7 +62,7 @@ export const AffiliateStatusCards: React.FC<AffiliateStatusCardsProps> = ({
             </div>
             <p
               className={`text-sm ${
-                isDark ? "text-gray-400" : "text-gray-500"
+                isDark ? "text-muted-foreground" : "text-muted-foreground"
               }`}
             >
               تفعيل واستقبال تسجيل مسوقين جدد عبر رابط المتجر الرسمي
@@ -76,7 +76,7 @@ export const AffiliateStatusCards: React.FC<AffiliateStatusCardsProps> = ({
             <span
               className={`text-sm font-semibold ${
                 settings.isActive
-                  ? "text-blue-600 dark:text-primary"
+                  ? "text-info dark:text-primary"
                   : "text-muted-foreground"
               }`}
             >
@@ -94,14 +94,14 @@ export const AffiliateStatusCards: React.FC<AffiliateStatusCardsProps> = ({
               <div
                 className={`block w-12 h-6 rounded-full transition-colors ${
                   settings.isActive
-                    ? "bg-blue-600"
+                    ? "bg-info"
                     : isDark
-                      ? "bg-gray-700 border border-border"
-                      : "bg-gray-300"
+                      ? "bg-foreground border border-border"
+                      : "bg-muted"
                 }`}
               />
               <div
-                className={`absolute top-0.5 left-0.5 bg-white w-5 h-5 rounded-full shadow-md transition-transform duration-200 ${
+                className={`absolute top-0.5 left-0.5 bg-card w-5 h-5 rounded-full shadow-md transition-transform duration-200 ${
                   settings.isActive ? "translate-x-6" : "translate-x-0"
                 }`}
               />
@@ -115,11 +115,11 @@ export const AffiliateStatusCards: React.FC<AffiliateStatusCardsProps> = ({
         className={`p-5 rounded-xl border transition-all ${
           isDark
             ? settings.autoApproveAffiliates
-              ? "border-emerald-700/60 bg-success/20"
-              : "border-gray-700 bg-muted"
+              ? "border-success/60 bg-success/20"
+              : "border-border bg-muted"
             : settings.autoApproveAffiliates
-              ? "border-emerald-200 bg-success/50"
-              : "border-gray-200 bg-muted"
+              ? "border-success/20 bg-success/50"
+              : "border-border/70 bg-muted"
         }`}
       >
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -127,7 +127,7 @@ export const AffiliateStatusCards: React.FC<AffiliateStatusCardsProps> = ({
             <div className="flex flex-wrap items-center gap-2">
               <h3
                 className={`font-bold text-base ${
-                  isDark ? "text-white" : "text-gray-900"
+                  isDark ? "text-white" : "text-foreground"
                 }`}
               >
                 الموافقة التلقائية على المسوقين الجدد
@@ -145,7 +145,7 @@ export const AffiliateStatusCards: React.FC<AffiliateStatusCardsProps> = ({
             </div>
             <p
               className={`text-sm ${
-                isDark ? "text-gray-400" : "text-gray-500"
+                isDark ? "text-muted-foreground" : "text-muted-foreground"
               }`}
             >
               تفعيل حساب المسوق فور التسجيل مباشرة لتمكينه من بدء التسويق دون
@@ -160,7 +160,7 @@ export const AffiliateStatusCards: React.FC<AffiliateStatusCardsProps> = ({
             <span
               className={`text-sm font-semibold ${
                 settings.autoApproveAffiliates
-                  ? "text-emerald-600 dark:text-success"
+                  ? "text-success dark:text-success"
                   : "text-muted-foreground"
               }`}
             >
@@ -178,14 +178,14 @@ export const AffiliateStatusCards: React.FC<AffiliateStatusCardsProps> = ({
               <div
                 className={`block w-12 h-6 rounded-full transition-colors ${
                   settings.autoApproveAffiliates
-                    ? "bg-emerald-600 dark:bg-success"
+                    ? "bg-success dark:bg-success"
                     : isDark
-                      ? "bg-gray-700 border border-border"
-                      : "bg-gray-300"
+                      ? "bg-foreground border border-border"
+                      : "bg-muted"
                 }`}
               />
               <div
-                className={`absolute top-0.5 left-0.5 bg-white w-5 h-5 rounded-full shadow-md transition-transform duration-200 ${
+                className={`absolute top-0.5 left-0.5 bg-card w-5 h-5 rounded-full shadow-md transition-transform duration-200 ${
                   settings.autoApproveAffiliates
                     ? "translate-x-6"
                     : "translate-x-0"

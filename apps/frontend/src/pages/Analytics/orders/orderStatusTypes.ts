@@ -69,23 +69,23 @@ export interface AnalyticsData {
 }
 
 export const STATUS_COLORS: Record<string, string> = {
-  SHORTAGE_FAILED: "#7C3AED",
-  CANCELLED: "#EF4444",
-  DELIVERED: "#10B981",
-  SHIPPED: "#3B82F6",
-  PROCESSING: "#6366F1",
-  CONFIRMED: "#059669",
-  PENDING: "#F59E0B",
-  STOCK_SHORTAGE: "#F97316",
-  RETURNED: "#EC4899",
-  REFUNDED: "#8B5CF6",
-  PARTIALLY_DELIVERED: "#14B8A6",
-  DUPLICATE_ORDER: "#6B7280",
+  SHORTAGE_FAILED: "var(--color-primary)",
+  CANCELLED: "var(--color-destructive)",
+  DELIVERED: "var(--color-success)",
+  SHIPPED: "var(--color-info)",
+  PROCESSING: "var(--color-primary)",
+  CONFIRMED: "var(--color-success)",
+  PENDING: "var(--color-warning)",
+  STOCK_SHORTAGE: "var(--color-warning)",
+  RETURNED: "var(--color-destructive)",
+  REFUNDED: "var(--color-primary)",
+  PARTIALLY_DELIVERED: "var(--color-info)",
+  DUPLICATE_ORDER: "var(--color-muted-foreground)",
 };
 
 export const PIE_COLORS = [
-  "#7C3AED", "#EF4444", "#10B981", "#3B82F6", "#6366F1",
-  "#F59E0B", "#F97316", "#EC4899", "#14B8A6", "#6B7280",
+  "var(--color-primary)", "var(--color-destructive)", "var(--color-success)", "var(--color-info)", "var(--color-primary)",
+  "var(--color-warning)", "var(--color-warning)", "var(--color-destructive)", "var(--color-info)", "var(--color-muted-foreground)",
 ];
 
 export const STATUS_LABELS: Record<string, string> = {

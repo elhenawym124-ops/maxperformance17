@@ -68,7 +68,7 @@ export const PayrollDetailsModal: React.FC<PayrollDetailsModalProps> = ({
               <h3 className="font-semibold text-lg">
                 {payroll.employee?.firstName} {payroll.employee?.lastName}
               </h3>
-              <p className="text-gray-500">{payroll.employee?.position?.title}</p>
+              <p className="text-muted-foreground">{payroll.employee?.position?.title}</p>
               <p className="text-sm text-muted-foreground">{payroll.employee?.employeeNumber}</p>
             </div>
             <Badge className={`me-auto ${statusConfig[payroll.status]?.color}`}>
@@ -86,11 +86,11 @@ export const PayrollDetailsModal: React.FC<PayrollDetailsModalProps> = ({
                 </span>
               </div>
               {totalAttDeduct > 0 ? (
-                <Badge variant="outline" className="bg-rose-50 dark:bg-destructive/40 border-destructive text-destructive dark:text-destructive text-xs font-semibold tabular-nums">
+                <Badge variant="outline" className="bg-destructive/10 dark:bg-destructive/40 border-destructive text-destructive dark:text-destructive text-xs font-semibold tabular-nums">
                   إجمالي خصم الحضور: -{formatCurrency(totalAttDeduct)}
                 </Badge>
               ) : (
-                <Badge variant="outline" className="bg-emerald-50 dark:bg-success/40 border-success text-success dark:text-success text-xs font-semibold">
+                <Badge variant="outline" className="bg-success/10 dark:bg-success/40 border-success text-success dark:text-success text-xs font-semibold">
                   لا توجد استقطاعات حضور
                 </Badge>
               )}
@@ -98,7 +98,7 @@ export const PayrollDetailsModal: React.FC<PayrollDetailsModalProps> = ({
 
             {/* 4 Telemetry Metrics */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-1">
-              <div className="p-2.5 rounded-lg bg-white dark:bg-muted border border-border dark:border-border shadow-xs">
+              <div className="p-2.5 rounded-lg bg-card dark:bg-muted border border-border dark:border-border shadow-xs">
                 <span className="text-[11px] text-muted-foreground dark:text-muted-foreground block font-medium">أيام العمل الفعلية</span>
                 <div className="flex items-baseline gap-1 mt-1">
                   <span className="text-base font-bold text-foreground dark:text-muted-foreground tabular-nums">
@@ -110,10 +110,10 @@ export const PayrollDetailsModal: React.FC<PayrollDetailsModalProps> = ({
                 </div>
               </div>
 
-              <div className="p-2.5 rounded-lg bg-white dark:bg-muted border border-border dark:border-border shadow-xs">
+              <div className="p-2.5 rounded-lg bg-card dark:bg-muted border border-border dark:border-border shadow-xs">
                 <span className="text-[11px] text-muted-foreground dark:text-muted-foreground block font-medium">أيام الغياب</span>
                 <div className="flex items-baseline gap-1.5 mt-1">
-                  <span className={`text-base font-bold tabular-nums ${payroll.absentDays > 0 ? 'text-rose-600 dark:text-destructive' : 'text-slate-800 dark:text-muted-foreground'}`}>
+                  <span className={`text-base font-bold tabular-nums ${payroll.absentDays > 0 ? 'text-destructive dark:text-destructive' : 'text-foreground dark:text-muted-foreground'}`}>
                     {payroll.absentDays || 0}
                   </span>
                   {Number(absenceAmount) > 0 && (
@@ -122,19 +122,19 @@ export const PayrollDetailsModal: React.FC<PayrollDetailsModalProps> = ({
                 </div>
               </div>
 
-              <div className="p-2.5 rounded-lg bg-white dark:bg-muted border border-border dark:border-border shadow-xs">
+              <div className="p-2.5 rounded-lg bg-card dark:bg-muted border border-border dark:border-border shadow-xs">
                 <span className="text-[11px] text-muted-foreground dark:text-muted-foreground block font-medium">غرامات التأخير</span>
                 <div className="mt-1">
-                  <span className={`text-base font-bold tabular-nums ${Number(lateAmount) > 0 ? 'text-amber-600 dark:text-warning' : 'text-slate-800 dark:text-muted-foreground'}`}>
+                  <span className={`text-base font-bold tabular-nums ${Number(lateAmount) > 0 ? 'text-warning dark:text-warning' : 'text-foreground dark:text-muted-foreground'}`}>
                     {Number(lateAmount) > 0 ? `-${formatCurrency(Number(lateAmount))}` : '0.00'}
                   </span>
                 </div>
               </div>
 
-              <div className="p-2.5 rounded-lg bg-white dark:bg-muted border border-border dark:border-border shadow-xs">
+              <div className="p-2.5 rounded-lg bg-card dark:bg-muted border border-border dark:border-border shadow-xs">
                 <span className="text-[11px] text-muted-foreground dark:text-muted-foreground block font-medium">عجز الساعات / مبكر</span>
                 <div className="mt-1">
-                  <span className={`text-base font-bold tabular-nums ${Number(deficitAmount) > 0 ? 'text-primary' : 'text-slate-800 dark:text-muted-foreground'}`}>
+                  <span className={`text-base font-bold tabular-nums ${Number(deficitAmount) > 0 ? 'text-primary' : 'text-foreground dark:text-muted-foreground'}`}>
                     {Number(deficitAmount) > 0 ? `-${formatCurrency(Number(deficitAmount))}` : '0.00'}
                   </span>
                 </div>
@@ -147,19 +147,19 @@ export const PayrollDetailsModal: React.FC<PayrollDetailsModalProps> = ({
                 {absenceLogs.length > 0 && (
                   <div className="flex items-start gap-1.5 text-destructive dark:text-destructive">
                     <span className="font-semibold whitespace-nowrap">سجل الغياب:</span>
-                    <span className="text-slate-600 dark:text-muted-foreground leading-relaxed tabular-nums">{absenceLogs.join(' • ')}</span>
+                    <span className="text-muted-foreground dark:text-muted-foreground leading-relaxed tabular-nums">{absenceLogs.join(' • ')}</span>
                   </div>
                 )}
                 {lateLogs.length > 0 && (
                   <div className="flex items-start gap-1.5 text-warning dark:text-warning">
                     <span className="font-semibold whitespace-nowrap">سجل التأخيرات:</span>
-                    <span className="text-slate-600 dark:text-muted-foreground leading-relaxed tabular-nums">{lateLogs.join(' • ')}</span>
+                    <span className="text-muted-foreground dark:text-muted-foreground leading-relaxed tabular-nums">{lateLogs.join(' • ')}</span>
                   </div>
                 )}
                 {deficitLogs.length > 0 && (
                   <div className="flex items-start gap-1.5 text-primary dark:text-primary">
                     <span className="font-semibold whitespace-nowrap">عجز الساعات:</span>
-                    <span className="text-slate-600 dark:text-muted-foreground leading-relaxed tabular-nums">{deficitLogs.join(' • ')}</span>
+                    <span className="text-muted-foreground dark:text-muted-foreground leading-relaxed tabular-nums">{deficitLogs.join(' • ')}</span>
                   </div>
                 )}
                 {deductionsObj.capNotes && (
@@ -182,25 +182,25 @@ export const PayrollDetailsModal: React.FC<PayrollDetailsModalProps> = ({
               </h4>
               <div className="space-y-2.5">
                 <div className="flex justify-between items-start">
-                  <span className="text-gray-600 text-sm">الراتب الأساسي (تعاقدي)</span>
+                  <span className="text-muted-foreground text-sm">الراتب الأساسي (تعاقدي)</span>
                   <span className="font-bold text-sm tabular-nums">{formatCurrency(payroll.fullMonthBaseSalary || payroll.baseSalary)}</span>
                 </div>
 
                 {Object.entries(allowancesObj).map(([name, amount], i) => (
                   <div key={i} className="flex justify-between items-center bg-success/30 dark:bg-success/10 px-2 py-1 rounded">
-                    <span className="text-gray-500 text-xs">{name}</span>
+                    <span className="text-muted-foreground text-xs">{name}</span>
                     <span className="text-xs text-success font-medium tabular-nums">+{formatCurrency(Number(amount))}</span>
                   </div>
                 ))}
 
                 <div className="flex justify-between items-center">
-                  <span className="text-gray-600 text-sm">
+                  <span className="text-muted-foreground text-sm">
                     العمل الإضافي {payroll.overtimeHours ? `(${Number(payroll.overtimeHours).toFixed(1)} س @ ${payroll.overtimeRate || 1}x)` : ''}
                   </span>
                   <span className="font-medium text-sm text-success tabular-nums">+{formatCurrency(payroll.overtimeAmount)}</span>
                 </div>
                 <div className="flex justify-between items-center">
-                  <span className="text-gray-600 text-sm">المكافآت</span>
+                  <span className="text-muted-foreground text-sm">المكافآت</span>
                   <span className="font-medium text-sm text-success tabular-nums">+{formatCurrency(payroll.bonuses)}</span>
                 </div>
               </div>
@@ -216,7 +216,7 @@ export const PayrollDetailsModal: React.FC<PayrollDetailsModalProps> = ({
                 {payroll.fullMonthBaseSalary && Number(payroll.fullMonthBaseSalary) > Number(payroll.baseSalary) && (
                   <div className="flex justify-between items-start bg-destructive/50 dark:bg-destructive/10 px-2 py-1 rounded border-destructive border">
                     <div className="space-y-0.5">
-                      <span className="text-red-800 text-xs font-bold block">فروقات عمل/تناسب</span>
+                      <span className="text-destructive text-xs font-bold block">فروقات عمل/تناسب</span>
                       <span className="text-[10px] text-destructive block">نقص {(payroll.workingDays || 30) - (payroll.actualWorkDays || 0)} يوم من الدورة</span>
                     </div>
                     <span className="font-bold text-xs text-destructive tabular-nums">-{formatCurrency(Number(payroll.fullMonthBaseSalary) - Number(payroll.baseSalary))}</span>
@@ -257,8 +257,8 @@ export const PayrollDetailsModal: React.FC<PayrollDetailsModalProps> = ({
                       <div key={i} className="space-y-1 bg-destructive/30 dark:bg-destructive/10 p-2 rounded-lg border border-destructive/30">
                         <div className="flex justify-between items-start">
                           <div className="flex items-center gap-1.5 text-wrap max-w-[70%]">
-                            <span className="text-gray-700 text-xs font-bold">{name}</span>
-                            <span className={`text-[8px] px-1 rounded-sm uppercase font-black whitespace-nowrap ${isManual ? 'bg-amber-100 text-warning border border-warning' : 'bg-blue-100 text-primary border border-primary'}`}>
+                            <span className="text-foreground text-xs font-bold">{name}</span>
+                            <span className={`text-[8px] px-1 rounded-sm uppercase font-black whitespace-nowrap ${isManual ? 'bg-warning/10 text-warning border border-warning' : 'bg-info/10 text-primary border border-primary'}`}>
                               {isManual ? 'يدوي' : 'تلقائي'}
                             </span>
                           </div>
@@ -274,11 +274,11 @@ export const PayrollDetailsModal: React.FC<PayrollDetailsModalProps> = ({
                   })}
 
                 <div className="flex justify-between items-center pt-1">
-                  <span className="text-gray-600 text-sm">التأمينات الاجتماعية</span>
+                  <span className="text-muted-foreground text-sm">التأمينات الاجتماعية</span>
                   <span className="font-medium text-sm text-destructive tabular-nums">-{formatCurrency(payroll.socialInsurance)}</span>
                 </div>
                 <div className="flex justify-between items-center">
-                  <span className="text-gray-600 text-sm">الضرائب</span>
+                  <span className="text-muted-foreground text-sm">الضرائب</span>
                   <span className="font-medium text-sm text-destructive tabular-nums">-{formatCurrency(payroll.taxAmount)}</span>
                 </div>
               </div>
@@ -288,7 +288,7 @@ export const PayrollDetailsModal: React.FC<PayrollDetailsModalProps> = ({
           {/* Totals Section */}
           <div className="mt-8 pt-6 border-t-2 border-dashed space-y-3">
             <div className="flex justify-between items-center">
-              <span className="text-gray-500 font-medium">إجمالي الاستحقاقات (الراتب الحقيقي)</span>
+              <span className="text-muted-foreground font-medium">إجمالي الاستحقاقات (الراتب الحقيقي)</span>
               <span className="text-lg font-bold text-foreground tabular-nums">
                 {formatCurrency(
                   Number(payroll.fullMonthBaseSalary || payroll.baseSalary) +
@@ -299,8 +299,8 @@ export const PayrollDetailsModal: React.FC<PayrollDetailsModalProps> = ({
               </span>
             </div>
             <div className="flex justify-between items-center">
-              <span className="text-gray-500 font-medium">إجمالي الاستقطاعات</span>
-              <span className="text-red-600 font-bold tabular-nums">
+              <span className="text-muted-foreground font-medium">إجمالي الاستقطاعات</span>
+              <span className="text-destructive font-bold tabular-nums">
                 -{formatCurrency(
                   (Number(payroll.fullMonthBaseSalary || payroll.baseSalary) - Number(payroll.baseSalary)) +
                   Number(payroll.totalDeductions || 0) +
@@ -324,8 +324,8 @@ export const PayrollDetailsModal: React.FC<PayrollDetailsModalProps> = ({
           </div>
 
           {payroll.paidAt && (
-            <div className="bg-green-50 border border-success rounded-lg p-4">
-              <p className="text-green-800">
+            <div className="bg-success/10 border border-success rounded-lg p-4">
+              <p className="text-success">
                 ✓ تم الصرف بتاريخ {new Date(payroll.paidAt).toLocaleDateString('ar-EG')}
               </p>
             </div>

@@ -60,7 +60,7 @@ export const CompetitorGeneralTab: React.FC<CompetitorGeneralTabProps> = ({
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Info size={18} className="text-blue-500" />
+            <Info size={18} className="text-info" />
             {t('competitors.basicData') || 'البيانات الأساسية'}
           </CardTitle>
         </CardHeader>
@@ -74,7 +74,7 @@ export const CompetitorGeneralTab: React.FC<CompetitorGeneralTabProps> = ({
                 placeholder={t('competitors.competitorNamePlaceholder')}
                 aria-invalid={!!formErrors.name}
               />
-              {formErrors.name && <p className="text-xs text-red-500">{formErrors.name}</p>}
+              {formErrors.name && <p className="text-xs text-destructive">{formErrors.name}</p>}
             </div>
             <div className="space-y-1.5">
               <Label>{t('competitors.competitorUrl')}</Label>
@@ -171,7 +171,7 @@ export const CompetitorGeneralTab: React.FC<CompetitorGeneralTabProps> = ({
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <MapPin size={18} className="text-green-500" />
+            <MapPin size={18} className="text-success" />
             {t('competitors.location')}
           </CardTitle>
         </CardHeader>
@@ -201,31 +201,31 @@ export const CompetitorGeneralTab: React.FC<CompetitorGeneralTabProps> = ({
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Globe size={18} className="text-pink-500" />
+            <Globe size={18} className="text-primary" />
             {t('competitors.socialLinks')}
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-2">
           {socialProfiles.map((sp, i) => (
-            <div key={sp.platform} className="border rounded-lg dark:border-gray-700 overflow-hidden">
+            <div key={sp.platform} className="border rounded-lg  overflow-hidden">
               <button
                 type="button"
                 onClick={() => setActiveSocialIndex(activeSocialIndex === i ? null : i)}
-                className="flex items-center gap-3 w-full px-4 py-2.5 text-sm font-medium hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors"
+                className="flex items-center gap-3 w-full px-4 py-2.5 text-sm font-medium bg-muted/30  transition-colors"
               >
                 {React.createElement(
                   SOCIAL_PLATFORMS.find(p => p.key === sp.platform)?.icon || Smartphone,
-                  { size: 18, className: 'text-gray-500 shrink-0' }
+                  { size: 18, className: 'text-muted-foreground shrink-0' }
                 )}
                 <span className="flex-1 text-start">{t(`competitors.social.${sp.platform}`) || sp.platform}</span>
                 {activeSocialIndex === i ? (
-                  <ChevronUp size={16} className="text-gray-400" />
+                  <ChevronUp size={16} className="text-muted-foreground" />
                 ) : (
-                  <ChevronDown size={16} className="text-gray-400" />
+                  <ChevronDown size={16} className="text-muted-foreground" />
                 )}
               </button>
               {activeSocialIndex === i && (
-                <div className="px-4 pb-3 pt-1 border-t dark:border-gray-700 space-y-3">
+                <div className="px-4 pb-3 pt-1 border-t  space-y-3">
                   <div className="space-y-1.5">
                     <Label className="text-xs">{t('competitors.social.linkUrl') || 'رابط الصفحة'}</Label>
                     <Input
@@ -246,7 +246,7 @@ export const CompetitorGeneralTab: React.FC<CompetitorGeneralTabProps> = ({
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <ImagePlus size={18} className="text-purple-500" />
+            <ImagePlus size={18} className="text-primary" />
             {t('competitors.referenceImages') || 'الصور المرجعية'}
           </CardTitle>
         </CardHeader>

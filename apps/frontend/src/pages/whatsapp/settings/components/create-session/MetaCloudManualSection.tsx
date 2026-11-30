@@ -59,7 +59,7 @@ export const MetaCloudManualSection: React.FC<MetaCloudManualSectionProps> = ({
               htmlFor="meta-phone-id"
             >
               {t("whatsappSettings.dialogs.metaPhoneNumberId")}
-              <span className="text-red-500">*</span>
+              <span className="text-destructive">*</span>
             </Label>
             <Input
               id="meta-phone-id"
@@ -86,7 +86,7 @@ export const MetaCloudManualSection: React.FC<MetaCloudManualSectionProps> = ({
               htmlFor="meta-access-token"
             >
               {t("whatsappSettings.dialogs.metaAccessToken")}
-              <span className="text-red-500">*</span>
+              <span className="text-destructive">*</span>
             </Label>
             <Input
               id="meta-access-token"
@@ -118,7 +118,7 @@ export const MetaCloudManualSection: React.FC<MetaCloudManualSectionProps> = ({
               htmlFor="meta-waba-id"
             >
               {t("whatsappSettings.dialogs.metaWabaId")}
-              <span className="text-red-500">*</span>
+              <span className="text-destructive">*</span>
             </Label>
             <Input
               id="meta-waba-id"
@@ -142,7 +142,7 @@ export const MetaCloudManualSection: React.FC<MetaCloudManualSectionProps> = ({
               htmlFor="meta-business-id"
             >
               {t("whatsappSettings.dialogs.metaBusinessId")}
-              <span className="text-red-500">*</span>
+              <span className="text-destructive">*</span>
             </Label>
             <Input
               id="meta-business-id"
@@ -188,7 +188,7 @@ export const MetaCloudManualSection: React.FC<MetaCloudManualSectionProps> = ({
               htmlFor="meta-webhook-url"
             >
               رابط الويب هوك (Callback URL)
-              <span className="text-red-500">*</span>
+              <span className="text-destructive">*</span>
             </Label>
             <span className="text-[10px] text-info dark:text-info font-medium">
               انسخ هذا الرابط والصقه في Meta
@@ -225,7 +225,7 @@ export const MetaCloudManualSection: React.FC<MetaCloudManualSectionProps> = ({
               htmlFor="meta-verify-token-main"
             >
               {t("whatsappSettings.dialogs.metaWebhookVerifyToken")}
-              <span className="text-red-500">*</span>
+              <span className="text-destructive">*</span>
             </Label>
             <span className="text-[10px] text-muted-foreground">
               ضعه في خانة Verify Token في Meta

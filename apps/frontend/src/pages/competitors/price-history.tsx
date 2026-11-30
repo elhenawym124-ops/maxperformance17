@@ -179,9 +179,9 @@ const PriceHistory: React.FC = () => {
               </div>
               <div className={`text-2xl font-bold font-mono tabular-nums flex items-center gap-1 mt-1 ${
                 trend === 'up'
-                  ? 'text-rose-600 dark:text-rose-400'
+                  ? 'text-destructive dark:text-rose-400'
                   : trend === 'down'
-                  ? 'text-emerald-600 dark:text-emerald-400'
+                  ? 'text-success dark:text-emerald-400'
                   : 'text-muted-foreground'
               }`}>
                 {trend === 'up' ? <TrendingUp size={18} /> : trend === 'down' ? <TrendingDown size={18} /> : <Minus size={18} />}
@@ -224,13 +224,13 @@ const PriceHistory: React.FC = () => {
                   <CartesianGrid strokeDasharray="3 3" stroke="rgba(148, 163, 184, 0.15)" vertical={false} />
                   <XAxis
                     dataKey="date"
-                    stroke="#94a3b8"
+                    stroke="var(--color-muted-foreground)"
                     fontSize={11}
                     tickLine={false}
                     axisLine={{ stroke: 'rgba(148, 163, 184, 0.2)' }}
                   />
                   <YAxis
-                    stroke="#94a3b8"
+                    stroke="var(--color-muted-foreground)"
                     fontSize={11}
                     tickLine={false}
                     axisLine={false}
@@ -241,7 +241,7 @@ const PriceHistory: React.FC = () => {
                       backgroundColor: 'rgba(15, 23, 42, 0.95)',
                       borderColor: 'rgba(148, 163, 184, 0.2)',
                       borderRadius: '8px',
-                      color: '#f8fafc',
+                      color: 'var(--color-card)',
                       fontSize: '12px',
                       boxShadow: '0 4px 12px rgba(0, 0, 0, 0.3)',
                     }}
@@ -254,10 +254,10 @@ const PriceHistory: React.FC = () => {
                   <Line
                     type="monotone"
                     dataKey="price"
-                    stroke={trend === 'up' ? '#f43f5e' : trend === 'down' ? '#10b981' : '#6366f1'}
+                    stroke={trend === 'up' ? 'var(--color-destructive)' : trend === 'down' ? 'var(--color-success)' : 'var(--color-info)'}
                     strokeWidth={2.5}
-                    dot={{ fill: '#6366f1', strokeWidth: 2, r: 3 }}
-                    activeDot={{ r: 6, fill: trend === 'up' ? '#f43f5e' : trend === 'down' ? '#10b981' : '#6366f1' }}
+                    dot={{ fill: 'var(--color-info)', strokeWidth: 2, r: 3 }}
+                    activeDot={{ r: 6, fill: trend === 'up' ? 'var(--color-destructive)' : trend === 'down' ? 'var(--color-success)' : 'var(--color-info)' }}
                   />
                 </LineChart>
               </ResponsiveContainer>

@@ -44,9 +44,9 @@ export const AgencyDashboardHeader: React.FC<AgencyDashboardHeaderProps> = ({
     <div className="space-y-3">
       {/* App Inactive Alert Banner */}
       {appInactiveNotice && (
-        <div className="p-3.5 sm:p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-950 dark:text-amber-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-xs">
+        <div className="p-3.5 sm:p-4 rounded-2xl bg-warning/10 border border-warning/30 text-warning  flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-xs">
           <div className="flex items-start sm:items-center gap-3">
-            <div className="p-2 bg-amber-500/20 text-amber-700 dark:text-amber-300 rounded-xl shrink-0 mt-0.5 sm:mt-0">
+            <div className="p-2 bg-warning/20 text-warning  rounded-xl shrink-0 mt-0.5 sm:mt-0">
               <AlertCircle className="size-5" />
             </div>
             <div>
@@ -58,7 +58,7 @@ export const AgencyDashboardHeader: React.FC<AgencyDashboardHeaderProps> = ({
           </div>
           <Button
             size="sm"
-            className="font-bold bg-amber-600 hover:bg-amber-700 text-white shrink-0 h-9 text-xs w-full sm:w-auto"
+            className="font-bold bg-warning text-white shrink-0 h-9 text-xs w-full sm:w-auto"
             onClick={onNavigateToMarketplace}
           >
             تفعيل التطبيق من المتجر
@@ -98,14 +98,14 @@ export const AgencyDashboardHeader: React.FC<AgencyDashboardHeaderProps> = ({
               className="h-10 sm:h-9 font-bold px-3 shrink-0"
               title="تحديث البيانات"
             >
-              <RefreshCw className={`size-3.5 ml-1.5 ${loading ? "animate-spin" : ""}`} />
+              <RefreshCw className={`size-3.5 ms-1.5 ${loading ? "animate-spin" : ""}`} />
               <span className="inline">تحديث</span>
             </Button>
             <Button
               onClick={onOpenNewClient}
               className="h-10 sm:h-9 font-bold shadow-md shadow-primary/20 flex-1 sm:flex-initial px-4 text-xs sm:text-sm"
             >
-              <Plus className="size-4 ml-1.5" />
+              <Plus className="size-4 ms-1.5" />
               إضافة عميل جديد
             </Button>
           </div>
@@ -152,7 +152,7 @@ export const AgencyDashboardHeader: React.FC<AgencyDashboardHeaderProps> = ({
               <span
                 className={`text-[11px] px-1.5 py-0.5 rounded-full font-mono font-bold ${
                   activeTab === "clients"
-                    ? "bg-white/20 text-white"
+                    ? "bg-card/20 text-white"
                     : "bg-muted text-muted-foreground"
                 }`}
               >
@@ -171,7 +171,7 @@ export const AgencyDashboardHeader: React.FC<AgencyDashboardHeaderProps> = ({
               <Receipt className="size-4" />
               <span>الفواتير والأرباح</span>
               {unpaidInvoicesCount > 0 && (
-                <span className="size-2 rounded-full bg-amber-500 animate-pulse" />
+                <span className="size-2 rounded-full bg-warning animate-pulse" />
               )}
             </button>
             <button
@@ -188,7 +188,7 @@ export const AgencyDashboardHeader: React.FC<AgencyDashboardHeaderProps> = ({
               <span
                 className={`text-[11px] px-1.5 py-0.5 rounded-full font-mono font-bold ${
                   activeTab === "approvals"
-                    ? "bg-white/20 text-white"
+                    ? "bg-card/20 text-white"
                     : "bg-muted text-muted-foreground"
                 }`}
               >
@@ -212,11 +212,11 @@ export const AgencyDashboardHeader: React.FC<AgencyDashboardHeaderProps> = ({
               onClick={() => onTabChange("visual-identity")}
               className={`min-h-[44px] px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-black transition-all flex items-center gap-2 shrink-0 ${
                 activeTab === "visual-identity"
-                  ? "bg-gradient-to-r from-amber-500 to-amber-600 text-black font-extrabold shadow-sm shadow-amber-500/30"
+                  ? "bg-warning text-warning-foreground font-extrabold shadow-xs shadow-warning/20"
                   : "text-muted-foreground hover:text-foreground hover:bg-muted/50 bg-muted/20"
               }`}
             >
-              <Palette className="size-4 text-amber-500" />
+              <Palette className="size-4 text-warning" />
               <span>الهوية البصرية (H2M)</span>
             </button>
           </div>

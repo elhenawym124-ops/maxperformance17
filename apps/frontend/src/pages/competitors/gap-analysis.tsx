@@ -147,7 +147,7 @@ export const GapAnalysis: React.FC = () => {
               <div className="text-[11px] font-medium text-muted-foreground">
                 {t('competitors.overlapping')}
               </div>
-              <div className="text-xl font-bold font-mono tabular-nums text-emerald-500 mt-0.5">
+              <div className="text-xl font-bold font-mono tabular-nums text-success mt-0.5">
                 {analysis.catchCount ?? yourProducts.length}
               </div>
               <div className="text-[10px] text-muted-foreground">منتجات مشتركة بينكما</div>
@@ -167,7 +167,7 @@ export const GapAnalysis: React.FC = () => {
               <div className="text-[11px] font-medium text-muted-foreground">
                 {t('competitors.avgPriceDiff')}
               </div>
-              <div className="text-xl font-bold font-mono tabular-nums text-amber-500 mt-0.5">
+              <div className="text-xl font-bold font-mono tabular-nums text-warning mt-0.5">
                 {analysis.avgPriceDiff ?? 0}%
               </div>
               <div className="text-[10px] text-muted-foreground">متوسط فارق التسعير</div>
@@ -180,11 +180,11 @@ export const GapAnalysis: React.FC = () => {
       {gaps.length > 0 && (
         <div className="space-y-3">
           <div className="flex items-center gap-2">
-            <AlertTriangle size={15} className="text-amber-500" />
+            <AlertTriangle size={15} className="text-warning" />
             <h2 className="text-xs font-bold uppercase tracking-wider text-foreground">
               {t('competitors.marketGaps')}
             </h2>
-            <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
+            <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-warning/10 text-warning dark:text-amber-400 border border-warning/20">
               {gaps.length} فرصة استثمارية
             </span>
           </div>
@@ -212,7 +212,7 @@ export const GapAnalysis: React.FC = () => {
                       {product.name}
                     </h3>
                     {product.price !== null && (
-                      <p className="text-sm font-bold font-mono tabular-nums text-emerald-500 mt-1">
+                      <p className="text-sm font-bold font-mono tabular-nums text-success mt-1">
                         {Number(product.price).toFixed(2)} {product.currency}
                       </p>
                     )}
@@ -252,11 +252,11 @@ export const GapAnalysis: React.FC = () => {
       {yourProducts.length > 0 && analysis && (
         <div className="space-y-3 pt-2">
           <div className="flex items-center gap-2">
-            <CheckCircle2 size={15} className="text-emerald-500" />
+            <CheckCircle2 size={15} className="text-success" />
             <h2 className="text-xs font-bold uppercase tracking-wider text-foreground">
               {t('competitors.yourProducts')}
             </h2>
-            <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+            <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-success/10 text-success dark:text-emerald-400 border border-success/20">
               {yourProducts.length}
             </span>
           </div>
@@ -298,7 +298,7 @@ export const GapAnalysis: React.FC = () => {
 
       {gaps.length === 0 && analysis && !isLoading && (
         <div className="py-16 text-center border border-dashed border-border/70 rounded-xl bg-card">
-          <CheckCircle2 size={32} className="mx-auto text-emerald-500 mb-2.5" />
+          <CheckCircle2 size={32} className="mx-auto text-success mb-2.5" />
           <h3 className="text-xs font-bold text-foreground">{t('competitors.noGaps')}</h3>
           <p className="text-xs text-muted-foreground mt-1">{t('competitors.noGapsDesc')}</p>
         </div>

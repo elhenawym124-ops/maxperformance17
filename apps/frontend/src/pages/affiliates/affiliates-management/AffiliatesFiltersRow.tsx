@@ -28,8 +28,8 @@ export const AffiliatesFiltersRow: React.FC<AffiliatesFiltersRowProps> = ({
           onChange={(e) => setSearchTerm(e.target.value)}
           className={`w-full pe-10 ps-4 py-2.5 sm:py-3 text-sm rounded-xl border ${
             isDark
-              ? "bg-gray-800 border-border text-white placeholder-muted"
-              : "bg-white border-border text-foreground shadow-sm"
+              ? "bg-foreground border-border text-white placeholder-muted"
+              : "bg-card border-border text-foreground shadow-sm"
           } outline-none focus:ring-2 focus:ring-primary transition-all`}
         />
       </div>
@@ -41,11 +41,11 @@ export const AffiliatesFiltersRow: React.FC<AffiliatesFiltersRowProps> = ({
             onClick={() => setFilterStatus(status)}
             className={`px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl text-xs sm:text-sm font-medium whitespace-nowrap transition-all ${
               filterStatus === status
-                ? "bg-indigo-600 text-white shadow-lg shadow-primary/20"
+                ? "bg-info text-white shadow-lg shadow-primary/20"
                 : `${
                     isDark
-                      ? "bg-gray-800 text-muted-foreground border-border hover:text-white"
-                      : "bg-white text-foreground border-border hover:bg-muted"
+                      ? "bg-foreground text-muted-foreground border-border hover:text-white"
+                      : "bg-card text-foreground border-border hover:bg-muted"
                   } border`
             }`}
           >

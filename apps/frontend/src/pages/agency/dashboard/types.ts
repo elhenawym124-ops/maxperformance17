@@ -130,32 +130,32 @@ export const PRICING_MODEL_LABELS: Record<
   RETAINER: {
     label: "اشتراك شهري ثابت",
     desc: "مبلغ مقطوع شهرياً بغض النظر عن حجم الإنفاق أو المبيعات",
-    badgeColor: "bg-emerald-500/10 text-emerald-600 border-emerald-300",
+    badgeColor: "bg-success/10 text-success border-success/30",
   },
   PERCENT_SPEND: {
     label: "نسبة من ميزانية الإعلانات (%)",
     desc: "نسبة مئوية من إجمالي الإنفاق الإعلاني الفعلي خلال الشهر",
-    badgeColor: "bg-blue-500/10 text-blue-600 border-blue-300",
+    badgeColor: "bg-info/10 text-info border-info/30",
   },
   PERCENT_SALES: {
     label: "نسبة من المبيعات (%)",
     desc: "عمولة أداء كنسبة من إجمالي إيرادات المبيعات المحققة",
-    badgeColor: "bg-purple-500/10 text-purple-600 border-purple-300",
+    badgeColor: "bg-primary/10 text-primary border-primary/30",
   },
   FIXED_ORDER: {
     label: "قيمة ثابتة لكل طلب (CPO)",
     desc: "مبلغ محدد لكل أوردر مكتمل",
-    badgeColor: "bg-amber-500/10 text-amber-600 border-amber-300",
+    badgeColor: "bg-warning/10 text-warning border-warning/30",
   },
   FIXED_ITEM: {
     label: "قيمة ثابتة لكل قطعة مباعة",
     desc: "مبلغ محدد لكل وحدة أو قطعة يتم بيعها",
-    badgeColor: "bg-cyan-500/10 text-cyan-600 border-cyan-300",
+    badgeColor: "bg-info/10 text-info border-info/30",
   },
   HYBRID: {
     label: "مبلغ ثابت + عمولة أداء",
     desc: "اشتراك شهري أساسي بالإضافة إلى نسبة أداء من الإنفاق أو المبيعات أو الأوردرات",
-    badgeColor: "bg-indigo-500/10 text-indigo-600 border-indigo-300",
+    badgeColor: "bg-info/10 text-info border-info/30",
   },
 };
 

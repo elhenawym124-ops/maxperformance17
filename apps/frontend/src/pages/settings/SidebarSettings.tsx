@@ -529,7 +529,7 @@ const SidebarSettings: React.FC = () => {
                     }`}
                   >
                     <div className="flex items-center gap-3">
-                      <div className={item.visible ? "text-primary" : "text-gray-400"}>
+                      <div className={item.visible ? "text-primary" : "text-muted-foreground"}>
                         {renderItemIcon(item.iconName)}
                       </div>
                       <div>
@@ -672,7 +672,7 @@ const SidebarSettings: React.FC = () => {
                     className={`px-2 py-1 rounded-md font-medium transition-colors ${
                       previewLang === "ar"
                         ? "bg-card text-primary shadow-sm"
-                        : "text-gray-600 dark:text-muted-foreground"
+                        : "text-muted-foreground dark:text-muted-foreground"
                     }`}
                   >
                     العربية
@@ -683,7 +683,7 @@ const SidebarSettings: React.FC = () => {
                     className={`px-2 py-1 rounded-md font-medium transition-colors ${
                       previewLang === "en"
                         ? "bg-card text-primary shadow-sm"
-                        : "text-gray-600 dark:text-muted-foreground"
+                        : "text-muted-foreground dark:text-muted-foreground"
                     }`}
                   >
                     English
@@ -709,7 +709,7 @@ const SidebarSettings: React.FC = () => {
                         key={item.key}
                         className="flex items-center gap-2.5 px-3 py-2 rounded-md text-muted-foreground hover:text-white hover:bg-muted text-xs font-medium transition-colors cursor-default"
                       >
-                        <span className="text-gray-400">
+                        <span className="text-muted-foreground">
                           {renderItemIcon(item.iconName)}
                         </span>
                         <span className="truncate flex-1">{label}</span>

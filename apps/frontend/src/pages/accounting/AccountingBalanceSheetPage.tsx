@@ -103,18 +103,18 @@ export const AccountingBalanceSheetPage: React.FC = () => {
             <div
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-semibold text-xs border ${
                 report.summary.isBalanced
-                  ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20'
-                  : 'bg-rose-500/10 text-rose-700 dark:text-rose-400 border-rose-500/20'
+                  ? 'bg-success/10 text-success dark:text-emerald-400 border-emerald-500/20'
+                  : 'bg-destructive/10 text-destructive dark:text-rose-400 border-rose-500/20'
               }`}
             >
               {report.summary.isBalanced ? (
                 <>
-                  <CheckCircle2 className="w-4 h-4 text-emerald-500" />
+                  <CheckCircle2 className="w-4 h-4 text-success" />
                   <span>الميزانية متطابقة ومقفلة بنجاح: (الأصول = الخصوم + حقوق الملكية)</span>
                 </>
               ) : (
                 <>
-                  <AlertCircle className="w-4 h-4 text-rose-500" />
+                  <AlertCircle className="w-4 h-4 text-destructive" />
                   <span className="font-mono tabular-nums">
                     تنبيه: يوجد فارق قدره {formatEGP(report.summary.difference || 0)} ج.م
                   </span>
@@ -130,7 +130,7 @@ export const AccountingBalanceSheetPage: React.FC = () => {
           <div className="rounded-xl bg-card border border-border/70 shadow-xs p-5 space-y-5">
             <div className="pb-3 border-b border-border/60 flex justify-between items-center font-bold text-sm text-foreground">
               <span>الأصول (Assets)</span>
-              <span className="font-mono tabular-nums text-emerald-600 dark:text-emerald-400 text-base">
+              <span className="font-mono tabular-nums text-success text-base">
                 {formatEGP(report?.summary?.totalAssets || 0)} ج.م
               </span>
             </div>
@@ -206,7 +206,7 @@ export const AccountingBalanceSheetPage: React.FC = () => {
                         <span className="font-mono text-muted-foreground ml-2">[{item.code || '-'}]</span>
                         {item.name}
                       </span>
-                      <span className="font-mono tabular-nums font-semibold text-rose-600 dark:text-rose-400">{formatEGP(item.amount ?? item.balance ?? 0)} ج.م</span>
+                      <span className="font-mono tabular-nums font-semibold text-destructive">{formatEGP(item.amount ?? item.balance ?? 0)} ج.م</span>
                     </div>
                   ))
                 )}
@@ -237,7 +237,7 @@ export const AccountingBalanceSheetPage: React.FC = () => {
               </div>
               <div className="pt-2 flex justify-between text-xs font-semibold text-foreground border-t border-border/40 mt-1">
                 <span>إجمالي حقوق الملكية</span>
-                <span className="font-mono tabular-nums text-emerald-600 dark:text-emerald-400">{formatEGP(report?.equity?.total || report?.summary?.totalEquity || 0)} ج.م</span>
+                <span className="font-mono tabular-nums text-success">{formatEGP(report?.equity?.total || report?.summary?.totalEquity || 0)} ج.م</span>
               </div>
             </div>
           </div>

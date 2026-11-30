@@ -43,7 +43,7 @@ export const UnifiedTelemetryStrip: React.FC<UnifiedTelemetryStripProps> = ({
             <span className="font-mono text-xl font-bold tabular-nums text-foreground sm:text-2xl">
               {telemetry7d.sent}
             </span>
-            <span className="font-mono text-xs tabular-nums text-emerald-600 dark:text-emerald-400">
+            <span className="font-mono text-xs tabular-nums text-success">
               {deliveryRate}% توصيل
             </span>
           </div>
@@ -84,14 +84,14 @@ export const UnifiedTelemetryStrip: React.FC<UnifiedTelemetryStripProps> = ({
             صحة قوالب Meta
           </p>
           <div className="mt-1 flex items-baseline gap-2">
-            <span className="font-mono text-xl font-bold tabular-nums text-emerald-600 dark:text-emerald-400 sm:text-2xl">
+            <span className="font-mono text-xl font-bold tabular-nums text-success sm:text-2xl">
               {templateHealthSummary.approved}
             </span>
             <span className="text-xs text-muted-foreground">معتمد</span>
           </div>
           <p className="mt-1 text-[11px] text-muted-foreground">
             مرفوض/غير مربوط:{" "}
-            <span className="font-mono tabular-nums text-amber-600 dark:text-amber-400">
+            <span className="font-mono tabular-nums text-warning">
               {unsafeTemplates}
             </span>
           </p>
@@ -124,7 +124,7 @@ export const UnifiedTelemetryStrip: React.FC<UnifiedTelemetryStripProps> = ({
             </Badge>
             <Badge
               variant="outline"
-              className="border-emerald-500/20 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-600 dark:text-emerald-400"
+              className="border-emerald-500/20 bg-success/10 px-2 py-0.5 text-[10px] font-medium text-success"
             >
               تأجيل مع شات مفتوح
             </Badge>

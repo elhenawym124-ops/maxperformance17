@@ -27,16 +27,16 @@ interface MyCompaniesOrdersTabProps {
 }
 
 const ORDER_STATUS_LABELS: Record<string, { label: string; color: string }> = {
-  PENDING: { label: "قيد الانتظار", color: "bg-amber-100 text-warning dark:bg-warning/40 dark:text-warning" },
-  CONFIRMED: { label: "مؤكد", color: "bg-blue-100 text-primary dark:bg-primary/40 dark:text-primary" },
-  PROCESSING: { label: "جاري التجهيز", color: "bg-indigo-100 text-primary dark:bg-primary/40 dark:text-primary" },
-  PREPARING: { label: "جاري التجهيز", color: "bg-indigo-100 text-primary dark:bg-primary/40 dark:text-primary" },
-  READY: { label: "جاهز للشحن", color: "bg-cyan-100 text-info dark:bg-info/40 dark:text-info" },
-  READY_TO_SHIP: { label: "جاهز للشحن", color: "bg-cyan-100 text-info dark:bg-info/40 dark:text-info" },
-  SHIPPED: { label: "تم الشحن", color: "bg-purple-100 text-primary dark:bg-primary/40 dark:text-primary" },
-  DELIVERED: { label: "تم التوصيل", color: "bg-green-100 text-success dark:bg-success/40 dark:text-success" },
-  CANCELLED: { label: "ملغي", color: "bg-red-100 text-destructive dark:bg-destructive/40 dark:text-destructive" },
-  RETURNED: { label: "مرتجع", color: "bg-rose-100 text-destructive dark:bg-destructive/40 dark:text-destructive" },
+  PENDING: { label: "قيد الانتظار", color: "bg-warning/10 text-warning dark:bg-warning/40 dark:text-warning" },
+  CONFIRMED: { label: "مؤكد", color: "bg-info/10 text-primary dark:bg-primary/40 dark:text-primary" },
+  PROCESSING: { label: "جاري التجهيز", color: "bg-info/10 text-primary dark:bg-primary/40 dark:text-primary" },
+  PREPARING: { label: "جاري التجهيز", color: "bg-info/10 text-primary dark:bg-primary/40 dark:text-primary" },
+  READY: { label: "جاهز للشحن", color: "bg-info/10 text-info dark:bg-info/40 dark:text-info" },
+  READY_TO_SHIP: { label: "جاهز للشحن", color: "bg-info/10 text-info dark:bg-info/40 dark:text-info" },
+  SHIPPED: { label: "تم الشحن", color: "bg-primary/10 text-primary dark:bg-primary/40 dark:text-primary" },
+  DELIVERED: { label: "تم التوصيل", color: "bg-success/10 text-success dark:bg-success/40 dark:text-success" },
+  CANCELLED: { label: "ملغي", color: "bg-destructive/10 text-destructive dark:bg-destructive/40 dark:text-destructive" },
+  RETURNED: { label: "مرتجع", color: "bg-destructive/10 text-destructive dark:bg-destructive/40 dark:text-destructive" },
 };
 
 export const MyCompaniesOrdersTab: React.FC<MyCompaniesOrdersTabProps> = ({ companies }) => {
@@ -275,7 +275,7 @@ export const MyCompaniesOrdersTab: React.FC<MyCompaniesOrdersTabProps> = ({ comp
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-2">
             <BuildingOfficeIcon className="w-5 h-5 text-primary dark:text-primary" />
-            <h2 className="text-base font-bold text-foreground dark:text-white">
+            <h2 className="text-base font-bold text-foreground">
               إحصائيات الطلبات عبر شركاتك
             </h2>
           </div>
@@ -290,16 +290,16 @@ export const MyCompaniesOrdersTab: React.FC<MyCompaniesOrdersTabProps> = ({ comp
             onClick={() => setSelectedCompanyId("ALL")}
             className={`px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all border flex items-center gap-2 shadow-2xs ${
               selectedCompanyId === "ALL"
-                ? "bg-blue-600 text-white border-primary shadow-sm"
-                : "bg-gray-50 dark:bg-muted text-foreground border-border hover:bg-muted"
+                ? "bg-info text-white border-primary shadow-sm"
+                : "bg-muted/30 dark:bg-muted text-foreground border-border hover:bg-muted"
             }`}
           >
             <span>جميع الشركات</span>
             <span
               className={`px-2 py-0.5 rounded-full text-xs font-mono font-bold ${
                 selectedCompanyId === "ALL"
-                  ? "bg-white/20 text-white"
-                  : "bg-gray-200 dark:bg-muted text-foreground dark:text-muted-foreground"
+                  ? "bg-card/20 text-white"
+                  : "bg-muted dark:bg-muted text-foreground dark:text-muted-foreground"
               }`}
             >
               {totalOrders}
@@ -315,7 +315,7 @@ export const MyCompaniesOrdersTab: React.FC<MyCompaniesOrdersTabProps> = ({ comp
                 onClick={() => setSelectedCompanyId(isSelected ? "ALL" : tc.companyId)}
                 className={`px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium transition-all border flex items-center gap-2 shadow-2xs ${
                   isSelected
-                    ? "bg-blue-600 text-white border-primary shadow-sm"
+                    ? "bg-info text-white border-primary shadow-sm"
                     : "bg-card text-foreground border-border hover:border-primary dark:hover:border-primary"
                 }`}
               >
@@ -323,8 +323,8 @@ export const MyCompaniesOrdersTab: React.FC<MyCompaniesOrdersTabProps> = ({ comp
                 <span
                   className={`px-2 py-0.5 rounded-full text-xs font-mono font-bold ${
                     isSelected
-                      ? "bg-white/20 text-white"
-                      : "bg-gray-100 dark:bg-muted text-primary dark:text-primary"
+                      ? "bg-card/20 text-white"
+                      : "bg-muted dark:bg-muted text-primary dark:text-primary"
                   }`}
                 >
                   {tc.count}
@@ -439,7 +439,7 @@ export const MyCompaniesOrdersTab: React.FC<MyCompaniesOrdersTabProps> = ({ comp
         ) : orders.length === 0 ? (
           <div className="text-center py-16 px-4">
             <FunnelIcon className="w-12 h-12 mx-auto text-muted-foreground dark:text-foreground mb-3" />
-            <h3 className="text-base font-semibold text-foreground dark:text-white mb-1">
+            <h3 className="text-base font-semibold text-foreground mb-1">
               لا توجد طلبات مطابقة
             </h3>
             <p className="text-xs text-muted-foreground max-w-sm mx-auto">
@@ -449,7 +449,7 @@ export const MyCompaniesOrdersTab: React.FC<MyCompaniesOrdersTabProps> = ({ comp
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-right text-xs sm:text-sm">
-              <thead className="bg-gray-50/80 dark:bg-muted text-muted-foreground border-b border-border dark:border-border">
+              <thead className="bg-muted/30 dark:bg-muted text-muted-foreground border-b border-border dark:border-border">
                 <tr>
                   <th className="py-3 px-3 sm:px-4 font-semibold">رقم الأوردر</th>
                   <th className="py-3 px-3 sm:px-4 font-semibold">الشركة</th>
@@ -464,14 +464,14 @@ export const MyCompaniesOrdersTab: React.FC<MyCompaniesOrdersTabProps> = ({ comp
                 {orders.map((order) => {
                   const statusInfo = ORDER_STATUS_LABELS[order.status] || {
                     label: order.status,
-                    color: "bg-gray-100 text-foreground dark:bg-muted dark:text-muted-foreground",
+                    color: "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground",
                   };
                   const perms = order.permissions;
 
                   return (
                     <tr
                       key={`${order.companyId}_${order.id}`}
-                      className="hover:bg-gray-50/70 dark:hover:bg-muted transition-colors"
+                      className="bg-muted/30 dark:hover:bg-muted transition-colors"
                     >
                       {/* رقم الأوردر */}
                       <td className="py-3 px-3 sm:px-4 font-mono font-bold text-foreground">
@@ -545,12 +545,12 @@ export const MyCompaniesOrdersTab: React.FC<MyCompaniesOrdersTabProps> = ({ comp
                               disabled={!perms.canChangeStatus || order.isGuest}
                               className={`p-1.5 rounded-md transition-colors ${
                                 perms.canChangeStatus && !order.isGuest
-                                  ? "text-blue-600 hover:bg-primary/10 dark:text-primary dark:hover:bg-primary/30"
-                                  : "text-gray-300 dark:text-foreground opacity-40 cursor-not-allowed"
+                                  ? "text-info hover:bg-primary/10 dark:text-primary dark:hover:bg-primary/30"
+                                  : "text-muted-foreground dark:text-foreground opacity-40 cursor-not-allowed"
                               }`}
                               title={
                                 order.isGuest
-                                  ? "أوردر ضيف — افتحه من صفحة الشركة"
+                                  ? "أوردر ضيف … افتحه من صفحة الشركة"
                                   : !perms.canChangeStatus
                                   ? `مالكش صلاحية في شركة ${order.companyName}`
                                   : "تغيير الحالة"
@@ -559,9 +559,9 @@ export const MyCompaniesOrdersTab: React.FC<MyCompaniesOrdersTabProps> = ({ comp
                               <CheckCircleIcon className="w-5 h-5" />
                             </button>
                             {(order.isGuest || !perms.canChangeStatus) && (
-                              <div className="hidden group-hover:block absolute bottom-full mb-1 z-30 px-2 py-1 text-xs text-white bg-muted dark:bg-black rounded shadow-md whitespace-nowrap pointer-events-none">
+                              <div className="hidden group-hover:block absolute bottom-full mb-1 z-30 px-2 py-1 text-xs text-white bg-muted rounded shadow-md whitespace-nowrap pointer-events-none">
                                 {order.isGuest
-                                  ? "أوردر ضيف — افتحه من صفحة الشركة"
+                                  ? "أوردر ضيف … افتحه من صفحة الشركة"
                                   : `مالكش صلاحية في شركة ${order.companyName}`}
                               </div>
                             )}
@@ -580,12 +580,12 @@ export const MyCompaniesOrdersTab: React.FC<MyCompaniesOrdersTabProps> = ({ comp
                               disabled={!perms.canCancel || order.status === "CANCELLED" || order.isGuest}
                               className={`p-1.5 rounded-md transition-colors ${
                                 perms.canCancel && order.status !== "CANCELLED" && !order.isGuest
-                                  ? "text-red-600 hover:bg-destructive/10 dark:text-destructive dark:hover:bg-destructive/30"
-                                  : "text-gray-300 dark:text-foreground opacity-40 cursor-not-allowed"
+                                  ? "text-destructive hover:bg-destructive/10 dark:text-destructive dark:hover:bg-destructive/30"
+                                  : "text-muted-foreground dark:text-foreground opacity-40 cursor-not-allowed"
                               }`}
                               title={
                                 order.isGuest
-                                  ? "أوردر ضيف — افتحه من صفحة الشركة"
+                                  ? "أوردر ضيف … افتحه من صفحة الشركة"
                                   : !perms.canCancel
                                   ? `مالكش صلاحية في شركة ${order.companyName}`
                                   : "إلغاء الطلب"
@@ -594,15 +594,15 @@ export const MyCompaniesOrdersTab: React.FC<MyCompaniesOrdersTabProps> = ({ comp
                               <XCircleIcon className="w-5 h-5" />
                             </button>
                             {(order.isGuest || !perms.canCancel) && (
-                              <div className="hidden group-hover:block absolute bottom-full mb-1 z-30 px-2 py-1 text-xs text-white bg-muted dark:bg-black rounded shadow-md whitespace-nowrap pointer-events-none">
+                              <div className="hidden group-hover:block absolute bottom-full mb-1 z-30 px-2 py-1 text-xs text-white bg-muted rounded shadow-md whitespace-nowrap pointer-events-none">
                                 {order.isGuest
-                                  ? "أوردر ضيف — افتحه من صفحة الشركة"
+                                  ? "أوردر ضيف … افتحه من صفحة الشركة"
                                   : `مالكش صلاحية في شركة ${order.companyName}`}
                               </div>
                             )}
                           </div>
 
-                          {/* زر «افتح» — يبدل السياق ويفتح الأوردر في شاشته الأصلية */}
+                          {/* زر «افتح» … يبدل السياق ويفتح الأوردر في شاشته الأصلية */}
                           <div className="relative group inline-block">
                             <button
                               type="button"
@@ -614,12 +614,12 @@ export const MyCompaniesOrdersTab: React.FC<MyCompaniesOrdersTabProps> = ({ comp
                               disabled={order.isGuest}
                               className={`p-1.5 rounded-md transition-colors flex items-center gap-1 text-xs font-medium ${
                                 order.isGuest
-                                  ? "text-gray-300 dark:text-foreground opacity-40 cursor-not-allowed"
-                                  : "text-gray-600 hover:bg-muted dark:text-muted-foreground dark:hover:bg-muted"
+                                  ? "text-muted-foreground dark:text-foreground opacity-40 cursor-not-allowed"
+                                  : "text-muted-foreground hover:bg-muted dark:text-muted-foreground dark:hover:bg-muted"
                               }`}
                               title={
                                 order.isGuest
-                                  ? "أوردر ضيف — افتحه من صفحة الشركة"
+                                  ? "أوردر ضيف … افتحه من صفحة الشركة"
                                   : `فتح الطلب داخل سياق شركة ${order.companyName}`
                               }
                             >
@@ -627,8 +627,8 @@ export const MyCompaniesOrdersTab: React.FC<MyCompaniesOrdersTabProps> = ({ comp
                               <span className="hidden sm:inline">افتح</span>
                             </button>
                             {order.isGuest && (
-                              <div className="hidden group-hover:block absolute bottom-full mb-1 z-30 px-2 py-1 text-xs text-white bg-muted dark:bg-black rounded shadow-md whitespace-nowrap pointer-events-none">
-                                أوردر ضيف — افتحه من صفحة الشركة
+                              <div className="hidden group-hover:block absolute bottom-full mb-1 z-30 px-2 py-1 text-xs text-white bg-muted rounded shadow-md whitespace-nowrap pointer-events-none">
+                                أوردر ضيف … افتحه من صفحة الشركة
                               </div>
                             )}
                           </div>
@@ -646,8 +646,8 @@ export const MyCompaniesOrdersTab: React.FC<MyCompaniesOrdersTabProps> = ({ comp
         {!isLoading && orders.length > 0 && (
           <div className="p-3.5 bg-muted dark:bg-muted border-t border-border dark:border-border flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
             <span className="text-muted-foreground">
-              تم عرض <strong className="font-mono text-foreground dark:text-white">{orders.length}</strong> من إجمالي{" "}
-              <strong className="font-mono text-foreground dark:text-white">{totalOrders}</strong> طلب
+              تم عرض <strong className="font-mono text-foreground">{orders.length}</strong> من إجمالي{" "}
+              <strong className="font-mono text-foreground">{totalOrders}</strong> طلب
             </span>
 
             {hasNextPage && (
@@ -682,7 +682,7 @@ export const MyCompaniesOrdersTab: React.FC<MyCompaniesOrdersTabProps> = ({ comp
                 تغيير حالة الطلب #{statusModalOrder.orderNumber}
               </h3>
               <p className="text-xs text-muted-foreground mt-1">
-                الشركة: <strong className="text-blue-600 dark:text-primary">{statusModalOrder.companyName}</strong>
+                الشركة: <strong className="text-info dark:text-primary">{statusModalOrder.companyName}</strong>
               </p>
             </div>
 
@@ -758,7 +758,7 @@ export const MyCompaniesOrdersTab: React.FC<MyCompaniesOrdersTabProps> = ({ comp
               </h3>
             </div>
             <p className="text-xs text-muted-foreground">
-              الشركة: <strong>{cancelModalOrder.companyName}</strong> — هل أنت متأكد من رغبتك في إلغاء هذا الطلب؟
+              الشركة: <strong>{cancelModalOrder.companyName}</strong> … هل أنت متأكد من رغبتك في إلغاء هذا الطلب؟
             </p>
 
             <div>

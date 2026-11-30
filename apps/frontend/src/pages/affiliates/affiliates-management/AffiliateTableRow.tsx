@@ -45,8 +45,8 @@ export const AffiliateTableRow: React.FC<AffiliateTableRowProps> = ({
     <tr
       className={`block rounded-xl border p-4 transition md:table-row md:rounded-none md:border-0 md:p-0 ${
         isDark
-          ? "border-gray-700 bg-muted hover:bg-muted"
-          : "border-gray-100 bg-white hover:bg-muted shadow-sm md:shadow-none"
+          ? "border-border bg-muted hover:bg-muted"
+          : "border-border/50 bg-card hover:bg-muted shadow-sm md:shadow-none"
       }`}
     >
       {/* المسوق */}
@@ -56,7 +56,7 @@ export const AffiliateTableRow: React.FC<AffiliateTableRowProps> = ({
             <div>
               <span
                 className={`font-bold text-base md:text-sm ${
-                  isDark ? "text-white" : "text-gray-900"
+                  isDark ? "text-white" : "text-foreground"
                 }`}
               >
                 {affiliate.user.firstName} {affiliate.user.lastName}
@@ -118,24 +118,24 @@ export const AffiliateTableRow: React.FC<AffiliateTableRowProps> = ({
         </div>
         <div className="grid grid-cols-3 gap-2 md:flex md:flex-col md:gap-1 text-xs">
           <div className="flex flex-col md:flex-row md:justify-between md:max-w-[120px] bg-muted dark:bg-muted md:bg-transparent md:dark:bg-transparent p-2 md:p-0 rounded-lg text-center md:text-right">
-            <span className="text-gray-500 text-[10px] md:text-xs">الإجمالي</span>
+            <span className="text-muted-foreground text-[10px] md:text-xs">الإجمالي</span>
             <span
               className={`font-bold tabular-nums text-xs md:text-xs ${
-                isDark ? "text-gray-300" : "text-gray-700"
+                isDark ? "text-muted-foreground" : "text-foreground"
               }`}
             >
               {Number(affiliate.totalEarnings).toFixed(2)}
             </span>
           </div>
           <div className="flex flex-col md:flex-row md:justify-between md:max-w-[120px] bg-success/60 dark:bg-success/20 md:bg-transparent md:dark:bg-transparent p-2 md:p-0 rounded-lg text-center md:text-right">
-            <span className="text-gray-500 text-[10px] md:text-xs">المدفوع</span>
-            <span className="text-green-500 font-bold tabular-nums text-xs md:text-xs">
+            <span className="text-muted-foreground text-[10px] md:text-xs">المدفوع</span>
+            <span className="text-success font-bold tabular-nums text-xs md:text-xs">
               {Number(affiliate.paidEarnings).toFixed(2)}
             </span>
           </div>
           <div className="flex flex-col md:flex-row md:justify-between md:max-w-[120px] bg-warning/60 dark:bg-warning/20 md:bg-transparent md:dark:bg-transparent p-2 md:p-0 rounded-lg text-center md:text-right">
-            <span className="text-gray-500 text-[10px] md:text-xs">المعلق</span>
-            <span className="text-orange-500 font-bold tabular-nums text-xs md:text-xs">
+            <span className="text-muted-foreground text-[10px] md:text-xs">المعلق</span>
+            <span className="text-warning font-bold tabular-nums text-xs md:text-xs">
               {Number(affiliate.pendingEarnings).toFixed(2)}
             </span>
           </div>
@@ -153,7 +153,7 @@ export const AffiliateTableRow: React.FC<AffiliateTableRowProps> = ({
               <span className="text-[10px] text-muted-foreground">مبيعات</span>
               <span
                 className={`font-bold tabular-nums ${
-                  isDark ? "text-white" : "text-gray-900"
+                  isDark ? "text-white" : "text-foreground"
                 }`}
               >
                 {affiliate.totalSales}
@@ -164,7 +164,7 @@ export const AffiliateTableRow: React.FC<AffiliateTableRowProps> = ({
               <span className="text-[10px] text-muted-foreground">نقرات</span>
               <span
                 className={`font-bold tabular-nums ${
-                  isDark ? "text-white" : "text-gray-900"
+                  isDark ? "text-white" : "text-foreground"
                 }`}
               >
                 {affiliate.totalClicks}
@@ -191,7 +191,7 @@ export const AffiliateTableRow: React.FC<AffiliateTableRowProps> = ({
                 value={newCommission}
                 onChange={(e) => setNewCommission(parseFloat(e.target.value))}
                 className={`w-16 px-2 py-1 rounded border text-xs tabular-nums ${
-                  isDark ? "bg-gray-700 border-border text-white" : "bg-white"
+                  isDark ? "bg-foreground border-border text-white" : "bg-card"
                 }`}
               />
               <button
@@ -213,7 +213,7 @@ export const AffiliateTableRow: React.FC<AffiliateTableRowProps> = ({
             <div className="flex items-center gap-2">
               <span
                 className={`text-sm font-medium tabular-nums ${
-                  isDark ? "text-gray-300" : "text-gray-700"
+                  isDark ? "text-muted-foreground" : "text-foreground"
                 }`}
               >
                 {affiliate.commissionType === "PERCENTAGE"
@@ -246,7 +246,7 @@ export const AffiliateTableRow: React.FC<AffiliateTableRowProps> = ({
         <div className="flex flex-wrap md:flex-col gap-2 md:gap-1 text-xs">
           <div
             className={`${
-              isDark ? "text-gray-300" : "text-gray-700"
+              isDark ? "text-muted-foreground" : "text-foreground"
             } bg-muted dark:bg-muted md:bg-transparent px-2 py-1 md:p-0 rounded`}
           >
             سحب أدنى:{" "}
@@ -257,8 +257,8 @@ export const AffiliateTableRow: React.FC<AffiliateTableRowProps> = ({
           <div
             className={`${
               affiliate.canCreateOrdersForOthers
-                ? "text-green-600 dark:text-success"
-                : "text-red-500"
+                ? "text-success dark:text-success"
+                : "text-destructive"
             } bg-muted dark:bg-muted md:bg-transparent px-2 py-1 md:p-0 rounded`}
           >
             الطلب المباشر:{" "}
@@ -267,8 +267,8 @@ export const AffiliateTableRow: React.FC<AffiliateTableRowProps> = ({
           <div
             className={`${
               affiliate.canViewCustomerData
-                ? "text-green-600 dark:text-success"
-                : "text-red-500"
+                ? "text-success dark:text-success"
+                : "text-destructive"
             } bg-muted dark:bg-muted md:bg-transparent px-2 py-1 md:p-0 rounded`}
           >
             بيانات العملاء: {affiliate.canViewCustomerData ? "مسموح" : "مخفية"}
@@ -294,7 +294,7 @@ export const AffiliateTableRow: React.FC<AffiliateTableRowProps> = ({
           {affiliate.statusReason && (
             <span
               className={`text-[11px] leading-5 ${
-                isDark ? "text-gray-300" : "text-gray-600"
+                isDark ? "text-muted-foreground" : "text-muted-foreground"
               }`}
             >
               {affiliate.statusReason}
@@ -316,7 +316,7 @@ export const AffiliateTableRow: React.FC<AffiliateTableRowProps> = ({
           {affiliate.identityDocumentReviewNote && (
             <span
               className={`text-[11px] leading-5 ${
-                isDark ? "text-gray-300" : "text-gray-600"
+                isDark ? "text-muted-foreground" : "text-muted-foreground"
               }`}
             >
               {affiliate.identityDocumentReviewNote}

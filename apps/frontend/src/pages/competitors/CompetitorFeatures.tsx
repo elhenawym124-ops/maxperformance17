@@ -23,15 +23,15 @@ const STATUSES = ['pending', 'in_progress', 'completed', 'deferred'] as const;
 
 const priorityColors: Record<string, string> = {
   high: 'bg-destructive/10 text-destructive border border-destructive/20',
-  medium: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20',
-  low: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20',
+  medium: 'bg-warning/10 text-warning dark:text-amber-400 border border-warning/20',
+  low: 'bg-success/10 text-success dark:text-emerald-400 border border-success/20',
 };
 
 const statusColors: Record<string, string> = {
   pending: 'bg-muted text-muted-foreground border border-border/60',
   in_progress: 'bg-primary/10 text-primary border border-primary/20',
-  completed: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20',
-  deferred: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20',
+  completed: 'bg-success/10 text-success dark:text-emerald-400 border border-success/20',
+  deferred: 'bg-warning/10 text-warning dark:text-amber-400 border border-warning/20',
 };
 
 const CompetitorFeatures: React.FC<Props> = ({ competitorId }) => {

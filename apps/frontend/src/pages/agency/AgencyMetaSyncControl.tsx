@@ -24,9 +24,9 @@ interface AgencyMetaSyncControlProps {
 }
 
 const SOURCE_LABELS: Record<string, { label: string; className: string }> = {
-  META: { label: "أرقام ميتا", className: "bg-blue-500/10 text-blue-600 border-blue-300" },
-  CSV: { label: "ملف CSV من ميتا", className: "bg-violet-500/10 text-violet-600 border-violet-300" },
-  MANUAL: { label: "إدخال يدوي", className: "bg-amber-500/10 text-amber-600 border-amber-300" },
+  META: { label: "أرقام ميتا", className: "bg-info/10 text-info border-info/30" },
+  CSV: { label: "ملف CSV من ميتا", className: "bg-primary/10 text-primary border-primary/30" },
+  MANUAL: { label: "إدخال يدوي", className: "bg-warning/10 text-warning border-warning/30" },
 };
 
 function formatSyncTime(value?: string) {
@@ -72,7 +72,7 @@ export default function AgencyMetaSyncControl({
         toast.info(res.data?.message || "ميتا لم ترجع بيانات لهذه الفترة.");
       } else {
         toast.success(
-          `تم سحب ${summary.synced} يوم من ميتا — إنفاق ${Number(summary.spend || 0).toLocaleString()} وأوردرات ${Number(summary.orders || 0).toLocaleString()}`
+          `تم سحب ${summary.synced} يوم من ميتا … إنفاق ${Number(summary.spend || 0).toLocaleString()} وأوردرات ${Number(summary.orders || 0).toLocaleString()}`
         );
       }
       if (onSynced) await onSynced();
@@ -104,7 +104,7 @@ export default function AgencyMetaSyncControl({
     } catch (err: any) {
       const data = err.response?.data;
       const rejectedSamples = data?.data?.rejectedSamples || [];
-      const firstReason = rejectedSamples[0]?.reason ? ` — ${rejectedSamples[0].reason}` : "";
+      const firstReason = rejectedSamples[0]?.reason ? ` … ${rejectedSamples[0].reason}` : "";
       toast.error((data?.message || "فشل استيراد ملف CSV") + firstReason);
     } finally {
       setUploading(false);
@@ -119,7 +119,7 @@ export default function AgencyMetaSyncControl({
           آخر سحب من ميتا: {formatSyncTime(lastSyncedAt)}
         </span>
         <Badge variant="outline" className={`text-[9px] font-bold shrink-0 ${sourceMeta.className}`}>
-          <Radio className="size-2.5 ml-1" />
+          <Radio className="size-2.5 ms-1" />
           {sourceMeta.label}
         </Badge>
       </div>
@@ -133,7 +133,7 @@ export default function AgencyMetaSyncControl({
           disabled={syncing || !isLinked}
           title={isLinked ? "سحب الإنفاق الفعلي من Meta Ads" : "أضف معرف الحساب الإعلاني أولاً"}
         >
-          <RefreshCw className={`size-3.5 ml-1 ${syncing ? "animate-spin" : ""}`} />
+          <RefreshCw className={`size-3.5 ms-1 ${syncing ? "animate-spin" : ""}`} />
           {syncing ? "جاري السحب..." : "سحب من ميتا"}
         </Button>
 
@@ -145,7 +145,7 @@ export default function AgencyMetaSyncControl({
           disabled={uploading}
           title="استيراد تقرير ميتا CSV (Date, Campaign Name, Amount Spent, Purchases)"
         >
-          <Upload className="size-3.5 ml-1" />
+          <Upload className="size-3.5 ms-1" />
           {uploading ? "..." : "CSV"}
         </Button>
         <input
@@ -158,7 +158,7 @@ export default function AgencyMetaSyncControl({
       </div>
 
       {!isLinked && (
-        <p className="text-[9px] text-amber-600 font-bold leading-relaxed">
+        <p className="text-[9px] text-warning font-bold leading-relaxed">
           اربط حساب ميتا الإعلاني (act_...) بالعميل عشان السحب يشتغل بدل الإدخال اليدوي.
         </p>
       )}

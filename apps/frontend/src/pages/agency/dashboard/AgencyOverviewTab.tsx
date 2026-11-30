@@ -60,11 +60,11 @@ export const AgencyOverviewTab: React.FC<AgencyOverviewTabProps> = ({
               <p className="text-xl sm:text-2xl font-black mt-0.5 text-foreground font-mono tabular-nums">
                 {overview.totalClients}
               </p>
-              <p className="text-[10px] sm:text-[11px] text-emerald-600 font-bold mt-0.5 font-mono tabular-nums">
+              <p className="text-[10px] sm:text-[11px] text-success font-bold mt-0.5 font-mono tabular-nums">
                 {overview.activeClients} عميل نشط
               </p>
             </div>
-            <div className="p-2 sm:p-2.5 bg-blue-500/10 text-blue-600 rounded-xl w-fit">
+            <div className="p-2 sm:p-2.5 bg-info/10 text-info rounded-xl w-fit">
               <Users className="size-4 sm:size-5" />
             </div>
           </CardContent>
@@ -76,14 +76,14 @@ export const AgencyOverviewTab: React.FC<AgencyOverviewTabProps> = ({
               <p className="text-[11px] sm:text-xs font-bold text-muted-foreground">
                 أرباح الوكالة (الشهر)
               </p>
-              <p className="text-xl sm:text-2xl font-black mt-0.5 text-emerald-600 font-mono tabular-nums">
+              <p className="text-xl sm:text-2xl font-black mt-0.5 text-success font-mono tabular-nums">
                 {overview.totalAgencyRevenue.toLocaleString()} {currency}
               </p>
               <p className="text-[10px] sm:text-[11px] text-muted-foreground mt-0.5">
                 من كافة نماذج التسعير
               </p>
             </div>
-            <div className="p-2 sm:p-2.5 bg-emerald-500/10 text-emerald-600 rounded-xl w-fit">
+            <div className="p-2 sm:p-2.5 bg-success/10 text-success rounded-xl w-fit">
               <DollarSign className="size-4 sm:size-5" />
             </div>
           </CardContent>
@@ -108,8 +108,8 @@ export const AgencyOverviewTab: React.FC<AgencyOverviewTabProps> = ({
                   className={`text-[10px] font-black px-1.5 py-0 font-mono tabular-nums ${
                     overview.totalBudget > 0 &&
                     overview.totalSpend / overview.totalBudget > 1
-                      ? "bg-rose-500/10 text-rose-600 border-rose-300"
-                      : "bg-blue-500/10 text-blue-600 border-blue-300"
+                      ? "bg-destructive/10 text-destructive border-destructive/30"
+                      : "bg-info/10 text-info border-info/30"
                   }`}
                 >
                   {overview.totalBudget > 0
@@ -119,7 +119,7 @@ export const AgencyOverviewTab: React.FC<AgencyOverviewTabProps> = ({
                 </Badge>
               </div>
             </div>
-            <div className="p-2 sm:p-2.5 bg-purple-500/10 text-purple-600 rounded-xl w-fit">
+            <div className="p-2 sm:p-2.5 bg-primary/10 text-primary rounded-xl w-fit">
               <TrendingUp className="size-4 sm:size-5" />
             </div>
           </CardContent>
@@ -131,14 +131,14 @@ export const AgencyOverviewTab: React.FC<AgencyOverviewTabProps> = ({
               <p className="text-[11px] sm:text-xs font-bold text-muted-foreground">
                 فواتير بانتظار التحصيل
               </p>
-              <p className="text-xl sm:text-2xl font-black mt-0.5 text-amber-600 font-mono tabular-nums">
+              <p className="text-xl sm:text-2xl font-black mt-0.5 text-warning font-mono tabular-nums">
                 {overview.totalUncollected.toLocaleString()} {currency}
               </p>
               <p className="text-[10px] sm:text-[11px] text-muted-foreground mt-0.5 font-mono tabular-nums">
                 {overview.unpaidInvoicesCount} غير مسددة
               </p>
             </div>
-            <div className="p-2 sm:p-2.5 bg-amber-500/10 text-amber-600 rounded-xl w-fit">
+            <div className="p-2 sm:p-2.5 bg-warning/10 text-warning rounded-xl w-fit">
               <Receipt className="size-4 sm:size-5" />
             </div>
           </CardContent>
@@ -165,7 +165,7 @@ export const AgencyOverviewTab: React.FC<AgencyOverviewTabProps> = ({
               className="text-xs font-bold w-fit"
             >
               إدارة العملاء
-              <ExternalLink className="size-3.5 mr-1" />
+              <ExternalLink className="size-3.5 me-1" />
             </Button>
           </div>
         </CardHeader>
@@ -181,7 +181,7 @@ export const AgencyOverviewTab: React.FC<AgencyOverviewTabProps> = ({
                 onClick={onOpenNewClient}
                 className="mt-2 text-xs font-bold h-9"
               >
-                <Plus className="size-3.5 ml-1" />
+                <Plus className="size-3.5 ms-1" />
                 إضافة أول عميل للوكالة
               </Button>
             </div>
@@ -220,7 +220,7 @@ export const AgencyOverviewTab: React.FC<AgencyOverviewTabProps> = ({
                         </span>
                         <Badge
                           className={`text-[10px] font-black ${
-                            isOver ? "bg-rose-500 text-white" : "bg-emerald-600 text-white"
+                            isOver ? "bg-destructive text-white" : "bg-success text-white"
                           }`}
                         >
                           {pct}%
@@ -230,7 +230,7 @@ export const AgencyOverviewTab: React.FC<AgencyOverviewTabProps> = ({
                     <div className="h-2 w-full bg-muted rounded-full overflow-hidden">
                       <div
                         className={`h-full rounded-full transition-all ${
-                          isOver ? "bg-rose-500" : pct > 85 ? "bg-amber-500" : "bg-emerald-500"
+                          isOver ? "bg-destructive" : pct > 85 ? "bg-warning" : "bg-success"
                         }`}
                         style={{ width: `${Math.min(pct, 100)}%` }}
                       />

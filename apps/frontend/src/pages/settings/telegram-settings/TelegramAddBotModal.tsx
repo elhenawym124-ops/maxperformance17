@@ -46,7 +46,7 @@ export function TelegramAddBotModal({
           type="button"
           onClick={onClose}
           aria-label="Close"
-          className="text-slate-400 transition-colors hover:text-foreground dark:hover:text-muted-foreground"
+          className="text-muted-foreground transition-colors hover:text-foreground dark:hover:text-muted-foreground"
         >
           <XCircleIcon className="h-6 w-6" />
         </button>
@@ -79,7 +79,7 @@ export function TelegramAddBotModal({
               derivedTheme === "dark" ? "text-slate-300" : "text-slate-700"
             } mb-1`}
           >
-            Bot API Token <span className="text-red-500">*</span>
+            Bot API Token <span className="text-destructive">*</span>
           </label>
           <input
             type="text"

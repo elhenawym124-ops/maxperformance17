@@ -126,7 +126,7 @@ export const AccountingProfitLossPage: React.FC = () => {
           <div>
             <div className="flex justify-between items-center pb-2 border-b border-border/60 text-sm font-bold text-foreground">
               <span>إيرادات النشاط التشغيلي الرئيسي (Revenues)</span>
-              <span className="font-mono tabular-nums text-emerald-600 dark:text-emerald-400">
+              <span className="font-mono tabular-nums text-success">
                 {formatEGP(totalRev)} ج.م
               </span>
             </div>
@@ -151,7 +151,7 @@ export const AccountingProfitLossPage: React.FC = () => {
           <div>
             <div className="flex justify-between items-center pb-2 border-b border-border/60 text-sm font-bold text-foreground">
               <span>تكلفة النشاط والمبيعات (COGS)</span>
-              <span className="font-mono tabular-nums text-rose-600 dark:text-rose-400">
+              <span className="font-mono tabular-nums text-destructive">
                 ({formatEGP(totalCogs)}) ج.م
               </span>
             </div>
@@ -165,7 +165,7 @@ export const AccountingProfitLossPage: React.FC = () => {
                       <span className="font-mono text-muted-foreground ml-2">[{item.code || '-'}]</span>
                       {item.name}
                     </span>
-                    <span className="font-mono tabular-nums font-semibold text-rose-600 dark:text-rose-400">({formatEGP(item.amount ?? item.balance ?? 0)}) ج.م</span>
+                    <span className="font-mono tabular-nums font-semibold text-destructive">({formatEGP(item.amount ?? item.balance ?? 0)}) ج.م</span>
                   </div>
                 ))
               )}
@@ -175,7 +175,7 @@ export const AccountingProfitLossPage: React.FC = () => {
           {/* Gross Profit Callout */}
           <div className="p-3.5 rounded-lg bg-muted/40 border border-border/50 flex justify-between items-center font-bold text-sm">
             <span className="text-foreground">مجمل الربح (Gross Profit)</span>
-            <span className="font-mono tabular-nums text-emerald-600 dark:text-emerald-400 text-base">
+            <span className="font-mono tabular-nums text-success text-base">
               {formatEGP(grossProfit)} ج.م
             </span>
           </div>
@@ -184,7 +184,7 @@ export const AccountingProfitLossPage: React.FC = () => {
           <div>
             <div className="flex justify-between items-center pb-2 border-b border-border/60 text-sm font-bold text-foreground">
               <span>المصروفات التشغيلية والبيعية والإدارية (OPEX)</span>
-              <span className="font-mono tabular-nums text-rose-600 dark:text-rose-400">
+              <span className="font-mono tabular-nums text-destructive">
                 ({formatEGP(totalOpex)}) ج.م
               </span>
             </div>
@@ -198,7 +198,7 @@ export const AccountingProfitLossPage: React.FC = () => {
                       <span className="font-mono text-muted-foreground ml-2">[{item.code || '-'}]</span>
                       {item.name}
                     </span>
-                    <span className="font-mono tabular-nums font-semibold text-rose-600 dark:text-rose-400">({formatEGP(item.amount ?? item.balance ?? 0)}) ج.م</span>
+                    <span className="font-mono tabular-nums font-semibold text-destructive">({formatEGP(item.amount ?? item.balance ?? 0)}) ج.م</span>
                   </div>
                 ))
               )}
@@ -218,7 +218,7 @@ export const AccountingProfitLossPage: React.FC = () => {
             <div>
               <div className="flex justify-between items-center pb-2 border-b border-border/60 text-sm font-bold text-foreground">
                 <span>إيرادات أخرى وتمويلية</span>
-                <span className="font-mono tabular-nums text-emerald-600 dark:text-emerald-400">
+                <span className="font-mono tabular-nums text-success">
                   {formatEGP(report?.otherRevenues?.total || 0)} ج.م
                 </span>
               </div>
@@ -229,8 +229,8 @@ export const AccountingProfitLossPage: React.FC = () => {
           <div
             className={`p-5 rounded-xl border flex justify-between items-center ${
               netProfit >= 0
-                ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-950 dark:text-emerald-200'
-                : 'bg-rose-500/10 border-rose-500/30 text-rose-950 dark:text-rose-200'
+                ? 'bg-success/10 border-emerald-500/30 text-emerald-950 dark:text-emerald-200'
+                : 'bg-destructive/10 border-rose-500/30 text-rose-950 dark:text-rose-200'
             }`}
           >
             <div>

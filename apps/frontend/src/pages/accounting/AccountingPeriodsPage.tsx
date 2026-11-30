@@ -130,8 +130,8 @@ export const AccountingPeriodsPage: React.FC = () => {
                   <span
                     className={`flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold border ${
                       isClosed
-                        ? 'bg-rose-500/10 text-rose-700 dark:text-rose-400 border-rose-500/20'
-                        : 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20'
+                        ? 'bg-destructive/10 text-destructive dark:text-rose-400 border-rose-500/20'
+                        : 'bg-success/10 text-success dark:text-emerald-400 border-emerald-500/20'
                     }`}
                   >
                     {isClosed ? <Lock className="w-3 h-3" /> : <Unlock className="w-3 h-3" />}

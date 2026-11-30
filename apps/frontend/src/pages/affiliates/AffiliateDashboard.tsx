@@ -250,7 +250,7 @@ const AffiliateDashboard: React.FC = () => {
   if (loading && !affiliate) {
     return (
       <div
-        className={`flex items-center justify-center min-h-screen ${isDark ? "bg-gray-900" : "bg-gray-50"}`}
+        className={`flex items-center justify-center min-h-screen ${isDark ? "bg-foreground" : "bg-muted/30"}`}
       >
         <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
       </div>
@@ -260,7 +260,7 @@ const AffiliateDashboard: React.FC = () => {
   if (error && !affiliate) {
     return (
       <div
-        className={`min-h-screen ${isDark ? "bg-gray-900" : "bg-gray-50"} px-3 pb-24 pt-4 text-center text-muted-foreground sm:p-6`}
+        className={`min-h-screen ${isDark ? "bg-foreground" : "bg-muted/30"} px-3 pb-24 pt-4 text-center text-muted-foreground sm:p-6`}
       >
         {error}
       </div>
@@ -270,18 +270,18 @@ const AffiliateDashboard: React.FC = () => {
   if (!affiliate) {
     return (
       <div
-        className={`min-h-screen ${isDark ? "bg-gray-900" : "bg-gray-50"} px-3 pb-24 pt-4 sm:p-6`}
+        className={`min-h-screen ${isDark ? "bg-foreground" : "bg-muted/30"} px-3 pb-24 pt-4 sm:p-6`}
       >
         <div
-          className={`w-full ${isDark ? "bg-yellow-900/30 border-warning" : "bg-yellow-50 border-warning"} rounded-xl border p-5 text-center shadow-sm sm:p-6`}
+          className={`w-full ${isDark ? "bg-warning/30 border-warning" : "bg-warning/10 border-warning"} rounded-xl border p-5 text-center shadow-sm sm:p-6`}
         >
           <h2
-            className={`text-xl font-semibold ${isDark ? "text-yellow-300" : "text-yellow-800"} mb-2`}
+            className={`text-xl font-semibold ${isDark ? "text-warning/60" : "text-warning"} mb-2`}
           >
             لم يتم تسجيلك كمسوق بعد
           </h2>
           <p
-            className={isDark ? "text-yellow-200 mb-4" : "text-yellow-700 mb-4"}
+            className={isDark ? "text-warning mb-4" : "text-warning mb-4"}
           >
             سجل الآن للبدء في كسب العمولات
           </p>
@@ -314,28 +314,28 @@ const AffiliateDashboard: React.FC = () => {
 
     return (
       <div
-        className={`min-h-screen ${isDark ? "bg-gray-900" : "bg-gray-50"} px-3 pb-24 pt-4 sm:p-6`}
+        className={`min-h-screen ${isDark ? "bg-foreground" : "bg-muted/30"} px-3 pb-24 pt-4 sm:p-6`}
       >
         <div
           className={`w-full ${
             isSuspended
               ? isDark
-                ? "bg-red-900/30 border-destructive"
-                : "bg-red-50 border-destructive"
+                ? "bg-destructive/30 border-destructive"
+                : "bg-destructive/10 border-destructive"
               : isDark
-                ? "bg-yellow-900/30 border-warning"
-                : "bg-yellow-50 border-warning"
+                ? "bg-warning/30 border-warning"
+                : "bg-warning/10 border-warning"
           } rounded-xl border p-5 text-center shadow-sm sm:p-6`}
         >
           <h2
             className={`text-xl font-semibold ${
               isSuspended
                 ? isDark
-                  ? "text-red-300"
-                  : "text-red-800"
+                  ? "text-destructive/60"
+                  : "text-destructive"
                 : isDark
-                  ? "text-yellow-300"
-                  : "text-yellow-800"
+                  ? "text-warning/60"
+                  : "text-warning"
             } mb-2`}
           >
             {title}
@@ -344,11 +344,11 @@ const AffiliateDashboard: React.FC = () => {
             className={
               isSuspended
                 ? isDark
-                  ? "text-red-200"
-                  : "text-red-700"
+                  ? "text-destructive"
+                  : "text-destructive"
                 : isDark
-                  ? "text-yellow-200"
-                  : "text-yellow-700"
+                  ? "text-warning"
+                  : "text-warning"
             }
           >
             {description}
@@ -358,11 +358,11 @@ const AffiliateDashboard: React.FC = () => {
               className={`mt-4 rounded-xl border px-4 py-3 text-sm ${
                 affiliate.identityDocumentStatus === "REJECTED"
                   ? isDark
-                    ? "border-red-800 bg-destructive/30 text-destructive"
-                    : "border-red-200 bg-destructive/10 text-destructive"
+                    ? "border-destructive bg-destructive/30 text-destructive"
+                    : "border-destructive/20 bg-destructive/10 text-destructive"
                   : isDark
-                    ? "border-yellow-800 bg-warning/30 text-warning"
-                    : "border-yellow-200 bg-warning/10 text-warning"
+                    ? "border-warning bg-warning/30 text-warning"
+                    : "border-warning/20 bg-warning/10 text-warning"
               }`}
             >
               {documentStatusDescription}
@@ -372,20 +372,20 @@ const AffiliateDashboard: React.FC = () => {
             <div
               className={`mx-auto mt-5 max-w-xl rounded-xl border p-4 text-right ${
                 isDark
-                  ? "border-gray-700 bg-muted"
-                  : "border-gray-200 bg-white"
+                  ? "border-border bg-muted"
+                  : "border-border/70 bg-card"
               }`}
             >
               <h3
                 className={`text-sm font-semibold ${
-                  isDark ? "text-white" : "text-gray-900"
+                  isDark ? "text-white" : "text-foreground"
                 }`}
               >
                 رفع نسخة جديدة من مستند الاعتماد
               </h3>
               <p
                 className={`mt-2 text-sm ${
-                  isDark ? "text-gray-300" : "text-gray-600"
+                  isDark ? "text-muted-foreground" : "text-muted-foreground"
                 }`}
               >
                 ارفع ملفًا أوضح أو أحدث ليعود طلبك إلى المراجعة بدل البقاء في
@@ -400,8 +400,8 @@ const AffiliateDashboard: React.FC = () => {
                 }
                 className={`mt-4 min-h-11 w-full rounded-xl border px-4 py-2 ${
                   isDark
-                    ? "border-gray-600 bg-muted text-white file:bg-gray-700 file:text-white"
-                    : "border-gray-300 bg-white text-foreground"
+                    ? "border-border bg-muted text-white file:bg-foreground file:text-white"
+                    : "border-border bg-card text-foreground"
                 }`}
               />
               {replacementDocument && (
@@ -434,18 +434,18 @@ const AffiliateDashboard: React.FC = () => {
 
   return (
     <div
-      className={`${isDark ? "bg-gray-900" : "bg-gray-50"} px-3 pb-24 pt-4 sm:p-6`}
+      className={`${isDark ? "bg-foreground" : "bg-muted/30"} px-3 pb-24 pt-4 sm:p-6`}
     >
       <div className="w-full space-y-4 sm:space-y-6">
         <div>
           <h1
-            className={`text-2xl font-bold sm:text-3xl ${isDark ? "text-white" : "text-gray-900"}`}
+            className={`text-2xl font-bold sm:text-3xl ${isDark ? "text-white" : "text-foreground"}`}
           >
             لوحة تحكم المسوق
           </h1>
-          <p className={`${isDark ? "text-gray-300" : "text-gray-600"} mt-1 text-sm sm:mt-2 sm:text-base`}>
+          <p className={`${isDark ? "text-muted-foreground" : "text-muted-foreground"} mt-1 text-sm sm:mt-2 sm:text-base`}>
             كود الإحالة الخاص بك:{" "}
-            <strong className={isDark ? "text-white" : "text-gray-900"}>
+            <strong className={isDark ? "text-white" : "text-foreground"}>
               {affiliate.affiliateCode}
             </strong>
           </p>
@@ -454,17 +454,17 @@ const AffiliateDashboard: React.FC = () => {
         {/* Stats Cards */}
         <div className="grid grid-cols-2 gap-3 md:grid-cols-2 md:gap-6 lg:grid-cols-4">
           <div
-            className={`${isDark ? "border-gray-700 bg-muted" : "border-gray-100 bg-white"} rounded-xl border p-4 shadow-sm sm:p-6`}
+            className={`${isDark ? "border-border bg-muted" : "border-border/50 bg-card"} rounded-xl border p-4 shadow-sm sm:p-6`}
           >
             <div className="flex items-center justify-between">
               <div>
                 <p
-                  className={`text-xs sm:text-sm ${isDark ? "text-gray-400" : "text-gray-600"}`}
+                  className={`text-xs sm:text-sm ${isDark ? "text-muted-foreground" : "text-muted-foreground"}`}
                 >
                   إجمالي الأرباح
                 </p>
                 <p
-                  className={`mt-2 text-2xl font-bold sm:text-3xl ${isDark ? "text-white" : "text-gray-900"}`}
+                  className={`mt-2 text-2xl font-bold sm:text-3xl ${isDark ? "text-white" : "text-foreground"}`}
                 >
                   {formatPrice(affiliate.totalEarnings)}
                 </p>
@@ -474,17 +474,17 @@ const AffiliateDashboard: React.FC = () => {
           </div>
 
           <div
-            className={`${isDark ? "border-gray-700 bg-muted" : "border-gray-100 bg-white"} rounded-xl border p-4 shadow-sm sm:p-6`}
+            className={`${isDark ? "border-border bg-muted" : "border-border/50 bg-card"} rounded-xl border p-4 shadow-sm sm:p-6`}
           >
             <div className="flex items-center justify-between">
               <div>
                 <p
-                  className={`text-xs sm:text-sm ${isDark ? "text-gray-400" : "text-gray-600"}`}
+                  className={`text-xs sm:text-sm ${isDark ? "text-muted-foreground" : "text-muted-foreground"}`}
                 >
                   الأرباح المعلقة
                 </p>
                 <p
-                  className={`mt-2 text-2xl font-bold sm:text-3xl ${isDark ? "text-white" : "text-gray-900"}`}
+                  className={`mt-2 text-2xl font-bold sm:text-3xl ${isDark ? "text-white" : "text-foreground"}`}
                 >
                   {formatPrice(affiliate.pendingEarnings)}
                 </p>
@@ -494,17 +494,17 @@ const AffiliateDashboard: React.FC = () => {
           </div>
 
           <div
-            className={`${isDark ? "border-gray-700 bg-muted" : "border-gray-100 bg-white"} rounded-xl border p-4 shadow-sm sm:p-6`}
+            className={`${isDark ? "border-border bg-muted" : "border-border/50 bg-card"} rounded-xl border p-4 shadow-sm sm:p-6`}
           >
             <div className="flex items-center justify-between">
               <div>
                 <p
-                  className={`text-xs sm:text-sm ${isDark ? "text-gray-400" : "text-gray-600"}`}
+                  className={`text-xs sm:text-sm ${isDark ? "text-muted-foreground" : "text-muted-foreground"}`}
                 >
                   إجمالي المبيعات
                 </p>
                 <p
-                  className={`mt-2 text-2xl font-bold sm:text-3xl ${isDark ? "text-white" : "text-gray-900"}`}
+                  className={`mt-2 text-2xl font-bold sm:text-3xl ${isDark ? "text-white" : "text-foreground"}`}
                 >
                   {affiliate.totalSales}
                 </p>
@@ -514,17 +514,17 @@ const AffiliateDashboard: React.FC = () => {
           </div>
 
           <div
-            className={`${isDark ? "border-gray-700 bg-muted" : "border-gray-100 bg-white"} rounded-xl border p-4 shadow-sm sm:p-6`}
+            className={`${isDark ? "border-border bg-muted" : "border-border/50 bg-card"} rounded-xl border p-4 shadow-sm sm:p-6`}
           >
             <div className="flex items-center justify-between">
               <div>
                 <p
-                  className={`text-xs sm:text-sm ${isDark ? "text-gray-400" : "text-gray-600"}`}
+                  className={`text-xs sm:text-sm ${isDark ? "text-muted-foreground" : "text-muted-foreground"}`}
                 >
                   معدل التحويل
                 </p>
                 <p
-                  className={`mt-2 text-2xl font-bold sm:text-3xl ${isDark ? "text-white" : "text-gray-900"}`}
+                  className={`mt-2 text-2xl font-bold sm:text-3xl ${isDark ? "text-white" : "text-foreground"}`}
                 >
                   {affiliate.conversionRate.toFixed(2)}%
                 </p>
@@ -536,10 +536,10 @@ const AffiliateDashboard: React.FC = () => {
 
         {/* Affiliate Link Generator */}
         <div
-          className={`${isDark ? "border-gray-700 bg-muted" : "border-gray-100 bg-white"} rounded-xl border p-4 shadow-sm sm:p-6`}
+          className={`${isDark ? "border-border bg-muted" : "border-border/50 bg-card"} rounded-xl border p-4 shadow-sm sm:p-6`}
         >
           <h2
-            className={`mb-4 flex items-center gap-2 text-lg font-semibold sm:text-xl ${isDark ? "text-white" : "text-gray-900"}`}
+            className={`mb-4 flex items-center gap-2 text-lg font-semibold sm:text-xl ${isDark ? "text-white" : "text-foreground"}`}
           >
             <LinkIcon className="h-6 w-6" />
             رابط الإحالة الخاص بك
@@ -547,7 +547,7 @@ const AffiliateDashboard: React.FC = () => {
           <div className="space-y-4">
             <div>
               <label
-                className={`block text-sm font-medium ${isDark ? "text-gray-300" : "text-gray-700"} mb-2`}
+                className={`block text-sm font-medium ${isDark ? "text-muted-foreground" : "text-foreground"} mb-2`}
               >
                 رابط عام (للمتجر)
               </label>
@@ -558,8 +558,8 @@ const AffiliateDashboard: React.FC = () => {
                   value={generateAffiliateLink()}
                   className={`min-h-11 flex-1 rounded-xl border px-4 py-2 text-sm ${
                     isDark
-                      ? "bg-gray-700 border-border text-white"
-                      : "bg-white border-border text-foreground"
+                      ? "bg-foreground border-border text-white"
+                      : "bg-card border-border text-foreground"
                   }`}
                 />
                 <button
@@ -579,18 +579,18 @@ const AffiliateDashboard: React.FC = () => {
         >
           <Link
             to="/affiliates/orders"
-            className={`${isDark ? "border-gray-700 bg-muted" : "border-gray-100 bg-white"} min-h-28 rounded-xl border p-4 shadow-sm transition hover:shadow-md sm:p-6`}
+            className={`${isDark ? "border-border bg-muted" : "border-border/50 bg-card"} min-h-28 rounded-xl border p-4 shadow-sm transition hover:shadow-md sm:p-6`}
           >
             <div className="flex h-full items-center gap-3 sm:gap-4">
               <ClipboardDocumentListIcon className="h-7 w-7 shrink-0 text-primary sm:h-8 sm:w-8" />
               <div>
                 <h3
-                  className={`font-semibold ${isDark ? "text-white" : "text-gray-900"}`}
+                  className={`font-semibold ${isDark ? "text-white" : "text-foreground"}`}
                 >
                   طلباتي
                 </h3>
                 <p
-                  className={`mt-1 text-xs sm:text-sm ${isDark ? "text-gray-400" : "text-gray-600"}`}
+                  className={`mt-1 text-xs sm:text-sm ${isDark ? "text-muted-foreground" : "text-muted-foreground"}`}
                 >
                   عرض جميع الطلبات
                 </p>
@@ -601,18 +601,18 @@ const AffiliateDashboard: React.FC = () => {
           {canCreateOrdersForOthers && (
             <Link
               to="/affiliates/orders/create"
-              className={`${isDark ? "border-gray-700 bg-muted" : "border-gray-100 bg-white"} min-h-28 rounded-xl border p-4 shadow-sm transition hover:shadow-md sm:p-6`}
+              className={`${isDark ? "border-border bg-muted" : "border-border/50 bg-card"} min-h-28 rounded-xl border p-4 shadow-sm transition hover:shadow-md sm:p-6`}
             >
               <div className="flex h-full items-center gap-3 sm:gap-4">
                 <PencilSquareIcon className="h-7 w-7 shrink-0 text-success sm:h-8 sm:w-8" />
                 <div>
                   <h3
-                    className={`font-semibold ${isDark ? "text-white" : "text-gray-900"}`}
+                    className={`font-semibold ${isDark ? "text-white" : "text-foreground"}`}
                   >
                     طلب جديد للعميل
                   </h3>
                   <p
-                    className={`mt-1 text-xs sm:text-sm ${isDark ? "text-gray-400" : "text-gray-600"}`}
+                    className={`mt-1 text-xs sm:text-sm ${isDark ? "text-muted-foreground" : "text-muted-foreground"}`}
                   >
                     تجهيز الطلب من منتجات الشركة
                   </p>
@@ -623,18 +623,18 @@ const AffiliateDashboard: React.FC = () => {
 
           <Link
             to="/affiliates/referrals"
-            className={`${isDark ? "border-gray-700 bg-muted" : "border-gray-100 bg-white"} min-h-28 rounded-xl border p-4 shadow-sm transition hover:shadow-md sm:p-6`}
+            className={`${isDark ? "border-border bg-muted" : "border-border/50 bg-card"} min-h-28 rounded-xl border p-4 shadow-sm transition hover:shadow-md sm:p-6`}
           >
             <div className="flex h-full items-center gap-3 sm:gap-4">
               <LinkIcon className="h-7 w-7 shrink-0 text-warning sm:h-8 sm:w-8" />
               <div>
                 <h3
-                  className={`font-semibold ${isDark ? "text-white" : "text-gray-900"}`}
+                  className={`font-semibold ${isDark ? "text-white" : "text-foreground"}`}
                 >
                   إحالاتي
                 </h3>
                 <p
-                  className={`mt-1 text-xs sm:text-sm ${isDark ? "text-gray-400" : "text-gray-600"}`}
+                  className={`mt-1 text-xs sm:text-sm ${isDark ? "text-muted-foreground" : "text-muted-foreground"}`}
                 >
                   {canViewCustomerData
                     ? "متابعة التحويلات والعملاء"
@@ -647,18 +647,18 @@ const AffiliateDashboard: React.FC = () => {
           {canViewCustomerData && (
             <Link
               to="/affiliates/customers"
-              className={`${isDark ? "border-gray-700 bg-muted" : "border-gray-100 bg-white"} min-h-28 rounded-xl border p-4 shadow-sm transition hover:shadow-md sm:p-6`}
+              className={`${isDark ? "border-border bg-muted" : "border-border/50 bg-card"} min-h-28 rounded-xl border p-4 shadow-sm transition hover:shadow-md sm:p-6`}
             >
               <div className="flex h-full items-center gap-3 sm:gap-4">
                 <UserGroupIcon className="h-7 w-7 shrink-0 text-primary sm:h-8 sm:w-8" />
                 <div>
                   <h3
-                    className={`font-semibold ${isDark ? "text-white" : "text-gray-900"}`}
+                    className={`font-semibold ${isDark ? "text-white" : "text-foreground"}`}
                   >
                     عملائي
                   </h3>
                   <p
-                    className={`mt-1 text-xs sm:text-sm ${isDark ? "text-gray-400" : "text-gray-600"}`}
+                    className={`mt-1 text-xs sm:text-sm ${isDark ? "text-muted-foreground" : "text-muted-foreground"}`}
                   >
                     عرض العملاء المرتبطين
                   </p>
@@ -670,42 +670,42 @@ const AffiliateDashboard: React.FC = () => {
 
         {/* Recent Commissions */}
         <div
-          className={`${isDark ? "border-gray-700 bg-muted" : "border-gray-100 bg-white"} overflow-hidden rounded-xl border shadow-sm`}
+          className={`${isDark ? "border-border bg-muted" : "border-border/50 bg-card"} overflow-hidden rounded-xl border shadow-sm`}
         >
           <h2
-            className={`p-4 text-lg font-semibold sm:text-xl ${isDark ? "text-white" : "text-gray-900"}`}
+            className={`p-4 text-lg font-semibold sm:text-xl ${isDark ? "text-white" : "text-foreground"}`}
           >
             آخر العمولات
           </h2>
           {recentCommissions.length > 0 ? (
             <div className="p-3 md:p-0">
               <table className="block min-w-full md:table md:divide-y md:divide-border">
-                <thead className={`hidden md:table-header-group ${isDark ? "bg-gray-700" : "bg-gray-50"}`}>
+                <thead className={`hidden md:table-header-group ${isDark ? "bg-foreground" : "bg-muted/30"}`}>
                   <tr>
                     <th
                       className={`px-6 py-3 text-right text-xs font-medium uppercase ${
-                        isDark ? "text-gray-300" : "text-gray-500"
+                        isDark ? "text-muted-foreground" : "text-muted-foreground"
                       }`}
                     >
                       رقم الطلب
                     </th>
                     <th
                       className={`px-6 py-3 text-right text-xs font-medium uppercase ${
-                        isDark ? "text-gray-300" : "text-gray-500"
+                        isDark ? "text-muted-foreground" : "text-muted-foreground"
                       }`}
                     >
                       المبلغ
                     </th>
                     <th
                       className={`px-6 py-3 text-right text-xs font-medium uppercase ${
-                        isDark ? "text-gray-300" : "text-gray-500"
+                        isDark ? "text-muted-foreground" : "text-muted-foreground"
                       }`}
                     >
                       الحالة
                     </th>
                     <th
                       className={`px-6 py-3 text-right text-xs font-medium uppercase ${
-                        isDark ? "text-gray-300" : "text-gray-500"
+                        isDark ? "text-muted-foreground" : "text-muted-foreground"
                       }`}
                     >
                       التاريخ
@@ -713,19 +713,19 @@ const AffiliateDashboard: React.FC = () => {
                   </tr>
                 </thead>
                 <tbody
-                  className={`block space-y-3 md:table-row-group md:space-y-0 ${isDark ? "md:bg-gray-800 md:divide-border" : "md:bg-white md:divide-border"} md:divide-y`}
+                  className={`block space-y-3 md:table-row-group md:space-y-0 ${isDark ? "bg-foreground md:divide-border" : "md:bg-card md:divide-border"} md:divide-y`}
                 >
                   {recentCommissions.map((commission) => (
                     <tr
                       key={commission.id}
                       className={`block rounded-xl border p-4 transition md:table-row md:rounded-none md:border-0 md:p-0 ${
                         isDark
-                          ? "border-gray-700 bg-muted hover:bg-muted"
-                          : "border-gray-100 bg-white hover:bg-muted"
+                          ? "border-border bg-muted hover:bg-muted"
+                          : "border-border/50 bg-card hover:bg-muted"
                       }`}
                     >
                       <td
-                        className={`flex items-center justify-between gap-4 pb-3 text-sm md:table-cell md:px-6 md:py-4 md:whitespace-nowrap ${isDark ? "text-gray-300" : "text-gray-900"}`}
+                        className={`flex items-center justify-between gap-4 pb-3 text-sm md:table-cell md:px-6 md:py-4 md:whitespace-nowrap ${isDark ? "text-muted-foreground" : "text-foreground"}`}
                       >
                         <span className="text-xs font-medium text-muted-foreground md:hidden">
                           رقم الطلب
@@ -746,15 +746,15 @@ const AffiliateDashboard: React.FC = () => {
                           className={`px-2 py-1 text-xs rounded-full ${
                             commission.status === "PAID"
                               ? isDark
-                                ? "bg-green-900/50 text-success"
-                                : "bg-green-100 text-success"
+                                ? "bg-success/50 text-success"
+                                : "bg-success/10 text-success"
                               : commission.status === "CONFIRMED"
                                 ? isDark
-                                  ? "bg-blue-900/50 text-primary"
-                                  : "bg-blue-100 text-primary"
+                                  ? "bg-info/50 text-primary"
+                                  : "bg-info/10 text-primary"
                                 : isDark
-                                  ? "bg-yellow-900/50 text-warning"
-                                  : "bg-yellow-100 text-warning"
+                                  ? "bg-warning/50 text-warning"
+                                  : "bg-warning/10 text-warning"
                           }`}
                         >
                           {commission.status === "PAID"
@@ -765,7 +765,7 @@ const AffiliateDashboard: React.FC = () => {
                         </span>
                       </td>
                       <td
-                        className={`flex items-center justify-between gap-4 border-t pt-3 text-sm md:table-cell md:border-0 md:px-6 md:py-4 md:whitespace-nowrap ${isDark ? "border-gray-700 text-muted-foreground" : "border-gray-100 text-muted-foreground"}`}
+                        className={`flex items-center justify-between gap-4 border-t pt-3 text-sm md:table-cell md:border-0 md:px-6 md:py-4 md:whitespace-nowrap ${isDark ? "border-border text-muted-foreground" : "border-border/50 text-muted-foreground"}`}
                       >
                         <span className="text-xs font-medium text-muted-foreground md:hidden">
                           التاريخ
@@ -783,7 +783,7 @@ const AffiliateDashboard: React.FC = () => {
             </div>
           ) : (
             <p
-              className={`text-center py-8 ${isDark ? "text-gray-400" : "text-gray-500"}`}
+              className={`text-center py-8 ${isDark ? "text-muted-foreground" : "text-muted-foreground"}`}
             >
               لا توجد عمولات بعد
             </p>

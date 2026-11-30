@@ -278,7 +278,7 @@ export const CustomerSegmentsOverviewTab: React.FC<CustomerSegmentsOverviewTabPr
                             c.status === "ACTIVE"
                               ? "bg-emerald-50 text-success border-success/80 dark:bg-success/30 dark:border-success/50 dark:text-success"
                               : c.status === "VIP"
-                              ? "bg-purple-50 text-primary border-primary/80 dark:bg-primary/30 dark:border-primary/50 dark:text-primary"
+                              ? "bg-primary/10 text-primary border-primary/80 dark:bg-primary/30 dark:border-primary/50 dark:text-primary"
                               : c.status === "LEAD"
                               ? "bg-blue-50 text-primary border-primary/80 dark:bg-primary/30 dark:border-primary/50 dark:text-primary"
                               : c.status === "BLOCKED"
@@ -291,7 +291,7 @@ export const CustomerSegmentsOverviewTab: React.FC<CustomerSegmentsOverviewTabPr
                               c.status === "ACTIVE"
                                 ? "bg-emerald-500"
                                 : c.status === "VIP"
-                                ? "bg-purple-500"
+                                ? "bg-primary/100"
                                 : c.status === "LEAD"
                                 ? "bg-blue-500"
                                 : c.status === "BLOCKED"
@@ -319,7 +319,7 @@ export const CustomerSegmentsOverviewTab: React.FC<CustomerSegmentsOverviewTabPr
             <button
               type="button"
               onClick={() => onSelectCustomer(null)}
-              className="text-gray-400 hover:text-foreground cursor-pointer"
+              className="text-muted-foreground hover:text-foreground cursor-pointer"
             >
               <X className="h-5 w-5" />
             </button>

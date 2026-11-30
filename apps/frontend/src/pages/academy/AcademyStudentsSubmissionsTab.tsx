@@ -146,11 +146,11 @@ export function AcademyStudentsSubmissionsTab({
                         <span
                           className={`px-2 py-0.5 rounded-md text-[10px] font-semibold inline-flex items-center gap-1 ${
                             verdict === "ACCEPTED"
-                              ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30"
+                              ? "bg-success/10 text-success  border border-success/30"
                               : verdict === "REJECTED"
                               ? "bg-destructive/10 text-destructive border border-destructive/30"
                               : verdict === "NEEDS_MORE"
-                              ? "bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/30"
+                              ? "bg-warning/10 text-warning  border border-warning/30"
                               : "bg-primary/10 text-primary border border-primary/30"
                           }`}
                         >
@@ -171,7 +171,7 @@ export function AcademyStudentsSubmissionsTab({
                         className="p-3 sm:p-3.5 max-w-xs text-muted-foreground truncate"
                         title={ai?.coachLine}
                       >
-                        {ai?.coachLine || sub.aiFeedback || "—"}
+                        {ai?.coachLine || sub.aiFeedback || "…"}
                       </td>
                       <td className="p-3 sm:p-3.5 text-muted-foreground font-mono tabular-nums">
                         {new Date(sub.createdAt).toLocaleDateString("ar-EG")}
@@ -207,7 +207,7 @@ export function AcademyStudentsSubmissionsTab({
                   <span>مراجعة تسليم الطالب: {selectedSubmission.studentName}</span>
                 </h3>
                 <p className="text-[11px] text-muted-foreground mt-0.5 font-mono">
-                  الدرس: {selectedSubmission.lessonTitle} — تاريخ التسليم:{" "}
+                  الدرس: {selectedSubmission.lessonTitle} … تاريخ التسليم:{" "}
                   {new Date(selectedSubmission.createdAt).toLocaleString("ar-EG")}
                 </p>
               </div>
@@ -306,7 +306,7 @@ export function AcademyStudentsSubmissionsTab({
                 type="button"
                 disabled={reviewingAction !== null}
                 onClick={() => handleExecuteReview("NEEDS_MORE")}
-                className="px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-600 hover:bg-amber-500 text-white shadow-xs transition active:scale-[0.98] disabled:opacity-50 flex items-center gap-1"
+                className="px-3 py-1.5 rounded-lg text-xs font-bold bg-warning text-white shadow-xs transition active:scale-[0.98] disabled:opacity-50 flex items-center gap-1"
               >
                 {reviewingAction === "NEEDS_MORE" ? (
                   <Loader2 className="w-3 h-3 animate-spin" />
@@ -320,7 +320,7 @@ export function AcademyStudentsSubmissionsTab({
                 type="button"
                 disabled={reviewingAction !== null}
                 onClick={() => handleExecuteReview("ACCEPTED")}
-                className="px-4 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow-xs transition active:scale-[0.98] disabled:opacity-50 flex items-center gap-1"
+                className="px-4 py-1.5 rounded-lg text-xs font-bold bg-success text-white shadow-xs transition active:scale-[0.98] disabled:opacity-50 flex items-center gap-1"
               >
                 {reviewingAction === "ACCEPTED" ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />

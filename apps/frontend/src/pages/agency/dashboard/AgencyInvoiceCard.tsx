@@ -65,18 +65,18 @@ export const AgencyInvoiceCard: React.FC<AgencyInvoiceCardProps> = ({
               onClick={() => onToggleInvoicePaid(stmt.clientId, stmt.isPaid)}
               className={`min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-black transition-all flex items-center gap-1.5 ${
                 stmt.isPaid
-                  ? "bg-emerald-500/15 text-emerald-600 border border-emerald-300 hover:bg-emerald-500/25"
-                  : "bg-amber-500/15 text-amber-600 border border-amber-300 hover:bg-amber-500/25"
+                  ? "bg-success/15 text-success border border-success/30 bg-success/25"
+                  : "bg-warning/15 text-warning border border-warning/30 bg-warning/25"
               }`}
             >
               {stmt.isPaid ? (
                 <>
-                  <CheckCircle className="size-3.5 text-emerald-600" />
+                  <CheckCircle className="size-3.5 text-success" />
                   <span>مسدد بالكامل</span>
                 </>
               ) : (
                 <>
-                  <Clock className="size-3.5 text-amber-600" />
+                  <Clock className="size-3.5 text-warning" />
                   <span>معلق السداد (اضغط للتأكيد)</span>
                 </>
               )}
@@ -90,7 +90,7 @@ export const AgencyInvoiceCard: React.FC<AgencyInvoiceCardProps> = ({
               className="min-h-[36px] px-2.5 text-xs font-bold gap-1 border-border/80 hover:bg-muted"
               onClick={() => onOpenFormalInvoice(stmt)}
             >
-              <Printer className="size-3.5 ml-1 text-primary" />
+              <Printer className="size-3.5 ms-1 text-primary" />
               معاينة الفاتورة
             </Button>
 
@@ -98,10 +98,10 @@ export const AgencyInvoiceCard: React.FC<AgencyInvoiceCardProps> = ({
             <Button
               type="button"
               size="sm"
-              className="min-h-[36px] px-2.5 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white gap-1"
+              className="min-h-[36px] px-2.5 text-xs font-bold bg-success text-white gap-1"
               onClick={() => onShareInvoiceWhatsApp(stmt)}
             >
-              <MessageCircle className="size-3.5 ml-1" />
+              <MessageCircle className="size-3.5 ms-1" />
               مشاركة واتساب
             </Button>
           </div>
@@ -148,7 +148,7 @@ export const AgencyInvoiceCard: React.FC<AgencyInvoiceCardProps> = ({
             <div className="grid grid-cols-3 gap-1 pt-1.5 border-t border-border/30 text-[10px] text-center font-bold">
               <div className="bg-background/80 p-1 rounded-sm border border-border/40">
                 <span className="text-muted-foreground block text-[9px]">عائد ROAS</span>
-                <span className="text-emerald-600 font-black font-mono tabular-nums">
+                <span className="text-success font-black font-mono tabular-nums">
                   {stmt.performance.roas ||
                     (stmt.performance.spend > 0
                       ? (stmt.performance.sales / stmt.performance.spend).toFixed(2)
@@ -187,7 +187,7 @@ export const AgencyInvoiceCard: React.FC<AgencyInvoiceCardProps> = ({
             <div className="space-y-1">
               <div className="flex justify-between items-baseline font-mono tabular-nums">
                 <span className="text-muted-foreground font-bold font-sans">المستحق:</span>
-                <span className="text-base font-black text-emerald-600">
+                <span className="text-base font-black text-success">
                   {stmt.baseAgencyFee.toLocaleString()} {currency}
                 </span>
               </div>
@@ -207,9 +207,9 @@ export const AgencyInvoiceCard: React.FC<AgencyInvoiceCardProps> = ({
                 <button
                   type="button"
                   onClick={() => onOpenExtraModal(clientObj)}
-                  className="text-emerald-600 font-bold hover:underline text-[10px] flex items-center"
+                  className="text-success font-bold hover:underline text-[10px] flex items-center"
                 >
-                  <Plus className="size-3 ml-0.5" />
+                  <Plus className="size-3 ms-0.5" />
                   إضافة بند
                 </button>
               )}
@@ -234,7 +234,7 @@ export const AgencyInvoiceCard: React.FC<AgencyInvoiceCardProps> = ({
                       <button
                         type="button"
                         onClick={() => onDeleteExtraService(stmt.clientId, extra.id)}
-                        className="size-6 rounded-sm flex items-center justify-center text-rose-500 hover:text-rose-600 hover:bg-rose-500/10 ml-1"
+                        className="size-6 rounded-sm flex items-center justify-center text-destructive bg-destructive/10 ms-1"
                         title="حذف البند"
                       >
                         <Trash2 className="size-3" />

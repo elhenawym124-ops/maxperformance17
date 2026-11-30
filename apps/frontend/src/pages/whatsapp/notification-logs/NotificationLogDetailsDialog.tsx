@@ -211,7 +211,7 @@ export const NotificationLogDetailsDialog: React.FC<NotificationLogDetailsDialog
                           {copiedField === 'error' ? (
                             <>
                               <Check className="size-3 text-success" />
-                              <span className="text-emerald-600">تم النسخ</span>
+                              <span className="text-success">تم النسخ</span>
                             </>
                           ) : (
                             <>
@@ -263,7 +263,7 @@ export const NotificationLogDetailsDialog: React.FC<NotificationLogDetailsDialog
                   {copiedField === 'quick-content' ? (
                     <>
                       <Check className="size-3 text-success" />
-                      <span className="text-emerald-600">تم نسخ الرسالة</span>
+                      <span className="text-success">تم نسخ الرسالة</span>
                     </>
                   ) : (
                     <>
@@ -293,7 +293,7 @@ export const NotificationLogDetailsDialog: React.FC<NotificationLogDetailsDialog
                     {copiedField === 'bubble-content' ? (
                       <>
                         <Check className="size-3 text-success" />
-                        <span className="text-emerald-600">تم النسخ</span>
+                        <span className="text-success">تم النسخ</span>
                       </>
                     ) : (
                       <>
@@ -470,7 +470,7 @@ export const NotificationLogDetailsDialog: React.FC<NotificationLogDetailsDialog
                       {copiedField === 'tech-wamid' ? (
                         <>
                           <Check className="size-3 text-success" />
-                          <span className="text-emerald-600">تم النسخ</span>
+                          <span className="text-success">تم النسخ</span>
                         </>
                       ) : (
                         <>
@@ -504,7 +504,7 @@ export const NotificationLogDetailsDialog: React.FC<NotificationLogDetailsDialog
                       {copiedField === 'tech-template' ? (
                         <>
                           <Check className="size-3 text-success" />
-                          <span className="text-emerald-600">تم النسخ</span>
+                          <span className="text-success">تم النسخ</span>
                         </>
                       ) : (
                         <>
@@ -542,7 +542,7 @@ export const NotificationLogDetailsDialog: React.FC<NotificationLogDetailsDialog
                       {copiedField === 'tech-url' ? (
                         <>
                           <Check className="size-3 text-success" />
-                          <span className="text-emerald-600">تم النسخ</span>
+                          <span className="text-success">تم النسخ</span>
                         </>
                       ) : (
                         <>
@@ -574,7 +574,7 @@ export const NotificationLogDetailsDialog: React.FC<NotificationLogDetailsDialog
                       {copiedField === 'tech-session' ? (
                         <>
                           <Check className="size-3 text-success" />
-                          <span className="text-emerald-600">تم النسخ</span>
+                          <span className="text-success">تم النسخ</span>
                         </>
                       ) : (
                         <>
@@ -606,7 +606,7 @@ export const NotificationLogDetailsDialog: React.FC<NotificationLogDetailsDialog
                       {copiedField === 'tech-time' ? (
                         <>
                           <Check className="size-3 text-success" />
-                          <span className="text-emerald-600">تم النسخ</span>
+                          <span className="text-success">تم النسخ</span>
                         </>
                       ) : (
                         <>

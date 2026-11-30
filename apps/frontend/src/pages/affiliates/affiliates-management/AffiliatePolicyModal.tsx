@@ -29,21 +29,21 @@ export const AffiliatePolicyModal: React.FC<AffiliatePolicyModalProps> = ({
       <div
         className={`w-full max-w-md max-h-[90vh] overflow-y-auto rounded-xl shadow-xl ${
           isDark
-            ? "bg-gray-800 border border-border"
-            : "bg-white border border-border"
+            ? "bg-foreground border border-border"
+            : "bg-card border border-border"
         }`}
       >
         <div className="p-4 sm:p-6 border-b border-border dark:border-border">
           <h2
             className={`text-xl font-bold ${
-              isDark ? "text-white" : "text-gray-900"
+              isDark ? "text-white" : "text-foreground"
             }`}
           >
             ضوابط المسوق
           </h2>
           <p
             className={`mt-2 text-sm ${
-              isDark ? "text-gray-400" : "text-gray-600"
+              isDark ? "text-muted-foreground" : "text-muted-foreground"
             }`}
           >
             {affiliate.user.firstName} {affiliate.user.lastName}
@@ -54,7 +54,7 @@ export const AffiliatePolicyModal: React.FC<AffiliatePolicyModalProps> = ({
           <div>
             <label
               className={`block text-sm font-medium mb-2 ${
-                isDark ? "text-gray-300" : "text-gray-700"
+                isDark ? "text-muted-foreground" : "text-foreground"
               }`}
             >
               الحد الأدنى للسحب
@@ -72,21 +72,21 @@ export const AffiliatePolicyModal: React.FC<AffiliatePolicyModalProps> = ({
               }
               className={`w-full rounded-xl border px-4 py-2 tabular-nums ${
                 isDark
-                  ? "bg-gray-900 border-border text-white"
-                  : "bg-white border-border text-foreground"
+                  ? "bg-foreground border-border text-white"
+                  : "bg-card border-border text-foreground"
               }`}
             />
           </div>
 
           <label
             className={`flex items-center justify-between rounded-xl border px-4 py-3 cursor-pointer ${
-              isDark ? "border-gray-700 bg-muted" : "border-gray-200 bg-muted"
+              isDark ? "border-border bg-muted" : "border-border/70 bg-muted"
             }`}
           >
             <div>
               <p
                 className={`font-medium ${
-                  isDark ? "text-white" : "text-gray-900"
+                  isDark ? "text-white" : "text-foreground"
                 }`}
               >
                 السماح بالطلبات المباشرة
@@ -111,13 +111,13 @@ export const AffiliatePolicyModal: React.FC<AffiliatePolicyModalProps> = ({
 
           <label
             className={`flex items-center justify-between rounded-xl border px-4 py-3 cursor-pointer ${
-              isDark ? "border-gray-700 bg-muted" : "border-gray-200 bg-muted"
+              isDark ? "border-border bg-muted" : "border-border/70 bg-muted"
             }`}
           >
             <div>
               <p
                 className={`font-medium ${
-                  isDark ? "text-white" : "text-gray-900"
+                  isDark ? "text-white" : "text-foreground"
                 }`}
               >
                 عرض بيانات العملاء
@@ -147,8 +147,8 @@ export const AffiliatePolicyModal: React.FC<AffiliatePolicyModalProps> = ({
             onClick={onClose}
             className={`rounded-xl px-4 py-2 text-sm font-medium ${
               isDark
-                ? "bg-gray-700 text-muted-foreground hover:bg-muted"
-                : "bg-gray-100 text-foreground hover:bg-muted"
+                ? "bg-foreground text-muted-foreground hover:bg-muted"
+                : "bg-muted text-foreground hover:bg-muted"
             }`}
           >
             إلغاء

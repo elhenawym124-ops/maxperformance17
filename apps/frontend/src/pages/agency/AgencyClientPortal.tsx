@@ -123,7 +123,7 @@ export default function AgencyClientPortal() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-slate-50 dark:bg-slate-950 p-4" dir="rtl">
+      <div className="min-h-screen flex flex-col items-center justify-center bg-muted/30  p-4" dir="rtl">
         <Loader2 className="size-10 text-primary animate-spin mb-3" />
         <p className="text-sm font-bold text-muted-foreground">جاري تحميل مسودة المحتوى للمعاينة...</p>
       </div>
@@ -132,9 +132,9 @@ export default function AgencyClientPortal() {
 
   if (error || !data) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-slate-50 dark:bg-slate-950 p-4" dir="rtl">
+      <div className="min-h-screen flex flex-col items-center justify-center bg-muted/30  p-4" dir="rtl">
         <div className="max-w-md w-full bg-card p-6 sm:p-8 rounded-2xl border border-border shadow-md text-center space-y-4">
-          <AlertCircle className="size-12 text-rose-500 mx-auto" />
+          <AlertCircle className="size-12 text-destructive mx-auto" />
           <h2 className="text-lg sm:text-xl font-black text-foreground">عفواً، تعذر الوصول لطلب الموافقة</h2>
           <p className="text-xs sm:text-sm text-muted-foreground">{error || "الرابط غير صحيح أو تم حذفه أو انتهت صلاحيته."}</p>
           <p className="text-xs text-muted-foreground">يرجى التواصل مع مسؤول الوكالة لإعادة إرسال رابط الموافقة.</p>
@@ -154,7 +154,7 @@ export default function AgencyClientPortal() {
   const isVideo = data.mediaUrl ? Boolean(data.mediaUrl.match(/\.(mp4|webm|mov|ogg)($|\?)/i)) : false;
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-slate-50 to-slate-100 dark:from-slate-950 dark:to-slate-900 py-4 sm:py-8 px-3 sm:px-4" dir="rtl">
+    <div className="min-h-screen bg-muted/30 py-4 sm:py-8 px-3 sm:px-4" dir="rtl">
       <div className="max-w-3xl mx-auto space-y-4 sm:space-y-6">
         {/* Brand Header */}
         <div className="bg-card rounded-2xl p-4 sm:p-6 border border-border/60 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
@@ -175,7 +175,7 @@ export default function AgencyClientPortal() {
 
         {/* Status Notification Banner */}
         {submittedAction === "approved" ? (
-          <div className="p-3.5 sm:p-4 bg-emerald-500/10 border border-emerald-500/30 rounded-2xl text-emerald-700 dark:text-emerald-400 flex items-center gap-3">
+          <div className="p-3.5 sm:p-4 bg-success/10 border border-success/30 rounded-2xl text-success  flex items-center gap-3">
             <CheckCircle2 className="size-5 sm:size-6 shrink-0" />
             <div>
               <p className="font-black text-sm">تم اعتماد هذا المحتوى بنجاح!</p>
@@ -183,7 +183,7 @@ export default function AgencyClientPortal() {
             </div>
           </div>
         ) : submittedAction === "changes_requested" ? (
-          <div className="p-3.5 sm:p-4 bg-amber-500/10 border border-amber-500/30 rounded-2xl text-amber-700 dark:text-amber-400 flex items-center gap-3">
+          <div className="p-3.5 sm:p-4 bg-warning/10 border border-warning/30 rounded-2xl text-warning  flex items-center gap-3">
             <Clock className="size-5 sm:size-6 shrink-0" />
             <div>
               <p className="font-black text-sm">تم إرسال طلب التعديل إلى فريق الوكالة</p>
@@ -214,10 +214,10 @@ export default function AgencyClientPortal() {
               <Badge
                 className={`text-xs font-black ${
                   data.status === "approved"
-                    ? "bg-emerald-600 text-white"
+                    ? "bg-success text-white"
                     : data.status === "changes_requested"
-                    ? "bg-rose-500 text-white"
-                    : "bg-amber-500 text-white"
+                    ? "bg-destructive text-white"
+                    : "bg-warning text-white"
                 }`}
               >
                 {data.status === "approved"
@@ -272,7 +272,7 @@ export default function AgencyClientPortal() {
 
             {/* Feedback History if any */}
             {data.feedback && (
-              <div className="p-3.5 sm:p-4 bg-rose-500/10 border border-rose-200 text-rose-800 dark:text-rose-300 rounded-2xl text-xs space-y-1">
+              <div className="p-3.5 sm:p-4 bg-destructive/10 border border-destructive/20 text-destructive  rounded-2xl text-xs space-y-1">
                 <p className="font-black text-[11px]">ملاحظات التعديل المسجلة سابقاً:</p>
                 <p>{data.feedback}</p>
               </div>
@@ -285,21 +285,21 @@ export default function AgencyClientPortal() {
                   <div className="flex flex-col sm:flex-row items-center gap-2.5 sm:gap-3">
                     <Button
                       size="lg"
-                      className="w-full sm:w-auto flex-1 font-black bg-emerald-600 hover:bg-emerald-700 text-white shadow-md shadow-emerald-600/20 h-12 rounded-xl text-xs sm:text-sm"
+                      className="w-full sm:w-auto flex-1 font-black bg-success text-white shadow-md shadow-success/20 h-12 rounded-xl text-xs sm:text-sm"
                       onClick={() => handleAction("approve")}
                       disabled={actionLoading}
                     >
-                      <CheckCircle2 className="size-5 ml-2" />
+                      <CheckCircle2 className="size-5 ms-2" />
                       الموافقة على التصميم والمحتوى
                     </Button>
                     <Button
                       size="lg"
                       variant="outline"
-                      className="w-full sm:w-auto font-black text-rose-600 border-rose-200 hover:bg-rose-50 dark:hover:bg-rose-950/20 h-12 rounded-xl text-xs sm:text-sm"
+                      className="w-full sm:w-auto font-black text-destructive border-destructive/20 bg-destructive/10  h-12 rounded-xl text-xs sm:text-sm"
                       onClick={() => setShowFeedbackBox(true)}
                       disabled={actionLoading}
                     >
-                      <MessageSquare className="size-5 ml-2" />
+                      <MessageSquare className="size-5 ms-2" />
                       طلب تعديلات على المسودة
                     </Button>
                   </div>
@@ -324,14 +324,14 @@ export default function AgencyClientPortal() {
                       className="rounded-xl text-base sm:text-sm"
                     />
                     <Button
-                      className="w-full font-black bg-rose-600 hover:bg-rose-700 text-white h-12 rounded-xl text-xs sm:text-sm"
+                      className="w-full font-black bg-destructive text-white h-12 rounded-xl text-xs sm:text-sm"
                       onClick={() => handleAction("request_changes")}
                       disabled={actionLoading}
                     >
                       {actionLoading ? (
-                        <Loader2 className="size-4 animate-spin ml-2" />
+                        <Loader2 className="size-4 animate-spin ms-2" />
                       ) : (
-                        <Send className="size-4 ml-2" />
+                        <Send className="size-4 ms-2" />
                       )}
                       إرسال التعديلات المطلوبة
                     </Button>

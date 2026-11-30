@@ -37,7 +37,7 @@ export const EmployeeTableRow: React.FC<EmployeeTableRowProps> = ({
   const navigate = useNavigate();
 
   return (
-    <TableRow className="hover:bg-gray-50 dark:hover:bg-muted">
+    <TableRow className="bg-muted/30 dark:hover:bg-muted">
       <TableCell>
         <div className="flex items-center gap-3">
           <Avatar>
@@ -76,17 +76,17 @@ export const EmployeeTableRow: React.FC<EmployeeTableRowProps> = ({
             <div
               className="w-2 h-2 rounded-full"
               style={{
-                backgroundColor: employee.department.color || "#6B7280",
+                backgroundColor: employee.department.color || "var(--muted-foreground)",
               }}
             />
             {employee.department.name || t("employees.notSpecified")}
           </div>
         ) : (
-          <span className="text-gray-400">-</span>
+          <span className="text-muted-foreground">-</span>
         )}
       </TableCell>
       <TableCell>
-        {employee.position?.title || <span className="text-gray-400">-</span>}
+        {employee.position?.title || <span className="text-muted-foreground">-</span>}
       </TableCell>
       {/* User Account Status */}
       <TableCell>
@@ -96,8 +96,8 @@ export const EmployeeTableRow: React.FC<EmployeeTableRowProps> = ({
               <Badge
                 className={
                   employee.user.isActive
-                    ? "bg-green-100 text-success"
-                    : "bg-gray-100 text-foreground"
+                    ? "bg-success/10 text-success"
+                    : "bg-muted text-foreground"
                 }
               >
                 {employee.user.isActive
@@ -105,7 +105,7 @@ export const EmployeeTableRow: React.FC<EmployeeTableRowProps> = ({
                   : t("employees.accountInactive")}
               </Badge>
               {employee.user.isEmailVerified && (
-                <Badge className="bg-blue-100 text-primary text-xs">
+                <Badge className="bg-info/10 text-primary text-xs">
                   {t("employees.verified")}
                 </Badge>
               )}
@@ -125,14 +125,14 @@ export const EmployeeTableRow: React.FC<EmployeeTableRowProps> = ({
             )}
           </div>
         ) : (
-          <Badge className="bg-gray-100 text-foreground">
+          <Badge className="bg-muted text-foreground">
             {t("employees.noUserAccount")}
           </Badge>
         )}
       </TableCell>
       <TableCell>
         {employee.user ? (
-          <Badge className="bg-purple-100 text-primary">
+          <Badge className="bg-primary/10 text-primary">
             {employee.user.role === "COMPANY_ADMIN"
               ? t("employees.roleCompanyAdmin")
               : employee.user.role === "MANAGER"
@@ -144,7 +144,7 @@ export const EmployeeTableRow: React.FC<EmployeeTableRowProps> = ({
                     : employee.user.role || t("employees.notSpecified")}
           </Badge>
         ) : (
-          <span className="text-gray-400">-</span>
+          <span className="text-muted-foreground">-</span>
         )}
       </TableCell>
       <TableCell>
@@ -194,7 +194,7 @@ export const EmployeeTableRow: React.FC<EmployeeTableRowProps> = ({
             {onResetPassword && (
               <DropdownMenuItem
                 onClick={() => onResetPassword(employee)}
-                className="text-indigo-600 focus:text-primary"
+                className="text-info focus:text-primary"
               >
                 <KeyRound className="h-4 w-4 ms-2" />
                 بيانات الدخول / كلمة السر
@@ -204,7 +204,7 @@ export const EmployeeTableRow: React.FC<EmployeeTableRowProps> = ({
             {onToggleStatus && (
               <DropdownMenuItem
                 onClick={() => onToggleStatus(employee)}
-                className={employee.user?.isActive ? "text-amber-600" : "text-emerald-600"}
+                className={employee.user?.isActive ? "text-warning" : "text-success"}
               >
                 {employee.user?.isActive ? (
                   <>
@@ -223,7 +223,7 @@ export const EmployeeTableRow: React.FC<EmployeeTableRowProps> = ({
             {onTerminate && employee.status !== "TERMINATED" && (
               <DropdownMenuItem
                 onClick={() => onTerminate(employee)}
-                className="text-orange-600"
+                className="text-warning"
               >
                 <UserMinus className="h-4 w-4 ms-2" />
                 إنهاء الخدمة
@@ -233,7 +233,7 @@ export const EmployeeTableRow: React.FC<EmployeeTableRowProps> = ({
             <DropdownMenuSeparator />
 
             <DropdownMenuItem
-              className="text-red-600 focus:text-destructive"
+              className="text-destructive focus:text-destructive"
               onClick={() => onDelete(employee)}
             >
               <Trash2 className="h-4 w-4 ms-2" />

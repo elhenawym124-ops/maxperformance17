@@ -31,7 +31,7 @@ export const CreateAppointmentModal: React.FC<CreateAppointmentModalProps> = ({
     >
       <div className="flex items-end justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
         <div
-          className="fixed inset-0 bg-gray-500 bg-opacity-75 dark:bg-black dark:bg-opacity-70 transition-opacity"
+          className="fixed inset-0 bg-black/60 transition-opacity"
           onClick={onClose}
         />
         <span
@@ -40,22 +40,22 @@ export const CreateAppointmentModal: React.FC<CreateAppointmentModalProps> = ({
         >
           &#8203;
         </span>
-        <div className="inline-block align-bottom bg-white dark:bg-gray-800 rounded-lg text-right overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-2xl sm:w-full border border-gray-200 dark:border-gray-700">
-          <div className="bg-white dark:bg-gray-800 px-4 pt-5 pb-4 sm:p-6 sm:pb-4 max-h-[80vh] overflow-y-auto scrollbar-thin scrollbar-thumb-gray-300 dark:scrollbar-thumb-gray-600 scrollbar-track-transparent">
+        <div className="inline-block align-bottom bg-card rounded-lg text-right overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-2xl sm:w-full border border-border/70">
+          <div className="bg-card px-4 pt-5 pb-4 sm:p-6 sm:pb-4 max-h-[80vh] overflow-y-auto scrollbar-thin scrollbar-thumb-border scrollbar-track-transparent">
             <div className="flex items-center justify-between mb-4">
-              <h3 className="text-lg leading-6 font-medium text-gray-900 dark:text-gray-100">
+              <h3 className="text-lg leading-6 font-medium text-foreground">
                 موعد جديد
               </h3>
               <button
                 onClick={onClose}
-                className="text-gray-400 hover:text-gray-500 dark:text-gray-500 dark:hover:text-gray-400"
+                className="text-muted-foreground hover:text-foreground"
               >
                 <XMarkIcon className="h-6 w-6" />
               </button>
             </div>
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                <label className="block text-sm font-medium text-foreground mb-2">
                   اسم العميل *
                 </label>
                 <input
@@ -67,7 +67,7 @@ export const CreateAppointmentModal: React.FC<CreateAppointmentModalProps> = ({
                       customerName: e.target.value,
                     })
                   }
-                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:focus:ring-indigo-400"
+                  className="w-full px-3 py-2 border border-input rounded-md bg-card text-foreground placeholder-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
                   placeholder="اسم العميل"
                   required
                 />
@@ -75,7 +75,7 @@ export const CreateAppointmentModal: React.FC<CreateAppointmentModalProps> = ({
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  <label className="block text-sm font-medium text-foreground mb-2">
                     البريد الإلكتروني
                   </label>
                   <input
@@ -87,12 +87,12 @@ export const CreateAppointmentModal: React.FC<CreateAppointmentModalProps> = ({
                         customerEmail: e.target.value,
                       })
                     }
-                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:focus:ring-indigo-400"
+                    className="w-full px-3 py-2 border border-input rounded-md bg-card text-foreground placeholder-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
                     placeholder="email@example.com"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  <label className="block text-sm font-medium text-foreground mb-2">
                     رقم الهاتف
                   </label>
                   <input
@@ -104,14 +104,14 @@ export const CreateAppointmentModal: React.FC<CreateAppointmentModalProps> = ({
                         customerPhone: e.target.value,
                       })
                     }
-                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:focus:ring-indigo-400"
+                    className="w-full px-3 py-2 border border-input rounded-md bg-card text-foreground placeholder-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
                     placeholder="01234567890"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                <label className="block text-sm font-medium text-foreground mb-2">
                   العنوان *
                 </label>
                 <input
@@ -123,14 +123,14 @@ export const CreateAppointmentModal: React.FC<CreateAppointmentModalProps> = ({
                       title: e.target.value,
                     })
                   }
-                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:focus:ring-indigo-400"
+                  className="w-full px-3 py-2 border border-input rounded-md bg-card text-foreground placeholder-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
                   placeholder="عنوان الموعد"
                   required
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                <label className="block text-sm font-medium text-foreground mb-2">
                   الوصف
                 </label>
                 <textarea
@@ -142,14 +142,14 @@ export const CreateAppointmentModal: React.FC<CreateAppointmentModalProps> = ({
                     })
                   }
                   rows={3}
-                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:focus:ring-indigo-400 resize-none"
+                  className="w-full px-3 py-2 border border-input rounded-md bg-card text-foreground placeholder-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring resize-none"
                   placeholder="وصف الموعد"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  <label className="block text-sm font-medium text-foreground mb-2">
                     التاريخ *
                   </label>
                   <DateInput
@@ -160,13 +160,13 @@ export const CreateAppointmentModal: React.FC<CreateAppointmentModalProps> = ({
                         appointmentDate: e.target.value,
                       })
                     }
-                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:focus:ring-indigo-400"
+                    className="w-full px-3 py-2 border border-input rounded-md bg-card text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
                     required
                   />
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  <label className="block text-sm font-medium text-foreground mb-2">
                     الوقت *
                   </label>
                   {availableSlots.length > 0 ? (
@@ -178,8 +178,8 @@ export const CreateAppointmentModal: React.FC<CreateAppointmentModalProps> = ({
                           startTime: e.target.value,
                         })
                       }
-                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:focus:ring-indigo-400"
-                      style={{ colorScheme: "dark" }}
+                      className="w-full px-3 py-2 border border-input rounded-md bg-card text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+                      style={{ colorScheme: "light" }}
                       required
                     >
                       <option value="">اختر الوقت</option>
@@ -188,7 +188,7 @@ export const CreateAppointmentModal: React.FC<CreateAppointmentModalProps> = ({
                           key={index}
                           value={slot.startTime}
                           disabled={!slot.available}
-                          className="bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
+                          className="bg-card text-card-foreground"
                         >
                           {slot.startTime}{" "}
                           {slot.endTime ? `- ${slot.endTime}` : ""} (
@@ -206,13 +206,13 @@ export const CreateAppointmentModal: React.FC<CreateAppointmentModalProps> = ({
                           startTime: e.target.value,
                         })
                       }
-                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:focus:ring-indigo-400"
+                      className="w-full px-3 py-2 border border-input rounded-md bg-card text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
                       required
                     />
                   )}
                   {newAppointment.appointmentDate &&
                     availableSlots.length === 0 && (
-                      <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                      <p className="mt-1 text-xs text-muted-foreground">
                         أدخل الوقت يدوياً أو انتظر تحميل الأوقات المتاحة
                       </p>
                     )}
@@ -221,7 +221,7 @@ export const CreateAppointmentModal: React.FC<CreateAppointmentModalProps> = ({
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  <label className="block text-sm font-medium text-foreground mb-2">
                     الموظف *
                   </label>
                   <input
@@ -233,13 +233,13 @@ export const CreateAppointmentModal: React.FC<CreateAppointmentModalProps> = ({
                         staffId: e.target.value,
                       })
                     }
-                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:focus:ring-indigo-400"
+                    className="w-full px-3 py-2 border border-input rounded-md bg-card text-foreground placeholder-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
                     placeholder="معرف الموظف (مثال: user-id)"
                     required
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  <label className="block text-sm font-medium text-foreground mb-2">
                     اسم الموظف
                   </label>
                   <input
@@ -251,7 +251,7 @@ export const CreateAppointmentModal: React.FC<CreateAppointmentModalProps> = ({
                         staffName: e.target.value,
                       })
                     }
-                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:focus:ring-indigo-400"
+                    className="w-full px-3 py-2 border border-input rounded-md bg-card text-foreground placeholder-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
                     placeholder="اسم الموظف"
                   />
                 </div>
@@ -259,7 +259,7 @@ export const CreateAppointmentModal: React.FC<CreateAppointmentModalProps> = ({
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  <label className="block text-sm font-medium text-foreground mb-2">
                     النوع
                   </label>
                   <select
@@ -270,37 +270,37 @@ export const CreateAppointmentModal: React.FC<CreateAppointmentModalProps> = ({
                         type: e.target.value,
                       })
                     }
-                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:focus:ring-indigo-400"
-                    style={{ colorScheme: "dark" }}
+                    className="w-full px-3 py-2 border border-input rounded-md bg-card text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+                    style={{ colorScheme: "light" }}
                   >
                     <option
                       value="consultation"
-                      className="bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
+                      className="bg-card text-card-foreground"
                     >
                       استشارة
                     </option>
                     <option
                       value="training"
-                      className="bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
+                      className="bg-card text-card-foreground"
                     >
                       تدريب
                     </option>
                     <option
                       value="meeting"
-                      className="bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
+                      className="bg-card text-card-foreground"
                     >
                       اجتماع
                     </option>
                     <option
                       value="demo"
-                      className="bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
+                      className="bg-card text-card-foreground"
                     >
                       عرض توضيحي
                     </option>
                   </select>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  <label className="block text-sm font-medium text-foreground mb-2">
                     المكان
                   </label>
                   <input
@@ -312,14 +312,14 @@ export const CreateAppointmentModal: React.FC<CreateAppointmentModalProps> = ({
                         location: e.target.value,
                       })
                     }
-                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:focus:ring-indigo-400"
+                    className="w-full px-3 py-2 border border-input rounded-md bg-card text-foreground placeholder-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
                     placeholder="المكان"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                <label className="block text-sm font-medium text-foreground mb-2">
                   رابط الاجتماع (اختياري)
                 </label>
                 <input
@@ -331,13 +331,13 @@ export const CreateAppointmentModal: React.FC<CreateAppointmentModalProps> = ({
                       meetingLink: e.target.value,
                     })
                   }
-                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:focus:ring-indigo-400"
+                  className="w-full px-3 py-2 border border-input rounded-md bg-card text-foreground placeholder-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
                   placeholder="https://..."
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                <label className="block text-sm font-medium text-foreground mb-2">
                   ملاحظات (اختياري)
                 </label>
                 <textarea
@@ -349,22 +349,22 @@ export const CreateAppointmentModal: React.FC<CreateAppointmentModalProps> = ({
                     })
                   }
                   rows={3}
-                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:focus:ring-indigo-400 resize-none"
+                  className="w-full px-3 py-2 border border-input rounded-md bg-card text-foreground placeholder-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring resize-none"
                   placeholder="ملاحظات إضافية"
                 />
               </div>
             </div>
           </div>
-          <div className="bg-gray-50 dark:bg-gray-700/50 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse gap-2">
+          <div className="bg-muted/30 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse gap-2">
             <button
               onClick={onSubmit}
-              className="w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-indigo-600 dark:bg-indigo-500 text-base font-medium text-white hover:bg-indigo-700 dark:hover:bg-indigo-600 sm:ml-3 sm:w-auto sm:text-sm transition-colors"
+              className="w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-primary text-base font-medium text-primary-foreground hover:bg-primary/90 sm:me-3 sm:w-auto sm:text-sm transition-colors"
             >
               حجز الموعد
             </button>
             <button
               onClick={onClose}
-              className="mt-3 w-full inline-flex justify-center rounded-md border border-gray-300 dark:border-gray-600 shadow-sm px-4 py-2 bg-white dark:bg-gray-700 text-base font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-600 sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm transition-colors"
+              className="mt-3 w-full inline-flex justify-center rounded-md border border-border shadow-sm px-4 py-2 bg-card text-base font-medium text-foreground hover:bg-muted/50 sm:mt-0 sm:me-3 sm:w-auto sm:text-sm transition-colors"
             >
               إلغاء
             </button>

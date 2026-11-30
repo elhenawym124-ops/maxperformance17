@@ -84,7 +84,7 @@ export const AccountingDashboardPage: React.FC = () => {
             {!hasAccounts && (
               <button
                 onClick={handleSeedCOA}
-                className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 shadow-sm transition-all"
+                className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 shadow-sm transition-all"
               >
                 تهيئة الدليل المصري القياسي
               </button>
@@ -116,21 +116,21 @@ export const AccountingDashboardPage: React.FC = () => {
 
         {/* Unposted warning banner */}
         {unpostedCount > 0 && (
-          <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-between gap-4">
+          <div className="p-4 rounded-xl bg-warning/10 border border-warning/30 flex items-center justify-between gap-4">
             <div className="flex items-center gap-3">
-              <AlertTriangle className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0" />
+              <AlertTriangle className="w-5 h-5 text-warning shrink-0" />
               <div>
-                <p className="text-sm font-bold text-amber-900 dark:text-amber-200">
+                <p className="text-sm font-bold text-warning">
                   تنبيه عمليات معلقة: يوجد عدد ({unpostedCount}) حركة تجارية مؤجلة الترحيل
                 </p>
-                <p className="text-xs text-amber-700 dark:text-amber-300">
+                <p className="text-xs text-warning/90">
                   تم إيقاف ترحيلها نظراً لإقفال الفترة المالية أو قيود التحقق. يمكنك مراجعتها وإعادة ترحيلها فور فتح الفترة.
                 </p>
               </div>
             </div>
             <Link
               to="/accounting/settings"
-              className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-amber-600 text-white hover:bg-amber-700 shrink-0 transition-all"
+              className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-warning text-warning-foreground hover:bg-warning/90 shrink-0 transition-all"
             >
               معالجة العمليات المعلقة
             </Link>
@@ -142,7 +142,7 @@ export const AccountingDashboardPage: React.FC = () => {
           <div className="p-4 rounded-xl bg-card border border-border/70 shadow-xs">
             <div className="flex items-center justify-between">
               <span className="text-xs font-medium text-muted-foreground">إجمالي الأصول</span>
-              <div className="p-1.5 rounded-md bg-blue-500/10 text-blue-600 dark:text-blue-400">
+              <div className="p-1.5 rounded-md bg-info/10 text-info">
                 <Landmark className="w-4 h-4" />
               </div>
             </div>
@@ -158,7 +158,7 @@ export const AccountingDashboardPage: React.FC = () => {
           <div className="p-4 rounded-xl bg-card border border-border/70 shadow-xs">
             <div className="flex items-center justify-between">
               <span className="text-xs font-medium text-muted-foreground">الالتزامات والخصوم</span>
-              <div className="p-1.5 rounded-md bg-rose-500/10 text-rose-600 dark:text-rose-400">
+              <div className="p-1.5 rounded-md bg-rose-500/10 text-destructive">
                 <Scale className="w-4 h-4" />
               </div>
             </div>
@@ -167,18 +167,18 @@ export const AccountingDashboardPage: React.FC = () => {
             </p>
             <div className="mt-2 text-xs text-muted-foreground flex items-center justify-between font-mono tabular-nums">
               <span className="font-sans">موردون ومدينون متداولون</span>
-              <span className="text-rose-600 dark:text-rose-400 font-semibold">{formatEGP(balanceSheet?.liabilities?.current?.total || 0)}</span>
+              <span className="text-destructive font-semibold">{formatEGP(balanceSheet?.liabilities?.current?.total || 0)}</span>
             </div>
           </div>
 
           <div className="p-4 rounded-xl bg-card border border-border/70 shadow-xs">
             <div className="flex items-center justify-between">
               <span className="text-xs font-medium text-muted-foreground">إجمالي الإيرادات (المبيعات)</span>
-              <div className="p-1.5 rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+              <div className="p-1.5 rounded-md bg-emerald-500/10 text-success">
                 <TrendingUp className="w-4 h-4" />
               </div>
             </div>
-            <p className="text-2xl font-bold font-mono mt-2 tabular-nums tracking-tight text-emerald-600 dark:text-emerald-400">
+            <p className="text-2xl font-bold font-mono mt-2 tabular-nums tracking-tight text-success">
               {formatEGP(pnl?.revenues?.total || 0)} <span className="text-xs font-normal text-muted-foreground font-sans">ج.م</span>
             </p>
             <div className="mt-2 text-xs text-muted-foreground font-mono tabular-nums">
@@ -189,23 +189,23 @@ export const AccountingDashboardPage: React.FC = () => {
           <div className="p-4 rounded-xl bg-card border border-border/70 shadow-xs">
             <div className="flex items-center justify-between">
               <span className="text-xs font-medium text-muted-foreground">صافي أرباح الفترة</span>
-              <div className="p-1.5 rounded-md bg-violet-500/10 text-violet-600 dark:text-violet-400">
+              <div className="p-1.5 rounded-md bg-primary/10 text-primary">
                 {(pnl?.netProfit || 0) >= 0 ? (
                   <TrendingUp className="w-4 h-4" />
                 ) : (
-                  <TrendingDown className="w-4 h-4 text-rose-500" />
+                  <TrendingDown className="w-4 h-4 text-destructive" />
                 )}
               </div>
             </div>
             <p
               className={`text-2xl font-bold font-mono mt-2 tabular-nums tracking-tight ${
-                (pnl?.netProfit || 0) >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'
+                (pnl?.netProfit || 0) >= 0 ? 'text-success' : 'text-destructive'
               }`}
             >
               {formatEGP(pnl?.netProfit || 0)} <span className="text-xs font-normal text-muted-foreground font-sans">ج.م</span>
             </p>
             <div className="mt-2 text-xs text-muted-foreground flex items-center gap-1">
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
+              <CheckCircle2 className="w-3.5 h-3.5 text-success" />
               <span>ميزان المراجعة متوازن ومطابق</span>
             </div>
           </div>
@@ -248,9 +248,9 @@ export const AccountingDashboardPage: React.FC = () => {
                           <span
                             className={`inline-block px-2 py-0.5 rounded text-[10px] font-semibold ${
                               e.status === 'POSTED'
-                                ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20'
+                                ? 'bg-success/10 text-success border border-success/20'
                                 : e.status === 'VOID'
-                                ? 'bg-rose-500/10 text-rose-700 dark:text-rose-400 border border-rose-500/20'
+                                ? 'bg-destructive/10 text-destructive border border-destructive/20'
                                 : 'bg-muted text-muted-foreground'
                             }`}
                           >
@@ -284,7 +284,7 @@ export const AccountingDashboardPage: React.FC = () => {
                     {formatEGP(balanceSheet?.summary?.totalLiabilitiesAndEquity || 0)} ج.م
                   </span>
                 </div>
-                <div className="flex justify-between p-2 rounded bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 font-bold border border-emerald-500/20">
+                <div className="flex justify-between p-2 rounded bg-success/10 text-success font-bold border border-success/20">
                   <span>فارق الميزانية</span>
                   <span className="font-mono tabular-nums">{formatEGP(balanceSheet?.summary?.difference || 0)} ج.م</span>
                 </div>
@@ -293,8 +293,8 @@ export const AccountingDashboardPage: React.FC = () => {
 
             <div className="mt-6 pt-4 border-t border-border/60 flex items-center justify-between">
               <span className="text-xs text-muted-foreground">حالة التطابق:</span>
-              <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20 flex items-center gap-1">
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
+              <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-success/10 text-success border border-success/20 flex items-center gap-1">
+                <CheckCircle2 className="w-3.5 h-3.5 text-success" />
                 <span>مطابق بنسبة 100%</span>
               </span>
             </div>

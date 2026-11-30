@@ -64,12 +64,12 @@ export const AttendanceTableRow: React.FC<AttendanceTableRowProps> = ({
   const isHome = record.workMode === "HOME";
 
   return (
-    <TableRow className="hover:bg-gray-50/50 dark:hover:bg-muted">
+    <TableRow className="bg-muted/30 dark:hover:bg-muted">
       <TableCell>
         <div className="flex items-center gap-3 font-arabic">
           <Avatar className="h-9 w-9 border border-border">
             <AvatarImage src={record.employee?.avatar} />
-            <AvatarFallback className="bg-blue-50 text-primary">
+            <AvatarFallback className="bg-info/10 text-primary">
               {record.employee?.firstName?.[0]}
             </AvatarFallback>
           </Avatar>
@@ -118,23 +118,23 @@ export const AttendanceTableRow: React.FC<AttendanceTableRowProps> = ({
       <TableCell>
         {record.checkIn ? (
           <div className="flex flex-col">
-            <span className="text-green-600 font-bold text-sm font-mono tabular-nums">
+            <span className="text-success font-bold text-sm font-mono tabular-nums">
               {formatAttendanceTime(record.checkIn)}
             </span>
           </div>
         ) : (
-          <span className="text-gray-300">-</span>
+          <span className="text-muted-foreground">-</span>
         )}
       </TableCell>
       <TableCell>
         {record.checkOut ? (
           <div className="flex flex-col">
-            <span className="text-blue-600 font-bold text-sm font-mono tabular-nums">
+            <span className="text-info font-bold text-sm font-mono tabular-nums">
               {formatAttendanceTime(record.checkOut)}
             </span>
           </div>
         ) : (
-          <span className="text-gray-300">-</span>
+          <span className="text-muted-foreground">-</span>
         )}
       </TableCell>
       <TableCell>
@@ -156,7 +156,7 @@ export const AttendanceTableRow: React.FC<AttendanceTableRowProps> = ({
             {checkInLoc && (
               <div
                 className={`flex items-center gap-1 ${
-                  isHome ? "text-purple-500" : "text-green-600"
+                  isHome ? "text-primary" : "text-success"
                 } cursor-pointer hover:underline`}
                 onClick={() =>
                   openLocationInMap(
@@ -176,7 +176,7 @@ export const AttendanceTableRow: React.FC<AttendanceTableRowProps> = ({
             {checkOutLoc && (
               <div
                 className={`flex items-center gap-1 ${
-                  isHome ? "text-purple-500" : "text-blue-600"
+                  isHome ? "text-primary" : "text-info"
                 } cursor-pointer hover:underline`}
                 onClick={() =>
                   openLocationInMap(
@@ -204,29 +204,29 @@ export const AttendanceTableRow: React.FC<AttendanceTableRowProps> = ({
             {Number(record.workHours).toFixed(1)} س
           </span>
         ) : (
-          <span className="text-gray-300">-</span>
+          <span className="text-muted-foreground">-</span>
         )}
       </TableCell>
       <TableCell>
         {record.overtimeHours && Number(record.overtimeHours) > 0 ? (
-          <span className="text-indigo-600 font-black font-mono tabular-nums">
+          <span className="text-info font-black font-mono tabular-nums">
             {Number(record.overtimeHours).toFixed(1)} س
           </span>
         ) : (
-          <span className="text-gray-300">-</span>
+          <span className="text-muted-foreground">-</span>
         )}
       </TableCell>
       <TableCell>
         {record.lateMinutes && record.lateMinutes > 0 ? (
           <div className="flex flex-col leading-none">
-            <span className="text-red-600 font-black text-sm font-mono tabular-nums">
+            <span className="text-destructive font-black text-sm font-mono tabular-nums">
               {Math.floor(record.lateMinutes / 60) > 0 &&
                 `${Math.floor(record.lateMinutes / 60)}س `}
               {record.lateMinutes % 60}د
             </span>
           </div>
         ) : (
-          <span className="text-green-500 font-bold opacity-30">-</span>
+          <span className="text-success font-bold opacity-30">-</span>
         )}
       </TableCell>
       <TableCell>
@@ -240,7 +240,7 @@ export const AttendanceTableRow: React.FC<AttendanceTableRowProps> = ({
             record.autoCloseAudit &&
             record.autoCloseAudit.isAutoClosed && (
               <>
-                <Badge className="bg-amber-100 text-warning font-bold px-3 w-fit">
+                <Badge className="bg-warning/10 text-warning font-bold px-3 w-fit">
                   مغلق تلقائيًا
                 </Badge>
                 <Badge

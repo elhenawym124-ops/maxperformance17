@@ -116,7 +116,7 @@ export const BulkSavingsPreview = () => (
         <p className="text-xs font-bold text-foreground">{tier.quantity}</p>
         <p
           className={`text-xs font-black ${
-            tier.best ? "text-emerald-700" : "text-gray-700"
+            tier.best ? "text-success" : "text-gray-700"
           }`}
         >
           وفّر {tier.discount}

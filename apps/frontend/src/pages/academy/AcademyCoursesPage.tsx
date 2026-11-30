@@ -178,7 +178,7 @@ export default function AcademyCoursesPage() {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="ابحث في الدورات التدريبية..."
-            className="w-full pr-9 pl-3 py-1.5 rounded-lg bg-card border border-border/70 text-xs sm:text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-primary shadow-xs"
+            className="w-full pe-9 ps-3 py-1.5 rounded-lg bg-card border border-border/70 text-xs sm:text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-primary shadow-xs"
           />
           {searchQuery && (
             <button
@@ -238,8 +238,8 @@ export default function AcademyCoursesPage() {
                     <span
                       className={`text-[10px] font-semibold px-2 py-0.5 rounded-md border ${
                         course.isPublished
-                          ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20"
-                          : "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20"
+                          ? "bg-success/10 text-success  border-success/20"
+                          : "bg-warning/10 text-warning  border-warning/20"
                       }`}
                     >
                       {course.isPublished ? "منشور" : "مسودة"}
@@ -247,13 +247,13 @@ export default function AcademyCoursesPage() {
 
                     <div className="flex items-center gap-2">
                       {course.visibility === "PUBLIC" || !course.visibility ? (
-                        <Globe className="w-3.5 h-3.5 text-sky-500" title="عام بالكتالوج" />
+                        <Globe className="w-3.5 h-3.5 text-info" title="عام بالكتالوج" />
                       ) : course.visibility === "UNLISTED" ? (
                         <Eye className="w-3.5 h-3.5 text-muted-foreground" title="غير مدرج" />
                       ) : course.visibility === "TAG_GATED" ? (
-                        <Tag className="w-3.5 h-3.5 text-amber-500" title="مقيد بوسوم" />
+                        <Tag className="w-3.5 h-3.5 text-warning" title="مقيد بوسوم" />
                       ) : (
-                        <Lock className="w-3.5 h-3.5 text-rose-500" title="خاص" />
+                        <Lock className="w-3.5 h-3.5 text-destructive" title="خاص" />
                       )}
                       <span className="font-mono text-xs font-bold text-foreground tabular-nums">
                         {course.price > 0 ? `${course.price} ج.م` : "مجاني"}
@@ -294,7 +294,7 @@ export default function AcademyCoursesPage() {
                       className={`px-2.5 py-1.5 rounded-lg text-xs font-medium border transition active:scale-[0.98] ${
                         course.isPublished
                           ? "border-border/70 hover:bg-muted text-muted-foreground"
-                          : "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/20"
+                          : "border-success/30 bg-success/10 text-success  bg-success/20"
                       }`}
                     >
                       {course.isPublished ? "إلغاء النشر" : "نشر"}

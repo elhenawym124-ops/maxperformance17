@@ -160,9 +160,9 @@ export const ROOM_STATUS_LABELS: Record<string, string> = {
 };
 
 export const ROOM_STATUS_COLORS: Record<string, string> = {
-  AVAILABLE: 'bg-green-100 text-success', OCCUPIED: 'bg-red-100 text-destructive',
-  MAINTENANCE: 'bg-yellow-100 text-warning', CLEANING: 'bg-blue-100 text-primary',
-  RESERVED: 'bg-purple-100 text-primary'
+  AVAILABLE: 'bg-success/10 text-success', OCCUPIED: 'bg-destructive/10 text-destructive',
+  MAINTENANCE: 'bg-warning/10 text-warning', CLEANING: 'bg-info/10 text-primary',
+  RESERVED: 'bg-primary/10 text-primary'
 };
 
 export const RESERVATION_STATUS_LABELS: Record<string, string> = {
@@ -170,9 +170,9 @@ export const RESERVATION_STATUS_LABELS: Record<string, string> = {
 };
 
 export const RESERVATION_STATUS_COLORS: Record<string, string> = {
-  PENDING: 'bg-yellow-100 text-warning', CONFIRMED: 'bg-blue-100 text-primary',
-  CHECKED_IN: 'bg-green-100 text-success', CHECKED_OUT: 'bg-gray-100 text-foreground',
-  CANCELLED: 'bg-red-100 text-destructive', NO_SHOW: 'bg-orange-100 text-warning'
+  PENDING: 'bg-warning/10 text-warning', CONFIRMED: 'bg-info/10 text-primary',
+  CHECKED_IN: 'bg-success/10 text-success', CHECKED_OUT: 'bg-gray-100 text-foreground',
+  CANCELLED: 'bg-destructive/10 text-destructive', NO_SHOW: 'bg-orange-100 text-warning'
 };
 
 export const FOLIO_TYPE_LABELS: Record<string, string> = {

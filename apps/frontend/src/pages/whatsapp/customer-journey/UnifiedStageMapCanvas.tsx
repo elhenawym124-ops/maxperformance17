@@ -64,7 +64,7 @@ export function TemplateHealthBadge({
     return (
       <Badge
         variant="outline"
-        className="gap-1 border-emerald-500/20 bg-emerald-500/10 text-[10px] font-semibold text-emerald-600 dark:text-emerald-400"
+        className="gap-1 border-emerald-500/20 bg-success/10 text-[10px] font-semibold text-success"
       >
         <CheckCircle2 className="size-3" />
         <span>قالب Meta معتمد</span>
@@ -95,7 +95,7 @@ export function TemplateHealthBadge({
   return (
     <Badge
       variant="outline"
-      className="gap-1 border-amber-500/20 bg-amber-500/10 text-[10px] font-semibold text-amber-600 dark:text-amber-400"
+      className="gap-1 border-amber-500/20 bg-warning/10 text-[10px] font-semibold text-warning"
     >
       <AlertTriangle className="size-3" />
       <span>{health === "UNBOUND" ? "غير مربوط بقالب" : health}</span>
@@ -317,7 +317,7 @@ export const UnifiedStageMapCanvas: React.FC<UnifiedStageMapCanvasProps> = ({
                               {item.eventType}
                             </span>
                             {item.hasButtons && (
-                              <span className="text-[10px] text-amber-600 dark:text-amber-400">
+                              <span className="text-[10px] text-warning">
                                 (أزرار)
                               </span>
                             )}

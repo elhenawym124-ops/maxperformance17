@@ -16,13 +16,13 @@ export const AffiliateOperationalDefaults: React.FC<
         className={`text-xl font-semibold border-b pb-2 ${
           isDark
             ? "text-white border-border"
-            : "text-gray-900 border-border"
+            : "text-foreground border-border"
         }`}
       >
         الضوابط الافتراضية للمسوق الجديد
       </h2>
       <p
-        className={`text-sm ${isDark ? "text-gray-400" : "text-gray-500"}`}
+        className={`text-sm ${isDark ? "text-muted-foreground" : "text-muted-foreground"}`}
       >
         هذه السياسات تطبق على أي مسوق جديد وقت التسجيل، ويمكن تعديلها لاحقًا
         لكل مسوق على حدة.
@@ -32,7 +32,7 @@ export const AffiliateOperationalDefaults: React.FC<
         <div>
           <label
             className={`block text-sm font-medium ${
-              isDark ? "text-gray-300" : "text-gray-700"
+              isDark ? "text-muted-foreground" : "text-foreground"
             } mb-2`}
           >
             الحد الأدنى الافتراضي للسحب
@@ -55,8 +55,8 @@ export const AffiliateOperationalDefaults: React.FC<
             }
             className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary ${
               isDark
-                ? "bg-gray-700 border-border text-white placeholder-muted"
-                : "bg-white border-border text-foreground"
+                ? "bg-foreground border-border text-white placeholder-muted"
+                : "bg-card border-border text-foreground"
             }`}
           />
         </div>
@@ -64,7 +64,7 @@ export const AffiliateOperationalDefaults: React.FC<
         <div>
           <label
             className={`block text-sm font-medium ${
-              isDark ? "text-gray-300" : "text-gray-700"
+              isDark ? "text-muted-foreground" : "text-foreground"
             } mb-2`}
           >
             مدة معالجة السحب (أيام)
@@ -87,13 +87,13 @@ export const AffiliateOperationalDefaults: React.FC<
             }
             className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary ${
               isDark
-                ? "bg-gray-700 border-border text-white placeholder-muted"
-                : "bg-white border-border text-foreground"
+                ? "bg-foreground border-border text-white placeholder-muted"
+                : "bg-card border-border text-foreground"
             }`}
           />
           <p
             className={`text-xs mt-1 ${
-              isDark ? "text-gray-500" : "text-gray-500"
+              isDark ? "text-muted-foreground" : "text-muted-foreground"
             }`}
           >
             المدة المستهدفة لمعالجة طلبات السحب قبل اعتبارها متأخرة.
@@ -103,20 +103,20 @@ export const AffiliateOperationalDefaults: React.FC<
         <div
           className={`rounded-lg border p-4 ${
             isDark
-              ? "border-gray-700 bg-muted"
-              : "border-gray-200 bg-muted"
+              ? "border-border bg-muted"
+              : "border-border/70 bg-muted"
           }`}
         >
           <p
             className={`text-sm font-medium ${
-              isDark ? "text-white" : "text-gray-900"
+              isDark ? "text-white" : "text-foreground"
             }`}
           >
             مسار الاعتماد الحالي
           </p>
           <p
             className={`mt-2 text-sm ${
-              isDark ? "text-gray-400" : "text-gray-600"
+              isDark ? "text-muted-foreground" : "text-muted-foreground"
             }`}
           >
             {settings.autoApproveAffiliates
@@ -130,21 +130,21 @@ export const AffiliateOperationalDefaults: React.FC<
         <label
           className={`flex items-center justify-between rounded-lg border p-4 ${
             isDark
-              ? "border-gray-700 bg-muted"
-              : "border-gray-200 bg-muted"
+              ? "border-border bg-muted"
+              : "border-border/70 bg-muted"
           }`}
         >
           <div>
             <p
               className={`font-medium ${
-                isDark ? "text-white" : "text-gray-900"
+                isDark ? "text-white" : "text-foreground"
               }`}
             >
               السماح بالطلبات المباشرة
             </p>
             <p
               className={`text-sm ${
-                isDark ? "text-gray-400" : "text-gray-500"
+                isDark ? "text-muted-foreground" : "text-muted-foreground"
               }`}
             >
               تمكين المسوق الجديد من إنشاء طلبات مباشرة بعد تفعيله
@@ -167,21 +167,21 @@ export const AffiliateOperationalDefaults: React.FC<
         <label
           className={`flex items-center justify-between rounded-lg border p-4 ${
             isDark
-              ? "border-gray-700 bg-muted"
-              : "border-gray-200 bg-muted"
+              ? "border-border bg-muted"
+              : "border-border/70 bg-muted"
           }`}
         >
           <div>
             <p
               className={`font-medium ${
-                isDark ? "text-white" : "text-gray-900"
+                isDark ? "text-white" : "text-foreground"
               }`}
             >
               إظهار بيانات العملاء
             </p>
             <p
               className={`text-sm ${
-                isDark ? "text-gray-400" : "text-gray-500"
+                isDark ? "text-muted-foreground" : "text-muted-foreground"
               }`}
             >
               تحديد ما إذا كان المسوق الجديد يرى بيانات العملاء افتراضيًا
@@ -204,21 +204,21 @@ export const AffiliateOperationalDefaults: React.FC<
         <label
           className={`flex items-center justify-between rounded-lg border p-4 ${
             isDark
-              ? "border-gray-700 bg-muted"
-              : "border-gray-200 bg-muted"
+              ? "border-border bg-muted"
+              : "border-border/70 bg-muted"
           }`}
         >
           <div>
             <p
               className={`font-medium ${
-                isDark ? "text-white" : "text-gray-900"
+                isDark ? "text-white" : "text-foreground"
               }`}
             >
               إلزام مستند اعتماد
             </p>
             <p
               className={`text-sm ${
-                isDark ? "text-gray-400" : "text-gray-500"
+                isDark ? "text-muted-foreground" : "text-muted-foreground"
               }`}
             >
               طلب مستند هوية أو اعتماد من كل مسوق جديد قبل إرسال الطلب
@@ -243,7 +243,7 @@ export const AffiliateOperationalDefaults: React.FC<
         <div>
           <label
             className={`block text-sm font-medium ${
-              isDark ? "text-gray-300" : "text-gray-700"
+              isDark ? "text-muted-foreground" : "text-foreground"
             } mb-2`}
           >
             اسم مستند الاعتماد
@@ -260,14 +260,14 @@ export const AffiliateOperationalDefaults: React.FC<
             }
             className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary ${
               isDark
-                ? "bg-gray-700 border-border text-white placeholder-muted"
-                : "bg-white border-border text-foreground"
+                ? "bg-foreground border-border text-white placeholder-muted"
+                : "bg-card border-border text-foreground"
             }`}
             placeholder="مثال: صورة البطاقة أو السجل التجاري"
           />
           <p
             className={`text-xs mt-1 ${
-              isDark ? "text-gray-500" : "text-gray-500"
+              isDark ? "text-muted-foreground" : "text-muted-foreground"
             }`}
           >
             يظهر هذا الاسم في صفحة التسجيل العامة وشاشة مراجعة المسوقين.

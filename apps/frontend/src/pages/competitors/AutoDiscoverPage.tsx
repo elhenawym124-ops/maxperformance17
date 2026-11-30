@@ -119,7 +119,7 @@ export const AutoDiscoverPage: React.FC = () => {
             </div>
             <div className="mt-1 flex items-baseline gap-1.5">
               <span className="text-base font-bold text-foreground">تحليل الكتالوج</span>
-              <span className="text-[10px] font-mono text-emerald-500 font-semibold">AI Active</span>
+              <span className="text-[10px] font-mono text-success font-semibold">الاكتشاف نشط</span>
             </div>
           </div>
 
@@ -154,7 +154,7 @@ export const AutoDiscoverPage: React.FC = () => {
       {/* Discovery Control Surface */}
       <div className="bg-card border border-border/70 rounded-xl p-4 sm:p-5 space-y-4 shadow-xs">
         {error && (
-          <div className="p-3 rounded-lg bg-rose-500/10 border border-rose-500/20 text-xs text-rose-600 dark:text-rose-400 flex items-center gap-2">
+          <div className="p-3 rounded-lg bg-destructive/10 border border-destructive/20 text-xs text-destructive dark:text-rose-400 flex items-center gap-2">
             <AlertCircle className="w-4 h-4 shrink-0" />
             <span>{error}</span>
           </div>
@@ -209,7 +209,7 @@ export const AutoDiscoverPage: React.FC = () => {
         <div className="bg-card border border-border/70 rounded-xl overflow-hidden divide-y divide-border/60 shadow-xs">
           <div className="px-4 py-3 bg-muted/20 flex items-center justify-between">
             <div className="flex items-center gap-2 text-xs font-bold text-foreground">
-              <CheckCircle2 className="w-4 h-4 text-emerald-500" />
+              <CheckCircle2 className="w-4 h-4 text-success" />
               <span>نتائج الاستكشاف التلقائي ({data.discovered.length} منافس محتمل)</span>
             </div>
             {data.suggestion && (
@@ -235,7 +235,7 @@ export const AutoDiscoverPage: React.FC = () => {
                         </span>
                       )}
                       {item.category && (
-                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20">
+                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-info/10 text-info dark:text-blue-400 border border-info/20">
                           {item.category}
                         </span>
                       )}

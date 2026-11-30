@@ -210,7 +210,7 @@ export const Reports: React.FC = () => {
             <div className="flex items-center gap-2">
               <h1 className="text-base font-bold tracking-tight text-foreground">{t('competitors.reports')}</h1>
               <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20 font-semibold">
-                DOSSIER ARCHIVE
+                أرشيف التقارير
               </span>
             </div>
             <p className="text-xs text-muted-foreground mt-0.5">
@@ -271,7 +271,7 @@ export const Reports: React.FC = () => {
           <FileText size={32} className="mx-auto text-muted-foreground/40 mb-1" />
           <h3 className="text-sm font-bold text-foreground">{t('competitors.noReports')}</h3>
           <p className="text-xs text-muted-foreground max-w-sm mx-auto">
-            مفيش تقارير مسجلة حالياً — اضغط على زر التحديث لتوليد التقارير من بيانات الرادار
+            مفيش تقارير مسجلة حالياً … اضغط على زر التحديث لتوليد التقارير من بيانات الرادار
           </p>
           <button
             type="button"
@@ -436,9 +436,9 @@ export const Reports: React.FC = () => {
                 {/* Structured Sections View */}
                 {!hasAnyData ? (
                   <div className="py-8 text-center border border-dashed border-border/70 rounded-xl bg-card space-y-3 p-6">
-                    <AlertCircle className="mx-auto text-amber-500 h-8 w-8" />
+                    <AlertCircle className="mx-auto text-warning h-8 w-8" />
                     <div className="space-y-1">
-                      <h4 className="text-sm font-bold text-foreground">مفيش بيانات كافية — شغّل تحديث</h4>
+                      <h4 className="text-sm font-bold text-foreground">مفيش بيانات كافية … شغّل تحديث</h4>
                       <p className="text-xs text-muted-foreground">لم يتم ربط أو استخراج بيانات إعلانات أو باقات كافية لهذا المنافس</p>
                     </div>
                     <button
@@ -563,7 +563,7 @@ export const Reports: React.FC = () => {
                                     {ad.platform || 'facebook'}
                                   </span>
                                   <span className={`text-[10px] font-mono font-semibold px-2 py-0.5 rounded-full ${
-                                    ad.status === 'active' ? 'bg-emerald-500/10 text-emerald-600 border border-emerald-500/20' : 'bg-muted text-muted-foreground'
+                                    ad.status === 'active' ? 'bg-success/10 text-success border border-success/20' : 'bg-muted text-muted-foreground'
                                   }`}>
                                     {ad.status === 'active' ? 'نشط' : 'متوقف'}
                                   </span>

@@ -32,15 +32,15 @@ export const CouponCreateModal: React.FC<CouponCreateModalProps> = ({
 
   return (
     <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 overflow-y-auto backdrop-blur-xs">
-      <div className="relative w-full max-w-2xl bg-white dark:bg-gray-800 rounded-2xl shadow-2xl border border-gray-200 dark:border-gray-700 p-6 my-8 max-h-[90vh] overflow-y-auto">
-        <div className="flex items-center justify-between pb-4 border-b border-gray-200 dark:border-gray-700">
-          <h3 className="text-lg font-bold text-gray-900 dark:text-white flex items-center gap-2">
-            <TicketIcon className="h-5 w-5 text-indigo-600" />
+      <div className="relative w-full max-w-2xl bg-card rounded-2xl shadow-2xl border border-border/70 p-6 my-8 max-h-[90vh] overflow-y-auto">
+        <div className="flex items-center justify-between pb-4 border-b border-border/70">
+          <h3 className="text-lg font-bold text-foreground flex items-center gap-2">
+            <TicketIcon className="h-5 w-5 text-primary" />
             {t("coupons.modalCreateTitle")}
           </h3>
           <button
             onClick={onClose}
-            className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
+            className="text-muted-foreground hover:text-foreground"
           >
             <XMarkIcon className="h-6 w-6" />
           </button>
@@ -51,7 +51,7 @@ export const CouponCreateModal: React.FC<CouponCreateModalProps> = ({
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <div className="flex items-center justify-between mb-1">
-                <label className="text-xs font-semibold text-gray-700 dark:text-gray-300">
+                <label className="text-xs font-semibold text-foreground">
                   {t("coupons.couponCode")} *
                 </label>
                 <button
@@ -62,7 +62,7 @@ export const CouponCreateModal: React.FC<CouponCreateModalProps> = ({
                       code: generateRandomCode(),
                     })
                   }
-                  className="text-xs text-indigo-600 hover:text-indigo-700 dark:text-indigo-400 font-medium inline-flex items-center gap-1"
+                  className="text-xs text-primary hover:text-primary/80 font-medium inline-flex items-center gap-1"
                 >
                   <SparklesIcon className="h-3.5 w-3.5" />
                   {t("coupons.generateCode")}
@@ -77,19 +77,19 @@ export const CouponCreateModal: React.FC<CouponCreateModalProps> = ({
                     code: e.target.value.toUpperCase().replace(/\s+/g, ""),
                   })
                 }
-                className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm font-mono uppercase bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500"
+                className="w-full px-3 py-2 border border-input rounded-lg text-sm font-mono uppercase bg-card text-foreground focus:ring-2 focus:ring-ring"
                 placeholder={t("coupons.codePlaceholder")}
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
+              <label className="block text-xs font-semibold text-foreground mb-1">
                 {t("coupons.couponName")} *
               </label>
               <input
                 type="text"
                 value={newCoupon.name}
                 onChange={(e) => onCouponChange({ ...newCoupon, name: e.target.value })}
-                className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500"
+                className="w-full px-3 py-2 border border-input rounded-lg text-sm bg-card text-foreground focus:ring-2 focus:ring-ring"
                 placeholder={t("coupons.namePlaceholder")}
               />
             </div>
@@ -97,7 +97,7 @@ export const CouponCreateModal: React.FC<CouponCreateModalProps> = ({
 
           {/* Description */}
           <div>
-            <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
+            <label className="block text-xs font-semibold text-foreground mb-1">
               {t("coupons.description")}
             </label>
             <textarea
@@ -105,7 +105,7 @@ export const CouponCreateModal: React.FC<CouponCreateModalProps> = ({
               onChange={(e) =>
                 onCouponChange({ ...newCoupon, description: e.target.value })
               }
-              className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500"
+              className="w-full px-3 py-2 border border-input rounded-lg text-sm bg-card text-foreground focus:ring-2 focus:ring-ring"
               rows={2}
               placeholder={t("coupons.descPlaceholder")}
             />
@@ -114,7 +114,7 @@ export const CouponCreateModal: React.FC<CouponCreateModalProps> = ({
           {/* Discount Type & Value */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
+              <label className="block text-xs font-semibold text-foreground mb-1">
                 {t("coupons.discountType")} *
               </label>
               <select
@@ -125,7 +125,7 @@ export const CouponCreateModal: React.FC<CouponCreateModalProps> = ({
                     type: e.target.value as "percentage" | "fixed" | "free_shipping",
                   })
                 }
-                className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500"
+                className="w-full px-3 py-2 border border-input rounded-lg text-sm bg-card text-foreground focus:ring-2 focus:ring-ring"
               >
                 <option value="percentage">{t("coupons.typePercentage")}</option>
                 <option value="fixed">{t("coupons.typeFixed")}</option>
@@ -133,7 +133,7 @@ export const CouponCreateModal: React.FC<CouponCreateModalProps> = ({
               </select>
             </div>
             <div>
-              <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
+              <label className="block text-xs font-semibold text-foreground mb-1">
                 {t("coupons.value")} {newCoupon.type !== "free_shipping" && "*"}
               </label>
               <input
@@ -146,7 +146,7 @@ export const CouponCreateModal: React.FC<CouponCreateModalProps> = ({
                     value: parseFloat(e.target.value) || 0,
                   })
                 }
-                className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500 disabled:opacity-50"
+                className="w-full px-3 py-2 border border-input rounded-lg text-sm bg-card text-foreground focus:ring-2 focus:ring-ring disabled:opacity-50"
                 placeholder={newCoupon.type === "percentage" ? "15%" : "50"}
               />
             </div>
@@ -155,7 +155,7 @@ export const CouponCreateModal: React.FC<CouponCreateModalProps> = ({
           {/* Min Order & Max Discount */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
+              <label className="block text-xs font-semibold text-foreground mb-1">
                 {t("coupons.minOrderAmount")}
               </label>
               <input
@@ -167,12 +167,12 @@ export const CouponCreateModal: React.FC<CouponCreateModalProps> = ({
                     minOrderAmount: parseFloat(e.target.value) || 0,
                   })
                 }
-                className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500"
+                className="w-full px-3 py-2 border border-input rounded-lg text-sm bg-card text-foreground focus:ring-2 focus:ring-ring"
                 placeholder="0"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
+              <label className="block text-xs font-semibold text-foreground mb-1">
                 {t("coupons.maxDiscount")} (للنسبة المئوية)
               </label>
               <input
@@ -185,7 +185,7 @@ export const CouponCreateModal: React.FC<CouponCreateModalProps> = ({
                     maxDiscountAmount: parseFloat(e.target.value) || 0,
                   })
                 }
-                className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500 disabled:opacity-50"
+                className="w-full px-3 py-2 border border-input rounded-lg text-sm bg-card text-foreground focus:ring-2 focus:ring-ring disabled:opacity-50"
                 placeholder="غير محدد"
               />
             </div>
@@ -194,7 +194,7 @@ export const CouponCreateModal: React.FC<CouponCreateModalProps> = ({
           {/* Usage Limits */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
+              <label className="block text-xs font-semibold text-foreground mb-1">
                 {t("coupons.totalUsageLimit")}
               </label>
               <input
@@ -206,12 +206,12 @@ export const CouponCreateModal: React.FC<CouponCreateModalProps> = ({
                     usageLimit: parseInt(e.target.value) || 0,
                   })
                 }
-                className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500"
+                className="w-full px-3 py-2 border border-input rounded-lg text-sm bg-card text-foreground focus:ring-2 focus:ring-ring"
                 placeholder="100"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
+              <label className="block text-xs font-semibold text-foreground mb-1">
                 {t("coupons.perCustomerLimit")}
               </label>
               <input
@@ -223,7 +223,7 @@ export const CouponCreateModal: React.FC<CouponCreateModalProps> = ({
                     userUsageLimit: parseInt(e.target.value) || 1,
                   })
                 }
-                className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500"
+                className="w-full px-3 py-2 border border-input rounded-lg text-sm bg-card text-foreground focus:ring-2 focus:ring-ring"
                 placeholder="1"
               />
             </div>
@@ -232,7 +232,7 @@ export const CouponCreateModal: React.FC<CouponCreateModalProps> = ({
           {/* Dates */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
+              <label className="block text-xs font-semibold text-foreground mb-1">
                 {t("coupons.startDate")} *
               </label>
               <input
@@ -241,11 +241,11 @@ export const CouponCreateModal: React.FC<CouponCreateModalProps> = ({
                 onChange={(e) =>
                   onCouponChange({ ...newCoupon, validFrom: e.target.value })
                 }
-                className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500"
+                className="w-full px-3 py-2 border border-input rounded-lg text-sm bg-card text-foreground focus:ring-2 focus:ring-ring"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
+              <label className="block text-xs font-semibold text-foreground mb-1">
                 {t("coupons.endDate")} *
               </label>
               <input
@@ -254,43 +254,43 @@ export const CouponCreateModal: React.FC<CouponCreateModalProps> = ({
                 onChange={(e) =>
                   onCouponChange({ ...newCoupon, validTo: e.target.value })
                 }
-                className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500"
+                className="w-full px-3 py-2 border border-input rounded-lg text-sm bg-card text-foreground focus:ring-2 focus:ring-ring"
               />
             </div>
           </div>
 
           {/* Stacking & Active Checkboxes */}
           <div className="flex flex-col sm:flex-row gap-4 pt-2">
-            <label className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300 cursor-pointer">
+            <label className="flex items-center gap-2 text-sm text-foreground cursor-pointer">
               <input
                 type="checkbox"
                 checked={newCoupon.isActive}
                 onChange={(e) =>
                   onCouponChange({ ...newCoupon, isActive: e.target.checked })
                 }
-                className="h-4 w-4 text-indigo-600 rounded border-gray-300"
+                className="h-4 w-4 text-primary rounded border-input"
               />
               {t("coupons.activateCoupon")}
             </label>
-            <label className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300 cursor-pointer">
+            <label className="flex items-center gap-2 text-sm text-foreground cursor-pointer">
               <input
                 type="checkbox"
                 checked={newCoupon.allowWithLoyalty}
                 onChange={(e) =>
                   onCouponChange({ ...newCoupon, allowWithLoyalty: e.target.checked })
                 }
-                className="h-4 w-4 text-indigo-600 rounded border-gray-300"
+                className="h-4 w-4 text-primary rounded border-input"
               />
               {t("coupons.allowWithLoyalty")}
             </label>
           </div>
 
           {/* Footer Buttons */}
-          <div className="flex justify-end gap-3 pt-4 border-t border-gray-200 dark:border-gray-700">
+          <div className="flex justify-end gap-3 pt-4 border-t border-border/70">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700"
+              className="px-4 py-2 border border-border rounded-lg text-sm font-medium text-foreground hover:bg-muted/50"
             >
               {t("coupons.cancel")}
             </button>
@@ -298,7 +298,7 @@ export const CouponCreateModal: React.FC<CouponCreateModalProps> = ({
               type="button"
               disabled={actionLoading}
               onClick={onCreate}
-              className="px-5 py-2 rounded-lg text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 dark:bg-indigo-500 dark:hover:bg-indigo-600 disabled:opacity-50 inline-flex items-center gap-2"
+              className="px-5 py-2 rounded-lg text-sm font-semibold text-primary-foreground bg-primary hover:bg-primary/90 disabled:opacity-50 inline-flex items-center gap-2"
             >
               {actionLoading ? (
                 <ArrowPathIcon className="h-4 w-4 animate-spin" />

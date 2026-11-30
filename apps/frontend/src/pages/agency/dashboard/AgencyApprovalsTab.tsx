@@ -43,7 +43,7 @@ export const AgencyApprovalsTab: React.FC<AgencyApprovalsTabProps> = ({
           onClick={onOpenNewApproval}
           className="h-10 sm:h-9 text-xs font-bold w-full sm:w-auto"
         >
-          <Plus className="size-4 ml-1.5" />
+          <Plus className="size-4 ms-1.5" />
           إنشاء طلب موافقة
         </Button>
       </div>
@@ -61,7 +61,7 @@ export const AgencyApprovalsTab: React.FC<AgencyApprovalsTabProps> = ({
             onClick={onOpenNewApproval}
             className="mt-1 h-10 text-xs font-bold"
           >
-            <Plus className="size-4 ml-1.5" />
+            <Plus className="size-4 ms-1.5" />
             إنشاء أول طلب موافقة
           </Button>
         </div>
@@ -92,10 +92,10 @@ export const AgencyApprovalsTab: React.FC<AgencyApprovalsTabProps> = ({
                     <Badge
                       className={`text-[10px] font-bold shrink-0 ${
                         isApproved
-                          ? "bg-emerald-500 text-white"
+                          ? "bg-success text-white"
                           : isChanges
-                          ? "bg-rose-500 text-white"
-                          : "bg-amber-500 text-white"
+                          ? "bg-destructive text-white"
+                          : "bg-warning text-white"
                       }`}
                     >
                       {isApproved ? "معتمد" : isChanges ? "مطلوب تعديلات" : "بانتظار العميل"}
@@ -132,7 +132,7 @@ export const AgencyApprovalsTab: React.FC<AgencyApprovalsTabProps> = ({
                     </div>
                   )}
                   {item.clientFeedback && (
-                    <div className="p-2.5 bg-rose-500/10 border border-rose-200 text-rose-700 rounded-xl text-xs">
+                    <div className="p-2.5 bg-destructive/10 border border-destructive/20 text-destructive rounded-xl text-xs">
                       <p className="font-bold text-[10px] mb-0.5">ملاحظات العميل:</p>
                       <p>{item.clientFeedback}</p>
                     </div>
@@ -146,17 +146,17 @@ export const AgencyApprovalsTab: React.FC<AgencyApprovalsTabProps> = ({
                     className="h-9 text-xs font-bold flex-1 min-w-[95px]"
                     onClick={() => onCopyApprovalLink(token)}
                   >
-                    <Copy className="size-3.5 ml-1" />
+                    <Copy className="size-3.5 ms-1" />
                     نسخ الرابط
                   </Button>
                   <Button
                     type="button"
                     size="sm"
-                    className="h-9 px-3 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white gap-1"
+                    className="h-9 px-3 text-xs font-bold bg-success text-white gap-1"
                     onClick={() => onShareApprovalWhatsApp(item)}
                     title="مشاركة عبر واتساب"
                   >
-                    <MessageCircle className="size-3.5 ml-1" />
+                    <MessageCircle className="size-3.5 ms-1" />
                     واتساب
                   </Button>
                   <Button
@@ -173,7 +173,7 @@ export const AgencyApprovalsTab: React.FC<AgencyApprovalsTabProps> = ({
                     type="button"
                     size="icon"
                     variant="ghost"
-                    className="size-9 rounded-lg text-rose-500 hover:text-rose-600 hover:bg-rose-500/10"
+                    className="size-9 rounded-lg text-destructive bg-destructive/10"
                     onClick={() => onDeleteApproval(item.id)}
                     title="حذف طلب الموافقة"
                   >

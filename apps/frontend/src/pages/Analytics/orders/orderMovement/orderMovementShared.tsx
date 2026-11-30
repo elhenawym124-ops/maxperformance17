@@ -49,48 +49,48 @@ export const getStatusColorClass = (code: string): string => {
 };
 
 export const STATUS_CHART_COLORS: Record<string, string> = {
-  PENDING: "#F59E0B",
-  DRAFT: "#9CA3AF",
-  CONFIRMED: "#3B82F6",
-  SCHEDULED: "#F97316",
-  ON_HOLD: "#FB923C",
-  PROCESSING: "#6366F1",
-  SHIPPED: "#A855F7",
-  DELIVERED: "#10B981",
-  CANCELLED: "#EF4444",
-  DUPLICATE_ORDER: "#FBBF24",
-  REFUNDED: "#6B7280",
-  PARTIALLY_REFUNDED: "#9CA3AF",
-  RETURNED: "#EC4899",
-  PARTIALLY_RETURNED: "#F472B6",
-  PARTIALLY_DELIVERED: "#14B8A6",
-  EXCHANGED: "#8B5CF6",
-  TRASH: "#6B7280",
-  READY_TO_SHIP: "#22C55E",
-  OUT_FOR_DELIVERY: "#C084FC",
-  LOST: "#DC2626",
-  PENDING_PREPARATION: "#EAB308",
-  PREPARING: "#60A5FA",
-  READY: "#34D399",
-  QUALITY_CHECK: "#06B6D4",
-  PACKAGED: "#2DD4BF",
-  ON_HOLD_PREP: "#FACC15",
-  NOT_SHIPPED: "#9CA3AF",
-  STOCK_SHORTAGE: "#F43F5E",
-  SHORTAGE_FAILED: "#7C3AED",
-  PENDING_CANCELLATION: "#F472B6",
+  PENDING: "var(--color-warning)",
+  DRAFT: "var(--color-muted-foreground)",
+  CONFIRMED: "var(--color-info)",
+  SCHEDULED: "var(--color-warning)",
+  ON_HOLD: "var(--color-warning)",
+  PROCESSING: "var(--color-primary)",
+  SHIPPED: "var(--color-primary)",
+  DELIVERED: "var(--color-success)",
+  CANCELLED: "var(--color-destructive)",
+  DUPLICATE_ORDER: "var(--color-warning)",
+  REFUNDED: "var(--color-muted-foreground)",
+  PARTIALLY_REFUNDED: "var(--color-muted-foreground)",
+  RETURNED: "var(--color-destructive)",
+  PARTIALLY_RETURNED: "var(--color-destructive)",
+  PARTIALLY_DELIVERED: "var(--color-info)",
+  EXCHANGED: "var(--color-primary)",
+  TRASH: "var(--color-muted-foreground)",
+  READY_TO_SHIP: "var(--color-success)",
+  OUT_FOR_DELIVERY: "var(--color-primary)",
+  LOST: "var(--color-destructive)",
+  PENDING_PREPARATION: "var(--color-warning)",
+  PREPARING: "var(--color-info)",
+  READY: "var(--color-success)",
+  QUALITY_CHECK: "var(--color-info)",
+  PACKAGED: "var(--color-info)",
+  ON_HOLD_PREP: "var(--color-warning)",
+  NOT_SHIPPED: "var(--color-muted-foreground)",
+  STOCK_SHORTAGE: "var(--color-destructive)",
+  SHORTAGE_FAILED: "var(--color-primary)",
+  PENDING_CANCELLATION: "var(--color-destructive)",
 };
 
 export const CHART_PALETTE = [
-  "#6366F1", "#8B5CF6", "#EC4899", "#F59E0B", "#10B981",
-  "#3B82F6", "#EF4444", "#14B8A6", "#A855F7", "#F97316",
-  "#22C55E", "#06B6D4", "#F43F5E", "#EAB308", "#64748B",
+  "var(--color-primary)", "var(--color-primary)", "var(--color-destructive)", "var(--color-warning)", "var(--color-success)",
+  "var(--color-info)", "var(--color-destructive)", "var(--color-info)", "var(--color-primary)", "var(--color-warning)",
+  "var(--color-success)", "var(--color-info)", "var(--color-destructive)", "var(--color-warning)", "var(--color-muted-foreground)",
 ];
 
 export const statusChartColor = (code: string, index = 0): string => {
   const direct = STATUS_CHART_COLORS[String(code || "").toUpperCase()];
   if (direct) return direct;
-  return CHART_PALETTE[index % CHART_PALETTE.length] ?? "#6366F1";
+  return CHART_PALETTE[index % CHART_PALETTE.length] ?? "var(--color-primary)";
 };
 
 export const formatNumber = (value: number | null | undefined): string =>

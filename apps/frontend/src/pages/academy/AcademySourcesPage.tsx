@@ -116,7 +116,7 @@ export default function AcademySourcesPage() {
       </div>
 
       {error && (
-        <div className="p-4 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-600 text-xs font-semibold">
+        <div className="p-4 rounded-xl bg-destructive/10 border border-destructive/20 text-destructive text-xs font-semibold">
           {error}
         </div>
       )}
@@ -136,7 +136,7 @@ export default function AcademySourcesPage() {
           <span className="text-[11px] text-muted-foreground font-medium block">
             تسجيلات مدفوعة
           </span>
-          <div className="text-xl sm:text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1 font-mono tabular-nums">
+          <div className="text-xl sm:text-2xl font-bold text-success  mt-1 font-mono tabular-nums">
             {kpis.paidEnrollments}
           </div>
         </div>
@@ -254,7 +254,7 @@ export default function AcademySourcesPage() {
                       <td className="p-3 sm:p-3.5 font-mono font-bold tabular-nums">
                         {c.enrollments}
                       </td>
-                      <td className="p-3 sm:p-3.5 font-mono text-emerald-600 dark:text-emerald-400 tabular-nums">
+                      <td className="p-3 sm:p-3.5 font-mono text-success  tabular-nums">
                         {c.paidEnrollments}
                       </td>
                       <td className="p-3 sm:p-3.5 font-mono tabular-nums">
@@ -264,7 +264,7 @@ export default function AcademySourcesPage() {
                         {c.enrollmentValue.toLocaleString("ar-EG")} ج.م
                       </td>
                       <td className="p-3 sm:p-3.5 text-muted-foreground font-mono text-[11px] tabular-nums">
-                        {c.lastEnrolledAt ? new Date(c.lastEnrolledAt).toLocaleDateString("ar-EG") : "—"}
+                        {c.lastEnrolledAt ? new Date(c.lastEnrolledAt).toLocaleDateString("ar-EG") : "…"}
                       </td>
                     </tr>
                   ))
@@ -305,15 +305,15 @@ export default function AcademySourcesPage() {
                         {s.source || "غير معروف"}
                       </td>
                       <td className="p-3 sm:p-3.5 text-muted-foreground font-mono text-[11px]">
-                        {s.medium || "—"}
+                        {s.medium || "…"}
                       </td>
                       <td className="p-3 sm:p-3.5 text-muted-foreground">
-                        {s.platform || "—"}
+                        {s.platform || "…"}
                       </td>
                       <td className="p-3 sm:p-3.5 font-mono font-bold tabular-nums">
                         {s.enrollments}
                       </td>
-                      <td className="p-3 sm:p-3.5 font-mono text-emerald-600 dark:text-emerald-400 tabular-nums">
+                      <td className="p-3 sm:p-3.5 font-mono text-success  tabular-nums">
                         {s.paidEnrollments}
                       </td>
                       <td className="p-3 sm:p-3.5 font-mono tabular-nums">
@@ -363,7 +363,7 @@ export default function AcademySourcesPage() {
                       <td className="p-3 sm:p-3.5 font-mono font-bold tabular-nums">
                         {l.enrollments}
                       </td>
-                      <td className="p-3 sm:p-3.5 font-mono text-emerald-600 dark:text-emerald-400 tabular-nums">
+                      <td className="p-3 sm:p-3.5 font-mono text-success  tabular-nums">
                         {l.paidEnrollments}
                       </td>
                     </tr>
@@ -393,7 +393,7 @@ export default function AcademySourcesPage() {
                   {d.enrollments} <span className="text-[10px] font-normal text-muted-foreground">طالب</span>
                 </div>
                 {d.revenue > 0 && (
-                  <div className="text-[10px] text-emerald-600 dark:text-emerald-400 font-mono font-semibold tabular-nums">
+                  <div className="text-[10px] text-success  font-mono font-semibold tabular-nums">
                     {d.revenue} ج.م
                   </div>
                 )}

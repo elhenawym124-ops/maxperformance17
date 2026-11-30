@@ -18,7 +18,7 @@ export const AffiliateTermsSection: React.FC<AffiliateTermsSectionProps> = ({
         className={`text-xl font-semibold border-b pb-2 ${
           isDark
             ? "text-white border-border"
-            : "text-gray-900 border-border"
+            : "text-foreground border-border"
         }`}
       >
         الشروط والأحكام
@@ -27,7 +27,7 @@ export const AffiliateTermsSection: React.FC<AffiliateTermsSectionProps> = ({
       <div>
         <label
           className={`block text-sm font-medium ${
-            isDark ? "text-gray-300" : "text-gray-700"
+            isDark ? "text-muted-foreground" : "text-foreground"
           } mb-2`}
         >
           نص الشروط والأحكام
@@ -44,13 +44,13 @@ export const AffiliateTermsSection: React.FC<AffiliateTermsSectionProps> = ({
           placeholder="اكتب هنا الشروط التي يجب أن يوافق عليها المسوق عند التسجيل..."
           className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary ${
             isDark
-              ? "bg-gray-700 border-border text-white placeholder-muted"
-              : "bg-white border-border text-foreground"
+              ? "bg-foreground border-border text-white placeholder-muted"
+              : "bg-card border-border text-foreground"
           }`}
         />
         <p
           className={`text-xs mt-1 ${
-            isDark ? "text-gray-500" : "text-gray-500"
+            isDark ? "text-muted-foreground" : "text-muted-foreground"
           }`}
         >
           سيظهر هذا النص في صفحة تسجيل المسوقين.

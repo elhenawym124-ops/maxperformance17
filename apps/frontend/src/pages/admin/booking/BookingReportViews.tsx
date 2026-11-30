@@ -165,7 +165,7 @@ export function DuesView({ d }: { d: any }) {
         <KpiCard label="إجمالي المستحق" value={fmt(d.totals?.outstanding)} color="text-destructive" />
         <KpiCard label="المسدد" value={fmt(d.totals?.paidBackTotal)} color="text-emerald-600 dark:text-success" />
         <KpiCard label="فواتير مفتوحة" value={String(d.totals?.invoiceCount || 0)} color="text-primary" />
-        <KpiCard label="عملاء / مرضى" value={String(d.totals?.patientCount || 0)} color="text-purple-600 dark:text-primary" />
+        <KpiCard label="عملاء / مرضى" value={String(d.totals?.patientCount || 0)} color="text-primary dark:text-primary" />
       </div>
       {!d.patients?.length ? <EmptyReport /> : (
         <div className="space-y-2">
@@ -281,7 +281,7 @@ export function CashierDailyView({ d }: { d: any }) {
               <td className={`${tdCls} font-mono tabular-nums text-muted-foreground`}>{r.closingBalance != null ? fmt(r.closingBalance) : "—"}</td>
               <td className={tdCls}>
                 <span className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-medium ${
-                  r.shiftStatus === "OPEN" ? "bg-emerald-500/10 text-success dark:text-success border border-success/20" : "bg-muted text-muted-foreground"
+                  r.shiftStatus === "OPEN" ? "bg-success/10 text-success dark:text-success border border-success/20" : "bg-muted text-muted-foreground"
                 }`}>
                   {shiftLabel(r.shiftStatus)}
                 </span>

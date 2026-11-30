@@ -533,7 +533,7 @@ const CompetitorDetail: React.FC = () => {
           <div className="flex items-center gap-3 flex-wrap">
             <h1 className="text-2xl font-bold text-foreground">{competitor.name}</h1>
             {competitor.url && (
-              <a href={competitor.url} target="_blank" rel="noopener noreferrer" className="text-blue-500 hover:underline flex items-center gap-1 text-sm font-mono">
+              <a href={competitor.url} target="_blank" rel="noopener noreferrer" className="text-info hover:underline flex items-center gap-1 text-sm font-mono">
                 <ExternalLink size={14} />
                 {competitor.url.replace(/^https?:\/\//, '').slice(0, 40)}
               </a>
@@ -569,12 +569,12 @@ const CompetitorDetail: React.FC = () => {
         <div className="flex items-center justify-between text-xs">
           <div className="flex items-center gap-2">
             <span className="font-bold text-foreground">مؤشر اكتمال البروفايل:</span>
-            <span className={`font-mono font-bold text-sm tabular-nums ${profileCompletion.score >= 80 ? 'text-emerald-500' : profileCompletion.score >= 50 ? 'text-amber-500' : 'text-rose-500'}`}>
+            <span className={`font-mono font-bold text-sm tabular-nums ${profileCompletion.score >= 80 ? 'text-success' : profileCompletion.score >= 50 ? 'text-warning' : 'text-destructive'}`}>
               {profileCompletion.score}%
             </span>
           </div>
           {profileCompletion.score >= 80 ? (
-            <span className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
+            <span className="text-[11px] font-semibold text-success dark:text-emerald-400 flex items-center gap-1">
               <CheckCircle2 size={13} /> مكتمل وجاهز للتقارير الشاملة
             </span>
           ) : (
@@ -650,7 +650,7 @@ const CompetitorDetail: React.FC = () => {
             onClick={() => setTab(tabItem.key)}
             className={`px-3 sm:px-4 py-2 text-xs sm:text-sm font-medium border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
               tab === tabItem.key
-                ? 'border-blue-600 text-blue-600 dark:border-blue-400 dark:text-blue-400 font-bold'
+                ? 'border-blue-600 text-info dark:border-blue-400 dark:text-blue-400 font-bold'
                 : 'border-transparent text-muted-foreground hover:text-foreground'
             }`}
           >
@@ -723,11 +723,11 @@ const CompetitorDetail: React.FC = () => {
           <div className="border border-border/70 rounded-xl p-4 bg-card space-y-3">
             <div className="flex items-center justify-between">
               <h3 className="font-semibold text-sm flex items-center gap-2">
-                <DollarSign size={16} className="text-emerald-500" />
+                <DollarSign size={16} className="text-success" />
                 <span>هيكل الأسعار والباقات (Structured Pricing)</span>
               </h3>
               {competitor?.structuredPricing?.cycle && (
-                <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 border border-emerald-500/20 font-semibold">
+                <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-success/10 text-success border border-success/20 font-semibold">
                   {competitor.structuredPricing.cycle === 'yearly'
                     ? 'سنوي'
                     : competitor.structuredPricing.cycle === 'one_time'
@@ -771,9 +771,9 @@ const CompetitorDetail: React.FC = () => {
           <div className="border border-border/70 rounded-xl p-4 bg-card space-y-3 shadow-xs">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Lock size={16} className="text-amber-500" />
+                <Lock size={16} className="text-warning" />
                 <h3 className="font-semibold text-sm text-foreground">بيانات الدخول لموقع المنافس (مشفرة آمنة)</h3>
-                <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-600 border border-amber-500/20 font-bold">
+                <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-warning/10 text-warning border border-warning/20 font-bold">
                   AES-256-GCM
                 </span>
               </div>
@@ -792,7 +792,7 @@ const CompetitorDetail: React.FC = () => {
                   <button
                     type="button"
                     onClick={handleDeleteCredentials}
-                    className="px-2.5 py-1 text-xs border border-rose-500/30 text-rose-600 hover:bg-rose-500/10 rounded-lg cursor-pointer"
+                    className="px-2.5 py-1 text-xs border border-rose-500/30 text-destructive hover:bg-destructive/10 rounded-lg cursor-pointer"
                   >
                     حذف البيانات
                   </button>
@@ -926,7 +926,7 @@ const CompetitorDetail: React.FC = () => {
                           </td>
                           <td className="p-3 text-muted-foreground line-clamp-2 max-w-xs">{p.description || '-'}</td>
                           <td className="p-3">
-                            <span className={`text-[10px] px-2 py-0.5 rounded-full font-medium ${p.isAvailable ? 'bg-emerald-500/10 text-emerald-600' : 'bg-rose-500/10 text-rose-600'}`}>
+                            <span className={`text-[10px] px-2 py-0.5 rounded-full font-medium ${p.isAvailable ? 'bg-success/10 text-success' : 'bg-destructive/10 text-destructive'}`}>
                               {p.isAvailable ? 'متاح' : 'غير متوفر'}
                             </span>
                           </td>
@@ -1010,7 +1010,7 @@ const CompetitorDetail: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => handleDeleteSocial(sp.platform)}
-                      className="p-1 rounded text-muted-foreground hover:text-rose-500 hover:bg-rose-500/10 transition-colors cursor-pointer"
+                      className="p-1 rounded text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors cursor-pointer"
                       title="حذف المنصة"
                     >
                       <Trash2 size={13} />
@@ -1081,7 +1081,7 @@ const CompetitorDetail: React.FC = () => {
               <div className="flex flex-wrap gap-2 pt-2">
                 {techList.map((t, i) => (
                   <div key={i} className="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-muted/30 border border-border/60 text-xs font-mono font-medium text-foreground">
-                    <CheckCircle2 size={12} className="text-emerald-500" />
+                    <CheckCircle2 size={12} className="text-success" />
                     <span>{t}</span>
                   </div>
                 ))}
@@ -1113,7 +1113,7 @@ const CompetitorDetail: React.FC = () => {
           {ads.length === 0 ? (
             <div className="border border-dashed border-border/70 rounded-xl p-6 text-center space-y-4 bg-card">
               <div className="max-w-md mx-auto space-y-2">
-                <div className="w-10 h-10 rounded-full bg-blue-500/10 text-blue-600 flex items-center justify-center mx-auto">
+                <div className="w-10 h-10 rounded-full bg-info/10 text-info flex items-center justify-center mx-auto">
                   <Share2 size={20} />
                 </div>
                 <h3 className="text-sm font-bold text-foreground">رصد إعلانات المنافس عبر Meta Ad Library</h3>
@@ -1131,7 +1131,7 @@ const CompetitorDetail: React.FC = () => {
                       <img
                         src={a.creativeUrl}
                         alt={a.headline || 'ad creative'}
-                        className="w-full h-44 object-cover rounded-lg bg-slate-900"
+                        className="w-full h-44 object-cover rounded-lg bg-muted"
                         onError={(e) => {
                           (e.target as HTMLElement).style.display = 'none';
                         }}
@@ -1156,7 +1156,7 @@ const CompetitorDetail: React.FC = () => {
                   {a.copy && <p className="text-xs text-muted-foreground line-clamp-3 leading-relaxed">{a.copy}</p>}
                   <div className="flex items-center justify-between text-[10px] text-muted-foreground font-mono pt-1 border-t border-border/40">
                     <span className="uppercase">{a.platform}</span>
-                    <span className={`font-semibold ${a.status === 'active' ? 'text-emerald-500' : 'text-muted-foreground'}`}>
+                    <span className={`font-semibold ${a.status === 'active' ? 'text-success' : 'text-muted-foreground'}`}>
                       {a.status === 'active' ? 'نشط' : 'متوقف'}
                     </span>
                   </div>
@@ -1222,9 +1222,9 @@ const CompetitorDetail: React.FC = () => {
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
                         <span className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-full ${
-                          isPackage ? 'bg-purple-500/10 text-purple-600 border border-purple-500/20' :
-                          isFeature ? 'bg-blue-500/10 text-blue-600 border border-blue-500/20' :
-                          'bg-amber-500/10 text-amber-600 border border-amber-500/20'
+                          isPackage ? 'bg-primary/10 text-primary border border-purple-500/20' :
+                          isFeature ? 'bg-info/10 text-info border border-info/20' :
+                          'bg-warning/10 text-warning border border-warning/20'
                         }`}>
                           {isPackage ? 'باقة أسعار' : isFeature ? 'ميزة تنافسية' : 'تغيير سعر'}
                         </span>
@@ -1253,7 +1253,7 @@ const CompetitorDetail: React.FC = () => {
                         </span>
                         {chg.diff.percentChange && (
                           <span className={`text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded ${
-                            chg.diff.diffAmount > 0 ? 'bg-rose-500/10 text-rose-600' : 'bg-emerald-500/10 text-emerald-600'
+                            chg.diff.diffAmount > 0 ? 'bg-destructive/10 text-destructive' : 'bg-success/10 text-success'
                           }`}>
                             {chg.diff.percentChange}
                           </span>
@@ -1445,7 +1445,7 @@ const CompetitorDetail: React.FC = () => {
           <div className="bg-card border border-border/70 rounded-xl p-5 w-full max-w-sm space-y-4 shadow-xl" onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Lock size={15} className="text-amber-500" />
+                <Lock size={15} className="text-warning" />
                 <h3 className="text-sm font-bold text-foreground">بيانات اعتماد الموقع (تشفير AES-GCM)</h3>
               </div>
               <button onClick={() => setShowCredModal(false)} className="p-1 rounded hover:bg-muted cursor-pointer">

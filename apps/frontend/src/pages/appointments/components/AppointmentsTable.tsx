@@ -27,77 +27,77 @@ export const AppointmentsTable: React.FC<AppointmentsTableProps> = ({
   onUpdateStatus,
 }) => {
   return (
-    <div className="bg-white dark:bg-gray-800 shadow rounded-lg overflow-hidden border border-gray-200 dark:border-gray-700">
+    <div className="bg-card shadow rounded-lg overflow-hidden border border-border/70">
       <div className="overflow-x-auto">
-        <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
-          <thead className="bg-gray-50 dark:bg-gray-700">
+        <table className="min-w-full divide-y divide-border">
+          <thead className="bg-muted/40">
             <tr>
-              <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+              <th className="px-6 py-3 text-right text-xs font-medium text-muted-foreground uppercase tracking-wider">
                 العنوان
               </th>
-              <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+              <th className="px-6 py-3 text-right text-xs font-medium text-muted-foreground uppercase tracking-wider">
                 العميل
               </th>
-              <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+              <th className="px-6 py-3 text-right text-xs font-medium text-muted-foreground uppercase tracking-wider">
                 الموظف
               </th>
-              <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+              <th className="px-6 py-3 text-right text-xs font-medium text-muted-foreground uppercase tracking-wider">
                 التاريخ والوقت
               </th>
-              <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+              <th className="px-6 py-3 text-right text-xs font-medium text-muted-foreground uppercase tracking-wider">
                 النوع
               </th>
-              <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+              <th className="px-6 py-3 text-right text-xs font-medium text-muted-foreground uppercase tracking-wider">
                 الحالة
               </th>
-              <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+              <th className="px-6 py-3 text-right text-xs font-medium text-muted-foreground uppercase tracking-wider">
                 المكان
               </th>
-              <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+              <th className="px-6 py-3 text-right text-xs font-medium text-muted-foreground uppercase tracking-wider">
                 الإجراءات
               </th>
             </tr>
           </thead>
-          <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
+          <tbody className="bg-card divide-y divide-border">
             {appointments.map((appointment) => (
               <tr
                 key={appointment.id}
-                className="hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors"
+                className="hover:bg-muted/50 transition-colors"
               >
                 <td className="px-6 py-4 whitespace-nowrap">
-                  <div className="text-sm font-medium text-gray-900 dark:text-gray-100">
+                  <div className="text-sm font-medium text-foreground">
                     {appointment.title}
                   </div>
-                  <div className="text-sm text-gray-500 dark:text-gray-400">
+                  <div className="text-sm text-muted-foreground">
                     {appointment.description?.substring(0, 50) || ""}...
                   </div>
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap">
                   <div className="flex items-center">
-                    <UserIcon className="h-5 w-5 text-gray-400 dark:text-gray-500 mr-2" />
+                    <UserIcon className="h-5 w-5 text-muted-foreground me-2" />
                     <div>
-                      <div className="text-sm font-medium text-gray-900 dark:text-gray-100">
+                      <div className="text-sm font-medium text-foreground">
                         {appointment.customerName}
                       </div>
-                      <div className="text-sm text-gray-500 dark:text-gray-400">
+                      <div className="text-sm text-muted-foreground">
                         {appointment.customerPhone}
                       </div>
                     </div>
                   </div>
                 </td>
-                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
+                <td className="px-6 py-4 whitespace-nowrap text-sm text-foreground">
                   {appointment.staffName}
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap">
-                  <div className="text-sm text-gray-900 dark:text-gray-100">
+                  <div className="text-sm text-foreground">
                     {formatDate(appointment.appointmentDate)}
                   </div>
-                  <div className="text-sm text-gray-500 dark:text-gray-400 tabular-nums">
+                  <div className="text-sm text-muted-foreground tabular-nums">
                     {appointment.startTime} - {appointment.endTime}
                   </div>
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap">
-                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-gray-300">
+                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-muted text-foreground">
                     {getTypeText(appointment.type)}
                   </span>
                 </td>
@@ -106,14 +106,14 @@ export const AppointmentsTable: React.FC<AppointmentsTableProps> = ({
                     className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getStatusColor(appointment.status)}`}
                   >
                     {getStatusIcon(appointment.status)}
-                    <span className="mr-1">
+                    <span className="me-1">
                       {getStatusText(appointment.status)}
                     </span>
                   </span>
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap">
-                  <div className="flex items-center text-sm text-gray-900 dark:text-gray-100">
-                    <MapPinIcon className="h-4 w-4 text-gray-400 dark:text-gray-500 mr-1" />
+                  <div className="flex items-center text-sm text-foreground">
+                    <MapPinIcon className="h-4 w-4 text-muted-foreground me-1" />
                     {appointment.location}
                   </div>
                 </td>
@@ -121,7 +121,7 @@ export const AppointmentsTable: React.FC<AppointmentsTableProps> = ({
                   <div className="flex space-x-2 space-x-reverse">
                     <button
                       onClick={() => onViewAppointment(appointment)}
-                      className="text-indigo-600 dark:text-indigo-400 hover:text-indigo-900 dark:hover:text-indigo-300 transition-colors"
+                      className="text-primary hover:text-primary/80 transition-colors"
                       title="عرض التفاصيل"
                     >
                       <EyeIcon className="h-5 w-5" />
@@ -131,7 +131,7 @@ export const AppointmentsTable: React.FC<AppointmentsTableProps> = ({
                         onClick={() =>
                           onUpdateStatus(appointment.id, "confirmed")
                         }
-                        className="text-green-600 dark:text-green-400 hover:text-green-900 dark:hover:text-green-300 transition-colors"
+                        className="text-success hover:text-success/80 transition-colors"
                       >
                         تأكيد
                       </button>
@@ -141,7 +141,7 @@ export const AppointmentsTable: React.FC<AppointmentsTableProps> = ({
                         onClick={() =>
                           onUpdateStatus(appointment.id, "completed")
                         }
-                        className="text-blue-600 dark:text-blue-400 hover:text-blue-900 dark:hover:text-blue-300 transition-colors"
+                        className="text-primary hover:text-primary/80 transition-colors"
                       >
                         إكمال
                       </button>
@@ -152,7 +152,7 @@ export const AppointmentsTable: React.FC<AppointmentsTableProps> = ({
                         onClick={() =>
                           onUpdateStatus(appointment.id, "cancelled")
                         }
-                        className="text-red-600 dark:text-red-400 hover:text-red-900 dark:hover:text-red-300 transition-colors"
+                        className="text-destructive hover:text-destructive/80 transition-colors"
                       >
                         إلغاء
                       </button>
@@ -167,11 +167,11 @@ export const AppointmentsTable: React.FC<AppointmentsTableProps> = ({
 
       {appointments.length === 0 && (
         <div className="text-center py-12">
-          <CalendarDaysIcon className="mx-auto h-12 w-12 text-gray-400 dark:text-gray-600" />
-          <h3 className="mt-2 text-sm font-medium text-gray-900 dark:text-gray-100">
+          <CalendarDaysIcon className="mx-auto h-12 w-12 text-muted-foreground/60" />
+          <h3 className="mt-2 text-sm font-medium text-foreground">
             لا توجد مواعيد
           </h3>
-          <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+          <p className="mt-1 text-sm text-muted-foreground">
             لم يتم العثور على مواعيد تطابق المعايير المحددة.
           </p>
         </div>

@@ -123,7 +123,7 @@ export const AccountingCoaPage: React.FC = () => {
           <div className="flex items-center gap-2">
             <button
               onClick={handleSeed}
-              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 shadow-sm transition-all"
+              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 shadow-sm transition-all"
             >
               <Database className="w-3.5 h-3.5" />
               <span>تثبيت الدليل المصري القياسي</span>
@@ -243,7 +243,7 @@ export const AccountingCoaPage: React.FC = () => {
                         <td className="p-3 font-mono font-bold text-foreground">
                           <div style={{ paddingRight: `${depth}px` }} className="flex items-center gap-1.5">
                             {acc.isGroup ? (
-                              <Folder className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+                              <Folder className="w-3.5 h-3.5 text-warning shrink-0" />
                             ) : (
                               <FileText className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
                             )}
@@ -258,14 +258,14 @@ export const AccountingCoaPage: React.FC = () => {
                           <span
                             className={`inline-block px-2 py-0.5 rounded text-[10px] font-semibold ${
                               acc.type === 'ASSET'
-                                ? 'bg-blue-500/10 text-blue-700 dark:text-blue-400 border border-blue-500/20'
+                                ? 'bg-info/10 text-blue-700 dark:text-blue-400 border border-blue-500/20'
                                 : acc.type === 'LIABILITY'
-                                ? 'bg-rose-500/10 text-rose-700 dark:text-rose-400 border border-rose-500/20'
+                                ? 'bg-destructive/10 text-destructive dark:text-rose-400 border border-rose-500/20'
                                 : acc.type === 'EQUITY'
-                                ? 'bg-violet-500/10 text-violet-700 dark:text-violet-400 border border-violet-500/20'
+                                ? 'bg-primary/10 text-violet-700 dark:text-violet-400 border border-violet-500/20'
                                 : acc.type === 'REVENUE'
-                                ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20'
-                                : 'bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/20'
+                                ? 'bg-success/10 text-success border border-success/20'
+                                : 'bg-warning/10 text-warning dark:text-amber-400 border border-amber-500/20'
                             }`}
                           >
                             {acc.type === 'ASSET'
@@ -281,9 +281,9 @@ export const AccountingCoaPage: React.FC = () => {
                         </td>
                         <td className="p-3 text-muted-foreground">
                           {acc.isGroup ? (
-                            <span className="text-amber-600 dark:text-amber-400 font-medium">تجميعي (رئيسي)</span>
+                            <span className="text-warning font-medium">تجميعي (رئيسي)</span>
                           ) : (
-                            <span className="text-emerald-600 dark:text-emerald-400 font-medium">يقبل الترحيل (فرعي)</span>
+                            <span className="text-success font-medium">يقبل الترحيل (فرعي)</span>
                           )}
                         </td>
                         <td className="p-3 text-left font-mono font-bold tabular-nums text-foreground">

@@ -9,25 +9,25 @@ export const getStatusIcon = (status: string) => {
   switch (status) {
     case "pending":
       return (
-        <ClockIcon className="h-5 w-5 text-yellow-500 dark:text-yellow-400" />
+        <ClockIcon className="h-5 w-5 text-warning" />
       );
     case "confirmed":
       return (
-        <CheckIcon className="h-5 w-5 text-blue-500 dark:text-blue-400" />
+        <CheckIcon className="h-5 w-5 text-primary" />
       );
     case "completed":
       return (
-        <CheckIcon className="h-5 w-5 text-green-500 dark:text-green-400" />
+        <CheckIcon className="h-5 w-5 text-success" />
       );
     case "cancelled":
-      return <XMarkIcon className="h-5 w-5 text-red-500 dark:text-red-400" />;
+      return <XMarkIcon className="h-5 w-5 text-destructive" />;
     case "no_show":
       return (
-        <XMarkIcon className="h-5 w-5 text-gray-500 dark:text-gray-400" />
+        <XMarkIcon className="h-5 w-5 text-muted-foreground" />
       );
     default:
       return (
-        <ClockIcon className="h-5 w-5 text-gray-500 dark:text-gray-400" />
+        <ClockIcon className="h-5 w-5 text-muted-foreground" />
       );
   }
 };
@@ -35,17 +35,17 @@ export const getStatusIcon = (status: string) => {
 export const getStatusColor = (status: string) => {
   switch (status) {
     case "pending":
-      return "bg-yellow-100 dark:bg-yellow-900/50 text-yellow-800 dark:text-yellow-300";
+      return "bg-warning/10 text-warning";
     case "confirmed":
-      return "bg-blue-100 dark:bg-blue-900/50 text-blue-800 dark:text-blue-300";
+      return "bg-primary/10 text-primary";
     case "completed":
-      return "bg-green-100 dark:bg-green-900/50 text-green-800 dark:text-green-300";
+      return "bg-success/10 text-success";
     case "cancelled":
-      return "bg-red-100 dark:bg-red-900/50 text-red-800 dark:text-red-300";
+      return "bg-destructive/10 text-destructive";
     case "no_show":
-      return "bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-gray-300";
+      return "bg-muted text-foreground";
     default:
-      return "bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-gray-300";
+      return "bg-muted text-foreground";
   }
 };
 

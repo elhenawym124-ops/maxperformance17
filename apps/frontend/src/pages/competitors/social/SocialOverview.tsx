@@ -120,22 +120,22 @@ export default function SocialOverview() {
   };
 
   const getEngagementColor = (rate: number) => {
-    if (rate >= 5) return 'text-emerald-500';
-    if (rate >= 2) return 'text-amber-500';
-    return 'text-rose-500';
+    if (rate >= 5) return 'text-success';
+    if (rate >= 2) return 'text-warning';
+    return 'text-destructive';
   };
 
   const getSentimentTag = (sentiment: string) => {
     if (sentiment === 'positive') {
       return (
-        <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+        <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-success/10 text-success dark:text-emerald-400 border border-success/20">
           {t('competitors.sentiment.positive')}
         </span>
       );
     }
     if (sentiment === 'negative') {
       return (
-        <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20">
+        <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-destructive/10 text-destructive dark:text-rose-400 border border-destructive/20">
           {t('competitors.sentiment.negative')}
         </span>
       );
@@ -151,7 +151,7 @@ export default function SocialOverview() {
     return (
       <div className="flex flex-col items-center justify-center min-h-[50vh] text-muted-foreground">
         <Loader2 className="animate-spin size-8 text-primary mb-2" />
-        <span className="text-xs font-mono">LOADING SOCIAL INTELLIGENCE...</span>
+        <span className="text-xs font-mono">جاري تحميل البيانات الاجتماعية…</span>
       </div>
     );
   }
@@ -221,7 +221,7 @@ export default function SocialOverview() {
                   </div>
                   <span className={`text-[10px] font-mono px-2 py-0.5 rounded-full border ${
                     profile.isActive
-                      ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20'
+                      ? 'bg-success/10 text-success dark:text-emerald-400 border-success/20'
                       : 'bg-muted/40 text-muted-foreground border-border/60'
                   }`}>
                     {profile.isActive ? t('competitors.active') : t('competitors.inactive')}
@@ -322,7 +322,7 @@ export default function SocialOverview() {
 
                     <div className="flex items-center justify-between text-xs font-mono">
                       <span className="text-muted-foreground">{t('competitors.score')}:</span>
-                      <span className="font-bold text-foreground">{latest.score?.toFixed(2) || '—'}</span>
+                      <span className="font-bold text-foreground">{latest.score?.toFixed(2) || '…'}</span>
                     </div>
 
                     <div className="flex h-2.5 rounded-full overflow-hidden bg-muted/40">
@@ -332,9 +332,9 @@ export default function SocialOverview() {
                     </div>
 
                     <div className="flex justify-between text-[10px] font-mono text-muted-foreground pt-1">
-                      <span className="text-emerald-500">{latest.positiveCount || 0} pos</span>
+                      <span className="text-success">{latest.positiveCount || 0} pos</span>
                       <span className="text-muted-foreground">{latest.neutralCount || 0} neu</span>
-                      <span className="text-rose-500">{latest.negativeCount || 0} neg</span>
+                      <span className="text-destructive">{latest.negativeCount || 0} neg</span>
                     </div>
                   </div>
                 );

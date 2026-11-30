@@ -100,11 +100,11 @@ const WarningDetails: React.FC = () => {
 
   const getSeverityColor = (severity: string) => {
     const colorMap: Record<string, string> = {
-      minor: "bg-yellow-100 text-warning",
-      moderate: "bg-orange-100 text-warning",
-      severe: "bg-red-100 text-destructive",
+      minor: "bg-warning/10 text-warning",
+      moderate: "bg-warning/10 text-warning",
+      severe: "bg-destructive/10 text-destructive",
     };
-    return colorMap[severity] || "bg-gray-100 text-foreground";
+    return colorMap[severity] || "bg-muted text-foreground";
   };
 
   if (loading) {
@@ -121,7 +121,7 @@ const WarningDetails: React.FC = () => {
         <Card>
           <CardContent className="p-12 text-center">
             <AlertTriangle className="h-16 w-16 mx-auto mb-4 text-muted-foreground" />
-            <p className="text-gray-500 mb-4">الإنذار غير موجود</p>
+            <p className="text-muted-foreground mb-4">الإنذار غير موجود</p>
             <Button onClick={() => navigate("/hr/warnings")}>
               العودة للإنذارات
             </Button>
@@ -150,12 +150,12 @@ const WarningDetails: React.FC = () => {
                 <Badge className={`${getSeverityColor(warning.severity)} border-none py-1 px-4 rounded-full text-[10px] font-bold`}>
                   {warning.severity === 'minor' ? 'بسيط' : warning.severity === 'moderate' ? 'متوسط' : 'جسيم'}
                 </Badge>
-                <Badge variant="outline" className="border-blue-200 text-primary bg-primary/50 py-1 px-4 rounded-full text-[10px] font-bold">
+                <Badge variant="outline" className="border-info/20 text-primary bg-primary/50 py-1 px-4 rounded-full text-[10px] font-bold">
                   {getTypeLabel(warning.type)}
                 </Badge>
               </div>
             </div>
-            <p className="text-gray-500 mt-2 flex items-center gap-2">
+            <p className="text-muted-foreground mt-2 flex items-center gap-2">
               <User className="h-4 w-4" />
               إنذار خاص بالموظف: <span className="font-bold text-foreground">{warning.employee.firstName} {warning.employee.lastName}</span>
             </p>
@@ -185,7 +185,7 @@ const WarningDetails: React.FC = () => {
         <div className="lg:col-span-2 space-y-6 min-w-0">
           {/* Description Card */}
           <Card className="border-none shadow-sm overflow-hidden rounded-xl">
-            <CardHeader className="bg-gray-50 dark:bg-white/5 border-b border-border dark:border-white/5 p-6">
+            <CardHeader className="bg-muted/30 border-b border-border p-6">
               <div className="flex items-center gap-3">
                 <div className="p-2 bg-primary rounded-lg">
                   <FileText className="h-5 w-5 text-white" />
@@ -197,7 +197,7 @@ const WarningDetails: React.FC = () => {
               </div>
             </CardHeader>
             <CardContent className="p-8">
-              <div className="bg-blue-50/30 dark:bg-primary/5 p-6 rounded-xl border border-primary/50 dark:border-primary/20 overflow-hidden">
+              <div className="bg-info/30 dark:bg-primary/5 p-6 rounded-xl border border-primary/50 dark:border-primary/20 overflow-hidden">
                 <p
                   className="text-foreground leading-relaxed whitespace-pre-wrap text-lg"
                   style={{ wordBreak: 'break-all', overflowWrap: 'anywhere' }}
@@ -211,7 +211,7 @@ const WarningDetails: React.FC = () => {
           {/* Action Taken Card */}
           {warning.actionTaken && (
             <Card className="border-none shadow-sm overflow-hidden rounded-xl">
-              <CardHeader className="bg-amber-50 dark:bg-warning/10 border-b border-warning dark:border-warning/20 p-6">
+              <CardHeader className="bg-warning/10 dark:bg-warning/10 border-b border-warning dark:border-warning/20 p-6">
                 <div className="flex items-center gap-3">
                   <div className="p-2 bg-warning rounded-lg shadow-lg shadow-warning/20">
                     <AlertTriangle className="h-5 w-5 text-white" />
@@ -223,7 +223,7 @@ const WarningDetails: React.FC = () => {
                 </div>
               </CardHeader>
               <CardContent className="p-8">
-                <div className="bg-amber-50/50 dark:bg-warning/5 p-6 rounded-xl border border-warning/50 dark:border-warning/20 overflow-hidden w-full">
+                <div className="bg-warning/50 dark:bg-warning/5 p-6 rounded-xl border border-warning/50 dark:border-warning/20 overflow-hidden w-full">
                   <p
                     className="text-foreground leading-relaxed whitespace-pre-wrap text-lg font-bold italic"
                     style={{ wordBreak: 'break-all', overflowWrap: 'anywhere' }}
@@ -238,7 +238,7 @@ const WarningDetails: React.FC = () => {
           {/* Employee Response Card */}
           {warning.employeeResponse && (
             <Card className="border-none shadow-sm overflow-hidden rounded-xl">
-              <CardHeader className="bg-purple-50 dark:bg-primary/10 border-b border-primary dark:border-primary/20 p-6">
+              <CardHeader className="bg-primary/10 dark:bg-primary/10 border-b border-primary dark:border-primary/20 p-6">
                 <div className="flex items-center gap-3">
                   <div className="p-2 bg-primary rounded-lg shadow-lg shadow-primary/20">
                     <User className="h-5 w-5 text-white" />
@@ -250,7 +250,7 @@ const WarningDetails: React.FC = () => {
                 </div>
               </CardHeader>
               <CardContent className="p-8">
-                <div className="bg-purple-50/50 dark:bg-primary/5 p-6 rounded-xl border border-primary/50 dark:border-primary/20 overflow-hidden">
+                <div className="bg-primary/50 dark:bg-primary/5 p-6 rounded-xl border border-primary/50 dark:border-primary/20 overflow-hidden">
                   <p className="text-foreground leading-relaxed whitespace-pre-wrap text-lg italic break-all">
                     {warning.employeeResponse}
                   </p>
@@ -278,7 +278,7 @@ const WarningDetails: React.FC = () => {
                         </div>
                         <span className="text-sm font-medium truncate max-w-[150px]">{attachment}</span>
                       </div>
-                      <Button variant="ghost" size="sm" className="text-blue-600">عرض</Button>
+                      <Button variant="ghost" size="sm" className="text-info">عرض</Button>
                     </div>
                   ))}
                 </div>
@@ -289,7 +289,7 @@ const WarningDetails: React.FC = () => {
 
         <div className="space-y-6">
           <Card className="border-none shadow-sm overflow-hidden rounded-xl">
-            <CardHeader className="bg-gray-50 dark:bg-white/5 border-b border-border dark:border-white/5 p-5">
+            <CardHeader className="bg-muted/30 border-b border-border p-5">
               <div className="flex items-center gap-3">
                 <Calendar className="h-5 w-5 text-muted-foreground" />
                 <CardTitle className="text-base font-bold">معلومات التاريخ</CardTitle>
@@ -331,11 +331,11 @@ const WarningDetails: React.FC = () => {
 
               <div className="pt-4 border-t border-border dark:border-border space-y-3">
                 <div className="flex justify-between text-xs">
-                  <span className="text-gray-400">تاريخ الإصدار:</span>
+                  <span className="text-muted-foreground">تاريخ الإصدار:</span>
                   <span className="font-medium text-foreground">{new Date(warning.createdAt).toLocaleDateString("ar-EG")}</span>
                 </div>
                 <div className="flex justify-between text-xs">
-                  <span className="text-gray-400">آخر تحديث:</span>
+                  <span className="text-muted-foreground">آخر تحديث:</span>
                   <span className="font-medium text-foreground">{new Date(warning.updatedAt).toLocaleDateString("ar-EG")}</span>
                 </div>
               </div>
@@ -343,7 +343,7 @@ const WarningDetails: React.FC = () => {
           </Card>
 
           <Card className="border-none shadow-sm overflow-hidden rounded-xl">
-            <CardHeader className="bg-gray-50 dark:bg-white/5 border-b border-border dark:border-white/5 p-5">
+            <CardHeader className="bg-muted/30 border-b border-border p-5">
               <div className="flex items-center gap-3">
                 <User className="h-5 w-5 text-muted-foreground" />
                 <CardTitle className="text-base font-bold">ملف الموظف</CardTitle>
@@ -365,13 +365,13 @@ const WarningDetails: React.FC = () => {
               <div className="space-y-4 mb-6">
                 {warning.employee.position && (
                   <div className="flex justify-between items-center text-sm">
-                    <span className="text-gray-400">المنصب:</span>
+                    <span className="text-muted-foreground">المنصب:</span>
                     <span className="font-medium">{warning.employee.position.title}</span>
                   </div>
                 )}
                 {warning.employee.department && (
                   <div className="flex justify-between items-center text-sm">
-                    <span className="text-gray-400">القسم:</span>
+                    <span className="text-muted-foreground">القسم:</span>
                     <span className="font-medium">{warning.employee.department.name}</span>
                   </div>
                 )}

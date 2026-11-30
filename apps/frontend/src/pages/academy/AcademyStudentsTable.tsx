@@ -103,12 +103,12 @@ export function AcademyStudentsTable({
                   <td className="p-3 sm:p-3.5 font-bold text-foreground">
                     <div className="flex items-center gap-2">
                       {st.status === "SUSPENDED" && (
-                        <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-rose-500/10 text-rose-500 border border-rose-500/20 shrink-0">
+                        <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-destructive/10 text-destructive border border-destructive/20 shrink-0">
                           موقوف
                         </span>
                       )}
                       {st.isExpired && st.status !== "SUSPENDED" && (
-                        <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-amber-500/10 text-amber-600 border border-amber-500/20 shrink-0">
+                        <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-warning/10 text-warning border border-warning/20 shrink-0">
                           منتهي
                         </span>
                       )}
@@ -141,14 +141,14 @@ export function AcademyStudentsTable({
                             target="_blank"
                             rel="noreferrer"
                             title="مراسلة عبر واتساب"
-                            className="p-1 rounded-md text-emerald-600 hover:bg-emerald-500/10 transition"
+                            className="p-1 rounded-md text-success bg-success/10 transition"
                           >
                             <MessageCircle className="w-3.5 h-3.5" />
                           </a>
                         )}
                       </div>
                     ) : (
-                      "—"
+                      "…"
                     )}
                   </td>
 
@@ -198,7 +198,7 @@ export function AcademyStudentsTable({
                         href={`/api/v1/academy/certificates/${st.id}/view`}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-500 hover:text-amber-600 dark:text-amber-400 hover:underline"
+                        className="inline-flex items-center gap-1 text-[11px] font-bold text-warning  hover:underline"
                       >
                         <Award className="w-3.5 h-3.5" />
                         <span>معتمدة ({st.certificateNumber})</span>
@@ -213,13 +213,13 @@ export function AcademyStudentsTable({
                     {st.expiresAt ? (
                       <span
                         className={
-                          st.isExpired ? "text-rose-500 font-bold" : "text-muted-foreground"
+                          st.isExpired ? "text-destructive font-bold" : "text-muted-foreground"
                         }
                       >
                         {new Date(st.expiresAt).toLocaleDateString("ar-EG")}
                       </span>
                     ) : (
-                      <span className="text-emerald-600 dark:text-emerald-400 font-semibold text-[11px]">
+                      <span className="text-success  font-semibold text-[11px]">
                         مؤبد
                       </span>
                     )}
@@ -235,7 +235,7 @@ export function AcademyStudentsTable({
                       onClick={() => onToggleSuspend(st.id, st.status)}
                       className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition border active:scale-[0.98] ${
                         st.status === "SUSPENDED"
-                          ? "bg-emerald-500/10 text-emerald-600 border-emerald-500/20 hover:bg-emerald-500/20"
+                          ? "bg-success/10 text-success border-success/20 bg-success/20"
                           : "bg-destructive/10 text-destructive border-destructive/20 hover:bg-destructive/20"
                       }`}
                     >

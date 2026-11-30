@@ -63,7 +63,7 @@ export function TelegramUserbotInitStep({
               derivedTheme === "dark" ? "text-slate-300" : "text-slate-700"
             } mb-1`}
           >
-            API ID <span className="text-red-500">*</span>
+            API ID <span className="text-destructive">*</span>
           </label>
           <input
             type="text"
@@ -83,7 +83,7 @@ export function TelegramUserbotInitStep({
               derivedTheme === "dark" ? "text-slate-300" : "text-slate-700"
             } mb-1`}
           >
-            API Hash <span className="text-red-500">*</span>
+            API Hash <span className="text-destructive">*</span>
           </label>
           <div className="relative">
             <input
@@ -126,7 +126,7 @@ export function TelegramUserbotInitStep({
             derivedTheme === "dark" ? "text-slate-300" : "text-slate-700"
           } mb-1`}
         >
-          Phone Number <span className="text-red-500">*</span>
+          Phone Number <span className="text-destructive">*</span>
         </label>
         <input
           type="tel"

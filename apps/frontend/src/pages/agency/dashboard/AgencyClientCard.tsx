@@ -56,7 +56,7 @@ export const AgencyClientCard: React.FC<AgencyClientCardProps> = ({
         return (
           <Badge
             variant="outline"
-            className="bg-emerald-500/10 text-emerald-600 border-emerald-300 text-[10px] font-bold"
+            className="bg-success/10 text-success border-success/30 text-[10px] font-bold"
           >
             نشط
           </Badge>
@@ -65,7 +65,7 @@ export const AgencyClientCard: React.FC<AgencyClientCardProps> = ({
         return (
           <Badge
             variant="outline"
-            className="bg-blue-500/10 text-blue-600 border-blue-300 text-[10px] font-bold"
+            className="bg-info/10 text-info border-info/30 text-[10px] font-bold"
           >
             عميل محتمل (Lead)
           </Badge>
@@ -74,7 +74,7 @@ export const AgencyClientCard: React.FC<AgencyClientCardProps> = ({
         return (
           <Badge
             variant="outline"
-            className="bg-amber-500/10 text-amber-600 border-amber-300 text-[10px] font-bold"
+            className="bg-warning/10 text-warning border-warning/30 text-[10px] font-bold"
           >
             متوقف مؤقتاً
           </Badge>
@@ -83,7 +83,7 @@ export const AgencyClientCard: React.FC<AgencyClientCardProps> = ({
         return (
           <Badge
             variant="outline"
-            className="bg-zinc-500/10 text-zinc-600 border-zinc-300 text-[10px] font-bold"
+            className="bg-foreground text-muted-foreground border-border text-[10px] font-bold"
           >
             مكتمل
           </Badge>
@@ -144,7 +144,7 @@ export const AgencyClientCard: React.FC<AgencyClientCardProps> = ({
           {client.pricingModel === "RETAINER" && (
             <div className="flex justify-between font-bold">
               <span className="text-muted-foreground">الاشتراك الشهري:</span>
-              <span className="text-emerald-600 font-black font-mono tabular-nums">
+              <span className="text-success font-black font-mono tabular-nums">
                 {client.baseRetainer?.toLocaleString()} {currency}
               </span>
             </div>
@@ -152,7 +152,7 @@ export const AgencyClientCard: React.FC<AgencyClientCardProps> = ({
           {client.pricingModel === "PERCENT_SPEND" && (
             <div className="flex justify-between font-bold">
               <span className="text-muted-foreground">النسبة من الإنفاق:</span>
-              <span className="text-blue-600 font-black font-mono tabular-nums">
+              <span className="text-info font-black font-mono tabular-nums">
                 {client.pricingRate}% من المصروف
               </span>
             </div>
@@ -160,7 +160,7 @@ export const AgencyClientCard: React.FC<AgencyClientCardProps> = ({
           {client.pricingModel === "PERCENT_SALES" && (
             <div className="flex justify-between font-bold">
               <span className="text-muted-foreground">النسبة من المبيعات:</span>
-              <span className="text-purple-600 font-black font-mono tabular-nums">
+              <span className="text-primary font-black font-mono tabular-nums">
                 {client.pricingRate}% من الإيراد
               </span>
             </div>
@@ -168,7 +168,7 @@ export const AgencyClientCard: React.FC<AgencyClientCardProps> = ({
           {client.pricingModel === "FIXED_ORDER" && (
             <div className="flex justify-between font-bold">
               <span className="text-muted-foreground">عمولة الأوردر:</span>
-              <span className="text-amber-600 font-black font-mono tabular-nums">
+              <span className="text-warning font-black font-mono tabular-nums">
                 {client.feePerOrder} {currency} / طلب
               </span>
             </div>
@@ -176,7 +176,7 @@ export const AgencyClientCard: React.FC<AgencyClientCardProps> = ({
           {client.pricingModel === "FIXED_ITEM" && (
             <div className="flex justify-between font-bold">
               <span className="text-muted-foreground">عمولة القطعة:</span>
-              <span className="text-cyan-600 font-black font-mono tabular-nums">
+              <span className="text-info font-black font-mono tabular-nums">
                 {client.feePerItem} {currency} / قطعة
               </span>
             </div>
@@ -185,11 +185,11 @@ export const AgencyClientCard: React.FC<AgencyClientCardProps> = ({
             <div className="space-y-1 font-bold">
               <div className="flex justify-between">
                 <span className="text-muted-foreground">الاشتراك الثابت:</span>
-                <span className="text-emerald-600 font-black font-mono tabular-nums">
+                <span className="text-success font-black font-mono tabular-nums">
                   {client.baseRetainer?.toLocaleString()} {currency}
                 </span>
               </div>
-              <div className="flex justify-between text-[11px] text-indigo-600 font-mono tabular-nums">
+              <div className="flex justify-between text-[11px] text-info font-mono tabular-nums">
                 <span>عمولة الأداء:</span>
                 <span>
                   {client.hybridType === "PERCENT_SPEND"
@@ -214,7 +214,7 @@ export const AgencyClientCard: React.FC<AgencyClientCardProps> = ({
             <div className="h-2 w-full bg-muted rounded-full overflow-hidden">
               <div
                 className={`h-full rounded-full ${
-                  pacingPct > 100 ? "bg-rose-500" : "bg-emerald-500"
+                  pacingPct > 100 ? "bg-destructive" : "bg-success"
                 }`}
                 style={{ width: `${Math.min(pacingPct, 100)}%` }}
               />
@@ -230,25 +230,25 @@ export const AgencyClientCard: React.FC<AgencyClientCardProps> = ({
               <span
                 className={`font-black font-mono tabular-nums ${
                   Number(roas) >= 3
-                    ? "text-emerald-600"
+                    ? "text-success"
                     : Number(roas) >= 2
-                    ? "text-blue-600"
-                    : "text-amber-600"
+                    ? "text-info"
+                    : "text-warning"
                 }`}
               >
-                {roas ? `${roas}x` : "—"}
+                {roas ? `${roas}x` : "…"}
               </span>
             </div>
             <div className="flex flex-col items-center border-x border-border/40">
               <span className="text-muted-foreground text-[9px]">تكلفة CPA</span>
               <span className="font-black text-foreground font-mono tabular-nums">
-                {cpa ? `${cpa} ${currency}` : "—"}
+                {cpa ? `${cpa} ${currency}` : "…"}
               </span>
             </div>
             <div className="flex flex-col items-center">
               <span className="text-muted-foreground text-[9px]">متوسط AOV</span>
               <span className="font-black text-foreground font-mono tabular-nums">
-                {aov ? `${aov} ${currency}` : "—"}
+                {aov ? `${aov} ${currency}` : "…"}
               </span>
             </div>
           </div>
@@ -272,7 +272,7 @@ export const AgencyClientCard: React.FC<AgencyClientCardProps> = ({
             className="min-h-[38px] sm:h-8 text-xs sm:text-[11px] font-bold bg-background hover:bg-muted/50"
             onClick={() => onOpenPerfModal(client)}
           >
-            <FileSpreadsheet className="size-3.5 ml-1 text-primary" />
+            <FileSpreadsheet className="size-3.5 ms-1 text-primary" />
             تسجيل الأداء
           </Button>
           <Button
@@ -282,7 +282,7 @@ export const AgencyClientCard: React.FC<AgencyClientCardProps> = ({
             className="min-h-[38px] sm:h-8 text-xs sm:text-[11px] font-bold bg-background hover:bg-muted/50"
             onClick={() => onOpenExtraModal(client)}
           >
-            <Plus className="size-3.5 ml-1 text-emerald-600" />
+            <Plus className="size-3.5 ms-1 text-success" />
             بند إضافي / نفقة
           </Button>
           <Button
@@ -292,7 +292,7 @@ export const AgencyClientCard: React.FC<AgencyClientCardProps> = ({
             className="min-h-[38px] sm:h-8 text-xs sm:text-[11px] font-bold bg-primary/5 hover:bg-primary/10 border-primary/20 text-primary col-span-2"
             onClick={() => onOpenFormalInvoiceFromClient(client)}
           >
-            <Printer className="size-3.5 ml-1" />
+            <Printer className="size-3.5 ms-1" />
             معاينة الفاتورة الرسمية والطباعة
           </Button>
         </div>
@@ -304,7 +304,7 @@ export const AgencyClientCard: React.FC<AgencyClientCardProps> = ({
                 type="button"
                 size="sm"
                 variant="ghost"
-                className="h-8 px-2.5 text-emerald-600 hover:bg-emerald-500/10 text-xs font-bold rounded-lg"
+                className="h-8 px-2.5 text-success bg-success/10 text-xs font-bold rounded-lg"
                 onClick={() =>
                   window.open(
                     `https://wa.me/${client.phone?.replace(/[^0-9]/g, "")}`,
@@ -312,7 +312,7 @@ export const AgencyClientCard: React.FC<AgencyClientCardProps> = ({
                   )
                 }
               >
-                <MessageCircle className="size-3.5 ml-1" />
+                <MessageCircle className="size-3.5 ms-1" />
                 واتساب
               </Button>
             )}
@@ -321,11 +321,11 @@ export const AgencyClientCard: React.FC<AgencyClientCardProps> = ({
                 type="button"
                 size="sm"
                 variant="ghost"
-                className="h-8 px-2 text-blue-600 hover:bg-blue-500/10 text-xs font-bold rounded-lg"
+                className="h-8 px-2 text-info bg-info/10 text-xs font-bold rounded-lg"
                 onClick={() => onNavigateToMetaAds(client.adAccountId!)}
                 title="فتح حساب إعلانات ميتا للعميل"
               >
-                <Megaphone className="size-3.5 ml-1" />
+                <Megaphone className="size-3.5 ms-1" />
                 ميتا ادز
               </Button>
             )}
@@ -345,7 +345,7 @@ export const AgencyClientCard: React.FC<AgencyClientCardProps> = ({
               type="button"
               size="icon"
               variant="ghost"
-              className="size-8 sm:size-7 rounded-lg text-rose-500 hover:text-rose-600 hover:bg-rose-500/10"
+              className="size-8 sm:size-7 rounded-lg text-destructive bg-destructive/10"
               onClick={() => onDeleteClient(client.id, client.name)}
               title="حذف العميل"
             >

@@ -115,18 +115,18 @@ export const AccountingTrialBalancePage: React.FC = () => {
             <div
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-semibold text-xs border ${
                 isBalanced
-                  ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20'
-                  : 'bg-rose-500/10 text-rose-700 dark:text-rose-400 border-rose-500/20'
+                  ? 'bg-success/10 text-success dark:text-emerald-400 border-emerald-500/20'
+                  : 'bg-destructive/10 text-destructive dark:text-rose-400 border-rose-500/20'
               }`}
             >
               {isBalanced ? (
                 <>
-                  <CheckCircle2 className="w-4 h-4 text-emerald-500" />
+                  <CheckCircle2 className="w-4 h-4 text-success" />
                   <span>الميزان متوازن ومطابق: إجمالي المدين = إجمالي الدائن</span>
                 </>
               ) : (
                 <>
-                  <AlertCircle className="w-4 h-4 text-rose-500" />
+                  <AlertCircle className="w-4 h-4 text-destructive" />
                   <span>تحذير: يوجد فارق محاسبي في الميزان!</span>
                 </>
               )}
@@ -182,10 +182,10 @@ export const AccountingTrialBalancePage: React.FC = () => {
                       <td className="py-2 px-3 text-left border-l border-border/40 text-muted-foreground">
                         {row.openingCredit > 0 ? formatEGP(row.openingCredit) : '—'}
                       </td>
-                      <td className="py-2 px-3 text-left border-l border-border/40 text-emerald-600 dark:text-emerald-400 font-medium">
+                      <td className="py-2 px-3 text-left border-l border-border/40 text-success font-medium">
                         {row.periodDebit > 0 ? formatEGP(row.periodDebit) : '—'}
                       </td>
-                      <td className="py-2 px-3 text-left border-l border-border/40 text-rose-600 dark:text-rose-400 font-medium">
+                      <td className="py-2 px-3 text-left border-l border-border/40 text-destructive font-medium">
                         {row.periodCredit > 0 ? formatEGP(row.periodCredit) : '—'}
                       </td>
                       <td className="py-2 px-3 text-left border-l border-border/40 font-bold text-foreground">
@@ -204,10 +204,10 @@ export const AccountingTrialBalancePage: React.FC = () => {
                     <td colSpan={2} className="py-3 px-4 font-sans text-xs sm:text-sm">الإجمالي العام لميزان المراجعة</td>
                     <td className="py-3 px-3 text-left">{formatEGP(totals.totalOpeningDebit || 0)}</td>
                     <td className="py-3 px-3 text-left">{formatEGP(totals.totalOpeningCredit || 0)}</td>
-                    <td className="py-3 px-3 text-left text-emerald-600 dark:text-emerald-400">{formatEGP(totals.totalPeriodDebit || 0)}</td>
-                    <td className="py-3 px-3 text-left text-rose-600 dark:text-rose-400">{formatEGP(totals.totalPeriodCredit || 0)}</td>
-                    <td className="py-3 px-3 text-left text-emerald-600 dark:text-emerald-400">{formatEGP(totals.totalEndingDebit || 0)}</td>
-                    <td className="py-3 px-3 text-left text-rose-600 dark:text-rose-400">{formatEGP(totals.totalEndingCredit || 0)}</td>
+                    <td className="py-3 px-3 text-left text-success">{formatEGP(totals.totalPeriodDebit || 0)}</td>
+                    <td className="py-3 px-3 text-left text-destructive">{formatEGP(totals.totalPeriodCredit || 0)}</td>
+                    <td className="py-3 px-3 text-left text-success">{formatEGP(totals.totalEndingDebit || 0)}</td>
+                    <td className="py-3 px-3 text-left text-destructive">{formatEGP(totals.totalEndingCredit || 0)}</td>
                   </tr>
                 </tfoot>
               )}

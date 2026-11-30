@@ -37,7 +37,7 @@ export function AcademyLessonQuizView({
           <div
             className={`px-3 py-1.5 rounded-xl text-xs font-semibold border font-mono tabular-nums self-start sm:self-auto ${
               quizResult.passed
-                ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20"
+                ? "bg-success/10 text-success  border-success/20"
                 : "bg-destructive/10 text-destructive border-destructive/20"
             }`}
           >
@@ -56,7 +56,7 @@ export function AcademyLessonQuizView({
               className={`p-4 rounded-xl border ${
                 fb
                   ? fb.isCorrect
-                    ? "bg-emerald-500/5 border-emerald-500/20"
+                    ? "bg-success/5 border-success/20"
                     : "bg-destructive/5 border-destructive/20"
                   : "bg-muted/20 border-border/50"
               } space-y-2.5 transition-colors`}
@@ -68,7 +68,7 @@ export function AcademyLessonQuizView({
                 {fb && (
                   <span className="text-xs font-semibold">
                     {fb.isCorrect ? (
-                      <span className="text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
+                      <span className="text-success  flex items-center gap-1">
                         <Check className="w-3.5 h-3.5" /> صحيحة
                       </span>
                     ) : (
@@ -103,7 +103,7 @@ export function AcademyLessonQuizView({
               </div>
 
               {fb && !fb.isCorrect && fb.explanation && (
-                <div className="flex items-start gap-1.5 p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/20 text-[11px] text-amber-700 dark:text-amber-300">
+                <div className="flex items-start gap-1.5 p-2.5 rounded-lg bg-warning/10 border border-warning/20 text-[11px] text-warning ">
                   <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
                   <p className="leading-relaxed">توضيح الإجابة: {fb.explanation}</p>
                 </div>

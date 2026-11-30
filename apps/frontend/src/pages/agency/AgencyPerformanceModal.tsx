@@ -311,8 +311,8 @@ export const AgencyPerformanceModal: React.FC<AgencyPerformanceModalProps> = ({
                   <span>اليوم المستهدف (تاريخ اليوم)</span>
                 </Label>
                 {isCurrentDayLogged ? (
-                  <Badge variant="outline" className="text-[10px] bg-emerald-500/10 text-emerald-600 border-emerald-300 font-bold">
-                    <Check className="size-3 ml-0.5" /> مسجل مسبقاً
+                  <Badge variant="outline" className="text-[10px] bg-success/10 text-success border-success/30 font-bold">
+                    <Check className="size-3 ms-0.5" /> مسجل مسبقاً
                   </Badge>
                 ) : (
                   <span className="text-[10px] text-muted-foreground font-medium">يُجمع تلقائياً مع الشهر</span>
@@ -378,8 +378,8 @@ export const AgencyPerformanceModal: React.FC<AgencyPerformanceModalProps> = ({
 
           {/* Meta Ads Account Quick Link */}
           {client?.adAccountId && (
-            <div className="p-2.5 rounded-xl bg-blue-500/10 border border-blue-500/20 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5 text-blue-700 dark:text-blue-300">
+            <div className="p-2.5 rounded-xl bg-info/10 border border-info/20 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 text-info ">
                 <Megaphone className="size-4 shrink-0" />
                 <span className="font-bold">حساب إعلانات ميتا:</span>
                 <span className="font-mono text-[11px]">{client.adAccountId}</span>
@@ -388,10 +388,10 @@ export const AgencyPerformanceModal: React.FC<AgencyPerformanceModalProps> = ({
                 type="button"
                 size="sm"
                 variant="outline"
-                className="h-7 text-xs font-bold bg-background text-blue-600 hover:bg-blue-500/10 border-blue-200 px-2 w-fit"
+                className="h-7 text-xs font-bold bg-background text-info bg-info/10 border-info/20 px-2 w-fit"
                 onClick={() => window.open(`/advertising/facebook-ads?adAccountId=${encodeURIComponent(client.adAccountId!)}`, "_blank")}
               >
-                <ExternalLink className="size-3 ml-1" />
+                <ExternalLink className="size-3 ms-1" />
                 عرض الحملات
               </Button>
             </div>
@@ -451,16 +451,16 @@ export const AgencyPerformanceModal: React.FC<AgencyPerformanceModalProps> = ({
           </div>
 
           {/* Instant Fee Preview */}
-          <div className="p-3 bg-emerald-500/10 rounded-xl border border-emerald-300/80 space-y-1">
+          <div className="p-3 bg-success/10 rounded-xl border border-success/80 space-y-1">
             <div className="flex items-center justify-between">
-              <span className="font-bold text-emerald-800 dark:text-emerald-300">
+              <span className="font-bold text-success ">
                 {perfMode === "daily" ? "أتعاب الوكالة المقدرة لليوم:" : "أتعاب الوكالة المحتسبة آلياً:"}
               </span>
-              <span className="font-black text-sm sm:text-base text-emerald-700 dark:text-emerald-400">
+              <span className="font-black text-sm sm:text-base text-success ">
                 {previewCalculatedFee.toLocaleString()} {currency}
               </span>
             </div>
-            <p className="text-[10px] text-emerald-700 dark:text-emerald-400">
+            <p className="text-[10px] text-success ">
               بناءً على نموذج ({client?.pricingModel || "RETAINER"})
             </p>
           </div>
@@ -534,7 +534,7 @@ export const AgencyPerformanceModal: React.FC<AgencyPerformanceModalProps> = ({
                           size="sm"
                           variant="ghost"
                           onClick={() => handleDeleteDaily(d.date)}
-                          className="h-7 w-7 p-0 text-red-500 hover:text-red-600 hover:bg-red-50"
+                          className="h-7 w-7 p-0 text-destructive bg-destructive/10"
                           title="حذف هذا اليوم"
                         >
                           <Trash2 className="size-3" />

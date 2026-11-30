@@ -118,20 +118,20 @@ const AttendanceReport: React.FC = () => {
         <CardContent className="p-4">
           <div className="flex flex-wrap gap-4 items-end">
             <div className="space-y-2">
-              <Label className="dark:text-gray-300">الشهر</Label>
+              <Label className="">الشهر</Label>
               <Select
                 value={selectedMonth.toString()}
                 onValueChange={(v) => setSelectedMonth(parseInt(v))}
               >
                 <SelectTrigger className="w-[150px] dark:bg-muted dark:border-border">
-                  <SelectValue className="dark:text-white" />
+                  <SelectValue className="" />
                 </SelectTrigger>
-                <SelectContent className="dark:bg-gray-800 dark:border-border">
+                <SelectContent className=" dark:border-border">
                   {months.map((month, index) => (
                     <SelectItem
                       key={index}
                       value={(index + 1).toString()}
-                      className="dark:text-gray-300 dark:focus:bg-muted"
+                      className=" dark:focus:bg-muted"
                     >
                       {month}
                     </SelectItem>
@@ -141,20 +141,20 @@ const AttendanceReport: React.FC = () => {
             </div>
 
             <div className="space-y-2">
-              <Label className="dark:text-gray-300">السنة</Label>
+              <Label className="">السنة</Label>
               <Select
                 value={selectedYear.toString()}
                 onValueChange={(v) => setSelectedYear(parseInt(v))}
               >
                 <SelectTrigger className="w-[120px] dark:bg-muted dark:border-border">
-                  <SelectValue className="dark:text-white" />
+                  <SelectValue className="" />
                 </SelectTrigger>
-                <SelectContent className="dark:bg-gray-800 dark:border-border">
+                <SelectContent className=" dark:border-border">
                   {[2023, 2024, 2025, 2026].map((year) => (
                     <SelectItem
                       key={year}
                       value={year.toString()}
-                      className="dark:text-gray-300 dark:focus:bg-muted"
+                      className=" dark:focus:bg-muted"
                     >
                       {year}
                     </SelectItem>
@@ -167,7 +167,7 @@ const AttendanceReport: React.FC = () => {
               <Button
                 variant="outline"
                 onClick={fetchReport}
-                className="dark:bg-gray-800 dark:border-border dark:text-muted-foreground dark:hover:bg-muted"
+                className=" dark:border-border dark:text-muted-foreground dark:hover:bg-muted"
               >
                 <RefreshCw className="h-4 w-4 ms-2" />
                 تحديث
@@ -175,7 +175,7 @@ const AttendanceReport: React.FC = () => {
               <Button
                 variant="outline"
                 onClick={handleExport}
-                className="dark:bg-gray-800 dark:border-border dark:text-muted-foreground dark:hover:bg-muted"
+                className=" dark:border-border dark:text-muted-foreground dark:hover:bg-muted"
               >
                 <Download className="h-4 w-4 ms-2" />
                 تصدير
@@ -198,7 +198,7 @@ const AttendanceReport: React.FC = () => {
                 <CardContent className="p-6">
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-blue-100 text-sm font-medium">
+                      <p className="text-info text-sm font-medium">
                         نسبة الحضور
                       </p>
                       <h3 className="text-3xl font-bold mt-1">
@@ -207,16 +207,16 @@ const AttendanceReport: React.FC = () => {
                     </div>
                     <TrendingUp className="h-10 w-10 opacity-40" />
                   </div>
-                  <div className="mt-4 bg-white/20 h-1.5 rounded-full overflow-hidden">
+                  <div className="mt-4 bg-card/20 h-1.5 rounded-full overflow-hidden">
                     <div
-                      className="bg-white h-full"
+                      className="bg-card h-full"
                       style={{ width: `${report.attendanceRate || 0}%` }}
                     ></div>
                   </div>
                 </CardContent>
               </Card>
 
-              <Card className="dark:bg-gray-800 dark:border-border shadow-sm border-none bg-white">
+              <Card className=" dark:border-border shadow-sm border-none bg-card">
                 <CardContent className="p-6">
                   <div className="flex items-center justify-between">
                     <div>
@@ -232,7 +232,7 @@ const AttendanceReport: React.FC = () => {
                 </CardContent>
               </Card>
 
-              <Card className="dark:bg-gray-800 dark:border-border shadow-sm border-none bg-white">
+              <Card className=" dark:border-border shadow-sm border-none bg-card">
                 <CardContent className="p-6">
                   <div className="flex items-center justify-between">
                     <div>
@@ -248,7 +248,7 @@ const AttendanceReport: React.FC = () => {
                 </CardContent>
               </Card>
 
-              <Card className="dark:bg-gray-800 dark:border-border shadow-sm border-none bg-white">
+              <Card className=" dark:border-border shadow-sm border-none bg-card">
                 <CardContent className="p-6">
                   <div className="flex items-center justify-between">
                     <div>
@@ -267,9 +267,9 @@ const AttendanceReport: React.FC = () => {
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
               {/* By Department */}
-              <Card className="lg:col-span-1 dark:bg-muted dark:border-border shadow-sm border-none bg-white overflow-hidden">
+              <Card className="lg:col-span-1 dark:bg-muted dark:border-border shadow-sm border-none bg-card overflow-hidden">
                 <CardHeader className="border-b dark:border-border bg-muted dark:bg-muted p-4">
-                  <CardTitle className="text-lg font-semibold dark:text-white flex items-center gap-2">
+                  <CardTitle className="text-lg font-semibold flex items-center gap-2">
                     <Users className="h-5 w-5 text-primary" />
                     الحضور حسب القسم
                   </CardTitle>
@@ -309,9 +309,9 @@ const AttendanceReport: React.FC = () => {
               </Card>
 
               {/* Comprehensive Employee Table */}
-              <Card className="lg:col-span-2 dark:bg-muted dark:border-border shadow-sm border-none bg-white">
+              <Card className="lg:col-span-2 dark:bg-muted dark:border-border shadow-sm border-none bg-card">
                 <CardHeader className="border-b dark:border-border bg-muted dark:bg-muted p-4">
-                  <CardTitle className="text-lg font-semibold dark:text-white flex items-center gap-2">
+                  <CardTitle className="text-lg font-semibold flex items-center gap-2">
                     <FileText className="h-5 w-5 text-primary" />
                     تقرير الحضور لكل موظف
                   </CardTitle>
@@ -319,7 +319,7 @@ const AttendanceReport: React.FC = () => {
                 <CardContent className="p-0">
                   <div className="overflow-x-auto">
                     <Table>
-                      <TableHeader className="bg-gray-50 dark:bg-muted">
+                      <TableHeader className="bg-muted/30 dark:bg-muted">
                         <TableRow>
                           <TableHead className="text-right">الموظف</TableHead>
                           <TableHead className="text-right">القسم</TableHead>
@@ -347,13 +347,13 @@ const AttendanceReport: React.FC = () => {
                                   </span>
                                 </div>
                               </TableCell>
-                              <TableCell className="dark:text-gray-300">
+                              <TableCell className="">
                                 {emp.department}
                               </TableCell>
                               <TableCell>
                                 <Badge
                                   variant="outline"
-                                  className="text-emerald-600 border-success bg-success/10 dark:bg-success/20 dark:border-success"
+                                  className="text-success border-success bg-success/10 dark:bg-success/20 dark:border-success"
                                 >
                                   {emp.presentDays}
                                 </Badge>
@@ -361,7 +361,7 @@ const AttendanceReport: React.FC = () => {
                               <TableCell>
                                 <Badge
                                   variant="outline"
-                                  className={`${emp.absentDays > 0 ? "text-rose-600 border-destructive bg-destructive/10 dark:bg-destructive/20 dark:border-destructive" : "text-gray-400 border-border"}`}
+                                  className={`${emp.absentDays > 0 ? "text-destructive border-destructive bg-destructive/10 dark:bg-destructive/20 dark:border-destructive" : "text-muted-foreground border-border"}`}
                                 >
                                   {emp.absentDays}
                                 </Badge>
@@ -369,12 +369,12 @@ const AttendanceReport: React.FC = () => {
                               <TableCell>
                                 <Badge
                                   variant="outline"
-                                  className={`${emp.lateDays > 0 ? "text-amber-600 border-warning bg-warning/10 dark:bg-warning/20 dark:border-warning" : "text-gray-400 border-border"}`}
+                                  className={`${emp.lateDays > 0 ? "text-warning border-warning bg-warning/10 dark:bg-warning/20 dark:border-warning" : "text-muted-foreground border-border"}`}
                                 >
                                   {emp.lateDays}
                                 </Badge>
                               </TableCell>
-                              <TableCell className="dark:text-gray-300">
+                              <TableCell className="">
                                 {emp.totalWorkHours.toFixed(1)}h
                               </TableCell>
                               <TableCell>

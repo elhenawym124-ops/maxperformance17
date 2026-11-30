@@ -17,13 +17,13 @@ export const AffiliateCommissionSection: React.FC<
           className={`text-xl font-semibold border-b pb-2 ${
             isDark
               ? "text-white border-border"
-              : "text-gray-900 border-border"
+              : "text-foreground border-border"
           }`}
         >
           إعدادات العمولة الافتراضية
         </h2>
         <p
-          className={`text-sm ${isDark ? "text-gray-400" : "text-gray-500"}`}
+          className={`text-sm ${isDark ? "text-muted-foreground" : "text-muted-foreground"}`}
         >
           هذه الإعدادات ستطبق تلقائياً على أي مسوق جديد يقوم بالتسجيل. يمكنك
           تعديل عمولة كل مسوق لاحقاً بشكل فردي.
@@ -33,7 +33,7 @@ export const AffiliateCommissionSection: React.FC<
           <div>
             <label
               className={`block text-sm font-medium ${
-                isDark ? "text-gray-300" : "text-gray-700"
+                isDark ? "text-muted-foreground" : "text-foreground"
               } mb-2`}
             >
               نوع العمولة للمسوق
@@ -48,8 +48,8 @@ export const AffiliateCommissionSection: React.FC<
               }
               className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary ${
                 isDark
-                  ? "bg-gray-700 border-border text-white"
-                  : "bg-white border-border text-foreground"
+                  ? "bg-foreground border-border text-white"
+                  : "bg-card border-border text-foreground"
               }`}
             >
               <option value="PERCENTAGE">نسبة مئوية (%)</option>
@@ -62,7 +62,7 @@ export const AffiliateCommissionSection: React.FC<
           <div>
             <label
               className={`block text-sm font-medium ${
-                isDark ? "text-gray-300" : "text-gray-700"
+                isDark ? "text-muted-foreground" : "text-foreground"
               } mb-2`}
             >
               {settings.commissionType === "PERCENTAGE"
@@ -90,8 +90,8 @@ export const AffiliateCommissionSection: React.FC<
               }
               className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary ${
                 isDark
-                  ? "bg-gray-700 border-border text-white placeholder-muted"
-                  : "bg-white border-border text-foreground"
+                  ? "bg-foreground border-border text-white placeholder-muted"
+                  : "bg-card border-border text-foreground"
               }`}
             />
           </div>
@@ -102,20 +102,20 @@ export const AffiliateCommissionSection: React.FC<
       <div
         className={`rounded-xl border p-6 ${
           isDark
-            ? "bg-gray-800 border-border"
-            : "bg-white border-border"
+            ? "bg-foreground border-border"
+            : "bg-card border-border"
         } shadow-sm`}
       >
         <h2
           className={`text-xl font-semibold ${
-            isDark ? "text-white" : "text-gray-900"
+            isDark ? "text-white" : "text-foreground"
           } mb-2`}
         >
           حالة احتساب العمولة
         </h2>
         <p
           className={`text-sm mb-6 ${
-            isDark ? "text-gray-400" : "text-gray-500"
+            isDark ? "text-muted-foreground" : "text-muted-foreground"
           }`}
         >
           حدد في أي مرحلة من الطلب تتحسب عمولة المسوق تلقائياً.
@@ -124,7 +124,7 @@ export const AffiliateCommissionSection: React.FC<
           <div>
             <label
               className={`block text-sm font-medium ${
-                isDark ? "text-gray-300" : "text-gray-700"
+                isDark ? "text-muted-foreground" : "text-foreground"
               } mb-2`}
             >
               تحتسب العمولة عند
@@ -139,8 +139,8 @@ export const AffiliateCommissionSection: React.FC<
               }
               className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary ${
                 isDark
-                  ? "bg-gray-700 border-border text-white"
-                  : "bg-white border-border text-foreground"
+                  ? "bg-foreground border-border text-white"
+                  : "bg-card border-border text-foreground"
               }`}
             >
               <option value="PENDING">فور إنشاء الطلب (PENDING)</option>
@@ -153,19 +153,19 @@ export const AffiliateCommissionSection: React.FC<
           <div className="flex items-center">
             <p
               className={`text-sm ${
-                isDark ? "text-gray-400" : "text-gray-500"
+                isDark ? "text-muted-foreground" : "text-muted-foreground"
               }`}
             >
               {settings.commissionOnStatus === "PENDING" &&
-                "⚡ تتحسب العمولة فور إنشاء الطلب — مناسبة للمسوقين الموثوقين."}
+                "⚡ تتحسب العمولة فور إنشاء الطلب … مناسبة للمسوقين الموثوقين."}
               {settings.commissionOnStatus === "CONFIRMED" &&
-                "🟢 تتحسب العمولة فور تأكيد الطلب — مناسبة للطلبات المدفوعة مسبقاً."}
+                "🟢 تتحسب العمولة فور تأكيد الطلب … مناسبة للطلبات المدفوعة مسبقاً."}
               {settings.commissionOnStatus === "PROCESSING" &&
                 "🔵 تتحسب العمولة عند بدء تجهيز الطلب."}
               {settings.commissionOnStatus === "SHIPPED" &&
                 "📦 تتحسب العمولة عند شحن الطلب."}
               {settings.commissionOnStatus === "DELIVERED" &&
-                "🚚 تتحسب العمولة عند تسليم الطلب للعميل — الخيار الأكثر أماناً."}
+                "🚚 تتحسب العمولة عند تسليم الطلب للعميل … الخيار الأكثر أماناً."}
             </p>
           </div>
         </div>
@@ -176,13 +176,13 @@ export const AffiliateCommissionSection: React.FC<
           className={`text-xl font-semibold border-b pb-2 pt-2 ${
             isDark
               ? "text-white border-border"
-              : "text-gray-900 border-border"
+              : "text-foreground border-border"
           }`}
         >
           هامش ربح المنصة (بين التاجر والمسوق)
         </h2>
         <p
-          className={`text-sm ${isDark ? "text-gray-400" : "text-gray-500"}`}
+          className={`text-sm ${isDark ? "text-muted-foreground" : "text-muted-foreground"}`}
         >
           هذا الهامش سيتم إضافته تلقائياً على سعر التاجر ليكون هو "سعر
           التكلفة" الذي يراه المسوق.
@@ -192,7 +192,7 @@ export const AffiliateCommissionSection: React.FC<
           <div>
             <label
               className={`block text-sm font-medium ${
-                isDark ? "text-gray-300" : "text-gray-700"
+                isDark ? "text-muted-foreground" : "text-foreground"
               } mb-2`}
             >
               نوع ربح المنصة
@@ -207,8 +207,8 @@ export const AffiliateCommissionSection: React.FC<
               }
               className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary ${
                 isDark
-                  ? "bg-gray-700 border-border text-white"
-                  : "bg-white border-border text-foreground"
+                  ? "bg-foreground border-border text-white"
+                  : "bg-card border-border text-foreground"
               }`}
             >
               <option value="FIXED">مبلغ ثابت لكل قطعة</option>
@@ -221,7 +221,7 @@ export const AffiliateCommissionSection: React.FC<
           <div>
             <label
               className={`block text-sm font-medium ${
-                isDark ? "text-gray-300" : "text-gray-700"
+                isDark ? "text-muted-foreground" : "text-foreground"
               } mb-2`}
             >
               قيمة ربح المنصة
@@ -247,8 +247,8 @@ export const AffiliateCommissionSection: React.FC<
               }
               className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary ${
                 isDark
-                  ? "bg-gray-700 border-border text-white placeholder-muted"
-                  : "bg-white border-border text-foreground"
+                  ? "bg-foreground border-border text-white placeholder-muted"
+                  : "bg-card border-border text-foreground"
               }`}
             />
           </div>
@@ -257,7 +257,7 @@ export const AffiliateCommissionSection: React.FC<
         <div>
           <label
             className={`block text-sm font-medium ${
-              isDark ? "text-gray-300" : "text-gray-700"
+              isDark ? "text-muted-foreground" : "text-foreground"
             } mb-2`}
           >
             مدة الكوكيز (أيام)
@@ -278,13 +278,13 @@ export const AffiliateCommissionSection: React.FC<
             }
             className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary ${
               isDark
-                ? "bg-gray-700 border-border text-white placeholder-muted"
-                : "bg-white border-border text-foreground"
+                ? "bg-foreground border-border text-white placeholder-muted"
+                : "bg-card border-border text-foreground"
             }`}
           />
           <p
             className={`text-xs mt-1 ${
-              isDark ? "text-gray-500" : "text-gray-500"
+              isDark ? "text-muted-foreground" : "text-muted-foreground"
             }`}
           >
             الفترة التي يتم فيها احتساب العمولة للمسوق بعد زيارة العميل

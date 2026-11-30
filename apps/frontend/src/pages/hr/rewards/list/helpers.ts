@@ -7,23 +7,23 @@ export const REWARD_STATUS_BADGE_CONFIG: Record<
 > = {
   PENDING: {
     label: "قيد الانتظار",
-    className: "bg-yellow-100 text-warning",
+    className: "bg-warning/10 text-warning",
   },
   APPROVED: {
     label: "معتمد",
-    className: "bg-green-100 text-success",
+    className: "bg-success/10 text-success",
   },
   APPLIED: {
     label: "مطبق",
-    className: "bg-blue-100 text-primary",
+    className: "bg-info/10 text-primary",
   },
   REJECTED: {
     label: "مرفوض",
-    className: "bg-red-100 text-destructive",
+    className: "bg-destructive/10 text-destructive",
   },
   VOIDED: {
     label: "ملغي",
-    className: "bg-gray-100 text-foreground",
+    className: "bg-muted text-foreground",
   },
 };
 
@@ -33,63 +33,63 @@ export const REWARD_CATEGORY_BADGE_CONFIG: Record<
 > = {
   ATTENDANCE: {
     label: "حضور وانضباط",
-    className: "bg-blue-100 text-primary",
+    className: "bg-info/10 text-primary",
   },
   PERFORMANCE: {
     label: "أداء متميز",
-    className: "bg-purple-100 text-primary",
+    className: "bg-primary/10 text-primary",
   },
   ACHIEVEMENT: {
     label: "إنجاز",
-    className: "bg-green-100 text-success",
+    className: "bg-success/10 text-success",
   },
   SEASONAL: {
     label: "موسمية",
-    className: "bg-orange-100 text-warning",
+    className: "bg-warning/10 text-warning",
   },
   TEAM_BASED: {
     label: "فريق",
-    className: "bg-indigo-100 text-primary",
+    className: "bg-info/10 text-primary",
   },
-  COMPANY_WIDE: { label: "عامة", className: "bg-pink-100 text-primary" },
+  COMPANY_WIDE: { label: "عامة", className: "bg-primary/10 text-primary" },
   TARGET_ACHIEVEMENT: {
     label: "تحقيق تارجت",
-    className: "bg-emerald-100 text-success",
+    className: "bg-success/10 text-success",
   },
   TARGET_EXCEED: {
     label: "تجاوز تارجت",
-    className: "bg-cyan-100 text-info",
+    className: "bg-info/10 text-info",
   },
   PUNCTUALITY: {
     label: "التزام بالمواعيد",
-    className: "bg-sky-100 text-info",
+    className: "bg-info/10 text-info",
   },
   NO_ABSENCE: {
     label: "عدم غياب",
-    className: "bg-teal-100 text-success",
+    className: "bg-success/10 text-success",
   },
   QUALITY: {
     label: "جودة العمل",
-    className: "bg-violet-100 text-primary",
+    className: "bg-primary/10 text-primary",
   },
   EMPLOYEE_OF_MONTH: {
     label: "موظف الشهر",
-    className: "bg-amber-100 text-warning",
+    className: "bg-warning/10 text-warning",
   },
   INITIATIVE: {
     label: "مبادرة مميزة",
-    className: "bg-rose-100 text-destructive",
+    className: "bg-destructive/10 text-destructive",
   },
   PROJECT_SUCCESS: {
     label: "مشروع ناجح",
-    className: "bg-lime-100 text-success",
+    className: "bg-success/10 text-success",
   },
-  SALES: { label: "مبيعات", className: "bg-blue-100 text-primary" },
+  SALES: { label: "مبيعات", className: "bg-info/10 text-primary" },
   ADMINISTRATIVE: {
     label: "مكافأة إدارية",
-    className: "bg-slate-100 text-foreground",
+    className: "bg-muted text-foreground",
   },
-  OTHER: { label: "أخرى", className: "bg-gray-100 text-foreground" },
+  OTHER: { label: "أخرى", className: "bg-muted text-foreground" },
 };
 
 export const getRewardCategoryBadgeConfig = (category: string) =>

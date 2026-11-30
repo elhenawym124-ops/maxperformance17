@@ -20,7 +20,7 @@ export const AssetsOverviewReportsGrid: React.FC<
           return (
             <div
               key={card.reportType}
-              className={`bg-white dark:bg-muted rounded-xl p-6 shadow-lg border ${card.borderClass} hover:shadow-xl transition-all`}
+              className={`bg-card rounded-xl p-6 shadow-lg border ${card.borderClass} hover:shadow-xl transition-all`}
             >
               <div className="flex items-center gap-3 mb-4">
                 <div className={`p-3 ${card.iconWrapperClass} rounded-xl`}>

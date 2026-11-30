@@ -170,8 +170,8 @@ export const MetaTemplateCreateDialog: React.FC<MetaTemplateCreateDialogProps> =
                   <code
                     className={`rounded-md px-2 py-0.5 font-mono ${
                       nameValid
-                        ? "bg-emerald-500/10 text-success dark:text-success"
-                        : "bg-red-500/10 text-destructive dark:text-destructive"
+                        ? "bg-success/10 text-success dark:text-success"
+                        : "bg-destructive/10 text-destructive dark:text-destructive"
                     }`}
                   >
                     {sanitizedName || "(غير صالح)"}
@@ -364,7 +364,7 @@ export const MetaTemplateCreateDialog: React.FC<MetaTemplateCreateDialogProps> =
                     <span
                       className={`text-[11px] tabular-nums font-mono ${
                         form.bodyText.length > 1024
-                          ? "text-red-500"
+                          ? "text-destructive"
                           : "text-muted-foreground"
                       }`}
                     >
@@ -454,7 +454,7 @@ export const MetaTemplateCreateDialog: React.FC<MetaTemplateCreateDialogProps> =
                     <span
                       className={`text-[11px] tabular-nums font-mono ${
                         form.footerText.length > 60
-                          ? "text-red-500"
+                          ? "text-destructive"
                           : "text-muted-foreground"
                       }`}
                     >

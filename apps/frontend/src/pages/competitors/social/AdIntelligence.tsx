@@ -101,7 +101,7 @@ export default function AdIntelligence() {
     return (
       <div className="flex flex-col items-center justify-center min-h-[50vh] text-muted-foreground bg-background">
         <Loader2 className="animate-spin size-8 text-primary mb-2" />
-        <span className="text-xs font-mono">LOADING AD INTELLIGENCE...</span>
+        <span className="text-xs font-mono">جاري تحميل بيانات الإعلانات…</span>
       </div>
     );
   }
@@ -130,7 +130,7 @@ export default function AdIntelligence() {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-border/60">
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
-                  <span className="p-1.5 rounded-lg bg-blue-500/10 text-blue-600">
+                  <span className="p-1.5 rounded-lg bg-info/10 text-info">
                     <Radio size={18} className="animate-pulse" />
                   </span>
                   <h2 className="text-sm font-bold text-foreground">
@@ -169,7 +169,7 @@ export default function AdIntelligence() {
               <div className="p-3.5 rounded-lg bg-muted/20 border border-border/60 space-y-1">
                 <div className="text-[10px] uppercase font-mono text-muted-foreground">مصدر البيانات المعتمد</div>
                 <div className="text-xs font-bold text-foreground flex items-center gap-1.5">
-                  <CheckCircle2 size={13} className="text-blue-500" />
+                  <CheckCircle2 size={13} className="text-info" />
                   <span>Meta Ad Library API</span>
                 </div>
                 <div className="text-[11px] text-muted-foreground">فيسبوك، إنستجرام، وماسنجر وشبكة الجمهور</div>
@@ -178,7 +178,7 @@ export default function AdIntelligence() {
               <div className="p-3.5 rounded-lg bg-muted/20 border border-border/60 space-y-1">
                 <div className="text-[10px] uppercase font-mono text-muted-foreground">وتيرة الرصد الآلي</div>
                 <div className="text-xs font-bold text-foreground flex items-center gap-1.5">
-                  <CheckCircle2 size={13} className="text-emerald-500" />
+                  <CheckCircle2 size={13} className="text-success" />
                   <span>فحص دوري يومي (Daily Cadence)</span>
                 </div>
                 <div className="text-[11px] text-muted-foreground">مراقبة تلقائية عبر وكيل السوق «زياد رادار»</div>
@@ -186,7 +186,7 @@ export default function AdIntelligence() {
 
               <div className="p-3.5 rounded-lg bg-muted/20 border border-border/60 space-y-1">
                 <div className="text-[10px] uppercase font-mono text-muted-foreground">حالة السجل الحالي</div>
-                <div className="text-xs font-bold text-amber-500 flex items-center gap-1.5">
+                <div className="text-xs font-bold text-warning flex items-center gap-1.5">
                   <Inbox size={13} />
                   <span>في انتظار بدء أول فحص</span>
                 </div>
@@ -258,7 +258,7 @@ export default function AdIntelligence() {
             <div className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider">
               {t('competitors.activeCampaigns')}
             </div>
-            <div className="text-2xl font-bold font-mono tabular-nums text-emerald-600 dark:text-emerald-400 mt-1">
+            <div className="text-2xl font-bold font-mono tabular-nums text-success dark:text-emerald-400 mt-1">
               {summary.activeCampaigns}
             </div>
             <div className="text-[10px] text-muted-foreground mt-0.5">Currently serving traffic</div>
@@ -373,7 +373,7 @@ export default function AdIntelligence() {
                     <td className="py-2.5 px-4">
                       <span className={`inline-flex items-center gap-1 text-[10px] font-mono font-medium px-2 py-0.5 rounded-full border ${
                         row.status === 'active'
-                          ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20'
+                          ? 'bg-success/10 text-success dark:text-emerald-400 border-success/20'
                           : 'bg-muted/40 text-muted-foreground border-border/60'
                       }`}>
                         {row.status === 'active' ? t('competitors.active') : t('competitors.inactive')}
@@ -391,7 +391,7 @@ export default function AdIntelligence() {
                     <td className="py-2.5 px-4 font-mono tabular-nums">
                       {row.ctr ? `${Number(row.ctr).toFixed(2)}%` : '--'}
                     </td>
-                    <td className="py-2.5 px-4 font-mono tabular-nums font-semibold text-emerald-600 dark:text-emerald-400">
+                    <td className="py-2.5 px-4 font-mono tabular-nums font-semibold text-success dark:text-emerald-400">
                       {row.roas ? `${Number(row.roas).toFixed(2)}x` : '--'}
                     </td>
                   </tr>

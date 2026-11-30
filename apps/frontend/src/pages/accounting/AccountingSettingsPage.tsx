@@ -94,7 +94,7 @@ export const AccountingSettingsPage: React.FC = () => {
           <button
             onClick={handleSaveSettings}
             disabled={saving || !settings}
-            className="px-4 py-1.5 text-xs font-semibold rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 shadow-sm transition-all disabled:opacity-50"
+            className="px-4 py-1.5 text-xs font-semibold rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 shadow-sm transition-all disabled:opacity-50"
           >
             {saving ? 'جارٍ الحفظ...' : 'حفظ التغييرات'}
           </button>
@@ -122,7 +122,7 @@ export const AccountingSettingsPage: React.FC = () => {
               <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
                 <span>محرك الترحيل التلقائي للقيود (Auto-Posting Engine)</span>
                 {settings.autoPostingEnabled ? (
-                  <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20">
+                  <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-success/10 text-success border border-success/20">
                     نشط ومفعّل
                   </span>
                 ) : (
@@ -248,7 +248,7 @@ export const AccountingSettingsPage: React.FC = () => {
           <div className="p-4 border-b border-border/60 flex flex-wrap justify-between items-center gap-3">
             <div>
               <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
-                <ListFilter className="w-4 h-4 text-amber-500" />
+                <ListFilter className="w-4 h-4 text-warning" />
                 <span>قائمة العمليات المعلقة ومؤجلة الترحيل ({unposted.length})</span>
               </h3>
               <p className="text-xs text-muted-foreground mt-0.5">
@@ -299,8 +299,8 @@ export const AccountingSettingsPage: React.FC = () => {
                         <span
                           className={`px-2 py-0.5 rounded text-[10px] font-semibold border ${
                             u.status === 'PROCESSED'
-                              ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20'
-                              : 'bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/20'
+                              ? 'bg-success/10 text-success dark:text-emerald-400 border-emerald-500/20'
+                              : 'bg-warning/10 text-warning dark:text-amber-400 border-amber-500/20'
                           }`}
                         >
                           {u.status === 'PROCESSED' ? 'تم الترحيل' : 'معلّق'}

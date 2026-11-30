@@ -216,9 +216,9 @@ export const PreviewPill = ({
   tone?: "blue" | "green" | "amber" | "neutral";
 }) => {
   const toneClassMap = {
-    blue: "bg-blue-100 text-primary dark:bg-primary/40 dark:text-primary",
+    blue: "bg-info/10 text-primary dark:bg-primary/40 dark:text-primary",
     green: "bg-emerald-100 text-success dark:bg-success/30 dark:text-success",
-    amber: "bg-amber-100 text-warning dark:bg-warning/30 dark:text-warning",
+    amber: "bg-warning/10 text-warning dark:bg-warning/30 dark:text-warning",
     neutral: "bg-gray-200 text-foreground dark:bg-muted dark:text-muted-foreground",
   };
 

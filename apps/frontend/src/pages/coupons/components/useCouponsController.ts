@@ -94,14 +94,14 @@ export const useCouponsController = () => {
   const getTypeColor = (type: string) => {
     switch (type?.toLowerCase()) {
       case "percentage":
-        return "bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400 border border-blue-200 dark:border-blue-800/50";
+        return "bg-primary/10 text-primary border border-primary/30";
       case "fixed":
       case "fixed_amount":
-        return "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/50";
+        return "bg-success/10 text-success border border-success/30";
       case "free_shipping":
-        return "bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-400 border border-purple-200 dark:border-purple-800/50";
+        return "bg-secondary/10 text-secondary-foreground border border-secondary/40";
       default:
-        return "bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300";
+        return "bg-muted text-foreground";
     }
   };
 

@@ -13,13 +13,13 @@ export const AppPricingGridView: React.FC<{ c: AppPricingController }> = ({ c })
       {paginatedApps.map((app) => (
         <Card
           key={app.id}
-          className="border border-slate-200/70 dark:border-slate-800 shadow-md bg-white dark:bg-slate-900 hover:-translate-y-1 hover:shadow-lg transition-all duration-300 flex flex-col justify-between overflow-hidden"
+          className="border border-slate-200/70 dark:border-slate-800 shadow-md bg-card hover:-translate-y-1 hover:shadow-lg transition-all duration-300 flex flex-col justify-between overflow-hidden"
         >
           <div>
             <CardHeader className="pb-3">
               <div className="flex items-start justify-between gap-2">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 flex items-center justify-center text-indigo-600 dark:text-indigo-400 border border-indigo-100/30">
+                  <div className="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 flex items-center justify-center text-info dark:text-indigo-400 border border-indigo-100/30">
                     <Layers size={20} />
                   </div>
                   <div>
@@ -36,13 +36,13 @@ export const AppPricingGridView: React.FC<{ c: AppPricingController }> = ({ c })
             </CardHeader>
 
             <CardContent className="py-2">
-              <p className="text-sm text-slate-500 dark:text-slate-400 line-clamp-3 mb-4 font-cairo">
+              <p className="text-sm text-muted-foreground line-clamp-3 mb-4 font-cairo">
                 {app.description}
               </p>
 
-              <div className="grid grid-cols-2 gap-4 bg-slate-50 dark:bg-slate-950/50 rounded-lg p-3 border border-slate-100 dark:border-slate-800">
+              <div className="grid grid-cols-2 gap-4 bg-muted/30/50 rounded-lg p-3 border border-slate-100 dark:border-slate-800">
                 <div>
-                  <div className="text-xs text-slate-400 dark:text-slate-500 mb-1 font-cairo">
+                  <div className="text-xs text-muted-foreground dark:text-slate-500 mb-1 font-cairo">
                     {t("subscription.subscriptionFee")}
                   </div>
                   <div className="text-sm font-bold font-cairo text-slate-800 dark:text-slate-200">
@@ -50,29 +50,29 @@ export const AppPricingGridView: React.FC<{ c: AppPricingController }> = ({ c })
                       <div className="flex flex-col">
                         <span className="font-mono tabular-nums">
                           {app.monthlyPrice || 0}{" "}
-                          <span className="text-xs font-normal text-slate-400 font-cairo">
+                          <span className="text-xs font-normal text-muted-foreground font-cairo">
                             {t("subscription.egpPerMonth")}
                           </span>
                         </span>
                         {app.yearlyPrice && (
                           <span className="font-mono tabular-nums">
                             {app.yearlyPrice}{" "}
-                            <span className="text-xs font-normal text-slate-400 font-cairo">
+                            <span className="text-xs font-normal text-muted-foreground font-cairo">
                               {t("subscription.egpPerYear")}
                             </span>
                           </span>
                         )}
                       </div>
                     ) : app.pricingModel === "FREE" ? (
-                      <span className="text-emerald-600 dark:text-emerald-400 font-cairo">{t("subscription.free")}</span>
+                      <span className="text-success font-cairo">{t("subscription.free")}</span>
                     ) : (
-                      <span className="text-slate-400">-</span>
+                      <span className="text-muted-foreground">-</span>
                     )}
                   </div>
                 </div>
 
                 <div>
-                  <div className="text-xs text-slate-400 dark:text-slate-500 mb-1 font-cairo">
+                  <div className="text-xs text-muted-foreground dark:text-slate-500 mb-1 font-cairo">
                     {t("subscription.usagePricing")}
                   </div>
                   <div className="text-sm font-bold font-cairo text-slate-800 dark:text-slate-200">
@@ -80,16 +80,16 @@ export const AppPricingGridView: React.FC<{ c: AppPricingController }> = ({ c })
                       <div className="flex flex-col">
                         <span className="font-mono tabular-nums">
                           {app.unitPrice}{" "}
-                          <span className="text-xs font-normal text-slate-400 font-cairo">
+                          <span className="text-xs font-normal text-muted-foreground font-cairo">
                             {t("subscription.egp")}
                           </span>
                         </span>
-                        <span className="text-xs font-normal text-slate-400 font-cairo">
+                        <span className="text-xs font-normal text-muted-foreground font-cairo">
                           / {app.unitName ? t(`subscription.units.${app.unitName}`, app.unitName) : t("subscription.unit")}
                         </span>
                       </div>
                     ) : (
-                      <span className="text-slate-400">-</span>
+                      <span className="text-muted-foreground">-</span>
                     )}
                   </div>
                 </div>
@@ -109,12 +109,12 @@ export const AppPricingGridView: React.FC<{ c: AppPricingController }> = ({ c })
                     compact
                   />
                 ) : app.trialDays > 0 ? (
-                  <span className="text-amber-600 dark:text-amber-400 flex items-center gap-1 font-mono tabular-nums">
+                  <span className="text-warning flex items-center gap-1 font-mono tabular-nums">
                     <Clock size={12} />
                     {app.trialDays} <span className="font-cairo">{t("subscription.daysTrial")}</span>
                   </span>
                 ) : (
-                  <span className="text-slate-400 dark:text-slate-500">{t("subscription.noTrialPeriod")}</span>
+                  <span className="text-muted-foreground dark:text-slate-500">{t("subscription.noTrialPeriod")}</span>
                 )}
               </div>
 
@@ -134,7 +134,7 @@ export const AppPricingGridView: React.FC<{ c: AppPricingController }> = ({ c })
 
             <div className="flex items-center gap-2 flex-wrap">
               {app.isInstalled && (
-                <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-0.5 font-cairo">
+                <span className="text-xs font-bold text-success flex items-center gap-0.5 font-cairo">
                   <CheckCircle size={14} />
                   {t("subscription.installed")}
                 </span>
@@ -153,7 +153,7 @@ export const AppPricingGridView: React.FC<{ c: AppPricingController }> = ({ c })
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="h-8 w-8 text-amber-600 dark:text-amber-400 hover:text-amber-800 hover:bg-amber-50/50"
+                    className="h-8 w-8 text-warning hover:text-amber-800 hover:bg-amber-50/50"
                     onClick={() => c.handleOpenDialog(app)}
                   >
                     <Pencil size={14} />

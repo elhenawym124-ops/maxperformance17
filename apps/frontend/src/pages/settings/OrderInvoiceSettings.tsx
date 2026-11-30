@@ -146,7 +146,7 @@ const OrderInvoiceSettings: React.FC<{ isEmbedded?: boolean }> = ({
                     "group min-h-[74px] w-full rounded-xl border px-4 py-3 text-right text-sm font-semibold transition-colors",
                     isActive
                       ? "!border-slate-900 !bg-slate-900 !text-white shadow-sm dark:!border-slate-100 dark:!bg-slate-100 dark:!text-slate-900"
-                      : "!border-transparent !bg-slate-50/65 !text-slate-500 hover:!border-slate-200 hover:!bg-slate-50 dark:!bg-slate-900/60 dark:!text-slate-400"
+                      : "!border-transparent !bg-slate-50/65 !text-slate-500 hover:!border-slate-200 hover:!bg-slate-50 dark:!bg-slate-900/60 dark:!text-muted-foreground"
                   )}
                 >
                   <div className="flex w-full items-start gap-3">
@@ -167,7 +167,7 @@ const OrderInvoiceSettings: React.FC<{ isEmbedded?: boolean }> = ({
                           "mt-1 text-xs font-medium leading-5",
                           isActive
                             ? "text-slate-200 dark:text-foreground"
-                            : "text-slate-400 dark:text-muted-foreground"
+                            : "text-muted-foreground dark:text-muted-foreground"
                         )}
                       >
                         {entry.description}

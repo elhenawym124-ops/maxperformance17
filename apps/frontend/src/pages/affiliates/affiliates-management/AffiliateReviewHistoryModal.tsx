@@ -39,22 +39,22 @@ export const AffiliateReviewHistoryModal: React.FC<
       <div
         className={`w-full max-w-2xl max-h-[90vh] flex flex-col rounded-xl shadow-xl ${
           isDark
-            ? "bg-gray-800 border border-border"
-            : "bg-white border border-border"
+            ? "bg-foreground border border-border"
+            : "bg-card border border-border"
         }`}
       >
         <div className="flex items-start justify-between gap-4 border-b border-border p-4 sm:p-6 dark:border-border">
           <div>
             <h2
               className={`text-xl font-bold ${
-                isDark ? "text-white" : "text-gray-900"
+                isDark ? "text-white" : "text-foreground"
               }`}
             >
               سجل مراجعات المسوق
             </h2>
             <p
               className={`mt-2 text-sm ${
-                isDark ? "text-gray-400" : "text-gray-600"
+                isDark ? "text-muted-foreground" : "text-muted-foreground"
               }`}
             >
               {affiliate.user.firstName} {affiliate.user.lastName}
@@ -65,8 +65,8 @@ export const AffiliateReviewHistoryModal: React.FC<
             onClick={onClose}
             className={`rounded-xl px-4 py-2 text-sm font-medium ${
               isDark
-                ? "bg-gray-700 text-muted-foreground hover:bg-muted"
-                : "bg-gray-100 text-foreground hover:bg-muted"
+                ? "bg-foreground text-muted-foreground hover:bg-muted"
+                : "bg-muted text-foreground hover:bg-muted"
             }`}
           >
             إغلاق
@@ -83,13 +83,13 @@ export const AffiliateReviewHistoryModal: React.FC<
               <div
                 className={`rounded-xl border p-4 ${
                   isDark
-                    ? "border-gray-700 bg-muted"
-                    : "border-gray-200 bg-muted"
+                    ? "border-border bg-muted"
+                    : "border-border/70 bg-muted"
                 }`}
               >
                 <h3
                   className={`text-sm font-semibold ${
-                    isDark ? "text-white" : "text-gray-900"
+                    isDark ? "text-white" : "text-foreground"
                   }`}
                 >
                   مقارنة المستندات
@@ -99,15 +99,15 @@ export const AffiliateReviewHistoryModal: React.FC<
                     <div
                       className={`rounded-xl border p-4 ${
                         isDark
-                          ? "border-gray-700 bg-muted"
-                          : "border-gray-200 bg-white"
+                          ? "border-border bg-muted"
+                          : "border-border/70 bg-card"
                       }`}
                     >
                       <div className="flex flex-wrap items-center justify-between gap-3">
                         <div>
                           <p
                             className={`font-medium ${
-                              isDark ? "text-white" : "text-gray-900"
+                              isDark ? "text-white" : "text-foreground"
                             }`}
                           >
                             المستند الحالي
@@ -137,7 +137,7 @@ export const AffiliateReviewHistoryModal: React.FC<
                       {affiliate.identityDocumentReviewNote && (
                         <p
                           className={`mt-3 text-sm ${
-                            isDark ? "text-gray-300" : "text-gray-700"
+                            isDark ? "text-muted-foreground" : "text-foreground"
                           }`}
                         >
                           {affiliate.identityDocumentReviewNote}
@@ -152,15 +152,15 @@ export const AffiliateReviewHistoryModal: React.FC<
                             key={version.id}
                             className={`rounded-xl border p-4 ${
                               isDark
-                                ? "border-gray-700 bg-muted"
-                                : "border-gray-200 bg-white"
+                                ? "border-border bg-muted"
+                                : "border-border/70 bg-card"
                             }`}
                           >
                             <div className="flex items-center justify-between gap-3">
                               <div>
                                 <p
                                   className={`font-medium ${
-                                    isDark ? "text-white" : "text-gray-900"
+                                    isDark ? "text-white" : "text-foreground"
                                   }`}
                                 >
                                   نسخة سابقة
@@ -202,7 +202,7 @@ export const AffiliateReviewHistoryModal: React.FC<
               <div>
                 <h3
                   className={`mb-3 text-sm font-semibold ${
-                    isDark ? "text-white" : "text-gray-900"
+                    isDark ? "text-white" : "text-foreground"
                   }`}
                 >
                   سجل القرارات والمراجعات
@@ -218,15 +218,15 @@ export const AffiliateReviewHistoryModal: React.FC<
                         key={log.id}
                         className={`rounded-xl border p-4 ${
                           isDark
-                            ? "border-gray-700 bg-muted"
-                            : "border-gray-200 bg-muted"
+                            ? "border-border bg-muted"
+                            : "border-border/70 bg-muted"
                         }`}
                       >
                         <div className="flex flex-wrap items-start justify-between gap-3">
                           <div>
                             <p
                               className={`font-semibold ${
-                                isDark ? "text-white" : "text-gray-900"
+                                isDark ? "text-white" : "text-foreground"
                               }`}
                             >
                               {log.title}
@@ -246,7 +246,7 @@ export const AffiliateReviewHistoryModal: React.FC<
                         {log.note && (
                           <p
                             className={`mt-3 text-sm leading-6 ${
-                              isDark ? "text-gray-300" : "text-gray-700"
+                              isDark ? "text-muted-foreground" : "text-foreground"
                             }`}
                           >
                             {log.note}
@@ -262,8 +262,8 @@ export const AffiliateReviewHistoryModal: React.FC<
                               <span
                                 className={`rounded-full px-2 py-1 ${
                                   isDark
-                                    ? "bg-gray-800 text-muted-foreground"
-                                    : "bg-white text-foreground"
+                                    ? "bg-foreground text-muted-foreground"
+                                    : "bg-card text-foreground"
                                 }`}
                               >
                                 حالة الحساب: {log.previousStatus} ←{" "}
@@ -275,8 +275,8 @@ export const AffiliateReviewHistoryModal: React.FC<
                                 <span
                                   className={`rounded-full px-2 py-1 ${
                                     isDark
-                                      ? "bg-gray-800 text-muted-foreground"
-                                      : "bg-white text-foreground"
+                                      ? "bg-foreground text-muted-foreground"
+                                      : "bg-card text-foreground"
                                   }`}
                                 >
                                   حالة المستند: {log.previousDocumentStatus} ←{" "}

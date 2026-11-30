@@ -188,9 +188,9 @@ export const AccountingJournalEntriesPage: React.FC = () => {
                       <div
                         className={`p-2 rounded-lg ${
                           entry.status === 'POSTED'
-                            ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+                            ? 'bg-success/10 text-success'
                             : entry.status === 'VOID'
-                            ? 'bg-rose-500/10 text-rose-600 dark:text-rose-400'
+                            ? 'bg-destructive/10 text-destructive'
                             : 'bg-muted text-muted-foreground'
                         }`}
                       >
@@ -202,9 +202,9 @@ export const AccountingJournalEntriesPage: React.FC = () => {
                           <span
                             className={`px-2 py-0.5 rounded text-[10px] font-semibold ${
                               entry.status === 'POSTED'
-                                ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20'
+                                ? 'bg-success/10 text-success border border-success/20'
                                 : entry.status === 'VOID'
-                                ? 'bg-rose-500/10 text-rose-700 dark:text-rose-400 border border-rose-500/20'
+                                ? 'bg-destructive/10 text-destructive dark:text-rose-400 border border-rose-500/20'
                                 : 'bg-muted text-muted-foreground border border-border/60'
                             }`}
                           >
@@ -251,10 +251,10 @@ export const AccountingJournalEntriesPage: React.FC = () => {
                               <td className="py-2 font-mono font-semibold text-foreground">{l.account?.code || '—'}</td>
                               <td className="py-2 font-medium text-foreground">{l.account?.name || '—'}</td>
                               <td className="py-2 text-muted-foreground">{l.narration || '—'}</td>
-                              <td className="py-2 text-left font-mono tabular-nums text-emerald-600 dark:text-emerald-400">
+                              <td className="py-2 text-left font-mono tabular-nums text-success">
                                 {Number(l.debit) > 0 ? formatEGP(Number(l.debit)) : '—'}
                               </td>
-                              <td className="py-2 text-left font-mono tabular-nums text-rose-600 dark:text-rose-400">
+                              <td className="py-2 text-left font-mono tabular-nums text-destructive">
                                 {Number(l.credit) > 0 ? formatEGP(Number(l.credit)) : '—'}
                               </td>
                             </tr>
@@ -271,7 +271,7 @@ export const AccountingJournalEntriesPage: React.FC = () => {
                           {entry.status === 'DRAFT' && (
                             <button
                               onClick={() => handlePostEntry(entry.id)}
-                              className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 transition"
+                              className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 transition"
                             >
                               ترحيل القيد الآن
                             </button>
@@ -279,7 +279,7 @@ export const AccountingJournalEntriesPage: React.FC = () => {
                           {entry.status === 'POSTED' && (
                             <button
                               onClick={() => setVoidingEntry(entry)}
-                              className="flex items-center gap-1 px-3 py-1.5 text-xs font-semibold rounded-lg bg-rose-500/10 text-rose-700 dark:text-rose-400 hover:bg-rose-500/20 border border-rose-500/20 transition"
+                              className="flex items-center gap-1 px-3 py-1.5 text-xs font-semibold rounded-lg bg-destructive/10 text-destructive dark:text-rose-400 hover:bg-rose-500/20 border border-rose-500/20 transition"
                             >
                               <Ban className="w-3.5 h-3.5" />
                               <span>إلغاء وعكس القيد (Void)</span>

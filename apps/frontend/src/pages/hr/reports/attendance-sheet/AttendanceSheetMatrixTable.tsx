@@ -32,7 +32,7 @@ const renderCell = (cell: SheetCell, day: SheetDay) => {
     <td
       key={day.day}
       className={`border-b border-l border-border dark:border-border p-0.5 align-top ${cfg.cell}`}
-      title={`${day.date} — ${cfg.label}${
+      title={`${day.date} … ${cfg.label}${
         cell.checkIn ? `\nحضور: ${cell.checkIn}` : ""
       }${cell.checkOut ? `\nانصراف: ${cell.checkOut}` : ""}${
         cell.lateMinutes > 0 ? `\nتأخير: ${cell.lateMinutes} دقيقة` : ""
@@ -80,11 +80,11 @@ export const AttendanceSheetMatrixTable: React.FC<
   AttendanceSheetMatrixTableProps
 > = ({ report, filteredEmployees, search, onSearchChange }) => {
   return (
-    <Card className="dark:bg-gray-800 dark:border-border shadow-sm border-none bg-white">
+    <Card className=" dark:border-border shadow-sm border-none bg-card">
       <CardHeader className="border-b dark:border-border bg-muted dark:bg-muted p-4">
-        <CardTitle className="text-lg font-semibold dark:text-white flex items-center gap-2">
+        <CardTitle className="text-lg font-semibold flex items-center gap-2">
           <CalendarDays className="h-5 w-5 text-primary" />
-          كشف الحضور الشهري — {ATTENDANCE_MONTHS[report.month - 1]}{" "}
+          كشف الحضور الشهري … {ATTENDANCE_MONTHS[report.month - 1]}{" "}
           <span className="font-mono tabular-nums">{report.year}</span>
         </CardTitle>
         <div className="flex flex-wrap gap-2 mt-2">
@@ -108,19 +108,19 @@ export const AttendanceSheetMatrixTable: React.FC<
             value={search}
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder="بحث بالاسم أو رقم الموظف أو القسم..."
-            className="w-full max-w-sm rounded-md border border-border dark:border-border bg-white dark:bg-muted px-3 py-2 text-sm"
+            className="w-full max-w-sm rounded-md border border-border dark:border-border bg-card dark:bg-muted px-3 py-2 text-sm"
           />
         </div>
         <div className="overflow-x-auto">
           <table className="border-collapse text-right w-full min-w-max">
             <thead>
-              <tr className="bg-gray-50 dark:bg-muted">
+              <tr className="bg-muted/30 dark:bg-muted">
                 <th
                   className="sticky right-0 bg-muted dark:bg-muted border-b border-l border-border dark:border-border p-2 z-10 min-w-[220px] text-right"
                   rowSpan={2}
                 >
                   <div className="flex flex-col">
-                    <span className="font-semibold text-sm dark:text-white">
+                    <span className="font-semibold text-sm">
                       الموظف
                     </span>
                     <span className="text-xs text-muted-foreground mt-1">
@@ -133,18 +133,18 @@ export const AttendanceSheetMatrixTable: React.FC<
                     key={d.day}
                     className={`border-b border-l border-border dark:border-border p-1 text-center min-w-[54px] ${
                       d.isHoliday
-                        ? "bg-purple-50 dark:bg-primary/20"
+                        ? "bg-primary/10 dark:bg-primary/20"
                         : !d.isWorkingDay
-                          ? "bg-gray-100 dark:bg-muted"
-                          : "bg-gray-50 dark:bg-muted"
+                          ? "bg-muted dark:bg-muted"
+                          : "bg-muted/30 dark:bg-muted"
                     }`}
                   >
                     <span
                       className={`block text-[10px] font-semibold ${
                         d.isHoliday
-                          ? "text-purple-600 dark:text-primary"
+                          ? "text-primary dark:text-primary"
                           : !d.isWorkingDay
-                            ? "text-gray-400"
+                            ? "text-muted-foreground"
                             : "text-muted-foreground"
                       }`}
                     >
@@ -153,10 +153,10 @@ export const AttendanceSheetMatrixTable: React.FC<
                     <span
                       className={`block text-sm font-bold font-mono tabular-nums ${
                         d.isHoliday
-                          ? "text-purple-700 dark:text-primary"
+                          ? "text-primary dark:text-primary"
                           : !d.isWorkingDay
-                            ? "text-gray-400"
-                            : "text-gray-800 dark:text-muted-foreground"
+                            ? "text-muted-foreground"
+                            : "text-foreground dark:text-muted-foreground"
                       }`}
                     >
                       {d.day}
@@ -169,7 +169,7 @@ export const AttendanceSheetMatrixTable: React.FC<
               {filteredEmployees.map((emp) => (
                 <tr
                   key={emp.id}
-                  className="hover:bg-gray-50/50 dark:hover:bg-muted"
+                  className="bg-muted/30 dark:hover:bg-muted"
                 >
                   <td className="sticky right-0 bg-card/95 border-b border-l border-border dark:border-border p-2 z-10 min-w-[220px]">
                     <div className="flex items-center justify-between gap-2">
@@ -187,7 +187,7 @@ export const AttendanceSheetMatrixTable: React.FC<
                       <div className="flex flex-col items-end gap-0.5 shrink-0 font-mono tabular-nums">
                         <Badge
                           variant="outline"
-                          className="text-emerald-600 border-success bg-success/10 dark:bg-success/20 dark:border-success text-[10px] px-1.5 py-0"
+                          className="text-success border-success bg-success/10 dark:bg-success/20 dark:border-success text-[10px] px-1.5 py-0"
                         >
                           ح {emp.totals.present}
                         </Badge>
@@ -196,8 +196,8 @@ export const AttendanceSheetMatrixTable: React.FC<
                             variant="outline"
                             className={`text-[9px] px-1 py-0 ${
                               emp.totals.late > 0
-                                ? "text-amber-600 border-warning bg-warning/10 dark:bg-warning/20 dark:border-warning"
-                                : "text-gray-300 border-border"
+                                ? "text-warning border-warning bg-warning/10 dark:bg-warning/20 dark:border-warning"
+                                : "text-muted-foreground border-border"
                             }`}
                           >
                             ت {emp.totals.late}
@@ -206,8 +206,8 @@ export const AttendanceSheetMatrixTable: React.FC<
                             variant="outline"
                             className={`text-[9px] px-1 py-0 ${
                               emp.totals.absent > 0
-                                ? "text-rose-600 border-destructive bg-destructive/10 dark:bg-destructive/20 dark:border-destructive"
-                                : "text-gray-300 border-border"
+                                ? "text-destructive border-destructive bg-destructive/10 dark:bg-destructive/20 dark:border-destructive"
+                                : "text-muted-foreground border-border"
                             }`}
                           >
                             غ {emp.totals.absent}
@@ -216,8 +216,8 @@ export const AttendanceSheetMatrixTable: React.FC<
                             variant="outline"
                             className={`text-[9px] px-1 py-0 ${
                               emp.totals.leave > 0
-                                ? "text-blue-600 border-primary bg-primary/10 dark:bg-primary/20 dark:border-primary"
-                                : "text-gray-300 border-border"
+                                ? "text-info border-primary bg-primary/10 dark:bg-primary/20 dark:border-primary"
+                                : "text-muted-foreground border-border"
                             }`}
                           >
                             إ {emp.totals.leave}

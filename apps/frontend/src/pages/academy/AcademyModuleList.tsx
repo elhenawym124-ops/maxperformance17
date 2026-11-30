@@ -110,23 +110,23 @@ export function AcademyModuleList({
                           {lesson.title}
                         </h4>
                         {lesson.isFreePreview && (
-                          <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-sky-500/10 text-sky-600 dark:text-sky-400 border border-sky-500/20">
+                          <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-info/10 text-info  border border-info/20">
                             معاينة مجانية
                           </span>
                         )}
                         {lesson.quiz && (
-                          <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-500/20 flex items-center gap-1">
+                          <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-primary/10 text-primary  border border-primary/20 flex items-center gap-1">
                             <HelpCircle className="w-3 h-3" />
                             <span>كويز</span>
                           </span>
                         )}
                         {lesson.scriptText ? (
-                          <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 flex items-center gap-1">
+                          <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-success/10 text-success  border border-success/20 flex items-center gap-1">
                             <Sparkles className="w-3 h-3" />
                             <span>سكريبت AI جاهز</span>
                           </span>
                         ) : (
-                          <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20">
+                          <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-destructive/10 text-destructive  border border-destructive/20">
                             سكريبت مفقود
                           </span>
                         )}
@@ -145,7 +145,7 @@ export function AcademyModuleList({
                   <div className="flex items-center gap-1.5 self-end sm:self-center">
                     <button
                       onClick={() => onOpenQuizModal(lesson)}
-                      className="px-2.5 py-1 rounded-lg text-[11px] font-medium text-purple-600 dark:text-purple-400 hover:bg-purple-500/10 border border-purple-500/20 transition active:scale-[0.98] flex items-center gap-1"
+                      className="px-2.5 py-1 rounded-lg text-[11px] font-medium text-primary  bg-primary/10 border border-primary/20 transition active:scale-[0.98] flex items-center gap-1"
                     >
                       <HelpCircle className="w-3 h-3" />
                       <span>{lesson.quiz ? "تعديل الكويز" : "+ كويز"}</span>

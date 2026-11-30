@@ -11,7 +11,7 @@ export const AffiliatesHeader: React.FC<AffiliatesHeaderProps> = ({ isDark }) =>
       <div>
         <h1
           className={`text-xl sm:text-3xl font-bold ${
-            isDark ? "text-white" : "text-gray-900"
+            isDark ? "text-white" : "text-foreground"
           } flex items-center`}
         >
           <UserGroupIcon className="h-7 w-7 sm:h-9 sm:w-9 ms-2.5 sm:ms-3 text-primary" />
@@ -19,7 +19,7 @@ export const AffiliatesHeader: React.FC<AffiliatesHeaderProps> = ({ isDark }) =>
         </h1>
         <p
           className={`mt-1 sm:mt-2 text-xs sm:text-base ${
-            isDark ? "text-gray-400" : "text-gray-600"
+            isDark ? "text-muted-foreground" : "text-muted-foreground"
           }`}
         >
           تحكم كامل في المسوقين والعمولات والبيانات المالية.

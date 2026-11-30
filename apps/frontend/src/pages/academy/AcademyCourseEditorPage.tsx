@@ -187,40 +187,40 @@ export default function AcademyCourseEditorPage() {
             <span
               className={`text-[10px] font-semibold px-2 py-0.5 rounded-md border ${
                 course.isPublished
-                  ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20"
-                  : "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20"
+                  ? "bg-success/10 text-success  border-success/20"
+                  : "bg-warning/10 text-warning  border-warning/20"
               }`}
             >
               {course.isPublished ? "منشور" : "مسودة"}
             </span>
 
             {course.visibility === "UNLISTED" && (
-              <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-purple-500/10 text-purple-600 dark:text-purple-300 border border-purple-500/20 flex items-center gap-1">
+              <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-primary/10 text-primary  border border-primary/20 flex items-center gap-1">
                 <Lock className="w-2.5 h-2.5" />
                 <span>غير مدرج (رابط مباشر)</span>
               </span>
             )}
             {course.visibility === "INVITE_ONLY" && (
-              <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-orange-500/10 text-orange-600 dark:text-orange-300 border border-orange-500/20 flex items-center gap-1">
+              <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-warning/10 text-warning  border border-warning/20 flex items-center gap-1">
                 <Lock className="w-2.5 h-2.5" />
                 <span>خاص (دعوة فقط)</span>
               </span>
             )}
             {course.visibility === "TAG_GATED" && (
-              <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 border border-indigo-500/20 flex items-center gap-1">
+              <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-info/10 text-info  border border-info/20 flex items-center gap-1">
                 <Tag className="w-2.5 h-2.5" />
                 <span>مخصص لوسوم: {course.allowedTags?.join(", ") || "بدون تحديد"}</span>
               </span>
             )}
             {(!course.visibility || course.visibility === "PUBLIC") && (
-              <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-sky-500/10 text-sky-600 dark:text-sky-300 border border-sky-500/20 flex items-center gap-1">
+              <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-info/10 text-info  border border-info/20 flex items-center gap-1">
                 <Globe className="w-2.5 h-2.5" />
                 <span>عام بالكتالوج</span>
               </span>
             )}
 
             {course.enableWatermark !== false && (
-              <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-300 border border-emerald-500/20 flex items-center gap-1">
+              <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-success/10 text-success  border border-success/20 flex items-center gap-1">
                 <Shield className="w-2.5 h-2.5" />
                 <span>علامة مائية نشطة</span>
               </span>

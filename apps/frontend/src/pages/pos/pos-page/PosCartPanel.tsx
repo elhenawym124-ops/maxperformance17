@@ -89,14 +89,14 @@ export const PosCartPanel: React.FC<PosCartPanelProps> = ({
           <button
             onClick={onOpenParkModal}
             disabled={!cart.length}
-            className="p-1.5 border border-border/80 rounded-lg text-amber-600 dark:text-amber-400 hover:bg-amber-500/10 transition-colors disabled:opacity-30 active:scale-[0.98]"
+            className="p-1.5 border border-border/80 rounded-lg text-warning-foreground hover:bg-warning/10 transition-colors disabled:opacity-30 active:scale-[0.98]"
             title="تعليق الطلب على طاولة"
           >
             <Bookmark className="size-4" />
           </button>
           <button
             onClick={onClearCart}
-            className="p-1.5 border border-border/80 rounded-lg text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 transition-colors active:scale-[0.98]"
+            className="p-1.5 border border-border/80 rounded-lg text-destructive hover:bg-destructive/10 transition-colors active:scale-[0.98]"
             title="تفريغ السلة"
           >
             <Trash2 className="size-4" />
@@ -106,14 +106,14 @@ export const PosCartPanel: React.FC<PosCartPanelProps> = ({
 
       {/* Active Tab Notice */}
       {activeTabName && (
-        <div className="bg-amber-500/10 border-b border-amber-500/20 px-3 py-1.5 flex items-center justify-between text-xs text-amber-700 dark:text-amber-300">
+        <div className="bg-warning/10 border-b border-warning/20 px-3 py-1.5 flex items-center justify-between text-xs text-warning-foreground">
           <div className="flex items-center gap-1.5 font-medium">
-            <Coffee className="w-3.5 h-3.5 text-amber-600" />
+            <Coffee className="w-3.5 h-3.5 text-warning" />
             <span>طاولة مفتوحة: {activeTabName}</span>
           </div>
           <button
             onClick={onUnlinkTab}
-            className="text-[11px] underline hover:text-amber-800 dark:hover:text-amber-200"
+            className="text-[11px] underline hover:text-warning"
           >
             تحويل لسفري
           </button>
@@ -122,16 +122,16 @@ export const PosCartPanel: React.FC<PosCartPanelProps> = ({
 
       {/* KOT Success Notice */}
       {kotSuccessNotice && (
-        <div className="bg-green-500/15 border-b border-green-500/30 px-3 py-1.5 text-xs text-green-700 dark:text-green-300 font-medium flex items-center gap-1.5">
-          <Check className="w-3.5 h-3.5 text-green-600" />
+        <div className="bg-success/10 border-b border-success/30 px-3 py-1.5 text-xs text-success-foreground font-medium flex items-center gap-1.5">
+          <Check className="w-3.5 h-3.5 text-success" />
           <span>{kotSuccessNotice}</span>
         </div>
       )}
 
       {/* Open Tabs Horizontal Ribbon */}
       {openTabs.length > 0 && (
-        <div className="bg-amber-50/70 dark:bg-amber-950/30 border-b dark:border-gray-700 px-3 py-2 flex items-center gap-1.5 overflow-x-auto scrollbar-hide text-xs">
-          <span className="font-semibold text-amber-800 dark:text-amber-400 whitespace-nowrap text-[11px]">
+        <div className="bg-warning/5 border-b border-border/70 px-3 py-2 flex items-center gap-1.5 overflow-x-auto scrollbar-hide text-xs">
+          <span className="font-semibold text-warning-foreground whitespace-nowrap text-[11px]">
             طاولات:
           </span>
           {openTabs.map((tab) => (
@@ -141,22 +141,22 @@ export const PosCartPanel: React.FC<PosCartPanelProps> = ({
               className={
                 "inline-flex items-center gap-1 px-2 py-1 rounded border shadow-xs cursor-pointer whitespace-nowrap " +
                 (activeTabId === tab.id
-                  ? "bg-amber-500 text-white border-amber-600 font-bold"
-                  : "bg-white dark:bg-gray-800 border-amber-300 dark:border-amber-700/60 hover:border-amber-500 text-gray-900 dark:text-white")
+                  ? "bg-warning text-warning-foreground border-warning font-bold"
+                  : "bg-card border-warning/40 hover:border-warning text-foreground")
               }
             >
               <span className="text-xs">{tab.name}</span>
               <span
                 className={
                   "text-[10px] " +
-                  (activeTabId === tab.id ? "text-white/80" : "text-gray-400")
+                  (activeTabId === tab.id ? "text-warning-foreground/80" : "text-muted-foreground")
                 }
               >
                 ({tab.items.length})
               </span>
               <span
                 onClick={(e) => onDeleteTab(tab.id, e)}
-                className="hover:text-red-500 ml-1 font-bold text-xs"
+                className="hover:text-destructive me-1 font-bold text-xs"
               >
                 ×
               </span>
@@ -166,9 +166,9 @@ export const PosCartPanel: React.FC<PosCartPanelProps> = ({
       )}
 
       {/* Cart Items List */}
-      <div className="flex-1 min-h-0 overflow-y-auto p-3 space-y-2 dark:bg-gray-800/50">
+      <div className="flex-1 min-h-0 overflow-y-auto p-3 space-y-2">
         {!cart.length ? (
-          <div className="flex flex-col items-center justify-center h-full text-gray-400 dark:text-gray-600">
+          <div className="flex flex-col items-center justify-center h-full text-muted-foreground">
             <ShoppingCart className="h-16 w-16 mb-4 opacity-30" />
             <p>{t("pos.k_10")}</p>
           </div>
@@ -176,10 +176,10 @@ export const PosCartPanel: React.FC<PosCartPanelProps> = ({
           cart.map((item) => (
             <div
               key={item.id}
-              className="bg-gray-50 dark:bg-gray-700/50 rounded-xl p-3 border border-transparent dark:border-gray-700"
+              className="bg-muted/40 rounded-xl p-3 border border-transparent"
             >
               <div className="flex items-center gap-3">
-                <div className="w-12 h-12 bg-gray-200 dark:bg-gray-700 rounded-lg overflow-hidden">
+                <div className="w-12 h-12 bg-muted rounded-lg overflow-hidden">
                   {item.images.length ? (
                     <PosProductImage
                       candidates={item.images}
@@ -190,7 +190,7 @@ export const PosCartPanel: React.FC<PosCartPanelProps> = ({
                       responsiveSizes="48px"
                       imageQuality={68}
                       fallback={
-                        <ImageIcon className="w-full h-full p-2 text-gray-400 dark:text-gray-500" />
+                        <ImageIcon className="w-full h-full p-2 text-muted-foreground" />
                       }
                     />
                   ) : (
@@ -198,7 +198,7 @@ export const PosCartPanel: React.FC<PosCartPanelProps> = ({
                   )}
                 </div>
                 <div className="flex-1 min-w-0">
-                  <h4 className="font-medium text-sm truncate text-gray-900 dark:text-white">
+                  <h4 className="font-medium text-sm truncate text-foreground">
                     {item.name}
                   </h4>
                   {item.selectedModifiers && item.selectedModifiers.length > 0 && (
@@ -206,7 +206,7 @@ export const PosCartPanel: React.FC<PosCartPanelProps> = ({
                       {item.selectedModifiers.map((mod) => (
                         <span
                           key={mod.id}
-                          className="text-[10px] bg-amber-500/10 text-amber-700 dark:text-amber-300 px-1 py-0.2 rounded border border-amber-500/20 tabular-nums"
+                          className="text-[10px] bg-primary/10 text-primary px-1 py-0.2 rounded border border-primary/20 tabular-nums"
                         >
                           +{mod.name}
                           {mod.additionalPrice > 0 ? ` (${mod.additionalPrice})` : ""}
@@ -215,34 +215,34 @@ export const PosCartPanel: React.FC<PosCartPanelProps> = ({
                     </div>
                   )}
                   {item.itemNotes && (
-                    <p className="text-[10px] text-gray-500 dark:text-gray-400 italic mt-0.5 truncate">
+                    <p className="text-[10px] text-muted-foreground italic mt-0.5 truncate">
                       ملاحظة: {item.itemNotes}
                     </p>
                   )}
-                  <p className="text-blue-600 dark:text-blue-400 font-bold text-sm mt-0.5 tabular-nums">
+                  <p className="text-primary font-bold text-sm mt-0.5 tabular-nums">
                     {(item.price * item.qty).toLocaleString()} {t("pos.k_39")}
                   </p>
                 </div>
                 <div className="flex items-center gap-1">
                   <button
                     onClick={() => onUpdateQty(item.id, -1)}
-                    className="w-7 h-7 bg-gray-200 dark:bg-gray-600 text-gray-600 dark:text-gray-300 rounded-full flex items-center justify-center hover:bg-gray-300 dark:hover:bg-gray-500 transition-colors"
+                    className="w-7 h-7 bg-muted text-foreground rounded-full flex items-center justify-center hover:bg-muted/70 transition-colors"
                   >
                     <Minus className="h-4 w-4" />
                   </button>
-                  <span className="w-8 text-center font-medium text-gray-900 dark:text-white">
+                  <span className="w-8 text-center font-medium text-foreground">
                     {item.qty}
                   </span>
                   <button
                     onClick={() => onUpdateQty(item.id, 1)}
-                    className="w-7 h-7 bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 rounded-full flex items-center justify-center hover:bg-blue-200 dark:hover:bg-blue-900/40 transition-colors"
+                    className="w-7 h-7 bg-primary/10 text-primary rounded-full flex items-center justify-center hover:bg-primary/20 transition-colors"
                   >
                     <Plus className="h-4 w-4" />
                   </button>
                 </div>
                 <button
                   onClick={() => onRemoveItem(item.id)}
-                  className="p-1.5 text-red-500 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 rounded transition-colors"
+                  className="p-1.5 text-destructive hover:bg-destructive/10 rounded transition-colors"
                 >
                   <Trash2 className="h-4 w-4" />
                 </button>
@@ -253,10 +253,10 @@ export const PosCartPanel: React.FC<PosCartPanelProps> = ({
       </div>
 
       {/* Bottom Summary & Actions */}
-      <div className="p-4 border-t dark:border-gray-700 bg-gray-50 dark:bg-gray-800/80 space-y-3">
+      <div className="p-4 border-t border-border bg-muted/30 space-y-3">
         {/* Quick Discounts Bar */}
-        <div className="flex items-center justify-between gap-1 pb-2 border-b dark:border-gray-700">
-          <div className="flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400">
+        <div className="flex items-center justify-between gap-1 pb-2 border-b border-border/70">
+          <div className="flex items-center gap-1 text-xs text-muted-foreground">
             <Percent className="w-3 h-3" />
             <span className="text-[11px]">خصم:</span>
           </div>
@@ -284,8 +284,8 @@ export const PosCartPanel: React.FC<PosCartPanelProps> = ({
                   }}
                   className={`px-1.5 py-0.5 rounded text-[10px] font-medium transition-colors ${
                     active
-                      ? "bg-amber-600 text-white shadow-xs"
-                      : "bg-gray-200/70 dark:bg-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-300 dark:hover:bg-gray-600"
+                      ? "bg-primary text-primary-foreground shadow-xs"
+                      : "bg-muted text-muted-foreground hover:bg-muted/70"
                   }`}
                 >
                   {d.label}
@@ -296,15 +296,15 @@ export const PosCartPanel: React.FC<PosCartPanelProps> = ({
         </div>
 
         {/* Price Calculations */}
-        <div className="space-y-1 text-sm text-gray-600 dark:text-gray-400">
+        <div className="space-y-1 text-sm text-muted-foreground">
           <div className="flex justify-between">
             <span>{t("pos.k_4")}</span>
-            <span className="text-gray-900 dark:text-white tabular-nums">
+            <span className="text-foreground tabular-nums">
               {rawSubtotal.toLocaleString()} {t("pos.k_39")}
             </span>
           </div>
           {discountAmount > 0 && (
-            <div className="flex justify-between text-amber-600 dark:text-amber-400 font-medium">
+            <div className="flex justify-between text-warning-foreground font-medium">
               <span>
                 {discountType === "VIP_COMP"
                   ? "ضيافة إدارة (100%)"
@@ -317,13 +317,13 @@ export const PosCartPanel: React.FC<PosCartPanelProps> = ({
           )}
           <div className="flex justify-between">
             <span>{t("pos.k_11")}</span>
-            <span className="text-gray-900 dark:text-white tabular-nums">
+            <span className="text-foreground tabular-nums">
               {tax.toLocaleString()} {t("pos.k_39")}
             </span>
           </div>
-          <div className="flex justify-between text-xl font-bold pt-2 border-t dark:border-gray-700 text-gray-900 dark:text-white">
+          <div className="flex justify-between text-xl font-bold pt-2 border-t border-border/70 text-foreground">
             <span>{t("pos.k_6")}</span>
-            <span className="text-blue-600 dark:text-blue-400 tabular-nums">
+            <span className="text-primary tabular-nums">
               {total.toLocaleString()} {t("pos.k_39")}
             </span>
           </div>
@@ -333,7 +333,7 @@ export const PosCartPanel: React.FC<PosCartPanelProps> = ({
         <div className="grid grid-cols-4 gap-1.5">
           <button
             onClick={onOpenShiftReport}
-            className="p-2.5 bg-purple-50 dark:bg-purple-900/20 text-purple-600 dark:text-purple-400 rounded-lg flex flex-col items-center justify-center hover:bg-purple-100 dark:hover:bg-purple-900/30 transition-colors"
+            className="p-2.5 bg-muted text-foreground rounded-lg flex flex-col items-center justify-center hover:bg-muted/70 transition-colors"
             title={t("pos.k_12")}
           >
             <FileText className="h-4 w-4" />
@@ -342,20 +342,20 @@ export const PosCartPanel: React.FC<PosCartPanelProps> = ({
           <button
             onClick={onFireKitchenTicket}
             disabled={!cart.length || kotFiring}
-            className="p-2.5 bg-amber-500/10 hover:bg-amber-500/20 text-amber-700 dark:text-amber-400 border border-amber-500/30 rounded-lg flex flex-col items-center justify-center transition-colors disabled:opacity-40"
+            className="p-2.5 bg-warning/10 hover:bg-warning/20 text-warning-foreground border border-warning/30 rounded-lg flex flex-col items-center justify-center transition-colors disabled:opacity-40"
             title="إرسال تذكرة التحضير للبار والمطبخ فوراً"
           >
             {kotFiring ? (
-              <Loader2 className="h-4 w-4 animate-spin text-amber-600" />
+              <Loader2 className="h-4 w-4 animate-spin text-warning" />
             ) : (
-              <Flame className="h-4 w-4 text-amber-600" />
+              <Flame className="h-4 w-4 text-warning" />
             )}
             <span className="text-[10px] font-bold mt-0.5">للبـار</span>
           </button>
           <button
             onClick={onOpenPayment}
             disabled={!cart.length}
-            className="col-span-2 p-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg flex items-center justify-center gap-1.5 disabled:opacity-50 font-bold transition-all shadow-md active:scale-95 text-sm"
+            className="col-span-2 p-2.5 bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg flex items-center justify-center gap-1.5 disabled:opacity-50 font-bold transition-all shadow-md active:scale-95 text-sm"
           >
             <CreditCard className="h-4 w-4" />
             {t("pos.k_47")}

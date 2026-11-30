@@ -70,10 +70,10 @@ export const AccountingNewEntryModal: React.FC<NewEntryModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-      <div className="w-full max-w-2xl rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl overflow-hidden max-h-[90vh] flex flex-col">
-        <div className="p-4 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center">
+      <div className="w-full max-w-2xl rounded-2xl bg-card border border-border/70 shadow-xl overflow-hidden max-h-[90vh] flex flex-col">
+        <div className="p-4 border-b border-border/70 flex justify-between items-center">
           <h3 className="text-sm font-bold">تسجيل قيد يومية عامة جديد</h3>
-          <button onClick={onClose} className="text-slate-400 hover:text-slate-600">✕</button>
+          <button onClick={onClose} className="text-muted-foreground hover:text-foreground">✕</button>
         </div>
 
         <form onSubmit={handleSubmit} className="p-4 overflow-y-auto space-y-4 text-xs flex-1">
@@ -84,7 +84,7 @@ export const AccountingNewEntryModal: React.FC<NewEntryModalProps> = ({
                 required
                 value={entryDate}
                 onChange={(e) => setEntryDate(e.target.value)}
-                className="w-full px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 font-mono"
+                className="w-full px-3 py-1.5 rounded-lg border border-border/70 bg-muted/30 font-mono"
               />
             </div>
             <div className="sm:col-span-2">
@@ -94,7 +94,7 @@ export const AccountingNewEntryModal: React.FC<NewEntryModalProps> = ({
                 required
                 value={narration}
                 onChange={(e) => setNarration(e.target.value)}
-                className="w-full px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950"
+                className="w-full px-3 py-1.5 rounded-lg border border-border/70 bg-muted/30"
                 placeholder="مثال: إثبات سداد إيجار مقر الشركة الشهري..."
               />
             </div>
@@ -103,11 +103,11 @@ export const AccountingNewEntryModal: React.FC<NewEntryModalProps> = ({
           {/* Lines */}
           <div className="space-y-2">
             <div className="flex justify-between items-center">
-              <span className="font-semibold text-slate-700 dark:text-slate-300">أطراف القيد (المدين والدائن):</span>
+              <span className="font-semibold text-foreground">أطراف القيد (المدين والدائن):</span>
               <button
                 type="button"
                 onClick={handleAddLine}
-                className="text-xs font-semibold text-emerald-600 hover:underline"
+                className="text-xs font-semibold text-success hover:underline"
               >
                 + إضافة طرف آخر
               </button>
@@ -115,7 +115,7 @@ export const AccountingNewEntryModal: React.FC<NewEntryModalProps> = ({
 
             <div className="space-y-2">
               {lines.map((line, idx) => (
-                <div key={idx} className="flex items-center gap-2 p-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+                <div key={idx} className="flex items-center gap-2 p-2 rounded-lg bg-muted/30 border border-border/70">
                   <select
                     required
                     value={line.accountId}
@@ -124,7 +124,7 @@ export const AccountingNewEntryModal: React.FC<NewEntryModalProps> = ({
                       updated[idx].accountId = e.target.value;
                       setLines(updated);
                     }}
-                    className="flex-1 px-2 py-1.5 rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-xs"
+                    className="flex-1 px-2 py-1.5 rounded border border-border/70 bg-card text-xs"
                   >
                     <option value="">-- اختر الحساب --</option>
                     {(accounts || []).map((acc) => (
@@ -146,7 +146,7 @@ export const AccountingNewEntryModal: React.FC<NewEntryModalProps> = ({
                       if (updated[idx].debit > 0) updated[idx].credit = 0;
                       setLines(updated);
                     }}
-                    className="w-24 px-2 py-1.5 rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 font-mono tabular-nums text-left"
+                    className="w-24 px-2 py-1.5 rounded border border-border/70 bg-card font-mono tabular-nums text-left"
                   />
 
                   <input
@@ -161,14 +161,14 @@ export const AccountingNewEntryModal: React.FC<NewEntryModalProps> = ({
                       if (updated[idx].credit > 0) updated[idx].debit = 0;
                       setLines(updated);
                     }}
-                    className="w-24 px-2 py-1.5 rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 font-mono tabular-nums text-left"
+                    className="w-24 px-2 py-1.5 rounded border border-border/70 bg-card font-mono tabular-nums text-left"
                   />
 
                   {lines.length > 2 && (
                     <button
                       type="button"
                       onClick={() => handleRemoveLine(idx)}
-                      className="text-rose-500 hover:text-rose-700 px-1"
+                      className="text-destructive hover:text-destructive/80 px-1"
                     >
                       ✕
                     </button>
@@ -182,8 +182,8 @@ export const AccountingNewEntryModal: React.FC<NewEntryModalProps> = ({
           <div
             className={`p-3 rounded-lg border flex items-center justify-between font-mono text-xs ${
               isBalanced
-                ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-800 dark:text-emerald-300'
-                : 'bg-rose-500/10 border-rose-500/30 text-rose-800 dark:text-rose-300'
+                ? 'bg-success/10 border-success/30 text-success'
+                : 'bg-destructive/10 border-destructive/30 text-destructive'
             }`}
           >
             <span>المدين: {formatEGP(totalDebit)} ج.م</span>
@@ -212,18 +212,18 @@ export const AccountingNewEntryModal: React.FC<NewEntryModalProps> = ({
             </label>
           </div>
 
-          <div className="pt-3 flex items-center justify-end gap-2 border-t border-slate-100 dark:border-slate-800">
+          <div className="pt-3 flex items-center justify-end gap-2 border-t border-border/70">
             <button
               type="button"
               onClick={onClose}
-              className="px-3 py-1.5 rounded-lg text-slate-600 hover:bg-slate-100 dark:text-slate-400"
+              className="px-3 py-1.5 rounded-lg text-muted-foreground hover:bg-muted/50"
             >
               إلغاء
             </button>
             <button
               type="submit"
               disabled={loading || (entryStatus === 'POSTED' && !isBalanced)}
-              className="px-4 py-1.5 rounded-lg bg-emerald-600 text-white font-semibold hover:bg-emerald-700 disabled:opacity-50"
+              className="px-4 py-1.5 rounded-lg bg-primary text-primary-foreground font-semibold hover:bg-primary/90 disabled:opacity-50"
             >
               {loading ? 'جارٍ الحفظ...' : 'حفظ القيد'}
             </button>
@@ -256,9 +256,9 @@ export const AccountingVoidModal: React.FC<VoidModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-      <div className="w-full max-w-md rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl overflow-hidden p-4 space-y-3 text-xs">
-        <h3 className="text-sm font-bold text-rose-600">إلغاء وعكس القيد رقم ({entry.entryNumber})</h3>
-        <p className="text-slate-500 leading-relaxed">
+      <div className="w-full max-w-md rounded-2xl bg-card border border-border/70 shadow-xl overflow-hidden p-4 space-y-3 text-xs">
+        <h3 className="text-sm font-bold text-destructive">إلغاء وعكس القيد رقم ({entry.entryNumber})</h3>
+        <p className="text-muted-foreground leading-relaxed">
           سيتم إنشاء قيد عكسي آلي يعكس جميع الأطراف الدائنة والمدينة لضمان سلامة التدقيق المالي وميزان المراجعة.
         </p>
         <form onSubmit={handleSubmit} className="space-y-3">
@@ -267,7 +267,7 @@ export const AccountingVoidModal: React.FC<VoidModalProps> = ({
             <textarea
               value={voidReason}
               onChange={(e) => setVoidReason(e.target.value)}
-              className="w-full p-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-xs"
+              className="w-full p-2 rounded-lg border border-border/70 bg-muted/30 text-xs"
               rows={3}
               placeholder="أدخل سبب الإلغاء أو التعديل..."
             />
@@ -276,7 +276,7 @@ export const AccountingVoidModal: React.FC<VoidModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="px-3 py-1.5 rounded-lg text-slate-600 hover:bg-slate-100"
+              className="px-3 py-1.5 rounded-lg text-muted-foreground hover:bg-muted/50"
             >
               تراجع
             </button>

@@ -189,7 +189,7 @@ const LoyaltyPrograms: React.FC = () => {
       case "INACTIVE":
         return "bg-gray-100 text-foreground dark:bg-muted dark:text-muted-foreground";
       case "DRAFT":
-        return "bg-yellow-100 text-warning dark:bg-warning/30 dark:text-warning";
+        return "bg-warning/10 text-warning dark:bg-warning/30 dark:text-warning";
       default:
         return "bg-gray-100 text-foreground";
     }
@@ -258,7 +258,7 @@ const LoyaltyPrograms: React.FC = () => {
             >
               <div className="flex items-start justify-between mb-4">
                 <div
-                  className={`p-2 ${program.status === "ACTIVE" ? "bg-purple-100 text-primary dark:bg-primary/30" : "bg-gray-100 text-foreground dark:bg-muted"} rounded-lg`}
+                  className={`p-2 ${program.status === "ACTIVE" ? "bg-primary/10 text-primary dark:bg-primary/30" : "bg-gray-100 text-foreground dark:bg-muted"} rounded-lg`}
                 >
                   {getProgramIcon(program.type)}
                 </div>
@@ -477,7 +477,7 @@ const LoyaltyPrograms: React.FC = () => {
                 </div>
               </div>
 
-              <div className="bg-purple-50 dark:bg-primary/20 p-4 rounded-xl space-y-4 border border-primary dark:border-primary/30">
+              <div className="bg-primary/10 dark:bg-primary/20 p-4 rounded-xl space-y-4 border border-primary dark:border-primary/30">
                 <h4 className="font-bold text-foreground flex items-center gap-2">
                   <Gift className="w-4 h-4 text-primary" />
                   تكوين المكافآت (Rewards Config)

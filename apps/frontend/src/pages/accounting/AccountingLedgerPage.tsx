@@ -154,18 +154,18 @@ export const AccountingLedgerPage: React.FC = () => {
             </div>
             <div className="p-3.5 rounded-xl bg-card border border-border/70 shadow-xs">
               <span className="text-[11px] text-muted-foreground font-medium block">إجمالي الحركات المدينة</span>
-              <p className="text-lg font-bold mt-1 font-mono tabular-nums text-emerald-600 dark:text-emerald-400">
+              <p className="text-lg font-bold mt-1 font-mono tabular-nums text-success">
                 {formatEGP(ledger.totals?.totalDebit || 0)} <span className="text-xs font-normal text-muted-foreground font-sans">ج.م</span>
               </p>
             </div>
             <div className="p-3.5 rounded-xl bg-card border border-border/70 shadow-xs">
               <span className="text-[11px] text-muted-foreground font-medium block">إجمالي الحركات الدائنة</span>
-              <p className="text-lg font-bold mt-1 font-mono tabular-nums text-rose-600 dark:text-rose-400">
+              <p className="text-lg font-bold mt-1 font-mono tabular-nums text-destructive">
                 {formatEGP(ledger.totals?.totalCredit || 0)} <span className="text-xs font-normal text-muted-foreground font-sans">ج.م</span>
               </p>
             </div>
-            <div className="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 shadow-xs">
-              <span className="text-[11px] text-emerald-700 dark:text-emerald-400 font-medium block">رصيد الإقفال الحالي</span>
+            <div className="p-3.5 rounded-xl bg-success/10 border border-emerald-500/20 shadow-xs">
+              <span className="text-[11px] text-success dark:text-emerald-400 font-medium block">رصيد الإقفال الحالي</span>
               <p className="text-lg font-bold mt-1 font-mono tabular-nums text-emerald-800 dark:text-emerald-300">
                 {formatEGP(ledger.totals?.closingBalance || 0)} <span className="text-xs font-normal text-muted-foreground font-sans">ج.م</span>
               </p>
@@ -220,10 +220,10 @@ export const AccountingLedgerPage: React.FC = () => {
                       </td>
                       <td className="py-2.5 px-4 max-w-sm truncate text-foreground">{m.narration}</td>
                       <td className="py-2.5 px-4 text-muted-foreground font-mono text-[11px]">{m.sourceType}</td>
-                      <td className="py-2.5 px-4 text-left font-mono tabular-nums text-emerald-600 dark:text-emerald-400">
+                      <td className="py-2.5 px-4 text-left font-mono tabular-nums text-success">
                         {m.debit > 0 ? formatEGP(m.debit) : '—'}
                       </td>
-                      <td className="py-2.5 px-4 text-left font-mono tabular-nums text-rose-600 dark:text-rose-400">
+                      <td className="py-2.5 px-4 text-left font-mono tabular-nums text-destructive">
                         {m.credit > 0 ? formatEGP(m.credit) : '—'}
                       </td>
                       <td className="py-2.5 px-4 text-left font-mono font-bold tabular-nums text-foreground">

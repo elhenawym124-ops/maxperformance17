@@ -457,7 +457,7 @@ const LoyaltyMembers: React.FC = () => {
                       <div className="flex gap-3 justify-end">
                         <Link
                           to={`/customers/${record.customer.id}`}
-                          className="text-gray-400 hover:text-primary transition-colors"
+                          className="text-muted-foreground hover:text-primary transition-colors"
                           title="عرض التفاصيل"
                         >
                           <Eye className="w-4 h-4" />
@@ -467,7 +467,7 @@ const LoyaltyMembers: React.FC = () => {
                             setSelectedRecord(record);
                             setIsAdjustModalOpen(true);
                           }}
-                          className="text-gray-400 hover:text-primary transition-colors"
+                          className="text-muted-foreground hover:text-primary transition-colors"
                           title="تعديل الرصيد"
                         >
                           <Edit className="w-4 h-4" />
@@ -476,7 +476,7 @@ const LoyaltyMembers: React.FC = () => {
                           <button
                             onClick={() => handleSendCard(record)}
                             disabled={sendingCardId === record.id}
-                            className="text-gray-400 hover:text-success transition-colors disabled:opacity-50 disabled:cursor-wait"
+                            className="text-muted-foreground hover:text-success transition-colors disabled:opacity-50 disabled:cursor-wait"
                             title="إرسال كارت العضوية"
                           >
                             <Send className={`w-4 h-4 ${sendingCardId === record.id ? "animate-pulse" : ""}`} />
@@ -626,7 +626,7 @@ const LoyaltyMembers: React.FC = () => {
             <div className="p-6 bg-muted dark:bg-muted flex justify-between items-center rounded-b-xl border-t border-border dark:border-border">
               <div className="text-sm font-medium">
                  صافي الرصيد بعد العملية: 
-                 <span className={`me-2 font-bold ${(selectedRecord.currentPoints + adjustmentPoints) < 0 ? 'text-red-500' : 'text-primary'}`}>
+                 <span className={`me-2 font-bold ${(selectedRecord.currentPoints + adjustmentPoints) < 0 ? 'text-destructive' : 'text-primary'}`}>
                    {(selectedRecord.currentPoints + (adjustmentPoints || 0)).toLocaleString()}
                  </span>
               </div>

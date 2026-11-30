@@ -120,7 +120,7 @@ export const AccountingVatReportPage: React.FC = () => {
               <span className="text-xs text-muted-foreground font-medium block">
                 ضريبة القيمة المضافة المحصلة على المبيعات (مخرجات)
               </span>
-              <p className="text-2xl font-bold font-mono tabular-nums text-emerald-600 dark:text-emerald-400 mt-2">
+              <p className="text-2xl font-bold font-mono tabular-nums text-success mt-2">
                 {formatEGP(outputVat)} <span className="text-xs font-normal text-muted-foreground font-sans">ج.م</span>
               </p>
               <span className="text-[11px] text-muted-foreground mt-1 block font-mono">رصيد حساب مصلحة الضرائب دائن (210202)</span>
@@ -130,7 +130,7 @@ export const AccountingVatReportPage: React.FC = () => {
               <span className="text-xs text-muted-foreground font-medium block">
                 ضريبة القيمة المضافة المسددة على المشتريات (مدخلات قابلة للخصم)
               </span>
-              <p className="text-2xl font-bold font-mono tabular-nums text-blue-600 dark:text-blue-400 mt-2">
+              <p className="text-2xl font-bold font-mono tabular-nums text-info mt-2">
                 {formatEGP(inputVat)} <span className="text-xs font-normal text-muted-foreground font-sans">ج.م</span>
               </p>
               <span className="text-[11px] text-muted-foreground mt-1 block font-mono">رصيد حساب مصلحة الضرائب مدين (110502)</span>
@@ -145,7 +145,7 @@ export const AccountingVatReportPage: React.FC = () => {
             </div>
             <div className="flex justify-between items-center text-sm text-muted-foreground">
               <span>يخصم: ضريبة المدخلات على المشتريات</span>
-              <span className="font-mono tabular-nums font-semibold text-rose-600 dark:text-rose-400">({formatEGP(inputVat)}) ج.م</span>
+              <span className="font-mono tabular-nums font-semibold text-destructive">({formatEGP(inputVat)}) ج.م</span>
             </div>
             <div className="pt-3 border-t border-border/60 flex justify-between items-center font-bold text-base">
               <span className="text-foreground">
@@ -156,8 +156,8 @@ export const AccountingVatReportPage: React.FC = () => {
               <span
                 className={`font-mono tabular-nums text-xl ${
                   netVatPayable >= 0
-                    ? 'text-rose-600 dark:text-rose-400'
-                    : 'text-emerald-600 dark:text-emerald-400'
+                    ? 'text-destructive'
+                    : 'text-success'
                 }`}
               >
                 {formatEGP(Math.abs(netVatPayable))} ج.م

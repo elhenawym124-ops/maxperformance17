@@ -43,13 +43,13 @@ export const AffiliateInvitationCard: React.FC<AffiliateInvitationCardProps> = (
     <div
       className={`mb-8 p-6 rounded-lg border ${
         isDark
-          ? "bg-blue-900/20 border-primary"
-          : "bg-blue-50 border-primary"
+          ? "bg-info/20 border-primary"
+          : "bg-info/10 border-primary"
       }`}
     >
       <h3
         className={`text-lg font-semibold mb-3 flex items-center ${
-          isDark ? "text-blue-300" : "text-blue-900"
+          isDark ? "text-info/60" : "text-info"
         }`}
       >
         <LinkIcon className="h-6 w-6 me-2" />
@@ -65,7 +65,7 @@ export const AffiliateInvitationCard: React.FC<AffiliateInvitationCardProps> = (
         <>
           <p
             className={`text-sm mb-4 ${
-              isDark ? "text-gray-300" : "text-gray-600"
+              isDark ? "text-muted-foreground" : "text-muted-foreground"
             }`}
           >
             شارك هذا الرابط مع المسوقين ليقوموا بالتسجيل في برنامجك. عند
@@ -78,8 +78,8 @@ export const AffiliateInvitationCard: React.FC<AffiliateInvitationCardProps> = (
               value={getInviteLink()}
               className={`flex-1 px-4 py-3 border rounded-lg text-sm font-mono ${
                 isDark
-                  ? "bg-gray-800 border-border text-muted-foreground"
-                  : "bg-white border-border text-foreground"
+                  ? "bg-foreground border-border text-muted-foreground"
+                  : "bg-card border-border text-foreground"
               }`}
             />
             <button

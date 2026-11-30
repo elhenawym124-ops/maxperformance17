@@ -30,53 +30,53 @@ export const PosShiftReportModal: React.FC<PosShiftReportModalProps> = ({
 
   return (
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-      <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl max-w-lg w-full p-6">
+      <div className="bg-card rounded-2xl shadow-2xl max-w-lg w-full p-6">
         <div className="flex justify-between items-center mb-6">
-          <h2 className="text-xl font-bold text-gray-900 dark:text-white">
+          <h2 className="text-xl font-bold text-foreground">
             {t("pos.k_56")}
           </h2>
           <button
             onClick={onClose}
-            className="p-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-full transition-colors"
+            className="p-2 hover:bg-muted/50 rounded-full transition-colors"
           >
-            <X className="h-5 w-5 text-gray-500 dark:text-gray-400" />
+            <X className="h-5 w-5 text-muted-foreground" />
           </button>
         </div>
 
         <div className="grid grid-cols-2 gap-4 mb-6">
-          <div className="bg-blue-50 dark:bg-blue-900/20 rounded-xl p-4 text-center border border-blue-100 dark:border-blue-900/30">
-            <DollarSign className="h-8 w-8 text-blue-600 dark:text-blue-400 mx-auto mb-2" />
-            <p className="text-sm text-gray-600 dark:text-gray-400">
+          <div className="bg-primary/5 rounded-xl p-4 text-center border border-primary/20">
+            <DollarSign className="h-8 w-8 text-primary mx-auto mb-2" />
+            <p className="text-sm text-muted-foreground">
               {t("posPage.totalSales")}
             </p>
-            <p className="text-xl font-bold text-blue-600 dark:text-blue-400 font-mono tabular-nums">
+            <p className="text-xl font-bold text-primary font-mono tabular-nums">
               {shiftData.totalSales.toLocaleString(locale)} {t("posPage.egp")}
             </p>
           </div>
-          <div className="bg-green-50 dark:bg-green-900/20 rounded-xl p-4 text-center border border-green-100 dark:border-green-900/30">
-            <Package className="h-8 w-8 text-green-600 dark:text-green-400 mx-auto mb-2" />
-            <p className="text-sm text-gray-600 dark:text-gray-400">
+          <div className="bg-success/10 rounded-xl p-4 text-center border border-success/30">
+            <Package className="h-8 w-8 text-success mx-auto mb-2" />
+            <p className="text-sm text-muted-foreground">
               {t("posPage.ordersCount")}
             </p>
-            <p className="text-xl font-bold text-green-600 dark:text-green-400 font-mono tabular-nums">
+            <p className="text-xl font-bold text-success font-mono tabular-nums">
               {shiftData.totalOrders}
             </p>
           </div>
-          <div className="bg-purple-50 dark:bg-purple-900/20 rounded-xl p-4 text-center border border-purple-100 dark:border-purple-900/30">
-            <TrendingUp className="h-8 w-8 text-purple-600 dark:text-purple-400 mx-auto mb-2" />
-            <p className="text-sm text-gray-600 dark:text-gray-400">
+          <div className="bg-muted/40 rounded-xl p-4 text-center border border-border/70">
+            <TrendingUp className="h-8 w-8 text-foreground mx-auto mb-2" />
+            <p className="text-sm text-muted-foreground">
               {t("posPage.totalProducts")}
             </p>
-            <p className="text-xl font-bold text-purple-600 dark:text-purple-400 font-mono tabular-nums">
+            <p className="text-xl font-bold text-foreground font-mono tabular-nums">
               {shiftData.totalItems}
             </p>
           </div>
-          <div className="bg-orange-50 dark:bg-orange-900/20 rounded-xl p-4 text-center border border-orange-100 dark:border-orange-900/30">
-            <Clock className="h-8 w-8 text-orange-600 dark:text-orange-400 mx-auto mb-2" />
-            <p className="text-sm text-gray-600 dark:text-gray-400">
+          <div className="bg-warning/10 rounded-xl p-4 text-center border border-warning/20">
+            <Clock className="h-8 w-8 text-warning mx-auto mb-2" />
+            <p className="text-sm text-muted-foreground">
               {t("posPage.shiftStart")}
             </p>
-            <p className="text-lg font-bold text-orange-600 dark:text-orange-400 font-mono tabular-nums">
+            <p className="text-lg font-bold text-warning-foreground font-mono tabular-nums">
               {shiftData.startTime.toLocaleTimeString("ar-EG")}
             </p>
           </div>
@@ -85,14 +85,14 @@ export const PosShiftReportModal: React.FC<PosShiftReportModalProps> = ({
         <div className="flex gap-3">
           <button
             onClick={onResetShift}
-            className="flex-1 bg-red-600 hover:bg-red-700 text-white py-3 rounded-xl font-medium flex items-center justify-center gap-2 transition-all shadow-md active:scale-95 text-xs sm:text-sm"
+            className="flex-1 bg-destructive hover:bg-destructive/90 text-destructive-foreground py-3 rounded-xl font-medium flex items-center justify-center gap-2 transition-all shadow-md active:scale-95 text-xs sm:text-sm"
           >
             <RotateCcw className="h-5 w-5" />
             {t("posPage.newShift")}
           </button>
           <button
             onClick={onClose}
-            className="flex-1 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 py-3 rounded-xl font-medium hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors text-xs sm:text-sm"
+            className="flex-1 bg-muted text-foreground py-3 rounded-xl font-medium hover:bg-muted/70 transition-colors text-xs sm:text-sm"
           >
             {t("posPage.close")}
           </button>

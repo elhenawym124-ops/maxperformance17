@@ -14,10 +14,10 @@ export const AppointmentsFilters: React.FC<AppointmentsFiltersProps> = ({
   onResetFilters,
 }) => {
   return (
-    <div className="bg-white dark:bg-gray-800 shadow rounded-lg p-6 mb-8 border border-gray-200 dark:border-gray-700">
+    <div className="bg-card shadow rounded-lg p-6 mb-8 border border-border/70">
       <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
         <div>
-          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+          <label className="block text-sm font-medium text-foreground mb-2">
             الحالة
           </label>
           <select
@@ -25,42 +25,42 @@ export const AppointmentsFilters: React.FC<AppointmentsFiltersProps> = ({
             onChange={(e) =>
               onFilterChange({ ...filters, status: e.target.value })
             }
-            className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:focus:ring-indigo-400"
-            style={{ colorScheme: "dark" }}
+            className="w-full px-3 py-2 border border-input rounded-md bg-card text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+            style={{ colorScheme: "light" }}
           >
             <option
               value=""
-              className="bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
+              className="bg-card text-card-foreground"
             >
               جميع الحالات
             </option>
             <option
               value="pending"
-              className="bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
+              className="bg-card text-card-foreground"
             >
               في الانتظار
             </option>
             <option
               value="confirmed"
-              className="bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
+              className="bg-card text-card-foreground"
             >
               مؤكد
             </option>
             <option
               value="completed"
-              className="bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
+              className="bg-card text-card-foreground"
             >
               مكتمل
             </option>
             <option
               value="cancelled"
-              className="bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
+              className="bg-card text-card-foreground"
             >
               ملغي
             </option>
             <option
               value="no_show"
-              className="bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
+              className="bg-card text-card-foreground"
             >
               لم يحضر
             </option>
@@ -68,7 +68,7 @@ export const AppointmentsFilters: React.FC<AppointmentsFiltersProps> = ({
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+          <label className="block text-sm font-medium text-foreground mb-2">
             الموظف
           </label>
           <select
@@ -76,24 +76,24 @@ export const AppointmentsFilters: React.FC<AppointmentsFiltersProps> = ({
             onChange={(e) =>
               onFilterChange({ ...filters, staffId: e.target.value })
             }
-            className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:focus:ring-indigo-400"
-            style={{ colorScheme: "dark" }}
+            className="w-full px-3 py-2 border border-input rounded-md bg-card text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+            style={{ colorScheme: "light" }}
           >
             <option
               value=""
-              className="bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
+              className="bg-card text-card-foreground"
             >
               جميع الموظفين
             </option>
             <option
               value="1"
-              className="bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
+              className="bg-card text-card-foreground"
             >
               أحمد المدير
             </option>
             <option
               value="2"
-              className="bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
+              className="bg-card text-card-foreground"
             >
               سارة المستشارة
             </option>
@@ -101,7 +101,7 @@ export const AppointmentsFilters: React.FC<AppointmentsFiltersProps> = ({
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+          <label className="block text-sm font-medium text-foreground mb-2">
             النوع
           </label>
           <select
@@ -109,36 +109,36 @@ export const AppointmentsFilters: React.FC<AppointmentsFiltersProps> = ({
             onChange={(e) =>
               onFilterChange({ ...filters, type: e.target.value })
             }
-            className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:focus:ring-indigo-400"
-            style={{ colorScheme: "dark" }}
+            className="w-full px-3 py-2 border border-input rounded-md bg-card text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+            style={{ colorScheme: "light" }}
           >
             <option
               value=""
-              className="bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
+              className="bg-card text-card-foreground"
             >
               جميع الأنواع
             </option>
             <option
               value="consultation"
-              className="bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
+              className="bg-card text-card-foreground"
             >
               استشارة
             </option>
             <option
               value="training"
-              className="bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
+              className="bg-card text-card-foreground"
             >
               تدريب
             </option>
             <option
               value="meeting"
-              className="bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
+              className="bg-card text-card-foreground"
             >
               اجتماع
             </option>
             <option
               value="demo"
-              className="bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
+              className="bg-card text-card-foreground"
             >
               عرض توضيحي
             </option>
@@ -146,7 +146,7 @@ export const AppointmentsFilters: React.FC<AppointmentsFiltersProps> = ({
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+          <label className="block text-sm font-medium text-foreground mb-2">
             من تاريخ
           </label>
           <DateInput
@@ -154,12 +154,12 @@ export const AppointmentsFilters: React.FC<AppointmentsFiltersProps> = ({
             onChange={(e) =>
               onFilterChange({ ...filters, dateFrom: e.target.value })
             }
-            className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:focus:ring-indigo-400"
+            className="w-full px-3 py-2 border border-input rounded-md bg-card text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
           />
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+          <label className="block text-sm font-medium text-foreground mb-2">
             إلى تاريخ
           </label>
           <DateInput
@@ -167,7 +167,7 @@ export const AppointmentsFilters: React.FC<AppointmentsFiltersProps> = ({
             onChange={(e) =>
               onFilterChange({ ...filters, dateTo: e.target.value })
             }
-            className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:focus:ring-indigo-400"
+            className="w-full px-3 py-2 border border-input rounded-md bg-card text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
           />
         </div>
       </div>
@@ -175,7 +175,7 @@ export const AppointmentsFilters: React.FC<AppointmentsFiltersProps> = ({
       <div className="mt-4">
         <button
           onClick={onResetFilters}
-          className="px-4 py-2 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-md hover:bg-gray-200 dark:hover:bg-gray-600 focus:outline-none focus:ring-2 focus:ring-gray-500 dark:focus:ring-gray-400 transition-colors"
+          className="px-4 py-2 bg-muted text-foreground rounded-md hover:bg-muted/70 focus:outline-none focus:ring-2 focus:ring-ring transition-colors"
         >
           إعادة تعيين
         </button>

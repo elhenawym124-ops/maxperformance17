@@ -38,7 +38,7 @@ export const AffiliatesTable: React.FC<AffiliatesTableProps> = ({
   return (
     <div
       className={`rounded-xl border ${
-        isDark ? "border-gray-700 bg-muted" : "border-gray-200 bg-white"
+        isDark ? "border-border bg-muted" : "border-border/70 bg-card"
       } overflow-hidden shadow-sm`}
     >
       <div className="p-3 md:p-0">
@@ -46,7 +46,7 @@ export const AffiliatesTable: React.FC<AffiliatesTableProps> = ({
           <table className="block min-w-full md:table md:divide-y md:divide-border dark:md:divide-border">
             <thead
               className={`hidden md:table-header-group ${
-                isDark ? "bg-gray-900/50" : "bg-gray-50"
+                isDark ? "bg-foreground" : "bg-muted/30"
               }`}
             >
               <tr>
@@ -76,8 +76,8 @@ export const AffiliatesTable: React.FC<AffiliatesTableProps> = ({
             <tbody
               className={`block space-y-3 md:table-row-group md:space-y-0 ${
                 isDark
-                  ? "md:bg-gray-800 md:divide-border"
-                  : "md:bg-white md:divide-border"
+                  ? "bg-foreground md:divide-border"
+                  : "md:bg-card md:divide-border"
               } md:divide-y`}
             >
               {filteredAffiliates.map((affiliate) => (
@@ -105,7 +105,7 @@ export const AffiliatesTable: React.FC<AffiliatesTableProps> = ({
       {filteredAffiliates.length === 0 && (
         <div
           className={`p-20 text-center flex flex-col items-center ${
-            isDark ? "text-gray-500" : "text-gray-400"
+            isDark ? "text-muted-foreground" : "text-muted-foreground"
           }`}
         >
           <UserGroupIcon className="h-12 w-12 mb-4 opacity-20" />

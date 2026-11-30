@@ -79,35 +79,35 @@ export const STATUS_META: Record<
 > = {
   PENDING: {
     label: "معلق",
-    color: "#F59E0B",
+    color: "var(--color-warning)",
     pill: "border-amber-500/20 text-warning bg-warning/10",
   },
   APPROVED: {
     label: "معتمد",
-    color: "#0EA5E9",
+    color: "var(--color-info)",
     pill: "border-sky-500/20 text-info bg-info/10",
   },
   REJECTED: {
     label: "مرفوض",
-    color: "#F43F5E",
+    color: "var(--color-destructive)",
     pill: "border-rose-500/20 text-destructive bg-destructive/10",
   },
   COMPLETED: {
     label: "مكتمل",
-    color: "#10B981",
+    color: "var(--color-success)",
     pill: "border-emerald-500/20 text-success bg-success/10",
   },
 };
 
 export const PALETTE = [
-  "#E11D48",
-  "#F59E0B",
-  "#0EA5E9",
-  "#10B981",
-  "#8B5CF6",
-  "#F97316",
-  "#06B6D4",
-  "#84CC16",
-  "#6366F1",
-  "#EC4899",
+  "var(--color-destructive)",
+  "var(--color-warning)",
+  "var(--color-info)",
+  "var(--color-success)",
+  "var(--color-primary)",
+  "var(--color-warning)",
+  "var(--color-info)",
+  "var(--color-success)",
+  "var(--color-primary)",
+  "var(--color-destructive)",
 ];

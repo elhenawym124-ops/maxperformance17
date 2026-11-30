@@ -35,8 +35,8 @@ export const AffiliateRowActions: React.FC<AffiliateRowActionsProps> = ({
           <span
             className={`rounded-lg border px-3 py-1.5 text-center text-xs col-span-2 md:col-span-1 ${
               isDark
-                ? "border-orange-500/30 bg-warning/10 text-warning"
-                : "border-orange-200 bg-warning/10 text-warning"
+                ? "border-warning/30 bg-warning/10 text-warning"
+                : "border-warning/20 bg-warning/10 text-warning"
             }`}
           >
             الملف غير مكتمل
@@ -46,8 +46,8 @@ export const AffiliateRowActions: React.FC<AffiliateRowActionsProps> = ({
             to={`/affiliates/management/${affiliate.id}`}
             className={`rounded-lg border px-3 py-1.5 text-center text-xs font-semibold transition ${
               isDark
-                ? "border-indigo-500/30 bg-primary/10 text-primary hover:bg-primary/20"
-                : "border-indigo-200 bg-primary/10 text-primary hover:bg-primary"
+                ? "border-info/30 bg-primary/10 text-primary hover:bg-primary/20"
+                : "border-info/20 bg-primary/10 text-primary hover:bg-primary"
             }`}
           >
             فتح الملف
@@ -59,8 +59,8 @@ export const AffiliateRowActions: React.FC<AffiliateRowActionsProps> = ({
           disabled={affiliate.isMissingRecord}
           className={`text-xs px-2 py-1.5 rounded-lg border outline-none focus:ring-2 focus:ring-primary ${
             isDark
-              ? "bg-gray-900 border-border text-muted-foreground"
-              : "bg-white border-border"
+              ? "bg-foreground border-border text-muted-foreground"
+              : "bg-card border-border"
           }`}
         >
           <option value="PENDING">مراجعة الطلب</option>
@@ -73,8 +73,8 @@ export const AffiliateRowActions: React.FC<AffiliateRowActionsProps> = ({
           disabled={affiliate.isMissingRecord}
           className={`inline-flex items-center justify-center gap-1 rounded-lg border px-3 py-1.5 text-xs transition ${
             isDark
-              ? "border-gray-700 bg-muted text-muted-foreground hover:bg-muted"
-              : "border-gray-200 bg-white text-foreground hover:bg-muted"
+              ? "border-border bg-muted text-muted-foreground hover:bg-muted"
+              : "border-border/70 bg-card text-foreground hover:bg-muted"
           } disabled:opacity-50`}
         >
           <AdjustmentsHorizontalIcon className="h-4 w-4" />
@@ -85,8 +85,8 @@ export const AffiliateRowActions: React.FC<AffiliateRowActionsProps> = ({
           onClick={() => openReviewHistory(affiliate)}
           className={`rounded-lg border px-3 py-1.5 text-xs transition ${
             isDark
-              ? "border-gray-700 bg-muted text-muted-foreground hover:bg-muted"
-              : "border-gray-200 bg-white text-foreground hover:bg-muted"
+              ? "border-border bg-muted text-muted-foreground hover:bg-muted"
+              : "border-border/70 bg-card text-foreground hover:bg-muted"
           }`}
         >
           سجل المراجعة
