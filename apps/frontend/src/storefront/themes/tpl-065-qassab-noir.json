@@ -21,7 +21,7 @@
       "ring": "105 15% 27%"
     },
     "typography": {
-      "headingFont": "\"Playfair Display\", \"IBM Plex Sans Arabic\", Georgia, serif",
+      "headingFont": "\"IBM Plex Sans Arabic\", \"Playfair Display\", Georgia, serif",
       "bodyFont": "Cairo, \"IBM Plex Sans Arabic\", sans-serif",
       "baseSize": "16px",
       "direction": "rtl"
