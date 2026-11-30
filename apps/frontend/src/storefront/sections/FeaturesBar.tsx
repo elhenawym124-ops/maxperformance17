@@ -371,6 +371,56 @@ const FeaturesBar: React.FC<FeaturesBarProps> = ({ section, settings }) => {
   }
 
   if (isButcherProofBoard) {
+    const isLight = Boolean(
+      theme.tokens?.colors?.background &&
+      (theme.tokens.colors.background.includes('100%') ||
+       theme.tokens.colors.background.includes('98%') ||
+       theme.tokens.colors.background.includes('97%'))
+    );
+
+    if (isLight) {
+      return (
+        <section className="relative overflow-hidden bg-white border-y border-[#e5e3dc] py-6 text-[#1c1c1c]">
+          <div className="container mx-auto px-4 md:px-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x sm:rtl:divide-x-reverse divide-[#e5e3dc]">
+              {items.slice(0, 4).map((item, idx) => {
+                const rawIcon = String(item.icon || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+                const IconComponent =
+                  ICONS[item.icon || ''] ||
+                  ICONS[rawIcon] ||
+                  (rawIcon.includes('shield') ? ICONS['shield-check'] : null) ||
+                  (rawIcon.includes('scale') ? ICONS['scale'] : null) ||
+                  (rawIcon.includes('thermo') || rawIcon.includes('snow') ? ICONS['thermometersnowflake'] || ICONS['snowflake'] : null) ||
+                  (rawIcon.includes('truck') ? ICONS['truck'] : null) ||
+                  ICONS[ICON_KEYS[idx % ICON_KEYS.length]!]!;
+
+                return (
+                  <div
+                    key={`${item.title}-${idx}`}
+                    className="flex items-center gap-3.5 px-4 py-3.5 lg:justify-center"
+                  >
+                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#f4f6f2] text-[#3e4f3a]">
+                      <IconComponent className="h-6 w-6 stroke-[1.75]" />
+                    </div>
+                    <div className="min-w-0 text-start">
+                      <h4 className="text-sm font-black text-[#1c1c1c] leading-tight">
+                        {item.title}
+                      </h4>
+                      {item.description ? (
+                        <p className="mt-0.5 text-xs text-[#666] leading-snug">
+                          {item.description}
+                        </p>
+                      ) : null}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+      );
+    }
+
     return (
       <section className="relative overflow-hidden bg-[#080706] py-12 text-[#f4ead8] md:py-16">
         <div className="pointer-events-none absolute inset-0 opacity-[0.22] [background-image:linear-gradient(90deg,rgba(255,255,255,0.055)_0_1px,transparent_1px_104px),linear-gradient(180deg,rgba(255,255,255,0.04)_0_1px,transparent_1px_68px)]" />

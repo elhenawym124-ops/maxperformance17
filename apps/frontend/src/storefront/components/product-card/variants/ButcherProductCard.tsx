@@ -17,7 +17,11 @@ export const ButcherProductCard: React.FC<{ ctrl: ProductCardController }> = ({ 
     formattedComparePrice,
     handleAddToCart,
     actionLabel,
+    theme,
   } = ctrl;
+
+  const bgToken = theme?.tokens?.colors?.background || '';
+  const isLight = bgToken.includes('100%') || bgToken.includes('98%') || bgToken.includes('95%');
 
   const rawWeightOptions = Array.from(
     new Set(
@@ -50,11 +54,15 @@ export const ButcherProductCard: React.FC<{ ctrl: ProductCardController }> = ({ 
 
   return (
     <CardShell
-      className="group flex h-full flex-col overflow-hidden border border-[#37312c] bg-[#120d0e] transition-all duration-500 hover:-translate-y-1 hover:border-[#c5a059]/70 hover:shadow-[0_24px_60px_-20px_rgba(197,160,89,0.3)]"
+      className={`group flex h-full flex-col overflow-hidden transition-all duration-500 hover:-translate-y-1 ${
+        isLight
+          ? 'border border-[#e5e3dc] bg-white text-[#1c1c1c] hover:border-[#3e4f3a]/50 hover:shadow-[0_20px_50px_-20px_rgba(62,79,58,0.22)]'
+          : 'border border-[#37312c] bg-[#120d0e] hover:border-[#c5a059]/70 hover:shadow-[0_24px_60px_-20px_rgba(197,160,89,0.3)]'
+      }`}
       style={{ borderRadius: '1.25rem' }}
     >
       {/* Image */}
-      <div className="relative aspect-[4/3] sm:aspect-[4/5] overflow-hidden bg-[#1a0506]">
+      <div className={`relative aspect-[4/3] sm:aspect-[4/5] overflow-hidden ${isLight ? 'bg-[#faf8f5]' : 'bg-[#1a0506]'}`}>
         <StorefrontProductImage
           candidates={imageCandidates}
           alt={name}
@@ -67,36 +75,76 @@ export const ButcherProductCard: React.FC<{ ctrl: ProductCardController }> = ({ 
           width="400"
           height="500"
           className="h-full w-full object-cover opacity-90 transition-all duration-700 group-hover:scale-105 group-hover:opacity-100"
-          fallback={renderImageFallback('bg-[#2a0809]')}
+          fallback={renderImageFallback(isLight ? 'bg-[#faf8f5]' : 'bg-[#2a0809]')}
         />
         {/* Gradient Overlay */}
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#120d0e] via-[#120d0e]/30 to-transparent opacity-80" />
+        <div
+          className={`pointer-events-none absolute inset-0 ${
+            isLight
+              ? 'bg-gradient-to-t from-black/55 via-black/10 to-transparent opacity-60'
+              : 'bg-gradient-to-t from-[#120d0e] via-[#120d0e]/30 to-transparent opacity-80'
+          }`}
+        />
 
         {/* Badges */}
         <div className="absolute start-3 top-3 flex flex-wrap gap-1.5">
-          <span className="rounded bg-[#8f1d2b] px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-[#fff4dc] shadow-md border border-[#c5a059]/30">
+          <span
+            className={`rounded px-2.5 py-1 text-[10px] font-black uppercase tracking-wider shadow-md ${
+              isLight
+                ? 'bg-[#3e4f3a] text-white border-none'
+                : 'border border-[#c5a059]/30 bg-[#8f1d2b] text-[#fff4dc]'
+            }`}
+          >
             {butcherFreshBadge}
           </span>
-          <span className="rounded bg-[#0b0908]/85 backdrop-blur-md px-2 py-1 text-[9px] font-bold text-[#d7b674] border border-[#d7b674]/30">
+          <span
+            className={`rounded px-2 py-1 text-[9px] font-bold backdrop-blur-md ${
+              isLight
+                ? 'border border-[#e5e3dc] bg-white/90 text-[#3e4f3a]'
+                : 'border border-[#d7b674]/30 bg-[#0b0908]/85 text-[#d7b674]'
+            }`}
+          >
             {prefersArabicCopy ? 'فاكيوم مفرغ' : 'Vacuum'}
           </span>
         </div>
 
         <div className="absolute end-3 top-3">
-          <div className="flex h-8 w-8 items-center justify-center rounded-full border border-white/10 bg-black/50 text-[#c5a059] backdrop-blur-md">
+          <div
+            className={`flex h-8 w-8 items-center justify-center rounded-full border backdrop-blur-md ${
+              isLight
+                ? 'border-black/10 bg-white/80 text-[#3e4f3a]'
+                : 'border-white/10 bg-black/50 text-[#c5a059]'
+            }`}
+          >
             <Sparkles size={14} />
           </div>
         </div>
 
         {/* Price Floating */}
         <div className="absolute bottom-3 start-3 end-3 flex items-end justify-between">
-          <div className="rounded-lg bg-[#0b0908]/95 px-3 py-1.5 backdrop-blur-md border border-[#c5a059]/40 shadow-xl">
+          <div
+            className={`rounded-lg px-3 py-1.5 backdrop-blur-md shadow-xl border ${
+              isLight
+                ? 'border-[#e5e3dc] bg-white/95 text-[#1c1c1c]'
+                : 'border-[#c5a059]/40 bg-[#0b0908]/95 text-[#d7b674]'
+            }`}
+          >
             <div className="flex items-baseline gap-1.5">
-              <span className="text-xl font-black text-[#d7b674] tabular-nums font-mono">{formattedPrice}</span>
-              <span className="text-[10px] font-bold text-[#b7ab9c]">/ كجم</span>
+              <span
+                className={`text-xl font-black tabular-nums font-mono ${
+                  isLight ? 'text-[#3e4f3a]' : 'text-[#d7b674]'
+                }`}
+              >
+                {formattedPrice}
+              </span>
+              <span className={`text-[10px] font-bold ${isLight ? 'text-[#6e6a64]' : 'text-[#b7ab9c]'}`}>
+                / كجم
+              </span>
             </div>
             {formattedComparePrice && (
-              <p className="text-[11px] text-[#81756b] line-through tabular-nums">{formattedComparePrice}</p>
+              <p className={`text-[11px] line-through tabular-nums ${isLight ? 'text-black/40' : 'text-[#81756b]'}`}>
+                {formattedComparePrice}
+              </p>
             )}
           </div>
         </div>
@@ -105,38 +153,66 @@ export const ButcherProductCard: React.FC<{ ctrl: ProductCardController }> = ({ 
       {/* Info Section */}
       <div className="flex flex-1 flex-col justify-between gap-3 p-4 sm:p-5">
         <div className="space-y-2">
-          <div className="flex items-center justify-between text-[10px] font-black uppercase tracking-wider text-[#d7b674]/80">
+          <div
+            className={`flex items-center justify-between text-[10px] font-black uppercase tracking-wider ${
+              isLight ? 'text-[#b68a58]' : 'text-[#d7b674]/80'
+            }`}
+          >
             <span>{butcherCutType}</span>
-            <span className="text-[#81756b]">{prefersArabicCopy ? 'خالي من الهرمونات' : 'Organic/Pure'}</span>
+            <span className={isLight ? 'text-[#6e6a64]' : 'text-[#81756b]'}>
+              {prefersArabicCopy ? 'خالي من الهرمونات' : 'Organic/Pure'}
+            </span>
           </div>
 
-          <h3 className="font-heading text-lg font-black leading-snug text-[#fff7e8] group-hover:text-[#d7b674] transition-colors line-clamp-2">
+          <h3
+            className={`font-heading text-lg font-black leading-snug transition-colors line-clamp-2 ${
+              isLight
+                ? 'text-[#1c1c1c] group-hover:text-[#3e4f3a]'
+                : 'text-[#fff7e8] group-hover:text-[#d7b674]'
+            }`}
+          >
             {name}
           </h3>
 
           {/* Butcher Spec Badges */}
           <div className="grid grid-cols-2 gap-1.5 pt-1 text-[10px]">
-            <div className="flex items-center gap-1.5 rounded-lg border border-[#37312c] bg-[#1a1412] px-2 py-1 text-[#d6cbbb]">
-              <Scissors size={11} className="text-[#d7b674] shrink-0" />
+            <div
+              className={`flex items-center gap-1.5 rounded-lg border px-2 py-1 ${
+                isLight
+                  ? 'border-[#e5e3dc] bg-[#faf8f5] text-[#3e4f3a]'
+                  : 'border-[#37312c] bg-[#1a1412] text-[#d6cbbb]'
+              }`}
+            >
+              <Scissors size={11} className={`shrink-0 ${isLight ? 'text-[#3e4f3a]' : 'text-[#d7b674]'}`} />
               <span className="truncate">{prefersArabicCopy ? '8 خيارات تقطيع' : '8 Cut Styles'}</span>
             </div>
-            <div className="flex items-center gap-1.5 rounded-lg border border-[#37312c] bg-[#1a1412] px-2 py-1 text-[#d6cbbb]">
-              <ShieldCheck size={11} className="text-[#d7b674] shrink-0" />
+            <div
+              className={`flex items-center gap-1.5 rounded-lg border px-2 py-1 ${
+                isLight
+                  ? 'border-[#e5e3dc] bg-[#faf8f5] text-[#3e4f3a]'
+                  : 'border-[#37312c] bg-[#1a1412] text-[#d6cbbb]'
+              }`}
+            >
+              <ShieldCheck size={11} className={`shrink-0 ${isLight ? 'text-[#3e4f3a]' : 'text-[#d7b674]'}`} />
               <span className="truncate">{prefersArabicCopy ? 'تغليف فاكيوم' : 'Vacuum Sealed'}</span>
             </div>
           </div>
 
           {/* Weight Chips */}
           <div className="space-y-1 pt-1">
-            <div className="flex items-center gap-1 text-[10px] text-[#b7ab9c]">
-              <Scale size={11} className="text-[#d7b674]" />
+            <div className={`flex items-center gap-1 text-[10px] ${isLight ? 'text-[#6e6a64]' : 'text-[#b7ab9c]'}`}>
+              <Scale size={11} className={isLight ? 'text-[#3e4f3a]' : 'text-[#d7b674]'} />
               <span>{prefersArabicCopy ? 'الأوزان المتاحة:' : 'Available Weights:'}</span>
             </div>
             <div className="flex flex-wrap gap-1.5">
               {butcherWeightOptions.map((w) => (
                 <span
                   key={w}
-                  className="rounded border border-[#4a4138] bg-[#15110f] px-2 py-0.5 text-[10px] font-bold text-[#e6dcce]"
+                  className={`rounded border px-2 py-0.5 text-[10px] font-bold ${
+                    isLight
+                      ? 'border-[#dcd9d0] bg-[#faf8f5] text-[#2c2c2c]'
+                      : 'border-[#4a4138] bg-[#15110f] text-[#e6dcce]'
+                  }`}
                 >
                   {w}
                 </span>
@@ -149,7 +225,11 @@ export const ButcherProductCard: React.FC<{ ctrl: ProductCardController }> = ({ 
         <div className="pt-2">
           <button
             onClick={handleAddToCart}
-            className="group/btn relative flex h-11 w-full items-center justify-center gap-2 overflow-hidden rounded-xl border border-[#c5a059] bg-[#c5a059] text-[11px] font-black uppercase tracking-wider text-[#120d0b] transition-all hover:bg-[#d7b674] hover:shadow-[0_4px_24px_rgba(197,160,89,0.35)]"
+            className={`group/btn relative flex h-11 w-full items-center justify-center gap-2 overflow-hidden rounded-xl text-[11px] font-black uppercase tracking-wider transition-all ${
+              isLight
+                ? 'bg-[#3e4f3a] text-white hover:bg-[#4a5b44] hover:shadow-[0_4px_24px_rgba(62,79,58,0.35)] border-none'
+                : 'border border-[#c5a059] bg-[#c5a059] text-[#120d0b] hover:bg-[#d7b674] hover:shadow-[0_4px_24px_rgba(197,160,89,0.35)]'
+            }`}
           >
             <span className="relative z-10 flex items-center justify-center gap-1.5">
               <span>{prefersArabicCopy ? 'تخصيص التقطيع والطلب' : 'CUSTOMIZE & ORDER'}</span>

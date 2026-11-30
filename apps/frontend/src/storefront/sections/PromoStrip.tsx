@@ -25,6 +25,8 @@ const isExternalHref = (href: string) => /^(https?:\/\/|mailto:|tel:)/i.test(hre
 const PromoStrip: React.FC<PromoStripProps> = ({ section, settings }) => {
   const { theme } = useStorefrontTheme();
   const location = useLocation();
+  const bgToken = theme?.tokens?.colors?.background || '';
+  const isLight = bgToken.includes('100%') || bgToken.includes('98%') || bgToken.includes('95%');
   const isSoleaFemme = theme.id === 'solea-femme';
   const isWomenFashion = theme.id === 'women-fashion-eg';
   const isFakhama = theme.id === 'fakhama-elite';
@@ -72,6 +74,47 @@ const PromoStrip: React.FC<PromoStripProps> = ({ section, settings }) => {
   }
 
   if (isButcherProofMarquee) {
+    if (isLight) {
+      return (
+        <section className="w-full bg-[#3e4f3a] text-white py-3 md:py-3.5 tracking-wide shadow-sm">
+          <div className="container mx-auto px-4 text-center">
+            <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-4 text-xs sm:text-sm font-bold tracking-wider uppercase">
+              <span className="inline-flex items-center gap-1.5 font-black text-[#e8f0e6]">
+                {badge}
+              </span>
+              <span className="hidden sm:inline text-white/40">·</span>
+              <span className="text-white/95">{message}</span>
+              {chips.map((chip, index) => (
+                <React.Fragment key={`${chip}-${index}`}>
+                  <span className="text-white/40">·</span>
+                  <span className="text-[#f4f6f3]">{chip}</span>
+                </React.Fragment>
+              ))}
+              {ctaHref ? (
+                isExternalHref(ctaHref) ? (
+                  <a
+                    href={ctaHref}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="ms-2 inline-flex items-center underline decoration-white/60 hover:decoration-white font-black text-xs text-white"
+                  >
+                    {ctaText} &rarr;
+                  </a>
+                ) : (
+                  <Link
+                    to={ctaHref}
+                    className="ms-2 inline-flex items-center underline decoration-white/60 hover:decoration-white font-black text-xs text-white"
+                  >
+                    {ctaText} &rarr;
+                  </Link>
+                )
+              ) : null}
+            </div>
+          </div>
+        </section>
+      );
+    }
+
     return (
       <section className="relative overflow-hidden border-y border-[#37312c] bg-[#080706] text-[#f4ead8]">
         <div className="pointer-events-none absolute inset-0 opacity-[0.22] [background-image:repeating-linear-gradient(135deg,rgba(255,255,255,0.08)_0_1px,transparent_1px_18px)]" />

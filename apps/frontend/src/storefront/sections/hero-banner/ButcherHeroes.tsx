@@ -1,6 +1,7 @@
 ﻿import React from "react";
 import type { HeroVariantProps } from "./heroTypes";
 import { renderHeroAction } from "./heroActions";
+import { useStorefrontTheme } from "../../engine/ThemeProvider";
 
 export function ButcherCounterHero(props: HeroVariantProps) {
   const leadImage = props.backgroundImage || props.panel.image;
@@ -55,7 +56,65 @@ export function ButcherCounterHero(props: HeroVariantProps) {
 }
 
 export function ButcherAtelierHero(props: HeroVariantProps) {
+  const { theme } = useStorefrontTheme();
+  const isLight = Boolean(
+    theme.tokens?.colors?.background &&
+    (theme.tokens.colors.background.includes('100%') ||
+     theme.tokens.colors.background.includes('98%') ||
+     theme.tokens.colors.background.includes('97%'))
+  );
   const heroImage = props.backgroundImage || props.panel.image;
+
+  if (isLight) {
+    return (
+      <section className="relative min-h-[65vh] md:min-h-[75vh] overflow-hidden bg-[#242b22]">
+        <div className="absolute inset-0 z-0">
+          {heroImage && (
+            <img
+              src={heroImage}
+              className="h-full w-full object-cover opacity-80 transition-transform duration-[10s] hover:scale-105"
+              alt={props.title}
+            />
+          )}
+          <div className="absolute inset-0 bg-gradient-to-r from-black/85 via-black/45 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
+        </div>
+
+        <div className="container mx-auto relative z-10 flex min-h-[65vh] md:min-h-[75vh] flex-col justify-center px-4 py-12 md:px-6 md:py-16">
+          <div className="max-w-2xl space-y-5">
+            <div className="flex items-center gap-3">
+              <span className="inline-flex rounded-sm bg-[#3e4f3a] px-3 py-1 text-[10px] font-black uppercase tracking-[0.2em] text-white shadow-md">
+                {props.eyebrow || "CERTIFIED ORGANIC MEAT"}
+              </span>
+            </div>
+
+            <h1 className="font-heading text-4xl sm:text-5xl md:text-6xl font-black leading-[1.12] tracking-tight text-white">
+              {props.title}
+            </h1>
+
+            <p className="max-w-lg text-sm sm:text-base leading-relaxed text-white/85">
+              {props.subtitle}
+            </p>
+
+            <div className="flex flex-wrap gap-3.5 pt-3">
+              {renderHeroAction(
+                props.primaryHref,
+                props.ctaText,
+                "group relative overflow-hidden rounded-sm bg-[#3e4f3a] px-8 py-3.5 text-xs font-black uppercase tracking-wider text-white transition-all hover:bg-[#4a5b44] shadow-lg"
+              )}
+              {props.secondaryCtaText &&
+                renderHeroAction(
+                  props.secondaryHref,
+                  props.secondaryCtaText,
+                  "group relative overflow-hidden rounded-sm border-2 border-white bg-transparent px-8 py-3.5 text-xs font-black uppercase tracking-wider text-white transition-all hover:bg-white hover:text-[#1c1c1c]"
+                )}
+            </div>
+          </div>
+        </div>
+      </section>
+    );
+  }
+
   return (
     <section className="relative min-h-[75vh] md:min-h-[82vh] overflow-hidden bg-[#121212]">
       <div className="absolute inset-0 z-0">
