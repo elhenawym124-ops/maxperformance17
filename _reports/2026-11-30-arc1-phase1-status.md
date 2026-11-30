@@ -93,6 +93,14 @@ Time:        3.465 s
 
 ## 4) الكوميت والنشر
 
-- **SHA:** يُسجّل بعد الكوميت في رسالة التسليم (الملف ده جزء من الكوميت نفسه).
-- **رسالة الكوميت:** `feat(agent-reports): metrics+tags schema, search/export/changes API, governance (ARC-1 P1+P2+P6)`
-- **النشر:** run الـdeploy بيتابع بعد الـpush؛ خطوتا `Run Agent Reports Regression Tests` و`Run Deployment Script on Server` لازم `success`.
+- **SHA النهائي بعد الـrebase:** `ab84d85deff3f81f077e4d90574be20bbd00bfda` (رسالة: `feat(agent-reports): metrics+tags schema, search/export/changes API, governance (ARC-1 P1+P2+P6)`).
+- **الـpush:** `git -c http.proxy= push origin HEAD:main` → `ca4bedc4f..ab84d85de  HEAD -> main`. (الـpush الأول اترفض: remote كان فيه 3 كوميتات جديدة → `git pull --rebase origin main` نجح بدون تعارض، وأُعيد تشغيل البوابات الأربع بعد الـrebase وكلها خضراء.)
+- **Deploy run:** `46330358702` — **completed success**.
+  - `Run Agent Reports Regression Tests` → **success**
+  - `Run Deployment Script on Server` → **success** (not skipped)
+- **فحص حي (بعد النشر):**
+  - `GET https://api.maxp.online/api/v1/health` → `build.gitSha: "ab84d85de"` · `database: Connected` · `integrity: OK`.
+  - `GET /api/v1/agent-reports/changes?from=2026-11-01&to=2026-11-29&limit=50` → 200 · **50 عنصر** · `byType: {ai-update:6, github-daily:6, agent-skills:5, competitor-daily:17, competitor-analysis:16}` · `range: 2026-11-01T00:00:00Z → 2026-11-29T23:59:59.999Z` (fallback التقارير القديمة شغال على بيانات الإنتاج).
+  - `GET /api/v1/agent-reports/reports?from=2026-11-01&to=2026-11-29&page=1&limit=3` → 200 · `pagination {page:1, pageSize:3, total:65, totalPages:22}`.
+  - `GET /api/v1/agent-reports/reports/all/export?format=csv` → 200 · `Content-Type: text/csv; charset=utf-8` · `content-disposition: attachment; filename="agent-reports.csv"` · 66 سطر (هيدر + 65 تقرير) والهيدر مطابق للتكت حرفيًا.
+
