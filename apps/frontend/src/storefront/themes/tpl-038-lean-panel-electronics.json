@@ -5,12 +5,12 @@
   "direction": "rtl",
   "tokens": {
     "colors": {
-      "primary": "210 12% 20%",
+      "primary": "203 100% 38%",
       "primaryForeground": "0 0% 100%",
       "secondary": "210 10% 93%",
       "secondaryForeground": "210 14% 18%",
-      "accent": "158 62% 38%",
-      "accentForeground": "0 0% 100%",
+      "accent": "41 96% 59%",
+      "accentForeground": "30 30% 12%",
       "background": "0 0% 100%",
       "foreground": "210 16% 12%",
       "muted": "210 10% 96%",
@@ -18,7 +18,7 @@
       "border": "210 12% 89%",
       "card": "0 0% 100%",
       "cardForeground": "210 16% 12%",
-      "ring": "158 62% 38%"
+      "ring": "203 100% 38%"
     },
     "typography": {
       "headingFont": "Cairo, sans-serif",
@@ -45,8 +45,8 @@
   },
   "preview": {
     "colors": [
-      "210 12% 20%",
-      "158 62% 38%",
+      "203 100% 38%",
+      "41 96% 59%",
       "0 0% 100%"
     ],
     "imageUrl": "/assets/themes/tpl-038-lean-panel-electronics/preview.png"

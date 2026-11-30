@@ -5,20 +5,20 @@
   "direction": "rtl",
   "tokens": {
     "colors": {
-      "primary": "356 62% 42%",
+      "primary": "359 23% 47%",
       "primaryForeground": "0 0% 100%",
       "secondary": "36 30% 94%",
       "secondaryForeground": "20 15% 18%",
-      "accent": "152 28% 34%",
+      "accent": "176 13% 45%",
       "accentForeground": "0 0% 100%",
-      "background": "40 33% 98%",
-      "foreground": "20 14% 14%",
+      "background": "60 8% 97%",
+      "foreground": "218 42% 19%",
       "muted": "36 22% 93%",
       "mutedForeground": "20 8% 42%",
       "border": "36 18% 86%",
       "card": "0 0% 100%",
       "cardForeground": "20 14% 14%",
-      "ring": "356 62% 42%"
+      "ring": "359 23% 47%"
     },
     "typography": {
       "headingFont": "Alexandria, Cairo, sans-serif",
@@ -48,9 +48,9 @@
   },
   "preview": {
     "colors": [
-      "356 62% 42%",
-      "152 28% 34%",
-      "40 33% 98%"
+      "359 23% 47%",
+      "176 13% 45%",
+      "60 8% 97%"
     ],
     "imageUrl": "/assets/themes/tpl-066-lahma-fresh/preview.png"
   },

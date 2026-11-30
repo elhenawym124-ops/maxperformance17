@@ -5,11 +5,11 @@
   "direction": "rtl",
   "tokens": {
     "colors": {
-      "primary": "92 36% 28%",
-      "primaryForeground": "0 0% 100%",
+      "primary": "85 86% 36%",
+      "primaryForeground": "90 25% 12%",
       "secondary": "40 44% 92%",
       "secondaryForeground": "92 30% 16%",
-      "accent": "6 74% 48%",
+      "accent": "0 77% 54%",
       "accentForeground": "0 0% 100%",
       "background": "42 34% 97%",
       "foreground": "92 20% 12%",
@@ -18,7 +18,7 @@
       "border": "40 18% 86%",
       "card": "0 0% 100%",
       "cardForeground": "92 20% 12%",
-      "ring": "6 74% 48%"
+      "ring": "85 86% 36%"
     },
     "typography": {
       "headingFont": "Alexandria, Almarai, sans-serif",
@@ -45,8 +45,8 @@
   },
   "preview": {
     "colors": [
-      "92 36% 28%",
-      "6 74% 48%",
+      "85 86% 36%",
+      "0 77% 54%",
       "42 34% 97%"
     ],
     "imageUrl": "/assets/themes/tpl-062-khudra-produce/preview.png"

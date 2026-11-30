@@ -5,12 +5,12 @@
   "direction": "rtl",
   "tokens": {
     "colors": {
-      "primary": "193 48% 22%",
+      "primary": "145 48% 38%",
       "primaryForeground": "0 0% 100%",
       "secondary": "190 20% 92%",
       "secondaryForeground": "193 40% 18%",
-      "accent": "38 74% 50%",
-      "accentForeground": "30 40% 10%",
+      "accent": "41 96% 59%",
+      "accentForeground": "30 30% 12%",
       "background": "40 24% 98%",
       "foreground": "195 30% 12%",
       "muted": "190 18% 94%",
@@ -18,7 +18,7 @@
       "border": "190 16% 88%",
       "card": "0 0% 100%",
       "cardForeground": "195 30% 12%",
-      "ring": "193 48% 30%"
+      "ring": "145 48% 38%"
     },
     "typography": {
       "headingFont": "Changa, Cairo, sans-serif",
@@ -45,8 +45,8 @@
   },
   "preview": {
     "colors": [
-      "193 48% 22%",
-      "38 74% 50%",
+      "145 48% 38%",
+      "41 96% 59%",
       "40 24% 98%"
     ],
     "imageUrl": "/assets/themes/tpl-050-marlin-furniture/preview.png"

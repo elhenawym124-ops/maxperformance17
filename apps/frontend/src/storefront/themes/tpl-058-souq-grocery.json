@@ -5,12 +5,12 @@
   "direction": "rtl",
   "tokens": {
     "colors": {
-      "primary": "8 60% 40%",
+      "primary": "0 65% 50%",
       "primaryForeground": "0 0% 100%",
       "secondary": "40 40% 92%",
       "secondaryForeground": "8 46% 18%",
-      "accent": "32 88% 48%",
-      "accentForeground": "24 50% 12%",
+      "accent": "41 96% 59%",
+      "accentForeground": "30 30% 12%",
       "background": "40 46% 97%",
       "foreground": "12 22% 12%",
       "muted": "40 30% 93%",
@@ -18,7 +18,7 @@
       "border": "38 20% 86%",
       "card": "0 0% 100%",
       "cardForeground": "12 22% 12%",
-      "ring": "32 88% 48%"
+      "ring": "0 65% 50%"
     },
     "typography": {
       "headingFont": "Alexandria, Almarai, sans-serif",
@@ -45,8 +45,8 @@
   },
   "preview": {
     "colors": [
-      "8 60% 40%",
-      "32 88% 48%",
+      "0 65% 50%",
+      "41 96% 59%",
       "40 46% 97%"
     ],
     "imageUrl": "/assets/themes/tpl-058-souq-grocery/preview.png"

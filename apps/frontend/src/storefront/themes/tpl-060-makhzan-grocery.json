@@ -5,11 +5,11 @@
   "direction": "rtl",
   "tokens": {
     "colors": {
-      "primary": "22 46% 32%",
+      "primary": "205 28% 46%",
       "primaryForeground": "0 0% 100%",
       "secondary": "40 32% 91%",
       "secondaryForeground": "22 40% 16%",
-      "accent": "152 30% 30%",
+      "accent": "206 28% 36%",
       "accentForeground": "0 0% 100%",
       "background": "40 38% 97%",
       "foreground": "22 16% 12%",
@@ -18,7 +18,7 @@
       "border": "38 18% 85%",
       "card": "0 0% 100%",
       "cardForeground": "22 16% 12%",
-      "ring": "152 30% 30%"
+      "ring": "205 28% 46%"
     },
     "typography": {
       "headingFont": "Readex Pro, Almarai, sans-serif",
@@ -45,8 +45,8 @@
   },
   "preview": {
     "colors": [
-      "22 46% 32%",
-      "152 30% 30%",
+      "205 28% 46%",
+      "206 28% 36%",
       "40 38% 97%"
     ],
     "imageUrl": "/assets/themes/tpl-060-makhzan-grocery/preview.png"
