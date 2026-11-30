@@ -365,14 +365,43 @@ const getDues = async (req, res) => {
     const startOfToday = new Date(now);
     startOfToday.setHours(0, 0, 0, 0);
 
-    // Optional due-date window (dues-tab filters: overdue / today / next N days / custom range)
+    // Optional due-date window (dues-tab filters: overdue / today / next N days / custom range).
+    // Presets are resolved here (server time) so the client clock/timezone can't shift the window.
     const parseDay = (value) => {
       if (!value) return null;
       const parsed = new Date(value);
       return Number.isNaN(parsed.getTime()) ? null : parsed;
     };
-    const rangeFrom = parseDay(req.query.from);
-    const rangeTo = parseDay(req.query.to);
+    const endOfDay = (date) => {
+      const copy = new Date(date);
+      copy.setHours(23, 59, 59, 999);
+      return copy;
+    };
+    const addDays = (date, days) => {
+      const copy = new Date(date);
+      copy.setDate(copy.getDate() + days);
+      return copy;
+    };
+
+    const preset = String(req.query.preset || '').toLowerCase();
+    let rangeFrom = parseDay(req.query.from);
+    let rangeTo = parseDay(req.query.to);
+
+    if (!rangeFrom && !rangeTo) {
+      if (preset === 'overdue') {
+        rangeTo = endOfDay(addDays(startOfToday, -1));
+      } else if (preset === 'today') {
+        rangeFrom = startOfToday;
+        rangeTo = endOfDay(startOfToday);
+      } else if (preset === '7') {
+        rangeFrom = startOfToday;
+        rangeTo = endOfDay(addDays(startOfToday, 7));
+      } else if (preset === '30') {
+        rangeFrom = startOfToday;
+        rangeTo = endOfDay(addDays(startOfToday, 30));
+      }
+    }
+
     if (rangeFrom) rangeFrom.setHours(0, 0, 0, 0);
     if (rangeTo) rangeTo.setHours(23, 59, 59, 999);
     const hasRange = Boolean(rangeFrom || rangeTo);
