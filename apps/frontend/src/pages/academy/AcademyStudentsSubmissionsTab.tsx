@@ -306,7 +306,7 @@ export function AcademyStudentsSubmissionsTab({
                 type="button"
                 disabled={reviewingAction !== null}
                 onClick={() => handleExecuteReview("NEEDS_MORE")}
-                className="px-3 py-1.5 rounded-lg text-xs font-bold bg-warning text-white shadow-xs transition active:scale-[0.98] disabled:opacity-50 flex items-center gap-1"
+                className="px-3 py-1.5 rounded-lg text-xs font-bold bg-warning hover:bg-warning text-white shadow-xs transition active:scale-[0.98] disabled:opacity-50 flex items-center gap-1"
               >
                 {reviewingAction === "NEEDS_MORE" ? (
                   <Loader2 className="w-3 h-3 animate-spin" />
@@ -320,7 +320,7 @@ export function AcademyStudentsSubmissionsTab({
                 type="button"
                 disabled={reviewingAction !== null}
                 onClick={() => handleExecuteReview("ACCEPTED")}
-                className="px-4 py-1.5 rounded-lg text-xs font-bold bg-success text-white shadow-xs transition active:scale-[0.98] disabled:opacity-50 flex items-center gap-1"
+                className="px-4 py-1.5 rounded-lg text-xs font-bold bg-success hover:bg-success text-white shadow-xs transition active:scale-[0.98] disabled:opacity-50 flex items-center gap-1"
               >
                 {reviewingAction === "ACCEPTED" ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />

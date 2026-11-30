@@ -182,11 +182,11 @@ export const EmployeeAnalyticsHeroCards: React.FC<EmployeeAnalyticsHeroCardsProp
         value={summary.totalIncomingConversations}
         hint="العميل بدأها"
         icon={Inbox}
-        gradient="linear-gradient(135deg, #6366f1, #4f46e5)"
+        gradient="linear-gradient(135deg, var(--color-info), var(--color-info))"
         delay={0}
         delta={deltas?.incoming ?? null}
         sparkData={sparkData?.incoming}
-        sparkColor="#6366f1"
+        sparkColor="var(--color-info)"
         reducedMotion={reducedMotion}
       />
       <GlassMetric
@@ -194,11 +194,11 @@ export const EmployeeAnalyticsHeroCards: React.FC<EmployeeAnalyticsHeroCardsProp
         value={summary.totalReplied}
         hint={`من ${summary.totalIncomingConversations} واردة`}
         icon={MessageSquare}
-        gradient="linear-gradient(135deg, #10b981, #059669)"
+        gradient="linear-gradient(135deg, var(--color-success), var(--color-success))"
         delay={60}
         delta={deltas?.replied ?? null}
         sparkData={sparkData?.replied}
-        sparkColor="#10b981"
+        sparkColor="var(--color-success)"
         reducedMotion={reducedMotion}
       />
       <GlassMetric
@@ -206,11 +206,11 @@ export const EmployeeAnalyticsHeroCards: React.FC<EmployeeAnalyticsHeroCardsProp
         value={summary.totalUnreplied}
         hint="بحاجة لمتابعة"
         icon={UserX}
-        gradient="linear-gradient(135deg, #f43f5e, #e11d48)"
+        gradient="linear-gradient(135deg, var(--color-destructive), var(--color-destructive))"
         delay={120}
         delta={deltas?.unreplied ?? null}
         sparkData={sparkData?.unreplied}
-        sparkColor="#f43f5e"
+        sparkColor="var(--color-destructive)"
         reducedMotion={reducedMotion}
       />
       <GlassMetric
@@ -218,11 +218,11 @@ export const EmployeeAnalyticsHeroCards: React.FC<EmployeeAnalyticsHeroCardsProp
         value={summary.totalOutgoingMessages}
         hint="من الموظفين"
         icon={Send}
-        gradient="linear-gradient(135deg, #06b6d4, #0891b2)"
+        gradient="linear-gradient(135deg, var(--color-primary), var(--color-primary))"
         delay={180}
         delta={deltas?.outgoing ?? null}
         sparkData={sparkData?.outgoing}
-        sparkColor="#06b6d4"
+        sparkColor="var(--color-primary)"
         reducedMotion={reducedMotion}
       />
     </div>

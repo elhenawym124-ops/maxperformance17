@@ -285,7 +285,7 @@ export default function AgencyClientPortal() {
                   <div className="flex flex-col sm:flex-row items-center gap-2.5 sm:gap-3">
                     <Button
                       size="lg"
-                      className="w-full sm:w-auto flex-1 font-black bg-success text-white shadow-md shadow-success/20 h-12 rounded-xl text-xs sm:text-sm"
+                      className="w-full sm:w-auto flex-1 font-black bg-success hover:bg-success text-white shadow-md shadow-success/20 h-12 rounded-xl text-xs sm:text-sm"
                       onClick={() => handleAction("approve")}
                       disabled={actionLoading}
                     >
@@ -295,7 +295,7 @@ export default function AgencyClientPortal() {
                     <Button
                       size="lg"
                       variant="outline"
-                      className="w-full sm:w-auto font-black text-destructive border-destructive/20 bg-destructive/10  h-12 rounded-xl text-xs sm:text-sm"
+                      className="w-full sm:w-auto font-black text-destructive border-destructive/20 hover:bg-destructive/10  h-12 rounded-xl text-xs sm:text-sm"
                       onClick={() => setShowFeedbackBox(true)}
                       disabled={actionLoading}
                     >
@@ -324,7 +324,7 @@ export default function AgencyClientPortal() {
                       className="rounded-xl text-base sm:text-sm"
                     />
                     <Button
-                      className="w-full font-black bg-destructive text-white h-12 rounded-xl text-xs sm:text-sm"
+                      className="w-full font-black bg-destructive hover:bg-destructive text-white h-12 rounded-xl text-xs sm:text-sm"
                       onClick={() => handleAction("request_changes")}
                       disabled={actionLoading}
                     >

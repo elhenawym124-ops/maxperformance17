@@ -20,7 +20,6 @@ interface MerchantProfileFormProps {
 }
 
 export const MerchantProfileForm: React.FC<MerchantProfileFormProps> = ({
-  isDark,
   isEditMode,
   formData,
   setFormData,
@@ -31,22 +30,15 @@ export const MerchantProfileForm: React.FC<MerchantProfileFormProps> = ({
   onSubmit,
   onCancel,
 }) => {
-  const cardClass = isDark ? "bg-gray-800 border-border" : "bg-white border-border";
-  const inputClass = `w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary transition ${
-    isDark
-      ? "bg-gray-700 border-border text-white placeholder-muted"
-      : "bg-white border-border text-foreground"
-  }`;
+  const inputClass = "w-full px-4 py-2 border border-input rounded-lg bg-card text-foreground placeholder-muted-foreground focus:ring-2 focus:ring-primary transition";
 
   return (
-    <div className={`rounded-lg border shadow-sm p-6 ${cardClass}`}>
+    <div className="rounded-lg border border-border/70 shadow-sm p-6 bg-card">
       <form onSubmit={onSubmit} className="space-y-6">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div>
             <label
-              className={`block text-sm font-medium mb-2 ${
-                isDark ? "text-gray-300" : "text-gray-700"
-              }`}
+              className="block text-sm font-medium mb-2 text-foreground"
             >
               اسم التاجر
             </label>
@@ -62,9 +54,7 @@ export const MerchantProfileForm: React.FC<MerchantProfileFormProps> = ({
 
           <div>
             <label
-              className={`block text-sm font-medium mb-2 ${
-                isDark ? "text-gray-300" : "text-gray-700"
-              }`}
+              className="block text-sm font-medium mb-2 text-foreground"
             >
               البريد الإلكتروني
             </label>
@@ -80,9 +70,7 @@ export const MerchantProfileForm: React.FC<MerchantProfileFormProps> = ({
 
           <div>
             <label
-              className={`block text-sm font-medium mb-2 ${
-                isDark ? "text-gray-300" : "text-gray-700"
-              }`}
+              className="block text-sm font-medium mb-2 text-foreground"
             >
               الهاتف
             </label>
@@ -97,9 +85,7 @@ export const MerchantProfileForm: React.FC<MerchantProfileFormProps> = ({
 
           <div>
             <label
-              className={`block text-sm font-medium mb-2 ${
-                isDark ? "text-gray-300" : "text-gray-700"
-              }`}
+              className="block text-sm font-medium mb-2 text-foreground"
             >
               نسبة العمولة (%)
             </label>
@@ -124,9 +110,7 @@ export const MerchantProfileForm: React.FC<MerchantProfileFormProps> = ({
 
         <div>
           <label
-            className={`block text-sm font-medium mb-2 ${
-              isDark ? "text-gray-300" : "text-gray-700"
-            }`}
+            className="block text-sm font-medium mb-2 text-foreground"
           >
             العنوان
           </label>
@@ -141,9 +125,7 @@ export const MerchantProfileForm: React.FC<MerchantProfileFormProps> = ({
 
         <div>
           <label
-            className={`block text-sm font-medium mb-2 ${
-              isDark ? "text-gray-300" : "text-gray-700"
-            }`}
+            className="block text-sm font-medium mb-2 text-foreground"
           >
             Webhook URL
           </label>
@@ -156,21 +138,11 @@ export const MerchantProfileForm: React.FC<MerchantProfileFormProps> = ({
           />
         </div>
 
-        <div
-          className={`rounded-lg border p-4 ${
-            isDark
-              ? "border-amber-700 bg-warning/20"
-              : "border-amber-200 bg-warning/10"
-          }`}
-        >
-          <h3
-            className={`font-semibold ${isDark ? "text-amber-200" : "text-amber-900"}`}
-          >
+        <div className="rounded-lg border border-warning/40 p-4 bg-warning/10">
+          <h3 className="font-semibold text-warning-foreground">
             إعدادات التشغيل داخل نظام الأفليت
           </h3>
-          <p
-            className={`mt-1 text-sm ${isDark ? "text-amber-100/80" : "text-amber-800"}`}
-          >
+          <p className="mt-1 text-sm text-warning-foreground/80">
             هذه القيم ملك الشركة: تحدد من أين يخرج الطلب، وأي شركة شحن
             تستخدم، وهل حساب التاجر مفعل أم قيد المراجعة.
           </p>
@@ -179,9 +151,7 @@ export const MerchantProfileForm: React.FC<MerchantProfileFormProps> = ({
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div>
             <label
-              className={`block text-sm font-medium mb-2 ${
-                isDark ? "text-gray-300" : "text-gray-700"
-              }`}
+              className="block text-sm font-medium mb-2 text-foreground"
             >
               طريقة تنفيذ الطلبات
             </label>
@@ -209,9 +179,7 @@ export const MerchantProfileForm: React.FC<MerchantProfileFormProps> = ({
 
           <div>
             <label
-              className={`block text-sm font-medium mb-2 ${
-                isDark ? "text-gray-300" : "text-gray-700"
-              }`}
+              className="block text-sm font-medium mb-2 text-foreground"
             >
               المخزن الافتراضي
             </label>
@@ -247,9 +215,7 @@ export const MerchantProfileForm: React.FC<MerchantProfileFormProps> = ({
 
         <div>
           <label
-            className={`block text-sm font-medium mb-2 ${
-              isDark ? "text-gray-300" : "text-gray-700"
-            }`}
+            className="block text-sm font-medium mb-2 text-foreground"
           >
             شركة الشحن الافتراضية
           </label>
@@ -284,7 +250,7 @@ export const MerchantProfileForm: React.FC<MerchantProfileFormProps> = ({
               disabled={!isEditMode}
               className="w-4 h-4 text-primary border-border rounded focus:ring-primary"
             />
-            <span className={isDark ? "text-gray-300" : "text-gray-700"}>
+            <span className="text-foreground">
               تفعيل الوفاء التلقائي للطلبات
             </span>
           </label>
@@ -299,7 +265,7 @@ export const MerchantProfileForm: React.FC<MerchantProfileFormProps> = ({
               disabled={!isEditMode}
               className="w-4 h-4 text-primary border-border rounded focus:ring-primary"
             />
-            <span className={isDark ? "text-gray-300" : "text-gray-700"}>
+            <span className="text-foreground">
               التاجر نشط
             </span>
           </label>
@@ -310,18 +276,14 @@ export const MerchantProfileForm: React.FC<MerchantProfileFormProps> = ({
             <button
               type="submit"
               disabled={saving}
-              className="flex-1 bg-primary text-white px-6 py-3 rounded-lg hover:bg-primary disabled:opacity-50 disabled:cursor-not-allowed transition font-medium"
+              className="flex-1 bg-primary text-primary-foreground px-6 py-3 rounded-lg hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition font-medium"
             >
               {saving ? "جارٍ الحفظ..." : "حفظ التعديلات"}
             </button>
             <button
               type="button"
               onClick={onCancel}
-              className={`px-6 py-3 border rounded-lg transition font-medium ${
-                isDark
-                  ? "border-gray-600 text-muted-foreground hover:bg-muted"
-                  : "border-gray-300 text-foreground hover:bg-muted"
-              }`}
+              className="px-6 py-3 border border-border rounded-lg transition font-medium text-foreground hover:bg-muted/50"
             >
               إلغاء
             </button>

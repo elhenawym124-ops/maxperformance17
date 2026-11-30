@@ -15,7 +15,6 @@ interface MerchantLinkProductCardProps {
 export const MerchantLinkProductCard: React.FC<
   MerchantLinkProductCardProps
 > = ({
-  isDark,
   linkForm,
   setLinkForm,
   availableProducts,
@@ -24,38 +23,24 @@ export const MerchantLinkProductCard: React.FC<
   linkingProduct,
   onSubmit,
 }) => {
-  const cardClass = isDark ? "bg-gray-800 border-border" : "bg-white border-border";
-  const textMutedClass = isDark ? "text-gray-400" : "text-gray-500";
-  const inputClass = `w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary transition ${
-    isDark
-      ? "bg-gray-700 border-border text-white placeholder-muted"
-      : "bg-white border-border text-foreground"
-  }`;
+  const inputClass = "w-full px-4 py-2 border border-input rounded-lg bg-card text-foreground placeholder-muted-foreground focus:ring-2 focus:ring-primary transition";
 
   return (
-    <div className={`rounded-lg border shadow-sm p-6 ${cardClass}`}>
+    <div className="rounded-lg border border-border/70 shadow-sm p-6 bg-card">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h2
-            className={`text-xl font-semibold ${
-              isDark ? "text-white" : "text-gray-900"
-            }`}
-          >
+          <h2 className="text-xl font-semibold text-foreground">
             ربط منتج بالتاجر
           </h2>
-          <p className={`mt-2 text-sm ${textMutedClass}`}>
+          <p className="mt-2 text-sm text-muted-foreground">
             اختر منتجًا من منتجات الشركة وحدد سعر التاجر والمخزون الحالي.
           </p>
         </div>
         <span
           className={`text-xs px-3 py-1 rounded-full tabular-nums ${
             productsLoading
-              ? isDark
-                ? "bg-gray-700 text-muted-foreground"
-                : "bg-gray-100 text-foreground"
-              : isDark
-                ? "bg-emerald-500/15 text-success"
-                : "bg-emerald-50 text-success"
+              ? "bg-muted text-muted-foreground"
+              : "bg-success/10 text-success"
           }`}
         >
           {productsLoading ? "جارٍ تحميل المنتجات" : `${availableProducts.length} منتج`}
@@ -65,9 +50,7 @@ export const MerchantLinkProductCard: React.FC<
       <form onSubmit={onSubmit} className="mt-6 space-y-4">
         <div>
           <label
-            className={`block text-sm font-medium mb-2 ${
-              isDark ? "text-gray-300" : "text-gray-700"
-            }`}
+            className="block text-sm font-medium mb-2 text-foreground"
           >
             المنتج
           </label>
@@ -92,9 +75,7 @@ export const MerchantLinkProductCard: React.FC<
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <label
-              className={`block text-sm font-medium mb-2 ${
-                isDark ? "text-gray-300" : "text-gray-700"
-              }`}
+              className="block text-sm font-medium mb-2 text-foreground"
             >
               سعر التاجر
             </label>
@@ -117,9 +98,7 @@ export const MerchantLinkProductCard: React.FC<
 
           <div>
             <label
-              className={`block text-sm font-medium mb-2 ${
-                isDark ? "text-gray-300" : "text-gray-700"
-              }`}
+              className="block text-sm font-medium mb-2 text-foreground"
             >
               المخزون الحالي
             </label>
@@ -143,9 +122,7 @@ export const MerchantLinkProductCard: React.FC<
 
         <div>
           <label
-            className={`block text-sm font-medium mb-2 ${
-              isDark ? "text-gray-300" : "text-gray-700"
-            }`}
+            className="block text-sm font-medium mb-2 text-foreground"
           >
             Merchant SKU
           </label>
@@ -174,7 +151,7 @@ export const MerchantLinkProductCard: React.FC<
             className="w-4 h-4 text-primary border-border rounded focus:ring-primary"
             disabled={linkingProduct}
           />
-          <span className={isDark ? "text-gray-300" : "text-gray-700"}>
+          <span className="text-foreground">
             تفعيل المزامنة لهذا المنتج
           </span>
         </label>
@@ -182,7 +159,7 @@ export const MerchantLinkProductCard: React.FC<
         <button
           type="submit"
           disabled={linkingProduct || productsLoading}
-          className="w-full bg-primary text-white px-6 py-3 rounded-lg hover:bg-primary disabled:opacity-50 disabled:cursor-not-allowed transition font-medium"
+          className="w-full bg-primary text-primary-foreground px-6 py-3 rounded-lg hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition font-medium"
         >
           {linkingProduct ? "جارٍ الربط..." : "ربط المنتج بالتاجر"}
         </button>

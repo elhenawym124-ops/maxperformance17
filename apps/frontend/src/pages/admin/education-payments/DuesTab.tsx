@@ -41,19 +41,23 @@ const DuesTab: React.FC<Props> = ({ reloadKey, onCollect }) => {
   const range = useMemo(() => {
     switch (preset) {
       case "overdue":
-        return { from: undefined, to: isoDay(-1) };
+        return { preset: "overdue" as const };
       case "today":
-        return { from: isoDay(0), to: isoDay(0) };
+        return { preset: "today" as const };
       case "7":
-        return { from: isoDay(0), to: isoDay(7) };
+        return { preset: "7" as const };
       case "30":
-        return { from: isoDay(0), to: isoDay(30) };
+        return { preset: "30" as const };
       case "custom":
         return { from: customFrom || undefined, to: customTo || undefined };
       default:
         return {};
     }
   }, [preset, customFrom, customTo]);
+
+  const rangeKey = JSON.stringify(range);
+  const windowActive =
+    preset === "custom" ? Boolean(customFrom || customTo) : preset !== "all";
 
   const load = useCallback(() => {
     let alive = true;
@@ -66,7 +70,8 @@ const DuesTab: React.FC<Props> = ({ reloadKey, onCollect }) => {
     return () => {
       alive = false;
     };
-  }, [reloadKey, range.from, range.to]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reloadKey, rangeKey]);
 
   useEffect(() => {
     const cleanup = load();
@@ -233,9 +238,13 @@ const DuesTab: React.FC<Props> = ({ reloadKey, onCollect }) => {
             {money(data?.totals.windowAmount || 0)} {isEn ? "EGP" : "ج.م"}
           </p>
           <p className="text-[11px] text-muted-foreground font-mono">
-            {isEn
-              ? `${data?.totals.dueTodayCount || 0} today · ${data?.totals.windowCount || 0} in range`
-              : `${data?.totals.dueTodayCount || 0} النهارده · ${data?.totals.windowCount || 0} في الفترة`}
+            {windowActive
+              ? isEn
+                ? `${data?.totals.dueTodayCount || 0} today · ${data?.totals.windowCount || 0} in range`
+                : `${data?.totals.dueTodayCount || 0} النهارده · ${data?.totals.windowCount || 0} في الفترة`
+              : isEn
+                ? `${data?.totals.dueTodayCount || 0} due today`
+                : `${data?.totals.dueTodayCount || 0} مستحق النهارده`}
           </p>
         </div>
         <div className="rounded-xl border border-border/70 bg-card p-4">
@@ -298,7 +307,7 @@ const DuesTab: React.FC<Props> = ({ reloadKey, onCollect }) => {
                         {isEn ? `${due.overdueCount} overdue` : `${due.overdueCount} قسط متأخر`}
                       </StatusPill>
                     ) : null}
-                    {(range.from || range.to) && (due.windowCount || 0) > 0 ? (
+                    {(windowActive && (due.windowCount || 0) > 0) ? (
                       <StatusPill tone="warning">
                         {isEn ? `${due.windowCount} in range` : `${due.windowCount} في الفترة`}
                       </StatusPill>

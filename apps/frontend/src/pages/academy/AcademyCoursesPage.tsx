@@ -294,7 +294,7 @@ export default function AcademyCoursesPage() {
                       className={`px-2.5 py-1.5 rounded-lg text-xs font-medium border transition active:scale-[0.98] ${
                         course.isPublished
                           ? "border-border/70 hover:bg-muted text-muted-foreground"
-                          : "border-success/30 bg-success/10 text-success  bg-success/20"
+                          : "border-success/30 bg-success/10 text-success  hover:bg-success/20"
                       }`}
                     >
                       {course.isPublished ? "إلغاء النشر" : "نشر"}

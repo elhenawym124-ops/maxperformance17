@@ -304,7 +304,7 @@ export const AgencyClientCard: React.FC<AgencyClientCardProps> = ({
                 type="button"
                 size="sm"
                 variant="ghost"
-                className="h-8 px-2.5 text-success bg-success/10 text-xs font-bold rounded-lg"
+                className="h-8 px-2.5 text-success hover:bg-success/10 text-xs font-bold rounded-lg"
                 onClick={() =>
                   window.open(
                     `https://wa.me/${client.phone?.replace(/[^0-9]/g, "")}`,
@@ -321,7 +321,7 @@ export const AgencyClientCard: React.FC<AgencyClientCardProps> = ({
                 type="button"
                 size="sm"
                 variant="ghost"
-                className="h-8 px-2 text-info bg-info/10 text-xs font-bold rounded-lg"
+                className="h-8 px-2 text-info hover:bg-info/10 text-xs font-bold rounded-lg"
                 onClick={() => onNavigateToMetaAds(client.adAccountId!)}
                 title="فتح حساب إعلانات ميتا للعميل"
               >
@@ -345,7 +345,7 @@ export const AgencyClientCard: React.FC<AgencyClientCardProps> = ({
               type="button"
               size="icon"
               variant="ghost"
-              className="size-8 sm:size-7 rounded-lg text-destructive bg-destructive/10"
+              className="size-8 sm:size-7 rounded-lg text-destructive hover:text-destructive hover:bg-destructive/10"
               onClick={() => onDeleteClient(client.id, client.name)}
               title="حذف العميل"
             >

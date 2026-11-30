@@ -175,10 +175,10 @@ export const STATUS_META: Record<
   active: {
     label: "شغالة",
     border: "border-emerald-500",
-    badge: "bg-emerald-100 text-success dark:bg-success/40 dark:text-success",
-    dot: "bg-emerald-500",
-    iconBg: "bg-emerald-100 text-success dark:bg-success/40 dark:text-success",
-    iconFg: "text-emerald-600 dark:text-success",
+    badge: "bg-success/10 text-success dark:bg-success/40 dark:text-success",
+    dot: "bg-success/100",
+    iconBg: "bg-success/10 text-success dark:bg-success/40 dark:text-success",
+    iconFg: "text-success dark:text-success",
   },
   inactive: {
     label: "مقفولة",
@@ -191,10 +191,10 @@ export const STATUS_META: Record<
   warning: {
     label: "محتاجة مراجعة",
     border: "border-amber-400 dark:border-warning",
-    badge: "bg-amber-100 text-warning dark:bg-warning/40 dark:text-warning",
-    dot: "bg-amber-500",
-    iconBg: "bg-amber-100 text-warning dark:bg-warning/40 dark:text-warning",
-    iconFg: "text-amber-600 dark:text-warning",
+    badge: "bg-warning/10 text-warning dark:bg-warning/40 dark:text-warning",
+    dot: "bg-warning/100",
+    iconBg: "bg-warning/10 text-warning dark:bg-warning/40 dark:text-warning",
+    iconFg: "text-warning dark:text-warning",
   },
   unknown: {
     label: "غير محدد",

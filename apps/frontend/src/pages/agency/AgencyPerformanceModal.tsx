@@ -388,7 +388,7 @@ export const AgencyPerformanceModal: React.FC<AgencyPerformanceModalProps> = ({
                 type="button"
                 size="sm"
                 variant="outline"
-                className="h-7 text-xs font-bold bg-background text-info bg-info/10 border-info/20 px-2 w-fit"
+                className="h-7 text-xs font-bold bg-background text-info hover:bg-info/10 border-info/20 px-2 w-fit"
                 onClick={() => window.open(`/advertising/facebook-ads?adAccountId=${encodeURIComponent(client.adAccountId!)}`, "_blank")}
               >
                 <ExternalLink className="size-3 ms-1" />
@@ -534,7 +534,7 @@ export const AgencyPerformanceModal: React.FC<AgencyPerformanceModalProps> = ({
                           size="sm"
                           variant="ghost"
                           onClick={() => handleDeleteDaily(d.date)}
-                          className="h-7 w-7 p-0 text-destructive bg-destructive/10"
+                          className="h-7 w-7 p-0 text-destructive hover:text-destructive hover:bg-destructive/10"
                           title="حذف هذا اليوم"
                         >
                           <Trash2 className="size-3" />

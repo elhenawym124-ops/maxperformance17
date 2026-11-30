@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { apiClient } from "../../services/apiClient";
-import { useTheme } from "../../hooks/useTheme";
 import { toast } from "sonner";
 import { tToast } from "../../utils/i18n-toast";
 
@@ -39,8 +38,6 @@ const getApiErrorMessage = (error: unknown, fallback: string): string => {
 
 const MerchantRegister: React.FC = () => {
   const navigate = useNavigate();
-  const { actualTheme } = useTheme();
-  const isDark = actualTheme === "dark";
   const [loading, setLoading] = useState(false);
   const [optionsLoading, setOptionsLoading] = useState(false);
   const [warehouses, setWarehouses] = useState<WarehouseOption[]>([]);
@@ -116,18 +113,12 @@ const MerchantRegister: React.FC = () => {
   };
 
   return (
-    <div
-      className={`min-h-screen ${isDark ? "bg-gray-900" : "bg-gray-50"} p-6`}
-    >
-      <div
-        className={`max-w-2xl mx-auto ${isDark ? "bg-gray-800" : "bg-white"} rounded-lg shadow-lg p-8`}
-      >
-        <h1
-          className={`text-3xl font-bold ${isDark ? "text-white" : "text-gray-900"} mb-2`}
-        >
+    <div className="min-h-screen bg-muted/40 p-6">
+      <div className="max-w-2xl mx-auto bg-card rounded-lg shadow-lg p-8">
+        <h1 className="text-3xl font-bold text-foreground mb-2">
           تسجيل تاجر جديد
         </h1>
-        <p className={`${isDark ? "text-gray-300" : "text-gray-600"} mb-6`}>
+        <p className="text-muted-foreground mb-6">
           انضم كتاجر للدروب شيبنج وابدأ في بيع منتجاتك
         </p>
 
@@ -135,7 +126,7 @@ const MerchantRegister: React.FC = () => {
           {/* Name */}
           <div>
             <label
-              className={`block text-sm font-medium ${isDark ? "text-gray-300" : "text-gray-700"} mb-2`}
+              className="block text-sm font-medium text-foreground mb-2"
             >
               اسم التاجر
             </label>
@@ -145,11 +136,7 @@ const MerchantRegister: React.FC = () => {
               onChange={(e) =>
                 setFormData({ ...formData, name: e.target.value })
               }
-              className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary ${
-                isDark
-                  ? "bg-gray-700 border-border text-white placeholder-muted"
-                  : "bg-white border-border text-foreground"
-              }`}
+              className="w-full px-4 py-2 border border-input rounded-lg bg-card text-foreground placeholder-muted-foreground focus:ring-2 focus:ring-primary"
               placeholder="اسم التاجر أو الشركة"
               required
             />
@@ -158,7 +145,7 @@ const MerchantRegister: React.FC = () => {
           {/* Email */}
           <div>
             <label
-              className={`block text-sm font-medium ${isDark ? "text-gray-300" : "text-gray-700"} mb-2`}
+              className="block text-sm font-medium text-foreground mb-2"
             >
               البريد الإلكتروني
             </label>
@@ -168,11 +155,7 @@ const MerchantRegister: React.FC = () => {
               onChange={(e) =>
                 setFormData({ ...formData, email: e.target.value })
               }
-              className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary ${
-                isDark
-                  ? "bg-gray-700 border-border text-white placeholder-muted"
-                  : "bg-white border-border text-foreground"
-              }`}
+              className="w-full px-4 py-2 border border-input rounded-lg bg-card text-foreground placeholder-muted-foreground focus:ring-2 focus:ring-primary"
               placeholder="email@example.com"
               required
             />
@@ -181,7 +164,7 @@ const MerchantRegister: React.FC = () => {
           {/* Password */}
           <div>
             <label
-              className={`block text-sm font-medium ${isDark ? "text-gray-300" : "text-gray-700"} mb-2`}
+              className="block text-sm font-medium text-foreground mb-2"
             >
               كلمة مرور بورتال التاجر (اختياري)
             </label>
@@ -192,16 +175,10 @@ const MerchantRegister: React.FC = () => {
               onChange={(e) =>
                 setFormData({ ...formData, password: e.target.value })
               }
-              className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary ${
-                isDark
-                  ? "bg-gray-700 border-border text-white placeholder-muted"
-                  : "bg-white border-border text-foreground"
-              }`}
+              className="w-full px-4 py-2 border border-input rounded-lg bg-card text-foreground placeholder-muted-foreground focus:ring-2 focus:ring-primary"
               placeholder="اتركها فارغة إذا لم تريد إنشاء حساب دخول"
             />
-            <p
-              className={`text-xs mt-1 ${isDark ? "text-gray-400" : "text-gray-500"}`}
-            >
+            <p className="text-xs mt-1 text-muted-foreground">
               عند إدخال كلمة مرور سيتم إنشاء مستخدم بدور MERCHANT لهذا التاجر.
             </p>
           </div>
@@ -209,7 +186,7 @@ const MerchantRegister: React.FC = () => {
           {/* Phone */}
           <div>
             <label
-              className={`block text-sm font-medium ${isDark ? "text-gray-300" : "text-gray-700"} mb-2`}
+              className="block text-sm font-medium text-foreground mb-2"
             >
               الهاتف
             </label>
@@ -219,11 +196,7 @@ const MerchantRegister: React.FC = () => {
               onChange={(e) =>
                 setFormData({ ...formData, phone: e.target.value })
               }
-              className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary ${
-                isDark
-                  ? "bg-gray-700 border-border text-white placeholder-muted"
-                  : "bg-white border-border text-foreground"
-              }`}
+              className="w-full px-4 py-2 border border-input rounded-lg bg-card text-foreground placeholder-muted-foreground focus:ring-2 focus:ring-primary"
               placeholder="01xxxxxxxxx"
             />
           </div>
@@ -231,7 +204,7 @@ const MerchantRegister: React.FC = () => {
           {/* Address */}
           <div>
             <label
-              className={`block text-sm font-medium ${isDark ? "text-gray-300" : "text-gray-700"} mb-2`}
+              className="block text-sm font-medium text-foreground mb-2"
             >
               العنوان
             </label>
@@ -241,11 +214,7 @@ const MerchantRegister: React.FC = () => {
                 setFormData({ ...formData, address: e.target.value })
               }
               rows={3}
-              className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary ${
-                isDark
-                  ? "bg-gray-700 border-border text-white placeholder-muted"
-                  : "bg-white border-border text-foreground"
-              }`}
+              className="w-full px-4 py-2 border border-input rounded-lg bg-card text-foreground placeholder-muted-foreground focus:ring-2 focus:ring-primary"
               placeholder="عنوان التاجر"
             />
           </div>
@@ -253,7 +222,7 @@ const MerchantRegister: React.FC = () => {
           {/* Commission Rate */}
           <div>
             <label
-              className={`block text-sm font-medium ${isDark ? "text-gray-300" : "text-gray-700"} mb-2`}
+              className="block text-sm font-medium text-foreground mb-2"
             >
               نسبة العمولة (%)
             </label>
@@ -269,31 +238,19 @@ const MerchantRegister: React.FC = () => {
                   commissionRate: parseFloat(e.target.value),
                 })
               }
-              className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary ${
-                isDark
-                  ? "bg-gray-700 border-border text-white placeholder-muted"
-                  : "bg-white border-border text-foreground"
-              }`}
+              className="w-full px-4 py-2 border border-input rounded-lg bg-card text-foreground placeholder-muted-foreground focus:ring-2 focus:ring-primary"
               required
             />
-            <p
-              className={`text-xs mt-1 ${isDark ? "text-gray-400" : "text-gray-500"}`}
-            >
+            <p className="text-xs mt-1 text-muted-foreground">
               نسبة العمولة التي يحصل عليها التاجر من كل طلب
             </p>
           </div>
 
-          <div
-            className={`${isDark ? "bg-amber-900/20 border-warning" : "bg-amber-50 border-warning"} border rounded-lg p-4`}
-          >
-            <h3
-              className={`font-semibold ${isDark ? "text-amber-200" : "text-amber-900"} mb-2`}
-            >
+          <div className="bg-warning/10 border border-warning/40 rounded-lg p-4">
+            <h3 className="font-semibold text-warning-foreground mb-2">
               إعدادات تشغيل يحددها فريق الشركة فقط
             </h3>
-            <p
-              className={`text-sm ${isDark ? "text-amber-100/80" : "text-amber-800"}`}
-            >
+            <p className="text-sm text-warning-foreground/80">
               لو التاجر سجل من الصفحة العامة سيظل طلبه تحت مراجعة الشركة، وهذه
               القيم لا تظهر له ولا يستطيع تغييرها من التسجيل.
             </p>
@@ -302,7 +259,7 @@ const MerchantRegister: React.FC = () => {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
               <label
-                className={`block text-sm font-medium ${isDark ? "text-gray-300" : "text-gray-700"} mb-2`}
+                className="block text-sm font-medium text-foreground mb-2"
               >
                 طريقة تنفيذ الطلبات
               </label>
@@ -318,11 +275,7 @@ const MerchantRegister: React.FC = () => {
                         : "",
                   })
                 }
-                className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary ${
-                  isDark
-                    ? "bg-gray-700 border-border text-white"
-                    : "bg-white border-border text-foreground"
-                }`}
+                className="w-full px-4 py-2 border border-input rounded-lg bg-card text-foreground focus:ring-2 focus:ring-primary"
               >
                 <option value="MERCHANT">التاجر يشحن من مخزونه</option>
                 <option value="COMPANY_WAREHOUSE">
@@ -333,7 +286,7 @@ const MerchantRegister: React.FC = () => {
 
             <div>
               <label
-                className={`block text-sm font-medium ${isDark ? "text-gray-300" : "text-gray-700"} mb-2`}
+                className="block text-sm font-medium text-foreground mb-2"
               >
                 المخزن الافتراضي
               </label>
@@ -345,11 +298,7 @@ const MerchantRegister: React.FC = () => {
                 disabled={
                   optionsLoading || formData.fulfillmentMode !== "COMPANY_WAREHOUSE"
                 }
-                className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary disabled:opacity-60 ${
-                  isDark
-                    ? "bg-gray-700 border-border text-white"
-                    : "bg-white border-border text-foreground"
-                }`}
+                className="w-full px-4 py-2 border border-input rounded-lg bg-card text-foreground focus:ring-2 focus:ring-primary disabled:opacity-60"
               >
                 <option value="">
                   {formData.fulfillmentMode === "COMPANY_WAREHOUSE"
@@ -368,7 +317,7 @@ const MerchantRegister: React.FC = () => {
 
           <div>
             <label
-              className={`block text-sm font-medium ${isDark ? "text-gray-300" : "text-gray-700"} mb-2`}
+              className="block text-sm font-medium text-foreground mb-2"
             >
               شركة الشحن الافتراضية
             </label>
@@ -381,11 +330,7 @@ const MerchantRegister: React.FC = () => {
                 })
               }
               disabled={optionsLoading}
-              className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary disabled:opacity-60 ${
-                isDark
-                  ? "bg-gray-700 border-border text-white"
-                  : "bg-white border-border text-foreground"
-              }`}
+              className="w-full px-4 py-2 border border-input rounded-lg bg-card text-foreground focus:ring-2 focus:ring-primary disabled:opacity-60"
             >
               <option value="">بدون شركة شحن افتراضية</option>
               {shippingCompanies.map((company) => (
@@ -394,9 +339,7 @@ const MerchantRegister: React.FC = () => {
                 </option>
               ))}
             </select>
-            <p
-              className={`text-xs mt-1 ${isDark ? "text-gray-400" : "text-gray-500"}`}
-            >
+            <p className="text-xs mt-1 text-muted-foreground">
               تستخدم تلقائياً عند توجيه الطلبات لهذا التاجر، ويمكن تغييرها لاحقاً.
             </p>
           </div>
@@ -404,7 +347,7 @@ const MerchantRegister: React.FC = () => {
           {/* Webhook URL */}
           <div>
             <label
-              className={`block text-sm font-medium ${isDark ? "text-gray-300" : "text-gray-700"} mb-2`}
+              className="block text-sm font-medium text-foreground mb-2"
             >
               Webhook URL (اختياري)
             </label>
@@ -414,16 +357,10 @@ const MerchantRegister: React.FC = () => {
               onChange={(e) =>
                 setFormData({ ...formData, webhookUrl: e.target.value })
               }
-              className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary ${
-                isDark
-                  ? "bg-gray-700 border-border text-white placeholder-muted"
-                  : "bg-white border-border text-foreground"
-              }`}
+              className="w-full px-4 py-2 border border-input rounded-lg bg-card text-foreground placeholder-muted-foreground focus:ring-2 focus:ring-primary"
               placeholder="https://example.com/webhook"
             />
-            <p
-              className={`text-xs mt-1 ${isDark ? "text-gray-400" : "text-gray-500"}`}
-            >
+            <p className="text-xs mt-1 text-muted-foreground">
               رابط Webhook لإرسال إشعارات الطلبات تلقائياً
             </p>
           </div>
@@ -441,7 +378,7 @@ const MerchantRegister: React.FC = () => {
             />
             <label
               htmlFor="autoFulfill"
-              className={`me-2 text-sm ${isDark ? "text-gray-300" : "text-gray-700"}`}
+              className="me-2 text-sm text-foreground"
             >
               تفعيل الوفاء التلقائي للطلبات
             </label>
@@ -459,24 +396,18 @@ const MerchantRegister: React.FC = () => {
             />
             <label
               htmlFor="isActive"
-              className={`me-2 text-sm ${isDark ? "text-gray-300" : "text-gray-700"}`}
+              className="me-2 text-sm text-foreground"
             >
               تفعيل حساب التاجر فور الإنشاء
             </label>
           </div>
 
           {/* Terms */}
-          <div
-            className={`${isDark ? "bg-blue-900/30 border-primary" : "bg-blue-50 border-primary"} border rounded-lg p-4`}
-          >
-            <h3
-              className={`font-semibold ${isDark ? "text-blue-300" : "text-blue-900"} mb-2`}
-            >
+          <div className="bg-primary/5 border border-primary/40 rounded-lg p-4">
+            <h3 className="font-semibold text-primary mb-2">
               شروط وأحكام البرنامج
             </h3>
-            <ul
-              className={`text-sm space-y-1 list-disc list-inside ${isDark ? "text-blue-200" : "text-blue-800"}`}
-            >
+            <ul className="text-sm space-y-1 list-disc list-inside text-foreground">
               <li>التاجر مسؤول عن توفير المنتجات وتوصيلها</li>
               <li>العمولات تُحسب تلقائياً عند تأكيد الطلب</li>
               <li>يمكن ربط منتجات التاجر بمنتجات المنصة</li>
@@ -489,18 +420,14 @@ const MerchantRegister: React.FC = () => {
             <button
               type="submit"
               disabled={loading}
-              className="flex-1 bg-primary text-white px-6 py-3 rounded-lg hover:bg-primary disabled:opacity-50 disabled:cursor-not-allowed transition"
+              className="flex-1 bg-primary text-primary-foreground px-6 py-3 rounded-lg hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition"
             >
               {loading ? "جاري التسجيل..." : "تسجيل كتاجر"}
             </button>
             <button
               type="button"
               onClick={() => navigate(-1)}
-              className={`px-6 py-3 border rounded-lg transition ${
-                isDark
-                  ? "border-gray-600 text-muted-foreground hover:bg-muted"
-                  : "border-gray-300 text-foreground hover:bg-muted"
-              }`}
+              className="px-6 py-3 border border-border rounded-lg transition text-foreground hover:bg-muted/50"
             >
               إلغاء
             </button>

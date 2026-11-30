@@ -37,7 +37,7 @@ export const EmployeeTableRow: React.FC<EmployeeTableRowProps> = ({
   const navigate = useNavigate();
 
   return (
-    <TableRow className="bg-muted/30 dark:hover:bg-muted">
+    <TableRow className="hover:bg-muted/30 dark:hover:bg-muted">
       <TableCell>
         <div className="flex items-center gap-3">
           <Avatar>

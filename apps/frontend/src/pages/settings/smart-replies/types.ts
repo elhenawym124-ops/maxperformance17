@@ -43,11 +43,11 @@ export const ALL_CHANNELS: ChannelConfig[] = [
     label: "واتساب (WhatsApp)",
     shortLabel: "واتساب",
     activeClass:
-      "bg-emerald-100 text-success border-success dark:bg-success/70 dark:text-success dark:border-success shadow-xs",
+      "bg-success/10 text-success border-success dark:bg-success/70 dark:text-success dark:border-success shadow-xs",
     inactiveClass:
       "bg-gray-100 text-muted-foreground border-border dark:bg-muted dark:text-muted-foreground dark:border-border hover:bg-muted dark:hover:bg-muted",
     badgeClass:
-      "bg-emerald-50 text-success dark:bg-success/60 dark:text-success border-success/80 dark:border-success/80",
+      "bg-success/10 text-success dark:bg-success/60 dark:text-success border-success/80 dark:border-success/80",
   },
   {
     id: "FACEBOOK",
@@ -58,7 +58,7 @@ export const ALL_CHANNELS: ChannelConfig[] = [
     inactiveClass:
       "bg-gray-100 text-muted-foreground border-border dark:bg-muted dark:text-muted-foreground dark:border-border hover:bg-muted dark:hover:bg-muted",
     badgeClass:
-      "bg-blue-50 text-primary dark:bg-primary/60 dark:text-primary border-primary/80 dark:border-primary/80",
+      "bg-info/10 text-primary dark:bg-primary/60 dark:text-primary border-primary/80 dark:border-primary/80",
   },
   {
     id: "INSTAGRAM",

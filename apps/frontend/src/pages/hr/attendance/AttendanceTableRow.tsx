@@ -64,7 +64,7 @@ export const AttendanceTableRow: React.FC<AttendanceTableRowProps> = ({
   const isHome = record.workMode === "HOME";
 
   return (
-    <TableRow className="bg-muted/30 dark:hover:bg-muted">
+    <TableRow className="hover:bg-muted/30 dark:hover:bg-muted">
       <TableCell>
         <div className="flex items-center gap-3 font-arabic">
           <Avatar className="h-9 w-9 border border-border">

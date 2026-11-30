@@ -65,8 +65,8 @@ export const AgencyInvoiceCard: React.FC<AgencyInvoiceCardProps> = ({
               onClick={() => onToggleInvoicePaid(stmt.clientId, stmt.isPaid)}
               className={`min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-black transition-all flex items-center gap-1.5 ${
                 stmt.isPaid
-                  ? "bg-success/15 text-success border border-success/30 bg-success/25"
-                  : "bg-warning/15 text-warning border border-warning/30 bg-warning/25"
+                  ? "bg-success/15 text-success border border-success/30 hover:bg-success/25"
+                  : "bg-warning/15 text-warning border border-warning/30 hover:bg-warning/25"
               }`}
             >
               {stmt.isPaid ? (
@@ -98,7 +98,7 @@ export const AgencyInvoiceCard: React.FC<AgencyInvoiceCardProps> = ({
             <Button
               type="button"
               size="sm"
-              className="min-h-[36px] px-2.5 text-xs font-bold bg-success text-white gap-1"
+              className="min-h-[36px] px-2.5 text-xs font-bold bg-success hover:bg-success text-white gap-1"
               onClick={() => onShareInvoiceWhatsApp(stmt)}
             >
               <MessageCircle className="size-3.5 ms-1" />
@@ -234,7 +234,7 @@ export const AgencyInvoiceCard: React.FC<AgencyInvoiceCardProps> = ({
                       <button
                         type="button"
                         onClick={() => onDeleteExtraService(stmt.clientId, extra.id)}
-                        className="size-6 rounded-sm flex items-center justify-center text-destructive bg-destructive/10 ms-1"
+                        className="size-6 rounded-sm flex items-center justify-center text-destructive hover:text-destructive hover:bg-destructive/10 ms-1"
                         title="حذف البند"
                       >
                         <Trash2 className="size-3" />

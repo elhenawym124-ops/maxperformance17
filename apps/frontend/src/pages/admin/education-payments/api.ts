@@ -94,8 +94,9 @@ export const fetchPayments = async (
   };
 };
 
-export const fetchDues = (params?: { from?: string; to?: string }): Promise<DuesResponse> => {
+export const fetchDues = (params?: { preset?: string; from?: string; to?: string }): Promise<DuesResponse> => {
   const query = new URLSearchParams();
+  if (params?.preset) query.set("preset", params.preset);
   if (params?.from) query.set("from", params.from);
   if (params?.to) query.set("to", params.to);
   const suffix = query.toString();

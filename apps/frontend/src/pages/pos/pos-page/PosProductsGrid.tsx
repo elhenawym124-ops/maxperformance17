@@ -67,9 +67,9 @@ export const PosProductsGrid: React.FC<PosProductsGridProps> = ({
                   <span
                     className={`absolute top-2 right-2 font-mono text-[10px] px-1.5 py-0.5 rounded tabular-nums border shadow-2xs ${
                       isOutOfStock
-                        ? "bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20 font-bold"
+                        ? "bg-destructive/10 text-destructive border-destructive/20 font-bold"
                         : isLowStock
-                        ? "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20 font-semibold"
+                        ? "bg-warning/10 text-warning-foreground border-warning/20 font-semibold"
                         : "bg-background/90 text-foreground border-border/80 font-medium"
                     }`}
                   >

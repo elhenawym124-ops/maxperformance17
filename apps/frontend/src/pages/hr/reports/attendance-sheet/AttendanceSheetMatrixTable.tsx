@@ -169,7 +169,7 @@ export const AttendanceSheetMatrixTable: React.FC<
               {filteredEmployees.map((emp) => (
                 <tr
                   key={emp.id}
-                  className="bg-muted/30 dark:hover:bg-muted"
+                  className="hover:bg-muted/30 dark:hover:bg-muted"
                 >
                   <td className="sticky right-0 bg-card/95 border-b border-l border-border dark:border-border p-2 z-10 min-w-[220px]">
                     <div className="flex items-center justify-between gap-2">

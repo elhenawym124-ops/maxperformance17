@@ -194,7 +194,7 @@ export const PosCartPanel: React.FC<PosCartPanelProps> = ({
                       }
                     />
                   ) : (
-                    <ImageIcon className="w-full h-full p-2 text-gray-400 dark:text-gray-500" />
+                    <ImageIcon className="w-full h-full p-2 text-muted-foreground" />
                   )}
                 </div>
                 <div className="flex-1 min-w-0">

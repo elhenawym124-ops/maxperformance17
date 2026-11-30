@@ -58,7 +58,7 @@ export const AgencyDashboardHeader: React.FC<AgencyDashboardHeaderProps> = ({
           </div>
           <Button
             size="sm"
-            className="font-bold bg-warning text-white shrink-0 h-9 text-xs w-full sm:w-auto"
+            className="font-bold bg-warning hover:bg-warning text-white shrink-0 h-9 text-xs w-full sm:w-auto"
             onClick={onNavigateToMarketplace}
           >
             تفعيل التطبيق من المتجر

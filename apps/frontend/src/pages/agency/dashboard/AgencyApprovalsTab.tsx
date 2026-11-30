@@ -152,7 +152,7 @@ export const AgencyApprovalsTab: React.FC<AgencyApprovalsTabProps> = ({
                   <Button
                     type="button"
                     size="sm"
-                    className="h-9 px-3 text-xs font-bold bg-success text-white gap-1"
+                    className="h-9 px-3 text-xs font-bold bg-success hover:bg-success text-white gap-1"
                     onClick={() => onShareApprovalWhatsApp(item)}
                     title="مشاركة عبر واتساب"
                   >
@@ -173,7 +173,7 @@ export const AgencyApprovalsTab: React.FC<AgencyApprovalsTabProps> = ({
                     type="button"
                     size="icon"
                     variant="ghost"
-                    className="size-9 rounded-lg text-destructive bg-destructive/10"
+                    className="size-9 rounded-lg text-destructive hover:text-destructive hover:bg-destructive/10"
                     onClick={() => onDeleteApproval(item.id)}
                     title="حذف طلب الموافقة"
                   >

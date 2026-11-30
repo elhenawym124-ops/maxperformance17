@@ -471,7 +471,7 @@ export const MyCompaniesOrdersTab: React.FC<MyCompaniesOrdersTabProps> = ({ comp
                   return (
                     <tr
                       key={`${order.companyId}_${order.id}`}
-                      className="bg-muted/30 dark:hover:bg-muted transition-colors"
+                      className="hover:bg-muted/30 dark:hover:bg-muted transition-colors"
                     >
                       {/* رقم الأوردر */}
                       <td className="py-3 px-3 sm:px-4 font-mono font-bold text-foreground">

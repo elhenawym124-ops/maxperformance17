@@ -71,7 +71,7 @@ export const CATEGORY_STYLE: Record<
     icon: Shield,
     gradient: "from-violet-600 to-primary dark:from-primary dark:to-primary",
     badge:
-      "border-violet-200 bg-primary/10 text-primary dark:border-primary dark:bg-primary/30 dark:text-primary",
+      "border-primary/30 bg-primary/10 text-primary dark:border-primary dark:bg-primary/30 dark:text-primary",
     sectionBg:
       "bg-gradient-to-b from-primary/50 to-transparent dark:from-primary/20",
   },
@@ -79,7 +79,7 @@ export const CATEGORY_STYLE: Record<
     icon: Megaphone,
     gradient: "from-rose-600 to-primary dark:from-destructive dark:to-primary",
     badge:
-      "border-rose-200 bg-destructive/10 text-destructive dark:border-destructive dark:bg-destructive/30 dark:text-destructive",
+      "border-destructive/30 bg-destructive/10 text-destructive dark:border-destructive dark:bg-destructive/30 dark:text-destructive",
     sectionBg:
       "bg-gradient-to-b from-destructive/50 to-transparent dark:from-destructive/20",
   },
@@ -87,7 +87,7 @@ export const CATEGORY_STYLE: Record<
     icon: Wrench,
     gradient: "from-blue-600 to-info dark:from-primary dark:to-info",
     badge:
-      "border-blue-200 bg-primary/10 text-primary dark:border-primary dark:bg-primary/30 dark:text-primary",
+      "border-info/30 bg-primary/10 text-primary dark:border-primary dark:bg-primary/30 dark:text-primary",
     sectionBg:
       "bg-gradient-to-b from-primary/50 to-transparent dark:from-primary/20",
   },
@@ -168,7 +168,7 @@ export const COMPLIANCE_RULES: Array<{
   {
     id: "body_required",
     check: (f) => f.category !== "AUTHENTICATION" && !f.bodyText,
-    message: "محتوى الرسالة (BODY) مطلوب — لا يمكن ترك الحقل فارغاً",
+    message: "محتوى الرسالة (BODY) مطلوب … لا يمكن ترك الحقل فارغاً",
   },
   {
     id: "header_text_length",
@@ -242,7 +242,7 @@ export const COMPLIANCE_RULES: Array<{
       f.headerFormat !== "TEXT" &&
       !f.headerMediaHandle,
     message:
-      "رأس IMAGE/VIDEO/DOCUMENT يتطلب رفع وسيط — ميتا ترفض القالب بدونه (header_handle)",
+      "رأس IMAGE/VIDEO/DOCUMENT يتطلب رفع وسيط … ميتا ترفض القالب بدونه (header_handle)",
   },
   {
     id: "button_url_invalid",
@@ -251,7 +251,7 @@ export const COMPLIANCE_RULES: Array<{
       f.buttonText.length > 0 &&
       !isValidButtonUrl(f.buttonUrl),
     message:
-      "رابط الزر (URL) يجب أن يبدأ بـ https:// — مثال: https://example.com/pay",
+      "رابط الزر (URL) يجب أن يبدأ بـ https:// … مثال: https://example.com/pay",
   },
   {
     id: "var_start_body",
@@ -296,7 +296,7 @@ export const COMPLIANCE_RULES: Array<{
       return Boolean(exclaimMatch?.length || questMatch?.length);
     },
     message:
-      "تجنب استخدام علامات الترقيم المتكررة (!!!, ???) — قد تسبب رفض القالب",
+      "تجنب استخدام علامات الترقيم المتكررة (!!!, ???) … قد تسبب رفض القالب",
     severity: "warning",
   },
   {
@@ -310,7 +310,7 @@ export const COMPLIANCE_RULES: Array<{
       return capsWords.length > words.length * 0.5;
     },
     message:
-      "تجنب استخدام الأحرف الكبيرة (CAPS) في معظم النص — قد يُعتبر SPAM",
+      "تجنب استخدام الأحرف الكبيرة (CAPS) في معظم النص … قد يُعتبر SPAM",
     severity: "warning",
   },
 ];

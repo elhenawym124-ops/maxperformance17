@@ -145,7 +145,7 @@ export function AcademyModuleList({
                   <div className="flex items-center gap-1.5 self-end sm:self-center">
                     <button
                       onClick={() => onOpenQuizModal(lesson)}
-                      className="px-2.5 py-1 rounded-lg text-[11px] font-medium text-primary  bg-primary/10 border border-primary/20 transition active:scale-[0.98] flex items-center gap-1"
+                      className="px-2.5 py-1 rounded-lg text-[11px] font-medium text-primary  hover:bg-primary/10 border border-primary/20 transition active:scale-[0.98] flex items-center gap-1"
                     >
                       <HelpCircle className="w-3 h-3" />
                       <span>{lesson.quiz ? "تعديل الكويز" : "+ كويز"}</span>

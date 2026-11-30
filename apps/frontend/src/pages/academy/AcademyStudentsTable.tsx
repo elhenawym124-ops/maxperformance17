@@ -141,7 +141,7 @@ export function AcademyStudentsTable({
                             target="_blank"
                             rel="noreferrer"
                             title="مراسلة عبر واتساب"
-                            className="p-1 rounded-md text-success bg-success/10 transition"
+                            className="p-1 rounded-md text-success hover:bg-success/10 transition"
                           >
                             <MessageCircle className="w-3.5 h-3.5" />
                           </a>
@@ -198,7 +198,7 @@ export function AcademyStudentsTable({
                         href={`/api/v1/academy/certificates/${st.id}/view`}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1 text-[11px] font-bold text-warning  hover:underline"
+                        className="inline-flex items-center gap-1 text-[11px] font-bold text-warning hover:text-warning  hover:underline"
                       >
                         <Award className="w-3.5 h-3.5" />
                         <span>معتمدة ({st.certificateNumber})</span>
@@ -235,7 +235,7 @@ export function AcademyStudentsTable({
                       onClick={() => onToggleSuspend(st.id, st.status)}
                       className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition border active:scale-[0.98] ${
                         st.status === "SUSPENDED"
-                          ? "bg-success/10 text-success border-success/20 bg-success/20"
+                          ? "bg-success/10 text-success border-success/20 hover:bg-success/20"
                           : "bg-destructive/10 text-destructive border-destructive/20 hover:bg-destructive/20"
                       }`}
                     >

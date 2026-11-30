@@ -97,7 +97,7 @@ export default function Bundles() {
 
   return (
     <div className="min-h-screen bg-muted dark:bg-muted">
-      <div className="bg-gradient-to-r from-slate-800 to-slate-900 text-white">
+      <div className="bg-card border-b border-border/70 text-foreground">
         <div className="max-w-6xl 2xl:max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
           <div className="text-center">
             <div className="flex items-center justify-center mb-4">
@@ -263,7 +263,7 @@ export default function Bundles() {
               })}
             </div>
 
-            <div className="mt-16 bg-gradient-to-r from-slate-50 to-gray-50 dark:from-slate-900/30 dark:to-gray-900/30 rounded-xl p-8 max-w-4xl mx-auto">
+            <div className="mt-16 bg-muted/30 rounded-xl p-8 max-w-4xl mx-auto">
               <h2 className="text-2xl font-bold text-foreground mb-6 text-center">{t("billing.bundles.whyBundles")}</h2>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <div className="text-center">

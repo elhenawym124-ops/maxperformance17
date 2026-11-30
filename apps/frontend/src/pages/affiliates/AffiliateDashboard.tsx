@@ -713,7 +713,7 @@ const AffiliateDashboard: React.FC = () => {
                   </tr>
                 </thead>
                 <tbody
-                  className={`block space-y-3 md:table-row-group md:space-y-0 ${isDark ? "bg-foreground md:divide-border" : "md:bg-card md:divide-border"} md:divide-y`}
+                  className={`block space-y-3 md:table-row-group md:space-y-0 ${isDark ? "md:bg-foreground md:divide-border" : "md:bg-card md:divide-border"} md:divide-y`}
                 >
                   {recentCommissions.map((commission) => (
                     <tr

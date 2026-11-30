@@ -10,35 +10,23 @@ interface MerchantOperationsCardProps {
 }
 
 export const MerchantOperationsCard: React.FC<MerchantOperationsCardProps> = ({
-  isDark,
   operationsTotals,
   recentOperations,
 }) => {
-  const cardClass = isDark ? "bg-gray-800 border-border" : "bg-white border-border";
-  const textMutedClass = isDark ? "text-gray-400" : "text-gray-500";
-
   return (
-    <div className={`rounded-lg border shadow-sm p-6 ${cardClass}`}>
+    <div className="rounded-lg border border-border/70 shadow-sm p-6 bg-card">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h2
-            className={`text-lg font-semibold ${
-              isDark ? "text-white" : "text-gray-900"
-            }`}
-          >
+          <h2 className="text-lg font-semibold text-foreground">
             متابعة طلبات التاجر
           </h2>
-          <p className={`mt-1 text-sm ${textMutedClass}`}>
+          <p className="mt-1 text-sm text-muted-foreground">
             ملخص تشغيل من طلبات الشركة الموحدة، بدون شاشة طلبات منفصلة للتاجر.
           </p>
         </div>
         <Link
           to="/orders"
-          className={`shrink-0 rounded-lg px-3 py-2 text-xs font-bold transition ${
-            isDark
-              ? "bg-indigo-500/15 text-primary hover:bg-primary/25"
-              : "bg-indigo-50 text-primary hover:bg-primary"
-          }`}
+          className="shrink-0 rounded-lg px-3 py-2 text-xs font-bold transition bg-primary/10 text-primary hover:bg-primary/20"
         >
           فتح الطلبات
         </Link>
@@ -53,57 +41,33 @@ export const MerchantOperationsCard: React.FC<MerchantOperationsCardProps> = ({
         ].map(([label, value]) => (
           <div
             key={label as string}
-            className={`rounded-lg border p-3 ${
-              isDark
-                ? "border-gray-700 bg-muted"
-                : "border-gray-100 bg-muted"
-            }`}
+            className="rounded-lg border border-border/70 p-3 bg-muted/40"
           >
-            <p className={`text-xs ${textMutedClass}`}>{label}</p>
-            <p
-              className={`text-xl font-black tabular-nums ${
-                isDark ? "text-white" : "text-gray-900"
-              }`}
-            >
+            <p className="text-xs text-muted-foreground">{label}</p>
+            <p className="text-xl font-black tabular-nums text-foreground">
               {formatPieces(value as number)} طلب
             </p>
           </div>
         ))}
       </div>
 
-      <div
-        className={`mt-4 rounded-lg border p-4 ${
-          isDark ? "border-gray-700 bg-muted" : "border-gray-100 bg-muted"
-        }`}
-      >
+      <div className="mt-4 rounded-lg border border-border/70 p-4 bg-muted/40">
         <div className="grid gap-3 text-sm">
           <div className="flex items-center justify-between gap-3">
-            <span className={textMutedClass}>مستحق بعد التسليم</span>
-            <strong
-              className={`tabular-nums ${
-                isDark ? "text-emerald-300" : "text-emerald-700"
-              }`}
-            >
+            <span className="text-muted-foreground">مستحق بعد التسليم</span>
+            <strong className="tabular-nums text-success">
               {formatMoney(operationsTotals.deliveredPayableAmount)}
             </strong>
           </div>
           <div className="flex items-center justify-between gap-3">
-            <span className={textMutedClass}>قيمة في الشحن</span>
-            <strong
-              className={`tabular-nums ${
-                isDark ? "text-amber-300" : "text-amber-700"
-              }`}
-            >
+            <span className="text-muted-foreground">قيمة في الشحن</span>
+            <strong className="tabular-nums text-warning-foreground">
               {formatMoney(operationsTotals.inShippingAmount)}
             </strong>
           </div>
           <div className="flex items-center justify-between gap-3">
-            <span className={textMutedClass}>تم تحويله</span>
-            <strong
-              className={`tabular-nums ${
-                isDark ? "text-white" : "text-gray-900"
-              }`}
-            >
+            <span className="text-muted-foreground">تم تحويله</span>
+            <strong className="tabular-nums text-foreground">
               {formatMoney(operationsTotals.paidAmount)}
             </strong>
           </div>
@@ -115,29 +79,19 @@ export const MerchantOperationsCard: React.FC<MerchantOperationsCardProps> = ({
           {recentOperations.slice(0, 4).map((operation) => (
             <div
               key={operation.id}
-              className={`rounded-lg border px-3 py-2 text-sm ${
-                isDark
-                  ? "border-gray-700 bg-muted"
-                  : "border-gray-100 bg-white"
-              }`}
+              className="rounded-lg border border-border/70 px-3 py-2 text-sm bg-card"
             >
               <div className="flex items-center justify-between gap-3">
-                <span
-                  className={`font-bold tabular-nums ${
-                    isDark ? "text-white" : "text-gray-900"
-                  }`}
-                >
+                <span className="font-bold tabular-nums text-foreground">
                   {operation.orderNumber || operation.id}
                 </span>
-                <span className={textMutedClass}>
+                <span className="text-muted-foreground">
                   {operationStatusLabels[operation.operationStatus || ""] ||
                     operation.operationStatus ||
                     "قيد المتابعة"}
                 </span>
               </div>
-              <div
-                className={`mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs ${textMutedClass}`}
-              >
+              <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
                 <span>{operation.customerName || "عميل"}</span>
                 <span className="tabular-nums">
                   {formatPieces(operation.pieces)} قطعة
@@ -150,11 +104,7 @@ export const MerchantOperationsCard: React.FC<MerchantOperationsCardProps> = ({
           ))}
         </div>
       ) : (
-        <p
-          className={`mt-4 rounded-lg border p-4 text-center text-sm ${textMutedClass} ${
-            isDark ? "border-gray-700" : "border-gray-100"
-          }`}
-        >
+        <p className="mt-4 rounded-lg border border-border/70 p-4 text-center text-sm text-muted-foreground">
           لا توجد طلبات مسندة لهذا التاجر حتى الآن.
         </p>
       )}

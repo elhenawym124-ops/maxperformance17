@@ -211,7 +211,7 @@ export const CompetitorGeneralTab: React.FC<CompetitorGeneralTabProps> = ({
               <button
                 type="button"
                 onClick={() => setActiveSocialIndex(activeSocialIndex === i ? null : i)}
-                className="flex items-center gap-3 w-full px-4 py-2.5 text-sm font-medium bg-muted/30  transition-colors"
+                className="flex items-center gap-3 w-full px-4 py-2.5 text-sm font-medium hover:bg-muted/30  transition-colors"
               >
                 {React.createElement(
                   SOCIAL_PLATFORMS.find(p => p.key === sp.platform)?.icon || Smartphone,

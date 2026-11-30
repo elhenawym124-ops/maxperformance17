@@ -23,25 +23,25 @@ export interface LogEntry {
 }
 
 export const STATUS_STYLES: Record<string, string> = {
-  SENT: 'border-emerald-200 bg-success/10 text-success dark:border-success/40 dark:bg-success/20 dark:text-success',
+  SENT: 'border-success/30 bg-success/10 text-success dark:border-success/40 dark:bg-success/20 dark:text-success',
   DELIVERED:
-    'border-emerald-200 bg-success/10 text-success dark:border-success/40 dark:bg-success/20 dark:text-success',
+    'border-success/30 bg-success/10 text-success dark:border-success/40 dark:bg-success/20 dark:text-success',
   READ: 'border-sky-200 bg-info/10 text-info dark:border-info/40 dark:bg-info/20 dark:text-info',
   FAILED:
-    'border-red-200 bg-destructive/10 text-destructive dark:border-destructive/40 dark:bg-destructive/20 dark:text-destructive',
+    'border-destructive/30 bg-destructive/10 text-destructive dark:border-destructive/40 dark:bg-destructive/20 dark:text-destructive',
   PENDING:
-    'border-amber-200 bg-warning/10 text-warning dark:border-warning/40 dark:bg-warning/20 dark:text-warning',
+    'border-warning/30 bg-warning/10 text-warning dark:border-warning/40 dark:bg-warning/20 dark:text-warning',
   CANCELLED:
-    'border-slate-200 bg-muted text-foreground dark:border-border dark:bg-muted dark:text-muted-foreground',
+    'border-border bg-muted text-foreground dark:border-border dark:bg-muted dark:text-muted-foreground',
 };
 
 export const MESSAGE_TYPE_STYLES: Record<string, string> = {
   TEMPLATE:
-    'border-indigo-200 bg-primary/10 text-primary dark:border-primary/40 dark:bg-primary/20 dark:text-primary',
+    'border-info/30 bg-primary/10 text-primary dark:border-primary/40 dark:bg-primary/20 dark:text-primary',
   BUTTONS:
-    'border-violet-200 bg-primary/10 text-primary dark:border-primary/40 dark:bg-primary/20 dark:text-primary',
-  TEXT: 'border-slate-200 bg-muted text-foreground dark:border-border dark:bg-muted dark:text-muted-foreground',
-  LIST: 'border-amber-200 bg-warning/10 text-warning dark:border-warning/40 dark:bg-warning/20 dark:text-warning',
+    'border-primary/30 bg-primary/10 text-primary dark:border-primary/40 dark:bg-primary/20 dark:text-primary',
+  TEXT: 'border-border bg-muted text-foreground dark:border-border dark:bg-muted dark:text-muted-foreground',
+  LIST: 'border-warning/30 bg-warning/10 text-warning dark:border-warning/40 dark:bg-warning/20 dark:text-warning',
 };
 
 export const STATUS_LABELS: Record<string, string> = {
