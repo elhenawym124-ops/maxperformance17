@@ -156,8 +156,11 @@ describe('ARC-1 P4 — backfillMetrics', () => {
     const query = mockPrisma.agentReport.findMany.mock.calls[0][0];
     expect(query.where.companyId).toBe('company-1');
     expect(query.where.type).toEqual({ slug: 'competitor-daily' });
-    expect(query.where.createdAt.gte.toISOString()).toBe('2026-11-05T00:00:00.000Z');
-    expect(query.where.createdAt.lte.toISOString()).toBe('2026-11-16T23:59:59.999Z');
+    // Report day = periodLabel; legacy rows without it fall back to createdAt.
+    expect(query.where.OR[0]).toEqual({ periodLabel: { gte: '2026-11-05', lte: '2026-11-16' } });
+    expect(query.where.OR[1].periodLabel).toBeNull();
+    expect(query.where.OR[1].createdAt.gte.toISOString()).toBe('2026-11-05T00:00:00.000Z');
+    expect(query.where.OR[1].createdAt.lte.toISOString()).toBe('2026-11-16T23:59:59.999Z');
     expect(query.take).toBe(500);
     expect(result.updated).toBe(0);
   });

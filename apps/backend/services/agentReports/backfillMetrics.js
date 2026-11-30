@@ -56,8 +56,12 @@ async function backfillMetrics({
   const rows = await prisma.agentReport.findMany({
     where: {
       companyId,
-      createdAt: { gte: dayStart(from), lte: dayEnd(to) },
       type: { slug: typeSlug },
+      // The report's day is `periodLabel`; legacy rows without it fall back to createdAt.
+      OR: [
+        { periodLabel: { gte: from, lte: to } },
+        { periodLabel: null, createdAt: { gte: dayStart(from), lte: dayEnd(to) } },
+      ],
     },
     select: {
       id: true,
