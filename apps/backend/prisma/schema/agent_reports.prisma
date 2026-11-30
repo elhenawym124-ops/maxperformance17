@@ -40,3 +40,22 @@ model AgentReport {
   @@index([companyId, status])
   @@map("agent_reports")
 }
+
+// ARC-1 P3 — one row per generator execution (cron | manual | backfill)
+model AgentReportRun {
+  id         String    @id @default(cuid())
+  companyId  String
+  typeId     String?
+  typeSlug   String
+  startedAt  DateTime  @default(now())
+  endedAt    DateTime?
+  status     String // RUNNING | SUCCESS | PARTIAL | FAILED | SKIPPED
+  itemsNew   Int       @default(0)
+  coverageOk Boolean   @default(false)
+  error      String?
+  attempt    Int       @default(1)
+  trigger    String    @default("cron") // cron | manual | backfill
+  @@index([companyId, startedAt])
+  @@index([typeSlug, startedAt])
+  @@map("agent_report_runs")
+}

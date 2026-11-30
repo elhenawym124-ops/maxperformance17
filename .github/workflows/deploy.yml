@@ -210,7 +210,7 @@ jobs:
           fi
 
           # 1d. Agent Reports surface (ARC-1: metrics, search/export/changes, governance)
-          if grep -qE "apps/backend/(controller/agentReports|routes/agentReports|services/agentReports|tests/agent-reports|prisma/schema/agent_reports)" <<< "$CHANGED"; then
+          if grep -qE "apps/backend/(controller/agentReports|routes/agentReports|services/agentReports|cron/agentReports|tests/agent-reports|prisma/schema/agent_reports)" <<< "$CHANGED"; then
             echo "ar-changed=true" >> "$GITHUB_OUTPUT"
           else
             echo "ar-changed=false" >> "$GITHUB_OUTPUT"

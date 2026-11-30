@@ -34,11 +34,21 @@ const mockPrisma = {
     update: jest.fn(),
     delete: jest.fn(),
   },
+  agentReportRun: {
+    count: jest.fn(),
+    findMany: jest.fn(),
+    create: jest.fn(),
+    update: jest.fn(),
+  },
 };
 
 jest.mock('../../services/sharedDatabase', () => ({
   getSharedPrismaClient: () => mockPrisma,
   getSharedPrismaClientAsync: async () => mockPrisma,
+}));
+
+jest.mock('../../services/notificationService', () => ({
+  createNotification: jest.fn().mockResolvedValue({ id: 'notif-1' }),
 }));
 
 let mockUser = {
@@ -821,6 +831,156 @@ describe('Ticket AR-1 — Agent Reports Acceptance Gates', () => {
       const detailRes = await request(app).get('/api/v1/agent-reports/reports/legacy-1');
       expect(detailRes.body.data.createdBy).toBe('وكيل');
       expect(JSON.stringify(detailRes.body)).not.toContain('@maxp.online');
+    });
+  });
+
+  describe('ARC-1 P3/P4: runs, manual trigger, metrics backfill', () => {
+    const runRow = (overrides = {}) => ({
+      id: 'run-1',
+      companyId: 'company-1',
+      typeId: null,
+      typeSlug: 'competitor-daily',
+      startedAt: new Date('2026-11-30T04:30:00Z'),
+      endedAt: new Date('2026-11-30T04:30:02Z'),
+      status: 'SKIPPED',
+      itemsNew: 0,
+      coverageOk: false,
+      error: 'SKIPPED: no generator',
+      attempt: 1,
+      trigger: 'cron',
+      ...overrides,
+    });
+
+    test('GET /runs returns {items,total,pagination} for the company', async () => {
+      mockPrisma.agentReportRun.findMany.mockResolvedValue([runRow()]);
+      mockPrisma.agentReportRun.count.mockResolvedValue(1);
+
+      const res = await request(app).get('/api/v1/agent-reports/runs');
+
+      expect(res.status).toBe(200);
+      expect(res.body.success).toBe(true);
+      expect(res.body.data.items).toHaveLength(1);
+      expect(res.body.items).toHaveLength(1);
+      expect(res.body.data.total).toBe(1);
+      expect(res.body.data.pagination).toEqual(
+        expect.objectContaining({ page: 1, pageSize: 20, total: 1, totalPages: 1 }),
+      );
+      expect(mockPrisma.agentReportRun.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { companyId: 'company-1' },
+          take: 20,
+          skip: 0,
+        }),
+      );
+    });
+
+    test('GET /runs?typeSlug=&limit=&offset= filters and paginates', async () => {
+      mockPrisma.agentReportRun.findMany.mockResolvedValue([runRow({ typeSlug: 'ai-update' })]);
+      mockPrisma.agentReportRun.count.mockResolvedValue(5);
+
+      const res = await request(app).get(
+        '/api/v1/agent-reports/runs?typeSlug=ai-update&limit=2&offset=2',
+      );
+
+      expect(res.status).toBe(200);
+      expect(mockPrisma.agentReportRun.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { companyId: 'company-1', typeSlug: 'ai-update' },
+          take: 2,
+          skip: 2,
+        }),
+      );
+      expect(res.body.data.pagination.page).toBe(2);
+      expect(res.body.data.pagination.totalPages).toBe(3);
+    });
+
+    test('POST /runs/trigger as STAFF -> 403 and no run created', async () => {
+      mockUser = { id: 'staff-1', companyId: 'company-1', role: 'STAFF', name: 'موظف' };
+
+      const res = await request(app)
+        .post('/api/v1/agent-reports/runs/trigger')
+        .send({ typeSlug: 'competitor-daily' });
+
+      expect(res.status).toBe(403);
+      expect(res.body.success).toBe(false);
+      expect(mockPrisma.agentReportRun.create).not.toHaveBeenCalled();
+    });
+
+    test('POST /runs/trigger without typeSlug -> 400', async () => {
+      const res = await request(app).post('/api/v1/agent-reports/runs/trigger').send({});
+      expect(res.status).toBe(400);
+    });
+
+    test('POST /runs/trigger unknown type -> 404', async () => {
+      const res = await request(app)
+        .post('/api/v1/agent-reports/runs/trigger')
+        .send({ typeSlug: 'not-a-type' });
+      expect(res.status).toBe(404);
+    });
+
+    test('POST /runs/trigger as COMPANY_ADMIN -> 200, run recorded with trigger=manual', async () => {
+      mockPrisma.agentReportRun.create.mockImplementation(async ({ data }) => ({
+        id: 'run-manual',
+        startedAt: new Date(),
+        ...data,
+      }));
+      mockPrisma.agentReportRun.update.mockImplementation(async ({ where, data }) => ({
+        id: where.id,
+        ...data,
+      }));
+
+      const res = await request(app)
+        .post('/api/v1/agent-reports/runs/trigger')
+        .send({ typeSlug: 'competitor-daily' });
+
+      expect(res.status).toBe(200);
+      expect(res.body.success).toBe(true);
+      expect(res.body.data.status).toBe('SKIPPED');
+      expect(mockPrisma.agentReportRun.create.mock.calls[0][0].data).toEqual(
+        expect.objectContaining({
+          companyId: 'company-1',
+          typeSlug: 'competitor-daily',
+          trigger: 'manual',
+        }),
+      );
+    });
+
+    test('POST /backfill as STAFF -> 403 and no write', async () => {
+      mockUser = { id: 'staff-1', companyId: 'company-1', role: 'STAFF', name: 'موظف' };
+
+      const res = await request(app).post('/api/v1/agent-reports/backfill').send({});
+
+      expect(res.status).toBe(403);
+      expect(mockPrisma.agentReport.update).not.toHaveBeenCalled();
+    });
+
+    test('POST /backfill as COMPANY_ADMIN -> 200 with updated/remaining', async () => {
+      const html = '<p><a href="https://competitor-a.com/pricing">سعر</a></p>';
+      mockPrisma.agentReport.findMany.mockResolvedValue([
+        {
+          id: 'rep-legacy',
+          html,
+          metrics: null,
+          periodLabel: '2026-11-05',
+          createdAt: new Date('2026-11-05T06:00:00Z'),
+        },
+      ]);
+      mockPrisma.agentReport.update.mockResolvedValue({ id: 'rep-legacy' });
+      mockPrisma.agentReport.findFirst.mockResolvedValue({ html });
+
+      const res = await request(app)
+        .post('/api/v1/agent-reports/backfill')
+        .send({ typeSlug: 'competitor-daily', from: '2026-11-05', to: '2026-11-16' });
+
+      expect(res.status).toBe(200);
+      expect(res.body.success).toBe(true);
+      expect(res.body.data.updated).toBe(1);
+      expect(res.body.data.remaining).toBe(0);
+      expect(res.body.data.hashesOk).toBe(true);
+      expect(mockPrisma.agentReport.update).toHaveBeenCalledWith({
+        where: { id: 'rep-legacy' },
+        data: { metrics: expect.any(Object) },
+      });
     });
   });
 });

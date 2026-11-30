@@ -952,6 +952,166 @@ async function exportReport(req, res) {
   }
 }
 
+/**
+ * GET /api/v1/agent-reports/runs?typeSlug=&limit=&offset=
+ * ARC-1 P3 — execution history of the daily cycle (same guards as the rest, no super admin).
+ */
+async function getRuns(req, res) {
+  try {
+    const companyId = resolveCompanyId(req);
+    if (!companyId) {
+      return res.status(403).json({ success: false, message: 'معرف الشركة غير متوفر' });
+    }
+
+    const where = { companyId };
+    const typeSlug = req.query?.typeSlug;
+    if (typeSlug && String(typeSlug).trim()) {
+      where.typeSlug = String(typeSlug).trim();
+    }
+    const status = req.query?.status;
+    if (status && String(status).trim()) {
+      where.status = String(status).trim().toUpperCase();
+    }
+
+    const take = Math.min(Math.max(Number(req.query?.limit) || 20, 1), 100);
+    const skip = Math.max(Number(req.query?.offset) || 0, 0);
+
+    const [items, total] = await Promise.all([
+      getPrisma().agentReportRun.findMany({
+        where,
+        orderBy: [{ startedAt: 'desc' }, { id: 'desc' }],
+        take,
+        skip,
+      }),
+      getPrisma().agentReportRun.count({ where }),
+    ]);
+
+    const pagination = {
+      page: Math.floor(skip / take) + 1,
+      pageSize: take,
+      total,
+      totalPages: total > 0 ? Math.ceil(total / take) : 0,
+      limit: take,
+      offset: skip,
+    };
+
+    return res.json({
+      success: true,
+      items,
+      total,
+      pagination,
+      data: { items, total, pagination },
+    });
+  } catch (error) {
+    console.error('❌ [AgentReports] Error listing runs:', error);
+    return res.status(500).json({
+      success: false,
+      message: 'فشل في جلب تشغيلات التقارير',
+      error: error.message,
+    });
+  }
+}
+
+/**
+ * POST /api/v1/agent-reports/runs/trigger — COMPANY_ADMIN only.
+ * Runs a single report type now (also the entry point for external generators).
+ */
+async function triggerRun(req, res) {
+  try {
+    if (!isCompanyAdmin(req.user)) {
+      return res.status(403).json({
+        success: false,
+        message: 'تشغيل التقارير متاح لمدير الشركة فقط',
+      });
+    }
+
+    const companyId = resolveCompanyId(req);
+    if (!companyId) {
+      return res.status(403).json({ success: false, message: 'معرف الشركة غير متوفر' });
+    }
+
+    const { typeSlug, from, to } = req.body || {};
+    const slug = typeof typeSlug === 'string' ? typeSlug.trim() : '';
+    if (!slug) {
+      return res.status(400).json({ success: false, message: 'typeSlug مطلوب' });
+    }
+
+    const { getGenerator } = require('../services/agentReports/generators');
+    if (!getGenerator(slug)) {
+      return res.status(404).json({ success: false, message: 'نوع التقرير غير معروف' });
+    }
+
+    const { runType } = require('../services/agentReports/runCoordinator');
+    const result = await runType({
+      companyId,
+      typeSlug: slug,
+      from: from || null,
+      to: to || null,
+      trigger: 'manual',
+    });
+
+    return res.json({
+      success: true,
+      data: result,
+      message:
+        result.status === 'SKIPPED'
+          ? 'المولّد غير مفعّل — تم تسجيل التشغيل كـSKIPPED'
+          : 'تم تنفيذ التشغيل',
+    });
+  } catch (error) {
+    console.error('❌ [AgentReports] Error triggering run:', error);
+    return res.status(500).json({
+      success: false,
+      message: 'فشل في تشغيل دورة التقارير',
+      error: error.message,
+    });
+  }
+}
+
+/**
+ * POST /api/v1/agent-reports/backfill — COMPANY_ADMIN only.
+ * ARC-1 P4 — derives `metrics` from legacy html (max 10 reports per call).
+ */
+async function backfillReports(req, res) {
+  try {
+    if (!isCompanyAdmin(req.user)) {
+      return res.status(403).json({
+        success: false,
+        message: 'إعادة احتساب المؤشرات متاحة لمدير الشركة فقط',
+      });
+    }
+
+    const companyId = resolveCompanyId(req);
+    if (!companyId) {
+      return res.status(403).json({ success: false, message: 'معرف الشركة غير متوفر' });
+    }
+
+    const { typeSlug, from, to, limit } = req.body || {};
+    const { backfillMetrics } = require('../services/agentReports/backfillMetrics');
+
+    const result = await backfillMetrics({
+      companyId,
+      typeSlug: typeSlug ? String(typeSlug).trim() : undefined,
+      from: from ? String(from).trim() : undefined,
+      to: to ? String(to).trim() : undefined,
+      limit: limit !== undefined ? limit : undefined,
+    });
+
+    return res.json({
+      success: true,
+      data: result,
+      message: `تم احتساب المؤشرات لـ${result.updated} تقرير — متبقي ${result.remaining}`,
+    });
+  } catch (error) {
+    console.error('❌ [AgentReports] Error running metrics backfill:', error);
+    return res.status(400).json({
+      success: false,
+      message: 'فشل في تنفيذ إعادة احتساب المؤشرات',
+      error: error.message,
+    });
+  }
+}
+
 module.exports = {
   getTypes,
   createType,
@@ -965,6 +1125,9 @@ module.exports = {
   deleteReport,
   getChanges,
   exportReport,
+  getRuns,
+  triggerRun,
+  backfillReports,
   resolveCompanyId,
   ensureDefaultTypes,
 };

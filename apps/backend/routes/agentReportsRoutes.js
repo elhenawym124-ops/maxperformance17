@@ -20,6 +20,9 @@ router.delete('/types/:id', agentReportsController.deleteType);
 
 // 📄 Reports & Changes
 router.get('/changes', agentReportsController.getChanges);
+router.get('/runs', agentReportsController.getRuns);
+router.post('/runs/trigger', agentReportsController.triggerRun);
+router.post('/backfill', agentReportsController.backfillReports);
 router.get('/reports', agentReportsController.getReports);
 router.post('/reports', agentReportsController.createReport);
 router.get('/reports/:id', agentReportsController.getReportById);

@@ -1985,6 +1985,14 @@ try {
   console.error("❌ [SCHEDULED-REPORT-CRON] Failed to start scheduled report cron:", error);
 }
 
+// Start Agent Reports daily generation cron (06:30 Africa/Cairo — ARC-1 P3)
+try {
+  const { startAgentReportsDailyCron } = require("./cron/agentReportsDailyCron");
+  startAgentReportsDailyCron();
+} catch (error) {
+  console.error("❌ [AGENT-REPORTS-CRON] Failed to start agent reports daily cron:", error);
+}
+
 // Start AOV Daily Report cron (شادي — فريق متوسط قيمة الطلب)
 try {
   const { startAovDailyReportCron } = require("./cron/aovDailyReportCron");
