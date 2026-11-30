@@ -34,13 +34,22 @@ const PromoStrip: React.FC<PromoStripProps> = ({ section, settings }) => {
   const isBenefitRibbon = rawVariant === 'benefit-ribbon';
   const isSaleSignal = rawVariant === 'sale-signal';
   const isButcherProofMarquee = rawVariant === 'butcher-proof-marquee';
-  const badge = settings?.['badge'] || 'عرض خاص';
+  const badge =
+    (settings?.['badge'] as string) ||
+    (isButcherProofMarquee ? 'ضمان الذبح والوزن' : 'عرض خاص');
   const message =
     (settings?.['message'] as string) ||
+    (settings?.['text'] as string) ||
     'شحن سريع، عروض مختارة، وخيارات دفع مرنة لشراء أسرع.';
-  const saleLabel = (settings?.['saleLabel'] as string) || 'خصومات يومية';
-  const shippingLabel = (settings?.['shippingLabel'] as string) || 'شحن سريع';
-  const returnLabel = (settings?.['returnLabel'] as string) || 'استبدال سهل';
+  const saleLabel =
+    (settings?.['saleLabel'] as string) ||
+    (isButcherProofMarquee ? 'ذبح يومي حلال' : 'خصومات يومية');
+  const shippingLabel =
+    (settings?.['shippingLabel'] as string) ||
+    (isButcherProofMarquee ? 'تغليف مفرغ مبرد' : 'شحن سريع');
+  const returnLabel =
+    (settings?.['returnLabel'] as string) ||
+    (isButcherProofMarquee ? 'وزن مؤكد بالجرام' : 'استبدال سهل');
   const ctaText = (settings?.['ctaText'] as string) || 'تسوقي الآن';
   const rawCtaLink = typeof settings?.['ctaLink'] === 'string' ? settings['ctaLink'].trim() : '';
   const ctaHref = rawCtaLink

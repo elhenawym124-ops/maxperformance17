@@ -81,11 +81,14 @@ export const ButcherProductCard: React.FC<{ ctrl: ProductCardController }> = ({ 
         </div>
 
         {/* Price Floating */}
-        <div className="absolute bottom-4 left-4 right-4 flex items-end justify-between">
-          <div className="space-y-1">
-            <p className="text-xl font-black text-[#c5a059]">{formattedPrice}</p>
+        <div className="absolute bottom-3 start-3 end-3 flex items-end justify-between">
+          <div className="rounded-lg bg-[#0e0a0a]/90 px-3 py-1.5 backdrop-blur-md border border-[#c5a059]/30 shadow-lg">
+            <div className="flex items-baseline gap-1.5">
+              <span className="text-lg font-black text-[#c5a059]">{formattedPrice}</span>
+              <span className="text-[10px] font-bold text-white/60">/ كجم</span>
+            </div>
             {formattedComparePrice && (
-              <p className="text-xs text-white/40 line-through">{formattedComparePrice}</p>
+              <p className="text-[11px] text-white/50 line-through">{formattedComparePrice}</p>
             )}
           </div>
         </div>

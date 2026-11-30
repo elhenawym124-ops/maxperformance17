@@ -44,12 +44,22 @@ export const useHeroBannerController = (
   const props: HeroVariantProps = {
     title,
     subtitle,
-    ctaText: settings?.primaryCtaText || settings?.ctaText || 'تسوّق الآن',
+    ctaText:
+      settings?.primaryButtonText ||
+      settings?.primaryCtaText ||
+      settings?.ctaText ||
+      'تسوّق الآن',
     primaryHref: resolveScopedHref(
-      settings?.primaryCtaLink || settings?.ctaLink || '/shop',
+      settings?.primaryButtonLink ||
+        settings?.primaryCtaLink ||
+        settings?.ctaLink ||
+        '/shop',
     ),
-    secondaryCtaText: settings?.secondaryCtaText || '',
-    secondaryHref: resolveScopedHref(settings?.secondaryCtaLink),
+    secondaryCtaText:
+      settings?.secondaryButtonText || settings?.secondaryCtaText || '',
+    secondaryHref: resolveScopedHref(
+      settings?.secondaryButtonLink || settings?.secondaryCtaLink,
+    ),
     backgroundImage:
       settings?.backgroundImage || settings?.imageUrl || settings?.image || '',
     eyebrow: settings?.eyebrow,

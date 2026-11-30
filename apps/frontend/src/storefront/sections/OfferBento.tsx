@@ -15,11 +15,19 @@ export type { OfferBentoProps };
 
 export const OfferBento: React.FC<OfferBentoProps> = (props) => {
   const ctrl = useOfferBentoController(props);
+  const isDarkButcher = Boolean(
+    ctrl.theme.id?.startsWith('tpl-06') ||
+    ctrl.theme.header?.variant === 'butcher-atelier'
+  );
 
   return (
     <section
       className={`relative w-full overflow-hidden py-10 md:py-14 ${
-        ctrl.isBiteRush ? 'bg-[#fff7f1]' : 'bg-background'
+        ctrl.isBiteRush
+          ? 'bg-[#fff7f1]'
+          : isDarkButcher
+            ? 'bg-[#080706]'
+            : 'bg-background'
       }`}
     >
       <div className="container px-4 md:px-6">
@@ -40,7 +48,9 @@ export const OfferBento: React.FC<OfferBentoProps> = (props) => {
                       ? 'bg-white text-[#dc2626] shadow-md'
                       : ctrl.variant === 'boutique-duo'
                         ? 'rounded-full border border-[#ead8d2] bg-white px-3 py-1 text-[11px] font-black tracking-[0.22em] text-[#b06767]'
-                        : 'rounded-full border border-primary/12 bg-primary/5 px-3 py-1 text-[11px] font-black tracking-[0.22em] text-primary'
+                        : isDarkButcher
+                          ? 'border border-[#8b6b3e] bg-[#15110f] px-3 py-1.5 text-[10px] font-black uppercase tracking-[0.28em] text-[#d7b674]'
+                          : 'rounded-full border border-primary/12 bg-primary/5 px-3 py-1 text-[11px] font-black tracking-[0.22em] text-primary'
                 }`}
               >
                 {ctrl.badge}
@@ -55,7 +65,9 @@ export const OfferBento: React.FC<OfferBentoProps> = (props) => {
                       ? 'text-4xl uppercase italic text-[#171717]'
                       : ctrl.variant === 'boutique-duo'
                         ? 'text-[2rem] font-semibold text-[#201915]'
-                        : 'text-3xl text-foreground'
+                        : isDarkButcher
+                          ? 'text-3xl md:text-4xl text-[#fff7e8]'
+                          : 'text-3xl text-foreground'
                 }`}
               >
                 {ctrl.title}
@@ -68,7 +80,9 @@ export const OfferBento: React.FC<OfferBentoProps> = (props) => {
                     ? 'text-[#5f5f5f]'
                     : ctrl.variant === 'boutique-duo'
                       ? 'text-[#7b6d68]'
-                      : 'text-muted-foreground'
+                      : isDarkButcher
+                        ? 'text-[#b7ab9c]'
+                        : 'text-muted-foreground'
                 }`}
               >
                 {ctrl.subtitle}

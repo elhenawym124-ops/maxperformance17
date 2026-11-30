@@ -58,6 +58,10 @@ const INLINE_PDP_COUNTDOWN_THEME_IDS = new Set(["khemet-luxe-eg"]);
 const QUIET_DISCOVERY_CHROME_THEME_IDS = new Set([
   "khemet-luxe-eg",
   "creative-portfolio",
+  "tpl-065-qassab-noir",
+  "tpl-066-lahma-fresh",
+  "tpl-067-qasab-sultan",
+  "tpl-068-baladi-butchery",
 ]);
 
 const hashSeed = (value: string): number =>
@@ -158,6 +162,8 @@ const GlobalConversionHost: React.FC = () => {
     normalizedPath === "/" || normalizedPath.endsWith("/store");
   const isQuietDiscoveryChrome =
     QUIET_DISCOVERY_CHROME_THEME_IDS.has(theme.id) ||
+    Boolean(theme.id?.startsWith("tpl-06")) ||
+    theme.header?.variant === "butcher-atelier" ||
     theme.header?.showCart === false;
   const isCompactMarketplacePreviewChrome = useMemo(() => {
     const params = new URLSearchParams(location.search);

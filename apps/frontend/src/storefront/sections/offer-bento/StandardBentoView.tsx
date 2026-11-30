@@ -24,6 +24,11 @@ export const StandardBentoView: React.FC<StandardBentoViewProps> = ({
   themeId,
   isBiteRush,
 }) => {
+  const isDarkTheme = Boolean(
+    themeId?.startsWith('tpl-06') ||
+    themeId?.includes('noir') ||
+    themeId?.includes('butcher')
+  );
   return (
     <div
       className={`grid grid-cols-1 ${
@@ -56,9 +61,11 @@ export const StandardBentoView: React.FC<StandardBentoViewProps> = ({
                   : index === 1
                     ? 'rounded-[2rem] border-[#ff6b2c]/30 bg-[linear-gradient(135deg,#ff6b2c,#ff874f)] text-white shadow-[0_28px_70px_-38px_rgba(255,107,44,0.58)]'
                     : 'rounded-[2rem] border-[#ffd6c4] bg-white text-[#171717] shadow-[0_28px_70px_-42px_rgba(17,17,17,0.18)]'
-                : `${
-                    TONE_CLASS_MAP[card.tone || 'primary'] || TONE_CLASS_MAP['primary']
-                  } hover:shadow-[0_30px_90px_-62px_hsl(var(--primary)/0.48)]`
+                : isDarkTheme
+                  ? 'rounded-xl border-[#37312c] bg-[#12100e] text-[#f4ead8] hover:border-[#8b6b3e]/60 hover:shadow-[0_24px_70px_rgba(0,0,0,0.85)]'
+                  : `${
+                      TONE_CLASS_MAP[card.tone || 'primary'] || TONE_CLASS_MAP['primary']
+                    } hover:shadow-[0_30px_90px_-62px_hsl(var(--primary)/0.48)]`
             } ${card.image ? 'p-0' : 'p-6 min-h-[240px]'}`}
           >
             <div
@@ -101,6 +108,8 @@ export const StandardBentoView: React.FC<StandardBentoViewProps> = ({
                           : index === 1
                             ? 'border border-white/25 bg-white/10 text-white'
                             : 'border border-[#171717]/10 bg-[#fff7f1] text-[#dc2626]'
+                        : isDarkTheme
+                          ? 'border border-[#8b6b3e]/40 bg-[#080706]/85 text-[#d7b674]'
                         : 'border border-white/60 bg-background/88 text-primary'
                     }`}
                   >
@@ -113,6 +122,8 @@ export const StandardBentoView: React.FC<StandardBentoViewProps> = ({
                           ? index === 2
                             ? 'bg-[#171717] text-white'
                             : 'bg-white text-[#171717]'
+                          : isDarkTheme
+                            ? 'border border-[#8f1d2b] bg-[#5f1118] text-[#fff4dc]'
                           : 'bg-foreground text-background'
                       }`}
                     >
@@ -179,7 +190,9 @@ export const StandardBentoView: React.FC<StandardBentoViewProps> = ({
                       ? index === 2
                         ? 'text-[#171717]'
                         : 'text-white'
-                      : 'text-foreground'
+                      : isDarkTheme
+                        ? 'text-[#fff7e8]'
+                        : 'text-foreground'
                   }`}
                 >
                   {card.title}
@@ -193,7 +206,9 @@ export const StandardBentoView: React.FC<StandardBentoViewProps> = ({
                       ? index === 2
                         ? 'text-[#5f5f5f]'
                         : 'text-white/82'
-                      : 'text-muted-foreground'
+                      : isDarkTheme
+                        ? 'text-[#b7ab9c]'
+                        : 'text-muted-foreground'
                   }`}
                 >
                   {card.subtitle}
@@ -208,7 +223,9 @@ export const StandardBentoView: React.FC<StandardBentoViewProps> = ({
                             ? index === 2
                               ? 'border border-[#171717]/10 bg-[#fff7f1] text-[#171717]'
                               : 'border border-white/15 bg-white/10 text-white'
-                            : 'border border-primary/10 bg-background/88 text-foreground'
+                            : isDarkTheme
+                              ? 'border border-[#8b6b3e]/30 bg-[#181311] text-[#d7b674]'
+                              : 'border border-primary/10 bg-background/88 text-foreground'
                         }`}
                       >
                         {signal}
@@ -222,7 +239,9 @@ export const StandardBentoView: React.FC<StandardBentoViewProps> = ({
                       ? index === 2
                         ? 'text-[#dc2626]'
                         : 'text-white'
-                      : 'text-primary'
+                      : isDarkTheme
+                        ? 'text-[#d7b674] group-hover:text-[#fff7e8]'
+                        : 'text-primary'
                   }`}
                 >
                   {card.ctaText || 'شاهد التفاصيل'}
@@ -232,7 +251,9 @@ export const StandardBentoView: React.FC<StandardBentoViewProps> = ({
                         ? index === 2
                           ? 'border border-[#171717]/10 bg-white'
                           : 'border border-white/15 bg-white/10'
-                        : 'border border-primary/15 bg-background/75'
+                        : isDarkTheme
+                          ? 'border border-[#8b6b3e]/40 bg-[#15110f] text-[#d7b674]'
+                          : 'border border-primary/15 bg-background/75'
                     }`}
                   >
                     ←

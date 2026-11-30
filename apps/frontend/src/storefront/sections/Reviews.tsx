@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useStorefrontTheme } from '../engine/ThemeProvider';
 
 interface ReviewItem {
   name?: string;
@@ -53,12 +54,12 @@ const DEFAULT_REVIEWS: ReviewItem[] = [
   { name: 'Emma Wilson', role: 'Client', quote: 'Refined pieces that move beautifully from the office to the evening.', avatar: '/assets/themes/soft-graceful/soft-graceful--defaults--Rectangle96_7.png', rating: 4 },
 ];
 
-const renderStars = (rating: number | string | undefined) => {
+const renderStars = (rating: number | string | undefined, isDark = false) => {
   const value = Number(rating) || 5;
   return (
-    <div className="flex justify-center gap-1 text-[#e16244]">
+    <div className={`flex justify-center gap-1 ${isDark ? 'text-[#d7b674]' : 'text-[#e16244]'}`}>
       {[1, 2, 3, 4, 5].map((star) => (
-        <svg key={star} viewBox="0 0 24 24" className={`h-4 w-4 ${star <= value ? 'fill-current' : 'fill-black/10'}`}>
+        <svg key={star} viewBox="0 0 24 24" className={`h-4 w-4 ${star <= value ? 'fill-current' : isDark ? 'fill-white/10' : 'fill-black/10'}`}>
           <path d="M12 2l2.9 6.26 6.6.63-5 4.4 1.5 6.5L12 16.9 5.99 19.79 7.5 13.29 2.5 8.89l6.6-.63L12 2z" />
         </svg>
       ))}
@@ -67,6 +68,14 @@ const renderStars = (rating: number | string | undefined) => {
 };
 
 const Reviews: React.FC<ReviewsProps> = ({ section, settings }) => {
+  const { theme } = useStorefrontTheme();
+  const isDark = Boolean(
+    theme?.id?.startsWith('tpl-06') ||
+    theme?.id?.includes('noir') ||
+    theme?.id?.includes('butcher') ||
+    theme?.tokens?.colors?.background?.includes('24 10%') ||
+    theme?.tokens?.colors?.background?.includes('0 0% 0%')
+  );
   const variant = normalizeVariant(section?.variant);
   const title = settings?.title || 'The Best Reviews From Clients';
   const intro =
@@ -83,25 +92,25 @@ const Reviews: React.FC<ReviewsProps> = ({ section, settings }) => {
 
   if (isCards) {
     return (
-      <section className="w-full bg-white py-14 md:py-20">
+      <section className={`w-full py-14 md:py-20 ${isDark ? 'bg-[#0b0908] border-t border-[#37312c] text-[#f4ead8]' : 'bg-white text-[#171717]'}`}>
         <div className="container mx-auto max-w-[176rem] px-5 md:px-10">
           <div className="mb-10 text-center">
-            <span className="inline-block border-b border-[#e16244] pb-2 text-[11px] font-semibold uppercase tracking-[0.3em] text-[#e16244]">
+            <span className={`inline-block border-b pb-2 text-[11px] font-semibold uppercase tracking-[0.3em] ${isDark ? 'border-[#8b6b3e] text-[#d7b674]' : 'border-[#e16244] text-[#e16244]'}`}>
               Reviews
             </span>
-            <h2 className="mt-3 font-heading text-3xl font-semibold text-[#171717] md:text-4xl">{title}</h2>
-            {intro && <p className="mx-auto mt-3 max-w-2xl text-sm leading-7 text-[#575757] md:text-base">{intro}</p>}
+            <h2 className={`mt-3 font-heading text-3xl font-semibold md:text-4xl ${isDark ? 'text-[#fff7e8]' : 'text-[#171717]'}`}>{title}</h2>
+            {intro && <p className={`mx-auto mt-3 max-w-2xl text-sm leading-7 md:text-base ${isDark ? 'text-[#b7ab9c]' : 'text-[#575757]'}`}>{intro}</p>}
           </div>
           <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
             {resolvedReviews.map((review, index) => (
-              <div key={`${review.name}-${index}`} className="rounded-[15px] border border-black/5 bg-[#f7f7f7] p-6">
-                {renderStars(review.rating)}
-                <p className="mt-4 text-sm leading-7 text-[#3a3a3a]">“{review.quote}”</p>
+              <div key={`${review.name}-${index}`} className={`rounded-[15px] border p-6 transition-all duration-300 hover:border-[#8b6b3e] ${isDark ? 'border-[#37312c] bg-[#15110f] shadow-lg' : 'border-black/5 bg-[#f7f7f7]'}`}>
+                {renderStars(review.rating, isDark)}
+                <p className={`mt-4 text-sm leading-7 ${isDark ? 'text-[#e8decb]' : 'text-[#3a3a3a]'}`}>“{review.quote}”</p>
                 <div className="mt-5 flex items-center gap-3">
-                  {review.avatar && <img src={review.avatar} alt={review.name || 'reviewer'} loading="lazy" className="h-11 w-11 rounded-full object-cover" />}
+                  {review.avatar && <img src={review.avatar} alt={review.name || 'reviewer'} loading="lazy" className="h-11 w-11 rounded-full object-cover border border-[#8b6b3e]/40" />}
                   <div>
-                    <p className="text-sm font-semibold text-[#171717]">{review.name}</p>
-                    <p className="text-xs text-[#8a8a8a]">{review.role}</p>
+                    <p className={`text-sm font-semibold ${isDark ? 'text-[#fff7e8]' : 'text-[#171717]'}`}>{review.name}</p>
+                    <p className={`text-xs ${isDark ? 'text-[#d7b674]' : 'text-[#8a8a8a]'}`}>{review.role}</p>
                   </div>
                 </div>
               </div>
@@ -113,14 +122,14 @@ const Reviews: React.FC<ReviewsProps> = ({ section, settings }) => {
   }
 
   return (
-    <section className="w-full overflow-hidden bg-white py-14 md:py-24">
+    <section className={`w-full overflow-hidden py-14 md:py-24 ${isDark ? 'bg-[#0b0908] border-t border-[#37312c] text-[#f4ead8]' : 'bg-white text-[#171717]'}`}>
       <div className="container mx-auto max-w-[176rem] px-5 md:px-10">
         <div className="mb-6 text-center">
-          <span className="inline-block border-b border-[#e16244] pb-2 text-[11px] font-semibold uppercase tracking-[0.3em] text-[#e16244]">
+          <span className={`inline-block border-b pb-2 text-[11px] font-semibold uppercase tracking-[0.3em] ${isDark ? 'border-[#8b6b3e] text-[#d7b674]' : 'border-[#e16244] text-[#e16244]'}`}>
             Reviews
           </span>
-          <h2 className="mt-3 font-heading text-3xl font-semibold text-[#171717] md:text-4xl">{title}</h2>
-          {intro && <p className="mx-auto mt-3 max-w-2xl text-sm leading-7 text-[#575757] md:text-base">{intro}</p>}
+          <h2 className={`mt-3 font-heading text-3xl font-semibold md:text-4xl ${isDark ? 'text-[#fff7e8]' : 'text-[#171717]'}`}>{title}</h2>
+          {intro && <p className={`mx-auto mt-3 max-w-2xl text-sm leading-7 md:text-base ${isDark ? 'text-[#b7ab9c]' : 'text-[#575757]'}`}>{intro}</p>}
         </div>
 
         {/* Orbit: avatars on an ellipse around the active quote */}
@@ -144,7 +153,9 @@ const Reviews: React.FC<ReviewsProps> = ({ section, settings }) => {
                 aria-label={review.name}
                 className={`absolute overflow-hidden rounded-full transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                   isActive
-                    ? 'z-10 h-24 w-24 border-[3px] border-[#171717] shadow-[0_20px_44px_-20px_rgba(0,0,0,0.45)] md:h-28 md:w-28'
+                    ? isDark
+                      ? 'z-10 h-24 w-24 border-[3px] border-[#d7b674] shadow-[0_20px_44px_-20px_rgba(215,182,116,0.35)] md:h-28 md:w-28'
+                      : 'z-10 h-24 w-24 border-[3px] border-[#171717] shadow-[0_20px_44px_-20px_rgba(0,0,0,0.45)] md:h-28 md:w-28'
                     : 'h-14 w-14 opacity-70 hover:opacity-100 hover:shadow-[0_14px_30px_-16px_rgba(0,0,0,0.4)] md:h-20 md:w-20'
                 }`}
                 style={{
@@ -162,14 +173,14 @@ const Reviews: React.FC<ReviewsProps> = ({ section, settings }) => {
 
           {/* Center quote */}
           <div className="relative z-[5] mx-6 max-w-md text-center md:mx-16">
-            <span className="pointer-events-none absolute -top-10 left-1/2 -translate-x-1/2 select-none font-heading text-[5rem] leading-none text-black/[0.07]">
+            <span className={`pointer-events-none absolute -top-10 left-1/2 -translate-x-1/2 select-none font-heading text-[5rem] leading-none ${isDark ? 'text-white/[0.08]' : 'text-black/[0.07]'}`}>
               “
             </span>
             <div className="relative">
-              {renderStars(activeReview.rating)}
-              <p className="mt-4 text-sm leading-7 text-[#3a3a3a] md:text-[15px]">“{activeReview.quote}”</p>
-              <p className="mt-4 font-heading text-xl font-medium text-[#2c2426]">{activeReview.name}</p>
-              <p className="mt-0.5 text-xs uppercase tracking-[0.18em] text-[#8a8a8a]">{activeReview.role}</p>
+              {renderStars(activeReview.rating, isDark)}
+              <p className={`mt-4 text-sm leading-7 md:text-[15px] ${isDark ? 'text-[#e8decb]' : 'text-[#3a3a3a]'}`}>“{activeReview.quote}”</p>
+              <p className={`mt-4 font-heading text-xl font-medium ${isDark ? 'text-[#fff7e8]' : 'text-[#2c2426]'}`}>{activeReview.name}</p>
+              <p className={`mt-0.5 text-xs uppercase tracking-[0.18em] ${isDark ? 'text-[#d7b674]' : 'text-[#8a8a8a]'}`}>{activeReview.role}</p>
             </div>
           </div>
         </div>

@@ -57,7 +57,7 @@ export function ButcherCounterHero(props: HeroVariantProps) {
 export function ButcherAtelierHero(props: HeroVariantProps) {
   const heroImage = props.backgroundImage || props.panel.image;
   return (
-    <section className="relative min-h-[85vh] overflow-hidden bg-[#121212]">
+    <section className="relative min-h-[75vh] md:min-h-[82vh] overflow-hidden bg-[#121212]">
       <div className="absolute inset-0 z-0">
         {heroImage && (
           <img
@@ -66,43 +66,44 @@ export function ButcherAtelierHero(props: HeroVariantProps) {
             alt={props.title}
           />
         )}
-        <div className="absolute inset-0 bg-gradient-to-r from-[#000] via-black/40 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-r from-[#000] via-black/50 to-transparent" />
         <div className="absolute inset-0 bg-gradient-to-t from-[#000] via-transparent to-[#000]/40" />
       </div>
 
-      <div className="container relative z-10 flex min-h-[85vh] flex-col justify-center px-4 py-20 md:px-6">
-        <div className="max-w-4xl space-y-8">
+      <div className="container relative z-10 flex min-h-[75vh] md:min-h-[82vh] flex-col justify-center px-4 py-14 md:px-6 md:py-20">
+        <div className="max-w-3xl space-y-6">
           <div className="flex items-center gap-4">
             <div className="h-px w-12 bg-[#c5a059]" />
-            <span className="text-[10px] font-black uppercase tracking-[0.5em] text-[#c5a059]">
+            <span className="text-[11px] font-black uppercase tracking-[0.4em] text-[#c5a059]">
               {props.eyebrow || "ARTISAN ATELIER"}
             </span>
           </div>
 
-          <h1 className="font-heading text-6xl font-black leading-[0.85] tracking-tighter text-white md:text-8xl lg:text-[10rem]">
+          <h1 className="font-heading text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-black leading-[1.08] tracking-tight text-white">
             {props.title}
           </h1>
 
-          <p className="max-w-xl text-base leading-relaxed text-white/60 md:text-xl">
+          <p className="max-w-xl text-base leading-relaxed text-white/70 md:text-lg">
             {props.subtitle}
           </p>
 
-          <div className="flex flex-wrap gap-6 pt-6">
+          <div className="flex flex-wrap gap-4 pt-4">
             {renderHeroAction(
               props.primaryHref,
               props.ctaText,
-              "group relative overflow-hidden rounded-full bg-[#c5a059] px-12 py-5 text-xs font-black uppercase tracking-[0.2em] text-black transition-all hover:bg-[#d4b57e] hover:shadow-[0_0_40px_rgba(197,160,89,0.3)]"
+              "group relative overflow-hidden rounded-full bg-[#c5a059] px-10 py-4 text-xs font-black uppercase tracking-[0.2em] text-black transition-all hover:bg-[#d4b57e] hover:shadow-[0_0_40px_rgba(197,160,89,0.3)]"
             )}
-            {renderHeroAction(
-              props.secondaryHref,
-              props.secondaryCtaText,
-              "group relative overflow-hidden rounded-full border border-white/20 bg-white/5 px-12 py-5 text-xs font-black uppercase tracking-[0.2em] text-white backdrop-blur-xl transition-all hover:bg-white/10"
-            )}
+            {props.secondaryCtaText &&
+              renderHeroAction(
+                props.secondaryHref,
+                props.secondaryCtaText,
+                "group relative overflow-hidden rounded-full border border-white/20 bg-white/5 px-10 py-4 text-xs font-black uppercase tracking-[0.2em] text-white backdrop-blur-xl transition-all hover:bg-white/10"
+              )}
           </div>
         </div>
       </div>
 
-      <div className="absolute bottom-20 right-0 hidden translate-x-1/2 rotate-90 md:block">
+      <div className="pointer-events-none select-none absolute bottom-20 end-0 hidden translate-x-1/2 rotate-90 md:block">
         <span className="text-[10px] font-black uppercase tracking-[1em] text-[#c5a059]/40">
           PREMIUM SELECTION
         </span>

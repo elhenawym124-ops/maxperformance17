@@ -329,8 +329,39 @@
           "variant": "butcher-cut-map",
           "settings": {
             "title": "خريطة التقطيعات البلدي",
-            "subtitle": "اختر حسب نوع اللحم وطريقة الطهي المفضلة",
-            "limit": 4
+            "subtitle": "اختر حسب نوع اللحم وطريقة الطهي المفضلة — ستيك، موزة، ريش أو كباب حلة",
+            "ctaText": "استكشف التقطيعات",
+            "limit": 4,
+            "collections": [
+              {
+                "id": "beef-cuts",
+                "name": "قطعيات البقري البلدي الفاخرة",
+                "description": "ريب آي، تندرلوين فلتو، سيرلوين إنتركوت، وموزات كولاجين للفرن والروستو.",
+                "image": "https://images.unsplash.com/photo-1544025162-d76694265947?w=1200&q=80",
+                "link": "/shop?category=beef"
+              },
+              {
+                "id": "lamb-cuts",
+                "name": "ريش وفواكه الضأن والبرقي",
+                "description": "ريش ضاني مطهية على الفحم، فخذة متبلة، وكتف محشي للفرن.",
+                "image": "https://images.unsplash.com/photo-1603048588665-791ca8aea617?w=800&q=80",
+                "link": "/shop?category=lamb"
+              },
+              {
+                "id": "veal-cuts",
+                "name": "البتلو والعجالي اللبانة",
+                "description": "إسكالوب طري ناعم، كستليتة هشة، وعرق فلتو خفيف جداً للهضم.",
+                "image": "https://images.unsplash.com/photo-1607623814075-e51df1bdc82f?w=800&q=80",
+                "link": "/shop?category=veal"
+              },
+              {
+                "id": "specials-cuts",
+                "name": "المصنعات والخلطات الحصرية",
+                "description": "سجق إسكندراني بلدي، كفتة حاتي متبلة بماء البصل، وبرجر بيف صافي.",
+                "image": "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=800&q=80",
+                "link": "/shop?category=butchery-specials"
+              }
+            ]
           }
         },
         {
@@ -350,16 +381,71 @@
           "settings": {
             "title": "بوكسات وتجهيزات العزومة والشواء",
             "subtitle": "باقات متكاملة متبلة ومجهزة بأوزان وفيرة وتوفير حقيقي",
-            "badge": "عروض الأسبوع"
+            "badge": "عروض الأسبوع",
+            "cards": [
+              {
+                "label": "باقة العزومات الكبرى",
+                "title": "بوكس الشواء والباربيكيو الفاخر 5 كجم",
+                "subtitle": "2 كجم ريش ضاني بلدي + 1.5 كجم كباب وكفتة + 1.5 كجم إنتركوت للشوي متبل وجاهز.",
+                "ctaText": "اطلب البوكس الآن",
+                "link": "/shop?category=lamb",
+                "tone": "accent",
+                "stat": "وفر 250 ج.م",
+                "image": "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=800&q=80"
+              },
+              {
+                "label": "باقة البيت الشهرية",
+                "title": "بوكس تموين الشهر المتكامل 8 كجم",
+                "subtitle": "3 كجم مكعبات كباب حلة + 2 كجم مفروم بلدي فاخر + 2 كجم موزة + 1 كجم بفتيك.",
+                "ctaText": "اطلب تموين البيت",
+                "link": "/shop?category=beef",
+                "tone": "primary",
+                "stat": "توصيل مبرد مجاني",
+                "image": "https://images.unsplash.com/photo-1544025162-d76694265947?w=800&q=80"
+              },
+              {
+                "label": "توفير الأسبوع",
+                "title": "بوكس الطواجن والخضار 4 كجم",
+                "subtitle": "2 كجم موزة بلدي دسمة للطواجن + 1 كجم لحم مفروم للخضار + 1 كجم سجق بلدي إسكندراني.",
+                "ctaText": "اكتشف العرض",
+                "link": "/shop?category=beef",
+                "tone": "muted",
+                "stat": "طازج يومياً",
+                "image": "https://images.unsplash.com/photo-1607623814075-e51df1bdc82f?w=800&q=80"
+              }
+            ]
           }
         },
         {
           "id": "customer-verdicts",
-          "type": "reviews",
-          "variant": "editorial",
+          "type": "review-circle",
+          "variant": "cards",
           "settings": {
             "title": "ثقة أهل البيت وتجارب العملاء",
-            "subtitle": "شهادات حقيقية من عشاق اللحوم البلدية الفاخرة"
+            "intro": "شهادات حقيقية من عملائنا على دقة الوزن وجودة التقطيع وسلسلة التبريد.",
+            "reviews": [
+              {
+                "name": "م. أحمد الشناوي",
+                "role": "التجمع الخامس",
+                "quote": "اللحمة بتوصل فريش ومغلفة فاكيوم بدون نقطة دم، والوزن بالجرام زي الفاتورة بالظبط. الإنتركوت كان زبدة.",
+                "avatar": "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&q=80",
+                "rating": 5
+              },
+              {
+                "name": "د. نيفين عبد المنعم",
+                "role": "الشيخ زايد",
+                "quote": "أول مرة أطلب لحوم أونلاين ومندمش. الموزة البلدي في الطاجن استوت بسرعة جداً وريحتها بلدي أصلي من زمان مادوقتهاش.",
+                "avatar": "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=150&q=80",
+                "rating": 5
+              },
+              {
+                "name": "شريف المنشاوي",
+                "role": "المعادي",
+                "quote": "بوكس الشواء كان جاهز ومتبل تتبيلة معلمين، الريش الضاني حجمها مظبوط والسيارة وصلت في ميعادها مبردة.",
+                "avatar": "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150&q=80",
+                "rating": 5
+              }
+            ]
           }
         },
         {

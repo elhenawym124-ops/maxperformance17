@@ -19,6 +19,19 @@ export const ButcherAtelierFooter: React.FC<{ controller: StorefrontFooterContro
     shouldForceDocumentNavigation,
   } = controller;
 
+  const safeDescription =
+    footerDescriptionText &&
+    !footerDescriptionText.includes("أفضل المنتجات والخدمات") &&
+    !footerDescriptionText.includes("عروض كايرو")
+      ? footerDescriptionText
+      : theme.footer?.description ||
+        "قصابة نوار — تقطيعات مختارة بوزن مكتوب وتغليف مبرد يوصلك طازة حتى باب بيتك تحت إشراف بيطري كامل.";
+
+  const safeCopyright =
+    footerCopyrightText && !footerCopyrightText.includes("عروض كايرو")
+      ? footerCopyrightText
+      : `© ${new Date().getFullYear()} ${displayStoreName || "قصابة"}. جميع الحقوق محفوظة — ذبح بلدي حلال.`;
+
   return (
     <footer dir={theme.direction} className="border-t border-[#37312c] bg-[#080706] text-[#f4ead8]">
       <div className="container px-4 py-10 md:px-6 md:py-14">
@@ -31,7 +44,7 @@ export const ButcherAtelierFooter: React.FC<{ controller: StorefrontFooterContro
               {displayStoreName}
             </h2>
             <p className="max-w-xl text-sm leading-7 text-[#b7ab9c]">
-              {footerDescriptionText}
+              {safeDescription}
             </p>
             {footerContactRows.length ? (
               <div className="flex flex-wrap gap-2">
@@ -116,7 +129,7 @@ export const ButcherAtelierFooter: React.FC<{ controller: StorefrontFooterContro
         </div>
 
         <p className="pt-5 text-sm text-[#8f8579]">
-          {footerCopyrightText}
+          {safeCopyright}
         </p>
       </div>
     </footer>
