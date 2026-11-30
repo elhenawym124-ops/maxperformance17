@@ -73,7 +73,15 @@ export const useProductCardController = (
   const isClosetOs = theme.id === 'closet-os';
   const isElegantLuxe = theme.id === 'elegant-luxe';
   const isKhemetLuxe = theme.id === 'khemet-luxe-eg';
-  const isButcherCounter = theme.id === 'butcher-counter-eg';
+  const isButcherCounter =
+    theme.id === 'butcher-counter-eg' ||
+    theme.id.includes('butcher') ||
+    theme.id.includes('meat') ||
+    theme.id.includes('qassab') ||
+    theme.id.startsWith('tpl-065') ||
+    theme.id.startsWith('tpl-066') ||
+    theme.id.startsWith('tpl-067') ||
+    theme.id.startsWith('tpl-068');
   const isPharmacy = isPharmacyThemeId(theme.id);
   const isRedLine = theme.id === 'redline-auto';
 

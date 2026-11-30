@@ -1,5 +1,5 @@
 import React from 'react';
-import { CatalogSortValue } from '../../utils/catalogFilters';
+import { CatalogSortValue, applyCatalogFilters } from '../../utils/catalogFilters';
 import { ShopCommandBarController } from './useShopCommandBarController';
 
 export const ButcherCutConsoleVariant: React.FC<{ ctrl: ShopCommandBarController }> = ({ ctrl }) => {
@@ -32,7 +32,27 @@ export const ButcherCutConsoleVariant: React.FC<{ ctrl: ShopCommandBarController
     handleCategorySelect,
     allCategoriesLabel,
     visibleCategories,
+    searchParams,
+    setSearchParams,
   } = ctrl;
+
+  const handleQuickTagClick = (keyword: string) => {
+    if (searchValue === keyword) {
+      setSearchValue('');
+      setSearchParams(
+        applyCatalogFilters(searchParams, {
+          searchTerm: null,
+        }),
+      );
+    } else {
+      setSearchValue(keyword);
+      setSearchParams(
+        applyCatalogFilters(searchParams, {
+          searchTerm: keyword,
+        }),
+      );
+    }
+  };
 
   return (
     <section className="mb-8 overflow-hidden border border-[#37312c] bg-[#0b0908] text-[#f4ead8] shadow-[0_28px_80px_-64px_rgba(0,0,0,0.84)]">
@@ -138,6 +158,34 @@ export const ButcherCutConsoleVariant: React.FC<{ ctrl: ShopCommandBarController
               ))}
             </div>
           ) : null}
+
+          {/* Quick Cooking & Cut Filters */}
+          <div className="mt-4 flex flex-wrap items-center gap-1.5 border-t border-[#37312c]/60 pt-3 text-xs">
+            <span className="text-[11px] font-bold text-[#8b6b3e] me-1">
+              {prefersArabicCopy ? 'طريقة الطبخ والتحضير:' : 'Prep Style:'}
+            </span>
+            {[
+              { label: prefersArabicCopy ? '🔥 شوي وشواية' : '🔥 Grill & BBQ', keyword: prefersArabicCopy ? 'شوي' : 'Grill' },
+              { label: prefersArabicCopy ? '🥘 كباب حلة وطواجن' : '🥘 Stew & Oven', keyword: prefersArabicCopy ? 'طواجن' : 'Stew' },
+              { label: prefersArabicCopy ? '🥩 بفتيك وستيك' : '🥩 Steaks & Escalope', keyword: prefersArabicCopy ? 'ستيك' : 'Steak' },
+              { label: prefersArabicCopy ? '🔪 مفروم وكفتة' : '🔪 Minced & Kofta', keyword: prefersArabicCopy ? 'مفروم' : 'Minced' },
+              { label: prefersArabicCopy ? '🍲 سلق وموزات' : '🍲 Broth & Shank', keyword: prefersArabicCopy ? 'سلق' : 'Boil' },
+              { label: prefersArabicCopy ? '🌭 سجق بلدي' : '🌭 Baladi Sausage', keyword: prefersArabicCopy ? 'سجق' : 'Sausage' },
+            ].map((tag) => (
+              <button
+                key={tag.keyword}
+                type="button"
+                onClick={() => handleQuickTagClick(tag.keyword)}
+                className={`rounded-full border px-2.5 py-1 text-[11px] font-bold transition-all ${
+                  searchValue === tag.keyword
+                    ? 'border-[#c5a059] bg-[#c5a059] text-[#120d0b] shadow-[0_2px_10px_rgba(197,160,89,0.3)]'
+                    : 'border-[#37312c] bg-[#1a1412] text-[#d6cbbb] hover:border-[#c5a059]/60 hover:text-[#fff7e8]'
+                }`}
+              >
+                {tag.label}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
     </section>

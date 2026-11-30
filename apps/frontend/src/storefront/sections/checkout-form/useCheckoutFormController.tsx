@@ -133,7 +133,15 @@ export const useCheckoutFormController = ({ section, settings }: CheckoutFormPro
   const isSoftFlow = variant === 'soft-flow';
   const isCommandCheckout = variant === 'command-checkout';
   const isFittingRoomCheckout = variant === 'fitting-room-checkout';
-  const isButcherCheckout = theme.id === 'butcher-counter-eg';
+  const isButcherCheckout =
+    theme.id === 'butcher-counter-eg' ||
+    theme.id.includes('butcher') ||
+    theme.id.includes('meat') ||
+    theme.id.includes('qassab') ||
+    theme.id.startsWith('tpl-065') ||
+    theme.id.startsWith('tpl-066') ||
+    theme.id.startsWith('tpl-067') ||
+    theme.id.startsWith('tpl-068');
   const isWomenFashionCheckout = theme.id === 'women-fashion-eg' && isSoftFlow;
   const hasNatureCheckoutTone = isZenOrganic || isNatureCheckout || isButcherCheckout;
   const hasEnhancedCheckoutIntro =

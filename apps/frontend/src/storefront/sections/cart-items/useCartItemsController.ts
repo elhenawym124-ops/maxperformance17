@@ -27,7 +27,15 @@ export const useCartItemsController = ({ section, settings }: CartItemsProps) =>
   const isNovaMobile = theme.id === 'nova-mobile';
   const isBiteRush = theme.id === 'restaurant-demo';
   const isPharmacy = isPharmacyThemeId(theme.id);
-  const isButcherCart = theme.id === 'butcher-counter-eg';
+  const isButcherCart =
+    theme.id === 'butcher-counter-eg' ||
+    theme.id.includes('butcher') ||
+    theme.id.includes('meat') ||
+    theme.id.includes('qassab') ||
+    theme.id.startsWith('tpl-065') ||
+    theme.id.startsWith('tpl-066') ||
+    theme.id.startsWith('tpl-067') ||
+    theme.id.startsWith('tpl-068');
   const isSproutRoom = theme.id === 'elessi-sprout-room';
   const isCodingAcademy = theme.id === 'academy-stage-3d';
   const isAcademyStage = isCodingAcademy || theme.id === 'edu-academy-pro';
