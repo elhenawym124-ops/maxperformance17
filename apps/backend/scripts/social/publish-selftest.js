@@ -321,7 +321,8 @@ async function scenarioRetry(postId) {
 
   const finalPost = await socialPublishService.getPost({ companyId: COMPANY, id: postId });
   check('الحالة النهائية PUBLISHED', finalPost.status === 'PUBLISHED', finalPost.status);
-  check('attempts بقى 2', finalPost.targets.find((t) => t.platform === 'TIKTOK').attempts === 2);
+  // إعادة المحاولة اليدوية بتصفّر عدّاد المحاولات (بداية ميزانية جديدة)، فالهدف بياخد attempts = 1
+  check('attempts اتصفّر وبدأ من 1', finalPost.targets.find((t) => t.platform === 'TIKTOK').attempts === 1);
 }
 
 async function scenarioScheduling() {
@@ -450,6 +451,50 @@ async function scenarioStuckTargets() {
   check('الهدف اتنشر بعد إعادة المحاولة', settled);
 }
 
+async function scenarioPermissionError() {
+  console.log('\n[9] خطأ صلاحيات دائم (283) — من غير إعادة محاولة تلقائية');
+
+  behaviours.WHATSAPP = () => {
+    throw new Error('(#283) Requires pages_read_engagement permission to manage the object');
+  };
+
+  const post = await socialPublishService.createPost({
+    companyId: COMPANY,
+    body: 'منشور بخطأ صلاحيات',
+    mediaUrls: [],
+    targets: [{ platform: 'WHATSAPP', ref: 'sess_1|2010@s.whatsapp.net', name: 'رقم' }],
+  });
+
+  await waitFor(async () => {
+    const fresh = await socialPublishService.getPost({ companyId: COMPANY, id: post.id });
+    return fresh.status !== 'PUBLISHING';
+  });
+
+  const fresh = await socialPublishService.getPost({ companyId: COMPANY, id: post.id });
+  const target = fresh.targets[0];
+  check('الهدف FAILED', target.status === 'FAILED', target.status);
+  check('المنشور FAILED', fresh.status === 'FAILED', fresh.status);
+  check('attempts اتقفلت عند 3 (مفيش retry تلقائي)', target.attempts === 3, String(target.attempts));
+  check(
+    'الرسالة فيها إرشاد pages_read_engagement',
+    /pages_read_engagement/.test(target.errorMessage || ''),
+    String(target.errorMessage).slice(0, 80)
+  );
+
+  const before = publishCalls.length;
+  await socialPublishService.reconcile();
+  await new Promise((resolve) => setTimeout(resolve, 400));
+  check('reconcile مشبيعيد المحاولة على خطأ دائم', publishCalls.length === before, String(publishCalls.length - before));
+
+  behaviours.WHATSAPP = () => ({ externalId: 'wa_ok', permalink: null });
+  await socialPublishService.retry({ companyId: COMPANY, id: post.id });
+  const healed = await waitFor(async () => {
+    const again = await socialPublishService.getPost({ companyId: COMPANY, id: post.id });
+    return again.status === 'PUBLISHED';
+  });
+  check('إعادة المحاولة اليدوية نجحت بعد الإصلاح', healed);
+}
+
 async function scenarioStats() {
   console.log('\n[7] الإحصاءات');
 
@@ -540,6 +585,7 @@ async function scenarioTargetsList() {
     await scenarioCancelAndDelete();
     await scenarioValidation();
     await scenarioStuckTargets();
+    await scenarioPermissionError();
     await scenarioStats();
     await scenarioTargetsList();
   } catch (error) {

@@ -54,6 +54,23 @@ function normalizeTargets(list) {
   return targets;
 }
 
+/** أخطاء الصلاحيات/التوكن مش هتتحل بإعادة المحاولة — لازم إجراء من المستخدم. */
+const PERMANENT_ERROR_PATTERN =
+  /\(#(?:10|100|190|200|283)\)|pages_read_engagement|Invalid OAuth access token|Session has expired|publisher permission/i;
+
+function describeError(error) {
+  const message = extractError(error);
+  if (/\(#283\)|pages_read_engagement/i.test(message)) {
+    return {
+      message:
+        `${message} — صلاحيات الصفحة ناقصة (pages_read_engagement). ` +
+        'اربط System User Token بوضع PRIMARY من إعدادات فيسبوك (أو أعد ربط الصفحة) ثم أعد المحاولة.',
+      permanent: true,
+    };
+  }
+  return { message, permanent: PERMANENT_ERROR_PATTERN.test(message) };
+}
+
 async function createPost({ companyId, userId, body, linkUrl, mediaUrls, scheduledAt, targets }) {
   const db = getSharedPrismaClient();
   const text = typeof body === 'string' ? body.trim() : '';
@@ -156,9 +173,15 @@ async function dispatchPost(postId) {
         },
       });
     } catch (error) {
+      const { message, permanent } = describeError(error);
       await db.socialPostTarget.update({
         where: { id: target.id },
-        data: { status: 'FAILED', errorMessage: extractError(error).slice(0, 1000) },
+        data: {
+          status: 'FAILED',
+          errorMessage: message.slice(0, 1000),
+          // الأخطاء الدائمة (صلاحيات/توكن) متتكررش تلقائيًا — المستخدم يعيد المحاولة يدويًا بعد الإصلاح
+          ...(permanent ? { attempts: MAX_ATTEMPTS } : {}),
+        },
       });
     }
   }
@@ -219,11 +242,11 @@ async function retry({ companyId, id }) {
     throw error;
   }
   const reset = await db.socialPostTarget.updateMany({
-    where: { postId: id, status: 'FAILED', attempts: { lt: MAX_ATTEMPTS } },
-    data: { status: 'PENDING', errorMessage: null },
+    where: { postId: id, status: 'FAILED' },
+    data: { status: 'PENDING', errorMessage: null, attempts: 0 },
   });
   if (!reset.count) {
-    throw validationError('لا توجد وجهات قابلة لإعادة المحاولة (تجاوزت الحد الأقصى للمحاولات)');
+    throw validationError('لا توجد وجهات فاشلة لإعادة المحاولة');
   }
   await db.socialPost.update({ where: { id }, data: { status: 'PUBLISHING' } });
   dispatchPost(id).catch((error) =>

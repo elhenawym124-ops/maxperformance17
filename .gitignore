@@ -539,3 +539,6 @@ design-labs/
 .impeccable/
 lab-shots/
 
+
+# publishing harness screenshots (generated)
+apps/frontend/scripts/publishing/shots*/
