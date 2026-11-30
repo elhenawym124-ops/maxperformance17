@@ -1,3 +1,4 @@
+import { normalizeToolName, TOOL_CHIP_FALLBACK } from "../agent-studio/toolChips";
 import React, { useState, useRef, useEffect } from "react";
 import {
   Bot,
@@ -367,7 +368,7 @@ export const MediaBuyerCopilotWidget: React.FC = () => {
                                   ? "إنشاء 3 مسودات إعلانية"
                                   : tc.tool === "facebook_ad_publish_draft"
                                   ? "نشر الحملة مباشرة لفيسبوك"
-                                  : tc.tool}
+                                  : normalizeToolName(tc) || TOOL_CHIP_FALLBACK}
                               </span>
                             ))}
                           </div>

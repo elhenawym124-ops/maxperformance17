@@ -1,3 +1,4 @@
+import { normalizeToolName, TOOL_CHIP_FALLBACK } from "../../../../components/agent-studio/toolChips";
 import React, { useState, useRef, useEffect } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -423,7 +424,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
                         ) : (
                           <Clock className="size-3" />
                         )}
-                        <span>{tc.name}</span>
+                        <span>{normalizeToolName(tc) || TOOL_CHIP_FALLBACK}</span>
                       </Badge>
                     ))}
                   </div>

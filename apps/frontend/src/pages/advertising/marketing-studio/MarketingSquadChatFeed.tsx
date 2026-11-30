@@ -1,3 +1,4 @@
+import { normalizeToolName, TOOL_CHIP_FALLBACK } from "../../../components/agent-studio/toolChips";
 import React, { useState, useRef, useEffect } from "react";
 import {
   Send,
@@ -409,7 +410,7 @@ export const MarketingSquadChatFeed: React.FC<MarketingSquadChatFeedProps> = ({
                           className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-primary dark:bg-primary/60 text-primary dark:text-primary text-[10px] font-mono font-medium"
                         >
                           <Wrench className="w-2.5 h-2.5" />
-                          {tc.name || "أداة فحص المتجر"}
+                          {normalizeToolName(tc) || TOOL_CHIP_FALLBACK}
                         </span>
                       ))}
                     </div>
