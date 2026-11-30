@@ -37,7 +37,7 @@ export function AcademyStudentsTable({
 
   if (loading) {
     return (
-      <div className="py-16 text-center space-y-2 bg-card border border-border/70 rounded-2xl p-8" dir="rtl">
+      <div className="py-16 text-center space-y-2 bg-card border border-border/70 rounded-xl p-8" dir="rtl">
         <Loader2 className="w-6 h-6 animate-spin mx-auto text-primary" />
         <p className="text-xs text-muted-foreground">جاري تحميل بيانات الطلاب...</p>
       </div>
@@ -46,7 +46,7 @@ export function AcademyStudentsTable({
 
   if (students.length === 0) {
     return (
-      <div className="p-8 sm:p-12 rounded-2xl bg-card border border-dashed border-border/80 text-center space-y-3 shadow-xs" dir="rtl">
+      <div className="p-8 sm:p-12 rounded-xl bg-card border border-dashed border-border/80 text-center space-y-3 shadow-xs" dir="rtl">
         <div className="w-10 h-10 rounded-xl bg-muted/30 text-muted-foreground flex items-center justify-center mx-auto">
           <Users className="w-5 h-5" />
         </div>
@@ -73,7 +73,7 @@ export function AcademyStudentsTable({
   }
 
   return (
-    <div className="rounded-2xl bg-card border border-border/70 overflow-hidden shadow-xs" dir="rtl">
+    <div className="rounded-xl bg-card border border-border/70 overflow-hidden shadow-xs" dir="rtl">
       <div className="overflow-x-auto">
         <table className="w-full text-right text-xs text-foreground">
           <thead className="bg-muted/30 border-b border-border/60 text-muted-foreground font-semibold">

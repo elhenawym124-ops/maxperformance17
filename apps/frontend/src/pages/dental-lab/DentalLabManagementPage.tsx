@@ -122,8 +122,8 @@ export default function DentalLabManagementPage() {
           role="alert"
           className={`mb-4 px-4 py-3 rounded-xl border flex items-center justify-between gap-3 text-xs sm:text-sm font-medium transition-all ${
             subscriptionInfo.isExpired
-              ? "bg-red-500/10 border-destructive/20 text-destructive dark:text-destructive"
-              : "bg-amber-500/10 border-warning/20 text-warning dark:text-warning"
+              ? "bg-destructive/10 border-destructive/20 text-destructive dark:text-destructive"
+              : "bg-warning/10 border-warning/20 text-warning dark:text-warning"
           }`}
         >
           <div className="flex items-center gap-2.5 min-w-0">

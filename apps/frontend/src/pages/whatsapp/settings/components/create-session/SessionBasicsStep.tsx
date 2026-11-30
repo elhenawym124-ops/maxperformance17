@@ -30,7 +30,7 @@ export const SessionBasicsStep: React.FC<SessionBasicsStepProps> = ({
       <div className="space-y-2">
         <Label className="flex items-center gap-1" htmlFor="session-name">
           {t("whatsappSettings.dialogs.sessionName")}
-          <span className="text-red-500">*</span>
+          <span className="text-destructive">*</span>
         </Label>
         <Input
           id="session-name"

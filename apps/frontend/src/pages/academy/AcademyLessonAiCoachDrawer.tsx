@@ -25,7 +25,7 @@ export function AcademyLessonAiCoachDrawer({
 
   return (
     <div
-      className="fixed bottom-4 left-4 z-50 w-full sm:w-96 rounded-2xl bg-card border border-border/70 shadow-2xl flex flex-col overflow-hidden animate-in fade-in slide-in-from-bottom-5 duration-300 text-right"
+      className="fixed bottom-4 left-4 z-50 w-full sm:w-96 rounded-xl bg-card border border-border/70 shadow-2xl flex flex-col overflow-hidden animate-in fade-in slide-in-from-bottom-5 duration-300 text-right"
       style={{ maxHeight: "560px" }}
       dir="rtl"
     >
@@ -74,17 +74,17 @@ export function AcademyLessonAiCoachDrawer({
         {coachMessages.map((m, idx) => (
           <div
             key={idx}
-            className={`p-3 rounded-2xl leading-relaxed ${
+            className={`p-3 rounded-xl leading-relaxed ${
               m.role === "coach"
                 ? "bg-muted/40 text-foreground border border-border/50 rounded-tl-xs"
-                : "bg-primary text-primary-foreground self-end ml-4 shadow-2xs rounded-tr-xs"
+                : "bg-primary text-primary-foreground self-end ms-4 shadow-2xs rounded-tr-xs"
             }`}
           >
             {m.text}
           </div>
         ))}
         {askingCoach && (
-          <div className="p-3 rounded-2xl bg-muted/30 text-muted-foreground text-[11px] animate-pulse flex items-center gap-2 border border-border/40">
+          <div className="p-3 rounded-xl bg-muted/30 text-muted-foreground text-[11px] animate-pulse flex items-center gap-2 border border-border/40">
             <Loader2 className="w-3 h-3 animate-spin text-primary" />
             <span>كوتش ماكس بي يراجع سكريبت الدرس ويكتب الرد...</span>
           </div>

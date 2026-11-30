@@ -47,14 +47,14 @@ export const ProductEconomicsTile: React.FC<ProductEconomicsTileProps> = ({
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-1.5 text-xs text-foreground dark:text-muted-foreground">
             <span className="tabular-nums font-mono">
               سعر البيع:{" "}
-              <strong className="text-slate-900 dark:text-white font-black">
+              <strong className="text-foreground dark:text-white font-black">
                 {price} ج.م
               </strong>
             </span>
             {cost > 0 && (
               <span className="tabular-nums font-mono">
                 التكلفة:{" "}
-                <strong className="text-slate-700 dark:text-muted-foreground font-bold">
+                <strong className="text-foreground dark:text-muted-foreground font-bold">
                   {cost} ج.م
                 </strong>
               </span>
@@ -63,7 +63,7 @@ export const ProductEconomicsTile: React.FC<ProductEconomicsTileProps> = ({
               الرصيد:{" "}
               <strong
                 className={`font-black ${
-                  isLowStock ? "text-amber-600 dark:text-warning" : "text-emerald-600 dark:text-success"
+                  isLowStock ? "text-warning dark:text-warning" : "text-success dark:text-success"
                 }`}
               >
                 {stock} قطعة

@@ -136,7 +136,7 @@ export function DentalCaseAssignModal({
                       </p>
                       <span
                         className={`inline-block px-1.5 py-0.5 rounded text-[10px] font-semibold ${
-                          ROLE_CONFIG[a.role]?.color || "bg-gray-200 text-foreground"
+                          ROLE_CONFIG[a.role]?.color || "bg-muted text-foreground"
                         }`}
                       >
                         {ROLE_CONFIG[a.role]?.label || a.role}

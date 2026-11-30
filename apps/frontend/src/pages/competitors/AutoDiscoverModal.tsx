@@ -59,7 +59,7 @@ const AutoDiscoverModal: React.FC<Props> = ({ visible, onClose, onAddCompetitor 
 
   return (
     <Dialog open={visible} onOpenChange={(open) => { if (!open) onClose(); }}>
-      <DialogContent className="sm:max-w-[640px] bg-card border border-border/70 rounded-2xl shadow-2xl p-5 sm:p-6 text-foreground">
+      <DialogContent className="sm:max-w-[640px] bg-card border border-border/70 rounded-xl shadow-2xl p-5 sm:p-6 text-foreground">
         <DialogHeader className="pb-3 border-b border-border/60">
           <DialogTitle className="flex items-center gap-2.5 text-sm sm:text-base font-bold text-foreground">
             <div className="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">

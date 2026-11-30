@@ -63,7 +63,7 @@ export const HRLeavesTab: React.FC<HRLeavesTabProps> = ({
                     });
                   }
                 }}
-                className={`tabular-nums font-mono ${errors.annualLeaveDefault ? "border-red-500" : ""}`}
+                className={`tabular-nums font-mono ${errors.annualLeaveDefault ? "border-destructive" : ""}`}
               />
               {errors.annualLeaveDefault && (
                 <p className="text-xs text-destructive dark:text-destructive">

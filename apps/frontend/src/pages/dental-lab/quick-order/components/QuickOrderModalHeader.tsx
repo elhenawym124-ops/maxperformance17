@@ -33,7 +33,7 @@ export const QuickOrderModalHeader: React.FC<QuickOrderModalHeaderProps> = ({
                 type="button"
                 onClick={clearDraft}
                 title="تفريغ المسودة وبدء طلب جديد"
-                className="hover:text-red-600 p-0.5 transition-colors"
+                className="hover:text-destructive p-0.5 transition-colors"
                 aria-label="تفريغ المسودة"
               >
                 <RotateCcw className="w-3 h-3" />

@@ -38,7 +38,7 @@ export const MyPayrollBreakdownGrid: React.FC<MyPayrollBreakdownGridProps> = ({
             </div>
             {t("employee.payroll.earnings")}
           </h3>
-          <div className="text-emerald-600 dark:text-success font-bold text-base font-mono tabular-nums">
+          <div className="text-success dark:text-success font-bold text-base font-mono tabular-nums">
             +{formatCurrency(totalEarningsDisplay)}
           </div>
         </div>

@@ -254,9 +254,9 @@ export default function RefundRateCalculator() {
               <h3 className="text-xs font-bold text-foreground uppercase tracking-wider">{T("lossChart")}</h3>
               <div className="space-y-2">
                 {[
-                  { label: T("chartRefund"), val: fmtCurr(r.totalRefund), raw: r.totalRefund, color: "bg-rose-500" },
-                  { label: T("chartShipping"), val: fmtCurr(r.shippingCost), raw: r.shippingCost, color: "bg-amber-500" },
-                  { label: T("chartRestocking"), val: `-${fmtCurr(r.restockingRecovery)}`, raw: r.restockingRecovery, color: "bg-emerald-500" },
+                  { label: T("chartRefund"), val: fmtCurr(r.totalRefund), raw: r.totalRefund, color: "bg-destructive" },
+                  { label: T("chartShipping"), val: fmtCurr(r.shippingCost), raw: r.shippingCost, color: "bg-warning" },
+                  { label: T("chartRestocking"), val: `-${fmtCurr(r.restockingRecovery)}`, raw: r.restockingRecovery, color: "bg-success" },
                   { label: T("chartNetLoss"), val: fmtCurr(r.netRefundLoss), raw: r.netRefundLoss, color: "bg-primary" },
                 ].map((row, i) => {
                   const maxV = Math.max(r.totalRefund, r.shippingCost, r.netRefundLoss, 1);
@@ -287,7 +287,7 @@ export default function RefundRateCalculator() {
                           <td className="py-1 text-muted-foreground font-sans">{T(b.key)}</td>
                           <td className="py-1 text-center font-bold text-foreground">{b.refundRate}%</td>
                           <td className="py-1 text-right">
-                            <span className={`inline-flex items-center gap-0.5 text-[10px] font-bold ${ok ? "text-emerald-500" : "text-rose-500"}`}>
+                            <span className={`inline-flex items-center gap-0.5 text-[10px] font-bold ${ok ? "text-success" : "text-destructive"}`}>
                               {ok ? T("belowAvg") : T("aboveAvg")}
                               {ok ? <ArrowDown className="w-2.5 h-2.5" /> : <ArrowUp className="w-2.5 h-2.5" />}
                             </span>
@@ -344,7 +344,7 @@ export default function RefundRateCalculator() {
                         <div className="flex items-center gap-2">
                           <span className="text-muted-foreground">{row.curr}</span>
                           <span className="font-bold text-foreground">{row.next}</span>
-                          <span className={`text-[10px] font-bold ${row.pos ? "text-emerald-500" : "text-rose-500"}`}>{row.pos ? "Optimal" : "Higher"}</span>
+                          <span className={`text-[10px] font-bold ${row.pos ? "text-success" : "text-destructive"}`}>{row.pos ? "Optimal" : "Higher"}</span>
                         </div>
                       </div>
                     ))}

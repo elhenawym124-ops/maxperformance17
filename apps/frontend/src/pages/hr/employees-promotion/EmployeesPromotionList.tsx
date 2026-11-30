@@ -68,7 +68,7 @@ export const EmployeesPromotionList: React.FC<EmployeesPromotionListProps> = ({
                 <div className="flex items-center gap-3">
                   <Avatar className="h-10 w-10 border border-border">
                     <AvatarImage src={person?.avatar} />
-                    <AvatarFallback className="bg-green-100 text-success font-bold">
+                    <AvatarFallback className="bg-success text-success font-bold">
                       {person?.firstName?.[0]}
                     </AvatarFallback>
                   </Avatar>
@@ -77,7 +77,7 @@ export const EmployeesPromotionList: React.FC<EmployeesPromotionListProps> = ({
                       {person?.firstName || ""} {person?.lastName || ""}
                     </CardTitle>
                     <div className="flex items-center gap-2 mt-1">
-                      <Badge className={statusInfo?.color || "bg-gray-100"}>
+                      <Badge className={statusInfo?.color || "bg-muted"}>
                         {statusInfo?.label || promotion.status}
                       </Badge>
                       <Badge variant="outline">
@@ -93,7 +93,7 @@ export const EmployeesPromotionList: React.FC<EmployeesPromotionListProps> = ({
                       <Button
                         variant="default"
                         size="sm"
-                        className="bg-green-600 hover:bg-success text-white"
+                        className="bg-success hover:bg-success text-white"
                         onClick={(e) => {
                           e.stopPropagation();
                           onUpdateStatus(promotion.id, "APPROVED");
@@ -105,7 +105,7 @@ export const EmployeesPromotionList: React.FC<EmployeesPromotionListProps> = ({
                       <Button
                         variant="default"
                         size="sm"
-                        className="bg-red-600 hover:bg-destructive text-white"
+                        className="bg-destructive hover:bg-destructive text-white"
                         onClick={(e) => {
                           e.stopPropagation();
                           const reason = prompt(
@@ -135,7 +135,7 @@ export const EmployeesPromotionList: React.FC<EmployeesPromotionListProps> = ({
                       <Button
                         variant="outline"
                         size="sm"
-                        className="text-red-600 hover:text-destructive hover:bg-destructive/10"
+                        className="text-destructive hover:text-destructive hover:bg-destructive/10"
                       >
                         <Trash2 className="h-4 w-4 ms-2" />
                         حذف
@@ -153,7 +153,7 @@ export const EmployeesPromotionList: React.FC<EmployeesPromotionListProps> = ({
                         <AlertDialogCancel>إلغاء</AlertDialogCancel>
                         <AlertDialogAction
                           onClick={() => onDeletePromotion(promotion.id)}
-                          className="bg-red-600 hover:bg-destructive"
+                          className="bg-destructive hover:bg-destructive"
                         >
                           حذف
                         </AlertDialogAction>
@@ -174,7 +174,7 @@ export const EmployeesPromotionList: React.FC<EmployeesPromotionListProps> = ({
                       <p className="text-xs text-muted-foreground">المسار الوظيفي</p>
                       <p className="font-medium">
                         {promotion.fromPositionName || "غير محدد"}{" "}
-                        <span className="text-gray-400">←</span>{" "}
+                        <span className="text-muted-foreground">←</span>{" "}
                         {promotion.toPositionName}
                       </p>
                     </div>
@@ -189,8 +189,8 @@ export const EmployeesPromotionList: React.FC<EmployeesPromotionListProps> = ({
                         {promotion.fromSalary != null
                           ? Number(promotion.fromSalary).toLocaleString()
                           : "-"}
-                        <span className="text-gray-400 mx-2">→</span>
-                        <span className="text-green-600 font-bold">
+                        <span className="text-muted-foreground mx-2">→</span>
+                        <span className="text-success font-bold">
                           {promotion.toSalary != null
                             ? Number(promotion.toSalary).toLocaleString()
                             : "-"}

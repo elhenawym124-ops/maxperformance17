@@ -74,25 +74,25 @@ export const PolarisTrainingView: React.FC<PolarisTrainingViewProps> = ({
     switch (status) {
       case "ONGOING":
         return (
-          <Badge className="bg-blue-500/10 text-primary dark:text-primary border border-primary/20 text-xs">
+          <Badge className="bg-primary/10 text-primary dark:text-primary border border-primary/20 text-xs">
             قيد التنفيذ
           </Badge>
         );
       case "COMPLETED":
         return (
-          <Badge className="bg-emerald-500/10 text-success dark:text-success border border-success/20 text-xs">
+          <Badge className="bg-success/10 text-success dark:text-success border border-success/20 text-xs">
             مكتمل
           </Badge>
         );
       case "PLANNED":
         return (
-          <Badge className="bg-amber-500/10 text-warning dark:text-warning border border-warning/20 text-xs">
+          <Badge className="bg-warning/10 text-warning dark:text-warning border border-warning/20 text-xs">
             مخطط
           </Badge>
         );
       case "CANCELLED":
         return (
-          <Badge className="bg-rose-500/10 text-destructive dark:text-destructive border border-destructive/20 text-xs">
+          <Badge className="bg-destructive/10 text-destructive dark:text-destructive border border-destructive/20 text-xs">
             ملغي
           </Badge>
         );

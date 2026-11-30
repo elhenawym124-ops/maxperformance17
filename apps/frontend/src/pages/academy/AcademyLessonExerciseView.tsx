@@ -45,7 +45,7 @@ export function AcademyLessonExerciseView({
   return (
     <div className="space-y-4 text-right" dir="rtl">
       {/* Exercise Ruler & Instructions Box */}
-      <div className="p-5 sm:p-6 rounded-2xl bg-card border border-border/70 space-y-3 shadow-xs">
+      <div className="p-5 sm:p-6 rounded-xl bg-card border border-border/70 space-y-3 shadow-xs">
         <div className="flex items-center justify-between border-b border-border/60 pb-3">
           <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
             <div className="w-7 h-7 rounded-lg bg-primary/10 text-primary flex items-center justify-center border border-primary/20 shrink-0">
@@ -64,7 +64,7 @@ export function AcademyLessonExerciseView({
       </div>
 
       {/* Submissions & AI Feedback Section */}
-      <div className="p-5 sm:p-6 rounded-2xl bg-card border border-border/70 space-y-4 shadow-xs">
+      <div className="p-5 sm:p-6 rounded-xl bg-card border border-border/70 space-y-4 shadow-xs">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border/60 pb-3">
           <div>
             <h3 className="text-sm sm:text-base font-bold text-foreground flex items-center gap-2">
@@ -93,7 +93,7 @@ export function AcademyLessonExerciseView({
         {exerciseSubmissions.length > 0 && !isEditingSubmission && latest && (
           <div className="space-y-4">
             {verdict === "ACCEPTED" ? (
-              <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 space-y-2">
+              <div className="p-4 rounded-xl bg-success/10 border border-success/20 text-success dark:text-success space-y-2">
                 <div className="flex items-center gap-2 font-bold text-sm">
                   <CheckCircle2 className="w-5 h-5 shrink-0" />
                   <span>تم قبول تسليمك للتمرين بنجاح (مقبول)</span>
@@ -144,7 +144,7 @@ export function AcademyLessonExerciseView({
                 </div>
               </div>
             ) : (
-              <div className="p-4 rounded-xl bg-sky-500/10 border border-sky-500/20 text-sky-600 dark:text-sky-400 flex items-center gap-2 text-xs font-medium">
+              <div className="p-4 rounded-xl bg-info/10 border border-info/20 text-info dark:text-info flex items-center gap-2 text-xs font-medium">
                 <Clock className="w-4 h-4 shrink-0" />
                 <span>تم استلام التمرين وجاري مراجعته وتقييمه آلياً.</span>
               </div>

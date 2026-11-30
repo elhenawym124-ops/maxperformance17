@@ -175,13 +175,13 @@ export const WorkReportRecordsHeaderAndCharts: React.FC<
           label="إجمالي السجلات"
           value={payload.analytics.summary.totalSubmissions}
           icon={Table2}
-          tone="border-slate-200 bg-white text-foreground dark:border-border dark:bg-muted dark:text-muted-foreground"
+          tone="border-border bg-white text-foreground dark:border-border dark:bg-muted dark:text-muted-foreground"
         />
         <StatCard
           label="عدد الموظفين"
           value={payload.analytics.summary.uniqueEmployees}
           icon={Users}
-          tone="border-blue-200 bg-primary/10 text-primary dark:border-primary/60 dark:bg-primary/30 dark:text-primary"
+          tone="border-primary bg-primary/10 text-primary dark:border-primary/60 dark:bg-primary/30 dark:text-primary"
         />
         {payload.analytics.metricCards.slice(0, 2).map((metric) => (
           <StatCard
@@ -193,7 +193,7 @@ export const WorkReportRecordsHeaderAndCharts: React.FC<
                 : formatMetricValue(metric.total, metric.dataType)
             }
             icon={BarChart3}
-            tone="border-emerald-200 bg-success/10 text-success dark:border-success/60 dark:bg-success/30 dark:text-success"
+            tone="border-success bg-success/10 text-success dark:border-success/60 dark:bg-success/30 dark:text-success"
           />
         ))}
       </div>

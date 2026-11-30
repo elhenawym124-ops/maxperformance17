@@ -129,12 +129,12 @@ export const WhatsAppSessionsTab: React.FC<WhatsAppSessionsTabProps> = ({
                           className={cn(
                             "ring-[color:var(--app-panel-bg)]",
                             isConnectedStatus(statusValue)
-                              ? "bg-emerald-500 text-white"
+                              ? "bg-success text-white"
                               : isPendingStatus(statusValue)
-                              ? "bg-amber-500 text-white"
+                              ? "bg-warning text-white"
                               : isReconnectingStatus(statusValue)
-                              ? "bg-violet-500 text-white"
-                              : "bg-rose-500 text-white",
+                              ? "bg-primary text-white"
+                              : "bg-destructive text-white",
                           )}
                         >
                           {isConnectedStatus(statusValue) ? (

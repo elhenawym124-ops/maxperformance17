@@ -140,7 +140,7 @@ const AudioRecorder: React.FC<AudioRecorderProps> = ({ onSend, onCancel }) => {
           <div className="text-xs text-muted-foreground">
             {error ? (
               <div className="flex items-center gap-2">
-                <span className="text-rose-500 truncate">{getErrorMessage(error)}</span>
+                <span className="text-destructive truncate">{getErrorMessage(error)}</span>
                 <button
                   type="button"
                   onClick={() => startRecording()}

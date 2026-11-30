@@ -109,7 +109,7 @@ const AssetSuppliers: React.FC = () => {
                 </div>
                 <button
                   onClick={() => handleDelete(s.id)}
-                  className="text-red-600 hover:text-destructive p-2 hover:bg-destructive/10 dark:hover:bg-destructive/20 rounded-full transition-colors"
+                  className="text-destructive hover:text-destructive p-2 hover:bg-destructive/10 dark:hover:bg-destructive/20 rounded-full transition-colors"
                   title="حذف"
                 >
                   <TrashIcon className="h-5 w-5" />

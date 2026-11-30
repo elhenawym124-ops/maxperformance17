@@ -26,7 +26,7 @@ export const STATUS_STYLES: Record<string, string> = {
   SENT: 'border-success/30 bg-success/10 text-success dark:border-success/40 dark:bg-success/20 dark:text-success',
   DELIVERED:
     'border-success/30 bg-success/10 text-success dark:border-success/40 dark:bg-success/20 dark:text-success',
-  READ: 'border-sky-200 bg-info/10 text-info dark:border-info/40 dark:bg-info/20 dark:text-info',
+  READ: 'border-info bg-info/10 text-info dark:border-info/40 dark:bg-info/20 dark:text-info',
   FAILED:
     'border-destructive/30 bg-destructive/10 text-destructive dark:border-destructive/40 dark:bg-destructive/20 dark:text-destructive',
   PENDING:

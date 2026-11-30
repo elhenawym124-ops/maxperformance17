@@ -66,7 +66,7 @@ export const StorefrontThemesToolbar: React.FC<StorefrontThemesToolbarProps> = (
               className={cn(
                 "px-3 h-8 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all border whitespace-nowrap shrink-0",
                 filterType === type
-                  ? "bg-indigo-700 border-primary text-white shadow-lg shadow-primary/20"
+                  ? "bg-primary border-primary text-white shadow-lg shadow-primary/20"
                   : "bg-white dark:bg-muted border-border dark:border-border text-muted-foreground dark:text-muted-foreground hover:border-primary/50"
               )}
             >
@@ -84,8 +84,8 @@ export const StorefrontThemesToolbar: React.FC<StorefrontThemesToolbarProps> = (
               className={cn(
                 "px-3 h-8 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all shrink-0",
                 selectedPrimaryCategoryId === "all"
-                  ? "text-indigo-700 bg-primary dark:bg-primary/20 dark:text-primary"
-                  : "text-slate-500 dark:text-muted-foreground hover:text-primary"
+                  ? "text-primary bg-primary dark:bg-primary/20 dark:text-primary"
+                  : "text-muted-foreground dark:text-muted-foreground hover:text-primary"
               )}
             >
               {t("storefrontThemes.allDomains")}
@@ -98,8 +98,8 @@ export const StorefrontThemesToolbar: React.FC<StorefrontThemesToolbarProps> = (
                 className={cn(
                   "px-3 h-8 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all flex items-center gap-2",
                   selectedPrimaryCategoryId === group.id
-                    ? "text-indigo-700 bg-primary dark:bg-primary/20 dark:text-primary"
-                    : "text-slate-500 dark:text-muted-foreground hover:text-primary"
+                    ? "text-primary bg-primary dark:bg-primary/20 dark:text-primary"
+                    : "text-muted-foreground dark:text-muted-foreground hover:text-primary"
                 )}
               >
                 {group.label}

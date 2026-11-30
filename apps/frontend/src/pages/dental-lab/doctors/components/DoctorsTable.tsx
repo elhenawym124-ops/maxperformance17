@@ -129,7 +129,7 @@ export function DoctorsTable({
                   <td className="py-3 px-3 font-bold">
                     <Link
                       to={`/dental-lab/doctors/${d.id}`}
-                      className="text-blue-600 dark:text-primary hover:underline flex items-center gap-1.5"
+                      className="text-primary dark:text-primary hover:underline flex items-center gap-1.5"
                       title="عرض صفحة تفاصيل الطبيب"
                     >
                       <span>{d.name}</span>
@@ -166,7 +166,7 @@ export function DoctorsTable({
                   <td
                     className={`py-3 px-3 font-semibold font-mono tabular-nums ${
                       (d.outstanding ?? 0) > 0
-                        ? "text-rose-600 dark:text-destructive"
+                        ? "text-destructive dark:text-destructive"
                         : "text-muted-foreground"
                     }`}
                   >
@@ -199,8 +199,8 @@ export function DoctorsTable({
                       onClick={() => onToggleActive(d)}
                       className={`text-xs px-2 py-0.5 rounded-full border ${
                         d.isActive
-                          ? "bg-green-100 text-success dark:bg-success/40 dark:text-success border-success dark:border-success"
-                          : "bg-gray-200 text-foreground dark:bg-muted dark:text-muted-foreground border-border"
+                          ? "bg-success text-success dark:bg-success/40 dark:text-success border-success dark:border-success"
+                          : "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground border-border"
                       }`}
                     >
                       {d.isActive

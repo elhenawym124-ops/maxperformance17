@@ -49,7 +49,7 @@ const TreeNode: React.FC<TreeNodeProps> = ({ dept, allDepartments, level }) => {
       <div
         className={`flex items-center gap-3 p-3 rounded-xl transition-all duration-200 group ${level === 0
           ? "bg-primary/5 border border-primary/10"
-          : "hover:bg-gray-50 dark:hover:bg-muted"
+          : "hover:hover:bg-muted dark:hover:bg-muted"
           }`}
         style={{ marginRight: `clamp(4px, ${level * 12}px, ${level * 24}px)` }}
       >
@@ -68,7 +68,7 @@ const TreeNode: React.FC<TreeNodeProps> = ({ dept, allDepartments, level }) => {
         {!hasChildren && <div className="w-6" />}
 
         <div
-          className={`p-2 rounded-lg ${level === 0 ? "bg-primary text-white" : "bg-gray-100 dark:bg-muted text-muted-foreground"}`}
+          className={`p-2 rounded-lg ${level === 0 ? "bg-primary text-white" : "bg-muted dark:bg-muted text-muted-foreground"}`}
         >
           <Building2 className="h-4 w-4" />
         </div>

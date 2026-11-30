@@ -119,7 +119,7 @@ export function WorkTypesTable({
                     <td className="py-3 px-4 font-semibold text-foreground">
                       <Link
                         to={`/dental-lab/cases?workTypeId=${w.id}`}
-                        className="hover:text-blue-600 dark:hover:text-primary hover:underline cursor-pointer"
+                        className="hover:text-primary dark:hover:text-primary hover:underline cursor-pointer"
                         title="عرض كل حالات هذا النوع فقط"
                       >
                         {w.name}
@@ -143,8 +143,8 @@ export function WorkTypesTable({
                       <span
                         className={`px-2 py-0.5 rounded-full text-xs font-semibold ${
                           w.pricingMode === "PER_UNIT"
-                            ? "bg-blue-100 text-primary dark:bg-primary/40 dark:text-primary"
-                            : "bg-purple-100 text-primary dark:bg-primary/40 dark:text-primary"
+                            ? "bg-primary text-primary dark:bg-primary/40 dark:text-primary"
+                            : "bg-primary text-primary dark:bg-primary/40 dark:text-primary"
                         }`}
                       >
                         {w.pricingMode === "PER_UNIT"
@@ -158,7 +158,7 @@ export function WorkTypesTable({
                     <td className="py-3 px-4">
                       {(w.costPrice ?? 0) > 0 ? (
                         <div className="text-xs">
-                          <span className="text-emerald-600 dark:text-success font-bold font-mono tabular-nums">
+                          <span className="text-success dark:text-success font-bold font-mono tabular-nums">
                             +{fmtMoney(profit)} ج.م
                           </span>
                           <span className="text-[10px] text-muted-foreground me-1 font-mono tabular-nums">
@@ -206,8 +206,8 @@ export function WorkTypesTable({
                         onClick={() => onToggleActive(w)}
                         className={`text-xs px-2 py-0.5 rounded-full border ${
                           w.isActive
-                            ? "bg-green-100 text-success dark:bg-success/40 dark:text-success border-success dark:border-success"
-                            : "bg-gray-200 text-foreground dark:bg-muted dark:text-muted-foreground border-border"
+                            ? "bg-success text-success dark:bg-success/40 dark:text-success border-success dark:border-success"
+                            : "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground border-border"
                         }`}
                       >
                         {w.isActive

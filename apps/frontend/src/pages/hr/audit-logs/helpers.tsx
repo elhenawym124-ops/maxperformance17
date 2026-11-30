@@ -80,21 +80,21 @@ export const getActionIcon = (action: string): React.ReactNode => {
 export const getActionBadge = (action: string): React.ReactNode => {
   const styles: Record<string, string> = {
     APPROVE:
-      "bg-green-100 text-success border-success dark:bg-success/30 dark:text-success",
+      "bg-success text-success border-success dark:bg-success/30 dark:text-success",
     REJECT:
-      "bg-red-100 text-destructive border-destructive dark:bg-destructive/30 dark:text-destructive",
+      "bg-destructive text-destructive border-destructive dark:bg-destructive/30 dark:text-destructive",
     UPDATE:
-      "bg-blue-100 text-primary border-primary dark:bg-primary/30 dark:text-primary",
+      "bg-primary text-primary border-primary dark:bg-primary/30 dark:text-primary",
     CREATE:
-      "bg-purple-100 text-primary border-primary dark:bg-primary/30 dark:text-primary",
+      "bg-primary text-primary border-primary dark:bg-primary/30 dark:text-primary",
     DELETE:
-      "bg-red-50 text-destructive border-destructive dark:bg-destructive/30 dark:text-destructive",
+      "bg-destructive/10 text-destructive border-destructive dark:bg-destructive/30 dark:text-destructive",
     SETTLEMENT:
-      "bg-emerald-100 text-success border-success dark:bg-success/30 dark:text-success",
+      "bg-success text-success border-success dark:bg-success/30 dark:text-success",
     LOGIN:
-      "bg-indigo-100 text-primary border-primary dark:bg-primary/30 dark:text-primary",
+      "bg-primary text-primary border-primary dark:bg-primary/30 dark:text-primary",
     LOGOUT:
-      "bg-gray-100 text-foreground border-border dark:bg-muted dark:text-muted-foreground",
+      "bg-muted text-foreground border-border dark:bg-muted dark:text-muted-foreground",
   };
 
   const labels: Record<string, string> = {

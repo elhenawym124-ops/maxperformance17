@@ -26,7 +26,7 @@ const SectionBadge: React.FC<{
   tone?: string;
 }> = ({
   label,
-  tone = "border-slate-200 bg-muted text-foreground dark:border-border dark:bg-muted dark:text-muted-foreground",
+  tone = "border-border bg-muted text-foreground dark:border-border dark:bg-muted dark:text-muted-foreground",
 }) => (
   <span className={`inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-medium ${tone}`}>
     {label}
@@ -229,8 +229,8 @@ const WorkReportSubmissionPage: React.FC = () => {
                 }
                 className={`rounded-xl border px-3 py-2 text-sm transition ${
                   isSelected
-                    ? "border-slate-900 bg-muted text-white dark:border-white dark:bg-white dark:text-foreground"
-                    : "border-slate-200 bg-white text-foreground hover:border-border dark:border-border dark:bg-muted dark:text-muted-foreground"
+                    ? "border-border bg-muted text-white dark:border-white dark:bg-white dark:text-foreground"
+                    : "border-border bg-white text-foreground hover:border-border dark:border-border dark:bg-muted dark:text-muted-foreground"
                 }`}
               >
                 {option}
@@ -296,12 +296,12 @@ const WorkReportSubmissionPage: React.FC = () => {
                 {context.form.isActive ? (
                   <SectionBadge
                     label="مفعل"
-                    tone="border-emerald-200 bg-success/10 text-success dark:border-success/60 dark:bg-success/30 dark:text-success"
+                    tone="border-success bg-success/10 text-success dark:border-success/60 dark:bg-success/30 dark:text-success"
                   />
                 ) : (
                   <SectionBadge
                     label="غير مفعل"
-                    tone="border-amber-200 bg-warning/10 text-warning dark:border-warning/60 dark:bg-warning/30 dark:text-warning"
+                    tone="border-warning bg-warning/10 text-warning dark:border-warning/60 dark:bg-warning/30 dark:text-warning"
                   />
                 )}
               </div>
@@ -317,7 +317,7 @@ const WorkReportSubmissionPage: React.FC = () => {
           <div className="flex flex-wrap items-center gap-3">
             <label className="flex items-center gap-3 rounded-xl border border-border bg-white px-4 py-3 text-sm dark:border-border dark:bg-muted">
               <CalendarDays className="h-4 w-4 text-muted-foreground" />
-              <span className="text-slate-500 dark:text-muted-foreground">تاريخ التقرير</span>
+              <span className="text-muted-foreground dark:text-muted-foreground">تاريخ التقرير</span>
               <DateInput
                 value={reportDate}
                 onChange={(event) => setReportDate(event.target.value)}
@@ -399,7 +399,7 @@ const WorkReportSubmissionPage: React.FC = () => {
                       {field.isRequired ? (
                         <SectionBadge
                           label="مطلوب"
-                          tone="border-rose-200 bg-destructive/10 text-destructive dark:border-destructive/60 dark:bg-destructive/30 dark:text-destructive"
+                          tone="border-destructive bg-destructive/10 text-destructive dark:border-destructive/60 dark:bg-destructive/30 dark:text-destructive"
                         />
                       ) : null}
                     </div>

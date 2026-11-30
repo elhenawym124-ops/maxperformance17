@@ -40,7 +40,7 @@ const RewardDetails: React.FC = () => {
       <div className="flex items-center justify-center h-64">
         <div className="text-center">
           <RefreshCw className="w-8 h-8 animate-spin text-primary mx-auto mb-2" />
-          <p className="text-gray-600">جاري تحميل التفاصيل...</p>
+          <p className="text-foreground">جاري تحميل التفاصيل...</p>
         </div>
       </div>
     );
@@ -52,7 +52,7 @@ const RewardDetails: React.FC = () => {
         <div className="text-center">
           <AlertCircle className="w-12 h-12 text-destructive mx-auto mb-4" />
           <h3 className="text-lg font-semibold text-foreground mb-2">حدث خطأ</h3>
-          <p className="text-gray-600 mb-4">{error || "المكافأة غير موجودة"}</p>
+          <p className="text-foreground mb-4">{error || "المكافأة غير موجودة"}</p>
           <button
             onClick={() => navigate("/hr/rewards")}
             className="px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary"
@@ -81,7 +81,7 @@ const RewardDetails: React.FC = () => {
               <Award className="w-8 h-8 text-primary" />
               تفاصيل المكافأة
             </h1>
-            <p className="text-gray-600 mt-1">عرض كامل تفاصيل المكافأة</p>
+            <p className="text-foreground mt-1">عرض كامل تفاصيل المكافأة</p>
           </div>
         </div>
 

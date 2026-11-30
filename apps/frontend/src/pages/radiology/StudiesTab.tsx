@@ -409,7 +409,7 @@ export default function StudiesTab() {
               <span className="px-2 py-0.5 rounded-full text-xs whitespace-nowrap bg-success text-success dark:bg-success/40 dark:text-success">{s.assignedRadiologistName}</span>
             ) : null}
             {s.radiologistLocation ? (
-              <span className={`px-2 py-0.5 rounded-full text-xs whitespace-nowrap ${s.radiologistLocation === "ON_SITE" ? "bg-blue-100 text-primary dark:bg-primary/40 dark:text-primary" : "bg-purple-100 text-primary dark:bg-primary/40 dark:text-primary"}`}>
+              <span className={`px-2 py-0.5 rounded-full text-xs whitespace-nowrap ${s.radiologistLocation === "ON_SITE" ? "bg-primary text-primary dark:bg-primary/40 dark:text-primary" : "bg-primary text-primary dark:bg-primary/40 dark:text-primary"}`}>
                 {s.radiologistLocation === "ON_SITE" ? t("radiology.studies.onSite") : t("radiology.studies.offSite")}
               </span>
             ) : null}
@@ -445,7 +445,7 @@ export default function StudiesTab() {
             {s.rologyStudyLink ? (
               <a href={s.rologyStudyLink} target="_blank" rel="noreferrer" className="p-1.5 text-primary hover:bg-primary/10 dark:hover:bg-primary/30 rounded" title={t("radiology.studies.openInRology") as string}><ExternalLink className="w-4 h-4" /></a>
             ) : null}
-            <button onClick={() => toggleExpand(s)} className={`px-2 py-1 text-xs rounded border font-medium ${expanded.has(s.id) ? "bg-purple-50 text-primary dark:bg-primary/30 dark:text-primary" : "text-muted-foreground hover:bg-muted/50"}`} title={t("radiology.studies.trackRology") as string}>Rology</button>
+            <button onClick={() => toggleExpand(s)} className={`px-2 py-1 text-xs rounded border font-medium ${expanded.has(s.id) ? "bg-primary/10 text-primary dark:bg-primary/30 dark:text-primary" : "text-muted-foreground hover:bg-muted/50"}`} title={t("radiology.studies.trackRology") as string}>Rology</button>
             <button onClick={() => advanceStatus(s)} disabled={advancingId === s.id || !STUDY_STATUS[s.status]} className="p-1.5 text-success dark:text-success hover:bg-success/10 dark:hover:bg-success/30 rounded disabled:opacity-40" title={t("radiology.studies.advanceStatus") as string}>{advancingId === s.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <ArrowUpCircle className="w-4 h-4" />}</button>
           </div>
         </td>
@@ -505,13 +505,13 @@ export default function StudiesTab() {
         <div className="flex items-center rounded-lg border dark:border-border overflow-hidden text-sm">
           <button
             onClick={() => setViewMode("orders")}
-            className={`flex items-center gap-1.5 px-3 py-2 ${viewMode === "orders" ? "bg-blue-600 text-white" : "hover:bg-muted/50"}`}
+            className={`flex items-center gap-1.5 px-3 py-2 ${viewMode === "orders" ? "bg-primary text-white" : "hover:bg-muted/50"}`}
           >
             <Layers className="w-4 h-4" />{t("radiology.order.viewAsOrders")}
           </button>
           <button
             onClick={() => setViewMode("studies")}
-            className={`flex items-center gap-1.5 px-3 py-2 ${viewMode === "studies" ? "bg-blue-600 text-white" : "hover:bg-muted/50"}`}
+            className={`flex items-center gap-1.5 px-3 py-2 ${viewMode === "studies" ? "bg-primary text-white" : "hover:bg-muted/50"}`}
           >
             <FolderOpen className="w-4 h-4" />{t("radiology.order.viewAsStudies")}
           </button>
@@ -662,20 +662,20 @@ export default function StudiesTab() {
               <button onClick={() => setPayModal(null)} className="p-1 hover:bg-muted rounded-lg dark:text-muted-foreground"><XMarkIcon className="w-5 h-5" /></button>
             </div>
             <div className="flex items-center gap-2 mb-4">
-              <span className={`px-2 py-0.5 rounded-full text-xs ${payModal.billingType === "INSURANCE" ? "bg-indigo-100 text-primary dark:bg-primary/40 dark:text-primary" : "bg-gray-100 text-foreground dark:bg-muted dark:text-muted-foreground"}`}>
+              <span className={`px-2 py-0.5 rounded-full text-xs ${payModal.billingType === "INSURANCE" ? "bg-primary text-primary dark:bg-primary/40 dark:text-primary" : "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground"}`}>
                 {payModal.billingType === "INSURANCE" ? t("radiology.studies.billingToEntity") : t("radiology.studies.directPatientPayment")}
               </span>
             </div>
             <div className="grid grid-cols-3 gap-3 mb-4">
-              <div className="bg-gray-50 dark:bg-muted rounded-lg p-3 text-center">
+              <div className="bg-muted dark:bg-muted rounded-lg p-3 text-center">
                 <p className="text-xs text-muted-foreground">{t("radiology.total")}</p>
                 <p className="text-lg font-bold">{payModal.total.toFixed(0)} {t("radiology.currency")}</p>
               </div>
-              <div className="bg-green-50 dark:bg-success/30 rounded-lg p-3 text-center">
+              <div className="bg-success/10 dark:bg-success/30 rounded-lg p-3 text-center">
                 <p className="text-xs text-muted-foreground">{t("radiology.paid")}</p>
                 <p className="text-lg font-bold text-success">{payModal.paidAmount.toFixed(0)} {t("radiology.currency")}</p>
               </div>
-              <div className="bg-red-50 dark:bg-destructive/30 rounded-lg p-3 text-center">
+              <div className="bg-destructive/10 dark:bg-destructive/30 rounded-lg p-3 text-center">
                 <p className="text-xs text-muted-foreground">{t("radiology.remaining")}</p>
                 <p className="text-lg font-bold text-destructive">{payModal.remaining.toFixed(0)} {t("radiology.currency")}</p>
               </div>
@@ -685,7 +685,7 @@ export default function StudiesTab() {
                 {payModal.payments.map(p => (
                   <div key={p.id} className="flex justify-between text-sm border-b dark:border-border py-1.5">
                     <span>{p.method || "CASH"} {p.note ? `— ${p.note}` : ""}</span>
-                    <b className="text-green-600">{p.amount.toFixed(0)} {t("radiology.currency")}</b>
+                    <b className="text-success">{p.amount.toFixed(0)} {t("radiology.currency")}</b>
                   </div>
                 ))}
               </div>

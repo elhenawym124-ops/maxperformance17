@@ -59,7 +59,7 @@ export const AppDetailsReviewsTab: React.FC<AppDetailsReviewsTabProps> = ({
                   size={14}
                   className={
                     i <= (rating || 0)
-                      ? "fill-amber-400 text-warning"
+                      ? "fill-warning text-warning"
                       : "text-muted-foreground/30"
                   }
                 />
@@ -84,7 +84,7 @@ export const AppDetailsReviewsTab: React.FC<AppDetailsReviewsTabProps> = ({
               </span>
               <Star
                 size={12}
-                className="fill-amber-400 text-warning shrink-0"
+                className="fill-warning text-warning shrink-0"
               />
               <Progress value={pct} className="h-2 flex-1" />
               <span className="text-xs text-muted-foreground w-8 text-right tabular-nums">
@@ -125,7 +125,7 @@ export const AppDetailsReviewsTab: React.FC<AppDetailsReviewsTabProps> = ({
                       size={13}
                       className={
                         i <= review.rating
-                          ? "fill-amber-400 text-warning"
+                          ? "fill-warning text-warning"
                           : "text-muted-foreground/30"
                       }
                     />
@@ -133,7 +133,7 @@ export const AppDetailsReviewsTab: React.FC<AppDetailsReviewsTabProps> = ({
                 </div>
                 {review.isVerified && (
                   <Badge variant="outline" className="text-[10px] gap-0.5">
-                    <Check size={10} className="text-emerald-600" />
+                    <Check size={10} className="text-success" />
                     {t("marketplace.verifiedPurchase")}
                   </Badge>
                 )}
@@ -171,7 +171,7 @@ export const AppDetailsReviewsTab: React.FC<AppDetailsReviewsTabProps> = ({
                 size={20}
                 className={
                   i <= userRating
-                    ? "fill-amber-400 text-warning"
+                    ? "fill-warning text-warning"
                     : "text-muted-foreground/30"
                 }
               />

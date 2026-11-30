@@ -79,7 +79,7 @@ export function DentalDoctorDetailPage() {
   if (error || !doctor) {
     return (
       <div className="p-4 sm:p-6 max-w-4xl mx-auto" dir="rtl">
-        <div className="bg-red-50 dark:bg-destructive/30 border border-destructive dark:border-destructive rounded-xl p-6 text-center">
+        <div className="bg-destructive/10 dark:bg-destructive/30 border border-destructive dark:border-destructive rounded-xl p-6 text-center">
           <AlertTriangle className="w-10 h-10 text-destructive mx-auto mb-3" />
           <h2 className="text-lg font-bold text-destructive dark:text-destructive mb-1">
             {error || "لم يتم العثور على الطبيب المطلوب"}

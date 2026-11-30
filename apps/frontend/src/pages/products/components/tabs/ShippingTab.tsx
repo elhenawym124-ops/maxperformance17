@@ -48,7 +48,7 @@ export const ShippingTab: React.FC<ShippingTabProps> = ({
               className="block text-sm font-medium text-foreground"
             >
               {t("products.shipping.weight")}{" "}
-              <span className="text-gray-400 font-normal">(كجم)</span>
+              <span className="text-muted-foreground font-normal">(كجم)</span>
             </label>
             <input
               type="number"
@@ -66,7 +66,7 @@ export const ShippingTab: React.FC<ShippingTabProps> = ({
           <div>
             <label className="block text-sm font-medium text-foreground">
               {t("products.shipping.length")}{" "}
-              <span className="text-gray-400 font-normal">(سم)</span>
+              <span className="text-muted-foreground font-normal">(سم)</span>
             </label>
             <input
               type="number"
@@ -82,7 +82,7 @@ export const ShippingTab: React.FC<ShippingTabProps> = ({
           <div>
             <label className="block text-sm font-medium text-foreground">
               {t("products.shipping.width")}{" "}
-              <span className="text-gray-400 font-normal">(سم)</span>
+              <span className="text-muted-foreground font-normal">(سم)</span>
             </label>
             <input
               type="number"
@@ -98,7 +98,7 @@ export const ShippingTab: React.FC<ShippingTabProps> = ({
           <div>
             <label className="block text-sm font-medium text-foreground">
               {t("products.shipping.height")}{" "}
-              <span className="text-gray-400 font-normal">(سم)</span>
+              <span className="text-muted-foreground font-normal">(سم)</span>
             </label>
             <input
               type="number"
@@ -116,7 +116,7 @@ export const ShippingTab: React.FC<ShippingTabProps> = ({
         </p>
       </div>
 
-      <hr className="border-gray-200 dark:border-border" />
+      <hr className="border-border dark:border-border" />
 
       {/* Section 2: Shipping Class */}
       <div>
@@ -145,7 +145,7 @@ export const ShippingTab: React.FC<ShippingTabProps> = ({
         </div>
       </div>
 
-      <hr className="border-gray-200 dark:border-border" />
+      <hr className="border-border dark:border-border" />
 
       {/* Section 3: Free Shipping Exclusion */}
       <div>

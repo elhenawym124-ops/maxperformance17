@@ -277,7 +277,7 @@ export default function PricingStrategyCalculator() {
                   <Scale className="w-3.5 h-3.5 text-primary" />
                   موقعك مقابل سعر المنافس
                 </span>
-                <span className={`text-xs font-mono font-bold ${r.vsCompetitorPct <= 0 ? "text-emerald-500" : "text-amber-500"}`}>
+                <span className={`text-xs font-mono font-bold ${r.vsCompetitorPct <= 0 ? "text-success" : "text-warning"}`}>
                   {r.vsCompetitorPct >= 0 ? "+" : ""}{fmt(r.vsCompetitorPct)}%
                 </span>
               </div>
@@ -288,7 +288,7 @@ export default function PricingStrategyCalculator() {
               <div className="w-full h-2 bg-muted rounded-full overflow-hidden flex">
                 <div
                   className={`h-full rounded-full transition-all duration-300 ${
-                    r.isCompetitive ? "bg-emerald-500" : "bg-amber-500"
+                    r.isCompetitive ? "bg-success" : "bg-warning"
                   }`}
                   style={{
                     width: `${Math.max(10, Math.min(100, (inputs.competitorPrice / Math.max(1, r.recommendedPrice)) * 100))}%`,

@@ -7,23 +7,23 @@ export const REWARD_DETAILS_STATUS_CONFIG: Record<
 > = {
   PENDING: {
     label: "قيد الانتظار",
-    className: "bg-yellow-100 text-warning border-warning",
+    className: "bg-warning text-warning border-warning",
   },
   APPROVED: {
     label: "معتمد",
-    className: "bg-green-100 text-success border-success",
+    className: "bg-success text-success border-success",
   },
   APPLIED: {
     label: "مطبق",
-    className: "bg-blue-100 text-primary border-primary",
+    className: "bg-primary text-primary border-primary",
   },
   REJECTED: {
     label: "مرفوض",
-    className: "bg-red-100 text-destructive border-destructive",
+    className: "bg-destructive text-destructive border-destructive",
   },
   VOIDED: {
     label: "ملغي",
-    className: "bg-gray-100 text-foreground border-border",
+    className: "bg-muted text-foreground border-border",
   },
 };
 

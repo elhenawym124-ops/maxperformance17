@@ -185,7 +185,7 @@ export default function RoomsTab() {
         </div>
         {expanded && (
           <div className="px-6 pb-4 grid grid-cols-1 lg:grid-cols-2 gap-4">
-            <div className="bg-gray-50 dark:bg-muted rounded-lg p-3">
+            <div className="bg-muted dark:bg-muted rounded-lg p-3">
               <div className="flex items-center justify-between mb-2">
                 <h4 className="text-xs font-semibold text-muted-foreground dark:text-muted-foreground flex items-center gap-1.5"><Monitor className="w-3.5 h-3.5" />{t("radiology.rooms.devicesLabel")}</h4>
               </div>
@@ -194,7 +194,7 @@ export default function RoomsTab() {
                 {(r.devices || []).map(d => (
                   <span key={d.id} className="inline-flex items-center gap-1 text-xs px-2 py-1 rounded-full bg-card border dark:border-border">
                     {d.name}{d.modality ? <span className="text-[10px] text-muted-foreground" dir="ltr">({d.modality})</span> : null}
-                    <button onClick={() => toggleDevice(r, d, false)} disabled={busyDeviceRoom !== null} className="text-gray-400 hover:text-destructive disabled:opacity-40" title={String(t("radiology.rooms.removeDevice"))}><XMarkIcon className="w-3 h-3" /></button>
+                    <button onClick={() => toggleDevice(r, d, false)} disabled={busyDeviceRoom !== null} className="text-muted-foreground hover:text-destructive disabled:opacity-40" title={String(t("radiology.rooms.removeDevice"))}><XMarkIcon className="w-3 h-3" /></button>
                   </span>
                 ))}
               </div>
@@ -205,14 +205,14 @@ export default function RoomsTab() {
                 </select>
               </div>
             </div>
-            <div className="bg-gray-50 dark:bg-muted rounded-lg p-3">
+            <div className="bg-muted dark:bg-muted rounded-lg p-3">
               <h4 className="text-xs font-semibold text-muted-foreground dark:text-muted-foreground flex items-center gap-1.5 mb-2"><Stethoscope className="w-3.5 h-3.5" />{t("radiology.rooms.doctorsLabel")}</h4>
               <div className="flex flex-wrap gap-1.5 mb-2">
                 {(r.doctors || []).length === 0 && <span className="text-xs text-muted-foreground/80">{t("radiology.rooms.noDoctors")}</span>}
                 {(r.doctors || []).map(d => (
                   <span key={d.id} className="inline-flex items-center gap-1 text-xs px-2 py-1 rounded-full bg-card border dark:border-border">
                     {d.name}
-                    <button onClick={() => toggleDoctor(r, d, false)} disabled={busyDoctorRoom !== null} className="text-gray-400 hover:text-destructive disabled:opacity-40" title={String(t("radiology.rooms.removeDoctor"))}><XMarkIcon className="w-3 h-3" /></button>
+                    <button onClick={() => toggleDoctor(r, d, false)} disabled={busyDoctorRoom !== null} className="text-muted-foreground hover:text-destructive disabled:opacity-40" title={String(t("radiology.rooms.removeDoctor"))}><XMarkIcon className="w-3 h-3" /></button>
                   </span>
                 ))}
               </div>

@@ -121,7 +121,7 @@ export default function DentalCaseAssignStageModal({
           <div>
             <h3 className="text-base font-bold flex items-center gap-2 text-foreground">
               <Users className="w-5 h-5 text-primary dark:text-primary" />
-              إسناد الفنيين لمرحلة: <span className="text-blue-600 dark:text-primary">{stage.name}</span>
+              إسناد الفنيين لمرحلة: <span className="text-primary dark:text-primary">{stage.name}</span>
             </h3>
             <p className="text-xs text-muted-foreground mt-0.5">
               يمكنك تعيين أكثر من فني وتحديد دور كل فني (رئيسي، مساعد، فحص جودة، تشطيب)
@@ -170,7 +170,7 @@ export default function DentalCaseAssignStageModal({
                         <span
                           className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold border ${
                             roleMeta?.badgeCls ||
-                            "bg-gray-100 text-foreground dark:bg-muted dark:text-muted-foreground border-border dark:border-border"
+                            "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground border-border dark:border-border"
                           }`}
                         >
                           {roleMeta?.shortLabel || asg.role}
@@ -200,7 +200,7 @@ export default function DentalCaseAssignStageModal({
         </div>
 
         {/* Add new technician to stage section */}
-        <div className="bg-gray-50/80 dark:bg-muted p-4 rounded-xl border dark:border-border space-y-3.5">
+        <div className="/80/80bg-muted dark:bg-muted p-4 rounded-xl border dark:border-border space-y-3.5">
           <h4 className="text-xs font-bold text-foreground dark:text-muted-foreground flex items-center gap-1.5">
             <UserPlus className="w-4 h-4 text-primary dark:text-primary" />
             إضافة فني جديد إلى المرحلة

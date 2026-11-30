@@ -34,11 +34,11 @@ export function AcademyStudentsKpiBar({
           <span className="text-[11px] text-muted-foreground font-medium block">
             أكملوا وحصلوا على شهادة
           </span>
-          <div className="text-xl sm:text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1 font-mono tabular-nums">
+          <div className="text-xl sm:text-2xl font-bold text-success dark:text-success mt-1 font-mono tabular-nums">
             {completedStudents}
           </div>
         </div>
-        <div className="w-9 h-9 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+        <div className="w-9 h-9 rounded-lg bg-success/10 text-success dark:text-success flex items-center justify-center shrink-0">
           <CheckCircle2 className="w-4 h-4" />
         </div>
       </div>
@@ -62,11 +62,11 @@ export function AcademyStudentsKpiBar({
           <span className="text-[11px] text-muted-foreground font-medium block">
             تسليمات بحاجة لمراجعة
           </span>
-          <div className="text-xl sm:text-2xl font-bold text-amber-500 mt-1 font-mono tabular-nums">
+          <div className="text-xl sm:text-2xl font-bold text-warning mt-1 font-mono tabular-nums">
             {pendingSubmissionsCount}
           </div>
         </div>
-        <div className="w-9 h-9 rounded-lg bg-amber-500/10 text-amber-500 flex items-center justify-center shrink-0">
+        <div className="w-9 h-9 rounded-lg bg-warning/10 text-warning flex items-center justify-center shrink-0">
           <FileText className="w-4 h-4" />
         </div>
       </div>

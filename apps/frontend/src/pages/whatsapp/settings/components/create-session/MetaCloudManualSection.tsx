@@ -73,7 +73,7 @@ export const MetaCloudManualSection: React.FC<MetaCloudManualSectionProps> = ({
               className={cn(
                 "h-10 bg-[color:var(--color-card)] text-sm font-mono tabular-nums",
                 newMetaPhoneNumberId.trim()
-                  ? "border-emerald-500/50 focus-visible:ring-emerald-500"
+                  ? "border-success/50 focus-visible:ring-emerald-500"
                   : "",
               )}
               dir="ltr"
@@ -97,7 +97,7 @@ export const MetaCloudManualSection: React.FC<MetaCloudManualSectionProps> = ({
               className={cn(
                 "h-10 bg-[color:var(--color-card)] text-sm font-mono",
                 newMetaAccessToken.trim()
-                  ? "border-emerald-500/50 focus-visible:ring-emerald-500"
+                  ? "border-success/50 focus-visible:ring-emerald-500"
                   : "",
               )}
               dir="ltr"
@@ -130,7 +130,7 @@ export const MetaCloudManualSection: React.FC<MetaCloudManualSectionProps> = ({
               className={cn(
                 "h-10 bg-[color:var(--color-card)] text-sm font-mono tabular-nums",
                 newMetaWabaId.trim()
-                  ? "border-emerald-500/50 focus-visible:ring-emerald-500"
+                  ? "border-success/50 focus-visible:ring-emerald-500"
                   : "",
               )}
               dir="ltr"
@@ -156,7 +156,7 @@ export const MetaCloudManualSection: React.FC<MetaCloudManualSectionProps> = ({
               className={cn(
                 "h-10 bg-[color:var(--color-card)] text-sm font-mono tabular-nums",
                 newMetaBusinessId.trim()
-                  ? "border-emerald-500/50 focus-visible:ring-emerald-500"
+                  ? "border-success/50 focus-visible:ring-emerald-500"
                   : "",
               )}
               dir="ltr"
@@ -280,7 +280,7 @@ export const MetaCloudManualSection: React.FC<MetaCloudManualSectionProps> = ({
                 href="https://developers.facebook.com/apps"
                 target="_blank"
                 rel="noreferrer"
-                className="text-sky-600 underline font-medium inline-flex items-center gap-0.5"
+                className="text-info underline font-medium inline-flex items-center gap-0.5"
               >
                 Meta Developers <ExternalLink className="size-2.5 inline" />
               </a>{" "}

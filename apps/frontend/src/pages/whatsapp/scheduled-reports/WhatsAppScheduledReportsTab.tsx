@@ -198,8 +198,8 @@ export const WhatsAppScheduledReportsTab: React.FC<WhatsAppScheduledReportsTabPr
         <div
           className={`flex items-center gap-2 rounded-xl border px-4 py-3 text-sm font-medium ${
             notice.tone === "positive"
-              ? "border-emerald-500/30 bg-success/10 text-success dark:text-success"
-              : "border-red-500/30 bg-destructive/10 text-destructive dark:text-destructive"
+              ? "border-success/30 bg-success/10 text-success dark:text-success"
+              : "border-destructive/30 bg-destructive/10 text-destructive dark:text-destructive"
           }`}
         >
           {notice.tone === "positive" ? <CheckCircle2 className="size-4 shrink-0" /> : <AlertCircle className="size-4 shrink-0" />}

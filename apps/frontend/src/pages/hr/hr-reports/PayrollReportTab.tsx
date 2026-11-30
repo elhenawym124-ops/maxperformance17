@@ -51,7 +51,7 @@ export const PayrollReportTab: React.FC<PayrollReportTabProps> = ({
                 <CardContent className="p-6">
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-green-100 text-sm font-medium">
+                      <p className="text-success text-sm font-medium">
                         إجمالي الرواتب الصافية
                       </p>
                       <h3 className="text-2xl font-bold mt-2 font-mono tabular-nums">
@@ -69,14 +69,14 @@ export const PayrollReportTab: React.FC<PayrollReportTabProps> = ({
                 <CardContent className="p-6">
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-gray-500 text-sm font-medium">
+                      <p className="text-muted-foreground text-sm font-medium">
                         الرواتب الأساسية
                       </p>
                       <h3 className="text-2xl font-bold mt-2 text-foreground font-mono tabular-nums">
                         {formatCurrency(payrollReport.totalBaseSalary)}
                       </h3>
                     </div>
-                    <div className="p-3 bg-primary dark:bg-primary/30 rounded-full">
+                    <div className="p-3 bg-primary/10 rounded-full">
                       <Users className="h-6 w-6 text-primary dark:text-primary" />
                     </div>
                   </div>
@@ -87,14 +87,14 @@ export const PayrollReportTab: React.FC<PayrollReportTabProps> = ({
                 <CardContent className="p-6">
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-gray-500 text-sm font-medium">
+                      <p className="text-muted-foreground text-sm font-medium">
                         إجمالي البدلات
                       </p>
                       <h3 className="text-2xl font-bold mt-2 text-success font-mono tabular-nums">
                         +{formatCurrency(payrollReport.totalAllowances)}
                       </h3>
                     </div>
-                    <div className="p-3 bg-success dark:bg-success/30 rounded-full">
+                    <div className="p-3 bg-success/10 rounded-full">
                       <TrendingUp className="h-6 w-6 text-success dark:text-success" />
                     </div>
                   </div>
@@ -105,14 +105,14 @@ export const PayrollReportTab: React.FC<PayrollReportTabProps> = ({
                 <CardContent className="p-6">
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-gray-500 text-sm font-medium">
+                      <p className="text-muted-foreground text-sm font-medium">
                         إجمالي الخصومات
                       </p>
                       <h3 className="text-2xl font-bold mt-2 text-destructive font-mono tabular-nums">
                         -{formatCurrency(payrollReport.totalDeductions)}
                       </h3>
                     </div>
-                    <div className="p-3 bg-destructive dark:bg-destructive/30 rounded-full">
+                    <div className="p-3 bg-destructive/10 rounded-full">
                       <TrendingDown className="h-6 w-6 text-destructive dark:text-destructive" />
                     </div>
                   </div>

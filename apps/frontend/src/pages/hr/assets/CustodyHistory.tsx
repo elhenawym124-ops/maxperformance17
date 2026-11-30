@@ -94,7 +94,7 @@ const CustodyHistory: React.FC = () => {
           <div className="absolute inset-0 bg-primary/20 rounded-full blur-xl animate-pulse"></div>
           <div className="animate-spin rounded-full h-16 w-16 border-[3px] border-primary border-t-indigo-600 relative"></div>
         </div>
-        <p className="text-gray-400 font-bold animate-pulse">جاري تحميل البيانات...</p>
+        <p className="text-muted-foreground font-bold animate-pulse">جاري تحميل البيانات...</p>
       </div>
     );
   }

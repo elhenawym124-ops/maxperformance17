@@ -303,7 +303,7 @@ export default function ProfitabilityEngine() {
                   <DollarSign className="w-3.5 h-3.5 text-primary" />
                   تحليل تدفق الإيرادات والأرباح
                 </span>
-                <span className={`text-xs font-mono font-bold ${results.netProfit >= 0 ? "text-emerald-500" : "text-rose-500"}`}>
+                <span className={`text-xs font-mono font-bold ${results.netProfit >= 0 ? "text-success" : "text-destructive"}`}>
                   الصافي: {fmtCurr(results.netProfit)}
                 </span>
               </div>
@@ -330,7 +330,7 @@ export default function ProfitabilityEngine() {
                 </div>
                 <div className="flex justify-between py-1.5 pt-2 text-sm font-bold border-t border-border">
                   <span className="text-foreground">{T("netProfit")}</span>
-                  <span className={`font-mono ${results.netProfit >= 0 ? "text-emerald-500" : "text-rose-500"}`}>
+                  <span className={`font-mono ${results.netProfit >= 0 ? "text-success" : "text-destructive"}`}>
                     {fmtCurr(results.netProfit)} ({results.netProfitMargin.toFixed(1)}%)
                   </span>
                 </div>
@@ -357,7 +357,7 @@ export default function ProfitabilityEngine() {
                     >
                       <div className="flex items-center justify-between mb-0.5">
                         <span className="text-xs font-bold text-foreground">{item.label}</span>
-                        <span className={`text-[11px] font-mono font-bold ${delta >= 0 ? "text-emerald-500" : "text-rose-500"}`}>
+                        <span className={`text-[11px] font-mono font-bold ${delta >= 0 ? "text-success" : "text-destructive"}`}>
                           {delta >= 0 ? "+" : ""}{fmtCurr(delta)}
                         </span>
                       </div>

@@ -16,18 +16,18 @@ export const getTypeLabel = (type: string): string => {
 
 export const getTypeColor = (type: string): string => {
   const colorMap: Record<string, string> = {
-    PEER: "bg-blue-100 text-primary border-primary dark:bg-primary/30 dark:text-primary dark:border-primary",
+    PEER: "bg-primary text-primary border-primary dark:bg-primary/30 dark:text-primary dark:border-primary",
     MANAGER:
-      "bg-purple-100 text-primary border-primary dark:bg-primary/30 dark:text-primary dark:border-primary",
+      "bg-primary text-primary border-primary dark:bg-primary/30 dark:text-primary dark:border-primary",
     SUBORDINATE:
-      "bg-green-100 text-success border-success dark:bg-success/30 dark:text-success dark:border-success",
-    SELF: "bg-orange-100 text-warning border-warning dark:bg-warning/30 dark:text-warning dark:border-warning",
+      "bg-success text-success border-success dark:bg-success/30 dark:text-success dark:border-success",
+    SELF: "bg-warning text-warning border-warning dark:bg-warning/30 dark:text-warning dark:border-warning",
     GENERAL:
-      "bg-gray-100 text-foreground border-border dark:bg-muted dark:text-muted-foreground dark:border-border",
+      "bg-muted text-foreground border-border dark:bg-muted dark:text-muted-foreground dark:border-border",
   };
   return (
     colorMap[type] ||
-    "bg-gray-100 text-foreground border-border dark:bg-muted"
+    "bg-muted text-foreground border-border dark:bg-muted"
   );
 };
 
@@ -35,14 +35,14 @@ export const getStatusBadge = (status: string): React.ReactNode => {
   switch (status) {
     case "RESOLVED":
       return (
-        <Badge className="bg-green-100 text-success border-success dark:bg-success/30 dark:text-success">
+        <Badge className="bg-success text-success border-success dark:bg-success/30 dark:text-success">
           <CheckCircle2 className="h-3 w-3 ms-1" />
           تم الرد
         </Badge>
       );
     default:
       return (
-        <Badge className="bg-amber-100 text-warning border-warning dark:bg-warning/30 dark:text-warning">
+        <Badge className="bg-warning text-warning border-warning dark:bg-warning/30 dark:text-warning">
           <Clock className="h-3 w-3 ms-1" />
           قيد الانتظار
         </Badge>

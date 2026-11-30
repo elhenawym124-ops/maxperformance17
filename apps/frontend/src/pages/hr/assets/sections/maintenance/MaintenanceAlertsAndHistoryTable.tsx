@@ -24,7 +24,7 @@ export const MaintenanceAlertsAndHistoryTable: React.FC<
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Due Warranties */}
         <div className="bg-card rounded-xl border border-destructive dark:border-destructive/20 overflow-hidden shadow-sm">
-          <div className="bg-red-50 dark:bg-destructive/10 px-6 py-4 border-b border-destructive dark:border-destructive/20 flex items-center gap-3">
+          <div className="bg-destructive/10 dark:bg-destructive/10 px-6 py-4 border-b border-destructive dark:border-destructive/20 flex items-center gap-3">
             <ShieldExclamationIcon className="h-5 w-5 text-destructive" />
             <h3 className="font-black text-destructive dark:text-destructive">
               تنبيهات انتهاء الضمان (خلال 30 يوم)
@@ -42,7 +42,7 @@ export const MaintenanceAlertsAndHistoryTable: React.FC<
                   className="flex items-center justify-between p-3 bg-destructive/30 dark:bg-destructive/5 rounded-xl border border-destructive dark:border-destructive/10 transition-all hover:scale-[1.01]"
                 >
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-destructive dark:bg-destructive/30 flex items-center justify-center text-destructive">
+                    <div className="w-10 h-10 rounded-xl bg-destructive/10 flex items-center justify-center text-destructive">
                       <BellAlertIcon className="h-5 w-5" />
                     </div>
                     <div>
@@ -72,7 +72,7 @@ export const MaintenanceAlertsAndHistoryTable: React.FC<
 
         {/* Upcoming Maintenance */}
         <div className="bg-card rounded-xl border border-warning dark:border-warning/20 overflow-hidden shadow-sm">
-          <div className="bg-amber-50 dark:bg-warning/10 px-6 py-4 border-b border-warning dark:border-warning/20 flex items-center gap-3">
+          <div className="bg-warning/10 dark:bg-warning/10 px-6 py-4 border-b border-warning dark:border-warning/20 flex items-center gap-3">
             <CalendarDaysIcon className="h-5 w-5 text-warning" />
             <h3 className="font-black text-warning dark:text-warning">
               مواعيد الصيانة القادمة
@@ -90,7 +90,7 @@ export const MaintenanceAlertsAndHistoryTable: React.FC<
                   className="flex items-center justify-between p-3 bg-warning/30 dark:bg-warning/5 rounded-xl border border-warning dark:border-warning/10 transition-all hover:scale-[1.01]"
                 >
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-warning dark:bg-warning/30 flex items-center justify-center text-warning">
+                    <div className="w-10 h-10 rounded-xl bg-warning/10 flex items-center justify-center text-warning">
                       <ClockIcon className="h-5 w-5" />
                     </div>
                     <div>
@@ -131,7 +131,7 @@ export const MaintenanceAlertsAndHistoryTable: React.FC<
         <div className="bg-card rounded-[2.5rem] border border-border dark:border-border shadow-xl overflow-hidden">
           <table className="w-full text-right">
             <thead>
-              <tr className="bg-gray-50 dark:bg-muted text-muted-foreground text-[10px] font-black uppercase tracking-widest">
+              <tr className="bg-muted dark:bg-muted text-muted-foreground text-[10px] font-black uppercase tracking-widest">
                 <th className="px-6 py-5">الأصل</th>
                 <th className="px-6 py-5">النوع</th>
                 <th className="px-6 py-5">التكلفة</th>
@@ -144,7 +144,7 @@ export const MaintenanceAlertsAndHistoryTable: React.FC<
               {history.map((rec) => (
                 <tr
                   key={rec.id}
-                  className="hover:bg-gray-50/50 dark:hover:bg-muted transition-colors group"
+                  className="hover:hover:bg-muted dark:hover:bg-muted transition-colors group"
                 >
                   <td className="px-6 py-5">
                     <div className="flex flex-col">
@@ -180,10 +180,10 @@ export const MaintenanceAlertsAndHistoryTable: React.FC<
                     <span
                       className={`px-3 py-1 rounded-lg text-[10px] font-black border ${
                         rec.status === "COMPLETED"
-                          ? "bg-green-100 text-success border-success"
+                          ? "bg-success text-success border-success"
                           : rec.status === "SCHEDULED"
-                            ? "bg-blue-100 text-primary border-primary"
-                            : "bg-gray-100 text-foreground border-border"
+                            ? "bg-primary text-primary border-primary"
+                            : "bg-muted text-foreground border-border"
                       }`}
                     >
                       {rec.status === "COMPLETED" ? "مكتمل" : "مجدول"}

@@ -94,12 +94,12 @@ export function AcademyStudentsSubmissionsTab({
       </div>
 
       {loading ? (
-        <div className="py-16 text-center space-y-2 bg-card border border-border/70 rounded-2xl p-8">
+        <div className="py-16 text-center space-y-2 bg-card border border-border/70 rounded-xl p-8">
           <Loader2 className="w-6 h-6 animate-spin mx-auto text-primary" />
           <p className="text-xs text-muted-foreground">جاري تحميل تسليمات التمارين...</p>
         </div>
       ) : filteredSubmissions.length === 0 ? (
-        <div className="p-8 sm:p-12 rounded-2xl bg-card border border-dashed border-border/80 text-center space-y-2 shadow-xs">
+        <div className="p-8 sm:p-12 rounded-xl bg-card border border-dashed border-border/80 text-center space-y-2 shadow-xs">
           <div className="w-10 h-10 rounded-xl bg-muted/30 text-muted-foreground flex items-center justify-center mx-auto">
             <FileText className="w-5 h-5" />
           </div>
@@ -111,7 +111,7 @@ export function AcademyStudentsSubmissionsTab({
           </p>
         </div>
       ) : (
-        <div className="rounded-2xl bg-card border border-border/70 overflow-hidden shadow-xs">
+        <div className="rounded-xl bg-card border border-border/70 overflow-hidden shadow-xs">
           <div className="overflow-x-auto">
             <table className="w-full text-right text-xs text-foreground">
               <thead className="bg-muted/30 border-b border-border/60 text-muted-foreground font-semibold">
@@ -199,7 +199,7 @@ export function AcademyStudentsSubmissionsTab({
           className="fixed inset-0 z-50 bg-background/80 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 animate-in fade-in duration-200"
           dir="rtl"
         >
-          <div className="bg-card border border-border/70 rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-5 sm:p-6 space-y-4 shadow-2xl text-foreground">
+          <div className="bg-card border border-border/70 rounded-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-5 sm:p-6 space-y-4 shadow-2xl text-foreground">
             <div className="flex items-center justify-between border-b border-border/60 pb-3">
               <div>
                 <h3 className="text-sm sm:text-base font-bold text-foreground flex items-center gap-2">

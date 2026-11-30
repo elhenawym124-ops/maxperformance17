@@ -38,7 +38,7 @@ const AssetForm: React.FC<AssetFormProps> = ({
 
       <div className="relative w-full max-w-4xl bg-card rounded-xl shadow-2xl overflow-hidden border border-border dark:border-border transform transition-all flex flex-col max-h-[90vh]">
         {/* Sticky Header */}
-        <div className="bg-gray-50 dark:bg-muted px-6 py-4 border-b border-border dark:border-border flex justify-between items-center z-10 sticky top-0">
+        <div className="bg-muted dark:bg-muted px-6 py-4 border-b border-border dark:border-border flex justify-between items-center z-10 sticky top-0">
           <h3 className="text-xl font-bold text-foreground">
             {initialData ? "تعديل بيانات الأصل" : "إضافة أصل جديد"}
           </h3>
@@ -78,7 +78,7 @@ const AssetForm: React.FC<AssetFormProps> = ({
         </div>
 
         {/* Fixed Footer */}
-        <div className="bg-gray-50 dark:bg-muted px-6 py-4 border-t border-border dark:border-border flex justify-end gap-3 flex-shrink-0">
+        <div className="bg-muted dark:bg-muted px-6 py-4 border-t border-border dark:border-border flex justify-end gap-3 flex-shrink-0">
           <button
             type="button"
             onClick={onClose}

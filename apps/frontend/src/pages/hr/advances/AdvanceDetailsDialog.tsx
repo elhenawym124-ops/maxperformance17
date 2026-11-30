@@ -87,7 +87,7 @@ export const AdvanceDetailsDialog: React.FC<AdvanceDetailsDialogProps> = ({
                 <div className="border border-border dark:border-border rounded-xl overflow-hidden">
                   <Table>
                     <TableHeader>
-                      <TableRow className="bg-gray-100 dark:bg-muted">
+                      <TableRow className="bg-muted dark:bg-muted">
                         <TableHead className="text-right text-foreground text-xs">
                           القسط
                         </TableHead>
@@ -104,14 +104,14 @@ export const AdvanceDetailsDialog: React.FC<AdvanceDetailsDialogProps> = ({
                     </TableHeader>
                     <TableBody>
                       {request.installments.map((inst, idx) => (
-                        <TableRow key={inst.id} className="dark:border-gray-700">
-                          <TableCell className="dark:text-gray-200 text-xs font-mono tabular-nums">
+                        <TableRow key={inst.id} className="dark:dark:border-border">
+                          <TableCell className="dark:dark:text-muted-foreground text-xs font-mono tabular-nums">
                             {idx + 1}
                           </TableCell>
-                          <TableCell className="dark:text-gray-200 text-xs font-mono tabular-nums">
+                          <TableCell className="dark:dark:text-muted-foreground text-xs font-mono tabular-nums">
                             {new Date(inst.dueDate).toLocaleDateString("ar-EG")}
                           </TableCell>
-                          <TableCell className="dark:text-gray-200 text-xs font-mono tabular-nums font-bold">
+                          <TableCell className="dark:dark:text-muted-foreground text-xs font-mono tabular-nums font-bold">
                             {formatCurrency(inst.amount)}
                           </TableCell>
                           <TableCell>

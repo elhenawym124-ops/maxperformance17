@@ -76,7 +76,7 @@ export const DentalInvoicesQueryFilters: React.FC<DentalInvoicesQueryFiltersProp
               onClick={() => onStatusFilterChange(s.id)}
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${
                 statusFilter === s.id
-                  ? "bg-blue-600 text-white"
+                  ? "bg-primary text-white"
                   : "text-muted-foreground hover:bg-muted dark:hover:bg-muted"
               }`}
             >
@@ -95,8 +95,8 @@ export const DentalInvoicesQueryFilters: React.FC<DentalInvoicesQueryFiltersProp
             onClick={() => onDatePresetChange(dp.id)}
             className={`px-2.5 py-1 rounded text-xs font-medium whitespace-nowrap transition-colors ${
               datePreset === dp.id
-                ? "bg-gray-200 dark:bg-muted text-foreground font-bold"
-                : "text-gray-500 hover:text-foreground dark:hover:text-muted-foreground"
+                ? "bg-muted dark:bg-muted text-foreground font-bold"
+                : "text-muted-foreground hover:text-foreground dark:hover:text-muted-foreground"
             }`}
           >
             {dp.label}

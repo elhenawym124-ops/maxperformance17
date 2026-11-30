@@ -22,7 +22,7 @@ export function DoctorsViewSwitch({
           className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-sm font-medium transition-all ${
             viewMode === "ACTIVE"
               ? "bg-card text-primary dark:text-primary shadow-sm"
-              : "text-gray-600 dark:text-muted-foreground hover:text-foreground dark:hover:text-muted-foreground"
+              : "text-foreground dark:text-muted-foreground hover:text-foreground dark:hover:text-muted-foreground"
           }`}
         >
           <Users className="w-4 h-4" />
@@ -36,7 +36,7 @@ export function DoctorsViewSwitch({
           className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-sm font-medium transition-all ${
             viewMode === "ARCHIVED"
               ? "bg-card text-warning dark:text-warning shadow-sm"
-              : "text-gray-600 dark:text-muted-foreground hover:text-foreground dark:hover:text-muted-foreground"
+              : "text-foreground dark:text-muted-foreground hover:text-foreground dark:hover:text-muted-foreground"
           }`}
         >
           <Archive className="w-4 h-4" />

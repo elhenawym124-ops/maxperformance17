@@ -75,9 +75,9 @@ export const MyAppsCard: React.FC<MyAppsCardProps> = ({
         isSelected
           ? "border-primary ring-2 ring-primary/20 bg-primary/[0.03]"
           : installed.status === "ACTIVE"
-          ? "border-emerald-500/25 hover:border-success/50 bg-success/[0.015]"
+          ? "border-success/25 hover:border-success/50 bg-success/[0.015]"
           : installed.status === "TRIAL"
-          ? "border-amber-500/25 hover:border-warning/50 bg-warning/[0.015]"
+          ? "border-warning/25 hover:border-warning/50 bg-warning/[0.015]"
           : "border-border/40 hover:border-primary/50"
       )}
     >
@@ -166,7 +166,7 @@ export const MyAppsCard: React.FC<MyAppsCardProps> = ({
                 className="gap-2 cursor-pointer text-xs font-semibold"
                 onClick={() => navigate(destination)}
               >
-                {isExpired ? <Sparkles size={14} className="text-amber-500" /> : <Zap size={14} className="text-primary" />}
+                {isExpired ? <Sparkles size={14} className="text-warning" /> : <Zap size={14} className="text-primary" />}
                 <span>{isExpired ? "تجديد الاشتراك" : "فتح التطبيق"}</span>
               </DropdownMenuItem>
               {supportsAppSettings(installed.app.slug) && (

@@ -33,7 +33,7 @@ export const EmployeeDocumentsTab: React.FC<EmployeeDocumentsTabProps> = ({
         {!employee.employeeDocuments ||
         employee.employeeDocuments.length === 0 ? (
           <div className="text-center py-8">
-            <p className="text-gray-500 mb-4">لا توجد مستندات</p>
+            <p className="text-muted-foreground mb-4">لا توجد مستندات</p>
             <Button onClick={onManageDocuments}>
               <FileText className="h-4 w-4 ms-2" />
               إضافة مستند

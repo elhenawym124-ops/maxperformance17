@@ -93,7 +93,7 @@ export const EmployeeCredentialsDialog: React.FC<EmployeeCredentialsDialogProps>
                   variant="outline"
                   size="icon"
                   onClick={() => copyToClipboard(state.temporaryPassword!, "pass")}
-                  className={copiedPass ? "text-green-600 border-success" : ""}
+                  className={copiedPass ? "text-success border-success" : ""}
                   title="نسخ كلمة المرور"
                 >
                   {copiedPass ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
@@ -119,7 +119,7 @@ export const EmployeeCredentialsDialog: React.FC<EmployeeCredentialsDialogProps>
                   variant="outline"
                   size="icon"
                   onClick={() => copyToClipboard(state.resetLink!, "link")}
-                  className={copiedLink ? "text-green-600 border-success" : ""}
+                  className={copiedLink ? "text-success border-success" : ""}
                   title="نسخ الرابط"
                 >
                   {copiedLink ? <Check className="h-4 w-4" /> : <ExternalLink className="h-4 w-4" />}

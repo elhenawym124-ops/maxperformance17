@@ -15,7 +15,7 @@ export function TechnicianModalHeader({ isEditing, error, onClose }: TechnicianM
         </h3>
         <button
           onClick={onClose}
-          className="text-gray-400 hover:text-foreground dark:hover:text-muted-foreground"
+          className="text-muted-foreground hover:text-foreground dark:hover:text-muted-foreground"
           aria-label="إغلاق"
         >
           <XMarkIcon className="w-5 h-5" />

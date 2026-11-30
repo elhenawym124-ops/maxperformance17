@@ -28,7 +28,7 @@ export const EmployeeSmartDetectionCard: React.FC<
             <div className="flex items-center gap-3">
               <Avatar className="h-10 w-10 border border-warning dark:border-warning">
                 <AvatarImage src={user.avatar} />
-                <AvatarFallback className="bg-amber-100 text-warning text-xs font-semibold">
+                <AvatarFallback className="bg-warning text-warning text-xs font-semibold">
                   {user.firstName?.[0] || "EMP"}
                 </AvatarFallback>
               </Avatar>
@@ -39,7 +39,7 @@ export const EmployeeSmartDetectionCard: React.FC<
                   </span>
                   <Badge
                     variant="outline"
-                    className="bg-amber-50 text-warning border-warning dark:bg-warning/40 dark:text-warning dark:border-warning text-[11px] py-0 px-1.5"
+                    className="bg-warning/10 text-warning border-warning dark:bg-warning/40 dark:text-warning dark:border-warning text-[11px] py-0 px-1.5"
                   >
                     {t("employees.accountAlreadyEmployee")}
                   </Badge>
@@ -75,7 +75,7 @@ export const EmployeeSmartDetectionCard: React.FC<
         <div className="flex items-center gap-3">
           <Avatar className="h-10 w-10 border border-primary dark:border-primary">
             <AvatarImage src={user.avatar} />
-            <AvatarFallback className="bg-blue-100 text-primary text-xs font-semibold">
+            <AvatarFallback className="bg-primary text-primary text-xs font-semibold">
               {user.firstName?.[0] || "U"}
             </AvatarFallback>
           </Avatar>
@@ -86,7 +86,7 @@ export const EmployeeSmartDetectionCard: React.FC<
               </span>
               <Badge
                 variant="outline"
-                className="bg-blue-50 text-primary border-primary dark:bg-primary/40 dark:text-primary dark:border-primary text-[11px] py-0 px-1.5 shrink-0"
+                className="bg-primary/10 text-primary border-primary dark:bg-primary/40 dark:text-primary dark:border-primary text-[11px] py-0 px-1.5 shrink-0"
               >
                 {t("employees.accountCompanyMember")}
               </Badge>
@@ -103,7 +103,7 @@ export const EmployeeSmartDetectionCard: React.FC<
           <div className="flex items-center gap-3">
             <Avatar className="h-10 w-10 border border-success dark:border-success">
               <AvatarImage src={user.avatar} />
-              <AvatarFallback className="bg-emerald-100 text-success text-xs font-semibold">
+              <AvatarFallback className="bg-success text-success text-xs font-semibold">
                 {user.firstName?.[0] || "M"}
               </AvatarFallback>
             </Avatar>
@@ -114,7 +114,7 @@ export const EmployeeSmartDetectionCard: React.FC<
                 </span>
                 <Badge
                   variant="outline"
-                  className="bg-emerald-50 text-success border-success dark:bg-success/40 dark:text-success dark:border-success text-[11px] py-0 px-1.5 shrink-0"
+                  className="bg-success/10 text-success border-success dark:bg-success/40 dark:text-success dark:border-success text-[11px] py-0 px-1.5 shrink-0"
                 >
                   {t("employees.accountVerifiedPlatform")}
                 </Badge>
@@ -125,7 +125,7 @@ export const EmployeeSmartDetectionCard: React.FC<
             </div>
           </div>
           {/* What will happen explanation */}
-          <div className="bg-emerald-50/60 dark:bg-success/20 rounded-lg p-2.5 border border-success dark:border-success/40">
+          <div className="bg-success/60 dark:bg-success/20 rounded-lg p-2.5 border border-success dark:border-success/40">
             <div className="flex items-start gap-2">
               <Info className="h-3.5 w-3.5 text-success dark:text-success mt-0.5 shrink-0" />
               <div className="space-y-1.5">
@@ -162,7 +162,7 @@ export const EmployeeSmartDetectionCard: React.FC<
             <div className="flex items-center gap-3">
               <Avatar className="h-10 w-10 border border-warning dark:border-warning">
                 <AvatarImage src={user.avatar} />
-                <AvatarFallback className="bg-orange-100 text-warning text-xs font-semibold">
+                <AvatarFallback className="bg-warning text-warning text-xs font-semibold">
                   {user.firstName?.[0] || "X"}
                 </AvatarFallback>
               </Avatar>
@@ -173,7 +173,7 @@ export const EmployeeSmartDetectionCard: React.FC<
                   </span>
                   <Badge
                     variant="outline"
-                    className="bg-orange-50 text-warning border-warning dark:bg-warning/40 dark:text-warning dark:border-warning text-[11px] py-0 px-1.5"
+                    className="bg-warning/10 text-warning border-warning dark:bg-warning/40 dark:text-warning dark:border-warning text-[11px] py-0 px-1.5"
                   >
                     {t("employees.accountFormerEmployee")}
                   </Badge>
@@ -187,7 +187,7 @@ export const EmployeeSmartDetectionCard: React.FC<
             </div>
           </div>
           {/* Reactivation info */}
-          <div className="bg-orange-50/60 dark:bg-warning/20 rounded-lg p-2.5 border border-warning dark:border-warning/40">
+          <div className="bg-warning/60 dark:bg-warning/20 rounded-lg p-2.5 border border-warning dark:border-warning/40">
             <div className="flex items-start gap-2">
               <RotateCcw className="h-3.5 w-3.5 text-warning dark:text-warning mt-0.5 shrink-0" />
               <div className="space-y-1">

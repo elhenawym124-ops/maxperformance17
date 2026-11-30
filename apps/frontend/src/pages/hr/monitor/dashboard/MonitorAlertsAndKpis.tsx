@@ -30,8 +30,8 @@ export const MonitorAlertsAndKpis: React.FC<MonitorAlertsAndKpisProps> = ({
               key={al.id || idx}
               className={`flex items-center justify-between gap-3 rounded-xl border p-3 text-xs shadow-xs transition ${
                 al.severity === "critical"
-                  ? "border-rose-500/40 bg-destructive/10 text-destructive dark:text-destructive"
-                  : "border-amber-500/40 bg-warning/10 text-warning dark:text-warning"
+                  ? "border-destructive/40 bg-destructive/10 text-destructive dark:text-destructive"
+                  : "border-warning/40 bg-warning/10 text-warning dark:text-warning"
               }`}
             >
               <div className="flex items-center gap-2 min-w-0">
@@ -91,10 +91,10 @@ export const MonitorAlertsAndKpis: React.FC<MonitorAlertsAndKpisProps> = ({
             <span
               className={
                 stats.avgWarmupMinutes <= 15
-                  ? "text-emerald-600 dark:text-success"
+                  ? "text-success dark:text-success"
                   : stats.avgWarmupMinutes < 30
-                    ? "text-amber-600 dark:text-warning"
-                    : "text-rose-600 dark:text-destructive"
+                    ? "text-warning dark:text-warning"
+                    : "text-destructive dark:text-destructive"
               }
             >
               {stats.avgWarmupMinutes} د

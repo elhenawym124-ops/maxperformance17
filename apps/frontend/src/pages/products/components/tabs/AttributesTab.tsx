@@ -108,8 +108,8 @@ export const AttributesTab: React.FC<AttributesTabProps> = ({
           onClick={() => setAttributeMode("templates")}
           className={`flex-1 p-4 rounded-lg border-2 transition-all ${
             attributeMode === "templates"
-              ? "border-indigo-500 bg-primary/10 dark:bg-primary/30 dark:border-primary"
-              : "border-gray-200 dark:border-border hover:border-border"
+              ? "border-primary bg-primary/10 dark:bg-primary/30 dark:border-primary"
+              : "border-border dark:border-border hover:border-border"
           }`}
         >
           <div className="text-2xl mb-2">📦</div>
@@ -125,8 +125,8 @@ export const AttributesTab: React.FC<AttributesTabProps> = ({
           onClick={() => setAttributeMode("custom")}
           className={`flex-1 p-4 rounded-lg border-2 transition-all ${
             attributeMode === "custom"
-              ? "border-indigo-500 bg-primary/10 dark:bg-primary/30 dark:border-primary"
-              : "border-gray-200 dark:border-border hover:border-border"
+              ? "border-primary bg-primary/10 dark:bg-primary/30 dark:border-primary"
+              : "border-border dark:border-border hover:border-border"
           }`}
         >
           <div className="text-2xl mb-2">✏️</div>
@@ -242,7 +242,7 @@ export const AttributesTab: React.FC<AttributesTabProps> = ({
                   disabled={isAdded}
                   className={`p-3 rounded-lg border-2 transition-all text-center ${
                     isAdded
-                      ? "border-green-300 bg-success/10 dark:bg-success/30 dark:border-success cursor-default"
+                      ? "border-success bg-success/10 dark:bg-success/30 dark:border-success cursor-default"
                       : "border-dashed border-border hover:border-primary dark:hover:border-primary hover:bg-primary/10 dark:hover:bg-primary/20"
                   }`}
                 >
@@ -267,7 +267,7 @@ export const AttributesTab: React.FC<AttributesTabProps> = ({
 
       {/* Custom Mode */}
       {attributeMode === "custom" && (
-        <div className="bg-gray-50 dark:bg-muted rounded-lg p-4">
+        <div className="bg-muted dark:bg-muted rounded-lg p-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-medium text-foreground mb-1">
@@ -372,7 +372,7 @@ export const AttributesTab: React.FC<AttributesTabProps> = ({
                               <button
                                 type="button"
                                 onClick={() => removeEditValue(i)}
-                                className="text-red-500 dark:text-destructive hover:text-destructive dark:hover:text-destructive px-2"
+                                className="text-destructive dark:text-destructive hover:text-destructive dark:hover:text-destructive px-2"
                               >
                                 <XMarkIcon className="h-4 w-4" />
                               </button>
@@ -511,14 +511,14 @@ export const AttributesTab: React.FC<AttributesTabProps> = ({
                       <button
                         type="button"
                         onClick={() => beginEdit(attr)}
-                        className="text-indigo-600 dark:text-primary hover:text-primary dark:hover:text-primary text-sm"
+                        className="text-primary dark:text-primary hover:text-primary dark:hover:text-primary text-sm"
                       >
                         {t("common.edit") ?? "تعديل"}
                       </button>
                       <button
                         type="button"
                         onClick={() => removeAttribute(attr.id)}
-                        className="text-red-500 dark:text-destructive hover:text-destructive dark:hover:text-destructive p-1"
+                        className="text-destructive dark:text-destructive hover:text-destructive dark:hover:text-destructive p-1"
                       >
                         <XMarkIcon className="h-4 w-4" />
                       </button>
@@ -535,13 +535,13 @@ export const AttributesTab: React.FC<AttributesTabProps> = ({
       {attributes.filter((a) => a.forVariations).length > 0 && (
         <div className="mt-6 flex items-center justify-between bg-success/10 dark:bg-success/20 border border-success dark:border-success rounded-lg p-4">
           <div>
-            <p className="text-green-800 dark:text-success font-medium">
+            <p className="text-success dark:text-success font-medium">
               🔄 {t("products.attributes.generateVariants")}{" "}
               {attributes
                 .filter((a) => a.forVariations)
                 .reduce((acc, attr) => acc * attr.values.length, 1)}
             </p>
-            <p className="text-green-600 dark:text-success text-sm">
+            <p className="text-success dark:text-success text-sm">
               من{" "}
               {attributes
                 .filter((a) => a.forVariations)

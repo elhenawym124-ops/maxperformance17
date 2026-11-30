@@ -173,7 +173,7 @@ export const MonitorDashboard: React.FC = () => {
               onClick={() => setStatusFilter("all")}
               className={`rounded-lg px-2.5 py-1 font-medium transition ${
                 statusFilter === "all"
-                  ? "bg-slate-200 dark:bg-muted text-foreground ring-1 ring-border/50 font-semibold"
+                  ? "bg-muted dark:bg-muted text-foreground ring-1 ring-border/50 font-semibold"
                   : "text-muted-foreground hover:bg-muted dark:hover:bg-muted hover:text-foreground"
               }`}
             >
@@ -187,7 +187,7 @@ export const MonitorDashboard: React.FC = () => {
               onClick={() => setStatusFilter("active")}
               className={`rounded-lg px-2.5 py-1 font-medium transition ${
                 statusFilter === "active"
-                  ? "bg-emerald-50 text-success dark:bg-success/10 dark:text-success ring-1 ring-success/20 font-semibold"
+                  ? "bg-success/10 text-success dark:bg-success/10 dark:text-success ring-1 ring-success/20 font-semibold"
                   : "text-muted-foreground hover:bg-muted dark:hover:bg-muted hover:text-foreground"
               }`}
             >
@@ -198,7 +198,7 @@ export const MonitorDashboard: React.FC = () => {
               onClick={() => setStatusFilter("idle")}
               className={`rounded-lg px-2.5 py-1 font-medium transition ${
                 statusFilter === "idle"
-                  ? "bg-amber-50 text-warning dark:bg-warning/10 dark:text-warning ring-1 ring-warning/20 font-semibold"
+                  ? "bg-warning/10 text-warning dark:bg-warning/10 dark:text-warning ring-1 ring-warning/20 font-semibold"
                   : "text-muted-foreground hover:bg-muted dark:hover:bg-muted hover:text-foreground"
               }`}
             >
@@ -208,7 +208,7 @@ export const MonitorDashboard: React.FC = () => {
               onClick={() => setStatusFilter("offline")}
               className={`rounded-lg px-2.5 py-1 font-medium transition ${
                 statusFilter === "offline"
-                  ? "bg-slate-200 dark:bg-muted text-foreground dark:text-muted-foreground ring-1 ring-border/40 font-semibold"
+                  ? "bg-muted dark:bg-muted text-foreground dark:text-muted-foreground ring-1 ring-border/40 font-semibold"
                   : "text-muted-foreground hover:bg-muted dark:hover:bg-muted hover:text-foreground"
               }`}
             >

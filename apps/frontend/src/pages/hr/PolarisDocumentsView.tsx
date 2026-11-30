@@ -138,13 +138,13 @@ export const PolarisDocumentsView: React.FC<PolarisDocumentsViewProps> = ({
   const getDocTypeBadge = (type: string) => {
     switch (type) {
       case "contract":
-        return <Badge variant="outline" className="bg-blue-500/10 text-primary border-primary/20 text-xs">عقد عمل</Badge>;
+        return <Badge variant="outline" className="bg-primary/10 text-primary border-primary/20 text-xs">عقد عمل</Badge>;
       case "id":
-        return <Badge variant="outline" className="bg-purple-500/10 text-primary border-primary/20 text-xs">هوية/جواز</Badge>;
+        return <Badge variant="outline" className="bg-primary/10 text-primary border-primary/20 text-xs">هوية/جواز</Badge>;
       case "certificate":
-        return <Badge variant="outline" className="bg-emerald-500/10 text-success border-success/20 text-xs">شهادة</Badge>;
+        return <Badge variant="outline" className="bg-success/10 text-success border-success/20 text-xs">شهادة</Badge>;
       case "medical":
-        return <Badge variant="outline" className="bg-amber-500/10 text-warning border-warning/20 text-xs">طبي</Badge>;
+        return <Badge variant="outline" className="bg-warning/10 text-warning border-warning/20 text-xs">طبي</Badge>;
       default:
         return <Badge variant="outline" className="bg-muted text-muted-foreground text-xs">{type}</Badge>;
     }
@@ -342,7 +342,7 @@ export const PolarisDocumentsView: React.FC<PolarisDocumentsViewProps> = ({
                       <tr
                         key={doc.id}
                         className={`hover:bg-muted/30 transition-colors ${
-                          expired ? "bg-rose-500/[0.02]" : ""
+                          expired ? "bg-destructive/[0.02]" : ""
                         }`}
                       >
                         {/* Name and Icon */}
@@ -377,17 +377,17 @@ export const PolarisDocumentsView: React.FC<PolarisDocumentsViewProps> = ({
                         {/* Expiry Status */}
                         <td className="py-3 px-4">
                           {expired ? (
-                            <Badge variant="outline" className="bg-rose-500/10 text-destructive border-destructive/20 text-[11px] gap-1">
+                            <Badge variant="outline" className="bg-destructive/10 text-destructive border-destructive/20 text-[11px] gap-1">
                               <AlertCircle className="h-3 w-3" />
                               منتهي الصلاحية
                             </Badge>
                           ) : expiring ? (
-                            <Badge variant="outline" className="bg-amber-500/10 text-warning border-warning/20 text-[11px] gap-1">
+                            <Badge variant="outline" className="bg-warning/10 text-warning border-warning/20 text-[11px] gap-1">
                               <Clock className="h-3 w-3" />
                               ينتهي قريباً
                             </Badge>
                           ) : doc.expiryDate ? (
-                            <Badge variant="outline" className="bg-emerald-500/10 text-success border-success/20 text-[11px]">
+                            <Badge variant="outline" className="bg-success/10 text-success border-success/20 text-[11px]">
                               ساري الصلاحية
                             </Badge>
                           ) : (

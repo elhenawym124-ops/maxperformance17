@@ -59,14 +59,14 @@ export const StorefrontThemeCard: React.FC<StorefrontThemeCardProps> = ({
         icon: Palette,
         onClick: () => onCustomize(themeItem.themeId),
         className:
-          "bg-slate-100 dark:bg-muted text-foreground dark:text-muted-foreground hover:bg-muted dark:hover:bg-muted",
+          "bg-muted dark:bg-muted text-foreground dark:text-muted-foreground hover:bg-muted dark:hover:bg-muted",
       }
     : themeItem.canPurchase
     ? {
         label: t("storefrontThemes.purchase"),
         icon: ShoppingCart,
         onClick: () => onPurchase(themeItem),
-        className: "bg-indigo-600 text-white hover:bg-primary shadow-sm",
+        className: "bg-primary text-white hover:bg-primary shadow-sm",
       }
     : canApplyNow
     ? {
@@ -76,15 +76,15 @@ export const StorefrontThemeCard: React.FC<StorefrontThemeCardProps> = ({
         icon: CheckCircle2,
         onClick: () => onApply(themeItem),
         className: isFreeActivation
-          ? "bg-emerald-600 text-white hover:bg-success shadow-sm"
-          : "bg-slate-900 dark:bg-white text-white dark:text-foreground hover:opacity-90 shadow-sm",
+          ? "bg-success text-white hover:bg-success shadow-sm"
+          : "bg-muted dark:bg-white text-white dark:text-foreground hover:opacity-90 shadow-sm",
       }
     : {
         label: t("storefrontThemes.customize"),
         icon: Palette,
         onClick: () => onCustomize(themeItem.themeId),
         className:
-          "bg-slate-100 dark:bg-muted text-foreground dark:text-muted-foreground hover:bg-muted dark:hover:bg-muted",
+          "bg-muted dark:bg-muted text-foreground dark:text-muted-foreground hover:bg-muted dark:hover:bg-muted",
       };
 
   return (
@@ -114,13 +114,13 @@ export const StorefrontThemeCard: React.FC<StorefrontThemeCardProps> = ({
         {/* STATUS BADGES OVERLAY */}
         <div className="absolute top-2 right-2 flex flex-col gap-1 items-end">
           {themeItem.isCurrentTheme && (
-            <span className="bg-indigo-700 text-white text-[9px] font-black px-2 py-0.5 rounded-md shadow-lg flex items-center gap-1 uppercase tracking-tighter">
+            <span className="bg-primary text-white text-[9px] font-black px-2 py-0.5 rounded-md shadow-lg flex items-center gap-1 uppercase tracking-tighter">
               <CheckCircle2 className="size-2" />{" "}
               {t("storefrontThemes.activeBadge")}
             </span>
           )}
           {themeItem.isFeatured && (
-            <span className="bg-amber-500 text-white text-[8px] font-black px-2 py-0.5 rounded-md shadow-lg flex items-center gap-1 uppercase tracking-tighter">
+            <span className="bg-warning text-white text-[8px] font-black px-2 py-0.5 rounded-md shadow-lg flex items-center gap-1 uppercase tracking-tighter">
               <Sparkles className="size-2" />{" "}
               {t("storefrontThemes.featuredBadge")}
             </span>
@@ -129,7 +129,7 @@ export const StorefrontThemeCard: React.FC<StorefrontThemeCardProps> = ({
 
         {/* PRICE OVERLAY */}
         <div className="absolute bottom-2 left-2">
-          <span className="bg-slate-900/80 backdrop-blur-md text-white text-[9px] font-black px-2 py-0.5 rounded-md border border-white/10 tabular-nums font-mono">
+          <span className="/80/80bg-muted backdrop-blur-md text-white text-[9px] font-black px-2 py-0.5 rounded-md border border-white/10 tabular-nums font-mono">
             {formatThemePrice(themeItem, t)}
           </span>
         </div>
@@ -195,8 +195,8 @@ export const StorefrontThemeCard: React.FC<StorefrontThemeCardProps> = ({
             className={cn(
               "flex items-center justify-center w-8 h-8 rounded-lg border transition-all",
               copied
-                ? "border-emerald-500 bg-success/10 dark:bg-success/10 text-success"
-                : "border-slate-200 dark:border-border text-muted-foreground hover:bg-muted dark:hover:bg-muted hover:text-primary hover:border-primary"
+                ? "border-success bg-success/10 dark:bg-success/10 text-success"
+                : "border-border dark:border-border text-muted-foreground hover:bg-muted dark:hover:bg-muted hover:text-primary hover:border-primary"
             )}
           >
             {copied ? <Check className="size-3" /> : <Copy className="size-3" />}

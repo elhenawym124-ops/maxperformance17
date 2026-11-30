@@ -24,7 +24,7 @@ export const AcademySyncOrderModal: React.FC<AcademySyncOrderModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-background/80 backdrop-blur-xs animate-in fade-in duration-200">
-      <div className="w-full max-w-md bg-card border border-border/70 rounded-2xl p-5 sm:p-6 shadow-2xl space-y-4 text-foreground" dir="rtl">
+      <div className="w-full max-w-md bg-card border border-border/70 rounded-xl p-5 sm:p-6 shadow-2xl space-y-4 text-foreground" dir="rtl">
         <div className="flex items-center justify-between pb-3 border-b border-border/60">
           <div className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
@@ -65,12 +65,12 @@ export const AcademySyncOrderModal: React.FC<AcademySyncOrderModalProps> = ({
             <div
               className={`p-3 rounded-xl text-xs flex items-start gap-2.5 ${
                 syncResult.success
-                  ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20'
+                  ? 'bg-success/10 text-success dark:text-success border border-success/20'
                   : 'bg-destructive/10 text-destructive border border-destructive/20'
               }`}
             >
               {syncResult.success ? (
-                <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-emerald-600 dark:text-emerald-400" />
+                <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-success dark:text-success" />
               ) : (
                 <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-destructive" />
               )}

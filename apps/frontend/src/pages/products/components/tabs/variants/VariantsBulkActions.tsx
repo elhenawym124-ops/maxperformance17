@@ -33,7 +33,7 @@ export const VariantsBulkActions: React.FC<VariantsBulkActionsProps> = ({
   onOpenColorModal,
 }) => {
   return (
-    <div className="bg-gray-50 dark:bg-muted rounded-lg p-4 mb-4">
+    <div className="bg-muted dark:bg-muted rounded-lg p-4 mb-4">
       <div className="flex items-center gap-3 flex-wrap">
         <span className="text-sm font-medium text-foreground">
           إجراء جماعي على كل المتغيرات:

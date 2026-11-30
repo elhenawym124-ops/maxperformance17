@@ -56,13 +56,13 @@ export const PolarisSalaryHistoryView: React.FC<PolarisSalaryHistoryViewProps> =
   const getChangeTypeBadge = (type: string) => {
     switch (type) {
       case "promotion":
-        return <Badge variant="outline" className="bg-purple-500/10 text-primary border-primary/20 text-xs">ترقية استثنائية</Badge>;
+        return <Badge variant="outline" className="bg-primary/10 text-primary border-primary/20 text-xs">ترقية استثنائية</Badge>;
       case "annual_increase":
-        return <Badge variant="outline" className="bg-emerald-500/10 text-success border-success/20 text-xs">زيادة سنوية</Badge>;
+        return <Badge variant="outline" className="bg-success/10 text-success border-success/20 text-xs">زيادة سنوية</Badge>;
       case "adjustment":
-        return <Badge variant="outline" className="bg-blue-500/10 text-primary border-primary/20 text-xs">تعديل إداري</Badge>;
+        return <Badge variant="outline" className="bg-primary/10 text-primary border-primary/20 text-xs">تعديل إداري</Badge>;
       case "demotion":
-        return <Badge variant="outline" className="bg-rose-500/10 text-destructive border-destructive/20 text-xs">تخفيض درجة</Badge>;
+        return <Badge variant="outline" className="bg-destructive/10 text-destructive border-destructive/20 text-xs">تخفيض درجة</Badge>;
       default:
         return <Badge variant="outline" className="bg-muted text-muted-foreground text-xs">{type}</Badge>;
     }

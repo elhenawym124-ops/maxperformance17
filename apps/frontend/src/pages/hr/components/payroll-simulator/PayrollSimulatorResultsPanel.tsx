@@ -66,7 +66,7 @@ export const PayrollSimulatorResultsPanel: React.FC<
                   </h5>
                   <div className="space-y-2">
                     <div className="flex justify-between text-sm">
-                      <span className="text-slate-600 dark:text-muted-foreground">
+                      <span className="text-foreground dark:text-muted-foreground">
                         الراتب الأساسي
                       </span>
                       <span className="font-bold font-mono tabular-nums">
@@ -74,7 +74,7 @@ export const PayrollSimulatorResultsPanel: React.FC<
                       </span>
                     </div>
                     <div className="flex justify-between text-sm">
-                      <span className="text-slate-600 dark:text-muted-foreground">
+                      <span className="text-foreground dark:text-muted-foreground">
                         إجمالي البدلات
                       </span>
                       <span className="font-bold text-success font-mono tabular-nums">
@@ -83,7 +83,7 @@ export const PayrollSimulatorResultsPanel: React.FC<
                     </div>
                     {results.overtimeAmount > 0 && (
                       <div className="flex justify-between text-sm">
-                        <span className="text-slate-600 dark:text-muted-foreground">
+                        <span className="text-foreground dark:text-muted-foreground">
                           العمل الإضافي (
                           <span className="font-mono tabular-nums">
                             {results.overtimeHours}
@@ -97,7 +97,7 @@ export const PayrollSimulatorResultsPanel: React.FC<
                     )}
                     {results.bonuses > 0 && (
                       <div className="flex justify-between text-sm">
-                        <span className="text-slate-600 dark:text-muted-foreground">
+                        <span className="text-foreground dark:text-muted-foreground">
                           المكافآت
                         </span>
                         <span className="font-bold text-success font-mono tabular-nums">
@@ -123,7 +123,7 @@ export const PayrollSimulatorResultsPanel: React.FC<
                   <div className="space-y-2">
                     {results.absentDays > 0 && (
                       <div className="flex justify-between text-sm">
-                        <span className="text-slate-600 dark:text-muted-foreground">
+                        <span className="text-foreground dark:text-muted-foreground">
                           خصم الغياب (
                           <span className="font-mono tabular-nums">
                             {results.absentDays}
@@ -137,7 +137,7 @@ export const PayrollSimulatorResultsPanel: React.FC<
                     )}
                     {results.latePenalty > 0 && (
                       <div className="flex justify-between text-sm">
-                        <span className="text-slate-600 dark:text-muted-foreground">
+                        <span className="text-foreground dark:text-muted-foreground">
                           خصم التأخير
                         </span>
                         <span className="font-bold text-destructive font-mono tabular-nums">
@@ -146,7 +146,7 @@ export const PayrollSimulatorResultsPanel: React.FC<
                       </div>
                     )}
                     <div className="flex justify-between text-sm">
-                      <span className="text-slate-600 dark:text-muted-foreground">
+                      <span className="text-foreground dark:text-muted-foreground">
                         تأمينات اجتماعية
                       </span>
                       <span className="font-bold text-destructive font-mono tabular-nums">
@@ -154,7 +154,7 @@ export const PayrollSimulatorResultsPanel: React.FC<
                       </span>
                     </div>
                     <div className="flex justify-between text-sm">
-                      <span className="text-slate-600 dark:text-muted-foreground">
+                      <span className="text-foreground dark:text-muted-foreground">
                         ضريبة الدخل
                       </span>
                       <span className="font-bold text-destructive font-mono tabular-nums">
@@ -164,7 +164,7 @@ export const PayrollSimulatorResultsPanel: React.FC<
                     {results.totalDeductions >
                       results.attendanceDeduction + results.latePenalty && (
                       <div className="flex justify-between text-sm">
-                        <span className="text-slate-600 dark:text-muted-foreground">
+                        <span className="text-foreground dark:text-muted-foreground">
                           خصومات أخرى
                         </span>
                         <span className="font-bold text-destructive font-mono tabular-nums">
@@ -198,9 +198,9 @@ export const PayrollSimulatorResultsPanel: React.FC<
                   </p>
                 </div>
 
-                <div className="bg-slate-50 dark:bg-muted p-4 rounded-xl space-y-2 border border-border dark:border-border">
+                <div className="bg-muted dark:bg-muted p-4 rounded-xl space-y-2 border border-border dark:border-border">
                   <div className="flex justify-between text-xs items-center">
-                    <span className="text-slate-500">
+                    <span className="text-muted-foreground">
                       أيام العمل المعتبرة:
                     </span>
                     <span className="font-bold font-mono tabular-nums">
@@ -208,7 +208,7 @@ export const PayrollSimulatorResultsPanel: React.FC<
                     </span>
                   </div>
                   <div className="flex justify-between text-xs items-center">
-                    <span className="text-slate-500">معدل أجر اليوم:</span>
+                    <span className="text-muted-foreground">معدل أجر اليوم:</span>
                     <span className="font-bold font-mono tabular-nums">
                       {formatCurrency(
                         results.baseSalary / results.workingDays

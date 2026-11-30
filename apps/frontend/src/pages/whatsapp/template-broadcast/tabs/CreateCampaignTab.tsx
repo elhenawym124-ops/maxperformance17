@@ -311,7 +311,7 @@ export const CreateCampaignTab: React.FC<CreateCampaignTabProps> = ({
                     </div>
                   ) : (
                     <label className={`flex h-8 cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed text-xs transition-colors ${
-                      requiresMedia ? 'border-amber-500/50 bg-warning/5 text-foreground hover:bg-warning/10' : 'border-border/60 bg-muted/20 text-muted-foreground hover:bg-muted/40'
+                      requiresMedia ? 'border-warning/50 bg-warning/5 text-foreground hover:bg-warning/10' : 'border-border/60 bg-muted/20 text-muted-foreground hover:bg-muted/40'
                     }`}>
                       {headerUploading ? (
                         <>
@@ -574,7 +574,7 @@ export const CreateCampaignTab: React.FC<CreateCampaignTabProps> = ({
                       </div>
                     )}
                     {!!preview?.capped && (
-                      <div className="text-amber-700 dark:text-warning">
+                      <div className="text-warning dark:text-warning">
                         تم قص {preview.capped} رقم لتجاوز حد التشغيل
                       </div>
                     )}

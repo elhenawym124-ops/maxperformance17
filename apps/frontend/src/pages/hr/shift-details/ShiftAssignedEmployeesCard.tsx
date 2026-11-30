@@ -104,7 +104,7 @@ export const ShiftAssignedEmployeesCard: React.FC<
                     variant="outline"
                     size="sm"
                     onClick={() => onRemoveAssignment(assignment.id)}
-                    className="text-red-500 hover:bg-destructive/10"
+                    className="text-destructive hover:bg-destructive/10"
                   >
                     <Trash2 className="h-4 w-4" />
                   </Button>

@@ -17,7 +17,7 @@ export const PayrollScenariosTab: React.FC<PayrollScenariosTabProps> = ({
 }) => {
   return (
     <div className="mt-0 space-y-6">
-      <div className="bg-purple-50 dark:bg-primary/20 border border-primary dark:border-primary/50 p-4 rounded-xl flex items-start gap-4 mb-6">
+      <div className="bg-primary/10 dark:bg-primary/20 border border-primary dark:border-primary/50 p-4 rounded-xl flex items-start gap-4 mb-6">
         <AlertCircle className="h-5 w-5 text-primary shrink-0 mt-0.5" />
         <p className="text-sm text-primary dark:text-primary">
           اختر من السيناريوهات الجاهزة لاختبار حالات مختلفة من حساب الرواتب
@@ -30,7 +30,7 @@ export const PayrollScenariosTab: React.FC<PayrollScenariosTabProps> = ({
           const Icon = scenario.icon;
           return (
             <Card key={scenario.id} className="overflow-hidden">
-              <CardHeader className="bg-slate-50 dark:bg-muted p-4 flex flex-row items-center gap-4">
+              <CardHeader className="bg-muted dark:bg-muted p-4 flex flex-row items-center gap-4">
                 <div className="h-12 w-12 rounded-xl bg-primary dark:bg-primary/50 flex items-center justify-center">
                   <Icon className="h-6 w-6 text-primary" />
                 </div>
@@ -43,7 +43,7 @@ export const PayrollScenariosTab: React.FC<PayrollScenariosTabProps> = ({
                 <div className="space-y-4">
                   <div className="grid grid-cols-2 gap-3">
                     {scenario.config.attendance && (
-                      <div className="bg-slate-50 dark:bg-muted p-3 rounded-lg">
+                      <div className="bg-muted dark:bg-muted p-3 rounded-lg">
                         <div className="text-xs text-muted-foreground">أيام الحضور</div>
                         <div className="font-bold font-mono tabular-nums">
                           {
@@ -57,7 +57,7 @@ export const PayrollScenariosTab: React.FC<PayrollScenariosTabProps> = ({
                     )}
 
                     {scenario.config.attendance && (
-                      <div className="bg-slate-50 dark:bg-muted p-3 rounded-lg">
+                      <div className="bg-muted dark:bg-muted p-3 rounded-lg">
                         <div className="text-xs text-muted-foreground">أيام الغياب</div>
                         <div className="font-bold font-mono tabular-nums">
                           {
@@ -71,7 +71,7 @@ export const PayrollScenariosTab: React.FC<PayrollScenariosTabProps> = ({
                     )}
 
                     {scenario.config.leaves && scenario.config.leaves.length > 0 && (
-                      <div className="bg-slate-50 dark:bg-muted p-3 rounded-lg">
+                      <div className="bg-muted dark:bg-muted p-3 rounded-lg">
                         <div className="text-xs text-muted-foreground">أيام الإجازة</div>
                         <div className="font-bold font-mono tabular-nums">
                           {scenario.config.leaves.reduce(
@@ -84,7 +84,7 @@ export const PayrollScenariosTab: React.FC<PayrollScenariosTabProps> = ({
                     )}
 
                     {scenario.config.deductions && scenario.config.deductions.length > 0 && (
-                      <div className="bg-slate-50 dark:bg-muted p-3 rounded-lg">
+                      <div className="bg-muted dark:bg-muted p-3 rounded-lg">
                         <div className="text-xs text-muted-foreground">الخصومات</div>
                         <div className="font-bold font-mono tabular-nums">
                           {scenario.config.deductions.length} خصم
@@ -93,7 +93,7 @@ export const PayrollScenariosTab: React.FC<PayrollScenariosTabProps> = ({
                     )}
 
                     {scenario.config.allowances && scenario.config.allowances.length > 0 && (
-                      <div className="bg-slate-50 dark:bg-muted p-3 rounded-lg">
+                      <div className="bg-muted dark:bg-muted p-3 rounded-lg">
                         <div className="text-xs text-muted-foreground">البدلات</div>
                         <div className="font-bold font-mono tabular-nums">
                           {scenario.config.allowances.length} بدل
@@ -103,7 +103,7 @@ export const PayrollScenariosTab: React.FC<PayrollScenariosTabProps> = ({
 
                     {scenario.config.attendance &&
                       scenario.config.attendance.some((a) => (a.overtimeHours || 0) > 0) && (
-                        <div className="bg-slate-50 dark:bg-muted p-3 rounded-lg">
+                        <div className="bg-muted dark:bg-muted p-3 rounded-lg">
                           <div className="text-xs text-muted-foreground">ساعات إضافية</div>
                           <div className="font-bold font-mono tabular-nums">
                             {scenario.config.attendance.reduce(

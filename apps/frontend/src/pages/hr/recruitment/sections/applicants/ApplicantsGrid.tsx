@@ -120,8 +120,8 @@ export const ApplicantsGrid: React.FC<ApplicantsGridProps> = ({
                               key={i}
                               className={`w-5 h-5 ${
                                 i < applicant.rating!
-                                  ? "text-yellow-500 fill-warning"
-                                  : "text-gray-300 dark:text-foreground"
+                                  ? "text-warning fill-warning"
+                                  : "text-muted-foreground dark:text-foreground"
                               }`}
                             />
                           ))}
@@ -215,7 +215,7 @@ export const ApplicantsGrid: React.FC<ApplicantsGridProps> = ({
       {filteredApplicants.length === 0 && !loading && (
         <div className="text-center py-12 bg-card rounded-xl border-2 border-border dark:border-border">
           <UserGroupIcon className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
-          <p className="text-gray-600 dark:text-muted-foreground text-lg">
+          <p className="text-foreground dark:text-muted-foreground text-lg">
             لا يوجد متقدمين
           </p>
         </div>

@@ -16,7 +16,7 @@ export const ShiftsBulkActionBar: React.FC<ShiftsBulkActionBarProps> = ({
   if (selectedCount === 0) return null;
 
   return (
-    <div className="bg-blue-50 dark:bg-primary border border-primary dark:border-primary rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 animate-in slide-in-from-top-2">
+    <div className="bg-primary/10 dark:bg-primary border border-primary dark:border-primary rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 animate-in slide-in-from-top-2">
       <div className="flex items-center gap-2">
         <CheckSquare className="h-5 w-5 text-primary dark:text-primary shrink-0" />
         <span className="font-semibold text-primary dark:text-primary text-sm">

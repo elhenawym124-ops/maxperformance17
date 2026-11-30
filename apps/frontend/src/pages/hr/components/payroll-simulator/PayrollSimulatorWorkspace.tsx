@@ -61,7 +61,7 @@ export const PayrollSimulatorWorkspace: React.FC<
         <h3 className="text-xl font-bold text-foreground dark:text-white mb-2">
           ابدأ تجربة الحسابات الآن
         </h3>
-        <p className="text-slate-500 text-center max-w-sm">
+        <p className="text-muted-foreground text-center max-w-sm">
           قم باختيار موظف من القائمة الجانبية لبدء محاكاة عملية صرف الراتب
           وتجربة كافة السيناريوهات المالية.
         </p>
@@ -105,7 +105,7 @@ export const PayrollSimulatorWorkspace: React.FC<
       </CardHeader>
 
       <Tabs defaultValue="scenarios" className="flex-1 flex flex-col min-h-0">
-        <TabsList className="bg-slate-50 dark:bg-muted p-1 flex justify-start rounded-none h-14 px-6 gap-2">
+        <TabsList className="bg-muted dark:bg-muted p-1 flex justify-start rounded-none h-14 px-6 gap-2">
           <TabsTrigger
             value="scenarios"
             className="data-[state=active]:bg-card dark:data-[state=active]:bg-card h-full rounded-none border-b-2 border-transparent data-[state=active]:border-primary px-6 font-bold"
@@ -158,7 +158,7 @@ export const PayrollSimulatorWorkspace: React.FC<
               </TabsContent>
 
               <TabsContent value="attendance" className="mt-0 space-y-6">
-                <div className="bg-amber-50 dark:bg-warning/20 border border-warning dark:border-warning/50 p-4 rounded-xl flex items-start gap-4 mb-6">
+                <div className="bg-warning/10 dark:bg-warning/20 border border-warning dark:border-warning/50 p-4 rounded-xl flex items-start gap-4 mb-6">
                   <AlertCircle className="h-5 w-5 text-warning shrink-0 mt-0.5" />
                   <p className="text-sm text-warning dark:text-warning">
                     يمكنك تعديل أيام الحضور، التأخيرات، وساعات العمل الإضافي لكل

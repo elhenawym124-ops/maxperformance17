@@ -68,7 +68,7 @@ export const PendingAdvancesCard: React.FC<PendingAdvancesCardProps> = ({
                   <div className="flex items-center gap-2.5 min-w-0">
                     <Avatar className="h-9 w-9 shrink-0">
                       <AvatarImage src={adv.employee?.avatar} />
-                      <AvatarFallback className="bg-emerald-500/10 text-success text-xs font-bold">
+                      <AvatarFallback className="bg-success/10 text-success text-xs font-bold">
                         {adv.employee?.firstName?.[0]}
                       </AvatarFallback>
                     </Avatar>

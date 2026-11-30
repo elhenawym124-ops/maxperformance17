@@ -71,7 +71,7 @@ export default function AcademySourcesPage() {
   return (
     <div className="h-full min-h-0 flex-1 overflow-y-auto overflow-x-hidden p-3 sm:p-6 pb-24 sm:pb-12 space-y-5 max-w-7xl mx-auto" dir="rtl">
       {/* ─── Control Bar ──────────────────────────────────────────────── */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-card border border-border/70 p-4 rounded-2xl shadow-xs">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-card border border-border/70 p-4 rounded-xl shadow-xs">
         <div>
           <h1 className="text-lg sm:text-xl font-extrabold text-foreground tracking-tight flex items-center gap-2">
             <Target className="w-5 h-5 text-primary shrink-0" />
@@ -211,7 +211,7 @@ export default function AcademySourcesPage() {
 
       {/* ─── Table 1: Campaigns ──────────────────────────────────────── */}
       {activeTab === "campaigns" && (
-        <div className="rounded-2xl bg-card border border-border/70 overflow-hidden shadow-xs">
+        <div className="rounded-xl bg-card border border-border/70 overflow-hidden shadow-xs">
           <div className="overflow-x-auto">
             <table className="w-full text-right text-xs">
               <thead className="bg-muted/30 border-b border-border/60 text-muted-foreground font-semibold">
@@ -277,7 +277,7 @@ export default function AcademySourcesPage() {
 
       {/* ─── Table 2: Sources ────────────────────────────────────────── */}
       {activeTab === "sources" && (
-        <div className="rounded-2xl bg-card border border-border/70 overflow-hidden shadow-xs">
+        <div className="rounded-xl bg-card border border-border/70 overflow-hidden shadow-xs">
           <div className="overflow-x-auto">
             <table className="w-full text-right text-xs">
               <thead className="bg-muted/30 border-b border-border/60 text-muted-foreground font-semibold">
@@ -333,7 +333,7 @@ export default function AcademySourcesPage() {
 
       {/* ─── Table 3: Landing Pages ──────────────────────────────────── */}
       {activeTab === "landing" && (
-        <div className="rounded-2xl bg-card border border-border/70 overflow-hidden shadow-xs">
+        <div className="rounded-xl bg-card border border-border/70 overflow-hidden shadow-xs">
           <div className="overflow-x-auto">
             <table className="w-full text-right text-xs">
               <thead className="bg-muted/30 border-b border-border/60 text-muted-foreground font-semibold">

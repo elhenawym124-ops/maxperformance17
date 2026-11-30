@@ -31,7 +31,7 @@ export const SeoTab: React.FC<SeoTabProps> = ({
           <p className="text-xs text-success dark:text-success mb-1 truncate">
             {window.location.origin}/product/{formData.slug || "product-url"}
           </p>
-          <p className="text-blue-700 dark:text-primary text-lg font-medium truncate hover:underline cursor-pointer">
+          <p className="text-primary dark:text-primary text-lg font-medium truncate hover:underline cursor-pointer">
             {formData.metaTitle || formData.name || "عنوان المنتج"}
           </p>
           <p className="text-sm text-foreground dark:text-muted-foreground mt-1 line-clamp-2">
@@ -43,7 +43,7 @@ export const SeoTab: React.FC<SeoTabProps> = ({
         </div>
       </div>
 
-      <hr className="border-gray-200 dark:border-border" />
+      <hr className="border-border dark:border-border" />
 
       {/* Meta Fields */}
       <div>
@@ -70,7 +70,7 @@ export const SeoTab: React.FC<SeoTabProps> = ({
               </p>
               <p className={`text-xs ${
                 (formData.metaTitle || "").length > 60
-                  ? "text-red-500"
+                  ? "text-destructive"
                   : "text-muted-foreground"
               }`}>
                 {(formData.metaTitle || "").length}/70
@@ -97,7 +97,7 @@ export const SeoTab: React.FC<SeoTabProps> = ({
               </p>
               <p className={`text-xs ${
                 (formData.metaDescription || "").length > 160
-                  ? "text-red-500"
+                  ? "text-destructive"
                   : "text-muted-foreground"
               }`}>
                 {(formData.metaDescription || "").length}/160

@@ -109,7 +109,7 @@ export const JourneyTestSendModal: React.FC<JourneyTestSendModalProps> = ({
           </div>
 
           {selectedTpl?.hasButtons && (
-            <div className="rounded-lg border border-amber-500/20 bg-amber-500/10 p-2.5 text-xs text-amber-600 dark:text-amber-400">
+            <div className="rounded-lg border border-warning/20 bg-warning/10 p-2.5 text-xs text-warning dark:text-warning">
               تنبيه: هذا القالب يحتوي على أزرار تفاعلية في Meta. تأكد من ملاءمتها قبل الإرسال للعملاء.
             </div>
           )}
@@ -118,7 +118,7 @@ export const JourneyTestSendModal: React.FC<JourneyTestSendModalProps> = ({
             <div
               className={
                 feedback.ok
-                  ? "rounded-lg border border-emerald-500/20 bg-emerald-500/10 p-2.5 text-xs text-emerald-600 dark:text-emerald-400"
+                  ? "rounded-lg border border-success/20 bg-success/10 p-2.5 text-xs text-success dark:text-success"
                   : "rounded-lg border border-destructive/20 bg-destructive/10 p-2.5 text-xs text-destructive"
               }
             >

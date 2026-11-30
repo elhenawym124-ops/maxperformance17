@@ -65,7 +65,7 @@ export function Attachment3DModal({
           <a
             href={url}
             download={attachment.fileName}
-            className="text-blue-600 dark:text-primary hover:underline"
+            className="text-primary dark:text-primary hover:underline"
           >
             تحميل الملف
           </a>

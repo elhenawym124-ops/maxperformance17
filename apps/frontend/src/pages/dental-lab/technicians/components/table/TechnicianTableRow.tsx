@@ -80,7 +80,7 @@ export const TechnicianTableRow: React.FC<TechnicianTableRowProps> = ({
       <td className="py-3 px-3 font-medium text-foreground">
         <Link
           to={`/dental-lab/cases?technicianId=${x.id}`}
-          className="hover:text-blue-600 dark:hover:text-primary hover:underline cursor-pointer"
+          className="hover:text-primary dark:hover:text-primary hover:underline cursor-pointer"
           title="عرض كل حالات هذا الفني فقط"
         >
           {x.name}
@@ -131,7 +131,7 @@ export const TechnicianTableRow: React.FC<TechnicianTableRowProps> = ({
               rows.find((r) => r.id === x.backupTechnicianId)?.name}
           </span>
         ) : (
-          <span className="text-gray-400">—</span>
+          <span className="text-muted-foreground">—</span>
         )}
       </td>
       <td className="py-3 px-3">
@@ -153,12 +153,12 @@ export const TechnicianTableRow: React.FC<TechnicianTableRowProps> = ({
         {Number(x.totalBonuses) > 0 || Number(x.totalDeductions) > 0 ? (
           <div className="text-[11px] font-normal flex items-center gap-1 mt-0.5 font-mono tabular-nums">
             {Number(x.totalBonuses) > 0 && (
-              <span className="text-emerald-600 dark:text-success">
+              <span className="text-success dark:text-success">
                 +{fmtMoney(x.totalBonuses)}
               </span>
             )}
             {Number(x.totalDeductions) > 0 && (
-              <span className="text-red-600 dark:text-destructive">
+              <span className="text-destructive dark:text-destructive">
                 -{fmtMoney(x.totalDeductions)}
               </span>
             )}
@@ -171,7 +171,7 @@ export const TechnicianTableRow: React.FC<TechnicianTableRowProps> = ({
       <td
         className={`py-3 px-3 font-bold font-mono tabular-nums ${
           (x.balanceDue ?? 0) > 0
-            ? "text-emerald-600 dark:text-success"
+            ? "text-success dark:text-success"
             : "text-muted-foreground"
         }`}
       >
@@ -206,8 +206,8 @@ export const TechnicianTableRow: React.FC<TechnicianTableRowProps> = ({
           onClick={() => onToggleActive(x)}
           className={`text-xs px-2 py-0.5 rounded-full border ${
             x.isActive
-              ? "bg-green-100 text-success dark:bg-success/40 dark:text-success border-success dark:border-success"
-              : "bg-gray-200 text-foreground dark:bg-muted dark:text-muted-foreground border-border"
+              ? "bg-success text-success dark:bg-success/40 dark:text-success border-success dark:border-success"
+              : "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground border-border"
           }`}
         >
           {x.isActive ? t("dentalLab.common.active") : t("dentalLab.common.inactive")}

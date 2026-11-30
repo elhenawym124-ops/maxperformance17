@@ -138,15 +138,15 @@ export const LeaveRequestsTable: React.FC<LeaveRequestsTableProps> = ({
                     )}
                     <TableCell className="text-right">
                       <div className="flex flex-col items-end gap-1">
-                        <Badge className={typeConfig?.color || "bg-gray-100"}>
+                        <Badge className={typeConfig?.color || "bg-muted"}>
                           <TypeIcon className="h-3 w-3 ms-1" />
                           {t(typeConfig?.labelKey) || request.type}
                         </Badge>
                         <Badge
                           className={`${
                             request.type !== "UNPAID"
-                              ? "bg-green-100 text-success"
-                              : "bg-red-100 text-destructive"
+                              ? "bg-success text-success"
+                              : "bg-destructive text-destructive"
                           }`}
                         >
                           {request.type !== "UNPAID"
@@ -199,7 +199,7 @@ export const LeaveRequestsTable: React.FC<LeaveRequestsTableProps> = ({
                           <Button
                             size="sm"
                             variant="destructive"
-                            className="bg-orange-500 hover:bg-warning"
+                            className="bg-warning hover:bg-warning"
                             onClick={() => onCancel(request.id)}
                           >
                             {t("employee.leaves.cancel")}
@@ -212,7 +212,7 @@ export const LeaveRequestsTable: React.FC<LeaveRequestsTableProps> = ({
                               <Button
                                 size="sm"
                                 variant="outline"
-                                className="border-blue-500 text-primary hover:bg-primary/10"
+                                className="border-primary text-primary hover:bg-primary/10"
                                 onClick={() => onOpenChangeDecision(request)}
                               >
                                 <RotateCcw className="h-4 w-4 ms-1" />
@@ -221,7 +221,7 @@ export const LeaveRequestsTable: React.FC<LeaveRequestsTableProps> = ({
                               <Button
                                 size="sm"
                                 variant="outline"
-                                className="border-amber-500 text-warning hover:bg-warning/10"
+                                className="border-warning text-warning hover:bg-warning/10"
                                 onClick={() => onOpenEdit(request)}
                               >
                                 <ArrowRight className="h-4 w-4 ms-1" />
@@ -234,7 +234,7 @@ export const LeaveRequestsTable: React.FC<LeaveRequestsTableProps> = ({
                           <Button
                             size="sm"
                             variant="outline"
-                            className="border-red-500 text-destructive hover:bg-destructive/10"
+                            className="border-destructive text-destructive hover:bg-destructive/10"
                             onClick={() => onDelete(request)}
                           >
                             <Trash2 className="h-4 w-4 ms-1" />

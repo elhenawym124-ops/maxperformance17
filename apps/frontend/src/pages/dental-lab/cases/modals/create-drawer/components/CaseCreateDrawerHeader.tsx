@@ -49,7 +49,7 @@ export const CaseCreateDrawerHeader: React.FC<CaseCreateDrawerHeaderProps> = ({
 
       {initial && (
         <div className="px-6 py-2.5 bg-primary/90 dark:bg-primary/40 border-b border-primary dark:border-primary/60 flex items-center justify-between gap-3 text-xs">
-          <span className="text-blue-800 dark:text-primary">
+          <span className="text-primary dark:text-primary">
             تريد إدارة فحص الجودة (QC)، الأشعة ثلاثية الأبعاد (STL)، أو الفواتير الموسعة؟
           </span>
           <Link

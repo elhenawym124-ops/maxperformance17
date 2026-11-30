@@ -25,7 +25,7 @@ export const AssignShiftSummaryCard: React.FC<AssignShiftSummaryCardProps> = ({
   const totalAssignments = selectedCount * daysCount;
 
   return (
-    <Card className="bg-blue-50 dark:bg-primary/20 border-primary">
+    <Card className="bg-primary/10 dark:bg-primary/20 border-primary">
       <CardContent className="pt-4">
         <div className="flex items-start gap-3">
           <Check className="h-5 w-5 text-primary mt-0.5" />
@@ -33,7 +33,7 @@ export const AssignShiftSummaryCard: React.FC<AssignShiftSummaryCardProps> = ({
             <p className="font-semibold text-primary dark:text-primary">
               ملخص التعيين
             </p>
-            <p className="text-blue-700 dark:text-primary mt-1 font-mono tabular-nums">
+            <p className="text-primary dark:text-primary mt-1 font-mono tabular-nums">
               {selectedCount} موظف × {daysCount} يوم = {totalAssignments} تعيين
             </p>
           </div>

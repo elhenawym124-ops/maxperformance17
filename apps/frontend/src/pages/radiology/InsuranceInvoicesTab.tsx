@@ -52,9 +52,9 @@ interface InvoiceListResponse {
 }
 
 const INVOICE_STATUS: Record<string, { label: string; color: string }> = {
-  OPEN: { label: "radiology.insuranceInvoices.open", color: "bg-gray-100 text-foreground dark:bg-muted dark:text-muted-foreground" },
-  PARTIAL: { label: "radiology.insuranceInvoices.partial", color: "bg-yellow-100 text-warning dark:bg-warning/40 dark:text-warning" },
-  PAID: { label: "radiology.insuranceInvoices.paidFull", color: "bg-green-100 text-success dark:bg-success/40 dark:text-success" },
+  OPEN: { label: "radiology.insuranceInvoices.open", color: "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground" },
+  PARTIAL: { label: "radiology.insuranceInvoices.partial", color: "bg-warning text-warning dark:bg-warning/40 dark:text-warning" },
+  PAID: { label: "radiology.insuranceInvoices.paidFull", color: "bg-success text-success dark:bg-success/40 dark:text-success" },
 };
 
 const fmtMoney = (n?: number, currency = "") => `${Number(n ?? 0).toFixed(2)} ${currency}`;
@@ -235,7 +235,7 @@ export default function InsuranceInvoicesTab() {
             </thead>
             <tbody>
               {invoices.map(inv => {
-                const st = INVOICE_STATUS[inv.status] ?? { label: inv.status, color: "bg-gray-100 text-foreground" };
+                const st = INVOICE_STATUS[inv.status] ?? { label: inv.status, color: "bg-muted text-foreground" };
                 return (
                   <tr key={inv.id} className="border-b dark:border-border last:border-0">
                     <td className="py-3 px-4" dir="ltr">{inv.invoiceNumber || "—"}</td>

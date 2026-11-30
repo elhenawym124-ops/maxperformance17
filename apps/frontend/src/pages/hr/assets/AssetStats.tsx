@@ -54,25 +54,25 @@ const AssetStats: React.FC<{ refreshTrigger: number }> = ({
       name: "إجمالي الأصول",
       value: stats.totalCount,
       icon: CubeIcon,
-      color: "bg-indigo-50 text-primary",
+      color: "bg-primary/10 text-primary",
     },
     {
       name: "القيمة الإجمالية",
       value: formatPrice(stats.totalValue),
       icon: CurrencyDollarIcon,
-      color: "bg-green-50 text-success",
+      color: "bg-success/10 text-success",
     },
     {
       name: "أصول في الاستخدام",
       value: stats.inUseCount,
       icon: ClipboardDocumentCheckIcon,
-      color: "bg-blue-50 text-primary",
+      color: "bg-primary/10 text-primary",
     },
     {
       name: "في الصيانة",
       value: stats.maintenanceCount,
       icon: WrenchScrewdriverIcon,
-      color: "bg-yellow-50 text-warning",
+      color: "bg-warning/10 text-warning",
     },
   ];
 

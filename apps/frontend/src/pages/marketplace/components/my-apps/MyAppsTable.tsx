@@ -136,7 +136,7 @@ export const MyAppsTable: React.FC<MyAppsTableProps> = ({
                 </span>
 
                 {isTrial && trialDays !== null && (
-                  <span className={cn("text-[11px] font-bold tabular-nums font-mono", trialDays <= 3 ? "text-destructive" : "text-amber-600")}>
+                  <span className={cn("text-[11px] font-bold tabular-nums font-mono", trialDays <= 3 ? "text-destructive" : "text-warning")}>
                     {trialDays <= 3 ? `باقي ${trialDays}ي` : `تجربة (${trialDays}ي)`}
                   </span>
                 )}
@@ -146,7 +146,7 @@ export const MyAppsTable: React.FC<MyAppsTableProps> = ({
                 <Button
                   size="sm"
                   variant={isExpired ? "outline" : "default"}
-                  className={cn("h-8 rounded-xl text-xs font-bold gap-1 px-3", isExpired && "border-amber-500/40 text-warning dark:text-warning hover:bg-warning/10")}
+                  className={cn("h-8 rounded-xl text-xs font-bold gap-1 px-3", isExpired && "border-warning/40 text-warning dark:text-warning hover:bg-warning/10")}
                   onClick={() => navigate(destination)}
                 >
                   {isExpired ? <Sparkles size={13} /> : <ArrowUpRight size={13} />}
@@ -164,7 +164,7 @@ export const MyAppsTable: React.FC<MyAppsTableProps> = ({
                       className="gap-2 cursor-pointer text-xs font-semibold"
                       onClick={() => navigate(destination)}
                     >
-                      {isExpired ? <Sparkles size={14} className="text-amber-500" /> : <Zap size={14} className="text-primary" />}
+                      {isExpired ? <Sparkles size={14} className="text-warning" /> : <Zap size={14} className="text-primary" />}
                       <span>{isExpired ? "تجديد الاشتراك" : "فتح التطبيق"}</span>
                     </DropdownMenuItem>
                     {supportsAppSettings(installed.app.slug) && (

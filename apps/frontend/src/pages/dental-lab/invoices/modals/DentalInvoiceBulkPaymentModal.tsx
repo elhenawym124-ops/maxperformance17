@@ -83,7 +83,7 @@ export function DentalInvoiceBulkPaymentModal({
         </p>
 
         {error && (
-          <div className="bg-red-50 dark:bg-destructive/30 text-destructive dark:text-destructive border border-destructive dark:border-destructive rounded-lg px-3.5 py-2 text-xs mb-3">
+          <div className="bg-destructive/10 dark:bg-destructive/30 text-destructive dark:text-destructive border border-destructive dark:border-destructive rounded-lg px-3.5 py-2 text-xs mb-3">
             {error}
           </div>
         )}

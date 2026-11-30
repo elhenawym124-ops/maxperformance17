@@ -32,19 +32,19 @@ export const MerchantInventoryProductsSection: React.FC<MerchantInventoryProduct
       </div>
       <div className="mt-4 grid grid-cols-2 gap-2 text-sm">
         <div className="rounded-xl bg-muted p-3 dark:bg-muted">
-          <p className="text-slate-500">المتاح للبيع</p>
+          <p className="text-muted-foreground">المتاح للبيع</p>
           <p className="mt-1 font-bold tabular-nums">{formatInteger(stats.availableForSale)}</p>
         </div>
         <div className="rounded-xl bg-muted p-3 dark:bg-muted">
-          <p className="text-slate-500">المحجوز</p>
+          <p className="text-muted-foreground">المحجوز</p>
           <p className="mt-1 font-bold tabular-nums">{formatInteger(stats.reservedQuantity)}</p>
         </div>
         <div className="rounded-xl bg-muted p-3 dark:bg-muted">
-          <p className="text-slate-500">فعلي</p>
+          <p className="text-muted-foreground">فعلي</p>
           <p className="mt-1 font-bold tabular-nums">{formatInteger(stats.physicalQuantity)}</p>
         </div>
         <div className="rounded-xl bg-muted p-3 dark:bg-muted">
-          <p className="text-slate-500">منتجات مربوطة</p>
+          <p className="text-muted-foreground">منتجات مربوطة</p>
           <p className="mt-1 font-bold tabular-nums">{formatInteger(stats.linkedProducts)}</p>
         </div>
       </div>

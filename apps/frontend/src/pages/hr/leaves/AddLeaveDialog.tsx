@@ -135,7 +135,7 @@ export const AddLeaveDialog: React.FC<AddLeaveDialogProps> = ({
             >
               <SelectTrigger
                 className={`w-full bg-muted dark:bg-muted border-border dark:border-border text-right dir-rtl ${
-                  fieldErrors["type"] ? "border-red-500 ring-destructive" : ""
+                  fieldErrors["type"] ? "border-destructive ring-destructive" : ""
                 }`}
               >
                 <SelectValue />
@@ -208,7 +208,7 @@ export const AddLeaveDialog: React.FC<AddLeaveDialogProps> = ({
                   setFormData({ ...formData, startDate: e.target.value })
                 }
                 className={`bg-gray-50 dark:bg-muted border-border dark:border-border ${
-                  fieldErrors["startDate"] ? "border-red-500" : ""
+                  fieldErrors["startDate"] ? "border-destructive" : ""
                 }`}
               />
               {fieldErrors["startDate"] && (
@@ -229,7 +229,7 @@ export const AddLeaveDialog: React.FC<AddLeaveDialogProps> = ({
                   setFormData({ ...formData, endDate: e.target.value })
                 }
                 className={`bg-gray-50 dark:bg-muted border-border dark:border-border ${
-                  fieldErrors["endDate"] ? "border-red-500" : ""
+                  fieldErrors["endDate"] ? "border-destructive" : ""
                 }`}
               />
               {fieldErrors["endDate"] && (
@@ -245,8 +245,8 @@ export const AddLeaveDialog: React.FC<AddLeaveDialogProps> = ({
             <div
               className={`p-4 rounded-lg flex items-center justify-between ${
                 totalDaysCount === -1
-                  ? "bg-red-50 dark:bg-destructive/20 text-destructive dark:text-destructive border border-destructive dark:border-destructive/30"
-                  : "bg-blue-50 dark:bg-primary/20 text-primary dark:text-primary border border-primary dark:border-primary/30"
+                  ? "bg-destructive/10 dark:bg-destructive/20 text-destructive dark:text-destructive border border-destructive dark:border-destructive/30"
+                  : "bg-primary/10 dark:bg-primary/20 text-primary dark:text-primary border border-primary dark:border-primary/30"
               }`}
             >
               <div className="flex items-center gap-2">
@@ -270,7 +270,7 @@ export const AddLeaveDialog: React.FC<AddLeaveDialogProps> = ({
             className={`p-3 rounded-lg border transition-colors ${
               formData.isHalfDay
                 ? "bg-primary/5 border-primary/20"
-                : "bg-gray-50 dark:bg-muted border-border dark:border-border"
+                : "bg-muted dark:bg-muted border-border dark:border-border"
             }`}
           >
             <div className="flex items-center justify-between flex-row-reverse">
@@ -307,7 +307,7 @@ export const AddLeaveDialog: React.FC<AddLeaveDialogProps> = ({
                 >
                   <SelectTrigger
                     className={`w-full bg-white dark:bg-muted border-border dark:border-border text-right ${
-                      fieldErrors["halfDayPeriod"] ? "border-red-500" : ""
+                      fieldErrors["halfDayPeriod"] ? "border-destructive" : ""
                     }`}
                   >
                     <SelectValue placeholder={t("employee.leaves.periodPlaceholder")} />
@@ -343,7 +343,7 @@ export const AddLeaveDialog: React.FC<AddLeaveDialogProps> = ({
               placeholder={t("employee.leaves.reasonPlaceholder")}
               rows={3}
               className={`bg-gray-50 dark:bg-muted border-border dark:border-border text-right ${
-                fieldErrors["reason"] ? "border-red-500" : ""
+                fieldErrors["reason"] ? "border-destructive" : ""
               }`}
             />
             {fieldErrors["reason"] && (
@@ -363,7 +363,7 @@ export const AddLeaveDialog: React.FC<AddLeaveDialogProps> = ({
               !formData.endDate ||
               (!isMyLeaves && !formData.employeeId)
             }
-            className="bg-blue-600 hover:bg-primary dark:bg-primary dark:hover:bg-primary text-white w-full sm:w-auto"
+            className="bg-primary hover:bg-primary dark:bg-primary dark:hover:bg-primary text-white w-full sm:w-auto"
           >
             {t("employee.leaves.submitButton")}
           </Button>

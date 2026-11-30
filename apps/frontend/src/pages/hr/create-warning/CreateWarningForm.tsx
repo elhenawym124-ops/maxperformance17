@@ -69,7 +69,7 @@ export const CreateWarningForm: React.FC<CreateWarningFormProps> = ({
             {/* Employee Selection */}
             <div className="space-y-2">
               <Label className="text-base font-semibold">
-                الموظف المعني <span className="text-red-500">*</span>
+                الموظف المعني <span className="text-destructive">*</span>
               </Label>
               <Controller
                 name="employeeId"
@@ -120,7 +120,7 @@ export const CreateWarningForm: React.FC<CreateWarningFormProps> = ({
               {/* Incident Date */}
               <div className="space-y-2">
                 <Label className="text-base font-semibold">
-                  تاريخ الواقعة <span className="text-red-500">*</span>
+                  تاريخ الواقعة <span className="text-destructive">*</span>
                 </Label>
                 <div className="relative">
                   <Calendar className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -142,7 +142,7 @@ export const CreateWarningForm: React.FC<CreateWarningFormProps> = ({
               {/* Type */}
               <div className="space-y-2">
                 <Label className="text-base font-semibold">
-                  نوع الإجراء <span className="text-red-500">*</span>
+                  نوع الإجراء <span className="text-destructive">*</span>
                 </Label>
                 <Controller
                   name="type"
@@ -198,7 +198,7 @@ export const CreateWarningForm: React.FC<CreateWarningFormProps> = ({
               </div>
               <div className="md:col-span-2 space-y-2">
                 <Label className="text-base font-semibold">
-                  عنوان المخالفة <span className="text-red-500">*</span>
+                  عنوان المخالفة <span className="text-destructive">*</span>
                 </Label>
                 <Input
                   placeholder="مثال: الغياب المتكرر بدون عذر..."
@@ -214,7 +214,7 @@ export const CreateWarningForm: React.FC<CreateWarningFormProps> = ({
             {/* Description */}
             <div className="space-y-2">
               <Label className="text-base font-semibold">
-                تفاصيل الواقعة <span className="text-red-500">*</span>
+                تفاصيل الواقعة <span className="text-destructive">*</span>
               </Label>
               <Textarea
                 placeholder="اشرح بوضوح ما حدث، متى، وأين..."
@@ -266,7 +266,7 @@ export const CreateWarningForm: React.FC<CreateWarningFormProps> = ({
                 type="submit"
                 disabled={loading}
                 size="lg"
-                className="bg-red-600 hover:bg-destructive text-white min-w-[150px]"
+                className="bg-destructive hover:bg-destructive text-white min-w-[150px]"
               >
                 {loading ? (
                   "جاري الحفظ..."

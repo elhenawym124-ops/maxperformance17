@@ -231,7 +231,7 @@ export default function AdIntelligence() {
               <select
                 value={platformFilter || ''}
                 onChange={(e) => setPlatformFilter(e.target.value || null)}
-                className="w-full text-xs h-9 px-3 pr-8 rounded-lg border border-border/70 bg-card text-foreground focus:outline-none focus:ring-1 focus:ring-primary font-medium"
+                className="w-full text-xs h-9 px-3 pe-8 rounded-lg border border-border/70 bg-card text-foreground focus:outline-none focus:ring-1 focus:ring-primary font-medium"
               >
                 <option value="">{t('competitors.filterPlatform')} (All)</option>
                 <option value="facebook">{t('competitors.platforms.facebook') || 'Meta'}</option>
@@ -258,7 +258,7 @@ export default function AdIntelligence() {
             <div className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider">
               {t('competitors.activeCampaigns')}
             </div>
-            <div className="text-2xl font-bold font-mono tabular-nums text-success dark:text-emerald-400 mt-1">
+            <div className="text-2xl font-bold font-mono tabular-nums text-success dark:text-success mt-1">
               {summary.activeCampaigns}
             </div>
             <div className="text-[10px] text-muted-foreground mt-0.5">Currently serving traffic</div>
@@ -278,7 +278,7 @@ export default function AdIntelligence() {
             <div className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider">
               {t('competitors.avgCTR')}
             </div>
-            <div className="text-2xl font-bold font-mono tabular-nums text-sky-600 dark:text-sky-400 mt-1">
+            <div className="text-2xl font-bold font-mono tabular-nums text-info dark:text-info mt-1">
               {Number(summary.avgCTR || 0).toFixed(2)}%
             </div>
             <div className="text-[10px] text-muted-foreground mt-0.5">Click-through engagement</div>
@@ -373,7 +373,7 @@ export default function AdIntelligence() {
                     <td className="py-2.5 px-4">
                       <span className={`inline-flex items-center gap-1 text-[10px] font-mono font-medium px-2 py-0.5 rounded-full border ${
                         row.status === 'active'
-                          ? 'bg-success/10 text-success dark:text-emerald-400 border-success/20'
+                          ? 'bg-success/10 text-success dark:text-success border-success/20'
                           : 'bg-muted/40 text-muted-foreground border-border/60'
                       }`}>
                         {row.status === 'active' ? t('competitors.active') : t('competitors.inactive')}
@@ -391,7 +391,7 @@ export default function AdIntelligence() {
                     <td className="py-2.5 px-4 font-mono tabular-nums">
                       {row.ctr ? `${Number(row.ctr).toFixed(2)}%` : '--'}
                     </td>
-                    <td className="py-2.5 px-4 font-mono tabular-nums font-semibold text-success dark:text-emerald-400">
+                    <td className="py-2.5 px-4 font-mono tabular-nums font-semibold text-success dark:text-success">
                       {row.roas ? `${Number(row.roas).toFixed(2)}x` : '--'}
                     </td>
                   </tr>

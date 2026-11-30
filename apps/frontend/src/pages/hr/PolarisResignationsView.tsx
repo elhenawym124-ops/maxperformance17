@@ -173,7 +173,7 @@ export const PolarisResignationsView: React.FC<PolarisResignationsViewProps> = (
                     <span
                       className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono tabular-nums ${
                         tab.key === "PENDING" && tab.count > 0
-                          ? "bg-amber-500/15 text-warning dark:text-warning font-bold"
+                          ? "bg-warning/15 text-warning dark:text-warning font-bold"
                           : "bg-muted text-muted-foreground"
                       }`}
                     >

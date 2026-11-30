@@ -35,7 +35,7 @@ export const DeductionDetailsModal: React.FC<DeductionDetailsModalProps> = ({
             </h3>
             <button
               onClick={onClose}
-              className="text-gray-400 hover:text-foreground dark:hover:text-muted-foreground"
+              className="text-muted-foreground hover:text-foreground dark:hover:text-muted-foreground"
             >
               <X className="h-6 w-6" />
             </button>

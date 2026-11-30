@@ -76,7 +76,7 @@ export default function DentalCaseStagesCard({
                                 key={asg.id || asg.technicianId}
                                 className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs border font-medium ${
                                   roleMeta?.badgeCls ||
-                                  "bg-blue-50 dark:bg-primary/30 text-primary dark:text-primary border-primary dark:border-primary"
+                                  "bg-primary/10 dark:bg-primary/30 text-primary dark:text-primary border-primary dark:border-primary"
                                 }`}
                                 title={asg.notes ? `ملاحظات: ${asg.notes}` : undefined}
                               >
@@ -93,7 +93,7 @@ export default function DentalCaseStagesCard({
                           className={
                             s.assigneeName
                               ? "font-semibold text-foreground"
-                              : "text-gray-400 italic text-xs"
+                              : "text-muted-foreground italic text-xs"
                           }
                         >
                           {s.assigneeName || "غير محدد"}
@@ -102,7 +102,7 @@ export default function DentalCaseStagesCard({
                     </td>
                     <td className="py-2.5 px-3">
                       {renderBadge(STAGE_STATUS_MAP, s.status) ?? (
-                        <span className="text-gray-400">{s.status}</span>
+                        <span className="text-muted-foreground">{s.status}</span>
                       )}
                     </td>
                     <td className="py-2.5 px-3 text-xs font-mono tabular-nums">{fmtDate(s.startedAt)}</td>

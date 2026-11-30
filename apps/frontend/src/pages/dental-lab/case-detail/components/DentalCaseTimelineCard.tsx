@@ -46,8 +46,8 @@ export default function DentalCaseTimelineCard({ history }: DentalCaseTimelineCa
                     <span
                       className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold ${
                         h.status === "APPROVED"
-                          ? "bg-emerald-100 text-success dark:bg-success/40 dark:text-success border border-success dark:border-success"
-                          : "bg-amber-100 text-warning dark:bg-warning/40 dark:text-warning border border-warning dark:border-warning"
+                          ? "bg-success text-success dark:bg-success/40 dark:text-success border border-success dark:border-success"
+                          : "bg-warning text-warning dark:bg-warning/40 dark:text-warning border border-warning dark:border-warning"
                       }`}
                     >
                       {h.status === "APPROVED" ? (

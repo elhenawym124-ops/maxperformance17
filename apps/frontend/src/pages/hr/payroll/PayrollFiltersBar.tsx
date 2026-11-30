@@ -86,7 +86,7 @@ export const PayrollFiltersBar: React.FC<PayrollFiltersBarProps> = ({
 
           {selectedCount > 0 && !isMyPayroll && (
             <div className="flex gap-2 me-auto">
-              <Button onClick={onBulkApprove} variant="outline" className="text-emerald-600 border-success hover:bg-success/10">
+              <Button onClick={onBulkApprove} variant="outline" className="text-success border-success hover:bg-success/10">
                 <Check className="h-4 w-4 ms-2" />
                 اعتماد المحدد ({selectedCount})
               </Button>

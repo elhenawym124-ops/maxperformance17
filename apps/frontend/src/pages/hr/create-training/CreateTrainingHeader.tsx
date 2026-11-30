@@ -24,7 +24,7 @@ export const CreateTrainingHeader: React.FC<CreateTrainingHeaderProps> = ({
           <h1 className="text-3xl font-black tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-primary via-primary to-primary">
             إضافة سجل تدريبي
           </h1>
-          <p className="text-gray-500 font-medium flex items-center gap-2 mt-1">
+          <p className="text-muted-foreground font-medium flex items-center gap-2 mt-1">
             <BookOpen className="h-4 w-4 text-primary" />
             توثيق الدورات التدريبية والتطويرية للموظفين
           </p>

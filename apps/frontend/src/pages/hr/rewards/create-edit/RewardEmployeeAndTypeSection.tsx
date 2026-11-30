@@ -28,23 +28,23 @@ const PREVIEW_TEMPLATES = [
   {
     name: "موظف الشهر",
     Icon: Award,
-    color: "bg-amber-50 text-warning dark:bg-warning/20 dark:text-warning",
+    color: "bg-warning/10 text-warning dark:bg-warning/20 dark:text-warning",
   },
   {
     name: "مكافأة الالتزام",
     Icon: Clock,
-    color: "bg-teal-50 text-success dark:bg-success/20 dark:text-success",
+    color: "bg-success/10 text-success dark:bg-success/20 dark:text-success",
   },
   {
     name: "تحقيق التارجت",
     Icon: Target,
     color:
-      "bg-emerald-50 text-success dark:bg-success/20 dark:text-success",
+      "bg-success/10 text-success dark:bg-success/20 dark:text-success",
   },
   {
     name: "المبادرة والابتكار",
     Icon: Lightbulb,
-    color: "bg-blue-50 text-primary dark:bg-primary/20 dark:text-primary",
+    color: "bg-primary/10 text-primary dark:bg-primary/20 dark:text-primary",
   },
 ];
 
@@ -73,15 +73,15 @@ export const RewardEmployeeAndTypeSection: React.FC<
         <div className="space-y-4">
           <div>
             <label className="block text-sm font-medium text-foreground mb-2">
-              الموظف <span className="text-red-500">*</span>
+              الموظف <span className="text-destructive">*</span>
             </label>
             <select
               value={formData.userId}
               onChange={(e) => onChange("userId", e.target.value)}
               disabled={isEdit}
               className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary bg-white dark:bg-muted dark:border-border dark:text-white dark:placeholder-muted ${
-                validationErrors.userId ? "border-red-500" : "border-gray-300"
-              } ${isEdit ? "bg-gray-100 dark:bg-muted cursor-not-allowed opacity-75" : ""}`}
+                validationErrors.userId ? "border-destructive" : "border-border"
+              } ${isEdit ? "bg-muted dark:bg-muted cursor-not-allowed opacity-75" : ""}`}
             >
               <option value="">اختر الموظف</option>
               {employees.map((emp) => (
@@ -111,15 +111,15 @@ export const RewardEmployeeAndTypeSection: React.FC<
         <div className="space-y-4">
           <div>
             <label className="block text-sm font-medium text-foreground mb-2">
-              نوع المكافأة <span className="text-red-500">*</span>
+              نوع المكافأة <span className="text-destructive">*</span>
             </label>
             <select
               value={formData.rewardTypeId}
               onChange={(e) => onChange("rewardTypeId", e.target.value)}
               className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary bg-white dark:bg-muted dark:border-border dark:text-white dark:placeholder-muted ${
                 validationErrors.rewardTypeId
-                  ? "border-red-500"
-                  : "border-gray-300"
+                  ? "border-destructive"
+                  : "border-border"
               }`}
             >
               <option value="">اختر نوع المكافأة</option>
@@ -251,7 +251,7 @@ export const RewardEmployeeAndTypeSection: React.FC<
 
           <div>
             <label className="block text-sm font-medium text-foreground mb-2">
-              قيمة المكافأة (ج.م) <span className="text-red-500">*</span>
+              قيمة المكافأة (ج.م) <span className="text-destructive">*</span>
             </label>
             <input
               type="number"
@@ -261,8 +261,8 @@ export const RewardEmployeeAndTypeSection: React.FC<
               onChange={(e) => onChange("calculatedValue", e.target.value)}
               className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary bg-white dark:bg-muted dark:border-border dark:text-white dark:placeholder-muted font-mono tabular-nums ${
                 validationErrors.calculatedValue
-                  ? "border-red-500"
-                  : "border-gray-300"
+                  ? "border-destructive"
+                  : "border-border"
               }`}
               placeholder="0.00"
             />

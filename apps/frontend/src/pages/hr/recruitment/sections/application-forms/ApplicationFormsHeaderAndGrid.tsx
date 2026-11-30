@@ -94,13 +94,13 @@ export const ApplicationFormsHeaderAndGrid: React.FC<
                   <div
                     className={`p-3 rounded-xl ${
                       form.isActive
-                        ? "bg-green-100 dark:bg-success/30"
+                        ? "bg-success/10"
                         : "bg-muted"
                     }`}
                   >
                     <DocumentTextIcon
                       className={`w-6 h-6 ${
-                        form.isActive ? "text-green-600" : "text-gray-500"
+                        form.isActive ? "text-success" : "text-muted-foreground"
                       }`}
                     />
                   </div>
@@ -118,8 +118,8 @@ export const ApplicationFormsHeaderAndGrid: React.FC<
                 <span
                   className={`px-3 py-1 rounded-full text-xs font-medium ${
                     form.isActive
-                      ? "bg-green-100 text-success dark:bg-success/30 dark:text-success"
-                      : "bg-gray-100 text-foreground dark:bg-muted dark:text-muted-foreground"
+                      ? "bg-success text-success dark:bg-success/30 dark:text-success"
+                      : "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground"
                   }`}
                 >
                   {form.isActive ? "نشط" : "غير نشط"}
@@ -127,7 +127,7 @@ export const ApplicationFormsHeaderAndGrid: React.FC<
               </div>
 
               {form.description && (
-                <p className="text-gray-600 dark:text-muted-foreground text-sm mb-4 line-clamp-2">
+                <p className="text-foreground dark:text-muted-foreground text-sm mb-4 line-clamp-2">
                   {form.description}
                 </p>
               )}
@@ -160,7 +160,7 @@ export const ApplicationFormsHeaderAndGrid: React.FC<
                 })}
               </div>
 
-              <div className="bg-gray-50 dark:bg-muted rounded-lg p-3 mb-4">
+              <div className="bg-muted dark:bg-muted rounded-lg p-3 mb-4">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex-1 min-w-0">
                     <p className="text-xs text-muted-foreground mb-1">

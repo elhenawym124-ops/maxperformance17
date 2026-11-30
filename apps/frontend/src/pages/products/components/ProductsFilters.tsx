@@ -158,7 +158,7 @@ const ProductsFilters: React.FC<ProductsFiltersProps> = ({
               <button
                 type="button"
                 onClick={() => onFilterChange("searchQuery", "")}
-                className="text-zinc-400 hover:text-foreground dark:hover:text-muted-foreground p-0.5"
+                className="text-muted-foreground hover:text-foreground dark:hover:text-muted-foreground p-0.5"
                 aria-label={isEn ? "Clear search" : "مسح البحث"}
               >
                 <XMarkIcon className="h-4 w-4" />
@@ -174,8 +174,8 @@ const ProductsFilters: React.FC<ProductsFiltersProps> = ({
           onClick={() => setShowMobileFilters((v) => !v)}
           className={`md:hidden inline-flex items-center gap-1.5 px-3 py-2 border rounded-lg text-xs font-medium transition-all duration-150 active:scale-[0.97] shrink-0 shadow-2xs ${
             showMobileFilters || activeCount > 0
-              ? "border-zinc-900 dark:border-border text-foreground dark:text-muted-foreground bg-muted dark:bg-muted"
-              : "border-zinc-200 dark:border-border text-foreground dark:text-muted-foreground bg-card dark:bg-muted hover:bg-muted dark:hover:bg-muted"
+              ? "border-border dark:border-border text-foreground dark:text-muted-foreground bg-muted dark:bg-muted"
+              : "border-border dark:border-border text-foreground dark:text-muted-foreground bg-card dark:bg-muted hover:bg-muted dark:hover:bg-muted"
           }`}
         >
           <AdjustmentsHorizontalIcon className="h-4 w-4" />
@@ -193,14 +193,14 @@ const ProductsFilters: React.FC<ProductsFiltersProps> = ({
           onClick={onToggleAdvancedFilters}
           className={`hidden md:inline-flex items-center gap-1.5 px-3.5 py-2 border rounded-lg text-xs font-medium transition-all duration-150 active:scale-[0.97] shrink-0 shadow-2xs ${
             showAdvancedFilters
-              ? "border-zinc-900 dark:border-border text-foreground dark:text-muted-foreground bg-muted dark:bg-muted font-semibold"
-              : "border-zinc-200 dark:border-border text-foreground dark:text-muted-foreground bg-card dark:bg-muted hover:bg-muted dark:hover:bg-muted"
+              ? "border-border dark:border-border text-foreground dark:text-muted-foreground bg-muted dark:bg-muted font-semibold"
+              : "border-border dark:border-border text-foreground dark:text-muted-foreground bg-card dark:bg-muted hover:bg-muted dark:hover:bg-muted"
           }`}
         >
           <FunnelIcon className="h-3.5 w-3.5 text-muted-foreground" />
           <span>{isEn ? "Advanced Filters" : "فلاتر متقدمة"}</span>
           {activeCount > 0 && (
-            <span className="bg-zinc-900 dark:bg-muted text-white dark:text-foreground rounded-full px-1.5 py-0.2 text-[10px] font-bold font-mono">
+            <span className="bg-muted dark:bg-muted text-white dark:text-foreground rounded-full px-1.5 py-0.2 text-[10px] font-bold font-mono">
               {activeCount}
             </span>
           )}
@@ -208,7 +208,7 @@ const ProductsFilters: React.FC<ProductsFiltersProps> = ({
       </div>
 
       {/* Segmented Filter Control Track (Linear-style unified tray) */}
-      <div className="bg-zinc-100/80 dark:bg-muted p-1 rounded-lg border border-border dark:border-border flex items-center gap-1 overflow-x-auto no-scrollbar">
+      <div className="/80/80bg-muted dark:bg-muted p-1 rounded-lg border border-border dark:border-border flex items-center gap-1 overflow-x-auto no-scrollbar">
         {/* Category select inside tray */}
         {categories.length > 0 && (
           <select
@@ -217,7 +217,7 @@ const ProductsFilters: React.FC<ProductsFiltersProps> = ({
             aria-label={isEn ? "Filter by category" : "تصفية حسب الفئة"}
             className={`shrink-0 px-2.5 py-1 text-xs font-medium border rounded-md transition-all cursor-pointer ${
               filters.categoryFilter !== "all"
-                ? "bg-zinc-900 text-white border-border dark:bg-muted dark:text-foreground dark:border-border shadow-2xs font-semibold"
+                ? "bg-muted text-white border-border dark:bg-muted dark:text-foreground dark:border-border shadow-2xs font-semibold"
                 : "bg-white dark:bg-muted text-foreground dark:text-muted-foreground border-border dark:border-border hover:bg-muted dark:hover:bg-muted"
             }`}
           >
@@ -235,7 +235,7 @@ const ProductsFilters: React.FC<ProductsFiltersProps> = ({
           aria-label={isEn ? "Filter by stock" : "تصفية حسب المخزون"}
           className={`shrink-0 px-2.5 py-1 text-xs font-medium border rounded-md transition-all cursor-pointer ${
             filters.stockFilter !== "all"
-              ? "bg-zinc-900 text-white border-border dark:bg-muted dark:text-foreground dark:border-border shadow-2xs font-semibold"
+              ? "bg-muted text-white border-border dark:bg-muted dark:text-foreground dark:border-border shadow-2xs font-semibold"
               : "bg-white dark:bg-muted text-foreground dark:text-muted-foreground border-border dark:border-border hover:bg-muted dark:hover:bg-muted"
           }`}
         >
@@ -256,11 +256,11 @@ const ProductsFilters: React.FC<ProductsFiltersProps> = ({
               className={`inline-flex items-center gap-1.5 whitespace-nowrap px-3 py-1 rounded-md text-xs transition-all duration-150 shrink-0 ${
                 chip.isActive
                   ? chip.isSpecial
-                    ? "bg-emerald-600 text-white shadow-xs font-semibold"
+                    ? "bg-success text-white shadow-xs font-semibold"
                     : "bg-white dark:bg-muted text-foreground dark:text-muted-foreground shadow-xs font-semibold"
                   : chip.isSpecial
                     ? "text-success hover:bg-success/10 font-medium"
-                    : "text-zinc-600 dark:text-muted-foreground hover:text-foreground dark:hover:text-muted-foreground hover:bg-muted dark:hover:bg-muted font-medium"
+                    : "text-foreground dark:text-muted-foreground hover:text-foreground dark:hover:text-muted-foreground hover:bg-muted dark:hover:bg-muted font-medium"
               }`}
             >
               {Icon && <Icon className="w-3.5 h-3.5" />}

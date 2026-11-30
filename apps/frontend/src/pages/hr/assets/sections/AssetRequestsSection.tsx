@@ -53,7 +53,7 @@ const AssetRequestsSection: React.FC = () => {
               className={`px-4 py-2 rounded-lg text-sm font-bold transition-all ${
                 view === "employee"
                   ? "bg-primary text-primary-foreground shadow-xs"
-                  : "text-gray-500 hover:text-foreground dark:hover:text-muted-foreground"
+                  : "text-muted-foreground hover:text-foreground dark:hover:text-muted-foreground"
               }`}
             >
               طلباتي
@@ -63,7 +63,7 @@ const AssetRequestsSection: React.FC = () => {
               className={`px-4 py-2 rounded-lg text-sm font-bold transition-all ${
                 view === "hr"
                   ? "bg-primary text-primary-foreground shadow-xs"
-                  : "text-gray-500 hover:text-foreground dark:hover:text-muted-foreground"
+                  : "text-muted-foreground hover:text-foreground dark:hover:text-muted-foreground"
               }`}
             >
               إدارة HR

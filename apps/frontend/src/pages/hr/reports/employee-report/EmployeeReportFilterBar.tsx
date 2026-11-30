@@ -43,27 +43,27 @@ export const EmployeeReportFilterBar: React.FC<
   onPrint,
 }) => {
   return (
-    <Card className="dark:bg-gray-800 dark:border-border border-none shadow-sm">
+    <Card className="dark:dark:bg-muted dark:border-border border-none shadow-sm">
       <CardContent className="p-4">
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
           <div className="space-y-2">
-            <Label className="dark:text-gray-300">الموظف</Label>
+            <Label className="dark:dark:text-muted-foreground">الموظف</Label>
             <Select
               value={selectedEmployee}
               onValueChange={onSelectedEmployeeChange}
             >
-              <SelectTrigger className="dark:bg-gray-800 dark:border-border">
+              <SelectTrigger className="dark:dark:bg-muted dark:border-border">
                 <SelectValue
                   placeholder="اختر موظف"
-                  className="dark:text-gray-400"
+                  className="dark:dark:text-muted-foreground"
                 />
               </SelectTrigger>
-              <SelectContent className="dark:bg-gray-800 dark:border-border">
+              <SelectContent className="dark:dark:bg-muted dark:border-border">
                 {employees.map((emp) => (
                   <SelectItem
                     key={emp.id}
                     value={emp.id}
-                    className="dark:text-gray-300 dark:focus:bg-muted"
+                    className="dark:dark:text-muted-foreground dark:focus:bg-muted"
                   >
                     {emp.firstName} {emp.lastName} -{" "}
                     <span className="font-mono tabular-nums">
@@ -76,7 +76,7 @@ export const EmployeeReportFilterBar: React.FC<
           </div>
 
           <div className="space-y-2">
-            <Label className="dark:text-gray-300">من تاريخ</Label>
+            <Label className="dark:dark:text-muted-foreground">من تاريخ</Label>
             <DateInput
               value={startDate}
               onChange={(e) => onStartDateChange(e.target.value)}
@@ -85,7 +85,7 @@ export const EmployeeReportFilterBar: React.FC<
           </div>
 
           <div className="space-y-2">
-            <Label className="dark:text-gray-300">إلى تاريخ</Label>
+            <Label className="dark:dark:text-muted-foreground">إلى تاريخ</Label>
             <DateInput
               value={endDate}
               onChange={(e) => onEndDateChange(e.target.value)}
@@ -108,7 +108,7 @@ export const EmployeeReportFilterBar: React.FC<
                   <Button
                     variant="outline"
                     onClick={onExport}
-                    className="dark:bg-gray-800 dark:border-border dark:text-muted-foreground"
+                    className="dark:dark:bg-muted dark:border-border dark:text-muted-foreground"
                     aria-label="تصدير CSV"
                   >
                     <Download className="h-4 w-4" />
@@ -116,7 +116,7 @@ export const EmployeeReportFilterBar: React.FC<
                   <Button
                     variant="outline"
                     onClick={onPrint}
-                    className="dark:bg-gray-800 dark:border-border dark:text-muted-foreground print:hidden"
+                    className="dark:dark:bg-muted dark:border-border dark:text-muted-foreground print:hidden"
                     aria-label="طباعة التقرير"
                   >
                     <FileText className="h-4 w-4" />

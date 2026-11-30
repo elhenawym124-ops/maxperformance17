@@ -142,7 +142,7 @@ export const HRPayrollTab: React.FC<HRPayrollTabProps> = ({
                     });
                   }
                 }}
-                className={`tabular-nums font-mono ${errors.taxRate ? "border-red-500" : ""}`}
+                className={`tabular-nums font-mono ${errors.taxRate ? "border-destructive" : ""}`}
               />
               {errors.taxRate && (
                 <p className="text-xs text-destructive dark:text-destructive">
@@ -180,7 +180,7 @@ export const HRPayrollTab: React.FC<HRPayrollTabProps> = ({
                     });
                   }
                 }}
-                className={`tabular-nums font-mono ${errors.socialInsuranceRate ? "border-red-500" : ""}`}
+                className={`tabular-nums font-mono ${errors.socialInsuranceRate ? "border-destructive" : ""}`}
               />
               {errors.socialInsuranceRate && (
                 <p className="text-xs text-destructive dark:text-destructive">
@@ -233,7 +233,7 @@ export const HRPayrollTab: React.FC<HRPayrollTabProps> = ({
                       });
                     }
                   }}
-                  className={`tabular-nums font-mono ${errors.maxAdvancePercentage ? "border-red-500" : ""}`}
+                  className={`tabular-nums font-mono ${errors.maxAdvancePercentage ? "border-destructive" : ""}`}
                 />
                 <span className="text-muted-foreground">%</span>
               </div>

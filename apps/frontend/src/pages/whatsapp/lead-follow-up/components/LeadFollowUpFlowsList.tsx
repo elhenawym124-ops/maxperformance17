@@ -249,8 +249,8 @@ export const LeadFollowUpFlowsList: React.FC<LeadFollowUpFlowsListProps> = ({
                       className={cn(
                         "inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-medium",
                         flow.isGeneral
-                          ? "border-sky-300/70 bg-info/10 text-info dark:text-info"
-                          : "border-amber-300/70 bg-warning/10 text-warning dark:text-warning"
+                          ? "border-info/70 bg-info/10 text-info dark:text-info"
+                          : "border-warning/70 bg-warning/10 text-warning dark:text-warning"
                       )}
                     >
                       {flow.isGeneral ? tx("flows.general") : tx("flows.targeted")}
@@ -394,7 +394,7 @@ export const LeadFollowUpFlowsList: React.FC<LeadFollowUpFlowsListProps> = ({
                           className={cn(
                             "rounded-full px-2.5 py-1 text-xs font-medium transition-colors",
                             !flow.isGeneral
-                              ? "bg-amber-500/15 text-warning dark:text-warning border border-warning/40"
+                              ? "bg-warning/15 text-warning dark:text-warning border border-warning/40"
                               : "border border-border/60 text-muted-foreground hover:bg-muted/40"
                           )}
                         >
@@ -406,7 +406,7 @@ export const LeadFollowUpFlowsList: React.FC<LeadFollowUpFlowsListProps> = ({
                           className={cn(
                             "rounded-full px-2.5 py-1 text-xs font-medium transition-colors",
                             flow.isGeneral
-                              ? "bg-sky-500/15 text-info dark:text-info border border-info/40"
+                              ? "bg-info/15 text-info dark:text-info border border-info/40"
                               : "border border-border/60 text-muted-foreground hover:bg-muted/40"
                           )}
                         >

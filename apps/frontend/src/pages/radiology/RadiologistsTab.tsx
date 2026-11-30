@@ -152,7 +152,7 @@ export default function RadiologistsTab() {
                       ) : null}
                     </td>
                     <td className="py-3 px-4">
-                      <span className={`px-2 py-0.5 rounded-full text-xs whitespace-nowrap ${r.location === "ON_SITE" ? "bg-blue-100 text-primary dark:bg-primary/40 dark:text-primary" : "bg-purple-100 text-primary dark:bg-primary/40 dark:text-primary"}`}>
+                      <span className={`px-2 py-0.5 rounded-full text-xs whitespace-nowrap ${r.location === "ON_SITE" ? "bg-primary text-primary dark:bg-primary/40 dark:text-primary" : "bg-primary text-primary dark:bg-primary/40 dark:text-primary"}`}>
                         {t(locationLabel(r.location))}
                       </span>
                     </td>

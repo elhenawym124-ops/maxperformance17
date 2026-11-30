@@ -75,7 +75,7 @@ export function TechnicianLedgerTable({
         <div className="overflow-x-auto border dark:border-border rounded-lg">
           <table className="w-full text-xs">
             <thead>
-              <tr className="bg-gray-50 dark:bg-muted border-b dark:border-border text-muted-foreground">
+              <tr className="bg-muted dark:bg-muted border-b dark:border-border text-muted-foreground">
                 <th className="py-2.5 px-3 text-right">التاريخ</th>
                 <th className="py-2.5 px-3 text-right">نوع الحركة</th>
                 <th className="py-2.5 px-3 text-right">المبلغ</th>
@@ -90,7 +90,7 @@ export function TechnicianLedgerTable({
               {payouts.map((p) => (
                 <tr
                   key={p.id}
-                  className="hover:bg-gray-50/50 dark:hover:bg-muted"
+                  className="hover:hover:bg-muted dark:hover:bg-muted"
                 >
                   <td className="py-2.5 px-3 font-mono tabular-nums whitespace-nowrap">
                     {fmtDate(p.paidAt)}
@@ -101,10 +101,10 @@ export function TechnicianLedgerTable({
                   <td
                     className={`py-2.5 px-3 font-bold font-mono tabular-nums whitespace-nowrap ${
                       p.type === "DEDUCTION"
-                        ? "text-red-600"
+                        ? "text-destructive"
                         : p.type === "BONUS"
-                        ? "text-blue-600"
-                        : "text-emerald-600"
+                        ? "text-primary"
+                        : "text-success"
                     }`}
                   >
                     {p.type === "DEDUCTION" ? "-" : "+"}

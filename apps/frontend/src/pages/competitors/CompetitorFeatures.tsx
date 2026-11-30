@@ -23,15 +23,15 @@ const STATUSES = ['pending', 'in_progress', 'completed', 'deferred'] as const;
 
 const priorityColors: Record<string, string> = {
   high: 'bg-destructive/10 text-destructive border border-destructive/20',
-  medium: 'bg-warning/10 text-warning dark:text-amber-400 border border-warning/20',
-  low: 'bg-success/10 text-success dark:text-emerald-400 border border-success/20',
+  medium: 'bg-warning/10 text-warning dark:text-warning border border-warning/20',
+  low: 'bg-success/10 text-success dark:text-success border border-success/20',
 };
 
 const statusColors: Record<string, string> = {
   pending: 'bg-muted text-muted-foreground border border-border/60',
   in_progress: 'bg-primary/10 text-primary border border-primary/20',
-  completed: 'bg-success/10 text-success dark:text-emerald-400 border border-success/20',
-  deferred: 'bg-warning/10 text-warning dark:text-amber-400 border border-warning/20',
+  completed: 'bg-success/10 text-success dark:text-success border border-success/20',
+  deferred: 'bg-warning/10 text-warning dark:text-warning border border-warning/20',
 };
 
 const CompetitorFeatures: React.FC<Props> = ({ competitorId }) => {
@@ -164,7 +164,7 @@ const CompetitorFeatures: React.FC<Props> = ({ competitorId }) => {
             value={search}
             onChange={e => setSearch(e.target.value)}
             placeholder={t('competitors.features.searchFeatures')}
-            className="w-full ltr:pl-9 ltr:pr-3 rtl:pr-9 rtl:pl-3 py-2 border border-border/70 rounded-lg text-xs bg-background text-foreground focus:ring-1 focus:ring-primary outline-none"
+            className="w-full ltr:ps-9 ltr:pe-3 rtl:pe-9 rtl:ps-3 py-2 border border-border/70 rounded-lg text-xs bg-background text-foreground focus:ring-1 focus:ring-primary outline-none"
           />
         </div>
         <select
@@ -197,12 +197,12 @@ const CompetitorFeatures: React.FC<Props> = ({ competitorId }) => {
       </div>
 
       {isLoading ? (
-        <div className="text-center text-muted-foreground py-12 bg-card border border-border/70 rounded-2xl p-8 space-y-2">
+        <div className="text-center text-muted-foreground py-12 bg-card border border-border/70 rounded-xl p-8 space-y-2">
           <Loader2 className="animate-spin size-6 mx-auto text-primary" />
           <p className="text-xs">{t('common.loading')}</p>
         </div>
       ) : sortedFeatures.length === 0 ? (
-        <div className="text-center text-muted-foreground py-12 border border-dashed border-border/80 rounded-2xl bg-card p-8 space-y-2">
+        <div className="text-center text-muted-foreground py-12 border border-dashed border-border/80 rounded-xl bg-card p-8 space-y-2">
           <p className="text-sm font-semibold text-foreground">{t('competitors.features.noFeatures')}</p>
           <button onClick={openCreate} className="text-primary hover:underline text-xs font-bold">
             {t('competitors.features.addFeature')}
@@ -258,7 +258,7 @@ const CompetitorFeatures: React.FC<Props> = ({ competitorId }) => {
 
       {showModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/80 backdrop-blur-xs p-4 animate-in fade-in duration-200">
-          <div className="bg-card border border-border/70 rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto text-foreground">
+          <div className="bg-card border border-border/70 rounded-xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto text-foreground">
             <div className="flex items-center justify-between p-4 sm:p-5 border-b border-border/60">
               <h3 className="font-bold text-sm sm:text-base text-foreground">
                 {editingId ? t('competitors.features.editFeature') : t('competitors.features.addFeature')}
@@ -341,7 +341,7 @@ const CompetitorFeatures: React.FC<Props> = ({ competitorId }) => {
 
       {deleteConfirm && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/80 backdrop-blur-xs p-4 animate-in fade-in duration-200">
-          <div className="bg-card border border-border/70 rounded-2xl shadow-2xl w-full max-w-md p-5 sm:p-6 text-foreground">
+          <div className="bg-card border border-border/70 rounded-xl shadow-2xl w-full max-w-md p-5 sm:p-6 text-foreground">
             <div className="flex items-center gap-3 mb-4">
               <div className="p-2.5 bg-destructive/10 text-destructive rounded-xl border border-destructive/20 shrink-0">
                 <AlertTriangle size={22} />

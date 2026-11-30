@@ -37,15 +37,15 @@ export interface TemplateHistoryEntry {
 
 export const statusBadge: Record<string, string> = {
   APPROVED:
-    "border-emerald-300/70 bg-success/10 text-success dark:border-success/40 dark:bg-success/[0.08] dark:text-success",
+    "border-success/70 bg-success/10 text-success dark:border-success/40 dark:bg-success/[0.08] dark:text-success",
   PENDING:
-    "border-amber-300/70 bg-warning/10 text-warning dark:border-warning/40 dark:bg-warning/[0.08] dark:text-warning",
+    "border-warning/70 bg-warning/10 text-warning dark:border-warning/40 dark:bg-warning/[0.08] dark:text-warning",
   REJECTED:
-    "border-red-300/70 bg-destructive/10 text-destructive dark:border-destructive/40 dark:bg-destructive/[0.08] dark:text-destructive",
+    "border-destructive/70 bg-destructive/10 text-destructive dark:border-destructive/40 dark:bg-destructive/[0.08] dark:text-destructive",
   DISABLED:
-    "border-slate-300/70 bg-muted text-foreground dark:border-border dark:bg-muted/[0.08] dark:text-muted-foreground",
+    "/70/70border-border bg-muted text-foreground dark:border-border dark:bg-muted/[0.08] dark:text-muted-foreground",
   PAUSED:
-    "border-blue-300/70 bg-primary/10 text-primary dark:border-primary/40 dark:bg-primary/[0.08] dark:text-primary",
+    "border-primary/70 bg-primary/10 text-primary dark:border-primary/40 dark:bg-primary/[0.08] dark:text-primary",
 };
 
 export const statusIcon: Record<string, React.ComponentType<{ className?: string }>> = {
@@ -69,7 +69,7 @@ export const CATEGORY_STYLE: Record<
 > = {
   AUTHENTICATION: {
     icon: Shield,
-    gradient: "from-violet-600 to-primary dark:from-primary dark:to-primary",
+    gradient: "from-primary to-primary dark:from-primary dark:to-primary",
     badge:
       "border-primary/30 bg-primary/10 text-primary dark:border-primary dark:bg-primary/30 dark:text-primary",
     sectionBg:
@@ -77,7 +77,7 @@ export const CATEGORY_STYLE: Record<
   },
   MARKETING: {
     icon: Megaphone,
-    gradient: "from-rose-600 to-primary dark:from-destructive dark:to-primary",
+    gradient: "from-destructive to-primary dark:from-destructive dark:to-primary",
     badge:
       "border-destructive/30 bg-destructive/10 text-destructive dark:border-destructive dark:bg-destructive/30 dark:text-destructive",
     sectionBg:
@@ -85,7 +85,7 @@ export const CATEGORY_STYLE: Record<
   },
   UTILITY: {
     icon: Wrench,
-    gradient: "from-blue-600 to-info dark:from-primary dark:to-info",
+    gradient: "from-primary to-info dark:from-primary dark:to-info",
     badge:
       "border-info/30 bg-primary/10 text-primary dark:border-primary dark:bg-primary/30 dark:text-primary",
     sectionBg:

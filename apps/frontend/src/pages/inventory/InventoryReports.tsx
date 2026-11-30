@@ -94,10 +94,10 @@ const InventoryReports: React.FC = () => {
   }, [products, search, statusFilter]);
 
   const cards = [
-    { title: "إجمالي قيمة المخزون", val: formatPrice(totalValue), icon: DollarSign, color: "text-emerald-500", sub: `إجمالي ${totalStock.toLocaleString("en-US")} قطعة` },
-    { title: "عدد الأصناف المسجلة", val: totalItems, icon: Package, color: "text-blue-500", sub: `متوسط الصنف: ${totalItems > 0 ? formatPrice(totalValue / totalItems) : formatPrice(0)}` },
-    { title: "أصناف منخفضة (1-5)", val: lowCount, icon: AlertTriangle, color: "text-amber-500", sub: `تشكل ${lPct}% من المخزون` },
-    { title: "أصناف نفذت (صفر)", val: outCount, icon: MinusCircle, color: "text-rose-500", sub: `تشكل ${oPct}% من المخزون` },
+    { title: "إجمالي قيمة المخزون", val: formatPrice(totalValue), icon: DollarSign, color: "text-success", sub: `إجمالي ${totalStock.toLocaleString("en-US")} قطعة` },
+    { title: "عدد الأصناف المسجلة", val: totalItems, icon: Package, color: "text-primary", sub: `متوسط الصنف: ${totalItems > 0 ? formatPrice(totalValue / totalItems) : formatPrice(0)}` },
+    { title: "أصناف منخفضة (1-5)", val: lowCount, icon: AlertTriangle, color: "text-warning", sub: `تشكل ${lPct}% من المخزون` },
+    { title: "أصناف نفذت (صفر)", val: outCount, icon: MinusCircle, color: "text-destructive", sub: `تشكل ${oPct}% من المخزون` },
   ];
 
   return (
@@ -144,9 +144,9 @@ const InventoryReports: React.FC = () => {
           </div>
         </div>
         <div className="h-2 w-full bg-muted rounded-full overflow-hidden flex">
-          <div style={{ width: `${hPct}%` }} className="bg-emerald-500"></div>
-          <div style={{ width: `${lPct}%` }} className="bg-amber-500"></div>
-          <div style={{ width: `${oPct}%` }} className="bg-rose-500"></div>
+          <div style={{ width: `${hPct}%` }} className="bg-success"></div>
+          <div style={{ width: `${lPct}%` }} className="bg-warning"></div>
+          <div style={{ width: `${oPct}%` }} className="bg-destructive"></div>
         </div>
       </div>
 
@@ -157,13 +157,13 @@ const InventoryReports: React.FC = () => {
             <button onClick={() => setStatusFilter("all")} className={`px-2.5 py-1 text-xs rounded-md ${statusFilter === "all" ? "bg-background text-foreground shadow-sm font-medium" : "text-muted-foreground"}`}>
               كل الأصناف ({products.length})
             </button>
-            <button onClick={() => setStatusFilter("healthy")} className={`px-2.5 py-1 text-xs rounded-md ${statusFilter === "healthy" ? "bg-emerald-500/10 text-success dark:text-success font-medium" : "text-muted-foreground"}`}>
+            <button onClick={() => setStatusFilter("healthy")} className={`px-2.5 py-1 text-xs rounded-md ${statusFilter === "healthy" ? "bg-success/10 text-success dark:text-success font-medium" : "text-muted-foreground"}`}>
               الرصيد الآمن ({healthyCount})
             </button>
-            <button onClick={() => setStatusFilter("low")} className={`px-2.5 py-1 text-xs rounded-md ${statusFilter === "low" ? "bg-amber-500/10 text-warning dark:text-warning font-medium" : "text-muted-foreground"}`}>
+            <button onClick={() => setStatusFilter("low")} className={`px-2.5 py-1 text-xs rounded-md ${statusFilter === "low" ? "bg-warning/10 text-warning dark:text-warning font-medium" : "text-muted-foreground"}`}>
               المنخفض ({lowCount})
             </button>
-            <button onClick={() => setStatusFilter("out")} className={`px-2.5 py-1 text-xs rounded-md ${statusFilter === "out" ? "bg-rose-500/10 text-destructive dark:text-destructive font-medium" : "text-muted-foreground"}`}>
+            <button onClick={() => setStatusFilter("out")} className={`px-2.5 py-1 text-xs rounded-md ${statusFilter === "out" ? "bg-destructive/10 text-destructive dark:text-destructive font-medium" : "text-muted-foreground"}`}>
               النافذ ({outCount})
             </button>
           </div>

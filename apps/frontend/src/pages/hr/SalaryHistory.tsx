@@ -291,9 +291,9 @@ const SalaryHistory: React.FC = () => {
                       <div
                         className={`p-1 rounded ${
                           isIncrease
-                            ? "bg-emerald-500/10 text-success"
+                            ? "bg-success/10 text-success"
                             : isDecrease
-                              ? "bg-rose-500/10 text-destructive"
+                              ? "bg-destructive/10 text-destructive"
                               : "bg-muted text-muted-foreground"
                         }`}
                       >
@@ -312,9 +312,9 @@ const SalaryHistory: React.FC = () => {
                         variant="outline"
                         className={`text-[10px] px-1.5 py-0 font-mono tabular-nums ${
                           isIncrease
-                            ? "bg-emerald-500/10 text-success border-success/20"
+                            ? "bg-success/10 text-success border-success/20"
                             : isDecrease
-                              ? "bg-rose-500/10 text-destructive border-destructive/20"
+                              ? "bg-destructive/10 text-destructive border-destructive/20"
                               : "bg-muted/40 text-muted-foreground border-border/60"
                         }`}
                       >

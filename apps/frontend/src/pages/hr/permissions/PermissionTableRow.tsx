@@ -40,7 +40,7 @@ export const PermissionTableRow: React.FC<PermissionTableRowProps> = ({
           <div className="flex items-center gap-3">
             <Avatar className="h-10 w-10 border-2 border-white dark:border-border ring-1 ring-border dark:ring-border shadow-sm">
               <AvatarImage src={request.employee?.avatar} />
-              <AvatarFallback className="bg-blue-50 text-primary font-bold">
+              <AvatarFallback className="bg-primary/10 text-primary font-bold">
                 {request.employee?.firstName?.[0]}
                 {request.employee?.lastName?.[0]}
               </AvatarFallback>

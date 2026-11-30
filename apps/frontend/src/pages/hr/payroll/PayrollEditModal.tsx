@@ -88,7 +88,7 @@ export const PayrollEditModal: React.FC<PayrollEditModalProps> = ({
 
             <div className="space-y-4 border p-4 rounded-lg bg-success/50">
               <div className="flex justify-between items-center">
-                <Label className="text-green-700">تفاصيل البدلات</Label>
+                <Label className="text-success">تفاصيل البدلات</Label>
                 <span className="font-bold text-success tabular-nums">
                   {formatCurrency(editingAllowances.reduce((sum, item) => sum + (item.amount || 0), 0))}
                 </span>
@@ -122,7 +122,7 @@ export const PayrollEditModal: React.FC<PayrollEditModalProps> = ({
                       onClick={() => {
                         setEditingAllowances(prev => prev.filter(i => i.id !== item.id));
                       }}
-                      className="text-red-500 hover:text-destructive hover:bg-destructive/10"
+                      className="text-destructive hover:text-destructive hover:bg-destructive/10"
                     >
                       <Trash2 className="h-4 w-4" />
                     </Button>
@@ -147,7 +147,7 @@ export const PayrollEditModal: React.FC<PayrollEditModalProps> = ({
 
             <div className="space-y-4 border p-4 rounded-lg bg-destructive/50">
               <div className="flex justify-between items-center">
-                <Label className="text-red-700">تفاصيل الخصومات</Label>
+                <Label className="text-destructive">تفاصيل الخصومات</Label>
                 <span className="font-bold text-destructive tabular-nums">
                   {formatCurrency(editingDeductions.reduce((sum, item) => sum + (item.amount || 0), 0))}
                 </span>
@@ -181,7 +181,7 @@ export const PayrollEditModal: React.FC<PayrollEditModalProps> = ({
                       onClick={() => {
                         setEditingDeductions(prev => prev.filter(i => i.id !== item.id));
                       }}
-                      className="text-red-500 hover:text-destructive hover:bg-destructive/10"
+                      className="text-destructive hover:text-destructive hover:bg-destructive/10"
                     >
                       <Trash2 className="h-4 w-4" />
                     </Button>

@@ -15,9 +15,9 @@ export function StepIndicator({ current }: StepIndicatorProps) {
               className={[
                 "w-8 h-8 rounded-full flex items-center justify-center text-xs font-semibold border-2 transition-colors font-mono tabular-nums",
                 done
-                  ? "bg-emerald-500 border-success text-white"
+                  ? "bg-success border-success text-white"
                   : active
-                  ? "bg-blue-600 border-primary text-white shadow-sm"
+                  ? "bg-primary border-primary text-white shadow-sm"
                   : "border-border text-muted-foreground",
               ].join(" ")}
             >

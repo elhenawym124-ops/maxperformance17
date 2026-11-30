@@ -199,7 +199,7 @@ export const TaskPerformanceListsSection: React.FC<
                 >
                   <div className="flex items-center gap-2">
                     <Clock
-                      className={`h-3.5 w-3.5 shrink-0 ${isOverdue ? "text-rose-500" : "text-indigo-500 dark:text-primary"}`}
+                      className={`h-3.5 w-3.5 shrink-0 ${isOverdue ? "text-destructive" : "text-primary dark:text-primary"}`}
                     />
                     <div>
                       <div className="font-semibold text-foreground">

@@ -156,7 +156,7 @@ export const AutoCloseReviewDialog: React.FC<AutoCloseReviewDialogProps> = ({
           </Button>
           <Button
             onClick={onSubmitReview}
-            className="bg-amber-600 hover:bg-warning"
+            className="bg-warning hover:bg-warning"
           >
             حفظ المراجعة
           </Button>

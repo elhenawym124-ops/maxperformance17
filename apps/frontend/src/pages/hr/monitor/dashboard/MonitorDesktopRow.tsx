@@ -90,14 +90,14 @@ export const MonitorDesktopRow: React.FC<MonitorDesktopRowProps> = ({
               <span
                 className={`inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-bold ${
                   m.operationalSignal.type === "TASK_OVERLOAD"
-                    ? "bg-indigo-50 text-primary border border-primary dark:border-transparent dark:bg-primary/15 dark:text-primary"
+                    ? "bg-primary/10 text-primary border border-primary dark:border-transparent dark:bg-primary/15 dark:text-primary"
                     : m.operationalSignal.type === "DISTRACTION"
-                      ? "bg-amber-50 text-warning border border-warning dark:border-transparent dark:bg-warning/15 dark:text-warning"
+                      ? "bg-warning/10 text-warning border border-warning dark:border-transparent dark:bg-warning/15 dark:text-warning"
                       : m.operationalSignal.type === "NEGLECT"
-                        ? "bg-rose-50 text-destructive border border-destructive dark:border-transparent dark:bg-destructive/15 dark:text-destructive"
+                        ? "bg-destructive/10 text-destructive border border-destructive dark:border-transparent dark:bg-destructive/15 dark:text-destructive"
                         : m.operationalSignal.type === "STEADY_PERFORMANCE"
-                          ? "bg-emerald-50 text-success border border-success dark:border-transparent dark:bg-success/15 dark:text-success"
-                          : "bg-sky-50 text-info border border-info dark:border-transparent dark:bg-info/15 dark:text-info"
+                          ? "bg-success/10 text-success border border-success dark:border-transparent dark:bg-success/15 dark:text-success"
+                          : "bg-info/10 text-info border border-info dark:border-transparent dark:bg-info/15 dark:text-info"
                 }`}
                 title={m.operationalSignal.reason}
               >
@@ -120,7 +120,7 @@ export const MonitorDesktopRow: React.FC<MonitorDesktopRowProps> = ({
                 </span>
               </span>
             ) : (
-              <span className="text-rose-600 dark:text-destructive/80 font-medium font-sans">
+              <span className="text-destructive dark:text-destructive/80 font-medium font-sans">
                 لم يسجل حضوراً
               </span>
             )}
@@ -143,10 +143,10 @@ export const MonitorDesktopRow: React.FC<MonitorDesktopRowProps> = ({
               <span
                 className={`inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-bold ${
                   warmupMin <= 15
-                    ? "bg-emerald-50 text-success border border-success dark:border-transparent dark:bg-success/15 dark:text-success"
+                    ? "bg-success/10 text-success border border-success dark:border-transparent dark:bg-success/15 dark:text-success"
                     : warmupMin < 30
-                      ? "bg-amber-50 text-warning border border-warning dark:border-transparent dark:bg-warning/15 dark:text-warning"
-                      : "bg-rose-50 text-destructive border border-destructive dark:border-transparent dark:bg-destructive/15 dark:text-destructive"
+                      ? "bg-warning/10 text-warning border border-warning dark:border-transparent dark:bg-warning/15 dark:text-warning"
+                      : "bg-destructive/10 text-destructive border border-destructive dark:border-transparent dark:bg-destructive/15 dark:text-destructive"
                 }`}
                 title={`الفارق بين البصمة وبداية استخدام الجهاز: ${warmupMin} دقيقة`}
               >
@@ -208,7 +208,7 @@ export const MonitorDesktopRow: React.FC<MonitorDesktopRowProps> = ({
           (m.totalBreakSeconds && m.totalBreakSeconds > 0) ? (
             <div className="inline-flex items-center gap-1 rounded bg-warning/10 px-1.5 py-0.5 text-[10px] font-semibold text-warning dark:text-warning ring-1 ring-inset ring-warning/20">
               <span>بريك: {formatSeconds(m.totalBreakSeconds || 0)}</span>
-              <span className="text-amber-600 dark:text-warning font-bold">
+              <span className="text-warning dark:text-warning font-bold">
                 ({m.totalBreaksCount} مرات)
               </span>
             </div>
@@ -227,10 +227,10 @@ export const MonitorDesktopRow: React.FC<MonitorDesktopRowProps> = ({
               <div
                 className={`h-full rounded-full ${
                   m.productivityScore >= 75
-                    ? "bg-emerald-500"
+                    ? "bg-success"
                     : m.productivityScore >= 50
-                      ? "bg-sky-500"
-                      : "bg-amber-500"
+                      ? "bg-info"
+                      : "bg-warning"
                 }`}
                 style={{ width: `${Math.min(100, m.productivityScore)}%` }}
               />

@@ -69,14 +69,14 @@ export default function DentalCaseMaterialsCard({
                 <div className="flex items-center gap-3 text-muted-foreground text-[11px] flex-wrap">
                   <span>
                     الكمية:{" "}
-                    <strong className="text-gray-800 dark:text-muted-foreground font-semibold font-mono tabular-nums">
+                    <strong className="text-foreground dark:text-muted-foreground font-semibold font-mono tabular-nums">
                       {usage.unitsUsed} {usage.material?.unit || "وحدة"}
                     </strong>
                   </span>
                   {usage.lotNumber && (
                     <span>
                       رقم التشغيلة (Lot #):{" "}
-                      <code className="bg-gray-200 dark:bg-muted px-1 py-0.5 rounded font-mono text-foreground dark:text-muted-foreground font-bold tabular-nums">
+                      <code className="bg-muted dark:bg-muted px-1 py-0.5 rounded font-mono text-foreground dark:text-muted-foreground font-bold tabular-nums">
                         {usage.lotNumber}
                       </code>
                     </span>

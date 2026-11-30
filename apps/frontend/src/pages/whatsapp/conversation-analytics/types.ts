@@ -106,9 +106,9 @@ export const STATUS_LABELS: Record<string, string> = {
 };
 
 export const STATUS_COLORS: Record<string, string> = {
-  NEW: "bg-blue-500",
-  ASSIGNED: "bg-indigo-500",
-  PENDING: "bg-amber-500",
-  CLOSED: "bg-emerald-500",
-  ARCHIVED: "bg-slate-400",
+  NEW: "bg-primary",
+  ASSIGNED: "bg-primary",
+  PENDING: "bg-warning",
+  CLOSED: "bg-success",
+  ARCHIVED: "bg-muted",
 };

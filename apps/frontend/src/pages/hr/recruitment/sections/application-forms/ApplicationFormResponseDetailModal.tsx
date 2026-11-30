@@ -66,11 +66,11 @@ export const ApplicationFormResponseDetailModal: React.FC<
                   <h3 className="text-lg font-bold text-foreground dark:text-white">
                     {selectedResponse.respondentName}
                   </h3>
-                  <p className="text-gray-600 dark:text-muted-foreground">
+                  <p className="text-foreground dark:text-muted-foreground">
                     {selectedResponse.respondentEmail}
                   </p>
                   {selectedResponse.respondentPhone && (
-                    <p className="text-gray-500 dark:text-muted-foreground text-sm font-mono tabular-nums">
+                    <p className="text-muted-foreground dark:text-muted-foreground text-sm font-mono tabular-nums">
                       {selectedResponse.respondentPhone}
                     </p>
                   )}
@@ -78,8 +78,8 @@ export const ApplicationFormResponseDetailModal: React.FC<
                     <span
                       className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-sm font-medium ${
                         selectedResponse.isContacted
-                          ? "bg-green-100 text-success dark:bg-success/30 dark:text-success"
-                          : "bg-amber-100 text-warning dark:bg-warning/30 dark:text-warning"
+                          ? "bg-success text-success dark:bg-success/30 dark:text-success"
+                          : "bg-warning text-warning dark:bg-warning/30 dark:text-warning"
                       }`}
                     >
                       {selectedResponse.isContacted ? (
@@ -141,7 +141,7 @@ export const ApplicationFormResponseDetailModal: React.FC<
                         !selectedResponseCanJoinPipeline ||
                         convertingResponseId === selectedResponse.id
                       }
-                      className="px-4 py-2 rounded-lg transition-all text-sm font-medium flex items-center gap-2 bg-primary text-primary hover:bg-primary dark:bg-primary/30 dark:text-primary dark:hover:bg-primary/50 disabled:opacity-50 disabled:cursor-not-allowed"
+                      className="px-4 py-2 rounded-lg transition-all text-sm font-medium flex items-center gap-2 bg-primary text-primary hover:bg-primary/10 dark:text-primary dark:hover:bg-primary/50 disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       <UserGroupIcon className="w-4 h-4" />
                       {convertingResponseId === selectedResponse.id
@@ -161,8 +161,8 @@ export const ApplicationFormResponseDetailModal: React.FC<
                     disabled={updatingResponseId === selectedResponse.id}
                     className={`px-4 py-2 rounded-lg transition-all text-sm font-medium flex items-center gap-2 ${
                       selectedResponse.isContacted
-                        ? "bg-amber-100 text-warning hover:bg-warning dark:bg-warning/30 dark:text-warning dark:hover:bg-warning/50"
-                        : "bg-green-100 text-success hover:bg-success dark:bg-success/30 dark:text-success dark:hover:bg-success/50"
+                        ? "bg-warning text-warning hover:bg-warning/10 dark:text-warning dark:hover:bg-warning/50"
+                        : "bg-success text-success hover:bg-success/10 dark:text-success dark:hover:bg-success/50"
                     } disabled:opacity-60 disabled:cursor-not-allowed`}
                   >
                     {selectedResponse.isContacted ? (
@@ -197,12 +197,12 @@ export const ApplicationFormResponseDetailModal: React.FC<
                           href={answer.answerFile}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="text-blue-600 hover:underline"
+                          className="text-primary hover:underline"
                         >
                           عرض الملف المرفق
                         </a>
                       ) : (
-                        <span className="text-gray-400 italic">
+                        <span className="text-muted-foreground italic">
                           لم يتم الإجابة
                         </span>
                       ))}

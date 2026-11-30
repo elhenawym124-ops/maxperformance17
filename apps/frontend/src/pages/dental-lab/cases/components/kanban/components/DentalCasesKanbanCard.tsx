@@ -47,8 +47,8 @@ export const DentalCasesKanbanCard: React.FC<DentalCasesKanbanCardProps> = ({
         isSelected
           ? "ring-2 ring-primary border-primary dark:border-primary"
           : isOverdue
-          ? "border-rose-300 dark:border-destructive/80 bg-destructive/20"
-          : "border-gray-200 dark:border-border"
+          ? "border-destructive dark:border-destructive/80 bg-destructive/20"
+          : "border-border dark:border-border"
       }`}
     >
       <div className="flex items-center justify-between gap-2">
@@ -160,7 +160,7 @@ export const DentalCasesKanbanCard: React.FC<DentalCasesKanbanCardProps> = ({
       </div>
 
       <div className="flex items-center justify-between gap-1 text-[11px]">
-        <span className="text-gray-400 text-[10px]">الفني:</span>
+        <span className="text-muted-foreground text-[10px]">الفني:</span>
         {dentalCase.assignments && dentalCase.assignments.length > 0 ? (
           <div className="flex flex-wrap gap-1 justify-end max-w-[170px] items-center">
             {dentalCase.assignments.map((a) => {
@@ -204,14 +204,14 @@ export const DentalCasesKanbanCard: React.FC<DentalCasesKanbanCardProps> = ({
       </div>
 
       <div className="flex items-center justify-between text-[11px] pt-1 border-t dark:border-border">
-        <span className="text-gray-400 text-[10px]">دخول:</span>
+        <span className="text-muted-foreground text-[10px]">دخول:</span>
         <span className="text-muted-foreground font-medium font-mono">
           {fmtDate(dentalCase.receivedDate)}
         </span>
       </div>
 
       <div className="flex items-center justify-between text-[11px]">
-        <span className="text-gray-400 text-[10px]">تسليم:</span>
+        <span className="text-muted-foreground text-[10px]">تسليم:</span>
         {isOverdue ? (
           <span className="inline-flex items-center gap-1 text-[10px] font-bold text-destructive dark:text-destructive animate-pulse font-mono">
             <Flame className="w-3 h-3" /> متأخر {daysOverdue} يوم

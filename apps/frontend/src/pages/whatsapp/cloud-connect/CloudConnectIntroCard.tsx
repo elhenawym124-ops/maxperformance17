@@ -20,8 +20,8 @@ function RequirementItem({
         className={cn(
           'mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full',
           checked
-            ? 'bg-emerald-500/15 text-success'
-            : 'bg-amber-500/15 text-warning',
+            ? 'bg-success/15 text-success'
+            : 'bg-warning/15 text-warning',
         )}
       >
         {checked ? (

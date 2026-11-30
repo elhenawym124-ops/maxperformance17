@@ -25,10 +25,10 @@ export interface TelemetryItem {
 export function MarketingTelemetryRibbon({ items }: { items: TelemetryItem[] }) {
   const colorMap = {
     primary: "text-primary",
-    emerald: "text-emerald-500",
-    amber: "text-amber-500",
-    rose: "text-rose-500",
-    purple: "text-purple-500",
+    emerald: "text-success",
+    amber: "text-warning",
+    rose: "text-destructive",
+    purple: "text-primary",
     muted: "text-foreground",
   };
 
@@ -73,11 +73,11 @@ export function MarketingMetricTile({
   accent?: "emerald" | "red" | "blue" | "purple" | "yellow" | "gray";
 }) {
   const colorMap: Record<string, string> = {
-    emerald: "text-emerald-600 dark:text-success",
-    red: "text-rose-600 dark:text-destructive",
+    emerald: "text-success dark:text-success",
+    red: "text-destructive dark:text-destructive",
     blue: "text-primary",
-    purple: "text-purple-600 dark:text-primary",
-    yellow: "text-amber-500",
+    purple: "text-primary dark:text-primary",
+    yellow: "text-warning",
     gray: "text-foreground",
   };
 
@@ -248,10 +248,10 @@ export function MarketingAlertBanner({
             key={i}
             className={`flex items-start gap-2.5 p-3 rounded-xl border text-xs leading-relaxed ${
               isErr
-                ? "bg-rose-500/10 border-destructive/30 text-destructive dark:text-destructive"
+                ? "bg-destructive/10 border-destructive/30 text-destructive dark:text-destructive"
                 : isWarn
-                ? "bg-amber-500/10 border-warning/30 text-warning dark:text-warning"
-                : "bg-emerald-500/10 border-success/30 text-success dark:text-success"
+                ? "bg-warning/10 border-warning/30 text-warning dark:text-warning"
+                : "bg-success/10 border-success/30 text-success dark:text-success"
             }`}
           >
             {isErr ? (
@@ -313,7 +313,7 @@ export function MarketingWhatIfButton({
         {impact !== null && (
           <span
             className={`text-[11px] font-mono font-bold ${
-              isPositive ? "text-emerald-500" : "text-rose-500"
+              isPositive ? "text-success" : "text-destructive"
             }`}
           >
             {isNegativeBest ? "" : isPositive ? "+" : ""}
@@ -351,7 +351,7 @@ export function MarketingWhatIfDeltaRow({
         <span className="text-muted-foreground line-through opacity-70">{base}</span>
         <span className="text-muted-foreground">→</span>
         <span
-          className={`font-bold ${positive ? "text-emerald-500" : "text-rose-500"}`}
+          className={`font-bold ${positive ? "text-success" : "text-destructive"}`}
         >
           {projected}
         </span>

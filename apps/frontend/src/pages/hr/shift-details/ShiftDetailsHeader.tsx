@@ -50,7 +50,7 @@ export const ShiftDetailsHeader: React.FC<ShiftDetailsHeaderProps> = ({
         <Button
           variant="outline"
           onClick={onDeleteShift}
-          className="text-red-500 hover:bg-destructive/10"
+          className="text-destructive hover:bg-destructive/10"
         >
           <Trash2 className="h-4 w-4 ms-2" />
           حذف

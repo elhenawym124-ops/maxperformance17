@@ -259,7 +259,7 @@ export const VariantColorImagesModal: React.FC<VariantColorImagesModalProps> = (
         {syncableSavedGroups.length > 0 && (
           <div className="mx-5 mt-3 p-3 bg-primary/80 dark:bg-primary/40 border border-primary dark:border-primary/60 rounded-xl flex items-center justify-between flex-wrap gap-2 text-xs animate-fade-in">
             <div className="flex items-center gap-2">
-              <span className="text-indigo-800 dark:text-primary font-semibold">
+              <span className="text-primary dark:text-primary font-semibold">
                 ✨ تم العثور على {syncableSavedGroups.length} صور ألوان محفوظة مسبقاً في خصائص المنتج!
               </span>
             </div>
@@ -317,11 +317,11 @@ export const VariantColorImagesModal: React.FC<VariantColorImagesModalProps> = (
 
                     <div className="text-xs">
                       {group.imagesCount === group.items.length && hasImage ? (
-                        <span className="text-emerald-700 dark:text-success bg-success/10 dark:bg-success/40 border border-success dark:border-success/50 px-2 py-0.5 rounded-md font-medium">
+                        <span className="text-success dark:text-success bg-success/10 dark:bg-success/40 border border-success dark:border-success/50 px-2 py-0.5 rounded-md font-medium">
                           ✓ مطبقة على كل المقاسات ({group.items.length})
                         </span>
                       ) : group.imagesCount > 0 ? (
-                        <span className="text-amber-700 dark:text-warning bg-warning/10 dark:bg-warning/40 border border-warning dark:border-warning/50 px-2 py-0.5 rounded-md font-medium tabular-nums">
+                        <span className="text-warning dark:text-warning bg-warning/10 dark:bg-warning/40 border border-warning dark:border-warning/50 px-2 py-0.5 rounded-md font-medium tabular-nums">
                           مطبقة على {group.imagesCount} من {group.items.length}
                         </span>
                       ) : (
@@ -446,7 +446,7 @@ export const VariantColorImagesModal: React.FC<VariantColorImagesModalProps> = (
                                 className={`w-8 h-8 rounded border overflow-hidden transition-all hover:scale-105 active:scale-95 ${
                                   group.currentImage === imgUrl
                                     ? "ring-2 ring-primary border-primary"
-                                    : "border-gray-200 dark:border-border opacity-80 hover:opacity-100"
+                                    : "border-border dark:border-border opacity-80 hover:opacity-100"
                                 }`}
                               >
                                 <img

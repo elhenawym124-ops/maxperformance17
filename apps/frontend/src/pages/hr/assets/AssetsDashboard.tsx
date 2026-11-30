@@ -94,7 +94,7 @@ const AssetsDashboard: React.FC = () => {
                 onClick={() => setActiveTab("list")}
                 className={`${
                   activeTab === "list"
-                    ? "border-indigo-500 text-primary"
+                    ? "border-primary text-primary"
                     : "border-transparent text-muted-foreground hover:text-foreground hover:border-border dark:text-muted-foreground dark:hover:text-muted-foreground"
                 } whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm flex items-center`}
               >
@@ -105,7 +105,7 @@ const AssetsDashboard: React.FC = () => {
                 onClick={() => setActiveTab("categories")}
                 className={`${
                   activeTab === "categories"
-                    ? "border-indigo-500 text-primary"
+                    ? "border-primary text-primary"
                     : "border-transparent text-muted-foreground hover:text-foreground hover:border-border dark:text-muted-foreground dark:hover:text-muted-foreground"
                 } whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm flex items-center`}
               >
@@ -116,7 +116,7 @@ const AssetsDashboard: React.FC = () => {
                 onClick={() => setActiveTab("suppliers")}
                 className={`${
                   activeTab === "suppliers"
-                    ? "border-indigo-500 text-primary"
+                    ? "border-primary text-primary"
                     : "border-transparent text-muted-foreground hover:text-foreground hover:border-border dark:text-muted-foreground dark:hover:text-muted-foreground"
                 } whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm flex items-center`}
               >
@@ -128,7 +128,7 @@ const AssetsDashboard: React.FC = () => {
                   onClick={() => setActiveTab("requests")}
                   className={`${
                     activeTab === "requests"
-                      ? "border-indigo-500 text-primary"
+                      ? "border-primary text-primary"
                       : "border-transparent text-muted-foreground hover:text-foreground hover:border-border dark:text-muted-foreground dark:hover:text-muted-foreground"
                   } whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm flex items-center`}
                 >
@@ -141,7 +141,7 @@ const AssetsDashboard: React.FC = () => {
                   onClick={() => setActiveTab("myRequests")}
                   className={`${
                     activeTab === "myRequests"
-                      ? "border-indigo-500 text-primary"
+                      ? "border-primary text-primary"
                       : "border-transparent text-muted-foreground hover:text-foreground hover:border-border dark:text-muted-foreground dark:hover:text-muted-foreground"
                   } whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm flex items-center`}
                 >

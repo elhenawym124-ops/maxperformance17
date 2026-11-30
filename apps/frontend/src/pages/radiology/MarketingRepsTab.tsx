@@ -157,7 +157,7 @@ export default function MarketingRepsTab() {
                     <td className="py-3 px-4" dir="ltr">{c.phone || "—"}</td>
                     <td className="py-3 px-4">
                       {port ? <span className="px-2 py-0.5 rounded-full text-xs bg-primary text-primary dark:bg-primary/40 dark:text-primary">{t("radiology.marketingReps.withPortfolio", { count: port.count })}</span> : null}
-                      <span className={`px-2 py-0.5 rounded-full text-xs me-1 ${c.isActive === false ? "bg-red-100 text-destructive dark:bg-destructive/40 dark:text-destructive" : "bg-green-100 text-success dark:bg-success/40 dark:text-success"}`}>
+                      <span className={`px-2 py-0.5 rounded-full text-xs me-1 ${c.isActive === false ? "bg-destructive text-destructive dark:bg-destructive/40 dark:text-destructive" : "bg-success text-success dark:bg-success/40 dark:text-success"}`}>
                         {c.isActive === false ? t("radiology.marketingReps.inactive") : t("radiology.marketingReps.active")}
                       </span>
                     </td>

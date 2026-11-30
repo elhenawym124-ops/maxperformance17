@@ -22,7 +22,7 @@ export type UploadItem = {
 
 export const FALLBACK_BADGE = {
   label: "",
-  color: "bg-gray-100 text-foreground dark:bg-muted dark:text-muted-foreground",
+  color: "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground",
 };
 
 export const REFAB_STAGES: { id: RefabricationStage; labelKey: string }[] = [
@@ -62,35 +62,35 @@ export const STAGE_ASSIGNEE_ROLES: {
     label: "فني رئيسي (Primary)",
     shortLabel: "رئيسي",
     badgeCls:
-      "bg-blue-100 text-primary dark:bg-primary/40 dark:text-primary border-primary dark:border-primary",
+      "bg-primary text-primary dark:bg-primary/40 dark:text-primary border-primary dark:border-primary",
   },
   {
     id: "ASSISTANT",
     label: "مساعد (Assistant)",
     shortLabel: "مساعد",
     badgeCls:
-      "bg-purple-100 text-primary dark:bg-primary/40 dark:text-primary border-primary dark:border-primary",
+      "bg-primary text-primary dark:bg-primary/40 dark:text-primary border-primary dark:border-primary",
   },
   {
     id: "QC",
     label: "مراجعة وفحص جودة (QC)",
     shortLabel: "فحص جودة",
     badgeCls:
-      "bg-emerald-100 text-success dark:bg-success/40 dark:text-success border-success dark:border-success",
+      "bg-success text-success dark:bg-success/40 dark:text-success border-success dark:border-success",
   },
   {
     id: "FINISHER",
     label: "تشطيب وتلميع (Finisher)",
     shortLabel: "تشطيب",
     badgeCls:
-      "bg-amber-100 text-warning dark:bg-warning/40 dark:text-warning border-warning dark:border-warning",
+      "bg-warning text-warning dark:bg-warning/40 dark:text-warning border-warning dark:border-warning",
   },
   {
     id: "OTHER",
     label: "دور آخر (Other)",
     shortLabel: "آخر",
     badgeCls:
-      "bg-gray-100 text-foreground dark:bg-muted dark:text-muted-foreground border-border dark:border-border",
+      "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground border-border dark:border-border",
   },
 ];
 

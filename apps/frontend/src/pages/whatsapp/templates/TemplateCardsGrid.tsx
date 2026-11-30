@@ -117,8 +117,8 @@ export const TemplateCardsGrid: React.FC<TemplateCardsGridProps> = ({
                     variant="outline"
                     className={
                       template.isActive !== false
-                        ? "border-emerald-300/70 bg-success/10 text-success dark:border-success/40 dark:bg-success/[0.08] dark:text-success"
-                        : "border-slate-300/70 bg-muted text-foreground dark:border-border dark:bg-muted/[0.08] dark:text-muted-foreground"
+                        ? "border-success/70 bg-success/10 text-success dark:border-success/40 dark:bg-success/[0.08] dark:text-success"
+                        : "/70/70border-border bg-muted text-foreground dark:border-border dark:bg-muted/[0.08] dark:text-muted-foreground"
                     }
                   >
                     {template.isActive !== false
@@ -147,10 +147,10 @@ export const TemplateCardsGrid: React.FC<TemplateCardsGridProps> = ({
                     variant="outline"
                     className={
                       template.metaTemplateStatus === "APPROVED"
-                        ? "border-emerald-300/70 bg-success/10 text-success"
+                        ? "border-success/70 bg-success/10 text-success"
                         : template.metaTemplateStatus === "REJECTED"
-                          ? "border-red-300/70 bg-destructive/10 text-destructive"
-                          : "border-amber-300/70 bg-warning/10 text-warning"
+                          ? "border-destructive/70 bg-destructive/10 text-destructive"
+                          : "border-warning/70 bg-warning/10 text-warning"
                     }
                   >
                     <Cloud className="size-3 me-1" />
@@ -261,7 +261,7 @@ export const TemplateCardsGrid: React.FC<TemplateCardsGridProps> = ({
                     ? template.deliveredCount
                     : "—"
                 }
-                colorClass="text-emerald-600 dark:text-success"
+                colorClass="text-success dark:text-success"
               />
               <Separator orientation="vertical" className="mx-1 h-6" />
               <TemplateMetric
@@ -272,7 +272,7 @@ export const TemplateCardsGrid: React.FC<TemplateCardsGridProps> = ({
                     ? template.readCount
                     : "—"
                 }
-                colorClass="text-sky-600 dark:text-info"
+                colorClass="text-info dark:text-info"
               />
             </div>
           </div>

@@ -227,7 +227,7 @@ export const DepartmentDetailsDialog: React.FC<DepartmentDetailsDialogProps> = (
                       </span>
                     </div>
                   ) : (
-                    <span className="text-gray-500">غير محدد</span>
+                    <span className="text-muted-foreground">غير محدد</span>
                   )}
                 </div>
                 <div className="space-y-1">
@@ -259,7 +259,7 @@ export const DepartmentDetailsDialog: React.FC<DepartmentDetailsDialogProps> = (
                 {selectedDepartment.description && (
                   <div className="md:col-span-3 space-y-1">
                     <p className="text-muted-foreground">الوصف</p>
-                    <p className="text-gray-800 dark:text-muted-foreground">
+                    <p className="text-foreground dark:text-muted-foreground">
                       {selectedDepartment.description}
                     </p>
                   </div>
@@ -276,7 +276,7 @@ export const DepartmentDetailsDialog: React.FC<DepartmentDetailsDialogProps> = (
                 </CardTitle>
                 <Badge
                   variant="outline"
-                  className="bg-blue-50 text-primary border-primary font-mono tabular-nums"
+                  className="bg-primary/10 text-primary border-primary font-mono tabular-nums"
                 >
                   {departmentEmployees.length} موظف
                 </Badge>
@@ -292,7 +292,7 @@ export const DepartmentDetailsDialog: React.FC<DepartmentDetailsDialogProps> = (
                         <div className="flex items-center gap-3">
                           <Avatar className="h-9 w-9 border border-border">
                             <AvatarImage src={emp.avatar} />
-                            <AvatarFallback className="bg-blue-50 text-primary font-bold">
+                            <AvatarFallback className="bg-primary/10 text-primary font-bold">
                               {emp.firstName?.[0]}
                               {emp.lastName?.[0]}
                             </AvatarFallback>

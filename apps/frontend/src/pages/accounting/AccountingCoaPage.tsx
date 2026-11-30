@@ -174,7 +174,7 @@ export const AccountingCoaPage: React.FC = () => {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="بحث برقم الحساب أو الاسم العربي/الإنجليزي..."
-              className="w-full pr-9 pl-3 py-1.5 rounded-lg border border-border/70 bg-background text-foreground text-xs focus:outline-none focus:ring-1 focus:ring-primary"
+              className="w-full pe-9 ps-3 py-1.5 rounded-lg border border-border/70 bg-background text-foreground text-xs focus:outline-none focus:ring-1 focus:ring-primary"
             />
           </div>
 
@@ -258,14 +258,14 @@ export const AccountingCoaPage: React.FC = () => {
                           <span
                             className={`inline-block px-2 py-0.5 rounded text-[10px] font-semibold ${
                               acc.type === 'ASSET'
-                                ? 'bg-info/10 text-blue-700 dark:text-blue-400 border border-blue-500/20'
+                                ? 'bg-info/10 text-primary dark:text-primary border border-primary/20'
                                 : acc.type === 'LIABILITY'
-                                ? 'bg-destructive/10 text-destructive dark:text-rose-400 border border-rose-500/20'
+                                ? 'bg-destructive/10 text-destructive dark:text-destructive border border-destructive/20'
                                 : acc.type === 'EQUITY'
-                                ? 'bg-primary/10 text-violet-700 dark:text-violet-400 border border-violet-500/20'
+                                ? 'bg-primary/10 text-primary dark:text-primary border border-primary/20'
                                 : acc.type === 'REVENUE'
                                 ? 'bg-success/10 text-success border border-success/20'
-                                : 'bg-warning/10 text-warning dark:text-amber-400 border border-amber-500/20'
+                                : 'bg-warning/10 text-warning dark:text-warning border border-warning/20'
                             }`}
                           >
                             {acc.type === 'ASSET'

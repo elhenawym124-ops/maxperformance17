@@ -77,12 +77,12 @@ const CompetitorAdd: React.FC = () => {
     return (
       <div className="p-6" dir={i18n.dir()}>
         <div className="flex items-center gap-3 mb-6">
-          <div className="w-10 h-10 rounded-lg bg-gray-200 dark:bg-gray-700 animate-pulse" />
-          <div className="h-8 w-48 bg-gray-200 dark:bg-gray-700 rounded animate-pulse" />
+          <div className="w-10 h-10 rounded-lg bg-muted dark:dark:bg-muted animate-pulse" />
+          <div className="h-8 w-48 bg-muted dark:dark:bg-muted rounded animate-pulse" />
         </div>
         <div className="space-y-4">
           {[1, 2, 3].map(i => (
-            <div key={i} className="h-32 bg-gray-100 dark:bg-gray-800 rounded-xl animate-pulse" />
+            <div key={i} className="h-32 bg-muted dark:dark:bg-muted rounded-xl animate-pulse" />
           ))}
         </div>
       </div>

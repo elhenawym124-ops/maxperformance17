@@ -25,7 +25,7 @@ export const CreatePromotionHeader: React.FC<CreatePromotionHeaderProps> = ({
             <TrendingUp className="h-8 w-8 text-success" />
             ترقية جديدة
           </h1>
-          <p className="text-gray-500 mt-1">تسجيل حركة وظيفية جديدة لموظف</p>
+          <p className="text-muted-foreground mt-1">تسجيل حركة وظيفية جديدة لموظف</p>
         </div>
       </div>
     </div>

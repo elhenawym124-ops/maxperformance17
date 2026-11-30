@@ -500,11 +500,11 @@ const CompetitorDetail: React.FC = () => {
   };
 
   if (isLoading) {
-    return <div className="p-6 text-center text-gray-500">{t('common.loading')}</div>;
+    return <div className="p-6 text-center text-muted-foreground">{t('common.loading')}</div>;
   }
 
   if (!competitor) {
-    return <div className="p-6 text-center text-gray-500">{t('common.no_data')}</div>;
+    return <div className="p-6 text-center text-muted-foreground">{t('common.no_data')}</div>;
   }
 
   const tabs = [
@@ -526,7 +526,7 @@ const CompetitorDetail: React.FC = () => {
     <div className="p-4 sm:p-6 space-y-4" dir={i18n.dir()}>
       {/* Top Header */}
       <div className="flex items-start gap-3">
-        <button onClick={() => navigate('/competitors')} className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 mt-1 cursor-pointer">
+        <button onClick={() => navigate('/competitors')} className="p-2 rounded-lg hover:hover:bg-muted dark:hover:dark:hover:bg-muted mt-1 cursor-pointer">
           {i18n.dir() === 'rtl' ? <ArrowRight size={20} /> : <ArrowLeft size={20} />}
         </button>
         <div className="min-w-0 flex-1">
@@ -559,7 +559,7 @@ const CompetitorDetail: React.FC = () => {
             </p>
           )}
         </div>
-        <button onClick={() => { fetchData(); fetchDevRecommendations(); }} className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 ltr:ml-auto rtl:mr-auto mt-1 shrink-0 cursor-pointer">
+        <button onClick={() => { fetchData(); fetchDevRecommendations(); }} className="p-2 rounded-lg hover:hover:bg-muted dark:hover:dark:hover:bg-muted ltr:ms-auto rtl:me-auto mt-1 shrink-0 cursor-pointer">
           <RefreshCw size={18} />
         </button>
       </div>
@@ -574,7 +574,7 @@ const CompetitorDetail: React.FC = () => {
             </span>
           </div>
           {profileCompletion.score >= 80 ? (
-            <span className="text-[11px] font-semibold text-success dark:text-emerald-400 flex items-center gap-1">
+            <span className="text-[11px] font-semibold text-success dark:text-success flex items-center gap-1">
               <CheckCircle2 size={13} /> مكتمل وجاهز للتقارير الشاملة
             </span>
           ) : (
@@ -585,7 +585,7 @@ const CompetitorDetail: React.FC = () => {
         </div>
         <div className="w-full bg-muted/40 rounded-full h-2 overflow-hidden">
           <div
-            className={`h-full transition-all duration-500 ${profileCompletion.score >= 80 ? 'bg-emerald-500' : profileCompletion.score >= 50 ? 'bg-amber-500' : 'bg-rose-500'}`}
+            className={`h-full transition-all duration-500 ${profileCompletion.score >= 80 ? 'bg-success' : profileCompletion.score >= 50 ? 'bg-warning' : 'bg-destructive'}`}
             style={{ width: `${profileCompletion.score}%` }}
           />
         </div>
@@ -604,19 +604,19 @@ const CompetitorDetail: React.FC = () => {
       {/* Quick Stat Badges */}
       <div className="flex flex-wrap items-center gap-2">
         {competitor._count && (
-          <div className="flex items-center gap-3 text-xs sm:text-sm text-gray-500 flex-wrap">
-            <span className="bg-blue-50 dark:bg-blue-900/30 px-2.5 py-1 rounded-full text-foreground">
+          <div className="flex items-center gap-3 text-xs sm:text-sm text-muted-foreground flex-wrap">
+            <span className="bg-primary/10 dark:bg-primary/30 px-2.5 py-1 rounded-full text-foreground">
               {competitor._count.products} {t('competitors.products')}
             </span>
-            <span className="bg-green-50 dark:bg-green-900/30 px-2.5 py-1 rounded-full text-foreground">
+            <span className="bg-success/10 dark:bg-success/30 px-2.5 py-1 rounded-full text-foreground">
               {competitor._count.ads} {t('competitors.adsTab')}
             </span>
-            <span className="bg-purple-50 dark:bg-purple-900/30 px-2.5 py-1 rounded-full text-foreground">
+            <span className="bg-primary/10 dark:bg-primary/30 px-2.5 py-1 rounded-full text-foreground">
               {competitor._count.reports} {t('competitors.reports')}
             </span>
           </div>
         )}
-        <div className="flex items-center gap-1.5 flex-wrap ltr:ml-auto rtl:mr-auto">
+        <div className="flex items-center gap-1.5 flex-wrap ltr:ms-auto rtl:me-auto">
           <button onClick={() => navigate(`/competitors/${id}/price-compare`)} className="inline-flex items-center gap-1 px-2.5 py-1 text-xs border rounded-lg hover:bg-muted transition-colors cursor-pointer" title={t('competitors.comparison')}>
             <Scale size={13} className="shrink-0" /> <span>{t('competitors.comparison')}</span>
           </button>
@@ -650,7 +650,7 @@ const CompetitorDetail: React.FC = () => {
             onClick={() => setTab(tabItem.key)}
             className={`px-3 sm:px-4 py-2 text-xs sm:text-sm font-medium border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
               tab === tabItem.key
-                ? 'border-blue-600 text-info dark:border-blue-400 dark:text-blue-400 font-bold'
+                ? 'border-primary text-info dark:border-primary dark:text-primary font-bold'
                 : 'border-transparent text-muted-foreground hover:text-foreground'
             }`}
           >
@@ -792,7 +792,7 @@ const CompetitorDetail: React.FC = () => {
                   <button
                     type="button"
                     onClick={handleDeleteCredentials}
-                    className="px-2.5 py-1 text-xs border border-rose-500/30 text-destructive hover:bg-destructive/10 rounded-lg cursor-pointer"
+                    className="px-2.5 py-1 text-xs border border-destructive/30 text-destructive hover:bg-destructive/10 rounded-lg cursor-pointer"
                   >
                     حذف البيانات
                   </button>
@@ -1222,7 +1222,7 @@ const CompetitorDetail: React.FC = () => {
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
                         <span className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-full ${
-                          isPackage ? 'bg-primary/10 text-primary border border-purple-500/20' :
+                          isPackage ? 'bg-primary/10 text-primary border border-primary/20' :
                           isFeature ? 'bg-info/10 text-info border border-info/20' :
                           'bg-warning/10 text-warning border border-warning/20'
                         }`}>

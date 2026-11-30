@@ -124,7 +124,7 @@ export const HRSettingsHeader: React.FC<HRSettingsHeaderProps> = ({
               </div>
               <button
                 onClick={onClearErrors}
-                className="text-red-600 dark:text-destructive hover:text-destructive dark:hover:text-destructive"
+                className="text-destructive dark:text-destructive hover:text-destructive dark:hover:text-destructive"
                 type="button"
                 aria-label="إغلاق التنبيه"
               >

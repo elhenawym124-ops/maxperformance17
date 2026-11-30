@@ -17,7 +17,7 @@ export const ShiftsEmptyState: React.FC<ShiftsEmptyStateProps> = ({
   return (
     <Card className="border-dashed bg-white/50 dark:bg-muted">
       <CardContent className="p-12 text-center flex flex-col items-center">
-        <div className="bg-gray-50 dark:bg-muted p-4 rounded-full mb-4">
+        <div className="bg-muted dark:bg-muted p-4 rounded-full mb-4">
           <Search className="h-8 w-8 text-muted-foreground/80" />
         </div>
         <h3 className="text-lg font-bold text-foreground mb-1">

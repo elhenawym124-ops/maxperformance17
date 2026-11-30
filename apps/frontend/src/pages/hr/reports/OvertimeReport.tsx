@@ -175,7 +175,7 @@ const OvertimeReport: React.FC = () => {
                 <CardContent className="p-6">
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-orange-100 text-sm">إجمالي الساعات</p>
+                      <p className="text-warning text-sm">إجمالي الساعات</p>
                       <h3 className="text-3xl font-bold mt-1">
                         {report.totalOvertimeHours}
                       </h3>
@@ -189,7 +189,7 @@ const OvertimeReport: React.FC = () => {
                 <CardContent className="p-6">
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-gray-500 text-sm">التكلفة الإجمالية</p>
+                      <p className="text-muted-foreground text-sm">التكلفة الإجمالية</p>
                       <h3 className="text-xl font-bold mt-1 text-success">
                         {formatCurrency(report.totalOvertimeCost)}
                       </h3>
@@ -203,7 +203,7 @@ const OvertimeReport: React.FC = () => {
                 <CardContent className="p-6">
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-gray-500 text-sm">عدد الموظفين</p>
+                      <p className="text-muted-foreground text-sm">عدد الموظفين</p>
                       <h3 className="text-3xl font-bold mt-1 text-primary">
                         {report.employeesWithOvertime}
                       </h3>
@@ -217,7 +217,7 @@ const OvertimeReport: React.FC = () => {
                 <CardContent className="p-6">
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-gray-500 text-sm">متوسط الساعات</p>
+                      <p className="text-muted-foreground text-sm">متوسط الساعات</p>
                       <h3 className="text-3xl font-bold mt-1 text-primary">
                         {report.averageOvertimePerEmployee.toFixed(1)}
                       </h3>

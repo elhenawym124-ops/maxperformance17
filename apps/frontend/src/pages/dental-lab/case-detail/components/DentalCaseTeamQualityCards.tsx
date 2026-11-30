@@ -60,7 +60,7 @@ export default function DentalCaseTeamQualityCards({
                   <p className="font-medium text-sm">
                     <Link
                       to={`/dental-lab/cases?technicianId=${a.technicianId}`}
-                      className="text-blue-600 dark:text-primary hover:text-primary dark:hover:text-primary hover:underline"
+                      className="text-primary dark:text-primary hover:text-primary dark:hover:text-primary hover:underline"
                       title={`عرض كل حالات الفني ${a.technician?.name || a.technicianId}`}
                     >
                       {a.technician?.name || a.technicianId}
@@ -170,8 +170,8 @@ export default function DentalCaseTeamQualityCards({
                     <span
                       className={`text-xs px-2 py-0.5 rounded-full font-semibold ${
                         r.resolved || r.status === "RESOLVED"
-                          ? "bg-gray-100 text-foreground dark:bg-muted dark:text-muted-foreground"
-                          : "bg-amber-100 text-warning dark:bg-warning/40 dark:text-warning"
+                          ? "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground"
+                          : "bg-warning text-warning dark:bg-warning/40 dark:text-warning"
                       }`}
                     >
                       {r.resolved || r.status === "RESOLVED"

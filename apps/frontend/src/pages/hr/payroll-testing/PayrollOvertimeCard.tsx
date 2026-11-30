@@ -72,7 +72,7 @@ export const PayrollOvertimeCard: React.FC<PayrollOvertimeCardProps> = ({
           <div className="pt-4 border-t border-border dark:border-border">
             <h4 className="font-medium mb-2">ملخص الحضور</h4>
             <div className="grid grid-cols-2 gap-4">
-              <div className="bg-slate-50 dark:bg-muted p-3 rounded-lg">
+              <div className="bg-muted dark:bg-muted p-3 rounded-lg">
                 <div className="text-xs text-muted-foreground">أيام الحضور</div>
                 <div className="font-bold text-lg font-mono tabular-nums">
                   {
@@ -83,14 +83,14 @@ export const PayrollOvertimeCard: React.FC<PayrollOvertimeCardProps> = ({
                   يوم
                 </div>
               </div>
-              <div className="bg-slate-50 dark:bg-muted p-3 rounded-lg">
+              <div className="bg-muted dark:bg-muted p-3 rounded-lg">
                 <div className="text-xs text-muted-foreground">أيام الغياب</div>
                 <div className="font-bold text-lg font-mono tabular-nums">
                   {attendance.filter((a) => a.status === "ABSENT").length}{" "}
                   يوم
                 </div>
               </div>
-              <div className="bg-slate-50 dark:bg-muted p-3 rounded-lg">
+              <div className="bg-muted dark:bg-muted p-3 rounded-lg">
                 <div className="text-xs text-muted-foreground">
                   إجمالي دقائق التأخير
                 </div>
@@ -99,7 +99,7 @@ export const PayrollOvertimeCard: React.FC<PayrollOvertimeCardProps> = ({
                   دقيقة
                 </div>
               </div>
-              <div className="bg-slate-50 dark:bg-muted p-3 rounded-lg">
+              <div className="bg-muted dark:bg-muted p-3 rounded-lg">
                 <div className="text-xs text-muted-foreground">
                   إجمالي ساعات الإضافي
                 </div>

@@ -42,7 +42,7 @@ export const DentalCaseEditFinancialSection: React.FC<DentalCaseEditFinancialSec
   setStatus,
 }) => {
   return (
-    <div className="bg-gray-50/70 dark:bg-muted p-4 rounded-xl border dark:border-border">
+    <div className="/70/70bg-muted dark:bg-muted p-4 rounded-xl border dark:border-border">
       <h4 className={sectionTitleCls}>
         <DollarSign className="w-4 h-4 text-primary dark:text-primary" />
         <span>الأسعار والجدولة</span>

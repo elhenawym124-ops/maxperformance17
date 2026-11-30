@@ -38,15 +38,15 @@ export const LoyaltyProgramsTab: React.FC<LoyaltyProgramsTabProps> = ({
       {programs.map((program) => (
         <div
           key={program.id}
-          className="bg-gray-50 dark:bg-muted rounded-xl p-5 border border-border shadow-sm flex flex-col justify-between"
+          className="bg-muted dark:bg-muted rounded-xl p-5 border border-border shadow-sm flex flex-col justify-between"
         >
           <div>
             <div className="flex items-start justify-between mb-4">
               <div
                 className={`p-2.5 rounded-lg ${
                   program.status === "ACTIVE"
-                    ? "bg-purple-100 text-primary dark:bg-primary/30"
-                    : "bg-gray-100 text-foreground dark:bg-muted"
+                    ? "bg-primary text-primary dark:bg-primary/30"
+                    : "bg-muted text-foreground dark:bg-muted"
                 }`}
               >
                 {getProgramIcon(program.type)}

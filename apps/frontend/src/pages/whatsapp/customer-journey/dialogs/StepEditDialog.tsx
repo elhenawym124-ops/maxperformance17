@@ -142,7 +142,7 @@ export const StepEditDialog: React.FC<StepEditDialogProps> = ({
                   ))}
                 </select>
                 {selectedTemplate?.hasButtons && (
-                  <p className="rounded-lg border border-amber-500/20 bg-amber-500/10 p-2 text-[11px] text-amber-600 dark:text-amber-400">
+                  <p className="rounded-lg border border-warning/20 bg-warning/10 p-2 text-[11px] text-warning dark:text-warning">
                     تحذير: القالب المختار يحتوي على أزرار ثابتة في Meta (
                     {selectedTemplate.buttons
                       .map((b) => b.text || b.title)

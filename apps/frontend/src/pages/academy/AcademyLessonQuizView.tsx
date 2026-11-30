@@ -19,7 +19,7 @@ export function AcademyLessonQuizView({
   onSubmitQuiz,
 }: AcademyLessonQuizViewProps) {
   return (
-    <div className="p-5 sm:p-6 rounded-2xl bg-card border border-border/70 space-y-4 shadow-xs text-right" dir="rtl">
+    <div className="p-5 sm:p-6 rounded-xl bg-card border border-border/70 space-y-4 shadow-xs text-right" dir="rtl">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border/60 pb-3">
         <div>
           <h3 className="text-sm sm:text-base font-bold text-foreground flex items-center gap-2">

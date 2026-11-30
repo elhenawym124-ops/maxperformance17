@@ -54,8 +54,8 @@ export const VariantCard: React.FC<VariantCardProps> = ({
     <div
       className={`border overflow-hidden transition-all duration-200 ${
         isExpanded
-          ? "border-indigo-200 dark:border-primary/50 shadow-md rounded-xl bg-card ring-1 ring-primary dark:ring-primary/20"
-          : "border-gray-200 dark:border-border rounded-lg bg-muted dark:bg-muted hover:bg-white dark:hover:bg-muted hover:border-border shadow-sm hover:shadow"
+          ? "border-primary dark:border-primary/50 shadow-md rounded-xl bg-card ring-1 ring-primary dark:ring-primary/20"
+          : "border-border dark:border-border rounded-lg bg-muted dark:bg-muted hover:bg-white dark:hover:bg-muted hover:border-border shadow-sm hover:shadow"
       }`}
     >
       <VariantCardHeader

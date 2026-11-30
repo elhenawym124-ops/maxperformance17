@@ -65,7 +65,7 @@ export const ShiftEditAndDeleteDialogs: React.FC<
             <AlertDialogCancel>إلغاء</AlertDialogCancel>
             <AlertDialogAction
               onClick={onConfirmRemoveAssignment}
-              className="bg-red-500 hover:bg-destructive"
+              className="bg-destructive hover:bg-destructive"
             >
               إلغاء التعيين
             </AlertDialogAction>
@@ -87,7 +87,7 @@ export const ShiftEditAndDeleteDialogs: React.FC<
                   onFormDataChange({ ...formData, name: e.target.value })
                 }
                 placeholder="مثال: صباحي A، مسائي، ليل"
-                className={formErrors["name"] ? "border-red-500" : ""}
+                className={formErrors["name"] ? "border-destructive" : ""}
               />
               {formErrors["name"] && (
                 <p className="text-sm text-destructive mt-1">
@@ -154,7 +154,7 @@ export const ShiftEditAndDeleteDialogs: React.FC<
               </div>
             </div>
 
-            <div className="bg-blue-50 dark:bg-primary/20 p-3 rounded-md text-sm text-primary dark:text-primary flex justify-between items-center">
+            <div className="bg-primary/10 dark:bg-primary/20 p-3 rounded-md text-sm text-primary dark:text-primary flex justify-between items-center">
               <span>ساعات العمل الصافية:</span>
               <span className="font-bold text-lg">
                 <span className="font-mono tabular-nums">

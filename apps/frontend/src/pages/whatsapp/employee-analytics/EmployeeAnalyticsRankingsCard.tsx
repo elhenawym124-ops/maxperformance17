@@ -36,14 +36,14 @@ export const RankingRow: React.FC<{
   const isTop = variant === "top";
   const medalColors = isTop
     ? [
-        "bg-amber-500/20 text-warning",
-        "bg-slate-400/20 text-foreground",
-        "bg-orange-700/20 text-warning",
+        "bg-warning/20 text-warning",
+        "/20/20bg-muted text-foreground",
+        "bg-warning/20 text-warning",
       ]
     : [];
   const barColor = isTop
-    ? "from-indigo-500 to-primary"
-    : "from-rose-400 to-destructive/60";
+    ? "from-primary to-primary"
+    : "from-destructive to-destructive/60";
   const barWidth = Math.max(4, (emp.outgoingMessages / max) * 100);
 
   return (

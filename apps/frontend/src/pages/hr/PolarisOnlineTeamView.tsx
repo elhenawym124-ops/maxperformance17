@@ -139,7 +139,7 @@ export const PolarisOnlineTeamView: React.FC<PolarisOnlineTeamViewProps> = ({
                   <span
                     className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono tabular-nums ${
                       tItem.live && tItem.count > 0
-                        ? "bg-emerald-500/15 text-success dark:text-success font-bold"
+                        ? "bg-success/15 text-success dark:text-success font-bold"
                         : "bg-muted text-muted-foreground"
                     }`}
                   >

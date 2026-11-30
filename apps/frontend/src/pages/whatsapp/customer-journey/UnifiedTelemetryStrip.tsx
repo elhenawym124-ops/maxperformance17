@@ -124,7 +124,7 @@ export const UnifiedTelemetryStrip: React.FC<UnifiedTelemetryStripProps> = ({
             </Badge>
             <Badge
               variant="outline"
-              className="border-emerald-500/20 bg-success/10 px-2 py-0.5 text-[10px] font-medium text-success"
+              className="border-success/20 bg-success/10 px-2 py-0.5 text-[10px] font-medium text-success"
             >
               تأجيل مع شات مفتوح
             </Badge>

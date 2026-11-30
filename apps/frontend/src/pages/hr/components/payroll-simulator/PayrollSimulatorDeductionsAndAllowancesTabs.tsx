@@ -91,7 +91,7 @@ export const PayrollSimulatorDeductionsAndAllowancesTabs: React.FC<
                   variant="ghost"
                   size="icon"
                   aria-label="حذف الخصم"
-                  className="text-rose-500 hover:bg-destructive/10 rounded-xl"
+                  className="text-destructive hover:bg-destructive/10 rounded-xl"
                   onClick={() => {
                     onSimulationChange({
                       ...simulation,
@@ -178,7 +178,7 @@ export const PayrollSimulatorDeductionsAndAllowancesTabs: React.FC<
                 variant="ghost"
                 size="icon"
                 aria-label="حذف البدل"
-                className="text-rose-500 hover:bg-destructive/10"
+                className="text-destructive hover:bg-destructive/10"
                 onClick={() => {
                   const { [name]: _, ...rest } = simulation.allowances;
                   onSimulationChange({

@@ -36,14 +36,14 @@ export function MaterialCard({ material, onStockIn }: MaterialCardProps) {
         <div className="my-3 p-3 rounded-xl bg-muted dark:bg-muted border border-border dark:border-border">
           <div className="flex items-center justify-between text-xs font-semibold mb-1.5">
             <span className="text-muted-foreground">الرصيد المتاح:</span>
-            <span className="text-cyan-600 dark:text-info font-bold font-mono tabular-nums">
+            <span className="text-info dark:text-info font-bold font-mono tabular-nums">
               {totalUnits} وحدة ({activeStocks.length} قرص/لوت)
             </span>
           </div>
           <div className="w-full bg-muted dark:bg-muted h-2 rounded-full overflow-hidden">
             <div
               className={`h-full transition-all ${
-                isLow ? "bg-amber-500" : "bg-cyan-600"
+                isLow ? "bg-warning" : "bg-info"
               }`}
               style={{
                 width: `${Math.min(
@@ -74,7 +74,7 @@ export function MaterialCard({ material, onStockIn }: MaterialCardProps) {
                     Lot# {stk.lotNumber}
                     {stk.shade ? ` (${stk.shade})` : ""}
                   </span>
-                  <span className="text-cyan-600 dark:text-info font-semibold font-mono tabular-nums">
+                  <span className="text-info dark:text-info font-semibold font-mono tabular-nums">
                     {stk.remainingUnits}/{stk.initialUnits} وحدة
                   </span>
                 </div>

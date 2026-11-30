@@ -50,20 +50,20 @@ const KPIsSection: React.FC = () => {
   ];
 
   const colorClasses: Record<string, string> = {
-    red: "bg-red-50 text-destructive dark:bg-destructive/30 dark:text-destructive",
+    red: "bg-destructive/10 text-destructive dark:bg-destructive/30 dark:text-destructive",
     orange:
-      "bg-orange-50 text-warning dark:bg-warning/30 dark:text-warning",
-    blue: "bg-blue-50 text-primary dark:bg-primary/30 dark:text-primary",
+      "bg-warning/10 text-warning dark:bg-warning/30 dark:text-warning",
+    blue: "bg-primary/10 text-primary dark:bg-primary/30 dark:text-primary",
     purple:
-      "bg-purple-50 text-primary dark:bg-primary/30 dark:text-primary",
+      "bg-primary/10 text-primary dark:bg-primary/30 dark:text-primary",
     green:
-      "bg-green-50 text-success dark:bg-success/30 dark:text-success",
+      "bg-success/10 text-success dark:bg-success/30 dark:text-success",
   };
 
   return (
     <div className="space-y-8 animate-fade-in">
       <div className="flex items-center gap-3 mb-6">
-        <div className="p-2 bg-primary dark:bg-primary/30 rounded-lg">
+        <div className="p-2 bg-primary/10 rounded-lg">
           <ChartBarIcon className="h-6 w-6 text-primary dark:text-primary" />
         </div>
         <h2 className="text-2xl font-bold text-foreground">

@@ -230,22 +230,22 @@ export function DentalCaseKioskScannerModal({
                     key={idx}
                     className={`p-2 rounded-lg flex items-center justify-between border ${
                       sh.success
-                        ? "bg-gray-50 dark:bg-muted border-border dark:border-border"
-                        : "bg-red-50 dark:bg-destructive/30 border-destructive dark:border-destructive"
+                        ? "bg-muted dark:bg-muted border-border dark:border-border"
+                        : "bg-destructive/10 dark:bg-destructive/30 border-destructive dark:border-destructive"
                     }`}
                   >
                     <div className="flex items-center gap-2">
                       <span className="font-mono font-bold text-foreground dark:text-muted-foreground">
                         {sh.caseNumber || sh.code}
                       </span>
-                      <span className="text-gray-400 font-mono">{sh.time}</span>
-                      {sh.error && <span className="text-red-500 font-medium">({sh.error})</span>}
+                      <span className="text-muted-foreground font-mono">{sh.time}</span>
+                      {sh.error && <span className="text-destructive font-medium">({sh.error})</span>}
                     </div>
                     <span
                       className={`px-2 py-0.5 rounded text-[10px] font-bold ${
                         sh.success
-                          ? "bg-blue-100 text-primary dark:bg-primary dark:text-primary"
-                          : "bg-red-100 text-destructive"
+                          ? "bg-primary text-primary dark:bg-primary dark:text-primary"
+                          : "bg-destructive text-destructive"
                       }`}
                     >
                       {sh.newStatus}

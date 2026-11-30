@@ -200,7 +200,7 @@ export const EmployeeMobileCard: React.FC<EmployeeMobileCardProps> = ({
             {onResetPassword && (
               <DropdownMenuItem
                 onClick={() => onResetPassword(employee)}
-                className="text-indigo-600 focus:text-primary"
+                className="text-primary focus:text-primary"
               >
                 <KeyRound className="h-4 w-4 ms-2" />
                 بيانات الدخول / كلمة السر
@@ -211,7 +211,7 @@ export const EmployeeMobileCard: React.FC<EmployeeMobileCardProps> = ({
               <DropdownMenuItem
                 onClick={() => onToggleStatus(employee)}
                 className={
-                  employee.user?.isActive ? "text-amber-600" : "text-emerald-600"
+                  employee.user?.isActive ? "text-warning" : "text-success"
                 }
               >
                 {employee.user?.isActive ? (
@@ -231,7 +231,7 @@ export const EmployeeMobileCard: React.FC<EmployeeMobileCardProps> = ({
             {onTerminate && employee.status !== "TERMINATED" && (
               <DropdownMenuItem
                 onClick={() => onTerminate(employee)}
-                className="text-orange-600"
+                className="text-warning"
               >
                 <UserMinus className="h-4 w-4 ms-2" />
                 إنهاء الخدمة
@@ -241,7 +241,7 @@ export const EmployeeMobileCard: React.FC<EmployeeMobileCardProps> = ({
             <DropdownMenuSeparator />
 
             <DropdownMenuItem
-              className="text-red-600 focus:text-destructive"
+              className="text-destructive focus:text-destructive"
               onClick={() => onDelete(employee)}
             >
               <Trash2 className="h-4 w-4 ms-2" />

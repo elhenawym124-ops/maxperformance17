@@ -11,14 +11,14 @@ interface MerchantLinkedProductsCardProps {
 export const MerchantLinkedProductsCard: React.FC<
   MerchantLinkedProductsCardProps
 > = ({ isDark, products, fulfillmentModeLabel }) => {
-  const cardClass = isDark ? "bg-gray-800 border-border" : "bg-white border-border";
-  const textMutedClass = isDark ? "text-gray-400" : "text-gray-500";
+  const cardClass = isDark ? "bg-muted border-border" : "bg-white border-border";
+  const textMutedClass = isDark ? "text-muted-foreground" : "text-muted-foreground";
 
   return (
     <div className={`rounded-lg border shadow-sm p-6 ${cardClass}`}>
       <h2
         className={`text-lg font-semibold mb-4 ${
-          isDark ? "text-white" : "text-gray-900"
+          isDark ? "text-white" : "text-foreground"
         }`}
       >
         المنتجات المرتبطة
@@ -29,12 +29,12 @@ export const MerchantLinkedProductsCard: React.FC<
             <div
               key={merchantProduct.id}
               className={`rounded-lg border px-4 py-3 ${
-                isDark ? "border-gray-700 bg-muted" : "border-gray-100 bg-muted"
+                isDark ? "border-border bg-muted" : "border-border bg-muted"
               }`}
             >
               <p
                 className={`font-medium ${
-                  isDark ? "text-white" : "text-gray-900"
+                  isDark ? "text-white" : "text-foreground"
                 }`}
               >
                 {merchantProduct.product?.name || "منتج غير معروف"}

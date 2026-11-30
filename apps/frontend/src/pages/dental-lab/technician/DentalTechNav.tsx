@@ -24,7 +24,7 @@ export const DentalTechNav: React.FC<DentalTechNavProps> = ({
         className={`flex items-center gap-1.5 px-3.5 py-2 rounded-lg transition whitespace-nowrap ${
           currentSection === "bench"
             ? "bg-card text-primary dark:text-primary shadow-xs font-bold"
-            : "text-gray-600 dark:text-muted-foreground hover:text-foreground dark:hover:text-white"
+            : "text-foreground dark:text-muted-foreground hover:text-foreground dark:hover:text-white"
         }`}
       >
         <ListChecks className="w-4 h-4" />
@@ -42,7 +42,7 @@ export const DentalTechNav: React.FC<DentalTechNavProps> = ({
         className={`flex items-center gap-1.5 px-3.5 py-2 rounded-lg transition whitespace-nowrap ${
           currentSection === "kiosk"
             ? "bg-card text-primary dark:text-primary shadow-xs font-bold"
-            : "text-gray-600 dark:text-muted-foreground hover:text-foreground dark:hover:text-white"
+            : "text-foreground dark:text-muted-foreground hover:text-foreground dark:hover:text-white"
         }`}
       >
         <ScanLine className="w-4 h-4" />
@@ -55,7 +55,7 @@ export const DentalTechNav: React.FC<DentalTechNavProps> = ({
         className={`flex items-center gap-1.5 px-3.5 py-2 rounded-lg transition whitespace-nowrap ${
           currentSection === "wage"
             ? "bg-card text-primary dark:text-primary shadow-xs font-bold"
-            : "text-gray-600 dark:text-muted-foreground hover:text-foreground dark:hover:text-white"
+            : "text-foreground dark:text-muted-foreground hover:text-foreground dark:hover:text-white"
         }`}
       >
         <Wallet className="w-4 h-4" />
@@ -68,7 +68,7 @@ export const DentalTechNav: React.FC<DentalTechNavProps> = ({
         className={`flex items-center gap-1.5 px-3.5 py-2 rounded-lg transition whitespace-nowrap ${
           currentSection === "notifications"
             ? "bg-card text-primary dark:text-primary shadow-xs font-bold"
-            : "text-gray-600 dark:text-muted-foreground hover:text-foreground dark:hover:text-white"
+            : "text-foreground dark:text-muted-foreground hover:text-foreground dark:hover:text-white"
         }`}
       >
         <Bell className="w-4 h-4" />
@@ -87,7 +87,7 @@ export const DentalTechNav: React.FC<DentalTechNavProps> = ({
         className={`flex items-center gap-1.5 px-3.5 py-2 rounded-lg transition whitespace-nowrap ${
           currentSection === "reports"
             ? "bg-card text-primary dark:text-primary shadow-xs font-bold"
-            : "text-gray-600 dark:text-muted-foreground hover:text-foreground dark:hover:text-white"
+            : "text-foreground dark:text-muted-foreground hover:text-foreground dark:hover:text-white"
         }`}
       >
         <BarChart3 className="w-4 h-4" />

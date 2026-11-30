@@ -37,7 +37,7 @@ export const ApplicantDetailsModal: React.FC<ApplicantDetailsModalProps> = ({
                 <h2 className="text-2xl font-bold text-foreground dark:text-white mb-2">
                   {selectedApplicant.name}
                 </h2>
-                <p className="text-gray-600 dark:text-muted-foreground">
+                <p className="text-foreground dark:text-muted-foreground">
                   {selectedApplicant.jobTitle}
                 </p>
               </div>
@@ -55,11 +55,11 @@ export const ApplicantDetailsModal: React.FC<ApplicantDetailsModalProps> = ({
                     معلومات الاتصال
                   </h3>
                   <div className="space-y-2">
-                    <p className="text-gray-600 dark:text-muted-foreground">
+                    <p className="text-foreground dark:text-muted-foreground">
                       <span className="font-medium">البريد:</span>{" "}
                       {selectedApplicant.email}
                     </p>
-                    <p className="text-gray-600 dark:text-muted-foreground">
+                    <p className="text-foreground dark:text-muted-foreground">
                       <span className="font-medium">الهاتف:</span>{" "}
                       <span className="font-mono tabular-nums">
                         {selectedApplicant.phone}
@@ -72,14 +72,14 @@ export const ApplicantDetailsModal: React.FC<ApplicantDetailsModalProps> = ({
                     المؤهلات
                   </h3>
                   <div className="space-y-2">
-                    <p className="text-gray-600 dark:text-muted-foreground">
+                    <p className="text-foreground dark:text-muted-foreground">
                       <span className="font-medium">الخبرة:</span>{" "}
                       <span className="font-mono tabular-nums">
                         {selectedApplicant.experience}
                       </span>{" "}
                       سنوات
                     </p>
-                    <p className="text-gray-600 dark:text-muted-foreground">
+                    <p className="text-foreground dark:text-muted-foreground">
                       <span className="font-medium">التعليم:</span>{" "}
                       {selectedApplicant.education}
                     </p>
@@ -114,7 +114,7 @@ export const ApplicantDetailsModal: React.FC<ApplicantDetailsModalProps> = ({
                   <h3 className="font-bold text-foreground dark:text-white mb-2">
                     خطاب التقديم
                   </h3>
-                  <p className="text-gray-600 dark:text-muted-foreground">
+                  <p className="text-foreground dark:text-muted-foreground">
                     {selectedApplicant.coverLetter}
                   </p>
                 </div>
@@ -125,7 +125,7 @@ export const ApplicantDetailsModal: React.FC<ApplicantDetailsModalProps> = ({
                   <h3 className="font-bold text-foreground dark:text-white mb-2">
                     ملاحظات
                   </h3>
-                  <p className="text-gray-600 dark:text-muted-foreground">
+                  <p className="text-foreground dark:text-muted-foreground">
                     {selectedApplicant.notes}
                   </p>
                 </div>

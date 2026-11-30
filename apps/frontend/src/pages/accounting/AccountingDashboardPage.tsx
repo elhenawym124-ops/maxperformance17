@@ -158,7 +158,7 @@ export const AccountingDashboardPage: React.FC = () => {
           <div className="p-4 rounded-xl bg-card border border-border/70 shadow-xs">
             <div className="flex items-center justify-between">
               <span className="text-xs font-medium text-muted-foreground">الالتزامات والخصوم</span>
-              <div className="p-1.5 rounded-md bg-rose-500/10 text-destructive">
+              <div className="p-1.5 rounded-md bg-destructive/10 text-destructive">
                 <Scale className="w-4 h-4" />
               </div>
             </div>
@@ -174,7 +174,7 @@ export const AccountingDashboardPage: React.FC = () => {
           <div className="p-4 rounded-xl bg-card border border-border/70 shadow-xs">
             <div className="flex items-center justify-between">
               <span className="text-xs font-medium text-muted-foreground">إجمالي الإيرادات (المبيعات)</span>
-              <div className="p-1.5 rounded-md bg-emerald-500/10 text-success">
+              <div className="p-1.5 rounded-md bg-success/10 text-success">
                 <TrendingUp className="w-4 h-4" />
               </div>
             </div>

@@ -14,7 +14,7 @@ export const PayrollKpiCards: React.FC<PayrollKpiCardsProps> = ({ summary }) => 
         <CardContent className="p-6">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-violet-100 text-sm">عدد الموظفين</p>
+              <p className="text-primary text-sm">عدد الموظفين</p>
               <h3 className="text-3xl font-bold mt-1 tabular-nums">{summary?.totalEmployees || 0}</h3>
             </div>
             <Users className="h-10 w-10 opacity-80" />
@@ -26,7 +26,7 @@ export const PayrollKpiCards: React.FC<PayrollKpiCardsProps> = ({ summary }) => 
         <CardContent className="p-6">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-purple-100 text-sm">إجمالي الرواتب</p>
+              <p className="text-primary text-sm">إجمالي الرواتب</p>
               <h3 className="text-2xl font-bold mt-1 tabular-nums">
                 {formatCurrency(summary?.totalGross || 0)}
               </h3>
@@ -40,7 +40,7 @@ export const PayrollKpiCards: React.FC<PayrollKpiCardsProps> = ({ summary }) => 
         <CardContent className="p-6">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-indigo-100 text-sm">صافي الرواتب</p>
+              <p className="text-primary text-sm">صافي الرواتب</p>
               <h3 className="text-2xl font-bold mt-1 tabular-nums">
                 {formatCurrency(summary?.totalNet || 0)}
               </h3>
@@ -54,7 +54,7 @@ export const PayrollKpiCards: React.FC<PayrollKpiCardsProps> = ({ summary }) => 
         <CardContent className="p-6">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-fuchsia-100 text-sm">الخصومات</p>
+              <p className="text-primary text-sm">الخصومات</p>
               <h3 className="text-2xl font-bold mt-1 tabular-nums">
                 {formatCurrency(summary?.totalDeductions || 0)}
               </h3>

@@ -40,7 +40,7 @@ export const LoyaltyTiersTab: React.FC<LoyaltyTiersTabProps> = ({
       {tiers.map((tier) => (
         <div
           key={tier.id}
-          className="bg-gray-50 dark:bg-muted rounded-xl p-5 border border-border shadow-sm"
+          className="bg-muted dark:bg-muted rounded-xl p-5 border border-border shadow-sm"
         >
           <div className="flex items-center gap-3 mb-4">
             <div

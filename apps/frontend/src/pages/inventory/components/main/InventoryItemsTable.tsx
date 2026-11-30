@@ -33,8 +33,8 @@ export const InventoryItemsTable: React.FC<InventoryItemsTableProps> = ({
       return {
         status: "نفد المخزون",
         color:
-          "text-rose-700 bg-destructive/10 border border-destructive/80 dark:bg-destructive/30 dark:border-destructive/50 dark:text-destructive",
-        dot: "bg-rose-500",
+          "text-destructive bg-destructive/10 border border-destructive/80 dark:bg-destructive/30 dark:border-destructive/50 dark:text-destructive",
+        dot: "bg-destructive",
       };
     }
 
@@ -42,16 +42,16 @@ export const InventoryItemsTable: React.FC<InventoryItemsTableProps> = ({
       return {
         status: "مخزون منخفض",
         color:
-          "text-amber-700 bg-warning/10 border border-warning/80 dark:bg-warning/30 dark:border-warning/50 dark:text-warning",
-        dot: "bg-amber-500",
+          "text-warning bg-warning/10 border border-warning/80 dark:bg-warning/30 dark:border-warning/50 dark:text-warning",
+        dot: "bg-warning",
       };
     }
 
     return {
       status: "متوفر",
       color:
-        "text-emerald-700 bg-success/10 border border-success/80 dark:bg-success/30 dark:border-success/50 dark:text-success",
-      dot: "bg-emerald-500",
+        "text-success bg-success/10 border border-success/80 dark:bg-success/30 dark:border-success/50 dark:text-success",
+      dot: "bg-success",
     };
   };
 
@@ -165,7 +165,7 @@ export const InventoryItemsTable: React.FC<InventoryItemsTableProps> = ({
       {/* Desktop Table (sm: and above) */}
       <div className="hidden sm:block overflow-x-auto">
         <table className="min-w-full divide-y divide-border dark:divide-border">
-          <thead className="bg-gray-50/80 dark:bg-muted">
+          <thead className="/80/80bg-muted dark:bg-muted">
             <tr>
               <th className="px-6 py-3 text-right text-xs font-medium text-muted-foreground uppercase tracking-wider">
                 المنتج / SKU
@@ -200,7 +200,7 @@ export const InventoryItemsTable: React.FC<InventoryItemsTableProps> = ({
               return (
                 <tr
                   key={item.id}
-                  className="hover:bg-gray-50/70 dark:hover:bg-muted transition-colors border-b border-border dark:border-border last:border-0"
+                  className="hover:hover:bg-muted dark:hover:bg-muted transition-colors border-b border-border dark:border-border last:border-0"
                 >
                   <td className="px-4 py-3 whitespace-nowrap">
                     <div className="text-xs sm:text-sm font-semibold text-foreground">

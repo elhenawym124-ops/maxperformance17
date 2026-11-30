@@ -37,8 +37,8 @@ export const ConsolidatorItemsSelectStep: React.FC<ConsolidatorItemsSelectStepPr
             key={item.id}
             className={`border rounded-lg p-3 cursor-pointer transition-colors ${
               selectedItems[item.id]
-                ? "border-indigo-500 bg-primary/10 dark:bg-primary/20"
-                : "border-gray-200 dark:border-border bg-card hover:border-border"
+                ? "border-primary bg-primary/10 dark:bg-primary/20"
+                : "border-border dark:border-border bg-card hover:border-border"
             }`}
             onClick={() => onToggleItem(item.id)}
           >

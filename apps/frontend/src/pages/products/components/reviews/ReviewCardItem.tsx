@@ -73,8 +73,8 @@ export const ReviewCardItem: React.FC<ReviewCardItemProps> = ({
             <span
               className={`px-2 py-0.5 rounded-full text-[11px] font-medium ${
                 review.isApproved
-                  ? "bg-emerald-500/10 text-success border border-success/20"
-                  : "bg-amber-500/10 text-warning border border-warning/20"
+                  ? "bg-success/10 text-success border border-success/20"
+                  : "bg-warning/10 text-warning border border-warning/20"
               }`}
             >
               {review.isApproved

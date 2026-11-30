@@ -106,7 +106,7 @@ export const ReceiptDocumentPreview: React.FC<ReceiptDocumentPreviewProps> = ({
             <h1 className="text-3xl font-black text-foreground mb-2">
               نموذج استلام عهدة
             </h1>
-            <p className="text-indigo-600 font-bold">
+            <p className="text-primary font-bold">
               إدارة الموارد البشرية - قسم الأصول
             </p>
           </div>
@@ -164,32 +164,32 @@ export const ReceiptDocumentPreview: React.FC<ReceiptDocumentPreviewProps> = ({
           <h4 className="text-xs font-black text-white bg-muted px-3 py-1.5 inline-block rounded mb-4">
             ثانياً: تفاصيل الأصل المستلم (العهدة)
           </h4>
-          <div className="bg-gray-50 border border-border rounded-xl p-6">
+          <div className="bg-muted border border-border rounded-xl p-6">
             <div className="grid grid-cols-2 gap-y-4 gap-x-8">
               <div className="flex justify-between items-center text-sm">
-                <span className="text-gray-500">اسم الجهاز:</span>
+                <span className="text-muted-foreground">اسم الجهاز:</span>
                 <span className="font-bold">{selectedReceipt.assetName}</span>
               </div>
               <div className="flex justify-between items-center text-sm">
-                <span className="text-gray-500">فئة الأصل:</span>
+                <span className="text-muted-foreground">فئة الأصل:</span>
                 <span className="font-bold">
                   {selectedReceipt.assetCategory}
                 </span>
               </div>
               <div className="flex justify-between items-center text-sm">
-                <span className="text-gray-500">كود الأصول:</span>
+                <span className="text-muted-foreground">كود الأصول:</span>
                 <span className="font-bold font-mono tabular-nums">
                   {selectedReceipt.assetCode}
                 </span>
               </div>
               <div className="flex justify-between items-center text-sm">
-                <span className="text-gray-500">الرقم التسلسلي:</span>
+                <span className="text-muted-foreground">الرقم التسلسلي:</span>
                 <span className="font-bold font-mono tabular-nums">
                   {selectedReceipt.assetSerial}
                 </span>
               </div>
               <div className="flex justify-between items-center text-sm pt-2 border-t border-border col-span-2">
-                <span className="text-gray-500">حالة الجهاز عند الاستلام:</span>
+                <span className="text-muted-foreground">حالة الجهاز عند الاستلام:</span>
                 <span className="font-bold text-primary">
                   {selectedReceipt.assetCondition}
                 </span>

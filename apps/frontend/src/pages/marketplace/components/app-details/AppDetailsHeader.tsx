@@ -67,7 +67,7 @@ export const AppDetailsHeader: React.FC<AppDetailsHeaderProps> = ({ app, onBack 
         )}
         {app.rating > 0 && (
           <span className="inline-flex items-center gap-1 text-warning">
-            <Star size={12} className="fill-amber-500 text-warning" />
+            <Star size={12} className="fill-warning text-warning" />
             {app.rating.toFixed(1)}
             <span className="font-normal text-muted-foreground">({formatNumber(app.reviewCount)})</span>
           </span>
@@ -93,7 +93,7 @@ export const AppDetailsHeader: React.FC<AppDetailsHeaderProps> = ({ app, onBack 
           <div className="min-w-[120px] flex-1 border-l border-border/60 py-3.5 ps-4">
             <dt className="mb-0.5 text-[11px] font-semibold text-muted-foreground">التجربة</dt>
             <dd className="inline-flex items-center gap-1.5 text-[15px] font-bold text-foreground">
-              <Clock size={13} className="text-emerald-600" />
+              <Clock size={13} className="text-success" />
               تجربة {app.trialDays} يوم
             </dd>
           </div>

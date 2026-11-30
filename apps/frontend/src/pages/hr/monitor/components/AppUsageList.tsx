@@ -67,12 +67,12 @@ export const AppUsageList: React.FC<AppUsageListProps> = ({
           }}
           className={`inline-flex items-center gap-1 rounded px-2 py-0.5 text-[11px] font-medium transition active:scale-95 ${
             currentCat === 'productive'
-              ? 'bg-emerald-50 text-success border border-success dark:border-transparent dark:bg-success/15 dark:text-success hover:bg-success dark:hover:bg-success/25'
+              ? 'bg-success/10 text-success border border-success dark:border-transparent dark:bg-success/15 dark:text-success hover:bg-success dark:hover:bg-success/25'
               : currentCat === 'unproductive'
-              ? 'bg-rose-50 text-destructive border border-destructive dark:border-transparent dark:bg-destructive/15 dark:text-destructive hover:bg-destructive dark:hover:bg-destructive/25'
+              ? 'bg-destructive/10 text-destructive border border-destructive dark:border-transparent dark:bg-destructive/15 dark:text-destructive hover:bg-destructive dark:hover:bg-destructive/25'
               : currentCat === 'neutral'
               ? 'bg-muted text-foreground border border-border/50 dark:border-transparent dark:bg-muted dark:text-muted-foreground hover:bg-muted/80 dark:hover:bg-muted'
-              : 'bg-sky-50 text-info border border-info dark:border-transparent dark:bg-info/15 dark:text-info hover:bg-info dark:hover:bg-info/25'
+              : 'bg-info/10 text-info border border-info dark:border-transparent dark:bg-info/15 dark:text-info hover:bg-info dark:hover:bg-info/25'
           }`}
           title="انقر لتغيير تصنيف إنتاجية هذا التطبيق"
         >
@@ -194,12 +194,12 @@ export const AppUsageList: React.FC<AppUsageListProps> = ({
                   <div
                     className={`h-full rounded-full transition-all duration-300 ${
                       currentCat === 'productive'
-                        ? 'bg-emerald-500'
+                        ? 'bg-success'
                         : currentCat === 'unproductive'
-                        ? 'bg-rose-500'
+                        ? 'bg-destructive'
                         : currentCat === 'neutral'
-                        ? 'bg-zinc-500'
-                        : 'bg-sky-500'
+                        ? 'bg-muted'
+                        : 'bg-info'
                     }`}
                     style={{ width: `${barWidth}%` }}
                   />

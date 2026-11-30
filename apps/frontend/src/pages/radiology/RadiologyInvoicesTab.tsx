@@ -11,10 +11,10 @@ interface RadiologyInvoice {
 }
 
 const STATUS: Record<string, { label: string; color: string }> = {
-  UNPAID: { label: "radiology.invoices.unpaid", color: "bg-red-100 text-destructive" },
-  PARTIAL: { label: "radiology.invoices.partial", color: "bg-yellow-100 text-warning" },
-  PAID: { label: "radiology.invoices.paidLabel", color: "bg-green-100 text-success" },
-  REFUNDED: { label: "radiology.invoices.refunded", color: "bg-gray-100 text-foreground" },
+  UNPAID: { label: "radiology.invoices.unpaid", color: "bg-destructive text-destructive" },
+  PARTIAL: { label: "radiology.invoices.partial", color: "bg-warning text-warning" },
+  PAID: { label: "radiology.invoices.paidLabel", color: "bg-success text-success" },
+  REFUNDED: { label: "radiology.invoices.refunded", color: "bg-muted text-foreground" },
 };
 
 const fmtMoney = (n?: number, currency = "") => (n != null ? `${Number(n).toFixed(2)} ${currency}` : `0.00 ${currency}`);

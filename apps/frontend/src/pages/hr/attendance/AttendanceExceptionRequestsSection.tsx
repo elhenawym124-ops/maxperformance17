@@ -129,14 +129,14 @@ export const AttendanceExceptionRequestsSection: React.FC<AttendanceExceptionReq
 
   return (
     <>
-      <Card className="border-indigo-100 bg-gradient-to-l from-primary/70 via-white to-white dark:from-primary/20 dark:via-gray-800 dark:to-gray-800 dark:border-primary/40 shadow-sm">
+      <Card className="border-primary bg-gradient-to-l from-primary/70 via-white to-white dark:from-primary/20 dark:via-gray-800 dark:to-gray-800 dark:border-primary/40 shadow-sm">
         <CardHeader className="pb-3 flex flex-row items-center justify-between">
           <div className="space-y-1">
             <CardTitle className="text-base flex items-center gap-2">
               <ShieldAlert className="h-5 w-5 text-primary" />
               <span>طلبات استثناء البصمة</span>
               {requests.length > 0 && (
-                <Badge variant="secondary" className="bg-amber-100 text-warning dark:bg-warning/40 dark:text-warning font-mono">
+                <Badge variant="secondary" className="bg-warning text-warning dark:bg-warning/40 dark:text-warning font-mono">
                   {requests.length} معلق
                 </Badge>
               )}
@@ -192,7 +192,7 @@ export const AttendanceExceptionRequestsSection: React.FC<AttendanceExceptionReq
                       : "-";
 
                     return (
-                      <tr key={req.id} className="hover:bg-gray-50/50 dark:hover:bg-muted">
+                      <tr key={req.id} className="hover:hover:bg-muted dark:hover:bg-muted">
                         <td className="p-3 font-semibold text-foreground">
                           <div>{req.employeeName || "موظف"}</div>
                           {req.employee?.department?.name && (
@@ -214,7 +214,7 @@ export const AttendanceExceptionRequestsSection: React.FC<AttendanceExceptionReq
                               {req.distanceMeters} م
                             </span>
                           ) : (
-                            <span className="text-gray-400">-</span>
+                            <span className="text-muted-foreground">-</span>
                           )}
                         </td>
                         <td className="p-3 font-mono">
@@ -224,7 +224,7 @@ export const AttendanceExceptionRequestsSection: React.FC<AttendanceExceptionReq
                               ±{req.accuracyMeters} م
                             </span>
                           ) : (
-                            <span className="text-gray-400">-</span>
+                            <span className="text-muted-foreground">-</span>
                           )}
                         </td>
                         <td className="p-3 font-mono text-[11px] text-muted-foreground">
@@ -234,7 +234,7 @@ export const AttendanceExceptionRequestsSection: React.FC<AttendanceExceptionReq
                               {req.clientIp}
                             </span>
                           ) : (
-                            <span className="text-gray-400">-</span>
+                            <span className="text-muted-foreground">-</span>
                           )}
                         </td>
                         <td className="p-3 max-w-xs text-foreground">
@@ -346,8 +346,8 @@ export const AttendanceExceptionRequestsSection: React.FC<AttendanceExceptionReq
               disabled={submitting}
               className={
                 decisionAction === "APPROVED"
-                  ? "bg-emerald-600 hover:bg-success text-white"
-                  : "bg-red-600 hover:bg-destructive text-white"
+                  ? "bg-success hover:bg-success text-white"
+                  : "bg-destructive hover:bg-destructive text-white"
               }
             >
               {submitting ? (

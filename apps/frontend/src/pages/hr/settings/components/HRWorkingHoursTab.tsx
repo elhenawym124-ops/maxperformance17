@@ -88,7 +88,7 @@ export const HRWorkingHoursTab: React.FC<HRWorkingHoursTabProps> = ({
                 .map((day) => (
                   <Badge
                     key={day.value}
-                    className="bg-emerald-100 text-success dark:bg-success/40 dark:text-success border-success px-3 py-1 font-medium"
+                    className="bg-success text-success dark:bg-success/40 dark:text-success border-success px-3 py-1 font-medium"
                   >
                     {day.label} (راحة أسبوعية)
                   </Badge>
@@ -106,9 +106,9 @@ export const HRWorkingHoursTab: React.FC<HRWorkingHoursTabProps> = ({
         </div>
 
         <div className="col-span-2">
-          <div className="bg-blue-50 dark:bg-primary/20 border border-primary dark:border-primary rounded-lg p-4">
+          <div className="bg-primary/10 dark:bg-primary/20 border border-primary dark:border-primary rounded-lg p-4">
             <div className="flex items-start gap-3">
-              <div className="text-blue-600 dark:text-primary mt-0.5">
+              <div className="text-primary dark:text-primary mt-0.5">
                 <Info className="w-5 h-5" />
               </div>
               <div>

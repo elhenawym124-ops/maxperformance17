@@ -43,18 +43,18 @@ export interface MetaSessionOption {
 
 export const categoryBadgeClasses: Record<string, string> = {
   ORDERS:
-    "border-blue-300/70 bg-primary/10 text-primary dark:border-primary/40 dark:text-primary",
+    "border-primary/70 bg-primary/10 text-primary dark:border-primary/40 dark:text-primary",
   PRODUCTS:
-    "border-violet-300/70 bg-primary/10 text-primary dark:border-primary/40 dark:text-primary",
+    "border-primary/70 bg-primary/10 text-primary dark:border-primary/40 dark:text-primary",
   MARKETING:
-    "border-pink-300/70 bg-primary/10 text-primary dark:border-primary/40 dark:text-primary",
+    "border-primary/70 bg-primary/10 text-primary dark:border-primary/40 dark:text-primary",
   CUSTOMER:
-    "border-sky-300/70 bg-info/10 text-info dark:border-info/40 dark:text-info",
+    "border-info/70 bg-info/10 text-info dark:border-info/40 dark:text-info",
   ABANDONED_CART:
-    "border-orange-300/70 bg-warning/10 text-warning dark:border-warning/40 dark:text-warning",
-  HR: "border-teal-300/70 bg-success/10 text-success dark:border-success/40 dark:text-success",
+    "border-warning/70 bg-warning/10 text-warning dark:border-warning/40 dark:text-warning",
+  HR: "border-success/70 bg-success/10 text-success dark:border-success/40 dark:text-success",
   SYSTEM:
-    "border-slate-300/70 bg-muted text-foreground dark:border-border dark:text-muted-foreground",
+    "/70/70border-border bg-muted text-foreground dark:border-border dark:text-muted-foreground",
 };
 
 export const SUPER_ADMIN_EVENT_TYPES = [

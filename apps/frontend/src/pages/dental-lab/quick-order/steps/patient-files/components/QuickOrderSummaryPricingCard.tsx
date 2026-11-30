@@ -42,39 +42,39 @@ export function QuickOrderSummaryPricingCard({
       </div>
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-foreground">
         <div>
-          <span className="text-gray-400">الطبيب: </span>
+          <span className="text-muted-foreground">الطبيب: </span>
           {selectedDoctor?.name || "—"}
         </div>
         <div>
-          <span className="text-gray-400">الخدمة: </span>
+          <span className="text-muted-foreground">الخدمة: </span>
           {primaryWorkType?.name || "—"}
         </div>
         <div>
-          <span className="text-gray-400">الأسنان: </span>
+          <span className="text-muted-foreground">الأسنان: </span>
           {selectedTeeth.length > 0 ? selectedTeeth.join(", ") : "—"}
         </div>
         <div>
-          <span className="text-gray-400">عدد الوحدات: </span>
+          <span className="text-muted-foreground">عدد الوحدات: </span>
           <span className="font-mono tabular-nums">{unitsCount}</span>
         </div>
         <div>
-          <span className="text-gray-400">اللون: </span>
+          <span className="text-muted-foreground">اللون: </span>
           {customShade || shade || "غير محدد"}
         </div>
         <div>
-          <span className="text-gray-400">الخصم: </span>
+          <span className="text-muted-foreground">الخصم: </span>
           <span className="font-mono tabular-nums">{fmtMoney(discount)} ج.م</span>
         </div>
         <div>
-          <span className="text-gray-400">الأولوية: </span>
+          <span className="text-muted-foreground">الأولوية: </span>
           {PRIORITY_CONFIG[priority]?.label || priority}
         </div>
         <div>
-          <span className="text-gray-400">تاريخ التسليم: </span>
+          <span className="text-muted-foreground">تاريخ التسليم: </span>
           <span className="font-mono tabular-nums">{dueDate || "غير محدد"}</span>
         </div>
         <div>
-          <span className="text-gray-400">الفني المسند: </span>
+          <span className="text-muted-foreground">الفني المسند: </span>
           {technicians.find((t) => t.id === selectedTechnicianId)?.name || "غير مسند"}
         </div>
       </div>

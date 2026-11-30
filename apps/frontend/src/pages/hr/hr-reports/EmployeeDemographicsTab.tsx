@@ -22,17 +22,17 @@ export const EmployeeDemographicsTab: React.FC = () => {
     <TabsContent value="employee" className="space-y-6">
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <Card className="p-6">
-          <p className="text-gray-500 text-sm">متوسط العمر</p>
+          <p className="text-muted-foreground text-sm">متوسط العمر</p>
           <p className="text-3xl font-bold mt-1 font-mono tabular-nums">29 عام</p>
         </Card>
         <Card className="p-6">
-          <p className="text-gray-500 text-sm">التوازن الجندري</p>
+          <p className="text-muted-foreground text-sm">التوازن الجندري</p>
           <p className="text-3xl font-bold mt-1 font-mono tabular-nums">
             65% ذكور / 35% إناث
           </p>
         </Card>
         <Card className="p-6">
-          <p className="text-gray-500 text-sm">متوسط الأقدمية</p>
+          <p className="text-muted-foreground text-sm">متوسط الأقدمية</p>
           <p className="text-3xl font-bold mt-1 font-mono tabular-nums">1.8 عام</p>
         </Card>
       </div>

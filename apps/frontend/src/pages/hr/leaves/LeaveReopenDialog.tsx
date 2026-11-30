@@ -48,14 +48,14 @@ export const LeaveReopenDialog: React.FC<LeaveReopenDialogProps> = ({
           {selectedRequest && (
             <div className="space-y-3">
               <div className="flex justify-between items-center">
-                <span className="text-gray-500">{t("employee.leaves.employee")}:</span>
+                <span className="text-muted-foreground">{t("employee.leaves.employee")}:</span>
                 <span className="font-medium">
                   {selectedRequest.employee?.firstName}{" "}
                   {selectedRequest.employee?.lastName}
                 </span>
               </div>
               <div className="flex justify-between items-center">
-                <span className="text-gray-500">{t("employee.leaves.leaveType")}:</span>
+                <span className="text-muted-foreground">{t("employee.leaves.leaveType")}:</span>
                 <span>
                   {leaveTypeConfig[selectedRequest.type]?.labelKey
                     ? t(leaveTypeConfig[selectedRequest.type].labelKey)
@@ -63,14 +63,14 @@ export const LeaveReopenDialog: React.FC<LeaveReopenDialogProps> = ({
                 </span>
               </div>
               <div className="flex justify-between items-center">
-                <span className="text-gray-500">{t("employee.leaves.duration")}:</span>
+                <span className="text-muted-foreground">{t("employee.leaves.duration")}:</span>
                 <span className="font-mono tabular-nums">
                   {selectedRequest.totalDays} {t("employee.leaves.day")}
                 </span>
               </div>
               <div className="flex justify-between items-center">
-                <span className="text-gray-500">{t("employee.leaves.rejectReasonLabel")}:</span>
-                <span className="text-red-600">
+                <span className="text-muted-foreground">{t("employee.leaves.rejectReasonLabel")}:</span>
+                <span className="text-destructive">
                   {selectedRequest.rejectionReason}
                 </span>
               </div>
@@ -88,7 +88,7 @@ export const LeaveReopenDialog: React.FC<LeaveReopenDialogProps> = ({
           <Button
             variant="default"
             onClick={onConfirmReopen}
-            className="bg-amber-600 hover:bg-warning"
+            className="bg-warning hover:bg-warning"
           >
             {t("employee.leaves.reopenButton")}
           </Button>

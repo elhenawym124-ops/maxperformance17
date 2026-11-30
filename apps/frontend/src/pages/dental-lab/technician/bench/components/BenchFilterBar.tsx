@@ -39,8 +39,8 @@ export const BenchFilterBar: React.FC<BenchFilterBarProps> = ({
           onClick={() => onFilterChange("ALL")}
           className={`px-3 py-1.5 rounded-lg font-bold transition whitespace-nowrap ${
             filterPriority === "ALL"
-              ? "bg-gray-900 text-white dark:bg-white dark:text-foreground"
-              : "bg-gray-100 dark:bg-muted text-muted-foreground hover:bg-muted"
+              ? "bg-muted text-white dark:bg-white dark:text-foreground"
+              : "bg-muted dark:bg-muted text-muted-foreground hover:bg-muted"
           }`}
         >
           الكل (<span className="tabular-nums font-mono">{totalCount}</span>)
@@ -51,10 +51,10 @@ export const BenchFilterBar: React.FC<BenchFilterBarProps> = ({
           onClick={() => onFilterChange("OVERDUE")}
           className={`px-3 py-1.5 rounded-lg font-bold flex items-center gap-1 transition whitespace-nowrap ${
             filterPriority === "OVERDUE"
-              ? "bg-rose-600 text-white"
+              ? "bg-destructive text-white"
               : overdueCount > 0
-              ? "bg-rose-50 dark:bg-destructive/40 text-destructive dark:text-destructive border border-destructive dark:border-destructive hover:bg-destructive"
-              : "bg-gray-100 dark:bg-muted text-muted-foreground"
+              ? "bg-destructive/10 dark:bg-destructive/40 text-destructive dark:text-destructive border border-destructive dark:border-destructive hover:bg-destructive"
+              : "bg-muted dark:bg-muted text-muted-foreground"
           }`}
         >
           <AlertTriangle className="w-3.5 h-3.5" />
@@ -68,8 +68,8 @@ export const BenchFilterBar: React.FC<BenchFilterBarProps> = ({
           onClick={() => onFilterChange("URGENT")}
           className={`px-3 py-1.5 rounded-lg font-bold flex items-center gap-1 transition whitespace-nowrap ${
             filterPriority === "URGENT"
-              ? "bg-amber-600 text-white"
-              : "bg-gray-100 dark:bg-muted text-muted-foreground hover:bg-muted"
+              ? "bg-warning text-white"
+              : "bg-muted dark:bg-muted text-muted-foreground hover:bg-muted"
           }`}
         >
           <Flame className="w-3.5 h-3.5 text-warning" />
@@ -81,8 +81,8 @@ export const BenchFilterBar: React.FC<BenchFilterBarProps> = ({
           onClick={() => onFilterChange("SCAN")}
           className={`px-3 py-1.5 rounded-lg font-bold flex items-center gap-1 transition whitespace-nowrap ${
             filterPriority === "SCAN"
-              ? "bg-indigo-600 text-white"
-              : "bg-gray-100 dark:bg-muted text-muted-foreground hover:bg-muted"
+              ? "bg-primary text-white"
+              : "bg-muted dark:bg-muted text-muted-foreground hover:bg-muted"
           }`}
         >
           <Box className="w-3.5 h-3.5 text-primary" />
@@ -110,7 +110,7 @@ export const BenchFilterBar: React.FC<BenchFilterBarProps> = ({
             className={`p-1.5 rounded ${
               viewMode === "CARDS"
                 ? "bg-card text-primary shadow-xs"
-                : "text-gray-400 hover:text-foreground"
+                : "text-muted-foreground hover:text-foreground"
             }`}
             title="عرض البطاقات التفاعلية"
           >
@@ -122,7 +122,7 @@ export const BenchFilterBar: React.FC<BenchFilterBarProps> = ({
             className={`p-1.5 rounded ${
               viewMode === "TABLE"
                 ? "bg-card text-primary shadow-xs"
-                : "text-gray-400 hover:text-foreground"
+                : "text-muted-foreground hover:text-foreground"
             }`}
             title="عرض الجدول السريع"
           >

@@ -23,7 +23,7 @@ import { DateInput } from '../../../components/ui/DateInput';
 
 const PreviewBadge: React.FC<{ label: string; tone?: string }> = ({
   label,
-  tone = "border-slate-200 bg-muted text-foreground dark:border-border dark:bg-muted dark:text-muted-foreground",
+  tone = "border-border bg-muted text-foreground dark:border-border dark:bg-muted dark:text-muted-foreground",
 }) => (
   <span className={`inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-medium ${tone}`}>
     {label}
@@ -130,8 +130,8 @@ const WorkReportFormPreview: React.FC = () => {
                   label={form.isActive ? "مفعل" : "غير مفعل"}
                   tone={
                     form.isActive
-                      ? "border-emerald-200 bg-success/10 text-success dark:border-success/60 dark:bg-success/30 dark:text-success"
-                      : "border-amber-200 bg-warning/10 text-warning dark:border-warning/60 dark:bg-warning/30 dark:text-warning"
+                      ? "border-success bg-success/10 text-success dark:border-success/60 dark:bg-success/30 dark:text-success"
+                      : "border-warning bg-warning/10 text-warning dark:border-warning/60 dark:bg-warning/30 dark:text-warning"
                   }
                 />
                 <PreviewBadge label={context.period.cadence} />
@@ -146,7 +146,7 @@ const WorkReportFormPreview: React.FC = () => {
           <div className="flex flex-wrap items-center gap-3">
             <label className="flex items-center gap-3 rounded-xl border border-border bg-white px-4 py-3 text-sm dark:border-border dark:bg-muted">
               <CalendarDays className="h-4 w-4 text-muted-foreground" />
-              <span className="text-slate-500 dark:text-muted-foreground">تاريخ المعاينة</span>
+              <span className="text-muted-foreground dark:text-muted-foreground">تاريخ المعاينة</span>
               <DateInput
                 value={previewDate}
                 onChange={(event) => setPreviewDate(event.target.value)}
@@ -235,7 +235,7 @@ const WorkReportFormPreview: React.FC = () => {
                           {field.isRequired ? (
                             <PreviewBadge
                               label="مطلوب"
-                              tone="border-rose-200 bg-destructive/10 text-destructive dark:border-destructive/60 dark:bg-destructive/30 dark:text-destructive"
+                              tone="border-destructive bg-destructive/10 text-destructive dark:border-destructive/60 dark:bg-destructive/30 dark:text-destructive"
                             />
                           ) : null}
                         </div>
@@ -251,7 +251,7 @@ const WorkReportFormPreview: React.FC = () => {
                       {field.sourceType === "MANUAL" ? (
                         <div className="space-y-2">
                           <div className="text-xs text-muted-foreground">حقل قابل للتعبئة</div>
-                          <div className="text-slate-500 dark:text-muted-foreground">
+                          <div className="text-muted-foreground dark:text-muted-foreground">
                             {field.placeholder || "سيظهر هنا إدخال الموظف."}
                           </div>
                         </div>

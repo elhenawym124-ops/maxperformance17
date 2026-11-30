@@ -267,7 +267,7 @@ export default function UpsellPlanner() {
 
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-2 sm:gap-3">
-            <div className="p-2 sm:p-2.5 bg-warning dark:bg-warning/30 rounded-xl">
+            <div className="p-2 sm:p-2.5 bg-warning/10 rounded-xl">
               <ArrowTrendingUpIcon className="w-6 h-6 sm:w-7 sm:h-7 text-warning dark:text-warning" />
             </div>
             <div>
@@ -367,7 +367,7 @@ export default function UpsellPlanner() {
                   {alerts.map((alert, i) => {
                     const colors = {
                       success: "bg-success/10 border-success dark:border-success text-success dark:text-success",
-                      warn: "bg-yellow-50 dark:bg-warning/20 border-warning dark:border-warning text-warning dark:text-warning",
+                      warn: "bg-warning/10 dark:bg-warning/20 border-warning dark:border-warning text-warning dark:text-warning",
                       error: "bg-destructive/10 border-destructive dark:border-destructive text-destructive dark:text-destructive",
                     };
                     const icons = {

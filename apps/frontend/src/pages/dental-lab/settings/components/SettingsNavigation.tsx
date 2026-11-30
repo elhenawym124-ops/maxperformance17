@@ -33,7 +33,7 @@ export function SettingsNavigation({
               aria-current={activeSection === section.id ? "page" : undefined}
               className={`flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
                 activeSection === section.id
-                  ? "bg-blue-600 text-white shadow-sm"
+                  ? "bg-primary text-white shadow-sm"
                   : "text-muted-foreground hover:bg-muted"
               }`}
             >
@@ -42,7 +42,7 @@ export function SettingsNavigation({
               {sectionDirty && (
                 <span
                   className={`ms-auto w-1.5 h-1.5 shrink-0 rounded-full ${
-                    activeSection === section.id ? "bg-white" : "bg-amber-500"
+                    activeSection === section.id ? "bg-white" : "bg-warning"
                   }`}
                   title={t("dentalLab.settings.unsavedChanges")}
                 />

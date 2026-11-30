@@ -126,7 +126,7 @@ const PriceHistory: React.FC = () => {
               <select
                 value={selectedProduct}
                 onChange={e => setSelectedProduct(e.target.value)}
-                className="w-full text-xs h-9 px-3 pr-8 rounded-lg border border-border/70 bg-card text-foreground focus:outline-none focus:ring-1 focus:ring-primary font-medium"
+                className="w-full text-xs h-9 px-3 pe-8 rounded-lg border border-border/70 bg-card text-foreground focus:outline-none focus:ring-1 focus:ring-primary font-medium"
               >
                 <option value="">{t('competitors.selectProduct')}...</option>
                 {products.map(p => (
@@ -138,7 +138,7 @@ const PriceHistory: React.FC = () => {
             </div>
 
             {competitor && (
-              <div className="hidden sm:flex items-center gap-1.5 pl-2 border-l border-border/60">
+              <div className="hidden sm:flex items-center gap-1.5 ps-2 border-l border-border/60">
                 <CompetitorStatusBar
                   currentStatus={competitor.status || 'NEW'}
                   competitorId={competitor.id}
@@ -179,9 +179,9 @@ const PriceHistory: React.FC = () => {
               </div>
               <div className={`text-2xl font-bold font-mono tabular-nums flex items-center gap-1 mt-1 ${
                 trend === 'up'
-                  ? 'text-destructive dark:text-rose-400'
+                  ? 'text-destructive dark:text-destructive'
                   : trend === 'down'
-                  ? 'text-success dark:text-emerald-400'
+                  ? 'text-success dark:text-success'
                   : 'text-muted-foreground'
               }`}>
                 {trend === 'up' ? <TrendingUp size={18} /> : trend === 'down' ? <TrendingDown size={18} /> : <Minus size={18} />}

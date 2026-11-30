@@ -680,14 +680,14 @@ export interface CasesListResult {
 }
 
 export const CASE_STATUSES: { id: DentalCaseStatus; label: string; color: string; barColor: string; dotColor: string }[] = [
-  { id: "RECEIVED", label: "وصل", color: "bg-gray-100 text-foreground dark:bg-muted dark:text-muted-foreground", barColor: "#9ca3af", dotColor: "bg-gray-400" },
-  { id: "DESIGN", label: "تصميم", color: "bg-blue-100 text-primary dark:bg-primary/40 dark:text-primary", barColor: "#3b82f6", dotColor: "bg-blue-500" },
-  { id: "MANUFACTURING", label: "تصنيع", color: "bg-indigo-100 text-primary dark:bg-primary/40 dark:text-primary", barColor: "#6366f1", dotColor: "bg-indigo-500" },
-  { id: "OUTSOURCED", label: "بره المعمل", color: "bg-amber-100 text-warning dark:bg-warning/40 dark:text-warning", barColor: "#f59e0b", dotColor: "bg-amber-500" },
-  { id: "QC", label: "فحص جودة", color: "bg-yellow-100 text-warning dark:bg-warning/40 dark:text-warning", barColor: "#eab308", dotColor: "bg-yellow-500" },
-  { id: "READY", label: "جاهز للتسليم", color: "bg-green-100 text-success dark:bg-success/40 dark:text-success", barColor: "#22c55e", dotColor: "bg-green-500" },
-  { id: "DELIVERED", label: "اتسلم", color: "bg-teal-100 text-success dark:bg-success/40 dark:text-success", barColor: "#14b8a6", dotColor: "bg-teal-500" },
-  { id: "CLOSED", label: "مقفول", color: "bg-gray-200 text-foreground dark:bg-muted dark:text-muted-foreground", barColor: "#6b7280", dotColor: "bg-gray-500" },
+  { id: "RECEIVED", label: "وصل", color: "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground", barColor: "#9ca3af", dotColor: "bg-muted" },
+  { id: "DESIGN", label: "تصميم", color: "bg-primary text-primary dark:bg-primary/40 dark:text-primary", barColor: "#3b82f6", dotColor: "bg-primary" },
+  { id: "MANUFACTURING", label: "تصنيع", color: "bg-primary text-primary dark:bg-primary/40 dark:text-primary", barColor: "#6366f1", dotColor: "bg-primary" },
+  { id: "OUTSOURCED", label: "بره المعمل", color: "bg-warning text-warning dark:bg-warning/40 dark:text-warning", barColor: "#f59e0b", dotColor: "bg-warning" },
+  { id: "QC", label: "فحص جودة", color: "bg-warning text-warning dark:bg-warning/40 dark:text-warning", barColor: "#eab308", dotColor: "bg-warning" },
+  { id: "READY", label: "جاهز للتسليم", color: "bg-success text-success dark:bg-success/40 dark:text-success", barColor: "#22c55e", dotColor: "bg-success" },
+  { id: "DELIVERED", label: "اتسلم", color: "bg-success text-success dark:bg-success/40 dark:text-success", barColor: "#14b8a6", dotColor: "bg-success" },
+  { id: "CLOSED", label: "مقفول", color: "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground", barColor: "#6b7280", dotColor: "bg-muted" },
 ];
 
 export const CASE_STATUS_MAP: Record<string, { label: string; color: string }> = CASE_STATUSES.reduce(
@@ -730,41 +730,41 @@ export const nextStatusOf = (status: string): DentalCaseStatus | null => {
 };
 
 export const PRIORITY_CONFIG: Record<DentalCasePriority, { label: string; color: string }> = {
-  NORMAL: { label: "عادي", color: "bg-gray-100 text-foreground dark:bg-muted dark:text-muted-foreground" },
-  URGENT: { label: "مستعجل", color: "bg-amber-100 text-warning dark:bg-warning/40 dark:text-warning" },
-  STAT: { label: "استعجالي جداً", color: "bg-red-100 text-destructive dark:bg-destructive/40 dark:text-destructive" },
+  NORMAL: { label: "عادي", color: "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground" },
+  URGENT: { label: "مستعجل", color: "bg-warning text-warning dark:bg-warning/40 dark:text-warning" },
+  STAT: { label: "استعجالي جداً", color: "bg-destructive text-destructive dark:bg-destructive/40 dark:text-destructive" },
 };
 
 export const ROLE_CONFIG: Record<string, { label: string; color: string }> = {
-  CAD_DESIGNER: { label: "مصمم CAD/CAM", color: "bg-blue-100 text-primary dark:bg-primary/40 dark:text-primary" },
-  CERAMIST: { label: "فني خزف وبورسلين", color: "bg-purple-100 text-primary dark:bg-primary/40 dark:text-primary" },
-  MODEL_WAX: { label: "فني شمع وموديلات", color: "bg-amber-100 text-warning dark:bg-warning/40 dark:text-warning" },
-  METAL_CASTING: { label: "فني ميتال وكاستينج", color: "bg-slate-100 text-foreground dark:bg-muted dark:text-muted-foreground" },
-  FINISHING_POLISHING: { label: "فني فينشنج وتلميع", color: "bg-teal-100 text-success dark:bg-success/40 dark:text-success" },
-  QC_INSPECTOR: { label: "مراقب جودة", color: "bg-emerald-100 text-success dark:bg-success/40 dark:text-success" },
-  RECEPTION_LOGISTICS: { label: "استقبال ولوجستيات", color: "bg-sky-100 text-info dark:bg-info/40 dark:text-info" },
-  SUPERVISOR: { label: "مشرف المعمل", color: "bg-rose-100 text-destructive dark:bg-destructive/40 dark:text-destructive" },
-  GENERAL_TECHNICIAN: { label: "فني أسنان عام", color: "bg-indigo-100 text-primary dark:bg-primary/40 dark:text-primary" },
+  CAD_DESIGNER: { label: "مصمم CAD/CAM", color: "bg-primary text-primary dark:bg-primary/40 dark:text-primary" },
+  CERAMIST: { label: "فني خزف وبورسلين", color: "bg-primary text-primary dark:bg-primary/40 dark:text-primary" },
+  MODEL_WAX: { label: "فني شمع وموديلات", color: "bg-warning text-warning dark:bg-warning/40 dark:text-warning" },
+  METAL_CASTING: { label: "فني ميتال وكاستينج", color: "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground" },
+  FINISHING_POLISHING: { label: "فني فينشنج وتلميع", color: "bg-success text-success dark:bg-success/40 dark:text-success" },
+  QC_INSPECTOR: { label: "مراقب جودة", color: "bg-success text-success dark:bg-success/40 dark:text-success" },
+  RECEPTION_LOGISTICS: { label: "استقبال ولوجستيات", color: "bg-info text-info dark:bg-info/40 dark:text-info" },
+  SUPERVISOR: { label: "مشرف المعمل", color: "bg-destructive text-destructive dark:bg-destructive/40 dark:text-destructive" },
+  GENERAL_TECHNICIAN: { label: "فني أسنان عام", color: "bg-primary text-primary dark:bg-primary/40 dark:text-primary" },
   // Backward compatibility
-  RECEPTION: { label: "استقبال ولوجستيات", color: "bg-sky-100 text-info dark:bg-info/40 dark:text-info" },
-  CAD: { label: "مصمم CAD/CAM", color: "bg-blue-100 text-primary dark:bg-primary/40 dark:text-primary" },
-  TECHNICIAN: { label: "فني أسنان عام", color: "bg-indigo-100 text-primary dark:bg-primary/40 dark:text-primary" },
-  QC: { label: "مراقب جودة QC", color: "bg-emerald-100 text-success dark:bg-success/40 dark:text-success" },
+  RECEPTION: { label: "استقبال ولوجستيات", color: "bg-info text-info dark:bg-info/40 dark:text-info" },
+  CAD: { label: "مصمم CAD/CAM", color: "bg-primary text-primary dark:bg-primary/40 dark:text-primary" },
+  TECHNICIAN: { label: "فني أسنان عام", color: "bg-primary text-primary dark:bg-primary/40 dark:text-primary" },
+  QC: { label: "مراقب جودة QC", color: "bg-success text-success dark:bg-success/40 dark:text-success" },
 };
 
 export const PAYMENT_STATUS_MAP: Record<DentalPaymentStatus, { label: string; color: string }> = {
-  UNPAID: { label: "مش مدفوعة", color: "bg-red-100 text-destructive dark:bg-destructive/40 dark:text-destructive" },
-  PARTIAL: { label: "مدفوعة جزئياً", color: "bg-amber-100 text-warning dark:bg-warning/40 dark:text-warning" },
-  PAID: { label: "مدفوعة", color: "bg-green-100 text-success dark:bg-success/40 dark:text-success" },
+  UNPAID: { label: "مش مدفوعة", color: "bg-destructive text-destructive dark:bg-destructive/40 dark:text-destructive" },
+  PARTIAL: { label: "مدفوعة جزئياً", color: "bg-warning text-warning dark:bg-warning/40 dark:text-warning" },
+  PAID: { label: "مدفوعة", color: "bg-success text-success dark:bg-success/40 dark:text-success" },
 };
 
 export const INVOICE_STATUS_MAP: Record<string, { label: string; color: string }> = {
-  OPEN: { label: "غير مسددة", color: "bg-red-100 text-destructive dark:bg-destructive/40 dark:text-destructive" },
-  UNPAID: { label: "غير مسددة", color: "bg-red-100 text-destructive dark:bg-destructive/40 dark:text-destructive" },
-  PARTIAL: { label: "مسددة جزئياً", color: "bg-amber-100 text-warning dark:bg-warning/40 dark:text-warning" },
-  PAID: { label: "مسددة", color: "bg-green-100 text-success dark:bg-success/40 dark:text-success" },
-  VOID: { label: "ملغاة", color: "bg-gray-100 text-foreground dark:bg-muted dark:text-muted-foreground" },
-  CANCELLED: { label: "ملغاة", color: "bg-gray-100 text-foreground dark:bg-muted dark:text-muted-foreground" },
+  OPEN: { label: "غير مسددة", color: "bg-destructive text-destructive dark:bg-destructive/40 dark:text-destructive" },
+  UNPAID: { label: "غير مسددة", color: "bg-destructive text-destructive dark:bg-destructive/40 dark:text-destructive" },
+  PARTIAL: { label: "مسددة جزئياً", color: "bg-warning text-warning dark:bg-warning/40 dark:text-warning" },
+  PAID: { label: "مسددة", color: "bg-success text-success dark:bg-success/40 dark:text-success" },
+  VOID: { label: "ملغاة", color: "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground" },
+  CANCELLED: { label: "ملغاة", color: "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground" },
 };
 
 export const VITA_SHADES = [
@@ -791,10 +791,10 @@ export const CASE_INTENTS = [
 ];
 
 export const STAGE_STATUS_MAP: Record<string, { label: string; color: string }> = {
-  PENDING: { label: "مستنى", color: "bg-gray-100 text-foreground dark:bg-muted dark:text-muted-foreground" },
-  IN_PROGRESS: { label: "بيشتغل", color: "bg-blue-100 text-primary dark:bg-primary/40 dark:text-primary" },
-  COMPLETED: { label: "خلصت", color: "bg-green-100 text-success dark:bg-success/40 dark:text-success" },
-  SKIPPED: { label: "تخطيت", color: "bg-gray-200 text-foreground dark:bg-muted dark:text-muted-foreground" },
+  PENDING: { label: "مستنى", color: "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground" },
+  IN_PROGRESS: { label: "بيشتغل", color: "bg-primary text-primary dark:bg-primary/40 dark:text-primary" },
+  COMPLETED: { label: "خلصت", color: "bg-success text-success dark:bg-success/40 dark:text-success" },
+  SKIPPED: { label: "تخطيت", color: "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground" },
 };
 
 export const WORK_TYPE_CATEGORIES = ["CROWN", "BRIDGE", "REMOVABLE", "ORTHODONTICS", "IMPLANT", "VENEERS", "OTHER"];

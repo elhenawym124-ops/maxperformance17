@@ -50,11 +50,11 @@ export const MetaTemplateFilterBar: React.FC<MetaTemplateFilterBarProps> = ({
 
   const toneActive: Record<string, string> = {
     default: "bg-[color:var(--color-primary)] text-white",
-    amber: "bg-amber-500 text-white",
-    emerald: "bg-emerald-500 text-white",
-    red: "bg-red-500 text-white",
-    slate: "bg-slate-500 text-white",
-    blue: "bg-blue-500 text-white",
+    amber: "bg-warning text-white",
+    emerald: "bg-success text-white",
+    red: "bg-destructive text-white",
+    slate: "bg-muted text-white",
+    blue: "bg-primary text-white",
   };
 
   const hasActiveFilters =

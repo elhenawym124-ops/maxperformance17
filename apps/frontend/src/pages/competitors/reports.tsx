@@ -290,7 +290,7 @@ export const Reports: React.FC = () => {
             <div className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider px-1">
               الملفات المرصودة ({filteredReports.length})
             </div>
-            <div className="space-y-2 max-h-[calc(100vh-260px)] overflow-y-auto pr-0.5">
+            <div className="space-y-2 max-h-[calc(100vh-260px)] overflow-y-auto pe-0.5">
               {filteredReports.map(report => {
                 const isSelected = selectedReport?.id === report.id;
                 return (
@@ -555,7 +555,7 @@ export const Reports: React.FC = () => {
                         {(!sections.ads?.items || sections.ads.items.length === 0) ? (
                           <p className="text-xs text-muted-foreground py-2 text-center">لا توجد إعلانات مسجلة</p>
                         ) : (
-                          <div className="grid grid-cols-1 md:grid-cols-2 gap-2 max-h-72 overflow-y-auto pr-1">
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-2 max-h-72 overflow-y-auto pe-1">
                             {sections.ads.items.map((ad: any, i: number) => (
                               <div key={ad.id || i} className="p-3 bg-card border border-border/60 rounded-lg text-xs space-y-1.5">
                                 <div className="flex items-center justify-between gap-1">
@@ -598,7 +598,7 @@ export const Reports: React.FC = () => {
                         {(!sections.products?.items || sections.products.items.length === 0) ? (
                           <p className="text-xs text-muted-foreground py-2 text-center">لا توجد منتجات أو باقات مسجلة</p>
                         ) : (
-                          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 max-h-72 overflow-y-auto pr-1">
+                          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 max-h-72 overflow-y-auto pe-1">
                             {sections.products.items.map((prod: any, i: number) => (
                               <div key={prod.id || i} className="p-3 bg-card border border-border/60 rounded-lg text-xs space-y-1">
                                 <div className="flex items-center justify-between gap-1">
@@ -634,7 +634,7 @@ export const Reports: React.FC = () => {
                         {(!sections.features?.items || sections.features.items.length === 0) ? (
                           <p className="text-xs text-muted-foreground py-2 text-center">لا توجد مزايا مسجلة</p>
                         ) : (
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-60 overflow-y-auto pr-1">
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-60 overflow-y-auto pe-1">
                             {sections.features.items.map((feat: any, i: number) => (
                               <div key={feat.id || i} className="p-2.5 bg-card border border-border/60 rounded-lg text-xs space-y-1">
                                 <div className="flex items-center justify-between gap-1">
@@ -725,7 +725,7 @@ export const Reports: React.FC = () => {
                         {(!sections.priceChanges?.items || sections.priceChanges.items.length === 0) ? (
                           <p className="text-xs text-muted-foreground py-2 text-center">لا توجد تغيرات أسعار مسجلة في هذه الفترة</p>
                         ) : (
-                          <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
+                          <div className="space-y-1.5 max-h-48 overflow-y-auto pe-1">
                             {sections.priceChanges.items.map((change: any, i: number) => (
                               <div key={i} className="p-2.5 bg-card border border-border/60 rounded-lg text-xs flex items-center justify-between">
                                 <span className="font-semibold text-foreground">{change.productName}</span>

@@ -143,11 +143,11 @@ export default function ReferringPhysiciansTab() {
             {commissions.map(c => (
               <div key={c.physicianId} className="flex justify-between items-center border dark:border-border rounded-lg px-3 py-2 text-sm">
                 <span className="font-medium">{c.name || "—"}</span>
-                <span className="text-green-600 font-bold">{Number(c.commission).toFixed(0)} {t("radiology.currency")}</span>
+                <span className="text-success font-bold">{Number(c.commission).toFixed(0)} {t("radiology.currency")}</span>
               </div>
             ))}
           </div>
-          <p className="text-sm mt-3 text-muted-foreground">{t("radiology.referringPhysicians.totalDueCommissions")} <b className="text-green-600">{Number(totalCommission).toFixed(0)} {t("radiology.currency")}</b></p>
+          <p className="text-sm mt-3 text-muted-foreground">{t("radiology.referringPhysicians.totalDueCommissions")} <b className="text-success">{Number(totalCommission).toFixed(0)} {t("radiology.currency")}</b></p>
         </div>
       ) : null}
 
@@ -270,7 +270,7 @@ export default function ReferringPhysiciansTab() {
                         <td className="py-2 px-2">{i.examTypeName || i.modality || "—"}</td>
                         <td className="py-2 px-2 whitespace-nowrap">{new Date(i.createdAt).toLocaleDateString("ar-EG")}</td>
                         <td className="py-2 px-2">
-                          <span className={`inline-block px-2 py-0.5 rounded text-xs ${RadiologyStatusMap[i.status]?.color || "bg-gray-100 text-foreground dark:bg-muted dark:text-muted-foreground"}`}>
+                          <span className={`inline-block px-2 py-0.5 rounded text-xs ${RadiologyStatusMap[i.status]?.color || "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground"}`}>
                             {RadiologyStatusMap[i.status] ? t(RadiologyStatusMap[i.status].label) : i.status}
                           </span>
                         </td>

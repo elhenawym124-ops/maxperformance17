@@ -30,8 +30,8 @@ export const RadiologyKpiCards: React.FC<RadiologyKpiCardsProps> = ({
             onClick={() => toggleCounter(card.key)}
             className={`bg-card rounded-xl shadow-sm border p-3 sm:p-4 flex items-start gap-3 text-right transition-colors ${
               active
-                ? "border-blue-400 ring-1 ring-primary dark:border-primary"
-                : "border-gray-200 dark:border-border"
+                ? "border-primary ring-1 ring-primary dark:border-primary"
+                : "border-border dark:border-border"
             } ${clickable ? "cursor-pointer hover:bg-muted/50/60" : "cursor-default"}`}
           >
             <span className={`p-2 rounded-lg shrink-0 ${card.iconCls}`}>

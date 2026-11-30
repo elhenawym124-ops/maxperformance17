@@ -62,10 +62,10 @@ const OverviewSection: React.FC = () => {
   ];
 
   const colorClasses: Record<string, string> = {
-    blue: "text-blue-600 bg-primary/10 dark:bg-primary/20",
-    indigo: "text-indigo-600 bg-primary/10 dark:bg-primary/20",
-    amber: "text-amber-600 bg-warning/10 dark:bg-warning/20",
-    green: "text-green-600 bg-success/10 dark:bg-success/20",
+    blue: "text-primary bg-primary/10 dark:bg-primary/20",
+    indigo: "text-primary bg-primary/10 dark:bg-primary/20",
+    amber: "text-warning bg-warning/10 dark:bg-warning/20",
+    green: "text-success bg-success/10 dark:bg-success/20",
   };
 
   return (
@@ -152,7 +152,7 @@ const OverviewSection: React.FC = () => {
             <h3 className="text-2xl font-black text-primary dark:text-primary mb-4">
               إدارة المخزون
             </h3>
-            <p className="text-blue-700/80 dark:text-primary text-lg leading-relaxed mb-8 font-medium">
+            <p className="text-primary/80 dark:text-primary text-lg leading-relaxed mb-8 font-medium">
               استكشف الأصول المتاحة، الموزعة، والتي تحتاج لصيانة في نظرة واحدة
               سريعة.
             </p>
@@ -176,7 +176,7 @@ const OverviewSection: React.FC = () => {
             <h3 className="text-2xl font-black text-success dark:text-success mb-4">
               صيانة العهد
             </h3>
-            <p className="text-emerald-700/80 dark:text-success text-lg leading-relaxed mb-8 font-medium">
+            <p className="text-success/80 dark:text-success text-lg leading-relaxed mb-8 font-medium">
               تابع طلبات الموظفين وتاريخ صيانة الأصول لضمان استمرارية العمل دون
               انقطاع.
             </p>

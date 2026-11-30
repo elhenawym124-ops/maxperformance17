@@ -19,7 +19,7 @@ export const BenchTable: React.FC<BenchTableProps> = ({
     <div className="border border-border dark:border-border rounded-xl overflow-hidden bg-white dark:bg-muted shadow-xs">
       <div className="overflow-x-auto">
         <table className="w-full text-xs text-right">
-          <thead className="bg-gray-50 dark:bg-muted text-muted-foreground border-b border-border dark:border-border">
+          <thead className="bg-muted dark:bg-muted text-muted-foreground border-b border-border dark:border-border">
             <tr>
               <th className="py-3 px-3">رقم الحالة</th>
               <th className="py-3 px-3">نوع الشغل</th>
@@ -38,13 +38,13 @@ export const BenchTable: React.FC<BenchTableProps> = ({
                 <tr
                   key={c.id}
                   className={`hover:bg-gray-50/50 dark:hover:bg-muted ${
-                    overdue ? "bg-rose-50/30 dark:bg-destructive/20" : ""
+                    overdue ? "bg-destructive/30 dark:bg-destructive/20" : ""
                   }`}
                 >
                   <td className="py-2.5 px-3 font-mono font-bold tabular-nums">
                     <Link
                       to={`/dental-lab/cases/${c.id}`}
-                      className="text-blue-600 hover:underline"
+                      className="text-primary hover:underline"
                     >
                       #{c.caseNumber || c.id.slice(0, 6)}
                     </Link>
@@ -66,7 +66,7 @@ export const BenchTable: React.FC<BenchTableProps> = ({
                   <td className="py-2.5 px-3">
                     <span
                       className={`tabular-nums font-mono ${
-                        overdue ? "text-rose-600 font-bold" : "text-gray-500"
+                        overdue ? "text-destructive font-bold" : "text-muted-foreground"
                       }`}
                     >
                       {fmtDate(c.dueDate)}
@@ -83,7 +83,7 @@ export const BenchTable: React.FC<BenchTableProps> = ({
                         إنهاء المرحلة
                       </button>
                     ) : (
-                      <span className="text-gray-400 text-[11px]">مكتمل</span>
+                      <span className="text-muted-foreground text-[11px]">مكتمل</span>
                     )}
                   </td>
                 </tr>

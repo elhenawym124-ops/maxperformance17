@@ -17,7 +17,7 @@ export function StagesSummaryBar({
   onReset,
 }: StagesSummaryBarProps) {
   return (
-    <div className="bg-gray-50 dark:bg-muted px-4 py-2.5 border-b dark:border-border flex flex-wrap items-center justify-between gap-3 text-xs">
+    <div className="bg-muted dark:bg-muted px-4 py-2.5 border-b dark:border-border flex flex-wrap items-center justify-between gap-3 text-xs">
       <div className="flex items-center gap-4 text-muted-foreground">
         <span className="flex items-center gap-1.5">
           <Workflow className="w-3.5 h-3.5 text-primary" />

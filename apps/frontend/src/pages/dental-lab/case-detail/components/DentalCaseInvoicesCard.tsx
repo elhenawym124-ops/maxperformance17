@@ -59,15 +59,15 @@ export default function DentalCaseInvoicesCard({
                 <div className="grid grid-cols-3 gap-2 text-xs text-muted-foreground mb-2 font-mono tabular-nums">
                   <span>
                     {t("dentalLab.invoices.total")}:{" "}
-                    <b className="text-gray-800 dark:text-muted-foreground">{fmtMoney(inv.total)}</b>
+                    <b className="text-foreground dark:text-muted-foreground">{fmtMoney(inv.total)}</b>
                   </span>
                   <span>
                     {t("dentalLab.invoices.paid")}:{" "}
-                    <b className="text-green-600 dark:text-success">{fmtMoney(inv.paid)}</b>
+                    <b className="text-success dark:text-success">{fmtMoney(inv.paid)}</b>
                   </span>
                   <span>
                     {t("dentalLab.invoices.remaining")}:{" "}
-                    <b className="text-red-500">{fmtMoney(inv.remaining)}</b>
+                    <b className="text-destructive">{fmtMoney(inv.remaining)}</b>
                   </span>
                 </div>
                 {(inv.payments ?? []).length > 0 && (
@@ -81,7 +81,7 @@ export default function DentalCaseInvoicesCard({
                           {fmtDate(p.createdAt)} — {fmtMoney(p.amount)}{" "}
                           {p.method ? `(${p.method})` : ""}
                         </span>
-                        <span className="text-gray-400 font-sans">{p.note}</span>
+                        <span className="text-muted-foreground font-sans">{p.note}</span>
                       </div>
                     ))}
                   </div>

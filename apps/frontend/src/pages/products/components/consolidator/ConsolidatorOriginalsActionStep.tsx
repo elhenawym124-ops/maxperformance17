@@ -23,8 +23,8 @@ export const ConsolidatorOriginalsActionStep: React.FC<ConsolidatorOriginalsActi
             onClick={() => onSetOriginalsAction(action.value)}
             className={`border rounded-lg p-3 text-right transition-colors cursor-pointer ${
               originalsAction === action.value
-                ? "border-indigo-500 bg-primary/10 dark:bg-primary/20"
-                : "border-gray-200 dark:border-border bg-card hover:border-border"
+                ? "border-primary bg-primary/10 dark:bg-primary/20"
+                : "border-border dark:border-border bg-card hover:border-border"
             }`}
           >
             <p className="text-sm font-medium text-foreground">

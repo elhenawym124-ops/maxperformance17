@@ -16,7 +16,7 @@ export function PolicyAssignmentCard({
   const getModeBadge = () => {
     if (policies.assignment.mode === "AUTO") {
       return (
-        <Badge className="bg-emerald-600 text-white text-[10px]">
+        <Badge className="bg-success text-white text-[10px]">
           إسناد تلقائي فوري
         </Badge>
       );

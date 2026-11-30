@@ -45,7 +45,7 @@ export function DoctorDetailKpiCards({
           </div>
           <p
             className={`text-lg sm:text-2xl font-black mt-1.5 font-mono tabular-nums ${
-              (doctor.outstanding ?? 0) > 0 ? "text-red-600 dark:text-destructive" : "text-emerald-600"
+              (doctor.outstanding ?? 0) > 0 ? "text-destructive dark:text-destructive" : "text-success"
             }`}
           >
             {fmtMoney(doctor.outstanding ?? 0)}{" "}
@@ -56,7 +56,7 @@ export function DoctorDetailKpiCards({
               حد الائتمان: {doctor.creditLimit ? `${fmtMoney(doctor.creditLimit)} ج.م` : "غير محدد"}
             </span>
             {doctor.creditExceeded && (
-              <span className="text-red-600 dark:text-destructive font-bold bg-destructive/10 dark:bg-destructive/40 px-1.5 py-0.5 rounded">
+              <span className="text-destructive dark:text-destructive font-bold bg-destructive/10 dark:bg-destructive/40 px-1.5 py-0.5 rounded">
                 تجاوز الحد!
               </span>
             )}
@@ -118,16 +118,16 @@ export function DoctorDetailKpiCards({
             </span>
           </div>
           <div className="mt-1 flex items-center justify-between text-[11px]">
-            <span className="text-emerald-600 font-medium font-mono tabular-nums">
+            <span className="text-success font-medium font-mono tabular-nums">
               {doctor.completedCases ?? 0} منتهية
             </span>
             {(doctor.overdueCases ?? 0) > 0 ? (
-              <span className="text-red-600 font-bold flex items-center gap-1 font-mono tabular-nums">
+              <span className="text-destructive font-bold flex items-center gap-1 font-mono tabular-nums">
                 <Clock className="w-3 h-3" />
                 {doctor.overdueCases} متأخرة
               </span>
             ) : (
-              <span className="text-gray-400">لا يوجد تأخير</span>
+              <span className="text-muted-foreground">لا يوجد تأخير</span>
             )}
           </div>
         </div>
@@ -145,7 +145,7 @@ export function DoctorDetailKpiCards({
                 onClick={() => onTabChange(tab.id as DetailTab)}
                 className={`flex items-center gap-2 px-4 py-3 border-b-2 font-medium text-sm whitespace-nowrap transition-all touch-manipulation min-h-[44px] ${
                   active
-                    ? "border-blue-600 text-primary dark:text-primary bg-primary/50 dark:bg-primary/20"
+                    ? "border-primary text-primary dark:text-primary bg-primary/50 dark:bg-primary/20"
                     : "border-transparent text-foreground dark:text-muted-foreground hover:text-foreground dark:hover:text-muted-foreground hover:border-border"
                 }`}
               >
@@ -155,8 +155,8 @@ export function DoctorDetailKpiCards({
                   <span
                     className={`text-xs px-2 py-0.5 rounded-full font-bold font-mono tabular-nums ${
                       active
-                        ? "bg-blue-100 dark:bg-primary text-primary dark:text-primary"
-                        : "bg-gray-100 dark:bg-muted text-foreground dark:text-muted-foreground"
+                        ? "bg-primary dark:bg-primary text-primary dark:text-primary"
+                        : "bg-muted dark:bg-muted text-foreground dark:text-muted-foreground"
                     }`}
                   >
                     {tab.count}

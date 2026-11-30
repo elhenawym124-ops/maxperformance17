@@ -112,7 +112,7 @@ export const StudyPaymentModal: React.FC<StudyPaymentModalProps> = ({
             onClick={type === "PAY" ? () => void onRecordPayment() : () => void onRecordRefund()}
             disabled={savingPay}
             className={`px-4 py-2 text-white rounded-lg hover:opacity-90 disabled:opacity-50 flex items-center gap-2 cursor-pointer ${
-              type === "PAY" ? "bg-green-600" : "bg-red-600"
+              type === "PAY" ? "bg-success" : "bg-destructive"
             }`}
           >
             {savingPay ? <Loader2 className="w-4 h-4 animate-spin" /> : null}

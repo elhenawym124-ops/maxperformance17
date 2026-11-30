@@ -86,11 +86,11 @@ export const EmployeePerformanceScorePage: React.FC = () => {
   }, [fetchScore]);
 
   const getTierBadge = (score: number) => {
-    if (score >= 90) return "bg-emerald-500/10 text-success dark:text-success border-success/20";
-    if (score >= 80) return "bg-blue-500/10 text-primary dark:text-primary border-primary/20";
-    if (score >= 70) return "bg-amber-500/10 text-warning dark:text-warning border-warning/20";
-    if (score >= 60) return "bg-orange-500/10 text-warning dark:text-warning border-warning/20";
-    return "bg-rose-500/10 text-destructive dark:text-destructive border-destructive/20";
+    if (score >= 90) return "bg-success/10 text-success dark:text-success border-success/20";
+    if (score >= 80) return "bg-primary/10 text-primary dark:text-primary border-primary/20";
+    if (score >= 70) return "bg-warning/10 text-warning dark:text-warning border-warning/20";
+    if (score >= 60) return "bg-warning/10 text-warning dark:text-warning border-warning/20";
+    return "bg-destructive/10 text-destructive dark:text-destructive border-destructive/20";
   };
 
   const getPillarIcon = (key: string) => {
@@ -188,23 +188,23 @@ export const EmployeePerformanceScorePage: React.FC = () => {
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs text-muted-foreground tabular-nums">
                   <div className="bg-background/80 p-2 rounded-lg border border-border/40">
                     <span className="block font-medium text-foreground">سرعة الإنجاز</span>
-                    <span className="text-emerald-600 font-bold">25%</span> من التقييم
+                    <span className="text-success font-bold">25%</span> من التقييم
                   </div>
                   <div className="bg-background/80 p-2 rounded-lg border border-border/40">
                     <span className="block font-medium text-foreground">جودة المخرجات</span>
-                    <span className="text-blue-600 font-bold">25%</span> من التقييم
+                    <span className="text-primary font-bold">25%</span> من التقييم
                   </div>
                   <div className="bg-background/80 p-2 rounded-lg border border-border/40">
                     <span className="block font-medium text-foreground">الانضباط والحضور</span>
-                    <span className="text-purple-600 font-bold">20%</span> من التقييم
+                    <span className="text-primary font-bold">20%</span> من التقييم
                   </div>
                   <div className="bg-background/80 p-2 rounded-lg border border-border/40">
                     <span className="block font-medium text-foreground">التركيز المكتبي</span>
-                    <span className="text-cyan-600 font-bold">20%</span> من التقييم
+                    <span className="text-info font-bold">20%</span> من التقييم
                   </div>
                   <div className="bg-background/80 p-2 rounded-lg border border-border/40">
                     <span className="block font-medium text-foreground">مستهدفات OKRs</span>
-                    <span className="text-amber-600 font-bold">10%</span> من التقييم
+                    <span className="text-warning font-bold">10%</span> من التقييم
                   </div>
                 </div>
               </div>
@@ -262,7 +262,7 @@ export const EmployeePerformanceScorePage: React.FC = () => {
             <div className="space-y-2">
               {data.recommendations.map((rec, idx) => (
                 <div key={idx} className="flex items-start gap-2.5 text-xs sm:text-sm text-muted-foreground leading-relaxed">
-                  <span className="text-emerald-500 font-bold">•</span>
+                  <span className="text-success font-bold">•</span>
                   <span>{rec}</span>
                 </div>
               ))}

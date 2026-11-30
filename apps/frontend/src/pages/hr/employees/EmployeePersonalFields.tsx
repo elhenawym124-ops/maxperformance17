@@ -44,7 +44,7 @@ export const EmployeePersonalFields: React.FC<EmployeePersonalFieldsProps> = ({
             setFormData({ ...formData, firstName: e.target.value })
           }
           placeholder={t("employees.firstNamePlaceholder")}
-          className={hasError(errors, "firstName") ? "border-red-500" : ""}
+          className={hasError(errors, "firstName") ? "border-destructive" : ""}
         />
         {hasError(errors, "firstName") && (
           <p className="text-sm text-destructive">
@@ -61,7 +61,7 @@ export const EmployeePersonalFields: React.FC<EmployeePersonalFieldsProps> = ({
             setFormData({ ...formData, lastName: e.target.value })
           }
           placeholder={t("employees.lastNamePlaceholder")}
-          className={hasError(errors, "lastName") ? "border-red-500" : ""}
+          className={hasError(errors, "lastName") ? "border-destructive" : ""}
         />
         {hasError(errors, "lastName") && (
           <p className="text-sm text-destructive">
@@ -78,7 +78,7 @@ export const EmployeePersonalFields: React.FC<EmployeePersonalFieldsProps> = ({
             setFormData({ ...formData, phone: e.target.value })
           }
           placeholder="01xxxxxxxxx"
-          className={hasError(errors, "phone") ? "border-red-500" : ""}
+          className={hasError(errors, "phone") ? "border-destructive" : ""}
         />
         {hasError(errors, "phone") && (
           <p className="text-sm text-destructive">
@@ -98,7 +98,7 @@ export const EmployeePersonalFields: React.FC<EmployeePersonalFieldsProps> = ({
               setFormData({ ...formData, password: e.target.value })
             }
             placeholder={t("employees.passwordPlaceholder")}
-            className={hasError(errors, "password") ? "border-red-500" : ""}
+            className={hasError(errors, "password") ? "border-destructive" : ""}
           />
           {hasError(errors, "password") && (
             <p className="text-sm text-destructive">

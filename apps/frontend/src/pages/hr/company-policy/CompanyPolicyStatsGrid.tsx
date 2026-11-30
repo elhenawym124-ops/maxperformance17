@@ -27,7 +27,7 @@ export const CompanyPolicyStatsGrid: React.FC<CompanyPolicyStatsGridProps> = ({
       <Card className="bg-gradient-to-br from-primary to-primary text-white border-none shadow-md">
         <CardContent className="p-4 flex items-center justify-between">
           <div>
-            <p className="text-blue-100 text-sm mb-1">إجمالي السياسات</p>
+            <p className="text-primary text-sm mb-1">إجمالي السياسات</p>
             <h3 className="text-2xl font-bold font-mono tabular-nums">
               {policies.length}
             </h3>
@@ -41,7 +41,7 @@ export const CompanyPolicyStatsGrid: React.FC<CompanyPolicyStatsGridProps> = ({
       <Card className="bg-gradient-to-br from-success to-success text-white border-none shadow-md">
         <CardContent className="p-4 flex items-center justify-between">
           <div>
-            <p className="text-emerald-100 text-sm mb-1">السياسات الفعالة</p>
+            <p className="text-success text-sm mb-1">السياسات الفعالة</p>
             <h3 className="text-2xl font-bold font-mono tabular-nums">
               {activeCount}
             </h3>
@@ -55,7 +55,7 @@ export const CompanyPolicyStatsGrid: React.FC<CompanyPolicyStatsGridProps> = ({
       <Card className="bg-gradient-to-br from-primary to-primary text-white border-none shadow-md">
         <CardContent className="p-4 flex items-center justify-between">
           <div>
-            <p className="text-purple-100 text-sm mb-1">التحديثات الأخيرة</p>
+            <p className="text-primary text-sm mb-1">التحديثات الأخيرة</p>
             <h3 className="text-2xl font-bold font-mono tabular-nums">
               {recentUpdatesCount}
             </h3>
@@ -69,7 +69,7 @@ export const CompanyPolicyStatsGrid: React.FC<CompanyPolicyStatsGridProps> = ({
       <Card className="bg-gradient-to-br from-warning to-warning text-white border-none shadow-md">
         <CardContent className="p-4 flex items-center justify-between">
           <div>
-            <p className="text-orange-100 text-sm mb-1">فئات السياسات</p>
+            <p className="text-warning text-sm mb-1">فئات السياسات</p>
             <h3 className="text-2xl font-bold font-mono tabular-nums">
               {categoriesCount}
             </h3>

@@ -51,7 +51,7 @@ export const AttendanceOverviewCard: React.FC<AttendanceOverviewCardProps> = ({
       </CardHeader>
       <CardContent className="p-3.5 sm:p-6">
         <div className="grid grid-cols-3 gap-2 sm:gap-3.5 mb-4 sm:mb-6">
-          <div className="bg-emerald-500/5 border border-success/20 p-2.5 sm:p-4 rounded-xl text-center">
+          <div className="bg-success/5 border border-success/20 p-2.5 sm:p-4 rounded-xl text-center">
             <div className="w-7 h-7 sm:w-9 sm:h-9 bg-success/10 rounded-lg flex items-center justify-center mx-auto mb-1.5 sm:mb-2 text-success dark:text-success">
               <UserCheck className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
             </div>
@@ -63,7 +63,7 @@ export const AttendanceOverviewCard: React.FC<AttendanceOverviewCardProps> = ({
             </p>
           </div>
 
-          <div className="bg-amber-500/5 border border-warning/20 p-2.5 sm:p-4 rounded-xl text-center">
+          <div className="bg-warning/5 border border-warning/20 p-2.5 sm:p-4 rounded-xl text-center">
             <div className="w-7 h-7 sm:w-9 sm:h-9 bg-warning/10 rounded-lg flex items-center justify-center mx-auto mb-1.5 sm:mb-2 text-warning dark:text-warning">
               <Clock className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
             </div>
@@ -75,7 +75,7 @@ export const AttendanceOverviewCard: React.FC<AttendanceOverviewCardProps> = ({
             </p>
           </div>
 
-          <div className="bg-rose-500/5 border border-destructive/20 p-2.5 sm:p-4 rounded-xl text-center">
+          <div className="bg-destructive/5 border border-destructive/20 p-2.5 sm:p-4 rounded-xl text-center">
             <div className="w-7 h-7 sm:w-9 sm:h-9 bg-destructive/10 rounded-lg flex items-center justify-center mx-auto mb-1.5 sm:mb-2 text-destructive dark:text-destructive">
               <UserX className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
             </div>
@@ -130,7 +130,7 @@ export const AttendanceOverviewCard: React.FC<AttendanceOverviewCardProps> = ({
                       </Avatar>
                       <div
                         className={`absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border border-card ${
-                          record.checkIn ? "bg-emerald-500" : "bg-muted-foreground"
+                          record.checkIn ? "bg-success" : "bg-muted-foreground"
                         }`}
                       />
                     </div>
@@ -148,10 +148,10 @@ export const AttendanceOverviewCard: React.FC<AttendanceOverviewCardProps> = ({
                       variant="outline"
                       className={`rounded-md px-2 py-0.5 text-[10px] font-bold font-mono tabular-nums ${
                         record.status === "PRESENT"
-                          ? "bg-emerald-500/10 text-success dark:text-success border-success/20"
+                          ? "bg-success/10 text-success dark:text-success border-success/20"
                           : record.status === "LATE"
-                            ? "bg-amber-500/10 text-warning dark:text-warning border-warning/20"
-                            : "bg-rose-500/10 text-destructive dark:text-destructive border-destructive/20"
+                            ? "bg-warning/10 text-warning dark:text-warning border-warning/20"
+                            : "bg-destructive/10 text-destructive dark:text-destructive border-destructive/20"
                       }`}
                     >
                       {record.checkIn

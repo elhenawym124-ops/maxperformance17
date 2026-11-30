@@ -301,7 +301,7 @@ export default function AcademyStudentsPage() {
               <FileText className="w-3.5 h-3.5" />
               <span>تسليمات التمارين ({submissions.length})</span>
               {pendingSubmissionsCount > 0 && (
-                <span className="px-1.5 py-0.2 rounded-full bg-amber-500 text-white text-[10px] font-mono">
+                <span className="px-1.5 py-0.2 rounded-full bg-warning text-white text-[10px] font-mono">
                   {pendingSubmissionsCount}
                 </span>
               )}
@@ -320,7 +320,7 @@ export default function AcademyStudentsPage() {
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="ابحث بالاسم أو رقم الهاتف..."
-                    className="w-full pr-9 pl-3 py-1.5 rounded-lg bg-card border border-border/70 text-xs sm:text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary shadow-xs"
+                    className="w-full pe-9 ps-3 py-1.5 rounded-lg bg-card border border-border/70 text-xs sm:text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary shadow-xs"
                   />
                   {searchQuery && (
                     <button
@@ -333,7 +333,7 @@ export default function AcademyStudentsPage() {
                 </div>
 
                 <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
-                  <span className="text-[11px] text-muted-foreground font-medium ml-1 flex-shrink-0">الحالة:</span>
+                  <span className="text-[11px] text-muted-foreground font-medium ms-1 flex-shrink-0">الحالة:</span>
                   {[
                     { id: "ALL", label: "الكل" },
                     { id: "ACTIVE", label: "نشط" },

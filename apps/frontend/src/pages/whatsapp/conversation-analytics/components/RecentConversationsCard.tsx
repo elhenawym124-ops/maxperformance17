@@ -50,7 +50,7 @@ export const RecentConversationsCard: React.FC<RecentConversationsCardProps> = (
                     <Badge
                       variant="outline"
                       className={`rounded-full text-[10px] text-white border-transparent ${
-                        STATUS_COLORS[conv.status] || "bg-slate-500"
+                        STATUS_COLORS[conv.status] || "bg-muted"
                       }`}
                     >
                       {STATUS_LABELS[conv.status] || conv.status}

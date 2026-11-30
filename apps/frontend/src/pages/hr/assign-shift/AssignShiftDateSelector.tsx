@@ -36,7 +36,7 @@ export const AssignShiftDateSelector: React.FC<
             
             value={assignmentDate}
             onChange={(e) => onAssignmentDateChange(e.target.value)}
-            className="bg-gray-50/50 dark:bg-muted"
+            className="/50/50bg-muted dark:bg-muted"
           />
         </div>
         {dateRangeMode && (
@@ -47,7 +47,7 @@ export const AssignShiftDateSelector: React.FC<
               value={endDate}
               onChange={(e) => onEndDateChange(e.target.value)}
               min={assignmentDate}
-              className="bg-gray-50/50 dark:bg-muted"
+              className="/50/50bg-muted dark:bg-muted"
             />
           </div>
         )}

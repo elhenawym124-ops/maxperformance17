@@ -44,16 +44,16 @@ function SkeletonCard() {
 
 const bundleThemes: Record<string, { gradient: string; badge: string; icon: typeof MessageSquare; priceClass: string }> = {
   "ai-inbox-bundle": {
-    gradient: "from-emerald-600 to-success",
-    badge: "bg-emerald-400 text-success",
+    gradient: "from-success to-success",
+    badge: "bg-success text-success",
     icon: Bot,
-    priceClass: "text-emerald-600",
+    priceClass: "text-success",
   },
   "messaging-bundle": {
-    gradient: "from-violet-600 to-primary",
-    badge: "bg-violet-400 text-primary",
+    gradient: "from-primary to-primary",
+    badge: "bg-primary text-primary",
     icon: MessageSquare,
-    priceClass: "text-violet-600",
+    priceClass: "text-primary",
   },
 };
 
@@ -101,7 +101,7 @@ export default function Bundles() {
         <div className="max-w-6xl 2xl:max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
           <div className="text-center">
             <div className="flex items-center justify-center mb-4">
-              <Gift size={48} className="text-amber-400" />
+              <Gift size={48} className="text-warning" />
             </div>
             <h1 className="text-4xl font-bold mb-4">{t("billing.bundles.title")}</h1>
             <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
@@ -121,11 +121,11 @@ export default function Bundles() {
 
         {error && !loading && (
           <div className="text-center py-16">
-            <div className="bg-red-100 dark:bg-destructive/20 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-4">
-              <Package size={40} className="text-red-500" />
+            <div className="bg-destructive dark:bg-destructive/20 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-4">
+              <Package size={40} className="text-destructive" />
             </div>
             <h3 className="text-xl font-semibold text-foreground mb-2">{t("billing.bundles.errorTitle")}</h3>
-            <p className="text-gray-600 dark:text-muted-foreground mb-6">{error}</p>
+            <p className="text-foreground dark:text-muted-foreground mb-6">{error}</p>
             <button
               onClick={fetchBundles}
               className="inline-flex items-center gap-2 px-6 py-3 bg-primary text-white rounded-lg hover:bg-primary transition-colors"
@@ -140,7 +140,7 @@ export default function Bundles() {
           <div className="text-center py-16">
             <Package size={64} className="mx-auto text-muted-foreground mb-4" />
             <h3 className="text-xl font-semibold text-foreground mb-2">{t("billing.bundles.emptyTitle")}</h3>
-            <p className="text-gray-600 dark:text-muted-foreground">{t("billing.bundles.emptySubtitle")}</p>
+            <p className="text-foreground dark:text-muted-foreground">{t("billing.bundles.emptySubtitle")}</p>
           </div>
         )}
 
@@ -151,26 +151,26 @@ export default function Bundles() {
                 <div className="bg-card rounded-xl p-6 shadow-lg">
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-gray-600 dark:text-muted-foreground text-sm">{t("billing.bundles.avgSavings")}</p>
+                      <p className="text-foreground dark:text-muted-foreground text-sm">{t("billing.bundles.avgSavings")}</p>
                       <p className="text-3xl font-bold text-success mt-2">
                         {Math.round(bundles.reduce((s, b) => s + parseFloat(b.discount.toString()), 0) / bundles.length)}%
                       </p>
                     </div>
-                    <div className="bg-green-100 dark:bg-success/30 p-3 rounded-lg">
-                      <TrendingUp className="text-green-600" size={28} />
+                    <div className="bg-success/10 p-3 rounded-lg">
+                      <TrendingUp className="text-success" size={28} />
                     </div>
                   </div>
                 </div>
                 <div className="bg-card rounded-xl p-6 shadow-lg">
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-gray-600 dark:text-muted-foreground text-sm">{t("billing.bundles.bestDeal")}</p>
+                      <p className="text-foreground dark:text-muted-foreground text-sm">{t("billing.bundles.bestDeal")}</p>
                       <p className="text-3xl font-bold text-warning mt-2">
                         {Math.max(...bundles.map((b) => parseFloat(b.discount.toString())))}%
                       </p>
                     </div>
-                    <div className="bg-amber-100 dark:bg-warning/30 p-3 rounded-lg">
-                      <Star className="text-amber-600" size={28} />
+                    <div className="bg-warning/10 p-3 rounded-lg">
+                      <Star className="text-warning" size={28} />
                     </div>
                   </div>
                 </div>
@@ -210,32 +210,32 @@ export default function Bundles() {
                       <h3 className="text-2xl font-bold text-foreground mb-2">
                         {t("billing.bundles.name." + bundle.slug, { defaultValue: bundle.name })}
                       </h3>
-                      <p className="text-gray-600 dark:text-muted-foreground mb-6 text-sm leading-relaxed">
+                      <p className="text-foreground dark:text-muted-foreground mb-6 text-sm leading-relaxed">
                         {t("billing.bundles.desc." + bundle.slug, { defaultValue: bundle.description })}
                       </p>
 
                       <div className="mb-6">
                         <div className="flex items-baseline gap-2 mb-2">
                           <span className={`text-4xl font-bold ${theme.priceClass}`}>{bundlePrice.toFixed(0)}</span>
-                          <span className="text-gray-600 dark:text-muted-foreground">{t("billing.bundles.currencyPerMonth")}</span>
+                          <span className="text-foreground dark:text-muted-foreground">{t("billing.bundles.currencyPerMonth")}</span>
                         </div>
                         {savings > 0 && (
                           <div className="flex items-center gap-2">
-                            <span className="text-gray-400 line-through">{originalPrice.toFixed(0)} {t("billing.bundles.currencySymbol")}</span>
-                            <span className="text-green-600 font-semibold">{t("billing.bundles.saveAmount", { amount: savings.toFixed(0), pct: originalPrice > 0 ? Math.round((savings / originalPrice) * 100) : 0 })}</span>
+                            <span className="text-muted-foreground line-through">{originalPrice.toFixed(0)} {t("billing.bundles.currencySymbol")}</span>
+                            <span className="text-success font-semibold">{t("billing.bundles.saveAmount", { amount: savings.toFixed(0), pct: originalPrice > 0 ? Math.round((savings / originalPrice) * 100) : 0 })}</span>
                           </div>
                         )}
                       </div>
 
                       <div className="mb-6">
                         <h4 className="font-semibold text-foreground mb-3 flex items-center gap-2">
-                          <Zap size={18} className="text-amber-500" />
+                          <Zap size={18} className="text-warning" />
                           {t("billing.bundles.includedTools")}
                         </h4>
                         <div className="space-y-2">
                           {bundle.apps.map((app) => (
                             <div key={app.id} className="flex items-center gap-2 text-sm">
-                              <Check size={16} className="text-green-600 flex-shrink-0" />
+                              <Check size={16} className="text-success flex-shrink-0" />
                               <span className="text-foreground">{t("billing.bundles.app." + app.slug, { defaultValue: app.name })}</span>
                             </div>
                           ))}
@@ -267,25 +267,25 @@ export default function Bundles() {
               <h2 className="text-2xl font-bold text-foreground mb-6 text-center">{t("billing.bundles.whyBundles")}</h2>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <div className="text-center">
-                  <div className="bg-emerald-600 text-white w-14 h-14 rounded-full flex items-center justify-center mx-auto mb-4">
+                  <div className="bg-success text-white w-14 h-14 rounded-full flex items-center justify-center mx-auto mb-4">
                     <TrendingUp size={28} />
                   </div>
                   <h3 className="font-semibold text-foreground mb-2">{t("billing.bundles.guaranteedSavings")}</h3>
-                  <p className="text-gray-600 dark:text-muted-foreground text-sm">{t("billing.bundles.guaranteedSavingsDesc")}</p>
+                  <p className="text-foreground dark:text-muted-foreground text-sm">{t("billing.bundles.guaranteedSavingsDesc")}</p>
                 </div>
                 <div className="text-center">
-                  <div className="bg-violet-600 text-white w-14 h-14 rounded-full flex items-center justify-center mx-auto mb-4">
+                  <div className="bg-primary text-white w-14 h-14 rounded-full flex items-center justify-center mx-auto mb-4">
                     <Zap size={28} />
                   </div>
                   <h3 className="font-semibold text-foreground mb-2">{t("billing.bundles.instantActivation")}</h3>
-                  <p className="text-gray-600 dark:text-muted-foreground text-sm">{t("billing.bundles.instantActivationDesc")}</p>
+                  <p className="text-foreground dark:text-muted-foreground text-sm">{t("billing.bundles.instantActivationDesc")}</p>
                 </div>
                 <div className="text-center">
-                  <div className="bg-amber-600 text-white w-14 h-14 rounded-full flex items-center justify-center mx-auto mb-4">
+                  <div className="bg-warning text-white w-14 h-14 rounded-full flex items-center justify-center mx-auto mb-4">
                     <Star size={28} />
                   </div>
                   <h3 className="font-semibold text-foreground mb-2">{t("billing.bundles.fullIntegration")}</h3>
-                  <p className="text-gray-600 dark:text-muted-foreground text-sm">{t("billing.bundles.fullIntegrationDesc")}</p>
+                  <p className="text-foreground dark:text-muted-foreground text-sm">{t("billing.bundles.fullIntegrationDesc")}</p>
                 </div>
               </div>
             </div>

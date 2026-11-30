@@ -1,10 +1,10 @@
 export const getAssetRequestBadgeClassName = (status: string): string => {
   const badges: Record<string, string> = {
-    PENDING: "bg-yellow-100 text-warning",
-    APPROVED: "bg-blue-100 text-primary",
-    REJECTED: "bg-red-100 text-destructive",
-    FULFILLED: "bg-green-100 text-success",
-    CANCELLED: "bg-gray-100 text-foreground",
+    PENDING: "bg-warning text-warning",
+    APPROVED: "bg-primary text-primary",
+    REJECTED: "bg-destructive text-destructive",
+    FULFILLED: "bg-success text-success",
+    CANCELLED: "bg-muted text-foreground",
   };
   return badges[status] || badges.PENDING;
 };
@@ -22,10 +22,10 @@ export const getAssetRequestStatusText = (status: string): string => {
 
 export const getAssetRequestPriorityBadge = (priority: string): string => {
   const badges: Record<string, string> = {
-    LOW: "bg-gray-100 text-foreground",
-    NORMAL: "bg-blue-100 text-primary",
-    HIGH: "bg-orange-100 text-warning",
-    URGENT: "bg-red-100 text-destructive",
+    LOW: "bg-muted text-foreground",
+    NORMAL: "bg-primary text-primary",
+    HIGH: "bg-warning text-warning",
+    URGENT: "bg-destructive text-destructive",
   };
   return badges[priority] || badges.NORMAL;
 };

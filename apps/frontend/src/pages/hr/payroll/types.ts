@@ -84,14 +84,14 @@ export interface KeyedAmountItem {
 export type PaymentMethod = 'bank_transfer' | 'cash' | 'e_wallet';
 
 export const statusConfig: Record<string, { label: string; color: string }> = {
-  DRAFT: { label: 'مسودة', color: 'bg-slate-100 text-foreground border-border' },
-  PENDING: { label: 'بانتظار الاعتماد', color: 'bg-amber-50 text-warning border-warning' },
-  PENDING_APPROVAL: { label: 'بانتظار الاعتماد', color: 'bg-amber-50 text-warning border-warning' },
-  APPROVED: { label: 'معتمد', color: 'bg-emerald-50 text-success border-success' },
-  PROCESSED: { label: 'معتمد', color: 'bg-emerald-50 text-success border-success' },
-  PAID: { label: 'مدفوع', color: 'bg-indigo-50 text-primary border-primary' },
-  CANCELLED: { label: 'ملغي', color: 'bg-rose-50 text-destructive border-destructive' },
-  PROJECTION: { label: 'تقديري', color: 'bg-violet-50 text-primary border-primary' },
+  DRAFT: { label: 'مسودة', color: 'bg-muted text-foreground border-border' },
+  PENDING: { label: 'بانتظار الاعتماد', color: 'bg-warning/10 text-warning border-warning' },
+  PENDING_APPROVAL: { label: 'بانتظار الاعتماد', color: 'bg-warning/10 text-warning border-warning' },
+  APPROVED: { label: 'معتمد', color: 'bg-success/10 text-success border-success' },
+  PROCESSED: { label: 'معتمد', color: 'bg-success/10 text-success border-success' },
+  PAID: { label: 'مدفوع', color: 'bg-primary/10 text-primary border-primary' },
+  CANCELLED: { label: 'ملغي', color: 'bg-destructive/10 text-destructive border-destructive' },
+  PROJECTION: { label: 'تقديري', color: 'bg-primary/10 text-primary border-primary' },
 };
 
 export const months = [

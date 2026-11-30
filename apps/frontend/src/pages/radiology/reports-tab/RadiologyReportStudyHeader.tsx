@@ -60,8 +60,8 @@ export const RadiologyReportStudyHeader: React.FC<RadiologyReportStudyHeaderProp
               <span
                 className={`px-2 py-0.5 rounded-full text-[11px] whitespace-nowrap ${
                   study.billingType === "INSURANCE"
-                    ? "bg-indigo-100 text-primary dark:bg-primary/40 dark:text-primary"
-                    : "bg-gray-100 text-foreground dark:bg-muted dark:text-muted-foreground"
+                    ? "bg-primary text-primary dark:bg-primary/40 dark:text-primary"
+                    : "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground"
                 }`}
               >
                 {study.billingType === "INSURANCE"

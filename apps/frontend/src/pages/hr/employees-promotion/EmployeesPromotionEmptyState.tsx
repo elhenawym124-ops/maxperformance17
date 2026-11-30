@@ -15,7 +15,7 @@ export const EmployeesPromotionEmptyState: React.FC<
     <Card>
       <CardContent className="p-12 text-center">
         <TrendingUp className="h-16 w-16 mx-auto mb-4 text-muted-foreground" />
-        <p className="text-gray-500 mb-4">
+        <p className="text-muted-foreground mb-4">
           {!hasAnyPromotions
             ? "لا توجد ترقيات"
             : "لا توجد ترقيات تطابق البحث"}

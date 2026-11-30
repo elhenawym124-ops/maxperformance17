@@ -32,7 +32,7 @@ export const CouponCreateModal: React.FC<CouponCreateModalProps> = ({
 
   return (
     <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 overflow-y-auto backdrop-blur-xs">
-      <div className="relative w-full max-w-2xl bg-card rounded-2xl shadow-2xl border border-border/70 p-6 my-8 max-h-[90vh] overflow-y-auto">
+      <div className="relative w-full max-w-2xl bg-card rounded-xl shadow-2xl border border-border/70 p-6 my-8 max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between pb-4 border-b border-border/70">
           <h3 className="text-lg font-bold text-foreground flex items-center gap-2">
             <TicketIcon className="h-5 w-5 text-primary" />

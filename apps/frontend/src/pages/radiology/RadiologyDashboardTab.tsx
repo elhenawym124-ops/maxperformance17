@@ -78,7 +78,7 @@ export default function RadiologyDashboardTab() {
     })();
   }, []);
 
-  if (error) return <div className="text-red-500">{error}</div>;
+  if (error) return <div className="text-destructive">{error}</div>;
 
   const cards = [
     { label: t("radiology.dashboard.todayAppointments"), value: todayAppointments ?? "—", to: "/radiology/schedule" },
@@ -160,15 +160,15 @@ export default function RadiologyDashboardTab() {
             </div>
           </div>
           <div className="flex flex-wrap gap-4 text-sm">
-            <span className="text-muted-foreground">{t("radiology.dashboard.totalCollectedLabel")} <b className="text-green-600">{Number(fin.totalCollected).toFixed(0)} {t("radiology.currency")}</b></span>
-            <span className="text-muted-foreground">{t("radiology.dashboard.totalOutstandingLabel")} <b className="text-red-600">{Number(fin.totalOutstanding).toFixed(0)} {t("radiology.currency")}</b></span>
+            <span className="text-muted-foreground">{t("radiology.dashboard.totalCollectedLabel")} <b className="text-success">{Number(fin.totalCollected).toFixed(0)} {t("radiology.currency")}</b></span>
+            <span className="text-muted-foreground">{t("radiology.dashboard.totalOutstandingLabel")} <b className="text-destructive">{Number(fin.totalOutstanding).toFixed(0)} {t("radiology.currency")}</b></span>
           </div>
           {fin.byEntity && fin.byEntity.length > 0 ? (
             <div className="mt-3 space-y-1.5">
               {fin.byEntity.map(e => (
                 <div key={e.insuranceCompanyId} className="flex justify-between text-sm border-b dark:border-border pb-1.5">
                   <span>{e.name}</span>
-                  <span><b className="text-green-600">{Number(e.paid).toFixed(0)}</b> / <b className="text-red-600">{Number(e.remaining).toFixed(0)}</b> {t("radiology.currency")}</span>
+                  <span><b className="text-success">{Number(e.paid).toFixed(0)}</b> / <b className="text-destructive">{Number(e.remaining).toFixed(0)}</b> {t("radiology.currency")}</span>
                 </div>
               ))}
             </div>

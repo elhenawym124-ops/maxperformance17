@@ -52,7 +52,7 @@ export const AttendanceSheetFiltersAndKPIs: React.FC<
         <CardContent className="p-4">
           <div className="flex flex-wrap gap-4 items-end">
             <div className="space-y-2">
-              <Label className="dark:text-gray-300">الشهر</Label>
+              <Label className="dark:dark:text-muted-foreground">الشهر</Label>
               <Select
                 value={selectedMonth.toString()}
                 onValueChange={(v) => onMonthChange(parseInt(v ?? "1", 10))}
@@ -60,12 +60,12 @@ export const AttendanceSheetFiltersAndKPIs: React.FC<
                 <SelectTrigger className="w-[150px] dark:bg-muted dark:border-border">
                   <SelectValue className="dark:text-white" />
                 </SelectTrigger>
-                <SelectContent className="dark:bg-gray-800 dark:border-border">
+                <SelectContent className="dark:dark:bg-muted dark:border-border">
                   {ATTENDANCE_MONTHS.map((month, index) => (
                     <SelectItem
                       key={index}
                       value={(index + 1).toString()}
-                      className="dark:text-gray-300 dark:focus:bg-muted"
+                      className="dark:dark:text-muted-foreground dark:focus:bg-muted"
                     >
                       {month}
                     </SelectItem>
@@ -75,7 +75,7 @@ export const AttendanceSheetFiltersAndKPIs: React.FC<
             </div>
 
             <div className="space-y-2">
-              <Label className="dark:text-gray-300">السنة</Label>
+              <Label className="dark:dark:text-muted-foreground">السنة</Label>
               <Select
                 value={selectedYear.toString()}
                 onValueChange={(v) =>
@@ -85,12 +85,12 @@ export const AttendanceSheetFiltersAndKPIs: React.FC<
                 <SelectTrigger className="w-[120px] dark:bg-muted dark:border-border font-mono tabular-nums">
                   <SelectValue className="dark:text-white" />
                 </SelectTrigger>
-                <SelectContent className="dark:bg-gray-800 dark:border-border">
+                <SelectContent className="dark:dark:bg-muted dark:border-border">
                   {[2023, 2024, 2025, 2026].map((year) => (
                     <SelectItem
                       key={year}
                       value={year.toString()}
-                      className="dark:text-gray-300 dark:focus:bg-muted font-mono tabular-nums"
+                      className="dark:dark:text-muted-foreground dark:focus:bg-muted font-mono tabular-nums"
                     >
                       {year}
                     </SelectItem>
@@ -103,7 +103,7 @@ export const AttendanceSheetFiltersAndKPIs: React.FC<
               <Button
                 variant="outline"
                 onClick={onRefresh}
-                className="dark:bg-gray-800 dark:border-border dark:text-muted-foreground dark:hover:bg-muted"
+                className="dark:dark:bg-muted dark:border-border dark:text-muted-foreground dark:hover:bg-muted"
               >
                 <RefreshCw className="h-4 w-4 ms-2" />
                 تحديث
@@ -111,7 +111,7 @@ export const AttendanceSheetFiltersAndKPIs: React.FC<
               <Button
                 variant="outline"
                 onClick={onExport}
-                className="dark:bg-gray-800 dark:border-border dark:text-muted-foreground dark:hover:bg-muted"
+                className="dark:dark:bg-muted dark:border-border dark:text-muted-foreground dark:hover:bg-muted"
               >
                 <Download className="h-4 w-4 ms-2" />
                 تصدير
@@ -125,7 +125,7 @@ export const AttendanceSheetFiltersAndKPIs: React.FC<
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
           <Card className="bg-gradient-to-br from-success to-success text-white border-none shadow-lg">
             <CardContent className="p-5">
-              <p className="text-emerald-100 text-sm font-medium">
+              <p className="text-success text-sm font-medium">
                 نسبة الحضور
               </p>
               <h3 className="text-2xl font-bold mt-1 font-mono tabular-nums">
@@ -133,7 +133,7 @@ export const AttendanceSheetFiltersAndKPIs: React.FC<
               </h3>
             </CardContent>
           </Card>
-          <Card className="dark:bg-gray-800 dark:border-border shadow-sm border-none bg-white">
+          <Card className="dark:dark:bg-muted dark:border-border shadow-sm border-none bg-white">
             <CardContent className="p-5">
               <div className="flex items-center justify-between">
                 <div>
@@ -148,7 +148,7 @@ export const AttendanceSheetFiltersAndKPIs: React.FC<
               </div>
             </CardContent>
           </Card>
-          <Card className="dark:bg-gray-800 dark:border-border shadow-sm border-none bg-white">
+          <Card className="dark:dark:bg-muted dark:border-border shadow-sm border-none bg-white">
             <CardContent className="p-5">
               <div className="flex items-center justify-between">
                 <div>
@@ -163,7 +163,7 @@ export const AttendanceSheetFiltersAndKPIs: React.FC<
               </div>
             </CardContent>
           </Card>
-          <Card className="dark:bg-gray-800 dark:border-border shadow-sm border-none bg-white">
+          <Card className="dark:dark:bg-muted dark:border-border shadow-sm border-none bg-white">
             <CardContent className="p-5">
               <div className="flex items-center justify-between">
                 <div>
@@ -178,7 +178,7 @@ export const AttendanceSheetFiltersAndKPIs: React.FC<
               </div>
             </CardContent>
           </Card>
-          <Card className="dark:bg-gray-800 dark:border-border shadow-sm border-none bg-white">
+          <Card className="dark:dark:bg-muted dark:border-border shadow-sm border-none bg-white">
             <CardContent className="p-5">
               <div className="flex items-center justify-between">
                 <div>

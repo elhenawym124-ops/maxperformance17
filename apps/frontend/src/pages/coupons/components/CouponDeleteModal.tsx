@@ -24,7 +24,7 @@ export const CouponDeleteModal: React.FC<CouponDeleteModalProps> = ({
 
   return (
     <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 backdrop-blur-xs">
-      <div className="relative w-full max-w-md bg-card rounded-2xl shadow-2xl border border-border/70 p-6">
+      <div className="relative w-full max-w-md bg-card rounded-xl shadow-2xl border border-border/70 p-6">
         <div className="flex items-center justify-between pb-3 border-b border-border/70">
           <h3 className="text-lg font-bold text-destructive flex items-center gap-2">
             <TrashIcon className="h-5 w-5 text-destructive" />

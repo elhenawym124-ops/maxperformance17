@@ -34,27 +34,27 @@ interface ProductAuditTabProps {
 const ACTION_MAP: Record<string, { label: string; badgeClass: string }> = {
   CREATE: {
     label: "إنشاء منتج",
-    badgeClass: "bg-emerald-50 text-success border-success dark:bg-success/40 dark:text-success dark:border-success",
+    badgeClass: "bg-success/10 text-success border-success dark:bg-success/40 dark:text-success dark:border-success",
   },
   UPDATE: {
     label: "تعديل بيانات",
-    badgeClass: "bg-blue-50 text-primary border-primary dark:bg-primary/40 dark:text-primary dark:border-primary",
+    badgeClass: "bg-primary/10 text-primary border-primary dark:bg-primary/40 dark:text-primary dark:border-primary",
   },
   BULK_UPDATE: {
     label: "تعديل جماعي",
-    badgeClass: "bg-purple-50 text-primary border-primary dark:bg-primary/40 dark:text-primary dark:border-primary",
+    badgeClass: "bg-primary/10 text-primary border-primary dark:bg-primary/40 dark:text-primary dark:border-primary",
   },
   IMPORT: {
     label: "استيراد",
-    badgeClass: "bg-amber-50 text-warning border-warning dark:bg-warning/40 dark:text-warning dark:border-warning",
+    badgeClass: "bg-warning/10 text-warning border-warning dark:bg-warning/40 dark:text-warning dark:border-warning",
   },
   DELETE: {
     label: "حذف",
-    badgeClass: "bg-rose-50 text-destructive border-destructive dark:bg-destructive/40 dark:text-destructive dark:border-destructive",
+    badgeClass: "bg-destructive/10 text-destructive border-destructive dark:bg-destructive/40 dark:text-destructive dark:border-destructive",
   },
   STATUS_CHANGE: {
     label: "تغيير الحالة",
-    badgeClass: "bg-cyan-50 text-info border-info dark:bg-info/40 dark:text-info dark:border-info",
+    badgeClass: "bg-info/10 text-info border-info dark:bg-info/40 dark:text-info dark:border-info",
   },
 };
 
@@ -268,7 +268,7 @@ export const ProductAuditTab: React.FC<ProductAuditTabProps> = ({ productId }) =
           {logs.map((record) => {
             const actionInfo = ACTION_MAP[record.action] || {
               label: record.action,
-              badgeClass: "bg-gray-100 text-foreground border-border dark:bg-muted dark:text-muted-foreground dark:border-border",
+              badgeClass: "bg-muted text-foreground border-border dark:bg-muted dark:text-muted-foreground dark:border-border",
             };
             const sourceLabel = SOURCE_MAP[record.source || "UI"] || record.source || "واجهة المستخدم";
             const changesList = record.changes ? Object.entries(record.changes) : [];
@@ -295,7 +295,7 @@ export const ProductAuditTab: React.FC<ProductAuditTabProps> = ({ productId }) =
                     <span title={formatExactDate(record.createdAt)} className="font-mono">
                       {formatRelativeTime(record.createdAt)}
                     </span>
-                    <span className="text-gray-300 dark:text-foreground">•</span>
+                    <span className="text-muted-foreground dark:text-foreground">•</span>
                     <span className="text-[11px] font-mono opacity-80">
                       {formatExactDate(record.createdAt)}
                     </span>
@@ -329,7 +329,7 @@ export const ProductAuditTab: React.FC<ProductAuditTabProps> = ({ productId }) =
                           const afterText = formatFieldValue(field, diff?.after);
 
                           return (
-                            <tr key={field} className="hover:bg-gray-50/50 dark:hover:bg-muted">
+                            <tr key={field} className="hover:hover:bg-muted dark:hover:bg-muted">
                               <td className="py-2 px-2 font-medium text-foreground flex items-center gap-1.5">
                                 <TagIcon className="h-3 w-3 text-muted-foreground" />
                                 {fieldNameAr}
@@ -343,7 +343,7 @@ export const ProductAuditTab: React.FC<ProductAuditTabProps> = ({ productId }) =
                                 ←
                               </td>
                               <td className="py-2 px-2 text-success dark:text-success font-mono font-semibold">
-                                <span className="bg-emerald-50 dark:bg-success/30 px-1.5 py-0.5 rounded">
+                                <span className="bg-success/10 dark:bg-success/30 px-1.5 py-0.5 rounded">
                                   {afterText}
                                 </span>
                               </td>

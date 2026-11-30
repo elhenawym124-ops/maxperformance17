@@ -104,7 +104,7 @@ export const PayrollGenerateModal: React.FC<PayrollGenerateModalProps> = ({
           {/* Force Regenerate Tooltip-like Warning */}
           <motion.div
             animate={forceRegenerate ? { scale: [1, 1.02, 1], borderColor: '#f97316' } : {}}
-            className={`p-4 rounded-xl border-dashed transition-all ${forceRegenerate ? 'bg-orange-50/50 border-2 border-warning' : 'bg-slate-50/50 border border-border dark:border-border'}`}
+            className={`p-4 rounded-xl border-dashed transition-all ${forceRegenerate ? 'bg-warning/50 border-2 border-warning' : '/50/50bg-muted border border-border dark:border-border'}`}
           >
             <div className="flex gap-3">
               <Checkbox
@@ -115,7 +115,7 @@ export const PayrollGenerateModal: React.FC<PayrollGenerateModalProps> = ({
               />
               <div className="flex-1">
                 <Label htmlFor="forceRegenerate" className="flex items-center gap-2 text-foreground dark:text-white font-bold cursor-pointer mb-1 text-sm">
-                  <RefreshCw className={`h-3.5 w-3.5 ${forceRegenerate ? 'animate-spin text-warning' : 'text-slate-400'}`} />
+                  <RefreshCw className={`h-3.5 w-3.5 ${forceRegenerate ? 'animate-spin text-warning' : 'text-muted-foreground'}`} />
                   إعادة احتساب الرواتب (Overwrite)
                 </Label>
                 <p className="text-xs text-muted-foreground leading-relaxed">
@@ -137,7 +137,7 @@ export const PayrollGenerateModal: React.FC<PayrollGenerateModalProps> = ({
             <Button
               onClick={onGenerate}
               disabled={generating}
-              className={`flex-[2] h-11 rounded-xl transition-all ${forceRegenerate ? 'bg-amber-600 hover:bg-warning text-white' : ''}`}
+              className={`flex-[2] h-11 rounded-xl transition-all ${forceRegenerate ? 'bg-warning hover:bg-warning text-white' : ''}`}
             >
               <AnimatePresence mode="wait">
                 {generating ? (
@@ -167,7 +167,7 @@ export const PayrollGenerateModal: React.FC<PayrollGenerateModalProps> = ({
         </div>
 
         {/* Subtle Footer Info */}
-        <div className="bg-slate-50 dark:bg-muted p-4 border-t border-border dark:border-border flex justify-center items-center gap-2 text-[10px] text-muted-foreground font-medium tracking-wider uppercase">
+        <div className="bg-muted dark:bg-muted p-4 border-t border-border dark:border-border flex justify-center items-center gap-2 text-[10px] text-muted-foreground font-medium tracking-wider uppercase">
           <ShieldCheck className="h-3 w-3" />
           Secure Enterprise Calculation Engine v2.0
         </div>

@@ -154,7 +154,7 @@ export const AutoDiscoverPage: React.FC = () => {
       {/* Discovery Control Surface */}
       <div className="bg-card border border-border/70 rounded-xl p-4 sm:p-5 space-y-4 shadow-xs">
         {error && (
-          <div className="p-3 rounded-lg bg-destructive/10 border border-destructive/20 text-xs text-destructive dark:text-rose-400 flex items-center gap-2">
+          <div className="p-3 rounded-lg bg-destructive/10 border border-destructive/20 text-xs text-destructive dark:text-destructive flex items-center gap-2">
             <AlertCircle className="w-4 h-4 shrink-0" />
             <span>{error}</span>
           </div>
@@ -235,7 +235,7 @@ export const AutoDiscoverPage: React.FC = () => {
                         </span>
                       )}
                       {item.category && (
-                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-info/10 text-info dark:text-blue-400 border border-info/20">
+                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-info/10 text-info dark:text-primary border border-info/20">
                           {item.category}
                         </span>
                       )}

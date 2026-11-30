@@ -123,9 +123,9 @@ const PerformanceReviews: React.FC = () => {
   };
 
   const getRatingColor = (rating: number) => {
-    if (rating >= 4) return "text-green-500";
-    if (rating >= 3) return "text-yellow-500";
-    return "text-red-500";
+    if (rating >= 4) return "text-success";
+    if (rating >= 3) return "text-warning";
+    return "text-destructive";
   };
 
   const getEmployeeName = (review: PerformanceReview) => {
@@ -272,7 +272,7 @@ const PerformanceReviews: React.FC = () => {
             <div className="overflow-x-auto">
               <table className="w-full text-right" dir="rtl">
                 <thead>
-                  <tr className="bg-gray-50/50 dark:bg-muted border-b border-border dark:border-border">
+                  <tr className="/50/50bg-muted dark:bg-muted border-b border-border dark:border-border">
                     <th className="px-8 py-6 text-xs font-black text-muted-foreground uppercase tracking-widest">الموظف</th>
                     <th className="px-8 py-6 text-xs font-black text-muted-foreground uppercase tracking-widest">فترة التقييم</th>
                     <th className="px-8 py-6 text-xs font-black text-muted-foreground uppercase tracking-widest text-center">التقييم العام</th>

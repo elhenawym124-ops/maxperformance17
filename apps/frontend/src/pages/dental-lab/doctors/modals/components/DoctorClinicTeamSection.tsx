@@ -98,7 +98,7 @@ export const DoctorClinicTeamSection: React.FC<DoctorClinicTeamSectionProps> = (
                   </span>
                 )}
                 {doc.phone && (
-                  <span className="text-gray-400 text-[10px] font-mono" dir="ltr">
+                  <span className="text-muted-foreground text-[10px] font-mono" dir="ltr">
                     {doc.phone}
                   </span>
                 )}

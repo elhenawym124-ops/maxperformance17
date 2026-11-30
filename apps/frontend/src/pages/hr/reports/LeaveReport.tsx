@@ -156,7 +156,7 @@ const LeaveReport: React.FC = () => {
                 <CardContent className="p-6">
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-purple-100 text-sm">إجمالي الطلبات</p>
+                      <p className="text-primary text-sm">إجمالي الطلبات</p>
                       <h3 className="text-3xl font-bold mt-1">
                         {report.totalRequests}
                       </h3>
@@ -170,7 +170,7 @@ const LeaveReport: React.FC = () => {
                 <CardContent className="p-6">
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-gray-500 text-sm">موافق عليها</p>
+                      <p className="text-muted-foreground text-sm">موافق عليها</p>
                       <h3 className="text-3xl font-bold mt-1 text-success">
                         {report.approved}
                       </h3>
@@ -184,7 +184,7 @@ const LeaveReport: React.FC = () => {
                 <CardContent className="p-6">
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-gray-500 text-sm">مرفوضة</p>
+                      <p className="text-muted-foreground text-sm">مرفوضة</p>
                       <h3 className="text-3xl font-bold mt-1 text-destructive">
                         {report.rejected}
                       </h3>
@@ -198,7 +198,7 @@ const LeaveReport: React.FC = () => {
                 <CardContent className="p-6">
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-gray-500 text-sm">إجمالي الأيام</p>
+                      <p className="text-muted-foreground text-sm">إجمالي الأيام</p>
                       <h3 className="text-3xl font-bold mt-1 text-primary">
                         {report.totalDaysTaken}
                       </h3>

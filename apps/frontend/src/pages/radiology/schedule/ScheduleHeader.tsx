@@ -62,7 +62,7 @@ export const ScheduleHeader: React.FC<ScheduleHeaderProps> = ({
             onClick={() => onViewChange(v.id)}
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
               view === v.id
-                ? "bg-blue-600 text-white"
+                ? "bg-primary text-white"
                 : "hover:bg-muted"
             }`}
           >

@@ -102,8 +102,8 @@ export const DocumentsHeaderAndFilters: React.FC<
                     ? "orange"
                     : "gray";
           const colors = COLOR_MAP[colorKey] ?? {
-            bg: "bg-gray-600",
-            text: "text-gray-600",
+            bg: "bg-muted",
+            text: "text-foreground",
             light: "bg-muted",
           };
           return (
@@ -177,7 +177,7 @@ export const DocumentsHeaderAndFilters: React.FC<
               className={`px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors ${
                 activeTab === tab.id
                   ? "bg-primary text-primary-foreground shadow-xs"
-                  : "bg-gray-100 text-foreground hover:bg-muted dark:bg-muted dark:text-muted-foreground"
+                  : "bg-muted text-foreground hover:bg-muted dark:bg-muted dark:text-muted-foreground"
               }`}
             >
               {tab.label}

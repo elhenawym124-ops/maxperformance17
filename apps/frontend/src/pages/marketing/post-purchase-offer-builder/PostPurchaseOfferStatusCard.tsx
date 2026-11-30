@@ -34,7 +34,7 @@ export const PostPurchaseOfferStatusCard: React.FC<
             setOffer((prev) => ({ ...prev, enabled: !prev.enabled }))
           }
           className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors cursor-pointer ${
-            offer.enabled ? "bg-emerald-600" : "bg-gray-300 dark:bg-muted"
+            offer.enabled ? "bg-success" : "bg-muted dark:bg-muted"
           }`}
         >
           <span

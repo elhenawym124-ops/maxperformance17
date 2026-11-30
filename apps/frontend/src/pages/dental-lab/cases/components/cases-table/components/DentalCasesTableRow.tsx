@@ -50,10 +50,10 @@ export const DentalCasesTableRow: React.FC<DentalCasesTableRowProps> = ({
       onClick={() => onInspectCase(dentalCase)}
       className={`border-b border-border dark:border-border cursor-pointer transition-colors ${
         isSelected
-          ? "bg-blue-50/40 dark:bg-primary/20 hover:bg-primary/70"
+          ? "bg-primary/40 dark:bg-primary/20 hover:bg-primary/70"
           : isOverdue
-          ? "bg-rose-50/30 dark:bg-destructive/15 hover:bg-destructive/60"
-          : "hover:bg-slate-50/80 dark:hover:bg-muted"
+          ? "bg-destructive/30 dark:bg-destructive/15 hover:bg-destructive/60"
+          : "hover:hover:bg-muted dark:hover:bg-muted"
       }`}
     >
       <td
@@ -107,14 +107,14 @@ export const DentalCasesTableRow: React.FC<DentalCasesTableRowProps> = ({
             <span className="truncate max-w-[120px]">{dentalCase.workTypeName}</span>
           </span>
         ) : (
-          <span className="text-slate-400">—</span>
+          <span className="text-muted-foreground">—</span>
         )}
       </td>
       <td className="py-2 px-3 whitespace-nowrap">
         {dentalCase.priority !== "NORMAL" ? (
           statusBadge(PRIORITY_CONFIG, dentalCase.priority)
         ) : (
-          <span className="text-slate-400 dark:text-muted-foreground text-[11px]">عادي</span>
+          <span className="text-muted-foreground dark:text-muted-foreground text-[11px]">عادي</span>
         )}
       </td>
       <td className="py-2 px-3">
@@ -158,8 +158,8 @@ export const DentalCasesTableRow: React.FC<DentalCasesTableRowProps> = ({
         <span
           className={
             isOverdue
-              ? "text-rose-600 dark:text-destructive font-bold"
-              : "text-slate-600 dark:text-muted-foreground"
+              ? "text-destructive dark:text-destructive font-bold"
+              : "text-foreground dark:text-muted-foreground"
           }
         >
           {fmtDate(dentalCase.dueDate)}

@@ -13,35 +13,35 @@ export const useMyPayrollController = () => {
   const statusConfig: PayrollStatusConfig = {
     DRAFT: {
       label: t("employee.payroll.statusDraft"),
-      color: "bg-slate-100 text-foreground border-border",
+      color: "bg-muted text-foreground border-border",
     },
     PENDING: {
       label: t("employee.payroll.statusPending"),
-      color: "bg-amber-50 text-warning border-warning",
+      color: "bg-warning/10 text-warning border-warning",
     },
     PENDING_APPROVAL: {
       label: t("employee.payroll.statusPending"),
-      color: "bg-amber-50 text-warning border-warning",
+      color: "bg-warning/10 text-warning border-warning",
     },
     APPROVED: {
       label: t("employee.payroll.statusApproved"),
-      color: "bg-emerald-50 text-success border-success",
+      color: "bg-success/10 text-success border-success",
     },
     PROCESSED: {
       label: t("employee.payroll.statusApproved"),
-      color: "bg-emerald-50 text-success border-success",
+      color: "bg-success/10 text-success border-success",
     },
     PAID: {
       label: t("employee.payroll.statusPaid"),
-      color: "bg-indigo-50 text-primary border-primary",
+      color: "bg-primary/10 text-primary border-primary",
     },
     CANCELLED: {
       label: t("employee.payroll.statusCancelled"),
-      color: "bg-rose-50 text-destructive border-destructive",
+      color: "bg-destructive/10 text-destructive border-destructive",
     },
     PROJECTION: {
       label: t("employee.payroll.statusProjection"),
-      color: "bg-violet-50 text-primary border-primary",
+      color: "bg-primary/10 text-primary border-primary",
     },
   };
 

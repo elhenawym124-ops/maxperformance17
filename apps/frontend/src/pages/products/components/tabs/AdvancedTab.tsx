@@ -456,8 +456,8 @@ export const AdvancedTab: React.FC<AdvancedTabProps> = ({
               <span
                 className={`text-xs font-bold ${
                   Boolean(formData.sizeGuide && formData.sizeGuide.trim())
-                    ? "text-emerald-600 dark:text-success"
-                    : "text-gray-400"
+                    ? "text-success dark:text-success"
+                    : "text-muted-foreground"
                 }`}
               >
                 {Boolean(formData.sizeGuide && formData.sizeGuide.trim()) ? "مفعل" : "غير مفعل"}
@@ -479,8 +479,8 @@ export const AdvancedTab: React.FC<AdvancedTabProps> = ({
                 }}
                 className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 ${
                   Boolean(formData.sizeGuide && formData.sizeGuide.trim())
-                    ? "bg-indigo-600"
-                    : "bg-gray-300 dark:bg-muted"
+                    ? "bg-primary"
+                    : "bg-muted dark:bg-muted"
                 }`}
               >
                 <span
@@ -559,8 +559,8 @@ export const AdvancedTab: React.FC<AdvancedTabProps> = ({
               <span
                 className={`text-xs font-bold ${
                   hasCustomFields
-                    ? "text-emerald-600 dark:text-success"
-                    : "text-gray-400"
+                    ? "text-success dark:text-success"
+                    : "text-muted-foreground"
                 }`}
               >
                 {hasCustomFields ? "مفعل" : "غير مفعل"}
@@ -573,8 +573,8 @@ export const AdvancedTab: React.FC<AdvancedTabProps> = ({
                 onClick={toggleCustomFields}
                 className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 ${
                   hasCustomFields
-                    ? "bg-indigo-600"
-                    : "bg-gray-300 dark:bg-muted"
+                    ? "bg-primary"
+                    : "bg-muted dark:bg-muted"
                 }`}
               >
                 <span
@@ -699,7 +699,7 @@ export const AdvancedTab: React.FC<AdvancedTabProps> = ({
           allProducts={allProducts}
         />
 
-        <div className="bg-blue-50 dark:bg-primary/20 border border-primary dark:border-primary rounded-md p-3 mt-4">
+        <div className="bg-primary/10 dark:bg-primary/20 border border-primary dark:border-primary rounded-md p-3 mt-4">
           <p className="text-xs text-primary dark:text-primary">
             ℹ️ <strong>ملاحظة:</strong> النظام يقترح منتجات تلقائياً بناءً على
             الفئة والطلبات السابقة. المنتجات المحددة هنا ستُضاف للتوصيات

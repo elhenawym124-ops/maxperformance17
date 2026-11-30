@@ -304,7 +304,7 @@ export const CompetitorList: React.FC = () => {
       />
 
       {/* One toolbar surface: search, status filters, manual refresh. */}
-      <div className="rounded-2xl border border-border/70 bg-card p-2.5 shadow-xs">
+      <div className="rounded-xl border border-border/70 bg-card p-2.5 shadow-xs">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
           <div className="relative min-w-0 flex-1">
             <Search
@@ -344,7 +344,7 @@ export const CompetitorList: React.FC = () => {
       </div>
 
       {/* The next step: one line tall until it is opened. */}
-      <div className="overflow-hidden rounded-2xl border border-border/70 bg-card shadow-xs">
+      <div className="overflow-hidden rounded-xl border border-border/70 bg-card shadow-xs">
         <button
           type="button"
           onClick={() => setGuideOpen(open => !open)}
@@ -455,7 +455,7 @@ export const CompetitorList: React.FC = () => {
       </div>
 
       {loadError ? (
-        <div className="rounded-2xl border border-destructive/30 bg-destructive/5 px-6 py-12 text-center">
+        <div className="rounded-xl border border-destructive/30 bg-destructive/5 px-6 py-12 text-center">
           <AlertTriangle size={20} className="mx-auto text-destructive" />
           <h3 className="mt-3 text-[15px] font-semibold text-foreground">تعذّر تحميل قائمة المنافسين</h3>
           <p className="mx-auto mt-1 max-w-sm text-[13px] leading-6 text-muted-foreground">
@@ -476,7 +476,7 @@ export const CompetitorList: React.FC = () => {
       ) : isLoading ? (
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3" aria-busy="true">
           {[0, 1, 2].map(key => (
-            <div key={key} className="rounded-2xl border border-border/60 bg-card p-4">
+            <div key={key} className="rounded-xl border border-border/60 bg-card p-4">
               <div className="flex items-start gap-3">
                 <div className="h-10 w-10 shrink-0 animate-pulse rounded-xl bg-muted motion-reduce:animate-none" />
                 <div className="flex-1 space-y-2">
@@ -490,8 +490,8 @@ export const CompetitorList: React.FC = () => {
         </div>
       ) : competitors.length === 0 ? (
         isFiltered ? (
-          <div className="rounded-2xl border border-dashed border-border bg-card px-6 py-14 text-center">
-            <span className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-muted text-muted-foreground">
+          <div className="rounded-xl border border-dashed border-border bg-card px-6 py-14 text-center">
+            <span className="mx-auto grid h-12 w-12 place-items-center rounded-xl bg-muted text-muted-foreground">
               <Search size={20} />
             </span>
             <h3 className="mt-4 text-[15px] font-semibold text-foreground">مفيش نتائج مطابقة</h3>
@@ -510,8 +510,8 @@ export const CompetitorList: React.FC = () => {
             </button>
           </div>
         ) : (
-          <div className="rounded-2xl border border-dashed border-border bg-card px-6 py-14 text-center">
-            <span className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-primary/10 text-primary">
+          <div className="rounded-xl border border-dashed border-border bg-card px-6 py-14 text-center">
+            <span className="mx-auto grid h-12 w-12 place-items-center rounded-xl bg-primary/10 text-primary">
               <Radar size={22} />
             </span>
             <h3 className="mt-4 text-[15px] font-semibold text-foreground">لسه مفيش متاجر مرصودة</h3>
@@ -547,7 +547,7 @@ export const CompetitorList: React.FC = () => {
             return (
               <article
                 key={competitor.id}
-                className="group relative flex flex-col rounded-2xl border border-border/70 bg-card shadow-2xs transition-[transform,border-color,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:border-border hover:shadow-md motion-reduce:transform-none motion-reduce:transition-none"
+                className="group relative flex flex-col rounded-xl border border-border/70 bg-card shadow-2xs transition-[transform,border-color,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:border-border hover:shadow-md motion-reduce:transform-none motion-reduce:transition-none"
               >
                 <div className="flex items-start gap-3 p-4 pb-3">
                   {competitor.logo ? (
@@ -570,7 +570,7 @@ export const CompetitorList: React.FC = () => {
                     <h3 className="truncate text-[15px] font-semibold leading-6 text-foreground">
                       <Link
                         to={`/competitors/${competitor.id}`}
-                        className={`after:absolute after:inset-0 after:rounded-2xl after:content-[''] ${focusRing}`}
+                        className={`after:absolute after:inset-0 after:rounded-xl after:content-[''] ${focusRing}`}
                       >
                         {competitor.name}
                       </Link>
@@ -691,7 +691,7 @@ export const CompetitorList: React.FC = () => {
           onClick={() => !isDeleting && setDeleteTarget(null)}
         >
           <div
-            className="w-full max-w-md rounded-2xl border border-border bg-card p-5 shadow-xl"
+            className="w-full max-w-md rounded-xl border border-border bg-card p-5 shadow-xl"
             onClick={event => event.stopPropagation()}
           >
             <div className="flex items-start gap-3">

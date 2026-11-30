@@ -20,7 +20,7 @@ export const StorefrontThemesSubcategoryBar: React.FC<StorefrontThemesSubcategor
   if (!selectedPrimaryCategory) return null;
 
   return (
-    <div className="bg-slate-50 dark:bg-muted border-b border-border dark:border-border px-4 sm:px-6 py-2 flex items-center gap-4 overflow-x-auto no-scrollbar touch-pan-x">
+    <div className="bg-muted dark:bg-muted border-b border-border dark:border-border px-4 sm:px-6 py-2 flex items-center gap-4 overflow-x-auto no-scrollbar touch-pan-x">
       <span className="text-[9px] font-black text-muted-foreground uppercase tracking-widest whitespace-nowrap">
         {t("storefrontThemes.subMatrix")}
       </span>
@@ -30,8 +30,8 @@ export const StorefrontThemesSubcategoryBar: React.FC<StorefrontThemesSubcategor
           className={cn(
             "px-3 h-7 rounded-md text-[9px] font-black uppercase tracking-widest transition-all",
             selectedSecondaryCategoryId === "all"
-              ? "bg-slate-200 dark:bg-muted text-foreground dark:text-white"
-              : "text-slate-500 hover:text-foreground dark:hover:text-white"
+              ? "bg-muted dark:bg-muted text-foreground dark:text-white"
+              : "text-muted-foreground hover:text-foreground dark:hover:text-white"
           )}
         >
           {t("storefrontThemes.allPrefix")} {selectedPrimaryCategory.label}
@@ -45,8 +45,8 @@ export const StorefrontThemesSubcategoryBar: React.FC<StorefrontThemesSubcategor
             className={cn(
               "px-3 h-7 rounded-md text-[9px] font-black uppercase tracking-widest transition-all",
               selectedSecondaryCategoryId === sub.id
-                ? "bg-slate-200 dark:bg-muted text-foreground dark:text-white"
-                : "text-slate-500 hover:text-foreground dark:hover:text-white"
+                ? "bg-muted dark:bg-muted text-foreground dark:text-white"
+                : "text-muted-foreground hover:text-foreground dark:hover:text-white"
             )}
           >
             {sub.label}{" "}

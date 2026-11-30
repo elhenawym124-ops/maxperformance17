@@ -206,16 +206,16 @@ export default function DentalCaseAlertBanners({
         <div
           className={`mb-6 p-4 rounded-xl border flex flex-wrap items-center justify-between gap-4 ${
             isApproved
-              ? "bg-emerald-50 dark:bg-success/30 border-success dark:border-success text-success dark:text-success"
+              ? "bg-success/10 dark:bg-success/30 border-success dark:border-success text-success dark:text-success"
               : isChanges
-              ? "bg-amber-50 dark:bg-warning/30 border-warning dark:border-warning text-warning dark:text-warning"
-              : "bg-indigo-50 dark:bg-primary/30 border-primary dark:border-primary text-primary dark:text-primary"
+              ? "bg-warning/10 dark:bg-warning/30 border-warning dark:border-warning text-warning dark:text-warning"
+              : "bg-primary/10 dark:bg-primary/30 border-primary dark:border-primary text-primary dark:text-primary"
           }`}
         >
           <div className="flex items-center gap-3">
             <div
               className={`p-2.5 rounded-xl text-white font-bold ${
-                isApproved ? "bg-emerald-600" : isChanges ? "bg-amber-600" : "bg-indigo-600"
+                isApproved ? "bg-success" : isChanges ? "bg-warning" : "bg-primary"
               }`}
             >
               <Box className="w-5 h-5" />

@@ -99,7 +99,7 @@ export const UpsellHubEditRelationsModal: React.FC<
                 onClick={() => setActiveTab(tab.id)}
                 className={`flex items-center gap-1.5 border-b-2 px-4 py-3 text-xs font-black transition cursor-pointer ${
                   isActive
-                    ? "border-blue-600 text-primary dark:border-primary dark:text-primary"
+                    ? "border-primary text-primary dark:border-primary dark:text-primary"
                     : "border-transparent text-muted-foreground hover:text-foreground dark:text-muted-foreground dark:hover:text-muted-foreground"
                 }`}
               >

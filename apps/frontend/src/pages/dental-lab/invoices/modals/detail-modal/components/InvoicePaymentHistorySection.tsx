@@ -31,7 +31,7 @@ export function InvoicePaymentHistorySection({
       </div>
 
       {!payments || payments.length === 0 ? (
-        <p className="text-gray-400 text-center py-4 bg-muted dark:bg-muted rounded-xl border dark:border-border">
+        <p className="text-muted-foreground text-center py-4 bg-muted dark:bg-muted rounded-xl border dark:border-border">
           لم يتم تسجيل أي دفعات لهذه الفاتورة بعد
         </p>
       ) : (

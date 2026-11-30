@@ -39,7 +39,7 @@ export const StockUpdateModal: React.FC<StockUpdateModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="text-gray-400 hover:text-foreground dark:hover:text-muted-foreground p-1 cursor-pointer"
+            className="text-muted-foreground hover:text-foreground dark:hover:text-muted-foreground p-1 cursor-pointer"
           >
             <XMarkIcon className="h-5 w-5" />
           </button>

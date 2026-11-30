@@ -12,7 +12,7 @@ export function InspectorDoctorNotes({ caseData }: InspectorDoctorNotesProps) {
       <span className="font-bold text-warning dark:text-warning block text-[11px]">
         ملاحظات وتعليمات الطبيب:
       </span>
-      <p className="text-slate-700 dark:text-muted-foreground leading-relaxed whitespace-pre-wrap text-[11px]">
+      <p className="text-foreground dark:text-muted-foreground leading-relaxed whitespace-pre-wrap text-[11px]">
         {caseData.notes}
       </p>
     </div>

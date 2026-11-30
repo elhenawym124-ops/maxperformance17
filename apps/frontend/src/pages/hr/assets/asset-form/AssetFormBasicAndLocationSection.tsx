@@ -27,7 +27,7 @@ export const AssetFormBasicAndLocationSection: React.FC<
       {/* Section 1: Basic Info */}
       <div className="bg-card rounded-lg">
         <h4 className="text-lg font-bold text-foreground mb-4 pb-2 border-b border-border dark:border-border flex items-center">
-          <span className="bg-indigo-100 dark:bg-primary/30 text-primary w-8 h-8 rounded-lg inline-flex items-center justify-center me-2 ms-2 font-mono tabular-nums">
+          <span className="bg-primary/10 text-primary w-8 h-8 rounded-lg inline-flex items-center justify-center me-2 ms-2 font-mono tabular-nums">
             1
           </span>
           البيانات الأساسية للأصل
@@ -35,7 +35,7 @@ export const AssetFormBasicAndLocationSection: React.FC<
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           <div>
             <label className="block text-sm font-semibold text-foreground mb-1">
-              اسم الأصل <span className="text-red-500">*</span>
+              اسم الأصل <span className="text-destructive">*</span>
             </label>
             <input
               type="text"
@@ -129,7 +129,7 @@ export const AssetFormBasicAndLocationSection: React.FC<
       {/* Section 2: Status & Location */}
       <div className="bg-card rounded-lg">
         <h4 className="text-lg font-bold text-foreground mb-4 pb-2 border-b border-border dark:border-border flex items-center">
-          <span className="bg-indigo-100 dark:bg-primary/30 text-primary w-8 h-8 rounded-lg inline-flex items-center justify-center me-2 ms-2 font-mono tabular-nums">
+          <span className="bg-primary/10 text-primary w-8 h-8 rounded-lg inline-flex items-center justify-center me-2 ms-2 font-mono tabular-nums">
             2
           </span>
           الحالة والموقع

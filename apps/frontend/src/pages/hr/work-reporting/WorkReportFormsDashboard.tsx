@@ -26,9 +26,9 @@ const cadenceLabels: Record<string, string> = {
 
 const statusClasses: Record<"active" | "draft", string> = {
   active:
-    "border-emerald-200 bg-success/10 text-success dark:border-success/60 dark:bg-success/40 dark:text-success",
+    "border-success bg-success/10 text-success dark:border-success/60 dark:bg-success/40 dark:text-success",
   draft:
-    "border-amber-200 bg-warning/10 text-warning dark:border-warning/60 dark:bg-warning/40 dark:text-warning",
+    "border-warning bg-warning/10 text-warning dark:border-warning/60 dark:bg-warning/40 dark:text-warning",
 };
 
 const WorkReportFormsDashboard: React.FC = () => {
@@ -86,21 +86,21 @@ const WorkReportFormsDashboard: React.FC = () => {
         value: totalForms,
         icon: ClipboardList,
         tone:
-          "border-slate-200 bg-white text-foreground dark:border-border dark:bg-muted dark:text-muted-foreground",
+          "border-border bg-white text-foreground dark:border-border dark:bg-muted dark:text-muted-foreground",
       },
       {
         label: "الفورمات المفعلة",
         value: activeForms,
         icon: Sparkles,
         tone:
-          "border-emerald-200 bg-success/10 text-success dark:border-success/60 dark:bg-success/30 dark:text-success",
+          "border-success bg-success/10 text-success dark:border-success/60 dark:bg-success/30 dark:text-success",
       },
       {
         label: "إجمالي السجلات",
         value: totalSubmissions,
         icon: BarChart3,
         tone:
-          "border-blue-200 bg-primary/10 text-primary dark:border-primary/60 dark:bg-primary/30 dark:text-primary",
+          "border-primary bg-primary/10 text-primary dark:border-primary/60 dark:bg-primary/30 dark:text-primary",
       },
       {
         label: "عدد الحقول",

@@ -18,7 +18,7 @@ export const EditPromotionMovementSection: React.FC<
       {/* From */}
       <div className="md:col-span-5 space-y-4">
         <div className="space-y-2">
-          <Label className="text-gray-500 text-xs uppercase tracking-wide">
+          <Label className="text-muted-foreground text-xs uppercase tracking-wide">
             المنصب الحالي
           </Label>
           <Input
@@ -28,7 +28,7 @@ export const EditPromotionMovementSection: React.FC<
           />
         </div>
         <div className="space-y-2 relative">
-          <Label className="text-gray-500 text-xs uppercase tracking-wide">
+          <Label className="text-muted-foreground text-xs uppercase tracking-wide">
             الراتب الحالي
           </Label>
           <div className="relative">
@@ -45,7 +45,7 @@ export const EditPromotionMovementSection: React.FC<
 
       {/* Arrow */}
       <div className="md:col-span-1 flex justify-center py-4 md:py-0">
-        <div className="bg-blue-100 p-2 rounded-full text-primary">
+        <div className="bg-primary p-2 rounded-full text-primary">
           <ArrowLeft className="h-6 w-6" />
         </div>
       </div>
@@ -53,7 +53,7 @@ export const EditPromotionMovementSection: React.FC<
       {/* To */}
       <div className="md:col-span-5 space-y-4">
         <div className="space-y-2">
-          <Label className="text-blue-600 text-xs uppercase tracking-wide font-bold">
+          <Label className="text-primary text-xs uppercase tracking-wide font-bold">
             المنصب الجديد
           </Label>
           <Input
@@ -61,7 +61,7 @@ export const EditPromotionMovementSection: React.FC<
               required: "المنصب الجديد مطلوب",
             })}
             placeholder="اسم المنصب الجديد"
-            className="bg-blue-50/50 border-primary focus-visible:ring-blue-400 font-medium text-primary"
+            className="bg-primary/50 border-primary focus-visible:ring-blue-400 font-medium text-primary"
           />
           {errors.toPositionName && (
             <p className="text-xs text-destructive">
@@ -70,7 +70,7 @@ export const EditPromotionMovementSection: React.FC<
           )}
         </div>
         <div className="space-y-2 relative">
-          <Label className="text-blue-600 text-xs uppercase tracking-wide font-bold">
+          <Label className="text-primary text-xs uppercase tracking-wide font-bold">
             الراتب الجديد
           </Label>
           <div className="relative">

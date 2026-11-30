@@ -230,7 +230,7 @@ const Documents: React.FC = () => {
             <Card>
               <CardContent className="p-12 text-center">
                 <FileText className="h-16 w-16 mx-auto mb-4 text-muted-foreground" />
-                <p className="text-gray-500 mb-4">لا توجد مستندات</p>
+                <p className="text-muted-foreground mb-4">لا توجد مستندات</p>
                 <Button onClick={() => setUploadDialog(true)}>
                   <Upload className="h-4 w-4 ms-2" />
                   رفع أول مستند
@@ -242,7 +242,7 @@ const Documents: React.FC = () => {
               {documents.map((doc) => (
                 <Card
                   key={doc.id}
-                  className={isExpired(doc.expiryDate) ? "border-red-500" : ""}
+                  className={isExpired(doc.expiryDate) ? "border-destructive" : ""}
                 >
                   <CardHeader>
                     <div className="flex items-center justify-between">
@@ -260,16 +260,16 @@ const Documents: React.FC = () => {
                   <CardContent>
                     <div className="space-y-2">
                       <div className="flex items-center justify-between text-sm">
-                        <span className="text-gray-500">النوع:</span>
+                        <span className="text-muted-foreground">النوع:</span>
                         <Badge>{doc.type}</Badge>
                       </div>
                       <div className="flex items-center justify-between text-sm">
-                        <span className="text-gray-500">الحجم:</span>
+                        <span className="text-muted-foreground">الحجم:</span>
                         <span>{formatFileSize(doc.fileSize)}</span>
                       </div>
                       {doc.expiryDate && (
                         <div className="flex items-center justify-between text-sm">
-                          <span className="text-gray-500">تاريخ الانتهاء:</span>
+                          <span className="text-muted-foreground">تاريخ الانتهاء:</span>
                           <div className="flex items-center gap-2">
                             {isExpired(doc.expiryDate) && (
                               <AlertCircle className="h-4 w-4 text-destructive" />
@@ -280,7 +280,7 @@ const Documents: React.FC = () => {
                               )}
                             <span
                               className={
-                                isExpired(doc.expiryDate) ? "text-red-500" : ""
+                                isExpired(doc.expiryDate) ? "text-destructive" : ""
                               }
                             >
                               {new Date(doc.expiryDate).toLocaleDateString("ar-EG")}
@@ -313,7 +313,7 @@ const Documents: React.FC = () => {
                           variant="outline"
                           size="sm"
                           onClick={() => handleDelete(doc.id)}
-                          className="text-red-500"
+                          className="text-destructive"
                         >
                           <Trash2 className="h-4 w-4" />
                         </Button>

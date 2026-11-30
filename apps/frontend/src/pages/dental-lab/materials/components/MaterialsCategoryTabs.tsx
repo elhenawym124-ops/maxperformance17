@@ -12,8 +12,8 @@ export function MaterialsCategoryTabs({
         onClick={() => onSelectCategory("ALL")}
         className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all whitespace-nowrap cursor-pointer ${
           selectedCategory === "ALL"
-            ? "bg-cyan-600 text-white shadow-sm"
-            : "bg-gray-100 dark:bg-muted text-muted-foreground hover:bg-muted"
+            ? "bg-info text-white shadow-sm"
+            : "bg-muted dark:bg-muted text-muted-foreground hover:bg-muted"
         }`}
       >
         الكل ({materials.length})
@@ -27,8 +27,8 @@ export function MaterialsCategoryTabs({
             onClick={() => onSelectCategory(key)}
             className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all whitespace-nowrap cursor-pointer ${
               selectedCategory === key
-                ? "bg-cyan-600 text-white shadow-sm"
-                : "bg-gray-100 dark:bg-muted text-muted-foreground hover:bg-muted"
+                ? "bg-info text-white shadow-sm"
+                : "bg-muted dark:bg-muted text-muted-foreground hover:bg-muted"
             }`}
           >
             {label} ({count})

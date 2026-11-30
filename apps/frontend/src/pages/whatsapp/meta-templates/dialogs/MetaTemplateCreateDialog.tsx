@@ -551,8 +551,8 @@ export const MetaTemplateCreateDialog: React.FC<MetaTemplateCreateDialogProps> =
                         key={r.id}
                         className={`flex items-start gap-1.5 text-[11px] ${
                           r.severity === "error"
-                            ? "text-red-600 dark:text-destructive"
-                            : "text-amber-600 dark:text-warning"
+                            ? "text-destructive dark:text-destructive"
+                            : "text-warning dark:text-warning"
                         }`}
                       >
                         {r.severity === "error" ? (

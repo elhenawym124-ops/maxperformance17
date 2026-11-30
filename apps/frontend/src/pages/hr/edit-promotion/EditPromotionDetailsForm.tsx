@@ -39,7 +39,7 @@ export const EditPromotionDetailsForm: React.FC<
     <div className="lg:col-span-2 space-y-6">
       <form onSubmit={onSubmit}>
         <Card className="shadow-md overflow-hidden">
-          <div className="bg-gray-50/50 p-6 border-b">
+          <div className="/50/50bg-muted p-6 border-b">
             <h2 className="text-xl font-semibold flex items-center gap-2 text-foreground">
               <Briefcase className="h-5 w-5 text-muted-foreground" />
               تفاصيل الحركة الوظيفية

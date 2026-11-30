@@ -18,27 +18,27 @@ const TYPE_CONFIG: Record<
   IN: {
     label: 'وارد',
     icon: ArrowDownLeft,
-    className: 'bg-emerald-500/10 text-success dark:text-success border-success/20',
+    className: 'bg-success/10 text-success dark:text-success border-success/20',
   },
   OUT: {
     label: 'صادر',
     icon: ArrowUpRight,
-    className: 'bg-rose-500/10 text-destructive dark:text-destructive border-destructive/20',
+    className: 'bg-destructive/10 text-destructive dark:text-destructive border-destructive/20',
   },
   ADJUSTMENT: {
     label: 'تعديل وجرد',
     icon: SlidersHorizontal,
-    className: 'bg-amber-500/10 text-warning dark:text-warning border-warning/20',
+    className: 'bg-warning/10 text-warning dark:text-warning border-warning/20',
   },
   TRANSFER: {
     label: 'مناقلة فروع',
     icon: ArrowLeftRight,
-    className: 'bg-blue-500/10 text-primary dark:text-primary border-primary/20',
+    className: 'bg-primary/10 text-primary dark:text-primary border-primary/20',
   },
   RETURN: {
     label: 'مرتجع',
     icon: RotateCcw,
-    className: 'bg-purple-500/10 text-primary dark:text-primary border-primary/20',
+    className: 'bg-primary/10 text-primary dark:text-primary border-primary/20',
   },
 };
 
@@ -130,8 +130,8 @@ export const StockMovementsTable: React.FC<StockMovementsTableProps> = ({
                       <span
                         className={`font-mono font-bold text-xs px-2 py-0.5 rounded ${
                           qty < 0
-                            ? 'bg-rose-500/10 text-destructive border border-destructive/20'
-                            : 'bg-emerald-500/10 text-success border border-success/20'
+                            ? 'bg-destructive/10 text-destructive border border-destructive/20'
+                            : 'bg-success/10 text-success border border-success/20'
                         }`}
                       >
                         {qty > 0 ? `+${qty}` : qty}

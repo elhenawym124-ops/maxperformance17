@@ -172,7 +172,7 @@ export const ChatSidebarHeader: React.FC<ChatSidebarHeaderProps> = ({
           <span
             className={cn(
               'absolute -bottom-0.5 -end-0.5 size-2.5 rounded-full border-2 border-[color:var(--color-muted)]',
-              isSelectedSessionConnected ? 'bg-emerald-500' : 'bg-amber-500',
+              isSelectedSessionConnected ? 'bg-success' : 'bg-warning',
             )}
             title={isSelectedSessionConnected ? 'متاح' : 'يتطلب اتصال'}
           />
@@ -264,7 +264,7 @@ export const ChatSidebarHeader: React.FC<ChatSidebarHeaderProps> = ({
             </DropdownMenuItem>
             <DropdownMenuItem onClick={() => onDeleteAll?.()}>
               <Trash2 className="size-4 text-destructive" />
-              <span className="text-rose-600">حذف كل المحادثات</span>
+              <span className="text-destructive">حذف كل المحادثات</span>
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={onOpenProfile}>

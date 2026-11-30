@@ -30,7 +30,7 @@ export const LoyaltyCashbackTab: React.FC<LoyaltyCashbackTabProps> = ({
 }) => {
   return (
     <div className="space-y-4">
-      <div className="bg-gray-50 dark:bg-muted rounded-xl p-6 border border-border shadow-sm">
+      <div className="bg-muted dark:bg-muted rounded-xl p-6 border border-border shadow-sm">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
           <div>
             <h3 className="text-lg font-bold text-foreground">
@@ -46,7 +46,7 @@ export const LoyaltyCashbackTab: React.FC<LoyaltyCashbackTabProps> = ({
             disabled={!cashbackDraft || isSaving}
             className={`px-5 py-2.5 rounded-lg font-medium text-sm transition-colors shadow-sm ${
               !cashbackDraft || isSaving
-                ? "bg-gray-300 text-muted-foreground dark:bg-muted dark:text-muted-foreground cursor-not-allowed"
+                ? "bg-muted text-muted-foreground dark:bg-muted dark:text-muted-foreground cursor-not-allowed"
                 : "bg-primary hover:bg-primary/90 text-white"
             }`}
           >

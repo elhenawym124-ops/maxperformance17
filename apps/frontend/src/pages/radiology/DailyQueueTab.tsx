@@ -116,12 +116,12 @@ export default function DailyQueueTab() {
   const fmtDate = (d?: string) => (d ? new Date(d).toLocaleDateString("ar-EG") : "—");
 
   const kpiCards = [
-    { key: "awaitingCheckin", label: t("radiology.queue.awaitingCheckin"), value: counts.pendingCheckIn, color: "text-blue-600 dark:text-primary" },
+    { key: "awaitingCheckin", label: t("radiology.queue.awaitingCheckin"), value: counts.pendingCheckIn, color: "text-primary dark:text-primary" },
     { key: "imagingQueue", label: t("radiology.queue.imagingQueue"), value: counts.imagingQueue, color: "text-primary" },
-    { key: "readyForReport", label: t("radiology.queue.readyForReport"), value: counts.readyForReport, color: "text-amber-600 dark:text-warning" },
-    { key: "readyForDelivery", label: t("radiology.queue.readyForDelivery"), value: counts.readyForDelivery, color: "text-teal-600 dark:text-success" },
-    { key: "stuck", label: t("radiology.queue.stuck"), value: counts.stuck, color: "text-red-600 dark:text-destructive" },
-    { key: "totalActive", label: t("radiology.queue.totalActive"), value: counts.totalActive, color: "text-gray-600 dark:text-muted-foreground" },
+    { key: "readyForReport", label: t("radiology.queue.readyForReport"), value: counts.readyForReport, color: "text-warning dark:text-warning" },
+    { key: "readyForDelivery", label: t("radiology.queue.readyForDelivery"), value: counts.readyForDelivery, color: "text-success dark:text-success" },
+    { key: "stuck", label: t("radiology.queue.stuck"), value: counts.stuck, color: "text-destructive dark:text-destructive" },
+    { key: "totalActive", label: t("radiology.queue.totalActive"), value: counts.totalActive, color: "text-foreground dark:text-muted-foreground" },
   ];
 
   const columns: [
@@ -294,7 +294,7 @@ export default function DailyQueueTab() {
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">
                 {data.stuck.map(s => (
-                  <div key={s.id} className="bg-red-50 dark:bg-destructive/20 rounded-lg border border-destructive dark:border-destructive/50 p-3 space-y-2">
+                  <div key={s.id} className="bg-destructive/10 dark:bg-destructive/20 rounded-lg border border-destructive dark:border-destructive/50 p-3 space-y-2">
                     <div className="flex items-start justify-between gap-2">
                       <p className="font-medium text-sm truncate">{s.patientName}</p>
                       <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-destructive text-destructive dark:bg-destructive/40 dark:text-destructive whitespace-nowrap">

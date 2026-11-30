@@ -259,7 +259,7 @@ export const AccountingSettingsPage: React.FC = () => {
             {unposted.filter((u) => u.status === 'PENDING').length > 0 && (
               <button
                 onClick={handleRetryAll}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-600 text-white text-xs font-semibold hover:bg-amber-700 transition"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-warning text-white text-xs font-semibold hover:bg-warning transition"
               >
                 <RotateCw className="w-3.5 h-3.5" />
                 <span>إعادة ترحيل الكل الآن</span>
@@ -299,8 +299,8 @@ export const AccountingSettingsPage: React.FC = () => {
                         <span
                           className={`px-2 py-0.5 rounded text-[10px] font-semibold border ${
                             u.status === 'PROCESSED'
-                              ? 'bg-success/10 text-success dark:text-emerald-400 border-emerald-500/20'
-                              : 'bg-warning/10 text-warning dark:text-amber-400 border-amber-500/20'
+                              ? 'bg-success/10 text-success dark:text-success border-success/20'
+                              : 'bg-warning/10 text-warning dark:text-warning border-warning/20'
                           }`}
                         >
                           {u.status === 'PROCESSED' ? 'تم الترحيل' : 'معلّق'}

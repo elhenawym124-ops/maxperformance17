@@ -116,7 +116,7 @@ function TatSection() {
                       <tr key={`${r.dimension}|${r.fromStatus}|${r.toStatus}`} className="border-b dark:border-border">
                         <td className="py-2 px-2 whitespace-nowrap">
                           <span className="text-xs text-muted-foreground/80 ms-1">{r.dimension}</span>
-                          {stageLabel(r.dimension, r.fromStatus)} <span className="text-gray-400">→</span> {stageLabel(r.dimension, r.toStatus)}
+                          {stageLabel(r.dimension, r.fromStatus)} <span className="text-muted-foreground">→</span> {stageLabel(r.dimension, r.toStatus)}
                         </td>
                         <td className="py-2 px-2">{r.count}</td>
                         <td className="py-2 px-2">{fmtHours(r.avgHours)}</td>

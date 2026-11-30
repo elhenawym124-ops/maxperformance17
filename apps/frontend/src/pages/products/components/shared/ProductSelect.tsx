@@ -45,7 +45,7 @@ export const ProductSelect: React.FC<ProductSelectProps> = ({
   allProducts,
   isLoading,
   placeholder = "ابحث وأضف منتجاً...",
-  badgeColorClass = "bg-blue-100 dark:bg-primary/40 text-primary dark:text-primary",
+  badgeColorClass = "bg-primary dark:bg-primary/40 text-primary dark:text-primary",
 }) => {
   const [search, setSearch] = useState("");
 

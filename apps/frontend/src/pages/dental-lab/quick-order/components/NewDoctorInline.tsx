@@ -44,7 +44,7 @@ export function NewDoctorInline({ onCreated, onCancel }: NewDoctorInlineProps) {
         <button
           type="button"
           onClick={onCancel}
-          className="text-gray-400 hover:text-foreground transition-colors"
+          className="text-muted-foreground hover:text-foreground transition-colors"
           aria-label="إلغاء الإضافة"
         >
           <XMarkIcon className="w-4 h-4" />

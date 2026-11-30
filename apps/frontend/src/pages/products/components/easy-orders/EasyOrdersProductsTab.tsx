@@ -47,7 +47,7 @@ export const EasyOrdersProductsTab: React.FC<EasyOrdersProductsTabProps> = ({
         <div className="space-y-4">
           <div>
             <label className="block text-xs font-medium text-foreground mb-1.5">
-              مفتاح الـ API الخاص بـ Easy Orders <span className="text-red-500">*</span>
+              مفتاح الـ API الخاص بـ Easy Orders <span className="text-destructive">*</span>
             </label>
             <input
               type="password"

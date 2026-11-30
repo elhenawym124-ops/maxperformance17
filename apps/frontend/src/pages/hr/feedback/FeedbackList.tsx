@@ -65,7 +65,7 @@ export const FeedbackList: React.FC<FeedbackListProps> = ({
                 </Avatar>
                 {!item.isAnonymous && (
                   <Avatar className="h-10 w-10 border-2 border-background ring-2 ring-primary/20 shadow-sm translate-y-1">
-                    <AvatarFallback className="bg-purple-500/10 text-primary dark:text-primary text-xs font-bold">
+                    <AvatarFallback className="bg-primary/10 text-primary dark:text-primary text-xs font-bold">
                       {item.fromEmployee?.firstName?.[0] || ""}
                       {item.fromEmployee?.lastName?.[0] || ""}
                     </AvatarFallback>

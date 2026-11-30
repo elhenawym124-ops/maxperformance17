@@ -30,7 +30,7 @@ export const ItemDetailsModal: React.FC<ItemDetailsModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="text-gray-400 hover:text-foreground dark:hover:text-muted-foreground p-1 cursor-pointer"
+            className="text-muted-foreground hover:text-foreground dark:hover:text-muted-foreground p-1 cursor-pointer"
           >
             <XMarkIcon className="h-5 w-5" />
           </button>
@@ -41,7 +41,7 @@ export const ItemDetailsModal: React.FC<ItemDetailsModalProps> = ({
             <h4 className="font-semibold text-xs text-muted-foreground uppercase tracking-wide mb-2">
               معلومات المنتج
             </h4>
-            <div className="bg-gray-50 dark:bg-muted p-3.5 rounded-xl space-y-1.5 text-sm">
+            <div className="bg-muted dark:bg-muted p-3.5 rounded-xl space-y-1.5 text-sm">
               <p className="text-foreground">
                 <strong className="text-foreground">اسم المنتج:</strong> {item.productName}
               </p>
@@ -68,7 +68,7 @@ export const ItemDetailsModal: React.FC<ItemDetailsModalProps> = ({
             <h4 className="font-semibold text-xs text-muted-foreground uppercase tracking-wide mb-2">
               حالة المخزون
             </h4>
-            <div className="bg-gray-50 dark:bg-muted p-3.5 rounded-xl">
+            <div className="bg-muted dark:bg-muted p-3.5 rounded-xl">
               <div className="grid grid-cols-2 gap-4 text-sm">
                 <div className="space-y-1.5 text-foreground">
                   <p>

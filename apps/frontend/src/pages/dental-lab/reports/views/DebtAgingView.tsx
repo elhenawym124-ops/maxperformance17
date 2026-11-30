@@ -84,10 +84,10 @@ export function DebtAgingView() {
                         <span
                           className={`w-2.5 h-2.5 rounded-full ${
                             i === 0
-                              ? "bg-emerald-400"
+                              ? "bg-success"
                               : i <= 2
-                              ? "bg-amber-400"
-                              : "bg-rose-500"
+                              ? "bg-warning"
+                              : "bg-destructive"
                           }`}
                         />
                         {bucketLabel(b.label)}
@@ -100,7 +100,7 @@ export function DebtAgingView() {
                       className={`${tdCls} font-semibold font-mono tabular-nums ${
                         i === 0
                           ? "text-foreground"
-                          : "text-rose-600 dark:text-destructive"
+                          : "text-destructive dark:text-destructive"
                       }`}
                     >
                       {fmtMoney(b.total)}

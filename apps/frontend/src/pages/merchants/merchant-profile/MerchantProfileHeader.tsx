@@ -24,16 +24,16 @@ export const MerchantProfileHeader: React.FC<MerchantProfileHeaderProps> = ({
           type="button"
           onClick={onBack}
           className={`inline-flex items-center gap-2 mb-3 text-sm ${
-            isDark ? "text-gray-300 hover:text-white" : "text-gray-600 hover:text-foreground"
+            isDark ? "text-muted-foreground hover:text-white" : "text-foreground hover:text-foreground"
           }`}
         >
           <ArrowLeftIcon className="h-4 w-4" />
           العودة إلى قائمة التجار
         </button>
-        <h1 className={`text-3xl font-bold ${isDark ? "text-white" : "text-gray-900"}`}>
+        <h1 className={`text-3xl font-bold ${isDark ? "text-white" : "text-foreground"}`}>
           {isEditMode ? "تعديل بيانات التاجر" : merchantName}
         </h1>
-        <p className={`mt-2 ${isDark ? "text-gray-300" : "text-gray-600"}`}>
+        <p className={`mt-2 ${isDark ? "text-muted-foreground" : "text-foreground"}`}>
           {isEditMode
             ? "حدّث بيانات التاجر وإعدادات الدروب شيبنج المرتبطة به."
             : "عرض بيانات التاجر والمنتجات المرتبطة به."}
@@ -52,7 +52,7 @@ export const MerchantProfileHeader: React.FC<MerchantProfileHeaderProps> = ({
               to={to}
               className={`inline-flex items-center justify-center rounded-lg px-4 py-2 text-sm font-bold transition ${
                 isDark
-                  ? "bg-gray-800 text-muted-foreground hover:bg-muted"
+                  ? "bg-muted text-muted-foreground hover:bg-muted"
                   : "bg-white text-foreground shadow-sm hover:bg-muted"
               }`}
             >

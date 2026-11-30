@@ -133,7 +133,7 @@ export const VariantCardShipping: React.FC<VariantCardShippingProps> = ({
           <span
             className={`text-sm ${
               variant.isActive
-                ? "text-green-600 dark:text-success"
+                ? "text-success dark:text-success"
                 : "text-muted-foreground"
             }`}
           >

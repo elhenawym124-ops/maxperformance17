@@ -48,7 +48,7 @@ const PayrollTesting: React.FC = () => {
               <h3 className="text-xl font-bold text-foreground dark:text-white mb-2">
                 ابدأ اختبار الرواتب الآن
               </h3>
-              <p className="text-slate-500 text-center max-w-md">
+              <p className="text-muted-foreground text-center max-w-md">
                 قم باختيار موظف من القائمة الجانبية لبدء اختبار نظام الرواتب
                 وتجربة كافة السيناريوهات المالية المختلفة.
               </p>
@@ -89,7 +89,7 @@ const PayrollTesting: React.FC = () => {
                 onValueChange={ctrl.setActiveTab}
                 className="flex-1 flex flex-col min-h-0"
               >
-                <TabsList className="bg-slate-50 dark:bg-muted p-1 flex justify-start rounded-none h-14 px-6 gap-2">
+                <TabsList className="bg-muted dark:bg-muted p-1 flex justify-start rounded-none h-14 px-6 gap-2">
                   <TabsTrigger
                     value="employee"
                     className="data-[state=active]:bg-white dark:data-[state=active]:bg-slate-800 h-full rounded-none border-b-2 border-transparent data-[state=active]:border-indigo-600 px-6 font-bold"

@@ -38,13 +38,13 @@ export const BenefitCard: React.FC<BenefitCardProps> = ({
             </div>
             <div className="flex gap-1">
               {benefit.isActive ? (
-                <Badge className="bg-emerald-50 text-success dark:bg-success/10 dark:text-success border-none font-bold">
+                <Badge className="bg-success/10 text-success dark:bg-success/10 dark:text-success border-none font-bold">
                   نشط
                 </Badge>
               ) : (
                 <Badge
                   variant="secondary"
-                  className="bg-gray-100 text-muted-foreground dark:bg-muted dark:text-muted-foreground"
+                  className="bg-muted text-muted-foreground dark:bg-muted dark:text-muted-foreground"
                 >
                   متوقف
                 </Badge>

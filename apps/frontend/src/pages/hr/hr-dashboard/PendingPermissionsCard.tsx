@@ -69,7 +69,7 @@ export const PendingPermissionsCard: React.FC<PendingPermissionsCardProps> = ({
                   <div className="flex items-center gap-2.5 min-w-0">
                     <Avatar className="h-9 w-9 shrink-0">
                       <AvatarImage src={perm.employee?.avatar} />
-                      <AvatarFallback className="bg-blue-500/10 text-primary text-xs font-bold">
+                      <AvatarFallback className="bg-primary/10 text-primary text-xs font-bold">
                         {perm.employee?.firstName?.[0]}
                       </AvatarFallback>
                     </Avatar>

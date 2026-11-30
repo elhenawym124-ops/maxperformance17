@@ -54,19 +54,19 @@ const BenefitsSection: React.FC = () => {
   ];
 
   const colorClasses: Record<string, string> = {
-    blue: "text-blue-600 dark:text-primary border-primary dark:border-primary/30",
+    blue: "text-primary dark:text-primary border-primary dark:border-primary/30",
     indigo:
       "text-primary border-primary dark:border-primary/30",
     green:
-      "text-green-600 dark:text-success border-success dark:border-success/30",
+      "text-success dark:text-success border-success dark:border-success/30",
     purple:
-      "text-purple-600 dark:text-primary border-primary dark:border-primary/30",
+      "text-primary dark:text-primary border-primary dark:border-primary/30",
   };
 
   return (
     <div className="space-y-8 animate-fade-in">
       <div className="flex items-center gap-3 mb-6">
-        <div className="p-2 bg-success dark:bg-success/30 rounded-lg">
+        <div className="p-2 bg-success/10 rounded-lg">
           <CheckCircleIcon className="h-6 w-6 text-success dark:text-success" />
         </div>
         <h2 className="text-2xl font-bold text-foreground">
@@ -94,7 +94,7 @@ const BenefitsSection: React.FC = () => {
                   <li key={idx} className="flex items-start gap-3">
                     <div className="mt-1 flex-shrink-0">
                       <CheckCircleIcon
-                        className={`h-5 w-5 ${(colorClasses[group.color] || "text-indigo-600").split(" ")[0]}`}
+                        className={`h-5 w-5 ${(colorClasses[group.color] || "text-primary").split(" ")[0]}`}
                       />
                     </div>
                     <span className="text-foreground leading-relaxed">

@@ -35,7 +35,7 @@ export const AuditLogsStats: React.FC<AuditLogsStatsProps> = ({ stats }) => {
 
       <Card>
         <CardContent className="p-4 flex items-center gap-4">
-          <div className="bg-green-100 dark:bg-success/20 p-3 rounded-full">
+          <div className="bg-success dark:bg-success/20 p-3 rounded-full">
             <CheckCircle className="h-6 w-6 text-success" />
           </div>
           <div>
@@ -49,7 +49,7 @@ export const AuditLogsStats: React.FC<AuditLogsStatsProps> = ({ stats }) => {
 
       <Card>
         <CardContent className="p-4 flex items-center gap-4">
-          <div className="bg-blue-100 dark:bg-primary/20 p-3 rounded-full">
+          <div className="bg-primary dark:bg-primary/20 p-3 rounded-full">
             <Edit className="h-6 w-6 text-primary" />
           </div>
           <div>
@@ -63,7 +63,7 @@ export const AuditLogsStats: React.FC<AuditLogsStatsProps> = ({ stats }) => {
 
       <Card>
         <CardContent className="p-4 flex items-center gap-4">
-          <div className="bg-red-100 dark:bg-destructive/20 p-3 rounded-full">
+          <div className="bg-destructive dark:bg-destructive/20 p-3 rounded-full">
             <XCircle className="h-6 w-6 text-destructive" />
           </div>
           <div>

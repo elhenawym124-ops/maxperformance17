@@ -63,10 +63,10 @@ export const ReorderPointsTable: React.FC<ReorderPointsTableProps> = ({
   const { t } = useTranslation();
 
   const urgencyMeta = (urgency?: string) => {
-    if (urgency === "critical") return { label: "حرج", className: "bg-red-100 text-destructive" };
-    if (urgency === "warning") return { label: "تحذير", className: "bg-orange-100 text-warning" };
-    if (urgency === "moderate") return { label: "متوسط", className: "bg-yellow-100 text-warning" };
-    return { label: "آمن", className: "bg-emerald-100 text-success" };
+    if (urgency === "critical") return { label: "حرج", className: "bg-destructive text-destructive" };
+    if (urgency === "warning") return { label: "تحذير", className: "bg-warning text-warning" };
+    if (urgency === "moderate") return { label: "متوسط", className: "bg-warning text-warning" };
+    return { label: "آمن", className: "bg-success text-success" };
   };
 
   const sortableHead = (field: string, label: string) => (
@@ -188,7 +188,7 @@ export const ReorderPointsTable: React.FC<ReorderPointsTableProps> = ({
                   </TableCell>
                 ) : null}
                 <TableCell>
-                  <span className={`text-sm font-bold tabular-nums font-mono ${item.status === "out" ? "text-red-600" : item.status === "low" ? "text-yellow-600" : "text-foreground"}`}>
+                  <span className={`text-sm font-bold tabular-nums font-mono ${item.status === "out" ? "text-destructive" : item.status === "low" ? "text-warning" : "text-foreground"}`}>
                     {item.available}
                   </span>
                   {item.reserved > 0 ? (
@@ -235,7 +235,7 @@ export const ReorderPointsTable: React.FC<ReorderPointsTableProps> = ({
                     </div>
                   ) : (
                     <div className="flex items-center gap-2">
-                      <span className={`text-sm font-bold tabular-nums font-mono ${item.status === "low" || item.status === "out" ? "text-yellow-600" : "text-foreground"}`}>
+                      <span className={`text-sm font-bold tabular-nums font-mono ${item.status === "low" || item.status === "out" ? "text-warning" : "text-foreground"}`}>
                         {item.reorderPoint}
                       </span>
                       <button
@@ -251,7 +251,7 @@ export const ReorderPointsTable: React.FC<ReorderPointsTableProps> = ({
                 </TableCell>
                 <TableCell>
                   <div className="flex flex-col gap-1">
-                    <span className={`inline-flex items-center gap-1 w-fit rounded-full px-2 py-0.5 text-[11px] font-bold ${item.isPreOrder ? "bg-indigo-100 text-primary dark:bg-primary/40 dark:text-primary" : "bg-gray-100 text-muted-foreground dark:bg-muted dark:text-muted-foreground"}`}>
+                    <span className={`inline-flex items-center gap-1 w-fit rounded-full px-2 py-0.5 text-[11px] font-bold ${item.isPreOrder ? "bg-primary text-primary dark:bg-primary/40 dark:text-primary" : "bg-muted text-muted-foreground dark:bg-muted dark:text-muted-foreground"}`}>
                       {item.isPreOrder
                         ? t("reorderPoints.preOrderOn", "مفعل")
                         : t("reorderPoints.preOrderOff", "معطل")}

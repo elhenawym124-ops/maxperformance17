@@ -65,7 +65,7 @@ export const WorkReportFieldCard: React.FC<WorkReportFieldCardProps> = ({
               {!field.isVisible ? (
                 <BuilderBadge
                   label="مخفي"
-                  tone="border-amber-200 bg-warning/10 text-warning dark:border-warning/60 dark:bg-warning/30 dark:text-warning"
+                  tone="border-warning bg-warning/10 text-warning dark:border-warning/60 dark:bg-warning/30 dark:text-warning"
                 />
               ) : null}
             </div>

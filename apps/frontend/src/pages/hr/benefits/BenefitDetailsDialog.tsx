@@ -83,7 +83,7 @@ export const BenefitDetailsDialog: React.FC<BenefitDetailsDialogProps> = ({
                       </DialogTitle>
                     </div>
                   </div>
-                  <DialogDescription className="text-gray-600 dark:text-muted-foreground leading-relaxed max-w-2xl">
+                  <DialogDescription className="text-foreground dark:text-muted-foreground leading-relaxed max-w-2xl">
                     {selectedBenefit.description ||
                       "لا يوجد وصف متاح لهذه الميزة"}
                   </DialogDescription>
@@ -184,7 +184,7 @@ export const BenefitDetailsDialog: React.FC<BenefitDetailsDialogProps> = ({
                                   </div>
                                 </div>
                               </TableCell>
-                              <TableCell className="text-gray-600 dark:text-muted-foreground font-medium font-mono tabular-nums">
+                              <TableCell className="text-foreground dark:text-muted-foreground font-medium font-mono tabular-nums">
                                 {new Date(en.startDate).toLocaleDateString(
                                   "ar-EG",
                                 )}
@@ -193,8 +193,8 @@ export const BenefitDetailsDialog: React.FC<BenefitDetailsDialogProps> = ({
                                 <Badge
                                   className={
                                     en.status === "ACTIVE"
-                                      ? "bg-emerald-100 text-success hover:bg-success border-none"
-                                      : "bg-gray-100 text-foreground hover:bg-muted border-none"
+                                      ? "bg-success text-success hover:bg-success border-none"
+                                      : "bg-muted text-foreground hover:bg-muted border-none"
                                   }
                                 >
                                   {en.status === "ACTIVE" ? "نشط" : "ملغى"}

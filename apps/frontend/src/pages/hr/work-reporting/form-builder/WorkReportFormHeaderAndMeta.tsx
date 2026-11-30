@@ -6,7 +6,7 @@ import { WorkReportField, WorkReportTemplateDraft } from "../types";
 
 export const BuilderBadge: React.FC<{ label: string; tone?: string }> = ({
   label,
-  tone = "border-slate-200 bg-muted text-foreground dark:border-border dark:bg-muted dark:text-muted-foreground",
+  tone = "border-border bg-muted text-foreground dark:border-border dark:bg-muted dark:text-muted-foreground",
 }) => (
   <span
     className={`inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-medium ${tone}`}

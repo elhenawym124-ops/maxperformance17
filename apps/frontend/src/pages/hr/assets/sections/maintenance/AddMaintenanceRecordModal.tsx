@@ -25,7 +25,7 @@ export const AddMaintenanceRecordModal: React.FC<
           </h3>
           <button
             onClick={onClose}
-            className="text-gray-400 hover:text-foreground text-3xl font-light transition-colors"
+            className="text-muted-foreground hover:text-foreground text-3xl font-light transition-colors"
           >
             &times;
           </button>

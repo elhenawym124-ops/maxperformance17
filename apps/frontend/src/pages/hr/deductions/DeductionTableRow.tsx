@@ -68,7 +68,7 @@ export const DeductionTableRow: React.FC<DeductionTableRowProps> = ({
         <div className="flex items-center space-x-2 space-x-reverse">
           <button
             onClick={() => onViewDetails(deduction)}
-            className="text-blue-600 hover:text-primary dark:text-primary p-1 rounded hover:bg-primary/10 dark:hover:bg-primary/20"
+            className="text-primary hover:text-primary dark:text-primary p-1 rounded hover:bg-primary/10 dark:hover:bg-primary/20"
             title="عرض التفاصيل"
           >
             <Eye className="h-5 w-5" />
@@ -77,7 +77,7 @@ export const DeductionTableRow: React.FC<DeductionTableRowProps> = ({
           {deduction.status === "PENDING" && (
             <button
               onClick={() => onEdit(deduction)}
-              className="text-yellow-600 hover:text-warning dark:text-warning p-1 rounded hover:bg-warning/10 dark:hover:bg-warning/20"
+              className="text-warning hover:text-warning dark:text-warning p-1 rounded hover:bg-warning/10 dark:hover:bg-warning/20"
               title="تعديل"
             >
               <Edit2 className="h-5 w-5" />
@@ -87,7 +87,7 @@ export const DeductionTableRow: React.FC<DeductionTableRowProps> = ({
           {!deduction.appliedToPayroll && (
             <button
               onClick={() => onDelete(deduction.id)}
-              className="text-red-600 hover:text-destructive dark:text-destructive p-1 rounded hover:bg-destructive/10 dark:hover:bg-destructive/20"
+              className="text-destructive hover:text-destructive dark:text-destructive p-1 rounded hover:bg-destructive/10 dark:hover:bg-destructive/20"
               title="حذف"
             >
               <Trash2 className="h-5 w-5" />

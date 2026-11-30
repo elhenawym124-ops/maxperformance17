@@ -73,7 +73,7 @@ export function DentalCasesDropdowns({
     <div className="flex flex-wrap items-center gap-1.5 border-t border-border dark:border-border pt-2 text-xs">
       {viewMode !== "TRASH" && (
         <select
-          className="bg-slate-50 dark:bg-muted border border-border dark:border-border rounded-lg px-2 py-1 text-xs text-foreground dark:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary hover:bg-white"
+          className="bg-muted dark:bg-muted border border-border dark:border-border rounded-lg px-2 py-1 text-xs text-foreground dark:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary hover:bg-white"
           value={status}
           onChange={(e) => {
             applyFilter("status", e.target.value);
@@ -91,7 +91,7 @@ export function DentalCasesDropdowns({
       )}
 
       <select
-        className="bg-slate-50 dark:bg-muted border border-border dark:border-border rounded-lg px-2 py-1 text-xs text-foreground dark:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary hover:bg-white max-w-[150px]"
+        className="bg-muted dark:bg-muted border border-border dark:border-border rounded-lg px-2 py-1 text-xs text-foreground dark:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary hover:bg-white max-w-[150px]"
         value={doctorId}
         onChange={(e) => {
           applyFilter("doctorId", e.target.value);
@@ -110,7 +110,7 @@ export function DentalCasesDropdowns({
       </select>
 
       <select
-        className="bg-slate-50 dark:bg-muted border border-border dark:border-border rounded-lg px-2 py-1 text-xs text-foreground dark:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary hover:bg-white max-w-[140px]"
+        className="bg-muted dark:bg-muted border border-border dark:border-border rounded-lg px-2 py-1 text-xs text-foreground dark:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary hover:bg-white max-w-[140px]"
         value={workTypeId}
         onChange={(e) => {
           applyFilter("workTypeId", e.target.value);
@@ -127,7 +127,7 @@ export function DentalCasesDropdowns({
       </select>
 
       <select
-        className="bg-slate-50 dark:bg-muted border border-border dark:border-border rounded-lg px-2 py-1 text-xs text-foreground dark:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary hover:bg-white"
+        className="bg-muted dark:bg-muted border border-border dark:border-border rounded-lg px-2 py-1 text-xs text-foreground dark:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary hover:bg-white"
         value={priority}
         onChange={(e) => {
           applyFilter("priority", e.target.value);
@@ -142,7 +142,7 @@ export function DentalCasesDropdowns({
       </select>
 
       <select
-        className="bg-slate-50 dark:bg-muted border border-border dark:border-border rounded-lg px-2 py-1 text-xs text-foreground dark:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary hover:bg-white max-w-[130px]"
+        className="bg-muted dark:bg-muted border border-border dark:border-border rounded-lg px-2 py-1 text-xs text-foreground dark:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary hover:bg-white max-w-[130px]"
         value={technicianId}
         onChange={(e) => {
           applyFilter("technicianId", e.target.value);
@@ -161,7 +161,7 @@ export function DentalCasesDropdowns({
       </select>
 
       <select
-        className="bg-slate-50 dark:bg-muted border border-border dark:border-border rounded-lg px-2 py-1 text-xs text-foreground dark:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary hover:bg-white"
+        className="bg-muted dark:bg-muted border border-border dark:border-border rounded-lg px-2 py-1 text-xs text-foreground dark:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary hover:bg-white"
         value={paymentStatus}
         onChange={(e) => {
           applyFilter("paymentStatus", e.target.value);
@@ -177,7 +177,7 @@ export function DentalCasesDropdowns({
 
       {/* Agenda Date Range & Shortcuts */}
       <div className="flex items-center gap-1 bg-muted dark:bg-muted border border-border dark:border-border rounded-lg px-2 py-0.5 text-xs">
-        <span className="text-slate-400 font-medium text-[11px]">الأجندة:</span>
+        <span className="text-muted-foreground font-medium text-[11px]">الأجندة:</span>
         <select
           className="bg-transparent text-xs text-foreground dark:text-muted-foreground focus:outline-none cursor-pointer"
           value={agendaField}
@@ -206,7 +206,7 @@ export function DentalCasesDropdowns({
               setDateRangePreset("ALL");
               setPage(1);
             }}
-            className="text-slate-400 hover:text-foreground"
+            className="text-muted-foreground hover:text-foreground"
             title="مسح التاريخ"
             aria-label="مسح التاريخ"
           >
@@ -225,7 +225,7 @@ export function DentalCasesDropdowns({
           className={`px-2 py-0.5 rounded transition-colors ${
             agendaDate === yesterdayStr
               ? "bg-card font-bold shadow-2xs text-primary"
-              : "text-slate-600 dark:text-muted-foreground hover:text-foreground"
+              : "text-foreground dark:text-muted-foreground hover:text-foreground"
           }`}
         >
           أمس
@@ -239,7 +239,7 @@ export function DentalCasesDropdowns({
           className={`px-2 py-0.5 rounded transition-colors ${
             agendaDate === todayStr
               ? "bg-card font-bold shadow-2xs text-primary"
-              : "text-slate-600 dark:text-muted-foreground hover:text-foreground"
+              : "text-foreground dark:text-muted-foreground hover:text-foreground"
           }`}
         >
           اليوم
@@ -263,7 +263,7 @@ export function DentalCasesDropdowns({
         <button
           type="button"
           onClick={clearAllFilters}
-          className="text-rose-600 dark:text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/40 font-bold text-xs flex items-center gap-1 px-2.5 py-1 rounded-lg border border-destructive dark:border-destructive transition-colors me-auto"
+          className="text-destructive dark:text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/40 font-bold text-xs flex items-center gap-1 px-2.5 py-1 rounded-lg border border-destructive dark:border-destructive transition-colors me-auto"
           title="إلغاء كل الفلاتر وإعادة ضبط الجدول"
         >
           <FilterX className="w-3.5 h-3.5" />

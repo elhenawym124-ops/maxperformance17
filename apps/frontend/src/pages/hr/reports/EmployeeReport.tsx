@@ -52,7 +52,7 @@ const EmployeeReport: React.FC = () => {
           <EmployeeReportWarningsAndAttendanceTable report={report} />
         </>
       ) : (
-        <Card className="dark:bg-gray-800 dark:border-border border-none shadow-sm">
+        <Card className="dark:dark:bg-muted dark:border-border border-none shadow-sm">
           <CardContent className="p-20">
             <div className="text-center text-muted-foreground">
               <FileText className="w-20 h-20 mx-auto mb-6 opacity-20" />

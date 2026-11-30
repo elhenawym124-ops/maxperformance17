@@ -43,7 +43,7 @@ const RewardsLayout: React.FC = () => {
           <Gift className="h-8 w-8 text-primary" />
           {t("rewards.pageTitle")}
         </h1>
-        <p className="text-gray-500 mt-1">
+        <p className="text-muted-foreground mt-1">
           {t("rewards.pageDescription")}
         </p>
       </div>

@@ -130,7 +130,7 @@ export const ShiftFormDialog: React.FC<ShiftFormDialogProps> = ({
                 className={cn(
                   "rounded-xl border-border dark:border-border dark:bg-muted focus:ring-primary h-11 font-medium shadow-sm transition-all",
                   formErrors["name"]
-                    ? "border-red-500 ring-1 ring-destructive/20"
+                    ? "border-destructive ring-1 ring-destructive/20"
                     : "",
                 )}
               />
@@ -178,7 +178,7 @@ export const ShiftFormDialog: React.FC<ShiftFormDialogProps> = ({
                     }
                     className={cn(
                       "pe-10 rounded-xl border-border dark:border-border dark:bg-muted focus:ring-primary font-black h-11 dark:text-white font-mono tabular-nums",
-                      formErrors["endTime"] ? "border-red-500" : "",
+                      formErrors["endTime"] ? "border-destructive" : "",
                     )}
                   />
                 </div>
@@ -201,7 +201,7 @@ export const ShiftFormDialog: React.FC<ShiftFormDialogProps> = ({
                   }
                   className={cn(
                     "rounded-xl border-border dark:border-border dark:bg-muted focus:ring-primary h-11 font-black dark:text-white font-mono tabular-nums",
-                    formErrors["breakDuration"] ? "border-red-500" : "",
+                    formErrors["breakDuration"] ? "border-destructive" : "",
                   )}
                 />
               </div>
@@ -309,7 +309,7 @@ export const ShiftFormDialog: React.FC<ShiftFormDialogProps> = ({
           <Button
             type="button"
             onClick={onSubmit}
-            className="bg-blue-600 hover:bg-primary text-white font-black px-8 h-11 rounded-xl shadow-lg shadow-primary dark:shadow-none transition-all hover:scale-105 active:scale-95 border-none"
+            className="bg-primary hover:bg-primary text-white font-black px-8 h-11 rounded-xl shadow-lg shadow-primary dark:shadow-none transition-all hover:scale-105 active:scale-95 border-none"
           >
             {isEditing ? "حفظ التحديثات" : "إنشاء المناوبة الآن"}
           </Button>

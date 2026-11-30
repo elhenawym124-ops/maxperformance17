@@ -10,12 +10,12 @@ export interface RelationBadgeProps {
 export function RelationBadge({ label, tone = "blue" }: RelationBadgeProps) {
   const styles =
     tone === "green"
-      ? "bg-emerald-100 text-success dark:bg-success/30 dark:text-success"
+      ? "bg-success text-success dark:bg-success/30 dark:text-success"
       : tone === "amber"
-        ? "bg-amber-100 text-warning dark:bg-warning/30 dark:text-warning"
+        ? "bg-warning text-warning dark:bg-warning/30 dark:text-warning"
         : tone === "neutral"
-          ? "bg-gray-200 text-foreground dark:bg-muted dark:text-muted-foreground"
-          : "bg-blue-100 text-primary dark:bg-primary/30 dark:text-primary";
+          ? "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground"
+          : "bg-primary text-primary dark:bg-primary/30 dark:text-primary";
 
   return (
     <span

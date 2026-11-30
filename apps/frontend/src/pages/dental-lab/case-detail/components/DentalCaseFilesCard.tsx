@@ -129,12 +129,12 @@ export default function DentalCaseFilesCard({
         onClick={() => !uploading && fileInputRef.current?.click()}
         className={`flex flex-col items-center justify-center gap-2 px-4 py-6 mb-4 border-2 border-dashed rounded-lg cursor-pointer transition ${
           uploadDragOver
-            ? "border-blue-500 bg-primary/10 dark:bg-primary/20"
+            ? "border-primary bg-primary/10 dark:bg-primary/20"
             : "border-border hover:border-primary hover:bg-muted dark:hover:bg-muted"
         }`}
       >
         <UploadCloud
-          className={`w-8 h-8 ${uploadDragOver ? "text-blue-500" : "text-gray-400"}`}
+          className={`w-8 h-8 ${uploadDragOver ? "text-primary" : "text-muted-foreground"}`}
         />
         <p className="text-sm text-muted-foreground text-center font-medium">
           {uploadDragOver ? "إفلت الملفات هنا" : "اسحب الملفات هنا أو اضغط للاختيار"}
@@ -188,7 +188,7 @@ export default function DentalCaseFilesCard({
                 <div className="h-2 bg-muted dark:bg-muted rounded overflow-hidden">
                   <div
                     className={`h-full transition-all ${
-                      totalPct >= 100 ? "bg-green-500" : "bg-indigo-500"
+                      totalPct >= 100 ? "bg-success" : "bg-primary"
                     }`}
                     style={{ width: `${totalPct}%` }}
                   />
@@ -242,7 +242,7 @@ export default function DentalCaseFilesCard({
                   <div className="h-1 flex-1 bg-muted dark:bg-muted rounded overflow-hidden">
                     <div
                       className={`h-full transition-all ${
-                        it.status === "done" ? "bg-green-500" : "bg-blue-500"
+                        it.status === "done" ? "bg-success" : "bg-primary"
                       }`}
                       style={{ width: `${it.progress}%` }}
                     />

@@ -130,7 +130,7 @@ export const MyCompaniesAttendanceTab: React.FC<
                       : 0
                   }%`,
                 }}
-                className="bg-green-500 h-full"
+                className="bg-success h-full"
               />
               <div
                 style={{
@@ -141,7 +141,7 @@ export const MyCompaniesAttendanceTab: React.FC<
                       : 0
                   }%`,
                 }}
-                className="bg-yellow-500 h-full"
+                className="bg-warning h-full"
               />
             </div>
           </div>

@@ -234,8 +234,8 @@ export const HRNotificationsTab: React.FC<HRNotificationsTabProps> = ({
               <div
                 className={`rounded-lg border p-4 ${
                   isWhatsAppDeliveryReady
-                    ? "border-green-200 bg-success/10 text-success dark:border-success dark:bg-success/30 dark:text-success"
-                    : "border-amber-200 bg-warning/10 text-warning dark:border-warning dark:bg-warning/30 dark:text-warning"
+                    ? "border-success bg-success/10 text-success dark:border-success dark:bg-success/30 dark:text-success"
+                    : "border-warning bg-warning/10 text-warning dark:border-warning dark:bg-warning/30 dark:text-warning"
                 }`}
               >
                 <div className="flex items-start justify-between gap-3">

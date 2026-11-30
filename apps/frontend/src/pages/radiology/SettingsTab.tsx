@@ -55,14 +55,14 @@ interface FlagForm {
 }
 
 const FLAG_COLOR_OPTIONS: { name: string; value: string }[] = [
-  { name: "radiology.settings.colorRed", value: "bg-red-100 text-destructive dark:bg-destructive/40 dark:text-destructive" },
-  { name: "radiology.settings.colorOrange", value: "bg-orange-100 text-warning dark:bg-warning/40 dark:text-warning" },
-  { name: "radiology.settings.colorAmber", value: "bg-amber-100 text-warning dark:bg-warning/40 dark:text-warning" },
-  { name: "radiology.settings.colorPink", value: "bg-pink-100 text-primary dark:bg-primary/40 dark:text-primary" },
-  { name: "radiology.settings.colorPurple", value: "bg-purple-100 text-primary dark:bg-primary/40 dark:text-primary" },
-  { name: "radiology.settings.colorBlue", value: "bg-blue-100 text-primary dark:bg-primary/40 dark:text-primary" },
-  { name: "radiology.settings.colorGreen", value: "bg-green-100 text-success dark:bg-success/40 dark:text-success" },
-  { name: "radiology.settings.colorGray", value: "bg-gray-100 text-foreground dark:bg-muted dark:text-muted-foreground" },
+  { name: "radiology.settings.colorRed", value: "bg-destructive text-destructive dark:bg-destructive/40 dark:text-destructive" },
+  { name: "radiology.settings.colorOrange", value: "bg-warning text-warning dark:bg-warning/40 dark:text-warning" },
+  { name: "radiology.settings.colorAmber", value: "bg-warning text-warning dark:bg-warning/40 dark:text-warning" },
+  { name: "radiology.settings.colorPink", value: "bg-primary text-primary dark:bg-primary/40 dark:text-primary" },
+  { name: "radiology.settings.colorPurple", value: "bg-primary text-primary dark:bg-primary/40 dark:text-primary" },
+  { name: "radiology.settings.colorBlue", value: "bg-primary text-primary dark:bg-primary/40 dark:text-primary" },
+  { name: "radiology.settings.colorGreen", value: "bg-success text-success dark:bg-success/40 dark:text-success" },
+  { name: "radiology.settings.colorGray", value: "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground" },
 ];
 
 export default function SettingsTab() {

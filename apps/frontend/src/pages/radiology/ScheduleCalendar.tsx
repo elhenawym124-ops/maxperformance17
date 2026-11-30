@@ -24,10 +24,10 @@ export const addDays = (d: Date, n: number) => { const x = new Date(d); x.setDat
 export const egyptWeekStart = (d: Date) => { const x = new Date(d); const ed = (x.getDay() + 1) % 7; return addDays(x, -ed); };
 
 const STATUS_COLOR: Record<string, string> = {
-  SCHEDULED: "bg-blue-100 text-primary dark:bg-primary/40 dark:text-primary",
-  CHECKED_IN: "bg-yellow-100 text-warning dark:bg-warning/40 dark:text-warning",
-  DONE: "bg-green-100 text-success dark:bg-success/40 dark:text-success",
-  CANCELLED: "bg-red-100 text-destructive dark:bg-destructive/40 dark:text-destructive",
+  SCHEDULED: "bg-primary text-primary dark:bg-primary/40 dark:text-primary",
+  CHECKED_IN: "bg-warning text-warning dark:bg-warning/40 dark:text-warning",
+  DONE: "bg-success text-success dark:bg-success/40 dark:text-success",
+  CANCELLED: "bg-destructive text-destructive dark:bg-destructive/40 dark:text-destructive",
 };
 
 const statusCls = (s?: string) => STATUS_COLOR[s || "SCHEDULED"] || STATUS_COLOR["SCHEDULED"];

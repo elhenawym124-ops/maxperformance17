@@ -61,7 +61,7 @@ export const PipelineStagesAndApplicantsBoard: React.FC<
           <h3 className="text-xl font-bold text-foreground dark:text-white mb-2">
             المسار جاهز لكن لا يوجد متقدمون بعد
           </h3>
-          <p className="text-gray-600 dark:text-muted-foreground max-w-2xl mx-auto leading-7">
+          <p className="text-foreground dark:text-muted-foreground max-w-2xl mx-auto leading-7">
             المتقدمون يظهرون هنا بعد إضافتهم من تبويب المتقدمين، أو تلقائيًا من
             ردود استبيانات التقديم إذا كان الاستبيان مربوطًا بوظيفة.
           </p>
@@ -174,7 +174,7 @@ export const PipelineStagesAndApplicantsBoard: React.FC<
               </div>
             ) : stageApplicants.length === 0 ? (
               <div className="rounded-xl bg-card border border-border dark:border-border p-6 text-center">
-                <p className="text-gray-600 dark:text-muted-foreground">
+                <p className="text-foreground dark:text-muted-foreground">
                   لا يوجد متقدمون ظاهرون داخل مرحلة {selectedStage?.name} حاليًا.
                 </p>
               </div>

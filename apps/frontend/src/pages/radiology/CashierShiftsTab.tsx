@@ -87,19 +87,19 @@ export default function CashierShiftsTab() {
     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-3 text-sm">
       <div className="rounded-lg border dark:border-border px-3 py-2">
         <p className="text-xs text-muted-foreground">{t("radiology.cashierShifts.collectedFromPatients")}</p>
-        <b className="text-green-600">{fmtMoney(s.patientCollected, t("radiology.currency"))}</b>
+        <b className="text-success">{fmtMoney(s.patientCollected, t("radiology.currency"))}</b>
       </div>
       <div className="rounded-lg border dark:border-border px-3 py-2">
         <p className="text-xs text-muted-foreground">{t("radiology.cashierShifts.insuranceCollected")}</p>
-        <b className="text-blue-600">{fmtMoney(s.insuranceCollected, t("radiology.currency"))}</b>
+        <b className="text-primary">{fmtMoney(s.insuranceCollected, t("radiology.currency"))}</b>
       </div>
       <div className="rounded-lg border dark:border-border px-3 py-2">
         <p className="text-xs text-muted-foreground">{t("radiology.cashierShifts.refunded")}</p>
-        <b className="text-red-600">{fmtMoney(s.refunded, t("radiology.currency"))}</b>
+        <b className="text-destructive">{fmtMoney(s.refunded, t("radiology.currency"))}</b>
       </div>
       <div className="rounded-lg border dark:border-border px-3 py-2">
         <p className="text-xs text-muted-foreground">{t("radiology.cashierShifts.netLabel")}</p>
-        <b className="text-blue-600">{fmtMoney(s.net, t("radiology.currency"))}</b>
+        <b className="text-primary">{fmtMoney(s.net, t("radiology.currency"))}</b>
       </div>
       <div className="rounded-lg border dark:border-border px-3 py-2">
         <p className="text-xs text-muted-foreground">{t("radiology.cashierShifts.patientCash")}</p>
@@ -164,7 +164,7 @@ export default function CashierShiftsTab() {
                   <tr key={s.id} className="border-b dark:border-border hover:bg-muted/50">
                     <td className="py-3 px-4 font-medium">{s.cashierName}</td>
                     <td className="py-3 px-4">
-                      <span className={`px-2 py-0.5 rounded-full text-xs ${s.status === "OPEN" ? "bg-green-100 text-success dark:bg-success/40 dark:text-success" : "bg-gray-100 text-foreground dark:bg-muted dark:text-muted-foreground"}`}>
+                      <span className={`px-2 py-0.5 rounded-full text-xs ${s.status === "OPEN" ? "bg-success text-success dark:bg-success/40 dark:text-success" : "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground"}`}>
                         {s.status === "OPEN" ? t("radiology.cashierShifts.open") : t("radiology.cashierShifts.closed")}
                       </span>
                     </td>

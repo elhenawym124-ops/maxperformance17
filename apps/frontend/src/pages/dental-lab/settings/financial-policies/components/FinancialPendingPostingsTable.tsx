@@ -60,11 +60,11 @@ export function FinancialPendingPostingsTable({
                   <td className="p-2.5 font-medium">{p.partyName || '—'}</td>
                   <td className="p-2.5">
                     {p.direction === 'INCOME' ? (
-                      <span className="text-emerald-500 inline-flex items-center gap-1 font-bold">
+                      <span className="text-success inline-flex items-center gap-1 font-bold">
                         <ArrowDownLeft className="size-3" /> وارد
                       </span>
                     ) : (
-                      <span className="text-rose-500 inline-flex items-center gap-1 font-bold">
+                      <span className="text-destructive inline-flex items-center gap-1 font-bold">
                         <ArrowUpRight className="size-3" /> منصرف
                       </span>
                     )}

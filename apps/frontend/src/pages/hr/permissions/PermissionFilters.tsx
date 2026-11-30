@@ -44,7 +44,7 @@ export const PermissionFilters: React.FC<PermissionFiltersProps> = ({
         onValueChange={setActiveTab}
         className="w-full sm:w-auto"
       >
-        <TabsList className="bg-gray-100/50 dark:bg-muted p-1 w-full sm:w-auto grid grid-cols-4 sm:flex h-auto">
+        <TabsList className="/50/50bg-muted dark:bg-muted p-1 w-full sm:w-auto grid grid-cols-4 sm:flex h-auto">
           <TabsTrigger
             value="all"
             className="data-[state=active]:bg-white dark:data-[state=active]:bg-gray-900 data-[state=active]:shadow-sm text-xs sm:text-sm py-1.5 px-2 sm:px-3"

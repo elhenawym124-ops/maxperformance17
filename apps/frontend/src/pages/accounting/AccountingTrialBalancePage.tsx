@@ -115,8 +115,8 @@ export const AccountingTrialBalancePage: React.FC = () => {
             <div
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-semibold text-xs border ${
                 isBalanced
-                  ? 'bg-success/10 text-success dark:text-emerald-400 border-emerald-500/20'
-                  : 'bg-destructive/10 text-destructive dark:text-rose-400 border-rose-500/20'
+                  ? 'bg-success/10 text-success dark:text-success border-success/20'
+                  : 'bg-destructive/10 text-destructive dark:text-destructive border-destructive/20'
               }`}
             >
               {isBalanced ? (

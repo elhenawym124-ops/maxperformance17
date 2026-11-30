@@ -103,12 +103,12 @@ export const getFeatureAccessLabel = (access: FeatureAccessKind): string => {
 
 export const getFeatureAccessBadgeClasses = (access: FeatureAccessKind): string => {
   if (access === "FREE") {
-    return "bg-emerald-50 text-success border border-success dark:bg-success/20 dark:text-success dark:border-success";
+    return "bg-success/10 text-success border border-success dark:bg-success/20 dark:text-success dark:border-success";
   }
   if (access === "PAY_PER_USE") {
-    return "bg-amber-50 text-warning border border-warning dark:bg-warning/20 dark:text-warning dark:border-warning";
+    return "bg-warning/10 text-warning border border-warning dark:bg-warning/20 dark:text-warning dark:border-warning";
   }
-  return "bg-slate-100 text-foreground border border-border dark:bg-muted dark:text-muted-foreground dark:border-border";
+  return "bg-muted text-foreground border border-border dark:bg-muted dark:text-muted-foreground dark:border-border";
 };
 
 export const getMarketplaceFeatureItems = (

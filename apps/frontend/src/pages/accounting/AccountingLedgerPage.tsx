@@ -164,9 +164,9 @@ export const AccountingLedgerPage: React.FC = () => {
                 {formatEGP(ledger.totals?.totalCredit || 0)} <span className="text-xs font-normal text-muted-foreground font-sans">ج.م</span>
               </p>
             </div>
-            <div className="p-3.5 rounded-xl bg-success/10 border border-emerald-500/20 shadow-xs">
-              <span className="text-[11px] text-success dark:text-emerald-400 font-medium block">رصيد الإقفال الحالي</span>
-              <p className="text-lg font-bold mt-1 font-mono tabular-nums text-emerald-800 dark:text-emerald-300">
+            <div className="p-3.5 rounded-xl bg-success/10 border border-success/20 shadow-xs">
+              <span className="text-[11px] text-success dark:text-success font-medium block">رصيد الإقفال الحالي</span>
+              <p className="text-lg font-bold mt-1 font-mono tabular-nums text-success dark:text-success">
                 {formatEGP(ledger.totals?.closingBalance || 0)} <span className="text-xs font-normal text-muted-foreground font-sans">ج.م</span>
               </p>
             </div>

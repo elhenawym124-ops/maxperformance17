@@ -19,15 +19,15 @@ export const getAssetRequestStatusColor = (
 ): string => {
   switch (status) {
     case "PENDING":
-      return "bg-amber-100 text-warning border-warning";
+      return "bg-warning text-warning border-warning";
     case "APPROVED":
-      return "bg-blue-100 text-primary border-primary";
+      return "bg-primary text-primary border-primary";
     case "REJECTED":
-      return "bg-red-100 text-destructive border-destructive";
+      return "bg-destructive text-destructive border-destructive";
     case "FULFILLED":
-      return "bg-green-100 text-success border-success";
+      return "bg-success text-success border-success";
     default:
-      return "bg-gray-100 text-foreground border-border";
+      return "bg-muted text-foreground border-border";
   }
 };
 

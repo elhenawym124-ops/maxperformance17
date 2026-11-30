@@ -41,7 +41,7 @@ export function DoctorInvoicesTab({
               onClick={() => onStatusFilterChange(f.id)}
               className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
                 statusFilter === f.id
-                  ? "bg-blue-600 text-white"
+                  ? "bg-primary text-white"
                   : "bg-muted text-muted-foreground hover:bg-muted"
               }`}
             >
@@ -58,14 +58,14 @@ export function DoctorInvoicesTab({
       ) : filteredInvoices.length === 0 ? (
         <div className="p-10 text-center bg-card rounded-xl border dark:border-border">
           <Receipt className="w-10 h-10 mx-auto mb-3 text-muted-foreground" />
-          <p className="text-gray-500 font-medium">لا توجد فواتير تطابق هذا التصنيف</p>
+          <p className="text-muted-foreground font-medium">لا توجد فواتير تطابق هذا التصنيف</p>
         </div>
       ) : (
         <div className="bg-card rounded-xl border dark:border-border overflow-hidden shadow-sm">
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="bg-gray-50 dark:bg-muted text-muted-foreground border-b dark:border-border text-right">
+                <tr className="bg-muted dark:bg-muted text-muted-foreground border-b dark:border-border text-right">
                   <th className="py-3 px-3.5">رقم الفاتورة</th>
                   <th className="py-3 px-3.5">التاريخ</th>
                   <th className="py-3 px-3.5">رقم الحالة / البيان</th>
@@ -80,7 +80,7 @@ export function DoctorInvoicesTab({
                 {filteredInvoices.map((inv) => {
                   const st = PAYMENT_STATUS_MAP[inv.status as keyof typeof PAYMENT_STATUS_MAP] || {
                     label: inv.status,
-                    color: "bg-gray-100 text-foreground",
+                    color: "bg-muted text-foreground",
                   };
                   return (
                     <tr key={inv.id} className="hover:bg-muted/50/50">
@@ -94,7 +94,7 @@ export function DoctorInvoicesTab({
                         {inv.case?.caseNumber ? (
                           <Link
                             to={`/dental-lab/cases/${inv.caseId}`}
-                            className="text-blue-600 hover:underline font-medium text-xs font-mono"
+                            className="text-primary hover:underline font-medium text-xs font-mono"
                           >
                             {inv.case.caseNumber} {inv.case.patientName ? `(${inv.case.patientName})` : ""}
                           </Link>
@@ -110,7 +110,7 @@ export function DoctorInvoicesTab({
                       </td>
                       <td
                         className={`py-3 px-3.5 font-bold font-mono tabular-nums ${
-                          (inv.remaining || 0) > 0 ? "text-red-600" : "text-gray-400"
+                          (inv.remaining || 0) > 0 ? "text-destructive" : "text-muted-foreground"
                         }`}
                       >
                         {fmtMoney(inv.remaining)} ج.م

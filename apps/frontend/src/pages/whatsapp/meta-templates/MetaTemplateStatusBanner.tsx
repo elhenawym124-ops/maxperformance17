@@ -35,8 +35,8 @@ export const MetaTemplateStatusBanner: React.FC<MetaTemplateStatusBannerProps> =
     <Alert
       className={
         isRejected
-          ? "border-red-300/70 bg-destructive/[0.06] text-destructive dark:border-destructive/30 dark:bg-destructive/[0.06] dark:text-destructive"
-          : "border-amber-300/70 bg-warning/[0.06] text-warning dark:border-warning/30 dark:bg-warning/[0.06] dark:text-warning"
+          ? "border-destructive/70 bg-destructive/[0.06] text-destructive dark:border-destructive/30 dark:bg-destructive/[0.06] dark:text-destructive"
+          : "border-warning/70 bg-warning/[0.06] text-warning dark:border-warning/30 dark:bg-warning/[0.06] dark:text-warning"
       }
     >
       {isRejected ? (

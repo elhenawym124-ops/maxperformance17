@@ -44,7 +44,7 @@ export const EmployeeReportOverviewSection: React.FC<
               <CardTitle className="text-2xl font-bold">
                 {report.employee?.name}
               </CardTitle>
-              <p className="text-blue-100 text-sm mt-1 flex items-center gap-2">
+              <p className="text-primary text-sm mt-1 flex items-center gap-2">
                 <span className="font-mono tabular-nums">
                   {report.employee?.employeeNumber}
                 </span>
@@ -63,7 +63,7 @@ export const EmployeeReportOverviewSection: React.FC<
           <CardContent className="p-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-emerald-100 text-sm font-medium">
+                <p className="text-success text-sm font-medium">
                   نسبة الحضور
                 </p>
                 <h3 className="text-3xl font-bold mt-1 font-mono tabular-nums">
@@ -79,7 +79,7 @@ export const EmployeeReportOverviewSection: React.FC<
           </CardContent>
         </Card>
 
-        <Card className="dark:bg-gray-800 dark:border-border border-none shadow-sm hover:shadow-md transition-shadow">
+        <Card className="dark:dark:bg-muted dark:border-border border-none shadow-sm hover:shadow-md transition-shadow">
           <CardContent className="p-6">
             <div className="flex items-center justify-between">
               <div>
@@ -101,7 +101,7 @@ export const EmployeeReportOverviewSection: React.FC<
           </CardContent>
         </Card>
 
-        <Card className="dark:bg-gray-800 dark:border-border border-none shadow-sm hover:shadow-md transition-shadow">
+        <Card className="dark:dark:bg-muted dark:border-border border-none shadow-sm hover:shadow-md transition-shadow">
           <CardContent className="p-6">
             <div className="flex items-center justify-between">
               <div>
@@ -117,7 +117,7 @@ export const EmployeeReportOverviewSection: React.FC<
           </CardContent>
         </Card>
 
-        <Card className="dark:bg-gray-800 dark:border-border border-none shadow-sm hover:shadow-md transition-shadow">
+        <Card className="dark:dark:bg-muted dark:border-border border-none shadow-sm hover:shadow-md transition-shadow">
           <CardContent className="p-6">
             <div className="flex items-center justify-between">
               <div>
@@ -143,7 +143,7 @@ export const EmployeeReportOverviewSection: React.FC<
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <Card className="dark:bg-gray-800 dark:border-border border-none shadow-sm">
+        <Card className="dark:dark:bg-muted dark:border-border border-none shadow-sm">
           <CardHeader className="border-b dark:border-border bg-muted dark:bg-muted">
             <CardTitle className="flex items-center gap-2 text-lg">
               <Clock className="h-5 w-5 text-success dark:text-success" />
@@ -156,7 +156,7 @@ export const EmployeeReportOverviewSection: React.FC<
                 <span className="text-sm font-medium dark:text-muted-foreground">
                   أيام الحضور
                 </span>
-                <Badge className="bg-emerald-600 text-white font-mono tabular-nums">
+                <Badge className="bg-success text-white font-mono tabular-nums">
                   {report.attendance?.presentDays || 0}
                 </Badge>
               </div>
@@ -164,7 +164,7 @@ export const EmployeeReportOverviewSection: React.FC<
                 <span className="text-sm font-medium dark:text-muted-foreground">
                   أيام الغياب
                 </span>
-                <Badge className="bg-red-600 text-white font-mono tabular-nums">
+                <Badge className="bg-destructive text-white font-mono tabular-nums">
                   {report.attendance?.absentDays || 0}
                 </Badge>
               </div>
@@ -172,7 +172,7 @@ export const EmployeeReportOverviewSection: React.FC<
                 <span className="text-sm font-medium dark:text-muted-foreground">
                   أيام التأخير
                 </span>
-                <Badge className="bg-orange-600 text-white font-mono tabular-nums">
+                <Badge className="bg-warning text-white font-mono tabular-nums">
                   {report.attendance?.lateDays || 0}
                 </Badge>
               </div>
@@ -180,7 +180,7 @@ export const EmployeeReportOverviewSection: React.FC<
                 <span className="text-sm font-medium dark:text-muted-foreground">
                   إجمالي ساعات العمل
                 </span>
-                <Badge className="bg-blue-600 text-white font-mono tabular-nums">
+                <Badge className="bg-primary text-white font-mono tabular-nums">
                   {report.attendance?.totalWorkHours?.toFixed(1) || 0}h
                 </Badge>
               </div>
@@ -188,7 +188,7 @@ export const EmployeeReportOverviewSection: React.FC<
                 <span className="text-sm font-medium dark:text-muted-foreground">
                   ساعات إضافية
                 </span>
-                <Badge className="bg-purple-600 text-white font-mono tabular-nums">
+                <Badge className="bg-primary text-white font-mono tabular-nums">
                   {report.attendance?.overtimeHours?.toFixed(1) || 0}h
                 </Badge>
               </div>
@@ -196,7 +196,7 @@ export const EmployeeReportOverviewSection: React.FC<
           </CardContent>
         </Card>
 
-        <Card className="dark:bg-gray-800 dark:border-border border-none shadow-sm">
+        <Card className="dark:dark:bg-muted dark:border-border border-none shadow-sm">
           <CardHeader className="border-b dark:border-border bg-muted dark:bg-muted">
             <CardTitle className="flex items-center gap-2 text-lg">
               <DollarSign className="h-5 w-5 text-primary dark:text-primary" />
@@ -252,7 +252,7 @@ export const EmployeeReportOverviewSection: React.FC<
 
       {(report.performance?.lastReview ||
         (report.performance?.activeGoals || 0) > 0) && (
-        <Card className="dark:bg-gray-800 dark:border-border border-none shadow-sm">
+        <Card className="dark:dark:bg-muted dark:border-border border-none shadow-sm">
           <CardHeader className="border-b dark:border-border bg-muted dark:bg-muted">
             <CardTitle className="flex items-center gap-2 text-lg">
               <Target className="h-5 w-5 text-warning dark:text-warning" />

@@ -14,7 +14,7 @@ export const AcademyMyCoursesTab: React.FC<AcademyMyCoursesTabProps> = ({
 }) => {
   if (myEnrollments.length === 0) {
     return (
-      <div className="p-8 sm:p-12 rounded-2xl bg-card border border-dashed border-border/80 text-center space-y-3 shadow-xs" dir="rtl">
+      <div className="p-8 sm:p-12 rounded-xl bg-card border border-dashed border-border/80 text-center space-y-3 shadow-xs" dir="rtl">
         <div className="w-10 h-10 rounded-xl bg-muted/30 text-muted-foreground flex items-center justify-center mx-auto">
           <BookOpen className="w-5 h-5" />
         </div>
@@ -37,11 +37,11 @@ export const AcademyMyCoursesTab: React.FC<AcademyMyCoursesTabProps> = ({
       {myEnrollments.map((enr) => (
         <div
           key={enr.enrollmentId}
-          className="rounded-2xl bg-card border border-border/70 p-4 sm:p-5 space-y-4 flex flex-col justify-between shadow-xs hover:border-border transition-colors"
+          className="rounded-xl bg-card border border-border/70 p-4 sm:p-5 space-y-4 flex flex-col justify-between shadow-xs hover:border-border transition-colors"
         >
           <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20">
+              <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-success/10 text-success dark:text-success border border-success/20">
                 {enr.status === 'COMPLETED' ? 'مكتملة بنجاح' : 'قيد التعلم'}
               </span>
               {enr.certificate && (
@@ -49,7 +49,7 @@ export const AcademyMyCoursesTab: React.FC<AcademyMyCoursesTabProps> = ({
                   href={`/api/v1/academy/certificates/${enr.enrollmentId}/view`}
                   target="_blank"
                   rel="noreferrer"
-                  className="text-[11px] font-bold text-amber-500 hover:text-amber-600 dark:text-amber-400 flex items-center gap-1 hover:underline"
+                  className="text-[11px] font-bold text-warning hover:text-warning dark:text-warning flex items-center gap-1 hover:underline"
                 >
                   <Award className="w-3.5 h-3.5" />
                   <span>عرض الشهادة المعتمدة</span>

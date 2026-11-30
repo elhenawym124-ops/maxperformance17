@@ -103,8 +103,8 @@ export const AccountingBalanceSheetPage: React.FC = () => {
             <div
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-semibold text-xs border ${
                 report.summary.isBalanced
-                  ? 'bg-success/10 text-success dark:text-emerald-400 border-emerald-500/20'
-                  : 'bg-destructive/10 text-destructive dark:text-rose-400 border-rose-500/20'
+                  ? 'bg-success/10 text-success dark:text-success border-success/20'
+                  : 'bg-destructive/10 text-destructive dark:text-destructive border-destructive/20'
               }`}
             >
               {report.summary.isBalanced ? (
@@ -145,7 +145,7 @@ export const AccountingBalanceSheetPage: React.FC = () => {
                   currentAssetItems.map((item: any) => (
                     <div key={item.code || item.id} className="py-2 flex justify-between items-center text-foreground hover:bg-muted/20 px-1 rounded transition">
                       <span>
-                        <span className="font-mono text-muted-foreground ml-2">[{item.code || '-'}]</span>
+                        <span className="font-mono text-muted-foreground ms-2">[{item.code || '-'}]</span>
                         {item.name}
                       </span>
                       <span className="font-mono tabular-nums font-semibold">{formatEGP(item.amount ?? item.balance ?? 0)} ج.م</span>
@@ -169,7 +169,7 @@ export const AccountingBalanceSheetPage: React.FC = () => {
                   fixedAssetItems.map((item: any) => (
                     <div key={item.code || item.id} className="py-2 flex justify-between items-center text-foreground hover:bg-muted/20 px-1 rounded transition">
                       <span>
-                        <span className="font-mono text-muted-foreground ml-2">[{item.code || '-'}]</span>
+                        <span className="font-mono text-muted-foreground ms-2">[{item.code || '-'}]</span>
                         {item.name}
                       </span>
                       <span className="font-mono tabular-nums font-semibold">{formatEGP(item.amount ?? item.balance ?? 0)} ج.م</span>
@@ -203,7 +203,7 @@ export const AccountingBalanceSheetPage: React.FC = () => {
                   currentLiabilityItems.map((item: any) => (
                     <div key={item.code || item.id} className="py-2 flex justify-between items-center text-foreground hover:bg-muted/20 px-1 rounded transition">
                       <span>
-                        <span className="font-mono text-muted-foreground ml-2">[{item.code || '-'}]</span>
+                        <span className="font-mono text-muted-foreground ms-2">[{item.code || '-'}]</span>
                         {item.name}
                       </span>
                       <span className="font-mono tabular-nums font-semibold text-destructive">{formatEGP(item.amount ?? item.balance ?? 0)} ج.م</span>
@@ -227,7 +227,7 @@ export const AccountingBalanceSheetPage: React.FC = () => {
                   equityItems.map((item: any) => (
                     <div key={item.code || item.id} className="py-2 flex justify-between items-center text-foreground hover:bg-muted/20 px-1 rounded transition">
                       <span>
-                        <span className="font-mono text-muted-foreground ml-2">[{item.code || '-'}]</span>
+                        <span className="font-mono text-muted-foreground ms-2">[{item.code || '-'}]</span>
                         {item.name}
                       </span>
                       <span className="font-mono tabular-nums font-semibold">{formatEGP(item.amount ?? item.balance ?? 0)} ج.م</span>

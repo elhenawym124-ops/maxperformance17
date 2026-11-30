@@ -40,7 +40,7 @@ export const AttendanceReportTab: React.FC<AttendanceReportTabProps> = ({
                 <CardContent className="p-6">
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-blue-100 text-sm font-medium">
+                      <p className="text-primary text-sm font-medium">
                         معدل الانضباط
                       </p>
                       <h3 className="text-3xl font-bold mt-1 font-mono tabular-nums">
@@ -58,7 +58,7 @@ export const AttendanceReportTab: React.FC<AttendanceReportTabProps> = ({
                 <CardContent className="p-6">
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-gray-500 text-sm font-medium">
+                      <p className="text-muted-foreground text-sm font-medium">
                         إجمالي الحضور
                       </p>
                       <h3 className="text-3xl font-bold mt-1 text-success font-mono tabular-nums">
@@ -79,7 +79,7 @@ export const AttendanceReportTab: React.FC<AttendanceReportTabProps> = ({
                 <CardContent className="p-6">
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-gray-500 text-sm font-medium">
+                      <p className="text-muted-foreground text-sm font-medium">
                         حالات الغياب
                       </p>
                       <h3 className="text-3xl font-bold mt-1 text-destructive font-mono tabular-nums">
@@ -98,7 +98,7 @@ export const AttendanceReportTab: React.FC<AttendanceReportTabProps> = ({
                 <CardContent className="p-6">
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-gray-500 text-sm font-medium">
+                      <p className="text-muted-foreground text-sm font-medium">
                         ساعات العمل
                       </p>
                       <h3 className="text-3xl font-bold mt-1 text-primary font-mono tabular-nums">

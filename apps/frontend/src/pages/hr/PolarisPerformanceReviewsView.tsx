@@ -89,13 +89,13 @@ export const PolarisPerformanceReviewsView: React.FC<PolarisPerformanceReviewsVi
     switch (status) {
       case "COMPLETED":
         return (
-          <Badge className="bg-emerald-500/10 text-success dark:text-success border border-success/20 text-xs">
+          <Badge className="bg-success/10 text-success dark:text-success border border-success/20 text-xs">
             مكتمل
           </Badge>
         );
       case "IN_PROGRESS":
         return (
-          <Badge className="bg-amber-500/10 text-warning dark:text-warning border border-warning/20 text-xs">
+          <Badge className="bg-warning/10 text-warning dark:text-warning border border-warning/20 text-xs">
             قيد المراجعة
           </Badge>
         );

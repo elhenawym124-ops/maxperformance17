@@ -44,15 +44,15 @@ export const getTierIcon = (iconName: string): React.ReactElement => {
 export const getStatusColor = (status: string): string => {
   switch (status) {
     case "ACTIVE":
-      return "bg-green-100 text-success dark:bg-success/30 dark:text-success";
+      return "bg-success text-success dark:bg-success/30 dark:text-success";
     case "INACTIVE":
-      return "bg-gray-100 text-foreground dark:bg-muted dark:text-muted-foreground";
+      return "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground";
     case "DRAFT":
-      return "bg-yellow-100 text-warning dark:bg-warning/30 dark:text-warning";
+      return "bg-warning text-warning dark:bg-warning/30 dark:text-warning";
     case "SUSPENDED":
-      return "bg-red-100 text-destructive dark:bg-destructive/30 dark:text-destructive";
+      return "bg-destructive text-destructive dark:bg-destructive/30 dark:text-destructive";
     default:
-      return "bg-gray-100 text-foreground";
+      return "bg-muted text-foreground";
   }
 };
 

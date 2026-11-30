@@ -84,8 +84,8 @@ export const EasyOrdersSettingsTab: React.FC<EasyOrdersSettingsTabProps> = ({
                   <span
                     className={`font-semibold ${
                       settings.lastSyncStatus === "success"
-                        ? "text-emerald-600"
-                        : "text-red-500"
+                        ? "text-success"
+                        : "text-destructive"
                     }`}
                   >
                     {settings.lastSyncStatus === "success" ? "ناجحة" : "فاشلة"}
@@ -146,10 +146,10 @@ export const EasyOrdersSettingsTab: React.FC<EasyOrdersSettingsTabProps> = ({
                       <span
                         className={`inline-flex px-2 py-0.5 rounded-full text-[11px] font-medium font-sans ${
                           log.status === "SUCCESS"
-                            ? "bg-emerald-500/10 text-success border border-success/20"
+                            ? "bg-success/10 text-success border border-success/20"
                             : log.status === "RUNNING"
-                            ? "bg-blue-500/10 text-primary border border-primary/20"
-                            : "bg-red-500/10 text-destructive border border-destructive/20"
+                            ? "bg-primary/10 text-primary border border-primary/20"
+                            : "bg-destructive/10 text-destructive border border-destructive/20"
                         }`}
                       >
                         {log.status === "SUCCESS"

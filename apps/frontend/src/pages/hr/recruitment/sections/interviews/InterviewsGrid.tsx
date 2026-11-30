@@ -187,7 +187,7 @@ export const InterviewsGrid: React.FC<InterviewsGridProps> = ({
           <h3 className="text-2xl font-bold text-foreground dark:text-white mb-2">
             لا توجد مقابلات مجدولة
           </h3>
-          <p className="text-gray-500 max-w-md mx-auto mb-8">
+          <p className="text-muted-foreground max-w-md mx-auto mb-8">
             ابدأ بتنظيم جدول أعمالك ومقابلات المرشحين بسهولة من هنا.
           </p>
           <button

@@ -18,25 +18,25 @@ export const getInterviewStatusBadge = (
     case "SCHEDULED":
       return {
         text: "مجدولة",
-        bg: "bg-blue-100 text-primary border-primary",
+        bg: "bg-primary text-primary border-primary",
       };
     case "COMPLETED":
       return {
         text: "مكتملة",
-        bg: "bg-green-100 text-success border-success",
+        bg: "bg-success text-success border-success",
       };
     case "CANCELLED":
       return {
         text: "ملغاة",
-        bg: "bg-red-100 text-destructive border-destructive",
+        bg: "bg-destructive text-destructive border-destructive",
       };
     case "NO_SHOW":
       return {
         text: "لم يحضر",
-        bg: "bg-gray-100 text-foreground border-border",
+        bg: "bg-muted text-foreground border-border",
       };
     default:
-      return { text: status, bg: "bg-gray-100 text-foreground" };
+      return { text: status, bg: "bg-muted text-foreground" };
   }
 };
 

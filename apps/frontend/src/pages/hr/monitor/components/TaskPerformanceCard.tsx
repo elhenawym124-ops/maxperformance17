@@ -161,14 +161,14 @@ export const TaskPerformanceCard: React.FC<TaskPerformanceCardProps> = ({
         <div
           className={`mt-3 flex items-start gap-2.5 rounded-lg border p-3 text-xs ${
             signal.type === "TASK_OVERLOAD"
-              ? "border-indigo-500/30 bg-primary/10 text-primary dark:text-primary"
+              ? "border-primary/30 bg-primary/10 text-primary dark:text-primary"
               : signal.type === "DISTRACTION"
-                ? "border-amber-500/30 bg-warning/10 text-warning dark:text-warning"
+                ? "border-warning/30 bg-warning/10 text-warning dark:text-warning"
                 : signal.type === "NEGLECT"
-                  ? "border-rose-500/30 bg-destructive/10 text-destructive dark:text-destructive"
+                  ? "border-destructive/30 bg-destructive/10 text-destructive dark:text-destructive"
                   : signal.type === "STEADY_PERFORMANCE"
-                    ? "border-emerald-500/30 bg-success/10 text-success dark:text-success"
-                    : "border-sky-500/30 bg-info/10 text-info dark:text-info"
+                    ? "border-success/30 bg-success/10 text-success dark:text-success"
+                    : "border-info/30 bg-info/10 text-info dark:text-info"
           }`}
         >
           {signal.type === "STEADY_PERFORMANCE" ? (
@@ -274,12 +274,12 @@ export const TaskPerformanceCard: React.FC<TaskPerformanceCardProps> = ({
         </div>
         <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-muted dark:bg-muted">
           <div
-            className="bg-emerald-500 transition-all duration-300"
+            className="bg-success transition-all duration-300"
             style={{ width: `${activePct}%` }}
             title={`عمل فعلي: ${activePct}%`}
           />
           <div
-            className="bg-amber-500 transition-all duration-300"
+            className="bg-warning transition-all duration-300"
             style={{ width: `${idlePct}%` }}
             title={`توقف وخمول: ${idlePct}%`}
           />

@@ -140,7 +140,7 @@ const Comparison: React.FC = () => {
               <select
                 value={competitorId}
                 onChange={e => setCompetitorId(e.target.value)}
-                className="w-full text-xs h-9 px-3 pr-8 rounded-lg border border-border/70 bg-card text-foreground focus:outline-none focus:ring-1 focus:ring-primary font-medium"
+                className="w-full text-xs h-9 px-3 pe-8 rounded-lg border border-border/70 bg-card text-foreground focus:outline-none focus:ring-1 focus:ring-primary font-medium"
               >
                 <option value="">{t('competitors.selectCompetitorCompare')}...</option>
                 {competitors.map(c => (
@@ -163,7 +163,7 @@ const Comparison: React.FC = () => {
             </button>
 
             {selectedCompetitor && (
-              <div className="hidden md:flex items-center gap-1.5 pl-2 border-l border-border/60">
+              <div className="hidden md:flex items-center gap-1.5 ps-2 border-l border-border/60">
                 <CompetitorStatusBar
                   currentStatus={selectedCompetitor.status || 'NEW'}
                   competitorId={selectedCompetitor.id}
@@ -192,7 +192,7 @@ const Comparison: React.FC = () => {
               <div className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider">
                 {t('competitors.cheaper')}
               </div>
-              <div className="text-2xl font-bold font-mono tabular-nums text-success dark:text-emerald-400 mt-1">
+              <div className="text-2xl font-bold font-mono tabular-nums text-success dark:text-success mt-1">
                 {summary.cheaper}
               </div>
               <div className="text-[10px] text-muted-foreground mt-0.5">Your price is lower</div>
@@ -202,7 +202,7 @@ const Comparison: React.FC = () => {
               <div className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider">
                 {t('competitors.yourPriceHigher')}
               </div>
-              <div className="text-2xl font-bold font-mono tabular-nums text-destructive dark:text-rose-400 mt-1">
+              <div className="text-2xl font-bold font-mono tabular-nums text-destructive dark:text-destructive mt-1">
                 {summary.expensive}
               </div>
               <div className="text-[10px] text-muted-foreground mt-0.5">Your price is higher</div>
@@ -222,7 +222,7 @@ const Comparison: React.FC = () => {
               <div className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider">
                 {t('competitors.gaps')}
               </div>
-              <div className="text-2xl font-bold font-mono tabular-nums text-warning dark:text-amber-400 mt-1">
+              <div className="text-2xl font-bold font-mono tabular-nums text-warning dark:text-warning mt-1">
                 {summary.missing}
               </div>
               <div className="text-[10px] text-muted-foreground mt-0.5">Catalog gaps found</div>
@@ -264,13 +264,13 @@ const Comparison: React.FC = () => {
                   {/* Status Indicator */}
                   <div className="col-span-2 flex justify-center">
                     {item.status === 'cheaper' && (
-                      <span className="inline-flex items-center gap-1 text-[10px] font-mono font-medium px-2 py-0.5 rounded-full bg-success/10 text-success dark:text-emerald-400 border border-success/20">
+                      <span className="inline-flex items-center gap-1 text-[10px] font-mono font-medium px-2 py-0.5 rounded-full bg-success/10 text-success dark:text-success border border-success/20">
                         <ArrowDownRight size={12} />
                         CHEAPER
                       </span>
                     )}
                     {item.status === 'expensive' && (
-                      <span className="inline-flex items-center gap-1 text-[10px] font-mono font-medium px-2 py-0.5 rounded-full bg-destructive/10 text-destructive dark:text-rose-400 border border-destructive/20">
+                      <span className="inline-flex items-center gap-1 text-[10px] font-mono font-medium px-2 py-0.5 rounded-full bg-destructive/10 text-destructive dark:text-destructive border border-destructive/20">
                         <ArrowUpRight size={12} />
                         HIGHER
                       </span>
@@ -282,7 +282,7 @@ const Comparison: React.FC = () => {
                       </span>
                     )}
                     {item.status === 'missing' && (
-                      <span className="inline-flex items-center gap-1 text-[10px] font-mono font-medium px-2 py-0.5 rounded-full bg-warning/10 text-warning dark:text-amber-400 border border-warning/20">
+                      <span className="inline-flex items-center gap-1 text-[10px] font-mono font-medium px-2 py-0.5 rounded-full bg-warning/10 text-warning dark:text-warning border border-warning/20">
                         <AlertCircle size={12} />
                         GAP
                       </span>
@@ -310,9 +310,9 @@ const Comparison: React.FC = () => {
                           {item.priceDiff !== null && (
                             <span className={`text-[11px] font-mono tabular-nums font-semibold ${
                               item.status === 'cheaper'
-                                ? 'text-success dark:text-emerald-400'
+                                ? 'text-success dark:text-success'
                                 : item.status === 'expensive'
-                                ? 'text-destructive dark:text-rose-400'
+                                ? 'text-destructive dark:text-destructive'
                                 : 'text-muted-foreground'
                             }`}>
                               ({item.status === 'cheaper' ? '-' : '+'}{item.priceDiff.toFixed(2)})
@@ -321,7 +321,7 @@ const Comparison: React.FC = () => {
                         </div>
                       </div>
                     ) : (
-                      <span className="inline-flex items-center gap-1 text-xs text-warning dark:text-amber-400 font-medium">
+                      <span className="inline-flex items-center gap-1 text-xs text-warning dark:text-warning font-medium">
                         <AlertCircle size={13} />
                         <span>{t('competitors.notInYourCatalog')}</span>
                       </span>

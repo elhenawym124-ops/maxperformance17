@@ -166,7 +166,7 @@ export const PayrollTable: React.FC<PayrollTableProps> = ({
                       </TableCell>
                     )}
                     <TableCell>{formatCurrency(payroll.fullMonthBaseSalary || payroll.baseSalary)}</TableCell>
-                    <TableCell className="text-green-600">
+                    <TableCell className="text-success">
                       <span className="font-semibold block tabular-nums">
                         +{formatCurrency(payroll.totalAllowances)}
                       </span>
@@ -176,7 +176,7 @@ export const PayrollTable: React.FC<PayrollTableProps> = ({
                         </div>
                       ) : null}
                     </TableCell>
-                    <TableCell className="text-red-600">
+                    <TableCell className="text-destructive">
                       <span className="font-semibold block tabular-nums">
                         -{formatCurrency(
                           Number(payroll.totalDeductions) +
@@ -213,7 +213,7 @@ export const PayrollTable: React.FC<PayrollTableProps> = ({
                         return null;
                       })()}
                     </TableCell>
-                    <TableCell className={`font-bold ${payroll.netSalary < 0 ? 'text-red-600' : 'text-foreground'} ltr:text-left rtl:text-right`}>
+                    <TableCell className={`font-bold ${payroll.netSalary < 0 ? 'text-destructive' : 'text-foreground'} ltr:text-left rtl:text-right`}>
                       <span dir="ltr">{formatCurrency(payroll.netSalary)}</span>
                     </TableCell>
                     <TableCell>

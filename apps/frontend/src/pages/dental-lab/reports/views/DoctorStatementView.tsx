@@ -68,12 +68,12 @@ export function DoctorStatementView() {
     {
       label: t("dentalLab.common.paid"),
       value: totals ? fmtMoney(totals.paid) : "—",
-      tone: "text-emerald-600 dark:text-success",
+      tone: "text-success dark:text-success",
     },
     {
       label: t("dentalLab.common.remaining"),
       value: totals ? fmtMoney(totals.remaining) : "—",
-      tone: "text-rose-600 dark:text-destructive",
+      tone: "text-destructive dark:text-destructive",
     },
   ];
 

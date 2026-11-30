@@ -48,7 +48,7 @@ export function AcademyLessonTopBar({
               درس {currentIdx + 1} من {totalLessons}
             </span>
             {hasCertificate && (
-              <span className="text-primary font-semibold inline-flex items-center gap-1 mr-2">
+              <span className="text-primary font-semibold inline-flex items-center gap-1 me-2">
                 <Award className="w-3.5 h-3.5" />
                 <span>الشهادة متاحة</span>
               </span>

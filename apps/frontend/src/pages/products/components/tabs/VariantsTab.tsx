@@ -186,7 +186,7 @@ export const VariantsTab: React.FC<VariantsTabProps> = ({
             <button
               type="button"
               onClick={() => setCopiedGroupToast(null)}
-              className="text-emerald-700 hover:text-success text-xs font-bold"
+              className="text-success hover:text-success text-xs font-bold"
             >
               ✕
             </button>
@@ -251,12 +251,12 @@ export const VariantsTab: React.FC<VariantsTabProps> = ({
             </button>
 
             {variants.length === 0 && (
-              <div className="bg-blue-50 dark:bg-primary/20 border border-primary dark:border-primary rounded-lg p-4 text-center">
+              <div className="bg-primary/10 dark:bg-primary/20 border border-primary dark:border-primary rounded-lg p-4 text-center">
                 <CubeIcon className="h-12 w-12 text-primary dark:text-primary mx-auto mb-2" />
-                <p className="text-blue-700 dark:text-primary font-medium">
+                <p className="text-primary dark:text-primary font-medium">
                   {t("products.variants.noVariants")}
                 </p>
-                <p className="text-blue-600 dark:text-primary text-sm">
+                <p className="text-primary dark:text-primary text-sm">
                   {t("products.variants.noVariantsDesc")}
                 </p>
               </div>

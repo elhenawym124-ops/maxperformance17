@@ -39,7 +39,7 @@ export const StudyPaymentCard: React.FC<StudyPaymentCardProps> = ({
         action={renderBadge(RadiologyPaymentStatusMap, totals.paymentStatus || study.paymentStatus, t)}
       >
         <div className="grid grid-cols-3 gap-2 mb-4">
-          <div className="bg-gray-50 dark:bg-muted rounded-lg p-2.5 text-center">
+          <div className="bg-muted dark:bg-muted rounded-lg p-2.5 text-center">
             <p className="text-[11px] text-muted-foreground">
               {t("radiology.details.total")}
             </p>
@@ -47,7 +47,7 @@ export const StudyPaymentCard: React.FC<StudyPaymentCardProps> = ({
               {fmtMoney(totals.total, t("radiology.currency"))}
             </p>
           </div>
-          <div className="bg-green-50 dark:bg-success/30 rounded-lg p-2.5 text-center">
+          <div className="bg-success/10 dark:bg-success/30 rounded-lg p-2.5 text-center">
             <p className="text-[11px] text-muted-foreground">
               {t("radiology.details.paid")}
             </p>
@@ -55,7 +55,7 @@ export const StudyPaymentCard: React.FC<StudyPaymentCardProps> = ({
               {fmtMoney(totals.paidAmount, t("radiology.currency"))}
             </p>
           </div>
-          <div className="bg-red-50 dark:bg-destructive/30 rounded-lg p-2.5 text-center">
+          <div className="bg-destructive/10 dark:bg-destructive/30 rounded-lg p-2.5 text-center">
             <p className="text-[11px] text-muted-foreground">
               {t("radiology.details.remaining")}
             </p>
@@ -70,8 +70,8 @@ export const StudyPaymentCard: React.FC<StudyPaymentCardProps> = ({
             <span
               className={`px-2 py-0.5 rounded-full text-xs ${
                 billingType === "INSURANCE"
-                  ? "bg-indigo-100 text-primary dark:bg-primary/40 dark:text-primary"
-                  : "bg-gray-100 text-foreground dark:bg-muted dark:text-muted-foreground"
+                  ? "bg-primary text-primary dark:bg-primary/40 dark:text-primary"
+                  : "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground"
               }`}
             >
               {billingTypeText(billingType, t)}
@@ -153,14 +153,14 @@ export const StudyPaymentCard: React.FC<StudyPaymentCardProps> = ({
         ) : (
           <div className="space-y-3 text-sm">
             {study.notes ? (
-              <p className="text-gray-800 dark:text-muted-foreground whitespace-pre-wrap">{study.notes}</p>
+              <p className="text-foreground dark:text-muted-foreground whitespace-pre-wrap">{study.notes}</p>
             ) : null}
             {appointment?.notes ? (
               <div>
                 <p className="text-xs font-semibold text-muted-foreground mb-1">
                   {t("radiology.details.appointment")}
                 </p>
-                <p className="text-gray-800 dark:text-muted-foreground whitespace-pre-wrap">
+                <p className="text-foreground dark:text-muted-foreground whitespace-pre-wrap">
                   {appointment.notes}
                 </p>
               </div>

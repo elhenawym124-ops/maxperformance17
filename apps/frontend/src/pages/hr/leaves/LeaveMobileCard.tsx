@@ -90,8 +90,8 @@ export const LeaveMobileCard: React.FC<LeaveMobileCardProps> = ({
             variant="outline"
             className={`text-[10px] ${
               request.type !== "UNPAID"
-                ? "border-emerald-500/40 text-success bg-success/5"
-                : "border-rose-500/40 text-destructive bg-destructive/5"
+                ? "border-success/40 text-success bg-success/5"
+                : "border-destructive/40 text-destructive bg-destructive/5"
             }`}
           >
             {request.type !== "UNPAID"

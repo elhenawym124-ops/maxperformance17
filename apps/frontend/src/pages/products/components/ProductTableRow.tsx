@@ -216,7 +216,7 @@ const ProductTableRow: React.FC<ProductTableRowProps> = ({
 
   return (
     <tr
-      className={`hover:bg-zinc-50/70 dark:hover:bg-muted transition-colors ${selected ? "bg-zinc-100/70 dark:bg-muted" : ""}`}
+      className={`hover:bg-zinc-50/70 dark:hover:bg-muted transition-colors ${selected ? "/70/70bg-muted dark:bg-muted" : ""}`}
     >
       {canSelect && (
         <td className="px-4 py-2">
@@ -292,8 +292,8 @@ const ProductTableRow: React.FC<ProductTableRowProps> = ({
           <span
             className={`inline-flex w-fit items-center rounded-md px-2 py-0.5 text-[11px] font-medium border ${
               isVariableProduct
-                ? "bg-zinc-100 dark:bg-muted text-foreground dark:text-muted-foreground border-border dark:border-border"
-                : "bg-zinc-50 dark:bg-muted text-foreground dark:text-muted-foreground border-border dark:border-border"
+                ? "bg-muted dark:bg-muted text-foreground dark:text-muted-foreground border-border dark:border-border"
+                : "bg-muted dark:bg-muted text-foreground dark:text-muted-foreground border-border dark:border-border"
             }`}
           >
             {isVariableProduct ? (isEn ? "Variable" : "متغيرات") : (isEn ? "Simple" : "بسيط")}
@@ -317,7 +317,7 @@ const ProductTableRow: React.FC<ProductTableRowProps> = ({
           />
         ) : (
           <span className="text-xs font-mono text-foreground dark:text-muted-foreground" dir="ltr">
-            {product.sku || <span className="text-zinc-400">-</span>}
+            {product.sku || <span className="text-muted-foreground">-</span>}
           </span>
         )}
       </td>

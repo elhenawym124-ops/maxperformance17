@@ -95,7 +95,7 @@ export const PayrollMobileCard: React.FC<PayrollMobileCardProps> = ({
           <span className="text-[10px] font-medium text-muted-foreground block">
             البدلات
           </span>
-          <span className="text-[11px] font-bold text-green-600 font-mono tabular-nums">
+          <span className="text-[11px] font-bold text-success font-mono tabular-nums">
             +{formatCurrency(payroll.totalAllowances)}
           </span>
         </div>
@@ -103,7 +103,7 @@ export const PayrollMobileCard: React.FC<PayrollMobileCardProps> = ({
           <span className="text-[10px] font-medium text-muted-foreground block">
             الخصومات
           </span>
-          <span className="text-[11px] font-bold text-red-600 font-mono tabular-nums">
+          <span className="text-[11px] font-bold text-destructive font-mono tabular-nums">
             -{formatCurrency(payroll.totalDeductions)}
           </span>
         </div>
@@ -114,7 +114,7 @@ export const PayrollMobileCard: React.FC<PayrollMobileCardProps> = ({
         <span
           dir="ltr"
           className={`text-base font-bold font-mono tabular-nums ${
-            payroll.netSalary < 0 ? "text-red-600" : "text-foreground"
+            payroll.netSalary < 0 ? "text-destructive" : "text-foreground"
           }`}
         >
           {formatCurrency(payroll.netSalary)}

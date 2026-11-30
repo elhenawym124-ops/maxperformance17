@@ -219,7 +219,7 @@ export const MetaTemplateDesktopRow: React.FC<
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
                   onClick={onDeleteTemplate}
-                  className="text-red-600 focus:text-destructive dark:text-destructive dark:focus:text-destructive"
+                  className="text-destructive focus:text-destructive dark:text-destructive dark:focus:text-destructive"
                 >
                   <Trash2 className="ms-2 size-4" />
                   حذف القالب

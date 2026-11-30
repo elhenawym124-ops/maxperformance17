@@ -40,7 +40,7 @@ export const PositionDeleteDialog: React.FC<PositionDeleteDialogProps> = ({
           <AlertDialogCancel onClick={onCancel}>إلغاء</AlertDialogCancel>
           <AlertDialogAction
             onClick={onConfirm}
-            className="bg-red-500 hover:bg-destructive"
+            className="bg-destructive hover:bg-destructive"
           >
             حذف
           </AlertDialogAction>

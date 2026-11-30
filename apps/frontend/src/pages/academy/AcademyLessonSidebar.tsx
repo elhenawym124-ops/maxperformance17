@@ -35,7 +35,7 @@ export function AcademyLessonSidebar({
     <div
       className={`${
         isTheaterMode ? "lg:col-span-12" : "lg:col-span-4"
-      } rounded-2xl bg-card border border-border/70 p-4 space-y-4 sticky top-4 max-h-[calc(100vh-6rem)] overflow-y-auto shadow-xs text-right`}
+      } rounded-xl bg-card border border-border/70 p-4 space-y-4 sticky top-4 max-h-[calc(100vh-6rem)] overflow-y-auto shadow-xs text-right`}
       dir="rtl"
     >
       <div className="flex items-center justify-between border-b border-border/60 pb-3">
@@ -112,7 +112,7 @@ export function AcademyLessonSidebar({
                       >
                         <div className="flex items-center gap-2 line-clamp-1">
                           {isDone ? (
-                            <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 flex-shrink-0" />
+                            <CheckCircle2 className="w-4 h-4 text-success dark:text-success flex-shrink-0" />
                           ) : isLocked ? (
                             <Lock className="w-3.5 h-3.5 text-muted-foreground flex-shrink-0" />
                           ) : (
@@ -122,7 +122,7 @@ export function AcademyLessonSidebar({
                         </div>
 
                         {lesson.isFreePreview && !courseOutline?.isEnrolled && (
-                          <span className="text-[9px] px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 flex-shrink-0 font-semibold">
+                          <span className="text-[9px] px-2 py-0.5 rounded-md bg-success/10 text-success dark:text-success border border-success/20 flex-shrink-0 font-semibold">
                             مجاناً
                           </span>
                         )}

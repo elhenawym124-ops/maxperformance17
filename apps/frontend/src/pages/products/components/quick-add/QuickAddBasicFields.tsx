@@ -28,7 +28,7 @@ export const QuickAddBasicFields: React.FC<QuickAddBasicFieldsProps> = ({
       {/* 1. Name */}
       <div>
         <label className="block text-xs sm:text-sm font-semibold text-foreground dark:text-muted-foreground mb-1.5">
-          اسم المنتج <span className="text-rose-500">*</span>
+          اسم المنتج <span className="text-destructive">*</span>
         </label>
         <input
           type="text"
@@ -40,8 +40,8 @@ export const QuickAddBasicFields: React.FC<QuickAddBasicFieldsProps> = ({
           placeholder="مثال: تيشرت قطن أوفر سايز"
           className={`w-full px-3.5 py-2.5 text-sm bg-white dark:bg-muted border rounded-xl text-foreground dark:text-muted-foreground placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all ${
             fieldErrors.name
-              ? "border-rose-400 dark:border-destructive"
-              : "border-slate-200 dark:border-border"
+              ? "border-destructive dark:border-destructive"
+              : "border-border dark:border-border"
           }`}
         />
         {fieldErrors.name && (
@@ -54,7 +54,7 @@ export const QuickAddBasicFields: React.FC<QuickAddBasicFieldsProps> = ({
         {/* Sale Price */}
         <div>
           <label className="block text-xs sm:text-sm font-semibold text-foreground dark:text-muted-foreground mb-1.5">
-            سعر البيع ({displayCurrency}) <span className="text-rose-500">*</span>
+            سعر البيع ({displayCurrency}) <span className="text-destructive">*</span>
           </label>
           <input
             type="number"
@@ -68,8 +68,8 @@ export const QuickAddBasicFields: React.FC<QuickAddBasicFieldsProps> = ({
             placeholder="0.00"
             className={`w-full px-3.5 py-2.5 text-sm tabular-nums bg-white dark:bg-muted border rounded-xl text-foreground dark:text-muted-foreground placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all ${
               fieldErrors.price
-                ? "border-rose-400 dark:border-destructive"
-                : "border-slate-200 dark:border-border"
+                ? "border-destructive dark:border-destructive"
+                : "border-border dark:border-border"
             }`}
           />
           {fieldErrors.price && (
@@ -95,8 +95,8 @@ export const QuickAddBasicFields: React.FC<QuickAddBasicFieldsProps> = ({
             placeholder="0.00"
             className={`w-full px-3.5 py-2.5 text-sm tabular-nums bg-white dark:bg-muted border rounded-xl text-foreground dark:text-muted-foreground placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all ${
               fieldErrors.comparePrice
-                ? "border-rose-400 dark:border-destructive"
-                : "border-slate-200 dark:border-border"
+                ? "border-destructive dark:border-destructive"
+                : "border-border dark:border-border"
             }`}
           />
           {fieldErrors.comparePrice && (

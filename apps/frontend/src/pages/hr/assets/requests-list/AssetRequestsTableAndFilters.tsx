@@ -76,7 +76,7 @@ export const AssetRequestsTableAndFilters: React.FC<
       {/* Requests Table */}
       <div className="bg-card shadow-sm rounded-lg overflow-hidden">
         <table className="min-w-full divide-y divide-border dark:divide-border">
-          <thead className="bg-gray-50 dark:bg-muted">
+          <thead className="bg-muted dark:bg-muted">
             <tr>
               <th className="px-6 py-3 text-right text-xs font-medium text-muted-foreground uppercase">
                 نوع الأصل
@@ -142,14 +142,14 @@ export const AssetRequestsTableAndFilters: React.FC<
                       <>
                         <button
                           onClick={() => onApproveClick(request)}
-                          className="text-green-600 hover:text-success"
+                          className="text-success hover:text-success"
                           title="موافقة"
                         >
                           <CheckCircleIcon className="h-5 w-5" />
                         </button>
                         <button
                           onClick={() => onRejectClick(request)}
-                          className="text-red-600 hover:text-destructive"
+                          className="text-destructive hover:text-destructive"
                           title="رفض"
                         >
                           <XCircleIcon className="h-5 w-5" />
@@ -159,7 +159,7 @@ export const AssetRequestsTableAndFilters: React.FC<
                     {request.status === "APPROVED" && (
                       <button
                         onClick={() => onFulfillClick(request)}
-                        className="text-indigo-600 hover:text-primary"
+                        className="text-primary hover:text-primary"
                         title="تخصيص أصل"
                       >
                         تخصيص

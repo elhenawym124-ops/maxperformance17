@@ -31,10 +31,10 @@ interface AppointmentDetailsData {
 }
 
 const APPT_STATUS_META: Record<string, { label: string; color: string }> = {
-  SCHEDULED: { label: "radiology.appointmentStatus.SCHEDULED", color: "bg-blue-100 text-primary dark:bg-primary/40 dark:text-primary" },
-  CHECKED_IN: { label: "radiology.appointmentStatus.CHECKED_IN", color: "bg-yellow-100 text-warning dark:bg-warning/40 dark:text-warning" },
-  DONE: { label: "radiology.appointmentStatus.DONE", color: "bg-green-100 text-success dark:bg-success/40 dark:text-success" },
-  CANCELLED: { label: "radiology.appointmentStatus.CANCELLED", color: "bg-red-100 text-destructive dark:bg-destructive/40 dark:text-destructive" },
+  SCHEDULED: { label: "radiology.appointmentStatus.SCHEDULED", color: "bg-primary text-primary dark:bg-primary/40 dark:text-primary" },
+  CHECKED_IN: { label: "radiology.appointmentStatus.CHECKED_IN", color: "bg-warning text-warning dark:bg-warning/40 dark:text-warning" },
+  DONE: { label: "radiology.appointmentStatus.DONE", color: "bg-success text-success dark:bg-success/40 dark:text-success" },
+  CANCELLED: { label: "radiology.appointmentStatus.CANCELLED", color: "bg-destructive text-destructive dark:bg-destructive/40 dark:text-destructive" },
 };
 
 const Row = ({ label, children }: { label: string; children?: React.ReactNode }) => (
@@ -104,7 +104,7 @@ export default function AppointmentDetails({ appointmentId }: { appointmentId: s
     return (
       <div className="p-6" dir="rtl">
         <button onClick={() => navigate(-1)} className="flex items-center gap-1.5 text-sm text-primary dark:text-primary mb-4"><ArrowRight className="w-4 h-4" />{t("radiology.details.back")}</button>
-        <div className="text-red-500">{error}</div>
+        <div className="text-destructive">{error}</div>
       </div>
     );
   }
@@ -235,7 +235,7 @@ export default function AppointmentDetails({ appointmentId }: { appointmentId: s
             <Card title={t("radiology.appointmentDetails.timeline")} icon={<History className="w-5 h-5 text-primary dark:text-primary" />}>
               <div className="space-y-2">
                 <div className="flex items-start gap-2">
-                  <span className={`w-3 h-3 rounded-full mt-1 shrink-0 ${orderMeta.color.split(" ")[0] || "bg-gray-300"}`} />
+                  <span className={`w-3 h-3 rounded-full mt-1 shrink-0 ${orderMeta.color.split(" ")[0] || "bg-muted"}`} />
                   <div>
                     <p className="text-sm font-medium">{t("radiology.appointmentDetails.created")}</p>
                     <p className="text-xs text-muted-foreground">{fmtDate(a.createdAt)}</p>

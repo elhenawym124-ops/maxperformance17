@@ -40,19 +40,19 @@ export interface Appointment {
 export const STATUS_META: Record<string, { label: string; color: string }> = {
   SCHEDULED: {
     label: "radiology.appointmentStatus.SCHEDULED",
-    color: "bg-blue-100 text-primary dark:bg-primary/40 dark:text-primary",
+    color: "bg-primary text-primary dark:bg-primary/40 dark:text-primary",
   },
   CHECKED_IN: {
     label: "radiology.appointmentStatus.CHECKED_IN",
-    color: "bg-yellow-100 text-warning dark:bg-warning/40 dark:text-warning",
+    color: "bg-warning text-warning dark:bg-warning/40 dark:text-warning",
   },
   DONE: {
     label: "radiology.appointmentStatus.DONE",
-    color: "bg-green-100 text-success dark:bg-success/40 dark:text-success",
+    color: "bg-success text-success dark:bg-success/40 dark:text-success",
   },
   CANCELLED: {
     label: "radiology.appointmentStatus.CANCELLED",
-    color: "bg-red-100 text-destructive dark:bg-destructive/40 dark:text-destructive",
+    color: "bg-destructive text-destructive dark:bg-destructive/40 dark:text-destructive",
   },
 };
 

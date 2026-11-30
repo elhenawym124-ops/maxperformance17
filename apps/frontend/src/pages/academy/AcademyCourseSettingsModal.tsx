@@ -94,7 +94,7 @@ export function AcademyCourseSettingsModal({
       className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs"
       dir="rtl"
     >
-      <div className="bg-card border border-border/70 rounded-2xl w-full max-w-xl max-h-[90vh] overflow-y-auto p-5 sm:p-6 space-y-4 shadow-xl text-foreground text-right">
+      <div className="bg-card border border-border/70 rounded-xl w-full max-w-xl max-h-[90vh] overflow-y-auto p-5 sm:p-6 space-y-4 shadow-xl text-foreground text-right">
         <div className="flex items-center justify-between pb-3 border-b border-border/60">
           <div className="flex items-center gap-2">
             <div className="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center border border-primary/20 shrink-0">
@@ -263,7 +263,7 @@ export function AcademyCourseSettingsModal({
               />
               <div className="text-xs">
                 <span className="font-semibold text-foreground flex items-center gap-1.5">
-                  <Globe className="w-3.5 h-3.5 text-amber-500" />
+                  <Globe className="w-3.5 h-3.5 text-warning" />
                   <span>كورس عام على مستوى المنصة (Global)</span>
                 </span>
                 <p className="text-[11px] text-muted-foreground mt-0.5 leading-relaxed">

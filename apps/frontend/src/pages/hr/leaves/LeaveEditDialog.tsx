@@ -161,7 +161,7 @@ export const LeaveEditDialog: React.FC<LeaveEditDialogProps> = ({
                     startDate: e.target.value,
                   })
                 }
-                className="bg-gray-50 dark:bg-muted border-border dark:border-border"
+                className="bg-muted dark:bg-muted border-border dark:border-border"
               />
             </div>
             <div className="space-y-2">
@@ -178,7 +178,7 @@ export const LeaveEditDialog: React.FC<LeaveEditDialogProps> = ({
                     endDate: e.target.value,
                   })
                 }
-                className="bg-gray-50 dark:bg-muted border-border dark:border-border"
+                className="bg-muted dark:bg-muted border-border dark:border-border"
               />
             </div>
           </div>
@@ -195,7 +195,7 @@ export const LeaveEditDialog: React.FC<LeaveEditDialogProps> = ({
               }
               placeholder={t("employee.leaves.reasonPlaceholder")}
               rows={3}
-              className="bg-gray-50 dark:bg-muted border-border dark:border-border text-right dir-rtl"
+              className="bg-muted dark:bg-muted border-border dark:border-border text-right dir-rtl"
             />
           </div>
 
@@ -203,7 +203,7 @@ export const LeaveEditDialog: React.FC<LeaveEditDialogProps> = ({
             className={`p-3 rounded-lg border transition-colors ${
               editFormData.isHalfDay
                 ? "bg-primary/5 border-primary/20"
-                : "bg-gray-50 dark:bg-muted border-border dark:border-border"
+                : "bg-muted dark:bg-muted border-border dark:border-border"
             }`}
           >
             <div className="flex items-center justify-between flex-row-reverse">
@@ -268,7 +268,7 @@ export const LeaveEditDialog: React.FC<LeaveEditDialogProps> = ({
           <Button
             variant="default"
             onClick={onSaveEdit}
-            className="bg-amber-600 hover:bg-warning"
+            className="bg-warning hover:bg-warning"
           >
             {t("employee.leaves.saveEdit")}
           </Button>

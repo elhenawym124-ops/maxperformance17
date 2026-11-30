@@ -55,7 +55,7 @@ export const PayrollPaymentModal: React.FC<PayrollPaymentModalProps> = ({
                   onClick={() => setPaymentMethod(method.id as PaymentMethod)}
                   className={`flex-1 flex items-center justify-center gap-2 rounded-lg py-2.5 text-sm font-medium transition-all ${paymentMethod === method.id
                     ? 'bg-white dark:bg-muted shadow text-primary dark:text-primary'
-                    : 'text-slate-500 hover:text-foreground dark:text-muted-foreground dark:hover:text-muted-foreground'
+                    : 'text-muted-foreground hover:text-foreground dark:text-muted-foreground dark:hover:text-muted-foreground'
                     }`}
                 >
                   <method.icon className="h-4 w-4" />
@@ -73,25 +73,25 @@ export const PayrollPaymentModal: React.FC<PayrollPaymentModalProps> = ({
               >
                 <div className="border border-border hover:border-primary transition-colors dark:border-border flex justify-between items-center rounded-xl p-5 bg-white dark:bg-muted shadow-sm">
                   <div className="space-y-1 text-right">
-                    <p className="text-slate-400 text-xs font-semibold mb-2">المسار البنكي</p>
-                    <p className="text-slate-900 dark:text-white font-bold text-lg">البنك الوطني</p>
-                    <p className="text-slate-500 text-sm">حساب نشط - جاري</p>
+                    <p className="text-muted-foreground text-xs font-semibold mb-2">المسار البنكي</p>
+                    <p className="text-foreground dark:text-white font-bold text-lg">البنك الوطني</p>
+                    <p className="text-muted-foreground text-sm">حساب نشط - جاري</p>
                   </div>
                   <div className="h-16 w-16 rounded-xl bg-primary dark:bg-primary/20 flex justify-center items-center shadow-sm">
-                    <span className="text-blue-600 dark:text-primary font-bold tracking-tight text-4xl italic">B</span>
+                    <span className="text-primary dark:text-primary font-bold tracking-tight text-4xl italic">B</span>
                   </div>
                 </div>
 
                 <div className="border border-border hover:border-primary transition-colors dark:border-border rounded-xl p-5 bg-white dark:bg-muted shadow-sm text-right">
-                  <p className="text-slate-400 text-xs font-semibold mb-3">رقم الحساب الدولي</p>
-                  <p className="text-slate-900 dark:text-white font-bold tracking-widest text-lg md:text-xl text-center font-mono tabular-nums" dir="ltr">
+                  <p className="text-muted-foreground text-xs font-semibold mb-3">رقم الحساب الدولي</p>
+                  <p className="text-foreground dark:text-white font-bold tracking-widest text-lg md:text-xl text-center font-mono tabular-nums" dir="ltr">
                     ...0003 4827 1019 3828
                   </p>
                 </div>
 
                 <div className="pt-2">
                   <div className="flex justify-between items-end mb-2">
-                    <span className="text-emerald-500 font-bold text-sm tabular-nums">0.0%</span>
+                    <span className="text-success font-bold text-sm tabular-nums">0.0%</span>
                     <span className="text-sm font-bold text-muted-foreground">تنمية التحفيز الشهري</span>
                   </div>
                   <div className="h-2.5 bg-muted dark:bg-muted rounded-full w-full overflow-hidden">
@@ -112,7 +112,7 @@ export const PayrollPaymentModal: React.FC<PayrollPaymentModalProps> = ({
                 </div>
                 <div>
                   <p className="font-bold text-xl dark:text-white">الدفع النقدي مباشرة</p>
-                  <p className="text-slate-500 mt-2">سيتم تسليم الراتب يداً بيد للموظف أو تحويله للخزنة الرئيسية.</p>
+                  <p className="text-muted-foreground mt-2">سيتم تسليم الراتب يداً بيد للموظف أو تحويله للخزنة الرئيسية.</p>
                 </div>
               </motion.div>
             )}
@@ -128,7 +128,7 @@ export const PayrollPaymentModal: React.FC<PayrollPaymentModalProps> = ({
                 </div>
                 <div>
                   <p className="font-bold text-xl dark:text-white">تحويل المحفظة الإلكترونية</p>
-                  <p className="text-slate-500 mt-2">يتم التحويل الفوري لرقم المحفظة المسجل بملف الموظف بالشركة.</p>
+                  <p className="text-muted-foreground mt-2">يتم التحويل الفوري لرقم المحفظة المسجل بملف الموظف بالشركة.</p>
                 </div>
               </motion.div>
             )}
@@ -139,7 +139,7 @@ export const PayrollPaymentModal: React.FC<PayrollPaymentModalProps> = ({
             <Button
               onClick={onConfirmPayment}
               disabled={paying}
-              className="bg-blue-600 hover:bg-primary text-white min-w-[140px] shadow-md shadow-primary/20"
+              className="bg-primary hover:bg-primary text-white min-w-[140px] shadow-md shadow-primary/20"
             >
               {paying ? (
                 <>
@@ -153,7 +153,7 @@ export const PayrollPaymentModal: React.FC<PayrollPaymentModalProps> = ({
                 </>
               )}
             </Button>
-            <Button variant="outline" onClick={() => onOpenChange(false)} className="text-slate-500 hover:text-foreground dark:text-muted-foreground">
+            <Button variant="outline" onClick={() => onOpenChange(false)} className="text-muted-foreground hover:text-foreground dark:text-muted-foreground">
               إلغاء التغييرات
             </Button>
           </div>

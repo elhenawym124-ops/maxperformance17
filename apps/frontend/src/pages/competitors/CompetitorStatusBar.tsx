@@ -122,7 +122,7 @@ function CompetitorStatusBar({
               <span className={`w-2 h-2 rounded-full ${cfg.dotColor} shrink-0`} />
               <span className="flex-1">{t(`competitors.statuses.${status}`)}</span>
               {isActive && (
-                <span className="w-1.5 h-1.5 rounded-full bg-primary opacity-80 ml-auto rtl:mr-auto rtl:ml-0" />
+                <span className="w-1.5 h-1.5 rounded-full bg-primary opacity-80 ms-auto rtl:me-auto rtl:ms-0" />
               )}
             </DropdownMenuItem>
           );

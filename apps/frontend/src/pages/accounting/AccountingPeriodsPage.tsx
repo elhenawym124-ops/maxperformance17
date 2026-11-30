@@ -130,8 +130,8 @@ export const AccountingPeriodsPage: React.FC = () => {
                   <span
                     className={`flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold border ${
                       isClosed
-                        ? 'bg-destructive/10 text-destructive dark:text-rose-400 border-rose-500/20'
-                        : 'bg-success/10 text-success dark:text-emerald-400 border-emerald-500/20'
+                        ? 'bg-destructive/10 text-destructive dark:text-destructive border-destructive/20'
+                        : 'bg-success/10 text-success dark:text-success border-success/20'
                     }`}
                   >
                     {isClosed ? <Lock className="w-3 h-3" /> : <Unlock className="w-3 h-3" />}
@@ -152,7 +152,7 @@ export const AccountingPeriodsPage: React.FC = () => {
                     className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all ${
                       isClosed
                         ? 'bg-muted text-foreground hover:bg-muted/80'
-                        : 'bg-rose-600 text-white hover:bg-rose-700'
+                        : 'bg-destructive text-white hover:bg-destructive'
                     }`}
                   >
                     {isClosed ? 'إعادة فتح' : 'إقفال الفترة'}

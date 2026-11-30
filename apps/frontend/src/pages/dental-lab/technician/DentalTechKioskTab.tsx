@@ -116,7 +116,7 @@ export const DentalTechKioskTab: React.FC<DentalTechKioskTabProps> = ({
               <div className="pt-2">
                 <Link
                   to={`/dental-lab/cases/${kioskResult.case.id}`}
-                  className="text-blue-600 dark:text-primary font-bold hover:underline"
+                  className="text-primary dark:text-primary font-bold hover:underline"
                 >
                   فتح تفاصيل الحالة كاملة ←
                 </Link>

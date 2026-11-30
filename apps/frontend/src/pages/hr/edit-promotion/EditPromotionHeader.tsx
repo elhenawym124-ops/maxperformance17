@@ -32,7 +32,7 @@ export const EditPromotionHeader: React.FC<EditPromotionHeaderProps> = ({
             <TrendingUp className="h-8 w-8 text-primary" />
             تعديل ترقية
           </h1>
-          <p className="text-gray-500 mt-1">
+          <p className="text-muted-foreground mt-1">
             تحديث بيانات الترقية وتعديل الحالة
           </p>
         </div>

@@ -54,25 +54,25 @@ export function TechnicianPayoutModal({ tech, onClose, onSaved }: PayoutModalPro
       label: "صرف مستحقات إنتاج",
       desc: "دفع أجر المراحل المكتملة",
       color:
-        "bg-emerald-50 text-success border-success dark:bg-success/40 dark:text-success dark:border-success",
+        "bg-success/10 text-success border-success dark:bg-success/40 dark:text-success dark:border-success",
     },
     ADVANCE: {
       label: "سلفة نقدية على الحساب",
       desc: "سلفة تخصم لاحقاً من الأرباح",
       color:
-        "bg-amber-50 text-warning border-warning dark:bg-warning/40 dark:text-warning dark:border-warning",
+        "bg-warning/10 text-warning border-warning dark:bg-warning/40 dark:text-warning dark:border-warning",
     },
     BONUS: {
       label: "مكافأة أداء / حافز",
       desc: "إضافة مالية تضاف للمستحقات",
       color:
-        "bg-blue-50 text-primary border-primary dark:bg-primary/40 dark:text-primary dark:border-primary",
+        "bg-primary/10 text-primary border-primary dark:bg-primary/40 dark:text-primary dark:border-primary",
     },
     DEDUCTION: {
       label: "خصم (تالف / إعادة شغل)",
       desc: "خصم يقلل المستحق للفني",
       color:
-        "bg-red-50 text-destructive border-destructive dark:bg-destructive/40 dark:text-destructive dark:border-destructive",
+        "bg-destructive/10 text-destructive border-destructive dark:bg-destructive/40 dark:text-destructive dark:border-destructive",
     },
   };
 
@@ -121,7 +121,7 @@ export function TechnicianPayoutModal({ tech, onClose, onSaved }: PayoutModalPro
                     className={`p-2.5 rounded-lg border text-right transition-all text-xs ${
                       isSelected
                         ? `${cfg.color} ring-2 ring-primary font-bold shadow-sm`
-                        : "border-gray-200 dark:border-border hover:bg-muted dark:hover:bg-muted text-muted-foreground"
+                        : "border-border dark:border-border hover:bg-muted dark:hover:bg-muted text-muted-foreground"
                     }`}
                   >
                     <div>{cfg.label}</div>

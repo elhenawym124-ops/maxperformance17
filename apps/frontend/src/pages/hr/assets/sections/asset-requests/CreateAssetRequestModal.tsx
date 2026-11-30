@@ -24,7 +24,7 @@ export const CreateAssetRequestModal: React.FC<
           </h3>
           <button
             onClick={onClose}
-            className="text-gray-400 hover:text-foreground"
+            className="text-muted-foreground hover:text-foreground"
           >
             &times;
           </button>

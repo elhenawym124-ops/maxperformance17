@@ -27,7 +27,7 @@ export const ReceiptsSidebarList: React.FC<ReceiptsSidebarListProps> = ({
           onClick={() => onSelectReceipt(receipt)}
           className={`w-full text-right p-4 rounded-xl border transition-all ${
             selectedReceiptId === receipt.id
-              ? "bg-indigo-50 border-primary dark:bg-primary/20 dark:border-primary ring-2 ring-primary/20"
+              ? "bg-primary/10 border-primary dark:bg-primary/20 dark:border-primary ring-2 ring-primary/20"
               : "bg-white border-border dark:bg-muted dark:border-border hover:border-primary"
           }`}
         >
@@ -35,8 +35,8 @@ export const ReceiptsSidebarList: React.FC<ReceiptsSidebarListProps> = ({
             <span
               className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
                 receipt.status === "signed"
-                  ? "bg-green-100 text-success"
-                  : "bg-amber-100 text-warning"
+                  ? "bg-success text-success"
+                  : "bg-warning text-warning"
               }`}
             >
               {receipt.status === "signed" ? "مـوقع" : "بانتظار التوقيع"}

@@ -131,7 +131,7 @@ export const CustomerPhoneSection: React.FC<CustomerPhoneSectionProps> = ({
                   <span
                     className={
                       phoneUpdateMessage.includes('تم')
-                        ? 'text-emerald-600 dark:text-success'
+                        ? 'text-success dark:text-success'
                         : 'text-destructive'
                     }
                   >

@@ -254,14 +254,14 @@ export default function ShippingOptimizer() {
                       const isBest = best && r.name === best.name;
                       const isWorst = worst && r.name === worst.name;
                       return (
-                        <tr key={r.name} className={`hover:bg-muted/20 ${isBest ? "bg-emerald-500/5" : isWorst ? "bg-rose-500/5" : ""}`}>
+                        <tr key={r.name} className={`hover:bg-muted/20 ${isBest ? "bg-success/5" : isWorst ? "bg-destructive/5" : ""}`}>
                           <td className="py-2 px-2 font-bold font-sans text-foreground">{T("courier")} {r.name}</td>
                           <td className="py-2 px-2 text-muted-foreground">{fmt(r.deliveryRate)}%</td>
                           <td className="py-2 px-2 font-bold text-foreground">{fmtCurr(Math.round(r.costPerDelivered))}</td>
                           <td className="py-2 px-2 text-muted-foreground">{fmtCurr(Math.round(r.shippingCost))}</td>
                           <td className="py-2 px-2 text-muted-foreground">{fmtCurr(Math.round(r.rtoCostTotal))}</td>
                           <td className="py-2 px-2 text-muted-foreground">{fmtCurr(Math.round(r.codCost))}</td>
-                          <td className={`py-2 px-2 font-bold ${isBest ? "text-emerald-500" : isWorst ? "text-rose-500" : "text-foreground"} ${isRtl ? "text-left" : "text-right"}`}>
+                          <td className={`py-2 px-2 font-bold ${isBest ? "text-success" : isWorst ? "text-destructive" : "text-foreground"} ${isRtl ? "text-left" : "text-right"}`}>
                             {fmtCurr(Math.round(r.total))}
                           </td>
                           <td className={`py-2 px-2 ${isRtl ? "text-left" : "text-right"}`}>
@@ -295,11 +295,11 @@ export default function ShippingOptimizer() {
                         </div>
                         <div>
                           <span className="text-muted-foreground text-[10px] block font-sans">{T("rto")}</span>
-                          <span className="text-rose-500">{fmtCurr(Math.round(r.rtoCostTotal))}</span>
+                          <span className="text-destructive">{fmtCurr(Math.round(r.rtoCostTotal))}</span>
                         </div>
                         <div>
                           <span className="text-muted-foreground text-[10px] block font-sans">{T("cod")}</span>
-                          <span className="text-amber-500">{fmtCurr(Math.round(r.codCost))}</span>
+                          <span className="text-warning">{fmtCurr(Math.round(r.codCost))}</span>
                         </div>
                         <div>
                           <span className="text-muted-foreground text-[10px] block font-sans">{T("extra")}</span>

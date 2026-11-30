@@ -65,14 +65,14 @@ export const AddDepartmentDialog: React.FC<AddDepartmentDialogProps> = ({
           <DialogTitle className="text-foreground">
             إضافة قسم جديد
           </DialogTitle>
-          <DialogDescription className="text-gray-600 dark:text-muted-foreground">
+          <DialogDescription className="text-foreground dark:text-muted-foreground">
             أدخل بيانات القسم ويمكنك اختيار المدير وإضافة الموظفين إن رغبت.
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-6 py-4">
           {/* Department Info Section */}
-          <div className="bg-gray-50 dark:bg-muted p-4 rounded-lg space-y-4">
+          <div className="bg-muted dark:bg-muted p-4 rounded-lg space-y-4">
             <h3 className="font-semibold text-foreground flex items-center gap-2">
               <Building2 className="h-4 w-4" />
               معلومات القسم
@@ -131,7 +131,7 @@ export const AddDepartmentDialog: React.FC<AddDepartmentDialogProps> = ({
                         type="button"
                         className={`w-8 h-8 rounded-full border-2 transition-all ${
                           formData.color === color.value
-                            ? "border-gray-900 dark:border-border scale-110"
+                            ? "border-border dark:border-border scale-110"
                             : "border-transparent"
                         }`}
                         style={{ backgroundColor: color.value }}
@@ -209,8 +209,8 @@ export const AddDepartmentDialog: React.FC<AddDepartmentDialogProps> = ({
                           <span className="font-medium">
                             {emp.firstName} {emp.lastName}
                           </span>
-                          <span className="text-gray-400 text-sm">•</span>
-                          <span className="text-gray-500 text-sm">
+                          <span className="text-muted-foreground text-sm">•</span>
+                          <span className="text-muted-foreground text-sm">
                             {emp.email || "لا يوجد بريد"}
                           </span>
                         </div>

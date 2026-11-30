@@ -39,10 +39,10 @@ export default function DentalCaseDetailPage() {
   if (detailState.error || !detailState.detail) {
     return (
       <div className="p-4 md:p-6 lg:p-8" dir="rtl">
-        <div className="bg-red-50 dark:bg-destructive/30 text-destructive dark:text-destructive border border-destructive dark:border-destructive rounded-lg px-4 py-2 text-sm mb-4">
+        <div className="bg-destructive/10 dark:bg-destructive/30 text-destructive dark:text-destructive border border-destructive dark:border-destructive rounded-lg px-4 py-2 text-sm mb-4">
           {detailState.error || t("dentalLab.common.noData")}
         </div>
-        <Link to="/dental-lab/cases" className="text-blue-600 dark:text-primary text-sm">
+        <Link to="/dental-lab/cases" className="text-primary dark:text-primary text-sm">
           {t("dentalLab.common.back")}
         </Link>
       </div>

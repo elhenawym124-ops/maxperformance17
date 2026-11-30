@@ -67,7 +67,7 @@ export function StockInModal({
           <button
             type="button"
             onClick={onClose}
-            className="text-gray-400 hover:text-foreground dark:hover:text-muted-foreground cursor-pointer"
+            className="text-muted-foreground hover:text-foreground dark:hover:text-muted-foreground cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>

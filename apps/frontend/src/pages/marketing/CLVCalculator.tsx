@@ -253,7 +253,7 @@ export default function CLVCalculator() {
                     <div key={b.key} className="space-y-1">
                       <div className="flex justify-between text-xs">
                         <span className="text-muted-foreground">{T(b.key)}</span>
-                        <span className={`font-mono font-medium ${isAbove ? "text-emerald-500" : "text-muted-foreground"}`}>
+                        <span className={`font-mono font-medium ${isAbove ? "text-success" : "text-muted-foreground"}`}>
                           {fmt(bVal)} {mktSym(currency)}
                           {userClv > 0 && <span className="me-1">{isAbove ? "↑" : "↓"}</span>}
                         </span>

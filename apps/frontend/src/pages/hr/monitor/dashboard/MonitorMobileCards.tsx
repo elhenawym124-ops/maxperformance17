@@ -95,7 +95,7 @@ export const MonitorMobileCards: React.FC<MonitorMobileCardsProps> = ({
                   {inTimeStr ? (
                     `${inTimeStr} (${methodLabel})`
                   ) : (
-                    <span className="text-rose-600 dark:text-destructive font-normal font-sans">
+                    <span className="text-destructive dark:text-destructive font-normal font-sans">
                       لم يسجل حضوراً
                     </span>
                   )}
@@ -122,10 +122,10 @@ export const MonitorMobileCards: React.FC<MonitorMobileCardsProps> = ({
                     <span
                       className={`rounded px-1.5 py-0.2 text-[10px] font-bold ${
                         warmupMin <= 15
-                          ? "text-emerald-700 bg-success/10 dark:text-success dark:bg-success/10"
+                          ? "text-success bg-success/10 dark:text-success dark:bg-success/10"
                           : warmupMin < 30
-                            ? "text-amber-700 bg-warning/10 dark:text-warning dark:bg-warning/10"
-                            : "text-rose-700 bg-destructive/10 dark:text-destructive dark:bg-destructive/15"
+                            ? "text-warning bg-warning/10 dark:text-warning dark:bg-warning/10"
+                            : "text-destructive bg-destructive/10 dark:text-destructive dark:bg-destructive/15"
                       }`}
                     >
                       {warmupMin <= 0 ? "فوري (0 د)" : `${warmupMin} دقيقة`}
@@ -184,21 +184,21 @@ export const MonitorMobileCards: React.FC<MonitorMobileCardsProps> = ({
 
             <div className="flex items-center justify-between text-xs pt-1">
               <div className="flex flex-wrap items-center gap-2 font-mono tabular-nums">
-                <span className="text-emerald-600 dark:text-success font-semibold">
+                <span className="text-success dark:text-success font-semibold">
                   {m.completedTasksCount || 0} منجزة
                 </span>
                 {m.overdueTasksCount !== undefined &&
                   m.overdueTasksCount > 0 && (
-                    <span className="text-rose-600 dark:text-destructive font-bold text-[10px]">
+                    <span className="text-destructive dark:text-destructive font-bold text-[10px]">
                       ({m.overdueTasksCount} متأخرة)
                     </span>
                   )}
                 {m.tasksPerHour !== undefined && m.tasksPerHour > 0 && (
-                  <span className="text-purple-600 dark:text-primary text-[10px] font-medium">
+                  <span className="text-primary dark:text-primary text-[10px] font-medium">
                     ({m.tasksPerHour} م/س)
                   </span>
                 )}
-                <span className="text-sky-600 dark:text-info font-semibold">
+                <span className="text-info dark:text-info font-semibold">
                   {m.productivityScore}% إنتاجية
                 </span>
               </div>

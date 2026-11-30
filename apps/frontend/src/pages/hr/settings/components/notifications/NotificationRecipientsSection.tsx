@@ -125,7 +125,7 @@ export const NotificationRecipientsSection: React.FC<NotificationRecipientsSecti
       {settings.notificationRecipients.length === 0 && (
         <div className="text-center py-8 border-2 border-dashed border-border dark:border-border rounded-lg">
           <Users className="h-10 w-10 mx-auto text-muted-foreground mb-2" />
-          <p className="text-gray-500">لا يوجد مستلمين إضافيين</p>
+          <p className="text-muted-foreground">لا يوجد مستلمين إضافيين</p>
           <p className="text-xs text-muted-foreground mt-1">الإشعارات تُرسل فقط لرقم المالك الأساسي</p>
         </div>
       )}
@@ -163,7 +163,7 @@ export const NotificationRecipientsSection: React.FC<NotificationRecipientsSecti
                   const updated = settings.notificationRecipients.filter((_, i) => i !== index);
                   setSettings((previous) => ({ ...previous, notificationRecipients: updated }));
                 }}
-                className="text-red-500 hover:text-destructive hover:bg-destructive/10 h-8 w-8 p-0"
+                className="text-destructive hover:text-destructive hover:bg-destructive/10 h-8 w-8 p-0"
                 aria-label="حذف المستلم"
               >
                 <Trash2 className="h-4 w-4" />
@@ -311,7 +311,7 @@ export const NotificationRecipientsSection: React.FC<NotificationRecipientsSecti
                       }}
                       className={`px-3 py-1.5 text-xs rounded-full border transition-all ${
                         isSelected
-                          ? "bg-green-100 dark:bg-success/40 border-success text-success dark:text-success font-medium"
+                          ? "bg-success dark:bg-success/40 border-success text-success dark:text-success font-medium"
                           : "bg-card border-border text-foreground dark:text-muted-foreground hover:border-success"
                       }`}
                     >

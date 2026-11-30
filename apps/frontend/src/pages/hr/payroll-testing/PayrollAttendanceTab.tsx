@@ -24,7 +24,7 @@ export const PayrollAttendanceTab: React.FC<PayrollAttendanceTabProps> = ({
 }) => {
   return (
     <div className="mt-0 space-y-6">
-      <div className="bg-green-50 dark:bg-success/20 border border-success dark:border-success/50 p-4 rounded-xl flex items-start gap-4 mb-6">
+      <div className="bg-success/10 dark:bg-success/20 border border-success dark:border-success/50 p-4 rounded-xl flex items-start gap-4 mb-6">
         <AlertCircle className="h-5 w-5 text-success shrink-0 mt-0.5" />
         <p className="text-sm text-success dark:text-success">
           يمكنك تعديل سجلات الحضور والإجازات للموظف لاختبار تأثيرها على الراتب

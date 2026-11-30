@@ -52,13 +52,13 @@ export const AddPermissionDialog: React.FC<AddPermissionDialogProps> = ({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="w-[95vw] sm:max-w-[600px] max-h-[90vh] flex flex-col bg-white dark:bg-muted border-border dark:border-border p-0 overflow-hidden rounded-xl shadow-2xl">
-        <div className="bg-blue-600 p-4 sm:p-6 text-white text-right relative overflow-hidden shrink-0">
+        <div className="bg-primary p-4 sm:p-6 text-white text-right relative overflow-hidden shrink-0">
           <div className="relative z-10">
             <DialogTitle className="text-xl sm:text-2xl font-bold flex items-center justify-end gap-2">
               <Plus className="h-5 w-5 sm:h-6 sm:w-6" />
               {t("employee.permissions.dialogTitle")}
             </DialogTitle>
-            <DialogDescription className="text-blue-100 mt-1 text-xs sm:text-sm">
+            <DialogDescription className="text-primary mt-1 text-xs sm:text-sm">
               {t("employee.permissions.dialogDesc")}
             </DialogDescription>
           </div>
@@ -77,7 +77,7 @@ export const AddPermissionDialog: React.FC<AddPermissionDialogProps> = ({
                   setFormData({ ...formData, employeeId: v })
                 }
               >
-                <SelectTrigger className="bg-gray-50/50 dark:bg-muted border-border dark:border-border h-11 sm:h-12 text-right text-xs sm:text-sm">
+                <SelectTrigger className="/50/50bg-muted dark:bg-muted border-border dark:border-border h-11 sm:h-12 text-right text-xs sm:text-sm">
                   <SelectValue placeholder={t("employee.permissions.employeePlaceholder")} />
                 </SelectTrigger>
                 <SelectContent className="max-h-[250px] p-2">
@@ -122,8 +122,8 @@ export const AddPermissionDialog: React.FC<AddPermissionDialogProps> = ({
                     }
                     className={`p-2.5 sm:p-3 rounded-xl border-2 cursor-pointer transition-all flex flex-col gap-1 text-right ${
                       formData.type === key
-                        ? "border-blue-500 bg-primary/50 dark:bg-primary/20 ring-4 ring-primary/5"
-                        : "border-gray-100 dark:border-border hover:border-border dark:hover:border-border"
+                        ? "border-primary bg-primary/50 dark:bg-primary/20 ring-4 ring-primary/5"
+                        : "border-border dark:border-border hover:border-border dark:hover:border-border"
                     }`}
                   >
                     <div className="flex items-center justify-between">
@@ -134,14 +134,14 @@ export const AddPermissionDialog: React.FC<AddPermissionDialogProps> = ({
                       )}
                       <config.icon
                         className={`h-5 w-5 sm:h-6 sm:w-6 ${
-                          formData.type === key ? "text-blue-600" : "text-gray-400"
+                          formData.type === key ? "text-primary" : "text-muted-foreground"
                         }`}
                       />
                     </div>
                     <p
                       className={`font-bold text-xs sm:text-sm mt-0.5 sm:mt-1 ${
                         formData.type === key
-                          ? "text-blue-700 dark:text-primary"
+                          ? "text-primary dark:text-primary"
                           : "text-foreground"
                       }`}
                     >
@@ -178,7 +178,7 @@ export const AddPermissionDialog: React.FC<AddPermissionDialogProps> = ({
                   type="button"
                   variant={formData.isUrgent ? "default" : "outline"}
                   className={`flex-1 rounded-xl h-full border-border dark:border-border text-xs sm:text-sm ${
-                    formData.isUrgent ? "bg-red-600 hover:bg-destructive" : ""
+                    formData.isUrgent ? "bg-destructive hover:bg-destructive" : ""
                   }`}
                   onClick={() =>
                     setFormData({ ...formData, isUrgent: !formData.isUrgent })
@@ -276,8 +276,8 @@ export const AddPermissionDialog: React.FC<AddPermissionDialogProps> = ({
           <Button
             className={`flex-1 h-10 sm:h-12 rounded-xl shadow-xl transition-all text-xs sm:text-sm ${
               submitting
-                ? "bg-gray-400 cursor-not-allowed"
-                : "bg-blue-600 hover:bg-primary shadow-primary dark:shadow-none font-bold"
+                ? "bg-muted cursor-not-allowed"
+                : "bg-primary hover:bg-primary shadow-primary dark:shadow-none font-bold"
             }`}
             onClick={onSubmit}
             disabled={submitting}

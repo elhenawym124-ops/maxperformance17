@@ -32,7 +32,7 @@ export const PerformanceReportTab: React.FC<PerformanceReportTabProps> = ({
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <Card className="bg-gradient-to-br from-success to-success text-white">
                 <CardContent className="p-6">
-                  <p className="text-emerald-100 text-sm">
+                  <p className="text-success text-sm">
                     متوسط التقييم العام
                   </p>
                   <h3 className="text-3xl font-bold mt-1 font-mono tabular-nums">

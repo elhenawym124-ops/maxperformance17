@@ -68,7 +68,7 @@ export const SchemaAppSettingsTab: React.FC<SchemaAppSettingsTabProps> = ({
             <div className="space-y-1 pe-2">
               <label htmlFor={`field-${key}`} className="text-sm font-semibold text-foreground flex items-center gap-1.5 cursor-pointer">
                 {prop.title || key}
-                {isRequired && <span className="text-red-500">*</span>}
+                {isRequired && <span className="text-destructive">*</span>}
               </label>
               {prop.description && (
                 <p className="text-xs text-muted-foreground">
@@ -83,7 +83,7 @@ export const SchemaAppSettingsTab: React.FC<SchemaAppSettingsTabProps> = ({
               aria-checked={Boolean(currentValue)}
               onClick={() => onChange(key, !currentValue)}
               className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 ${
-                currentValue ? 'bg-blue-600' : 'bg-gray-200 dark:bg-muted'
+                currentValue ? 'bg-primary' : 'bg-muted dark:bg-muted'
               }`}
             >
               <span
@@ -101,7 +101,7 @@ export const SchemaAppSettingsTab: React.FC<SchemaAppSettingsTabProps> = ({
             <div key={key} className="space-y-1.5 rounded-xl border border-border dark:border-border bg-card p-4 shadow-sm">
               <label htmlFor={`field-${key}`} className="block text-sm font-semibold text-foreground">
                 {prop.title || key}
-                {isRequired && <span className="text-red-500 me-1">*</span>}
+                {isRequired && <span className="text-destructive me-1">*</span>}
               </label>
               {prop.description && (
                 <p className="text-xs text-muted-foreground mb-2">
@@ -128,7 +128,7 @@ export const SchemaAppSettingsTab: React.FC<SchemaAppSettingsTabProps> = ({
           <div key={key} className="space-y-1.5 rounded-xl border border-border dark:border-border bg-card p-4 shadow-sm">
             <label htmlFor={`field-${key}`} className="block text-sm font-semibold text-foreground">
               {prop.title || key}
-              {isRequired && <span className="text-red-500 me-1">*</span>}
+              {isRequired && <span className="text-destructive me-1">*</span>}
             </label>
             {prop.description && (
               <p className="text-xs text-muted-foreground mb-2">
@@ -152,7 +152,7 @@ export const SchemaAppSettingsTab: React.FC<SchemaAppSettingsTabProps> = ({
           <div key={key} className="space-y-1.5 rounded-xl border border-border dark:border-border bg-card p-4 shadow-sm">
             <label htmlFor={`field-${key}`} className="block text-sm font-semibold text-foreground">
               {prop.title || key}
-              {isRequired && <span className="text-red-500 me-1">*</span>}
+              {isRequired && <span className="text-destructive me-1">*</span>}
             </label>
             {prop.description && (
               <p className="text-xs text-muted-foreground mb-2">
@@ -181,7 +181,7 @@ export const SchemaAppSettingsTab: React.FC<SchemaAppSettingsTabProps> = ({
           <div key={key} className="space-y-2 rounded-xl border border-border dark:border-border bg-card p-4 shadow-sm">
             <label htmlFor={`field-${key}`} className="block text-sm font-semibold text-foreground">
               {prop.title || key}
-              {isRequired && <span className="text-red-500 me-1">*</span>}
+              {isRequired && <span className="text-destructive me-1">*</span>}
             </label>
             {prop.description && (
               <p className="text-xs text-muted-foreground mb-2">

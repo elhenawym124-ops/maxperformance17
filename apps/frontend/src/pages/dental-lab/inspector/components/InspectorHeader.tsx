@@ -10,7 +10,7 @@ interface InspectorHeaderProps {
 export function InspectorHeader({ caseData, onClose }: InspectorHeaderProps) {
   const priorityMeta = PRIORITY_CONFIG[caseData.priority] ?? {
     label: caseData.priority,
-    color: "bg-gray-100 text-foreground dark:bg-muted dark:text-muted-foreground",
+    color: "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground",
   };
 
   return (

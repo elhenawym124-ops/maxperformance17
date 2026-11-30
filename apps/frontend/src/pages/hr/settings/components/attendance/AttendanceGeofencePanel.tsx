@@ -64,7 +64,7 @@ export const AttendanceGeofencePanel: React.FC<
       <CardContent className="space-y-6">
         <div className="flex items-center justify-between p-4 border border-primary dark:border-primary rounded-xl bg-primary/50 dark:bg-primary/20">
           <div>
-            <Label className="text-blue-900 dark:text-primary font-bold">
+            <Label className="text-primary dark:text-primary font-bold">
               تفعيل البصمة الجغرافية
             </Label>
             <p className="text-sm text-primary dark:text-primary">
@@ -192,16 +192,16 @@ export const AttendanceGeofencePanel: React.FC<
               <div
                 className={`p-4 rounded-xl border-2 ${
                   locationTestResult.isWithinRange
-                    ? "bg-green-50 dark:bg-success/20 border-success dark:border-success"
-                    : "bg-red-50 dark:bg-destructive/20 border-destructive dark:border-destructive"
+                    ? "bg-success/10 dark:bg-success/20 border-success dark:border-success"
+                    : "bg-destructive/10 dark:bg-destructive/20 border-destructive dark:border-destructive"
                 }`}
               >
                 <div className="flex items-center gap-3">
                   <div
                     className={`p-2 rounded-full ${
                       locationTestResult.isWithinRange
-                        ? "bg-green-100 dark:bg-success"
-                        : "bg-red-100 dark:bg-destructive"
+                        ? "bg-success dark:bg-success"
+                        : "bg-destructive dark:bg-destructive"
                     }`}
                   >
                     {locationTestResult.isWithinRange ? (
@@ -243,7 +243,7 @@ export const AttendanceGeofencePanel: React.FC<
       <CardContent className="space-y-6">
         <div className="flex items-center justify-between p-4 border border-primary dark:border-primary rounded-xl bg-primary/50 dark:bg-primary/20">
           <div>
-            <Label className="text-indigo-900 dark:text-primary font-bold">
+            <Label className="text-primary dark:text-primary font-bold">
               تفعيل التحقق عبر شبكة الفرع
             </Label>
             <p className="text-sm text-primary dark:text-primary">

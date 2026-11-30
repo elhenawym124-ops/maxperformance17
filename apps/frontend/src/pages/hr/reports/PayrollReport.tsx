@@ -159,7 +159,7 @@ const PayrollReport: React.FC = () => {
                 <CardContent className="p-6">
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-green-100 text-sm">إجمالي الرواتب</p>
+                      <p className="text-success text-sm">إجمالي الرواتب</p>
                       <h3 className="text-2xl font-bold mt-1">
                         {formatCurrency(report.totalPayroll)}
                       </h3>
@@ -173,7 +173,7 @@ const PayrollReport: React.FC = () => {
                 <CardContent className="p-6">
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-gray-500 text-sm">الرواتب الأساسية</p>
+                      <p className="text-muted-foreground text-sm">الرواتب الأساسية</p>
                       <h3 className="text-xl font-bold mt-1">
                         {formatCurrency(report.totalBaseSalary)}
                       </h3>
@@ -186,7 +186,7 @@ const PayrollReport: React.FC = () => {
                 <CardContent className="p-6">
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-gray-500 text-sm">البدلات</p>
+                      <p className="text-muted-foreground text-sm">البدلات</p>
                       <h3 className="text-xl font-bold mt-1 text-success">
                         +{formatCurrency(report.totalAllowances)}
                       </h3>
@@ -199,7 +199,7 @@ const PayrollReport: React.FC = () => {
                 <CardContent className="p-6">
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-gray-500 text-sm">الخصومات</p>
+                      <p className="text-muted-foreground text-sm">الخصومات</p>
                       <h3 className="text-xl font-bold mt-1 text-destructive">
                         -{formatCurrency(report.totalDeductions)}
                       </h3>
@@ -249,7 +249,7 @@ const PayrollReport: React.FC = () => {
               <Card>
                 <CardContent className="p-6">
                   <div className="text-center">
-                    <p className="text-gray-500 text-sm">متوسط الراتب</p>
+                    <p className="text-muted-foreground text-sm">متوسط الراتب</p>
                     <h3 className="text-3xl font-bold mt-2 text-primary">
                       {formatCurrency(report.averageSalary)}
                     </h3>
@@ -260,7 +260,7 @@ const PayrollReport: React.FC = () => {
               <Card>
                 <CardContent className="p-6">
                   <div className="text-center">
-                    <p className="text-gray-500 text-sm">
+                    <p className="text-muted-foreground text-sm">
                       إجمالي العمل الإضافي
                     </p>
                     <h3 className="text-3xl font-bold mt-2 text-warning">

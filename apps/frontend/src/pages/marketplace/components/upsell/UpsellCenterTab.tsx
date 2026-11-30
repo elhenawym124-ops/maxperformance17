@@ -163,7 +163,7 @@ export const UpsellCenterTab: React.FC<UpsellCenterTabProps> = ({
                         className={`rounded-full px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.12em] ${
                           isActive
                             ? "bg-info/10 text-primary dark:bg-primary/50 dark:text-primary"
-                            : "bg-gray-200 text-foreground dark:bg-muted dark:text-muted-foreground"
+                            : "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground"
                         }`}
                       >
                         {section.badge}

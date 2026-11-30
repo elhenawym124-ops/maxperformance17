@@ -59,7 +59,7 @@ export const CompetitorComparisonTab: React.FC<CompetitorComparisonTabProps> = (
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Zap size={18} className="text-emerald-500" />
+            <Zap size={18} className="text-success" />
             {t('competitors.strengths')}
           </CardTitle>
         </CardHeader>
@@ -77,7 +77,7 @@ export const CompetitorComparisonTab: React.FC<CompetitorComparisonTabProps> = (
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <AlertTriangle size={18} className="text-red-500" />
+            <AlertTriangle size={18} className="text-destructive" />
             {t('competitors.weaknesses')}
           </CardTitle>
         </CardHeader>
@@ -96,7 +96,7 @@ export const CompetitorComparisonTab: React.FC<CompetitorComparisonTabProps> = (
         <CardHeader>
           <div className="flex items-center justify-between w-full">
             <CardTitle className="flex items-center gap-2">
-              <Scale size={18} className="text-indigo-500" />
+              <Scale size={18} className="text-primary" />
               {t('competitors.comparisonSection')}
             </CardTitle>
             <Button variant="outline" size="sm" onClick={handleAddComparison}>
@@ -111,7 +111,7 @@ export const CompetitorComparisonTab: React.FC<CompetitorComparisonTabProps> = (
             </div>
           ) : (
             comparisons.map((comp, i) => (
-              <div key={comp.id} className="border rounded-lg p-4 dark:border-gray-700 space-y-3">
+              <div key={comp.id} className="border rounded-lg p-4 dark:dark:border-border space-y-3">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-1">
                     <Button
@@ -140,7 +140,7 @@ export const CompetitorComparisonTab: React.FC<CompetitorComparisonTabProps> = (
                     onClick={() => handleRemoveComparison(comp.id)}
                     aria-label={t('common.delete') || 'Delete comparison'}
                   >
-                    <Trash2 size={14} className="text-red-400" />
+                    <Trash2 size={14} className="text-destructive" />
                   </Button>
                 </div>
                 <div className="space-y-1.5">
@@ -181,7 +181,7 @@ export const CompetitorComparisonTab: React.FC<CompetitorComparisonTabProps> = (
                             name={`easier_${comp.id}`}
                             checked={comp.easierToUse === val}
                             onChange={() => handleUpdateComparison(comp.id, 'easierToUse', val)}
-                            className="accent-blue-600"
+                            className="accent-primary"
                           />
                           {val === 'competitor' ? t('competitors.competitor') : t('competitors.us')}
                         </label>
@@ -198,7 +198,7 @@ export const CompetitorComparisonTab: React.FC<CompetitorComparisonTabProps> = (
                             name={`stronger_${comp.id}`}
                             checked={comp.stronger === val}
                             onChange={() => handleUpdateComparison(comp.id, 'stronger', val)}
-                            className="accent-blue-600"
+                            className="accent-primary"
                           />
                           {val === 'competitor' ? t('competitors.competitor') : t('competitors.us')}
                         </label>
@@ -226,7 +226,7 @@ export const CompetitorComparisonTab: React.FC<CompetitorComparisonTabProps> = (
         <CardHeader>
           <div className="flex items-center justify-between w-full">
             <CardTitle className="flex items-center gap-2">
-              <Lightbulb size={18} className="text-amber-500" />
+              <Lightbulb size={18} className="text-warning" />
               {t('competitors.devIdeas') || 'أفكار ومقترحات تطويرية'}
             </CardTitle>
             <Button variant="outline" size="sm" onClick={handleAddDevIdea}>
@@ -241,7 +241,7 @@ export const CompetitorComparisonTab: React.FC<CompetitorComparisonTabProps> = (
             </div>
           ) : (
             devIdeas.map((idea, i) => (
-              <div key={idea.id} className="border rounded-lg p-4 dark:border-gray-700 space-y-3">
+              <div key={idea.id} className="border rounded-lg p-4 dark:dark:border-border space-y-3">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-1">
                     <Button
@@ -270,7 +270,7 @@ export const CompetitorComparisonTab: React.FC<CompetitorComparisonTabProps> = (
                     onClick={() => handleRemoveDevIdea(idea.id)}
                     aria-label={t('common.delete') || 'Delete idea'}
                   >
-                    <Trash2 size={14} className="text-red-400" />
+                    <Trash2 size={14} className="text-destructive" />
                   </Button>
                 </div>
                 <div className="space-y-1.5">
@@ -299,7 +299,7 @@ export const CompetitorComparisonTab: React.FC<CompetitorComparisonTabProps> = (
                         <button
                           type="button"
                           onClick={() => handleDevIdeaImageRemove(idea.id, imgIdx)}
-                          className="absolute top-0.5 right-0.5 size-4 bg-red-500 text-white rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                          className="absolute top-0.5 right-0.5 size-4 bg-destructive text-white rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
                           aria-label={t('common.delete') || 'Delete image'}
                         >
                           <X size={10} />

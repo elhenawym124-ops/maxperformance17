@@ -3,18 +3,18 @@ import { EmployeeReportData } from "./types";
 export const getStatusColor = (status: string): string => {
   const colors: Record<string, string> = {
     PRESENT:
-      "text-green-600 bg-success/10 dark:bg-success/20 dark:text-success",
-    ABSENT: "text-red-600 bg-destructive/10 dark:bg-destructive/20 dark:text-destructive",
-    LATE: "text-orange-600 bg-warning/10 dark:bg-warning/20 dark:text-warning",
+      "text-success bg-success/10 dark:bg-success/20 dark:text-success",
+    ABSENT: "text-destructive bg-destructive/10 dark:bg-destructive/20 dark:text-destructive",
+    LATE: "text-warning bg-warning/10 dark:bg-warning/20 dark:text-warning",
     ON_LEAVE:
-      "text-blue-600 bg-primary/10 dark:bg-primary/20 dark:text-primary",
+      "text-primary bg-primary/10 dark:bg-primary/20 dark:text-primary",
     APPROVED:
-      "text-green-600 bg-success/10 dark:bg-success/20 dark:text-success",
+      "text-success bg-success/10 dark:bg-success/20 dark:text-success",
     PENDING:
-      "text-yellow-600 bg-warning/10 dark:bg-warning/20 dark:text-warning",
-    REJECTED: "text-red-600 bg-destructive/10 dark:bg-destructive/20 dark:text-destructive",
+      "text-warning bg-warning/10 dark:bg-warning/20 dark:text-warning",
+    REJECTED: "text-destructive bg-destructive/10 dark:bg-destructive/20 dark:text-destructive",
   };
-  return colors[status] || "text-gray-600 bg-muted";
+  return colors[status] || "text-foreground bg-muted";
 };
 
 export const getStatusLabel = (status: string): string => {
@@ -49,10 +49,10 @@ export const getAttendanceRate = (report: EmployeeReportData | null): string => 
 };
 
 export const getPerformanceColor = (score: number): string => {
-  if (score >= 4.5) return "text-green-600 dark:text-success";
-  if (score >= 3.5) return "text-blue-600 dark:text-primary";
-  if (score >= 2.5) return "text-yellow-600 dark:text-warning";
-  return "text-red-600 dark:text-destructive";
+  if (score >= 4.5) return "text-success dark:text-success";
+  if (score >= 3.5) return "text-primary dark:text-primary";
+  if (score >= 2.5) return "text-warning dark:text-warning";
+  return "text-destructive dark:text-destructive";
 };
 
 export const buildEmployeeReportCsv = (report: EmployeeReportData): string => {

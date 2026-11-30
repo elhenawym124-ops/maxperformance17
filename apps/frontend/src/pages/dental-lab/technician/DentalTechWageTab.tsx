@@ -44,8 +44,8 @@ export const DentalTechWageTab: React.FC<DentalTechWageTabProps> = ({ wage }) =>
           onClick={() => setLedgerSubTab("STAGES")}
           className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${
             ledgerSubTab === "STAGES"
-              ? "bg-blue-600 text-white shadow-xs"
-              : "bg-gray-100 dark:bg-muted text-muted-foreground hover:bg-muted"
+              ? "bg-primary text-white shadow-xs"
+              : "bg-muted dark:bg-muted text-muted-foreground hover:bg-muted"
           }`}
         >
           سجل مراحل العمل المنجزة ({recentStages.length})
@@ -54,8 +54,8 @@ export const DentalTechWageTab: React.FC<DentalTechWageTabProps> = ({ wage }) =>
           onClick={() => setLedgerSubTab("VOUCHERS")}
           className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${
             ledgerSubTab === "VOUCHERS"
-              ? "bg-blue-600 text-white shadow-xs"
-              : "bg-gray-100 dark:bg-muted text-muted-foreground hover:bg-muted"
+              ? "bg-primary text-white shadow-xs"
+              : "bg-muted dark:bg-muted text-muted-foreground hover:bg-muted"
           }`}
         >
           سندات الصرف والمدفوعات ({payouts.length})
@@ -67,7 +67,7 @@ export const DentalTechWageTab: React.FC<DentalTechWageTabProps> = ({ wage }) =>
         <div className="border border-border dark:border-border rounded-xl overflow-hidden bg-white dark:bg-muted shadow-xs">
           <div className="overflow-x-auto">
             <table className="w-full text-xs text-right">
-              <thead className="bg-gray-50 dark:bg-muted text-muted-foreground border-b border-border dark:border-border">
+              <thead className="bg-muted dark:bg-muted text-muted-foreground border-b border-border dark:border-border">
                 <tr>
                   <th className="py-3 px-3">تاريخ الإنجاز</th>
                   <th className="py-3 px-3">رقم الحالة</th>
@@ -86,7 +86,7 @@ export const DentalTechWageTab: React.FC<DentalTechWageTabProps> = ({ wage }) =>
                   </tr>
                 ) : (
                   recentStages.map((st) => (
-                    <tr key={st.id} className="hover:bg-gray-50/50 dark:hover:bg-muted">
+                    <tr key={st.id} className="hover:hover:bg-muted dark:hover:bg-muted">
                       <td className="py-2.5 px-3 text-muted-foreground">{fmtDate(st.completedAt)}</td>
                       <td className="py-2.5 px-3 font-mono font-bold">#{st.caseNumber}</td>
                       <td className="py-2.5 px-3 font-medium text-foreground">{st.stageName}</td>
@@ -106,7 +106,7 @@ export const DentalTechWageTab: React.FC<DentalTechWageTabProps> = ({ wage }) =>
         <div className="border border-border dark:border-border rounded-xl overflow-hidden bg-white dark:bg-muted shadow-xs">
           <div className="overflow-x-auto">
             <table className="w-full text-xs text-right">
-              <thead className="bg-gray-50 dark:bg-muted text-muted-foreground border-b border-border dark:border-border">
+              <thead className="bg-muted dark:bg-muted text-muted-foreground border-b border-border dark:border-border">
                 <tr>
                   <th className="py-3 px-3">تاريخ الصرف</th>
                   <th className="py-3 px-3">المبلغ المصروف</th>
@@ -123,7 +123,7 @@ export const DentalTechWageTab: React.FC<DentalTechWageTabProps> = ({ wage }) =>
                   </tr>
                 ) : (
                   payouts.map((p) => (
-                    <tr key={p.id} className="hover:bg-gray-50/50 dark:hover:bg-muted">
+                    <tr key={p.id} className="hover:hover:bg-muted dark:hover:bg-muted">
                       <td className="py-2.5 px-3 text-muted-foreground">{fmtDate(p.createdAt)}</td>
                       <td className="py-2.5 px-3 font-bold text-warning dark:text-warning">
                         -{fmtMoney(p.amount)} ج.م

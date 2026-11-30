@@ -27,7 +27,7 @@ export const DepartmentEmployeePicker: React.FC<DepartmentEmployeePickerProps> =
   title = "إضافة موظفين (اختياري)",
 }) => {
   return (
-    <div className="bg-gray-50 dark:bg-muted p-4 rounded-lg space-y-4">
+    <div className="bg-muted dark:bg-muted p-4 rounded-lg space-y-4">
       <div className="flex items-center justify-between">
         <h3 className="font-semibold text-foreground flex items-center gap-2">
           <Users className="h-4 w-4" />
@@ -36,7 +36,7 @@ export const DepartmentEmployeePicker: React.FC<DepartmentEmployeePickerProps> =
         {selectedEmployees.length > 0 && (
           <Badge
             variant="default"
-            className="bg-blue-100 text-primary font-mono tabular-nums"
+            className="bg-primary text-primary font-mono tabular-nums"
           >
             {selectedEmployees.length} موظف محدد
           </Badge>
@@ -60,8 +60,8 @@ export const DepartmentEmployeePicker: React.FC<DepartmentEmployeePickerProps> =
                 key={emp.id}
                 className={`flex items-center justify-between p-2 rounded-lg cursor-pointer transition-colors ${
                   selectedEmployees.includes(emp.id)
-                    ? "bg-blue-50 dark:bg-primary/30"
-                    : "hover:bg-gray-50 dark:hover:bg-muted"
+                    ? "bg-primary/10 dark:bg-primary/30"
+                    : "hover:hover:bg-muted dark:hover:bg-muted"
                 }`}
                 onClick={() => toggleEmployeeSelection(emp.id)}
               >
@@ -85,7 +85,7 @@ export const DepartmentEmployeePicker: React.FC<DepartmentEmployeePickerProps> =
                 <div
                   className={`w-5 h-5 rounded border flex items-center justify-center transition-colors ${
                     selectedEmployees.includes(emp.id)
-                      ? "bg-blue-600 border-primary text-white"
+                      ? "bg-primary border-primary text-white"
                       : "border-border"
                   }`}
                 >

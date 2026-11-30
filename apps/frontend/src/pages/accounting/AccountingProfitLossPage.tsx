@@ -137,7 +137,7 @@ export const AccountingProfitLossPage: React.FC = () => {
                 revenuesList.map((item: any) => (
                   <div key={item.code || item.id} className="py-2 flex justify-between items-center text-foreground hover:bg-muted/20 px-1 rounded transition">
                     <span>
-                      <span className="font-mono text-muted-foreground ml-2">[{item.code || '-'}]</span>
+                      <span className="font-mono text-muted-foreground ms-2">[{item.code || '-'}]</span>
                       {item.name}
                     </span>
                     <span className="font-mono tabular-nums font-semibold">{formatEGP(item.amount ?? item.balance ?? 0)} ج.م</span>
@@ -162,7 +162,7 @@ export const AccountingProfitLossPage: React.FC = () => {
                 cogsList.map((item: any) => (
                   <div key={item.code || item.id} className="py-2 flex justify-between items-center text-foreground hover:bg-muted/20 px-1 rounded transition">
                     <span>
-                      <span className="font-mono text-muted-foreground ml-2">[{item.code || '-'}]</span>
+                      <span className="font-mono text-muted-foreground ms-2">[{item.code || '-'}]</span>
                       {item.name}
                     </span>
                     <span className="font-mono tabular-nums font-semibold text-destructive">({formatEGP(item.amount ?? item.balance ?? 0)}) ج.م</span>
@@ -195,7 +195,7 @@ export const AccountingProfitLossPage: React.FC = () => {
                 opexList.map((item: any) => (
                   <div key={item.code || item.id} className="py-2 flex justify-between items-center text-foreground hover:bg-muted/20 px-1 rounded transition">
                     <span>
-                      <span className="font-mono text-muted-foreground ml-2">[{item.code || '-'}]</span>
+                      <span className="font-mono text-muted-foreground ms-2">[{item.code || '-'}]</span>
                       {item.name}
                     </span>
                     <span className="font-mono tabular-nums font-semibold text-destructive">({formatEGP(item.amount ?? item.balance ?? 0)}) ج.م</span>
@@ -229,8 +229,8 @@ export const AccountingProfitLossPage: React.FC = () => {
           <div
             className={`p-5 rounded-xl border flex justify-between items-center ${
               netProfit >= 0
-                ? 'bg-success/10 border-emerald-500/30 text-emerald-950 dark:text-emerald-200'
-                : 'bg-destructive/10 border-rose-500/30 text-rose-950 dark:text-rose-200'
+                ? 'bg-success/10 border-success/30 text-success dark:text-success'
+                : 'bg-destructive/10 border-destructive/30 text-destructive dark:text-destructive'
             }`}
           >
             <div>

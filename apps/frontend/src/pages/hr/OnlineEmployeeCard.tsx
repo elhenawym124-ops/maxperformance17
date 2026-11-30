@@ -72,7 +72,7 @@ export const OnlineEmployeeCard: React.FC<OnlineEmployeeCardProps> = ({
     <div
       className={`p-3.5 sm:p-4 rounded-md border transition-all ${
         isOnline
-          ? "border-emerald-500/30 bg-card shadow-xs"
+          ? "border-success/30 bg-card shadow-xs"
           : "border-border/60 bg-muted/20"
       }`}
     >
@@ -86,7 +86,7 @@ export const OnlineEmployeeCard: React.FC<OnlineEmployeeCardProps> = ({
             />
             <span
               className={`absolute -bottom-0.5 -start-0.5 h-3 w-3 rounded-full border-2 border-card ${
-                isOnline ? "bg-emerald-500 animate-pulse" : "bg-muted-foreground/40"
+                isOnline ? "bg-success animate-pulse" : "bg-muted-foreground/40"
               }`}
             />
           </div>
@@ -108,7 +108,7 @@ export const OnlineEmployeeCard: React.FC<OnlineEmployeeCardProps> = ({
         <span
           className={`shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-medium border ${
             isOnline
-              ? "border-emerald-500/20 bg-success/10 text-success dark:text-success"
+              ? "border-success/20 bg-success/10 text-success dark:text-success"
               : "border-border/60 bg-muted/60 text-muted-foreground"
           }`}
         >

@@ -28,7 +28,7 @@ export function ToggleRow({
         disabled={disabled}
         onClick={() => onChange(!checked)}
         className={`relative w-11 h-6 rounded-full transition-colors disabled:opacity-40 shrink-0 ${
-          checked ? "bg-blue-600" : "bg-gray-300 dark:bg-muted"
+          checked ? "bg-primary" : "bg-muted dark:bg-muted"
         }`}
         aria-pressed={checked}
       >

@@ -144,8 +144,8 @@ export const StatusPill = ({
   <span
     className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-bold ${
       active
-        ? "bg-emerald-100 text-success dark:bg-success/30 dark:text-success"
-        : "bg-gray-100 text-foreground dark:bg-muted dark:text-muted-foreground"
+        ? "bg-success text-success dark:bg-success/30 dark:text-success"
+        : "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground"
     }`}
   >
     {active ? activeLabel : inactiveLabel}
@@ -217,9 +217,9 @@ export const PreviewPill = ({
 }) => {
   const toneClassMap = {
     blue: "bg-info/10 text-primary dark:bg-primary/40 dark:text-primary",
-    green: "bg-emerald-100 text-success dark:bg-success/30 dark:text-success",
+    green: "bg-success text-success dark:bg-success/30 dark:text-success",
     amber: "bg-warning/10 text-warning dark:bg-warning/30 dark:text-warning",
-    neutral: "bg-gray-200 text-foreground dark:bg-muted dark:text-muted-foreground",
+    neutral: "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground",
   };
 
   return (

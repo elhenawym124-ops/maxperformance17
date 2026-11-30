@@ -121,7 +121,7 @@ export const JourneyPageTopBar: React.FC<JourneyPageTopBarProps> = ({
           onClick={onOpenTestSend}
           className="shrink-0 active:scale-[0.97] transition-transform duration-150"
         >
-          <Send className="size-3.5 text-emerald-600 dark:text-emerald-400" />
+          <Send className="size-3.5 text-success dark:text-success" />
           <span>تجربة إرسال</span>
         </Button>
 

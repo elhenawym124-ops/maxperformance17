@@ -11,7 +11,7 @@ export const AssignShiftExistingAlert: React.FC<
   AssignShiftExistingAlertProps
 > = ({ assignmentDate, assignedEmployeeNames }) => {
   return (
-    <Card className="border-orange-200 bg-warning/10 dark:bg-warning/20">
+    <Card className="border-warning bg-warning/10 dark:bg-warning/20">
       <CardContent className="pt-4">
         <div className="flex items-start gap-3">
           <AlertTriangle className="h-5 w-5 text-warning mt-0.5" />

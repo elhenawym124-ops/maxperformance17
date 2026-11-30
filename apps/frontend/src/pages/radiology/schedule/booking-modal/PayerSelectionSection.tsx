@@ -135,7 +135,7 @@ export const PayerSelectionSection: React.FC<PayerSelectionSectionProps> = ({
                   name="paymentDestination"
                   checked={modal.paymentDestination !== 'PARTNER'}
                   onChange={() => onModalChange({ ...modal, paymentDestination: 'ME' })}
-                  className="accent-blue-600"
+                  className="accent-primary"
                 />
                 {t('radiology.schedule.destMe')}
               </label>
@@ -145,7 +145,7 @@ export const PayerSelectionSection: React.FC<PayerSelectionSectionProps> = ({
                   name="paymentDestination"
                   checked={modal.paymentDestination === 'PARTNER'}
                   onChange={() => onModalChange({ ...modal, paymentDestination: 'PARTNER' })}
-                  className="accent-blue-600"
+                  className="accent-primary"
                 />
                 {t('radiology.schedule.destPartner')}
               </label>

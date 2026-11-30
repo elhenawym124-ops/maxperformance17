@@ -72,7 +72,7 @@ export const AssetRequestsContentPanels: React.FC<
         <div className="bg-card rounded-xl border border-border dark:border-border shadow-xl overflow-x-auto">
           <table className="w-full text-right min-w-[600px]">
             <thead>
-              <tr className="bg-gray-50 dark:bg-muted text-muted-foreground text-xs font-bold uppercase tracking-wider text-right">
+              <tr className="bg-muted dark:bg-muted text-muted-foreground text-xs font-bold uppercase tracking-wider text-right">
                 <th className="px-6 py-4">التاريخ</th>
                 <th className="px-6 py-4">النوع</th>
                 <th className="px-6 py-4">الحالة</th>
@@ -182,7 +182,7 @@ export const AssetRequestsContentPanels: React.FC<
                     المطلوب: {req.assetType}
                   </span>
                 </div>
-                <div className="bg-gray-50 dark:bg-muted p-4 rounded-xl">
+                <div className="bg-muted dark:bg-muted p-4 rounded-xl">
                   <p className="text-xs text-foreground dark:text-muted-foreground italic">
                     “{req.reason}”
                   </p>

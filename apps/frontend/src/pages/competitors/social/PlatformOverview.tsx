@@ -16,9 +16,9 @@ import { Loader2, ShoppingBag, MapPin, Store, Globe, Star, Inbox } from 'lucide-
 import axios from 'axios';
 
 const platformIcons = {
-  amazon: <ShoppingBag className="size-4 text-amber-500" />,
-  google: <MapPin className="size-4 text-sky-500" />,
-  shopify: <Store className="size-4 text-emerald-500" />,
+  amazon: <ShoppingBag className="size-4 text-warning" />,
+  google: <MapPin className="size-4 text-info" />,
+  shopify: <Store className="size-4 text-success" />,
   tech: <Globe className="size-4 text-primary" />,
 };
 
@@ -61,7 +61,7 @@ export default function PlatformOverview() {
 
   if (loading) {
     return (
-      <div className="py-20 text-center space-y-2 bg-card border border-border/70 rounded-2xl p-8">
+      <div className="py-20 text-center space-y-2 bg-card border border-border/70 rounded-xl p-8">
         <Loader2 className="animate-spin mx-auto size-7 text-primary" />
         <p className="text-xs text-muted-foreground">{t('common.loading')}</p>
       </div>
@@ -70,7 +70,7 @@ export default function PlatformOverview() {
 
   if (!summary) {
     return (
-      <div className="flex flex-col items-center py-16 text-muted-foreground bg-card border border-border/70 rounded-2xl p-8 space-y-2">
+      <div className="flex flex-col items-center py-16 text-muted-foreground bg-card border border-border/70 rounded-xl p-8 space-y-2">
         <Inbox className="size-10 text-muted-foreground/50 mb-1" />
         <p className="text-xs sm:text-sm font-semibold text-foreground">{t('competitors.platforms.noPlatformData')}</p>
         <Badge variant="outline" className="border-border/70 text-xs">
@@ -177,7 +177,7 @@ export default function PlatformOverview() {
             </div>
           )}
 
-          <div className="rounded-2xl bg-card border border-border/70 overflow-hidden shadow-xs">
+          <div className="rounded-xl bg-card border border-border/70 overflow-hidden shadow-xs">
             <div className="p-4 border-b border-border/60">
               <h3 className="font-bold text-xs sm:text-sm text-foreground">{t('competitors.amazonProducts')}</h3>
             </div>
@@ -209,12 +209,12 @@ export default function PlatformOverview() {
                         <TableCell className="font-mono tabular-nums">{row.bsrRank ? `#${row.bsrRank.toLocaleString()}` : '—'}</TableCell>
                         <TableCell className="font-mono tabular-nums">{row.reviewCount?.toLocaleString() || '0'}</TableCell>
                         <TableCell className="font-mono tabular-nums flex items-center gap-1">
-                          <Star className="size-3 text-amber-500 fill-amber-500" />
+                          <Star className="size-3 text-warning fill-warning" />
                           <span>{row.reviewRating ? Number(row.reviewRating).toFixed(1) : '—'}</span>
                         </TableCell>
                         <TableCell>
                           <span className={`px-2 py-0.5 rounded-md text-[10px] font-semibold border ${
-                            row.isAvailable ? 'bg-emerald-500/10 text-emerald-600 border-emerald-500/20' : 'bg-destructive/10 text-destructive border-destructive/20'
+                            row.isAvailable ? 'bg-success/10 text-success border-success/20' : 'bg-destructive/10 text-destructive border-destructive/20'
                           }`}>
                             {row.isAvailable ? t('competitors.inStock') : t('competitors.outOfStock')}
                           </span>
@@ -232,7 +232,7 @@ export default function PlatformOverview() {
         <TabsContent value="google">
           {summary.googleBusiness ? (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <Card className="rounded-2xl border-border/70 shadow-xs bg-card">
+              <Card className="rounded-xl border-border/70 shadow-xs bg-card">
                 <CardHeader className="pb-3 border-b border-border/60">
                   <CardTitle className="text-xs sm:text-sm font-bold">{t('competitors.businessInfo')}</CardTitle>
                 </CardHeader>
@@ -254,7 +254,7 @@ export default function PlatformOverview() {
                 </CardContent>
               </Card>
 
-              <Card className="rounded-2xl border-border/70 shadow-xs bg-card">
+              <Card className="rounded-xl border-border/70 shadow-xs bg-card">
                 <CardHeader className="pb-3 border-b border-border/60">
                   <CardTitle className="text-xs sm:text-sm font-bold">{t('competitors.ratings')}</CardTitle>
                 </CardHeader>
@@ -263,7 +263,7 @@ export default function PlatformOverview() {
                     {[1, 2, 3, 4, 5].map((star) => (
                       <Star
                         key={star}
-                        className={`size-4 ${star <= Math.round(Number(summary.googleBusiness.rating) || 0) ? 'text-amber-500 fill-amber-500' : 'text-muted-foreground/30'}`}
+                        className={`size-4 ${star <= Math.round(Number(summary.googleBusiness.rating) || 0) ? 'text-warning fill-warning' : 'text-muted-foreground/30'}`}
                       />
                     ))}
                   </div>
@@ -275,7 +275,7 @@ export default function PlatformOverview() {
               </Card>
             </div>
           ) : (
-            <div className="text-center text-muted-foreground py-12 rounded-2xl bg-card border border-border/70 p-8 space-y-2">
+            <div className="text-center text-muted-foreground py-12 rounded-xl bg-card border border-border/70 p-8 space-y-2">
               <Inbox className="size-8 mx-auto text-muted-foreground/50" />
               <p className="text-xs">{t('competitors.noGoogleData')}</p>
             </div>
@@ -286,7 +286,7 @@ export default function PlatformOverview() {
         <TabsContent value="tech">
           {techStack.length > 0 ? (
             <div className="space-y-4">
-              <div className="p-4 rounded-2xl bg-card border border-border/70 shadow-xs space-y-2">
+              <div className="p-4 rounded-xl bg-card border border-border/70 shadow-xs space-y-2">
                 <div className="text-xs font-bold text-foreground">{t('competitors.categories')}</div>
                 <div className="flex flex-wrap gap-1.5">
                   {summary.techCategories?.map((cat: string) => (
@@ -297,7 +297,7 @@ export default function PlatformOverview() {
                 </div>
               </div>
 
-              <div className="rounded-2xl bg-card border border-border/70 overflow-hidden shadow-xs">
+              <div className="rounded-xl bg-card border border-border/70 overflow-hidden shadow-xs">
                 <div className="p-4 border-b border-border/60">
                   <h3 className="font-bold text-xs sm:text-sm text-foreground">{t('competitors.technologies')}</h3>
                 </div>
@@ -319,7 +319,7 @@ export default function PlatformOverview() {
                           <TableCell className="font-mono tabular-nums text-muted-foreground">{row.version || '—'}</TableCell>
                           <TableCell>
                             <span className={`px-2 py-0.5 rounded-md text-[10px] font-semibold border ${
-                              row.confidence === 'high' ? 'bg-emerald-500/10 text-emerald-600 border-emerald-500/20' : 'bg-muted text-muted-foreground border-border/60'
+                              row.confidence === 'high' ? 'bg-success/10 text-success border-success/20' : 'bg-muted text-muted-foreground border-border/60'
                             }`}>
                               {row.confidence || 'normal'}
                             </span>
@@ -332,7 +332,7 @@ export default function PlatformOverview() {
               </div>
             </div>
           ) : (
-            <div className="text-center text-muted-foreground py-12 rounded-2xl bg-card border border-border/70 p-8 space-y-2">
+            <div className="text-center text-muted-foreground py-12 rounded-xl bg-card border border-border/70 p-8 space-y-2">
               <Inbox className="size-8 mx-auto text-muted-foreground/50" />
               <p className="text-xs">{t('competitors.noTechData')}</p>
             </div>

@@ -131,7 +131,7 @@ export const AttendanceMissingPunchesSection: React.FC<AttendanceMissingPunchesS
   const totalMissing = summary?.totalMissingPunches || 0;
 
   return (
-    <Card className="border-amber-200 dark:border-warning/40 shadow-sm bg-gradient-to-br from-warning/40 via-white to-warning/20 dark:from-warning/20 dark:via-gray-900 dark:to-gray-900">
+    <Card className="border-warning dark:border-warning/40 shadow-sm bg-gradient-to-br from-warning/40 via-white to-warning/20 dark:from-warning/20 dark:via-gray-900 dark:to-gray-900">
       <CardHeader className="pb-3">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div className="flex items-center gap-3">
@@ -148,7 +148,7 @@ export const AttendanceMissingPunchesSection: React.FC<AttendanceMissingPunchesS
                     {totalMissing} محاولة غير مقيدة
                   </Badge>
                 ) : (
-                  <Badge variant="outline" className="bg-emerald-50 text-success border-success dark:bg-success/40 dark:text-success">
+                  <Badge variant="outline" className="bg-success/10 text-success border-success dark:bg-success/40 dark:text-success">
                     <CheckCircle2 className="h-3.5 w-3.5 ms-1" /> جميع البصمات مطابقة
                   </Badge>
                 )}
@@ -165,7 +165,7 @@ export const AttendanceMissingPunchesSection: React.FC<AttendanceMissingPunchesS
               size="sm"
               onClick={triggerDailyCheck}
               disabled={checkingDaily}
-              className="text-amber-700 dark:text-warning border-warning hover:bg-warning/50"
+              className="text-warning dark:text-warning border-warning hover:bg-warning/50"
             >
               <Send className={`h-4 w-4 ms-1.5 ${checkingDaily ? "animate-spin" : ""}`} />
               فحص اليوم وإرسال تنبيه
@@ -218,7 +218,7 @@ export const AttendanceMissingPunchesSection: React.FC<AttendanceMissingPunchesS
         ) : (
           <div className="overflow-x-auto rounded-lg border border-border dark:border-border">
             <table className="w-full text-right text-xs">
-              <thead className="bg-gray-100/75 dark:bg-muted text-foreground font-semibold border-b border-border dark:border-border">
+              <thead className="/75/75bg-muted dark:bg-muted text-foreground font-semibold border-b border-border dark:border-border">
                 <tr>
                   <th className="py-2.5 px-3">الموظف</th>
                   <th className="py-2.5 px-3">تاريخ ووقت المحاولة</th>
@@ -242,7 +242,7 @@ export const AttendanceMissingPunchesSection: React.FC<AttendanceMissingPunchesS
                   });
 
                   return (
-                    <tr key={att.id} className="hover:bg-amber-50/20 dark:hover:bg-muted">
+                    <tr key={att.id} className="hover:bg-warning/20 dark:hover:bg-muted">
                       <td className="py-2.5 px-3 font-medium text-foreground">
                         <div className="flex flex-col">
                           <span>{att.userName}</span>
@@ -286,7 +286,7 @@ export const AttendanceMissingPunchesSection: React.FC<AttendanceMissingPunchesS
                       </td>
                       <td className="py-2.5 px-3">
                         {att.attendanceId ? (
-                          <Badge variant="outline" className="bg-emerald-50 text-success border-success">
+                          <Badge variant="outline" className="bg-success/10 text-success border-success">
                             تمت التسوية ✅
                           </Badge>
                         ) : (
@@ -353,7 +353,7 @@ export const AttendanceMissingPunchesSection: React.FC<AttendanceMissingPunchesS
             </Button>
             <Button
               variant="default"
-              className="bg-amber-600 hover:bg-warning text-white"
+              className="bg-warning hover:bg-warning text-white"
               onClick={handleResolveSubmit}
               disabled={submittingResolve}
             >

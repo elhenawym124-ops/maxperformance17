@@ -106,7 +106,7 @@ export default function DentalDryRunModal({ open, onClose }: DryRunModalProps) {
             <div className="space-y-4 border-t border-border/40 pt-4 animate-in fade-in duration-200">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-semibold text-muted-foreground">نتائج المحاكاة الافتراضية</span>
-                <Badge variant="outline" className="bg-emerald-500/10 text-success border-success/20 text-xs">
+                <Badge variant="outline" className="bg-success/10 text-success border-success/20 text-xs">
                   نجحت التجربة (آمنة 100%)
                 </Badge>
               </div>

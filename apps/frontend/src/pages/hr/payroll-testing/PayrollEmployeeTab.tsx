@@ -37,7 +37,7 @@ export const PayrollEmployeeTab: React.FC<PayrollEmployeeTabProps> = ({
 }) => {
   return (
     <div className="mt-0 space-y-6">
-      <div className="bg-blue-50 dark:bg-primary/20 border border-primary dark:border-primary/50 p-4 rounded-xl flex items-start gap-4 mb-6">
+      <div className="bg-primary/10 dark:bg-primary/20 border border-primary dark:border-primary/50 p-4 rounded-xl flex items-start gap-4 mb-6">
         <AlertCircle className="h-5 w-5 text-primary shrink-0 mt-0.5" />
         <p className="text-sm text-primary dark:text-primary">
           هنا يمكنك تعديل الراتب الأساسي للموظف وإضافة البدلات المختلفة لاختبار
@@ -163,7 +163,7 @@ export const PayrollEmployeeTab: React.FC<PayrollEmployeeTabProps> = ({
                       <Button
                         variant="ghost"
                         size="icon"
-                        className="text-rose-500 hover:bg-destructive/10 dark:hover:bg-destructive/20"
+                        className="text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/20"
                         onClick={() => {
                           setAllowances(allowances.filter((_, i) => i !== index));
                         }}

@@ -42,7 +42,7 @@ const ComplianceSection: React.FC = () => {
   return (
     <div className="space-y-8 animate-fade-in">
       <div className="flex items-center gap-3 mb-6">
-        <div className="p-2 bg-destructive dark:bg-destructive/30 rounded-lg">
+        <div className="p-2 bg-destructive/10 rounded-lg">
           <ShieldCheckIcon className="h-6 w-6 text-destructive dark:text-destructive" />
         </div>
         <h2 className="text-2xl font-bold text-foreground">
@@ -71,7 +71,7 @@ const ComplianceSection: React.FC = () => {
         <h4 className="font-bold text-foreground mb-2">
           ملاحظة هامة:
         </h4>
-        <p className="text-gray-600 dark:text-muted-foreground text-sm leading-relaxed">
+        <p className="text-foreground dark:text-muted-foreground text-sm leading-relaxed">
           يعتبر التوقيع الإلكتروني أو الورقي على نماذج العهدة جزءاً لا يتجزأ من
           ملف الموظف، ويحق للشركة الخصم من مستحقات الموظف في حال ثبت إهماله أو
           فقده للعهدة المسلمة إليه وفقاً لقانون العمل واللوائح الداخلية.

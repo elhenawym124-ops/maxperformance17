@@ -38,7 +38,7 @@ export const DentalCasesFilterModeTabs: React.FC<DentalCasesFilterModeTabsProps>
           className={`px-3 py-1 rounded-lg transition-all ${
             viewMode === "ACTIVE"
               ? "bg-card text-foreground dark:text-muted-foreground shadow-2xs"
-              : "text-slate-500 dark:text-muted-foreground hover:text-foreground dark:hover:text-muted-foreground"
+              : "text-muted-foreground dark:text-muted-foreground hover:text-foreground dark:hover:text-muted-foreground"
           }`}
         >
           النشطة
@@ -51,8 +51,8 @@ export const DentalCasesFilterModeTabs: React.FC<DentalCasesFilterModeTabsProps>
           }}
           className={`flex items-center gap-1 px-3 py-1 rounded-lg transition-all ${
             viewMode === "OVERDUE"
-              ? "bg-rose-600 text-white shadow-2xs"
-              : "text-rose-600 dark:text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/40"
+              ? "bg-destructive text-white shadow-2xs"
+              : "text-destructive dark:text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/40"
           }`}
         >
           <AlertTriangle className="w-3 h-3" />
@@ -66,8 +66,8 @@ export const DentalCasesFilterModeTabs: React.FC<DentalCasesFilterModeTabsProps>
           }}
           className={`flex items-center gap-1 px-3 py-1 rounded-lg transition-all ${
             viewMode === "TRASH"
-              ? "bg-slate-700 dark:bg-muted text-white shadow-2xs"
-              : "text-slate-500 dark:text-muted-foreground hover:text-foreground"
+              ? "bg-muted dark:bg-muted text-white shadow-2xs"
+              : "text-muted-foreground dark:text-muted-foreground hover:text-foreground"
           }`}
         >
           <Trash2 className="w-3 h-3" />

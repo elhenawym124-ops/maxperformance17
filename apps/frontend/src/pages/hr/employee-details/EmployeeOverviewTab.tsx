@@ -102,7 +102,7 @@ export const EmployeeOverviewTab: React.FC<EmployeeOverviewTabProps> = ({
           </CardHeader>
           <CardContent>
             {!employee.attendance || employee.attendance.length === 0 ? (
-              <p className="text-gray-500 text-center py-4">لا توجد سجلات</p>
+              <p className="text-muted-foreground text-center py-4">لا توجد سجلات</p>
             ) : (
               <div className="space-y-3">
                 {employee.attendance.slice(0, 5).map((att: any, index: number) => (
@@ -124,7 +124,7 @@ export const EmployeeOverviewTab: React.FC<EmployeeOverviewTabProps> = ({
                       )}
                       {att.checkOut && (
                         <>
-                          <span className="text-gray-400">-</span>
+                          <span className="text-muted-foreground">-</span>
                           <span className="text-sm text-primary">
                             {new Date(att.checkOut).toLocaleTimeString("ar-EG", {
                               hour: "2-digit",
@@ -151,7 +151,7 @@ export const EmployeeOverviewTab: React.FC<EmployeeOverviewTabProps> = ({
           </CardHeader>
           <CardContent>
             {!employee.leaveRequests || employee.leaveRequests.length === 0 ? (
-              <p className="text-gray-500 text-center py-4">لا توجد طلبات</p>
+              <p className="text-muted-foreground text-center py-4">لا توجد طلبات</p>
             ) : (
               <div className="space-y-3">
                 {employee.leaveRequests.slice(0, 5).map((leave: any, index: number) => (
@@ -220,7 +220,7 @@ export const EmployeeOverviewTab: React.FC<EmployeeOverviewTabProps> = ({
       )}
 
       {/* Deduction Settings Card */}
-      <Card className="border-orange-100 bg-warning/20 dark:bg-warning/5">
+      <Card className="border-warning bg-warning/20 dark:bg-warning/5">
         <CardHeader className="pb-3">
           <CardTitle className="text-lg flex items-center gap-2 text-warning dark:text-warning">
             <ShieldHalf className="h-5 w-5" />
@@ -234,11 +234,11 @@ export const EmployeeOverviewTab: React.FC<EmployeeOverviewTabProps> = ({
                 حالة الخصم التلقائي
               </p>
               {employee.enableAutoDeduction !== false ? (
-                <Badge className="bg-green-100 text-success border-success">
+                <Badge className="bg-success text-success border-success">
                   مفعل
                 </Badge>
               ) : (
-                <Badge className="bg-red-100 text-destructive border-destructive">
+                <Badge className="bg-destructive text-destructive border-destructive">
                   مستثنى (Whitelisted)
                 </Badge>
               )}

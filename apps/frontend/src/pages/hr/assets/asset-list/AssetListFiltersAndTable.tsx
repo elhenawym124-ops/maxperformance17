@@ -182,7 +182,7 @@ export const AssetListFiltersAndTable: React.FC<
                     key={asset.id}
                     className={`transition-all duration-150 cursor-pointer ${
                       isSelected
-                        ? "bg-violet-50/70 dark:bg-primary/20 ring-1 ring-inset ring-primary dark:ring-primary/30"
+                        ? "bg-primary/70 dark:bg-primary/20 ring-1 ring-inset ring-primary dark:ring-primary/30"
                         : "hover:bg-muted/50/50"
                     }`}
                     onClick={(e) => {
@@ -249,7 +249,7 @@ export const AssetListFiltersAndTable: React.FC<
                           </div>
                         </div>
                       ) : (
-                        <span className="text-gray-400">-</span>
+                        <span className="text-muted-foreground">-</span>
                       )}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-muted-foreground font-mono tabular-nums">
@@ -274,7 +274,7 @@ export const AssetListFiltersAndTable: React.FC<
                             onClick={() =>
                               onAssignAsset({ ...asset, type: "return" })
                             }
-                            className="text-orange-600 dark:text-warning hover:text-warning bg-warning/10 dark:bg-warning/40 p-1.5 rounded-xl hover:bg-warning transition-all"
+                            className="text-warning dark:text-warning hover:text-warning bg-warning/10 dark:bg-warning/40 p-1.5 rounded-xl hover:bg-warning transition-all"
                             title="استرجاع عهدة"
                           >
                             <ArrowUturnLeftIcon className="h-5 w-5" />
@@ -283,7 +283,7 @@ export const AssetListFiltersAndTable: React.FC<
 
                         <button
                           onClick={() => onCloneAsset(asset.id)}
-                          className="text-amber-600 dark:text-warning hover:text-warning bg-warning/10 dark:bg-warning/40 p-1.5 rounded-xl hover:bg-warning transition-all"
+                          className="text-warning dark:text-warning hover:text-warning bg-warning/10 dark:bg-warning/40 p-1.5 rounded-xl hover:bg-warning transition-all"
                           title="استنساخ"
                         >
                           <DocumentDuplicateIcon className="h-5 w-5" />
@@ -291,7 +291,7 @@ export const AssetListFiltersAndTable: React.FC<
 
                         <button
                           onClick={() => onEditAsset(asset)}
-                          className="text-blue-600 dark:text-primary hover:text-primary bg-primary/10 dark:bg-primary/40 p-1.5 rounded-xl hover:bg-primary transition-all"
+                          className="text-primary dark:text-primary hover:text-primary bg-primary/10 dark:bg-primary/40 p-1.5 rounded-xl hover:bg-primary transition-all"
                           title="تعديل"
                         >
                           <PencilSquareIcon className="h-5 w-5" />
@@ -299,7 +299,7 @@ export const AssetListFiltersAndTable: React.FC<
 
                         <button
                           onClick={() => onDeleteAsset(asset.id)}
-                          className="text-red-600 dark:text-destructive hover:text-destructive bg-destructive/10 dark:bg-destructive/40 p-1.5 rounded-xl hover:bg-destructive transition-all"
+                          className="text-destructive dark:text-destructive hover:text-destructive bg-destructive/10 dark:bg-destructive/40 p-1.5 rounded-xl hover:bg-destructive transition-all"
                           title="حذف"
                         >
                           <TrashIcon className="h-5 w-5" />

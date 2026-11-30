@@ -16,8 +16,8 @@ export function DoctorCard({ doctor, selected, onSelect }: DoctorCardProps) {
       className={[
         "w-full text-right rounded-xl border-2 p-3 transition text-start",
         selected
-          ? "border-blue-500 bg-primary/70 dark:bg-primary/25 ring-1 ring-primary"
-          : "border-gray-200 dark:border-border hover:border-primary dark:hover:border-primary bg-card",
+          ? "border-primary bg-primary/70 dark:bg-primary/25 ring-1 ring-primary"
+          : "border-border dark:border-border hover:border-primary dark:hover:border-primary bg-card",
       ].join(" ")}
     >
       <div className="flex items-center justify-between gap-2">
@@ -45,25 +45,25 @@ export function DoctorCard({ doctor, selected, onSelect }: DoctorCardProps) {
         </div>
       )}
       <div className="grid grid-cols-3 gap-1.5 mt-2.5 text-[11px]">
-        <div className="bg-gray-50 dark:bg-muted rounded p-1.5 text-center">
-          <div className="text-gray-400">الرصيد المعلق</div>
+        <div className="bg-muted dark:bg-muted rounded p-1.5 text-center">
+          <div className="text-muted-foreground">الرصيد المعلق</div>
           <div
             className={`font-bold font-mono tabular-nums ${
-              Number(doctor.outstanding) > 0 ? "text-amber-600 dark:text-warning" : "text-gray-600"
+              Number(doctor.outstanding) > 0 ? "text-warning dark:text-warning" : "text-foreground"
             }`}
             dir="ltr"
           >
             {fmtMoney(doctor.outstanding)}
           </div>
         </div>
-        <div className="bg-gray-50 dark:bg-muted rounded p-1.5 text-center">
-          <div className="text-gray-400">حالات نشطة</div>
+        <div className="bg-muted dark:bg-muted rounded p-1.5 text-center">
+          <div className="text-muted-foreground">حالات نشطة</div>
           <div className="font-bold text-primary dark:text-primary font-mono tabular-nums" dir="ltr">
             {doctor.activeCases ?? 0}
           </div>
         </div>
-        <div className="bg-gray-50 dark:bg-muted rounded p-1.5 text-center">
-          <div className="text-gray-400">حد الائتمان</div>
+        <div className="bg-muted dark:bg-muted rounded p-1.5 text-center">
+          <div className="text-muted-foreground">حد الائتمان</div>
           <div className="font-bold text-success dark:text-success font-mono tabular-nums" dir="ltr">
             {doctor.creditLimit ? fmtMoney(doctor.creditLimit) : "—"}
           </div>

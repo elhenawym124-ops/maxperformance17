@@ -20,13 +20,13 @@ export const WorkReportBuilderSidebar: React.FC<
         <h2 className="mb-4 text-lg font-semibold">ملخص سريع</h2>
         <div className="space-y-3 text-sm">
           <div className="flex items-center justify-between rounded-xl bg-muted px-4 py-3 dark:bg-muted">
-            <span className="text-slate-500 dark:text-muted-foreground">
+            <span className="text-muted-foreground dark:text-muted-foreground">
               إجمالي الحقول
             </span>
             <strong className="font-mono tabular-nums">{totalFields}</strong>
           </div>
           <div className="flex items-center justify-between rounded-xl bg-muted px-4 py-3 dark:bg-muted">
-            <span className="text-slate-500 dark:text-muted-foreground">
+            <span className="text-muted-foreground dark:text-muted-foreground">
               من النظام
             </span>
             <strong className="font-mono tabular-nums">
@@ -34,13 +34,13 @@ export const WorkReportBuilderSidebar: React.FC<
             </strong>
           </div>
           <div className="flex items-center justify-between rounded-xl bg-muted px-4 py-3 dark:bg-muted">
-            <span className="text-slate-500 dark:text-muted-foreground">يدوي</span>
+            <span className="text-muted-foreground dark:text-muted-foreground">يدوي</span>
             <strong className="font-mono tabular-nums">
               {visibleCounts.MANUAL}
             </strong>
           </div>
           <div className="flex items-center justify-between rounded-xl bg-muted px-4 py-3 dark:bg-muted">
-            <span className="text-slate-500 dark:text-muted-foreground">حسابي</span>
+            <span className="text-muted-foreground dark:text-muted-foreground">حسابي</span>
             <strong className="font-mono tabular-nums">
               {visibleCounts.CALCULATED}
             </strong>

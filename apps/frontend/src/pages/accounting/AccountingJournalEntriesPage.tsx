@@ -204,7 +204,7 @@ export const AccountingJournalEntriesPage: React.FC = () => {
                               entry.status === 'POSTED'
                                 ? 'bg-success/10 text-success border border-success/20'
                                 : entry.status === 'VOID'
-                                ? 'bg-destructive/10 text-destructive dark:text-rose-400 border border-rose-500/20'
+                                ? 'bg-destructive/10 text-destructive dark:text-destructive border border-destructive/20'
                                 : 'bg-muted text-muted-foreground border border-border/60'
                             }`}
                           >
@@ -279,7 +279,7 @@ export const AccountingJournalEntriesPage: React.FC = () => {
                           {entry.status === 'POSTED' && (
                             <button
                               onClick={() => setVoidingEntry(entry)}
-                              className="flex items-center gap-1 px-3 py-1.5 text-xs font-semibold rounded-lg bg-destructive/10 text-destructive dark:text-rose-400 hover:bg-rose-500/20 border border-rose-500/20 transition"
+                              className="flex items-center gap-1 px-3 py-1.5 text-xs font-semibold rounded-lg bg-destructive/10 text-destructive dark:text-destructive hover:bg-destructive/20 border border-destructive/20 transition"
                             >
                               <Ban className="w-3.5 h-3.5" />
                               <span>إلغاء وعكس القيد (Void)</span>

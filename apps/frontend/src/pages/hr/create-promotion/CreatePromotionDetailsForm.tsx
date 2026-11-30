@@ -36,7 +36,7 @@ export const CreatePromotionDetailsForm: React.FC<
     <div className="lg:col-span-2 space-y-6">
       <form onSubmit={handleSubmit(onSubmit)}>
         <Card className="shadow-md overflow-hidden">
-          <div className="bg-gray-50/50 p-6 border-b">
+          <div className="/50/50bg-muted p-6 border-b">
             <h2 className="text-xl font-semibold flex items-center gap-2 text-foreground">
               <Briefcase className="h-5 w-5 text-muted-foreground" />
               تفاصيل الحركة الوظيفية
@@ -47,7 +47,7 @@ export const CreatePromotionDetailsForm: React.FC<
             <div className="grid grid-cols-1 md:grid-cols-11 gap-4 items-center bg-muted p-6 rounded-xl border border-border">
               <div className="md:col-span-5 space-y-4">
                 <div className="space-y-2">
-                  <Label className="text-gray-500 text-xs uppercase tracking-wide">
+                  <Label className="text-muted-foreground text-xs uppercase tracking-wide">
                     المنصب الحالي
                   </Label>
                   <Input
@@ -57,7 +57,7 @@ export const CreatePromotionDetailsForm: React.FC<
                   />
                 </div>
                 <div className="space-y-2 relative">
-                  <Label className="text-gray-500 text-xs uppercase tracking-wide">
+                  <Label className="text-muted-foreground text-xs uppercase tracking-wide">
                     الراتب الحالي
                   </Label>
                   <div className="relative">
@@ -73,14 +73,14 @@ export const CreatePromotionDetailsForm: React.FC<
               </div>
 
               <div className="md:col-span-1 flex justify-center py-4 md:py-0">
-                <div className="bg-green-100 p-2 rounded-full text-success">
+                <div className="bg-success p-2 rounded-full text-success">
                   <ArrowLeft className="h-6 w-6" />
                 </div>
               </div>
 
               <div className="md:col-span-5 space-y-4">
                 <div className="space-y-2">
-                  <Label className="text-green-600 text-xs uppercase tracking-wide font-bold">
+                  <Label className="text-success text-xs uppercase tracking-wide font-bold">
                     المنصب الجديد
                   </Label>
                   <Input
@@ -88,7 +88,7 @@ export const CreatePromotionDetailsForm: React.FC<
                       required: "المنصب الجديد مطلوب",
                     })}
                     placeholder="اسم المنصب الجديد"
-                    className="bg-green-50/50 border-success focus-visible:ring-green-400 font-medium text-success"
+                    className="bg-success/50 border-success focus-visible:ring-green-400 font-medium text-success"
                   />
                   {errors.toPositionName && (
                     <p className="text-xs text-destructive">
@@ -97,7 +97,7 @@ export const CreatePromotionDetailsForm: React.FC<
                   )}
                 </div>
                 <div className="space-y-2 relative">
-                  <Label className="text-green-600 text-xs uppercase tracking-wide font-bold">
+                  <Label className="text-success text-xs uppercase tracking-wide font-bold">
                     الراتب الجديد
                   </Label>
                   <div className="relative">

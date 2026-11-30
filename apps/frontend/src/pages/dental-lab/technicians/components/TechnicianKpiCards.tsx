@@ -38,7 +38,7 @@ export function TechnicianKpiCards({
         <p
           className={`text-xl font-bold mt-1 font-mono tabular-nums ${
             totalBalanceDue > 0
-              ? "text-emerald-600 dark:text-success"
+              ? "text-success dark:text-success"
               : "text-muted-foreground"
           }`}
         >

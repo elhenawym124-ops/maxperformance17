@@ -94,7 +94,7 @@ export const EmployeeAnalyticsDetailTable: React.FC<EmployeeAnalyticsDetailTable
                   perfScore >= 70
                     ? "text-[color:var(--color-success)]"
                     : perfScore >= 40
-                      ? "text-amber-500"
+                      ? "text-warning"
                       : "text-[color:var(--color-destructive)]";
                 return (
                   <motion.tr
@@ -171,7 +171,7 @@ export const EmployeeAnalyticsDetailTable: React.FC<EmployeeAnalyticsDetailTable
                               emp.responseRate >= 70
                                 ? "bg-success"
                                 : emp.responseRate >= 40
-                                  ? "bg-amber-500"
+                                  ? "bg-warning"
                                   : "bg-destructive"
                             }`}
                             style={{

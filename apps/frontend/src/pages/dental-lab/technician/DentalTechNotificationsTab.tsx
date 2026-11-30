@@ -58,7 +58,7 @@ export const DentalTechNotificationsTab: React.FC<DentalTechNotificationsTabProp
                       <span className="font-mono font-bold text-destructive dark:text-destructive">#{c.caseNumber}</span>
                       <span className="font-semibold text-destructive">{c.workTypeName}</span>
                     </div>
-                    <p className="text-gray-600 dark:text-muted-foreground mt-0.5">
+                    <p className="text-foreground dark:text-muted-foreground mt-0.5">
                       الطبيب: {c.doctorName || "—"} | متأخرة منذ {getOverdueDays(c)} يوم
                     </p>
                   </div>
@@ -95,7 +95,7 @@ export const DentalTechNotificationsTab: React.FC<DentalTechNotificationsTabProp
                     <span className="font-mono font-bold">#{c.caseNumber}</span>
                     <span className="text-foreground">{c.workTypeName}</span>
                   </div>
-                  <p className="text-gray-500 mt-0.5">
+                  <p className="text-muted-foreground mt-0.5">
                     المرحلة: <b>{c.activeStageName || c.status}</b> | استحقاق: {fmtDate(c.dueDate)}
                   </p>
                 </div>
@@ -136,11 +136,11 @@ export const DentalTechNotificationsTab: React.FC<DentalTechNotificationsTabProp
                 >
                   <div>
                     <p className="font-bold text-foreground">
-                      سند صرف: <span className="text-amber-600">{fmtMoney(p.amount)} ج.م</span>
+                      سند صرف: <span className="text-warning">{fmtMoney(p.amount)} ج.م</span>
                     </p>
-                    <p className="text-gray-500 text-[11px]">{p.notes || "صرف مستحقات إنتاج معمل الأسنان"}</p>
+                    <p className="text-muted-foreground text-[11px]">{p.notes || "صرف مستحقات إنتاج معمل الأسنان"}</p>
                   </div>
-                  <span className="text-gray-400 text-[11px]">{fmtDate(p.createdAt)}</span>
+                  <span className="text-muted-foreground text-[11px]">{fmtDate(p.createdAt)}</span>
                 </div>
               ))
             )}

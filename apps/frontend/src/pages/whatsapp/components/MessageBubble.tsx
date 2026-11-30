@@ -153,7 +153,7 @@ const MessageBubble: React.FC<MessageBubbleProps> = React.memo(
                     ? "opacity-100"
                     : "opacity-0 group-hover/bubble:opacity-100 focus:opacity-100",
                   myReaction
-                    ? "text-amber-600 bg-warning border-warning dark:bg-warning/60 dark:border-warning/80 dark:text-warning"
+                    ? "text-warning bg-warning border-warning dark:bg-warning/60 dark:border-warning/80 dark:text-warning"
                     : "text-muted-foreground hover:bg-[var(--whatsapp-surface-hover)] hover:text-foreground border-transparent",
                   message.fromMe ? "order-first me-1" : "order-last ms-1"
                 )}

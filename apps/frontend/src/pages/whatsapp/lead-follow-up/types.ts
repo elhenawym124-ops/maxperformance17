@@ -136,10 +136,10 @@ export const WA_HOURS = Array.from({ length: 24 }, (_, i) => i);
 export const STATUSES = ["ACTIVE", "COMPLETED", "CANCELLED"] as const;
 
 export const statusCfg: Record<string, { dot: string; bg: string }> = {
-  ACTIVE: { dot: "bg-amber-500", bg: "bg-amber-500/10 text-warning border-warning/20" },
-  COMPLETED: { dot: "bg-emerald-500", bg: "bg-emerald-500/10 text-success border-success/20" },
-  CANCELLED: { dot: "bg-rose-500", bg: "bg-rose-500/10 text-destructive border-destructive/20" },
-  FAILED: { dot: "bg-rose-500", bg: "bg-rose-500/10 text-destructive border-destructive/20" },
+  ACTIVE: { dot: "bg-warning", bg: "bg-warning/10 text-warning border-warning/20" },
+  COMPLETED: { dot: "bg-success", bg: "bg-success/10 text-success border-success/20" },
+  CANCELLED: { dot: "bg-destructive", bg: "bg-destructive/10 text-destructive border-destructive/20" },
+  FAILED: { dot: "bg-destructive", bg: "bg-destructive/10 text-destructive border-destructive/20" },
 };
 
 export const apiBase = "/api/v1/whatsapp/automation";

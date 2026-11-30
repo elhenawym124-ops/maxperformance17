@@ -29,8 +29,8 @@ export const VariantCardHeader: React.FC<VariantCardHeaderProps> = ({
         <div
           className={`flex items-center justify-center w-8 h-8 rounded-md text-sm font-semibold transition-colors tabular-nums ${
             isExpanded
-              ? "bg-indigo-100 dark:bg-primary/50 text-primary dark:text-primary"
-              : "bg-gray-200 dark:bg-muted text-foreground"
+              ? "bg-primary dark:bg-primary/50 text-primary dark:text-primary"
+              : "bg-muted dark:bg-muted text-foreground"
           }`}
         >
           {idx + 1}
@@ -41,7 +41,7 @@ export const VariantCardHeader: React.FC<VariantCardHeaderProps> = ({
             <h4
               className={`font-semibold text-base transition-colors ${
                 isExpanded
-                  ? "text-indigo-900 dark:text-primary"
+                  ? "text-primary dark:text-primary"
                   : "text-foreground"
               }`}
             >
@@ -86,7 +86,7 @@ export const VariantCardHeader: React.FC<VariantCardHeaderProps> = ({
               المخزون
             </p>
             <span
-              className={`text-sm font-bold tabular-nums ${variant.stock > 0 ? "text-foreground" : "text-red-600 dark:text-destructive"}`}
+              className={`text-sm font-bold tabular-nums ${variant.stock > 0 ? "text-foreground" : "text-destructive dark:text-destructive"}`}
             >
               {variant.stock}{" "}
               <span className="text-xs font-normal text-muted-foreground">
@@ -99,8 +99,8 @@ export const VariantCardHeader: React.FC<VariantCardHeaderProps> = ({
         <span
           className={`text-xs px-2.5 py-1 rounded-full font-medium border ${
             variant.isActive
-              ? "bg-green-50 text-success border-success dark:bg-success/20 dark:text-success dark:border-success/50"
-              : "bg-gray-50 text-foreground border-border dark:bg-muted dark:text-muted-foreground dark:border-border"
+              ? "bg-success/10 text-success border-success dark:bg-success/20 dark:text-success dark:border-success/50"
+              : "bg-muted text-foreground border-border dark:bg-muted dark:text-muted-foreground dark:border-border"
           }`}
         >
           {variant.isActive ? "نشط" : "معطل"}
@@ -123,7 +123,7 @@ export const VariantCardHeader: React.FC<VariantCardHeaderProps> = ({
         <div
           className={`p-1.5 rounded-full transition-colors ${
             isExpanded
-              ? "bg-indigo-50 dark:bg-primary/30 text-primary"
+              ? "bg-primary/10 dark:bg-primary/30 text-primary"
               : "bg-transparent text-muted-foreground group-hover:text-foreground dark:group-hover:text-muted-foreground"
           }`}
         >

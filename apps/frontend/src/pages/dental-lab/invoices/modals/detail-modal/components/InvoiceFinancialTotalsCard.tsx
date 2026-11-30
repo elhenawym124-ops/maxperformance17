@@ -17,19 +17,19 @@ export function InvoiceFinancialTotalsCard({
     <>
       <div className="grid grid-cols-3 gap-2.5 p-3 bg-muted dark:bg-muted rounded-xl border dark:border-border tabular-nums">
         <div>
-          <span className="text-gray-400">الإجمالي</span>
+          <span className="text-muted-foreground">الإجمالي</span>
           <p className="text-base font-bold text-foreground font-mono">
             {fmtMoney(total)} ج.م
           </p>
         </div>
         <div>
-          <span className="text-gray-400">المسدد</span>
+          <span className="text-muted-foreground">المسدد</span>
           <p className="text-base font-bold text-success dark:text-success font-mono">
             {fmtMoney(paid)} ج.م
           </p>
         </div>
         <div>
-          <span className="text-gray-400">المتبقي</span>
+          <span className="text-muted-foreground">المتبقي</span>
           <p className="text-base font-bold text-destructive font-mono">{fmtMoney(remaining)} ج.م</p>
         </div>
       </div>

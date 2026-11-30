@@ -275,7 +275,7 @@ export const PolarisSalaryUpdatesView: React.FC<PolarisSalaryUpdatesViewProps> =
                         <tr
                           key={employee.id}
                           className={`hover:bg-muted/30 transition-colors ${
-                            isChanged ? "bg-amber-500/[0.04]" : ""
+                            isChanged ? "bg-warning/[0.04]" : ""
                           }`}
                         >
                           <td className="py-3 px-4">
@@ -316,7 +316,7 @@ export const PolarisSalaryUpdatesView: React.FC<PolarisSalaryUpdatesViewProps> =
                               onChange={(e) => onSalaryChange(employee.id, e.target.value)}
                               className={`h-8 text-xs font-mono tabular-nums rounded-lg ${
                                 isChanged
-                                  ? "border-amber-500 bg-warning/10 font-bold text-foreground"
+                                  ? "border-warning bg-warning/10 font-bold text-foreground"
                                   : "border-border/70 bg-background"
                               }`}
                             />
@@ -332,7 +332,7 @@ export const PolarisSalaryUpdatesView: React.FC<PolarisSalaryUpdatesViewProps> =
                               className={`h-8 text-xs rounded-lg ${
                                 isChanged &&
                                 (!reasons[employee.id] || reasons[employee.id].trim() === "")
-                                  ? "border-amber-500 bg-warning/10"
+                                  ? "border-warning bg-warning/10"
                                   : "border-border/70 bg-background"
                               } disabled:opacity-40 disabled:bg-muted/20`}
                             />

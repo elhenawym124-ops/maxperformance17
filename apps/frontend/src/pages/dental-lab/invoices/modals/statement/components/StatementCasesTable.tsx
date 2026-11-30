@@ -11,7 +11,7 @@ export const StatementCasesTable: React.FC<StatementCasesTableProps> = ({
   return (
     <div className="overflow-x-auto max-h-72 print:max-h-none print:overflow-visible border dark:border-border rounded-xl print:border-slate-300 print:rounded-none">
       <table className="w-full text-xs text-right">
-        <thead className="bg-gray-50 dark:bg-muted text-muted-foreground font-semibold print:bg-slate-100 print:text-black">
+        <thead className="bg-muted dark:bg-muted text-muted-foreground font-semibold print:bg-slate-100 print:text-black">
           <tr>
             <th className="py-2.5 px-3">رقم الحالة</th>
             <th className="py-2.5 px-3">المريض</th>
@@ -33,7 +33,7 @@ export const StatementCasesTable: React.FC<StatementCasesTableProps> = ({
             cases.map((c, idx) => (
               <tr
                 key={c.caseNumber || idx}
-                className="hover:bg-gray-50/50 dark:hover:bg-muted font-mono tabular-nums"
+                className="hover:hover:bg-muted dark:hover:bg-muted font-mono tabular-nums"
               >
                 <td className="py-2.5 px-3 font-semibold text-primary print:text-black">
                   {c.caseNumber || "—"}

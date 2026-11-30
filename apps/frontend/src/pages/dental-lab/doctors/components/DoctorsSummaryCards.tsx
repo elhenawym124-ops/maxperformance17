@@ -50,7 +50,7 @@ export function DoctorsSummaryCards({
         <p
           className={`text-xl font-bold mt-1 font-mono tabular-nums ${
             overCreditCount > 0
-              ? "text-red-600 dark:text-destructive"
+              ? "text-destructive dark:text-destructive"
               : "text-foreground"
           }`}
         >

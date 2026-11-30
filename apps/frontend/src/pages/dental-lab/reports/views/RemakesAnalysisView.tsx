@@ -149,7 +149,7 @@ export function RemakesAnalysisView() {
                           <span className="font-medium text-foreground dark:text-muted-foreground">
                             {categoryLabels[c.category] || c.category}
                           </span>
-                          <span className="text-gray-500 font-mono tabular-nums">
+                          <span className="text-muted-foreground font-mono tabular-nums">
                             {c.count} حالات ({pct}%)
                           </span>
                         </div>
@@ -238,7 +238,7 @@ export function RemakesAnalysisView() {
                     {list.map((r) => (
                       <tr
                         key={r.id}
-                        className="hover:bg-gray-50 dark:hover:bg-muted"
+                        className="hover:hover:bg-muted dark:hover:bg-muted"
                       >
                         <td className={`${tdCls} font-mono font-semibold`}>
                           {r.case?.caseNumber || r.caseId.slice(0, 8)}
@@ -263,11 +263,11 @@ export function RemakesAnalysisView() {
                         </td>
                         <td className={tdCls}>
                           {r.isBillable ? (
-                            <span className="text-blue-600 font-bold">
+                            <span className="text-primary font-bold">
                               مدفوعة (على الطبيب)
                             </span>
                           ) : (
-                            <span className="text-emerald-600 font-bold">
+                            <span className="text-success font-bold">
                               مجانية (ضمان المعمل)
                             </span>
                           )}

@@ -90,7 +90,7 @@ export function DentalInvoicesTable({
                   <tr
                     key={inv.id}
                     onClick={() => onRowClick(inv)}
-                    className="hover:bg-blue-50/40 dark:hover:bg-primary/10 cursor-pointer transition-colors"
+                    className="hover:bg-primary/40 dark:hover:bg-primary/10 cursor-pointer transition-colors"
                   >
                     <td className="py-3 px-3.5 font-bold text-primary dark:text-primary whitespace-nowrap font-mono">
                       {inv.invoiceNumber || inv.id.slice(0, 8)}
@@ -230,7 +230,7 @@ export function DentalInvoicesTable({
                         {inv.remaining > 0 && (
                           <button
                             onClick={() => onPaymentClick(inv)}
-                            className="flex items-center gap-1 px-2 py-1 bg-success/10 border border-success text-success hover:bg-success dark:bg-success/30 dark:border-success dark:text-success rounded-lg text-xs font-semibold"
+                            className="flex items-center gap-1 px-2 py-1 bg-success/10 border border-success text-success hover:bg-success/10 dark:border-success dark:text-success rounded-lg text-xs font-semibold"
                             title={t("dentalLab.invoices.addPayment")}
                           >
                             <Banknote className="w-3.5 h-3.5" />

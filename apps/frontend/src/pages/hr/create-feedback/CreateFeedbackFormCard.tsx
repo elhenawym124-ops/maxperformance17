@@ -214,7 +214,7 @@ export const CreateFeedbackFormCard: React.FC<CreateFeedbackFormCardProps> = ({
                         <Star
                           className={`h-10 w-10 transition-colors ${
                             (hoverRating || currentRating) >= star
-                              ? "fill-yellow-500 text-warning shadow-[0_0_15px_rgba(234,179,8,0.3)]"
+                              ? "fill-warning text-warning shadow-[0_0_15px_rgba(234,179,8,0.3)]"
                               : "text-muted-foreground/30"
                           }`}
                         />

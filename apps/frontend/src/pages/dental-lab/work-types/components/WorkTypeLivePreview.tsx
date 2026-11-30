@@ -44,14 +44,14 @@ export function WorkTypeLivePreview({
 
           <div className="space-y-1.5 pt-2 border-t dark:border-border text-xs text-muted-foreground">
             <div className="flex items-center justify-between">
-              <span className="text-gray-400">الخامة:</span>
+              <span className="text-muted-foreground">الخامة:</span>
               <span className="font-medium truncate max-w-[150px]">
                 {modal.defaultMaterial || "—"}
               </span>
             </div>
             {modal.materialBrand && (
               <div className="flex items-center justify-between">
-                <span className="text-gray-400">الماركة:</span>
+                <span className="text-muted-foreground">الماركة:</span>
                 <span className="font-semibold text-primary dark:text-primary">
                   {modal.materialBrand}
                 </span>
@@ -107,7 +107,7 @@ export function WorkTypeLivePreview({
           </div>
           <div className="flex justify-between">
             <span>تكلفة المواد والبلوكات:</span>
-            <span className="text-red-500 font-bold font-mono tabular-nums">
+            <span className="text-destructive font-bold font-mono tabular-nums">
               -{fmtMoney(modal.costPrice)} ج.م
             </span>
           </div>

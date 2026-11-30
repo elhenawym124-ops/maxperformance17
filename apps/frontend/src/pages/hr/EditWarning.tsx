@@ -348,7 +348,7 @@ const EditWarning: React.FC = () => {
                   <Gavel className="h-3.5 w-3.5" />
                   الإجراء الإداري المحدث
                 </h4>
-                <div className="bg-amber-500/5 dark:bg-warning/10 p-6 rounded-[1.5rem] border border-warning/10 shadow-sm border-dashed">
+                <div className="bg-warning/5 dark:bg-warning/10 p-6 rounded-[1.5rem] border border-warning/10 shadow-sm border-dashed">
                   <p className="text-foreground whitespace-pre-wrap break-words text-md leading-relaxed">
                     {formData.actionTaken}
                   </p>

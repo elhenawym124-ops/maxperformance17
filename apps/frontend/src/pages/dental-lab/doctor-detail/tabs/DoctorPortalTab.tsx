@@ -28,17 +28,17 @@ export function DoctorPortalTab({
 
         <div className="p-3 bg-muted dark:bg-muted rounded-xl space-y-2 text-sm">
           <div className="flex justify-between items-center">
-            <span className="text-gray-500">حالة البوابة:</span>
+            <span className="text-muted-foreground">حالة البوابة:</span>
             <span
               className={`font-semibold ${
-                doctor.hasPortalPin ? "text-emerald-600" : "text-amber-600"
+                doctor.hasPortalPin ? "text-success" : "text-warning"
               }`}
             >
               {doctor.hasPortalPin ? "مفعلة ومحمية بـ PIN" : "غير مفعلة (لا يوجد PIN)"}
             </span>
           </div>
           <div className="flex justify-between items-center">
-            <span className="text-gray-500">رقم الهاتف للدخول:</span>
+            <span className="text-muted-foreground">رقم الهاتف للدخول:</span>
             <span className="font-mono font-bold" dir="ltr">
               {doctor.phone || "غير مسجل"}
             </span>
@@ -73,31 +73,31 @@ export function DoctorPortalTab({
 
         <div className="divide-y dark:divide-border text-sm">
           <div className="py-2.5 flex justify-between">
-            <span className="text-gray-500">اسم الطبيب:</span>
+            <span className="text-muted-foreground">اسم الطبيب:</span>
             <span className="font-bold text-foreground">{doctor.name}</span>
           </div>
           <div className="py-2.5 flex justify-between">
-            <span className="text-gray-500">رقم الهاتف:</span>
+            <span className="text-muted-foreground">رقم الهاتف:</span>
             <span className="font-mono" dir="ltr">
               {doctor.phone || "—"}
             </span>
           </div>
           <div className="py-2.5 flex justify-between">
-            <span className="text-gray-500">اسم العيادة / المركز:</span>
+            <span className="text-muted-foreground">اسم العيادة / المركز:</span>
             <span>{doctor.clinicName || "—"}</span>
           </div>
           <div className="py-2.5 flex justify-between">
-            <span className="text-gray-500">المحافظة / العنوان:</span>
+            <span className="text-muted-foreground">المحافظة / العنوان:</span>
             <span>{doctor.governorate || "—"}</span>
           </div>
           <div className="py-2.5 flex justify-between">
-            <span className="text-gray-500">حد الائتمان المسموح:</span>
+            <span className="text-muted-foreground">حد الائتمان المسموح:</span>
             <span className="font-bold font-mono tabular-nums">
               {doctor.creditLimit ? `${fmtMoney(doctor.creditLimit)} ج.م` : "مفتوح"}
             </span>
           </div>
           <div className="py-2.5 flex justify-between">
-            <span className="text-gray-500">تاريخ التسجيل:</span>
+            <span className="text-muted-foreground">تاريخ التسجيل:</span>
             <span className="font-mono tabular-nums">
               {doctor.createdAt ? fmtDateTime(doctor.createdAt) : "—"}
             </span>

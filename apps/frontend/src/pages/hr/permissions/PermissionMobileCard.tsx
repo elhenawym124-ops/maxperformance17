@@ -37,7 +37,7 @@ export const PermissionMobileCard: React.FC<PermissionMobileCardProps> = ({
           <div className="flex items-center gap-2.5 min-w-0">
             <Avatar className="h-9 w-9 border border-border dark:border-border shrink-0">
               <AvatarImage src={request.employee?.avatar} />
-              <AvatarFallback className="bg-blue-50 text-primary font-bold text-xs">
+              <AvatarFallback className="bg-primary/10 text-primary font-bold text-xs">
                 {request.employee?.firstName?.[0]}
                 {request.employee?.lastName?.[0]}
               </AvatarFallback>

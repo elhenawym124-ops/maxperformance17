@@ -79,8 +79,8 @@ export function ViewSuppliersModal({
                     <span
                       className={`font-bold font-mono tabular-nums ${
                         Number(s.currentBalance) > 0
-                          ? "text-red-600 dark:text-destructive"
-                          : "text-emerald-600 dark:text-success"
+                          ? "text-destructive dark:text-destructive"
+                          : "text-success dark:text-success"
                       }`}
                     >
                       {fmtMoney(Number(s.currentBalance))}

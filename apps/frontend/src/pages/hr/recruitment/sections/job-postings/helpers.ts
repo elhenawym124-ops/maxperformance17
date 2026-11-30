@@ -24,19 +24,19 @@ export const getJobStatusBadge = (
 ): { bg: string; text: string } => {
   const badges: Record<JobPostingStatus, { bg: string; text: string }> = {
     DRAFT: {
-      bg: "bg-gray-100 text-foreground border-border",
+      bg: "bg-muted text-foreground border-border",
       text: "مسودة",
     },
     ACTIVE: {
-      bg: "bg-green-100 text-success border-success",
+      bg: "bg-success text-success border-success",
       text: "نشط",
     },
     CLOSED: {
-      bg: "bg-red-100 text-destructive border-destructive",
+      bg: "bg-destructive text-destructive border-destructive",
       text: "مغلق",
     },
     ON_HOLD: {
-      bg: "bg-amber-100 text-warning border-warning",
+      bg: "bg-warning text-warning border-warning",
       text: "معلق",
     },
   };

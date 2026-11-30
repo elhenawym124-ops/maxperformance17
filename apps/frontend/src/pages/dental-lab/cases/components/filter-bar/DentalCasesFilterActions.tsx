@@ -38,7 +38,7 @@ export const DentalCasesFilterActions: React.FC<DentalCasesFilterActionsProps> =
           className={`p-1.5 rounded-lg transition-all ${
             layoutMode === "TABLE"
               ? "bg-card text-primary dark:text-primary shadow-2xs font-bold"
-              : "text-slate-500 hover:text-foreground dark:text-muted-foreground"
+              : "text-muted-foreground hover:text-foreground dark:text-muted-foreground"
           }`}
           title="عرض جدول الحالات"
           aria-label="عرض جدول الحالات"
@@ -51,7 +51,7 @@ export const DentalCasesFilterActions: React.FC<DentalCasesFilterActionsProps> =
           className={`p-1.5 rounded-lg transition-all ${
             layoutMode === "KANBAN"
               ? "bg-card text-primary dark:text-primary shadow-2xs font-bold"
-              : "text-slate-500 hover:text-foreground dark:text-muted-foreground"
+              : "text-muted-foreground hover:text-foreground dark:text-muted-foreground"
           }`}
           title="عرض لوحة مراحل التشغيل (كانبان)"
           aria-label="عرض لوحة مراحل التشغيل"

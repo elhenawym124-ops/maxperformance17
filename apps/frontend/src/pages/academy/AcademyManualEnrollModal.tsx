@@ -51,7 +51,7 @@ export function AcademyManualEnrollModal({
       className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6"
       dir="rtl"
     >
-      <div className="bg-card border border-border/70 rounded-2xl max-w-md w-full p-5 sm:p-6 space-y-4 shadow-xl text-foreground text-right">
+      <div className="bg-card border border-border/70 rounded-xl max-w-md w-full p-5 sm:p-6 space-y-4 shadow-xl text-foreground text-right">
         <div className="flex items-center justify-between border-b border-border/60 pb-3">
           <div className="flex items-center gap-2">
             <div className="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center border border-primary/20 shrink-0">

@@ -223,9 +223,9 @@ const TimelineItem: React.FC<{ event: TimelineEvent; last: boolean }> = ({ event
           failed
             ? 'border-destructive bg-destructive/15'
             : read
-              ? 'border-emerald-500 bg-success/20'
+              ? 'border-success bg-success/20'
               : delivered
-                ? 'border-blue-500 bg-primary/15'
+                ? 'border-primary bg-primary/15'
                 : 'border-[color:var(--color-border)] bg-[color:var(--color-muted)]'
         }`}
       >
@@ -253,11 +253,11 @@ const TimelineItem: React.FC<{ event: TimelineEvent; last: boolean }> = ({ event
 
 const StatusChip: React.FC<{ status: string }> = ({ status }) => {
   const map: Record<string, { label: string; cls: string }> = {
-    SENT: { label: 'مرسلة', cls: 'border-blue-300 text-primary dark:border-primary dark:text-primary' },
-    DELIVERED: { label: 'وصلت', cls: 'border-emerald-300 text-success dark:border-success dark:text-success' },
-    READ: { label: 'اتقرت', cls: 'border-emerald-400 text-success dark:border-success dark:text-success' },
+    SENT: { label: 'مرسلة', cls: 'border-primary text-primary dark:border-primary dark:text-primary' },
+    DELIVERED: { label: 'وصلت', cls: 'border-success text-success dark:border-success dark:text-success' },
+    READ: { label: 'اتقرت', cls: 'border-success text-success dark:border-success dark:text-success' },
     FAILED: { label: 'فشلت', cls: 'border-destructive/40 text-destructive' },
-    PENDING: { label: 'منتظرة', cls: 'border-amber-300 text-warning dark:border-warning dark:text-warning' },
+    PENDING: { label: 'منتظرة', cls: 'border-warning text-warning dark:border-warning dark:text-warning' },
   };
   const s = map[status] || { label: status, cls: 'border-[color:var(--color-border)] text-[color:var(--color-muted-foreground)]' };
   return <Badge variant="outline" className={`rounded-full text-[10px] ${s.cls}`}>{s.label}</Badge>;

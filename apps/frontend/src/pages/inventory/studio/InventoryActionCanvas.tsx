@@ -93,10 +93,10 @@ export const InventoryActionCanvas: React.FC<InventoryActionCanvasProps> = ({
           <span
             className={`inline-flex items-center gap-1 text-[11px] px-2.5 py-1 rounded-full font-bold tabular-nums font-mono ${
               isOutOfStock
-                ? "bg-rose-100 text-destructive dark:bg-destructive/70 dark:text-destructive"
+                ? "bg-destructive text-destructive dark:bg-destructive/70 dark:text-destructive"
                 : isLowStock
-                ? "bg-amber-100 text-warning dark:bg-warning/70 dark:text-warning"
-                : "bg-emerald-100 text-success dark:bg-success/70 dark:text-success"
+                ? "bg-warning text-warning dark:bg-warning/70 dark:text-warning"
+                : "bg-success text-success dark:bg-success/70 dark:text-success"
             }`}
           >
             {isOutOfStock ? "نفذ المخزون" : isLowStock ? "مخزون حرج" : "مخزون آمن"}

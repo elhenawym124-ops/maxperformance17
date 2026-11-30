@@ -103,7 +103,7 @@ export const HRProbationTab: React.FC<HRProbationTabProps> = ({
               }}
             >
               <SelectTrigger
-                className={errors.probationLeavePercentage ? "border-red-500" : ""}
+                className={errors.probationLeavePercentage ? "border-destructive" : ""}
               >
                 <SelectValue />
               </SelectTrigger>

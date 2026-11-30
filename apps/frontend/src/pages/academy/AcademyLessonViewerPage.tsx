@@ -234,7 +234,7 @@ export default function AcademyLessonViewerPage() {
   if (loading) {
     return (
       <div className="min-h-screen bg-background text-foreground flex items-center justify-center p-8">
-        <div className="text-center space-y-2 bg-card border border-border/70 rounded-2xl p-8 shadow-xs">
+        <div className="text-center space-y-2 bg-card border border-border/70 rounded-xl p-8 shadow-xs">
           <Loader2 className="w-8 h-8 animate-spin mx-auto text-primary" />
           <p className="text-sm text-muted-foreground">جاري تجهيز مشغل الدروس...</p>
         </div>
@@ -245,7 +245,7 @@ export default function AcademyLessonViewerPage() {
   if (error || !courseOutline) {
     return (
       <div className="min-h-screen bg-background text-foreground flex items-center justify-center p-8" dir="rtl">
-        <div className="text-center space-y-3 p-8 rounded-2xl bg-card border border-border/70 max-w-md shadow-xs">
+        <div className="text-center space-y-3 p-8 rounded-xl bg-card border border-border/70 max-w-md shadow-xs">
           <AlertCircle className="w-10 h-10 text-destructive mx-auto" />
           <p className="text-sm text-destructive font-medium">{error || "تعذر العثور على الدورة"}</p>
           <Link to="/academy/catalog" className="inline-flex items-center gap-1.5 text-xs text-primary font-bold hover:underline">
@@ -321,7 +321,7 @@ export default function AcademyLessonViewerPage() {
                 onClick={() => setActiveTab("quiz")}
                 className={`px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 active:scale-[0.98] ${
                   activeTab === "quiz"
-                    ? "bg-purple-600 text-white shadow-xs"
+                    ? "bg-primary text-white shadow-xs"
                     : "text-muted-foreground hover:bg-muted"
                 }`}
               >

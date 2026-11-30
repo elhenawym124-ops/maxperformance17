@@ -39,29 +39,29 @@ export const COLOR_MAP: Record<
   { bg: string; text: string; light: string }
 > = {
   gray: {
-    bg: "bg-gray-600",
-    text: "text-gray-600",
+    bg: "bg-muted",
+    text: "text-foreground",
     light: "bg-muted",
   },
   blue: {
-    bg: "bg-blue-600",
-    text: "text-blue-600",
-    light: "bg-blue-100 dark:bg-primary/30",
+    bg: "bg-primary",
+    text: "text-primary",
+    light: "bg-primary/10",
   },
   green: {
-    bg: "bg-green-600",
-    text: "text-green-600",
-    light: "bg-green-100 dark:bg-success/30",
+    bg: "bg-success",
+    text: "text-success",
+    light: "bg-success/10",
   },
   purple: {
-    bg: "bg-purple-600",
-    text: "text-purple-600",
-    light: "bg-purple-100 dark:bg-primary/30",
+    bg: "bg-primary",
+    text: "text-primary",
+    light: "bg-primary/10",
   },
   orange: {
-    bg: "bg-orange-600",
-    text: "text-orange-600",
-    light: "bg-orange-100 dark:bg-warning/30",
+    bg: "bg-warning",
+    text: "text-warning",
+    light: "bg-warning/10",
   },
 };
 

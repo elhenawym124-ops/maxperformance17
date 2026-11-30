@@ -40,10 +40,10 @@ interface TrainingItem {
 }
 
 const statusMap: Record<string, { label: string; class: string }> = {
-  ONGOING: { label: "قيد التنفيذ", class: "bg-blue-500/10 text-primary border-primary/20" },
-  COMPLETED: { label: "مكتمل", class: "bg-emerald-500/10 text-success border-success/20" },
-  PLANNED: { label: "مخطط", class: "bg-amber-500/10 text-warning border-warning/20" },
-  CANCELLED: { label: "ملغي", class: "bg-rose-500/10 text-destructive border-destructive/20" },
+  ONGOING: { label: "قيد التنفيذ", class: "bg-primary/10 text-primary border-primary/20" },
+  COMPLETED: { label: "مكتمل", class: "bg-success/10 text-success border-success/20" },
+  PLANNED: { label: "مخطط", class: "bg-warning/10 text-warning border-warning/20" },
+  CANCELLED: { label: "ملغي", class: "bg-destructive/10 text-destructive border-destructive/20" },
 };
 
 const Training: React.FC = () => {

@@ -47,7 +47,7 @@ export const CompetitorMediaTab: React.FC<CompetitorMediaTabProps> = ({
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <BarChart3 size={18} className="text-orange-500" />
+            <BarChart3 size={18} className="text-warning" />
             {t('competitors.mediaAnalysis') || 'تحليل الميديا'}
           </CardTitle>
         </CardHeader>
@@ -75,7 +75,7 @@ export const CompetitorMediaTab: React.FC<CompetitorMediaTabProps> = ({
             </div>
           </div>
 
-          <div className="border-t dark:border-gray-700" />
+          <div className="border-t dark:dark:border-border" />
 
           {/* Media Notes */}
           <div>
@@ -138,7 +138,7 @@ export const CompetitorMediaTab: React.FC<CompetitorMediaTabProps> = ({
                             onClick={() => handleStartEditNote(n.id, n.text)}
                             aria-label={t('common.edit') || 'Edit note'}
                           >
-                            <Edit3 size={14} className="text-blue-400" />
+                            <Edit3 size={14} className="text-primary" />
                           </Button>
                           <Button
                             variant="ghost"
@@ -146,7 +146,7 @@ export const CompetitorMediaTab: React.FC<CompetitorMediaTabProps> = ({
                             onClick={() => handleRemoveMediaNote(n.id)}
                             aria-label={t('common.delete') || 'Delete note'}
                           >
-                            <Trash2 size={14} className="text-red-400" />
+                            <Trash2 size={14} className="text-destructive" />
                           </Button>
                         </div>
                       </>

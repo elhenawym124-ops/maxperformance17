@@ -162,15 +162,15 @@ export type DeleteTarget =
 
 export const journeyStatusClasses: Record<string, string> = {
   ACTIVE:
-    "border-emerald-300/70 bg-success/10 text-success dark:border-success/40 dark:text-success",
+    "border-success/70 bg-success/10 text-success dark:border-success/40 dark:text-success",
   COMPLETED:
-    "border-blue-300/70 bg-primary/10 text-primary dark:border-primary/40 dark:text-primary",
+    "border-primary/70 bg-primary/10 text-primary dark:border-primary/40 dark:text-primary",
   CANCELLED:
-    "border-slate-300/70 bg-muted text-foreground dark:border-border dark:text-muted-foreground",
+    "/70/70border-border bg-muted text-foreground dark:border-border dark:text-muted-foreground",
   FAILED:
-    "border-rose-300/70 bg-destructive/10 text-destructive dark:border-destructive/40 dark:text-destructive",
+    "border-destructive/70 bg-destructive/10 text-destructive dark:border-destructive/40 dark:text-destructive",
   NOT_STARTED:
-    "border-amber-300/70 bg-warning/10 text-warning dark:border-warning/40 dark:text-warning",
+    "border-warning/70 bg-warning/10 text-warning dark:border-warning/40 dark:text-warning",
 };
 
 export const journeyStatusTranslationKey: Record<string, string> = {
@@ -187,9 +187,9 @@ export const getJourneyStatusKey = (status: string) =>
 
 export const noticeStyles: Record<NoticeTone, string> = {
   success:
-    "border-emerald-300/70 bg-success/12 text-success dark:border-success/40 dark:text-success",
+    "border-success/70 bg-success/12 text-success dark:border-success/40 dark:text-success",
   error:
-    "border-rose-300/70 bg-destructive/12 text-destructive dark:border-destructive/40 dark:text-destructive",
+    "border-destructive/70 bg-destructive/12 text-destructive dark:border-destructive/40 dark:text-destructive",
 };
 
 export const variableTokens = [

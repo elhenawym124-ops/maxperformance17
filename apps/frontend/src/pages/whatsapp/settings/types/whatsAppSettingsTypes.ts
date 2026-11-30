@@ -151,19 +151,19 @@ export const providerLabels: Record<WhatsAppProvider, string> = {
 
 export const statusBadgeClasses: Record<string, string> = {
   CONNECTED:
-    "border-emerald-300/70 bg-success/10 text-success dark:border-success/40 dark:text-success",
+    "border-success/70 bg-success/10 text-success dark:border-success/40 dark:text-success",
   QR_PENDING:
-    "border-amber-300/70 bg-warning/10 text-warning dark:border-warning/40 dark:text-warning",
+    "border-warning/70 bg-warning/10 text-warning dark:border-warning/40 dark:text-warning",
   PAIRING_CODE_PENDING:
-    "border-amber-300/70 bg-warning/10 text-warning dark:border-warning/40 dark:text-warning",
+    "border-warning/70 bg-warning/10 text-warning dark:border-warning/40 dark:text-warning",
   CONNECTING:
-    "border-sky-300/70 bg-info/10 text-info dark:border-info/40 dark:text-info",
+    "border-info/70 bg-info/10 text-info dark:border-info/40 dark:text-info",
   AUTHENTICATING:
-    "border-purple-300/70 bg-primary/10 text-primary dark:border-primary/40 dark:text-primary",
+    "border-primary/70 bg-primary/10 text-primary dark:border-primary/40 dark:text-primary",
   RECONNECTING:
-    "border-violet-300/70 bg-primary/10 text-primary dark:border-primary/40 dark:text-primary",
+    "border-primary/70 bg-primary/10 text-primary dark:border-primary/40 dark:text-primary",
   DISCONNECTED:
-    "border-slate-300/70 bg-muted text-foreground dark:border-border dark:text-muted-foreground",
+    "/70/70border-border bg-muted text-foreground dark:border-border dark:text-muted-foreground",
 };
 
 export const quickReplyCategoryKeys = [

@@ -133,7 +133,7 @@ const CreateResignation: React.FC = () => {
           <div className="space-y-1.5 md:col-span-2">
             <label className="block font-medium text-foreground flex items-center gap-1.5">
               <User className="h-3.5 w-3.5 text-primary" />
-              الموظف <span className="text-red-500">*</span>
+              الموظف <span className="text-destructive">*</span>
             </label>
             <Controller
               name="employeeId"
@@ -169,7 +169,7 @@ const CreateResignation: React.FC = () => {
           <div className="space-y-1.5">
             <label className="block font-medium text-foreground flex items-center gap-1.5">
               <Calendar className="h-3.5 w-3.5 text-muted-foreground" />
-              تاريخ تقديم الاستقالة <span className="text-red-500">*</span>
+              تاريخ تقديم الاستقالة <span className="text-destructive">*</span>
             </label>
             <DateInput
               {...register("resignationDate", { required: "التاريخ مطلوب" })}
@@ -194,7 +194,7 @@ const CreateResignation: React.FC = () => {
           <div className="space-y-1.5">
             <label className="block font-medium text-foreground flex items-center gap-1.5">
               <Calendar className="h-3.5 w-3.5 text-muted-foreground" />
-              آخر يوم عمل معتمد <span className="text-red-500">*</span>
+              آخر يوم عمل معتمد <span className="text-destructive">*</span>
             </label>
             <DateInput
               {...register("lastWorkingDay", { required: "تاريخ آخر يوم عمل مطلوب" })}

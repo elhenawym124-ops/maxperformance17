@@ -147,7 +147,7 @@ export default function AcademyCatalogPage() {
       </div>
 
       {error && (
-        <div className="max-w-4xl mx-auto p-3.5 rounded-2xl bg-destructive/10 border border-destructive/20 text-destructive text-xs sm:text-sm flex items-center gap-2">
+        <div className="max-w-4xl mx-auto p-3.5 rounded-xl bg-destructive/10 border border-destructive/20 text-destructive text-xs sm:text-sm flex items-center gap-2">
           <AlertCircle className="w-4 h-4 flex-shrink-0" />
           <span>{error}</span>
         </div>
@@ -199,7 +199,7 @@ export default function AcademyCatalogPage() {
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="ابحث عن دورة أو موضوع..."
-                  className="w-full pr-9 pl-3 py-1.5 rounded-lg bg-card border border-border/70 text-xs sm:text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-primary shadow-xs"
+                  className="w-full pe-9 ps-3 py-1.5 rounded-lg bg-card border border-border/70 text-xs sm:text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-primary shadow-xs"
                 />
                 {searchQuery && (
                   <button
@@ -212,7 +212,7 @@ export default function AcademyCatalogPage() {
               </div>
 
               <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
-                <span className="text-[11px] text-muted-foreground font-medium ml-1 flex-shrink-0">عرض:</span>
+                <span className="text-[11px] text-muted-foreground font-medium ms-1 flex-shrink-0">عرض:</span>
                 {[
                   { id: "ALL", label: "الكل" },
                   { id: "FREE", label: "مجاني" },
@@ -235,12 +235,12 @@ export default function AcademyCatalogPage() {
             </div>
 
             {loading ? (
-              <div className="py-20 text-center space-y-2 bg-card border border-border/70 rounded-2xl p-8">
+              <div className="py-20 text-center space-y-2 bg-card border border-border/70 rounded-xl p-8">
                 <Loader2 className="w-7 h-7 animate-spin mx-auto text-primary" />
                 <p className="text-xs sm:text-sm text-muted-foreground">جاري تجهيز كتالوج الدورات المتاحة...</p>
               </div>
             ) : filteredCourses.length === 0 ? (
-              <div className="p-8 sm:p-12 rounded-2xl bg-card border border-dashed border-border/80 text-center space-y-2.5 shadow-xs">
+              <div className="p-8 sm:p-12 rounded-xl bg-card border border-dashed border-border/80 text-center space-y-2.5 shadow-xs">
                 <div className="w-10 h-10 rounded-xl bg-muted/30 text-muted-foreground flex items-center justify-center mx-auto">
                   <BookOpen className="w-5 h-5" />
                 </div>
@@ -255,7 +255,7 @@ export default function AcademyCatalogPage() {
                 {filteredCourses.map((course) => (
                   <div
                     key={course.id}
-                    className="rounded-2xl bg-card border border-border/70 overflow-hidden flex flex-col justify-between shadow-xs hover:border-border transition-colors group"
+                    className="rounded-xl bg-card border border-border/70 overflow-hidden flex flex-col justify-between shadow-xs hover:border-border transition-colors group"
                   >
                     <div className="p-4 sm:p-5 space-y-3">
                       <div className="flex items-center justify-between gap-2">
@@ -284,7 +284,7 @@ export default function AcademyCatalogPage() {
                           <span>{course.lessonsCount || 0} درساً</span>
                         </span>
                         {course.certificateEnabled && (
-                          <span className="flex items-center gap-1 text-amber-500 dark:text-amber-400">
+                          <span className="flex items-center gap-1 text-warning dark:text-warning">
                             <Award className="w-3.5 h-3.5" />
                             <span>شهادة معتمدة</span>
                           </span>
@@ -320,7 +320,7 @@ export default function AcademyCatalogPage() {
                           href={`https://wa.me/${supportPhone}?text=${encodeURIComponent(`مرحباً، أود الاستفسار والاشتراك في كورس: ${course.title}`)}`}
                           target="_blank"
                           rel="noreferrer"
-                          className="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow-xs transition flex items-center gap-1 active:scale-[0.98]"
+                          className="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-success hover:bg-success text-white shadow-xs transition flex items-center gap-1 active:scale-[0.98]"
                         >
                           <MessageCircle className="w-3.5 h-3.5" />
                           <span>تواصل للاشتراك</span>

@@ -187,7 +187,7 @@ export const WhatsAppWebhookDialog: React.FC<WhatsAppWebhookDialogProps> = ({
                   href="https://developers.facebook.com/apps"
                   target="_blank"
                   rel="noreferrer"
-                  className="text-sky-600 underline font-medium inline-flex items-center gap-0.5"
+                  className="text-info underline font-medium inline-flex items-center gap-0.5"
                 >
                   Meta for Developers{" "}
                   <ExternalLink className="size-2.5 inline" />

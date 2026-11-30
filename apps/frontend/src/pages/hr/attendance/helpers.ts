@@ -22,43 +22,43 @@ export const statusConfig: Record<
 > = {
   PRESENT: {
     label: "حاضر",
-    color: "bg-green-100 text-success",
+    color: "bg-success text-success",
     icon: CheckCircle,
   },
-  ABSENT: { label: "غائب", color: "bg-red-100 text-destructive", icon: XCircle },
+  ABSENT: { label: "غائب", color: "bg-destructive text-destructive", icon: XCircle },
   LATE: {
     label: "متأخر",
-    color: "bg-yellow-100 text-warning",
+    color: "bg-warning text-warning",
     icon: AlertCircle,
   },
   HALF_DAY: {
     label: "نصف يوم",
-    color: "bg-blue-100 text-primary",
+    color: "bg-primary text-primary",
     icon: Timer,
   },
   ON_LEAVE: {
     label: "إجازة",
-    color: "bg-purple-100 text-primary",
+    color: "bg-primary text-primary",
     icon: Calendar,
   },
   HOLIDAY: {
     label: "عطلة",
-    color: "bg-gray-100 text-foreground",
+    color: "bg-muted text-foreground",
     icon: Calendar,
   },
   WEEKEND: {
     label: "عطلة أسبوعية",
-    color: "bg-gray-100 text-foreground",
+    color: "bg-muted text-foreground",
     icon: Calendar,
   },
   REMOTE: {
     label: "عن بُعد",
-    color: "bg-indigo-100 text-primary",
+    color: "bg-primary text-primary",
     icon: Monitor,
   },
   OVERTIME: {
     label: "إضافي (يوم راحة)",
-    color: "bg-teal-100 text-success dark:bg-success/30 dark:text-success",
+    color: "bg-success text-success dark:bg-success/30 dark:text-success",
     icon: Timer,
   },
 };
@@ -69,19 +69,19 @@ export const autoCloseReviewConfig: Record<
 > = {
   PENDING: {
     label: "بانتظار المراجعة",
-    color: "bg-amber-100 text-warning",
+    color: "bg-warning text-warning",
   },
   REVIEWED: {
     label: "تمت المراجعة",
-    color: "bg-sky-100 text-info",
+    color: "bg-info text-info",
   },
   ADJUSTED: {
     label: "تم التعديل",
-    color: "bg-emerald-100 text-success",
+    color: "bg-success text-success",
   },
   DISMISSED: {
     label: "اعتماد كما هو",
-    color: "bg-slate-100 text-foreground",
+    color: "bg-muted text-foreground",
   },
 };
 

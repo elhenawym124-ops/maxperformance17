@@ -13,33 +13,33 @@ export function InvoiceSingleCaseCard({ invoiceCase }: InvoiceSingleCaseCardProp
       </span>
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
         <div>
-          <span className="text-gray-400">نوع الشغل:</span>
+          <span className="text-muted-foreground">نوع الشغل:</span>
           <p className="font-semibold text-foreground">
             {invoiceCase.workTypeName || "—"}
           </p>
         </div>
         <div>
-          <span className="text-gray-400">عدد الوحدات:</span>
+          <span className="text-muted-foreground">عدد الوحدات:</span>
           <p className="font-semibold text-foreground font-mono">
             {invoiceCase.unitsCount || 1} وحدة
           </p>
         </div>
         <div>
-          <span className="text-gray-400">سعر الوحدة:</span>
+          <span className="text-muted-foreground">سعر الوحدة:</span>
           <p className="font-semibold text-foreground font-mono">
             {fmtMoney(invoiceCase.unitPrice)} ج.م
           </p>
         </div>
         <div>
-          <span className="text-gray-400">الأسنان:</span>
+          <span className="text-muted-foreground">الأسنان:</span>
           <p className="font-semibold text-foreground">{invoiceCase.teeth || "—"}</p>
         </div>
         <div>
-          <span className="text-gray-400">اللون (Shade):</span>
+          <span className="text-muted-foreground">اللون (Shade):</span>
           <p className="font-semibold text-foreground">{invoiceCase.shade || "—"}</p>
         </div>
         <div>
-          <span className="text-gray-400">الخامة:</span>
+          <span className="text-muted-foreground">الخامة:</span>
           <p className="font-semibold text-foreground">{invoiceCase.material || "—"}</p>
         </div>
       </div>

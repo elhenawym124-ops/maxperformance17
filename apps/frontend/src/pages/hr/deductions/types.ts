@@ -74,23 +74,23 @@ export const DEDUCTION_STATUS: Record<
   PENDING: {
     label: "في الانتظار",
     color:
-      "bg-yellow-100 text-warning dark:bg-warning/30 dark:text-warning",
+      "bg-warning text-warning dark:bg-warning/30 dark:text-warning",
   },
   APPROVED: {
     label: "موافق عليه",
     color:
-      "bg-green-100 text-success dark:bg-success/30 dark:text-success",
+      "bg-success text-success dark:bg-success/30 dark:text-success",
   },
   REJECTED: {
     label: "مرفوض",
-    color: "bg-red-100 text-destructive dark:bg-destructive/30 dark:text-destructive",
+    color: "bg-destructive text-destructive dark:bg-destructive/30 dark:text-destructive",
   },
   APPLIED: {
     label: "تم التطبيق",
-    color: "bg-blue-100 text-primary dark:bg-primary/30 dark:text-primary",
+    color: "bg-primary text-primary dark:bg-primary/30 dark:text-primary",
   },
   CANCELLED: {
     label: "ملغي",
-    color: "bg-gray-100 text-foreground dark:bg-muted dark:text-muted-foreground",
+    color: "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground",
   },
 };

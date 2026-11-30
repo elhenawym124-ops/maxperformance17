@@ -70,7 +70,7 @@ export const AccountingNewEntryModal: React.FC<NewEntryModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-      <div className="w-full max-w-2xl rounded-2xl bg-card border border-border/70 shadow-xl overflow-hidden max-h-[90vh] flex flex-col">
+      <div className="w-full max-w-2xl rounded-xl bg-card border border-border/70 shadow-xl overflow-hidden max-h-[90vh] flex flex-col">
         <div className="p-4 border-b border-border/70 flex justify-between items-center">
           <h3 className="text-sm font-bold">تسجيل قيد يومية عامة جديد</h3>
           <button onClick={onClose} className="text-muted-foreground hover:text-foreground">✕</button>
@@ -256,7 +256,7 @@ export const AccountingVoidModal: React.FC<VoidModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-      <div className="w-full max-w-md rounded-2xl bg-card border border-border/70 shadow-xl overflow-hidden p-4 space-y-3 text-xs">
+      <div className="w-full max-w-md rounded-xl bg-card border border-border/70 shadow-xl overflow-hidden p-4 space-y-3 text-xs">
         <h3 className="text-sm font-bold text-destructive">إلغاء وعكس القيد رقم ({entry.entryNumber})</h3>
         <p className="text-muted-foreground leading-relaxed">
           سيتم إنشاء قيد عكسي آلي يعكس جميع الأطراف الدائنة والمدينة لضمان سلامة التدقيق المالي وميزان المراجعة.
@@ -283,7 +283,7 @@ export const AccountingVoidModal: React.FC<VoidModalProps> = ({
             <button
               type="submit"
               disabled={loading}
-              className="px-4 py-1.5 rounded-lg bg-rose-600 text-white font-semibold hover:bg-rose-700"
+              className="px-4 py-1.5 rounded-lg bg-destructive text-white font-semibold hover:bg-destructive"
             >
               {loading ? 'جارٍ العكس...' : 'تأكيد الإلغاء والعكس'}
             </button>

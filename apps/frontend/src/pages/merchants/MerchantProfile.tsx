@@ -40,7 +40,7 @@ export const MerchantProfile: React.FC = () => {
     return (
       <div
         className={`flex items-center justify-center min-h-screen ${
-          isDark ? "bg-gray-900" : "bg-gray-50"
+          isDark ? "bg-muted" : "bg-muted"
         }`}
       >
         <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
@@ -74,7 +74,7 @@ export const MerchantProfile: React.FC = () => {
   ).length;
 
   return (
-    <div className={`min-h-screen ${isDark ? "bg-gray-900" : "bg-gray-50"} p-6`}>
+    <div className={`min-h-screen ${isDark ? "bg-muted" : "bg-muted"} p-6`}>
       <div className="w-full max-w-5xl mx-auto space-y-6">
         <MerchantProfileHeader
           isDark={isDark}

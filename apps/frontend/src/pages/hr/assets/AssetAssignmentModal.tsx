@@ -147,7 +147,7 @@ const AssetAssignmentModal: React.FC<AssetAssignmentModalProps> = ({
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-2">
                 <label className="block text-sm font-black text-foreground me-1">
-                  الموظف {type === "assign" && <span className="text-red-500">*</span>}
+                  الموظف {type === "assign" && <span className="text-destructive">*</span>}
                 </label>
                 {type === "assign" ? (
                   <select

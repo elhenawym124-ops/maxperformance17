@@ -16,7 +16,7 @@ export const AssetFormFinancialAndWarrantySection: React.FC<
       {/* Section 3: Financial & Warranty */}
       <div className="bg-card rounded-lg">
         <h4 className="text-lg font-bold text-foreground mb-4 pb-2 border-b border-border dark:border-border flex items-center">
-          <span className="bg-indigo-100 dark:bg-primary/30 text-primary w-8 h-8 rounded-lg inline-flex items-center justify-center me-2 ms-2 font-mono tabular-nums">
+          <span className="bg-primary/10 text-primary w-8 h-8 rounded-lg inline-flex items-center justify-center me-2 ms-2 font-mono tabular-nums">
             3
           </span>
           البيانات المالية والضمان

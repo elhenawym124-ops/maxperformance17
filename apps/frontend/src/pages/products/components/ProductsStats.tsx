@@ -44,7 +44,7 @@ const ProductsStats: React.FC<ProductsStatsProps> = ({
       label: isEn ? "Total Products" : "إجمالي المنتجات",
       value: total,
       meta: isEn ? "Full catalog" : "كامل الكتالوج",
-      dotClass: "bg-zinc-400 dark:bg-muted ring-border",
+      dotClass: "bg-muted dark:bg-muted ring-border",
       isActive: activeStockFilter === "all" && activeStatusFilter === "all",
     },
     {
@@ -82,8 +82,8 @@ const ProductsStats: React.FC<ProductsStatsProps> = ({
           onClick={() => onStatClick?.(stat.type)}
           className={`relative p-3.5 sm:p-4 text-start transition-all duration-150 active:scale-[0.99] group ${
             stat.isActive
-              ? "bg-zinc-100/70 dark:bg-muted"
-              : "hover:bg-zinc-50/80 dark:hover:bg-muted"
+              ? "/70/70bg-muted dark:bg-muted"
+              : "hover:hover:bg-muted dark:hover:bg-muted"
           }`}
           title={isEn ? `Filter by: ${stat.label}` : `تصفية حسب: ${stat.label}`}
         >

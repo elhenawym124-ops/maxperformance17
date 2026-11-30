@@ -117,13 +117,13 @@ export const AppSettingsTelemetryCards: React.FC<AppSettingsTelemetryCardsProps>
             <div
               className={`rounded-xl p-4 ${
                 Number(billingSummary?.heldOrders?.count || 0) > 0
-                  ? "bg-amber-50 dark:bg-warning/20"
-                  : "bg-gray-50 dark:bg-muted"
+                  ? "bg-warning/10 dark:bg-warning/20"
+                  : "bg-muted dark:bg-muted"
               }`}
             >
               <div className="flex items-center gap-1 text-sm text-muted-foreground">
                 {Number(billingSummary?.heldOrders?.count || 0) > 0 && (
-                  <AlertCircle size={14} className="text-amber-600 dark:text-warning" />
+                  <AlertCircle size={14} className="text-warning dark:text-warning" />
                 )}
                 الطلبات المعلّقة بانتظار الشحن
               </div>

@@ -43,7 +43,7 @@ export function DoctorPricingTab({
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="bg-gray-50 dark:bg-muted text-muted-foreground border-b dark:border-border text-right">
+                <tr className="bg-muted dark:bg-muted text-muted-foreground border-b dark:border-border text-right">
                   <th className="py-3 px-4">نوع الشغل / الخدمة</th>
                   <th className="py-3 px-4">التصنيف</th>
                   <th className="py-3 px-4">السعر الافتراضي للمعمل</th>
@@ -76,26 +76,26 @@ export function DoctorPricingTab({
                           value={pricingMap[w.id] ?? ""}
                           onChange={(e) => onPricingChange(w.id, e.target.value)}
                           className={`${MODAL_INPUT_CLS} w-36 text-sm py-1 font-semibold font-mono tabular-nums ${
-                            hasCustom ? "border-indigo-400 bg-primary/20" : ""
+                            hasCustom ? "border-primary bg-primary/20" : ""
                           }`}
                         />
                       </td>
                       <td className="py-3 px-4 text-xs font-mono tabular-nums">
                         {hasCustom ? (
                           diff < 0 ? (
-                            <span className="text-emerald-600 font-bold">
+                            <span className="text-success font-bold">
                               خصم {fmtMoney(Math.abs(diff))} ج.م (
                               {Math.round((Math.abs(diff) / w.price) * 100)}%)
                             </span>
                           ) : diff > 0 ? (
-                            <span className="text-amber-600 font-bold">
+                            <span className="text-warning font-bold">
                               زيادة {fmtMoney(diff)} ج.م
                             </span>
                           ) : (
-                            <span className="text-gray-400 font-sans">نفس السعر</span>
+                            <span className="text-muted-foreground font-sans">نفس السعر</span>
                           )
                         ) : (
-                          <span className="text-gray-400 font-sans">سعر المعمل الافتراضي</span>
+                          <span className="text-muted-foreground font-sans">سعر المعمل الافتراضي</span>
                         )}
                       </td>
                     </tr>

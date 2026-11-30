@@ -69,8 +69,8 @@ export default function OdontogramChart({
           "relative flex flex-col items-center justify-center transition-all duration-150 rounded-lg select-none",
           "w-8 h-10 sm:w-9 sm:h-11 p-0.5",
           isSelected
-            ? "bg-blue-600 text-white shadow ring-2 ring-primary font-bold scale-105 z-10"
-            : "bg-gray-50 dark:bg-muted text-foreground border border-border dark:border-border hover:border-primary hover:bg-primary/50 dark:hover:bg-primary/20",
+            ? "bg-primary text-white shadow ring-2 ring-primary font-bold scale-105 z-10"
+            : "bg-muted dark:bg-muted text-foreground border border-border dark:border-border hover:border-primary hover:bg-primary/50 dark:hover:bg-primary/20",
           readOnly ? "cursor-default" : "cursor-pointer",
         ].join(" ")}
       >
@@ -80,7 +80,7 @@ export default function OdontogramChart({
             "w-3.5 h-3.5 mt-0.5 rounded-sm flex items-center justify-center text-[9px]",
             isSelected
               ? "bg-white/25 text-white"
-              : "bg-gray-200 dark:bg-muted text-muted-foreground",
+              : "bg-muted dark:bg-muted text-muted-foreground",
             isUpper ? "rounded-t-md" : "rounded-b-md",
           ].join(" ")}
         >
@@ -146,7 +146,7 @@ export default function OdontogramChart({
           {/* Upper Arch Label */}
           <div className="flex items-center justify-between text-[10px] font-semibold text-muted-foreground/80 px-2">
             <span>يمين المريض (Q1)</span>
-            <span className="text-blue-600 dark:text-primary font-medium">الفك العلوي (Upper Arch)</span>
+            <span className="text-primary dark:text-primary font-medium">الفك العلوي (Upper Arch)</span>
             <span>يسار المريض (Q2)</span>
           </div>
 
@@ -182,7 +182,7 @@ export default function OdontogramChart({
           {/* Lower Arch Label */}
           <div className="flex items-center justify-between text-[10px] font-semibold text-muted-foreground/80 px-2">
             <span>يمين المريض (Q4)</span>
-            <span className="text-purple-600 dark:text-primary font-medium">الفك السفلي (Lower Arch)</span>
+            <span className="text-primary dark:text-primary font-medium">الفك السفلي (Lower Arch)</span>
             <span>يسار المريض (Q3)</span>
           </div>
         </div>
@@ -202,7 +202,7 @@ export default function OdontogramChart({
                 <button
                   type="button"
                   onClick={() => toggleTooth(t)}
-                  className="hover:text-red-500 text-muted-foreground"
+                  className="hover:text-destructive text-muted-foreground"
                 >
                   ×
                 </button>

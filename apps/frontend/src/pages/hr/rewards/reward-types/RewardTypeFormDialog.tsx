@@ -144,7 +144,7 @@ export const RewardTypeFormDialog: React.FC<RewardTypeFormDialogProps> = ({
 
           {/* Eligibility Conditions Section */}
           <div className="p-4 bg-muted rounded-lg space-y-4 border border-border">
-            <Label className="text-blue-600 font-bold block mb-2 border-b pb-2">
+            <Label className="text-primary font-bold block mb-2 border-b pb-2">
               {t("rewards.form.eligibilityConditions")}
             </Label>
 

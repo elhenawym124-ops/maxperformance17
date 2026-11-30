@@ -34,18 +34,18 @@ export interface WhatsAppAnalyticsProps {
 
 export const STATUS_BADGE_CLASSES: Record<string, string> = {
   PENDING:
-    "border-amber-300/70 bg-warning/10 text-warning dark:border-warning/40 dark:text-warning",
+    "border-warning/70 bg-warning/10 text-warning dark:border-warning/40 dark:text-warning",
   QUEUED:
-    "border-sky-300/70 bg-info/10 text-info dark:border-info/40 dark:text-info",
+    "border-info/70 bg-info/10 text-info dark:border-info/40 dark:text-info",
   SENDING:
-    "border-sky-300/70 bg-info/10 text-info dark:border-info/40 dark:text-info",
+    "border-info/70 bg-info/10 text-info dark:border-info/40 dark:text-info",
   SENT:
-    "border-emerald-300/70 bg-success/10 text-success dark:border-success/40 dark:text-success",
+    "border-success/70 bg-success/10 text-success dark:border-success/40 dark:text-success",
   DELIVERED:
-    "border-emerald-300/70 bg-success/10 text-success dark:border-success/40 dark:text-success",
-  READ: "border-blue-300/70 bg-primary/10 text-primary dark:border-primary/40 dark:text-primary",
+    "border-success/70 bg-success/10 text-success dark:border-success/40 dark:text-success",
+  READ: "border-primary/70 bg-primary/10 text-primary dark:border-primary/40 dark:text-primary",
   FAILED:
-    "border-rose-300/70 bg-destructive/10 text-destructive dark:border-destructive/40 dark:text-destructive",
+    "border-destructive/70 bg-destructive/10 text-destructive dark:border-destructive/40 dark:text-destructive",
   CANCELLED:
-    "border-slate-300/70 bg-muted text-foreground dark:border-border dark:text-muted-foreground",
+    "/70/70border-border bg-muted text-foreground dark:border-border dark:text-muted-foreground",
 };

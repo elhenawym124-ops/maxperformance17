@@ -51,10 +51,10 @@ export const PermissionDetailsDialog: React.FC<PermissionDetailsDialogProps> = (
         <div
           className={`p-4 sm:p-6 text-white text-right relative overflow-hidden shrink-0 ${
             selectedRequest.status === "APPROVED"
-              ? "bg-green-600"
+              ? "bg-success"
               : selectedRequest.status === "REJECTED"
-                ? "bg-red-600"
-                : "bg-amber-600"
+                ? "bg-destructive"
+                : "bg-warning"
           }`}
         >
           <div className="relative z-10">
@@ -72,7 +72,7 @@ export const PermissionDetailsDialog: React.FC<PermissionDetailsDialogProps> = (
                   {selectedRequest.employee?.firstName}{" "}
                   {selectedRequest.employee?.lastName}
                 </p>
-                <p className="text-blue-100 text-xs sm:text-sm">
+                <p className="text-primary text-xs sm:text-sm">
                   {selectedRequest.employee?.employeeNumber} •{" "}
                   {selectedRequest.employee?.department?.name}
                 </p>
@@ -95,7 +95,7 @@ export const PermissionDetailsDialog: React.FC<PermissionDetailsDialogProps> = (
 
         <div className="p-4 sm:p-6 space-y-4 sm:space-y-6 overflow-y-auto flex-1" dir="rtl">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-            <div className="bg-gray-50 dark:bg-muted p-3 sm:p-4 rounded-xl border border-border dark:border-border">
+            <div className="bg-muted dark:bg-muted p-3 sm:p-4 rounded-xl border border-border dark:border-border">
               <p className="text-[11px] sm:text-xs text-muted-foreground mb-1">
                 {t("employee.permissions.requestDate")}
               </p>
@@ -110,7 +110,7 @@ export const PermissionDetailsDialog: React.FC<PermissionDetailsDialogProps> = (
                 </span>
               </p>
             </div>
-            <div className="bg-gray-50 dark:bg-muted p-3 sm:p-4 rounded-xl border border-border dark:border-border">
+            <div className="bg-muted dark:bg-muted p-3 sm:p-4 rounded-xl border border-border dark:border-border">
               <p className="text-[11px] sm:text-xs text-muted-foreground mb-1">
                 {t("employee.permissions.permissionType")}
               </p>
@@ -125,7 +125,7 @@ export const PermissionDetailsDialog: React.FC<PermissionDetailsDialogProps> = (
             </div>
           </div>
 
-          <div className="bg-blue-50/50 dark:bg-primary/10 p-3.5 sm:p-5 rounded-xl border border-primary dark:border-primary/30">
+          <div className="bg-primary/50 dark:bg-primary/10 p-3.5 sm:p-5 rounded-xl border border-primary dark:border-primary/30">
             <div className="flex items-center justify-between mb-3 sm:mb-4">
               <Timer className="h-4 w-4 sm:h-5 sm:w-5 text-primary" />
               <p className="font-bold text-xs sm:text-sm text-primary dark:text-primary">
@@ -155,7 +155,7 @@ export const PermissionDetailsDialog: React.FC<PermissionDetailsDialogProps> = (
               <span className="text-xs sm:text-sm text-foreground dark:text-muted-foreground font-medium text-right">
                 {t("employee.permissions.totalHoursLabel")}
               </span>
-              <span className="bg-blue-600 text-white px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full text-xs sm:text-sm font-bold font-mono tabular-nums">
+              <span className="bg-primary text-white px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full text-xs sm:text-sm font-bold font-mono tabular-nums">
                 {selectedRequest.totalHours} {t("employee.permissions.hour")}
               </span>
             </div>
@@ -163,17 +163,17 @@ export const PermissionDetailsDialog: React.FC<PermissionDetailsDialogProps> = (
 
           <div className="space-y-3 sm:space-y-4">
             <div className="text-right">
-              <Label className="text-gray-500 text-[11px] sm:text-xs mb-1.5 sm:mb-2 block">
+              <Label className="text-muted-foreground text-[11px] sm:text-xs mb-1.5 sm:mb-2 block">
                 {t("employee.permissions.reasonDetail")}
               </Label>
-              <div className="bg-gray-50 dark:bg-muted p-3 sm:p-4 rounded-xl border border-border dark:border-border text-xs sm:text-sm font-medium leading-relaxed">
+              <div className="bg-muted dark:bg-muted p-3 sm:p-4 rounded-xl border border-border dark:border-border text-xs sm:text-sm font-medium leading-relaxed">
                 {selectedRequest.reason}
               </div>
             </div>
 
             {selectedRequest.attachments && (
               <div className="text-right">
-                <Label className="text-gray-500 text-[11px] sm:text-xs mb-1.5 sm:mb-2 block">
+                <Label className="text-muted-foreground text-[11px] sm:text-xs mb-1.5 sm:mb-2 block">
                   {t("employee.permissions.attachments")}
                 </Label>
                 <a
@@ -191,10 +191,10 @@ export const PermissionDetailsDialog: React.FC<PermissionDetailsDialogProps> = (
             {selectedRequest.status === "REJECTED" &&
               selectedRequest.rejectionReason && (
                 <div className="text-right">
-                  <Label className="text-red-500 text-[11px] sm:text-xs mb-1.5 sm:mb-2 block">
+                  <Label className="text-destructive text-[11px] sm:text-xs mb-1.5 sm:mb-2 block">
                     {t("employee.permissions.rejectReason")}
                   </Label>
-                  <div className="bg-red-50 dark:bg-destructive/20 p-3 sm:p-4 rounded-xl border border-destructive dark:border-destructive text-destructive dark:text-destructive text-xs sm:text-sm font-bold">
+                  <div className="bg-destructive/10 dark:bg-destructive/20 p-3 sm:p-4 rounded-xl border border-destructive dark:border-destructive text-destructive dark:text-destructive text-xs sm:text-sm font-bold">
                     {selectedRequest.rejectionReason}
                   </div>
                 </div>

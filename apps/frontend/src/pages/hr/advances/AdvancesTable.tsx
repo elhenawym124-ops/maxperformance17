@@ -79,7 +79,7 @@ export const AdvancesTable: React.FC<AdvancesTableProps> = ({
           <div className="overflow-x-auto">
             <Table>
               <TableHeader>
-                <TableRow className="bg-gray-50 dark:bg-muted">
+                <TableRow className="bg-muted dark:bg-muted">
                   <TableHead className="text-right text-xs font-semibold">
                     الموظف
                   </TableHead>
@@ -116,7 +116,7 @@ export const AdvancesTable: React.FC<AdvancesTableProps> = ({
                   return (
                     <TableRow
                       key={request.id}
-                      className="hover:bg-slate-50 dark:hover:bg-muted transition-colors"
+                      className="hover:hover:bg-muted dark:hover:bg-muted transition-colors"
                     >
                       <TableCell>
                         <div className="flex items-center gap-3">
@@ -167,13 +167,13 @@ export const AdvancesTable: React.FC<AdvancesTableProps> = ({
                             {formatCurrency(remaining)}
                           </span>
                           {paid ? (
-                            <Badge className="bg-emerald-100 text-success dark:bg-success dark:text-success border-none text-[10px] font-bold">
+                            <Badge className="bg-success text-success dark:bg-success dark:text-success border-none text-[10px] font-bold">
                               مسدد
                             </Badge>
                           ) : (
                             <Badge
                               variant="outline"
-                              className="text-amber-700 dark:text-warning border-warning dark:border-warning bg-warning/10 dark:bg-warning/40 text-[10px] font-bold"
+                              className="text-warning dark:text-warning border-warning dark:border-warning bg-warning/10 dark:bg-warning/40 text-[10px] font-bold"
                             >
                               غير مسدد
                             </Badge>
@@ -296,7 +296,7 @@ export const AdvancesTable: React.FC<AdvancesTableProps> = ({
       {/* Pagination Footer */}
       {pagination.totalPages > 1 && (
         <div className="flex items-center justify-between p-4 border-t border-border dark:border-border text-sm">
-          <p className="text-gray-500 font-mono tabular-nums text-xs">
+          <p className="text-muted-foreground font-mono tabular-nums text-xs">
             عرض {(pagination.page - 1) * pagination.limit + 1} -{" "}
             {Math.min(pagination.page * pagination.limit, pagination.total)} من{" "}
             {pagination.total}

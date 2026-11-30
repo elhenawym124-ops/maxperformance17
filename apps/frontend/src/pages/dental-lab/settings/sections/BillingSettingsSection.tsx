@@ -45,7 +45,7 @@ export function BillingSettingsSection({
         </div>
       </div>
 
-      <div className="bg-blue-50 dark:bg-primary/20 border border-primary dark:border-primary rounded-lg px-4 py-3 text-xs text-primary dark:text-primary leading-relaxed">
+      <div className="bg-primary/10 dark:bg-primary/20 border border-primary dark:border-primary rounded-lg px-4 py-3 text-xs text-primary dark:text-primary leading-relaxed">
         {t("dentalLab.settings.billingPolicy.whoOwes")}
       </div>
 

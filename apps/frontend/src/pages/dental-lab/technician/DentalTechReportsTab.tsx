@@ -72,7 +72,7 @@ export const DentalTechReportsTab: React.FC<DentalTechReportsTabProps> = ({
               className={`px-2.5 py-1 rounded-lg transition ${
                 reportPeriod === "TODAY"
                   ? "bg-card text-primary shadow-xs"
-                  : "text-gray-600 dark:text-muted-foreground"
+                  : "text-foreground dark:text-muted-foreground"
               }`}
             >
               اليوم
@@ -82,7 +82,7 @@ export const DentalTechReportsTab: React.FC<DentalTechReportsTabProps> = ({
               className={`px-2.5 py-1 rounded-lg transition ${
                 reportPeriod === "7DAYS"
                   ? "bg-card text-primary shadow-xs"
-                  : "text-gray-600 dark:text-muted-foreground"
+                  : "text-foreground dark:text-muted-foreground"
               }`}
             >
               آخر 7 أيام
@@ -92,7 +92,7 @@ export const DentalTechReportsTab: React.FC<DentalTechReportsTabProps> = ({
               className={`px-2.5 py-1 rounded-lg transition ${
                 reportPeriod === "MONTH"
                   ? "bg-card text-primary shadow-xs"
-                  : "text-gray-600 dark:text-muted-foreground"
+                  : "text-foreground dark:text-muted-foreground"
               }`}
             >
               هذا الشهر
@@ -102,7 +102,7 @@ export const DentalTechReportsTab: React.FC<DentalTechReportsTabProps> = ({
               className={`px-2.5 py-1 rounded-lg transition ${
                 reportPeriod === "ALL"
                   ? "bg-card text-primary shadow-xs"
-                  : "text-gray-600 dark:text-muted-foreground"
+                  : "text-foreground dark:text-muted-foreground"
               }`}
             >
               الكل
@@ -141,7 +141,7 @@ export const DentalTechReportsTab: React.FC<DentalTechReportsTabProps> = ({
           <span className="text-xs text-muted-foreground">المتأخرات الحالية</span>
           <p
             className={`text-xl font-bold mt-1 ${
-              reportStats.overdueCount > 0 ? "text-rose-600 font-black" : "text-foreground"
+              reportStats.overdueCount > 0 ? "text-destructive font-black" : "text-foreground"
             }`}
           >
             {reportStats.overdueCount}
@@ -153,11 +153,11 @@ export const DentalTechReportsTab: React.FC<DentalTechReportsTabProps> = ({
       <div className="border border-border dark:border-border rounded-xl overflow-hidden bg-white dark:bg-muted shadow-xs">
         <div className="p-3.5 bg-muted dark:bg-muted border-b border-border dark:border-border flex items-center justify-between text-xs">
           <span className="font-bold text-foreground dark:text-muted-foreground">بيان تفصيلي ببنود الإنتاج المنفذة</span>
-          <span className="text-gray-500">عدد البنود: {reportFilteredStages.length}</span>
+          <span className="text-muted-foreground">عدد البنود: {reportFilteredStages.length}</span>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-xs text-right">
-            <thead className="text-gray-500 border-b border-border dark:border-border bg-muted dark:bg-muted">
+            <thead className="text-muted-foreground border-b border-border dark:border-border bg-muted dark:bg-muted">
               <tr>
                 <th className="py-2.5 px-3">التاريخ</th>
                 <th className="py-2.5 px-3">رقم الحالة</th>
@@ -176,7 +176,7 @@ export const DentalTechReportsTab: React.FC<DentalTechReportsTabProps> = ({
                 </tr>
               ) : (
                 reportFilteredStages.map((st) => (
-                  <tr key={st.id} className="hover:bg-gray-50/50 dark:hover:bg-muted">
+                  <tr key={st.id} className="hover:hover:bg-muted dark:hover:bg-muted">
                     <td className="py-2.5 px-3 text-muted-foreground">{fmtDate(st.completedAt)}</td>
                     <td className="py-2.5 px-3 font-mono font-bold">#{st.caseNumber}</td>
                     <td className="py-2.5 px-3 font-semibold text-foreground">{st.stageName}</td>

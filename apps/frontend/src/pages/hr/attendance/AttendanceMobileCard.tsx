@@ -57,7 +57,7 @@ export const AttendanceMobileCard: React.FC<AttendanceMobileCardProps> = ({
   const checkOutLoc = parseLocation(record.checkOutLocation);
   const status = statusConfig[record.status] || {
     label: record.status,
-    color: "bg-gray-100 text-foreground",
+    color: "bg-muted text-foreground",
   };
 
   return (
@@ -121,7 +121,7 @@ export const AttendanceMobileCard: React.FC<AttendanceMobileCardProps> = ({
         </span>
 
         {record.lateMinutes > 0 && (
-          <span className="text-amber-600 dark:text-warning font-bold font-mono tabular-nums flex items-center gap-1">
+          <span className="text-warning dark:text-warning font-bold font-mono tabular-nums flex items-center gap-1">
             <AlertCircle className="h-3 w-3" />
             تأخير {record.lateMinutes} د
           </span>

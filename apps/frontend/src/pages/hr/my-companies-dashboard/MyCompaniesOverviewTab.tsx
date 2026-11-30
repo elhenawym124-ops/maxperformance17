@@ -28,7 +28,7 @@ const StatCard: React.FC<StatCardProps> = ({
   icon,
   subValue,
   color,
-  textColor = "text-gray-800 dark:text-white",
+  textColor = "text-foreground dark:text-white",
   alert = false,
 }) => (
   <div
@@ -53,7 +53,7 @@ const StatCard: React.FC<StatCardProps> = ({
         {subValue && (
           <p
             className={`text-xs mt-1 ${
-              textColor === "text-white" ? "text-white/70" : "text-gray-500"
+              textColor === "text-white" ? "text-white/70" : "text-muted-foreground"
             }`}
           >
             {subValue}
@@ -63,14 +63,14 @@ const StatCard: React.FC<StatCardProps> = ({
       <div
         className={`p-2 rounded-lg ${
           color === "bg-card"
-            ? "bg-gray-50 dark:bg-muted"
+            ? "bg-muted dark:bg-muted"
             : "bg-white/20"
         } ${
           alert
-            ? "text-red-600"
+            ? "text-destructive"
             : textColor === "text-white"
               ? "text-white"
-              : "text-blue-600"
+              : "text-primary"
         }`}
       >
         {icon}
@@ -184,7 +184,7 @@ export const MyCompaniesOverviewTab: React.FC<MyCompaniesOverviewTabProps> = ({
                     <h3 className="font-bold text-foreground dark:text-white flex items-center gap-2">
                       {item.company.name}
                       {item.company.isDefault && (
-                        <span className="px-1.5 py-0.5 bg-success dark:bg-success/30 text-success dark:text-success text-[10px] font-medium rounded-full border border-success dark:border-success">
+                        <span className="px-1.5 py-0.5 bg-success/10 text-success dark:text-success text-[10px] font-medium rounded-full border border-success dark:border-success">
                           الافتراضية
                         </span>
                       )}
@@ -237,15 +237,15 @@ export const MyCompaniesOverviewTab: React.FC<MyCompaniesOverviewTabProps> = ({
                 <div
                   className={`p-3 rounded-lg text-center ${
                     item.stats.unreadConversations > 0
-                      ? "bg-orange-50 dark:bg-warning/20"
-                      : "bg-gray-50 dark:bg-muted"
+                      ? "bg-warning/10 dark:bg-warning/20"
+                      : "bg-muted dark:bg-muted"
                   }`}
                 >
                   <ChatBubbleLeftRightIcon
                     className={`w-5 h-5 mx-auto mb-1 ${
                       item.stats.unreadConversations > 0
-                        ? "text-orange-600"
-                        : "text-gray-400"
+                        ? "text-warning"
+                        : "text-muted-foreground"
                     }`}
                   />
                   <p className="text-lg font-bold text-foreground dark:text-white font-mono tabular-nums">

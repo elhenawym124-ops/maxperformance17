@@ -82,7 +82,7 @@ export const TeamPerformance360Table: React.FC<
                           {emp.isAtRisk && (
                             <span
                               title="مخاطرة أداء"
-                              className="text-rose-500 shrink-0"
+                              className="text-destructive shrink-0"
                             >
                               <AlertTriangle className="h-3 w-3 inline" />
                             </span>
@@ -193,7 +193,7 @@ export const TeamPerformance360Table: React.FC<
                         <strong
                           className={
                             emp.telemetryStats.returns > 0
-                              ? "text-amber-500"
+                              ? "text-warning"
                               : "text-foreground"
                           }
                         >
@@ -203,7 +203,7 @@ export const TeamPerformance360Table: React.FC<
                         <strong
                           className={
                             emp.telemetryStats.lateDays > 0
-                              ? "text-rose-500"
+                              ? "text-destructive"
                               : "text-foreground"
                           }
                         >

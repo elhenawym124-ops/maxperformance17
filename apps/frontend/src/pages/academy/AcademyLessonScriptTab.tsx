@@ -10,7 +10,7 @@ export function AcademyLessonScriptTab({ scriptText }: AcademyLessonScriptTabPro
   const [viewMode, setViewMode] = useState<"clean" | "raw">("clean");
 
   return (
-    <div className="p-5 sm:p-6 rounded-2xl bg-card border border-border/70 space-y-4 shadow-xs text-right" dir="rtl">
+    <div className="p-5 sm:p-6 rounded-xl bg-card border border-border/70 space-y-4 shadow-xs text-right" dir="rtl">
       <div className="flex items-center justify-between gap-3 border-b border-border/60 pb-3">
         <div className="flex items-center gap-2">
           <div className="w-7 h-7 rounded-lg bg-primary/10 text-primary flex items-center justify-center border border-primary/20 shrink-0">

@@ -30,7 +30,7 @@ export const PayrollAdjustmentsTab: React.FC<PayrollAdjustmentsTabProps> = ({
 }) => {
   return (
     <div className="mt-0 space-y-6">
-      <div className="bg-amber-50 dark:bg-warning/20 border border-warning dark:border-warning/50 p-4 rounded-xl flex items-start gap-4 mb-6">
+      <div className="bg-warning/10 dark:bg-warning/20 border border-warning dark:border-warning/50 p-4 rounded-xl flex items-start gap-4 mb-6">
         <AlertCircle className="h-5 w-5 text-warning shrink-0 mt-0.5" />
         <p className="text-sm text-warning dark:text-warning">
           يمكنك إضافة أنواع مختلفة من الخصومات لاختبار تأثيرها على الراتب
@@ -134,7 +134,7 @@ export const PayrollAdjustmentsTab: React.FC<PayrollAdjustmentsTabProps> = ({
                       <Button
                         variant="ghost"
                         size="icon"
-                        className="text-rose-500 hover:bg-destructive/10 dark:hover:bg-destructive/20"
+                        className="text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/20"
                         onClick={() => {
                           setDeductions(deductions.filter((_, i) => i !== index));
                         }}

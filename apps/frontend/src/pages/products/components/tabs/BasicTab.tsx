@@ -42,7 +42,7 @@ export const BasicTab: React.FC<BasicTabProps> = ({
             className="block text-sm font-semibold text-foreground mb-1"
           >
             {t("products.productName")}
-            <span className="text-red-500 me-1">*</span>
+            <span className="text-destructive me-1">*</span>
           </label>
           <input
             type="text"
@@ -112,8 +112,8 @@ export const BasicTab: React.FC<BasicTabProps> = ({
               <span
                 className={`text-xs font-bold ${
                   Boolean(formData.sizeGuide && formData.sizeGuide.trim())
-                    ? "text-emerald-600 dark:text-success"
-                    : "text-gray-400"
+                    ? "text-success dark:text-success"
+                    : "text-muted-foreground"
                 }`}
               >
                 {Boolean(formData.sizeGuide && formData.sizeGuide.trim()) ? "مفعل" : "غير مفعل"}
@@ -133,8 +133,8 @@ export const BasicTab: React.FC<BasicTabProps> = ({
                 }}
                 className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 ${
                   Boolean(formData.sizeGuide && formData.sizeGuide.trim())
-                    ? "bg-indigo-600"
-                    : "bg-gray-300 dark:bg-muted"
+                    ? "bg-primary"
+                    : "bg-muted dark:bg-muted"
                 }`}
               >
                 <span
@@ -184,7 +184,7 @@ export const BasicTab: React.FC<BasicTabProps> = ({
               className="block text-sm font-medium text-foreground"
             >
               {t("products.category")}
-              <span className="text-red-500 me-1">*</span>
+              <span className="text-destructive me-1">*</span>
             </label>
             <InfoTooltip text={t("products.categoryHelp") as string} />
           </div>

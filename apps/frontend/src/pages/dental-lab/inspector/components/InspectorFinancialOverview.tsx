@@ -24,10 +24,10 @@ export function InspectorFinancialOverview({
         <span
           className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
             isPaidFull
-              ? "bg-emerald-100 text-success dark:bg-success/40 dark:text-success"
+              ? "bg-success text-success dark:bg-success/40 dark:text-success"
               : isPartial
-              ? "bg-amber-100 text-warning dark:bg-warning/40 dark:text-warning"
-              : "bg-rose-100 text-destructive dark:bg-destructive/40 dark:text-destructive"
+              ? "bg-warning text-warning dark:bg-warning/40 dark:text-warning"
+              : "bg-destructive text-destructive dark:bg-destructive/40 dark:text-destructive"
           }`}
         >
           {isPaidFull
@@ -40,21 +40,21 @@ export function InspectorFinancialOverview({
 
       <div className="grid grid-cols-3 gap-2 text-center pt-1">
         <div className="p-2 bg-muted dark:bg-muted rounded-lg">
-          <span className="text-slate-400 block text-[10px]">الإجمالي</span>
+          <span className="text-muted-foreground block text-[10px]">الإجمالي</span>
           <span className="font-bold font-mono tabular-nums text-foreground dark:text-muted-foreground text-xs">
             {fmtMoney(total)}
           </span>
         </div>
 
         <div className="p-2 bg-success/60 dark:bg-success/20 rounded-lg">
-          <span className="text-emerald-600 dark:text-success block text-[10px]">المدفوع</span>
+          <span className="text-success dark:text-success block text-[10px]">المدفوع</span>
           <span className="font-bold font-mono tabular-nums text-success dark:text-success text-xs">
             {fmtMoney(paid)}
           </span>
         </div>
 
         <div className="p-2 bg-destructive/60 dark:bg-destructive/20 rounded-lg">
-          <span className="text-rose-600 dark:text-destructive block text-[10px]">المتبقي</span>
+          <span className="text-destructive dark:text-destructive block text-[10px]">المتبقي</span>
           <span className="font-bold font-mono tabular-nums text-destructive dark:text-destructive text-xs">
             {fmtMoney(remaining)}
           </span>

@@ -143,8 +143,8 @@ export const ClearanceChecklist: React.FC = () => {
               <span
                 className={`text-[10px] px-2 py-0.5 rounded-full font-medium border ${
                   isFinished
-                    ? "bg-emerald-500/10 text-success dark:text-success border-success/20"
-                    : "bg-amber-500/10 text-warning dark:text-warning border-warning/20"
+                    ? "bg-success/10 text-success dark:text-success border-success/20"
+                    : "bg-warning/10 text-warning dark:text-warning border-warning/20"
                 }`}
               >
                 {isFinished ? "مكتمل بالكامل" : "قيد التنفيذ"}
@@ -228,7 +228,7 @@ export const ClearanceChecklist: React.FC = () => {
             <div className="w-full bg-muted/60 h-1.5 rounded-full overflow-hidden mt-1.5">
               <div
                 className={`h-full transition-all duration-300 ${
-                  isFinished ? "bg-emerald-500" : "bg-primary"
+                  isFinished ? "bg-success" : "bg-primary"
                 }`}
                 style={{ width: `${progress}%` }}
               />
@@ -261,7 +261,7 @@ export const ClearanceChecklist: React.FC = () => {
                   <div
                     key={item.id}
                     className={`p-3.5 px-4 flex items-start gap-3 transition-colors ${
-                      item.isCompleted ? "bg-emerald-500/[0.02]" : "hover:bg-muted/30"
+                      item.isCompleted ? "bg-success/[0.02]" : "hover:bg-muted/30"
                     }`}
                   >
                     <input
@@ -284,7 +284,7 @@ export const ClearanceChecklist: React.FC = () => {
                         <span
                           className={`text-[10px] px-2 py-0.5 rounded font-mono ${
                             item.isCompleted
-                              ? "bg-emerald-500/10 text-success dark:text-success border border-success/20"
+                              ? "bg-success/10 text-success dark:text-success border border-success/20"
                               : "bg-muted/40 text-muted-foreground border border-border/60"
                           }`}
                         >

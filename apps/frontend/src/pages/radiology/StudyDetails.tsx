@@ -78,7 +78,7 @@ export default function StudyDetails({ studyId }: { studyId: string }) {
     return (
       <div dir="rtl" className="max-w-7xl mx-auto p-4 md:p-6 w-full min-h-screen">
         <div className="text-center py-24 space-y-4">
-          <p className="text-red-500">{error || t("radiology.operationFailed")}</p>
+          <p className="text-destructive">{error || t("radiology.operationFailed")}</p>
           <div className="flex justify-center gap-3">
             <button
               onClick={() => void load()}

@@ -44,7 +44,7 @@ export const PermissionTable: React.FC<PermissionTableProps> = ({
     return (
       <div className="flex flex-col items-center justify-center h-80 gap-3">
         <div className="animate-spin rounded-full h-10 w-10 border-[3px] border-primary border-t-transparent"></div>
-        <p className="text-gray-500 text-sm animate-pulse">
+        <p className="text-muted-foreground text-sm animate-pulse">
           {t("employee.permissions.loading")}
         </p>
       </div>
@@ -85,7 +85,7 @@ export const PermissionTable: React.FC<PermissionTableProps> = ({
       {/* Desktop View: Table */}
       <div className="hidden md:block overflow-x-auto">
         <Table>
-          <TableHeader className="bg-gray-50/50 dark:bg-muted">
+          <TableHeader className="/50/50bg-muted dark:bg-muted">
             <TableRow className="border-none">
               {!isMyPermissions && (
                 <TableHead className="text-right font-bold py-4">

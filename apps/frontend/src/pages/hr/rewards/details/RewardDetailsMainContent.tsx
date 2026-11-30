@@ -58,14 +58,14 @@ export const RewardDetailsMainContent: React.FC<
             {renderStatusBadge(normalizedStatus)}
           </div>
           {reward.isIncludedInPayroll && (
-            <div className="bg-blue-50 border border-primary rounded-lg px-4 py-2">
+            <div className="bg-primary/10 border border-primary rounded-lg px-4 py-2">
               <p className="text-sm text-primary font-medium">
                 مدرجة في كشف الرواتب
               </p>
             </div>
           )}
           {reward.isLocked && (
-            <div className="bg-gray-50 border border-border rounded-lg px-4 py-2">
+            <div className="bg-muted border border-border rounded-lg px-4 py-2">
               <p className="text-sm text-foreground font-medium">
                 مقفلة - لا يمكن التعديل
               </p>

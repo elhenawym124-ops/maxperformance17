@@ -28,7 +28,7 @@ export const EmployeePerformanceTab: React.FC<EmployeePerformanceTabProps> = ({
       </CardHeader>
       <CardContent>
         <div className="text-center py-8">
-          <p className="text-gray-500 mb-4">عرض تقييمات الأداء ومؤشرات النجاح للموظف</p>
+          <p className="text-muted-foreground mb-4">عرض تقييمات الأداء ومؤشرات النجاح للموظف</p>
           <Button onClick={onViewPerformance}>
             <Award className="h-4 w-4 ms-2" />
             عرض التقييمات

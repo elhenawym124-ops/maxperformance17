@@ -55,7 +55,7 @@ const HowItWorksSection: React.FC = () => {
   return (
     <div className="space-y-12 animate-fade-in">
       <div className="flex items-center gap-3 mb-6">
-        <div className="p-2 bg-warning dark:bg-warning/30 rounded-lg">
+        <div className="p-2 bg-warning/10 rounded-lg">
           <ClipboardDocumentListIcon className="h-6 w-6 text-warning dark:text-warning" />
         </div>
         <h2 className="text-2xl font-bold text-foreground">
@@ -86,7 +86,7 @@ const HowItWorksSection: React.FC = () => {
                   {example.before.map((item, idx) => (
                     <li
                       key={idx}
-                      className="text-gray-600 dark:text-muted-foreground flex items-start gap-2"
+                      className="text-foreground dark:text-muted-foreground flex items-start gap-2"
                     >
                       <span className="mt-1.5 w-1 h-1 rounded-full bg-destructive shrink-0" />
                       {item}
@@ -104,7 +104,7 @@ const HowItWorksSection: React.FC = () => {
                   {example.after.map((item, idx) => (
                     <li
                       key={idx}
-                      className="text-gray-800 dark:text-muted-foreground font-medium flex items-start gap-2"
+                      className="text-foreground dark:text-muted-foreground font-medium flex items-start gap-2"
                     >
                       <span className="mt-1.5 w-1.5 h-1.5 rounded-full bg-success shrink-0" />
                       {item}

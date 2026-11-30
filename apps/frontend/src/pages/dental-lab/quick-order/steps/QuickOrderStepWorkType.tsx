@@ -71,8 +71,8 @@ export function QuickOrderStepWorkType({
                   className={[
                     "p-2.5 rounded-lg border text-right transition flex items-center justify-between text-xs",
                     checked
-                      ? "border-blue-500 bg-primary/10 dark:bg-primary/30 text-primary dark:text-primary font-bold shadow-sm"
-                      : "border-gray-200 dark:border-border hover:border-primary bg-card text-foreground",
+                      ? "border-primary bg-primary/10 dark:bg-primary/30 text-primary dark:text-primary font-bold shadow-sm"
+                      : "border-border dark:border-border hover:border-primary bg-card text-foreground",
                   ].join(" ")}
                 >
                   <div className="truncate">
@@ -136,7 +136,7 @@ export function QuickOrderStepWorkType({
               className={[
                 "px-2.5 py-1 rounded text-xs font-mono font-bold transition",
                 shade === s && !customShade
-                  ? "bg-amber-500 text-white shadow-sm ring-1 ring-warning"
+                  ? "bg-warning text-white shadow-sm ring-1 ring-warning"
                   : "bg-muted text-foreground hover:bg-warning dark:hover:bg-warning/30",
               ].join(" ")}
             >
@@ -155,8 +155,8 @@ export function QuickOrderStepWorkType({
               className={[
                 "px-2 py-1 rounded text-[11px] font-mono font-bold transition",
                 shade === s && !customShade
-                  ? "bg-purple-600 text-white shadow-sm ring-1 ring-primary"
-                  : "bg-purple-50 dark:bg-primary/40 text-primary dark:text-primary hover:bg-primary dark:hover:bg-primary/40",
+                  ? "bg-primary text-white shadow-sm ring-1 ring-primary"
+                  : "bg-primary/10 dark:bg-primary/40 text-primary dark:text-primary hover:bg-primary dark:hover:bg-primary/40",
               ].join(" ")}
             >
               {s}
@@ -192,8 +192,8 @@ export function QuickOrderStepWorkType({
                 className={[
                   "p-2 rounded-lg text-start text-xs font-medium border transition flex items-center gap-1.5",
                   impressionType === imp.id
-                    ? "border-blue-500 bg-primary/10 dark:bg-primary/30 text-primary dark:text-primary font-bold"
-                    : "border-gray-200 dark:border-border hover:bg-muted/50 text-foreground",
+                    ? "border-primary bg-primary/10 dark:bg-primary/30 text-primary dark:text-primary font-bold"
+                    : "border-border dark:border-border hover:bg-muted/50 text-foreground",
                 ].join(" ")}
               >
                 <span className="truncate">{imp.label}</span>
@@ -215,8 +215,8 @@ export function QuickOrderStepWorkType({
                 className={[
                   "p-2 rounded-lg text-start text-xs font-medium border transition flex flex-col",
                   caseIntent === intent.id
-                    ? "border-indigo-500 bg-primary/10 dark:bg-primary/30 text-primary dark:text-primary font-bold"
-                    : "border-gray-200 dark:border-border hover:bg-muted/50 text-foreground",
+                    ? "border-primary bg-primary/10 dark:bg-primary/30 text-primary dark:text-primary font-bold"
+                    : "border-border dark:border-border hover:bg-muted/50 text-foreground",
                 ].join(" ")}
               >
                 <span className="truncate">{intent.label}</span>

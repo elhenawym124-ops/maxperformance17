@@ -168,11 +168,11 @@ export default function ReferralSourcesTab() {
                       <Stethoscope className="w-3.5 h-3.5 text-muted-foreground" />
                       {(c.physicians || []).length > 0
                         ? (c.physicians || []).map(p => <span key={p.id} className="px-1.5 py-0.5 rounded bg-muted text-xs">{p.name}</span>)
-                        : <span className="text-gray-400">—</span>}
+                        : <span className="text-muted-foreground">—</span>}
                     </span>
                   </td>
                   <td className="py-3 px-4">
-                    <span className={`px-2 py-0.5 rounded-full text-xs ${c.isActive === false ? "bg-red-100 text-destructive dark:bg-destructive/40 dark:text-destructive" : "bg-green-100 text-success dark:bg-success/40 dark:text-success"}`}>
+                    <span className={`px-2 py-0.5 rounded-full text-xs ${c.isActive === false ? "bg-destructive text-destructive dark:bg-destructive/40 dark:text-destructive" : "bg-success text-success dark:bg-success/40 dark:text-success"}`}>
                       {c.isActive === false ? t("radiology.referralSources.inactive") : t("radiology.referralSources.active")}
                     </span>
                   </td>
@@ -238,7 +238,7 @@ export default function ReferralSourcesTab() {
                     <p className="text-xs text-muted-foreground py-2">{t("radiology.referralSources.noPhysiciansAvailable")}</p>
                   ) : physicians.map(p => (
                     <label key={p.id} className="flex items-center gap-2 py-1 text-sm cursor-pointer">
-                      <input type="checkbox" checked={selectedPhysicianIds.includes(p.id)} onChange={() => togglePhysician(p.id)} className="accent-blue-600" />
+                      <input type="checkbox" checked={selectedPhysicianIds.includes(p.id)} onChange={() => togglePhysician(p.id)} className="accent-primary" />
                       {p.name}
                     </label>
                   ))}

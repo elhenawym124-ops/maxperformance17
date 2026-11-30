@@ -27,14 +27,14 @@ export const PayrollAutoStatusBar: React.FC<PayrollAutoStatusBarProps> = ({ auto
           <Clock className="h-3.5 w-3.5 text-warning" />
           <span>معامل الغياب:</span>
           <span className="font-semibold text-white">{autoStatus.absencePenaltyRate}x</span>
-          <span className="text-slate-400">({autoStatus.workingHoursPerDay}س/يوم)</span>
+          <span className="text-muted-foreground">({autoStatus.workingHoursPerDay}س/يوم)</span>
         </div>
       </div>
       <div className="flex items-center gap-2">
-        <Badge variant="outline" className="bg-emerald-950/60 border-success/30 text-success text-[11px] tabular-nums">
+        <Badge variant="outline" className="bg-success/60 border-success/30 text-success text-[11px] tabular-nums">
           {autoStatus.stats?.attendanceCount || 0} سجل حضور مسجل
         </Badge>
-        <Badge variant="outline" className="bg-slate-800 border-border text-muted-foreground text-[11px] tabular-nums">
+        <Badge variant="outline" className="bg-muted border-border text-muted-foreground text-[11px] tabular-nums">
           {autoStatus.stats?.draftCount || 0} مسودة جاهزة
         </Badge>
       </div>

@@ -64,10 +64,10 @@ export const EditPromotionEmployeeSidebar: React.FC<
             </div>
 
             {selectedEmployee && (
-              <div className="bg-gray-50 p-4 rounded-xl flex items-center gap-4 mt-4 border border-border">
+              <div className="bg-muted p-4 rounded-xl flex items-center gap-4 mt-4 border border-border">
                 <Avatar className="h-16 w-16 border-2 border-white shadow-sm">
                   <AvatarImage src={selectedEmployee.avatar} />
-                  <AvatarFallback className="bg-blue-100 text-primary text-xl font-bold">
+                  <AvatarFallback className="bg-primary text-primary text-xl font-bold">
                     {selectedEmployee.firstName?.[0]}
                     {selectedEmployee.lastName?.[0]}
                   </AvatarFallback>
@@ -92,19 +92,19 @@ export const EditPromotionEmployeeSidebar: React.FC<
       {increaseStats && (
         <Card className="bg-gradient-to-br from-success to-success border-success">
           <CardContent className="p-6">
-            <h3 className="text-green-800 font-semibold mb-2 flex items-center gap-2">
+            <h3 className="text-success font-semibold mb-2 flex items-center gap-2">
               <DollarSign className="h-5 w-5" />
               تحليل الراتب
             </h3>
             <div className="space-y-1">
               <div className="flex justify-between text-sm">
-                <span className="text-gray-600">الزيادة المقترحة:</span>
+                <span className="text-foreground">الزيادة المقترحة:</span>
                 <span className="font-bold text-success font-mono tabular-nums dir-ltr">
                   +{increaseStats.diff.toLocaleString()}
                 </span>
               </div>
               <div className="flex justify-between text-sm">
-                <span className="text-gray-600">نسبة الزيادة:</span>
+                <span className="text-foreground">نسبة الزيادة:</span>
                 <span className="font-bold text-success font-mono tabular-nums dir-ltr">
                   {increaseStats.percent.toFixed(2)}%
                 </span>

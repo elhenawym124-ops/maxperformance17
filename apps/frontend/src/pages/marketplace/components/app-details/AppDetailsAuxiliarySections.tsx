@@ -123,7 +123,7 @@ export const AppDetailsAuxiliarySections: React.FC<AppDetailsAuxiliarySectionsPr
             <section className="rounded-xl border border-warning/20 bg-warning/5 p-5 text-right">
               <h3 className="text-foreground mb-3 flex items-center justify-end gap-2 font-bold">
                 <span>متطلبات التشغيل</span>
-                <AlertCircle size={19} className="text-amber-600" />
+                <AlertCircle size={19} className="text-warning" />
               </h3>
               <ul className="space-y-2">
                 {normalizedRequiredApps.map(
@@ -265,7 +265,7 @@ export const AppDetailsAuxiliarySections: React.FC<AppDetailsAuxiliarySectionsPr
                 )}
                 {app.developer.averageRating && (
                   <span className="inline-flex items-center gap-0.5 tabular-nums font-mono">
-                    <Star size={10} className="fill-amber-400 text-warning" />
+                    <Star size={10} className="fill-warning text-warning" />
                     {app.developer.averageRating.toFixed(1)}
                   </span>
                 )}

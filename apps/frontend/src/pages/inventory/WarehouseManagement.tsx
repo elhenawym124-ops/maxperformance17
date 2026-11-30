@@ -32,10 +32,10 @@ interface WarehouseItem {
 }
 
 const TYPE_CONFIG: Record<string, { label: string; icon: any; color: string }> = {
-  main: { label: "مستودع رئيسي", icon: Building2, color: "bg-blue-500/10 text-primary dark:text-primary border-primary/20" },
-  cold: { label: "تبريد وتجميد", icon: Snowflake, color: "bg-cyan-500/10 text-info dark:text-info border-info/20" },
-  secondary: { label: "مستودع فرعي", icon: Boxes, color: "bg-indigo-500/10 text-primary dark:text-primary border-primary/20" },
-  fulfillment: { label: "مركز شحن وتجهيز", icon: Truck, color: "bg-purple-500/10 text-primary dark:text-primary border-primary/20" },
+  main: { label: "مستودع رئيسي", icon: Building2, color: "bg-primary/10 text-primary dark:text-primary border-primary/20" },
+  cold: { label: "تبريد وتجميد", icon: Snowflake, color: "bg-info/10 text-info dark:text-info border-info/20" },
+  secondary: { label: "مستودع فرعي", icon: Boxes, color: "bg-primary/10 text-primary dark:text-primary border-primary/20" },
+  fulfillment: { label: "مركز شحن وتجهيز", icon: Truck, color: "bg-primary/10 text-primary dark:text-primary border-primary/20" },
 };
 
 const WarehouseManagement: React.FC = () => {
@@ -108,9 +108,9 @@ const WarehouseManagement: React.FC = () => {
   }, [warehouses, search]);
 
   const cards = [
-    { title: "إجمالي المستودعات", val: warehouses.length, icon: Warehouse, color: "text-blue-500", sub: "موزعة بالمناطق" },
-    { title: "المستودعات النشطة", val: activeCount, icon: CheckCircle2, color: "text-emerald-500", sub: "جاهزة للاستقبال والشحن" },
-    { title: "إجمالي السعة", val: totalCap.toLocaleString("en-US"), icon: Boxes, color: "text-indigo-500", sub: "وحدة تخزينية كلية" },
+    { title: "إجمالي المستودعات", val: warehouses.length, icon: Warehouse, color: "text-primary", sub: "موزعة بالمناطق" },
+    { title: "المستودعات النشطة", val: activeCount, icon: CheckCircle2, color: "text-success", sub: "جاهزة للاستقبال والشحن" },
+    { title: "إجمالي السعة", val: totalCap.toLocaleString("en-US"), icon: Boxes, color: "text-primary", sub: "وحدة تخزينية كلية" },
     { title: "متوسط السعة", val: warehouses.length > 0 ? Math.round(totalCap / warehouses.length).toLocaleString("en-US") : "0", icon: Layers, color: "text-primary", sub: "وحدة لكل منشأة" },
   ];
 
@@ -196,7 +196,7 @@ const WarehouseManagement: React.FC = () => {
                       <div className="flex items-center gap-1.5 text-xs text-muted-foreground mb-3"><MapPin className="h-3.5 w-3.5 shrink-0" /><span className="truncate">{w.location || "الموقع غير محدد"}</span></div>
                     </div>
                     <div className="pt-3 border-t border-border/60 flex items-center justify-between text-xs">
-                      <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-medium ${w.isActive ? "bg-emerald-100 text-success dark:bg-success/30 dark:text-success" : "bg-muted text-muted-foreground"}`}>
+                      <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-medium ${w.isActive ? "bg-success text-success dark:bg-success/30 dark:text-success" : "bg-muted text-muted-foreground"}`}>
                         {w.isActive ? <CheckCircle2 className="h-3 w-3" /> : <XCircle className="h-3 w-3" />} {w.isActive ? "نشط" : "معطل"}
                       </span>
                       <span className="font-mono text-muted-foreground text-[11px]">السعة: <strong className="text-foreground">{w.capacity ? w.capacity.toLocaleString("en-US") : "غير محدد"}</strong></span>

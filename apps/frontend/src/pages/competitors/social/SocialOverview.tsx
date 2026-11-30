@@ -128,14 +128,14 @@ export default function SocialOverview() {
   const getSentimentTag = (sentiment: string) => {
     if (sentiment === 'positive') {
       return (
-        <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-success/10 text-success dark:text-emerald-400 border border-success/20">
+        <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-success/10 text-success dark:text-success border border-success/20">
           {t('competitors.sentiment.positive')}
         </span>
       );
     }
     if (sentiment === 'negative') {
       return (
-        <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-destructive/10 text-destructive dark:text-rose-400 border border-destructive/20">
+        <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-destructive/10 text-destructive dark:text-destructive border border-destructive/20">
           {t('competitors.sentiment.negative')}
         </span>
       );
@@ -221,7 +221,7 @@ export default function SocialOverview() {
                   </div>
                   <span className={`text-[10px] font-mono px-2 py-0.5 rounded-full border ${
                     profile.isActive
-                      ? 'bg-success/10 text-success dark:text-emerald-400 border-success/20'
+                      ? 'bg-success/10 text-success dark:text-success border-success/20'
                       : 'bg-muted/40 text-muted-foreground border-border/60'
                   }`}>
                     {profile.isActive ? t('competitors.active') : t('competitors.inactive')}
@@ -326,9 +326,9 @@ export default function SocialOverview() {
                     </div>
 
                     <div className="flex h-2.5 rounded-full overflow-hidden bg-muted/40">
-                      <div className="bg-emerald-500 transition-all" style={{ width: `${posPct}%` }} />
-                      <div className="bg-slate-400 transition-all" style={{ width: `${neuPct}%` }} />
-                      <div className="bg-rose-500 transition-all" style={{ width: `${negPct}%` }} />
+                      <div className="bg-success transition-all" style={{ width: `${posPct}%` }} />
+                      <div className="bg-muted transition-all" style={{ width: `${neuPct}%` }} />
+                      <div className="bg-destructive transition-all" style={{ width: `${negPct}%` }} />
                     </div>
 
                     <div className="flex justify-between text-[10px] font-mono text-muted-foreground pt-1">

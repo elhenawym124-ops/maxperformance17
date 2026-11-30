@@ -66,7 +66,7 @@ export const LoyaltyCustomersTab: React.FC<LoyaltyCustomersTabProps> = ({
       ) : (
         <div className="overflow-x-auto rounded-xl border border-border dark:border-border">
           <table className="min-w-full divide-y divide-border dark:divide-border text-right">
-            <thead className="bg-gray-50 dark:bg-muted">
+            <thead className="bg-muted dark:bg-muted">
               <tr>
                 <th className="px-6 py-3 text-right text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                   العميل

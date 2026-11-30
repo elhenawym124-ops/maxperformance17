@@ -167,7 +167,7 @@ export const UnifiedEnginesListView: React.FC<UnifiedEnginesListViewProps> = ({
                       {missingTemplate && (
                         <Badge
                           variant="outline"
-                          className="gap-1 border-amber-500/20 bg-amber-500/10 text-[10px] text-amber-600 dark:text-amber-400"
+                          className="gap-1 border-warning/20 bg-warning/10 text-[10px] text-warning dark:text-warning"
                         >
                           <AlertTriangle className="size-3" />
                           <span>بدون قالب مربوط</span>

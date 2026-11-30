@@ -25,7 +25,7 @@ export function InspectorStatusBanner({ caseData }: InspectorStatusBannerProps) 
 
   const statusMeta = CASE_STATUS_MAP[caseData.status] ?? {
     label: caseData.status,
-    color: "bg-blue-100 text-primary dark:bg-primary/40 dark:text-primary",
+    color: "bg-primary text-primary dark:bg-primary/40 dark:text-primary",
   };
 
   return (
@@ -47,7 +47,7 @@ export function InspectorStatusBanner({ caseData }: InspectorStatusBannerProps) 
           <span>متأخر {daysOverdue} يوم</span>
         </span>
       ) : caseData.dueDate ? (
-        <span className="text-slate-500 dark:text-muted-foreground flex items-center gap-1 font-medium">
+        <span className="text-muted-foreground dark:text-muted-foreground flex items-center gap-1 font-medium">
           <Clock className="w-3.5 h-3.5 text-primary" />
           <span>تسليم: {fmtDate(caseData.dueDate)}</span>
         </span>

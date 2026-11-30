@@ -22,7 +22,7 @@ export function InspectorTechnicalSpecs({
 
       <div className="grid grid-cols-2 gap-2 text-[11px]">
         <div>
-          <span className="text-slate-400 block text-[10px]">الأسنان والوحدات:</span>
+          <span className="text-muted-foreground block text-[10px]">الأسنان والوحدات:</span>
           <span className="font-bold text-foreground dark:text-muted-foreground">
             {caseData.teeth
               ? `الأسنان: ${caseData.teeth}`
@@ -31,14 +31,14 @@ export function InspectorTechnicalSpecs({
         </div>
 
         <div>
-          <span className="text-slate-400 block text-[10px]">اللون (Shade):</span>
+          <span className="text-muted-foreground block text-[10px]">اللون (Shade):</span>
           <span className="font-bold text-foreground dark:text-muted-foreground">
             {caseData.shade || "غير محدد"}
           </span>
         </div>
 
         <div>
-          <span className="text-slate-400 block text-[10px]">الخامة / المادة:</span>
+          <span className="text-muted-foreground block text-[10px]">الخامة / المادة:</span>
           <span className="font-bold text-foreground dark:text-muted-foreground">
             {caseData.material || "غير محدد"}
             {caseData.materialBrand ? ` (${caseData.materialBrand})` : ""}
@@ -46,7 +46,7 @@ export function InspectorTechnicalSpecs({
         </div>
 
         <div>
-          <span className="text-slate-400 block text-[10px]">فترة الضمان:</span>
+          <span className="text-muted-foreground block text-[10px]">فترة الضمان:</span>
           <span className="font-bold text-foreground dark:text-muted-foreground">
             {caseData.warrantyYears
               ? `${caseData.warrantyYears} سنوات`

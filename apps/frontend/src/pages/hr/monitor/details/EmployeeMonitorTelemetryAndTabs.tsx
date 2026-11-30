@@ -164,10 +164,10 @@ export const EmployeeMonitorTelemetryAndTabs: React.FC<
                   <span
                     className={`inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-bold font-mono tabular-nums ${
                       data.summary.lateStartMinutes <= 15
-                        ? "bg-emerald-50 text-success dark:bg-success/10 dark:text-success"
+                        ? "bg-success/10 text-success dark:bg-success/10 dark:text-success"
                         : data.summary.lateStartMinutes < 30
-                          ? "bg-amber-50 text-warning dark:bg-warning/10 dark:text-warning"
-                          : "bg-rose-50 text-destructive dark:bg-destructive/15 dark:text-destructive"
+                          ? "bg-warning/10 text-warning dark:bg-warning/10 dark:text-warning"
+                          : "bg-destructive/10 text-destructive dark:bg-destructive/15 dark:text-destructive"
                     }`}
                   >
                     {data.summary.lateStartMinutes <= 0
@@ -208,7 +208,7 @@ export const EmployeeMonitorTelemetryAndTabs: React.FC<
           onClick={() => onSelectTab("tasks")}
           className={`flex items-center gap-1.5 rounded-t-lg border-b-2 px-3 py-2 font-semibold transition ${
             activeTab === "tasks"
-              ? "border-emerald-500 text-success dark:text-success bg-success/10"
+              ? "border-success text-success dark:text-success bg-success/10"
               : "border-transparent text-muted-foreground hover:text-foreground hover:bg-muted dark:hover:bg-muted"
           }`}
         >
@@ -223,7 +223,7 @@ export const EmployeeMonitorTelemetryAndTabs: React.FC<
           onClick={() => onSelectTab("timeline")}
           className={`flex items-center gap-1.5 rounded-t-lg border-b-2 px-3 py-2 font-semibold transition ${
             activeTab === "timeline"
-              ? "border-sky-500 text-info dark:text-info bg-info/10"
+              ? "border-info text-info dark:text-info bg-info/10"
               : "border-transparent text-muted-foreground hover:text-foreground hover:bg-muted dark:hover:bg-muted"
           }`}
         >
@@ -240,7 +240,7 @@ export const EmployeeMonitorTelemetryAndTabs: React.FC<
           onClick={() => onSelectTab("apps")}
           className={`flex items-center gap-1.5 rounded-t-lg border-b-2 px-3 py-2 font-semibold transition ${
             activeTab === "apps"
-              ? "border-purple-500 text-primary dark:text-primary bg-primary/10"
+              ? "border-primary text-primary dark:text-primary bg-primary/10"
               : "border-transparent text-muted-foreground hover:text-foreground hover:bg-muted dark:hover:bg-muted"
           }`}
         >

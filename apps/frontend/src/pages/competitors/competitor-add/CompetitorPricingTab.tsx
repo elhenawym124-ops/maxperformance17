@@ -23,7 +23,7 @@ export const CompetitorPricingTab: React.FC<CompetitorPricingTabProps> = ({
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <DollarSign size={18} className="text-emerald-500" />
+            <DollarSign size={18} className="text-success" />
             {t('competitors.pricing') || 'الأسعار'}
           </CardTitle>
         </CardHeader>
@@ -78,7 +78,7 @@ export const CompetitorPricingTab: React.FC<CompetitorPricingTabProps> = ({
                   value={formData.monthlyPrice}
                   onChange={e => handleInputChange('monthlyPrice', e.target.value)}
                   placeholder={t('competitors.pricePlaceholder')}
-                  className="ltr:pl-7 rtl:pr-7 tabular-nums"
+                  className="ltr:ps-7 rtl:pe-7 tabular-nums"
                 />
                 <span className="absolute top-1/2 -translate-y-1/2 ltr:left-2.5 rtl:right-2.5 text-xs text-muted-foreground font-mono">
                   {formData.currency || 'EGP'}
@@ -93,7 +93,7 @@ export const CompetitorPricingTab: React.FC<CompetitorPricingTabProps> = ({
                   value={formData.yearlyPrice}
                   onChange={e => handleInputChange('yearlyPrice', e.target.value)}
                   placeholder={t('competitors.pricePlaceholder')}
-                  className="ltr:pl-7 rtl:pr-7 tabular-nums"
+                  className="ltr:ps-7 rtl:pe-7 tabular-nums"
                 />
                 <span className="absolute top-1/2 -translate-y-1/2 ltr:left-2.5 rtl:right-2.5 text-xs text-muted-foreground font-mono">
                   {formData.currency || 'EGP'}

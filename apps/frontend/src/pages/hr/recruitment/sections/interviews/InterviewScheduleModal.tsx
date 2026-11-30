@@ -271,7 +271,7 @@ export const InterviewScheduleModal: React.FC<InterviewScheduleModalProps> = ({
                   </div>
                   <div className="flex flex-wrap gap-2 min-h-[40px]">
                     {newInterview.interviewers.length === 0 && (
-                      <p className="text-gray-400 text-sm italic py-2">
+                      <p className="text-muted-foreground text-sm italic py-2">
                         لم يتم إضافة أعضاء بعد...
                       </p>
                     )}

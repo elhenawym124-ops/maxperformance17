@@ -52,10 +52,10 @@ const GENDER_LABEL: Record<string, string> = { male: "radiology.gender.male", fe
 const STATUS_LABEL: Record<string, string> = { ACTIVE: "radiology.patients.active", INACTIVE: "radiology.patients.inactive", REVIEW: "radiology.patients.underReview" };
 
 const statusColor = (status?: string, isActive?: boolean): string => {
-  if (status === "ACTIVE" || isActive) return "bg-green-100 text-success dark:bg-success/40 dark:text-success";
-  if (status === "INACTIVE" || isActive === false) return "bg-gray-100 text-foreground dark:bg-muted dark:text-muted-foreground";
-  if (status === "REVIEW") return "bg-yellow-100 text-warning dark:bg-warning/40 dark:text-warning";
-  return "bg-green-100 text-success dark:bg-success/40 dark:text-success";
+  if (status === "ACTIVE" || isActive) return "bg-success text-success dark:bg-success/40 dark:text-success";
+  if (status === "INACTIVE" || isActive === false) return "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground";
+  if (status === "REVIEW") return "bg-warning text-warning dark:bg-warning/40 dark:text-warning";
+  return "bg-success text-success dark:bg-success/40 dark:text-success";
 };
 
 export default function RadiologyPatientsTab() {
@@ -278,7 +278,7 @@ export default function RadiologyPatientsTab() {
                       </button>
                       <button onClick={() => openEdit(p)} className="p-1.5 text-primary dark:text-primary hover:bg-primary/10 dark:hover:bg-primary/30 rounded" title={t("radiology.edit")}><Pencil className="w-4 h-4" /></button>
                       <button onClick={() => { setMergeTargetId(""); setMergeSource(p); }} className="p-1.5 text-warning dark:text-warning hover:bg-warning/10 dark:hover:bg-warning/30 rounded" title={t("radiology.patients.merge")}><GitMerge className="w-4 h-4" /></button>
-                      <button onClick={() => toggle(p)} className={`p-1.5 rounded ${p.isActive ? "text-gray-500 hover:bg-muted" : "text-green-500 hover:bg-success/10 dark:hover:bg-success/30"}`} title={p.isActive ? t("radiology.patients.deactivate") : t("radiology.patients.activate")}><Check className="w-4 h-4" /></button>
+                      <button onClick={() => toggle(p)} className={`p-1.5 rounded ${p.isActive ? "text-muted-foreground hover:bg-muted" : "text-success hover:bg-success/10 dark:hover:bg-success/30"}`} title={p.isActive ? t("radiology.patients.deactivate") : t("radiology.patients.activate")}><Check className="w-4 h-4" /></button>
                       <button onClick={() => remove(p)} disabled={deletingId === p.id} className="p-1.5 text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/30 rounded" title={t("radiology.delete")}><Trash2 className="w-4 h-4" /></button>
                     </div>
                   </td>
@@ -301,7 +301,7 @@ export default function RadiologyPatientsTab() {
       )}
 
       <p className="text-sm text-muted-foreground">
-        {t("radiology.patients.subtitle")} <a href="/radiology/schedule" className="text-blue-600 dark:text-primary">{t("radiology.patients.scheduleLink")}</a>.
+        {t("radiology.patients.subtitle")} <a href="/radiology/schedule" className="text-primary dark:text-primary">{t("radiology.patients.scheduleLink")}</a>.
       </p>
 
       {modal !== undefined && <PatientModal patient={modal || null} onClose={closeModal} onSave={save} />}
@@ -358,16 +358,16 @@ export default function RadiologyPatientsTab() {
                             <td className="py-2 px-3 max-w-[240px]">
                               {s.report?.reportStatus ? (
                                 <div className="truncate" title={s.report?.reportText || s.report?.reportStatus}>
-                                  <span className="text-blue-600 dark:text-primary">{s.report?.reportStatus}</span>
+                                  <span className="text-primary dark:text-primary">{s.report?.reportStatus}</span>
                                   {s.report?.reportText ? <span className="text-muted-foreground"> — {s.report.reportText.slice(0, 60)}{s.report.reportText.length > 60 ? "…" : ""}</span> : null}
                                 </div>
-                              ) : <span className="text-gray-400">—</span>}
+                              ) : <span className="text-muted-foreground">—</span>}
                             </td>
                             <td className="py-2 px-3 whitespace-nowrap">
                               {Number(s.paidAmount || 0) > 0 ? (
-                                <span className="text-green-600 dark:text-success">{Number(s.paidAmount).toFixed(0)} {t("radiology.currency")}</span>
+                                <span className="text-success dark:text-success">{Number(s.paidAmount).toFixed(0)} {t("radiology.currency")}</span>
                               ) : (
-                                <span className="text-gray-400">0 {t("radiology.currency")}</span>
+                                <span className="text-muted-foreground">0 {t("radiology.currency")}</span>
                               )}
                               {s.paymentStatus && s.paymentStatus !== "UNPAID" && s.paymentStatus !== "PAID" ? (
                                 <span className="text-xs text-warning dark:text-warning"> ({s.paymentStatus})</span>

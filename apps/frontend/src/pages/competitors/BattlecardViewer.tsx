@@ -56,7 +56,7 @@ const DiffBadge = ({ value }: { value: string | null }) => {
   const num = parseFloat(value);
   if (num > 0) {
     return (
-      <span className="inline-flex items-center gap-0.5 text-[11px] font-mono font-medium px-2 py-0.5 rounded-full bg-destructive/10 text-destructive dark:text-rose-400 border border-destructive/20">
+      <span className="inline-flex items-center gap-0.5 text-[11px] font-mono font-medium px-2 py-0.5 rounded-full bg-destructive/10 text-destructive dark:text-destructive border border-destructive/20">
         <TrendingUp size={12} />
         <span>+{value}%</span>
       </span>
@@ -64,7 +64,7 @@ const DiffBadge = ({ value }: { value: string | null }) => {
   }
   if (num < 0) {
     return (
-      <span className="inline-flex items-center gap-0.5 text-[11px] font-mono font-medium px-2 py-0.5 rounded-full bg-success/10 text-success dark:text-emerald-400 border border-success/20">
+      <span className="inline-flex items-center gap-0.5 text-[11px] font-mono font-medium px-2 py-0.5 rounded-full bg-success/10 text-success dark:text-success border border-success/20">
         <TrendingDown size={12} />
         <span>{value}%</span>
       </span>
@@ -193,7 +193,7 @@ const BattlecardViewer: React.FC = () => {
             <div className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider">
               Their Live Ads
             </div>
-            <div className="text-2xl font-bold font-mono tabular-nums text-sky-600 dark:text-sky-400 mt-1">
+            <div className="text-2xl font-bold font-mono tabular-nums text-info dark:text-info mt-1">
               {data.metrics.theirAds}
             </div>
             <div className="text-[10px] text-muted-foreground mt-0.5">Tracked creative campaigns</div>
@@ -203,7 +203,7 @@ const BattlecardViewer: React.FC = () => {
             <div className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider">
               {t("competitors.battlecard.yourProduct")}
             </div>
-            <div className="text-2xl font-bold font-mono tabular-nums text-success dark:text-emerald-400 mt-1">
+            <div className="text-2xl font-bold font-mono tabular-nums text-success dark:text-success mt-1">
               {data.metrics.yourProducts}
             </div>
             <div className="text-[10px] text-muted-foreground mt-0.5">Your store portfolio</div>
@@ -227,7 +227,7 @@ const BattlecardViewer: React.FC = () => {
               <div className="flex items-center gap-2">
                 <span className="text-xs font-bold text-foreground">هيكل أسعار المنافس المعتمد (Baseline Pricing)</span>
                 {data.competitor.structuredPricing.cycle && (
-                  <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-success/10 text-success dark:text-emerald-400 border border-success/20 font-semibold">
+                  <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-success/10 text-success dark:text-success border border-success/20 font-semibold">
                     {data.competitor.structuredPricing.cycle === 'yearly' ? 'سنوي (Yearly)' : data.competitor.structuredPricing.cycle === 'one_time' ? 'دفعة واحدة (One-Time)' : 'شهري (Monthly)'}
                   </span>
                 )}
@@ -251,7 +251,7 @@ const BattlecardViewer: React.FC = () => {
                 </div>
               </div>
               {data.competitor.yearlyPrice && (
-                <div className="text-end border-r border-border/60 pr-3">
+                <div className="text-end border-r border-border/60 pe-3">
                   <div className="text-[10px] text-muted-foreground uppercase font-mono">الاشتراك السنوي</div>
                   <div className="text-base font-bold font-mono tabular-nums text-foreground">
                     {`${Number(data.competitor.yearlyPrice).toFixed(2)} ${data.competitor.structuredPricing.currency || 'EGP'}`}
@@ -339,14 +339,14 @@ const BattlecardViewer: React.FC = () => {
                 {t("competitors.noGaps")}
               </div>
             ) : (
-              <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
+              <div className="space-y-2 max-h-64 overflow-y-auto pe-1">
                 {data.gaps.map((gap, idx) => (
                   <div
                     key={idx}
                     className="flex items-center justify-between p-2.5 rounded-lg bg-muted/20 border border-border/40 text-xs"
                   >
-                    <span className="font-medium text-foreground truncate pr-2">{gap.name}</span>
-                    <span className="font-mono tabular-nums font-bold text-warning dark:text-amber-400 shrink-0">
+                    <span className="font-medium text-foreground truncate pe-2">{gap.name}</span>
+                    <span className="font-mono tabular-nums font-bold text-warning dark:text-warning shrink-0">
                       {gap.price != null ? Number(gap.price).toFixed(2) : "--"}
                     </span>
                   </div>
@@ -381,7 +381,7 @@ const BattlecardViewer: React.FC = () => {
                     <div className="text-[10px] text-muted-foreground uppercase font-mono">
                       {t("competitors.priceChanges")}
                     </div>
-                    <div className="text-xl font-bold font-mono tabular-nums text-warning dark:text-amber-400 mt-1">
+                    <div className="text-xl font-bold font-mono tabular-nums text-warning dark:text-warning mt-1">
                       {(data.reportInsights as any).priceChanges}
                     </div>
                   </div>

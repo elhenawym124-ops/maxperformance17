@@ -58,7 +58,7 @@ export const ApplicantModals: React.FC<ApplicantModalsProps> = ({
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-sm font-medium text-foreground mb-2">
-                      الاسم الكامل <span className="text-red-500">*</span>
+                      الاسم الكامل <span className="text-destructive">*</span>
                     </label>
                     <input
                       type="text"
@@ -76,7 +76,7 @@ export const ApplicantModals: React.FC<ApplicantModalsProps> = ({
 
                   <div>
                     <label className="block text-sm font-medium text-foreground mb-2">
-                      البريد الإلكتروني <span className="text-red-500">*</span>
+                      البريد الإلكتروني <span className="text-destructive">*</span>
                     </label>
                     <input
                       type="email"
@@ -113,7 +113,7 @@ export const ApplicantModals: React.FC<ApplicantModalsProps> = ({
                   <div>
                     <label className="block text-sm font-medium text-foreground mb-2">
                       الوظيفة المتقدم لها{" "}
-                      <span className="text-red-500">*</span>
+                      <span className="text-destructive">*</span>
                     </label>
                     <select
                       value={newApplicant.jobId}

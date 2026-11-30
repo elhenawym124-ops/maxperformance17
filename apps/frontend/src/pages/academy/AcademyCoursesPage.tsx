@@ -163,7 +163,7 @@ export default function AcademyCoursesPage() {
       </div>
 
       {error && (
-        <div className="p-3.5 rounded-2xl bg-destructive/10 border border-destructive/20 text-destructive text-xs sm:text-sm flex items-center gap-2">
+        <div className="p-3.5 rounded-xl bg-destructive/10 border border-destructive/20 text-destructive text-xs sm:text-sm flex items-center gap-2">
           <AlertCircle className="w-4 h-4 flex-shrink-0" />
           <span>{error}</span>
         </div>
@@ -197,12 +197,12 @@ export default function AcademyCoursesPage() {
       {/* Content Area */}
       <div>
         {loading ? (
-          <div className="py-24 text-center space-y-2 bg-card border border-border/70 rounded-2xl p-8">
+          <div className="py-24 text-center space-y-2 bg-card border border-border/70 rounded-xl p-8">
             <Loader2 className="w-8 h-8 animate-spin mx-auto text-primary" />
             <p className="text-xs sm:text-sm text-muted-foreground">جاري تحميل الدورات التدريبية...</p>
           </div>
         ) : filteredCourses.length === 0 ? (
-          <div className="p-8 sm:p-14 rounded-2xl bg-card border border-dashed border-border/80 text-center max-w-xl mx-auto space-y-3 shadow-xs">
+          <div className="p-8 sm:p-14 rounded-xl bg-card border border-dashed border-border/80 text-center max-w-xl mx-auto space-y-3 shadow-xs">
             <div className="w-12 h-12 rounded-xl bg-primary/10 text-primary flex items-center justify-center mx-auto">
               <BookOpen className="w-6 h-6" />
             </div>
@@ -231,7 +231,7 @@ export default function AcademyCoursesPage() {
             {filteredCourses.map((course) => (
               <div
                 key={course.id}
-                className="group rounded-2xl bg-card border border-border/70 hover:border-border transition-colors overflow-hidden shadow-xs flex flex-col justify-between"
+                className="group rounded-xl bg-card border border-border/70 hover:border-border transition-colors overflow-hidden shadow-xs flex flex-col justify-between"
               >
                 <div className="p-4 sm:p-5 space-y-3">
                   <div className="flex items-center justify-between gap-2">

@@ -69,7 +69,7 @@ export const PositionFormDialog: React.FC<PositionFormDialogProps> = ({
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label>
-                عنوان المنصب <span className="text-red-500">*</span>
+                عنوان المنصب <span className="text-destructive">*</span>
               </Label>
               <Input
                 placeholder="مثال: مدير تسويق"

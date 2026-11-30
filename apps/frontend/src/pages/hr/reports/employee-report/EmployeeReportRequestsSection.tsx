@@ -20,7 +20,7 @@ export const EmployeeReportRequestsSection: React.FC<
   return (
     <>
       {report.leaves?.requests && report.leaves.requests.length > 0 && (
-        <Card className="dark:bg-gray-800 dark:border-border border-none shadow-sm">
+        <Card className="dark:dark:bg-muted dark:border-border border-none shadow-sm">
           <CardHeader className="border-b dark:border-border bg-muted dark:bg-muted">
             <CardTitle className="flex items-center gap-2 text-lg">
               <Calendar className="h-5 w-5 text-primary dark:text-primary" />
@@ -58,7 +58,7 @@ export const EmployeeReportRequestsSection: React.FC<
                         </p>
                       )}
                     </div>
-                    <Badge variant="outline" className="dark:border-gray-600">
+                    <Badge variant="outline" className="dark:dark:border-border">
                       <span className="font-mono tabular-nums">
                         {leave.days}
                       </span>{" "}
@@ -73,7 +73,7 @@ export const EmployeeReportRequestsSection: React.FC<
       )}
 
       {report.advances?.requests && report.advances.requests.length > 0 && (
-        <Card className="dark:bg-gray-800 dark:border-border border-none shadow-sm">
+        <Card className="dark:dark:bg-muted dark:border-border border-none shadow-sm">
           <CardHeader className="border-b dark:border-border bg-muted dark:bg-muted">
             <CardTitle className="flex items-center gap-2 text-lg">
               <DollarSign className="h-5 w-5 text-success dark:text-success" />
@@ -122,7 +122,7 @@ export const EmployeeReportRequestsSection: React.FC<
 
       {report.permissions?.requests &&
         report.permissions.requests.length > 0 && (
-          <Card className="dark:bg-gray-800 dark:border-border border-none shadow-sm">
+          <Card className="dark:dark:bg-muted dark:border-border border-none shadow-sm">
             <CardHeader className="border-b dark:border-border bg-muted dark:bg-muted">
               <CardTitle className="flex items-center gap-2 text-lg">
                 <Clock className="h-5 w-5 text-primary dark:text-primary" />
@@ -170,7 +170,7 @@ export const EmployeeReportRequestsSection: React.FC<
 
       {report.payroll?.manualDeductions &&
         report.payroll.manualDeductions.length > 0 && (
-          <Card className="dark:bg-gray-800 dark:border-border border-none shadow-sm">
+          <Card className="dark:dark:bg-muted dark:border-border border-none shadow-sm">
             <CardHeader className="border-b dark:border-border bg-destructive/50 dark:bg-destructive/10">
               <CardTitle className="flex items-center gap-2 text-lg text-destructive dark:text-destructive">
                 <DollarSign className="h-5 w-5" />

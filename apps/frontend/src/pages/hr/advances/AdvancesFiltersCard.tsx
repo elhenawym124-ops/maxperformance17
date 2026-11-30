@@ -70,7 +70,7 @@ export const AdvancesFiltersCard: React.FC<AdvancesFiltersCardProps> = ({
                 variant={statusFilter === item.key ? "default" : "outline"}
                 className={`text-xs font-semibold rounded-lg ${
                   statusFilter === item.key
-                    ? "bg-slate-900 text-white hover:bg-muted dark:bg-white dark:text-foreground"
+                    ? "bg-muted text-white hover:bg-muted dark:bg-white dark:text-foreground"
                     : "bg-white border-border text-foreground hover:border-border dark:bg-muted dark:border-border dark:text-muted-foreground"
                 }`}
                 onClick={() => onStatusFilterChange(item.key)}
@@ -92,7 +92,7 @@ export const AdvancesFiltersCard: React.FC<AdvancesFiltersCardProps> = ({
               variant={payStatusFilter === item.key ? "default" : "outline"}
               className={`text-xs rounded-lg ${
                 payStatusFilter === item.key
-                  ? "bg-emerald-600 text-white hover:bg-success border-success font-semibold"
+                  ? "bg-success text-white hover:bg-success border-success font-semibold"
                   : "bg-white border-border text-foreground hover:border-border dark:bg-muted dark:border-border dark:text-muted-foreground"
               }`}
               onClick={() => onPayStatusFilterChange(item.key)}

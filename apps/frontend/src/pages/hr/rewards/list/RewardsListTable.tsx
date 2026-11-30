@@ -73,7 +73,7 @@ export const RewardsListTable: React.FC<RewardsListTableProps> = ({
         <h3 className="text-lg font-semibold text-foreground mb-2">
           لا توجد مكافآت
         </h3>
-        <p className="text-gray-600 dark:text-muted-foreground mb-4">
+        <p className="text-foreground dark:text-muted-foreground mb-4">
           لم يتم العثور على أي مكافآت بالفلاتر المحددة
         </p>
         <button
@@ -90,7 +90,7 @@ export const RewardsListTable: React.FC<RewardsListTableProps> = ({
     <div className="bg-card rounded-lg shadow overflow-hidden">
       <div className="overflow-x-auto">
         <table className="min-w-full divide-y divide-border dark:divide-border">
-          <thead className="bg-gray-50 dark:bg-muted">
+          <thead className="bg-muted dark:bg-muted">
             <tr>
               <th className="px-6 py-3 text-right text-xs font-medium text-muted-foreground uppercase">
                 الموظف
@@ -180,7 +180,7 @@ export const RewardsListTable: React.FC<RewardsListTableProps> = ({
                     <div className="flex items-center gap-2">
                       <button
                         onClick={() => onNavigate(`/hr/rewards/${record.id}`)}
-                        className="text-blue-600 hover:text-primary"
+                        className="text-primary hover:text-primary"
                         title="عرض التفاصيل"
                         aria-label="عرض التفاصيل"
                       >
@@ -201,7 +201,7 @@ export const RewardsListTable: React.FC<RewardsListTableProps> = ({
                         <>
                           <button
                             onClick={() => onStatusUpdate(record.id, "approve")}
-                            className="text-green-600 hover:text-success"
+                            className="text-success hover:text-success"
                             title="اعتماد"
                             aria-label="اعتماد"
                           >
@@ -209,7 +209,7 @@ export const RewardsListTable: React.FC<RewardsListTableProps> = ({
                           </button>
                           <button
                             onClick={() => onStatusUpdate(record.id, "reject")}
-                            className="text-orange-600 hover:text-warning"
+                            className="text-warning hover:text-warning"
                             title="رفض"
                             aria-label="رفض"
                           >
@@ -222,7 +222,7 @@ export const RewardsListTable: React.FC<RewardsListTableProps> = ({
                           onClick={() =>
                             onNavigate(`/hr/rewards/edit/${record.id}`)
                           }
-                          className="text-blue-600 hover:text-primary"
+                          className="text-primary hover:text-primary"
                           title="تعديل"
                           aria-label="تعديل"
                         >

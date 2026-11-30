@@ -133,7 +133,7 @@ export const AddEmployeeDialog: React.FC<AddEmployeeDialogProps> = ({
                   setFormData({ ...formData, email: e.target.value })
                 }
                 placeholder="example@company.com"
-                className={hasError(errors, "email") ? "border-red-500" : ""}
+                className={hasError(errors, "email") ? "border-destructive" : ""}
               />
               {hasError(errors, "email") && (
                 <p className="text-sm text-destructive">
@@ -202,7 +202,7 @@ export const AddEmployeeDialog: React.FC<AddEmployeeDialogProps> = ({
                 onChange={(e) =>
                   setFormData({ ...formData, hireDate: e.target.value })
                 }
-                className={hasError(errors, "hireDate") ? "border-red-500" : ""}
+                className={hasError(errors, "hireDate") ? "border-destructive" : ""}
               />
               {hasError(errors, "hireDate") && (
                 <p className="text-sm text-destructive">
@@ -221,7 +221,7 @@ export const AddEmployeeDialog: React.FC<AddEmployeeDialogProps> = ({
                 }
                 placeholder="0.00"
                 className={
-                  hasError(errors, "baseSalary") ? "border-red-500" : ""
+                  hasError(errors, "baseSalary") ? "border-destructive" : ""
                 }
               />
               {hasError(errors, "baseSalary") && (
@@ -240,7 +240,7 @@ export const AddEmployeeDialog: React.FC<AddEmployeeDialogProps> = ({
                 }
                 placeholder={t("employees.nationalIdPlaceholder")}
                 className={
-                  hasError(errors, "nationalId") ? "border-red-500" : ""
+                  hasError(errors, "nationalId") ? "border-destructive" : ""
                 }
               />
               {hasError(errors, "nationalId") && (
@@ -259,7 +259,7 @@ export const AddEmployeeDialog: React.FC<AddEmployeeDialogProps> = ({
                   setFormData({ ...formData, dateOfBirth: e.target.value })
                 }
                 className={
-                  hasError(errors, "dateOfBirth") ? "border-red-500" : ""
+                  hasError(errors, "dateOfBirth") ? "border-destructive" : ""
                 }
               />
               {hasError(errors, "dateOfBirth") && (

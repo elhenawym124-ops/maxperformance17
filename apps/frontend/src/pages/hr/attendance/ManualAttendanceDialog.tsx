@@ -69,7 +69,7 @@ export const ManualAttendanceDialog: React.FC<ManualAttendanceDialogProps> = ({
         <div className="space-y-4 py-4" dir="rtl">
           <div className="space-y-2">
             <Label>
-              الموظف <span className="text-red-500">*</span>
+              الموظف <span className="text-destructive">*</span>
             </Label>
             <select
               value={manualForm.employeeId}
@@ -208,7 +208,7 @@ export const ManualAttendanceDialog: React.FC<ManualAttendanceDialogProps> = ({
           <div className="grid grid-cols-2 gap-4 border-t pt-4">
             <div className="space-y-2">
               <div className="flex items-center justify-between mb-1">
-                <Label className="text-red-600 font-bold">التأخير المعتمد</Label>
+                <Label className="text-destructive font-bold">التأخير المعتمد</Label>
                 <label className="flex items-center gap-1.5 cursor-pointer">
                   <input
                     type="checkbox"
@@ -265,7 +265,7 @@ export const ManualAttendanceDialog: React.FC<ManualAttendanceDialogProps> = ({
 
             <div className="space-y-2">
               <div className="flex items-center justify-between mb-1">
-                <Label className="text-orange-600 font-bold">انصراف مبكر</Label>
+                <Label className="text-warning font-bold">انصراف مبكر</Label>
                 <label className="flex items-center gap-1.5 cursor-pointer">
                   <input
                     type="checkbox"
@@ -345,7 +345,7 @@ export const ManualAttendanceDialog: React.FC<ManualAttendanceDialogProps> = ({
               <Button
                 type="button"
                 variant="outline"
-                className="bg-orange-50 text-warning border-warning hover:bg-warning hover:text-white"
+                className="bg-warning/10 text-warning border-warning hover:bg-warning hover:text-white"
                 onClick={() => onCheckOutNow(manualForm.employeeId)}
               >
                 تسجيل انصراف الآن
@@ -355,7 +355,7 @@ export const ManualAttendanceDialog: React.FC<ManualAttendanceDialogProps> = ({
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             إلغاء
           </Button>
-          <Button onClick={onSubmit} className="bg-blue-600 hover:bg-primary">
+          <Button onClick={onSubmit} className="bg-primary hover:bg-primary">
             {isEditMode ? "حفظ التعديلات" : "تسجيل الحضور"}
           </Button>
         </DialogFooter>

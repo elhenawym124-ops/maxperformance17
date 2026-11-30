@@ -185,7 +185,7 @@ const RewardApplication: React.FC = () => {
         </CardContent>
       </Card>
 
-      <Card className="bg-gray-50 dark:bg-muted">
+      <Card className="bg-muted dark:bg-muted">
         <CardHeader>
           <CardTitle className="text-base">معاينة</CardTitle>
         </CardHeader>

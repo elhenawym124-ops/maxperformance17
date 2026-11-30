@@ -70,7 +70,7 @@ export const ApplicationFormQuestionBuilder: React.FC<
                 <p className="font-medium text-foreground dark:text-white">
                   <span className="font-mono tabular-nums">{index + 1}</span>.{" "}
                   {q.questionText}
-                  {q.isRequired && <span className="text-red-500 me-1">*</span>}
+                  {q.isRequired && <span className="text-destructive me-1">*</span>}
                 </p>
                 <p className="text-sm text-muted-foreground">
                   {
@@ -155,7 +155,7 @@ export const ApplicationFormQuestionBuilder: React.FC<
                     {opt}
                     <button
                       onClick={() => onRemoveOption(i)}
-                      className="text-red-500 hover:text-destructive"
+                      className="text-destructive hover:text-destructive"
                     >
                       <XCircleIcon className="w-4 h-4" />
                     </button>

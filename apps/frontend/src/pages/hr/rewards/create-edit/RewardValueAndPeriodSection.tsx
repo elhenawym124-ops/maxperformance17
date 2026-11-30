@@ -34,15 +34,15 @@ export const RewardValueAndPeriodSection: React.FC<
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <label className="block text-sm font-medium text-foreground mb-2">
-              تاريخ بداية الفترة <span className="text-red-500">*</span>
+              تاريخ بداية الفترة <span className="text-destructive">*</span>
             </label>
             <DateInput
               value={formData.periodStart}
               onChange={(e) => onChange("periodStart", e.target.value)}
               className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary bg-white dark:bg-muted dark:border-border dark:text-white dark:placeholder-muted font-mono tabular-nums ${
                 validationErrors.periodStart
-                  ? "border-red-500"
-                  : "border-gray-300"
+                  ? "border-destructive"
+                  : "border-border"
               }`}
             />
             {validationErrors.periodStart && (
@@ -54,15 +54,15 @@ export const RewardValueAndPeriodSection: React.FC<
 
           <div>
             <label className="block text-sm font-medium text-foreground mb-2">
-              تاريخ نهاية الفترة <span className="text-red-500">*</span>
+              تاريخ نهاية الفترة <span className="text-destructive">*</span>
             </label>
             <DateInput
               value={formData.periodEnd}
               onChange={(e) => onChange("periodEnd", e.target.value)}
               className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary bg-white dark:bg-muted dark:border-border dark:text-white dark:placeholder-muted font-mono tabular-nums ${
                 validationErrors.periodEnd
-                  ? "border-red-500"
-                  : "border-gray-300"
+                  ? "border-destructive"
+                  : "border-border"
               }`}
             />
             {validationErrors.periodEnd && (
@@ -74,15 +74,15 @@ export const RewardValueAndPeriodSection: React.FC<
 
           <div>
             <label className="block text-sm font-medium text-foreground mb-2">
-              الشهر المطبق <span className="text-red-500">*</span>
+              الشهر المطبق <span className="text-destructive">*</span>
             </label>
             <select
               value={formData.appliedMonth}
               onChange={(e) => onChange("appliedMonth", e.target.value)}
               className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary bg-white dark:bg-muted dark:border-border dark:text-white dark:placeholder-muted font-mono tabular-nums ${
                 validationErrors.appliedMonth
-                  ? "border-red-500"
-                  : "border-gray-300"
+                  ? "border-destructive"
+                  : "border-border"
               }`}
             >
               {Array.from({ length: 12 }, (_, i) => i + 1).map((month) => (
@@ -100,7 +100,7 @@ export const RewardValueAndPeriodSection: React.FC<
 
           <div>
             <label className="block text-sm font-medium text-foreground mb-2">
-              السنة المطبقة <span className="text-red-500">*</span>
+              السنة المطبقة <span className="text-destructive">*</span>
             </label>
             <input
               type="number"
@@ -110,8 +110,8 @@ export const RewardValueAndPeriodSection: React.FC<
               onChange={(e) => onChange("appliedYear", e.target.value)}
               className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary bg-white dark:bg-muted dark:border-border dark:text-white dark:placeholder-muted font-mono tabular-nums ${
                 validationErrors.appliedYear
-                  ? "border-red-500"
-                  : "border-gray-300"
+                  ? "border-destructive"
+                  : "border-border"
               }`}
             />
             {validationErrors.appliedYear && (

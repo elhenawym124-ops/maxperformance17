@@ -58,7 +58,7 @@ export function QuickOrderFilesDropzone({
         className={[
           "rounded-xl border-2 border-dashed p-4 text-center cursor-pointer transition",
           dragOver
-            ? "border-blue-500 bg-primary/10 dark:bg-primary/20"
+            ? "border-primary bg-primary/10 dark:bg-primary/20"
             : "border-border hover:border-primary bg-card",
         ].join(" ")}
       >
@@ -85,13 +85,13 @@ export function QuickOrderFilesDropzone({
             return (
               <li
                 key={`${f.name}-${idx}`}
-                className="bg-gray-50 dark:bg-muted rounded-lg px-3 py-1.5 text-xs flex items-center justify-between"
+                className="bg-muted dark:bg-muted rounded-lg px-3 py-1.5 text-xs flex items-center justify-between"
               >
                 <div className="flex items-center gap-2 min-w-0">
                   {fileIcon(f.name)}
                   <span className="truncate">{f.name}</span>
                   <span
-                    className="text-gray-400 shrink-0 font-mono tabular-nums"
+                    className="text-muted-foreground shrink-0 font-mono tabular-nums"
                     dir="ltr"
                   >
                     {fmtBytes(f.size)}

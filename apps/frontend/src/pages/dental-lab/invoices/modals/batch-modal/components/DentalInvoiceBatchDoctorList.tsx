@@ -48,7 +48,7 @@ export const DentalInvoiceBatchDoctorList: React.FC<DentalInvoiceBatchDoctorList
             {selectedStats.doctorsCount} طبيب
           </strong>{" "}
           ({selectedStats.cases} حالة) بإجمالي{" "}
-          <strong className="text-blue-600 dark:text-primary">
+          <strong className="text-primary dark:text-primary">
             {fmtMoney(selectedStats.amount)} ج.م
           </strong>
         </span>
@@ -66,15 +66,15 @@ export const DentalInvoiceBatchDoctorList: React.FC<DentalInvoiceBatchDoctorList
               onClick={() => toggleDoctor(doc.doctorId)}
               className={`p-3 flex items-center justify-between gap-3 cursor-pointer transition-colors ${
                 isSelected
-                  ? "bg-blue-50/60 dark:bg-primary/20"
-                  : "hover:bg-gray-50 dark:hover:bg-muted"
+                  ? "bg-primary/60 dark:bg-primary/20"
+                  : "hover:hover:bg-muted dark:hover:bg-muted"
               }`}
             >
               <div className="flex items-center gap-3">
                 <div
                   className={`w-5 h-5 rounded flex items-center justify-center border transition-colors ${
                     isSelected
-                      ? "bg-blue-600 border-primary text-white"
+                      ? "bg-primary border-primary text-white"
                       : "border-border"
                   }`}
                 >

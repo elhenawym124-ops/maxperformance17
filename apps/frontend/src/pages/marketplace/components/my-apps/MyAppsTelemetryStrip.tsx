@@ -46,7 +46,7 @@ export const MyAppsTelemetryStrip: React.FC<MyAppsTelemetryStripProps> = ({
         className={cn(
           "rounded-xl border p-3.5 sm:p-4 transition-all cursor-pointer select-none",
           statusFilter === "ACTIVE"
-            ? "border-emerald-500/50 bg-success/[0.04] ring-1 ring-success/20 shadow-sm"
+            ? "border-success/50 bg-success/[0.04] ring-1 ring-success/20 shadow-sm"
             : "border-border/40 bg-card/60 hover:bg-card hover:border-border/70"
         )}
       >
@@ -70,7 +70,7 @@ export const MyAppsTelemetryStrip: React.FC<MyAppsTelemetryStripProps> = ({
         className={cn(
           "rounded-xl border p-3.5 sm:p-4 transition-all cursor-pointer select-none",
           statusFilter === "TRIAL"
-            ? "border-amber-500/50 bg-warning/[0.04] ring-1 ring-warning/20 shadow-sm"
+            ? "border-warning/50 bg-warning/[0.04] ring-1 ring-warning/20 shadow-sm"
             : "border-border/40 bg-card/60 hover:bg-card hover:border-border/70"
         )}
       >

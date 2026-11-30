@@ -279,7 +279,7 @@ export const JobPostingDetailsModal: React.FC<JobPostingDetailsModalProps> = ({
                 <h2 className="text-2xl font-bold text-foreground dark:text-white mb-2">
                   {selectedJob.title}
                 </h2>
-                <p className="text-gray-600 dark:text-muted-foreground">
+                <p className="text-foreground dark:text-muted-foreground">
                   {selectedJob.department}
                 </p>
               </div>
@@ -297,7 +297,7 @@ export const JobPostingDetailsModal: React.FC<JobPostingDetailsModalProps> = ({
                 <h3 className="font-bold text-foreground dark:text-white mb-2">
                   الوصف الوظيفي
                 </h3>
-                <p className="text-gray-600 dark:text-muted-foreground">
+                <p className="text-foreground dark:text-muted-foreground">
                   {selectedJob.description}
                 </p>
               </div>
@@ -311,7 +311,7 @@ export const JobPostingDetailsModal: React.FC<JobPostingDetailsModalProps> = ({
                     (req, idx) => (
                       <li
                         key={idx}
-                        className="text-gray-600 dark:text-muted-foreground"
+                        className="text-foreground dark:text-muted-foreground"
                       >
                         {req}
                       </li>
@@ -329,7 +329,7 @@ export const JobPostingDetailsModal: React.FC<JobPostingDetailsModalProps> = ({
                     (resp, idx) => (
                       <li
                         key={idx}
-                        className="text-gray-600 dark:text-muted-foreground"
+                        className="text-foreground dark:text-muted-foreground"
                       >
                         {resp}
                       </li>

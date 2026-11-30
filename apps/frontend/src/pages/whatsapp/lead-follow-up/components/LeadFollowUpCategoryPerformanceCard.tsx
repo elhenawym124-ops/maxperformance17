@@ -60,10 +60,10 @@ export const LeadFollowUpCategoryPerformanceCard: React.FC<
                     className={cn(
                       "font-semibold",
                       cs.replyRate >= 50
-                        ? "text-emerald-600 dark:text-success"
+                        ? "text-success dark:text-success"
                         : cs.replyRate >= 25
-                        ? "text-amber-600 dark:text-warning"
-                        : "text-rose-600 dark:text-destructive"
+                        ? "text-warning dark:text-warning"
+                        : "text-destructive dark:text-destructive"
                     )}
                   >
                     {cs.replyRate}%

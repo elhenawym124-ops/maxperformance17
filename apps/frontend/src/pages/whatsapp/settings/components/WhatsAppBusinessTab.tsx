@@ -209,7 +209,7 @@ export const WhatsAppBusinessTab: React.FC<WhatsAppBusinessTabProps> = ({
                         <Button
                           variant="outline"
                           size="icon"
-                          className="border-rose-300/70 bg-destructive/10 text-destructive hover:bg-destructive/15 dark:border-destructive/40 dark:text-destructive"
+                          className="border-destructive/70 bg-destructive/10 text-destructive hover:bg-destructive/15 dark:border-destructive/40 dark:text-destructive"
                           onClick={() =>
                             setBusinessProfile((previous) => {
                               if (!previous) {

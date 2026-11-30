@@ -47,7 +47,7 @@ export const SettlementTable: React.FC<SettlementTableProps> = ({
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-xs text-right divide-y dark:divide-border tabular-nums">
-            <thead className="bg-gray-50 dark:bg-muted text-foreground font-semibold sticky top-0">
+            <thead className="bg-muted dark:bg-muted text-foreground font-semibold sticky top-0">
               <tr>
                 <th className="py-2.5 px-3 whitespace-nowrap">الطبيب / العيادة</th>
                 <th className="py-2.5 px-3 whitespace-nowrap">رصيد أول المدة</th>
@@ -67,7 +67,7 @@ export const SettlementTable: React.FC<SettlementTableProps> = ({
               {settlements.map((s) => (
                 <tr
                   key={s.doctorId}
-                  className="hover:bg-gray-50 dark:hover:bg-muted transition-colors"
+                  className="hover:hover:bg-muted dark:hover:bg-muted transition-colors"
                 >
                   <td className="py-2.5 px-3">
                     <div className="font-bold text-foreground">
@@ -138,7 +138,7 @@ export const SettlementTable: React.FC<SettlementTableProps> = ({
                         <button
                           type="button"
                           onClick={() => onOpenReopen(s)}
-                          className="p-1.5 text-warning bg-warning/10 hover:bg-warning dark:bg-warning/30 dark:text-warning rounded-lg"
+                          className="p-1.5 text-warning bg-warning/10 hover:bg-warning/10 dark:text-warning rounded-lg"
                           title="إعادة فتح الشهر للتدقيق"
                         >
                           <Unlock className="w-3.5 h-3.5" />

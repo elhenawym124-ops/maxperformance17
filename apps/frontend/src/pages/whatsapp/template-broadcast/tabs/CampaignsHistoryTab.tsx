@@ -260,11 +260,11 @@ export const CampaignsHistoryTab: React.FC<CampaignsHistoryTabProps> = ({
       {campaigns.map((c) => {
         const isExpanded = expandedCampaignId === c.id;
         const metrics = [
-          { label: 'أُرسل', value: c.sentCount || 0, pct: 100, color: 'bg-blue-500' },
-          { label: 'تم التسليم', value: c.deliveredCount || 0, pct: deliveryRate(c), color: 'bg-emerald-500' },
-          { label: 'فتح', value: c.openedCount || 0, pct: openRate(c), color: 'bg-violet-500' },
-          { label: 'نقر', value: c.clickedCount || 0, pct: clickRate(c), color: 'bg-amber-500' },
-          { label: 'رد', value: (c as any).repliedCount || 0, pct: replyRate(c), color: 'bg-rose-500' },
+          { label: 'أُرسل', value: c.sentCount || 0, pct: 100, color: 'bg-primary' },
+          { label: 'تم التسليم', value: c.deliveredCount || 0, pct: deliveryRate(c), color: 'bg-success' },
+          { label: 'فتح', value: c.openedCount || 0, pct: openRate(c), color: 'bg-primary' },
+          { label: 'نقر', value: c.clickedCount || 0, pct: clickRate(c), color: 'bg-warning' },
+          { label: 'رد', value: (c as any).repliedCount || 0, pct: replyRate(c), color: 'bg-destructive' },
         ];
 
         const activeReason = c.pausedReason ?? c.failureReason;

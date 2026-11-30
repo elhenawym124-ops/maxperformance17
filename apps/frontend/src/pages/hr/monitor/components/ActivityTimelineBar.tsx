@@ -83,10 +83,10 @@ export const ActivityTimelineBar: React.FC<ActivityTimelineBarProps> = ({
                   key={act.id || idx}
                   className={`group relative flex-1 rounded-[2px] transition-all hover:scale-110 hover:z-10 ${
                     isIdle
-                      ? 'bg-amber-500/80 hover:bg-warning'
+                      ? 'bg-warning/80 hover:bg-warning'
                       : score > 60
-                      ? 'bg-emerald-500 hover:bg-success'
-                      : 'bg-sky-500/80 hover:bg-info'
+                      ? 'bg-success hover:bg-success'
+                      : 'bg-info/80 hover:bg-info'
                   }`}
                   title={`${timeStr} | النشاط: ${score}% | ماوس: ${act.mouseEvents || 0} | كيبورد: ${act.keyboardEvents || 0}`}
                 >

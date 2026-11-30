@@ -176,7 +176,7 @@ export const EmployeeMonitorHeaderChassis: React.FC<
             onClick={() => onSelectDate(todayStr)}
             className={`rounded-md px-2 py-1 text-xs font-medium transition ${
               isToday
-                ? "bg-sky-500/15 text-info dark:text-info ring-1 ring-info/30"
+                ? "bg-info/15 text-info dark:text-info ring-1 ring-info/30"
                 : "text-muted-foreground hover:bg-muted dark:hover:bg-muted hover:text-foreground"
             }`}
           >
@@ -186,7 +186,7 @@ export const EmployeeMonitorHeaderChassis: React.FC<
             onClick={() => onSelectDate(yesterdayStr)}
             className={`rounded-md px-2 py-1 text-xs font-medium transition ${
               selectedDate === yesterdayStr
-                ? "bg-sky-500/15 text-info dark:text-info ring-1 ring-info/30"
+                ? "bg-info/15 text-info dark:text-info ring-1 ring-info/30"
                 : "text-muted-foreground hover:bg-muted dark:hover:bg-muted hover:text-foreground"
             }`}
           >

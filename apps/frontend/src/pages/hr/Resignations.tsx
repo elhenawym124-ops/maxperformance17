@@ -207,7 +207,7 @@ const Resignations: React.FC = () => {
 
           <div className="p-3 rounded-lg bg-muted/20 border border-border/40">
             <div className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
-              <Clock size={13} className="text-amber-500" />
+              <Clock size={13} className="text-warning" />
               <span>طلبات معلقة</span>
             </div>
             <div className="text-2xl font-bold font-mono tabular-nums text-warning dark:text-warning mt-1">
@@ -218,7 +218,7 @@ const Resignations: React.FC = () => {
 
           <div className="p-3 rounded-lg bg-muted/20 border border-border/40">
             <div className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
-              <CheckCircle2 size={13} className="text-emerald-500" />
+              <CheckCircle2 size={13} className="text-success" />
               <span>تمت الموافقة</span>
             </div>
             <div className="text-2xl font-bold font-mono tabular-nums text-success dark:text-success mt-1">
@@ -229,7 +229,7 @@ const Resignations: React.FC = () => {
 
           <div className="p-3 rounded-lg bg-muted/20 border border-border/40">
             <div className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
-              <Calculator size={13} className="text-sky-500" />
+              <Calculator size={13} className="text-info" />
               <span>مكتمل التصفية</span>
             </div>
             <div className="text-2xl font-bold font-mono tabular-nums text-info dark:text-info mt-1">
@@ -301,7 +301,7 @@ const Resignations: React.FC = () => {
                   </div>
 
                   <div className="flex items-center gap-2 text-muted-foreground p-2.5 rounded-lg bg-muted/15 border border-border/40">
-                    <Clock size={14} className="text-amber-500 shrink-0" />
+                    <Clock size={14} className="text-warning shrink-0" />
                     <span>آخر يوم عمل رسمي:</span>
                     <span className="font-mono tabular-nums font-semibold text-foreground">
                       {new Date(resignation.lastWorkingDay).toLocaleDateString('ar-EG')}

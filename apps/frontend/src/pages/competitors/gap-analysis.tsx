@@ -117,7 +117,7 @@ export const GapAnalysis: React.FC = () => {
           </button>
 
           {selectedCompetitor && (
-            <div className="hidden md:flex items-center gap-1.5 ltr:pl-2 rtl:pr-2 ltr:border-l rtl:border-r border-border/60">
+            <div className="hidden md:flex items-center gap-1.5 ltr:ps-2 rtl:pe-2 ltr:border-l rtl:border-r border-border/60">
               <CompetitorStatusBar
                 currentStatus={selectedCompetitor.status || 'NEW'}
                 competitorId={selectedCompetitor.id}
@@ -184,7 +184,7 @@ export const GapAnalysis: React.FC = () => {
             <h2 className="text-xs font-bold uppercase tracking-wider text-foreground">
               {t('competitors.marketGaps')}
             </h2>
-            <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-warning/10 text-warning dark:text-amber-400 border border-warning/20">
+            <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-warning/10 text-warning dark:text-warning border border-warning/20">
               {gaps.length} فرصة استثمارية
             </span>
           </div>
@@ -256,7 +256,7 @@ export const GapAnalysis: React.FC = () => {
             <h2 className="text-xs font-bold uppercase tracking-wider text-foreground">
               {t('competitors.yourProducts')}
             </h2>
-            <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-success/10 text-success dark:text-emerald-400 border border-success/20">
+            <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-success/10 text-success dark:text-success border border-success/20">
               {yourProducts.length}
             </span>
           </div>

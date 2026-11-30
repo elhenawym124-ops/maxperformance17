@@ -132,7 +132,7 @@ const DepartmentCard: React.FC<DepartmentCardProps> = ({
                 </DropdownMenuItem>
                 {canManage && (
                   <DropdownMenuItem
-                    className="text-red-600 focus:text-destructive focus:bg-destructive/10 dark:focus:bg-destructive/30"
+                    className="text-destructive focus:text-destructive focus:bg-destructive/10 dark:focus:bg-destructive/30"
                     onClick={(e) => {
                       e.stopPropagation();
                       onDelete(department);
@@ -249,8 +249,8 @@ const DepartmentCard: React.FC<DepartmentCardProps> = ({
             <Badge
               variant={department.isActive ? "default" : "secondary"}
               className={`px-3 py-1 rounded-full text-xs font-bold ${department.isActive
-                  ? "bg-emerald-500 hover:bg-success text-white"
-                  : "bg-gray-200 dark:bg-muted text-muted-foreground"
+                  ? "bg-success hover:bg-success text-white"
+                  : "bg-muted dark:bg-muted text-muted-foreground"
                 }`}
             >
               {department.isActive ? "نشط" : "غير نشط"}

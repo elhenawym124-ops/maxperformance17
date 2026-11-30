@@ -135,7 +135,7 @@ export const AccountingAccountModal: React.FC<AccountingAccountModalProps> = ({
             <button
               type="submit"
               disabled={loading}
-              className="px-4 py-1.5 rounded-lg bg-emerald-600 text-white font-medium hover:bg-emerald-700 disabled:opacity-50 transition shadow-sm"
+              className="px-4 py-1.5 rounded-lg bg-success text-white font-medium hover:bg-success disabled:opacity-50 transition shadow-sm"
             >
               {loading ? 'جارٍ الحفظ...' : 'حفظ'}
             </button>

@@ -46,7 +46,7 @@ export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
             <button
               onClick={onClose}
               aria-label="إغلاق"
-              className="text-gray-400 hover:text-muted-foreground"
+              className="text-muted-foreground hover:text-muted-foreground"
             >
               <XMarkIcon className="h-6 w-6" />
             </button>

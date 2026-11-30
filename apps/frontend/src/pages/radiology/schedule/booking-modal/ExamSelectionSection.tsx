@@ -82,7 +82,7 @@ export const ExamSelectionSection: React.FC<ExamSelectionSectionProps> = ({
                       type="button"
                       onClick={() => onToggleExam(et.id)}
                       className={`block w-full text-right px-3 py-2 text-sm hover:bg-muted/50 flex items-center justify-between gap-2 ${
-                        selected ? 'bg-blue-50 dark:bg-primary/30' : ''
+                        selected ? 'bg-primary/10 dark:bg-primary/30' : ''
                       }`}
                     >
                       <span className="min-w-0">
@@ -117,8 +117,8 @@ export const ExamSelectionSection: React.FC<ExamSelectionSectionProps> = ({
                   key={id}
                   className={`flex items-center gap-1.5 text-xs border dark:border-border rounded-full px-2.5 py-1 ${
                     cov && !cov.covered
-                      ? 'border-amber-500 text-warning dark:text-warning'
-                      : 'bg-blue-50 dark:bg-primary/30 text-primary dark:text-primary'
+                      ? 'border-warning text-warning dark:text-warning'
+                      : 'bg-primary/10 dark:bg-primary/30 text-primary dark:text-primary'
                   }`}
                 >
                   <span className="font-medium">{et?.name || '—'}</span>
@@ -130,7 +130,7 @@ export const ExamSelectionSection: React.FC<ExamSelectionSectionProps> = ({
                   <button
                     type="button"
                     onClick={() => onToggleExam(id)}
-                    className="text-gray-400 hover:text-destructive"
+                    className="text-muted-foreground hover:text-destructive"
                     aria-label="Remove exam"
                   >
                     <XMarkIcon className="w-3 h-3" />

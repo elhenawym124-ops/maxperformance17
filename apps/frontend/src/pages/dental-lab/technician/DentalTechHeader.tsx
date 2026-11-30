@@ -59,7 +59,7 @@ export const DentalTechHeader: React.FC<DentalTechHeaderProps> = ({
         <div className="flex items-center gap-2 self-end sm:self-auto">
           <button
             onClick={onOpenKiosk}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-primary/10 hover:bg-primary dark:bg-primary/30 dark:hover:bg-primary/50 text-primary dark:text-primary border border-primary dark:border-primary transition shadow-xs"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-primary/10 hover:bg-primary/10 dark:hover:bg-primary/50 text-primary dark:text-primary border border-primary dark:border-primary transition shadow-xs"
           >
             <ScanLine className="w-4 h-4 text-primary dark:text-primary" />
             <span>ماسح الباركود</span>
@@ -94,21 +94,21 @@ export const DentalTechHeader: React.FC<DentalTechHeaderProps> = ({
           onClick={onSelectOverdue}
           className={`p-3.5 rounded-xl border cursor-pointer transition shadow-xs ${
             safeOverdue.length > 0
-              ? "border-rose-300 dark:border-destructive/80 bg-destructive/50 dark:bg-destructive/20 hover:bg-destructive/10"
-              : "border-gray-200 dark:border-border bg-white dark:bg-muted"
+              ? "border-destructive dark:border-destructive/80 bg-destructive/50 dark:bg-destructive/20 hover:bg-destructive/10"
+              : "border-border dark:border-border bg-white dark:bg-muted"
           }`}
         >
           <div className="flex items-center justify-between">
-            <span className={`text-xs font-bold ${safeOverdue.length > 0 ? "text-rose-700 dark:text-destructive" : "text-gray-500"}`}>
+            <span className={`text-xs font-bold ${safeOverdue.length > 0 ? "text-destructive dark:text-destructive" : "text-muted-foreground"}`}>
               حالات متأخرة
             </span>
-            <ShieldAlert className={`w-4 h-4 ${safeOverdue.length > 0 ? "text-rose-600 animate-pulse" : "text-gray-400"}`} />
+            <ShieldAlert className={`w-4 h-4 ${safeOverdue.length > 0 ? "text-destructive animate-pulse" : "text-muted-foreground"}`} />
           </div>
           <div className="mt-1 flex items-baseline gap-1">
-            <span className={`text-2xl font-black ${safeOverdue.length > 0 ? "text-rose-600 dark:text-destructive" : "text-foreground"}`}>
+            <span className={`text-2xl font-black ${safeOverdue.length > 0 ? "text-destructive dark:text-destructive" : "text-foreground"}`}>
               {safeOverdue.length}
             </span>
-            <span className={`text-xs ${safeOverdue.length > 0 ? "text-rose-600 font-semibold" : "text-gray-500"}`}>
+            <span className={`text-xs ${safeOverdue.length > 0 ? "text-destructive font-semibold" : "text-muted-foreground"}`}>
               {safeOverdue.length > 0 ? "تحتاج تدخلاً سريعاً" : "لا يوجد تأخير"}
             </span>
           </div>

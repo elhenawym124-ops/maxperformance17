@@ -226,7 +226,7 @@ export const ChatRightPanelInfoTab: React.FC<ChatRightPanelInfoTabProps> = ({
 
       {/* Journey Status Card */}
       {!isGroup && activeJourney && (
-        <div style={sectionStyle} className="border-indigo-500/20 bg-primary/5">
+        <div style={sectionStyle} className="border-primary/20 bg-primary/5">
           <div className="flex items-center justify-between mb-1.5">
             <div className="flex items-center gap-1.5 text-xs font-bold text-primary">
               <Sparkles className="size-3.5" />

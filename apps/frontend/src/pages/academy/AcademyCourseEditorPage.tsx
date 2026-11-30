@@ -141,7 +141,7 @@ export default function AcademyCourseEditorPage() {
   if (loading) {
     return (
       <div className="min-h-[calc(100vh-4rem)] bg-background text-foreground flex items-center justify-center p-8">
-        <div className="text-center space-y-2 bg-card border border-border/70 rounded-2xl p-8">
+        <div className="text-center space-y-2 bg-card border border-border/70 rounded-xl p-8">
           <Loader2 className="w-8 h-8 animate-spin mx-auto text-primary" />
           <p className="text-xs sm:text-sm text-muted-foreground">جاري تحميل منهج الدورة...</p>
         </div>
@@ -152,7 +152,7 @@ export default function AcademyCourseEditorPage() {
   if (!course) {
     return (
       <div className="min-h-[calc(100vh-4rem)] bg-background text-foreground flex items-center justify-center p-8" dir="rtl">
-        <div className="text-center space-y-3 p-8 rounded-2xl bg-card border border-border/70 max-w-md shadow-xs">
+        <div className="text-center space-y-3 p-8 rounded-xl bg-card border border-border/70 max-w-md shadow-xs">
           <AlertCircle className="w-10 h-10 text-destructive mx-auto" />
           <h2 className="text-base font-bold text-foreground">الدورة غير موجودة أو تم حذفها</h2>
           <p className="text-xs text-muted-foreground">يرجى التأكد من المعرف المطلوب أو اختيار دورة أخرى من القائمة.</p>
@@ -260,25 +260,25 @@ export default function AcademyCourseEditorPage() {
 
       {/* Course Stats Bar */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <div className="p-3.5 sm:p-4 rounded-2xl bg-card border border-border/70 shadow-xs hover:border-border transition-colors">
+        <div className="p-3.5 sm:p-4 rounded-xl bg-card border border-border/70 shadow-xs hover:border-border transition-colors">
           <span className="text-[11px] text-muted-foreground font-medium">عدد الوحدات التدريبية</span>
           <p className="text-lg font-bold text-foreground font-mono tabular-nums mt-1">
             {course.modules?.length || 0}
           </p>
         </div>
-        <div className="p-3.5 sm:p-4 rounded-2xl bg-card border border-border/70 shadow-xs hover:border-border transition-colors">
+        <div className="p-3.5 sm:p-4 rounded-xl bg-card border border-border/70 shadow-xs hover:border-border transition-colors">
           <span className="text-[11px] text-muted-foreground font-medium">إجمالي الدروس</span>
           <p className="text-lg font-bold text-foreground font-mono tabular-nums mt-1">
             {lessonCount}
           </p>
         </div>
-        <div className="p-3.5 sm:p-4 rounded-2xl bg-card border border-border/70 shadow-xs hover:border-border transition-colors">
+        <div className="p-3.5 sm:p-4 rounded-xl bg-card border border-border/70 shadow-xs hover:border-border transition-colors">
           <span className="text-[11px] text-muted-foreground font-medium">دروس المعاينة المجانية</span>
           <p className="text-lg font-bold text-foreground font-mono tabular-nums mt-1">
             {course.freePreviewLessons || 0}
           </p>
         </div>
-        <div className="p-3.5 sm:p-4 rounded-2xl bg-card border border-border/70 shadow-xs hover:border-border transition-colors">
+        <div className="p-3.5 sm:p-4 rounded-xl bg-card border border-border/70 shadow-xs hover:border-border transition-colors">
           <span className="text-[11px] text-muted-foreground font-medium">الطلاب المسجلين</span>
           <p className="text-lg font-bold text-foreground font-mono tabular-nums mt-1">
             {course._count?.enrollments || 0}

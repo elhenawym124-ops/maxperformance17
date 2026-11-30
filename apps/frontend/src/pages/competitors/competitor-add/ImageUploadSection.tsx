@@ -59,7 +59,7 @@ export const ImageUploadSection: React.FC<ImageUploadSectionProps> = ({
                 variant="ghost"
                 size="icon-xs"
                 onClick={() => onRemove(img.id)}
-                className="text-red-300 hover:bg-red-500/30"
+                className="text-destructive hover:bg-destructive/30"
                 aria-label={t('common.delete') || 'Delete'}
               >
                 <Trash2 size={14} />

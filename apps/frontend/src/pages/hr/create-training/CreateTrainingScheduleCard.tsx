@@ -35,7 +35,7 @@ export const CreateTrainingScheduleCard: React.FC<
           <div className="space-y-4">
             <div className="space-y-2">
               <Label className="font-bold flex items-center gap-2">
-                تاريخ البدء <span className="text-rose-500">*</span>
+                تاريخ البدء <span className="text-destructive">*</span>
               </Label>
               <div className="relative">
                 <Calendar className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />

@@ -54,7 +54,7 @@ export const QuickAddAttributesSection: React.FC<QuickAddAttributesSectionProps>
           aria-checked={hasOptions}
           onClick={onToggleHasOptions}
           className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 focus:outline-none ${
-            hasOptions ? "bg-indigo-600" : "bg-slate-300 dark:bg-muted"
+            hasOptions ? "bg-primary" : "bg-muted dark:bg-muted"
           }`}
         >
           <span
@@ -91,7 +91,7 @@ export const QuickAddAttributesSection: React.FC<QuickAddAttributesSectionProps>
                     disabled={isAdded}
                     className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all ${
                       isAdded
-                        ? "bg-slate-100 dark:bg-muted text-muted-foreground border-border dark:border-border cursor-not-allowed opacity-75"
+                        ? "bg-muted dark:bg-muted text-muted-foreground border-border dark:border-border cursor-not-allowed opacity-75"
                         : "bg-white dark:bg-muted text-primary dark:text-primary border-primary dark:border-primary/60 hover:bg-primary/10 dark:hover:bg-primary/40 active:scale-97 shadow-2xs"
                     }`}
                   >
@@ -163,7 +163,7 @@ export const QuickAddAttributesSection: React.FC<QuickAddAttributesSectionProps>
                         type="button"
                         onClick={() => onRemoveAttribute(attr.id)}
                         title={`حذف خاصية ${attr.name}`}
-                        className="text-slate-400 hover:text-destructive dark:hover:text-destructive transition-colors p-1"
+                        className="text-muted-foreground hover:text-destructive dark:hover:text-destructive transition-colors p-1"
                       >
                         <TrashIcon className="w-4 h-4" />
                       </button>
@@ -190,7 +190,7 @@ export const QuickAddAttributesSection: React.FC<QuickAddAttributesSectionProps>
                                 type="button"
                                 onClick={() => onRemoveValueFromAttribute(attr.id, val)}
                                 aria-label={`حذف القيمة ${val}`}
-                                className="text-indigo-400 hover:text-destructive transition-colors me-0.5"
+                                className="text-primary hover:text-destructive transition-colors me-0.5"
                               >
                                 <XMarkIcon className="w-3.5 h-3.5" />
                               </button>

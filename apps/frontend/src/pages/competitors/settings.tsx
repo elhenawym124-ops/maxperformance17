@@ -86,7 +86,7 @@ export const Settings: React.FC = () => {
 
         <div className="flex items-center gap-3">
           {saved && (
-            <span className="inline-flex items-center gap-1.5 text-xs font-mono font-semibold text-emerald-500">
+            <span className="inline-flex items-center gap-1.5 text-xs font-mono font-semibold text-success">
               <CheckCircle2 size={13} />
               <span>{t('common.saved')}</span>
             </span>
@@ -144,7 +144,7 @@ export const Settings: React.FC = () => {
         {/* Section 2: Price Fluctuation Thresholds */}
         <div className="bg-card border border-border/70 rounded-xl p-4 sm:p-5 shadow-xs space-y-4">
           <div className="flex items-center gap-2 pb-2.5 border-b border-border/60">
-            <AlertTriangle size={15} className="text-amber-500" />
+            <AlertTriangle size={15} className="text-warning" />
             <h2 className="text-xs font-bold uppercase tracking-wider text-foreground">
               {t('competitors.priceAlerts')}
             </h2>

@@ -53,7 +53,7 @@ export function TechnicianLedgerSummaryStrip({ summary }: TechnicianLedgerSummar
           <span
             className={`text-lg font-bold block font-mono tabular-nums ${
               Number(summary?.netDue ?? 0) > 0
-                ? "text-emerald-600 dark:text-success"
+                ? "text-success dark:text-success"
                 : "text-foreground"
             }`}
           >

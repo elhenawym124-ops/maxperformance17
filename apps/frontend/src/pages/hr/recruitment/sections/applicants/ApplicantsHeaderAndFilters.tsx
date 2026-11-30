@@ -28,7 +28,7 @@ export const ApplicantsHeaderAndFilters: React.FC<
           <h2 className="text-2xl font-bold text-foreground dark:text-white">
             المتقدمين
           </h2>
-          <p className="text-gray-600 dark:text-muted-foreground mt-1">
+          <p className="text-foreground dark:text-muted-foreground mt-1">
             إدارة المتقدمين على الوظائف
           </p>
         </div>

@@ -372,7 +372,7 @@ export const SalaryUpdates: React.FC = () => {
                             disabled={!isChanged}
                             className={`w-full px-2.5 py-1 text-xs rounded border ${
                               isChanged && (!reasons[employee.id] || reasons[employee.id].trim() === "")
-                                ? "border-amber-500 bg-warning/[0.04]"
+                                ? "border-warning bg-warning/[0.04]"
                                 : "border-border/80 bg-background"
                             } focus:outline-hidden focus:ring-1 focus:ring-primary disabled:opacity-40 disabled:bg-muted/20`}
                           />

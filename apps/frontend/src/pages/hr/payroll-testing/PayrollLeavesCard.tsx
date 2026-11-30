@@ -54,7 +54,7 @@ export const PayrollLeavesCard: React.FC<PayrollLeavesCardProps> = ({
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="text-rose-500 hover:bg-destructive/10 dark:hover:bg-destructive/20 h-8 w-8"
+                      className="text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/20 h-8 w-8"
                       onClick={() => {
                         setLeaves(leaves.filter((_, i) => i !== index));
                       }}

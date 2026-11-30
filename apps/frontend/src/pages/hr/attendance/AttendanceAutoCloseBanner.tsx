@@ -20,7 +20,7 @@ export const AttendanceAutoCloseBanner: React.FC<AttendanceAutoCloseBannerProps>
   setPagination,
 }) => {
   return (
-    <Card className="border-amber-100 bg-gradient-to-l from-warning via-white to-white dark:from-warning/20 dark:via-gray-800 dark:to-gray-800 dark:border-warning/30">
+    <Card className="border-warning bg-gradient-to-l from-warning via-white to-white dark:from-warning/20 dark:via-gray-800 dark:to-gray-800 dark:border-warning/30">
       <CardHeader className="pb-3">
         <CardTitle className="text-base flex items-center gap-2">
           <AlertCircle className="h-4 w-4 text-warning" />
@@ -30,11 +30,11 @@ export const AttendanceAutoCloseBanner: React.FC<AttendanceAutoCloseBannerProps>
       <CardContent className="space-y-4">
         <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
           {[
-            { label: "إجمالي مغلق تلقائيًا", value: autoCloseSummary.total, accent: "text-amber-700 bg-warning dark:bg-warning/30 dark:text-warning" },
-            { label: "بانتظار المراجعة", value: autoCloseSummary.pending, accent: "text-amber-700 bg-warning dark:bg-warning/30 dark:text-warning" },
-            { label: "تمت المراجعة", value: autoCloseSummary.reviewed, accent: "text-sky-700 bg-info dark:bg-info/30 dark:text-info" },
-            { label: "تم التعديل", value: autoCloseSummary.adjusted, accent: "text-emerald-700 bg-success dark:bg-success/30 dark:text-success" },
-            { label: "اعتماد كما هو", value: autoCloseSummary.dismissed, accent: "text-slate-700 bg-muted dark:bg-muted dark:text-muted-foreground" },
+            { label: "إجمالي مغلق تلقائيًا", value: autoCloseSummary.total, accent: "text-warning bg-warning/10 dark:text-warning" },
+            { label: "بانتظار المراجعة", value: autoCloseSummary.pending, accent: "text-warning bg-warning/10 dark:text-warning" },
+            { label: "تمت المراجعة", value: autoCloseSummary.reviewed, accent: "text-info bg-info/10 dark:text-info" },
+            { label: "تم التعديل", value: autoCloseSummary.adjusted, accent: "text-success bg-success/10 dark:text-success" },
+            { label: "اعتماد كما هو", value: autoCloseSummary.dismissed, accent: "text-foreground bg-muted dark:bg-muted dark:text-muted-foreground" },
           ].map((item) => (
             <div key={item.label} className="rounded-xl border border-border dark:border-border bg-card p-4 shadow-sm">
               <div className={`inline-flex rounded-full px-2.5 py-1 text-xs font-bold ${item.accent}`}>
@@ -53,7 +53,7 @@ export const AttendanceAutoCloseBanner: React.FC<AttendanceAutoCloseBannerProps>
               setAutoClosedOnly(true);
               setPagination((p: any) => ({ ...p, page: 1 }));
             }}
-            className={autoClosedOnly ? "bg-amber-600 hover:bg-warning" : ""}
+            className={autoClosedOnly ? "bg-warning hover:bg-warning" : ""}
           >
             السجلات المغلقة تلقائيًا
           </Button>

@@ -120,7 +120,7 @@ export const ShiftsGridView: React.FC<ShiftsGridViewProps> = ({
                 </span>
                 <Badge
                   variant="secondary"
-                  className="bg-blue-50 dark:bg-primary/30 text-primary dark:text-primary border-none font-black text-xs px-2.5 py-0.5 rounded-lg font-mono tabular-nums"
+                  className="bg-primary/10 dark:bg-primary/30 text-primary dark:text-primary border-none font-black text-xs px-2.5 py-0.5 rounded-lg font-mono tabular-nums"
                 >
                   {calculateWorkHours(
                     shift.startTime,

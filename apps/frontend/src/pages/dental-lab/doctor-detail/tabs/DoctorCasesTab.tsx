@@ -71,7 +71,7 @@ export function DoctorCasesTab({
               onClick={() => onStatusFilterChange(f.id)}
               className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-all min-h-[36px] ${
                 statusFilter === f.id
-                  ? "bg-blue-600 text-white"
+                  ? "bg-primary text-white"
                   : "bg-muted text-muted-foreground hover:bg-muted"
               }`}
             >
@@ -88,7 +88,7 @@ export function DoctorCasesTab({
       ) : filteredCases.length === 0 ? (
         <div className="p-10 text-center bg-card rounded-xl border dark:border-border">
           <Layers className="w-10 h-10 mx-auto mb-3 text-muted-foreground" />
-          <p className="text-gray-500 font-medium">لا توجد حالات مسجلة لهذا الطبيب بالمعايير الحالية</p>
+          <p className="text-muted-foreground font-medium">لا توجد حالات مسجلة لهذا الطبيب بالمعايير الحالية</p>
           <button
             onClick={onOpenQuickOrder}
             className="mt-4 px-4 py-2 bg-primary text-white rounded-lg text-sm font-semibold hover:bg-primary transition-colors"
@@ -101,7 +101,7 @@ export function DoctorCasesTab({
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="bg-gray-50 dark:bg-muted text-muted-foreground border-b dark:border-border text-right">
+                <tr className="bg-muted dark:bg-muted text-muted-foreground border-b dark:border-border text-right">
                   <th className="py-3 px-3.5">رقم الحالة</th>
                   <th className="py-3 px-3.5">المريض</th>
                   <th className="py-3 px-3.5">نوع الشغل</th>
@@ -117,11 +117,11 @@ export function DoctorCasesTab({
                 {filteredCases.map((c) => {
                   const st = CASE_STATUS_MAP[c.status as keyof typeof CASE_STATUS_MAP] || {
                     label: c.status,
-                    color: "bg-gray-100 text-foreground",
+                    color: "bg-muted text-foreground",
                   };
                   const pr = PRIORITY_CONFIG[c.priority as keyof typeof PRIORITY_CONFIG] || {
                     label: c.priority,
-                    color: "bg-gray-100 text-foreground",
+                    color: "bg-muted text-foreground",
                   };
                   const isOverdue =
                     c.dueDate &&
@@ -137,7 +137,7 @@ export function DoctorCasesTab({
                       <td className="py-3 px-3.5 font-bold font-mono">
                         <Link
                           to={`/dental-lab/cases/${c.id}`}
-                          className="text-blue-600 dark:text-primary hover:underline flex items-center gap-1"
+                          className="text-primary dark:text-primary hover:underline flex items-center gap-1"
                         >
                           <span>{c.caseNumber}</span>
                         </Link>
@@ -166,7 +166,7 @@ export function DoctorCasesTab({
                         </span>
                       </td>
                       <td className="py-3 px-3.5 text-xs font-mono tabular-nums">
-                        <span className={isOverdue ? "text-red-600 font-bold" : "text-muted-foreground"}>
+                        <span className={isOverdue ? "text-destructive font-bold" : "text-muted-foreground"}>
                           {fmtDate(c.dueDate)}
                         </span>
                         {isOverdue && <span className="me-1 text-[10px] text-destructive block font-sans">متأخر</span>}

@@ -106,7 +106,7 @@ export const JobPostingsFilterAndGrid: React.FC<
                         {job.title}
                       </h3>
                     </div>
-                    <p className="text-gray-600 dark:text-muted-foreground">
+                    <p className="text-foreground dark:text-muted-foreground">
                       {job.department}
                     </p>
                   </div>
@@ -192,7 +192,7 @@ export const JobPostingsFilterAndGrid: React.FC<
       {filteredJobs.length === 0 && !loading && (
         <div className="text-center py-12 bg-card rounded-xl border-2 border-border dark:border-border">
           <BriefcaseIcon className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
-          <p className="text-gray-600 dark:text-muted-foreground text-lg">
+          <p className="text-foreground dark:text-muted-foreground text-lg">
             لا توجد وظائف متاحة
           </p>
         </div>

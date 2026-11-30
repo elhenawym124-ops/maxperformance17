@@ -168,7 +168,7 @@ const PerformanceReport: React.FC = () => {
                 <CardContent className="p-6">
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-purple-100 text-sm">متوسط الأداء</p>
+                      <p className="text-primary text-sm">متوسط الأداء</p>
                       <h3 className="text-3xl font-bold mt-1">
                         {report.averageScore.toFixed(1)}/5
                       </h3>
@@ -182,7 +182,7 @@ const PerformanceReport: React.FC = () => {
                 <CardContent className="p-6">
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-gray-500 text-sm">ممتاز</p>
+                      <p className="text-muted-foreground text-sm">ممتاز</p>
                       <h3 className="text-3xl font-bold mt-1 text-success">
                         {report.excellentCount}
                       </h3>
@@ -196,7 +196,7 @@ const PerformanceReport: React.FC = () => {
                 <CardContent className="p-6">
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-gray-500 text-sm">جيد</p>
+                      <p className="text-muted-foreground text-sm">جيد</p>
                       <h3 className="text-3xl font-bold mt-1 text-primary">
                         {report.goodCount}
                       </h3>
@@ -210,7 +210,7 @@ const PerformanceReport: React.FC = () => {
                 <CardContent className="p-6">
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-gray-500 text-sm">يحتاج تحسين</p>
+                      <p className="text-muted-foreground text-sm">يحتاج تحسين</p>
                       <h3 className="text-3xl font-bold mt-1 text-warning">
                         {report.needsImprovementCount}
                       </h3>

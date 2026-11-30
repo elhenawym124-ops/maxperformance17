@@ -90,7 +90,7 @@ export default function DentalCaseHeader({
       <div className="flex flex-wrap items-center gap-3">
         <Link
           to="/dental-lab/cases"
-          className="text-blue-600 dark:text-primary text-sm flex items-center gap-1 font-medium hover:underline"
+          className="text-primary dark:text-primary text-sm flex items-center gap-1 font-medium hover:underline"
         >
           <ArrowRight className="w-4 h-4" />
           {t("dentalLab.common.back")}

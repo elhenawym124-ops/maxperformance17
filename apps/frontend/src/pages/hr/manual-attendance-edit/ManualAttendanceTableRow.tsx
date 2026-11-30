@@ -48,9 +48,9 @@ export const ManualAttendanceTableRow: React.FC<ManualAttendanceTableRowProps> =
     <TableRow
       className={
         editing
-          ? "bg-blue-50/70 dark:bg-primary/10"
+          ? "bg-primary/70 dark:bg-primary/10"
           : record.isNew
-            ? "bg-yellow-50/70 dark:bg-warning/10"
+            ? "bg-warning/70 dark:bg-warning/10"
             : ""
       }
     >
@@ -102,7 +102,7 @@ export const ManualAttendanceTableRow: React.FC<ManualAttendanceTableRowProps> =
             </Button>
           </div>
         ) : (
-          <span className="text-green-600 font-medium text-sm font-mono tabular-nums">
+          <span className="text-success font-medium text-sm font-mono tabular-nums">
             {record.checkIn
               ? new Date(record.checkIn).toLocaleTimeString("ar-EG", {
                   hour: "2-digit",
@@ -136,7 +136,7 @@ export const ManualAttendanceTableRow: React.FC<ManualAttendanceTableRowProps> =
             </Button>
           </div>
         ) : (
-          <span className="text-blue-600 font-medium text-sm font-mono tabular-nums">
+          <span className="text-primary font-medium text-sm font-mono tabular-nums">
             {record.checkOut
               ? new Date(record.checkOut).toLocaleTimeString("ar-EG", {
                   hour: "2-digit",
@@ -261,7 +261,7 @@ export const ManualAttendanceTableRow: React.FC<ManualAttendanceTableRowProps> =
               </div>
             )}
             {!record.lateMinutes && !record.earlyLeaveMinutes && (
-              <span className="text-gray-400">-</span>
+              <span className="text-muted-foreground">-</span>
             )}
           </div>
         )}
@@ -318,7 +318,7 @@ export const ManualAttendanceTableRow: React.FC<ManualAttendanceTableRowProps> =
                 size="sm"
                 onClick={() => onSaveRecord(record.id)}
                 disabled={saving}
-                className="bg-green-600 hover:bg-success disabled:opacity-50"
+                className="bg-success hover:bg-success disabled:opacity-50"
               >
                 {saving ? (
                   <div className="animate-spin rounded-full h-3 w-3 border-b-2 border-white ms-1" />

@@ -37,7 +37,7 @@ export const WooCommerceConnectionForm: React.FC<WooCommerceConnectionFormProps>
       <div className="space-y-3.5">
         <div>
           <label className="block font-medium text-foreground mb-1">
-            رابط متجر ووكومرس <span className="text-red-500">*</span>
+            رابط متجر ووكومرس <span className="text-destructive">*</span>
           </label>
           <input
             type="url"
@@ -53,7 +53,7 @@ export const WooCommerceConnectionForm: React.FC<WooCommerceConnectionFormProps>
         <div>
           <label className="block font-medium text-foreground mb-1 flex items-center gap-1.5">
             <Key className="h-3.5 w-3.5 text-muted-foreground" />
-            Consumer Key <span className="text-red-500">*</span>
+            Consumer Key <span className="text-destructive">*</span>
           </label>
           <input
             type="text"
@@ -69,7 +69,7 @@ export const WooCommerceConnectionForm: React.FC<WooCommerceConnectionFormProps>
         <div>
           <label className="block font-medium text-foreground mb-1 flex items-center gap-1.5">
             <Key className="h-3.5 w-3.5 text-muted-foreground" />
-            Consumer Secret <span className="text-red-500">*</span>
+            Consumer Secret <span className="text-destructive">*</span>
           </label>
           <input
             type="password"

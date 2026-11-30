@@ -52,7 +52,7 @@ export const CompanyPolicyTable: React.FC<CompanyPolicyTableProps> = ({
         ) : (
           <div className="overflow-x-auto">
             <Table>
-              <TableHeader className="bg-gray-50 dark:bg-muted">
+              <TableHeader className="bg-muted dark:bg-muted">
                 <TableRow>
                   <TableHead className="text-right font-bold w-[300px]">
                     عنوان السياسة
@@ -72,7 +72,7 @@ export const CompanyPolicyTable: React.FC<CompanyPolicyTableProps> = ({
                 {policies.map((policy) => (
                   <TableRow
                     key={policy.id}
-                    className="hover:bg-gray-50/50 dark:hover:bg-muted transition-colors cursor-pointer group"
+                    className="hover:hover:bg-muted dark:hover:bg-muted transition-colors cursor-pointer group"
                     onClick={() => onView(policy)}
                   >
                     <TableCell className="font-medium">

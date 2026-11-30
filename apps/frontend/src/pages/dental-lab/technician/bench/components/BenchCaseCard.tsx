@@ -52,10 +52,10 @@ export const BenchCaseCard: React.FC<BenchCaseCardProps> = ({
     <div
       className={`flex flex-col justify-between rounded-xl border transition-all shadow-xs ${
         isOverdue
-          ? "border-rose-300 dark:border-destructive/80 bg-destructive/20 dark:bg-destructive/10 hover:border-destructive"
+          ? "border-destructive dark:border-destructive/80 bg-destructive/20 dark:bg-destructive/10 hover:border-destructive"
           : c.priority === "URGENT"
-          ? "border-amber-300 dark:border-warning bg-warning/20 dark:bg-warning/10"
-          : "border-gray-200 dark:border-border bg-white dark:bg-muted hover:border-border dark:hover:border-border"
+          ? "border-warning dark:border-warning bg-warning/20 dark:bg-warning/10"
+          : "border-border dark:border-border bg-white dark:bg-muted hover:border-border dark:hover:border-border"
       }`}
     >
       {/* Top Section */}
@@ -92,28 +92,28 @@ export const BenchCaseCard: React.FC<BenchCaseCardProps> = ({
         {/* Doctor and Patient Grid */}
         <div className="grid grid-cols-2 gap-2 text-xs bg-muted dark:bg-muted p-2.5 rounded-xl border border-border dark:border-border">
           <div>
-            <span className="text-gray-400 block text-[10px]">الطبيب:</span>
+            <span className="text-muted-foreground block text-[10px]">الطبيب:</span>
             <span className="font-semibold text-foreground dark:text-muted-foreground truncate block">
               {c.doctorName || "—"}
             </span>
           </div>
           <div>
-            <span className="text-gray-400 block text-[10px]">المريض:</span>
+            <span className="text-muted-foreground block text-[10px]">المريض:</span>
             <span className="font-semibold text-foreground dark:text-muted-foreground truncate block">
               {c.patientName || "—"}
             </span>
           </div>
           <div>
-            <span className="text-gray-400 block text-[10px]">اللون (Shade):</span>
+            <span className="text-muted-foreground block text-[10px]">اللون (Shade):</span>
             <span className="font-bold text-success dark:text-success block">
               {c.shade || "غير محدد"}
             </span>
           </div>
           <div>
-            <span className="text-gray-400 block text-[10px]">تاريخ التسليم:</span>
+            <span className="text-muted-foreground block text-[10px]">تاريخ التسليم:</span>
             <span
               className={`font-semibold block tabular-nums font-mono ${
-                isOverdue ? "text-rose-600 font-bold" : "text-foreground"
+                isOverdue ? "text-destructive font-bold" : "text-foreground"
               }`}
             >
               {fmtDate(c.dueDate)}
@@ -159,9 +159,9 @@ export const BenchCaseCard: React.FC<BenchCaseCardProps> = ({
             onClick={() => onToggleTimer(c.id)}
             className={`p-1.5 rounded-lg border transition ${
               timerState.running
-                ? "bg-amber-500 text-white border-warning animate-pulse"
+                ? "bg-warning text-white border-warning animate-pulse"
                 : timerState.elapsedSeconds > 0
-                ? "bg-gray-200 dark:bg-muted text-foreground dark:text-muted-foreground border-border"
+                ? "bg-muted dark:bg-muted text-foreground dark:text-muted-foreground border-border"
                 : "bg-card text-muted-foreground border-border dark:border-border hover:text-foreground"
             }`}
             title={timerState.running ? "إيقاف مؤقت للوقت" : "بدء عداد وقت المرحلة"}

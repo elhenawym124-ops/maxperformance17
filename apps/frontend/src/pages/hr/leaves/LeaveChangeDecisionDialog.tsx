@@ -64,14 +64,14 @@ export const LeaveChangeDecisionDialog: React.FC<LeaveChangeDecisionDialogProps>
             <div className="p-4 bg-primary/10 dark:bg-primary/20 rounded-lg border border-primary dark:border-primary/30">
               <div className="space-y-2">
                 <div className="flex justify-between items-center">
-                  <span className="text-gray-500">{t("employee.leaves.employee")}:</span>
+                  <span className="text-muted-foreground">{t("employee.leaves.employee")}:</span>
                   <span className="font-medium">
                     {selectedRequest.employee?.firstName}{" "}
                     {selectedRequest.employee?.lastName}
                   </span>
                 </div>
                 <div className="flex justify-between items-center">
-                  <span className="text-gray-500">{t("employee.leaves.leaveType")}:</span>
+                  <span className="text-muted-foreground">{t("employee.leaves.leaveType")}:</span>
                   <span>
                     {leaveTypeConfig[selectedRequest.type]?.labelKey
                       ? t(leaveTypeConfig[selectedRequest.type].labelKey)
@@ -79,13 +79,13 @@ export const LeaveChangeDecisionDialog: React.FC<LeaveChangeDecisionDialogProps>
                   </span>
                 </div>
                 <div className="flex justify-between items-center">
-                  <span className="text-gray-500">{t("employee.leaves.duration")}:</span>
+                  <span className="text-muted-foreground">{t("employee.leaves.duration")}:</span>
                   <span className="font-mono tabular-nums">
                     {selectedRequest.totalDays} {t("employee.leaves.day")}
                   </span>
                 </div>
                 <div className="flex justify-between items-center">
-                  <span className="text-gray-500">{t("employee.leaves.currentStatus")}:</span>
+                  <span className="text-muted-foreground">{t("employee.leaves.currentStatus")}:</span>
                   <Badge
                     className={
                       statusConfig[selectedRequest.status]?.color || ""
@@ -109,8 +109,8 @@ export const LeaveChangeDecisionDialog: React.FC<LeaveChangeDecisionDialogProps>
                   variant="outline"
                   className={`h-20 flex flex-col gap-2 p-1 ${
                     selectedRequest.status === "APPROVED"
-                      ? "border-gray-300 opacity-50 cursor-not-allowed bg-muted"
-                      : "border-green-500 hover:bg-success/10 hover:border-success"
+                      ? "border-border opacity-50 cursor-not-allowed bg-muted"
+                      : "border-success hover:bg-success/10 hover:border-success"
                   }`}
                   onClick={() => {
                     if (selectedRequest.status !== "APPROVED") {
@@ -133,8 +133,8 @@ export const LeaveChangeDecisionDialog: React.FC<LeaveChangeDecisionDialogProps>
                   variant="outline"
                   className={`h-20 flex flex-col gap-2 p-1 ${
                     selectedRequest.status === "REJECTED"
-                      ? "border-gray-300 opacity-50 cursor-not-allowed bg-muted"
-                      : "border-red-500 hover:bg-destructive/10 hover:border-destructive"
+                      ? "border-border opacity-50 cursor-not-allowed bg-muted"
+                      : "border-destructive hover:bg-destructive/10 hover:border-destructive"
                   }`}
                   onClick={() => {
                     if (selectedRequest.status !== "REJECTED") {
@@ -156,8 +156,8 @@ export const LeaveChangeDecisionDialog: React.FC<LeaveChangeDecisionDialogProps>
                   variant="outline"
                   className={`h-20 flex flex-col gap-2 p-1 ${
                     selectedRequest.status === "CANCELLED"
-                      ? "border-gray-300 opacity-50 cursor-not-allowed bg-muted"
-                      : "border-orange-500 hover:bg-warning/10 hover:border-warning"
+                      ? "border-border opacity-50 cursor-not-allowed bg-muted"
+                      : "border-warning hover:bg-warning/10 hover:border-warning"
                   }`}
                   onClick={() => {
                     if (selectedRequest.status !== "CANCELLED") {
@@ -188,7 +188,7 @@ export const LeaveChangeDecisionDialog: React.FC<LeaveChangeDecisionDialogProps>
                     onChange={(e) => setRejectionReason(e.target.value)}
                     placeholder={t("employee.leaves.rejectReasonPlaceholder")}
                     rows={3}
-                    className="bg-gray-50 dark:bg-muted border-border dark:border-border text-right"
+                    className="bg-muted dark:bg-muted border-border dark:border-border text-right"
                   />
                   <Button
                     variant="destructive"

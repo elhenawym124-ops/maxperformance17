@@ -23,13 +23,13 @@ export const LateAbsenceReportTab: React.FC = () => {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <Card className="bg-gradient-to-br from-destructive to-destructive text-white">
           <CardContent className="p-6">
-            <p className="text-red-100 text-sm">متوسط دقائق التأخير</p>
+            <p className="text-destructive text-sm">متوسط دقائق التأخير</p>
             <h3 className="text-3xl font-bold mt-1 font-mono tabular-nums">18 دقيقة</h3>
           </CardContent>
         </Card>
         <Card className="bg-gradient-to-br from-warning to-warning text-white">
           <CardContent className="p-6">
-            <p className="text-orange-100 text-sm">إجمالي أيام الغياب</p>
+            <p className="text-warning text-sm">إجمالي أيام الغياب</p>
             <h3 className="text-3xl font-bold mt-1 font-mono tabular-nums">42 يوم</h3>
           </CardContent>
         </Card>

@@ -20,9 +20,9 @@ export const EmployeeReportWarningsAndAttendanceTable: React.FC<
   return (
     <>
       {report.warnings?.total > 0 && (
-        <Card className="dark:bg-gray-800 dark:border-border border-none shadow-sm overflow-hidden">
+        <Card className="dark:dark:bg-muted dark:border-border border-none shadow-sm overflow-hidden">
           <CardHeader className="border-b dark:border-border bg-destructive/50 dark:bg-destructive/20">
-            <CardTitle className="text-red-700 dark:text-destructive flex items-center gap-2">
+            <CardTitle className="text-destructive dark:text-destructive flex items-center gap-2">
               <AlertCircle className="h-5 w-5" />
               الإنذارات والتحذيرات التأديبية
             </CardTitle>
@@ -55,7 +55,7 @@ export const EmployeeReportWarningsAndAttendanceTable: React.FC<
       )}
 
       {report.attendance?.records && report.attendance.records.length > 0 && (
-        <Card className="dark:bg-gray-800 dark:border-border border-none shadow-sm">
+        <Card className="dark:dark:bg-muted dark:border-border border-none shadow-sm">
           <CardHeader className="border-b dark:border-border bg-muted dark:bg-muted">
             <CardTitle className="flex items-center gap-2 text-lg">
               <Clock className="h-5 w-5 text-foreground dark:text-muted-foreground" />
@@ -65,7 +65,7 @@ export const EmployeeReportWarningsAndAttendanceTable: React.FC<
           <CardContent className="p-0">
             <div className="overflow-x-auto max-h-[500px]">
               <table className="w-full">
-                <thead className="bg-gray-50 dark:bg-muted">
+                <thead className="bg-muted dark:bg-muted">
                   <tr>
                     <th className="px-4 py-3 text-right text-xs font-medium text-muted-foreground">
                       التاريخ

@@ -90,20 +90,20 @@ export const statusTone = (status?: string | null) => {
     case "PAID":
     case "PROCESSED":
     case "FULFILLED":
-      return "border-emerald-200 bg-success/10 text-success dark:border-success/20 dark:bg-success/10 dark:text-success";
+      return "border-success bg-success/10 text-success dark:border-success/20 dark:bg-success/10 dark:text-success";
     case "PENDING":
     case "PROCESSING":
     case "SHIPPED":
     case "PREPARATION":
     case "IN_SHIPPING":
-      return "border-amber-200 bg-warning/10 text-warning dark:border-warning/20 dark:bg-warning/10 dark:text-warning";
+      return "border-warning bg-warning/10 text-warning dark:border-warning/20 dark:bg-warning/10 dark:text-warning";
     case "CANCELLED":
     case "FAILED":
     case "NOT_DELIVERED":
     case "INACTIVE":
-      return "border-red-200 bg-destructive/10 text-destructive dark:border-destructive/20 dark:bg-destructive/10 dark:text-destructive";
+      return "border-destructive bg-destructive/10 text-destructive dark:border-destructive/20 dark:bg-destructive/10 dark:text-destructive";
     default:
-      return "border-slate-200 bg-muted text-foreground dark:border-border dark:bg-muted dark:text-muted-foreground";
+      return "border-border bg-muted text-foreground dark:border-border dark:bg-muted dark:text-muted-foreground";
   }
 };
 

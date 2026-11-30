@@ -101,7 +101,7 @@ export const StudyHistoryTimelineCard: React.FC<StudyHistoryTimelineCardProps> =
                   ) : null}
                   <span
                     className={`w-4 h-4 rounded-full shrink-0 ring-4 ring-white dark:ring-border mt-0.5 ${
-                      dimMeta?.color || "bg-gray-300"
+                      dimMeta?.color || "bg-muted"
                     }`}
                   />
                   <div className="flex-1 min-w-0">
@@ -109,7 +109,7 @@ export const StudyHistoryTimelineCard: React.FC<StudyHistoryTimelineCardProps> =
                       <span
                         className={`px-2 py-0.5 rounded-full text-[11px] whitespace-nowrap ${
                           dimMeta?.color ||
-                          "bg-gray-100 text-foreground dark:bg-muted dark:text-muted-foreground"
+                          "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground"
                         }`}
                       >
                         {dimMeta ? t(dimMeta.label) : h.dimension}

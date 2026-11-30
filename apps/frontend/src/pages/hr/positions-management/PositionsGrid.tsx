@@ -57,7 +57,7 @@ export const PositionsGrid: React.FC<PositionsGridProps> = ({
                     variant="ghost"
                     size="sm"
                     onClick={() => onDelete(position)}
-                    className="text-red-500 hover:text-destructive"
+                    className="text-destructive hover:text-destructive"
                   >
                     <Trash2 className="h-4 w-4" />
                   </Button>

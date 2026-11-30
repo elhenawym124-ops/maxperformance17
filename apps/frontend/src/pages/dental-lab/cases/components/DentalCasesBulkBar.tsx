@@ -91,7 +91,7 @@ export function DentalCasesBulkBar({
           {/* Bulk Advance Status */}
           <div className="flex items-center gap-1.5">
             <select
-              className="bg-gray-800 border border-border text-xs rounded-lg px-2.5 py-1.5 text-white focus:outline-none focus:ring-1 focus:ring-primary"
+              className="bg-muted border border-border text-xs rounded-lg px-2.5 py-1.5 text-white focus:outline-none focus:ring-1 focus:ring-primary"
               value={bulkStatusTarget}
               onChange={(e) => onBulkStatusTargetChange(e.target.value)}
               disabled={bulkBusy}
@@ -121,7 +121,7 @@ export function DentalCasesBulkBar({
           {/* Bulk Assign Technician */}
           <div className="flex items-center gap-1.5">
             <select
-              className="bg-gray-800 border border-border text-xs rounded-lg px-2.5 py-1.5 text-white focus:outline-none focus:ring-1 focus:ring-primary"
+              className="bg-muted border border-border text-xs rounded-lg px-2.5 py-1.5 text-white focus:outline-none focus:ring-1 focus:ring-primary"
               value={bulkTechTarget}
               onChange={(e) => onBulkTechTargetChange(e.target.value)}
               disabled={bulkBusy}
@@ -158,7 +158,7 @@ export function DentalCasesBulkBar({
           {/* Bulk Priority */}
           <div className="flex items-center gap-1.5">
             <select
-              className="bg-gray-800 border border-border text-xs rounded-lg px-2.5 py-1.5 text-white focus:outline-none focus:ring-1 focus:ring-warning"
+              className="bg-muted border border-border text-xs rounded-lg px-2.5 py-1.5 text-white focus:outline-none focus:ring-1 focus:ring-warning"
               value={bulkPriorityTarget}
               onChange={(e) =>
                 onBulkPriorityTargetChange(e.target.value as DentalCasePriority)
@@ -183,7 +183,7 @@ export function DentalCasesBulkBar({
           {/* Bulk Transfer to Doctor / Clinic */}
           <div className="flex items-center gap-1.5">
             <select
-              className="bg-gray-800 border border-border text-xs rounded-lg px-2.5 py-1.5 text-white focus:outline-none focus:ring-1 focus:ring-success max-w-[170px]"
+              className="bg-muted border border-border text-xs rounded-lg px-2.5 py-1.5 text-white focus:outline-none focus:ring-1 focus:ring-success max-w-[170px]"
               value={bulkDoctorTarget}
               onChange={(e) => onBulkDoctorTargetChange(e.target.value)}
               disabled={bulkBusy}

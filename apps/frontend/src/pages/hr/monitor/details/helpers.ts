@@ -24,15 +24,15 @@ export const getCheckInMethodLabel = (method?: string | null): string => {
 export const getOperationalSignalClassName = (signalType?: string): string => {
   switch (signalType) {
     case "TASK_OVERLOAD":
-      return "bg-indigo-500/15 text-primary dark:text-primary ring-1 ring-inset ring-primary/30";
+      return "bg-primary/15 text-primary dark:text-primary ring-1 ring-inset ring-primary/30";
     case "DISTRACTION":
-      return "bg-amber-500/15 text-warning dark:text-warning ring-1 ring-inset ring-warning/30";
+      return "bg-warning/15 text-warning dark:text-warning ring-1 ring-inset ring-warning/30";
     case "NEGLECT":
-      return "bg-rose-500/15 text-destructive dark:text-destructive ring-1 ring-inset ring-destructive/30";
+      return "bg-destructive/15 text-destructive dark:text-destructive ring-1 ring-inset ring-destructive/30";
     case "STEADY_PERFORMANCE":
-      return "bg-emerald-500/15 text-success dark:text-success ring-1 ring-inset ring-success/30";
+      return "bg-success/15 text-success dark:text-success ring-1 ring-inset ring-success/30";
     default:
-      return "bg-sky-500/15 text-info dark:text-info ring-1 ring-inset ring-info/30";
+      return "bg-info/15 text-info dark:text-info ring-1 ring-inset ring-info/30";
   }
 };
 

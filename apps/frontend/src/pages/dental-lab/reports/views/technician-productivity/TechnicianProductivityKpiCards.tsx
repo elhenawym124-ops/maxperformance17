@@ -47,7 +47,7 @@ export const TechnicianProductivityKpiCards: React.FC<TechnicianProductivityKpiC
         </p>
         <p
           className={`text-2xl font-bold mt-1 tabular-nums font-mono ${
-            totalRemakes > 0 ? "text-amber-600" : "text-gray-600"
+            totalRemakes > 0 ? "text-warning" : "text-foreground"
           }`}
         >
           {totalRemakes} <span className="text-xs font-normal text-muted-foreground">حالة</span>

@@ -132,7 +132,7 @@ export const ProductNewAlerts: React.FC<ProductNewAlertsProps> = ({
             <button
               type="button"
               onClick={() => setConvertSuccess(null)}
-              className="text-emerald-600 hover:text-success shrink-0 p-1"
+              className="text-success hover:text-success shrink-0 p-1"
               aria-label="إغلاق الإشعار"
             >
               <XMarkIcon className="h-4 w-4" />

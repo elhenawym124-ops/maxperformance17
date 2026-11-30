@@ -112,7 +112,7 @@ export const DepartmentEditForm: React.FC<DepartmentEditFormProps> = ({
                   type="button"
                   className={`w-8 h-8 rounded-full border-2 transition-all ${
                     formData.color === color.value
-                      ? "border-gray-900 dark:border-border scale-110"
+                      ? "border-border dark:border-border scale-110"
                       : "border-transparent"
                   }`}
                   style={{ backgroundColor: color.value }}
@@ -174,8 +174,8 @@ export const DepartmentEditForm: React.FC<DepartmentEditFormProps> = ({
                     <span className="font-medium">
                       {emp.firstName} {emp.lastName}
                     </span>
-                    <span className="text-gray-400 text-sm">•</span>
-                    <span className="text-gray-500 text-sm">
+                    <span className="text-muted-foreground text-sm">•</span>
+                    <span className="text-muted-foreground text-sm">
                       {emp.email || "لا يوجد بريد"}
                     </span>
                   </div>

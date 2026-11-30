@@ -45,7 +45,7 @@ export const CreateTrainingSidebar: React.FC<CreateTrainingSidebarProps> = ({
           <div className="space-y-4">
             <div className="space-y-2">
               <Label className="font-bold flex items-center gap-2">
-                الموظف <span className="text-rose-500">*</span>
+                الموظف <span className="text-destructive">*</span>
               </Label>
               <Controller
                 name="employeeId"
@@ -94,7 +94,7 @@ export const CreateTrainingSidebar: React.FC<CreateTrainingSidebarProps> = ({
 
             <div className="space-y-2">
               <Label className="font-bold flex items-center gap-2">
-                اسم البرنامج <span className="text-rose-500">*</span>
+                اسم البرنامج <span className="text-destructive">*</span>
               </Label>
               <Input
                 placeholder="مثال: تحليل البيانات باستخدام Excel"
@@ -144,7 +144,7 @@ export const CreateTrainingSidebar: React.FC<CreateTrainingSidebarProps> = ({
             <Lightbulb className="h-6 w-6 text-warning" />
           </div>
           <h3 className="text-xl font-black">نصيحة التدريب</h3>
-          <p className="text-indigo-100 text-sm leading-relaxed font-medium">
+          <p className="text-primary text-sm leading-relaxed font-medium">
             احرص على رفع شهادة التدريب في قسم المستندات بعد انتهاء البرنامج
             لتوثيق السجل المهني للموظف.
           </p>

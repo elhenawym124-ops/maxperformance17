@@ -25,23 +25,23 @@ export const getApplicantStatusLabel = (status?: string): string => {
 
 export const getApplicantStatusBadgeClasses = (status?: string): string => {
   const classes: Record<string, string> = {
-    NEW: "bg-blue-100 text-primary dark:bg-primary/30 dark:text-primary",
+    NEW: "bg-primary text-primary dark:bg-primary/30 dark:text-primary",
     REVIEWING:
-      "bg-amber-100 text-warning dark:bg-warning/30 dark:text-warning",
+      "bg-warning text-warning dark:bg-warning/30 dark:text-warning",
     INTERVIEW_SCHEDULED:
-      "bg-purple-100 text-primary dark:bg-primary/30 dark:text-primary",
+      "bg-primary text-primary dark:bg-primary/30 dark:text-primary",
     INTERVIEWED:
-      "bg-indigo-100 text-primary dark:bg-primary/30 dark:text-primary",
+      "bg-primary text-primary dark:bg-primary/30 dark:text-primary",
     OFFERED:
-      "bg-green-100 text-success dark:bg-success/30 dark:text-success",
+      "bg-success text-success dark:bg-success/30 dark:text-success",
     HIRED:
-      "bg-emerald-100 text-success dark:bg-success/30 dark:text-success",
-    REJECTED: "bg-red-100 text-destructive dark:bg-destructive/30 dark:text-destructive",
+      "bg-success text-success dark:bg-success/30 dark:text-success",
+    REJECTED: "bg-destructive text-destructive dark:bg-destructive/30 dark:text-destructive",
   };
 
   return (
     classes[status || ""] ||
-    "bg-gray-100 text-foreground dark:bg-muted dark:text-muted-foreground"
+    "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground"
   );
 };
 

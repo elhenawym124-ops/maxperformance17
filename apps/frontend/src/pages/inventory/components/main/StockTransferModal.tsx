@@ -45,14 +45,14 @@ export const StockTransferModal: React.FC<StockTransferModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="text-gray-400 hover:text-foreground dark:hover:text-muted-foreground p-1 cursor-pointer"
+            className="text-muted-foreground hover:text-foreground dark:hover:text-muted-foreground p-1 cursor-pointer"
           >
             <XMarkIcon className="h-5 w-5" />
           </button>
         </div>
 
         <div className="space-y-3.5">
-          <div className="bg-blue-50 dark:bg-primary/30 p-3 rounded-xl text-xs text-primary dark:text-primary border border-primary dark:border-primary">
+          <div className="bg-primary/10 dark:bg-primary/30 p-3 rounded-xl text-xs text-primary dark:text-primary border border-primary dark:border-primary">
             سيتم نقل الكمية المحددة من مستودع المصدر إلى مستودع الوجهة بشكل مباشر.
           </div>
 

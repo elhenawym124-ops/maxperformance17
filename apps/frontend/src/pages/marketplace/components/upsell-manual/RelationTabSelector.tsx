@@ -43,8 +43,8 @@ export function RelationTabSelector({
             onClick={() => setActiveRelation(relationType)}
             className={`rounded-xl border px-4 py-3 text-left transition-colors ${
               isActive
-                ? "border-blue-200 bg-primary/10 text-primary dark:border-primary/40 dark:bg-primary/20 dark:text-primary"
-                : "border-gray-200 bg-muted text-foreground hover:border-border hover:bg-white dark:border-border dark:bg-muted dark:text-muted-foreground dark:hover:border-border dark:hover:bg-muted"
+                ? "border-primary bg-primary/10 text-primary dark:border-primary/40 dark:bg-primary/20 dark:text-primary"
+                : "border-border bg-muted text-foreground hover:border-border hover:bg-white dark:border-border dark:bg-muted dark:text-muted-foreground dark:hover:border-border dark:hover:bg-muted"
             }`}
           >
             <div className="flex items-center gap-2 text-sm font-bold">

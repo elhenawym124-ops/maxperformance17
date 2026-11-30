@@ -44,7 +44,7 @@ export const renderFeedbackStatusBadge = (status: string, t: TFunction) => {
       return (
         <Badge
           variant="secondary"
-          className="bg-green-100 text-success hover:bg-success border-none"
+          className="bg-success text-success hover:bg-success border-none"
         >
           {t("employee.feedback.statusNew")}
         </Badge>
@@ -53,7 +53,7 @@ export const renderFeedbackStatusBadge = (status: string, t: TFunction) => {
       return (
         <Badge
           variant="secondary"
-          className="bg-blue-100 text-primary hover:bg-primary border-none"
+          className="bg-primary text-primary hover:bg-primary border-none"
         >
           {t("employee.feedback.statusReplied")}
         </Badge>
@@ -200,8 +200,8 @@ export const MyFeedbackListSection: React.FC<MyFeedbackListSectionProps> = ({
                           key={star}
                           className={`h-3.5 w-3.5 ${
                             star <= (item.rating || 0)
-                              ? "fill-amber-400 text-warning"
-                              : "text-gray-300 dark:text-foreground"
+                              ? "fill-warning text-warning"
+                              : "text-muted-foreground dark:text-foreground"
                           }`}
                         />
                       ))}

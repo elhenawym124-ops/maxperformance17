@@ -74,7 +74,7 @@ export function DentalInvoiceSettlementVoucherModal({
           {/* Doctor & Period Info */}
           <div className="grid grid-cols-2 gap-3 p-3 bg-muted dark:bg-muted rounded-lg border dark:border-border">
             <div>
-              <span className="text-gray-400 block text-[11px]">السيد الطبيب / العيادة:</span>
+              <span className="text-muted-foreground block text-[11px]">السيد الطبيب / العيادة:</span>
               <p className="font-bold text-sm text-foreground mt-0.5">
                 د. {settlement.doctorName || "—"}
               </p>
@@ -82,17 +82,17 @@ export function DentalInvoiceSettlementVoucherModal({
               {settlement.phone && <p className="text-xs text-muted-foreground font-mono">هاتف: {settlement.phone}</p>}
             </div>
             <div className="text-left">
-              <span className="text-gray-400 block text-[11px]">عن شهر التقفيل:</span>
+              <span className="text-muted-foreground block text-[11px]">عن شهر التقفيل:</span>
               <p className="font-bold text-sm text-primary dark:text-primary mt-0.5 font-mono">
                 {settlement.periodKey} ({settlement.year}/{String(settlement.month).padStart(2, "0")})
               </p>
               <span
                 className={`inline-block mt-1 px-2 py-0.5 rounded text-[11px] font-bold ${
                   settlement.status === "CLOSED"
-                    ? "bg-green-100 text-success dark:bg-success/40 dark:text-success"
+                    ? "bg-success text-success dark:bg-success/40 dark:text-success"
                     : settlement.status === "REOPENED"
-                    ? "bg-amber-100 text-warning dark:bg-warning/40 dark:text-warning"
-                    : "bg-gray-100 text-foreground dark:bg-muted dark:text-muted-foreground"
+                    ? "bg-warning text-warning dark:bg-warning/40 dark:text-warning"
+                    : "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground"
                 }`}
               >
                 {settlement.status === "CLOSED"
@@ -107,7 +107,7 @@ export function DentalInvoiceSettlementVoucherModal({
           {/* Financial Breakdown Table */}
           <div className="border dark:border-border rounded-lg overflow-hidden">
             <table className="w-full text-right">
-              <thead className="bg-gray-100 dark:bg-muted text-foreground font-bold text-xs">
+              <thead className="bg-muted dark:bg-muted text-foreground font-bold text-xs">
                 <tr>
                   <th className="py-2.5 px-3">بيان الحركة المحاسبية</th>
                   <th className="py-2.5 px-3">التفاصيل / العدد</th>
@@ -151,7 +151,7 @@ export function DentalInvoiceSettlementVoucherModal({
                     </td>
                   </tr>
                 )}
-                <tr className="bg-indigo-50/80 dark:bg-primary/40 font-black text-sm">
+                <tr className="bg-primary/80 dark:bg-primary/40 font-black text-sm">
                   <td className="py-3 px-3 text-primary dark:text-primary">
                     (=) صافي الرصيد الختامي المستحق والمرحل للشهر القادم
                   </td>

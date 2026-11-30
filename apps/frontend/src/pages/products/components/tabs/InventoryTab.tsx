@@ -74,7 +74,7 @@ export const InventoryTab: React.FC<InventoryTabProps> = ({
         </div>
       </div>
 
-      <hr className="border-gray-200 dark:border-border" />
+      <hr className="border-border dark:border-border" />
 
       {/* Section 2: Stock Tracking */}
       <div>
@@ -166,7 +166,7 @@ export const InventoryTab: React.FC<InventoryTabProps> = ({
           </div>
         )}
         {!formData.trackInventory && (
-          <div className="bg-blue-50 dark:bg-primary/20 border border-primary dark:border-primary rounded-md p-4 mt-4">
+          <div className="bg-primary/10 dark:bg-primary/20 border border-primary dark:border-primary rounded-md p-4 mt-4">
             <p className="text-sm text-primary dark:text-primary">
               ℹ️ لن يتم تتبع المخزون لهذا المنتج. سيظهر كمتوفر دائماً للعملاء.
             </p>
@@ -174,7 +174,7 @@ export const InventoryTab: React.FC<InventoryTabProps> = ({
         )}
       </div>
 
-      <hr className="border-gray-200 dark:border-border" />
+      <hr className="border-border dark:border-border" />
 
       {/* Section 3: Fake Stock (FOMO) */}
       <div>
@@ -200,7 +200,7 @@ export const InventoryTab: React.FC<InventoryTabProps> = ({
         </div>
       </div>
 
-      <hr className="border-gray-200 dark:border-border" />
+      <hr className="border-border dark:border-border" />
 
       {/* Section 4: Pre-order */}
       <div>

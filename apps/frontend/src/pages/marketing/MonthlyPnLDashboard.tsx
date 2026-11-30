@@ -257,7 +257,7 @@ export default function MonthlyPnLDashboard() {
                   <DollarSign className="w-3.5 h-3.5 text-primary" />
                   قائمة الدخل والنتائج المالية (P&L Summary)
                 </span>
-                <span className={`text-xs font-mono font-bold ${r.netProfit >= 0 ? "text-emerald-500" : "text-rose-500"}`}>
+                <span className={`text-xs font-mono font-bold ${r.netProfit >= 0 ? "text-success" : "text-destructive"}`}>
                   صافي الربح: {fmtCurr(r.netProfit)}
                 </span>
               </div>
@@ -280,7 +280,7 @@ export default function MonthlyPnLDashboard() {
                 </div>
                 <div className="flex justify-between py-1.5 pt-2 text-sm font-bold border-t border-border">
                   <span className="text-foreground">{T("netProfit")}</span>
-                  <span className={`font-mono ${r.netProfit >= 0 ? "text-emerald-500" : "text-rose-500"}`}>
+                  <span className={`font-mono ${r.netProfit >= 0 ? "text-success" : "text-destructive"}`}>
                     {fmtCurr(r.netProfit)} ({r.netMargin.toFixed(1)}%)
                   </span>
                 </div>

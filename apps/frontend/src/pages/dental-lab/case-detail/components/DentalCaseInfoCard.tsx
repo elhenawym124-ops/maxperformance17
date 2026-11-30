@@ -33,7 +33,7 @@ export default function DentalCaseInfoCard({ c }: DentalCaseInfoCardProps) {
             <>
               <Link
                 to={`/dental-lab/cases?doctorId=${c.doctorId}`}
-                className="text-blue-600 dark:text-primary hover:text-primary dark:hover:text-primary hover:underline inline-flex items-center gap-1 font-medium transition-colors"
+                className="text-primary dark:text-primary hover:text-primary dark:hover:text-primary hover:underline inline-flex items-center gap-1 font-medium transition-colors"
                 title={`عرض كل حالات د. ${c.doctor?.name || c.doctorName || ""}`}
               >
                 <Stethoscope className="w-3.5 h-3.5 text-primary shrink-0" />
@@ -41,7 +41,7 @@ export default function DentalCaseInfoCard({ c }: DentalCaseInfoCardProps) {
               </Link>
               <Link
                 to={`/dental-lab/doctors/${c.doctorId}`}
-                className="text-gray-400 hover:text-primary dark:hover:text-primary p-0.5 rounded hover:bg-muted transition"
+                className="text-muted-foreground hover:text-primary dark:hover:text-primary p-0.5 rounded hover:bg-muted transition"
                 title="الملف الشامل والمالي للطبيب"
               >
                 <ExternalLink className="w-3.5 h-3.5" />
@@ -125,7 +125,7 @@ export default function DentalCaseInfoCard({ c }: DentalCaseInfoCardProps) {
       label: "فترة الضمان",
       value:
         c.warrantyYears && c.warrantyYears > 0 ? (
-          <span className="text-emerald-600 dark:text-success font-semibold font-mono tabular-nums">
+          <span className="text-success dark:text-success font-semibold font-mono tabular-nums">
             {c.warrantyYears} سنوات ضمان
           </span>
         ) : (
@@ -138,7 +138,7 @@ export default function DentalCaseInfoCard({ c }: DentalCaseInfoCardProps) {
         <span className="font-mono tabular-nums">
           {fmtMoney(c.priceSnapshot)}
           {c.discount && c.discount > 0 ? (
-            <span className="text-red-500 text-xs me-1"> (خصم: {fmtMoney(c.discount)})</span>
+            <span className="text-destructive text-xs me-1"> (خصم: {fmtMoney(c.discount)})</span>
           ) : null}
         </span>
       ),
@@ -212,7 +212,7 @@ export default function DentalCaseInfoCard({ c }: DentalCaseInfoCardProps) {
           <p className="text-muted-foreground text-xs mb-0.5">
             {t("dentalLab.common.notes")}
           </p>
-          <p className="text-gray-800 dark:text-muted-foreground whitespace-pre-wrap">{c.notes}</p>
+          <p className="text-foreground dark:text-muted-foreground whitespace-pre-wrap">{c.notes}</p>
         </div>
       ) : null}
     </DentalCaseCard>

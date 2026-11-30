@@ -92,7 +92,7 @@ const ProductStoreRedirect: React.FC = () => {
     <div className="min-h-screen bg-muted flex items-center justify-center">
       <div className="text-center">
         <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-primary mx-auto mb-4"></div>
-        <div className="text-gray-600 text-sm">جاري فتح المنتج في المتجر...</div>
+        <div className="text-foreground text-sm">جاري فتح المنتج في المتجر...</div>
       </div>
     </div>
   );

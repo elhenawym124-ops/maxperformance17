@@ -79,7 +79,7 @@ export const PayrollEmployeeSidebar: React.FC<PayrollEmployeeSidebarProps> = ({
                     </p>
                     <p
                       className={`text-xs ${
-                        selectedEmployee?.id === emp.id ? "text-indigo-100" : "text-slate-500"
+                        selectedEmployee?.id === emp.id ? "text-primary" : "text-muted-foreground"
                       }`}
                     >
                       #{emp.employeeNumber} •{" "}

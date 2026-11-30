@@ -166,7 +166,7 @@ const TurnoverReport: React.FC = () => {
                 <CardContent className="p-6">
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-blue-100 text-sm">معدل الدوران</p>
+                      <p className="text-primary text-sm">معدل الدوران</p>
                       <h3 className="text-3xl font-bold mt-1">
                         {report.turnoverRate}%
                       </h3>
@@ -180,7 +180,7 @@ const TurnoverReport: React.FC = () => {
                 <CardContent className="p-6">
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-gray-500 text-sm">موظفون جدد</p>
+                      <p className="text-muted-foreground text-sm">موظفون جدد</p>
                       <h3 className="text-3xl font-bold mt-1 text-success">
                         {report.newHires}
                       </h3>
@@ -194,7 +194,7 @@ const TurnoverReport: React.FC = () => {
                 <CardContent className="p-6">
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-gray-500 text-sm">استقالات</p>
+                      <p className="text-muted-foreground text-sm">استقالات</p>
                       <h3 className="text-3xl font-bold mt-1 text-warning">
                         {report.resignations}
                       </h3>
@@ -208,7 +208,7 @@ const TurnoverReport: React.FC = () => {
                 <CardContent className="p-6">
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-gray-500 text-sm">معدل الاحتفاظ</p>
+                      <p className="text-muted-foreground text-sm">معدل الاحتفاظ</p>
                       <h3 className="text-3xl font-bold mt-1 text-primary">
                         {report.retentionRate}%
                       </h3>

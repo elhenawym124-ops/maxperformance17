@@ -28,7 +28,7 @@ export const EmployeeSalaryTab: React.FC<EmployeeSalaryTabProps> = ({
       </CardHeader>
       <CardContent>
         <div className="text-center py-8">
-          <p className="text-gray-500 mb-4">
+          <p className="text-muted-foreground mb-4">
             عرض سجل التغييرات في الراتب والبدلات
           </p>
           <Button onClick={onViewSalaryHistory}>

@@ -286,8 +286,8 @@ export const QuantityOffersTab: React.FC<QuantityOffersTabProps> = ({
                     <span
                       className={`rounded-full px-3 py-1 text-xs font-bold ${
                         offer.isActive !== false
-                          ? "bg-sky-50 text-info dark:bg-info/30 dark:text-info"
-                          : "bg-gray-200 text-foreground dark:bg-muted dark:text-muted-foreground"
+                          ? "bg-info/10 text-info dark:bg-info/30 dark:text-info"
+                          : "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground"
                       }`}
                     >
                       {offer.isActive !== false ? "نشط" : "متوقف"}
@@ -308,7 +308,7 @@ export const QuantityOffersTab: React.FC<QuantityOffersTabProps> = ({
                     onClick={() => markAsDefault(offer.id)}
                     className={`rounded-md px-3 py-2.5 text-sm font-semibold transition ${
                       offer.isDefault
-                        ? "bg-emerald-600 text-white"
+                        ? "bg-success text-white"
                         : "bg-white text-foreground ring-1 ring-inset ring-border hover:bg-muted dark:bg-muted dark:text-muted-foreground dark:ring-border dark:hover:bg-muted"
                     }`}
                   >

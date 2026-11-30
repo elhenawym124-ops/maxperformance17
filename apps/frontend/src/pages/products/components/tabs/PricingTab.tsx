@@ -25,7 +25,7 @@ export const PricingTab: React.FC<PricingTabProps> = ({
         <div>
           <label className="block text-sm font-medium text-foreground">
             {t("products.pricing.salePrice", { currency: displayCurrency })}
-            <span className="text-red-500 me-1">*</span>
+            <span className="text-destructive me-1">*</span>
           </label>
           <input
             type="number"

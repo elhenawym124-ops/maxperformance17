@@ -106,7 +106,7 @@ const EmployeeDetails: React.FC = () => {
               <CardTitle>سجل الحضور</CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="text-gray-500 text-center py-8">
+              <p className="text-muted-foreground text-center py-8">
                 سيتم عرض سجل الحضور التفصيلي هنا
               </p>
             </CardContent>
@@ -120,7 +120,7 @@ const EmployeeDetails: React.FC = () => {
               <CardTitle>سجل الإجازات</CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="text-gray-500 text-center py-8">
+              <p className="text-muted-foreground text-center py-8">
                 سيتم عرض سجل الإجازات التفصيلي هنا
               </p>
             </CardContent>

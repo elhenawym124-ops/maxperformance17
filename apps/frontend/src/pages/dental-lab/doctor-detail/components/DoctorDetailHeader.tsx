@@ -42,7 +42,7 @@ export function DoctorDetailHeader({
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
           <Link
             to="/dental-lab/doctors"
-            className="hover:text-blue-600 dark:hover:text-primary flex items-center gap-1 font-medium transition-colors"
+            className="hover:text-primary dark:hover:text-primary flex items-center gap-1 font-medium transition-colors"
           >
             <ArrowRight className="w-4 h-4" />
             <span>{t("dentalLab.doctors.title")}</span>
@@ -88,8 +88,8 @@ export function DoctorDetailHeader({
                   onClick={onToggleActive}
                   className={`text-xs px-2.5 py-0.5 rounded-full font-semibold border transition-all ${
                     doctor.isActive
-                      ? "bg-green-50 text-success border-success dark:bg-success/30 dark:text-success dark:border-success"
-                      : "bg-gray-100 text-foreground border-border dark:bg-muted dark:text-muted-foreground"
+                      ? "bg-success/10 text-success border-success dark:bg-success/30 dark:text-success dark:border-success"
+                      : "bg-muted text-foreground border-border dark:bg-muted dark:text-muted-foreground"
                   }`}
                 >
                   {doctor.isActive ? "طبيب نشط" : "مؤرشف / غير نشط"}

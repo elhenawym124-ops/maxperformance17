@@ -173,7 +173,7 @@ const LateAbsenceReport: React.FC = () => {
                 <CardContent className="p-6">
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-red-100 text-sm">حالات التأخير</p>
+                      <p className="text-destructive text-sm">حالات التأخير</p>
                       <h3 className="text-3xl font-bold mt-1">
                         {report.totalLateArrivals}
                       </h3>
@@ -187,7 +187,7 @@ const LateAbsenceReport: React.FC = () => {
                 <CardContent className="p-6">
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-gray-500 text-sm">حالات الغياب</p>
+                      <p className="text-muted-foreground text-sm">حالات الغياب</p>
                       <h3 className="text-3xl font-bold mt-1 text-warning">
                         {report.totalAbsences}
                       </h3>
@@ -201,7 +201,7 @@ const LateAbsenceReport: React.FC = () => {
                 <CardContent className="p-6">
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-gray-500 text-sm">
+                      <p className="text-muted-foreground text-sm">
                         إجمالي دقائق التأخير
                       </p>
                       <h3 className="text-3xl font-bold mt-1 text-destructive">
@@ -217,7 +217,7 @@ const LateAbsenceReport: React.FC = () => {
                 <CardContent className="p-6">
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-gray-500 text-sm">متوسط التأخير</p>
+                      <p className="text-muted-foreground text-sm">متوسط التأخير</p>
                       <h3 className="text-3xl font-bold mt-1 text-primary">
                         {report.averageLateMinutes} د
                       </h3>
@@ -248,13 +248,13 @@ const LateAbsenceReport: React.FC = () => {
                       </div>
                       <div className="grid grid-cols-2 gap-4 text-sm">
                         <div>
-                          <p className="text-gray-500">حالات التأخير</p>
+                          <p className="text-muted-foreground">حالات التأخير</p>
                           <p className="text-lg font-bold text-destructive">
                             {dept.lateCount}
                           </p>
                         </div>
                         <div>
-                          <p className="text-gray-500">حالات الغياب</p>
+                          <p className="text-muted-foreground">حالات الغياب</p>
                           <p className="text-lg font-bold text-warning">
                             {dept.absenceCount}
                           </p>

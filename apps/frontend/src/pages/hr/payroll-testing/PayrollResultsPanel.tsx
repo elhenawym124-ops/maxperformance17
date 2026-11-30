@@ -95,7 +95,7 @@ export const PayrollResultsPanel: React.FC<PayrollResultsPanelProps> = ({
 
                   {payrollResult.attendanceDeductionDetails &&
                     payrollResult.attendanceDeductionDetails.amount > 0 && (
-                      <div className="bg-rose-50 dark:bg-destructive/20 p-2 rounded-lg">
+                      <div className="bg-destructive/10 dark:bg-destructive/20 p-2 rounded-lg">
                         <div className="flex justify-between items-center">
                           <div className="text-sm text-destructive dark:text-destructive">
                             خصم الغياب
@@ -112,7 +112,7 @@ export const PayrollResultsPanel: React.FC<PayrollResultsPanelProps> = ({
 
                   {payrollResult.latePenaltyDetails &&
                     payrollResult.latePenaltyDetails.amount > 0 && (
-                      <div className="bg-rose-50 dark:bg-destructive/20 p-2 rounded-lg">
+                      <div className="bg-destructive/10 dark:bg-destructive/20 p-2 rounded-lg">
                         <div className="flex justify-between items-center">
                           <div className="text-sm text-destructive dark:text-destructive">
                             خصم التأخير
@@ -131,7 +131,7 @@ export const PayrollResultsPanel: React.FC<PayrollResultsPanelProps> = ({
                     payrollResult.deductionDetails.map((deduction, index) => (
                       <div
                         key={index}
-                        className="bg-rose-50 dark:bg-destructive/20 p-2 rounded-lg"
+                        className="bg-destructive/10 dark:bg-destructive/20 p-2 rounded-lg"
                       >
                         <div className="flex justify-between items-center">
                           <div className="text-sm text-destructive dark:text-destructive">
@@ -148,7 +148,7 @@ export const PayrollResultsPanel: React.FC<PayrollResultsPanelProps> = ({
                     ))}
 
                   {payrollResult.taxDetails && (
-                    <div className="bg-amber-50 dark:bg-warning/20 p-2 rounded-lg">
+                    <div className="bg-warning/10 dark:bg-warning/20 p-2 rounded-lg">
                       <div className="flex justify-between items-center">
                         <div className="text-sm text-warning dark:text-warning">
                           الضريبة
@@ -164,7 +164,7 @@ export const PayrollResultsPanel: React.FC<PayrollResultsPanelProps> = ({
                   )}
 
                   {payrollResult.socialInsuranceDetails && (
-                    <div className="bg-blue-50 dark:bg-primary/20 p-2 rounded-lg">
+                    <div className="bg-primary/10 dark:bg-primary/20 p-2 rounded-lg">
                       <div className="flex justify-between items-center">
                         <div className="text-sm text-primary dark:text-primary">
                           التأمينات الاجتماعية
@@ -232,31 +232,31 @@ export const PayrollResultsPanel: React.FC<PayrollResultsPanelProps> = ({
 
                 <div className="grid grid-cols-2 gap-2 text-sm">
                   <div className="flex justify-between">
-                    <span className="text-slate-500">أيام العمل القياسية:</span>
+                    <span className="text-muted-foreground">أيام العمل القياسية:</span>
                     <span className="font-medium font-mono tabular-nums">
                       {payrollResult.standardWorkingDays}
                     </span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-slate-500">معدل اليوم:</span>
+                    <span className="text-muted-foreground">معدل اليوم:</span>
                     <span className="font-medium font-mono tabular-nums">
                       {formatCurrency(payrollResult.dailyRate)}
                     </span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-slate-500">أيام الحضور:</span>
+                    <span className="text-muted-foreground">أيام الحضور:</span>
                     <span className="font-medium font-mono tabular-nums">
                       {payrollResult.actualWorkDays}
                     </span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-slate-500">أيام الغياب:</span>
+                    <span className="text-muted-foreground">أيام الغياب:</span>
                     <span className="font-medium font-mono tabular-nums">
                       {payrollResult.absentDays}
                     </span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-slate-500">ساعات إضافية:</span>
+                    <span className="text-muted-foreground">ساعات إضافية:</span>
                     <span className="font-medium font-mono tabular-nums">
                       {payrollResult.overtimeHours}
                     </span>

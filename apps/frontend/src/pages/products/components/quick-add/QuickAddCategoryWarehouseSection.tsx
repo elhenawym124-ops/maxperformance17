@@ -55,7 +55,7 @@ export const QuickAddCategoryWarehouseSection: React.FC<QuickAddCategoryWarehous
       <div>
         <div className="flex items-center justify-between mb-1.5">
           <label className="text-xs sm:text-sm font-semibold text-foreground dark:text-muted-foreground">
-            قسم المنتج <span className="text-rose-500">*</span>
+            قسم المنتج <span className="text-destructive">*</span>
           </label>
           {!isQuickAddingCategory && (
             <button
@@ -117,8 +117,8 @@ export const QuickAddCategoryWarehouseSection: React.FC<QuickAddCategoryWarehous
               disabled={loadingCategories}
               className={`flex-1 px-3.5 py-2.5 text-sm bg-white dark:bg-muted border rounded-xl text-foreground dark:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all ${
                 fieldErrors.category
-                  ? "border-rose-400 dark:border-destructive"
-                  : "border-slate-200 dark:border-border"
+                  ? "border-destructive dark:border-destructive"
+                  : "border-border dark:border-border"
               }`}
             >
               <option value="">
@@ -155,7 +155,7 @@ export const QuickAddCategoryWarehouseSection: React.FC<QuickAddCategoryWarehous
       {showWarehouseSelect && (
         <div>
           <label className="block text-xs sm:text-sm font-semibold text-foreground dark:text-muted-foreground mb-1.5">
-            المخزن <span className="text-rose-500">*</span>
+            المخزن <span className="text-destructive">*</span>
           </label>
           <select
             value={warehouseId}
@@ -166,8 +166,8 @@ export const QuickAddCategoryWarehouseSection: React.FC<QuickAddCategoryWarehous
             disabled={loadingWarehouses}
             className={`w-full px-3.5 py-2.5 text-sm bg-white dark:bg-muted border rounded-xl text-foreground dark:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all ${
               fieldErrors.warehouse
-                ? "border-rose-400 dark:border-destructive"
-                : "border-slate-200 dark:border-border"
+                ? "border-destructive dark:border-destructive"
+                : "border-border dark:border-border"
             }`}
           >
             <option value="">

@@ -81,10 +81,10 @@ export const WarningsCardGrid: React.FC<WarningsCardGridProps> = ({
           <div
             className={`absolute top-0 right-0 w-1 h-full ${
               warning.severity === "severe"
-                ? "bg-red-500"
+                ? "bg-destructive"
                 : warning.severity === "moderate"
-                  ? "bg-orange-500"
-                  : "bg-blue-400"
+                  ? "bg-warning"
+                  : "bg-primary"
             }`}
           />
 
