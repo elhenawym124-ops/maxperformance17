@@ -165,12 +165,12 @@ export const ButcherCutConsoleVariant: React.FC<{ ctrl: ShopCommandBarController
               {prefersArabicCopy ? 'طريقة الطبخ والتحضير:' : 'Prep Style:'}
             </span>
             {[
-              { label: prefersArabicCopy ? '🔥 شوي وشواية' : '🔥 Grill & BBQ', keyword: prefersArabicCopy ? 'شوي' : 'Grill' },
-              { label: prefersArabicCopy ? '🥘 كباب حلة وطواجن' : '🥘 Stew & Oven', keyword: prefersArabicCopy ? 'طواجن' : 'Stew' },
-              { label: prefersArabicCopy ? '🥩 بفتيك وستيك' : '🥩 Steaks & Escalope', keyword: prefersArabicCopy ? 'ستيك' : 'Steak' },
+              { label: prefersArabicCopy ? '🔥 ريش ومشويات' : '🔥 Grill & BBQ', keyword: prefersArabicCopy ? 'شواء' : 'Grill' },
+              { label: prefersArabicCopy ? '🥘 كباب حلة وطواجن' : '🥘 Stew & Cubes', keyword: prefersArabicCopy ? 'مكعبات' : 'Cubes' },
               { label: prefersArabicCopy ? '🔪 مفروم وكفتة' : '🔪 Minced & Kofta', keyword: prefersArabicCopy ? 'مفروم' : 'Minced' },
-              { label: prefersArabicCopy ? '🍲 سلق وموزات' : '🍲 Broth & Shank', keyword: prefersArabicCopy ? 'سلق' : 'Boil' },
               { label: prefersArabicCopy ? '🌭 سجق بلدي' : '🌭 Baladi Sausage', keyword: prefersArabicCopy ? 'سجق' : 'Sausage' },
+              { label: prefersArabicCopy ? '🥩 قطعيات بقري بلدي' : '🥩 Prime Beef', keyword: prefersArabicCopy ? 'بقري' : 'Beef' },
+              { label: prefersArabicCopy ? '🐑 ضأن ولحم غنم' : '🐑 Lamb & Chops', keyword: prefersArabicCopy ? 'ضأن' : 'Lamb' },
             ].map((tag) => (
               <button
                 key={tag.keyword}

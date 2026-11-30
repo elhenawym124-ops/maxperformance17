@@ -97,7 +97,7 @@ export const ButcherAtelierBuybox: React.FC<ButcherAtelierBuyboxProps> = ({ ctrl
                   {butcherBadge}
                 </span>
               </div>
-              <div className="aspect-[4/5] overflow-hidden rounded-xl">
+              <div className="aspect-[4/5] overflow-hidden rounded-xl bg-[#15110f]">
                 <img
                   src={buildOptimizedStorefrontImageUrl(primaryImage, { width: 640, quality: 82 })}
                   loading="eager"
@@ -232,16 +232,16 @@ export const ButcherAtelierBuybox: React.FC<ButcherAtelierBuyboxProps> = ({ ctrl
                   </label>
                 </div>
                 
-                <div className="grid gap-4 sm:grid-cols-2">
+                <div className="grid gap-5 sm:grid-cols-2">
                   {/* Cutting Style */}
-                  <div className="space-y-1.5">
+                  <div className="space-y-2">
                     <label className={`text-[11px] font-bold ${isDark ? 'text-[#b7ab9c]' : 'text-white/80'}`}>
                       {prefersArabicCopy ? 'طريقة التقطيع المخصصة:' : 'Cutting Style:'}
                     </label>
                     <select
                       value={butcherPrep['cut']}
                       onChange={(e) => setButcherPrep((prev) => ({ ...prev, cut: e.target.value }))}
-                      className={`h-11 w-full rounded-xl border px-3 text-xs font-bold outline-none transition-colors ${
+                      className={`min-h-[46px] w-full rounded-xl border px-3 py-2 text-xs font-bold outline-none transition-colors ${
                         isDark
                           ? 'border-[#37312c] bg-[#181311] text-[#f4ead8] focus:border-[#d7b674]'
                           : 'border-white/15 bg-white/10 text-white focus:border-[#d7b674]'
@@ -265,14 +265,14 @@ export const ButcherAtelierBuybox: React.FC<ButcherAtelierBuyboxProps> = ({ ctrl
                   </div>
 
                   {/* Fat Level */}
-                  <div className="space-y-1.5">
+                  <div className="space-y-2">
                     <label className={`text-[11px] font-bold ${isDark ? 'text-[#b7ab9c]' : 'text-white/80'}`}>
                       {prefersArabicCopy ? 'نسبة الدهن والدسم:' : 'Fat & Trim Level:'}
                     </label>
                     <select
                       value={butcherPrep['fat']}
                       onChange={(e) => setButcherPrep((prev) => ({ ...prev, fat: e.target.value }))}
-                      className={`h-11 w-full rounded-xl border px-3 text-xs font-bold outline-none transition-colors ${
+                      className={`min-h-[46px] w-full rounded-xl border px-3 py-2 text-xs font-bold outline-none transition-colors ${
                         isDark
                           ? 'border-[#37312c] bg-[#181311] text-[#f4ead8] focus:border-[#d7b674]'
                           : 'border-white/15 bg-white/10 text-white focus:border-[#d7b674]'
@@ -292,16 +292,16 @@ export const ButcherAtelierBuybox: React.FC<ButcherAtelierBuyboxProps> = ({ ctrl
                 </div>
 
                 {/* Bone & Packaging */}
-                <div className="grid gap-4 sm:grid-cols-2 pt-1">
+                <div className="grid gap-5 sm:grid-cols-2 pt-2">
                   {/* Bone Option */}
-                  <div className="space-y-1.5">
+                  <div className="space-y-2">
                     <label className={`text-[11px] font-bold ${isDark ? 'text-[#b7ab9c]' : 'text-white/80'}`}>
                       {prefersArabicCopy ? 'خيار العظم والتشفية:' : 'Bone / Deboning:'}
                     </label>
                     <select
                       value={butcherPrep['bone']}
                       onChange={(e) => setButcherPrep((prev) => ({ ...prev, bone: e.target.value }))}
-                      className={`h-11 w-full rounded-xl border px-3 text-xs font-bold outline-none transition-colors ${
+                      className={`min-h-[46px] w-full rounded-xl border px-3 py-2 text-xs font-bold outline-none transition-colors ${
                         isDark
                           ? 'border-[#37312c] bg-[#181311] text-[#f4ead8] focus:border-[#d7b674]'
                           : 'border-white/15 bg-white/10 text-white focus:border-[#d7b674]'
@@ -319,14 +319,14 @@ export const ButcherAtelierBuybox: React.FC<ButcherAtelierBuyboxProps> = ({ ctrl
                   </div>
 
                   {/* Packaging Option */}
-                  <div className="space-y-1.5">
+                  <div className="space-y-2">
                     <label className={`text-[11px] font-bold ${isDark ? 'text-[#b7ab9c]' : 'text-white/80'}`}>
                       {prefersArabicCopy ? 'طريقة التغليف والحفظ:' : 'Packaging Method:'}
                     </label>
                     <select
                       value={butcherPrep['packaging']}
                       onChange={(e) => setButcherPrep((prev) => ({ ...prev, packaging: e.target.value }))}
-                      className={`h-11 w-full rounded-xl border px-3 text-xs font-bold outline-none transition-colors ${
+                      className={`min-h-[46px] w-full rounded-xl border px-3 py-2 text-xs font-bold outline-none transition-colors ${
                         isDark
                           ? 'border-[#37312c] bg-[#181311] text-[#f4ead8] focus:border-[#d7b674]'
                           : 'border-white/15 bg-white/10 text-white focus:border-[#d7b674]'
@@ -347,14 +347,14 @@ export const ButcherAtelierBuybox: React.FC<ButcherAtelierBuyboxProps> = ({ ctrl
                 </div>
 
                 {/* Marination Option */}
-                <div className="space-y-1.5 pt-1">
+                <div className="space-y-2 pt-2">
                   <label className={`text-[11px] font-bold ${isDark ? 'text-[#b7ab9c]' : 'text-white/80'}`}>
                     {prefersArabicCopy ? 'التتبيل والتجهيز المسبق:' : 'Marination & Seasoning:'}
                   </label>
                   <select
                     value={butcherPrep['marination']}
                     onChange={(e) => setButcherPrep((prev) => ({ ...prev, marination: e.target.value }))}
-                    className={`h-11 w-full rounded-xl border px-3 text-xs font-bold outline-none transition-colors ${
+                    className={`min-h-[46px] w-full rounded-xl border px-3 py-2 text-xs font-bold outline-none transition-colors ${
                       isDark
                         ? 'border-[#37312c] bg-[#181311] text-[#f4ead8] focus:border-[#d7b674]'
                         : 'border-white/15 bg-white/10 text-white focus:border-[#d7b674]'
