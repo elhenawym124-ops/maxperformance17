@@ -56,7 +56,7 @@ const AdDetails: React.FC = () => {
   if (!details) {
     return (
       <div className="py-12 text-center">
-        <p className="text-slate-600">
+        <p className="text-foreground">
           {isEn ? "Ad not found" : "الإعلان غير موجود"}
         </p>
         <button

@@ -13,14 +13,14 @@ export interface GoalProgressStripProps {
 }
 
 const goalTypeBadgeMap: Record<string, { label: string; className: string }> = {
-  DAILY: { label: "يومي", className: "border-sky-500/30 bg-info/10 text-info dark:text-info" },
-  WEEKLY: { label: "أسبوعي", className: "border-indigo-500/30 bg-primary/10 text-primary dark:text-primary" },
-  MONTHLY: { label: "شهري", className: "border-purple-500/30 bg-primary/10 text-primary dark:text-primary" },
-  STRATEGIC: { label: "استراتيجي", className: "border-amber-500/30 bg-warning/10 text-warning dark:text-warning" },
-  COMPANY: { label: "شركة", className: "border-emerald-500/30 bg-success/10 text-success dark:text-success" },
-  DEPARTMENT: { label: "قسم", className: "border-blue-500/30 bg-primary/10 text-primary dark:text-primary" },
-  PROJECT: { label: "مشروع", className: "border-teal-500/30 bg-success/10 text-success dark:text-success" },
-  EMPLOYEE: { label: "موظف", className: "border-rose-500/30 bg-destructive/10 text-destructive dark:text-destructive" },
+  DAILY: { label: "يومي", className: "border-info/30 bg-info/10 text-info dark:text-info" },
+  WEEKLY: { label: "أسبوعي", className: "border-primary/30 bg-primary/10 text-primary dark:text-primary" },
+  MONTHLY: { label: "شهري", className: "border-primary/30 bg-primary/10 text-primary dark:text-primary" },
+  STRATEGIC: { label: "استراتيجي", className: "border-warning/30 bg-warning/10 text-warning dark:text-warning" },
+  COMPANY: { label: "شركة", className: "border-success/30 bg-success/10 text-success dark:text-success" },
+  DEPARTMENT: { label: "قسم", className: "border-primary/30 bg-primary/10 text-primary dark:text-primary" },
+  PROJECT: { label: "مشروع", className: "border-success/30 bg-success/10 text-success dark:text-success" },
+  EMPLOYEE: { label: "موظف", className: "border-destructive/30 bg-destructive/10 text-destructive dark:text-destructive" },
 };
 
 export const GoalProgressStrip: React.FC<GoalProgressStripProps> = ({

@@ -197,7 +197,7 @@ export const ComplianceReportsTab: React.FC = () => {
           <div className="p-4 rounded-xl bg-white dark:bg-muted border border-border dark:border-border shadow-sm flex flex-col justify-between">
             <span className="text-xs text-muted-foreground font-medium">1. تسليمات بدون دليل</span>
             <div className="mt-2 flex items-baseline gap-2">
-              <span className={`text-2xl font-black tabular-nums ${overall.deliveriesWithoutEvidenceRate > 30 ? "text-rose-600" : "text-emerald-600"}`}>
+              <span className={`text-2xl font-black tabular-nums ${overall.deliveriesWithoutEvidenceRate > 30 ? "text-destructive" : "text-success"}`}>
                 {overall.deliveriesWithoutEvidenceRate}%
               </span>
               <span className="text-[11px] text-muted-foreground">
@@ -232,7 +232,7 @@ export const ComplianceReportsTab: React.FC = () => {
           <div className="p-4 rounded-xl bg-white dark:bg-muted border border-border dark:border-border shadow-sm flex flex-col justify-between">
             <span className="text-xs text-muted-foreground font-medium">4. مسدودة &gt; 48 ساعة</span>
             <div className="mt-2 flex items-baseline gap-2">
-              <span className={`text-2xl font-black tabular-nums ${overall.blockedReviewCount > 0 ? "text-rose-600 animate-pulse" : "text-zinc-900 dark:text-muted-foreground"}`}>
+              <span className={`text-2xl font-black tabular-nums ${overall.blockedReviewCount > 0 ? "text-destructive animate-pulse" : "text-foreground dark:text-muted-foreground"}`}>
                 {overall.blockedReviewCount}
               </span>
               <span className="text-[11px] text-muted-foreground">مهمة عالقة</span>
@@ -276,7 +276,7 @@ export const ComplianceReportsTab: React.FC = () => {
 
         <div className="overflow-x-auto">
           <table className="w-full text-right text-xs">
-            <thead className="bg-zinc-50 dark:bg-muted text-muted-foreground border-b border-border dark:border-border font-medium">
+            <thead className="bg-muted dark:bg-muted text-muted-foreground border-b border-border dark:border-border font-medium">
               <tr>
                 <th className="py-3 px-4">الفرد</th>
                 <th className="py-3 px-3 text-center">المسندة</th>
@@ -298,7 +298,7 @@ export const ComplianceReportsTab: React.FC = () => {
                     key={m.userId}
                     onClick={() => setSelectedMember(m)}
                     className={`hover:bg-zinc-50/80 dark:hover:bg-muted cursor-pointer transition ${
-                      isShorouk ? "bg-amber-50/30 dark:bg-warning/10" : ""
+                      isShorouk ? "bg-warning/30 dark:bg-warning/10" : ""
                     }`}
                   >
                     <td className="py-3 px-4 font-semibold text-foreground dark:text-muted-foreground flex items-center gap-2">
@@ -318,10 +318,10 @@ export const ComplianceReportsTab: React.FC = () => {
                     <td className="py-3 px-3 text-center">
                       <span className={`px-2 py-0.5 rounded-full font-bold tabular-nums text-[11px] ${
                         m.deliveriesWithoutEvidenceRate > 50
-                          ? "bg-rose-100 text-destructive dark:bg-destructive/40 dark:text-destructive"
+                          ? "bg-destructive text-destructive dark:bg-destructive/40 dark:text-destructive"
                           : m.deliveriesWithoutEvidenceRate > 20
-                          ? "bg-amber-100 text-warning dark:bg-warning/40 dark:text-warning"
-                          : "bg-emerald-100 text-success dark:bg-success/40 dark:text-success"
+                          ? "bg-warning text-warning dark:bg-warning/40 dark:text-warning"
+                          : "bg-success text-success dark:bg-success/40 dark:text-success"
                       }`}>
                         {m.deliveriesWithoutEvidenceRate}% ({m.deliveriesWithoutEvidence})
                       </span>
@@ -338,7 +338,7 @@ export const ComplianceReportsTab: React.FC = () => {
                           {m.blockedReviewCount}
                         </span>
                       ) : (
-                        <span className="text-zinc-400">0</span>
+                        <span className="text-muted-foreground">0</span>
                       )}
                     </td>
                     <td className="py-3 px-3 text-center tabular-nums text-muted-foreground">
@@ -350,20 +350,20 @@ export const ComplianceReportsTab: React.FC = () => {
                           {m.oldestOpenTask.title} ({m.oldestOpenTask.daysOpen} يوم)
                         </span>
                       ) : (
-                        <span className="text-zinc-400">لا توجد</span>
+                        <span className="text-muted-foreground">لا توجد</span>
                       )}
                     </td>
                     <td className="py-3 px-4 text-center">
                       <div className="flex items-center justify-center gap-1.5">
                         <span className={`font-black text-xs tabular-nums ${
-                          m.complianceScore < 60 ? "text-rose-600" : m.complianceScore < 85 ? "text-amber-600" : "text-emerald-600"
+                          m.complianceScore < 60 ? "text-destructive" : m.complianceScore < 85 ? "text-warning" : "text-success"
                         }`}>
                           {m.complianceScore}
                         </span>
                         <div className="w-12 h-1.5 rounded-full bg-muted dark:bg-muted overflow-hidden">
                           <div
                             className={`h-full rounded-full ${
-                              m.complianceScore < 60 ? "bg-rose-500" : m.complianceScore < 85 ? "bg-amber-500" : "bg-emerald-500"
+                              m.complianceScore < 60 ? "bg-destructive" : m.complianceScore < 85 ? "bg-warning" : "bg-success"
                             }`}
                             style={{ width: `${m.complianceScore}%` }}
                           />
@@ -400,13 +400,13 @@ export const ComplianceReportsTab: React.FC = () => {
 
             <div className="grid grid-cols-2 gap-3 text-xs">
               <div className="p-3 rounded-xl bg-muted dark:bg-muted">
-                <span className="text-zinc-500">التسليمات بدون دليل:</span>
+                <span className="text-muted-foreground">التسليمات بدون دليل:</span>
                 <p className="text-lg font-bold text-destructive mt-1">
                   {selectedMember.deliveriesWithoutEvidenceRate}% ({selectedMember.deliveriesWithoutEvidence} من {selectedMember.totalDeliveries})
                 </p>
               </div>
               <div className="p-3 rounded-xl bg-muted dark:bg-muted">
-                <span className="text-zinc-500">إجمالي مرات الإرجاع:</span>
+                <span className="text-muted-foreground">إجمالي مرات الإرجاع:</span>
                 <p className="text-lg font-bold text-warning mt-1">
                   {selectedMember.totalReturns} إرجاع
                 </p>
@@ -422,7 +422,7 @@ export const ComplianceReportsTab: React.FC = () => {
                   {selectedMember.blockedReviewTasks.map((t) => (
                     <div key={t.id} className="p-2 rounded-lg border border-destructive dark:border-destructive/40 text-xs flex justify-between items-center">
                       <span className="truncate max-w-xs">{t.title}</span>
-                      <span className="text-rose-600 font-bold shrink-0">{t.hoursInReview} ساعة</span>
+                      <span className="text-destructive font-bold shrink-0">{t.hoursInReview} ساعة</span>
                     </div>
                   ))}
                 </div>

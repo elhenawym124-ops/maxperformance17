@@ -59,7 +59,7 @@ export function PromotionResetCard({ onReset }: PromotionResetCardProps) {
             </AlertDialogCancel>
             <AlertDialogAction
               onClick={onReset}
-              className="bg-rose-700 text-white hover:bg-destructive"
+              className="bg-destructive text-white hover:bg-destructive"
             >
               {t("promotionSettings.resetModalConfirm")}
             </AlertDialogAction>

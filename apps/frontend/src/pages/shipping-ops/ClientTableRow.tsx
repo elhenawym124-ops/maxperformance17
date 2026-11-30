@@ -71,7 +71,7 @@ export const ClientTableRow: React.FC<ClientTableRowProps> = ({
   const isAccActive = hasAcc ? client.account?.isActive : false;
 
   return (
-    <tr className="hover:bg-slate-50/50 dark:hover:bg-muted transition-colors">
+    <tr className="hover:hover:bg-muted dark:hover:bg-muted transition-colors">
       <td className="px-4 py-3">
         <div className="font-semibold text-foreground dark:text-white">{client.name}</div>
         {client.phone && (
@@ -109,7 +109,7 @@ export const ClientTableRow: React.FC<ClientTableRowProps> = ({
             <span className="text-[11px] text-muted-foreground">{isEn ? '/mo' : 'ش/ش'}</span>
           </span>
         ) : (
-          <span className="text-slate-400">—</span>
+          <span className="text-muted-foreground">—</span>
         )}
       </td>
       <td className="px-4 py-3 text-center">
@@ -150,8 +150,8 @@ export const ClientTableRow: React.FC<ClientTableRowProps> = ({
               title={isAccActive ? (isEn ? 'Deactivate Account' : 'تعطيل الحساب') : (isEn ? 'Activate Account' : 'تفعيل الحساب')}
               className={`p-1.5 rounded transition-colors ${
                 isAccActive
-                  ? 'hover:bg-rose-50 text-destructive dark:hover:bg-destructive/40'
-                  : 'hover:bg-emerald-50 text-success dark:hover:bg-success/40'
+                  ? 'hover:bg-destructive/10 text-destructive dark:hover:bg-destructive/40'
+                  : 'hover:bg-success/10 text-success dark:hover:bg-success/40'
               }`}
             >
               {isAccActive ? <ShieldAlert className="w-4 h-4" /> : <ShieldCheck className="w-4 h-4" />}

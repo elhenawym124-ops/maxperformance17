@@ -185,13 +185,13 @@ const LoyaltyPrograms: React.FC = () => {
   const getStatusColor = (status: string) => {
     switch (status) {
       case "ACTIVE":
-        return "bg-green-100 text-success dark:bg-success/30 dark:text-success";
+        return "bg-success text-success dark:bg-success/30 dark:text-success";
       case "INACTIVE":
-        return "bg-gray-100 text-foreground dark:bg-muted dark:text-muted-foreground";
+        return "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground";
       case "DRAFT":
         return "bg-warning/10 text-warning dark:bg-warning/30 dark:text-warning";
       default:
-        return "bg-gray-100 text-foreground";
+        return "bg-muted text-foreground";
     }
   };
 
@@ -258,7 +258,7 @@ const LoyaltyPrograms: React.FC = () => {
             >
               <div className="flex items-start justify-between mb-4">
                 <div
-                  className={`p-2 ${program.status === "ACTIVE" ? "bg-primary/10 text-primary dark:bg-primary/30" : "bg-gray-100 text-foreground dark:bg-muted"} rounded-lg`}
+                  className={`p-2 ${program.status === "ACTIVE" ? "bg-primary/10 text-primary dark:bg-primary/30" : "bg-muted text-foreground dark:bg-muted"} rounded-lg`}
                 >
                   {getProgramIcon(program.type)}
                 </div>
@@ -512,7 +512,7 @@ const LoyaltyPrograms: React.FC = () => {
                           },
                         })
                       }
-                      className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${editingProgram.rules?.rewards?.points ? "bg-purple-600" : "bg-gray-200 dark:bg-muted"}`}
+                      className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${editingProgram.rules?.rewards?.points ? "bg-primary" : "bg-muted dark:bg-muted"}`}
                     >
                       <span
                         className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${editingProgram.rules?.rewards?.points ? "translate-x-6" : "translate-x-1"}`}
@@ -550,7 +550,7 @@ const LoyaltyPrograms: React.FC = () => {
                           },
                         })
                       }
-                      className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${editingProgram.rules?.rewards?.freeShipping ? "bg-purple-600" : "bg-gray-200 dark:bg-muted"}`}
+                      className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${editingProgram.rules?.rewards?.freeShipping ? "bg-primary" : "bg-muted dark:bg-muted"}`}
                     >
                       <span
                         className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${editingProgram.rules?.rewards?.freeShipping ? "translate-x-6" : "translate-x-1"}`}
@@ -609,7 +609,7 @@ const LoyaltyPrograms: React.FC = () => {
                           },
                         })
                       }
-                      className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${editingProgram.rules?.rewards?.discount ? "bg-purple-600" : "bg-gray-200 dark:bg-muted"}`}
+                      className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${editingProgram.rules?.rewards?.discount ? "bg-primary" : "bg-muted dark:bg-muted"}`}
                     >
                       <span
                         className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${editingProgram.rules?.rewards?.discount ? "translate-x-6" : "translate-x-1"}`}
@@ -644,7 +644,7 @@ const LoyaltyPrograms: React.FC = () => {
                 </div>
               </div>
 
-              <div className="bg-blue-50 dark:bg-primary/20 border border-primary dark:border-primary/30 p-4 rounded-xl flex items-start gap-3 text-primary dark:text-primary text-sm">
+              <div className="bg-primary/10 dark:bg-primary/20 border border-primary dark:border-primary/30 p-4 rounded-xl flex items-start gap-3 text-primary dark:text-primary text-sm">
                 <Info className="w-5 h-5 flex-shrink-0 mt-0.5" />
                 <p>
                   <strong>إعدادات النقاط عامة:</strong> تُدار قواعد كسب واستبدال

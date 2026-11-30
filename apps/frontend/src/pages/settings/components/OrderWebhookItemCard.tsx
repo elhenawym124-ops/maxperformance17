@@ -46,7 +46,7 @@ export const OrderWebhookItemCard: React.FC<OrderWebhookItemCardProps> = ({
         <div className="flex items-center gap-2.5 min-w-0">
           <span
             className={`w-2.5 h-2.5 rounded-full shrink-0 ${
-              wh.isActive ? "bg-emerald-500 ring-4 ring-success/20" : "bg-muted-foreground/40"
+              wh.isActive ? "bg-success ring-4 ring-success/20" : "bg-muted-foreground/40"
             }`}
           />
           <div className="min-w-0">
@@ -71,7 +71,7 @@ export const OrderWebhookItemCard: React.FC<OrderWebhookItemCardProps> = ({
             onClick={() => onToggleActive(wh)}
             className={`text-[11px] px-2.5 py-1 rounded-lg font-medium border transition ${
               wh.isActive
-                ? "bg-emerald-500/10 border-success/30 text-success dark:text-success"
+                ? "bg-success/10 border-success/30 text-success dark:text-success"
                 : "bg-muted/40 border-border/70 text-muted-foreground hover:bg-muted/60"
             }`}
           >
@@ -160,7 +160,7 @@ export const OrderWebhookItemCard: React.FC<OrderWebhookItemCardProps> = ({
               <span
                 className={`font-mono font-bold px-1.5 py-0.2 rounded ${
                   wh.lastStatusCode >= 200 && wh.lastStatusCode < 300
-                    ? "bg-emerald-500/10 text-success dark:text-success"
+                    ? "bg-success/10 text-success dark:text-success"
                     : "bg-destructive/10 text-destructive"
                 }`}
               >
@@ -172,7 +172,7 @@ export const OrderWebhookItemCard: React.FC<OrderWebhookItemCardProps> = ({
           </span>
 
           <span className="flex items-center gap-1 font-mono tabular-nums">
-            <span className="text-emerald-600 dark:text-success font-semibold">{wh.successCount}</span>{" "}
+            <span className="text-success dark:text-success font-semibold">{wh.successCount}</span>{" "}
             ناجح / <span className="text-destructive font-semibold">{wh.failureCount}</span> فاشل
           </span>
         </div>

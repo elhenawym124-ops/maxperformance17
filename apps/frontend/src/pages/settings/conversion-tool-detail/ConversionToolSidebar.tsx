@@ -71,9 +71,9 @@ export const ConversionToolSidebar: React.FC<ConversionToolSidebarProps> = ({
             <p
               className={`text-[11px] font-black ${
                 !availability.available
-                  ? "text-amber-700 dark:text-warning"
+                  ? "text-warning dark:text-warning"
                   : enabled
-                    ? "text-emerald-700 dark:text-success"
+                    ? "text-success dark:text-success"
                     : "text-muted-foreground/80"
               }`}
             >

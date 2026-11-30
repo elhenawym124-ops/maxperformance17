@@ -229,7 +229,7 @@ export const ClientPackagesTab: React.FC<ClientPackagesTabProps> = ({ merchants,
       <div className="bg-white dark:bg-muted border border-border dark:border-border rounded-xl overflow-hidden shadow-sm">
         <div className="overflow-x-auto">
           <table className="w-full text-start text-xs sm:text-sm">
-            <thead className="bg-slate-50 dark:bg-muted text-muted-foreground dark:text-muted-foreground border-b border-border dark:border-border">
+            <thead className="bg-muted dark:bg-muted text-muted-foreground dark:text-muted-foreground border-b border-border dark:border-border">
               <tr>
                 <th className="px-4 py-3 text-start font-medium">{isEn ? 'Package' : 'اسم الباقة'}</th>
                 <th className="px-4 py-3 text-start font-medium">{isEn ? 'Merchant' : 'العميل'}</th>
@@ -259,7 +259,7 @@ export const ClientPackagesTab: React.FC<ClientPackagesTabProps> = ({ merchants,
                 </tr>
               ) : (
                 packages.map((pkg) => (
-                  <tr key={pkg.id} className="hover:bg-slate-50/50 dark:hover:bg-muted transition-colors">
+                  <tr key={pkg.id} className="hover:hover:bg-muted dark:hover:bg-muted transition-colors">
                     <td className="px-4 py-3 font-semibold text-foreground dark:text-white">
                       <div className="flex items-center gap-2">
                         <Package className="w-4 h-4 text-primary dark:text-primary shrink-0" />
@@ -353,7 +353,7 @@ export const ClientPackagesTab: React.FC<ClientPackagesTabProps> = ({ merchants,
                 <Package className="w-5 h-5 text-primary" />
                 <span>{editingPackage ? (isEn ? 'Edit Package' : 'تعديل باقة شهرية') : (isEn ? 'Add Pricing Package' : 'إضافة باقة شحن شهرية')}</span>
               </h3>
-              <button onClick={() => setIsModalOpen(false)} className="text-slate-400 hover:text-foreground">
+              <button onClick={() => setIsModalOpen(false)} className="text-muted-foreground hover:text-foreground">
                 <X className="w-5 h-5" />
               </button>
             </div>

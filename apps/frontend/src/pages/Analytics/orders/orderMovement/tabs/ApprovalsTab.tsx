@@ -81,10 +81,10 @@ const requestStatusLabel = (status: string): string => {
 const requestStatusClass = (status: string): string => {
   const s = String(status || "").toLowerCase();
   if (s === "approved")
-    return "bg-emerald-100 text-success dark:bg-success/30 dark:text-success";
+    return "bg-success text-success dark:bg-success/30 dark:text-success";
   if (s === "rejected")
-    return "bg-red-100 text-destructive dark:bg-destructive/30 dark:text-destructive";
-  return "bg-amber-100 text-warning dark:bg-warning/30 dark:text-warning";
+    return "bg-destructive text-destructive dark:bg-destructive/30 dark:text-destructive";
+  return "bg-warning text-warning dark:bg-warning/30 dark:text-warning";
 };
 
 export default function ApprovalsTab({ startDate, endDate, mode }: MovementFilterProps) {
@@ -126,11 +126,11 @@ export default function ApprovalsTab({ startDate, endDate, mode }: MovementFilte
       <TruncatedNotice truncated={data?.truncated} />
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-7">
         <KpiCard label="إجمالي الطلبات" value={formatNumber(summary.totalRequests)} icon={ClipboardCheck} />
-        <KpiCard label="بانتظار الموافقة" value={formatNumber(summary.pending)} icon={Clock3} gradient="from-amber-500 to-warning" />
-        <KpiCard label="موافق عليها" value={formatNumber(summary.approved)} icon={CheckCircle2} gradient="from-emerald-500 to-success" />
-        <KpiCard label="مرفوضة" value={formatNumber(summary.rejected)} icon={XCircle} gradient="from-rose-500 to-destructive" />
-        <KpiCard label="معدل الموافقة" value={formatPercent(summary.approvalRate)} icon={Percent} gradient="from-sky-500 to-primary" />
-        <KpiCard label="متوسط زمن المراجعة" value={formatDuration(summary.avgReviewHours)} icon={Timer} gradient="from-fuchsia-500 to-primary" />
+        <KpiCard label="بانتظار الموافقة" value={formatNumber(summary.pending)} icon={Clock3} gradient="from-warning to-warning" />
+        <KpiCard label="موافق عليها" value={formatNumber(summary.approved)} icon={CheckCircle2} gradient="from-success to-success" />
+        <KpiCard label="مرفوضة" value={formatNumber(summary.rejected)} icon={XCircle} gradient="from-destructive to-destructive" />
+        <KpiCard label="معدل الموافقة" value={formatPercent(summary.approvalRate)} icon={Percent} gradient="from-info to-primary" />
+        <KpiCard label="متوسط زمن المراجعة" value={formatDuration(summary.avgReviewHours)} icon={Timer} gradient="from-primary to-primary" />
         <KpiCard label="تجاوزات" value={formatNumber(summary.totalOverrides)} icon={ShieldAlert} gradient="from-slate-600 to-gray-800" />
       </div>
 
@@ -223,8 +223,8 @@ export default function ApprovalsTab({ startDate, endDate, mode }: MovementFilte
                     key={r.id}
                     className={`border-b border-border transition-colors last:border-0 dark:border-border ${
                       isPending
-                        ? "bg-amber-50/60 dark:bg-warning/10"
-                        : "hover:bg-gray-50/60 dark:hover:bg-muted"
+                        ? "bg-warning/60 dark:bg-warning/10"
+                        : "hover:hover:bg-muted dark:hover:bg-muted"
                     }`}
                   >
                     <td className="px-5 py-3.5 font-mono text-xs font-medium text-foreground dark:text-muted-foreground">

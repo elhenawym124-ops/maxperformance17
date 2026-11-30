@@ -195,8 +195,8 @@ export const ShippingIntegrationsTab: React.FC = () => {
                 key={item.id}
                 className={`bg-white dark:bg-muted border rounded-xl p-4 sm:p-5 shadow-sm space-y-3 transition ${
                   item.isActive
-                    ? 'border-slate-200 dark:border-border'
-                    : 'border-slate-200 dark:border-border opacity-60'
+                    ? 'border-border dark:border-border'
+                    : 'border-border dark:border-border opacity-60'
                 }`}
               >
                 <div className="flex items-center justify-between">
@@ -204,8 +204,8 @@ export const ShippingIntegrationsTab: React.FC = () => {
                     <div
                       className={`p-2 rounded-lg font-bold text-xs ${
                         isWoo
-                          ? 'bg-purple-100 text-primary dark:bg-primary/60 dark:text-primary'
-                          : 'bg-emerald-100 text-success dark:bg-success/60 dark:text-success'
+                          ? 'bg-primary text-primary dark:bg-primary/60 dark:text-primary'
+                          : 'bg-success text-success dark:bg-success/60 dark:text-success'
                       }`}
                     >
                       <ShoppingBag className="w-4 h-4" />
@@ -215,8 +215,8 @@ export const ShippingIntegrationsTab: React.FC = () => {
                       <span
                         className={`me-2 px-2 py-0.2 rounded-full text-[10px] font-semibold ${
                           item.isActive
-                            ? 'bg-emerald-50 text-success dark:bg-success dark:text-success'
-                            : 'bg-slate-100 text-foreground dark:bg-muted dark:text-muted-foreground'
+                            ? 'bg-success/10 text-success dark:bg-success dark:text-success'
+                            : 'bg-muted text-foreground dark:bg-muted dark:text-muted-foreground'
                         }`}
                       >
                         {item.isActive ? (isEn ? 'Active' : 'نشط') : (isEn ? 'Inactive' : 'معطل')}
@@ -229,8 +229,8 @@ export const ShippingIntegrationsTab: React.FC = () => {
                       onClick={() => handleToggle(item)}
                       className={`p-1.5 rounded-lg border text-xs transition ${
                         item.isActive
-                          ? 'border-emerald-200 text-success hover:bg-success/10 dark:hover:bg-success/40'
-                          : 'border-slate-300 text-muted-foreground hover:bg-muted'
+                          ? 'border-success text-success hover:bg-success/10 dark:hover:bg-success/40'
+                          : 'border-border text-muted-foreground hover:bg-muted'
                       }`}
                       title={item.isActive ? 'تعطيل' : 'تفعيل'}
                     >
@@ -253,7 +253,7 @@ export const ShippingIntegrationsTab: React.FC = () => {
                       href={item.storeUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-blue-600 dark:text-primary hover:underline flex items-center gap-1 font-mono text-[11px]"
+                      className="text-primary dark:text-primary hover:underline flex items-center gap-1 font-mono text-[11px]"
                     >
                       <span>{item.storeUrl}</span>
                       <ExternalLink className="w-3 h-3" />
@@ -322,7 +322,7 @@ export const ShippingIntegrationsTab: React.FC = () => {
                 <Globe className="w-4 h-4 text-primary" />
                 <span>{isEn ? 'Connect New Store' : 'ربط متجر إلكتروني جديد'}</span>
               </h3>
-              <button onClick={() => setShowAddModal(false)} className="text-slate-400 hover:text-foreground">
+              <button onClick={() => setShowAddModal(false)} className="text-muted-foreground hover:text-foreground">
                 <X className="w-4 h-4" />
               </button>
             </div>
@@ -338,8 +338,8 @@ export const ShippingIntegrationsTab: React.FC = () => {
                     onClick={() => setFormData({ ...formData, platform: 'WOOCOMMERCE' })}
                     className={`p-2.5 border rounded-lg text-xs font-bold text-center transition ${
                       formData.platform === 'WOOCOMMERCE'
-                        ? 'border-purple-600 bg-primary/10 dark:bg-primary/40 text-primary ring-1 ring-primary'
-                        : 'border-slate-200 dark:border-border'
+                        ? 'border-primary bg-primary/10 dark:bg-primary/40 text-primary ring-1 ring-primary'
+                        : 'border-border dark:border-border'
                     }`}
                   >
                     WooCommerce
@@ -349,8 +349,8 @@ export const ShippingIntegrationsTab: React.FC = () => {
                     onClick={() => setFormData({ ...formData, platform: 'SHOPIFY' })}
                     className={`p-2.5 border rounded-lg text-xs font-bold text-center transition ${
                       formData.platform === 'SHOPIFY'
-                        ? 'border-emerald-600 bg-success/10 dark:bg-success/40 text-success ring-1 ring-success'
-                        : 'border-slate-200 dark:border-border'
+                        ? 'border-success bg-success/10 dark:bg-success/40 text-success ring-1 ring-success'
+                        : 'border-border dark:border-border'
                     }`}
                   >
                     Shopify

@@ -11,9 +11,9 @@ const trackingTypeLabels: Record<string, string> = {
 };
 
 const trackingTypeBadgeClasses: Record<string, string> = {
-  campaign: "bg-emerald-500/10 text-success dark:text-success border border-success/20",
-  direct: "bg-sky-500/10 text-info dark:text-info border border-info/20",
-  tracked: "bg-amber-500/10 text-warning dark:text-warning border border-warning/20",
+  campaign: "bg-success/10 text-success dark:text-success border border-success/20",
+  direct: "bg-info/10 text-info dark:text-info border border-info/20",
+  tracked: "bg-warning/10 text-warning dark:text-warning border border-warning/20",
   unattributed: "bg-muted text-muted-foreground border border-border/70",
 };
 
@@ -21,8 +21,8 @@ const getTrackingBadgeClass = (type: string) =>
   trackingTypeBadgeClasses[type] || trackingTypeBadgeClasses["unattributed"];
 
 const channelBadgeClasses: Record<string, string> = {
-  storefront: "bg-indigo-500/10 text-primary border border-primary/20",
-  inbox: "bg-purple-500/10 text-primary dark:text-primary border border-primary/20",
+  storefront: "bg-primary/10 text-primary border border-primary/20",
+  inbox: "bg-primary/10 text-primary dark:text-primary border border-primary/20",
 };
 
 const getChannelBadgeClass = (channel?: string) =>

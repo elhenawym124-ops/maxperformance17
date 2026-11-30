@@ -152,7 +152,7 @@ export const CheckoutOrderSettingsSection: React.FC<CheckoutOrderSettingsSection
                     الطلب السابق المرتبط بال
                     {requestType === "return" ? "مرتجع" : "استبدال"}
                     {exchangeReturnPolicy?.requireExplicitOrderLink && (
-                      <span className="text-red-500 ms-1">*</span>
+                      <span className="text-destructive ms-1">*</span>
                     )}
                   </label>
                   <span className="text-[11px] font-medium text-primary dark:text-primary">

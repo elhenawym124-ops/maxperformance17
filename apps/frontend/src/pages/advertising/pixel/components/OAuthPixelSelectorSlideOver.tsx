@@ -76,7 +76,7 @@ export const OAuthPixelSelectorSlideOver: React.FC<OAuthPixelSelectorSlideOverPr
                   className={`w-full text-right p-3.5 rounded-xl border transition-all active:scale-[0.98] ${
                     isCurrent
                       ? "border-[#1877F2] bg-primary/50 dark:bg-primary/20 shadow-xs"
-                      : "border-gray-200 dark:border-border hover:border-border dark:hover:border-border bg-white dark:bg-muted"
+                      : "border-border dark:border-border hover:border-border dark:hover:border-border bg-white dark:bg-muted"
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">

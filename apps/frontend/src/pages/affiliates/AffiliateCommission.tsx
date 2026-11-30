@@ -203,16 +203,16 @@ const AffiliateCommission: React.FC = () => {
   const getStatusColor = (status: string) => {
     switch (status) {
       case "CONFIRMED":
-        return "text-green-600 bg-success dark:bg-success/30 dark:text-success";
+        return "text-success bg-success/10 dark:text-success";
       case "PENDING":
-        return "text-yellow-600 bg-warning dark:bg-warning/30 dark:text-warning";
+        return "text-warning bg-warning/10 dark:text-warning";
       case "PAID":
       case "PROCESSED":
-        return "text-blue-600 bg-primary dark:bg-primary/30 dark:text-primary";
+        return "text-primary bg-primary/10 dark:text-primary";
       case "CANCELLED":
-        return "text-red-600 bg-destructive dark:bg-destructive/30 dark:text-destructive";
+        return "text-destructive bg-destructive/10 dark:text-destructive";
       default:
-        return "text-gray-600 bg-muted dark:bg-muted dark:text-muted-foreground";
+        return "text-foreground bg-muted dark:bg-muted dark:text-muted-foreground";
     }
   };
 
@@ -271,8 +271,8 @@ const AffiliateCommission: React.FC = () => {
           className={`inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition sm:w-auto ${
             toNumber(affiliate?.pendingEarnings) >=
             toNumber(affiliate?.minPayout || 100)
-              ? "bg-green-600 hover:bg-success text-white"
-              : "bg-gray-300 cursor-not-allowed text-muted-foreground dark:bg-muted dark:text-muted-foreground"
+              ? "bg-success hover:bg-success text-white"
+              : "bg-muted cursor-not-allowed text-muted-foreground dark:bg-muted dark:text-muted-foreground"
           }`}
         >
           <BanknotesIcon className="w-5 h-5" />

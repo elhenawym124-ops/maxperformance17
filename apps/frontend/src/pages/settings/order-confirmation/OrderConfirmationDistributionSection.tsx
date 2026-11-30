@@ -36,7 +36,7 @@ export function OrderConfirmationDistributionSection({
           aria-label="تفعيل التوزيع التلقائي"
           onClick={onToggleDistributionEnabled}
           className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-primary/50 focus:ring-offset-2 ${
-            distributionEnabled ? "bg-indigo-600" : "bg-slate-300 dark:bg-muted"
+            distributionEnabled ? "bg-primary" : "bg-muted dark:bg-muted"
           }`}
         >
           <span

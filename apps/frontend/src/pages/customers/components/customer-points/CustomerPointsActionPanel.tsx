@@ -162,7 +162,7 @@ export const CustomerPointsActionPanel: React.FC<CustomerPointsActionPanelProps>
               }
               className={`min-h-[80px] w-full rounded-lg border bg-white px-3 py-2.5 text-right text-sm dark:bg-muted dark:text-white disabled:bg-muted dark:disabled:bg-muted ${
                 actionType === "ADJUST" && !reason.trim()
-                  ? "border-amber-400 focus:border-warning outline-none ring-1 ring-warning"
+                  ? "border-warning focus:border-warning outline-none ring-1 ring-warning"
                   : "border-border"
               }`}
               disabled={!selectedRecord}
@@ -170,7 +170,7 @@ export const CustomerPointsActionPanel: React.FC<CustomerPointsActionPanelProps>
             {actionType === "ADJUST" && (
               <AlertTriangle
                 className={`absolute bottom-3 left-3 h-4 w-4 ${
-                  reason.trim() ? "text-emerald-500" : "text-amber-500"
+                  reason.trim() ? "text-success" : "text-warning"
                 }`}
               />
             )}
@@ -193,10 +193,10 @@ export const CustomerPointsActionPanel: React.FC<CustomerPointsActionPanelProps>
             disabled={!selectedRecord || isSubmitting}
             className={`flex w-full items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium text-white transition disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer ${
               actionType === "REDEEM"
-                ? "bg-amber-600 hover:bg-warning"
+                ? "bg-warning hover:bg-warning"
                 : actionType === "ADJUST"
-                ? "bg-gray-800 hover:bg-muted dark:bg-muted dark:hover:bg-muted"
-                : "bg-emerald-600 hover:bg-success"
+                ? "bg-muted hover:bg-muted dark:bg-muted dark:hover:bg-muted"
+                : "bg-success hover:bg-success"
             }`}
           >
             {actionType === "ADD" && <ArrowUpCircle className="h-4 w-4" />}

@@ -28,12 +28,12 @@ export const ApproveChangeRequestModal: React.FC<ApproveChangeModalProps> = ({
           <h3 className="font-bold text-foreground dark:text-white text-sm">
             {isEn ? 'Approve Order Change' : 'الموافقة على تعديل بيانات الأوردر'}
           </h3>
-          <button onClick={onClose} className="text-slate-400 hover:text-foreground dark:hover:text-muted-foreground">
+          <button onClick={onClose} className="text-muted-foreground hover:text-foreground dark:hover:text-muted-foreground">
             <X className="w-4 h-4" />
           </button>
         </div>
         <div className="p-5 space-y-3.5">
-          <div className="bg-amber-50 dark:bg-warning/20 border border-warning dark:border-warning p-3 rounded-lg flex items-start gap-2.5 text-xs text-warning dark:text-warning">
+          <div className="bg-warning/10 dark:bg-warning/20 border border-warning dark:border-warning p-3 rounded-lg flex items-start gap-2.5 text-xs text-warning dark:text-warning">
             <AlertCircle className="w-4 h-4 text-warning shrink-0 mt-0.5" />
             <div>
               {isEn
@@ -92,7 +92,7 @@ export const RejectChangeRequestModal: React.FC<RejectChangeModalProps> = ({
           <h3 className="font-bold text-foreground dark:text-white text-sm">
             {isEn ? 'Reject Change Request' : 'رفض طلب تعديل الأوردر'}
           </h3>
-          <button onClick={onClose} className="text-slate-400 hover:text-foreground dark:hover:text-muted-foreground">
+          <button onClick={onClose} className="text-muted-foreground hover:text-foreground dark:hover:text-muted-foreground">
             <X className="w-4 h-4" />
           </button>
         </div>

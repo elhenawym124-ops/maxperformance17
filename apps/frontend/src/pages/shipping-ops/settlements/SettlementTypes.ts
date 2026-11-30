@@ -95,27 +95,27 @@ export const SETTLEMENT_STATUS_MAP: Record<
   DRAFT: {
     labelAr: 'مسودة',
     labelEn: 'Draft',
-    badgeClass: 'bg-slate-100 text-foreground border-border dark:bg-muted dark:text-muted-foreground',
+    badgeClass: 'bg-muted text-foreground border-border dark:bg-muted dark:text-muted-foreground',
   },
   ISSUED: {
     labelAr: 'تم الإصدار',
     labelEn: 'Issued',
-    badgeClass: 'bg-blue-50 text-primary border-primary dark:bg-primary/40 dark:text-primary',
+    badgeClass: 'bg-primary/10 text-primary border-primary dark:bg-primary/40 dark:text-primary',
   },
   APPROVED: {
     labelAr: 'معتمد',
     labelEn: 'Approved',
-    badgeClass: 'bg-emerald-50 text-success border-success dark:bg-success/40 dark:text-success',
+    badgeClass: 'bg-success/10 text-success border-success dark:bg-success/40 dark:text-success',
   },
   PAID: {
     labelAr: 'تم التوريد والصرف',
     labelEn: 'Paid',
-    badgeClass: 'bg-teal-50 text-success border-success dark:bg-success/40 dark:text-success',
+    badgeClass: 'bg-success/10 text-success border-success dark:bg-success/40 dark:text-success',
   },
   REJECTED: {
     labelAr: 'مرفوض',
     labelEn: 'Rejected',
-    badgeClass: 'bg-rose-50 text-destructive border-destructive dark:bg-destructive/40 dark:text-destructive',
+    badgeClass: 'bg-destructive/10 text-destructive border-destructive dark:bg-destructive/40 dark:text-destructive',
   },
 };
 

@@ -276,10 +276,10 @@ export const StorePaymentGatewaySection: React.FC<StorePaymentGatewaySectionProp
             <span
               className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border ${
                 connectionStatus === "connected"
-                  ? "bg-green-50 text-success border-success dark:bg-success/20 dark:text-success dark:border-success"
+                  ? "bg-success/10 text-success border-success dark:bg-success/20 dark:text-success dark:border-success"
                   : connectionStatus === "testing"
-                  ? "bg-amber-50 text-warning border-warning dark:bg-warning/20 dark:text-warning dark:border-warning"
-                  : "bg-red-50 text-destructive border-destructive dark:bg-destructive/20 dark:text-destructive dark:border-destructive"
+                  ? "bg-warning/10 text-warning border-warning dark:bg-warning/20 dark:text-warning dark:border-warning"
+                  : "bg-destructive/10 text-destructive border-destructive dark:bg-destructive/20 dark:text-destructive dark:border-destructive"
               }`}
             >
               {connectionStatus === "connected" && (
@@ -338,15 +338,15 @@ export const StorePaymentGatewaySection: React.FC<StorePaymentGatewaySectionProp
           aria-pressed={enabledMethods.includes("cod")}
           className={`inline-flex items-center gap-2.5 px-4 py-2.5 rounded-xl border text-sm font-semibold transition-all select-none disabled:opacity-60 ${
             enabledMethods.includes("cod")
-              ? "border-emerald-500 bg-success/10 dark:bg-success/30 text-success dark:text-success shadow-sm shadow-success/10"
+              ? "border-success bg-success/10 dark:bg-success/30 text-success dark:text-success shadow-sm shadow-success/10"
               : "border-border text-muted-foreground hover:border-border hover:bg-muted dark:hover:border-border dark:hover:bg-muted"
           }`}
         >
           <span
             className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${
               enabledMethods.includes("cod")
-                ? "bg-emerald-500"
-                : "bg-gray-300 dark:bg-muted"
+                ? "bg-success"
+                : "bg-muted dark:bg-muted"
             }`}
           >
             <span
@@ -361,8 +361,8 @@ export const StorePaymentGatewaySection: React.FC<StorePaymentGatewaySectionProp
           <span
             className={`text-xs font-bold ${
               enabledMethods.includes("cod")
-                ? "text-emerald-600 dark:text-success"
-                : "text-gray-400"
+                ? "text-success dark:text-success"
+                : "text-muted-foreground"
             }`}
           >
             {togglingMethod === "cod"
@@ -378,10 +378,10 @@ export const StorePaymentGatewaySection: React.FC<StorePaymentGatewaySectionProp
         <div
           className={`flex items-center gap-2 text-sm ${
             connectionStatus === "connected"
-              ? "text-green-600 dark:text-success"
+              ? "text-success dark:text-success"
               : connectionStatus === "disconnected"
-              ? "text-red-600 dark:text-destructive"
-              : "text-amber-600 dark:text-warning"
+              ? "text-destructive dark:text-destructive"
+              : "text-warning dark:text-warning"
           }`}
         >
           {connectionStatus === "connected" ? (
@@ -426,13 +426,13 @@ export const StorePaymentGatewaySection: React.FC<StorePaymentGatewaySectionProp
                 aria-pressed={isOn}
                 className={`inline-flex items-center gap-2.5 px-4 py-2.5 rounded-xl border text-sm font-semibold transition-all select-none disabled:opacity-60 ${
                   isOn
-                    ? "border-emerald-500 bg-success/10 dark:bg-success/30 text-success dark:text-success shadow-sm shadow-success/10"
+                    ? "border-success bg-success/10 dark:bg-success/30 text-success dark:text-success shadow-sm shadow-success/10"
                     : "border-border text-muted-foreground hover:border-border hover:bg-muted dark:hover:border-border dark:hover:bg-muted"
                 }`}
               >
                 <span
                   className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${
-                    isOn ? "bg-emerald-500" : "bg-gray-300 dark:bg-muted"
+                    isOn ? "bg-success" : "bg-muted dark:bg-muted"
                   }`}
                 >
                   <span
@@ -445,8 +445,8 @@ export const StorePaymentGatewaySection: React.FC<StorePaymentGatewaySectionProp
                 <span
                   className={`text-xs font-bold ${
                     isOn
-                      ? "text-emerald-600 dark:text-success"
-                      : "text-gray-400"
+                      ? "text-success dark:text-success"
+                      : "text-muted-foreground"
                   }`}
                 >
                   {togglingMethod === method

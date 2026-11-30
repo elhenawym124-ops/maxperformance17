@@ -19,14 +19,14 @@ export interface DeliveryEntry extends ReportDelivery {
 
 const DELIVERY_STATUS_MAP: Record<string, { label: string; color: string }> = {
   NOT_READY: { label: "غير جاهز", color: "bg-muted text-muted-foreground border-border/70" },
-  READY: { label: "جاهز للتسليم", color: "bg-sky-500/10 text-info dark:text-info border-info/20" },
-  DELIVERED: { label: "تم التسليم", color: "bg-emerald-500/10 text-success dark:text-success border-success/20" },
+  READY: { label: "جاهز للتسليم", color: "bg-info/10 text-info dark:text-info border-info/20" },
+  DELIVERED: { label: "تم التسليم", color: "bg-success/10 text-success dark:text-success border-success/20" },
 };
 
 const PAID_STATUS_MAP: Record<string, { label: string; color: string }> = {
-  PAID: { label: "مدفوع", color: "bg-emerald-500/10 text-success dark:text-success border-success/20" },
-  PARTIAL: { label: "مسدد جزئياً", color: "bg-amber-500/10 text-warning dark:text-warning border-warning/20" },
-  UNPAID: { label: "غير مدفوع", color: "bg-rose-500/10 text-destructive dark:text-destructive border-destructive/20" },
+  PAID: { label: "مدفوع", color: "bg-success/10 text-success dark:text-success border-success/20" },
+  PARTIAL: { label: "مسدد جزئياً", color: "bg-warning/10 text-warning dark:text-warning border-warning/20" },
+  UNPAID: { label: "غير مدفوع", color: "bg-destructive/10 text-destructive dark:text-destructive border-destructive/20" },
 };
 
 const todayStr = () => {

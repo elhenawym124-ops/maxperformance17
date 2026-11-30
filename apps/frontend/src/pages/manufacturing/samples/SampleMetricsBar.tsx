@@ -28,11 +28,11 @@ export const SampleMetricsBar: React.FC<SampleMetricsBarProps> = ({ samples }) =
       <div className="bg-card border border-border/70 rounded-xl p-3 flex items-center justify-between">
         <div>
           <p className="text-xs text-muted-foreground font-medium">قيد التجهيز / مسودة</p>
-          <p className="text-xl font-bold tracking-tight text-blue-600 dark:text-blue-400 tabular-nums mt-0.5">
+          <p className="text-xl font-bold tracking-tight text-primary dark:text-primary tabular-nums mt-0.5">
             {draftOrProgress}
           </p>
         </div>
-        <div className="p-2 rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400">
+        <div className="p-2 rounded-lg bg-primary/10 text-primary dark:text-primary">
           <Clock className="w-4 h-4" />
         </div>
       </div>

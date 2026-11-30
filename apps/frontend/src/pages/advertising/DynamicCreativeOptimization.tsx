@@ -203,7 +203,7 @@ const DynamicCreativeOptimization: React.FC = () => {
             <Sparkles className="w-7 h-7 text-primary" />
             Dynamic Creative Optimization
           </h1>
-          <p className="text-gray-600 dark:text-muted-foreground mt-1">
+          <p className="text-foreground dark:text-muted-foreground mt-1">
             تحسين الإعلانات الديناميكية - اختبار عناصر متعددة تلقائياً
           </p>
         </div>
@@ -213,9 +213,9 @@ const DynamicCreativeOptimization: React.FC = () => {
       <div className="bg-gradient-to-r from-primary to-primary rounded-xl p-6 text-white">
         <div className="flex items-center justify-between">
           <div>
-            <p className="text-purple-100">إجمالي التركيبات الممكنة</p>
+            <p className="text-primary">إجمالي التركيبات الممكنة</p>
             <p className="text-4xl font-bold mt-1">{getTotalCombinations()}</p>
-            <p className="text-purple-200 text-sm mt-2">
+            <p className="text-primary text-sm mt-2">
               سيتم اختبارها تلقائياً لتحقيق أفضل أداء
             </p>
           </div>
@@ -274,7 +274,7 @@ const DynamicCreativeOptimization: React.FC = () => {
                   className={`flex items-center gap-2 px-6 py-4 font-medium whitespace-nowrap transition-colors ${
                     activeTab === tab.id
                       ? "text-primary border-b-2 border-primary dark:border-primary bg-primary/10 dark:bg-primary/20"
-                      : "text-gray-600 dark:text-muted-foreground hover:text-foreground dark:hover:text-white"
+                      : "text-foreground dark:text-muted-foreground hover:text-foreground dark:hover:text-white"
                   }`}
                 >
                   <Icon className="w-5 h-5" />
@@ -282,7 +282,7 @@ const DynamicCreativeOptimization: React.FC = () => {
                   <span
                     className={`text-xs px-2 py-1 rounded-full ${
                       activeTab === tab.id
-                        ? "bg-indigo-100 dark:bg-primary/30 text-primary"
+                        ? "bg-primary/10 text-primary"
                         : "bg-muted text-muted-foreground"
                     }`}
                   >
@@ -300,7 +300,7 @@ const DynamicCreativeOptimization: React.FC = () => {
           {activeTab === "images" && (
             <div className="space-y-4">
               <div className="flex items-center justify-between">
-                <p className="text-gray-600">أضف حتى 10 صور مختلفة للاختبار</p>
+                <p className="text-foreground">أضف حتى 10 صور مختلفة للاختبار</p>
                 <button
                   onClick={() => addItem("images")}
                   disabled={formData.images.length >= 10}
@@ -338,7 +338,7 @@ const DynamicCreativeOptimization: React.FC = () => {
           {activeTab === "videos" && (
             <div className="space-y-4">
               <div className="flex items-center justify-between">
-                <p className="text-gray-600">
+                <p className="text-foreground">
                   أضف حتى 10 فيديوهات مختلفة للاختبار
                 </p>
                 <button
@@ -378,7 +378,7 @@ const DynamicCreativeOptimization: React.FC = () => {
           {activeTab === "titles" && (
             <div className="space-y-4">
               <div className="flex items-center justify-between">
-                <p className="text-gray-600">
+                <p className="text-foreground">
                   أضف حتى 5 عناوين مختلفة للاختبار
                 </p>
                 <button
@@ -422,7 +422,7 @@ const DynamicCreativeOptimization: React.FC = () => {
           {activeTab === "bodies" && (
             <div className="space-y-4">
               <div className="flex items-center justify-between">
-                <p className="text-gray-600">أضف حتى 5 نصوص مختلفة للاختبار</p>
+                <p className="text-foreground">أضف حتى 5 نصوص مختلفة للاختبار</p>
                 <button
                   onClick={() => addItem("bodies")}
                   disabled={formData.bodies.length >= 5}
@@ -465,7 +465,7 @@ const DynamicCreativeOptimization: React.FC = () => {
           {/* CTAs Tab */}
           {activeTab === "ctas" && (
             <div className="space-y-4">
-              <p className="text-gray-600">اختر أزرار الإجراء للاختبار</p>
+              <p className="text-foreground">اختر أزرار الإجراء للاختبار</p>
               <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
                 {ctaOptions.map((cta) => {
                   const isSelected = formData.callToActions.includes(cta.value);
@@ -491,8 +491,8 @@ const DynamicCreativeOptimization: React.FC = () => {
                       }}
                       className={`p-3 rounded-lg border-2 transition-all ${
                         isSelected
-                          ? "border-purple-500 bg-primary/10 text-primary"
-                          : "border-gray-200 hover:border-border"
+                          ? "border-primary bg-primary/10 text-primary"
+                          : "border-border hover:border-border"
                       }`}
                     >
                       <div className="flex items-center justify-center gap-2">

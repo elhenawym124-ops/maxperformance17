@@ -59,8 +59,8 @@ export const EducationStudentsCards: React.FC<EducationStudentsCardsProps> = ({
             <span
               className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium border ${
                 s.isActive
-                  ? "bg-emerald-500/10 text-success dark:text-success border-success/20"
-                  : "bg-red-500/10 text-destructive dark:text-destructive border-destructive/20"
+                  ? "bg-success/10 text-success dark:text-success border-success/20"
+                  : "bg-destructive/10 text-destructive dark:text-destructive border-destructive/20"
               }`}
             >
               {s.isActive
@@ -156,8 +156,8 @@ export const EducationStudentsCards: React.FC<EducationStudentsCardsProps> = ({
               onClick={() => onToggleStudent(s.id, s.isActive)}
               className={`px-2.5 py-1.5 text-xs rounded-lg transition-colors ${
                 s.isActive
-                  ? "bg-red-500/10 text-destructive hover:bg-destructive/20"
-                  : "bg-emerald-500/10 text-success hover:bg-success/20"
+                  ? "bg-destructive/10 text-destructive hover:bg-destructive/20"
+                  : "bg-success/10 text-success hover:bg-success/20"
               }`}
               aria-label={
                 s.isActive

@@ -47,7 +47,7 @@ export function OrderConfirmationRulesSection({
           aria-label="تفعيل التأكيد"
           onClick={onToggleEnabled}
           className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-primary/50 focus:ring-offset-2 ${
-            enabled ? "bg-indigo-600" : "bg-slate-300 dark:bg-muted"
+            enabled ? "bg-primary" : "bg-muted dark:bg-muted"
           }`}
         >
           <span
@@ -120,8 +120,8 @@ export function OrderConfirmationRulesSection({
                 key={mode.value}
                 className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3.5 transition-colors ${
                   isSelected
-                    ? "border-indigo-300 bg-primary/40 dark:border-primary dark:bg-primary/20"
-                    : "border-slate-200/80 bg-white hover:bg-muted dark:border-border dark:bg-muted dark:hover:bg-muted"
+                    ? "border-primary bg-primary/40 dark:border-primary dark:bg-primary/20"
+                    : "/80/80border-border bg-white hover:bg-muted dark:border-border dark:bg-muted dark:hover:bg-muted"
                 }`}
               >
                 <input

@@ -163,7 +163,7 @@ export const ExchangeReturnSettings: React.FC = () => {
             </span>
             <span className={`text-[10px] font-medium px-1.5 py-0.5 rounded font-mono ${
               policy.requirePreviousOrder
-                ? "bg-emerald-500/10 text-success dark:text-success"
+                ? "bg-success/10 text-success dark:text-success"
                 : "bg-muted text-muted-foreground"
             }`}>
               {policy.requirePreviousOrder ? "Strict" : "Open"}

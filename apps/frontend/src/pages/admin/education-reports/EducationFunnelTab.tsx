@@ -27,15 +27,15 @@ export const EducationFunnelTab: React.FC<EducationFunnelTabProps> = ({
       label: isEn ? "Incoming Leads & Customers" : "الليدات والعملاء الواردين",
       count: totalCustomers,
       rate: 100,
-      color: "bg-blue-600",
-      textColor: "text-blue-600 dark:text-primary",
+      color: "bg-primary",
+      textColor: "text-primary dark:text-primary",
     },
     {
       label: isEn ? "Demo Day Registrations" : "مسجلو اليوم التجريبي (ديمو داي)",
       count: demoAttendees,
       rate: Math.min(100, Math.round((demoAttendees / baselineCount) * 100)),
-      color: "bg-purple-600",
-      textColor: "text-purple-600 dark:text-primary",
+      color: "bg-primary",
+      textColor: "text-primary dark:text-primary",
     },
     {
       label: isEn ? "Attended Demo Day (Show-up)" : "حضور الديمو داي الفعلي",
@@ -44,22 +44,22 @@ export const EducationFunnelTab: React.FC<EducationFunnelTabProps> = ({
         100,
         demoAttendees > 0 ? Math.round((demoAttended / demoAttendees) * 100) : 0
       ),
-      color: "bg-indigo-600",
+      color: "bg-primary",
       textColor: "text-primary",
     },
     {
       label: isEn ? "Enrolled Paying Students" : "الطلاب المشتركين في باقات",
       count: enrolledStudents,
       rate: Math.min(100, Math.round((enrolledStudents / baselineCount) * 100)),
-      color: "bg-emerald-600",
-      textColor: "text-emerald-600 dark:text-success",
+      color: "bg-success",
+      textColor: "text-success dark:text-success",
     },
     {
       label: isEn ? "Completed Sessions" : "الحصص الدراسية المنفذة",
       count: completedSessions,
       rate: funnel?.rates?.completionRate ?? 0,
-      color: "bg-teal-600",
-      textColor: "text-teal-600 dark:text-success",
+      color: "bg-success",
+      textColor: "text-success dark:text-success",
     },
   ];
 

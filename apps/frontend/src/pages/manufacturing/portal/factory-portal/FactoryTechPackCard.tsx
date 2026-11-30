@@ -90,7 +90,7 @@ export const FactoryTechPackCard: React.FC<FactoryTechPackCardProps> = ({
                 {file.kind === 'PDF' ? (
                   <FileText className="w-4 h-4 text-destructive shrink-0" />
                 ) : (
-                  <ImageIcon className="w-4 h-4 text-blue-500 shrink-0" />
+                  <ImageIcon className="w-4 h-4 text-primary shrink-0" />
                 )}
                 <span className="truncate text-[11px] text-foreground font-medium group-hover:text-primary">
                   {file.fileName}

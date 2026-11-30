@@ -16,7 +16,7 @@ export const BulkActions: React.FC<BulkActionsProps> = ({
   if (selectedTasksCount === 0) return null;
 
   return (
-    <div className="bg-indigo-50 dark:bg-primary/30 border border-primary dark:border-primary rounded-lg p-4 mb-4">
+    <div className="bg-primary/10 dark:bg-primary/30 border border-primary dark:border-primary rounded-lg p-4 mb-4">
       <div className="flex items-center justify-between">
         <span className="text-sm text-primary dark:text-primary">
           تم تحديد {selectedTasksCount} مهمة

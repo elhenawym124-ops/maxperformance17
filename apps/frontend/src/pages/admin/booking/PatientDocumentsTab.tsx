@@ -10,11 +10,11 @@ const documentTypeLabel = (t: string): string => DOCUMENT_TYPES.find(d => d.valu
 
 const documentTypeColor = (t: string): string => {
   const colors: Record<string, string> = {
-    DRIVING_LICENSE: "bg-sky-500/10 text-info dark:text-info border-info/20",
-    INSURANCE: "bg-emerald-500/10 text-success dark:text-success border-success/20",
-    PRESCRIPTION: "bg-amber-500/10 text-warning dark:text-warning border-warning/20",
-    IMAGE: "bg-indigo-500/10 text-primary border-primary/20",
-    VIDEO: "bg-purple-500/10 text-primary dark:text-primary border-primary/20",
+    DRIVING_LICENSE: "bg-info/10 text-info dark:text-info border-info/20",
+    INSURANCE: "bg-success/10 text-success dark:text-success border-success/20",
+    PRESCRIPTION: "bg-warning/10 text-warning dark:text-warning border-warning/20",
+    IMAGE: "bg-primary/10 text-primary border-primary/20",
+    VIDEO: "bg-primary/10 text-primary dark:text-primary border-primary/20",
     OTHER: "bg-muted text-muted-foreground border-border/70",
   };
   return colors[t] || "bg-muted text-muted-foreground border-border/70";

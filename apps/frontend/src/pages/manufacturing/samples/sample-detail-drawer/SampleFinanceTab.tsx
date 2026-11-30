@@ -211,11 +211,11 @@ export const SampleFinanceTab: React.FC<SampleFinanceTabProps> = ({
             </div>
           </div>
 
-          <div className="p-2.5 rounded-lg bg-blue-50/50 dark:bg-blue-950/20 border border-blue-200/50 dark:border-blue-900/50">
-            <div className="text-[10px] text-blue-700 dark:text-blue-300 mb-0.5">
+          <div className="p-2.5 rounded-lg bg-primary/50 dark:bg-primary/20 border border-primary/50 dark:border-primary/50">
+            <div className="text-[10px] text-primary dark:text-primary mb-0.5">
               العربون المطلوب
             </div>
-            <div className="font-bold text-sm text-blue-800 dark:text-blue-200 tabular-nums">
+            <div className="font-bold text-sm text-primary dark:text-primary tabular-nums">
               {deposit.toLocaleString()}{' '}
               <span className="text-[10px] font-normal">ج.م</span>
             </div>

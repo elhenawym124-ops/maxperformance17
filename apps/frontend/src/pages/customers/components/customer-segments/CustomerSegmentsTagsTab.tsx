@@ -43,7 +43,7 @@ export const CustomerSegmentsTagsTab: React.FC<CustomerSegmentsTagsTabProps> = (
           <div className="text-center py-12 text-muted-foreground">لا توجد وسوم بعد</div>
         ) : (
           <table className="min-w-full divide-y divide-border dark:divide-border">
-            <thead className="bg-gray-50 dark:bg-muted">
+            <thead className="bg-muted dark:bg-muted">
               <tr>
                 <th className="px-6 py-3 text-right text-xs font-medium text-muted-foreground">الوسم</th>
                 <th className="px-6 py-3 text-right text-xs font-medium text-muted-foreground">عدد العملاء</th>
@@ -99,7 +99,7 @@ export const CustomerSegmentsTagsTab: React.FC<CustomerSegmentsTagsTabProps> = (
                         <button
                           type="button"
                           onClick={() => onStartRename(tag)}
-                          className="text-indigo-600 hover:text-primary cursor-pointer"
+                          className="text-primary hover:text-primary cursor-pointer"
                           title="إعادة تسمية"
                         >
                           <PencilIcon className="h-4 w-4" />
@@ -108,7 +108,7 @@ export const CustomerSegmentsTagsTab: React.FC<CustomerSegmentsTagsTabProps> = (
                           type="button"
                           onClick={() => onDeleteTag(tag.name)}
                           disabled={tagActionLoading}
-                          className="text-red-500 hover:text-destructive disabled:opacity-50 cursor-pointer"
+                          className="text-destructive hover:text-destructive disabled:opacity-50 cursor-pointer"
                           title="حذف"
                         >
                           <TrashIcon className="h-4 w-4" />

@@ -138,7 +138,7 @@ export const ConnectionCredentialsPanel: React.FC<ConnectionCredentialsPanelProp
           <div className="flex items-center justify-between">
             <label className="text-xs font-bold uppercase tracking-wider text-foreground flex items-center gap-1.5">
               <span>معرّف البيكسل الرئيسي (Pixel ID)</span>
-              <span className="text-red-500">*</span>
+              <span className="text-destructive">*</span>
             </label>
 
             {/* Toggle Browser Pixel */}
@@ -207,7 +207,7 @@ export const ConnectionCredentialsPanel: React.FC<ConnectionCredentialsPanelProp
               href="https://business.facebook.com/events_manager2"
               target="_blank"
               rel="noopener noreferrer"
-              className="text-indigo-600 hover:underline dark:text-primary"
+              className="text-primary hover:underline dark:text-primary"
             >
               Events Manager ↗
             </a>
@@ -301,7 +301,7 @@ export const ConnectionCredentialsPanel: React.FC<ConnectionCredentialsPanelProp
               type="button"
               onClick={onCheckPermissions}
               disabled={isCheckingPermissions}
-              className="text-emerald-600 hover:underline dark:text-success font-medium inline-flex items-center gap-1"
+              className="text-success hover:underline dark:text-success font-medium inline-flex items-center gap-1"
             >
               {isCheckingPermissions && (
                 <ArrowPathIcon className="w-3 h-3 animate-spin" />
@@ -315,10 +315,10 @@ export const ConnectionCredentialsPanel: React.FC<ConnectionCredentialsPanelProp
             <div
               className={`p-3 rounded-lg border text-xs flex flex-col gap-1.5 ${
                 settings.capiStatus === "active"
-                  ? "border-emerald-200 dark:border-success/60 bg-success/40 dark:bg-success/20 text-success dark:text-success"
+                  ? "border-success dark:border-success/60 bg-success/40 dark:bg-success/20 text-success dark:text-success"
                   : settings.capiStatus === "error"
-                    ? "border-red-200 dark:border-destructive/60 bg-destructive/40 dark:bg-destructive/20 text-destructive dark:text-destructive"
-                    : "border-amber-200 dark:border-warning/60 bg-warning/30 dark:bg-warning/20 text-amber-700 dark:text-warning"
+                    ? "border-destructive dark:border-destructive/60 bg-destructive/40 dark:bg-destructive/20 text-destructive dark:text-destructive"
+                    : "border-warning dark:border-warning/60 bg-warning/30 dark:bg-warning/20 text-warning dark:text-warning"
               }`}
             >
               <div className="flex items-center justify-between font-bold">
@@ -326,7 +326,7 @@ export const ConnectionCredentialsPanel: React.FC<ConnectionCredentialsPanelProp
                   {settings.capiStatus === "active" ? (
                     <CheckCircleIcon className="w-4 h-4 text-success" />
                   ) : (
-                    <ExclamationTriangleIcon className={`w-4 h-4 ${settings.capiStatus === "error" ? "text-destructive" : "text-amber-600"}`} />
+                    <ExclamationTriangleIcon className={`w-4 h-4 ${settings.capiStatus === "error" ? "text-destructive" : "text-warning"}`} />
                   )}
                   <span>
                     حالة CAPI:{" "}

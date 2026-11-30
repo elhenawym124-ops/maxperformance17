@@ -12,9 +12,9 @@ export interface CategoryStyle {
 
 export const CATEGORY_STYLES: Record<string, CategoryStyle> = {
   "product-conversion": {
-    iconBg: "bg-sky-50 dark:bg-info/40",
-    iconColor: "text-sky-600 dark:text-info",
-    badgeBg: "bg-sky-50 border-info text-info dark:bg-info/40 dark:border-info dark:text-info",
+    iconBg: "bg-info/10 dark:bg-info/40",
+    iconColor: "text-info dark:text-info",
+    badgeBg: "bg-info/10 border-info text-info dark:bg-info/40 dark:border-info dark:text-info",
     label: "صفحة المنتج",
   },
   "offers-bundles": {
@@ -31,14 +31,14 @@ export const CATEGORY_STYLES: Record<string, CategoryStyle> = {
   },
   "selling-modes": {
     iconBg: "bg-primary/10 dark:bg-primary/40",
-    iconColor: "text-purple-600 dark:text-primary",
+    iconColor: "text-primary dark:text-primary",
     badgeBg: "bg-primary/10 border-primary text-primary dark:bg-primary/40 dark:border-primary dark:text-primary",
     label: "أنماط البيع",
   },
   "reviews-social-proof": {
-    iconBg: "bg-rose-50 dark:bg-destructive/40",
-    iconColor: "text-rose-600 dark:text-destructive",
-    badgeBg: "bg-rose-50 border-destructive text-destructive dark:bg-destructive/40 dark:border-destructive dark:text-destructive",
+    iconBg: "bg-destructive/10 dark:bg-destructive/40",
+    iconColor: "text-destructive dark:text-destructive",
+    badgeBg: "bg-destructive/10 border-destructive text-destructive dark:bg-destructive/40 dark:border-destructive dark:text-destructive",
     label: "التقييمات والثقة",
   },
 };

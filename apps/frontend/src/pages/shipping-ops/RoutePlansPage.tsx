@@ -431,7 +431,7 @@ export const RoutePlansPage: React.FC = () => {
       <div className="bg-white dark:bg-muted border border-border dark:border-border rounded-xl shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-right text-xs sm:text-sm">
-            <thead className="bg-slate-50 dark:bg-muted border-b border-border dark:border-border text-muted-foreground">
+            <thead className="bg-muted dark:bg-muted border-b border-border dark:border-border text-muted-foreground">
               <tr>
                 <th className="px-4 py-3 font-semibold">رقم الخطة</th>
                 <th className="px-4 py-3 font-semibold">الاسم والمحافظة</th>
@@ -460,7 +460,7 @@ export const RoutePlansPage: React.FC = () => {
                 plans
                   .filter((p) => !search || p.planNumber.includes(search) || p.name.includes(search))
                   .map((plan) => (
-                    <tr key={plan.id} className="hover:bg-slate-50/60 dark:hover:bg-muted transition">
+                    <tr key={plan.id} className="hover:hover:bg-muted dark:hover:bg-muted transition">
                       <td className="px-4 py-3 font-mono font-medium text-primary dark:text-primary">
                         {plan.planNumber}
                       </td>
@@ -473,7 +473,7 @@ export const RoutePlansPage: React.FC = () => {
                       </td>
                       <td className="px-4 py-3">
                         <span className="font-semibold text-foreground dark:text-muted-foreground font-mono tabular-nums">{plan.totalStops}</span> وقفة
-                        <span className="text-slate-400 text-xs me-2 font-mono tabular-nums">({plan.totalShipments} شحنة)</span>
+                        <span className="text-muted-foreground text-xs me-2 font-mono tabular-nums">({plan.totalShipments} شحنة)</span>
                       </td>
                       <td className="px-4 py-3">
                         {plan.courier ? (
@@ -516,8 +516,8 @@ export const RoutePlansPage: React.FC = () => {
                                 disabled={!plan.courierId || plan.totalShipments === 0}
                                 className={`flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-lg transition ${
                                   plan.courierId && plan.totalShipments > 0
-                                    ? 'bg-emerald-600 hover:bg-success text-white'
-                                    : 'bg-slate-100 text-muted-foreground cursor-not-allowed dark:bg-muted'
+                                    ? 'bg-success hover:bg-success text-white'
+                                    : 'bg-muted text-muted-foreground cursor-not-allowed dark:bg-muted'
                                 }`}
                                 title={!plan.courierId ? 'أسند مندوباً أولاً' : 'تحويل لرحلة توزيع رسمية'}
                               >
@@ -588,8 +588,8 @@ export const RoutePlansPage: React.FC = () => {
                       disabled={!selectedPlan.courierId || selectedPlan.totalShipments === 0}
                       className={`flex items-center gap-1 px-3 py-1 text-xs font-bold rounded-lg transition ${
                         selectedPlan.courierId && selectedPlan.totalShipments > 0
-                          ? 'bg-emerald-600 hover:bg-success text-white shadow-sm'
-                          : 'bg-slate-200 text-muted-foreground cursor-not-allowed dark:bg-muted'
+                          ? 'bg-success hover:bg-success text-white shadow-sm'
+                          : 'bg-muted text-muted-foreground cursor-not-allowed dark:bg-muted'
                       }`}
                     >
                       <Send className="w-3.5 h-3.5" />
@@ -617,7 +617,7 @@ export const RoutePlansPage: React.FC = () => {
                         <div className="font-semibold text-foreground dark:text-muted-foreground">
                           {stop.contactName} {stop.contactPhone ? `(${stop.contactPhone})` : ''}
                         </div>
-                        <div className="text-slate-600 dark:text-muted-foreground mt-0.5">
+                        <div className="text-foreground dark:text-muted-foreground mt-0.5">
                           {stop.address} {stop.city ? `· ${stop.city}` : ''} ({stop.governorate})
                         </div>
                         {stop.shipmentId && (
@@ -710,7 +710,7 @@ export const RoutePlansPage: React.FC = () => {
           <div className="bg-white dark:bg-muted border border-border dark:border-border rounded-xl max-w-lg w-full p-6 shadow-2xl space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-border dark:border-border">
               <h3 className="font-bold text-base text-foreground dark:text-muted-foreground">إنشاء خط سير مسبق (Route Plan)</h3>
-              <button onClick={() => setShowCreateModal(false)} className="text-slate-400 hover:text-foreground">
+              <button onClick={() => setShowCreateModal(false)} className="text-muted-foreground hover:text-foreground">
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -807,7 +807,7 @@ export const RoutePlansPage: React.FC = () => {
           <div className="bg-white dark:bg-muted border border-border dark:border-border rounded-xl max-w-md w-full p-6 shadow-2xl space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-border dark:border-border">
               <h3 className="font-bold text-base text-foreground dark:text-muted-foreground">إسناد مندوب لخط السير</h3>
-              <button onClick={() => setAssigningPlan(null)} className="text-slate-400 hover:text-foreground">
+              <button onClick={() => setAssigningPlan(null)} className="text-muted-foreground hover:text-foreground">
                 <X className="w-5 h-5" />
               </button>
             </div>

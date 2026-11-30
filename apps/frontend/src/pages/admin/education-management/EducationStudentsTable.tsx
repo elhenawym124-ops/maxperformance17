@@ -347,9 +347,9 @@ export const EducationStudentsTable: React.FC<EducationStudentsTableProps> = ({
                   <td className="py-2.5 px-3.5 align-middle">
                     {activeEnrollment ? (
                       <div className="flex flex-col text-[11px] tabular-nums" dir="ltr">
-                        <span className="text-emerald-600 font-semibold">{formatCurrency(amountPaid)}</span>
+                        <span className="text-success font-semibold">{formatCurrency(amountPaid)}</span>
                         {remainingAmount > 0 && (
-                          <span className="text-amber-600 text-[10px]">{isEn ? "Due: " : "متبقي: "}{formatCurrency(remainingAmount)}</span>
+                          <span className="text-warning text-[10px]">{isEn ? "Due: " : "متبقي: "}{formatCurrency(remainingAmount)}</span>
                         )}
                       </div>
                     ) : (
@@ -363,10 +363,10 @@ export const EducationStudentsTable: React.FC<EducationStudentsTableProps> = ({
                       <span
                         className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold border ${
                           pStatus === "PAID"
-                            ? "bg-emerald-500/10 text-success border-success/20"
+                            ? "bg-success/10 text-success border-success/20"
                             : pStatus === "PARTIAL"
-                            ? "bg-amber-500/10 text-warning border-warning/20"
-                            : "bg-red-500/10 text-destructive border-destructive/20"
+                            ? "bg-warning/10 text-warning border-warning/20"
+                            : "bg-destructive/10 text-destructive border-destructive/20"
                         }`}
                       >
                         {pStatus === "PAID"
@@ -385,8 +385,8 @@ export const EducationStudentsTable: React.FC<EducationStudentsTableProps> = ({
                     <span
                       className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium border ${
                         s.isActive
-                          ? "bg-emerald-500/10 text-success dark:text-success border-success/20"
-                          : "bg-red-500/10 text-destructive dark:text-destructive border-destructive/20"
+                          ? "bg-success/10 text-success dark:text-success border-success/20"
+                          : "bg-destructive/10 text-destructive dark:text-destructive border-destructive/20"
                       }`}
                     >
                       {s.isActive
@@ -425,8 +425,8 @@ export const EducationStudentsTable: React.FC<EducationStudentsTableProps> = ({
                         onClick={() => onToggleStatus(s.id, s.isActive)}
                         className={`px-2 py-1 text-[11px] font-medium rounded-lg transition-colors ${
                           s.isActive
-                            ? "bg-red-500/10 text-destructive hover:bg-destructive/20"
-                            : "bg-emerald-500/10 text-success hover:bg-success/20"
+                            ? "bg-destructive/10 text-destructive hover:bg-destructive/20"
+                            : "bg-success/10 text-success hover:bg-success/20"
                         }`}
                         title={s.isActive ? (isEn ? "Deactivate" : "تعطيل") : (isEn ? "Activate" : "تفعيل")}
                         aria-label={s.isActive ? (isEn ? "Deactivate" : "تعطيل") : (isEn ? "Activate" : "تفعيل")}

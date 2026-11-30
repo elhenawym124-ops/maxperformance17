@@ -15,9 +15,9 @@ export const CustomerBulkToolbar: React.FC<CustomerBulkToolbarProps> = ({
   if (selectedCount === 0) return null;
 
   return (
-    <div className="bg-indigo-50 dark:bg-primary/20 border border-primary dark:border-primary px-4 py-3 rounded-lg flex items-center justify-between">
+    <div className="bg-primary/10 dark:bg-primary/20 border border-primary dark:border-primary px-4 py-3 rounded-lg flex items-center justify-between">
       <div className="flex items-center gap-3">
-        <span className="text-indigo-700 dark:text-primary font-medium text-xs sm:text-sm">
+        <span className="text-primary dark:text-primary font-medium text-xs sm:text-sm">
           {t("customers.selectedCount", { count: selectedCount })}
         </span>
         <button

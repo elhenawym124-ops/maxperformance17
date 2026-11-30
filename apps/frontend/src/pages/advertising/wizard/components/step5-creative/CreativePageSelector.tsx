@@ -41,7 +41,7 @@ export const CreativePageSelector: React.FC<CreativePageSelectorProps> = ({
   return (
     <div>
       <label className="block text-sm font-medium text-foreground mb-2">
-        {isEn ? "Facebook Page" : "صفحة Facebook"} <span className="text-red-500">*</span>
+        {isEn ? "Facebook Page" : "صفحة Facebook"} <span className="text-destructive">*</span>
       </label>
 
       {facebookPagesMeta?.primaryWarning && (
@@ -60,7 +60,7 @@ export const CreativePageSelector: React.FC<CreativePageSelectorProps> = ({
           value={formData.pageId}
           onChange={(e) => handleChange("pageId", e.target.value)}
           className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-primary bg-card text-foreground ${
-            getError("pageId") ? "border-red-500" : "border-border"
+            getError("pageId") ? "border-destructive" : "border-border"
           }`}
         >
           <option value="">{isEn ? "Select Page" : "اختر الصفحة"}</option>
@@ -97,7 +97,7 @@ export const CreativePageSelector: React.FC<CreativePageSelectorProps> = ({
           )}
         </select>
       ) : (
-        <div className="bg-yellow-50 dark:bg-warning/40 border border-warning dark:border-warning/60 rounded-lg p-3">
+        <div className="bg-warning/10 dark:bg-warning/40 border border-warning dark:border-warning/60 rounded-lg p-3">
           <p className="text-sm text-warning dark:text-warning mb-2">
             {isEn ? "⚠️ No pages available. You can enter the page ID manually:" : "⚠️ لا توجد صفحات متاحة. يمكنك إدخال معرف الصفحة يدوياً:"}
           </p>

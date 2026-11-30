@@ -34,11 +34,11 @@ interface OverlayCampaign {
 }
 
 const statusMap: Record<string, { label: string; class: string }> = {
-  ACTIVE: { label: "نشط", class: "bg-emerald-500/10 text-success border-success/20" },
-  SCHEDULED: { label: "مجدول", class: "bg-blue-500/10 text-primary border-primary/20" },
+  ACTIVE: { label: "نشط", class: "bg-success/10 text-success border-success/20" },
+  SCHEDULED: { label: "مجدول", class: "bg-primary/10 text-primary border-primary/20" },
   DRAFT: { label: "مسودة", class: "bg-muted text-muted-foreground border-border/60" },
-  PAUSED: { label: "موقف", class: "bg-amber-500/10 text-warning border-warning/20" },
-  EXPIRED: { label: "منتهي", class: "bg-rose-500/10 text-destructive border-destructive/20" },
+  PAUSED: { label: "موقف", class: "bg-warning/10 text-warning border-warning/20" },
+  EXPIRED: { label: "منتهي", class: "bg-destructive/10 text-destructive border-destructive/20" },
 };
 
 const OverlayCampaigns: React.FC = () => {

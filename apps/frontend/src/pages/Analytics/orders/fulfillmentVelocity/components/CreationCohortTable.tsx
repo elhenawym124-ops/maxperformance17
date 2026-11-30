@@ -63,12 +63,12 @@ export const CreationCohortTable: React.FC<Props> = ({ cohorts, milestone, onSel
             {cohorts.map((c) => {
               const ageBadgeColor =
                 c.diffDays === 0
-                  ? "bg-emerald-50 text-success dark:bg-success/50 dark:text-success border-success"
+                  ? "bg-success/10 text-success dark:bg-success/50 dark:text-success border-success"
                   : c.diffDays === 1
-                  ? "bg-blue-50 text-primary dark:bg-primary/50 dark:text-primary border-primary"
+                  ? "bg-primary/10 text-primary dark:bg-primary/50 dark:text-primary border-primary"
                   : c.diffDays <= 3
-                  ? "bg-amber-50 text-warning dark:bg-warning/50 dark:text-warning border-warning"
-                  : "bg-rose-50 text-destructive dark:bg-destructive/50 dark:text-destructive border-destructive";
+                  ? "bg-warning/10 text-warning dark:bg-warning/50 dark:text-warning border-warning"
+                  : "bg-destructive/10 text-destructive dark:bg-destructive/50 dark:text-destructive border-destructive";
 
               return (
                 <tr

@@ -67,10 +67,10 @@ const CODPerformanceAnalytics: React.FC = () => {
   }, [range]);
 
   const cards = [
-    { title: "طلبيات الدفع عند الاستلام", val: (stats?.totalOrders || 0).toLocaleString("en-US"), icon: Banknote, color: "text-blue-500", sub: `قيد المعالجة: ${stats?.pendingOrders || 0}` },
-    { title: "نسبة التحصيل والنجاح", val: `${(stats?.successRate || 0).toFixed(1)}%`, icon: CheckCircle2, color: "text-emerald-500", sub: `${stats?.deliveredOrders || 0} طلب تم تسليمه` },
-    { title: "نسبة الإلغاء والرفض", val: `${(stats?.cancellationRate || 0).toFixed(1)}%`, icon: XCircle, color: "text-rose-500", sub: `${stats?.cancelledOrders || 0} طلب ملغي`, alert: true },
-    { title: "الإيرادات المحصلة", val: formatPrice(stats?.totalRevenue || 0), icon: TrendingUp, color: "text-emerald-500", sub: `مفقود: ${formatPrice(stats?.lostRevenue || 0)}` },
+    { title: "طلبيات الدفع عند الاستلام", val: (stats?.totalOrders || 0).toLocaleString("en-US"), icon: Banknote, color: "text-primary", sub: `قيد المعالجة: ${stats?.pendingOrders || 0}` },
+    { title: "نسبة التحصيل والنجاح", val: `${(stats?.successRate || 0).toFixed(1)}%`, icon: CheckCircle2, color: "text-success", sub: `${stats?.deliveredOrders || 0} طلب تم تسليمه` },
+    { title: "نسبة الإلغاء والرفض", val: `${(stats?.cancellationRate || 0).toFixed(1)}%`, icon: XCircle, color: "text-destructive", sub: `${stats?.cancelledOrders || 0} طلب ملغي`, alert: true },
+    { title: "الإيرادات المحصلة", val: formatPrice(stats?.totalRevenue || 0), icon: TrendingUp, color: "text-success", sub: `مفقود: ${formatPrice(stats?.lostRevenue || 0)}` },
   ];
 
   return (
@@ -102,7 +102,7 @@ const CODPerformanceAnalytics: React.FC = () => {
               <div className="flex items-center justify-between text-xs text-muted-foreground mb-1">
                 <span>{c.title}</span><c.icon className={`h-3.5 w-3.5 ${c.color}`} />
               </div>
-              <div className={`text-xl font-bold font-mono tabular-nums ${c.alert ? "text-rose-600 dark:text-destructive" : "text-foreground"}`}>
+              <div className={`text-xl font-bold font-mono tabular-nums ${c.alert ? "text-destructive dark:text-destructive" : "text-foreground"}`}>
                 {loading ? "..." : c.val}
               </div>
               <div className="text-[11px] text-muted-foreground mt-0.5 truncate">{c.sub}</div>

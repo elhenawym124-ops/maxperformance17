@@ -123,25 +123,25 @@ export const SettlementsPage: React.FC = () => {
 
       {/* Metrics Ribbon */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <div className="bg-slate-50 dark:bg-muted p-3.5 rounded-lg border border-border dark:border-border">
+        <div className="bg-muted dark:bg-muted p-3.5 rounded-lg border border-border dark:border-border">
           <span className="text-xs text-muted-foreground block">عدد الكشوف</span>
           <span className="text-lg font-bold text-foreground dark:text-white tabular-nums">
             {settlements.length}
           </span>
         </div>
-        <div className="bg-slate-50 dark:bg-muted p-3.5 rounded-lg border border-border dark:border-border">
+        <div className="bg-muted dark:bg-muted p-3.5 rounded-lg border border-border dark:border-border">
           <span className="text-xs text-muted-foreground block">إجمالي الشحنات المدرجة</span>
           <span className="text-lg font-bold text-foreground dark:text-white tabular-nums">
             {totalParcels}
           </span>
         </div>
-        <div className="bg-slate-50 dark:bg-muted p-3.5 rounded-lg border border-border dark:border-border">
+        <div className="bg-muted dark:bg-muted p-3.5 rounded-lg border border-border dark:border-border">
           <span className="text-xs text-muted-foreground block">إجمالي محصل COD</span>
           <span className="text-lg font-bold text-foreground dark:text-white tabular-nums">
             {formatEgp(totalGross)}
           </span>
         </div>
-        <div className="bg-emerald-50 dark:bg-success/20 p-3.5 rounded-lg border border-success dark:border-success">
+        <div className="bg-success/10 dark:bg-success/20 p-3.5 rounded-lg border border-success dark:border-success">
           <span className="text-xs text-success dark:text-success font-medium block">
             إجمالي صافي التوريدات
           </span>
@@ -152,7 +152,7 @@ export const SettlementsPage: React.FC = () => {
       </div>
 
       {/* Control Filter Bar */}
-      <div className="bg-slate-50 dark:bg-muted p-3 rounded-lg border border-border dark:border-border flex flex-wrap gap-2.5 items-center">
+      <div className="bg-muted dark:bg-muted p-3 rounded-lg border border-border dark:border-border flex flex-wrap gap-2.5 items-center">
         <div className="min-w-[180px]">
           <select
             value={merchantFilter}
@@ -204,7 +204,7 @@ export const SettlementsPage: React.FC = () => {
       {/* Settlements Table */}
       <div className="border border-border dark:border-border rounded-lg overflow-hidden">
         <table className="w-full text-right text-xs">
-          <thead className="bg-slate-50 dark:bg-muted text-muted-foreground border-b border-border dark:border-border">
+          <thead className="bg-muted dark:bg-muted text-muted-foreground border-b border-border dark:border-border">
             <tr>
               <th className="p-3">رقم الكشف</th>
               <th className="p-3">عميل الشحن</th>
@@ -244,7 +244,7 @@ export const SettlementsPage: React.FC = () => {
                 return (
                   <tr
                     key={item.id}
-                    className="hover:bg-slate-50 dark:hover:bg-muted transition-colors"
+                    className="hover:hover:bg-muted dark:hover:bg-muted transition-colors"
                   >
                     <td className="p-3 font-mono font-medium text-primary dark:text-primary">
                       {item.settlementNumber}

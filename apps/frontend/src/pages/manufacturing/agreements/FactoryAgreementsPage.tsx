@@ -143,7 +143,7 @@ export const FactoryAgreementsPage: React.FC = () => {
               </strong>
               <span className="text-[10px] text-muted-foreground block mt-0.5">التزامات للمصانع الشركاء</span>
             </div>
-            <div className="p-3 rounded-xl bg-blue-500/10 text-blue-600">
+            <div className="p-3 rounded-xl bg-primary/10 text-primary">
               <DollarSign className="w-5 h-5" />
             </div>
           </div>
@@ -303,11 +303,11 @@ export const FactoryAgreementsPage: React.FC = () => {
                         <span
                           className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold border ${
                             agr.status === 'ACTIVE'
-                              ? 'bg-emerald-500/10 text-success border-success/20'
+                              ? 'bg-success/10 text-success border-success/20'
                               : agr.status === 'DRAFT'
-                              ? 'bg-amber-500/10 text-warning border-warning/20'
+                              ? 'bg-warning/10 text-warning border-warning/20'
                               : agr.status === 'CLOSED'
-                              ? 'bg-blue-500/10 text-blue-600 border-blue-500/20'
+                              ? 'bg-primary/10 text-primary border-primary/20'
                               : 'bg-muted text-muted-foreground border-border'
                           }`}
                         >
@@ -332,7 +332,7 @@ export const FactoryAgreementsPage: React.FC = () => {
                           </div>
                           <div className="w-full bg-muted rounded-full h-1.5 overflow-hidden">
                             <div
-                              className="bg-emerald-500 h-full rounded-full transition-all"
+                              className="bg-success h-full rounded-full transition-all"
                               style={{ width: `${agr.paidPercent || 0}%` }}
                             />
                           </div>

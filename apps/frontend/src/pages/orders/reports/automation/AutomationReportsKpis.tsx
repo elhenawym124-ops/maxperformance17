@@ -37,9 +37,9 @@ export const AutomationReportsKpis: React.FC<AutomationReportsKpisProps> = ({
       value: kpis.uniqueOrders.toLocaleString("ar-EG"),
       subValue: t("orders.kpiOrdersTouched", "طلب تم تغييره عبر الأتمتة"),
       icon: Activity,
-      accent: "text-emerald-500",
-      bgAccent: "bg-emerald-500/10",
-      borderAccent: "border-emerald-500/20",
+      accent: "text-success",
+      bgAccent: "bg-success/10",
+      borderAccent: "border-success/20",
     },
     {
       id: "totalRevenue",
@@ -47,9 +47,9 @@ export const AutomationReportsKpis: React.FC<AutomationReportsKpisProps> = ({
       value: `${formatCurrency(kpis.totalRevenue)} ج.م`,
       subValue: t("orders.kpiRevenueProtected", "إجمالي مبيعات الطلبات المنفذة"),
       icon: DollarSign,
-      accent: "text-amber-500",
-      bgAccent: "bg-amber-500/10",
-      borderAccent: "border-amber-500/20",
+      accent: "text-warning",
+      bgAccent: "bg-warning/10",
+      borderAccent: "border-warning/20",
     },
     {
       id: "channelBreakdown",
@@ -57,9 +57,9 @@ export const AutomationReportsKpis: React.FC<AutomationReportsKpisProps> = ({
       value: `${kpis.rulesTransitions.toLocaleString("ar-EG")} قواعد`,
       subValue: `${kpis.printTransitions} طباعة • ${kpis.turboTransitions} تربو`,
       icon: Layers,
-      accent: "text-blue-500",
-      bgAccent: "bg-blue-500/10",
-      borderAccent: "border-blue-500/20",
+      accent: "text-primary",
+      bgAccent: "bg-primary/10",
+      borderAccent: "border-primary/20",
     },
   ];
 

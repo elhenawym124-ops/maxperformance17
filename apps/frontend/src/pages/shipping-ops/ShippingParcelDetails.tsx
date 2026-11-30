@@ -248,32 +248,32 @@ export const ShippingParcelDetails: React.FC = () => {
           </div>
           <div className="space-y-2 text-xs sm:text-sm">
             <div className="flex justify-between">
-              <span className="text-slate-500">الاسم:</span>
+              <span className="text-muted-foreground">الاسم:</span>
               <span className="font-medium">{shipment.recipientName}</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-slate-500">الهاتف الأساسي:</span>
+              <span className="text-muted-foreground">الهاتف الأساسي:</span>
               <span className="font-mono font-medium" dir="ltr">{shipment.recipientPhone}</span>
             </div>
             {shipment.recipientPhone2 && (
               <div className="flex justify-between">
-                <span className="text-slate-500">هاتف بديل:</span>
+                <span className="text-muted-foreground">هاتف بديل:</span>
                 <span className="font-mono" dir="ltr">{shipment.recipientPhone2}</span>
               </div>
             )}
             <div className="flex justify-between">
-              <span className="text-slate-500">المحافظة:</span>
+              <span className="text-muted-foreground">المحافظة:</span>
               <span className="font-medium">{shipment.destinationGovernorate}</span>
             </div>
             {shipment.destinationCity && (
               <div className="flex justify-between">
-                <span className="text-slate-500">المدينة / المنطقة:</span>
+                <span className="text-muted-foreground">المدينة / المنطقة:</span>
                 <span>{shipment.destinationCity}</span>
               </div>
             )}
             <div className="pt-2 border-t border-border dark:border-border">
-              <span className="text-slate-500 block mb-1">العنوان التفصيلي:</span>
-              <p className="text-slate-800 dark:text-muted-foreground font-medium">{shipment.destinationAddress}</p>
+              <span className="text-muted-foreground block mb-1">العنوان التفصيلي:</span>
+              <p className="text-foreground dark:text-muted-foreground font-medium">{shipment.destinationAddress}</p>
             </div>
           </div>
         </div>
@@ -286,33 +286,33 @@ export const ShippingParcelDetails: React.FC = () => {
           </div>
           <div className="space-y-2 text-xs sm:text-sm">
             <div className="flex justify-between">
-              <span className="text-slate-500">عدد القطع:</span>
+              <span className="text-muted-foreground">عدد القطع:</span>
               <span className="font-medium tabular-nums">{shipment.pieces || 1} قطعة</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-slate-500">الوزن:</span>
+              <span className="text-muted-foreground">الوزن:</span>
               <span className="font-medium tabular-nums">{shipment.weight} كجم</span>
             </div>
             {shipment.contentDescription && (
               <div className="flex justify-between">
-                <span className="text-slate-500">وصف المحتوى:</span>
+                <span className="text-muted-foreground">وصف المحتوى:</span>
                 <span className="font-medium">{shipment.contentDescription}</span>
               </div>
             )}
             <div className="flex justify-between">
-              <span className="text-slate-500">قابل للكسر:</span>
-              <span className={shipment.isFragile ? 'text-amber-600 font-semibold' : 'text-slate-500'}>
+              <span className="text-muted-foreground">قابل للكسر:</span>
+              <span className={shipment.isFragile ? 'text-warning font-semibold' : 'text-muted-foreground'}>
                 {shipment.isFragile ? 'نعم (عناية خاصة)' : 'لا'}
               </span>
             </div>
             <div className="flex justify-between">
-              <span className="text-slate-500">معاينة الطرد:</span>
-              <span className={shipment.allowOpenPackage ? 'text-emerald-600 font-semibold' : 'text-slate-500'}>
+              <span className="text-muted-foreground">معاينة الطرد:</span>
+              <span className={shipment.allowOpenPackage ? 'text-success font-semibold' : 'text-muted-foreground'}>
                 {shipment.allowOpenPackage ? 'مسموح بالفتح' : 'غير مسموح'}
               </span>
             </div>
             <div className="flex justify-between">
-              <span className="text-slate-500">العميل / التاجر:</span>
+              <span className="text-muted-foreground">العميل / التاجر:</span>
               <span className="font-medium">{shipment.merchant?.name || 'مباشر (بدون تاجر)'}</span>
             </div>
           </div>
@@ -326,13 +326,13 @@ export const ShippingParcelDetails: React.FC = () => {
           </div>
           <div className="space-y-2 text-xs sm:text-sm">
             <div className="flex justify-between items-center">
-              <span className="text-slate-500">مبلغ التحصيل المطلوب (COD):</span>
+              <span className="text-muted-foreground">مبلغ التحصيل المطلوب (COD):</span>
               <span className="text-base font-bold tabular-nums text-foreground dark:text-muted-foreground">
                 {formatCurrency(shipment.codAmount, shipment.currency)}
               </span>
             </div>
             <div className="flex justify-between items-center">
-              <span className="text-slate-500">المبلغ المحصّل فعلياً:</span>
+              <span className="text-muted-foreground">المبلغ المحصّل فعلياً:</span>
               <span className="font-semibold tabular-nums text-success">
                 {shipment.collectedAmount !== null && shipment.collectedAmount !== undefined
                   ? formatCurrency(shipment.collectedAmount, shipment.currency)
@@ -340,7 +340,7 @@ export const ShippingParcelDetails: React.FC = () => {
               </span>
             </div>
             <div className="flex justify-between items-center">
-              <span className="text-slate-500">تكلفة الشحن المحتسبة:</span>
+              <span className="text-muted-foreground">تكلفة الشحن المحتسبة:</span>
               <span className="font-medium tabular-nums text-primary dark:text-primary">
                 {formatCurrency(shipment.cost, shipment.currency)}
               </span>
@@ -359,21 +359,21 @@ export const ShippingParcelDetails: React.FC = () => {
                   )}
                 </div>
                 <div className="flex justify-between items-center text-xs">
-                  <span className="text-slate-500">تكلفة المندوب:</span>
+                  <span className="text-muted-foreground">تكلفة المندوب:</span>
                   <span className="font-medium tabular-nums text-foreground dark:text-muted-foreground">
                     {formatCurrency(shipment.courierCost ?? 0, shipment.currency)}
                   </span>
                 </div>
                 <div className="flex justify-between items-center text-xs">
-                  <span className="text-slate-500">صافي الهامش:</span>
-                  <span className={`font-bold tabular-nums ${(shipment.marginAmount ?? 0) >= 0 ? 'text-emerald-600 dark:text-success' : 'text-rose-600 dark:text-destructive'}`}>
+                  <span className="text-muted-foreground">صافي الهامش:</span>
+                  <span className={`font-bold tabular-nums ${(shipment.marginAmount ?? 0) >= 0 ? 'text-success dark:text-success' : 'text-destructive dark:text-destructive'}`}>
                     {formatCurrency(shipment.marginAmount ?? 0, shipment.currency)}
                   </span>
                 </div>
                 {shipment.cost > 0 && (
                   <div className="flex justify-between items-center text-xs">
-                    <span className="text-slate-500">نسبة الهامش:</span>
-                    <span className={`font-semibold tabular-nums ${(shipment.marginAmount ?? 0) >= 0 ? 'text-emerald-600 dark:text-success' : 'text-rose-600 dark:text-destructive'}`}>
+                    <span className="text-muted-foreground">نسبة الهامش:</span>
+                    <span className={`font-semibold tabular-nums ${(shipment.marginAmount ?? 0) >= 0 ? 'text-success dark:text-success' : 'text-destructive dark:text-destructive'}`}>
                       {Math.round(((shipment.marginAmount ?? 0) / shipment.cost) * 1000) / 10}%
                     </span>
                   </div>
@@ -382,7 +382,7 @@ export const ShippingParcelDetails: React.FC = () => {
             )}
             {shipment.declaredValue && (
               <div className="flex justify-between items-center">
-                <span className="text-slate-500">القيمة المعلنة للبضاعة:</span>
+                <span className="text-muted-foreground">القيمة المعلنة للبضاعة:</span>
                 <span className="tabular-nums">{formatCurrency(shipment.declaredValue, shipment.currency)}</span>
               </div>
             )}
@@ -397,22 +397,22 @@ export const ShippingParcelDetails: React.FC = () => {
           </div>
           <div className="space-y-2 text-xs sm:text-sm">
             <div className="flex justify-between">
-              <span className="text-slate-500">تاريخ الإنشاء:</span>
+              <span className="text-muted-foreground">تاريخ الإنشاء:</span>
               <span className="font-medium">{formatDate(shipment.createdAt)}</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-slate-500">نوع الناقل:</span>
+              <span className="text-muted-foreground">نوع الناقل:</span>
               <span>{shipment.carrierType === 'MANUAL' ? 'أسطول داخلي / يدوي' : shipment.carrierType}</span>
             </div>
             {shipment.courier && (
               <div className="flex justify-between">
-                <span className="text-slate-500">المندوب المكلّف:</span>
+                <span className="text-muted-foreground">المندوب المكلّف:</span>
                 <span className="font-medium">{shipment.courier.name} ({shipment.courier.phone})</span>
               </div>
             )}
             {shipment.shippingCompany && (
               <div className="flex justify-between">
-                <span className="text-slate-500">شركة الشحن:</span>
+                <span className="text-muted-foreground">شركة الشحن:</span>
                 <span className="font-medium">{shipment.shippingCompany.name}</span>
               </div>
             )}
@@ -421,7 +421,7 @@ export const ShippingParcelDetails: React.FC = () => {
 
         {/* Failure Reasons & Delivery Attempts Card (SHIP-W3) */}
         {(Boolean(shipment.failureReasonCode) || Boolean(shipment.attemptCount && shipment.attemptCount > 0) || shipment.status === 'FAILED') && (
-          <div className="bg-amber-50/70 dark:bg-warning/20 border border-warning dark:border-warning/80 rounded-xl p-4 sm:p-5 space-y-3 md:col-span-2">
+          <div className="bg-warning/70 dark:bg-warning/20 border border-warning dark:border-warning/80 rounded-xl p-4 sm:p-5 space-y-3 md:col-span-2">
             <div className="flex items-center justify-between border-b border-warning dark:border-warning/60 pb-2">
               <div className="flex items-center gap-2 text-sm font-semibold text-warning dark:text-warning">
                 <AlertTriangle className="w-4 h-4 text-warning" />
@@ -437,19 +437,19 @@ export const ShippingParcelDetails: React.FC = () => {
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs sm:text-sm">
               <div className="p-3 bg-white dark:bg-muted rounded-lg border border-warning dark:border-warning/40">
-                <span className="text-slate-400 block text-[11px] mb-0.5">عدد المحاولات</span>
+                <span className="text-muted-foreground block text-[11px] mb-0.5">عدد المحاولات</span>
                 <span className="text-base font-bold text-warning dark:text-warning tabular-nums">
                   {shipment.attemptCount || 0} محاولة
                 </span>
               </div>
               <div className="p-3 bg-white dark:bg-muted rounded-lg border border-warning dark:border-warning/40">
-                <span className="text-slate-400 block text-[11px] mb-0.5">سبب الفشل</span>
+                <span className="text-muted-foreground block text-[11px] mb-0.5">سبب الفشل</span>
                 <span className="font-semibold text-foreground dark:text-muted-foreground">
                   {shipment.failureReasonLabelAr || shipment.failureReasonCode || 'غير محدد'}
                 </span>
               </div>
               <div className="p-3 bg-white dark:bg-muted rounded-lg border border-warning dark:border-warning/40">
-                <span className="text-slate-400 block text-[11px] mb-0.5">موعد المحاولة القادمة</span>
+                <span className="text-muted-foreground block text-[11px] mb-0.5">موعد المحاولة القادمة</span>
                 <span className="font-semibold text-primary dark:text-primary">
                   {shipment.nextAttemptDate ? formatDate(shipment.nextAttemptDate) : 'لم يُحدد موعد بعد'}
                 </span>
@@ -487,7 +487,7 @@ export const ShippingParcelDetails: React.FC = () => {
                       <span className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium border ${toBadge.badgeClass}`}>
                         {toBadge.label}
                       </span>
-                      <span className="text-slate-400 font-mono">
+                      <span className="text-muted-foreground font-mono">
                         {formatDate(evt.createdAt)}
                       </span>
                     </div>

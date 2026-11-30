@@ -105,7 +105,7 @@ export const ShippingReportsGeoTab: React.FC<Props> = ({ data, loading }) => {
       <div className="border border-border dark:border-border rounded-lg bg-white dark:bg-muted overflow-hidden shadow-sm">
         <div className="overflow-x-auto">
           <table className="w-full text-right text-xs">
-            <thead className="bg-slate-50 dark:bg-muted text-foreground dark:text-muted-foreground border-b border-border dark:border-border font-medium">
+            <thead className="bg-muted dark:bg-muted text-foreground dark:text-muted-foreground border-b border-border dark:border-border font-medium">
               <tr>
                 <th className="py-3 px-4">المحافظة</th>
                 <th className="py-3 px-4">المدينة / المركز</th>
@@ -120,7 +120,7 @@ export const ShippingReportsGeoTab: React.FC<Props> = ({ data, loading }) => {
               {filteredRows.map((row, idx) => {
                 const rowRate = row.shipments > 0 ? Math.round((row.delivered / row.shipments) * 100) : 0;
                 return (
-                  <tr key={`${row.governorate}-${row.city}-${idx}`} className="hover:bg-slate-50/50 dark:hover:bg-muted">
+                  <tr key={`${row.governorate}-${row.city}-${idx}`} className="hover:hover:bg-muted dark:hover:bg-muted">
                     <td className="py-2.5 px-4 font-semibold text-foreground dark:text-muted-foreground">
                       {row.governorate}
                     </td>
@@ -139,10 +139,10 @@ export const ShippingReportsGeoTab: React.FC<Props> = ({ data, loading }) => {
                     <td className="py-2.5 px-4 text-center tabular-nums">
                       <span className={`inline-flex px-1.5 py-0.5 rounded text-[11px] font-bold ${
                         rowRate >= 80
-                          ? 'bg-emerald-50 text-success dark:bg-success/40 dark:text-success'
+                          ? 'bg-success/10 text-success dark:bg-success/40 dark:text-success'
                           : rowRate >= 60
-                          ? 'bg-blue-50 text-primary dark:bg-primary/40 dark:text-primary'
-                          : 'bg-rose-50 text-destructive dark:bg-destructive/40 dark:text-destructive'
+                          ? 'bg-primary/10 text-primary dark:bg-primary/40 dark:text-primary'
+                          : 'bg-destructive/10 text-destructive dark:bg-destructive/40 dark:text-destructive'
                       }`}>
                         {rowRate}%
                       </span>
@@ -154,7 +154,7 @@ export const ShippingReportsGeoTab: React.FC<Props> = ({ data, loading }) => {
                 );
               })}
             </tbody>
-            <tfoot className="bg-slate-50 dark:bg-muted font-bold border-t border-border dark:border-border">
+            <tfoot className="bg-muted dark:bg-muted font-bold border-t border-border dark:border-border">
               <tr>
                 <td colSpan={2} className="py-3 px-4 text-foreground dark:text-muted-foreground">
                   الإجمالي العام

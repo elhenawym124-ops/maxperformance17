@@ -113,8 +113,8 @@ export const AuthorizedDeviceRow: React.FC<AuthorizedDeviceRowProps> = ({
           disabled={isUpdating}
           className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold transition-all border ${
             isOffice
-              ? "bg-emerald-500/10 text-success dark:text-success border-success/30 hover:bg-success/20"
-              : "bg-amber-500/10 text-warning dark:text-warning border-warning/30 hover:bg-warning/20"
+              ? "bg-success/10 text-success dark:text-success border-success/30 hover:bg-success/20"
+              : "bg-warning/10 text-warning dark:text-warning border-warning/30 hover:bg-warning/20"
           }`}
           title="اضغط للتبديل بين مكتب وشخصي"
         >
@@ -143,7 +143,7 @@ export const AuthorizedDeviceRow: React.FC<AuthorizedDeviceRowProps> = ({
           />
           <span
             className={`text-[10px] font-medium ${
-              device.isApproved ? "text-emerald-500" : "text-destructive"
+              device.isApproved ? "text-success" : "text-destructive"
             }`}
           >
             {device.isApproved ? "مفعّل" : "محظور"}

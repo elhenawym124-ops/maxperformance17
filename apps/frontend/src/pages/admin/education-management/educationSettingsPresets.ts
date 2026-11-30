@@ -66,7 +66,7 @@ export const PRESETS: EducationPreset[] = [
     desc: "المعلمين، الطلاب، الحصص، والمواد الدراسية",
     descEn: "Teachers, students, lessons, and academic subjects",
     icon: School,
-    iconColor: "text-emerald-600 dark:text-success",
+    iconColor: "text-success dark:text-success",
     systemTitle: "النظام التعليمي والدروس",
     systemTitleEn: "Education & Tutoring System",
     labels: {
@@ -91,7 +91,7 @@ export const PRESETS: EducationPreset[] = [
     desc: "المهندسين، المتدربين، الورش والمشاريع",
     descEn: "Engineers, trainees, workshops, and technical projects",
     icon: Cpu,
-    iconColor: "text-blue-600 dark:text-primary",
+    iconColor: "text-primary dark:text-primary",
     systemTitle: "نظام المركز الهندسي والتقني",
     systemTitleEn: "Engineering Training Center",
     labels: {
@@ -116,7 +116,7 @@ export const PRESETS: EducationPreset[] = [
     desc: "المدربين، الدارسين، البرامج والكورسات",
     descEn: "Trainers, learners, courses, and programs",
     icon: Briefcase,
-    iconColor: "text-purple-600 dark:text-primary",
+    iconColor: "text-primary dark:text-primary",
     systemTitle: "أكاديمية التدريب والتطوير",
     systemTitleEn: "Training Academy",
     labels: {
@@ -141,7 +141,7 @@ export const PRESETS: EducationPreset[] = [
     desc: "هيئة التدريس، الطلاب، والمقررات",
     descEn: "Faculty members, students, and curriculum",
     icon: Building2,
-    iconColor: "text-amber-600 dark:text-warning",
+    iconColor: "text-warning dark:text-warning",
     systemTitle: "نظام المعهد الأكاديمي",
     systemTitleEn: "Academic Institute System",
     labels: {

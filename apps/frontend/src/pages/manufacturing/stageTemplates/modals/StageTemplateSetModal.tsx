@@ -130,7 +130,7 @@ export const StageTemplateSetModal: React.FC<StageTemplateSetModalProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-[11px] font-semibold text-foreground mb-1">
-                اسم المجموعة / المسار <span className="text-rose-500">*</span>
+                اسم المجموعة / المسار <span className="text-destructive">*</span>
               </label>
               <input
                 type="text"

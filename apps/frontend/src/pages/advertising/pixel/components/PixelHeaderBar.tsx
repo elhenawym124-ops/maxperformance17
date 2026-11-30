@@ -54,13 +54,13 @@ export const PixelHeaderBar: React.FC<PixelHeaderBarProps> = ({
             <span
               className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium border ${
                 isPixelActive
-                  ? "bg-emerald-50 text-success dark:bg-success/40 dark:text-success border-success/60 dark:border-success/60"
-                  : "bg-gray-100 text-foreground dark:bg-muted dark:text-muted-foreground border-border dark:border-border"
+                  ? "bg-success/10 text-success dark:bg-success/40 dark:text-success border-success/60 dark:border-success/60"
+                  : "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground border-border dark:border-border"
               }`}
             >
               <span
                 className={`w-1.5 h-1.5 rounded-full ${
-                  isPixelActive ? "bg-emerald-500 animate-pulse" : "bg-gray-400"
+                  isPixelActive ? "bg-success animate-pulse" : "bg-muted"
                 }`}
               />
               <span className="font-mono text-[11px]">Browser:</span>
@@ -70,13 +70,13 @@ export const PixelHeaderBar: React.FC<PixelHeaderBarProps> = ({
             <span
               className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium border ${
                 isCapiActive
-                  ? "bg-emerald-50 text-success dark:bg-success/40 dark:text-success border-success/60 dark:border-success/60"
-                  : "bg-amber-50 text-warning dark:bg-warning/40 dark:text-warning border-warning/60 dark:border-warning/60"
+                  ? "bg-success/10 text-success dark:bg-success/40 dark:text-success border-success/60 dark:border-success/60"
+                  : "bg-warning/10 text-warning dark:bg-warning/40 dark:text-warning border-warning/60 dark:border-warning/60"
               }`}
             >
               <span
                 className={`w-1.5 h-1.5 rounded-full ${
-                  isCapiActive ? "bg-emerald-500" : "bg-amber-400"
+                  isCapiActive ? "bg-success" : "bg-warning"
                 }`}
               />
               <span className="font-mono text-[11px]">CAPI:</span>
@@ -113,7 +113,7 @@ export const PixelHeaderBar: React.FC<PixelHeaderBarProps> = ({
             className={`px-4 sm:px-5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all active:scale-[0.97] flex items-center gap-2 min-h-[38px] shadow-sm ${
               isDirty
                 ? "bg-primary hover:bg-primary/90 text-white ring-2 ring-primary/30"
-                : "bg-gray-900 dark:bg-white text-white dark:text-foreground hover:opacity-90"
+                : "bg-muted dark:bg-white text-white dark:text-foreground hover:opacity-90"
             }`}
           >
             {isSaving ? (

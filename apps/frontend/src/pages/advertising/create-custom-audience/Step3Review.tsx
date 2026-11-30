@@ -8,7 +8,7 @@ interface Step3ReviewProps {
 export const Step3Review: React.FC<Step3ReviewProps> = ({ formData }) => {
   return (
     <div className="space-y-6">
-      <div className="bg-gray-50/80 border border-border rounded-xl p-5 space-y-4">
+      <div className="/80/80bg-muted border border-border rounded-xl p-5 space-y-4">
         <h3 className="font-semibold text-foreground border-b pb-2">
           مراجعة إعدادات الجمهور المخصص
         </h3>

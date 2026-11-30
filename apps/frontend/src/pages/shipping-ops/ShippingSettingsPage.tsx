@@ -142,7 +142,7 @@ export const ShippingSettingsPage: React.FC = () => {
             className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition ${
               activeTab === 'policy'
                 ? 'bg-white dark:bg-muted text-primary dark:text-primary shadow-sm'
-                : 'text-slate-600 dark:text-muted-foreground hover:text-foreground'
+                : 'text-foreground dark:text-muted-foreground hover:text-foreground'
             }`}
           >
             {isEn ? 'Policy & Remittance' : 'السياسات والتوريد'}
@@ -152,7 +152,7 @@ export const ShippingSettingsPage: React.FC = () => {
             className={`px-3 py-1.5 text-xs font-semibold rounded-lg flex items-center gap-1.5 transition ${
               activeTab === 'employees'
                 ? 'bg-white dark:bg-muted text-primary dark:text-primary shadow-sm'
-                : 'text-slate-600 dark:text-muted-foreground hover:text-foreground'
+                : 'text-foreground dark:text-muted-foreground hover:text-foreground'
             }`}
           >
             <Users className="w-3.5 h-3.5" />
@@ -163,7 +163,7 @@ export const ShippingSettingsPage: React.FC = () => {
             className={`px-3 py-1.5 text-xs font-semibold rounded-lg flex items-center gap-1.5 transition ${
               activeTab === 'integrations'
                 ? 'bg-white dark:bg-muted text-primary dark:text-primary shadow-sm'
-                : 'text-slate-600 dark:text-muted-foreground hover:text-foreground'
+                : 'text-foreground dark:text-muted-foreground hover:text-foreground'
             }`}
           >
             <Globe className="w-3.5 h-3.5" />
@@ -220,7 +220,7 @@ export const ShippingSettingsPage: React.FC = () => {
                           onClick={() => toggleDay(d.key)}
                           className={`px-3 py-1.5 text-xs font-semibold rounded-lg border transition ${
                             selected
-                              ? 'bg-indigo-50 border-primary text-primary dark:bg-primary/50 dark:text-primary ring-1 ring-primary'
+                              ? 'bg-primary/10 border-primary text-primary dark:bg-primary/50 dark:text-primary ring-1 ring-primary'
                               : 'bg-transparent border-border dark:border-border text-foreground dark:text-muted-foreground hover:bg-muted'
                           }`}
                         >
@@ -302,8 +302,8 @@ export const ShippingSettingsPage: React.FC = () => {
                   <label
                     className={`p-3.5 border rounded-xl cursor-pointer flex flex-col justify-between transition ${
                       openMode === 'ALWAYS_ALLOW'
-                        ? 'border-blue-500 bg-primary/50 dark:bg-primary/30 ring-1 ring-primary'
-                        : 'border-slate-200 dark:border-border hover:bg-muted dark:hover:bg-muted'
+                        ? 'border-primary bg-primary/50 dark:bg-primary/30 ring-1 ring-primary'
+                        : 'border-border dark:border-border hover:bg-muted dark:hover:bg-muted'
                     }`}
                   >
                     <div className="flex items-center justify-between mb-2">
@@ -316,7 +316,7 @@ export const ShippingSettingsPage: React.FC = () => {
                         value="ALWAYS_ALLOW"
                         checked={openMode === 'ALWAYS_ALLOW'}
                         onChange={() => setOpenMode('ALWAYS_ALLOW')}
-                        className="text-blue-600"
+                        className="text-primary"
                       />
                     </div>
                     <p className="text-[11px] text-muted-foreground dark:text-muted-foreground">
@@ -329,8 +329,8 @@ export const ShippingSettingsPage: React.FC = () => {
                   <label
                     className={`p-3.5 border rounded-xl cursor-pointer flex flex-col justify-between transition ${
                       openMode === 'ASK_EACH'
-                        ? 'border-blue-500 bg-primary/50 dark:bg-primary/30 ring-1 ring-primary'
-                        : 'border-slate-200 dark:border-border hover:bg-muted dark:hover:bg-muted'
+                        ? 'border-primary bg-primary/50 dark:bg-primary/30 ring-1 ring-primary'
+                        : 'border-border dark:border-border hover:bg-muted dark:hover:bg-muted'
                     }`}
                   >
                     <div className="flex items-center justify-between mb-2">
@@ -343,7 +343,7 @@ export const ShippingSettingsPage: React.FC = () => {
                         value="ASK_EACH"
                         checked={openMode === 'ASK_EACH'}
                         onChange={() => setOpenMode('ASK_EACH')}
-                        className="text-blue-600"
+                        className="text-primary"
                       />
                     </div>
                     <p className="text-[11px] text-muted-foreground dark:text-muted-foreground">
@@ -356,8 +356,8 @@ export const ShippingSettingsPage: React.FC = () => {
                   <label
                     className={`p-3.5 border rounded-xl cursor-pointer flex flex-col justify-between transition ${
                       openMode === 'ALWAYS_DENY'
-                        ? 'border-blue-500 bg-primary/50 dark:bg-primary/30 ring-1 ring-primary'
-                        : 'border-slate-200 dark:border-border hover:bg-muted dark:hover:bg-muted'
+                        ? 'border-primary bg-primary/50 dark:bg-primary/30 ring-1 ring-primary'
+                        : 'border-border dark:border-border hover:bg-muted dark:hover:bg-muted'
                     }`}
                   >
                     <div className="flex items-center justify-between mb-2">
@@ -370,7 +370,7 @@ export const ShippingSettingsPage: React.FC = () => {
                         value="ALWAYS_DENY"
                         checked={openMode === 'ALWAYS_DENY'}
                         onChange={() => setOpenMode('ALWAYS_DENY')}
-                        className="text-blue-600"
+                        className="text-primary"
                       />
                     </div>
                     <p className="text-[11px] text-muted-foreground dark:text-muted-foreground">

@@ -77,8 +77,8 @@ export const EducationSubjectsTab: React.FC<EducationSubjectsTabProps> = ({
               <span
                 className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium border shrink-0 ${
                   s.isActive
-                    ? "bg-emerald-500/10 text-success dark:text-success border-success/20"
-                    : "bg-red-500/10 text-destructive dark:text-destructive border-destructive/20"
+                    ? "bg-success/10 text-success dark:text-success border-success/20"
+                    : "bg-destructive/10 text-destructive dark:text-destructive border-destructive/20"
                 }`}
               >
                 {s.isActive
@@ -113,8 +113,8 @@ export const EducationSubjectsTab: React.FC<EducationSubjectsTabProps> = ({
                 onClick={() => handleToggleSubject(s.id, s.isActive)}
                 className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs rounded-md transition-colors border ${
                   s.isActive
-                    ? "text-red-600 dark:text-destructive border-destructive/20 hover:bg-destructive/10"
-                    : "text-emerald-600 dark:text-success border-success/20 hover:bg-success/10"
+                    ? "text-destructive dark:text-destructive border-destructive/20 hover:bg-destructive/10"
+                    : "text-success dark:text-success border-success/20 hover:bg-success/10"
                 }`}
               >
                 <Check className="w-3.5 h-3.5" />
@@ -181,8 +181,8 @@ export const EducationSubjectsTab: React.FC<EducationSubjectsTabProps> = ({
                     <span
                       className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium border ${
                         s.isActive
-                          ? "bg-emerald-500/10 text-success dark:text-success border-success/20"
-                          : "bg-red-500/10 text-destructive dark:text-destructive border-destructive/20"
+                          ? "bg-success/10 text-success dark:text-success border-success/20"
+                          : "bg-destructive/10 text-destructive dark:text-destructive border-destructive/20"
                       }`}
                     >
                       {s.isActive
@@ -205,8 +205,8 @@ export const EducationSubjectsTab: React.FC<EducationSubjectsTabProps> = ({
                         onClick={() => handleToggleSubject(s.id, s.isActive)}
                         className={`p-1.5 rounded-md transition-colors ${
                           s.isActive
-                            ? "text-red-600 dark:text-destructive hover:bg-destructive/10"
-                            : "text-emerald-600 dark:text-success hover:bg-success/10"
+                            ? "text-destructive dark:text-destructive hover:bg-destructive/10"
+                            : "text-success dark:text-success hover:bg-success/10"
                         }`}
                         aria-label={s.isActive ? t("education.actions.deactivate", isEn ? "Deactivate" : "تعطيل") : t("education.actions.activate", isEn ? "Activate" : "تفعيل")} title={s.isActive ? t("education.actions.deactivate", isEn ? "Deactivate" : "تعطيل") : t("education.actions.activate", isEn ? "Activate" : "تفعيل")}
                       >

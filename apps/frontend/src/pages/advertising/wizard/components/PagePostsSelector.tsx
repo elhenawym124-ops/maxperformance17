@@ -212,8 +212,8 @@ export const PagePostsSelector: React.FC<PagePostsSelectorProps> = ({
                 onClick={() => onSelectPost(post)}
                 className={`p-3 rounded-xl border-2 cursor-pointer transition-all flex gap-3 items-start ${
                   isSelected
-                    ? "border-blue-500 bg-primary/60 dark:bg-primary/40 shadow-sm"
-                    : "border-gray-200 dark:border-border hover:border-border bg-card"
+                    ? "border-primary bg-primary/60 dark:bg-primary/40 shadow-sm"
+                    : "border-border dark:border-border hover:border-border bg-card"
                 }`}
               >
                 {/* Thumbnail */}

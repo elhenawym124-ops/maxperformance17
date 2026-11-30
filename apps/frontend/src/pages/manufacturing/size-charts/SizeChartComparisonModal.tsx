@@ -102,7 +102,7 @@ export const SizeChartComparisonModal: React.FC<SizeChartComparisonModalProps> =
                 </div>
                 <div className="p-2.5 rounded-lg border border-border/60 bg-muted/20">
                   <span className="text-[10px] text-muted-foreground block">حالات التجاوز</span>
-                  <strong className={data.exceededCount > 0 ? 'text-amber-600 font-bold' : 'text-emerald-600'}>
+                  <strong className={data.exceededCount > 0 ? 'text-warning font-bold' : 'text-success'}>
                     {data.exceededCount} حالة
                   </strong>
                 </div>
@@ -129,7 +129,7 @@ export const SizeChartComparisonModal: React.FC<SizeChartComparisonModalProps> =
                           key={idx}
                           className={`transition-colors ${
                             row.isToleranceExceeded
-                              ? 'bg-amber-500/10 hover:bg-warning/15'
+                              ? 'bg-warning/10 hover:bg-warning/15'
                               : 'hover:bg-muted/20'
                           }`}
                         >

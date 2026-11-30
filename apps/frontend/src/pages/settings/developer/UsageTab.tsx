@@ -48,7 +48,7 @@ const UsageTab: React.FC = () => {
 
   const stats = [
     { label: s.usage.totalRequests, value: usage?.totals.requests ?? 0, tone: "text-foreground" },
-    { label: s.usage.okRequests, value: usage?.totals.ok ?? 0, tone: "text-emerald-600" },
+    { label: s.usage.okRequests, value: usage?.totals.ok ?? 0, tone: "text-success" },
     { label: s.usage.errorRequests, value: usage?.totals.errors ?? 0, tone: "text-destructive" },
   ];
 

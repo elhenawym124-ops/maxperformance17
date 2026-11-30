@@ -213,7 +213,7 @@ export const LoyaltyModals: React.FC<LoyaltyModalsProps> = ({
                 onClick={() => setChannelDraft(opt.value)}
                 className={`flex items-center gap-2 rounded-lg border-2 p-3 text-sm font-medium ${
                   channelDraft === opt.value
-                    ? "border-fuchsia-500 bg-primary/10 text-primary dark:bg-primary/20 dark:text-primary"
+                    ? "border-primary bg-primary/10 text-primary dark:bg-primary/20 dark:text-primary"
                     : "border-border/70 text-foreground hover:bg-muted dark:border-border dark:text-muted-foreground dark:hover:bg-muted"
                 }`}
               >

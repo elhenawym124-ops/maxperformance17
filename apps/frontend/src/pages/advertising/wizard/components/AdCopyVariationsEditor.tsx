@@ -130,7 +130,7 @@ export const AdCopyVariationsEditor: React.FC<AdCopyVariationsEditorProps> = ({
       <div className="space-y-3">
         <div className="flex items-center justify-between">
           <label className="block text-sm font-semibold text-foreground dark:text-muted-foreground">
-            {isEn ? "Primary Text" : "النص الأساسي (Primary Text)"} <span className="text-red-500">*</span>
+            {isEn ? "Primary Text" : "النص الأساسي (Primary Text)"} <span className="text-destructive">*</span>
           </label>
           <span className="text-xs text-primary dark:text-primary font-medium">
             {textVariations.length + 1} {isEn ? "of 5 texts" : "من 5 نصوص"}
@@ -156,7 +156,7 @@ export const AdCopyVariationsEditor: React.FC<AdCopyVariationsEditorProps> = ({
             rows={3}
             maxLength={160}
             className={`w-full px-4 py-3 border rounded-xl focus:ring-2 focus:ring-primary transition-colors text-sm bg-card text-foreground placeholder-muted dark:placeholder-muted ${
-              primaryTextError ? "border-red-500" : "border-border"
+              primaryTextError ? "border-destructive" : "border-border"
             }`}
           />
           {primaryTextError && (

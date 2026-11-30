@@ -110,7 +110,7 @@ export const SkillBentoCard: React.FC<SkillBentoCardProps> = ({
               className={cn(
                 "inline-flex items-center gap-1 rounded-md px-2 py-0.5 font-mono text-[10px] border",
                 isWrite
-                  ? "bg-amber-500/5 text-warning dark:text-warning border-warning/20"
+                  ? "bg-warning/5 text-warning dark:text-warning border-warning/20"
                   : "bg-muted/40 text-muted-foreground border-border/70"
               )}
               title={toolDef?.description || tName}

@@ -182,26 +182,26 @@ export const TaskWorkspaceHeader: React.FC<TaskWorkspaceHeaderProps> = ({
 
         <span className="inline-flex items-center gap-1.5 rounded-lg border border-primary/20 bg-primary/6 px-2 py-0.5 text-[11px]">
           <ClockIcon className="size-3 text-primary" />
-          <span className="text-blue-700 dark:text-primary">مفتوحة</span>
+          <span className="text-primary dark:text-primary">مفتوحة</span>
           <strong className="font-semibold text-primary dark:text-primary tabular-nums">{openTasksCount}</strong>
         </span>
 
         <span className="inline-flex items-center gap-1.5 rounded-lg border border-warning/20 bg-warning/6 px-2 py-0.5 text-[11px]">
           <span className="size-1.5 rounded-full bg-warning" />
-          <span className="text-amber-700 dark:text-warning">انتظار</span>
+          <span className="text-warning dark:text-warning">انتظار</span>
           <strong className="font-semibold text-warning dark:text-warning tabular-nums">{taskStats.pending}</strong>
         </span>
 
         <span className="inline-flex items-center gap-1.5 rounded-lg border border-success/20 bg-success/6 px-2 py-0.5 text-[11px]">
           <CheckCircleIcon className="size-3 text-success" />
-          <span className="text-emerald-700 dark:text-success">مكتملة</span>
+          <span className="text-success dark:text-success">مكتملة</span>
           <strong className="font-semibold text-success dark:text-success tabular-nums">{taskStats.completed}</strong>
         </span>
 
         {showOverdueIndicators && taskStats.overdue > 0 ? (
           <span className="inline-flex items-center gap-1.5 rounded-lg border border-destructive/25 bg-destructive/8 px-2 py-0.5 text-[11px]">
             <ExclamationCircleIcon className="size-3 text-destructive" />
-            <span className="text-rose-700 dark:text-destructive">متأخرة</span>
+            <span className="text-destructive dark:text-destructive">متأخرة</span>
             <strong className="font-semibold text-destructive dark:text-destructive tabular-nums">{taskStats.overdue}</strong>
           </span>
         ) : null}

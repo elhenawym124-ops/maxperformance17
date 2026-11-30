@@ -48,7 +48,7 @@ const CustomerLoyaltySettings: React.FC = () => {
           </div>
           <div>
             <h1 className="text-2xl font-bold text-foreground">إعدادات</h1>
-            <p className="text-gray-600 dark:text-muted-foreground">إدارة أنظمة الولاء: النقاط، المستويات، الكاش باك، والخصم بعد البيع</p>
+            <p className="text-foreground dark:text-muted-foreground">إدارة أنظمة الولاء: النقاط، المستويات، الكاش باك، والخصم بعد البيع</p>
           </div>
         </div>
       </div>
@@ -61,7 +61,7 @@ const CustomerLoyaltySettings: React.FC = () => {
             onClick={() => handleTabChange(tab.key)}
             className={`flex items-center gap-2 px-5 py-2.5 rounded-md text-sm font-medium transition-colors whitespace-nowrap ${
               activeTab === tab.key
-                ? "bg-indigo-600 text-white shadow-sm"
+                ? "bg-primary text-white shadow-sm"
                 : "text-muted-foreground hover:bg-muted"
             }`}
           >

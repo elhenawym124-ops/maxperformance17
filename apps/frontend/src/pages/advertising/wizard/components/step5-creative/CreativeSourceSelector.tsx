@@ -34,8 +34,8 @@ export const CreativeSourceSelector: React.FC<CreativeSourceSelectorProps> = ({
           }}
           className={`p-3 border-2 rounded-xl flex items-center justify-center gap-2 transition-all font-medium text-sm ${
             creativeSource === "NEW_AD"
-              ? "border-blue-500 bg-primary/10 dark:bg-primary/40 text-primary dark:text-primary shadow-sm"
-              : "border-gray-200 dark:border-border hover:border-border text-muted-foreground bg-card"
+              ? "border-primary bg-primary/10 dark:bg-primary/40 text-primary dark:text-primary shadow-sm"
+              : "border-border dark:border-border hover:border-border text-muted-foreground bg-card"
           }`}
         >
           <Plus className="w-4 h-4" />
@@ -49,8 +49,8 @@ export const CreativeSourceSelector: React.FC<CreativeSourceSelectorProps> = ({
           }}
           className={`p-3 border-2 rounded-xl flex items-center justify-center gap-2 transition-all font-medium text-sm ${
             creativeSource === "EXISTING_POST"
-              ? "border-blue-500 bg-primary/10 dark:bg-primary/40 text-primary dark:text-primary shadow-sm"
-              : "border-gray-200 dark:border-border hover:border-border text-muted-foreground bg-card"
+              ? "border-primary bg-primary/10 dark:bg-primary/40 text-primary dark:text-primary shadow-sm"
+              : "border-border dark:border-border hover:border-border text-muted-foreground bg-card"
           }`}
         >
           <FileText className="w-4 h-4" />

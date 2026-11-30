@@ -162,7 +162,7 @@ const CustomAudienceDetails: React.FC = () => {
                   : "border border-muted-foreground/20 bg-muted/40 text-muted-foreground"
               }`}
             >
-              <span className={`h-1.5 w-1.5 rounded-full ${audience.status === "ACTIVE" ? "bg-emerald-500" : "bg-muted-foreground"}`} />
+              <span className={`h-1.5 w-1.5 rounded-full ${audience.status === "ACTIVE" ? "bg-success" : "bg-muted-foreground"}`} />
               {audience.status === "ACTIVE" ? "نشط وجاهز" : "معطل / محذوف"}
             </span>
           </div>

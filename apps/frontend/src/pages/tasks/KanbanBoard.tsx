@@ -82,26 +82,26 @@ const KanbanBoard: React.FC = () => {
     {
       id: "PENDING",
       title: "في الانتظار",
-      color: "bg-yellow-500",
-      bgColor: "bg-yellow-50 dark:bg-warning/20",
+      color: "bg-warning",
+      bgColor: "bg-warning/10 dark:bg-warning/20",
     },
     {
       id: "IN_PROGRESS",
       title: "قيد التنفيذ",
-      color: "bg-blue-500",
-      bgColor: "bg-blue-50 dark:bg-primary/20",
+      color: "bg-primary",
+      bgColor: "bg-primary/10 dark:bg-primary/20",
     },
     {
       id: "COMPLETED",
       title: "مكتمل",
-      color: "bg-green-500",
-      bgColor: "bg-green-50 dark:bg-success/20",
+      color: "bg-success",
+      bgColor: "bg-success/10 dark:bg-success/20",
     },
     {
       id: "CANCELLED",
       title: "ملغي",
-      color: "bg-red-500",
-      bgColor: "bg-red-50 dark:bg-destructive/20",
+      color: "bg-destructive",
+      bgColor: "bg-destructive/10 dark:bg-destructive/20",
     },
   ];
 
@@ -307,11 +307,11 @@ const KanbanBoard: React.FC = () => {
 
   const getPriorityBadge = (priority: string) => {
     const colors: Record<string, string> = {
-      URGENT: "bg-red-100 dark:bg-destructive/30 text-destructive dark:text-destructive",
-      HIGH: "bg-orange-100 dark:bg-warning/30 text-warning dark:text-warning",
+      URGENT: "bg-destructive/10 text-destructive dark:text-destructive",
+      HIGH: "bg-warning/10 text-warning dark:text-warning",
       MEDIUM:
-        "bg-yellow-100 dark:bg-warning/30 text-warning dark:text-warning",
-      LOW: "bg-green-100 dark:bg-success/30 text-success dark:text-success",
+        "bg-warning/10 text-warning dark:text-warning",
+      LOW: "bg-success/10 text-success dark:text-success",
     };
     const labels: Record<string, string> = {
       URGENT: "عاجل",
@@ -366,7 +366,7 @@ const KanbanBoard: React.FC = () => {
           <div className="flex items-center space-x-4 space-x-reverse">
             {/* Running Timer */}
             {runningTimer && (
-              <div className="flex items-center bg-success dark:bg-success/30 text-success dark:text-success px-4 py-2 rounded-lg">
+              <div className="flex items-center bg-success/10 text-success dark:text-success px-4 py-2 rounded-lg">
                 <ClockIcon className="h-5 w-5 ms-2 animate-pulse" />
                 <span className="text-sm font-medium ms-2">
                   {runningTimer.task?.title}
@@ -491,7 +491,7 @@ const KanbanBoard: React.FC = () => {
                       {getPriorityBadge(task.priority)}
                       {task.dueDate && (
                         <span
-                          className={`text-xs flex items-center ${isOverdue(task.dueDate, task.status) ? "text-red-600 dark:text-destructive" : "text-muted-foreground"}`}
+                          className={`text-xs flex items-center ${isOverdue(task.dueDate, task.status) ? "text-destructive dark:text-destructive" : "text-muted-foreground"}`}
                         >
                           <CalendarIcon className="h-3 w-3 ms-1" />
                           {new Date(task.dueDate).toLocaleDateString("ar-EG")}
@@ -510,7 +510,7 @@ const KanbanBoard: React.FC = () => {
                         </div>
                         <div className="w-full bg-muted dark:bg-muted rounded-full h-1.5">
                           <div
-                            className="bg-indigo-600 dark:bg-primary h-1.5 rounded-full"
+                            className="bg-primary dark:bg-primary h-1.5 rounded-full"
                             style={{
                               width: `${(task.completedSubtasks / task.subtasksCount) * 100}%`,
                             }}
@@ -565,7 +565,7 @@ const KanbanBoard: React.FC = () => {
                               }}
                               className={`p-1 rounded ${
                                 runningTimer?.taskId === task.id
-                                  ? "bg-green-100 dark:bg-success/30 text-success dark:text-success"
+                                  ? "bg-success/10 text-success dark:text-success"
                                   : "hover:bg-muted text-muted-foreground/80"
                               }`}
                               title={

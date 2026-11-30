@@ -47,23 +47,23 @@ const getDays = (isEn: boolean) => isEn
 const getStatusConfig = (isEn: boolean): Record<string, { label: string; badge: string; dot: string }> => ({
   SCHEDULED: {
     label: isEn ? "Scheduled" : "مجدولة",
-    badge: "bg-blue-500/10 text-primary dark:text-primary border-primary/20",
-    dot: "bg-blue-500",
+    badge: "bg-primary/10 text-primary dark:text-primary border-primary/20",
+    dot: "bg-primary",
   },
   CONFIRMED: {
     label: isEn ? "Confirmed" : "مؤكدة",
-    badge: "bg-emerald-500/10 text-success dark:text-success border-success/20",
-    dot: "bg-emerald-500",
+    badge: "bg-success/10 text-success dark:text-success border-success/20",
+    dot: "bg-success",
   },
   COMPLETED: {
     label: isEn ? "Completed" : "مكتملة",
-    badge: "bg-purple-500/10 text-primary dark:text-primary border-primary/20",
-    dot: "bg-purple-500",
+    badge: "bg-primary/10 text-primary dark:text-primary border-primary/20",
+    dot: "bg-primary",
   },
   CANCELLED: {
     label: isEn ? "Cancelled" : "ملغية",
-    badge: "bg-red-500/10 text-destructive dark:text-destructive border-destructive/20",
-    dot: "bg-red-500",
+    badge: "bg-destructive/10 text-destructive dark:text-destructive border-destructive/20",
+    dot: "bg-destructive",
   },
 });
 
@@ -788,7 +788,7 @@ const EducationCalendarPage: React.FC = () => {
                                 {toLocalTimeStr(s.scheduledAt)}
                               </span>
                               {isGroup && (
-                                <span className="text-[9px] px-1 py-0.2 bg-purple-500/20 text-purple-700 dark:text-purple-300 rounded font-bold me-1">
+                                <span className="text-[9px] px-1 py-0.2 bg-primary/20 text-primary dark:text-primary rounded font-bold me-1">
                                   {isEn ? "GRP" : "مج"}
                                 </span>
                               )}
@@ -887,7 +887,7 @@ const EducationCalendarPage: React.FC = () => {
                             </div>
                             <div className="font-semibold text-foreground truncate flex items-center gap-1">
                               {s.sessionType === "GROUP" && (
-                                <span className="text-[9px] px-1 py-0.2 bg-purple-500/20 text-purple-700 dark:text-purple-300 rounded font-bold">
+                                <span className="text-[9px] px-1 py-0.2 bg-primary/20 text-primary dark:text-primary rounded font-bold">
                                   {isEn ? "GRP" : "مجموعة"}
                                 </span>
                               )}
@@ -980,7 +980,7 @@ const EducationCalendarPage: React.FC = () => {
                             <div className="space-y-0.5 min-w-0">
                               <div className="font-bold text-xs text-foreground truncate flex items-center gap-1">
                                 {s.sessionType === "GROUP" && (
-                                  <span className="text-[9px] px-1.5 py-0.5 bg-purple-500/20 text-purple-700 dark:text-purple-300 rounded font-bold shrink-0">
+                                  <span className="text-[9px] px-1.5 py-0.5 bg-primary/20 text-primary dark:text-primary rounded font-bold shrink-0">
                                     {isEn ? "Group" : "مجموعة"}
                                   </span>
                                 )}
@@ -1120,7 +1120,7 @@ const EducationCalendarPage: React.FC = () => {
                         <div className="flex items-center justify-between">
                           <div className="font-bold text-xs text-foreground flex items-center gap-1 truncate">
                             {s.sessionType === "GROUP" && (
-                              <span className="text-[9px] px-1.5 py-0.5 bg-purple-500/20 text-purple-700 dark:text-purple-300 rounded font-bold shrink-0">
+                              <span className="text-[9px] px-1.5 py-0.5 bg-primary/20 text-primary dark:text-primary rounded font-bold shrink-0">
                                 {isEn ? "Group" : "مجموعة"}
                               </span>
                             )}
@@ -1240,7 +1240,7 @@ const EducationCalendarPage: React.FC = () => {
               {/* Student or Group Class */}
               <div className="flex items-center gap-3 p-3 bg-muted/30 border border-border/60 rounded-xl">
                 {selectedSession.sessionType === "GROUP" ? (
-                  <Users className="w-5 h-5 text-purple-600 flex-shrink-0" />
+                  <Users className="w-5 h-5 text-primary flex-shrink-0" />
                 ) : (
                   <User className="w-5 h-5 text-primary flex-shrink-0" />
                 )}

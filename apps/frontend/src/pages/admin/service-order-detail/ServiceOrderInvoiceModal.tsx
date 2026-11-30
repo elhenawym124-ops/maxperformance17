@@ -58,27 +58,27 @@ export const ServiceOrderInvoiceModal: React.FC<ServiceOrderInvoiceModalProps> =
         {/* Bill To Info */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 rounded-xl bg-muted dark:bg-muted border border-border dark:border-border text-xs">
           <div>
-            <span className="text-gray-400 block mb-0.5">فاتورة إلى:</span>
+            <span className="text-muted-foreground block mb-0.5">فاتورة إلى:</span>
             <p className="text-sm font-bold text-foreground">
               {order.customerName}
             </p>
-            <p className="text-gray-500 font-mono mt-0.5 tabular-nums" dir="ltr">
+            <p className="text-muted-foreground font-mono mt-0.5 tabular-nums" dir="ltr">
               {order.phone}
             </p>
           </div>
           <div>
-            <span className="text-gray-400 block mb-0.5">تفاصيل الخدمة:</span>
+            <span className="text-muted-foreground block mb-0.5">تفاصيل الخدمة:</span>
             <p className="text-sm font-bold text-foreground">
               {order.service?.name || "خدمة"}
             </p>
-            <p className="text-gray-500 mt-0.5">الطلب رقم: {shortId}</p>
+            <p className="text-muted-foreground mt-0.5">الطلب رقم: {shortId}</p>
           </div>
         </div>
 
         {/* Invoice Table Breakdown */}
         <div className="border border-border dark:border-border rounded-xl overflow-hidden">
           <table className="w-full text-right text-xs">
-            <thead className="bg-gray-50 dark:bg-muted text-muted-foreground border-b border-border dark:border-border">
+            <thead className="bg-muted dark:bg-muted text-muted-foreground border-b border-border dark:border-border">
               <tr>
                 <th className="p-3 font-semibold">بند الخدمة</th>
                 <th className="p-3 font-semibold text-center">الكمية</th>
@@ -108,7 +108,7 @@ export const ServiceOrderInvoiceModal: React.FC<ServiceOrderInvoiceModalProps> =
           {/* Financial Totals */}
           <div className="p-4 bg-muted dark:bg-muted border-t border-border dark:border-border space-y-2 text-xs">
             <div className="flex justify-between">
-              <span className="text-gray-500">إجمالي الحساب:</span>
+              <span className="text-muted-foreground">إجمالي الحساب:</span>
               <span className="font-bold text-foreground tabular-nums">
                 {order.payment?.totalAmount || 0} ج.م
               </span>

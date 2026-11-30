@@ -18,19 +18,19 @@ export const CampaignAttributionStats: React.FC<CampaignAttributionStatsProps> =
         s.storefrontOrders !== undefined && s.inboxOrders !== undefined
           ? `${s.storefrontOrders.toLocaleString()} متجر · ${s.inboxOrders.toLocaleString()} إنبوكس`
           : `${s.deliveryRate.toFixed(1)}% نسبة التسليم`,
-      accent: "text-blue-600 dark:text-primary",
+      accent: "text-primary dark:text-primary",
     },
     {
       label: "طلبات متتبعة",
       value: s.trackedOrders.toLocaleString(),
       detail: `${s.trackingCoverage.toFixed(1)}% تغطية التتبع`,
-      accent: "text-emerald-600 dark:text-success",
+      accent: "text-success dark:text-success",
     },
     {
       label: "طلبات بحملة",
       value: s.campaignTaggedOrders.toLocaleString(),
       detail: `${s.directOrders.toLocaleString()} طلب مباشر`,
-      accent: "text-violet-600 dark:text-primary",
+      accent: "text-primary dark:text-primary",
     },
     {
       label: "غير منسوبة",
@@ -45,13 +45,13 @@ export const CampaignAttributionStats: React.FC<CampaignAttributionStatsProps> =
         s.inboxRevenue !== undefined && s.inboxRevenue > 0
           ? `${formatPrice(s.storefrontRevenue || 0)} متجر · ${formatPrice(s.inboxRevenue)} إنبوكس`
           : `${formatPrice(s.deliveredRevenue)} إيراد المسلّم`,
-      accent: "text-amber-600 dark:text-warning",
+      accent: "text-warning dark:text-warning",
     },
     {
       label: "متوسط قيمة الطلب",
       value: formatPrice(s.averageOrderValue),
       detail: `${s.deliveredOrders.toLocaleString()} طلب مسلّم`,
-      accent: "text-cyan-600 dark:text-info",
+      accent: "text-info dark:text-info",
     },
   ];
 

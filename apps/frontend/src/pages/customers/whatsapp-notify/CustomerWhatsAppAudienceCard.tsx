@@ -71,7 +71,7 @@ export const CustomerWhatsAppAudienceCard: React.FC<CustomerWhatsAppAudienceCard
               onClick={() => onAudienceChange(opt.value)}
               className={`flex flex-col text-start p-3 rounded-lg border transition-colors ${
                 isSelected
-                  ? "border-emerald-500/60 bg-success/10 text-foreground dark:bg-success/15"
+                  ? "border-success/60 bg-success/10 text-foreground dark:bg-success/15"
                   : "border-border/60 bg-muted/20 hover:border-border hover:bg-muted/40 text-muted-foreground"
               }`}
             >
@@ -79,7 +79,7 @@ export const CustomerWhatsAppAudienceCard: React.FC<CustomerWhatsAppAudienceCard
                 <Icon
                   className={`h-4 w-4 ${
                     isSelected
-                      ? "text-emerald-600 dark:text-success"
+                      ? "text-success dark:text-success"
                       : "text-muted-foreground"
                   }`}
                 />

@@ -94,8 +94,8 @@ export default function DoctorDetailPage({ doctorId }: { doctorId?: string }) {
               <div className="space-y-1">
                 <h2 className="text-base font-bold text-foreground">{doctor.title} {doctor.name}</h2>
                 <p className="text-xs text-muted-foreground">{doctor.specialty || "—"}</p>
-                <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium border ${doctor.isActive ? "bg-emerald-500/10 text-success dark:text-success border-success/20" : "bg-rose-500/10 text-destructive dark:text-destructive border-destructive/20"}`}>
-                  <span className={`w-1.5 h-1.5 rounded-full ${doctor.isActive ? "bg-emerald-500" : "bg-rose-500"}`} />
+                <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium border ${doctor.isActive ? "bg-success/10 text-success dark:text-success border-success/20" : "bg-destructive/10 text-destructive dark:text-destructive border-destructive/20"}`}>
+                  <span className={`w-1.5 h-1.5 rounded-full ${doctor.isActive ? "bg-success" : "bg-destructive"}`} />
                   {doctor.isActive ? "نشط" : "غير نشط"}
                 </span>
               </div>
@@ -250,7 +250,7 @@ export default function DoctorDetailPage({ doctorId }: { doctorId?: string }) {
                       key={idx}
                       className={`rounded-lg border p-2.5 text-center transition-colors ${
                         slot
-                          ? "bg-emerald-500/10 border-success/20 text-success dark:text-success"
+                          ? "bg-success/10 border-success/20 text-success dark:text-success"
                           : "bg-muted/30 border-border/60 text-muted-foreground"
                       }`}
                     >

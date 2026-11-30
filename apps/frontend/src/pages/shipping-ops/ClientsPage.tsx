@@ -275,7 +275,7 @@ export const ClientsPage: React.FC = () => {
       <div className="bg-white dark:bg-muted border border-border dark:border-border rounded-xl overflow-hidden shadow-sm">
         <div className="overflow-x-auto">
           <table className="w-full text-sm text-start">
-            <thead className="bg-slate-50 dark:bg-muted border-b border-border dark:border-border text-muted-foreground font-medium">
+            <thead className="bg-muted dark:bg-muted border-b border-border dark:border-border text-muted-foreground font-medium">
               <tr>
                 <th className="px-4 py-3 text-start">{isEn ? 'Client' : 'العميل'}</th>
                 <th className="px-4 py-3 text-start">{isEn ? 'Email' : 'البريد الإلكتروني'}</th>

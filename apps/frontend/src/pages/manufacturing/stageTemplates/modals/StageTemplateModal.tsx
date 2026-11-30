@@ -154,7 +154,7 @@ export const StageTemplateModal: React.FC<StageTemplateModalProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-[11px] font-semibold text-foreground mb-1">
-                اسم المرحلة <span className="text-rose-500">*</span>
+                اسم المرحلة <span className="text-destructive">*</span>
               </label>
               <input
                 type="text"

@@ -301,7 +301,7 @@ export const SettingsExpenseCatalogCard: React.FC = () => {
               <span
                 className={`px-2 py-0.5 rounded text-[10px] font-semibold shrink-0 ${
                   edit.isActive
-                    ? 'bg-emerald-500/10 text-success border border-success/20'
+                    ? 'bg-success/10 text-success border border-success/20'
                     : 'bg-muted text-muted-foreground border border-border'
                 }`}
               >

@@ -146,7 +146,7 @@ export default function AgentProfileHeader({
                   <span className="truncate max-w-[120px]">{agentRole}</span>
                   <span
                     className={`inline-block size-1.5 rounded-full shrink-0 ${
-                      active ? "bg-emerald-500" : "bg-muted-foreground/40"
+                      active ? "bg-success" : "bg-muted-foreground/40"
                     }`}
                   />
                   <span>{active ? t("agentProfiles.header.status.active", "نشط") : t("agentProfiles.header.status.paused", "متوقف")}</span>
@@ -228,7 +228,7 @@ export default function AgentProfileHeader({
               {/* Status indicator */}
               <span
                 className={`inline-block size-2.5 rounded-full shrink-0 ${
-                  active ? "bg-emerald-500" : "bg-muted-foreground/30"
+                  active ? "bg-success" : "bg-muted-foreground/30"
                 }`}
                 aria-hidden="true"
               />

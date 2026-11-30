@@ -42,9 +42,9 @@ export const RECURRENCE_LABEL: Record<string, string> = {
 };
 
 export const STATUS_META: Record<string, { label: string; cls: string }> = {
-  scheduled: { label: 'مجدولة', cls: 'border-blue-300 text-primary dark:border-primary dark:text-primary' },
-  draft: { label: 'مسودة', cls: 'border-zinc-300 text-foreground dark:border-border dark:text-muted-foreground' },
-  sent: { label: 'أُرسلت', cls: 'border-emerald-300 text-success dark:border-success dark:text-success' },
+  scheduled: { label: 'مجدولة', cls: 'border-primary text-primary dark:border-primary dark:text-primary' },
+  draft: { label: 'مسودة', cls: 'border-border text-foreground dark:border-border dark:text-muted-foreground' },
+  sent: { label: 'أُرسلت', cls: 'border-success text-success dark:border-success dark:text-success' },
   cancelled: { label: 'موقوفة', cls: 'border-destructive/40 text-destructive' },
 };
 

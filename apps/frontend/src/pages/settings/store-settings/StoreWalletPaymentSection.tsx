@@ -221,13 +221,13 @@ export const StoreWalletPaymentSection: React.FC<StoreWalletPaymentSectionProps>
           aria-pressed={isWalletActive}
           className={`inline-flex items-center gap-2.5 px-4 py-2.5 rounded-xl border text-sm font-semibold transition-all select-none ${
             isWalletActive
-              ? "border-emerald-500 bg-success/10 dark:bg-success/30 text-success dark:text-success shadow-sm shadow-success/10"
+              ? "border-success bg-success/10 dark:bg-success/30 text-success dark:text-success shadow-sm shadow-success/10"
               : "border-border text-muted-foreground hover:border-border hover:bg-muted dark:hover:border-border dark:hover:bg-muted"
           }`}
         >
           <span
             className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${
-              isWalletActive ? "bg-emerald-500" : "bg-gray-300 dark:bg-muted"
+              isWalletActive ? "bg-success" : "bg-muted dark:bg-muted"
             }`}
           >
             <span
@@ -240,8 +240,8 @@ export const StoreWalletPaymentSection: React.FC<StoreWalletPaymentSectionProps>
           <span
             className={`text-xs font-bold ${
               isWalletActive
-                ? "text-emerald-600 dark:text-success"
-                : "text-gray-400"
+                ? "text-success dark:text-success"
+                : "text-muted-foreground"
             }`}
           >
             {isWalletActive ? "مفعّل" : "غير مفعّل"}

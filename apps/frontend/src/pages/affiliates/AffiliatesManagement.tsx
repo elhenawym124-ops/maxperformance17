@@ -52,7 +52,7 @@ export const AffiliatesManagement: React.FC = () => {
 
   return (
     <div
-      className={`p-3 sm:p-6 ${isDark ? "bg-gray-900" : "bg-gray-50"} min-h-screen`}
+      className={`p-3 sm:p-6 ${isDark ? "bg-muted" : "bg-muted"} min-h-screen`}
     >
       <div className="w-full">
         <AffiliatesHeader isDark={isDark} />

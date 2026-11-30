@@ -30,7 +30,7 @@ export const ApproveOpenPackageModal: React.FC<ApproveModalProps> = ({
           <h3 className="font-bold text-foreground dark:text-white text-sm">
             {isEn ? 'Approve Open Package Request' : 'الموافقة على فتح ومعاينة الشحنة'}
           </h3>
-          <button onClick={onClose} className="text-slate-400 hover:text-foreground dark:hover:text-muted-foreground">
+          <button onClick={onClose} className="text-muted-foreground hover:text-foreground dark:hover:text-muted-foreground">
             <X className="w-4 h-4" />
           </button>
         </div>
@@ -107,7 +107,7 @@ export const RejectOpenPackageModal: React.FC<RejectModalProps> = ({
           <h3 className="font-bold text-foreground dark:text-white text-sm">
             {isEn ? 'Reject Package Open Request' : 'رفض طلب فتح الشحنة'}
           </h3>
-          <button onClick={onClose} className="text-slate-400 hover:text-foreground dark:hover:text-muted-foreground">
+          <button onClick={onClose} className="text-muted-foreground hover:text-foreground dark:hover:text-muted-foreground">
             <X className="w-4 h-4" />
           </button>
         </div>

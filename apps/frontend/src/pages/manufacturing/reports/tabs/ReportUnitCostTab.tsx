@@ -49,7 +49,7 @@ export const ReportUnitCostTab: React.FC<ReportUnitCostTabProps> = ({ orders, fo
                   <div className="text-[10px] text-muted-foreground">الانحراف التقديري</div>
                   <div
                     className={`text-xs font-bold tabular-nums flex items-center gap-1 ${
-                      isHigher ? 'text-destructive' : 'text-emerald-600'
+                      isHigher ? 'text-destructive' : 'text-success'
                     }`}
                   >
                     {isHigher ? <TrendingUp className="w-3.5 h-3.5" /> : <TrendingDown className="w-3.5 h-3.5" />}
@@ -60,7 +60,7 @@ export const ReportUnitCostTab: React.FC<ReportUnitCostTabProps> = ({ orders, fo
 
               <div className="w-full bg-muted rounded-full h-1.5 overflow-hidden">
                 <div
-                  className={`h-full rounded-full ${isHigher ? 'bg-amber-500' : 'bg-emerald-500'}`}
+                  className={`h-full rounded-full ${isHigher ? 'bg-warning' : 'bg-success'}`}
                   style={{
                     width: `${Math.min(100, Math.max(15, (o.unitCost / (stdUnitCost * 1.5)) * 100))}%`,
                   }}

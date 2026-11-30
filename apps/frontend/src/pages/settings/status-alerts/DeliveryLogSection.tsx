@@ -109,7 +109,7 @@ export const DeliveryLogSection: React.FC<DeliveryLogSectionProps> = ({ refreshT
                   <span
                     className={`text-[10px] px-1.5 py-0.5 rounded border ${
                       entry.channel === "telegram"
-                        ? "bg-sky-500/10 text-sky-600 border-sky-500/20 dark:text-sky-400"
+                        ? "bg-info/10 text-info border-info/20 dark:text-info"
                         : "bg-success/10 text-success border-success/20"
                     }`}
                   >

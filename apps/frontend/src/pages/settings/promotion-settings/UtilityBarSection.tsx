@@ -21,8 +21,8 @@ export function UtilityBarSection({
       description={t("promotionSettings.hideTopBarDesc")}
       isOn={hideUtilityBar}
       accentClassName={{
-        sectionBorder: "border-amber-200/80",
-        iconActive: "bg-amber-50 text-warning ring-warning/70",
+        sectionBorder: "border-warning/80",
+        iconActive: "bg-warning/10 text-warning ring-warning/70",
       }}
       pill={
         <StatusPill

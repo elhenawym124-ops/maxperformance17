@@ -43,10 +43,10 @@ const TaxesAnalytics: React.FC = () => {
   };
 
   const cards = [
-    { title: "إجمالي الضرائب المحصلة", val: formatPrice(0), icon: Receipt, color: "text-emerald-500", sub: "قيد المزامنة مع الفواتير" },
-    { title: "متوسط الضريبة للطلب", val: formatPrice(0), icon: Percent, color: "text-blue-500", sub: "متوسط الالتزام الضريبي" },
+    { title: "إجمالي الضرائب المحصلة", val: formatPrice(0), icon: Receipt, color: "text-success", sub: "قيد المزامنة مع الفواتير" },
+    { title: "متوسط الضريبة للطلب", val: formatPrice(0), icon: Percent, color: "text-primary", sub: "متوسط الالتزام الضريبي" },
     { title: "معدل القيمة المضافة الأساسي", val: "14.0%", icon: Scale, color: "text-primary", sub: "النسبة القانونية المعتمدة" },
-    { title: "حالة الامتثال والفاتورة", val: "جاهز للربط", icon: ShieldCheck, color: "text-purple-500", sub: "منظومة الفاتورة الإلكترونية" },
+    { title: "حالة الامتثال والفاتورة", val: "جاهز للربط", icon: ShieldCheck, color: "text-primary", sub: "منظومة الفاتورة الإلكترونية" },
   ];
 
   return (

@@ -26,12 +26,12 @@ export const CreativeFormatSelector: React.FC<CreativeFormatSelectorProps> = ({
           onClick={() => handleChange("creativeType", "SINGLE_IMAGE")}
           className={`p-4 border-2 rounded-xl text-center transition-all ${
             formData.creativeType === "SINGLE_IMAGE"
-              ? "border-blue-500 bg-primary/10 dark:bg-primary/40 text-primary dark:text-primary"
-              : "border-gray-200 dark:border-border hover:border-border text-foreground bg-card"
+              ? "border-primary bg-primary/10 dark:bg-primary/40 text-primary dark:text-primary"
+              : "border-border dark:border-border hover:border-border text-foreground bg-card"
           }`}
         >
           <Image
-            className={`w-8 h-8 mx-auto mb-2 ${formData.creativeType === "SINGLE_IMAGE" ? "text-blue-500" : "text-muted-foreground/80"}`}
+            className={`w-8 h-8 mx-auto mb-2 ${formData.creativeType === "SINGLE_IMAGE" ? "text-primary" : "text-muted-foreground/80"}`}
           />
           <div className="font-medium text-sm">{isEn ? "Image" : "صورة"}</div>
         </button>
@@ -41,12 +41,12 @@ export const CreativeFormatSelector: React.FC<CreativeFormatSelectorProps> = ({
           onClick={() => handleChange("creativeType", "SINGLE_VIDEO")}
           className={`p-4 border-2 rounded-xl text-center transition-all ${
             formData.creativeType === "SINGLE_VIDEO"
-              ? "border-blue-500 bg-primary/10 dark:bg-primary/40 text-primary dark:text-primary"
-              : "border-gray-200 dark:border-border hover:border-border text-foreground bg-card"
+              ? "border-primary bg-primary/10 dark:bg-primary/40 text-primary dark:text-primary"
+              : "border-border dark:border-border hover:border-border text-foreground bg-card"
           }`}
         >
           <Eye
-            className={`w-8 h-8 mx-auto mb-2 ${formData.creativeType === "SINGLE_VIDEO" ? "text-blue-500" : "text-muted-foreground/80"}`}
+            className={`w-8 h-8 mx-auto mb-2 ${formData.creativeType === "SINGLE_VIDEO" ? "text-primary" : "text-muted-foreground/80"}`}
           />
           <div className="font-medium text-sm">{isEn ? "Video" : "فيديو"}</div>
         </button>
@@ -76,12 +76,12 @@ export const CreativeFormatSelector: React.FC<CreativeFormatSelectorProps> = ({
           }}
           className={`p-4 border-2 rounded-xl text-center transition-all ${
             formData.creativeType === "CAROUSEL"
-              ? "border-blue-500 bg-primary/10 dark:bg-primary/40 text-primary dark:text-primary"
-              : "border-gray-200 dark:border-border hover:border-border text-foreground bg-card"
+              ? "border-primary bg-primary/10 dark:bg-primary/40 text-primary dark:text-primary"
+              : "border-border dark:border-border hover:border-border text-foreground bg-card"
           }`}
         >
           <Layout
-            className={`w-8 h-8 mx-auto mb-2 ${formData.creativeType === "CAROUSEL" ? "text-blue-500" : "text-muted-foreground/80"}`}
+            className={`w-8 h-8 mx-auto mb-2 ${formData.creativeType === "CAROUSEL" ? "text-primary" : "text-muted-foreground/80"}`}
           />
           <div className="font-medium text-sm">{isEn ? "Carousel" : "دوّار"}</div>
           <div className="text-xs text-muted-foreground">{isEn ? "2-10 cards" : "2-10 بطاقات"}</div>

@@ -47,7 +47,7 @@ export function InvoiceTabContent({
           icon={Settings2}
           title={t("orderInvoiceSettings.k_6")}
           description={t("orderInvoiceSettings.k_7")}
-          accentClassName="bg-sky-50 text-info ring-info/70 dark:bg-info/40 dark:text-info"
+          accentClassName="bg-info/10 text-info ring-info/70 dark:bg-info/40 dark:text-info"
           surfaceClassName="bg-white/90 dark:bg-muted"
         >
           <ToggleCard
@@ -137,7 +137,7 @@ export function InvoiceTabContent({
           icon={ScanText}
           title={t("orderInvoiceSettings.k_11")}
           description={t("orderInvoiceSettings.k_12")}
-          accentClassName="bg-indigo-50 text-primary ring-primary/70 dark:bg-primary/40 dark:text-primary"
+          accentClassName="bg-primary/10 text-primary ring-primary/70 dark:bg-primary/40 dark:text-primary"
           surfaceClassName="bg-white/90 dark:bg-muted"
         >
           <div className="grid gap-4 md:grid-cols-2">
@@ -214,7 +214,7 @@ export function InvoiceTabContent({
           icon={Palette}
           title={t("orderInvoiceSettings.k_13")}
           description={t("orderInvoiceSettings.k_14")}
-          accentClassName="bg-emerald-50 text-success ring-success/70 dark:bg-success/40 dark:text-success"
+          accentClassName="bg-success/10 text-success ring-success/70 dark:bg-success/40 dark:text-success"
           surfaceClassName="bg-white/90 dark:bg-muted"
         >
           <div className="space-y-3">
@@ -254,7 +254,7 @@ export function InvoiceTabContent({
           icon={Mail}
           title={t("orderInvoiceSettings.k_16")}
           description={t("orderInvoiceSettings.k_17")}
-          accentClassName="bg-amber-50 text-warning ring-warning/70 dark:bg-warning/40 dark:text-warning"
+          accentClassName="bg-warning/10 text-warning ring-warning/70 dark:bg-warning/40 dark:text-warning"
           surfaceClassName="bg-white/90 dark:bg-muted"
         >
           <ToggleCard

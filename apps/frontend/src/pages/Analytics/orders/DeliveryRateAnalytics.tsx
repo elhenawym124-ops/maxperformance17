@@ -62,10 +62,10 @@ const DeliveryRateAnalytics: React.FC = () => {
   }, [range]);
 
   const cards = [
-    { title: "إجمالي الشحنات المسلمة", val: (stats?.totalDeliveries || 0).toLocaleString("en-US"), icon: Truck, color: "text-blue-500", sub: `${stats?.successfulDeliveries || 0} شحنة ناجحة` },
-    { title: "نسبة نجاح التوصيل العامة", val: `${(stats?.deliveryRate || 0).toFixed(1)}%`, icon: CheckCircle2, color: "text-emerald-500", sub: "معدل الإتمام النهائي" },
-    { title: "متوسط سرعة التوصيل", val: `${(stats?.averageDeliveryTime || 0).toFixed(1)} يوم`, icon: Clock, color: "text-amber-500", sub: "من الشحن حتى الاستلام" },
-    { title: "شحنات متعثرة / راجعة", val: (stats?.failedDeliveries || 0).toLocaleString("en-US"), icon: XCircle, color: "text-rose-500", sub: "فشل استلام أو رفض", alert: true },
+    { title: "إجمالي الشحنات المسلمة", val: (stats?.totalDeliveries || 0).toLocaleString("en-US"), icon: Truck, color: "text-primary", sub: `${stats?.successfulDeliveries || 0} شحنة ناجحة` },
+    { title: "نسبة نجاح التوصيل العامة", val: `${(stats?.deliveryRate || 0).toFixed(1)}%`, icon: CheckCircle2, color: "text-success", sub: "معدل الإتمام النهائي" },
+    { title: "متوسط سرعة التوصيل", val: `${(stats?.averageDeliveryTime || 0).toFixed(1)} يوم`, icon: Clock, color: "text-warning", sub: "من الشحن حتى الاستلام" },
+    { title: "شحنات متعثرة / راجعة", val: (stats?.failedDeliveries || 0).toLocaleString("en-US"), icon: XCircle, color: "text-destructive", sub: "فشل استلام أو رفض", alert: true },
   ];
 
   return (
@@ -97,7 +97,7 @@ const DeliveryRateAnalytics: React.FC = () => {
               <div className="flex items-center justify-between text-xs text-muted-foreground mb-1">
                 <span>{c.title}</span><c.icon className={`h-3.5 w-3.5 ${c.color}`} />
               </div>
-              <div className={`text-xl font-bold font-mono tabular-nums ${c.alert ? "text-rose-600 dark:text-destructive" : "text-foreground"}`}>
+              <div className={`text-xl font-bold font-mono tabular-nums ${c.alert ? "text-destructive dark:text-destructive" : "text-foreground"}`}>
                 {loading ? "..." : c.val}
               </div>
               <div className="text-[11px] text-muted-foreground mt-0.5 truncate">{c.sub}</div>

@@ -209,8 +209,8 @@ export const EducationDiscountsSection: React.FC<EducationDiscountsSectionProps>
                       <span
                         className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold font-mono ${
                           isPercentage
-                            ? "bg-blue-500/10 text-primary dark:text-primary border border-primary/20"
-                            : "bg-emerald-500/10 text-success dark:text-success border border-success/20"
+                            ? "bg-primary/10 text-primary dark:text-primary border border-primary/20"
+                            : "bg-success/10 text-success dark:text-success border border-success/20"
                         }`}
                       >
                         {isPercentage ? <Percent className="w-2.5 h-2.5" /> : <Banknote className="w-2.5 h-2.5" />}
@@ -340,7 +340,7 @@ export const EducationDiscountsSection: React.FC<EducationDiscountsSectionProps>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <div className="space-y-1">
                   <label className="text-[11px] font-medium text-foreground block">
-                    {isEn ? "Discount Name (Arabic)" : "اسم الخصم (بالعربية)"} <span className="text-red-500">*</span>
+                    {isEn ? "Discount Name (Arabic)" : "اسم الخصم (بالعربية)"} <span className="text-destructive">*</span>
                   </label>
                   <input
                     type="text"
@@ -409,7 +409,7 @@ export const EducationDiscountsSection: React.FC<EducationDiscountsSectionProps>
                       : isEn
                       ? "Discount Amount (EGP)"
                       : "قيمة الخصم (ج.م)"}{" "}
-                    <span className="text-red-500">*</span>
+                    <span className="text-destructive">*</span>
                   </label>
                   <input
                     type="number"

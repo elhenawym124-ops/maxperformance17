@@ -26,7 +26,7 @@ export const TierGovernoratesPicker: React.FC<TierGovernoratesPickerProps> = ({
           >
             تحديد كعام (لكل المحافظات)
           </button>
-          <span className="text-gray-300">|</span>
+          <span className="text-muted-foreground">|</span>
           <button
             type="button"
             onClick={() => onChange([...EGYPT_GOVERNORATES])}
@@ -62,7 +62,7 @@ export const TierGovernoratesPicker: React.FC<TierGovernoratesPickerProps> = ({
               }}
               className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors ${
                 isSelected
-                  ? "bg-purple-600 text-white shadow-sm"
+                  ? "bg-primary text-white shadow-sm"
                   : "bg-muted text-foreground hover:bg-muted dark:hover:bg-muted"
               }`}
             >

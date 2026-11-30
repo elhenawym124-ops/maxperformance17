@@ -180,8 +180,8 @@ export const EducationDetailDrawer: React.FC<EducationDetailDrawerProps> = ({
                     <span
                       className={`px-2 py-0.5 rounded-full text-[10px] font-medium border ${
                         student.isActive
-                          ? "bg-emerald-500/10 text-success dark:text-success border-success/20"
-                          : "bg-red-500/10 text-destructive dark:text-destructive border-destructive/20"
+                          ? "bg-success/10 text-success dark:text-success border-success/20"
+                          : "bg-destructive/10 text-destructive dark:text-destructive border-destructive/20"
                       }`}
                     >
                       {student.isActive
@@ -265,10 +265,10 @@ export const EducationDetailDrawer: React.FC<EducationDetailDrawerProps> = ({
               <div
                 className={`h-full transition-all duration-300 ${
                   totalRemainingHours <= 2
-                    ? "bg-rose-500"
+                    ? "bg-destructive"
                     : totalRemainingHours <= 5
-                    ? "bg-amber-500"
-                    : "bg-emerald-500"
+                    ? "bg-warning"
+                    : "bg-success"
                 }`}
                 style={{
                   width: `${
@@ -343,10 +343,10 @@ export const EducationDetailDrawer: React.FC<EducationDetailDrawerProps> = ({
                       <div
                         className={`h-full ${
                           e.remainingHours <= 2
-                            ? "bg-rose-500"
+                            ? "bg-destructive"
                             : e.remainingHours <= 5
-                            ? "bg-amber-500"
-                            : "bg-emerald-500"
+                            ? "bg-warning"
+                            : "bg-success"
                         }`}
                         style={{ width: `${Math.min(100, percent)}%` }}
                       />
@@ -369,7 +369,7 @@ export const EducationDetailDrawer: React.FC<EducationDetailDrawerProps> = ({
                             {e.teacher.name}
                           </button>
                         ) : (
-                          <span className="text-amber-600 dark:text-warning">
+                          <span className="text-warning dark:text-warning">
                             {isEn ? "No Instructor assigned" : "لم يُعين مهندس"}
                           </span>
                         )}
@@ -583,8 +583,8 @@ export const EducationDetailDrawer: React.FC<EducationDetailDrawerProps> = ({
                     <span
                       className={`px-2 py-0.5 rounded-full text-[10px] font-medium border ${
                         teacher.isActive
-                          ? "bg-emerald-500/10 text-success dark:text-success border-success/20"
-                          : "bg-red-500/10 text-destructive dark:text-destructive border-destructive/20"
+                          ? "bg-success/10 text-success dark:text-success border-success/20"
+                          : "bg-destructive/10 text-destructive dark:text-destructive border-destructive/20"
                       }`}
                     >
                       {teacher.isActive
@@ -980,7 +980,7 @@ export const EducationDetailDrawer: React.FC<EducationDetailDrawerProps> = ({
               <span
                 className={`px-2.5 py-0.5 rounded-full text-[10px] font-semibold border ${
                   enrollment.isActive
-                    ? "bg-emerald-500/10 text-success border-success/20"
+                    ? "bg-success/10 text-success border-success/20"
                     : "bg-muted text-muted-foreground border-border"
                 }`}
               >
@@ -1013,10 +1013,10 @@ export const EducationDetailDrawer: React.FC<EducationDetailDrawerProps> = ({
                 <div
                   className={`h-full ${
                     enrollment.remainingHours <= 2
-                      ? "bg-rose-500"
+                      ? "bg-destructive"
                       : enrollment.remainingHours <= 5
-                      ? "bg-amber-500"
-                      : "bg-emerald-500"
+                      ? "bg-warning"
+                      : "bg-success"
                   }`}
                   style={{ width: `${Math.min(100, percent)}%` }}
                 />
@@ -1064,7 +1064,7 @@ export const EducationDetailDrawer: React.FC<EducationDetailDrawerProps> = ({
                   {teacher?.name || (isEn ? "Certified Instructor" : "مهندس معتمد")}
                 </button>
               ) : (
-                <span className="text-amber-600 dark:text-warning font-semibold">
+                <span className="text-warning dark:text-warning font-semibold">
                   {isEn ? "Unassigned" : "غير محدد"}
                 </span>
               )}

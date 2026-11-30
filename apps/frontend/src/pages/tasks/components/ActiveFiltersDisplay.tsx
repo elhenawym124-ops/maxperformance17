@@ -20,7 +20,7 @@ export const ActiveFiltersDisplay: React.FC<ActiveFiltersDisplayProps> = ({
   if (!Object.values(filters).some((v) => v)) return null;
 
   return (
-    <div className="bg-indigo-50 dark:bg-primary/30 border border-primary dark:border-primary rounded-lg p-3 mb-4">
+    <div className="bg-primary/10 dark:bg-primary/30 border border-primary dark:border-primary rounded-lg p-3 mb-4">
       <div className="flex items-center justify-between flex-wrap gap-2">
         <div className="flex items-center gap-2 flex-wrap">
           <span className="text-sm text-primary dark:text-primary font-medium">

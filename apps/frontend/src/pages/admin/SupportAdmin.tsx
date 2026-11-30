@@ -15,9 +15,9 @@ import supportService from "../../services/supportService";
 import { useAuth } from "../../hooks/useAuthSimple";
 
 const STATUS_CONFIG: Record<string, { label: string; badge: string; icon: React.ElementType }> = {
-  open: { label: "مفتوحة", badge: "bg-amber-500/10 text-warning dark:text-warning border-warning/20", icon: Clock },
-  in_progress: { label: "قيد المعالجة", badge: "bg-blue-500/10 text-primary dark:text-primary border-primary/20", icon: AlertCircle },
-  closed: { label: "مغلقة", badge: "bg-emerald-500/10 text-success dark:text-success border-success/20", icon: CheckCircle2 },
+  open: { label: "مفتوحة", badge: "bg-warning/10 text-warning dark:text-warning border-warning/20", icon: Clock },
+  in_progress: { label: "قيد المعالجة", badge: "bg-primary/10 text-primary dark:text-primary border-primary/20", icon: AlertCircle },
+  closed: { label: "مغلقة", badge: "bg-success/10 text-success dark:text-success border-success/20", icon: CheckCircle2 },
 };
 
 const CATEGORY_NAMES: Record<string, string> = {

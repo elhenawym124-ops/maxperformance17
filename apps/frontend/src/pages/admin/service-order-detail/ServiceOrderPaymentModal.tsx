@@ -40,7 +40,7 @@ export const ServiceOrderPaymentModal: React.FC<ServiceOrderPaymentModalProps> =
               تسجيل دفعة / عربون مالي
             </h3>
           </div>
-          <button onClick={onClose} className="text-gray-400 hover:text-foreground">
+          <button onClick={onClose} className="text-muted-foreground hover:text-foreground">
             <X className="w-5 h-5" />
           </button>
         </div>

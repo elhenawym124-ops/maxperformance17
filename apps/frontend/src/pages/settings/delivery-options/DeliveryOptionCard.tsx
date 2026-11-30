@@ -30,7 +30,7 @@ export const DeliveryOptionCard: React.FC<DeliveryOptionCardProps> = ({
             {option.isDefault && (
               <Badge
                 variant="outline"
-                className="border-amber-200 bg-warning/10 text-warning dark:border-warning/30 dark:bg-warning/40 dark:text-warning gap-1"
+                className="border-warning bg-warning/10 text-warning dark:border-warning/30 dark:bg-warning/40 dark:text-warning gap-1"
               >
                 <Star className="size-3.5 fill-current" />
                 الافتراضي
@@ -40,7 +40,7 @@ export const DeliveryOptionCard: React.FC<DeliveryOptionCardProps> = ({
               variant="outline"
               className={cn(
                 option.isActive
-                  ? 'border-emerald-200 bg-success/10 text-success dark:border-success/30 dark:bg-success/40 dark:text-success'
+                  ? 'border-success bg-success/10 text-success dark:border-success/30 dark:bg-success/40 dark:text-success'
                   : 'border-border bg-muted text-muted-foreground',
               )}
             >

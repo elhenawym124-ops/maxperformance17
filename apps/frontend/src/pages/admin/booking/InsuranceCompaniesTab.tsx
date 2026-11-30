@@ -199,7 +199,7 @@ export default function InsuranceCompaniesTab() {
                     <td className="py-2.5 px-3">
                       <span className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-medium ${
                         c.isActive
-                          ? "bg-emerald-500/10 text-success dark:text-success border border-success/20"
+                          ? "bg-success/10 text-success dark:text-success border border-success/20"
                           : "bg-muted text-muted-foreground"
                       }`}>
                         {c.isActive ? "نشط" : "معطلة"}

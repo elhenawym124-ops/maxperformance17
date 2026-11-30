@@ -207,9 +207,9 @@ export const EducationCampaignsTab: React.FC<EducationCampaignsTabProps> = ({
                       <span
                         className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium ${
                           camp.channel === "WHATSAPP"
-                            ? "bg-emerald-500/10 text-success dark:text-success"
+                            ? "bg-success/10 text-success dark:text-success"
                             : camp.channel === "FACEBOOK" || camp.channel === "MESSENGER"
-                            ? "bg-blue-500/10 text-primary dark:text-primary"
+                            ? "bg-primary/10 text-primary dark:text-primary"
                             : "bg-muted text-muted-foreground"
                         }`}
                       >
@@ -220,7 +220,7 @@ export const EducationCampaignsTab: React.FC<EducationCampaignsTabProps> = ({
                       {camp.leadsCount}
                     </td>
                     <td className="py-2.5 px-3 text-center font-mono tabular-nums">
-                      <span className="text-blue-600 dark:text-primary font-bold">
+                      <span className="text-primary dark:text-primary font-bold">
                         {camp.attendedCount}
                       </span>
                       <span className="text-[10px] text-muted-foreground me-1">

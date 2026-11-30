@@ -15,7 +15,7 @@ export const FEATURES: ClarityFeature[] = [
     subtitle: 'Heatmaps',
     descKey: 'clarity.feature.heatmaps.desc',
     desc: 'شوف إيه الأجزاء اللي الزبائن بيضغطوا عليها أكتر في متجرك وإيه اللي ملقوش فيه.',
-    color: 'border-orange-100 bg-warning/10 dark:border-warning/30 dark:bg-warning/20',
+    color: 'border-warning bg-warning/10 dark:border-warning/30 dark:bg-warning/20',
   },
   {
     icon: <PlayCircleIcon className="h-6 w-6 text-primary" />,
@@ -24,7 +24,7 @@ export const FEATURES: ClarityFeature[] = [
     subtitle: 'Session Recordings',
     descKey: 'clarity.feature.recordings.desc',
     desc: 'شاهد فيديو كامل لرحلة الزبون من دخول المتجر لحد ما اشترى أو خرج.',
-    color: 'border-violet-100 bg-primary/10 dark:border-primary/30 dark:bg-primary/20',
+    color: 'border-primary bg-primary/10 dark:border-primary/30 dark:bg-primary/20',
   },
   {
     icon: <CursorArrowRaysIcon className="h-6 w-6 text-destructive" />,
@@ -33,7 +33,7 @@ export const FEATURES: ClarityFeature[] = [
     subtitle: 'Rage & Dead Clicks',
     descKey: 'clarity.feature.rageClicks.desc',
     desc: 'اعرف امتى الزبون اتضايق أو ضغط على حاجة مش شغالة وصلحها بسرعة.',
-    color: 'border-red-100 bg-destructive/10 dark:border-destructive/30 dark:bg-destructive/20',
+    color: 'border-destructive bg-destructive/10 dark:border-destructive/30 dark:bg-destructive/20',
   },
   {
     icon: <FunnelIcon className="h-6 w-6 text-primary" />,
@@ -42,7 +42,7 @@ export const FEATURES: ClarityFeature[] = [
     subtitle: 'Funnel Analysis',
     descKey: 'clarity.feature.funnels.desc',
     desc: 'اكتشف فين الناس بتوقف قبل الشراء وحسن معدل التحويل.',
-    color: 'border-blue-100 bg-primary/10 dark:border-primary/30 dark:bg-primary/20',
+    color: 'border-primary bg-primary/10 dark:border-primary/30 dark:bg-primary/20',
   },
 ];
 
@@ -56,7 +56,7 @@ export const SETUP_STEPS: ClaritySetupStep[] = [
     link: 'https://clarity.microsoft.com',
     linkTextKey: 'clarity.setup.step1.linkText',
     linkText: 'افتح Microsoft Clarity',
-    color: 'bg-blue-600',
+    color: 'bg-primary',
   },
   {
     step: '2',
@@ -67,7 +67,7 @@ export const SETUP_STEPS: ClaritySetupStep[] = [
     link: 'https://learn.microsoft.com/en-us/clarity/setup-and-installation/clarity-overview',
     linkTextKey: 'clarity.setup.step2.linkText',
     linkText: 'شرح خطوات الإنشاء',
-    color: 'bg-indigo-600',
+    color: 'bg-primary',
   },
   {
     step: '3',
@@ -78,7 +78,7 @@ export const SETUP_STEPS: ClaritySetupStep[] = [
     link: null,
     linkTextKey: null,
     linkText: null,
-    color: 'bg-green-600',
+    color: 'bg-success',
   },
 ];
 

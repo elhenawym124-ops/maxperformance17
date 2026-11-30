@@ -36,7 +36,7 @@ const CreateAdWizard: React.FC = () => {
           <h1 className="text-3xl font-bold text-foreground">
             {isEn ? "Create New Ad" : "إنشاء إعلان جديد"}
           </h1>
-          <p className="text-gray-600 dark:text-muted-foreground mt-2">
+          <p className="text-foreground dark:text-muted-foreground mt-2">
             {isEn
               ? "Follow the steps to create a professional advertising campaign"
               : "اتبع الخطوات لإنشاء حملة إعلانية احترافية"}

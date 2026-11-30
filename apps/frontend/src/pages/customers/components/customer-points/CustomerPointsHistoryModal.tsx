@@ -29,27 +29,27 @@ export const CustomerPointsHistoryModal: React.FC<CustomerPointsHistoryModalProp
           <button
             type="button"
             onClick={onClose}
-            className="text-gray-400 hover:text-foreground dark:hover:text-muted-foreground cursor-pointer"
+            className="text-muted-foreground hover:text-foreground dark:hover:text-muted-foreground cursor-pointer"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
         <div className="space-y-4 max-h-[400px] overflow-y-auto">
-          <div className="bg-gray-50 dark:bg-muted rounded-lg p-4 border border-border dark:border-border shadow-inner">
+          <div className="bg-muted dark:bg-muted rounded-lg p-4 border border-border dark:border-border shadow-inner">
             <p className="text-sm font-medium text-foreground dark:text-muted-foreground mb-3">
               ملخص الحركات والأرصدة:
             </p>
             <ul className="text-sm text-foreground dark:text-muted-foreground space-y-3 font-mono tabular-nums">
               <li className="flex justify-between border-b pb-2 dark:border-border">
                 <span>إجمالي المكتسب تاريخياً:</span>
-                <span className="text-emerald-600 font-bold">
+                <span className="text-success font-bold">
                   {formatPoints(toNumber(selectedRecord.totalEarned))} نقطة
                 </span>
               </li>
               <li className="flex justify-between border-b pb-2 dark:border-border">
                 <span>إجمالي المستبدل تاريخياً:</span>
-                <span className="text-red-500 font-bold">
+                <span className="text-destructive font-bold">
                   {formatPoints(toNumber(selectedRecord.totalRedeemed))} نقطة
                 </span>
               </li>
@@ -63,7 +63,7 @@ export const CustomerPointsHistoryModal: React.FC<CustomerPointsHistoryModalProp
           </div>
 
           {selectedRecord.metadata && selectedRecord.metadata.lastReason && (
-            <div className="bg-amber-50 dark:bg-warning/10 p-4 rounded-lg border border-warning dark:border-warning/30">
+            <div className="bg-warning/10 dark:bg-warning/10 p-4 rounded-lg border border-warning dark:border-warning/30">
               <p className="text-xs text-warning dark:text-warning font-medium mb-1">
                 سبب التعديل اليدوي الأخير:
               </p>

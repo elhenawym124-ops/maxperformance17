@@ -160,8 +160,8 @@ export const AgentAutomationTab: React.FC<AgentAutomationTabProps> = ({ agent })
           </div>
           {runtimeTotals && (
             <div className="flex items-center gap-3 text-[11px] text-muted-foreground">
-              <span>شغال حالياً: <strong className="text-emerald-600 dark:text-success">{runtimeTotals.running}</strong></span>
-              <span>في الطابور: <strong className="text-amber-600 dark:text-warning">{runtimeTotals.queued}</strong></span>
+              <span>شغال حالياً: <strong className="text-success dark:text-success">{runtimeTotals.running}</strong></span>
+              <span>في الطابور: <strong className="text-warning dark:text-warning">{runtimeTotals.queued}</strong></span>
             </div>
           )}
         </div>
@@ -333,10 +333,10 @@ export const AgentAutomationTab: React.FC<AgentAutomationTabProps> = ({ agent })
                     <span
                       className={`size-2 rounded-full ${
                         al.severity === "high"
-                          ? "bg-red-500"
+                          ? "bg-destructive"
                           : al.severity === "medium"
-                          ? "bg-amber-500"
-                          : "bg-blue-500"
+                          ? "bg-warning"
+                          : "bg-primary"
                       }`}
                     />
                     {al.title}

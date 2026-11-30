@@ -242,8 +242,8 @@ export const Step3Targeting: React.FC<Step3TargetingProps> = ({
               className={`flex-1 py-3 px-4 border-2 rounded-xl font-medium transition-all ${
                 (formData.genders.length === 0 && gender.value === "") ||
                 (formData.genders.includes(gender.value) && gender.value !== "")
-                  ? "border-blue-500 bg-primary/10 dark:bg-primary/40 text-primary dark:text-primary"
-                  : "border-gray-200 dark:border-border hover:border-border bg-card text-foreground"
+                  ? "border-primary bg-primary/10 dark:bg-primary/40 text-primary dark:text-primary"
+                  : "border-border dark:border-border hover:border-border bg-card text-foreground"
               }`}
             >
               {gender.label}
@@ -439,8 +439,8 @@ export const Step3Targeting: React.FC<Step3TargetingProps> = ({
                   onClick={() => toggleRelationshipStatus(status.value)}
                   className={`px-4 py-2 rounded-full border text-sm transition-colors ${
                     relationshipStatuses.includes(status.value)
-                      ? "border-blue-500 bg-primary text-white"
-                      : "border-gray-200 dark:border-border hover:border-border bg-card text-foreground"
+                      ? "border-primary bg-primary text-white"
+                      : "border-border dark:border-border hover:border-border bg-card text-foreground"
                   }`}
                 >
                   {status.label}
@@ -463,8 +463,8 @@ export const Step3Targeting: React.FC<Step3TargetingProps> = ({
                   onClick={() => toggleLanguage(lang.id)}
                   className={`px-4 py-2 rounded-lg border transition-colors ${
                     selectedLanguages.includes(lang.id)
-                      ? "border-blue-500 bg-primary/10 dark:bg-primary/40 text-primary dark:text-primary"
-                      : "border-gray-200 dark:border-border hover:border-border bg-card text-foreground"
+                      ? "border-primary bg-primary/10 dark:bg-primary/40 text-primary dark:text-primary"
+                      : "border-border dark:border-border hover:border-border bg-card text-foreground"
                   }`}
                 >
                   {lang.name}
@@ -487,8 +487,8 @@ export const Step3Targeting: React.FC<Step3TargetingProps> = ({
                   onClick={() => toggleDevice(platform.value)}
                   className={`flex-1 py-3 px-4 rounded-lg border-2 transition-colors ${
                     selectedDevices.includes(platform.value)
-                      ? "border-green-500 bg-success/10 dark:bg-success/40 text-success dark:text-success"
-                      : "border-gray-200 dark:border-border hover:border-border bg-card text-foreground"
+                      ? "border-success bg-success/10 dark:bg-success/40 text-success dark:text-success"
+                      : "border-border dark:border-border hover:border-border bg-card text-foreground"
                   }`}
                 >
                   <span className={`text-xl ${isEn ? "me-2" : "ms-2"}`}>{platform.icon}</span>
@@ -659,7 +659,7 @@ export const Step3Targeting: React.FC<Step3TargetingProps> = ({
                   )}
                 </div>
                 {excludedAudiences.length > 0 && (
-                  <div className="bg-red-50 dark:bg-destructive/30 border border-destructive dark:border-destructive/50 rounded-lg p-3">
+                  <div className="bg-destructive/10 dark:bg-destructive/30 border border-destructive dark:border-destructive/50 rounded-lg p-3">
                     <p className="text-sm text-destructive dark:text-destructive">
                       {isEn
                         ? `✓ ${excludedAudiences.length} audience(s) will be excluded from this ad`

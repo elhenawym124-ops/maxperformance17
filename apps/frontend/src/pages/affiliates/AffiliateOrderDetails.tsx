@@ -307,7 +307,7 @@ const AffiliateOrderDetails: React.FC = () => {
   if (loading) {
     return (
       <div
-        className={`flex min-h-screen items-center justify-center ${isDark ? "bg-gray-900" : "bg-gray-50"}`}
+        className={`flex min-h-screen items-center justify-center ${isDark ? "bg-muted" : "bg-muted"}`}
       >
         <div className="h-12 w-12 animate-spin rounded-full border-b-2 border-primary" />
       </div>
@@ -316,7 +316,7 @@ const AffiliateOrderDetails: React.FC = () => {
 
   if (!order) {
     return (
-      <div className={`min-h-screen px-3 pb-24 pt-4 sm:p-6 ${isDark ? "bg-gray-900" : "bg-gray-50"}`}>
+      <div className={`min-h-screen px-3 pb-24 pt-4 sm:p-6 ${isDark ? "bg-muted" : "bg-muted"}`}>
         <Link
           to="/affiliates/orders"
           className="inline-flex min-h-11 items-center gap-2 rounded-xl px-1 text-primary hover:text-primary"
@@ -332,12 +332,12 @@ const AffiliateOrderDetails: React.FC = () => {
   }
 
   const panelClass = isDark
-    ? "border-gray-700 bg-muted text-muted-foreground"
-    : "border-gray-200 bg-white text-foreground";
-  const mutedText = isDark ? "text-gray-400" : "text-gray-500";
+    ? "border-border bg-muted text-muted-foreground"
+    : "border-border bg-white text-foreground";
+  const mutedText = isDark ? "text-muted-foreground" : "text-muted-foreground";
 
   return (
-    <div className={`min-h-screen px-3 pb-24 pt-4 sm:p-6 ${isDark ? "bg-gray-900" : "bg-gray-50"}`}>
+    <div className={`min-h-screen px-3 pb-24 pt-4 sm:p-6 ${isDark ? "bg-muted" : "bg-muted"}`}>
       <div className="mx-auto max-w-6xl">
         <Link
           to="/affiliates/orders"
@@ -437,8 +437,8 @@ const AffiliateOrderDetails: React.FC = () => {
                           key={item.id}
                           className={`block rounded-xl border p-4 md:table-row md:rounded-none md:border-0 md:p-0 ${
                             isDark
-                              ? "border-gray-700 bg-muted"
-                              : "border-gray-100 bg-white"
+                              ? "border-border bg-muted"
+                              : "border-border bg-white"
                           }`}
                         >
                           <td className="pb-3 md:table-cell md:px-3 md:py-3">
@@ -594,8 +594,8 @@ const AffiliateOrderDetails: React.FC = () => {
                     onChange={(event) => setTicketReason(event.target.value)}
                     className={`min-h-11 w-full rounded-xl border px-3 py-2 text-sm ${
                       isDark
-                        ? "border-gray-700 bg-muted text-muted-foreground"
-                        : "border-gray-200 bg-white text-foreground"
+                        ? "border-border bg-muted text-muted-foreground"
+                        : "border-border bg-white text-foreground"
                     }`}
                   >
                     {ticketReasons.map((reason) => (
@@ -611,8 +611,8 @@ const AffiliateOrderDetails: React.FC = () => {
                     placeholder="اكتب تفاصيل طلب العميل..."
                     className={`w-full resize-none rounded-xl border px-3 py-2 text-sm ${
                       isDark
-                        ? "border-gray-700 bg-muted text-muted-foreground placeholder:text-gray-500"
-                        : "border-gray-200 bg-white text-foreground placeholder:text-gray-400"
+                        ? "border-border bg-muted text-muted-foreground placeholder:text-gray-500"
+                        : "border-border bg-white text-foreground placeholder:text-gray-400"
                     }`}
                   />
                   <button

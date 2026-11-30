@@ -143,7 +143,7 @@ const AdvantagePlusShopping: React.FC = () => {
             <ShoppingBag className="w-7 h-7 text-success dark:text-success" />
             حملة Advantage+ Shopping
           </h1>
-          <p className="text-gray-600 dark:text-muted-foreground mt-1">
+          <p className="text-foreground dark:text-muted-foreground mt-1">
             حملات تسوق تعتمد تحسين Meta التلقائي لتحقيق أفضل النتائج
           </p>
         </div>
@@ -298,7 +298,7 @@ const AdvantagePlusShopping: React.FC = () => {
                   }
                   className={`flex-1 p-3 rounded-lg border-2 transition-all ${
                     formData.budgetType === "DAILY"
-                      ? "border-green-500 dark:border-success bg-success/10 dark:bg-success/20 text-success dark:text-success"
+                      ? "border-success dark:border-success bg-success/10 dark:bg-success/20 text-success dark:text-success"
                       : "border-border hover:border-border dark:hover:border-border bg-card text-foreground"
                   }`}
                 >
@@ -313,7 +313,7 @@ const AdvantagePlusShopping: React.FC = () => {
                   }
                   className={`flex-1 p-3 rounded-lg border-2 transition-all ${
                     formData.budgetType === "LIFETIME"
-                      ? "border-green-500 dark:border-success bg-success/10 dark:bg-success/20 text-success dark:text-success"
+                      ? "border-success dark:border-success bg-success/10 dark:bg-success/20 text-success dark:text-success"
                       : "border-border hover:border-border dark:hover:border-border bg-card text-foreground"
                   }`}
                 >
@@ -372,13 +372,13 @@ const AdvantagePlusShopping: React.FC = () => {
                   onClick={() => toggleCountry(country.code)}
                   className={`p-3 rounded-lg border-2 transition-all ${
                     isSelected
-                      ? "border-green-500 dark:border-success bg-success/10 dark:bg-success/20"
+                      ? "border-success dark:border-success bg-success/10 dark:bg-success/20"
                       : "border-border hover:border-border dark:hover:border-border bg-card"
                   }`}
                 >
                   <div className="text-2xl mb-1">{country.flag}</div>
                   <div
-                    className={`text-sm font-medium ${isSelected ? "text-green-700 dark:text-success" : "text-foreground"}`}
+                    className={`text-sm font-medium ${isSelected ? "text-success dark:text-success" : "text-foreground"}`}
                   >
                     {country.name}
                   </div>
@@ -403,7 +403,7 @@ const AdvantagePlusShopping: React.FC = () => {
               }
               className={`flex-1 p-4 rounded-lg border-2 transition-all ${
                 formData.status === "PAUSED"
-                  ? "border-yellow-500 dark:border-warning bg-warning/10 dark:bg-warning/20"
+                  ? "border-warning dark:border-warning bg-warning/10 dark:bg-warning/20"
                   : "border-border hover:border-border dark:hover:border-border bg-card"
               }`}
             >
@@ -420,7 +420,7 @@ const AdvantagePlusShopping: React.FC = () => {
               }
               className={`flex-1 p-4 rounded-lg border-2 transition-all ${
                 formData.status === "ACTIVE"
-                  ? "border-green-500 dark:border-success bg-success/10 dark:bg-success/20"
+                  ? "border-success dark:border-success bg-success/10 dark:bg-success/20"
                   : "border-border hover:border-border dark:hover:border-border bg-card"
               }`}
             >

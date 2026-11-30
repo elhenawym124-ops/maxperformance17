@@ -88,9 +88,9 @@ export const UpsellProductPageSection: React.FC<UpsellProductPageSectionProps> =
             badge={<PreviewPill label="PDP" tone="blue" />}
           >
             <div className="space-y-4">
-              <div className="rounded-xl border border-border bg-white p-4 dark:border-border dark:bg-muted">
+              <div className="rounded-xl border border-border bg-card p-4 dark:border-border dark:bg-muted">
                 <div className="grid grid-cols-[84px_1fr] gap-4">
-                  <div className="h-24 rounded-xl bg-gradient-to-br from-slate-200 via-slate-100 to-slate-50 dark:from-gray-800 dark:via-gray-800 dark:to-gray-900" />
+                  <div className="h-24 rounded-xl bg-gradient-to-br from-muted via-card to-muted/50" />
                   <div className="space-y-3">
                     <div className="space-y-2">
                       <div className="h-3 w-24 rounded-full bg-primary dark:bg-primary/40" />
@@ -128,9 +128,9 @@ export const UpsellProductPageSection: React.FC<UpsellProductPageSectionProps> =
                   {[1, 2].map((item) => (
                     <div
                       key={`product-preview-card-${item}`}
-                      className="rounded-xl border border-white/70 bg-white p-3 shadow-sm dark:border-border dark:bg-muted"
+                      className="rounded-xl border border-white/70 bg-card p-3 shadow-sm dark:border-border dark:bg-muted"
                     >
-                      <div className="h-20 rounded-xl bg-gradient-to-br from-slate-200 via-white to-slate-100 dark:from-gray-800 dark:via-gray-900 dark:to-gray-800" />
+                      <div className="h-20 rounded-xl bg-gradient-to-br from-muted via-card to-muted/50" />
                       <div className="mt-3 h-3 w-3/4 rounded-full bg-muted dark:bg-muted" />
                       <div className="mt-2 flex items-center justify-between">
                         <div className="h-3 w-12 rounded-full bg-muted dark:bg-muted" />
@@ -154,19 +154,19 @@ export const UpsellProductPageSection: React.FC<UpsellProductPageSectionProps> =
                   />
                 </div>
                 <div className="mt-3 flex flex-wrap items-center gap-2 text-xs font-semibold text-foreground dark:text-muted-foreground">
-                  <span className="rounded-full bg-white px-3 py-1.5 dark:bg-muted">
+                  <span className="rounded-full bg-card px-3 py-1.5 dark:bg-muted">
                     المنتج الحالي
                   </span>
                   <span>+</span>
-                  <span className="rounded-full bg-white px-3 py-1.5 dark:bg-muted">
+                  <span className="rounded-full bg-card px-3 py-1.5 dark:bg-muted">
                     إضافة مقترحة
                   </span>
                   <span>+</span>
-                  <span className="rounded-full bg-white px-3 py-1.5 dark:bg-muted">
+                  <span className="rounded-full bg-card px-3 py-1.5 dark:bg-muted">
                     منتج ثالث
                   </span>
                 </div>
-                <div className="mt-3 inline-flex rounded-full bg-muted px-4 py-2 text-xs font-bold text-white dark:bg-white dark:text-foreground">
+                <div className="mt-3 inline-flex rounded-full bg-muted px-4 py-2 text-xs font-bold text-white dark:bg-card dark:text-foreground">
                   {String(copySettings["bundleAddLabel"] || "Add selected bundle")}
                 </div>
               </div>
@@ -188,7 +188,7 @@ export const UpsellProductPageSection: React.FC<UpsellProductPageSectionProps> =
               ].map((item) => (
                 <div
                   key={item}
-                  className="rounded-xl border border-border bg-white p-4 text-sm leading-7 text-foreground dark:border-border dark:bg-muted dark:text-muted-foreground"
+                  className="rounded-xl border border-border bg-card p-4 text-sm leading-7 text-foreground dark:border-border dark:bg-muted dark:text-muted-foreground"
                 >
                   {item}
                 </div>

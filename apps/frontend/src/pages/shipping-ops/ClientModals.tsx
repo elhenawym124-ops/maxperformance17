@@ -350,25 +350,25 @@ export const ClientSummaryModal: React.FC<ClientSummaryModalProps> = ({
         ) : summaryData ? (
           <div className="space-y-4">
             <div className="grid grid-cols-2 gap-3 text-center">
-              <div className="bg-slate-50 dark:bg-muted p-3 rounded-xl border border-border dark:border-border">
+              <div className="bg-muted dark:bg-muted p-3 rounded-xl border border-border dark:border-border">
                 <span className="text-xs text-muted-foreground">{isEn ? 'Total Shipments' : 'إجمالي الشحنات'}</span>
                 <div className="text-xl font-bold mt-0.5 tabular-nums">{summaryData.totalShipments}</div>
               </div>
-              <div className="bg-slate-50 dark:bg-muted p-3 rounded-xl border border-border dark:border-border">
+              <div className="bg-muted dark:bg-muted p-3 rounded-xl border border-border dark:border-border">
                 <span className="text-xs text-muted-foreground">{isEn ? 'Delivery Rate' : 'نسبة التسليم'}</span>
                 <div className="text-xl font-bold mt-0.5 text-success tabular-nums">{summaryData.deliveryRate}%</div>
               </div>
-              <div className="bg-slate-50 dark:bg-muted p-3 rounded-xl border border-border dark:border-border">
+              <div className="bg-muted dark:bg-muted p-3 rounded-xl border border-border dark:border-border">
                 <span className="text-xs text-muted-foreground">{isEn ? 'Delivered' : 'تم التسليم'}</span>
                 <div className="text-xl font-bold mt-0.5 text-success tabular-nums">{summaryData.deliveredCount}</div>
               </div>
-              <div className="bg-slate-50 dark:bg-muted p-3 rounded-xl border border-border dark:border-border">
+              <div className="bg-muted dark:bg-muted p-3 rounded-xl border border-border dark:border-border">
                 <span className="text-xs text-muted-foreground">{isEn ? 'Returned' : 'مرتجع'}</span>
                 <div className="text-xl font-bold mt-0.5 text-destructive tabular-nums">{summaryData.returnedCount}</div>
               </div>
             </div>
 
-            <div className="bg-amber-50 dark:bg-warning/30 p-3 rounded-xl border border-warning dark:border-warning flex justify-between items-center">
+            <div className="bg-warning/10 dark:bg-warning/30 p-3 rounded-xl border border-warning dark:border-warning flex justify-between items-center">
               <span className="text-xs text-warning dark:text-warning font-medium">
                 {isEn ? 'Estimated Pending COD' : 'إجمالي COD المعلق المستحق'}
               </span>

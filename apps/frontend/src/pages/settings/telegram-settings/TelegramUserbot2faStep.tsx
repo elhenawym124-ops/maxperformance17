@@ -32,10 +32,10 @@ export function TelegramUserbot2faStep({
       <div>
         <label
           className={`block text-xs font-semibold ${
-            derivedTheme === "dark" ? "text-slate-300" : "text-slate-700"
+            derivedTheme === "dark" ? "text-muted-foreground" : "text-foreground"
           } mb-1`}
         >
-          Cloud Password <span className="text-red-500">*</span>
+          Cloud Password <span className="text-destructive">*</span>
         </label>
         <div className="relative">
           <input
@@ -45,8 +45,8 @@ export function TelegramUserbot2faStep({
             placeholder="Your 2FA Password"
             className={`w-full rounded-xl border p-3 text-xs pe-12 outline-none transition focus:border-success focus:ring-1 focus:ring-success ${
               derivedTheme === "dark"
-                ? "border-slate-700 bg-muted text-white placeholder-muted"
-                : "border-slate-300 bg-white text-foreground placeholder-muted"
+                ? "border-border bg-muted text-white placeholder-muted"
+                : "border-border bg-white text-foreground placeholder-muted"
             }`}
           />
           <button
@@ -67,7 +67,7 @@ export function TelegramUserbot2faStep({
           className={`flex-1 rounded-xl py-2.5 text-xs font-semibold text-white transition-all ${
             isLoading || !password
               ? "cursor-not-allowed bg-success dark:bg-success/50"
-              : "bg-emerald-600 hover:bg-success shadow-xs"
+              : "bg-success hover:bg-success shadow-xs"
           }`}
         >
           {isLoading ? "Verifying..." : "Complete Login"}

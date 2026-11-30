@@ -183,7 +183,7 @@ export const Step2BudgetSchedule: React.FC<Step2BudgetScheduleProps> = ({
           <div>
             <h4 className="font-medium text-foreground flex items-center gap-2">
               <Facebook className="w-5 h-5 text-primary dark:text-primary" />
-              {isEn ? "Facebook Ads Account" : "حساب Facebook Ads"} <span className="text-red-500">*</span>
+              {isEn ? "Facebook Ads Account" : "حساب Facebook Ads"} <span className="text-destructive">*</span>
             </h4>
             <p className="text-sm text-foreground dark:text-muted-foreground mt-1">
               {isEn
@@ -360,8 +360,8 @@ export const Step2BudgetSchedule: React.FC<Step2BudgetScheduleProps> = ({
                 key={goal.value}
                 className={`flex items-start p-4 border-2 rounded-xl cursor-pointer transition-all ${
                   formData.performanceGoal === goal.value
-                    ? "border-green-500 bg-success/10 dark:bg-success/30"
-                    : "border-gray-200 dark:border-border hover:border-border bg-card"
+                    ? "border-success bg-success/10 dark:bg-success/30"
+                    : "border-border dark:border-border hover:border-border bg-card"
                 }`}
               >
                 <input
@@ -392,7 +392,7 @@ export const Step2BudgetSchedule: React.FC<Step2BudgetScheduleProps> = ({
         <div className="bg-gradient-to-r from-primary to-primary dark:from-primary/20 dark:to-primary/20 border border-primary dark:border-primary/40 rounded-xl p-5">
           <h4 className="font-medium text-foreground mb-3 flex items-center gap-2">
             <Target className="w-5 h-5 text-primary" />
-            {isEn ? "Facebook Pixel" : "Facebook Pixel"} <span className="text-red-500">*</span>
+            {isEn ? "Facebook Pixel" : "Facebook Pixel"} <span className="text-destructive">*</span>
           </h4>
           <p className="text-sm text-foreground dark:text-muted-foreground mb-3">
             {isEn
@@ -418,7 +418,7 @@ export const Step2BudgetSchedule: React.FC<Step2BudgetScheduleProps> = ({
               ))}
             </select>
           ) : (
-            <div className="bg-yellow-50 dark:bg-warning/30 border border-warning dark:border-warning/50 rounded-lg p-3">
+            <div className="bg-warning/10 dark:bg-warning/30 border border-warning dark:border-warning/50 rounded-lg p-3">
               <p className="text-sm text-warning dark:text-warning">
                 {!selectedAdAccountId || !selectedAdAccountIsActive
                   ? isEn
@@ -441,7 +441,7 @@ export const Step2BudgetSchedule: React.FC<Step2BudgetScheduleProps> = ({
         formData.objective === "OUTCOME_LEADS") && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {/* Conversion Event */}
-          <div className="bg-blue-50 dark:bg-primary/20 border border-primary dark:border-primary/40 rounded-xl p-4">
+          <div className="bg-primary/10 dark:bg-primary/20 border border-primary dark:border-primary/40 rounded-xl p-4">
             <h4 className="font-medium text-foreground mb-3 flex items-center gap-2">
               <Zap className="w-5 h-5 text-primary dark:text-primary" />
               {isEn ? "Conversion Event" : "حدث التحويل"}
@@ -467,7 +467,7 @@ export const Step2BudgetSchedule: React.FC<Step2BudgetScheduleProps> = ({
           </div>
 
           {/* Conversion Location */}
-          <div className="bg-purple-50 dark:bg-primary/20 border border-primary dark:border-primary/40 rounded-xl p-4">
+          <div className="bg-primary/10 dark:bg-primary/20 border border-primary dark:border-primary/40 rounded-xl p-4">
             <h4 className="font-medium text-foreground mb-3 flex items-center gap-2">
               <Globe className="w-5 h-5 text-primary dark:text-primary" />
               {isEn ? "Conversion Location" : "موقع التحويل"}
@@ -491,7 +491,7 @@ export const Step2BudgetSchedule: React.FC<Step2BudgetScheduleProps> = ({
 
       {/* Attribution Window */}
       {safeAttributionWindows.length > 0 && (
-        <div className="bg-orange-50 dark:bg-warning/20 border border-warning dark:border-warning/40 rounded-xl p-4">
+        <div className="bg-warning/10 dark:bg-warning/20 border border-warning dark:border-warning/40 rounded-xl p-4">
           <h4 className="font-medium text-foreground mb-2 flex items-center gap-2">
             <Calendar className="w-5 h-5 text-warning dark:text-warning" />
             {isEn ? "Attribution Window" : "نافذة الإحالة (Attribution Window)"}
@@ -507,8 +507,8 @@ export const Step2BudgetSchedule: React.FC<Step2BudgetScheduleProps> = ({
                 key={window.value}
                 className={`flex items-start p-3 border-2 rounded-lg cursor-pointer transition-all ${
                   formData.attributionWindow === window.value
-                    ? "border-orange-500 bg-warning/10 dark:bg-warning/30"
-                    : "border-gray-200 dark:border-border hover:border-border bg-card"
+                    ? "border-warning bg-warning/10 dark:bg-warning/30"
+                    : "border-border dark:border-border hover:border-border bg-card"
                 }`}
               >
                 <input
@@ -609,7 +609,7 @@ export const Step2BudgetSchedule: React.FC<Step2BudgetScheduleProps> = ({
         <div>
           <label className="block text-sm font-medium text-foreground mb-2">
             {isEn ? `Amount (${selectedAdAccountCurrency})` : `المبلغ (${selectedAdAccountCurrency})`}{" "}
-            <span className="text-red-500">*</span>
+            <span className="text-destructive">*</span>
           </label>
           <input
             type="number"
@@ -619,7 +619,7 @@ export const Step2BudgetSchedule: React.FC<Step2BudgetScheduleProps> = ({
               handleChange("budgetAmount", parseFloat(e.target.value) || 0)
             }
             className={`w-full px-4 py-3 border rounded-lg bg-card text-foreground focus:ring-2 focus:ring-primary ${
-              getError("budgetAmount") ? "border-red-500" : "border-border"
+              getError("budgetAmount") ? "border-destructive" : "border-border"
             }`}
           />
           {getError("budgetAmount") && (
@@ -733,8 +733,8 @@ export const Step2BudgetSchedule: React.FC<Step2BudgetScheduleProps> = ({
               key={strategy.value}
               className={`flex items-start p-4 border-2 rounded-xl cursor-pointer transition-all ${
                 formData.bidStrategy === strategy.value
-                  ? "border-blue-500 bg-primary/10 dark:bg-primary/30"
-                  : "border-gray-200 dark:border-border hover:border-border bg-card"
+                  ? "border-primary bg-primary/10 dark:bg-primary/30"
+                  : "border-border dark:border-border hover:border-border bg-card"
               }`}
             >
               <input
@@ -769,7 +769,7 @@ export const Step2BudgetSchedule: React.FC<Step2BudgetScheduleProps> = ({
                 handleChange("bidValue", parseFloat(e.target.value) || undefined)
               }
               className={`w-full px-4 py-3 border rounded-lg bg-card text-foreground focus:ring-2 focus:ring-primary ${
-                getError("bidValue") ? "border-red-500" : "border-border"
+                getError("bidValue") ? "border-destructive" : "border-border"
               }`}
             />
             {getError("bidValue") && (

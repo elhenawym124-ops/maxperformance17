@@ -138,7 +138,7 @@ export const TierBenefitsSection: React.FC<TierBenefitsSectionProps> = ({
               }}
               className={`flex items-center justify-between p-2.5 rounded-lg border cursor-pointer select-none transition-all ${
                 editingTier.freeShipping
-                  ? "bg-purple-100/60 dark:bg-primary/40 border-primary dark:border-primary shadow-sm"
+                  ? "bg-primary/60 dark:bg-primary/40 border-primary dark:border-primary shadow-sm"
                   : "bg-white dark:bg-muted border-border dark:border-border hover:border-border"
               }`}
             >
@@ -146,8 +146,8 @@ export const TierBenefitsSection: React.FC<TierBenefitsSectionProps> = ({
                 <Truck
                   className={`w-4 h-4 ${
                     editingTier.freeShipping
-                      ? "text-purple-600 dark:text-primary"
-                      : "text-gray-400"
+                      ? "text-primary dark:text-primary"
+                      : "text-muted-foreground"
                   }`}
                 />
                 <span className="text-sm font-medium text-foreground dark:text-muted-foreground">
@@ -157,8 +157,8 @@ export const TierBenefitsSection: React.FC<TierBenefitsSectionProps> = ({
               <div
                 className={`w-10 h-5 flex items-center rounded-full p-0.5 transition-colors ${
                   editingTier.freeShipping
-                    ? "bg-purple-600 justify-end"
-                    : "bg-gray-300 dark:bg-muted justify-start"
+                    ? "bg-primary justify-end"
+                    : "bg-muted dark:bg-muted justify-start"
                 }`}
               >
                 <div className="w-4 h-4 rounded-full bg-white shadow-md transform transition-transform" />

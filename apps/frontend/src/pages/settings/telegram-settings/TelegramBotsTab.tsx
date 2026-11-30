@@ -48,8 +48,8 @@ export function TelegramBotsTab({
       <div
         className={`rounded-xl border p-4 ${
           derivedTheme === "dark"
-            ? "border-sky-900/60 bg-info/20 text-info"
-            : "border-sky-100 bg-info/60 text-info"
+            ? "border-info/60 bg-info/20 text-info"
+            : "border-info bg-info/60 text-info"
         }`}
       >
         <p className="text-xs leading-relaxed">
@@ -73,8 +73,8 @@ export function TelegramBotsTab({
           <div
             className={`rounded-xl border-2 border-dashed py-12 text-center ${
               derivedTheme === "dark"
-                ? "border-slate-800 bg-muted text-muted-foreground"
-                : "border-slate-200 bg-muted text-muted-foreground"
+                ? "border-border bg-muted text-muted-foreground"
+                : "border-border bg-muted text-muted-foreground"
             }`}
           >
             <CpuChipIcon className="mx-auto mb-3 h-10 w-10 text-muted-foreground" />
@@ -99,16 +99,16 @@ export function TelegramBotsTab({
             key={bot.id}
             className={`flex items-center justify-between rounded-xl border p-4 shadow-xs transition-colors ${
               derivedTheme === "dark"
-                ? "border-slate-800 bg-muted"
-                : "border-slate-200/80 bg-white"
+                ? "border-border bg-muted"
+                : "/80/80border-border bg-white"
             }`}
           >
             <div className="flex items-center gap-3.5">
               <div
                 className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
                   derivedTheme === "dark"
-                    ? "bg-sky-950/50 text-info"
-                    : "bg-sky-100 text-info"
+                    ? "bg-info/50 text-info"
+                    : "bg-info text-info"
                 }`}
               >
                 <CpuChipIcon className="h-5 w-5" />
@@ -116,7 +116,7 @@ export function TelegramBotsTab({
               <div>
                 <h3
                   className={`text-sm font-bold ${
-                    derivedTheme === "dark" ? "text-white" : "text-slate-900"
+                    derivedTheme === "dark" ? "text-white" : "text-foreground"
                   }`}
                 >
                   {bot.label}

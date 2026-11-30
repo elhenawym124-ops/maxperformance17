@@ -169,7 +169,7 @@ export const StoreSeoTab: React.FC<StoreSeoTabProps> = ({
             </label>
             <span
               className={`text-xs font-mono tabular-nums ${
-                title.length > 60 ? "text-amber-600 font-bold" : "text-gray-500"
+                title.length > 60 ? "text-warning font-bold" : "text-muted-foreground"
               }`}
             >
               {title.length}/60 حرف
@@ -196,7 +196,7 @@ export const StoreSeoTab: React.FC<StoreSeoTabProps> = ({
             </label>
             <span
               className={`text-xs font-mono tabular-nums ${
-                description.length > 160 ? "text-amber-600 font-bold" : "text-gray-500"
+                description.length > 160 ? "text-warning font-bold" : "text-muted-foreground"
               }`}
             >
               {description.length}/160 حرف
@@ -292,7 +292,7 @@ export const StoreSeoTab: React.FC<StoreSeoTabProps> = ({
           <div className="flex items-center justify-between p-3 bg-muted dark:bg-muted rounded-xl border border-border dark:border-border">
             <div className="truncate me-2">
               <span className="font-semibold block text-foreground dark:text-muted-foreground">خريطة الموقع (Sitemap):</span>
-              <span className="text-gray-500 truncate block font-mono" dir="ltr">{sitemapUrl}</span>
+              <span className="text-muted-foreground truncate block font-mono" dir="ltr">{sitemapUrl}</span>
             </div>
             <div className="flex items-center gap-1 shrink-0">
               <button
@@ -318,7 +318,7 @@ export const StoreSeoTab: React.FC<StoreSeoTabProps> = ({
           <div className="flex items-center justify-between p-3 bg-muted dark:bg-muted rounded-xl border border-border dark:border-border">
             <div className="truncate me-2">
               <span className="font-semibold block text-foreground dark:text-muted-foreground">ملف التوجيه (Robots.txt):</span>
-              <span className="text-gray-500 truncate block font-mono" dir="ltr">{robotsUrl}</span>
+              <span className="text-muted-foreground truncate block font-mono" dir="ltr">{robotsUrl}</span>
             </div>
             <div className="flex items-center gap-1 shrink-0">
               <button

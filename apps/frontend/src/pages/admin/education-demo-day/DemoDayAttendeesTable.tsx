@@ -160,68 +160,68 @@ export function DemoDayAttendeesTable({
   const attendanceSelectCls = (att: DemoDayAttendee) =>
     `text-[11px] font-semibold px-2 py-1 rounded-lg w-full focus:outline-none cursor-pointer transition-colors ${
       att.attendanceStatus === "ATTENDED"
-        ? "bg-emerald-500/10 text-success dark:text-success"
+        ? "bg-success/10 text-success dark:text-success"
         : att.attendanceStatus === "ABSENT"
-        ? "bg-rose-500/10 text-destructive dark:text-destructive"
+        ? "bg-destructive/10 text-destructive dark:text-destructive"
         : "bg-muted text-muted-foreground"
     }`;
 
   const leadSelectCls = (att: DemoDayAttendee) =>
     `text-[11px] font-semibold px-2 py-1 rounded-lg w-full focus:outline-none cursor-pointer transition-colors ${
       att.conversionStatus === "CONVERTED"
-        ? "bg-emerald-500/10 text-success dark:text-success font-bold"
+        ? "bg-success/10 text-success dark:text-success font-bold"
         : att.conversionStatus === "NOT_INTERESTED"
         ? "bg-muted text-muted-foreground"
-        : "bg-blue-500/10 text-primary dark:text-primary"
+        : "bg-primary/10 text-primary dark:text-primary"
     }`;
 
   const renderChannelBadge = (channel: string) => {
     switch (channel) {
       case "WHATSAPP":
         return (
-          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
+          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-success/15 text-success dark:text-success">
             <span>💬</span> {isEn ? "WhatsApp" : "واتساب"}
           </span>
         );
       case "FACEBOOK":
         return (
-          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-blue-500/15 text-blue-600 dark:text-blue-400">
+          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-primary/15 text-primary dark:text-primary">
             <span>⚡</span> {isEn ? "Facebook" : "فيسبوك"}
           </span>
         );
       case "INSTAGRAM":
         return (
-          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-pink-500/15 text-pink-600 dark:text-pink-400">
+          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-primary/15 text-primary dark:text-primary">
             <span>📸</span> {isEn ? "Instagram" : "إنستجرام"}
           </span>
         );
       case "MESSENGER":
         return (
-          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-indigo-500/15 text-indigo-600 dark:text-indigo-400">
+          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-primary/15 text-primary">
             <span>💬</span> {isEn ? "Messenger" : "ماسنجر"}
           </span>
         );
       case "WEBSITE":
         return (
-          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-cyan-500/15 text-cyan-600 dark:text-cyan-400">
+          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-info/15 text-info dark:text-info">
             <span>🌐</span> {isEn ? "Website" : "الموقع"}
           </span>
         );
       case "PHONE":
         return (
-          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-500/15 text-amber-600 dark:text-amber-400">
+          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-warning/15 text-warning dark:text-warning">
             <span>📞</span> {isEn ? "Phone" : "هاتف"}
           </span>
         );
       case "WALK_IN":
         return (
-          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-purple-500/15 text-purple-600 dark:text-purple-400">
+          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-primary/15 text-primary dark:text-primary">
             <span>🏢</span> {isEn ? "Walk-In" : "حضور مباشر"}
           </span>
         );
       case "REFERRAL":
         return (
-          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-teal-500/15 text-teal-600 dark:text-teal-400">
+          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-success/15 text-success dark:text-success">
             <span>🤝</span> {isEn ? "Referral" : "ترشيح"}
           </span>
         );
@@ -239,27 +239,27 @@ export function DemoDayAttendeesTable({
     switch (reg.type) {
       case "SELF":
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-success/10 text-success dark:text-success border border-success/20">
             <User className="w-3 h-3" />
             <span>{isEn ? "Self (Client)" : "العميل نفسه"}</span>
           </span>
         );
       case "EMPLOYEE":
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20 max-w-[150px] truncate" title={reg.name || "موظف"}>
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-primary/10 text-primary dark:text-primary border border-primary/20 max-w-[150px] truncate" title={reg.name || "موظف"}>
             <Building2 className="w-3 h-3 shrink-0" />
             <span className="truncate">{reg.name ? (isEn ? `Emp: ${reg.name}` : `موظف: ${reg.name}`) : (isEn ? "Employee" : "موظف")}</span>
           </span>
         );
       case "IMPORT":
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-warning/10 text-warning dark:text-warning border border-warning/20">
             <span>📥</span> {isEn ? "Import" : "استيراد"}
           </span>
         );
       case "API":
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-500/20">
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-primary/10 text-primary dark:text-primary border border-primary/20">
             <span>🔌</span> {isEn ? "API" : "تكامل API"}
           </span>
         );

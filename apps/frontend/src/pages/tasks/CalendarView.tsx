@@ -251,30 +251,30 @@ const CalendarView: React.FC = () => {
   const getPriorityColor = (priority: string) => {
     switch (priority?.toLowerCase()) {
       case "urgent":
-        return "bg-red-500";
+        return "bg-destructive";
       case "high":
-        return "bg-orange-500";
+        return "bg-warning";
       case "medium":
-        return "bg-yellow-500";
+        return "bg-warning";
       case "low":
-        return "bg-green-500";
+        return "bg-success";
       default:
-        return "bg-gray-500";
+        return "bg-muted";
     }
   };
 
   const getStatusColor = (status: string) => {
     switch (status?.toLowerCase()) {
       case "pending":
-        return "border-yellow-400";
+        return "border-warning";
       case "in_progress":
-        return "border-blue-400";
+        return "border-primary";
       case "completed":
-        return "border-green-400";
+        return "border-success";
       case "cancelled":
-        return "border-red-400";
+        return "border-destructive";
       default:
-        return "border-gray-400";
+        return "border-border";
     }
   };
 
@@ -320,7 +320,7 @@ const CalendarView: React.FC = () => {
                   className={`px-4 py-2 text-sm font-medium rounded-md transition-colors ${
                     viewMode === mode
                       ? "bg-card text-primary shadow"
-                      : "text-gray-600 dark:text-muted-foreground hover:text-foreground dark:hover:text-muted-foreground"
+                      : "text-foreground dark:text-muted-foreground hover:text-foreground dark:hover:text-muted-foreground"
                   }`}
                 >
                   {mode === "month"
@@ -427,8 +427,8 @@ const CalendarView: React.FC = () => {
                   className={`min-h-[120px] p-2 border rounded-lg ${
                     day.isCurrentMonth
                       ? "bg-card"
-                      : "bg-gray-50 dark:bg-muted"
-                  } ${day.isToday ? "border-indigo-500 dark:border-primary border-2" : "border-gray-200 dark:border-border"}`}
+                      : "bg-muted dark:bg-muted"
+                  } ${day.isToday ? "border-primary dark:border-primary border-2" : "border-border dark:border-border"}`}
                 >
                   <div
                     className={`text-sm font-medium mb-1 ${
@@ -476,8 +476,8 @@ const CalendarView: React.FC = () => {
                   key={index}
                   className={`min-h-[400px] p-3 border rounded-lg ${
                     day.isToday
-                      ? "border-indigo-500 border-2 bg-primary/10"
-                      : "border-gray-200 bg-white"
+                      ? "border-primary border-2 bg-primary/10"
+                      : "border-border bg-white"
                   }`}
                 >
                   <div className="text-center mb-3">
@@ -485,7 +485,7 @@ const CalendarView: React.FC = () => {
                       {dayNames[day.date.getDay()]}
                     </div>
                     <div
-                      className={`text-2xl font-bold ${day.isToday ? "text-indigo-600" : "text-gray-900"}`}
+                      className={`text-2xl font-bold ${day.isToday ? "text-primary" : "text-foreground"}`}
                     >
                       {day.date.getDate()}
                     </div>
@@ -528,7 +528,7 @@ const CalendarView: React.FC = () => {
               <div className="text-4xl font-bold text-foreground">
                 {currentDate.getDate()}
               </div>
-              <div className="text-gray-500">
+              <div className="text-muted-foreground">
                 {monthNames[currentDate.getMonth()]} {currentDate.getFullYear()}
               </div>
             </div>
@@ -558,12 +558,12 @@ const CalendarView: React.FC = () => {
                       <span
                         className={`px-2 py-1 text-xs rounded-full ${
                           task.status === "completed"
-                            ? "bg-green-100 text-success"
+                            ? "bg-success text-success"
                             : task.status === "in_progress"
-                              ? "bg-blue-100 text-primary"
+                              ? "bg-primary text-primary"
                               : task.status === "pending"
-                                ? "bg-yellow-100 text-warning"
-                                : "bg-gray-100 text-foreground"
+                                ? "bg-warning text-warning"
+                                : "bg-muted text-foreground"
                         }`}
                       >
                         {task.status === "completed"
@@ -577,7 +577,7 @@ const CalendarView: React.FC = () => {
                     </div>
 
                     {task.description && (
-                      <p className="text-gray-600 text-sm mb-3 line-clamp-2">
+                      <p className="text-foreground text-sm mb-3 line-clamp-2">
                         {task.description}
                       </p>
                     )}
@@ -591,7 +591,7 @@ const CalendarView: React.FC = () => {
                         <span className="ms-2">التقدم: {task.progress}%</span>
                         <div className="w-20 bg-muted rounded-full h-2">
                           <div
-                            className="bg-indigo-600 h-2 rounded-full"
+                            className="bg-primary h-2 rounded-full"
                             style={{ width: `${task.progress}%` }}
                           ></div>
                         </div>
@@ -628,7 +628,7 @@ const CalendarView: React.FC = () => {
               </p>
             </div>
             <div className="h-10 w-10 bg-success rounded-full flex items-center justify-center">
-              <span className="text-green-600 text-lg">✓</span>
+              <span className="text-success text-lg">✓</span>
             </div>
           </div>
         </div>
@@ -675,7 +675,7 @@ const CalendarView: React.FC = () => {
               </h3>
               <button
                 onClick={() => setShowTaskModal(false)}
-                className="text-gray-400 hover:text-foreground"
+                className="text-muted-foreground hover:text-foreground"
               >
                 ✕
               </button>
@@ -686,21 +686,21 @@ const CalendarView: React.FC = () => {
                 <h4 className="text-xl font-bold text-foreground">
                   {selectedTask.title}
                 </h4>
-                <p className="text-gray-600 mt-2">{selectedTask.description}</p>
+                <p className="text-foreground mt-2">{selectedTask.description}</p>
               </div>
 
               <div className="grid grid-cols-2 gap-4">
-                <div className="bg-gray-50 p-3 rounded-lg">
+                <div className="bg-muted p-3 rounded-lg">
                   <span className="text-sm text-muted-foreground">المشروع</span>
                   <p className="font-medium">
                     {selectedTask.projectName || "غير محدد"}
                   </p>
                 </div>
-                <div className="bg-gray-50 p-3 rounded-lg">
+                <div className="bg-muted p-3 rounded-lg">
                   <span className="text-sm text-muted-foreground">المسؤول</span>
                   <p className="font-medium">{selectedTask.assignedToName}</p>
                 </div>
-                <div className="bg-gray-50 p-3 rounded-lg">
+                <div className="bg-muted p-3 rounded-lg">
                   <span className="text-sm text-muted-foreground">الحالة</span>
                   <p className="font-medium">
                     {selectedTask.status === "completed"
@@ -712,7 +712,7 @@ const CalendarView: React.FC = () => {
                           : selectedTask.status}
                   </p>
                 </div>
-                <div className="bg-gray-50 p-3 rounded-lg">
+                <div className="bg-muted p-3 rounded-lg">
                   <span className="text-sm text-muted-foreground">التقدم</span>
                   <p className="font-medium">{selectedTask.progress}%</p>
                 </div>

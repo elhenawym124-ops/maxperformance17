@@ -214,7 +214,7 @@ export const OrderColumnsSettings: React.FC = () => {
             </span>
             <span className={`text-[10px] font-medium px-1.5 py-0.5 rounded font-mono ${
               showSearchInHeader
-                ? "bg-emerald-500/10 text-success dark:text-success"
+                ? "bg-success/10 text-success dark:text-success"
                 : "bg-muted text-muted-foreground"
             }`}>
               {showSearchInHeader ? "Active" : "Hidden"}

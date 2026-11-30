@@ -70,7 +70,7 @@ export const LeadFormsTable: React.FC<LeadFormsTableProps> = ({
       </div>
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
-          <thead className="bg-gray-50 dark:bg-muted">
+          <thead className="bg-muted dark:bg-muted">
             <tr>
               {[
                 "النموذج",
@@ -117,7 +117,7 @@ export const LeadFormsTable: React.FC<LeadFormsTableProps> = ({
                 <td className="px-4 py-3">
                   <button
                     onClick={() => onViewLeads(form)}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 text-primary bg-primary/10 rounded-lg hover:bg-primary dark:bg-primary/30 dark:text-primary dark:hover:bg-primary/50"
+                    className="inline-flex items-center gap-1 px-3 py-1.5 text-primary bg-primary/10 rounded-lg hover:bg-primary/10 dark:text-primary dark:hover:bg-primary/50"
                   >
                     <Eye className="w-4 h-4" />
                     عرض البيانات

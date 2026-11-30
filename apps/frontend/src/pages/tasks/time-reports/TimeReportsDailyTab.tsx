@@ -24,7 +24,7 @@ export const TimeReportsDailyTab: React.FC<TimeReportsDailyTabProps> = ({
       {dailyStats.map((stat) => (
         <div
           key={stat.date}
-          className="bg-gray-50 dark:bg-muted rounded-lg p-4 transition-colors"
+          className="bg-muted dark:bg-muted rounded-lg p-4 transition-colors"
         >
           <div className="flex items-center justify-between mb-2">
             <div className="flex items-center">
@@ -44,7 +44,7 @@ export const TimeReportsDailyTab: React.FC<TimeReportsDailyTabProps> = ({
           </div>
           <div className="w-full bg-muted dark:bg-muted rounded-full h-2">
             <div
-              className="bg-blue-600 dark:bg-primary h-2 rounded-full transition-all duration-300"
+              className="bg-primary dark:bg-primary h-2 rounded-full transition-all duration-300"
               style={{
                 width: `${Math.min((stat.totalMinutes / 480) * 100, 100)}%`,
               }}

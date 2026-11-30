@@ -85,7 +85,7 @@ export const CustomerSegmentsCategoriesTab: React.FC<CustomerSegmentsCategoriesT
                     type="button"
                     onClick={() => onCatColorChange(c)}
                     className={`w-7 h-7 rounded-full border-2 cursor-pointer ${
-                      catColor === c ? "border-gray-900 dark:border-white scale-110" : "border-transparent"
+                      catColor === c ? "border-border dark:border-white scale-110" : "border-transparent"
                     }`}
                     style={{ backgroundColor: c }}
                   />
@@ -152,7 +152,7 @@ export const CustomerSegmentsCategoriesTab: React.FC<CustomerSegmentsCategoriesT
       )}
 
       {catError && (
-        <div className="bg-red-50 dark:bg-destructive/20 border border-destructive dark:border-destructive text-destructive dark:text-destructive px-4 py-3 rounded-md">
+        <div className="bg-destructive/10 dark:bg-destructive/20 border border-destructive dark:border-destructive text-destructive dark:text-destructive px-4 py-3 rounded-md">
           {catError}
         </div>
       )}
@@ -163,7 +163,7 @@ export const CustomerSegmentsCategoriesTab: React.FC<CustomerSegmentsCategoriesT
             <div className="text-center py-12 text-muted-foreground">لا توجد تصنيفات بعد</div>
           ) : (
             <table className="min-w-full divide-y divide-border dark:divide-border">
-              <thead className="bg-gray-50 dark:bg-muted">
+              <thead className="bg-muted dark:bg-muted">
                 <tr>
                   <th className="px-6 py-3 text-right text-xs font-medium text-muted-foreground">التصنيف</th>
                   <th className="px-6 py-3 text-right text-xs font-medium text-muted-foreground">جهات الاتصال</th>
@@ -202,9 +202,9 @@ export const CustomerSegmentsCategoriesTab: React.FC<CustomerSegmentsCategoriesT
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       {cat.autoFollowUp ? (
-                        <span className="text-green-600 dark:text-success text-sm">مفعلة</span>
+                        <span className="text-success dark:text-success text-sm">مفعلة</span>
                       ) : (
-                        <span className="text-gray-400 text-sm">غير مفعلة</span>
+                        <span className="text-muted-foreground text-sm">غير مفعلة</span>
                       )}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-foreground dark:text-muted-foreground font-mono tabular-nums" dir="ltr">
@@ -215,14 +215,14 @@ export const CustomerSegmentsCategoriesTab: React.FC<CustomerSegmentsCategoriesT
                         <button
                           type="button"
                           onClick={() => onEditCategory(cat)}
-                          className="text-indigo-600 hover:text-primary cursor-pointer"
+                          className="text-primary hover:text-primary cursor-pointer"
                         >
                           <PencilIcon className="h-4 w-4" />
                         </button>
                         <button
                           type="button"
                           onClick={() => onDeleteCategory(cat.id)}
-                          className="text-red-500 hover:text-destructive cursor-pointer"
+                          className="text-destructive hover:text-destructive cursor-pointer"
                         >
                           <TrashIcon className="h-4 w-4" />
                         </button>

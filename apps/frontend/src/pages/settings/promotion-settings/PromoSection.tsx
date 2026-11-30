@@ -32,7 +32,7 @@ export function PromoSection({
     <section
       className={cn(
         "rounded-[24px] border bg-white/80 p-5 shadow-xs transition-colors dark:bg-muted dark:shadow-none",
-        isOn ? accentClassName.sectionBorder : "border-slate-200/70 dark:border-border",
+        isOn ? accentClassName.sectionBorder : "/70/70border-border dark:border-border",
       )}
     >
       <div className="flex flex-wrap items-center gap-3">
@@ -41,7 +41,7 @@ export function PromoSection({
             "flex size-11 shrink-0 items-center justify-center rounded-xl ring-1 ring-inset transition-colors",
             isOn
               ? accentClassName.iconActive
-              : "bg-slate-50 text-muted-foreground ring-border dark:bg-muted dark:text-muted-foreground dark:ring-border",
+              : "bg-muted text-muted-foreground ring-border dark:bg-muted dark:text-muted-foreground dark:ring-border",
           )}
         >
           <Icon className="size-5" />

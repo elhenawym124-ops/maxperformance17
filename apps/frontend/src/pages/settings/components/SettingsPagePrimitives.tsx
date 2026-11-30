@@ -49,8 +49,8 @@ export function SettingsStatusAlert({
       className={cn(
         "border px-4 py-3",
         message.type === "success"
-          ? "border-emerald-200 bg-success/90 text-success dark:border-success/80 dark:bg-success/40 dark:text-success"
-          : "border-rose-200 bg-destructive/90 text-destructive dark:border-destructive/80 dark:bg-destructive/40 dark:text-destructive",
+          ? "border-success bg-success/90 text-success dark:border-success/80 dark:bg-success/40 dark:text-success"
+          : "border-destructive bg-destructive/90 text-destructive dark:border-destructive/80 dark:bg-destructive/40 dark:text-destructive",
       )}
     >
       <div className="flex items-start gap-3">
@@ -67,8 +67,8 @@ export function SettingsStatusAlert({
             className={cn(
               "mt-1 text-sm",
               message.type === "success"
-                ? "text-emerald-900/80 dark:text-success/90"
-                : "text-rose-900/80 dark:text-destructive/90",
+                ? "text-success/80 dark:text-success/90"
+                : "text-destructive/80 dark:text-destructive/90",
             )}
           >
             {message.text}
@@ -179,7 +179,7 @@ export function SettingsPageHero({
       className={cn(
         "relative overflow-hidden border-b border-border px-6 py-7",
         "bg-[radial-gradient(circle_at_top_right,_rgba(56,189,248,0.18),_transparent_38%),linear-gradient(135deg,_rgba(248,250,252,0.98),_rgba(239,246,255,0.88))]",
-        "dark:border-slate-800 dark:bg-[radial-gradient(circle_at_top_right,_rgba(56,189,248,0.12),_transparent_40%),linear-gradient(135deg,_rgba(15,23,42,0.95),_rgba(30,41,59,0.9))]",
+        "dark:dark:border-border dark:bg-[radial-gradient(circle_at_top_right,_rgba(56,189,248,0.12),_transparent_40%),linear-gradient(135deg,_rgba(15,23,42,0.95),_rgba(30,41,59,0.9))]",
         gradientClassName,
       )}
     >

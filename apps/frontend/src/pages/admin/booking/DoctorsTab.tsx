@@ -103,8 +103,8 @@ export default function DoctorsTab({
                 <span
                   className={`px-2 py-0.5 rounded-full text-[11px] font-medium whitespace-nowrap ${
                     d.isActive
-                      ? "bg-emerald-500/10 text-success dark:text-success border border-success/20"
-                      : "bg-rose-500/10 text-destructive dark:text-destructive border border-destructive/20"
+                      ? "bg-success/10 text-success dark:text-success border border-success/20"
+                      : "bg-destructive/10 text-destructive dark:text-destructive border border-destructive/20"
                   }`}
                 >
                   {d.isActive ? "نشط" : "غير نشط"}
@@ -146,8 +146,8 @@ export default function DoctorsTab({
                   onClick={() => onToggleActive(d.id, d.isActive)}
                   className={`text-xs px-2.5 py-1 rounded-md transition-colors ${
                     d.isActive
-                      ? "bg-rose-500/10 text-destructive hover:bg-destructive/20"
-                      : "bg-emerald-500/10 text-success hover:bg-success/20"
+                      ? "bg-destructive/10 text-destructive hover:bg-destructive/20"
+                      : "bg-success/10 text-success hover:bg-success/20"
                   }`}
                 >
                   {d.isActive ? "تعطيل" : "تفعيل"}

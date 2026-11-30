@@ -75,17 +75,17 @@ export default function EducationTeacherProfilePage() {
       case "SCHEDULED":
         return {
           label: isEn ? "Scheduled" : "مجدولة",
-          badge: "bg-blue-500/10 text-primary dark:text-primary border-primary/20",
+          badge: "bg-primary/10 text-primary dark:text-primary border-primary/20",
         };
       case "CONFIRMED":
         return {
           label: isEn ? "Confirmed" : "مؤكدة",
-          badge: "bg-emerald-500/10 text-success dark:text-success border-success/20",
+          badge: "bg-success/10 text-success dark:text-success border-success/20",
         };
       case "CANCELLED":
         return {
           label: isEn ? "Cancelled" : "ملغية",
-          badge: "bg-rose-500/10 text-destructive dark:text-destructive border-destructive/20",
+          badge: "bg-destructive/10 text-destructive dark:text-destructive border-destructive/20",
         };
       default:
         return {
@@ -182,7 +182,7 @@ export default function EducationTeacherProfilePage() {
             <div className="flex-1 min-w-0 space-y-1.5">
               <div className="flex flex-wrap items-center gap-2">
                 <h1 className="text-xl font-bold tracking-tight text-foreground">{teacher.name || (isEn ? "Instructor" : "المهندس")}</h1>
-                <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium border ${teacher.isActive ? "bg-emerald-500/10 text-success dark:text-success border-success/20" : "bg-rose-500/10 text-destructive dark:text-destructive border-destructive/20"}`}>
+                <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium border ${teacher.isActive ? "bg-success/10 text-success dark:text-success border-success/20" : "bg-destructive/10 text-destructive dark:text-destructive border-destructive/20"}`}>
                   {teacher.isActive
                     ? t("education.teachers.activeAvailable", isEn ? "Active & Available" : "نشط ومتاح")
                     : t("education.teachers.temporarilyDisabled", isEn ? "Temporarily Disabled" : "معطل مؤقتاً")}
@@ -388,7 +388,7 @@ export default function EducationTeacherProfilePage() {
                       </td>
                       <td className="py-3 px-4 font-mono tabular-nums font-bold text-foreground">{p.netAmount.toLocaleString()} {t("education.common.egp", isEn ? "EGP" : "ج.م")}</td>
                       <td className="py-3 px-4">
-                        <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium border ${p.status === "PAID" ? "bg-emerald-500/10 text-success dark:text-success border-success/20" : "bg-amber-500/10 text-warning dark:text-warning border-warning/20"}`}>
+                        <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium border ${p.status === "PAID" ? "bg-success/10 text-success dark:text-success border-success/20" : "bg-warning/10 text-warning dark:text-warning border-warning/20"}`}>
                           {p.status === "PAID"
                             ? t("education.payments.paid", isEn ? "Paid" : "تم الصرف")
                             : t("education.payments.pending", isEn ? "Pending" : "معلق")}

@@ -84,7 +84,7 @@ export const Step5AdvancedSettings: React.FC<Step5AdvancedSettingsProps> = ({
               key={type.value}
               className={`p-4 border-2 rounded-lg cursor-pointer transition-colors ${
                 formData.buyingType === type.value
-                  ? "border-indigo-500 dark:border-primary bg-primary/10 dark:bg-primary/20"
+                  ? "border-primary dark:border-primary bg-primary/10 dark:bg-primary/20"
                   : "border-border hover:border-border dark:hover:border-border bg-card"
               }`}
               onClick={() => handleInputChange("buyingType", type.value)}
@@ -143,7 +143,7 @@ export const Step5AdvancedSettings: React.FC<Step5AdvancedSettingsProps> = ({
               key={category.value}
               className={`p-4 border-2 rounded-lg cursor-pointer transition-colors ${
                 formData.specialAdCategories?.includes(category.value)
-                  ? "border-indigo-500 dark:border-primary bg-primary/10 dark:bg-primary/20"
+                  ? "border-primary dark:border-primary bg-primary/10 dark:bg-primary/20"
                   : "border-border hover:border-border dark:hover:border-border bg-card"
               }`}
               onClick={() => handleSpecialAdCategoryToggle(category.value)}

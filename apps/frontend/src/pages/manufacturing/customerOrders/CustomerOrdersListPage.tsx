@@ -95,11 +95,11 @@ export const CustomerOrdersListPage: React.FC = () => {
   const getStatusBadge = (status: CustomerOrderStatus) => {
     const config: Record<CustomerOrderStatus, { label: string; class: string }> = {
       DRAFT: { label: 'مسودة عقد', class: 'bg-muted text-muted-foreground border-border' },
-      CONFIRMED: { label: 'مؤكد ومعتمد', class: 'bg-blue-500/10 text-blue-700 dark:text-blue-400 border-blue-500/20' },
-      IN_PRODUCTION: { label: 'قيد الإنتاج', class: 'bg-amber-500/10 text-warning dark:text-warning border-warning/20' },
-      READY: { label: 'جاهز للتسليم', class: 'bg-violet-500/10 text-primary dark:text-primary border-primary/20' },
-      DELIVERED: { label: 'تم التسليم بالكامل', class: 'bg-emerald-500/10 text-success dark:text-success border-success/20' },
-      CANCELLED: { label: 'ملغي', class: 'bg-rose-500/10 text-destructive dark:text-destructive border-destructive/20' },
+      CONFIRMED: { label: 'مؤكد ومعتمد', class: 'bg-primary/10 text-primary dark:text-primary border-primary/20' },
+      IN_PRODUCTION: { label: 'قيد الإنتاج', class: 'bg-warning/10 text-warning dark:text-warning border-warning/20' },
+      READY: { label: 'جاهز للتسليم', class: 'bg-primary/10 text-primary dark:text-primary border-primary/20' },
+      DELIVERED: { label: 'تم التسليم بالكامل', class: 'bg-success/10 text-success dark:text-success border-success/20' },
+      CANCELLED: { label: 'ملغي', class: 'bg-destructive/10 text-destructive dark:text-destructive border-destructive/20' },
     };
     const c = config[status] || { label: status, class: 'bg-muted text-muted-foreground border-border' };
     return (
@@ -144,7 +144,7 @@ export const CustomerOrdersListPage: React.FC = () => {
               <span className="font-mono font-bold text-lg text-foreground tabular-nums">
                 {(summaryTotals.totalPlannedQuantity || 0).toLocaleString()}
               </span>
-              <Layers className="w-4 h-4 text-blue-500" />
+              <Layers className="w-4 h-4 text-primary" />
             </div>
           </div>
 
@@ -326,7 +326,7 @@ export const CustomerOrdersListPage: React.FC = () => {
                         <td className="py-3 px-3 text-left">
                           <div className="space-y-1">
                             <div className="flex items-center justify-between text-[11px] font-mono tabular-nums">
-                              <span className="text-emerald-600 dark:text-success font-bold">{paidVal.toLocaleString()}</span>
+                              <span className="text-success dark:text-success font-bold">{paidVal.toLocaleString()}</span>
                               <span className="text-muted-foreground">/</span>
                               <span className="text-muted-foreground">{remainingVal.toLocaleString()}</span>
                             </div>
@@ -370,7 +370,7 @@ export const CustomerOrdersListPage: React.FC = () => {
                                 e.stopPropagation();
                                 setEditingOrder(ord);
                               }}
-                              className="px-2.5 py-1 rounded-md text-xs font-semibold bg-blue-50 text-blue-700 hover:bg-blue-100 dark:bg-blue-950/40 dark:text-blue-300 dark:hover:bg-blue-900/50 border border-blue-200 dark:border-blue-800/60 transition-all flex items-center gap-1 active:scale-95 shadow-2xs"
+                              className="px-2.5 py-1 rounded-md text-xs font-semibold bg-primary/10 text-primary hover:bg-primary dark:bg-primary/40 dark:text-primary dark:hover:bg-primary/50 border border-primary dark:border-primary/60 transition-all flex items-center gap-1 active:scale-95 shadow-2xs"
                               title="تعديل العقد"
                             >
                               <Pencil className="w-3.5 h-3.5" />

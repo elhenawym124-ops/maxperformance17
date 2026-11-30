@@ -90,7 +90,7 @@ export const CompanyTimezoneSection: React.FC<CompanyTimezoneSectionProps> = ({
           <span className="block text-sm font-medium text-foreground mb-2">
             توقيت الشركة الحالي
           </span>
-          <div className="bg-gray-50 dark:bg-muted border border-border rounded-md p-3 flex items-center justify-between">
+          <div className="bg-muted dark:bg-muted border border-border rounded-md p-3 flex items-center justify-between">
             <div>
               <p className="text-sm text-foreground dark:text-muted-foreground mb-1">
                 الساعة الآن:
@@ -149,7 +149,7 @@ export const CompanyTimezoneSection: React.FC<CompanyTimezoneSectionProps> = ({
           <span className="block text-sm font-medium text-foreground mb-2">
             معاينة التاريخ
           </span>
-          <div className="bg-gray-50 dark:bg-muted rounded-lg p-4">
+          <div className="bg-muted dark:bg-muted rounded-lg p-4">
             <div className="text-sm text-muted-foreground mb-2">
               التاريخ الحالي:
             </div>

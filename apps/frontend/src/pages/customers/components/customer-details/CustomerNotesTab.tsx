@@ -72,7 +72,7 @@ export const CustomerNotesTab: React.FC<CustomerNotesTabProps> = ({
                   <TrashIcon className="h-4 w-4" />
                 )}
               </button>
-              <p className="text-zinc-800 dark:text-muted-foreground text-xs sm:text-sm leading-relaxed">
+              <p className="text-foreground dark:text-muted-foreground text-xs sm:text-sm leading-relaxed">
                 {note.content}
               </p>
               <div className="mt-2 text-xs text-muted-foreground font-mono tabular-nums">

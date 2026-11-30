@@ -658,7 +658,7 @@ export const EnrollmentModal: React.FC<EnrollmentModalProps> = ({
               {promoMessage && (
                 <span
                   className={`text-[11px] font-semibold truncate ${
-                    promoMessage.isError ? "text-red-500" : "text-emerald-600 dark:text-success"
+                    promoMessage.isError ? "text-destructive" : "text-success dark:text-success"
                   }`}
                 >
                   {promoMessage.text}

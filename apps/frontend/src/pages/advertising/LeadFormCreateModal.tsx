@@ -220,7 +220,7 @@ export const LeadFormCreateModal: React.FC<LeadFormCreateModalProps> = ({
                   <button
                     onClick={() => removeQuestion(index)}
                     aria-label="حذف السؤال"
-                    className="text-red-500 dark:text-destructive hover:text-destructive dark:hover:text-destructive"
+                    className="text-destructive dark:text-destructive hover:text-destructive dark:hover:text-destructive"
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
@@ -239,7 +239,7 @@ export const LeadFormCreateModal: React.FC<LeadFormCreateModalProps> = ({
                     disabled={isAdded}
                     className={`flex items-center gap-1 px-3 py-1.5 text-sm rounded-lg border ${
                       isAdded
-                        ? "bg-gray-100 dark:bg-muted text-muted-foreground/80 cursor-not-allowed border-border dark:border-border"
+                        ? "bg-muted dark:bg-muted text-muted-foreground/80 cursor-not-allowed border-border dark:border-border"
                         : "bg-card text-foreground hover:bg-muted dark:hover:bg-muted border-border"
                     }`}
                   >

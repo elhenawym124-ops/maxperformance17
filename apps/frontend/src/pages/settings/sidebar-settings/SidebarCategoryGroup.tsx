@@ -37,7 +37,7 @@ export const SidebarCategoryGroup = React.memo<SidebarCategoryGroupProps>(
     const CatIcon = CATEGORY_ICONS[category] || Squares2X2Icon;
     const categoryColor =
       CATEGORY_COLORS[category] ||
-      "bg-gray-100 text-foreground dark:bg-muted dark:text-muted-foreground ring-border dark:ring-border";
+      "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground ring-border dark:ring-border";
     const allSectionsVisible = sections.every(({ section }) => section.visible);
 
     return (
@@ -134,7 +134,7 @@ export const SidebarCategoryGroup = React.memo<SidebarCategoryGroupProps>(
                                   className={`truncate text-xs font-medium ${
                                     item.visible
                                       ? "text-foreground"
-                                      : "text-gray-400 line-through dark:text-muted-foreground"
+                                      : "text-muted-foreground line-through dark:text-muted-foreground"
                                   }`}
                                 >
                                   {item.label || itemDef?.label || itemId}

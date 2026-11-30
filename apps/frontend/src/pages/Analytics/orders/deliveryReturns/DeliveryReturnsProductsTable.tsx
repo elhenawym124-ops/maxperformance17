@@ -41,7 +41,7 @@ export const DeliveryReturnsProductsTable: React.FC<Props> = ({ products, search
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-right text-xs">
-        <thead className="bg-slate-50 dark:bg-muted border-b border-border dark:border-border text-muted-foreground">
+        <thead className="bg-muted dark:bg-muted border-b border-border dark:border-border text-muted-foreground">
           <tr>
             <th className="py-3 px-4 font-semibold">{t("deliveryReturnsReport.product")}</th>
             <th className="py-3 px-3 font-semibold">{t("deliveryReturnsReport.shipped")} (قطع)</th>
@@ -54,7 +54,7 @@ export const DeliveryReturnsProductsTable: React.FC<Props> = ({ products, search
           {filtered.map((item) => (
             <tr
               key={item.productId || item.productName}
-              className="hover:bg-slate-50/70 dark:hover:bg-muted transition-colors"
+              className="hover:hover:bg-muted dark:hover:bg-muted transition-colors"
             >
               <td className="py-3 px-4">
                 <div className="flex items-center gap-2.5 max-w-[280px]">

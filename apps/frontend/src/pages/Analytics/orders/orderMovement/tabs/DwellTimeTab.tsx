@@ -108,14 +108,14 @@ export default function DwellTimeTab({ startDate, endDate, mode }: MovementFilte
           value={slowest ? getStatusLabel(slowest.status) : "-"}
           hint={slowest ? `متوسط ${formatDuration(slowest.avgHours)}` : undefined}
           icon={Hourglass}
-          gradient="from-orange-500 to-destructive"
+          gradient="from-warning to-destructive"
         />
         <KpiCard
           label="أسرع حالة"
           value={fastest ? getStatusLabel(fastest.status) : "-"}
           hint={fastest ? `متوسط ${formatDuration(fastest.avgHours)}` : undefined}
           icon={Gauge}
-          gradient="from-emerald-500 to-success"
+          gradient="from-success to-success"
         />
         <KpiCard
           label="متوسط زمن الدورة"
@@ -126,14 +126,14 @@ export default function DwellTimeTab({ startDate, endDate, mode }: MovementFilte
               : undefined
           }
           icon={Clock}
-          gradient="from-indigo-500 to-primary"
+          gradient="from-primary to-primary"
         />
         <KpiCard
           label="العينات"
           value={formatNumber(totalSamples)}
           hint={cycleTime ? `${formatNumber(cycleTime.sampleSize)} طلب اكتمل` : undefined}
           icon={Layers}
-          gradient="from-cyan-500 to-primary"
+          gradient="from-info to-primary"
         />
       </div>
 

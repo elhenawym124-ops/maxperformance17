@@ -180,7 +180,7 @@ export default function PatientsTab({
                     <GitMerge className="w-3.5 h-3.5" />
                     <span>دمج</span>
                   </button>
-                  <button onClick={() => onToggleActive(p.id, p.isActive)} className={`text-xs px-2.5 py-1 rounded-md ${p.isActive ? "bg-rose-500/10 text-destructive hover:bg-destructive/20" : "bg-emerald-500/10 text-success hover:bg-success/20"}`}>
+                  <button onClick={() => onToggleActive(p.id, p.isActive)} className={`text-xs px-2.5 py-1 rounded-md ${p.isActive ? "bg-destructive/10 text-destructive hover:bg-destructive/20" : "bg-success/10 text-success hover:bg-success/20"}`}>
                     {p.isActive ? "تعطيل" : "تفعيل"}
                   </button>
                   <button onClick={() => onDelete(p.id)} className="text-xs px-2.5 py-1 bg-destructive/10 text-destructive rounded-md hover:bg-destructive/20 flex items-center gap-1">
@@ -226,7 +226,7 @@ export default function PatientsTab({
                         <button onClick={() => navigate(`/admin/booking/patients/${p.id}`)} className="p-1 text-primary hover:bg-primary/10 rounded transition-colors" title="فتح صفحة مستقلة"><ExternalLink className="w-4 h-4" /></button>
                         <button onClick={() => onEdit(p)} className="p-1 text-primary hover:bg-primary/10 rounded transition-colors" title="تعديل"><Pencil className="w-4 h-4" /></button>
                         <button onClick={() => { setMergeTargetId(""); setMergeSource(p); }} className="p-1 text-warning hover:bg-warning/10 rounded transition-colors" title="دمج"><GitMerge className="w-4 h-4" /></button>
-                        <button onClick={() => onToggleActive(p.id, p.isActive)} className={`p-1 rounded transition-colors ${p.isActive ? "text-rose-500 hover:bg-destructive/10" : "text-emerald-500 hover:bg-success/10"}`} title={p.isActive ? "تعطيل" : "تفعيل"}><Check className="w-4 h-4" /></button>
+                        <button onClick={() => onToggleActive(p.id, p.isActive)} className={`p-1 rounded transition-colors ${p.isActive ? "text-destructive hover:bg-destructive/10" : "text-success hover:bg-success/10"}`} title={p.isActive ? "تعطيل" : "تفعيل"}><Check className="w-4 h-4" /></button>
                         <button onClick={() => onDelete(p.id)} className="p-1 text-destructive hover:bg-destructive/10 rounded transition-colors" title="حذف"><Trash2 className="w-4 h-4" /></button>
                       </div>
                     </td>

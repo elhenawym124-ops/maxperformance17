@@ -41,12 +41,12 @@ export const AutomationLogsTable: React.FC<AutomationLogsTableProps> = ({
       case "PRINT":
         return {
           label: "طباعة",
-          className: "bg-blue-500/10 text-blue-500 border-blue-500/20",
+          className: "bg-primary/10 text-primary border-primary/20",
         };
       case "TURBO":
         return {
           label: "إرسال تربو",
-          className: "bg-amber-500/10 text-amber-600 border-amber-500/20",
+          className: "bg-warning/10 text-warning border-warning/20",
         };
     }
   };

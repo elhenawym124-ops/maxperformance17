@@ -58,8 +58,8 @@ export const OverviewKpiStrip: React.FC<OverviewKpiStripProps> = ({
             <span
               className={`inline-flex items-center gap-0.5 font-semibold tabular-nums ${
                 ordersDelta >= 0
-                  ? "text-emerald-600 dark:text-success"
-                  : "text-rose-600 dark:text-destructive"
+                  ? "text-success dark:text-success"
+                  : "text-destructive dark:text-destructive"
               }`}
             >
               {ordersDelta >= 0 ? (
@@ -145,8 +145,8 @@ export const OverviewKpiStrip: React.FC<OverviewKpiStripProps> = ({
             <span
               className={`inline-flex items-center gap-0.5 font-semibold tabular-nums ${
                 revenueDelta >= 0
-                  ? "text-emerald-600 dark:text-success"
-                  : "text-rose-600 dark:text-destructive"
+                  ? "text-success dark:text-success"
+                  : "text-destructive dark:text-destructive"
               }`}
             >
               {revenueDelta >= 0 ? "+" : ""}

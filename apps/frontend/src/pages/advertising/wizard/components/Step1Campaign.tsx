@@ -34,7 +34,7 @@ export const Step1Campaign: React.FC<Step1CampaignProps> = ({
       {/* Campaign Name */}
       <div>
         <label className="block text-sm font-medium text-foreground mb-2">
-          {isEn ? "Campaign Name" : "اسم الحملة"} <span className="text-red-500">*</span>
+          {isEn ? "Campaign Name" : "اسم الحملة"} <span className="text-destructive">*</span>
         </label>
         <input
           type="text"
@@ -43,7 +43,7 @@ export const Step1Campaign: React.FC<Step1CampaignProps> = ({
           placeholder={isEn ? "e.g. Ramadan Campaign 2024" : "مثال: حملة رمضان 2024"}
           className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-primary focus:border-primary bg-card text-foreground ${
             getError("campaignName")
-              ? "border-red-500"
+              ? "border-destructive"
               : "border-border"
           }`}
         />
@@ -85,7 +85,7 @@ export const Step1Campaign: React.FC<Step1CampaignProps> = ({
       {/* Objective */}
       <div>
         <label className="block text-sm font-medium text-foreground mb-3">
-          {isEn ? "Campaign Objective" : "هدف الحملة"} <span className="text-red-500">*</span>
+          {isEn ? "Campaign Objective" : "هدف الحملة"} <span className="text-destructive">*</span>
         </label>
         <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
           {objectives.map((obj) => (
@@ -95,12 +95,12 @@ export const Step1Campaign: React.FC<Step1CampaignProps> = ({
               onClick={() => handleChange("objective", obj.value)}
               className={`p-4 border-2 rounded-xl text-center transition-all ${
                 formData.objective === obj.value
-                  ? "border-blue-500 bg-primary/10 dark:bg-primary/20 text-primary dark:text-primary"
+                  ? "border-primary bg-primary/10 dark:bg-primary/20 text-primary dark:text-primary"
                   : "border-border hover:border-border dark:hover:border-border bg-card text-foreground"
               }`}
             >
               <div
-                className={`mx-auto mb-2 ${formData.objective === obj.value ? "text-blue-500" : "text-gray-400"}`}
+                className={`mx-auto mb-2 ${formData.objective === obj.value ? "text-primary" : "text-muted-foreground"}`}
               >
                 {obj.icon}
               </div>
@@ -191,8 +191,8 @@ export const Step1Campaign: React.FC<Step1CampaignProps> = ({
                   onClick={() => handleChange("splitTestVariable", v.value)}
                   className={`p-2 rounded-lg border text-xs font-medium text-center transition-all ${
                     (formData.splitTestVariable || "CREATIVE") === v.value
-                      ? "border-blue-500 bg-primary/10 text-primary dark:bg-primary/50 dark:text-primary font-bold"
-                      : "border-gray-200 bg-white hover:border-border text-foreground dark:border-border dark:bg-muted dark:hover:border-border dark:text-muted-foreground"
+                      ? "border-primary bg-primary/10 text-primary dark:bg-primary/50 dark:text-primary font-bold"
+                      : "border-border bg-white hover:border-border text-foreground dark:border-border dark:bg-muted dark:hover:border-border dark:text-muted-foreground"
                   }`}
                 >
                   {v.label}

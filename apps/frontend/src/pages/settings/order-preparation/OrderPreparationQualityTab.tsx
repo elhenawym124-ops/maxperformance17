@@ -38,12 +38,12 @@ export const OrderPreparationQualityTab: React.FC<OrderPreparationQualityTabProp
   return (
     <div className="space-y-6">
       {/* Stock Policies Card */}
-      <Card className="border-slate-200/80 bg-white dark:border-border dark:bg-muted">
+      <Card className="/80/80border-border bg-white dark:border-border dark:bg-muted">
         <CardHeader>
           <CardTitle className="text-lg font-bold text-foreground dark:text-white">
             سياسات المخزون
           </CardTitle>
-          <CardDescription className="text-slate-500 dark:text-muted-foreground">
+          <CardDescription className="text-muted-foreground dark:text-muted-foreground">
             كيف يتعامل النظام مع توفر المنتجات والتحويل بين المخازن
           </CardDescription>
         </CardHeader>
@@ -82,12 +82,12 @@ export const OrderPreparationQualityTab: React.FC<OrderPreparationQualityTabProp
       </Card>
 
       {/* QC Checklist Card */}
-      <Card className="border-slate-200/80 bg-white dark:border-border dark:bg-muted">
+      <Card className="/80/80border-border bg-white dark:border-border dark:bg-muted">
         <CardHeader>
           <CardTitle className="text-lg font-bold text-foreground dark:text-white">
             فحص الجودة
           </CardTitle>
-          <CardDescription className="text-slate-500 dark:text-muted-foreground">
+          <CardDescription className="text-muted-foreground dark:text-muted-foreground">
             متى يتم تفعيل مراجعة الجودة، وما هي العناصر الإلزامية قبل التغليف
           </CardDescription>
         </CardHeader>
@@ -121,12 +121,12 @@ export const OrderPreparationQualityTab: React.FC<OrderPreparationQualityTabProp
       </Card>
 
       {/* Bulk Actions Policies Card */}
-      <Card className="border-slate-200/80 bg-white dark:border-border dark:bg-muted">
+      <Card className="/80/80border-border bg-white dark:border-border dark:bg-muted">
         <CardHeader>
           <CardTitle className="text-lg font-bold text-foreground dark:text-white">
             الإجراءات الجماعية
           </CardTitle>
-          <CardDescription className="text-slate-500 dark:text-muted-foreground">
+          <CardDescription className="text-muted-foreground dark:text-muted-foreground">
             تحديد ما الذي يمكن لفريق المخزن تنفيذه دفعة واحدة من الصفحة التشغيلية
           </CardDescription>
         </CardHeader>
@@ -153,12 +153,12 @@ export const OrderPreparationQualityTab: React.FC<OrderPreparationQualityTabProp
       </Card>
 
       {/* Notifications & SLAs Card */}
-      <Card className="border-slate-200/80 bg-white dark:border-border dark:bg-muted">
+      <Card className="/80/80border-border bg-white dark:border-border dark:bg-muted">
         <CardHeader>
           <CardTitle className="text-lg font-bold text-foreground dark:text-white">
             الإشعارات ومؤشرات التأخير
           </CardTitle>
-          <CardDescription className="text-slate-500 dark:text-muted-foreground">
+          <CardDescription className="text-muted-foreground dark:text-muted-foreground">
             تنبيهات العميل والفريق، والحدود الزمنية لمراقبة بطء التنفيذ داخل المخزن
           </CardDescription>
         </CardHeader>

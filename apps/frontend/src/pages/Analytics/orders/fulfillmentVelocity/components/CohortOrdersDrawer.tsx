@@ -164,8 +164,8 @@ export const CohortOrdersDrawer: React.FC<Props> = ({
                         <span
                           className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${
                             o.handoffStatus === "SHIPPED"
-                              ? "bg-emerald-50 text-success dark:bg-success/50 dark:text-success"
-                              : "bg-amber-50 text-warning dark:bg-warning/50 dark:text-warning"
+                              ? "bg-success/10 text-success dark:bg-success/50 dark:text-success"
+                              : "bg-warning/10 text-warning dark:bg-warning/50 dark:text-warning"
                           }`}
                         >
                           {o.handoffStatus === "SHIPPED" ? "استلمها الكابتن" : "بانتظار الكابتن بالمخزن"}
@@ -213,7 +213,7 @@ export const CohortOrdersDrawer: React.FC<Props> = ({
         {/* Drawer Footer Pagination */}
         {pagination.totalPages > 1 && (
           <div className="flex items-center justify-between border-t border-border px-5 py-3 text-xs dark:border-border">
-            <span className="text-slate-500">
+            <span className="text-muted-foreground">
               صفحة {pagination.page} من {pagination.totalPages}
             </span>
             <div className="flex items-center gap-1.5">

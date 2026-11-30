@@ -137,7 +137,7 @@ export const InternationalAcksModal: React.FC<Props> = ({ isOpen, onClose, onAck
 
                   <div className="text-xs text-foreground dark:text-muted-foreground space-y-1">
                     <div className="flex items-start gap-1.5">
-                      <span className="text-slate-400 whitespace-nowrap">وصف المحتويات:</span>
+                      <span className="text-muted-foreground whitespace-nowrap">وصف المحتويات:</span>
                       <span className="font-medium text-foreground dark:text-muted-foreground">{ack.contentDescription}</span>
                     </div>
                   </div>

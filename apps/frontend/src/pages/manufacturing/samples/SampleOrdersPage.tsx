@@ -280,7 +280,7 @@ export const SampleOrdersPage: React.FC = () => {
                 onChange={(e) => setOverdueOnly(e.target.checked)}
                 className="rounded border-border text-primary focus:ring-primary w-3.5 h-3.5"
               />
-              <span className={overdueOnly ? 'text-rose-600 dark:text-destructive font-bold' : 'text-muted-foreground'}>
+              <span className={overdueOnly ? 'text-destructive dark:text-destructive font-bold' : 'text-muted-foreground'}>
                 متأخرة فقط
               </span>
             </label>
@@ -452,7 +452,7 @@ export const SampleOrdersPage: React.FC = () => {
                                 {paid.toLocaleString()} / {total.toLocaleString()} ج.م
                               </div>
                               <div className="text-[11px] text-muted-foreground">
-                                المتبقي: <span className={remaining > 0 ? 'text-amber-600 dark:text-warning font-medium' : 'text-emerald-600 font-medium'}>{remaining.toLocaleString()} ج.م</span>
+                                المتبقي: <span className={remaining > 0 ? 'text-warning dark:text-warning font-medium' : 'text-success font-medium'}>{remaining.toLocaleString()} ج.م</span>
                               </div>
                             </div>
                           );
@@ -489,7 +489,7 @@ export const SampleOrdersPage: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => setEditingSample(s)}
-                            className="px-2.5 py-1 rounded-md text-xs font-semibold bg-blue-50 text-blue-700 hover:bg-blue-100 dark:bg-blue-950/40 dark:text-blue-300 dark:hover:bg-blue-900/50 border border-blue-200 dark:border-blue-800/60 transition-all flex items-center gap-1 active:scale-95 shadow-2xs"
+                            className="px-2.5 py-1 rounded-md text-xs font-semibold bg-primary/10 text-primary hover:bg-primary dark:bg-primary/40 dark:text-primary dark:hover:bg-primary/50 border border-primary dark:border-primary/60 transition-all flex items-center gap-1 active:scale-95 shadow-2xs"
                             title="تعديل أمر العينة"
                           >
                             <Pencil className="w-3.5 h-3.5" />

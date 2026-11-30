@@ -54,7 +54,7 @@ export const DeliveryReturnsKpis: React.FC<Props> = ({ summary }) => {
   return (
     <div className="space-y-4">
       {/* Context Pipeline Bar: Pre-dispatch to Shipped */}
-      <div className="bg-slate-50 dark:bg-muted border border-border dark:border-border rounded-xl p-3 sm:p-4 text-xs">
+      <div className="bg-muted dark:bg-muted border border-border dark:border-border rounded-xl p-3 sm:p-4 text-xs">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <span className="font-semibold text-foreground dark:text-muted-foreground">

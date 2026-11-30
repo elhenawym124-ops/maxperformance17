@@ -102,7 +102,7 @@ export const AdDaypartingScheduler: React.FC<AdDaypartingSchedulerProps> = ({
                   onClick={() => onChangeHours(p.start, p.end)}
                   className={`text-[11px] px-2.5 py-1 rounded-lg border transition-colors ${
                     isActive
-                      ? "bg-purple-600 text-white border-primary shadow-xs"
+                      ? "bg-primary text-white border-primary shadow-xs"
                       : "bg-card border-primary dark:border-primary/50 text-primary dark:text-primary hover:bg-primary/10 dark:hover:bg-primary/30"
                   }`}
                 >
@@ -192,7 +192,7 @@ export const AdDaypartingScheduler: React.FC<AdDaypartingSchedulerProps> = ({
                     onClick={() => onToggleDay(day.id)}
                     className={`py-1.5 px-1 rounded-lg text-xs font-semibold text-center transition-all ${
                       isSelected
-                        ? "bg-purple-600 text-white shadow-xs"
+                        ? "bg-primary text-white shadow-xs"
                         : "bg-card border border-border dark:border-border text-muted-foreground hover:bg-muted/50"
                     }`}
                   >

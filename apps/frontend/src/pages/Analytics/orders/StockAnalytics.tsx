@@ -188,7 +188,7 @@ const StockAnalytics: React.FC = () => {
 
       {/* Low Stock Replenishment Alert Table */}
       {stats?.lowStockProducts && stats.lowStockProducts.length > 0 && (
-        <Card className="border-amber-500/30 bg-card overflow-hidden shadow-sm">
+        <Card className="border-warning/30 bg-card overflow-hidden shadow-sm">
           <div className="p-3 bg-warning/10 border-b border-warning/20 flex items-center justify-between text-xs">
             <div className="flex items-center gap-2">
               <AlertTriangle className="h-4 w-4 text-warning" />

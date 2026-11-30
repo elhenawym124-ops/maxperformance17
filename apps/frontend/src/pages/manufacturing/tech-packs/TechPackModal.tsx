@@ -399,7 +399,7 @@ export const TechPackModal: React.FC<TechPackModalProps> = ({
                       {file.kind === 'PDF' ? (
                         <FileText className="w-4 h-4 text-destructive shrink-0" />
                       ) : (
-                        <ImageIcon className="w-4 h-4 text-blue-500 shrink-0" />
+                        <ImageIcon className="w-4 h-4 text-primary shrink-0" />
                       )}
                       <a
                         href={file.url}

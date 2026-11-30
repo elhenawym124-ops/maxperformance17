@@ -109,7 +109,7 @@ export const AutomationRulesPerformanceTable: React.FC<AutomationRulesPerformanc
                     {/* Current Pending */}
                     <td className="py-3 px-3">
                       {rule.pendingCount > 0 ? (
-                        <span className="inline-flex items-center gap-1 rounded-md border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[11px] font-mono tabular-nums font-bold text-amber-500">
+                        <span className="inline-flex items-center gap-1 rounded-md border border-warning/30 bg-warning/10 px-2 py-0.5 text-[11px] font-mono tabular-nums font-bold text-warning">
                           <PlayCircle className="h-3 w-3" />
                           {rule.pendingCount} في الانتظار
                         </span>
@@ -122,7 +122,7 @@ export const AutomationRulesPerformanceTable: React.FC<AutomationRulesPerformanc
                     <td className="py-3 px-3">
                       <div className="flex items-center gap-2 text-[11px]">
                         <span
-                          className="inline-flex items-center gap-0.5 text-emerald-500 font-mono tabular-nums font-semibold"
+                          className="inline-flex items-center gap-0.5 text-success font-mono tabular-nums font-semibold"
                           title="تم التوصيل"
                         >
                           <CheckCircle2 className="h-3 w-3" />
@@ -143,7 +143,7 @@ export const AutomationRulesPerformanceTable: React.FC<AutomationRulesPerformanc
                       <span
                         className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold ${
                           rule.isActive
-                            ? "bg-emerald-500/10 text-emerald-500 border border-emerald-500/20"
+                            ? "bg-success/10 text-success border border-success/20"
                             : "bg-muted text-muted-foreground border border-border/70"
                         }`}
                       >

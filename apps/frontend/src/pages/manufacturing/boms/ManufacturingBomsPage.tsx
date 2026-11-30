@@ -275,7 +275,7 @@ export const ManufacturingBomsPage: React.FC = () => {
                             title={bom.isActive ? 'انقر للتعطيل' : 'انقر للتفعيل'}
                             className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold border transition ${
                               bom.isActive
-                                ? 'bg-emerald-500/10 text-success dark:text-success border-success/20 hover:bg-success/20'
+                                ? 'bg-success/10 text-success dark:text-success border-success/20 hover:bg-success/20'
                                 : 'bg-muted text-muted-foreground border-border/60 hover:bg-muted/80'
                             }`}
                           >

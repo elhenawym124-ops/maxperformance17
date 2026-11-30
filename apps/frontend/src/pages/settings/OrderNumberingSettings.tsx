@@ -155,7 +155,7 @@ export const OrderNumberingSettings: React.FC = () => {
             </span>
             <span className={`text-[10px] font-medium px-1.5 py-0.2 rounded border ${
               settings.enableSequentialOrders
-                ? "bg-emerald-500/10 text-success dark:text-success border-success/20"
+                ? "bg-success/10 text-success dark:text-success border-success/20"
                 : "bg-muted text-muted-foreground border-border/60"
             }`}>
               {settings.enableSequentialOrders ? "Sequential" : "Random"}
@@ -308,7 +308,7 @@ export const OrderNumberingSettings: React.FC = () => {
               onClick={() => setApplyToPastOrders(true)}
               className={`flex items-start gap-2.5 p-3 rounded-lg border text-right transition-all cursor-pointer active:scale-[0.98] ${
                 applyToPastOrders
-                  ? "border-amber-500 bg-warning/10 text-foreground font-medium shadow-2xs"
+                  ? "border-warning bg-warning/10 text-foreground font-medium shadow-2xs"
                   : "border-border/70 bg-card text-muted-foreground hover:bg-muted/40 hover:text-foreground"
               }`}
             >

@@ -58,15 +58,15 @@ export const CompanySettingsHeader: React.FC<CompanySettingsHeaderProps> = ({
                 onClick={() => onTabChange(tab.id)}
                 className={`${
                   isActive
-                    ? "border-indigo-500 text-primary"
+                    ? "border-primary text-primary"
                     : "border-transparent text-muted-foreground hover:text-foreground hover:border-border dark:text-muted-foreground dark:hover:text-muted-foreground"
                 } group inline-flex items-center py-4 px-1 border-b-2 font-medium text-sm transition-colors duration-200`}
               >
                 <Icon
                   className={`${
                     isActive
-                      ? "text-indigo-500 dark:text-primary"
-                      : "text-gray-400 group-hover:text-muted-foreground dark:text-muted-foreground"
+                      ? "text-primary dark:text-primary"
+                      : "text-muted-foreground group-hover:text-muted-foreground dark:text-muted-foreground"
                   } -ms-0.5 me-2 h-5 w-5`}
                   aria-hidden="true"
                 />

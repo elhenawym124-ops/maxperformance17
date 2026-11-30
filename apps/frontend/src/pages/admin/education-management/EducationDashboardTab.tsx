@@ -356,7 +356,7 @@ export const EducationDashboardTab: React.FC<EducationDashboardTabProps> = ({
                   label: isEn ? "Subjects" : "المواد الدراسية",
                   value: stats.totalSubjects,
                   icon: BookOpen,
-                  color: "text-blue-600 dark:text-primary bg-primary/10 border-primary/20",
+                  color: "text-primary dark:text-primary bg-primary/10 border-primary/20",
                   tab: "subjects" as TabId,
                 },
               ]
@@ -365,21 +365,21 @@ export const EducationDashboardTab: React.FC<EducationDashboardTabProps> = ({
             label: isEn ? "Packages" : "الباقات المتاحة",
             value: stats.totalPackages,
             icon: Gift,
-            color: "text-purple-600 dark:text-primary bg-primary/10 border-primary/20",
+            color: "text-primary dark:text-primary bg-primary/10 border-primary/20",
             tab: "packages" as TabId,
           },
           {
             label: isEn ? "Students" : "الطلاب المسجلين",
             value: stats.totalStudents,
             icon: Users,
-            color: "text-emerald-600 dark:text-success bg-success/10 border-success/20",
+            color: "text-success dark:text-success bg-success/10 border-success/20",
             tab: "students" as TabId,
           },
           {
             label: isEn ? "Instructors" : "المدرسين",
             value: stats.totalTeachers,
             icon: GraduationCap,
-            color: "text-amber-600 dark:text-warning bg-warning/10 border-warning/20",
+            color: "text-warning dark:text-warning bg-warning/10 border-warning/20",
             tab: "teachers" as TabId,
           },
           {
@@ -393,21 +393,21 @@ export const EducationDashboardTab: React.FC<EducationDashboardTabProps> = ({
             label: isEn ? "Today's Sessions" : "حصص اليوم",
             value: stats.sessionsToday,
             icon: Clock,
-            color: "text-sky-600 dark:text-info bg-info/10 border-info/20",
+            color: "text-info dark:text-info bg-info/10 border-info/20",
             tab: "sessions" as TabId,
           },
           {
             label: isEn ? "Scheduled" : "حصص مجدولة",
             value: stats.scheduledSessions,
             icon: Calendar,
-            color: "text-orange-600 dark:text-warning bg-warning/10 border-warning/20",
+            color: "text-warning dark:text-warning bg-warning/10 border-warning/20",
             tab: "sessions" as TabId,
           },
           {
             label: isEn ? "Confirmed Sessions" : "حصص مؤكدة",
             value: stats.totalSessions,
             icon: CheckCircle2,
-            color: "text-teal-600 dark:text-success bg-success/10 border-success/20",
+            color: "text-success dark:text-success bg-success/10 border-success/20",
             tab: "sessions" as TabId,
           },
         ].map((c, i) => (
@@ -507,7 +507,7 @@ export const EducationDashboardTab: React.FC<EducationDashboardTabProps> = ({
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
           {/* Low Hours Alert */}
           {lowHoursEnrollments.length > 0 && (
-            <div className="bg-rose-500/10 border border-destructive/20 rounded-xl p-3.5 space-y-2">
+            <div className="bg-destructive/10 border border-destructive/20 rounded-xl p-3.5 space-y-2">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold text-destructive dark:text-destructive flex items-center gap-1.5">
                   <AlertTriangle className="w-4 h-4 text-destructive shrink-0" />
@@ -562,7 +562,7 @@ export const EducationDashboardTab: React.FC<EducationDashboardTabProps> = ({
 
           {/* Unassigned Instructors Alert */}
           {unassignedEnrollments.length > 0 && (
-            <div className="bg-amber-500/10 border border-warning/20 rounded-xl p-3.5 space-y-2">
+            <div className="bg-warning/10 border border-warning/20 rounded-xl p-3.5 space-y-2">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold text-warning dark:text-warning flex items-center gap-1.5">
                   <GraduationCap className="w-4 h-4 text-warning shrink-0" />
@@ -601,7 +601,7 @@ export const EducationDashboardTab: React.FC<EducationDashboardTabProps> = ({
 
           {/* Overdue / Need Confirmation Alert */}
           {overdueSessions.length > 0 && (
-            <div className="bg-sky-500/10 border border-info/20 rounded-xl p-3.5 space-y-2">
+            <div className="bg-info/10 border border-info/20 rounded-xl p-3.5 space-y-2">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold text-info dark:text-info flex items-center gap-1.5">
                   <Clock className="w-4 h-4 text-info shrink-0" />
@@ -945,7 +945,7 @@ export const EducationDashboardTab: React.FC<EducationDashboardTabProps> = ({
                         <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground mt-0.5">
                           <span>{assignedCount} {isEn ? "students" : "طالب"}</span>
                           <span>•</span>
-                          <span className="text-amber-600 dark:text-warning font-medium ">
+                          <span className="text-warning dark:text-warning font-medium ">
                             {teacherUpcoming} {isEn ? "upcoming" : "حصة قادمة"}
                           </span>
                         </div>
@@ -1161,10 +1161,10 @@ export const EducationDashboardTab: React.FC<EducationDashboardTabProps> = ({
                     <div
                       className={`h-full transition-all duration-300 ${
                         totalRemaining <= 2
-                          ? "bg-rose-500"
+                          ? "bg-destructive"
                           : totalRemaining <= 5
-                          ? "bg-amber-500"
-                          : "bg-emerald-500"
+                          ? "bg-warning"
+                          : "bg-success"
                       }`}
                       style={{ width: `${Math.min(100, percent)}%` }}
                     />

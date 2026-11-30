@@ -26,7 +26,7 @@ export const TimeReportsUsersTab: React.FC<TimeReportsUsersTabProps> = ({
       {userStats.map((stat, index) => (
         <div
           key={stat.userId}
-          className="bg-gray-50 dark:bg-muted rounded-lg p-4 transition-colors"
+          className="bg-muted dark:bg-muted rounded-lg p-4 transition-colors"
         >
           <div className="flex items-center justify-between mb-2">
             <div className="flex items-center">
@@ -48,7 +48,7 @@ export const TimeReportsUsersTab: React.FC<TimeReportsUsersTabProps> = ({
           </div>
           <div className="w-full bg-muted dark:bg-muted rounded-full h-2">
             <div
-              className="bg-indigo-600 dark:bg-primary h-2 rounded-full transition-all duration-300"
+              className="bg-primary dark:bg-primary h-2 rounded-full transition-all duration-300"
               style={{
                 width: `${
                   totalMinutes > 0 ? (stat.totalMinutes / totalMinutes) * 100 : 0

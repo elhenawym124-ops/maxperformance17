@@ -64,8 +64,8 @@ export const Step1AudienceInfo: React.FC<Step1AudienceInfoProps> = ({
                 key={type.value}
                 className={`cursor-pointer p-4 border rounded-xl transition-all duration-150 flex items-start gap-3.5 ${
                   isSelected
-                    ? "border-indigo-600 bg-primary/70 shadow-sm ring-1 ring-primary/20"
-                    : "border-gray-200 hover:border-border bg-white hover:bg-muted"
+                    ? "border-primary bg-primary/70 shadow-sm ring-1 ring-primary/20"
+                    : "border-border hover:border-border bg-white hover:bg-muted"
                 }`}
               >
                 <input
@@ -82,8 +82,8 @@ export const Step1AudienceInfo: React.FC<Step1AudienceInfoProps> = ({
                 <div
                   className={`p-2.5 rounded-lg flex-shrink-0 ${
                     isSelected
-                      ? "bg-indigo-600 text-white"
-                      : "bg-gray-100 text-foreground"
+                      ? "bg-primary text-white"
+                      : "bg-muted text-foreground"
                   }`}
                 >
                   <Icon className="w-5 h-5" />

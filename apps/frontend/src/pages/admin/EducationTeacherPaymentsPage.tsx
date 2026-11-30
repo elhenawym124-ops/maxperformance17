@@ -445,10 +445,10 @@ export default function EducationTeacherPaymentsPage() {
                       <span
                         className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium border ${
                           isPaid
-                            ? "bg-emerald-500/10 text-success dark:text-success border-success/20"
+                            ? "bg-success/10 text-success dark:text-success border-success/20"
                             : isPending
-                            ? "bg-amber-500/10 text-warning dark:text-warning border-warning/20"
-                            : "bg-red-500/10 text-destructive dark:text-destructive border-destructive/20"
+                            ? "bg-warning/10 text-warning dark:text-warning border-warning/20"
+                            : "bg-destructive/10 text-destructive dark:text-destructive border-destructive/20"
                         }`}
                       >
                         {isPaid ? <CheckCircle2 className="w-3 h-3" /> : isPending ? <Clock className="w-3 h-3" /> : <AlertCircle className="w-3 h-3" />}

@@ -327,8 +327,8 @@ export const CreativeDirectorSuggestions: React.FC<CreativeDirectorSuggestionsPr
               onClick={() => setSelectedCategory(cat.id)}
               className={`px-2.5 py-1 text-[11px] font-bold rounded-lg whitespace-nowrap transition cursor-pointer flex-shrink-0 ${
                 selectedCategory === cat.id
-                  ? "bg-indigo-600 text-white shadow-xs"
-                  : "bg-slate-100 dark:bg-muted text-foreground dark:text-muted-foreground hover:bg-muted dark:hover:bg-muted"
+                  ? "bg-primary text-white shadow-xs"
+                  : "bg-muted dark:bg-muted text-foreground dark:text-muted-foreground hover:bg-muted dark:hover:bg-muted"
               }`}
             >
               {cat.label}
@@ -422,7 +422,7 @@ export const CreativeDirectorSuggestions: React.FC<CreativeDirectorSuggestionsPr
               <button
                 type="button"
                 onClick={() => setShowAddModal(false)}
-                className="text-slate-400 hover:text-foreground dark:hover:text-muted-foreground text-lg leading-none cursor-pointer"
+                className="text-muted-foreground hover:text-foreground dark:hover:text-muted-foreground text-lg leading-none cursor-pointer"
               >
                 ✕
               </button>

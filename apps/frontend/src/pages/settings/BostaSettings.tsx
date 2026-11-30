@@ -143,7 +143,7 @@ export const BostaSettings: React.FC = () => {
         <div
           className={`p-3.5 rounded-lg border transition-colors flex flex-wrap items-center justify-between gap-4 ${
             settings.bostaEnabled
-              ? "bg-emerald-500/10 border-success/20 text-success dark:text-success"
+              ? "bg-success/10 border-success/20 text-success dark:text-success"
               : "bg-muted/30 border-border/70 text-foreground"
           }`}
         >
@@ -151,7 +151,7 @@ export const BostaSettings: React.FC = () => {
             <div
               className={`w-8 h-8 rounded-lg flex items-center justify-center ${
                 settings.bostaEnabled
-                  ? "bg-emerald-500/20 text-success dark:text-success"
+                  ? "bg-success/20 text-success dark:text-success"
                   : "bg-muted text-muted-foreground"
               }`}
             >

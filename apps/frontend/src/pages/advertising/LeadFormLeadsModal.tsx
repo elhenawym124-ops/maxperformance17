@@ -108,7 +108,7 @@ export const LeadFormLeadsModal: React.FC<LeadFormLeadsModalProps> = ({
             <h2 className="text-xl font-bold text-foreground">
               بيانات العملاء المحتملين
             </h2>
-            <p className="text-gray-500">{form.name}</p>
+            <p className="text-muted-foreground">{form.name}</p>
           </div>
           <div className="flex items-center gap-2">
             <button
@@ -134,7 +134,7 @@ export const LeadFormLeadsModal: React.FC<LeadFormLeadsModalProps> = ({
             <button
               onClick={onClose}
               aria-label="إغلاق"
-              className="text-gray-500 hover:text-foreground"
+              className="text-muted-foreground hover:text-foreground"
             >
               <X className="w-6 h-6" />
             </button>
@@ -149,13 +149,13 @@ export const LeadFormLeadsModal: React.FC<LeadFormLeadsModalProps> = ({
           ) : leads.length === 0 ? (
             <div className="text-center py-12">
               <Users className="w-12 h-12 text-muted-foreground mx-auto mb-3" />
-              <p className="text-gray-500">لا توجد بيانات بعد</p>
+              <p className="text-muted-foreground">لا توجد بيانات بعد</p>
             </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full">
                 <thead>
-                  <tr className="bg-gray-50">
+                  <tr className="bg-muted">
                     <th className="px-4 py-3 text-right text-sm font-medium text-foreground">
                       التاريخ
                     </th>
@@ -171,7 +171,7 @@ export const LeadFormLeadsModal: React.FC<LeadFormLeadsModalProps> = ({
                 </thead>
                 <tbody className="divide-y">
                   {leads.map((lead) => (
-                    <tr key={lead.id} className="hover:bg-gray-50">
+                    <tr key={lead.id} className="hover:hover:bg-muted">
                       <td className="px-4 py-3 text-sm text-foreground tabular-nums">
                         {new Date(lead.created_time).toLocaleDateString("ar-EG")}
                       </td>

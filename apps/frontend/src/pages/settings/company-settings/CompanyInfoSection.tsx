@@ -175,7 +175,7 @@ export const CompanyInfoSection: React.FC<CompanyInfoSectionProps> = ({
             disabled={!company?.publicCode}
             className={`me-auto text-sm font-medium shrink-0 ${
               !company?.publicCode
-                ? "text-gray-400 dark:text-foreground cursor-not-allowed"
+                ? "text-muted-foreground dark:text-foreground cursor-not-allowed"
                 : "text-primary hover:text-primary"
             }`}
             title="نسخ الرمز"
@@ -194,7 +194,7 @@ export const CompanyInfoSection: React.FC<CompanyInfoSectionProps> = ({
             <button
               type="button"
               onClick={handleCopyId}
-              className="text-gray-500 hover:text-foreground dark:hover:text-muted-foreground underline text-xs"
+              className="text-muted-foreground hover:text-foreground dark:hover:text-muted-foreground underline text-xs"
               title="نسخ المعرف التقني"
             >
               {copiedId ? "تم النسخ" : "نسخ"}
@@ -267,7 +267,7 @@ export const CompanyInfoSection: React.FC<CompanyInfoSectionProps> = ({
             </div>
           </div>
         ) : (
-          <div className="bg-gray-50 dark:bg-muted p-3 rounded-lg border border-border dark:border-border">
+          <div className="bg-muted dark:bg-muted p-3 rounded-lg border border-border dark:border-border">
             <p className="text-sm text-foreground whitespace-pre-wrap">
               {companyDescription?.trim()
                 ? companyDescription

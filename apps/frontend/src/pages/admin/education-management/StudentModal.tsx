@@ -593,7 +593,7 @@ export const StudentModal: React.FC<StudentModalProps> = ({
             </div>
 
             {isSelfGuardian ? (
-              <div className={`p-2.5 rounded-lg border text-xs flex items-center gap-2 ${form.phone?.trim() ? "border-primary/30 bg-primary/5 text-primary" : "border-amber-500/40 bg-warning/10 text-warning dark:text-warning"}`}>
+              <div className={`p-2.5 rounded-lg border text-xs flex items-center gap-2 ${form.phone?.trim() ? "border-primary/30 bg-primary/5 text-primary" : "border-warning/40 bg-warning/10 text-warning dark:text-warning"}`}>
                 <User className="w-4 h-4 shrink-0" />
                 <span>{t("education.students.selfGuardianNotice", isEn ? "Student will be automatically registered as their own guardian with their phone numbers." : "سيتم تسجيل الطالب كولي أمر نفسه تلقائياً بأرقام هواتفه (الأساسي والإضافي).")}</span>
               </div>

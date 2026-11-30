@@ -44,7 +44,7 @@ export const TicketErrorView: React.FC<TicketStateViewProps> = ({
         {onRetry && (
           <button
             onClick={onRetry}
-            className="bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-primary font-medium transition-colors"
+            className="bg-primary text-white px-4 py-2 rounded-lg hover:bg-primary font-medium transition-colors"
           >
             إعادة المحاولة
           </button>

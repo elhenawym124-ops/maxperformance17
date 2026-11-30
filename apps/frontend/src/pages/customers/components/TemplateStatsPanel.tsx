@@ -148,7 +148,7 @@ const TemplateStatsPanel: React.FC<Props> = ({ templates, title, description, co
                                                     <TooltipProvider delayDuration={200}>
                                                         <Tooltip>
                                                             <TooltipTrigger asChild>
-                                                                <Badge variant="outline" className={Number(s.deliveryRate) >= 90 ? 'border-emerald-300 text-success dark:text-success' : Number(s.deliveryRate) >= 70 ? 'border-amber-300 text-warning dark:text-warning' : 'border-destructive/40 text-destructive'}>
+                                                                <Badge variant="outline" className={Number(s.deliveryRate) >= 90 ? 'border-success text-success dark:text-success' : Number(s.deliveryRate) >= 70 ? 'border-warning text-warning dark:text-warning' : 'border-destructive/40 text-destructive'}>
                                                                     {s.deliveryRate}%
                                                                 </Badge>
                                                             </TooltipTrigger>

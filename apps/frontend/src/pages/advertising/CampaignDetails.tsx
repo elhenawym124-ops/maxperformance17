@@ -56,7 +56,7 @@ const CampaignDetails: React.FC = () => {
   if (!campaign) {
     return (
       <div className="text-center py-12">
-        <p className="text-gray-600">
+        <p className="text-foreground">
           {isEn ? "Campaign not found" : "الحملة غير موجودة"}
         </p>
         <button

@@ -119,7 +119,7 @@ export default function PolicyModal({
                   next[i] = e.target.value;
                   setForm({ ...form, customRules: next });
                 }} />
-                <button className="text-red-500 text-sm" onClick={() => removeRule(i)}>×</button>
+                <button className="text-destructive text-sm" onClick={() => removeRule(i)}>×</button>
               </div>
             ))}
             <div className="flex gap-2">

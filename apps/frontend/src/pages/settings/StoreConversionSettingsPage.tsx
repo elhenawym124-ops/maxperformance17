@@ -81,7 +81,7 @@ export default function StoreConversionSettingsPage({
               className={({ isActive }) =>
                 `whitespace-nowrap border-b pb-2 font-bold transition-colors ${
                   isActive
-                    ? "border-gray-900 text-foreground dark:border-white dark:text-white"
+                    ? "border-border text-foreground dark:border-white dark:text-white"
                     : "border-transparent text-muted-foreground hover:text-foreground dark:text-muted-foreground dark:hover:text-white"
                 }`
               }
@@ -211,11 +211,11 @@ export default function StoreConversionSettingsPage({
                     <span
                       className={`text-xs font-black ${
                         saving
-                          ? "text-indigo-700 dark:text-primary"
+                          ? "text-primary dark:text-primary"
                           : isToolFieldSaving
-                            ? "text-indigo-700 dark:text-primary"
+                            ? "text-primary dark:text-primary"
                           : enabled
-                            ? "text-emerald-700 dark:text-success"
+                            ? "text-success dark:text-success"
                             : "text-muted-foreground/80"
                       }`}
                     >

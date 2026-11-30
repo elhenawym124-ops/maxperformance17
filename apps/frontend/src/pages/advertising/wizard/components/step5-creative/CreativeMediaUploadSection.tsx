@@ -57,7 +57,7 @@ export const CreativeMediaUploadSection: React.FC<CreativeMediaUploadSectionProp
       <div className="flex items-center justify-between">
         <label className="block text-sm font-medium text-foreground">
           {isImage ? (isEn ? "Image" : "الصورة") : (isEn ? "Video" : "الفيديو")}{" "}
-          <span className="text-red-500">*</span>
+          <span className="text-destructive">*</span>
         </label>
         <button
           type="button"
@@ -165,8 +165,8 @@ export const CreativeMediaUploadSection: React.FC<CreativeMediaUploadSectionProp
           onClick={() => !uploading && fileInputRef.current?.click()}
           className={`border-2 border-dashed rounded-xl p-6 text-center transition-all cursor-pointer ${
             isDragging
-              ? "border-blue-500 bg-primary/70 dark:bg-primary/40"
-              : "border-gray-300 dark:border-border hover:border-primary bg-muted dark:bg-muted"
+              ? "border-primary bg-primary/70 dark:bg-primary/40"
+              : "border-border dark:border-border hover:border-primary bg-muted dark:bg-muted"
           }`}
         >
           {uploading ? (
@@ -182,7 +182,7 @@ export const CreativeMediaUploadSection: React.FC<CreativeMediaUploadSectionProp
               </div>
               <div className="w-full max-w-xs mx-auto bg-muted dark:bg-muted rounded-full h-2 overflow-hidden">
                 <div
-                  className="bg-blue-600 h-2 rounded-full transition-all duration-300"
+                  className="bg-primary h-2 rounded-full transition-all duration-300"
                   style={{ width: `${uploadProgress}%` }}
                 />
               </div>

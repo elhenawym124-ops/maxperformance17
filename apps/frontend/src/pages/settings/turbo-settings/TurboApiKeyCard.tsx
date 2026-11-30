@@ -36,12 +36,12 @@ export const TurboApiKeyCard: React.FC<TurboApiKeyCardProps> = ({
 
       <div className="space-y-4">
         {hasApiKey && maskedApiKey && (
-          <div className="bg-blue-50 dark:bg-primary/20 p-4 rounded-lg border border-primary dark:border-primary">
+          <div className="bg-primary/10 dark:bg-primary/20 p-4 rounded-lg border border-primary dark:border-primary">
             <p className="text-sm text-foreground mb-2">
               {t("turbo.k_27")}
             </p>
             <div className="flex items-center justify-between">
-              <code className="text-sm font-mono text-primary dark:text-primary bg-primary dark:bg-primary/30 px-3 py-1 rounded tabular-nums">
+              <code className="text-sm font-mono text-primary dark:text-primary bg-primary/10 px-3 py-1 rounded tabular-nums">
                 {maskedApiKey}
               </code>
               <button

@@ -102,10 +102,10 @@ export default function DashboardTab({ branches, doctors, appointments, selected
       {/* Appointment KPI Cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
         {[
-          { label: "مواعيد اليوم", value: stats.todayAppointments.length, icon: CalendarDays, color: "text-blue-500 bg-primary/10 border-primary/20" },
-          { label: "بانتظار التأكيد", value: stats.pendingCount, icon: Clock, color: "text-amber-500 bg-warning/10 border-warning/20" },
-          { label: "مؤكدة", value: stats.confirmedCount, icon: Check, color: "text-emerald-500 bg-success/10 border-success/20" },
-          { label: "الأطباء النشطون", value: stats.totalDoctors, icon: Users, color: "text-purple-500 bg-primary/10 border-primary/20" },
+          { label: "مواعيد اليوم", value: stats.todayAppointments.length, icon: CalendarDays, color: "text-primary bg-primary/10 border-primary/20" },
+          { label: "بانتظار التأكيد", value: stats.pendingCount, icon: Clock, color: "text-warning bg-warning/10 border-warning/20" },
+          { label: "مؤكدة", value: stats.confirmedCount, icon: Check, color: "text-success bg-success/10 border-success/20" },
+          { label: "الأطباء النشطون", value: stats.totalDoctors, icon: Users, color: "text-primary bg-primary/10 border-primary/20" },
         ].map((c, i) => (
           <div key={i} className="bg-card rounded-xl border border-border/70 p-4 shadow-sm flex items-center gap-3.5 transition-all hover:border-border">
             <div className={`p-2.5 rounded-xl border ${c.color} shrink-0`}>
@@ -123,10 +123,10 @@ export default function DashboardTab({ branches, doctors, appointments, selected
       {financials && (
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
           {[
-            { label: `الإيراد (${period === "today" ? "اليوم" : period === "week" ? "7 أيام" : "الشهر"})`, value: financials.totalRevenue, icon: Wallet, color: "text-emerald-500 bg-success/10 border-success/20" },
-            { label: "المحصّل الفعلي", value: financials.collected, icon: Banknote, color: "text-teal-500 bg-success/10 border-success/20" },
-            { label: "المتبقي الآجل", value: financials.outstanding, icon: Wallet, color: "text-amber-500 bg-warning/10 border-warning/20" },
-            { label: "فواتير غير مسددة", value: financials.unpaidInvoices, icon: Banknote, color: "text-rose-500 bg-destructive/10 border-destructive/20" },
+            { label: `الإيراد (${period === "today" ? "اليوم" : period === "week" ? "7 أيام" : "الشهر"})`, value: financials.totalRevenue, icon: Wallet, color: "text-success bg-success/10 border-success/20" },
+            { label: "المحصّل الفعلي", value: financials.collected, icon: Banknote, color: "text-success bg-success/10 border-success/20" },
+            { label: "المتبقي الآجل", value: financials.outstanding, icon: Wallet, color: "text-warning bg-warning/10 border-warning/20" },
+            { label: "فواتير غير مسددة", value: financials.unpaidInvoices, icon: Banknote, color: "text-destructive bg-destructive/10 border-destructive/20" },
           ].map((c, i) => (
             <div key={i} className="bg-card rounded-xl border border-border/70 p-4 shadow-sm flex items-center gap-3.5 transition-all hover:border-border">
               <div className={`p-2.5 rounded-xl border ${c.color} shrink-0`}>

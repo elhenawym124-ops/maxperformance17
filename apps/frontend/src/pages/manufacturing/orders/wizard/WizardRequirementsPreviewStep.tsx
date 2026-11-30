@@ -317,7 +317,7 @@ export const WizardRequirementsPreviewStep: React.FC<WizardRequirementsPreviewSt
                           <span
                             className={`text-[9px] px-1.5 py-0.5 rounded font-semibold shrink-0 ${
                               m.source === 'MANUAL'
-                                ? 'bg-amber-500/10 text-warning dark:text-warning border border-warning/20'
+                                ? 'bg-warning/10 text-warning dark:text-warning border border-warning/20'
                                 : 'bg-primary/10 text-primary border border-primary/20'
                             }`}
                           >

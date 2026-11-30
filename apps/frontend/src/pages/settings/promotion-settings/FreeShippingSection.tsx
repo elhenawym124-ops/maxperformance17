@@ -35,7 +35,7 @@ export function FreeShippingSection({
   const msgHelpParts = t("promotionSettings.freeShippingMessageDesc").split(
     AMOUNT_TOKEN,
   );
-  const lockedFieldsClass = "bg-slate-50/50 cursor-not-allowed";
+  const lockedFieldsClass = "/50/50bg-muted cursor-not-allowed";
 
   return (
     <PromoSection
@@ -44,8 +44,8 @@ export function FreeShippingSection({
       description={t("promotionSettings.freeShippingDesc")}
       isOn={freeShippingEnabled}
       accentClassName={{
-        sectionBorder: "border-emerald-200/80",
-        iconActive: "bg-emerald-50 text-success ring-success/70",
+        sectionBorder: "border-success/80",
+        iconActive: "bg-success/10 text-success ring-success/70",
       }}
       pill={
         <StatusPill
@@ -93,7 +93,7 @@ export function FreeShippingSection({
               className={cn(
                 "h-11 rounded-xl bg-white/90 font-semibold tabular-nums ltr:pe-14 rtl:ps-14 dark:border-border dark:bg-muted dark:text-muted-foreground",
                 !freeShippingEnabled && lockedFieldsClass,
-                thresholdError && "border-rose-300 focus-visible:ring-rose-200",
+                thresholdError && "border-destructive focus-visible:ring-rose-200",
               )}
             />
             <span className="pointer-events-none absolute top-1/2 -translate-y-1/2 rounded-md bg-muted px-2 py-0.5 text-xs font-bold text-foreground ltr:right-3 rtl:left-3 dark:bg-muted dark:text-muted-foreground">
@@ -174,7 +174,7 @@ export function FreeShippingSection({
           className={cn(
             "flex items-center gap-2.5 rounded-xl border px-4 py-2.5 transition-colors",
             preview.live
-              ? "border-slate-950 bg-muted text-white dark:border-border dark:bg-muted"
+              ? "border-border bg-muted text-white dark:border-border dark:bg-muted"
               : "border-dashed border-border bg-muted text-muted-foreground dark:border-border dark:bg-muted dark:text-muted-foreground",
           )}
         >
@@ -187,7 +187,7 @@ export function FreeShippingSection({
               "shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-bold",
               preview.live
                 ? "bg-white/15 text-muted-foreground"
-                : "bg-slate-200/70 text-muted-foreground dark:bg-muted dark:text-muted-foreground",
+                : "/70/70bg-muted text-muted-foreground dark:bg-muted dark:text-muted-foreground",
             )}
           >
             {t("promotionSettings.storeBadge")}
@@ -201,7 +201,7 @@ export function FreeShippingSection({
           <span
             className={cn(
               "flex size-2 rounded-full",
-              freeShippingEnabled ? "bg-emerald-600 animate-pulse" : "bg-slate-400",
+              freeShippingEnabled ? "bg-success animate-pulse" : "bg-muted",
             )}
           />
           <span className="font-semibold leading-5">

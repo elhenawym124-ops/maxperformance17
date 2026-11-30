@@ -392,7 +392,7 @@ export const CreativeStudioInteractiveCanvas: React.FC<CreativeStudioInteractive
               className={`px-2.5 py-1 text-xs font-bold rounded-md transition cursor-pointer ${
                 aspectRatio === item.id
                   ? "bg-white dark:bg-muted text-foreground dark:text-white shadow-xs"
-                  : "text-slate-500 hover:text-foreground dark:hover:text-muted-foreground"
+                  : "text-muted-foreground hover:text-foreground dark:hover:text-muted-foreground"
               }`}
             >
               {item.label}
@@ -413,7 +413,7 @@ export const CreativeStudioInteractiveCanvas: React.FC<CreativeStudioInteractive
               }
               className={`h-8 px-2 text-xs font-bold rounded-lg border transition flex items-center gap-1 cursor-pointer ${
                 overlay.showProductLayer !== false
-                  ? "bg-indigo-50 dark:bg-primary/50 border-primary dark:border-primary text-primary dark:text-primary"
+                  ? "bg-primary/10 dark:bg-primary/50 border-primary dark:border-primary text-primary dark:text-primary"
                   : "bg-white dark:bg-muted border-border dark:border-border text-muted-foreground"
               }`}
               title="إظهار أو إخفاء مجسم المنتج المفرغ فوق خلفية الذكاء الاصطناعي"
@@ -535,7 +535,7 @@ export const CreativeStudioInteractiveCanvas: React.FC<CreativeStudioInteractive
                   onClick={() => handleSelectAngle(item.url)}
                   className={`group relative flex items-center gap-1.5 p-1 rounded-xl border transition-all cursor-pointer flex-shrink-0 ${
                     isActive
-                      ? "bg-indigo-50/80 dark:bg-primary/60 border-primary dark:border-primary shadow-xs ring-2 ring-primary/30"
+                      ? "bg-primary/80 dark:bg-primary/60 border-primary dark:border-primary shadow-xs ring-2 ring-primary/30"
                       : "bg-white/60 dark:bg-muted border-border dark:border-border hover:border-border opacity-80 hover:opacity-100"
                   }`}
                   title={item.label}
@@ -803,7 +803,7 @@ export const CreativeStudioInteractiveCanvas: React.FC<CreativeStudioInteractive
                   onClick={() => onSelectVariant?.(url)}
                   className={`relative w-11 h-11 rounded-xl overflow-hidden border-2 transition cursor-pointer ${
                     backgroundUrl === url
-                      ? "border-indigo-600 scale-105 shadow-md ring-2 ring-primary/40"
+                      ? "border-primary scale-105 shadow-md ring-2 ring-primary/40"
                       : "border-transparent opacity-60 hover:opacity-100"
                   }`}
                 >

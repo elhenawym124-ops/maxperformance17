@@ -282,7 +282,7 @@ const CustomerImportModal: React.FC<CustomerImportModalProps> = ({
           </h2>
           <button
             onClick={handleClose}
-            className="text-gray-400 hover:text-muted-foreground"
+            className="text-muted-foreground hover:text-muted-foreground"
           >
             <XMarkIcon className="h-6 w-6" />
           </button>
@@ -303,7 +303,7 @@ const CustomerImportModal: React.FC<CustomerImportModalProps> = ({
                 }}
                 className={`py-2 px-4 text-sm font-medium border-b-2 transition-colors ${
                   activeTab === "file"
-                    ? "border-indigo-500 text-primary"
+                    ? "border-primary text-primary"
                     : "border-transparent text-muted-foreground hover:text-foreground dark:hover:text-muted-foreground"
                 }`}
               >
@@ -318,7 +318,7 @@ const CustomerImportModal: React.FC<CustomerImportModalProps> = ({
                 }}
                 className={`py-2 px-4 text-sm font-medium border-b-2 transition-colors ${
                   activeTab === "paste"
-                    ? "border-indigo-500 text-primary"
+                    ? "border-primary text-primary"
                     : "border-transparent text-muted-foreground hover:text-foreground dark:hover:text-muted-foreground"
                 }`}
               >
@@ -383,7 +383,7 @@ const CustomerImportModal: React.FC<CustomerImportModalProps> = ({
 
           {/* Preview */}
           {parsedData.length > 0 && !result && (
-            <div className="bg-gray-50 dark:bg-muted rounded-lg p-4">
+            <div className="bg-muted dark:bg-muted rounded-lg p-4">
               <p className="text-sm font-medium text-foreground mb-2">
                 {t("customers.import.foundCount", { count: parsedData.length })}
               </p>
@@ -398,7 +398,7 @@ const CustomerImportModal: React.FC<CustomerImportModalProps> = ({
                   </thead>
                   <tbody>
                     {parsedData.slice(0, 5).map((c, i) => (
-                      <tr key={i} className="text-gray-800 dark:text-muted-foreground">
+                      <tr key={i} className="text-foreground dark:text-muted-foreground">
                         <td className="py-1 px-2">
                           {c.firstName} {c.lastName}
                         </td>

@@ -33,13 +33,13 @@ export const BranchCustodyTable: React.FC<BranchCustodyTableProps> = ({
     <div className="bg-white dark:bg-muted border border-border dark:border-border rounded-xl shadow-sm overflow-hidden">
       <div className="overflow-x-auto">
         <table className="w-full text-xs text-right">
-          <thead className="bg-slate-50 dark:bg-muted border-b border-border dark:border-border text-muted-foreground font-semibold">
+          <thead className="bg-muted dark:bg-muted border-b border-border dark:border-border text-muted-foreground font-semibold">
             <tr>
               <th className="px-4 py-3 w-10 text-center">
                 <button
                   type="button"
                   onClick={onSelectAll}
-                  className="text-slate-400 hover:text-foreground dark:hover:text-muted-foreground"
+                  className="text-muted-foreground hover:text-foreground dark:hover:text-muted-foreground"
                 >
                   {shipments.length > 0 && selectedIds.length === shipments.length ? (
                     <CheckSquare className="w-4 h-4 text-primary" />
@@ -68,7 +68,7 @@ export const BranchCustodyTable: React.FC<BranchCustodyTableProps> = ({
                 <tr
                   key={s.id}
                   className={`hover:bg-slate-50/60 dark:hover:bg-muted transition cursor-pointer ${
-                    isSelected ? 'bg-blue-50/40 dark:bg-primary/20' : ''
+                    isSelected ? 'bg-primary/40 dark:bg-primary/20' : ''
                   }`}
                   onClick={() => onToggleSelect(s.id)}
                 >
@@ -76,7 +76,7 @@ export const BranchCustodyTable: React.FC<BranchCustodyTableProps> = ({
                     <button
                       type="button"
                       onClick={() => onToggleSelect(s.id)}
-                      className="text-slate-400 hover:text-foreground"
+                      className="text-muted-foreground hover:text-foreground"
                     >
                       {isSelected ? (
                         <CheckSquare className="w-4 h-4 text-primary" />
@@ -135,7 +135,7 @@ export const BranchCustodyTable: React.FC<BranchCustodyTableProps> = ({
 
       {totalPages > 1 && (
         <div className="flex items-center justify-between px-4 py-3 border-t border-border dark:border-border text-xs">
-          <span className="text-slate-500">
+          <span className="text-muted-foreground">
             إجمالي {totalCount} شحنة • صفحة {page} من {totalPages}
           </span>
           <div className="flex items-center gap-2">

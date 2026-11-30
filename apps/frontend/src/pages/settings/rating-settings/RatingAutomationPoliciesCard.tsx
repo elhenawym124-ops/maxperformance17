@@ -45,7 +45,7 @@ export const RatingAutomationPoliciesCard: React.FC<RatingAutomationPoliciesCard
             />
             <label
               className={`toggle-label block overflow-hidden h-6 rounded-full cursor-pointer ${
-                autoApproveExcellent ? "bg-blue-600" : "bg-slate-300 dark:bg-muted"
+                autoApproveExcellent ? "bg-primary" : "bg-muted dark:bg-muted"
               }`}
             ></label>
           </div>
@@ -70,7 +70,7 @@ export const RatingAutomationPoliciesCard: React.FC<RatingAutomationPoliciesCard
             />
             <label
               className={`toggle-label block overflow-hidden h-6 rounded-full cursor-pointer ${
-                autoRejectBad ? "bg-blue-600" : "bg-slate-300 dark:bg-muted"
+                autoRejectBad ? "bg-primary" : "bg-muted dark:bg-muted"
               }`}
             ></label>
           </div>

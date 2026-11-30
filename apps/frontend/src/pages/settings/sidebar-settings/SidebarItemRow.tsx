@@ -52,7 +52,7 @@ export function SidebarItemRow({
               className={`truncate text-sm font-medium ${
                 item.visible
                   ? "text-foreground"
-                  : "text-gray-400 line-through dark:text-muted-foreground"
+                  : "text-muted-foreground line-through dark:text-muted-foreground"
               }`}
             >
               {item.label || itemDef?.label || itemId}
@@ -67,7 +67,7 @@ export function SidebarItemRow({
                 <span
                   key={role}
                   className={`rounded-md px-1.5 py-0.5 text-[10px] font-medium ${
-                    ROLE_COLORS[role] || "bg-gray-100 text-foreground"
+                    ROLE_COLORS[role] || "bg-muted text-foreground"
                   }`}
                 >
                   {getRoleLabel(t, role)}
@@ -113,8 +113,8 @@ export function SidebarItemRow({
             onClick={() => onToggleRoleExpand(itemKey)}
             className={`rounded-lg p-1.5 transition ${
               isRolesExpanded || itemRoles.length > 0
-                ? "text-indigo-500 hover:bg-primary/10 dark:hover:bg-primary/40"
-                : "text-gray-300 hover:bg-muted dark:hover:bg-muted"
+                ? "text-primary hover:bg-primary/10 dark:hover:bg-primary/40"
+                : "text-muted-foreground hover:bg-muted dark:hover:bg-muted"
             }`}
             title={t("sidebar.sidebarRolePermissions")}
           >
@@ -150,7 +150,7 @@ export function SidebarItemRow({
                       onClick={() => onToggleRoleForItem(sectionId, itemId, role)}
                       className={`rounded-lg px-2 py-1 text-xs font-medium transition ${
                         isSelected
-                          ? "bg-indigo-500 text-white shadow-xs"
+                          ? "bg-primary text-white shadow-xs"
                           : "bg-white text-foreground ring-1 ring-border hover:ring-primary dark:bg-muted dark:text-muted-foreground dark:ring-border"
                       }`}
                     >

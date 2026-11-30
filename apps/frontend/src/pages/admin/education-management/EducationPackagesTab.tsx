@@ -65,7 +65,7 @@ export const EducationPackagesTab: React.FC<EducationPackagesTabProps> = ({
               onClick={() => setTypeFilter("PRIVATE")}
               className={`px-2.5 py-1 rounded-lg text-xs font-semibold flex items-center gap-1 transition-all ${
                 typeFilter === "PRIVATE"
-                  ? "bg-purple-600 text-white shadow-xs"
+                  ? "bg-primary text-white shadow-xs"
                   : "bg-muted text-muted-foreground hover:text-foreground"
               }`}
             >
@@ -77,7 +77,7 @@ export const EducationPackagesTab: React.FC<EducationPackagesTabProps> = ({
               onClick={() => setTypeFilter("GROUP")}
               className={`px-2.5 py-1 rounded-lg text-xs font-semibold flex items-center gap-1 transition-all ${
                 typeFilter === "GROUP"
-                  ? "bg-blue-600 text-white shadow-xs"
+                  ? "bg-primary text-white shadow-xs"
                   : "bg-muted text-muted-foreground hover:text-foreground"
               }`}
             >
@@ -151,8 +151,8 @@ export const EducationPackagesTab: React.FC<EducationPackagesTabProps> = ({
                 <span
                   className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium border shrink-0 ${
                     p.isActive
-                      ? "bg-emerald-500/10 text-success dark:text-success border-success/20"
-                      : "bg-red-500/10 text-destructive dark:text-destructive border-destructive/20"
+                      ? "bg-success/10 text-success dark:text-success border-success/20"
+                      : "bg-destructive/10 text-destructive dark:text-destructive border-destructive/20"
                   }`}
                 >
                   {p.isActive
@@ -162,13 +162,13 @@ export const EducationPackagesTab: React.FC<EducationPackagesTabProps> = ({
               </div>
 
               <div className="flex flex-wrap gap-1.5 text-xs">
-                <span className="bg-blue-500/10 text-primary dark:text-primary border border-primary/20 px-2 py-0.5 rounded-md tabular-nums font-medium">
+                <span className="bg-primary/10 text-primary dark:text-primary border border-primary/20 px-2 py-0.5 rounded-md tabular-nums font-medium">
                   {t("education.packages.hours", { count: p.hoursCount, defaultValue: isEn ? `${p.hoursCount} hours` : `${p.hoursCount} ساعة` })}
                 </span>
                 <span className="bg-muted/60 text-muted-foreground px-2 py-0.5 rounded-md tabular-nums">
                   {t("education.packages.duration", { count: p.sessionDuration, defaultValue: isEn ? `${p.sessionDuration} min/session` : `${p.sessionDuration} دقيقة/حصة` })}
                 </span>
-                <span className="bg-emerald-500/10 text-success dark:text-success border border-success/20 px-2 py-0.5 rounded-md tabular-nums font-semibold">
+                <span className="bg-success/10 text-success dark:text-success border border-success/20 px-2 py-0.5 rounded-md tabular-nums font-semibold">
                   {t("education.packages.priceWithCurrency", { price: p.price, defaultValue: isEn ? `${p.price} EGP` : `${p.price} ج.م` })}
                 </span>
               </div>
@@ -212,8 +212,8 @@ export const EducationPackagesTab: React.FC<EducationPackagesTabProps> = ({
                 onClick={() => handleTogglePackage(p.id, p.isActive)}
                 className={`px-3 py-1.5 text-xs rounded-lg transition-colors ${
                   p.isActive
-                    ? "bg-red-500/10 text-destructive hover:bg-destructive/20"
-                    : "bg-emerald-500/10 text-success hover:bg-success/20"
+                    ? "bg-destructive/10 text-destructive hover:bg-destructive/20"
+                    : "bg-success/10 text-success hover:bg-success/20"
                 }`}
               >
                 {p.isActive

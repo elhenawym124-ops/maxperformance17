@@ -161,7 +161,7 @@ export const TrackingMatrixTable: React.FC<TrackingMatrixTableProps> = ({
               return (
                 <tr
                   key={event.id}
-                  className="hover:bg-gray-50/50 dark:hover:bg-muted transition-colors"
+                  className="hover:hover:bg-muted dark:hover:bg-muted transition-colors"
                 >
                   {/* Event Name & Spec */}
                   <td className="px-4 sm:px-6 py-3.5">
@@ -216,7 +216,7 @@ export const TrackingMatrixTable: React.FC<TrackingMatrixTableProps> = ({
                         <div className="w-9 h-5 bg-muted peer-focus:outline-none rounded-full peer dark:bg-muted peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all dark:border-border peer-checked:bg-emerald-600 relative" />
                       </label>
                     ) : (
-                      <span className="text-gray-400 text-[11px]">—</span>
+                      <span className="text-muted-foreground text-[11px]">—</span>
                     )}
                   </td>
 

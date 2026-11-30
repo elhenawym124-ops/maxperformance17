@@ -83,8 +83,8 @@ export function TelegramUserbotsTab({
       <div
         className={`rounded-xl border p-4 ${
           derivedTheme === "dark"
-            ? "border-emerald-900/60 bg-success/20 text-success"
-            : "border-emerald-100 bg-success/60 text-success"
+            ? "border-success/60 bg-success/20 text-success"
+            : "border-success bg-success/60 text-success"
         }`}
       >
         <p className="text-xs leading-relaxed">
@@ -108,8 +108,8 @@ export function TelegramUserbotsTab({
           <div
             className={`rounded-xl border-2 border-dashed py-12 text-center ${
               derivedTheme === "dark"
-                ? "border-slate-800 bg-muted text-muted-foreground"
-                : "border-slate-200 bg-muted text-muted-foreground"
+                ? "border-border bg-muted text-muted-foreground"
+                : "border-border bg-muted text-muted-foreground"
             }`}
           >
             <UserIcon className="mx-auto mb-3 h-10 w-10 text-muted-foreground" />
@@ -134,16 +134,16 @@ export function TelegramUserbotsTab({
             key={userbot.id}
             className={`flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between rounded-xl border p-4 shadow-xs transition-colors ${
               derivedTheme === "dark"
-                ? "border-slate-800 bg-muted"
-                : "border-slate-200/80 bg-white"
+                ? "border-border bg-muted"
+                : "/80/80border-border bg-white"
             }`}
           >
             <div className="flex items-center gap-3.5">
               <div
                 className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
                   derivedTheme === "dark"
-                    ? "bg-emerald-950/50 text-success"
-                    : "bg-emerald-100 text-success"
+                    ? "bg-success/50 text-success"
+                    : "bg-success text-success"
                 }`}
               >
                 <UserIcon className="h-5 w-5" />
@@ -151,7 +151,7 @@ export function TelegramUserbotsTab({
               <div>
                 <h3
                   className={`text-sm font-bold ${
-                    derivedTheme === "dark" ? "text-white" : "text-slate-900"
+                    derivedTheme === "dark" ? "text-white" : "text-foreground"
                   }`}
                 >
                   {userbot.label || "Telegram Userbot"}

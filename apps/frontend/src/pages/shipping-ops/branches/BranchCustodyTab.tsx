@@ -150,7 +150,7 @@ export const BranchCustodyTab: React.FC<BranchCustodyTabProps> = ({ branches }) 
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
                 subView === 'inventory'
                   ? 'bg-white dark:bg-muted text-primary shadow-sm'
-                  : 'text-slate-600 dark:text-muted-foreground hover:text-foreground'
+                  : 'text-foreground dark:text-muted-foreground hover:text-foreground'
               }`}
             >
               {isEn ? 'Current Inventory' : 'شحنات العهدة الحالية'}
@@ -160,7 +160,7 @@ export const BranchCustodyTab: React.FC<BranchCustodyTabProps> = ({ branches }) 
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1 ${
                 subView === 'diff'
                   ? 'bg-white dark:bg-muted text-primary shadow-sm'
-                  : 'text-slate-600 dark:text-muted-foreground hover:text-foreground'
+                  : 'text-foreground dark:text-muted-foreground hover:text-foreground'
               }`}
             >
               <GitCompare className="w-3.5 h-3.5" />

@@ -35,7 +35,7 @@ export const OrderCockpitHeader: React.FC<OrderCockpitHeaderProps> = ({
       case 'FULL_PACKAGE':
         return <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-success/10 text-success dark:text-success border border-success/20">حزمة كاملة (Full Package)</span>;
       case 'CMT':
-        return <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-blue-500/10 text-blue-700 dark:text-blue-400 border border-blue-500/20">تشغيل للغير (CMT)</span>;
+        return <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-primary/10 text-primary dark:text-primary border border-primary/20">تشغيل للغير (CMT)</span>;
       case 'CUSTOMER_MATERIALS':
         return <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-primary/10 text-primary dark:text-primary border border-primary/20">خامات عميل</span>;
       case 'OUTSOURCED':
@@ -52,11 +52,11 @@ export const OrderCockpitHeader: React.FC<OrderCockpitHeaderProps> = ({
   const getStatusBadge = (status: ProductionOrderStatus) => {
     const config: Record<ProductionOrderStatus, { label: string; class: string }> = {
       PLANNED: { label: 'مخطط', class: 'bg-muted text-muted-foreground' },
-      RELEASED: { label: 'معتمد للتشغيل', class: 'bg-indigo-500/10 text-primary dark:text-primary border-primary/20' },
-      IN_PROGRESS: { label: 'قيد التشغيل', class: 'bg-blue-500/10 text-blue-700 dark:text-blue-400 border-blue-500/20' },
-      QC_PENDING: { label: 'بانتظار الفحص', class: 'bg-amber-500/10 text-warning dark:text-warning border-warning/20' },
-      COMPLETED: { label: 'مكتمل ومستلم', class: 'bg-emerald-500/10 text-success dark:text-success border-success/20' },
-      CANCELLED: { label: 'ملغي', class: 'bg-rose-500/10 text-destructive dark:text-destructive border-destructive/20' },
+      RELEASED: { label: 'معتمد للتشغيل', class: 'bg-primary/10 text-primary dark:text-primary border-primary/20' },
+      IN_PROGRESS: { label: 'قيد التشغيل', class: 'bg-primary/10 text-primary dark:text-primary border-primary/20' },
+      QC_PENDING: { label: 'بانتظار الفحص', class: 'bg-warning/10 text-warning dark:text-warning border-warning/20' },
+      COMPLETED: { label: 'مكتمل ومستلم', class: 'bg-success/10 text-success dark:text-success border-success/20' },
+      CANCELLED: { label: 'ملغي', class: 'bg-destructive/10 text-destructive dark:text-destructive border-destructive/20' },
     };
     const c = config[status] || { label: status, class: 'bg-muted text-muted-foreground' };
     return (
@@ -216,7 +216,7 @@ export const OrderCockpitHeader: React.FC<OrderCockpitHeaderProps> = ({
         {/* Visual Progress Bar */}
         <div className="w-full bg-muted/60 h-2 rounded-full overflow-hidden">
           <div
-            className="bg-emerald-600 h-full transition-all duration-300"
+            className="bg-success h-full transition-all duration-300"
             style={{ width: `${progressPercent}%` }}
           />
         </div>

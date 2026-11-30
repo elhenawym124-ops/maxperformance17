@@ -147,7 +147,7 @@ export const AssignToolModal: React.FC<AssignToolModalProps> = ({
                 className={cn(
                   "flex cursor-pointer items-center justify-between rounded-xl border p-2.5 transition-all text-xs",
                   checked
-                    ? "border-emerald-500/50 bg-success/5 dark:bg-success/10"
+                    ? "border-success/50 bg-success/5 dark:bg-success/10"
                     : "border-border hover:bg-muted/40"
                 )}
               >
@@ -156,7 +156,7 @@ export const AssignToolModal: React.FC<AssignToolModalProps> = ({
                     className={cn(
                       "flex size-4 shrink-0 items-center justify-center rounded-sm border transition-colors",
                       checked
-                        ? "border-emerald-500 bg-success text-white"
+                        ? "border-success bg-success text-white"
                         : "border-muted-foreground/50"
                     )}
                   >

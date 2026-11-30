@@ -40,10 +40,10 @@ interface ProjectWorkspaceViewProps {
 type ProjectTab = "list" | "kanban" | "calendar" | "next-up";
 
 const KANBAN_COLUMNS: Array<{ id: TaskStatus; title: string; color: string }> = [
-  { id: "pending", title: "في الانتظار", color: "bg-amber-500/10 text-warning dark:text-warning border-warning/20" },
-  { id: "in_progress", title: "قيد التنفيذ", color: "bg-blue-500/10 text-primary dark:text-primary border-primary/20" },
-  { id: "in_review", title: "قيد المراجعة", color: "bg-purple-500/10 text-primary dark:text-primary border-primary/20" },
-  { id: "completed", title: "مكتمل", color: "bg-emerald-500/10 text-success dark:text-success border-success/20" },
+  { id: "pending", title: "في الانتظار", color: "bg-warning/10 text-warning dark:text-warning border-warning/20" },
+  { id: "in_progress", title: "قيد التنفيذ", color: "bg-primary/10 text-primary dark:text-primary border-primary/20" },
+  { id: "in_review", title: "قيد المراجعة", color: "bg-primary/10 text-primary dark:text-primary border-primary/20" },
+  { id: "completed", title: "مكتمل", color: "bg-success/10 text-success dark:text-success border-success/20" },
 ];
 
 export const ProjectWorkspaceView: React.FC<ProjectWorkspaceViewProps> = ({
@@ -344,7 +344,7 @@ export const ProjectWorkspaceView: React.FC<ProjectWorkspaceViewProps> = ({
                     {task.dueDate ? (
                       <span
                         className={`text-[11px] font-medium ${
-                          isOverdue ? "text-rose-600 font-bold" : "text-muted-foreground"
+                          isOverdue ? "text-destructive font-bold" : "text-muted-foreground"
                         }`}
                       >
                         {safeFormatDate(task.dueDate)}
@@ -477,7 +477,7 @@ export const ProjectWorkspaceView: React.FC<ProjectWorkspaceViewProps> = ({
                         <span
                           className={`text-xs font-semibold px-2 py-0.5 rounded-lg ${
                             isOverdue
-                              ? "bg-rose-500/10 text-destructive dark:text-destructive border border-destructive/20"
+                              ? "bg-destructive/10 text-destructive dark:text-destructive border border-destructive/20"
                               : "text-muted-foreground"
                           }`}
                         >

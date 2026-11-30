@@ -130,7 +130,7 @@ export const DiscountApprovalSettings: React.FC = () => {
             </span>
             <span className={`text-[10px] font-medium px-1.5 py-0.2 rounded border ${
               requireDiscountApproval
-                ? "bg-amber-500/10 text-warning dark:text-warning border-warning/20"
+                ? "bg-warning/10 text-warning dark:text-warning border-warning/20"
                 : "bg-muted text-muted-foreground border-border/60"
             }`}>
               {requireDiscountApproval ? "نشط" : "معطل"}
@@ -149,7 +149,7 @@ export const DiscountApprovalSettings: React.FC = () => {
             </span>
             <span className={`text-[10px] font-medium px-1.5 py-0.2 rounded border ${
               disableAutoDiscounts
-                ? "bg-emerald-500/10 text-success dark:text-success border-success/20"
+                ? "bg-success/10 text-success dark:text-success border-success/20"
                 : "bg-muted text-muted-foreground border-border/60"
             }`}>
               {disableAutoDiscounts ? "محمي" : "مفتوح"}

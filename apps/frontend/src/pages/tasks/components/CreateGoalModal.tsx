@@ -308,7 +308,7 @@ export const CreateGoalModal: React.FC<CreateGoalModalProps> = ({
               onClick={() => handleModeSwitch("AUTO")}
               className={`flex items-center justify-center gap-2 rounded-xl border p-2.5 text-xs font-semibold transition-all ${
                 trackingMode === "AUTO"
-                  ? "border-sky-500 bg-info/15 text-info dark:text-info"
+                  ? "border-info bg-info/15 text-info dark:text-info"
                   : "border-border/60 bg-background/50 text-muted-foreground hover:bg-background"
               }`}
             >

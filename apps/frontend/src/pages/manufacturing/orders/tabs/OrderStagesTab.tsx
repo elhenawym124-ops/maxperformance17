@@ -237,7 +237,7 @@ export const OrderStagesTab: React.FC<OrderStagesTabProps> = ({ order, onRefresh
                               <button
                                 onClick={() => setEventModalData({ stage: st, event: 'SENT' })}
                                 disabled={isOrderClosed || isCompleted}
-                                className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[10px] font-medium bg-blue-500/10 text-blue-700 dark:text-blue-400 hover:bg-blue-500/20 border border-blue-500/20 disabled:opacity-40"
+                                className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[10px] font-medium bg-primary/10 text-primary dark:text-primary hover:bg-primary/20 border border-primary/20 disabled:opacity-40"
                               >
                                 <Truck className="w-3 h-3" />
                                 <span>إرسال للمصنع</span>
@@ -245,7 +245,7 @@ export const OrderStagesTab: React.FC<OrderStagesTabProps> = ({ order, onRefresh
                             ) : !st.factoryAckReceiptAt ? (
                               <div className="flex items-center gap-1.5">
                                 <span className="text-[10px] text-muted-foreground flex items-center gap-1">
-                                  <Truck className="w-3 h-3 text-blue-500" />
+                                  <Truck className="w-3 h-3 text-primary" />
                                   <span>أرسلت</span>
                                 </span>
                                 <button

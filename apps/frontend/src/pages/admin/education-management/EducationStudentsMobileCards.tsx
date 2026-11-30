@@ -74,8 +74,8 @@ export const EducationStudentsMobileCards: React.FC<EducationStudentsMobileCards
               <span
                 className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium border shrink-0 ${
                   s.isActive
-                    ? "bg-emerald-500/10 text-success dark:text-success border-success/20"
-                    : "bg-red-500/10 text-destructive dark:text-destructive border-destructive/20"
+                    ? "bg-success/10 text-success dark:text-success border-success/20"
+                    : "bg-destructive/10 text-destructive dark:text-destructive border-destructive/20"
                 }`}
               >
                 {s.isActive
@@ -142,11 +142,11 @@ export const EducationStudentsMobileCards: React.FC<EducationStudentsMobileCards
               {/* Paid & Due */}
               {activeEnrollment && (
                 <div className="flex items-center justify-between text-[11px] pt-1 border-t border-border/30" dir="ltr">
-                  <span className="text-emerald-600 font-semibold">
+                  <span className="text-success font-semibold">
                     {amountPaid.toLocaleString(isEn ? "en-US" : "ar-EG")} {isEn ? "EGP" : "ج.م"}
                   </span>
                   {remainingAmount > 0 && (
-                    <span className="text-amber-600">
+                    <span className="text-warning">
                       {isEn ? "Due: " : "متبقي: "}{remainingAmount.toLocaleString(isEn ? "en-US" : "ar-EG")} {isEn ? "EGP" : "ج.م"}
                     </span>
                   )}
@@ -209,8 +209,8 @@ export const EducationStudentsMobileCards: React.FC<EducationStudentsMobileCards
               onClick={() => onToggleStatus(s.id, s.isActive)}
               className={`px-2.5 py-1.5 text-xs font-medium rounded-lg transition-colors ${
                 s.isActive
-                  ? "bg-red-500/10 text-destructive hover:bg-destructive/20"
-                  : "bg-emerald-500/10 text-success hover:bg-success/20"
+                  ? "bg-destructive/10 text-destructive hover:bg-destructive/20"
+                  : "bg-success/10 text-success hover:bg-success/20"
               }`}
             >
               {s.isActive

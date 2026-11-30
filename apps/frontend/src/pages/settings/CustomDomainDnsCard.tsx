@@ -138,7 +138,7 @@ export const CustomDomainDnsCard: React.FC<CustomDomainDnsCardProps> = ({
                   {copied === "cname" ? (
                     <>
                       <Check className="h-3.5 w-3.5 text-success" />
-                      <span className="text-emerald-600 dark:text-success font-medium">تم النسخ</span>
+                      <span className="text-success dark:text-success font-medium">تم النسخ</span>
                     </>
                   ) : (
                     <>
@@ -181,7 +181,7 @@ export const CustomDomainDnsCard: React.FC<CustomDomainDnsCardProps> = ({
                   {copied === "serverIp" ? (
                     <>
                       <Check className="h-3.5 w-3.5 text-success" />
-                      <span className="text-emerald-600 dark:text-success font-medium">{t("customDomain.ipCopied", "تم النسخ")}</span>
+                      <span className="text-success dark:text-success font-medium">{t("customDomain.ipCopied", "تم النسخ")}</span>
                     </>
                   ) : (
                     <>

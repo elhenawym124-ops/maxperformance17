@@ -144,7 +144,7 @@ export const SettlementDetailModal: React.FC<SettlementDetailModalProps> = ({
               <Download className="w-3.5 h-3.5" />
               تصدير CSV
             </button>
-            <button onClick={onClose} className="text-slate-400 hover:text-foreground">
+            <button onClick={onClose} className="text-muted-foreground hover:text-foreground">
               <X className="w-5 h-5" />
             </button>
           </div>
@@ -158,32 +158,32 @@ export const SettlementDetailModal: React.FC<SettlementDetailModalProps> = ({
             <>
               {/* Metrics */}
               <div className="grid grid-cols-2 sm:grid-cols-5 md:grid-cols-6 gap-2 text-center">
-                <div className="bg-slate-50 dark:bg-muted p-2.5 rounded-lg border border-border dark:border-border">
+                <div className="bg-muted dark:bg-muted p-2.5 rounded-lg border border-border dark:border-border">
                   <span className="text-[11px] text-muted-foreground block">إجمالي المحصّل</span>
                   <span className="font-bold text-foreground dark:text-white text-sm tabular-nums">
                     {formatEgp(settlement.grossCOD)}
                   </span>
                 </div>
-                <div className="bg-slate-50 dark:bg-muted p-2.5 rounded-lg border border-border dark:border-border">
+                <div className="bg-muted dark:bg-muted p-2.5 rounded-lg border border-border dark:border-border">
                   <span className="text-[11px] text-muted-foreground block">رسوم الشحن</span>
                   <span className="font-bold text-destructive text-sm tabular-nums">
                     -{formatEgp(settlement.shippingFeesTotal)}
                   </span>
                 </div>
-                <div className="bg-slate-50 dark:bg-muted p-2.5 rounded-lg border border-border dark:border-border">
+                <div className="bg-muted dark:bg-muted p-2.5 rounded-lg border border-border dark:border-border">
                   <span className="text-[11px] text-muted-foreground block">رسوم COD</span>
                   <span className="font-bold text-destructive text-sm tabular-nums">
                     -{formatEgp(settlement.codFeesTotal)}
                   </span>
                 </div>
-                <div className="bg-slate-50 dark:bg-muted p-2.5 rounded-lg border border-border dark:border-border">
+                <div className="bg-muted dark:bg-muted p-2.5 rounded-lg border border-border dark:border-border">
                   <span className="text-[11px] text-muted-foreground block">رسوم المرتجع</span>
                   <span className="font-bold text-destructive text-sm tabular-nums">
                     -{formatEgp(settlement.returnFeesTotal)}
                   </span>
                 </div>
                 {(settlement.extraFeesTotal != null && settlement.extraFeesTotal > 0) && (
-                  <div className="bg-slate-50 dark:bg-muted p-2.5 rounded-lg border border-border dark:border-border">
+                  <div className="bg-muted dark:bg-muted p-2.5 rounded-lg border border-border dark:border-border">
                     <span className="text-[11px] text-muted-foreground block">رسوم إضافية</span>
                     <span className="font-bold text-destructive text-sm tabular-nums">
                       -{formatEgp(settlement.extraFeesTotal)}
@@ -202,7 +202,7 @@ export const SettlementDetailModal: React.FC<SettlementDetailModalProps> = ({
 
               {/* Payment Details if Paid */}
               {settlement.status === 'PAID' && (
-                <div className="bg-teal-50 dark:bg-success/20 border border-success dark:border-success rounded-lg p-3 text-xs flex flex-wrap gap-4 text-success dark:text-success">
+                <div className="bg-success/10 dark:bg-success/20 border border-success dark:border-success rounded-lg p-3 text-xs flex flex-wrap gap-4 text-success dark:text-success">
                   <div>
                     <span className="font-medium text-success dark:text-success">طريقة التوريد: </span>
                     {settlement.paymentMethod || 'نقدي'}
@@ -222,12 +222,12 @@ export const SettlementDetailModal: React.FC<SettlementDetailModalProps> = ({
 
               {/* Lines Table */}
               <div className="border border-border dark:border-border rounded-lg overflow-hidden">
-                <div className="bg-slate-100 dark:bg-muted px-3 py-2 text-xs font-medium text-foreground dark:text-muted-foreground">
+                <div className="bg-muted dark:bg-muted px-3 py-2 text-xs font-medium text-foreground dark:text-muted-foreground">
                   أسطر الشحنات المدرجة ({settlement.lines?.length || 0} شحنة)
                 </div>
                 <div className="max-h-64 overflow-auto">
                   <table className="w-full text-right text-xs">
-                    <thead className="bg-slate-50 dark:bg-muted sticky top-0 text-muted-foreground border-b border-border dark:border-border">
+                    <thead className="bg-muted dark:bg-muted sticky top-0 text-muted-foreground border-b border-border dark:border-border">
                       <tr>
                         <th className="p-2">الباركود / التتبع</th>
                         <th className="p-2">المستلم / المحافظة</th>
@@ -245,7 +245,7 @@ export const SettlementDetailModal: React.FC<SettlementDetailModalProps> = ({
                       {(settlement.lines || []).map((l) => {
                         const lineExtra = l.extraFees ?? l.shipment?.extraFees ?? 0;
                         return (
-                          <tr key={l.id} className="hover:bg-slate-50 dark:hover:bg-muted">
+                          <tr key={l.id} className="hover:hover:bg-muted dark:hover:bg-muted">
                             <td className="p-2 font-mono text-[11px]">
                               {l.shipment?.barcode || l.shipment?.trackingNumber || l.shipmentId}
                             </td>
@@ -259,8 +259,8 @@ export const SettlementDetailModal: React.FC<SettlementDetailModalProps> = ({
                               <span
                                 className={`px-1.5 py-0.5 rounded text-[10px] font-medium ${
                                   l.shipment?.status === 'DELIVERED'
-                                    ? 'bg-emerald-50 text-success'
-                                    : 'bg-rose-50 text-destructive'
+                                    ? 'bg-success/10 text-success'
+                                    : 'bg-destructive/10 text-destructive'
                                 }`}
                               >
                                 {l.shipment?.status === 'DELIVERED' ? 'مسلمة' : 'مرتجع'}

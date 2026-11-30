@@ -175,7 +175,7 @@ export const CustomerInfoTab: React.FC<CustomerInfoTabProps> = ({
                     onTempBirthdayChange(customer.birthday || "");
                     onEditingBirthdayChange(true);
                   }}
-                  className="text-zinc-400 hover:text-foreground dark:hover:text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity"
+                  className="text-muted-foreground hover:text-foreground dark:hover:text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity"
                   title="إضافة / تعديل تاريخ الميلاد"
                 >
                   <PencilIcon className="h-3.5 w-3.5" />
@@ -304,7 +304,7 @@ export const CustomerInfoTab: React.FC<CustomerInfoTabProps> = ({
         {customer.inquiryDetails ? (
           <div className="space-y-1">
             <span className="text-[11px] text-muted-foreground dark:text-muted-foreground block">تفاصيل الاستفسار وكل ما سأل عنه العميل:</span>
-            <p className="text-zinc-800 dark:text-muted-foreground text-xs sm:text-sm leading-relaxed whitespace-pre-wrap">
+            <p className="text-foreground dark:text-muted-foreground text-xs sm:text-sm leading-relaxed whitespace-pre-wrap">
               {customer.inquiryDetails}
             </p>
           </div>

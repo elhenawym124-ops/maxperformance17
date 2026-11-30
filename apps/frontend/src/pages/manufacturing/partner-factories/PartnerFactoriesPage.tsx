@@ -232,9 +232,9 @@ export const PartnerFactoriesPage: React.FC = () => {
           <div className="p-4 rounded-xl border border-border/70 bg-card">
             <div className="flex items-center justify-between text-muted-foreground text-xs font-medium mb-1">
               <span>المراحل المسندة خارجياً</span>
-              <Layers className="w-4 h-4 text-blue-500" />
+              <Layers className="w-4 h-4 text-primary" />
             </div>
-            <div className="text-2xl font-bold tracking-tight text-blue-600 dark:text-blue-400 tabular-nums">
+            <div className="text-2xl font-bold tracking-tight text-primary dark:text-primary tabular-nums">
               {totalAssignedStages}
             </div>
             <div className="text-[11px] text-muted-foreground mt-1">عبر كافة أوامر التشغيل</div>
@@ -457,9 +457,9 @@ export const PartnerFactoriesPage: React.FC = () => {
                               <span
                                 className={`inline-block text-[10px] px-1.5 py-0.5 rounded font-medium border ${
                                   agreementsMap[factory.id]?.latestStatus === 'ACTIVE'
-                                    ? 'bg-emerald-500/10 text-success border-success/20'
+                                    ? 'bg-success/10 text-success border-success/20'
                                     : agreementsMap[factory.id]?.latestStatus === 'DRAFT'
-                                    ? 'bg-amber-500/10 text-warning border-warning/20'
+                                    ? 'bg-warning/10 text-warning border-warning/20'
                                     : 'bg-muted text-muted-foreground border-border'
                                 }`}
                               >
@@ -490,7 +490,7 @@ export const PartnerFactoriesPage: React.FC = () => {
                                   onClick={() => handleCopyPortalLink(factory)}
                                   className={`inline-flex items-center gap-1 px-2.5 py-1 rounded text-xs font-medium transition-all ${
                                     isCopied
-                                      ? 'bg-emerald-600 text-white'
+                                      ? 'bg-success text-white'
                                       : 'bg-primary/10 text-primary hover:bg-primary/20'
                                   }`}
                                   title="نسخ الرابط لمشاركته مع المصنع عبر واتساب أو البريد"
@@ -591,7 +591,7 @@ export const PartnerFactoriesPage: React.FC = () => {
                               className={`p-1.5 rounded-lg border transition-all ${
                                 factory.isActive
                                   ? 'border-border text-muted-foreground hover:text-destructive hover:border-destructive/30 hover:bg-destructive/10'
-                                  : 'border-emerald-500/30 text-success hover:bg-success/10'
+                                  : 'border-success/30 text-success hover:bg-success/10'
                               }`}
                               title={factory.isActive ? 'تعطيل المصنع' : 'تفعيل المصنع'}
                             >

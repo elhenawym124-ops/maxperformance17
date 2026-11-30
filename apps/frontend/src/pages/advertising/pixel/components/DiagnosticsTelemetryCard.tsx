@@ -47,8 +47,8 @@ export const DiagnosticsTelemetryCard: React.FC<DiagnosticsTelemetryCardProps> =
             <span
               className={`px-2.5 py-0.5 rounded-full text-xs font-mono font-bold tabular-nums border ${
                 isHealthy
-                  ? "bg-emerald-50 text-success dark:bg-success/40 dark:text-success border-success/60"
-                  : "bg-amber-50 text-warning dark:bg-warning/40 dark:text-warning border-warning/60"
+                  ? "bg-success/10 text-success dark:bg-success/40 dark:text-success border-success/60"
+                  : "bg-warning/10 text-warning dark:bg-warning/40 dark:text-warning border-warning/60"
               }`}
             >
               {score}/100
@@ -61,16 +61,16 @@ export const DiagnosticsTelemetryCard: React.FC<DiagnosticsTelemetryCardProps> =
         {/* Diagnostics Status Pills */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div className="p-3 rounded-lg border border-border dark:border-border flex items-center justify-between text-xs">
-            <span className="text-gray-600 dark:text-muted-foreground font-medium">
+            <span className="text-foreground dark:text-muted-foreground font-medium">
               تتبع المتصفح (Browser Pixel)
             </span>
             <span
               className={`font-semibold inline-flex items-center gap-1 ${
                 diagnostics?.pixel?.verified
-                  ? "text-emerald-600 dark:text-success"
+                  ? "text-success dark:text-success"
                   : diagnostics?.pixel?.configured
-                    ? "text-amber-600 dark:text-warning"
-                    : "text-gray-400"
+                    ? "text-warning dark:text-warning"
+                    : "text-muted-foreground"
               }`}
             >
               {diagnostics?.pixel?.verified ? (
@@ -90,16 +90,16 @@ export const DiagnosticsTelemetryCard: React.FC<DiagnosticsTelemetryCardProps> =
           </div>
 
           <div className="p-3 rounded-lg border border-border dark:border-border flex items-center justify-between text-xs">
-            <span className="text-gray-600 dark:text-muted-foreground font-medium">
+            <span className="text-foreground dark:text-muted-foreground font-medium">
               اتصال السيرفر (Conversions API)
             </span>
             <span
               className={`font-semibold inline-flex items-center gap-1 ${
                 diagnostics?.capi?.verified
-                  ? "text-emerald-600 dark:text-success"
+                  ? "text-success dark:text-success"
                   : diagnostics?.capi?.configured
-                    ? "text-amber-600 dark:text-warning"
-                    : "text-amber-600 dark:text-warning"
+                    ? "text-warning dark:text-warning"
+                    : "text-warning dark:text-warning"
               }`}
             >
               {diagnostics?.capi?.verified ? (
@@ -124,7 +124,7 @@ export const DiagnosticsTelemetryCard: React.FC<DiagnosticsTelemetryCardProps> =
 
         {/* CAPI Error Alert in Telemetry */}
         {diagnostics?.capi?.lastError && (
-          <div className="p-3.5 rounded-lg border border-red-200 dark:border-destructive/60 bg-destructive/40 dark:bg-destructive/20 text-xs">
+          <div className="p-3.5 rounded-lg border border-destructive dark:border-destructive/60 bg-destructive/40 dark:bg-destructive/20 text-xs">
             <div className="flex items-center gap-2 font-bold text-destructive mb-1">
               <XCircleIcon className="w-4 h-4 text-destructive" />
               <span>
@@ -145,8 +145,8 @@ export const DiagnosticsTelemetryCard: React.FC<DiagnosticsTelemetryCardProps> =
           <div
             className={`p-3.5 rounded-lg border text-xs ${
               tokenPermissions.valid
-                ? "border-emerald-200 dark:border-success/60 bg-success/50 dark:bg-success/20 text-success dark:text-success"
-                : "border-red-200 dark:border-destructive/60 bg-destructive/50 dark:bg-destructive/20 text-destructive dark:text-destructive"
+                ? "border-success dark:border-success/60 bg-success/50 dark:bg-success/20 text-success dark:text-success"
+                : "border-destructive dark:border-destructive/60 bg-destructive/50 dark:bg-destructive/20 text-destructive dark:text-destructive"
             }`}
           >
             <div className="flex items-center gap-2 font-bold mb-1.5">

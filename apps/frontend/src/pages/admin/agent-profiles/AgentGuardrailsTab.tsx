@@ -365,13 +365,13 @@ export default function AgentGuardrailsTab({
                       <span>{t("agentProfiles.guardrails.colSource")}:</span>
                       <div>
                         {rule.source === "template_default" && (
-                          <Badge variant="secondary" className="bg-blue-500/10 text-primary border-none text-[10px]">{t("agentProfiles.guardrails.sourceTemplate")}</Badge>
+                          <Badge variant="secondary" className="bg-primary/10 text-primary border-none text-[10px]">{t("agentProfiles.guardrails.sourceTemplate")}</Badge>
                         )}
                         {rule.source === "merchant_manual" && (
-                          <Badge variant="secondary" className="bg-green-500/10 text-success border-none text-[10px]">{t("agentProfiles.guardrails.sourceManual")}</Badge>
+                          <Badge variant="secondary" className="bg-success/10 text-success border-none text-[10px]">{t("agentProfiles.guardrails.sourceManual")}</Badge>
                         )}
                         {rule.source === "correction_auto" && (
-                          <Badge variant="secondary" className="bg-purple-500/10 text-primary border-none text-[10px]">{t("agentProfiles.guardrails.sourceLearning")}</Badge>
+                          <Badge variant="secondary" className="bg-primary/10 text-primary border-none text-[10px]">{t("agentProfiles.guardrails.sourceLearning")}</Badge>
                         )}
                       </div>
                     </div>
@@ -400,13 +400,13 @@ export default function AgentGuardrailsTab({
                         <td className="p-3 text-muted-foreground align-top whitespace-pre-wrap">{rule.action}</td>
                         <td className="p-3 text-center align-top whitespace-nowrap">
                           {rule.source === "template_default" && (
-                            <Badge variant="secondary" className="bg-blue-500/10 text-primary border-none">{t("agentProfiles.guardrails.sourceTemplate")}</Badge>
+                            <Badge variant="secondary" className="bg-primary/10 text-primary border-none">{t("agentProfiles.guardrails.sourceTemplate")}</Badge>
                           )}
                           {rule.source === "merchant_manual" && (
-                            <Badge variant="secondary" className="bg-green-500/10 text-success border-none">{t("agentProfiles.guardrails.sourceManual")}</Badge>
+                            <Badge variant="secondary" className="bg-success/10 text-success border-none">{t("agentProfiles.guardrails.sourceManual")}</Badge>
                           )}
                           {rule.source === "correction_auto" && (
-                            <Badge variant="secondary" className="bg-purple-500/10 text-primary border-none">{t("agentProfiles.guardrails.sourceLearning")}</Badge>
+                            <Badge variant="secondary" className="bg-primary/10 text-primary border-none">{t("agentProfiles.guardrails.sourceLearning")}</Badge>
                           )}
                         </td>
                         <td className="p-3 text-center align-top">
@@ -515,7 +515,7 @@ export default function AgentGuardrailsTab({
                 {t("agentProfiles.guardrails.conflictDesc")}
               </p>
               
-              <div className="bg-amber-500/5 border border-warning/20 rounded-lg p-3 flex flex-col gap-2">
+              <div className="bg-warning/5 border border-warning/20 rounded-lg p-3 flex flex-col gap-2">
                 <div className="flex flex-col gap-0.5">
                   <span className="font-bold text-warning dark:text-warning">{t("agentProfiles.guardrails.conflictOld")}</span>
                   <span className="text-muted-foreground whitespace-pre-wrap">{conflictWarning.conflictingRule.excuse}</span>
@@ -539,7 +539,7 @@ export default function AgentGuardrailsTab({
             </Button>
             <Button
               variant="destructive"
-              className="bg-amber-600 hover:bg-warning text-white"
+              className="bg-warning hover:bg-warning text-white"
               size="sm"
               onClick={() => handleSaveRule(true)}
               disabled={savingRule}

@@ -145,7 +145,7 @@ export const ExtraServicesTab: React.FC<ExtraServicesTabProps> = ({ authHeaders,
       <div className="border border-border dark:border-border rounded-lg overflow-hidden bg-white dark:bg-muted">
         <div className="overflow-x-auto">
           <table className="w-full text-right text-xs">
-            <thead className="bg-slate-50 dark:bg-muted text-muted-foreground border-b border-border dark:border-border">
+            <thead className="bg-muted dark:bg-muted text-muted-foreground border-b border-border dark:border-border">
               <tr>
                 <th className="p-2.5 font-medium">{isEn ? 'Code' : 'كود الخدمة'}</th>
                 <th className="p-2.5 font-medium">{isEn ? 'Service Name' : 'اسم الخدمة'}</th>
@@ -171,7 +171,7 @@ export const ExtraServicesTab: React.FC<ExtraServicesTabProps> = ({ authHeaders,
                 </tr>
               ) : (
                 services.map((svc) => (
-                  <tr key={svc.id} className="hover:bg-slate-50 dark:hover:bg-muted transition-colors">
+                  <tr key={svc.id} className="hover:hover:bg-muted dark:hover:bg-muted transition-colors">
                     <td className="p-2.5">
                       <span className="font-mono px-2 py-0.5 rounded bg-muted dark:bg-muted text-[11px] font-semibold text-foreground dark:text-muted-foreground border border-border dark:border-border">
                         {svc.code}
@@ -204,8 +204,8 @@ export const ExtraServicesTab: React.FC<ExtraServicesTabProps> = ({ authHeaders,
                       <span
                         className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium border ${
                           svc.isActive
-                            ? 'bg-emerald-50 dark:bg-success/30 text-success dark:text-success border-success dark:border-success'
-                            : 'bg-slate-100 dark:bg-muted text-foreground dark:text-muted-foreground border-border dark:border-border'
+                            ? 'bg-success/10 dark:bg-success/30 text-success dark:text-success border-success dark:border-success'
+                            : 'bg-muted dark:bg-muted text-foreground dark:text-muted-foreground border-border dark:border-border'
                         }`}
                       >
                         {svc.isActive ? (
@@ -237,8 +237,8 @@ export const ExtraServicesTab: React.FC<ExtraServicesTabProps> = ({ authHeaders,
                           onClick={() => handleToggleActive(svc)}
                           className={`p-1 rounded transition-colors ${
                             svc.isActive
-                              ? 'text-slate-400 hover:text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/20'
-                              : 'text-slate-400 hover:text-success hover:bg-success/10 dark:hover:bg-success/20'
+                              ? 'text-muted-foreground hover:text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/20'
+                              : 'text-muted-foreground hover:text-success hover:bg-success/10 dark:hover:bg-success/20'
                           }`}
                           title={svc.isActive ? (isEn ? 'Deactivate' : 'تعطيل') : (isEn ? 'Activate' : 'تفعيل')}
                         >

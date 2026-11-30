@@ -117,7 +117,7 @@ export const ServiceFormModal: React.FC<ServiceFormModalProps> = ({
               ? isEn ? 'Edit Extra Service' : 'تعديل الخدمة الإضافية'
               : isEn ? 'Add Extra Service' : 'إضافة خدمة إضافية جديدة'}
           </h3>
-          <button onClick={onClose} className="text-slate-400 hover:text-foreground dark:hover:text-muted-foreground">
+          <button onClick={onClose} className="text-muted-foreground hover:text-foreground dark:hover:text-muted-foreground">
             <X className="w-4 h-4" />
           </button>
         </div>

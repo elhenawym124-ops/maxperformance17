@@ -59,7 +59,7 @@ export const CreativeStudioTopBar: React.FC<CreativeStudioTopBarProps> = ({
               className={`px-2 py-1 text-[11px] font-bold rounded-md transition cursor-pointer ${
                 batchCount === cnt
                   ? "bg-white dark:bg-muted text-foreground dark:text-white shadow-xs"
-                  : "text-slate-500 hover:text-foreground"
+                  : "text-muted-foreground hover:text-foreground"
               }`}
               title={`توليد ${cnt} ${cnt === 1 ? "صورة" : "تنويعات"}`}
             >

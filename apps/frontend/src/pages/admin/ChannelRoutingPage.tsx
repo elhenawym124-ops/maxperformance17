@@ -372,7 +372,7 @@ export default function ChannelRoutingPage() {
     <div dir={isRtl ? "rtl" : "ltr"} className="p-6 space-y-6">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <div className="p-2 rounded-lg bg-primary dark:bg-primary/30">
+          <div className="p-2 rounded-lg bg-primary/10">
             <GitFork className="size-5 text-primary" />
           </div>
           <div>
@@ -398,7 +398,7 @@ export default function ChannelRoutingPage() {
         </Alert>
       )}
 
-      <Card className={agentPaused ? "border-amber-400" : ""}>
+      <Card className={agentPaused ? "border-warning" : ""}>
         <CardHeader className="pb-3">
           <div className="flex items-center justify-between">
             <div>
@@ -490,7 +490,7 @@ export default function ChannelRoutingPage() {
                         return (
                           <TableRow
                             key={`wa-session-${session.id}`}
-                            className={isDirty ? "bg-amber-50/60 dark:bg-warning/20" : ""}
+                            className={isDirty ? "bg-warning/60 dark:bg-warning/20" : ""}
                           >
                             <TableCell className="font-medium">
                               <div className="flex items-center gap-2.5">
@@ -509,7 +509,7 @@ export default function ChannelRoutingPage() {
                                     <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
                                       <span
                                         className={`size-2 rounded-full ${
-                                          isConnected ? "bg-emerald-500 shadow-[0_0_6px_rgba(16,185,129,0.5)]" : "bg-slate-400"
+                                          isConnected ? "bg-success shadow-[0_0_6px_rgba(16,185,129,0.5)]" : "bg-muted"
                                         }`}
                                       />
                                       {isConnected ? (isRtl ? "متصل" : "Connected") : (isRtl ? "غير متصل" : "Disconnected")}
@@ -556,7 +556,7 @@ export default function ChannelRoutingPage() {
                                   checked={session.autoReply !== false}
                                   onCheckedChange={(val) => handleSessionReplyToggle(session.id, val)}
                                 />
-                                <span className={`text-xs ${session.autoReply !== false ? "text-green-600" : "text-muted-foreground"}`}>
+                                <span className={`text-xs ${session.autoReply !== false ? "text-success" : "text-muted-foreground"}`}>
                                   {session.autoReply !== false ? t("aiHub.channelRouting.active") : t("aiHub.channelRouting.inactive")}
                                 </span>
                               </div>
@@ -576,7 +576,7 @@ export default function ChannelRoutingPage() {
                 const isModified = dirtyChannels.has(config.channel);
                 const desc = isRtl ? config.descriptionAr : (config.description || config.descriptionAr);
                 return (
-                  <TableRow key={config.channel} className={isModified ? "bg-amber-50/60 dark:bg-warning/20" : ""}>
+                  <TableRow key={config.channel} className={isModified ? "bg-warning/60 dark:bg-warning/20" : ""}>
                     <TableCell className="font-medium">
                       <div className="flex items-start gap-2.5">
                         <span className="text-lg leading-tight mt-0.5">{config.icon}</span>
@@ -634,7 +634,7 @@ export default function ChannelRoutingPage() {
                           checked={channelReply[config.channel] !== false}
                           onCheckedChange={(val) => handleChannelReplyToggle(config.channel, val)}
                         />
-                        <span className={`text-xs ${channelReply[config.channel] !== false ? "text-green-600" : "text-muted-foreground"}`}>
+                        <span className={`text-xs ${channelReply[config.channel] !== false ? "text-success" : "text-muted-foreground"}`}>
                           {channelReply[config.channel] !== false ? t("aiHub.channelRouting.active") : t("aiHub.channelRouting.inactive")}
                         </span>
                       </div>

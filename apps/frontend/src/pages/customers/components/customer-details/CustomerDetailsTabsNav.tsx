@@ -65,7 +65,7 @@ export const CustomerDetailsTabsNav: React.FC<CustomerDetailsTabsNavProps> = ({
               onClick={() => onTabChange(tab.key)}
               className={`flex items-center gap-2 px-4 sm:px-6 py-3.5 text-xs sm:text-sm font-medium border-b-2 whitespace-nowrap transition-all duration-150 active:scale-[0.98] ${
                 isActive
-                  ? "border-zinc-900 text-foreground dark:border-border dark:text-muted-foreground font-semibold"
+                  ? "border-border text-foreground dark:border-border dark:text-muted-foreground font-semibold"
                   : "border-transparent text-muted-foreground hover:text-foreground dark:text-muted-foreground dark:hover:text-muted-foreground hover:border-border dark:hover:border-border"
               }`}
             >

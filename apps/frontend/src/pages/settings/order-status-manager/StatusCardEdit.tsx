@@ -71,7 +71,7 @@ export function StatusCardEdit({
                 onClick={() => setEditingStatus({ ...editingStatus, color })}
                 className={`w-7 h-7 rounded-full border-2 transition-transform hover:scale-105 ${
                   editingStatus.color === color
-                    ? "border-gray-900 dark:border-white scale-110 shadow-xs"
+                    ? "border-border dark:border-white scale-110 shadow-xs"
                     : "border-transparent"
                 }`}
                 style={{ backgroundColor: color }}

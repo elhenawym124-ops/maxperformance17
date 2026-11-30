@@ -34,7 +34,7 @@ export const RatingThresholdsCard: React.FC<RatingThresholdsCardProps> = ({
 
       <div className="p-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {/* Excellent */}
-        <div className="bg-emerald-50/70 dark:bg-success/20 p-4 rounded-lg border border-success dark:border-success/50">
+        <div className="bg-success/70 dark:bg-success/20 p-4 rounded-lg border border-success dark:border-success/50">
           <div className="flex items-center gap-2 mb-2 text-success dark:text-success font-bold text-sm">
             <Star className="h-4 w-4 fill-success text-success" />
             ممتاز (Excellent)
@@ -60,7 +60,7 @@ export const RatingThresholdsCard: React.FC<RatingThresholdsCardProps> = ({
         </div>
 
         {/* Good */}
-        <div className="bg-sky-50/70 dark:bg-info/20 p-4 rounded-lg border border-info dark:border-info/50">
+        <div className="bg-info/70 dark:bg-info/20 p-4 rounded-lg border border-info dark:border-info/50">
           <div className="flex items-center gap-2 mb-2 text-info dark:text-info font-bold text-sm">
             <Star className="h-4 w-4 text-info" />
             جيد (Good)
@@ -86,7 +86,7 @@ export const RatingThresholdsCard: React.FC<RatingThresholdsCardProps> = ({
         </div>
 
         {/* Average */}
-        <div className="bg-amber-50/70 dark:bg-warning/20 p-4 rounded-lg border border-warning dark:border-warning/50">
+        <div className="bg-warning/70 dark:bg-warning/20 p-4 rounded-lg border border-warning dark:border-warning/50">
           <div className="flex items-center gap-2 mb-2 text-warning dark:text-warning font-bold text-sm">
             <Star className="h-4 w-4 text-warning" />
             متوسط (Average)
@@ -112,7 +112,7 @@ export const RatingThresholdsCard: React.FC<RatingThresholdsCardProps> = ({
         </div>
 
         {/* Min Orders */}
-        <div className="bg-slate-50 dark:bg-muted p-4 rounded-lg border border-border dark:border-border">
+        <div className="bg-muted dark:bg-muted p-4 rounded-lg border border-border dark:border-border">
           <div className="flex items-center gap-2 mb-2 text-foreground dark:text-muted-foreground font-bold text-sm">
             <Users className="h-4 w-4 text-foreground dark:text-muted-foreground" />
             الحد الأدنى للطلبات

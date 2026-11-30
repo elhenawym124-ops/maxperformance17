@@ -94,12 +94,12 @@ export const Step4Placements: React.FC<Step4PlacementsProps> = ({
             onClick={() => handleChange("placementType", "AUTOMATIC")}
             className={`p-4 border-2 rounded-xl text-center transition-all ${
               formData.placementType === "AUTOMATIC"
-                ? "border-blue-500 bg-primary/10 dark:bg-primary/40 shadow-xs"
-                : "border-gray-200 dark:border-border hover:border-border bg-card"
+                ? "border-primary bg-primary/10 dark:bg-primary/40 shadow-xs"
+                : "border-border dark:border-border hover:border-border bg-card"
             }`}
           >
             <Sparkles
-              className={`w-8 h-8 mx-auto mb-2 ${formData.placementType === "AUTOMATIC" ? "text-blue-500 dark:text-primary" : "text-gray-400"}`}
+              className={`w-8 h-8 mx-auto mb-2 ${formData.placementType === "AUTOMATIC" ? "text-primary dark:text-primary" : "text-muted-foreground"}`}
             />
             <div className="font-bold text-foreground text-sm">
               {isEn
@@ -131,12 +131,12 @@ export const Step4Placements: React.FC<Step4PlacementsProps> = ({
             }}
             className={`p-4 border-2 rounded-xl text-center transition-all ${
               formData.placementType === "MANUAL"
-                ? "border-blue-500 bg-primary/10 dark:bg-primary/40 shadow-xs"
-                : "border-gray-200 dark:border-border hover:border-border bg-card"
+                ? "border-primary bg-primary/10 dark:bg-primary/40 shadow-xs"
+                : "border-border dark:border-border hover:border-border bg-card"
             }`}
           >
             <Layout
-              className={`w-8 h-8 mx-auto mb-2 ${formData.placementType === "MANUAL" ? "text-blue-500 dark:text-primary" : "text-gray-400"}`}
+              className={`w-8 h-8 mx-auto mb-2 ${formData.placementType === "MANUAL" ? "text-primary dark:text-primary" : "text-muted-foreground"}`}
             />
             <div className="font-bold text-foreground text-sm">
               {isEn ? "Manual Placements" : "مواضع يدوية مخصصة"}
@@ -163,8 +163,8 @@ export const Step4Placements: React.FC<Step4PlacementsProps> = ({
                 onClick={() => handleDeviceModeChange("all")}
                 className={`py-2.5 px-3 rounded-lg border text-xs font-semibold flex items-center justify-center gap-1.5 transition-all ${
                   currentDeviceMode === "all"
-                    ? "border-blue-500 bg-primary/10 dark:bg-primary/40 text-primary dark:text-primary shadow-xs"
-                    : "border-gray-200 dark:border-border bg-card hover:border-border text-muted-foreground"
+                    ? "border-primary bg-primary/10 dark:bg-primary/40 text-primary dark:text-primary shadow-xs"
+                    : "border-border dark:border-border bg-card hover:border-border text-muted-foreground"
                 }`}
               >
                 <Monitor className="w-3.5 h-3.5" />
@@ -175,8 +175,8 @@ export const Step4Placements: React.FC<Step4PlacementsProps> = ({
                 onClick={() => handleDeviceModeChange("mobile")}
                 className={`py-2.5 px-3 rounded-lg border text-xs font-semibold flex items-center justify-center gap-1.5 transition-all ${
                   currentDeviceMode === "mobile"
-                    ? "border-blue-500 bg-primary/10 dark:bg-primary/40 text-primary dark:text-primary shadow-xs"
-                    : "border-gray-200 dark:border-border bg-card hover:border-border text-muted-foreground"
+                    ? "border-primary bg-primary/10 dark:bg-primary/40 text-primary dark:text-primary shadow-xs"
+                    : "border-border dark:border-border bg-card hover:border-border text-muted-foreground"
                 }`}
               >
                 <Smartphone className="w-3.5 h-3.5" />
@@ -187,8 +187,8 @@ export const Step4Placements: React.FC<Step4PlacementsProps> = ({
                 onClick={() => handleDeviceModeChange("desktop")}
                 className={`py-2.5 px-3 rounded-lg border text-xs font-semibold flex items-center justify-center gap-1.5 transition-all ${
                   currentDeviceMode === "desktop"
-                    ? "border-blue-500 bg-primary/10 dark:bg-primary/40 text-primary dark:text-primary shadow-xs"
-                    : "border-gray-200 dark:border-border bg-card hover:border-border text-muted-foreground"
+                    ? "border-primary bg-primary/10 dark:bg-primary/40 text-primary dark:text-primary shadow-xs"
+                    : "border-border dark:border-border bg-card hover:border-border text-muted-foreground"
                 }`}
               >
                 <Laptop className="w-3.5 h-3.5" />
@@ -212,8 +212,8 @@ export const Step4Placements: React.FC<Step4PlacementsProps> = ({
                     onClick={() => handleTogglePlatform(platform.id)}
                     className={`p-2.5 rounded-lg border text-xs font-medium flex items-center justify-between transition-all ${
                       active
-                        ? "border-blue-400 dark:border-primary bg-card shadow-xs text-foreground"
-                        : "border-gray-200 dark:border-border bg-muted dark:bg-muted text-muted-foreground/80 opacity-60"
+                        ? "border-primary dark:border-primary bg-card shadow-xs text-foreground"
+                        : "border-border dark:border-border bg-muted dark:bg-muted text-muted-foreground/80 opacity-60"
                     }`}
                   >
                     <div className="flex items-center gap-2">
@@ -231,7 +231,7 @@ export const Step4Placements: React.FC<Step4PlacementsProps> = ({
           <div>
             <div className="flex items-center justify-between mb-3">
               <label className="block text-sm font-semibold text-foreground dark:text-muted-foreground">
-                {isEn ? "Specific Placements" : "المواضع المحددة"} <span className="text-red-500">*</span>
+                {isEn ? "Specific Placements" : "المواضع المحددة"} <span className="text-destructive">*</span>
               </label>
               <div className="flex items-center gap-2">
                 <button
@@ -241,7 +241,7 @@ export const Step4Placements: React.FC<Step4PlacementsProps> = ({
                 >
                   {isEn ? "Select All" : "تحديد الكل"}
                 </button>
-                <span className="text-gray-300 dark:text-foreground">|</span>
+                <span className="text-muted-foreground dark:text-foreground">|</span>
                 <button
                   type="button"
                   onClick={() => handleChange("placements", [])}
@@ -262,14 +262,14 @@ export const Step4Placements: React.FC<Step4PlacementsProps> = ({
                     onClick={() => toggleArrayValue("placements", placement.id)}
                     className={`flex items-center justify-between p-3 border rounded-xl transition-all ${isEn ? "text-left" : "text-right"} ${
                       isSelected
-                        ? "border-blue-500 bg-primary/70 dark:bg-primary/40 shadow-xs"
-                        : "border-gray-200 dark:border-border hover:border-border bg-card"
+                        ? "border-primary bg-primary/70 dark:bg-primary/40 shadow-xs"
+                        : "border-border dark:border-border hover:border-border bg-card"
                     }`}
                   >
                     <div className="flex items-center gap-2.5">
                       <div
                         className={
-                          isSelected ? "text-blue-600 dark:text-primary" : "text-gray-400"
+                          isSelected ? "text-primary dark:text-primary" : "text-muted-foreground"
                         }
                       >
                         {placement.icon}
@@ -348,7 +348,7 @@ export const Step4Placements: React.FC<Step4PlacementsProps> = ({
               id: "STANDARD",
               title: isEn ? "Standard Inventory" : "المخزون القياسي (Standard)",
               badge: isEn ? "Recommended" : "موصى به",
-              badgeColor: "bg-emerald-100 dark:bg-success/60 text-success dark:text-success",
+              badgeColor: "bg-success dark:bg-success/60 text-success dark:text-success",
               desc: isEn
                 ? "Moderate balance between brand safety and broad reach. Excludes excessively explicit or controversial content."
                 : "توازن معتدل بين أمان العلامة التجارية والوصول الجماهيري الواسع. يستبعد المحتوى الصريح والجدلي للغاية.",
@@ -357,7 +357,7 @@ export const Step4Placements: React.FC<Step4PlacementsProps> = ({
               id: "FULL",
               title: isEn ? "Expanded Inventory" : "المخزون الكامل (Expanded)",
               badge: isEn ? "Max Reach" : "أقصى وصول",
-              badgeColor: "bg-blue-100 dark:bg-primary/60 text-primary dark:text-primary",
+              badgeColor: "bg-primary dark:bg-primary/60 text-primary dark:text-primary",
               desc: isEn
                 ? "Maximum reach at the lowest possible cost. Suitable when content sensitivity is not a top concern."
                 : "أعلى نسبة وصول بأقل تكلفة ممكنة، مناسب عندما لا تكون حساسية المحتوى أولوية قصوى.",
@@ -366,7 +366,7 @@ export const Step4Placements: React.FC<Step4PlacementsProps> = ({
               id: "LIMITED",
               title: isEn ? "Limited Inventory" : "المخزون المحدود (Limited)",
               badge: isEn ? "Max Protection" : "أقصى حماية",
-              badgeColor: "bg-amber-100 dark:bg-warning/60 text-warning dark:text-warning",
+              badgeColor: "bg-warning dark:bg-warning/60 text-warning dark:text-warning",
               desc: isEn
                 ? "Highest level of protection for sensitive corporate brands. Excludes any content with strong language or sensitive topics."
                 : "أعلى درجات الحماية والحذر للعلامات التجارية الكبرى. يستبعد أي محتوى يحتوي على لغة قوية أو مواضيع حساسة.",
@@ -380,8 +380,8 @@ export const Step4Placements: React.FC<Step4PlacementsProps> = ({
                 onClick={() => handleChange("inventoryFilter", tier.id)}
                 className={`p-3 rounded-xl border ${isEn ? "text-left" : "text-right"} transition-all flex flex-col justify-between ${
                   isSelected
-                    ? "border-emerald-500 bg-success/50 dark:bg-success/30 shadow-xs"
-                    : "border-gray-200 dark:border-border bg-card hover:border-border"
+                    ? "border-success bg-success/50 dark:bg-success/30 shadow-xs"
+                    : "border-border dark:border-border bg-card hover:border-border"
                 }`}
               >
                 <div>
@@ -396,7 +396,7 @@ export const Step4Placements: React.FC<Step4PlacementsProps> = ({
                 <div className="mt-3 flex items-center justify-end">
                   <div
                     className={`w-4 h-4 rounded-full border flex items-center justify-center ${
-                      isSelected ? "border-emerald-600 bg-success text-white" : "border-border"
+                      isSelected ? "border-success bg-success text-white" : "border-border"
                     }`}
                   >
                     {isSelected && <div className="w-1.5 h-1.5 rounded-full bg-white" />}

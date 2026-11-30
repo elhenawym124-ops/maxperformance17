@@ -326,7 +326,7 @@ export default function WorkflowPage() {
                             title={row.deliveredWithoutReport ? "إلغاء التسليم بدون تقرير" : "تسليم بدون تقرير"}
                             className={`p-1 rounded-lg border transition-colors ${
                               row.deliveredWithoutReport
-                                ? "bg-amber-500/10 text-warning dark:text-warning border-warning/20"
+                                ? "bg-warning/10 text-warning dark:text-warning border-warning/20"
                                 : "bg-muted text-muted-foreground border-border/70 hover:bg-muted/80"
                             }`}
                           >
@@ -340,7 +340,7 @@ export default function WorkflowPage() {
                             title={row.resultDelivered ? "إلغاء تسليم النتيجة" : "تسليم النتيجة"}
                             className={`p-1 rounded-lg border transition-colors ${
                               row.resultDelivered
-                                ? "bg-teal-500/10 text-success dark:text-success border-success/20"
+                                ? "bg-success/10 text-success dark:text-success border-success/20"
                                 : "bg-muted text-muted-foreground border-border/70 hover:bg-muted/80"
                             }`}
                           >

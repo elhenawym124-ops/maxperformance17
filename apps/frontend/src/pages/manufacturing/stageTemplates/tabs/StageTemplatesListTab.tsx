@@ -200,7 +200,7 @@ export const StageTemplatesListTab: React.FC<StageTemplatesListTabProps> = ({
                         <span
                           className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold ${
                             t.executionEntity === 'EXTERNAL'
-                              ? 'bg-amber-500/10 text-warning dark:text-warning border border-warning/20'
+                              ? 'bg-warning/10 text-warning dark:text-warning border border-warning/20'
                               : 'bg-primary/10 text-primary border border-primary/20'
                           }`}
                         >
@@ -230,8 +230,8 @@ export const StageTemplatesListTab: React.FC<StageTemplatesListTabProps> = ({
                       <span
                         className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold ${
                           t.isActive
-                            ? 'bg-emerald-500/10 text-success dark:text-success'
-                            : 'bg-rose-500/10 text-destructive dark:text-destructive'
+                            ? 'bg-success/10 text-success dark:text-success'
+                            : 'bg-destructive/10 text-destructive dark:text-destructive'
                         }`}
                       >
                         {t.isActive ? 'نشط' : 'معطل'}
@@ -251,8 +251,8 @@ export const StageTemplatesListTab: React.FC<StageTemplatesListTabProps> = ({
                           title={t.isActive ? 'تعطيل القالب' : 'إعادة تفعيل القالب'}
                           className={`p-1 rounded transition ${
                             t.isActive
-                              ? 'text-rose-500 hover:bg-destructive/10'
-                              : 'text-emerald-600 hover:bg-success/10'
+                              ? 'text-destructive hover:bg-destructive/10'
+                              : 'text-success hover:bg-success/10'
                           }`}
                         >
                           <Power className="w-3.5 h-3.5" />

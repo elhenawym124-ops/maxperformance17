@@ -264,7 +264,7 @@ export const ShippingReportsPage: React.FC = () => {
                 className={`px-3 py-1 rounded-md font-medium transition active:scale-95 ${
                   preset === p.id
                     ? 'bg-white dark:bg-muted text-primary dark:text-white shadow-xs font-semibold'
-                    : 'text-slate-600 dark:text-muted-foreground hover:text-foreground dark:hover:text-muted-foreground'
+                    : 'text-foreground dark:text-muted-foreground hover:text-foreground dark:hover:text-muted-foreground'
                 }`}
               >
                 {p.label}
@@ -344,7 +344,7 @@ export const ShippingReportsPage: React.FC = () => {
                     : 'border-transparent text-muted-foreground hover:text-foreground dark:hover:text-muted-foreground'
                 }`}
               >
-                <Icon className={`w-4 h-4 ${isActive ? 'text-primary' : 'text-slate-400'}`} />
+                <Icon className={`w-4 h-4 ${isActive ? 'text-primary' : 'text-muted-foreground'}`} />
                 <span>{tab.label}</span>
               </button>
             );

@@ -56,7 +56,7 @@ export const CheckoutDiscountsSection: React.FC<CheckoutDiscountsSectionProps> =
           </button>
         </div>
       ) : (
-        <div className="bg-blue-50 dark:bg-primary/20 border border-primary dark:border-primary rounded-lg p-3">
+        <div className="bg-primary/10 dark:bg-primary/20 border border-primary dark:border-primary rounded-lg p-3">
           <div className="flex justify-between items-center">
             <div>
               <span className="text-sm font-medium text-primary dark:text-primary">
@@ -68,7 +68,7 @@ export const CheckoutDiscountsSection: React.FC<CheckoutDiscountsSectionProps> =
             </div>
             <button
               onClick={onRemoveCoupon}
-              className="text-red-500 dark:text-destructive hover:text-destructive dark:hover:text-destructive"
+              className="text-destructive dark:text-destructive hover:text-destructive dark:hover:text-destructive"
             >
               <XMarkIcon className="w-4 h-4" />
             </button>

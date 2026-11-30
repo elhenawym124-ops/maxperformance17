@@ -60,15 +60,15 @@ const shiftDate = (dateStr: string, days: number): string => {
 };
 
 const BLOCK_COLORS: Record<string, string> = {
-  pending: "bg-amber-500/15 border-warning/30 text-warning dark:text-warning",
-  confirmed: "bg-emerald-500/15 border-success/30 text-success dark:text-success",
-  checked_in: "bg-blue-500/15 border-primary/30 text-primary dark:text-primary",
-  procedure_started: "bg-indigo-500/15 border-primary/30 text-primary dark:text-primary",
-  procedure_completed: "bg-violet-500/15 border-primary/30 text-primary dark:text-primary",
-  checked_out: "bg-teal-500/15 border-success/30 text-success dark:text-success",
-  completed: "bg-blue-500/15 border-primary/30 text-primary dark:text-primary",
-  cancelled: "bg-rose-500/15 border-destructive/30 text-destructive dark:text-destructive",
-  missed: "bg-orange-500/15 border-warning/30 text-warning dark:text-warning",
+  pending: "bg-warning/15 border-warning/30 text-warning dark:text-warning",
+  confirmed: "bg-success/15 border-success/30 text-success dark:text-success",
+  checked_in: "bg-primary/15 border-primary/30 text-primary dark:text-primary",
+  procedure_started: "bg-primary/15 border-primary/30 text-primary dark:text-primary",
+  procedure_completed: "bg-primary/15 border-primary/30 text-primary dark:text-primary",
+  checked_out: "bg-success/15 border-success/30 text-success dark:text-success",
+  completed: "bg-primary/15 border-primary/30 text-primary dark:text-primary",
+  cancelled: "bg-destructive/15 border-destructive/30 text-destructive dark:text-destructive",
+  missed: "bg-warning/15 border-warning/30 text-warning dark:text-warning",
   no_show: "bg-muted border-border/70 text-muted-foreground",
 };
 

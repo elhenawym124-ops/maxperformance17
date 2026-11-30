@@ -204,8 +204,8 @@ export function useAdDetails() {
 
   const performanceSourceClass =
     details?.meta?.performanceSource === "META"
-      ? "border-emerald-200 bg-success/10 text-success"
-      : "border-slate-200 bg-muted text-foreground";
+      ? "border-success bg-success/10 text-success"
+      : "border-border bg-muted text-foreground";
 
   const bestSibling = useMemo(() => {
     const siblings = details?.siblingAds || [];

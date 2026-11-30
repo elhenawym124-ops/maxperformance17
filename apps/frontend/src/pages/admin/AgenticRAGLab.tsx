@@ -217,7 +217,7 @@ const AgenticRAGLab: React.FC<AgenticRAGLabProps> = ({ companyId }) => {
 
       {/* Notifications */}
       {error && (
-        <div className="bg-red-50 dark:bg-destructive/20 border border-destructive dark:border-destructive/50 text-destructive dark:text-destructive rounded-xl p-4 mb-6 flex justify-between items-center text-sm">
+        <div className="bg-destructive/10 dark:bg-destructive/20 border border-destructive dark:border-destructive/50 text-destructive dark:text-destructive rounded-xl p-4 mb-6 flex justify-between items-center text-sm">
           <div className="flex items-center gap-2">
             <AlertTriangle className="size-4 flex-shrink-0" />
             <span>{error}</span>
@@ -228,7 +228,7 @@ const AgenticRAGLab: React.FC<AgenticRAGLabProps> = ({ companyId }) => {
         </div>
       )}
       {notice && (
-        <div className="bg-emerald-50 dark:bg-success/20 border border-success dark:border-success/50 text-success dark:text-success rounded-xl p-4 mb-6 flex justify-between items-center text-sm">
+        <div className="bg-success/10 dark:bg-success/20 border border-success dark:border-success/50 text-success dark:text-success rounded-xl p-4 mb-6 flex justify-between items-center text-sm">
           <div className="flex items-center gap-2">
             <CheckCircle2 className="size-4 flex-shrink-0" />
             <span>{notice}</span>
@@ -247,7 +247,7 @@ const AgenticRAGLab: React.FC<AgenticRAGLabProps> = ({ companyId }) => {
             onClick={() => handleTabChange(idx + 1)}
             className={`px-4 py-2 text-sm font-semibold border-b-2 transition-all whitespace-nowrap ${
               tabIndex === idx + 1
-                ? "border-indigo-600 text-primary dark:border-primary"
+                ? "border-primary text-primary dark:border-primary"
                 : "border-transparent text-muted-foreground dark:text-muted-foreground hover:text-foreground dark:hover:text-muted-foreground"
             }`}
           >
@@ -303,7 +303,7 @@ const AgenticRAGLab: React.FC<AgenticRAGLabProps> = ({ companyId }) => {
             <div className="overflow-x-auto rounded-xl border border-border dark:border-border">
               <table className="w-full text-sm text-left border-collapse">
                 <thead>
-                  <tr className="bg-slate-50 dark:bg-muted border-b border-border dark:border-border text-xs font-semibold text-muted-foreground uppercase">
+                  <tr className="bg-muted dark:bg-muted border-b border-border dark:border-border text-xs font-semibold text-muted-foreground uppercase">
                     <th className="px-4 py-3">{tr("agenticRagLab.embeddings.products.product")}</th>
                     <th className="px-4 py-3">{tr("agenticRagLab.embeddings.products.sku")}</th>
                     <th className="px-4 py-3">{tr("agenticRagLab.embeddings.products.status")}</th>
@@ -321,7 +321,7 @@ const AgenticRAGLab: React.FC<AgenticRAGLabProps> = ({ companyId }) => {
                     </tr>
                   ) : (
                     products.map((product) => (
-                      <tr key={product.id} className="hover:bg-slate-50/50 dark:hover:bg-muted">
+                      <tr key={product.id} className="hover:hover:bg-muted dark:hover:bg-muted">
                         <td className="px-4 py-3.5">
                           <div className="flex items-center gap-2.5">
                             {product.mainImage ? (
@@ -378,7 +378,7 @@ const AgenticRAGLab: React.FC<AgenticRAGLabProps> = ({ companyId }) => {
 
             {/* Pagination */}
             <div className="flex justify-between items-center pt-2 text-xs">
-              <span className="text-slate-500">
+              <span className="text-muted-foreground">
                 {tr("agenticRagLab.embeddings.products.showing", { from: productsOffset + 1, to: Math.min(productsOffset + 50, productsTotal), total: productsTotal })}
               </span>
               <div className="flex gap-2">
@@ -435,7 +435,7 @@ const AgenticRAGLab: React.FC<AgenticRAGLabProps> = ({ companyId }) => {
           <div className="overflow-x-auto rounded-xl border border-border dark:border-border">
             <table className="w-full text-sm text-left border-collapse">
               <thead>
-                <tr className="bg-slate-50 dark:bg-muted border-b border-border dark:border-border text-xs font-semibold text-muted-foreground uppercase">
+                <tr className="bg-muted dark:bg-muted border-b border-border dark:border-border text-xs font-semibold text-muted-foreground uppercase">
                   <th className="px-4 py-3">{tr("agenticRagLab.embeddings.faqs.id")}</th>
                   <th className="px-4 py-3">{tr("agenticRagLab.embeddings.faqs.question")}</th>
                   <th className="px-4 py-3">{tr("agenticRagLab.embeddings.faqs.category")}</th>
@@ -452,7 +452,7 @@ const AgenticRAGLab: React.FC<AgenticRAGLabProps> = ({ companyId }) => {
                   </tr>
                 ) : (
                   faqItems.map((item) => (
-                    <tr key={item.id} className="hover:bg-slate-50/50 dark:hover:bg-muted">
+                    <tr key={item.id} className="hover:hover:bg-muted dark:hover:bg-muted">
                       <td className="px-4 py-3 text-xs text-muted-foreground font-mono">{item.id.slice(0, 8)}</td>
                       <td className="px-4 py-3 text-xs font-semibold text-foreground dark:text-muted-foreground">{item.question}</td>
                       <td className="px-4 py-3">
@@ -504,7 +504,7 @@ const AgenticRAGLab: React.FC<AgenticRAGLabProps> = ({ companyId }) => {
           <div className="overflow-x-auto rounded-xl border border-border dark:border-border">
             <table className="w-full text-sm text-left border-collapse">
               <thead>
-                <tr className="bg-slate-50 dark:bg-muted border-b border-border dark:border-border text-xs font-semibold text-muted-foreground uppercase">
+                <tr className="bg-muted dark:bg-muted border-b border-border dark:border-border text-xs font-semibold text-muted-foreground uppercase">
                   <th className="px-4 py-3">{tr("agenticRagLab.embeddings.policies.title")}</th>
                   <th className="px-4 py-3">{tr("agenticRagLab.embeddings.policies.category")}</th>
                   <th className="px-4 py-3">{tr("agenticRagLab.embeddings.policies.status")}</th>
@@ -522,7 +522,7 @@ const AgenticRAGLab: React.FC<AgenticRAGLabProps> = ({ companyId }) => {
                   </tr>
                 ) : (
                   policyItems.map((item) => (
-                    <tr key={item.id} className="hover:bg-slate-50/50 dark:hover:bg-muted">
+                    <tr key={item.id} className="hover:hover:bg-muted dark:hover:bg-muted">
                       <td className="px-4 py-3 text-xs font-semibold text-foreground dark:text-muted-foreground">{item.title}</td>
                       <td className="px-4 py-3">
                         <Badge variant="outline" className="text-[10px]">{item.category}</Badge>

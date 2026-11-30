@@ -293,14 +293,14 @@ const AffiliateProductsVisibility: React.FC = () => {
   };
 
   return (
-    <div className={`min-h-screen ${isDark ? "bg-gray-900" : "bg-gray-50"} p-6`}>
+    <div className={`min-h-screen ${isDark ? "bg-muted" : "bg-muted"} p-6`}>
       <div className="w-full space-y-6">
         {/* Header */}
         <div>
-          <h1 className={`text-2xl font-bold ${isDark ? "text-white" : "text-gray-900"}`}>
+          <h1 className={`text-2xl font-bold ${isDark ? "text-white" : "text-foreground"}`}>
             إدارة ظهور المنتجات للمسوقين
           </h1>
-          <p className={`text-sm ${isDark ? "text-gray-400" : "text-gray-500"} mt-1`}>
+          <p className={`text-sm ${isDark ? "text-muted-foreground" : "text-muted-foreground"} mt-1`}>
             تحكم في المنتجات التي تظهر للمسوقين، هامش الربح، وظهور المنتجات لمجموعات محددة
           </p>
         </div>
@@ -308,21 +308,21 @@ const AffiliateProductsVisibility: React.FC = () => {
         {/* Stats */}
         <div className="grid grid-cols-3 gap-4">
           {[
-            { label: "إجمالي المنتجات", value: stats.total, color: "bg-blue-500" },
-            { label: "مفعل لها Markup", value: stats.markupEnabled, color: "bg-emerald-500" },
-            { label: "مخفية عن المسوقين", value: stats.hidden, color: "bg-red-500" },
+            { label: "إجمالي المنتجات", value: stats.total, color: "bg-primary" },
+            { label: "مفعل لها Markup", value: stats.markupEnabled, color: "bg-success" },
+            { label: "مخفية عن المسوقين", value: stats.hidden, color: "bg-destructive" },
           ].map((stat) => (
             <div
               key={stat.label}
-              className={`rounded-xl border p-4 ${isDark ? "bg-gray-800 border-border" : "bg-white border-border"} shadow-sm`}
+              className={`rounded-xl border p-4 ${isDark ? "bg-muted border-border" : "bg-white border-border"} shadow-sm`}
             >
               <div className="flex items-center gap-3">
                 <div className={`w-10 h-10 ${stat.color} rounded-xl flex items-center justify-center`}>
                   <ShoppingBagIcon className="h-5 w-5 text-white" />
                 </div>
                 <div>
-                  <p className={`text-xs ${isDark ? "text-gray-400" : "text-gray-500"}`}>{stat.label}</p>
-                  <p className={`text-xl font-bold ${isDark ? "text-white" : "text-gray-900"}`}>{stat.value}</p>
+                  <p className={`text-xs ${isDark ? "text-muted-foreground" : "text-muted-foreground"}`}>{stat.label}</p>
+                  <p className={`text-xl font-bold ${isDark ? "text-white" : "text-foreground"}`}>{stat.value}</p>
                 </div>
               </div>
             </div>
@@ -338,7 +338,7 @@ const AffiliateProductsVisibility: React.FC = () => {
               placeholder="ابحث عن منتج..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className={`w-full pe-10 ps-4 py-3 rounded-xl border ${isDark ? "bg-gray-800 border-border text-white" : "bg-white border-border text-foreground"} outline-none focus:ring-2 focus:ring-primary`}
+              className={`w-full pe-10 ps-4 py-3 rounded-xl border ${isDark ? "bg-muted border-border text-white" : "bg-white border-border text-foreground"} outline-none focus:ring-2 focus:ring-primary`}
             />
           </div>
         </div>
@@ -355,11 +355,11 @@ const AffiliateProductsVisibility: React.FC = () => {
           <div
             className={`rounded-xl border p-4 shadow-md backdrop-blur-sm flex items-center justify-between flex-wrap gap-3 ${
               isDark
-                ? "bg-indigo-900/30 border-primary/50"
-                : "bg-indigo-50/80 border-primary"
+                ? "bg-primary/30 border-primary/50"
+                : "bg-primary/80 border-primary"
             }`}
           >
-            <span className={`text-sm font-medium ${isDark ? "text-indigo-200" : "text-indigo-800"}`}>
+            <span className={`text-sm font-medium ${isDark ? "text-primary" : "text-primary"}`}>
               تم تحديد {selectedIds.size} منتج
             </span>
             <div className="flex gap-2 flex-wrap">
@@ -391,8 +391,8 @@ const AffiliateProductsVisibility: React.FC = () => {
                 onClick={() => setSelectedIds(new Set())}
                 className={`flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold border ${
                   isDark
-                    ? "border-gray-600 text-muted-foreground hover:bg-muted"
-                    : "border-gray-200 text-foreground hover:bg-muted"
+                    ? "border-border text-muted-foreground hover:bg-muted"
+                    : "border-border text-foreground hover:bg-muted"
                 }`}
               >
                 <XMarkIcon className="h-4 w-4" /> إلغاء
@@ -404,8 +404,8 @@ const AffiliateProductsVisibility: React.FC = () => {
         {/* Empty State */}
         {!loading && products.length === 0 && (
           <div className="text-center py-20">
-            <ShoppingBagIcon className={`h-16 w-16 mx-auto mb-4 ${isDark ? "text-gray-700" : "text-gray-300"}`} />
-            <p className={`text-lg ${isDark ? "text-gray-400" : "text-gray-500"}`}>
+            <ShoppingBagIcon className={`h-16 w-16 mx-auto mb-4 ${isDark ? "text-foreground" : "text-muted-foreground"}`} />
+            <p className={`text-lg ${isDark ? "text-muted-foreground" : "text-muted-foreground"}`}>
               {search ? "لا توجد منتجات مطابقة للبحث" : "لا توجد منتجات بعد"}
             </p>
           </div>
@@ -413,10 +413,10 @@ const AffiliateProductsVisibility: React.FC = () => {
 
         {/* Table */}
         {!loading && products.length > 0 && (
-          <div className={`rounded-xl border overflow-hidden ${isDark ? "bg-gray-800 border-border" : "bg-white border-border"} shadow-sm`}>
+          <div className={`rounded-xl border overflow-hidden ${isDark ? "bg-muted border-border" : "bg-white border-border"} shadow-sm`}>
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
-                <thead className={isDark ? "bg-gray-900" : "bg-gray-50"}>
+                <thead className={isDark ? "bg-muted" : "bg-muted"}>
                   <tr>
                     <th className="p-3 text-right">
                       <input
@@ -426,35 +426,35 @@ const AffiliateProductsVisibility: React.FC = () => {
                         className="h-4 w-4 text-primary rounded border-border focus:ring-primary"
                       />
                     </th>
-                    <th className={`p-3 text-right font-medium ${isDark ? "text-gray-300" : "text-gray-700"}`}>
+                    <th className={`p-3 text-right font-medium ${isDark ? "text-muted-foreground" : "text-foreground"}`}>
                       المنتج
                     </th>
-                    <th className={`p-3 text-right font-medium ${isDark ? "text-gray-300" : "text-gray-700"}`}>
+                    <th className={`p-3 text-right font-medium ${isDark ? "text-muted-foreground" : "text-foreground"}`}>
                       السعر
                     </th>
-                    <th className={`p-3 text-center font-medium ${isDark ? "text-gray-300" : "text-gray-700"}`}>
+                    <th className={`p-3 text-center font-medium ${isDark ? "text-muted-foreground" : "text-foreground"}`}>
                       Markup
                     </th>
-                    <th className={`p-3 text-center font-medium ${isDark ? "text-gray-300" : "text-gray-700"}`}>
+                    <th className={`p-3 text-center font-medium ${isDark ? "text-muted-foreground" : "text-foreground"}`}>
                       الظهور للمسوقين
                     </th>
-                    <th className={`p-3 text-center font-medium ${isDark ? "text-gray-300" : "text-gray-700"}`}>
+                    <th className={`p-3 text-center font-medium ${isDark ? "text-muted-foreground" : "text-foreground"}`}>
                       مسوقين محددين
                     </th>
                   </tr>
                 </thead>
-                <tbody className={`divide-y ${isDark ? "divide-gray-700" : "divide-gray-100"}`}>
+                <tbody className={`divide-y ${isDark ? "divide-border" : "divide-border"}`}>
                   {products.map((product) => {
                     const isSaving = savingId === product.id;
                     const visibleIds = parseAffiliateIds(product.affiliateVisibleAffiliateIds);
                     return (
                       <tr
                         key={product.id}
-                        className={`${isDark ? "hover:bg-gray-700/50" : "hover:bg-gray-50"} transition-colors ${
+                        className={`${isDark ? "hover:hover:bg-muted" : "hover:hover:bg-muted"} transition-colors ${
                           selectedIds.has(product.id)
                             ? isDark
-                              ? "bg-indigo-900/20"
-                              : "bg-indigo-50/50"
+                              ? "bg-primary/20"
+                              : "bg-primary/50"
                             : ""
                         }`}
                       >
@@ -473,12 +473,12 @@ const AffiliateProductsVisibility: React.FC = () => {
                               alt={product.name}
                               className="w-10 h-10 rounded-lg object-cover bg-muted"
                             />
-                            <span className={`font-medium truncate max-w-[200px] ${isDark ? "text-white" : "text-gray-900"}`}>
+                            <span className={`font-medium truncate max-w-[200px] ${isDark ? "text-white" : "text-foreground"}`}>
                               {product.name}
                             </span>
                           </div>
                         </td>
-                        <td className={`p-3 ${isDark ? "text-gray-300" : "text-gray-700"}`}>
+                        <td className={`p-3 ${isDark ? "text-muted-foreground" : "text-foreground"}`}>
                           {formatPrice(product.price)}
                         </td>
                         <td className="p-3 text-center">
@@ -487,8 +487,8 @@ const AffiliateProductsVisibility: React.FC = () => {
                             disabled={isSaving}
                             className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold transition-all ${
                               product.allowAffiliateMarkup
-                                ? "bg-emerald-100 text-success dark:bg-success/50 dark:text-success"
-                                : "bg-gray-100 text-muted-foreground dark:bg-muted dark:text-muted-foreground"
+                                ? "bg-success text-success dark:bg-success/50 dark:text-success"
+                                : "bg-muted text-muted-foreground dark:bg-muted dark:text-muted-foreground"
                             }`}
                           >
                             {product.allowAffiliateMarkup ? (
@@ -508,7 +508,7 @@ const AffiliateProductsVisibility: React.FC = () => {
                             disabled={isSaving}
                             className={`text-xs rounded-lg border px-2 py-1 outline-none ${
                               isDark
-                                ? "bg-gray-700 border-border text-muted-foreground"
+                                ? "bg-muted border-border text-muted-foreground"
                                 : "bg-white border-border text-foreground"
                             }`}
                           >
@@ -524,15 +524,15 @@ const AffiliateProductsVisibility: React.FC = () => {
                               disabled={isSaving}
                               className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold border ${
                                 isDark
-                                  ? "border-indigo-500/50 text-primary hover:bg-primary/30"
-                                  : "border-indigo-200 text-primary hover:bg-primary/10"
+                                  ? "border-primary/50 text-primary hover:bg-primary/30"
+                                  : "border-primary text-primary hover:bg-primary/10"
                               }`}
                             >
                               <AdjustmentsHorizontalIcon className="h-3.5 w-3.5" />
                               {visibleIds.length} مسوق
                             </button>
                           ) : (
-                            <span className={`text-xs ${isDark ? "text-gray-500" : "text-gray-400"}`}>—</span>
+                            <span className={`text-xs ${isDark ? "text-muted-foreground" : "text-muted-foreground"}`}>—</span>
                           )}
                         </td>
                       </tr>
@@ -544,8 +544,8 @@ const AffiliateProductsVisibility: React.FC = () => {
 
             {/* Pagination */}
             {totalPages > 1 && (
-              <div className={`flex items-center justify-between px-4 py-3 border-t ${isDark ? "border-gray-700" : "border-gray-100"}`}>
-                <span className={`text-xs ${isDark ? "text-gray-400" : "text-gray-500"}`}>
+              <div className={`flex items-center justify-between px-4 py-3 border-t ${isDark ? "border-border" : "border-border"}`}>
+                <span className={`text-xs ${isDark ? "text-muted-foreground" : "text-muted-foreground"}`}>
                   الصفحة {page} من {totalPages} ({total} منتج)
                 </span>
                 <div className="flex gap-2">
@@ -553,7 +553,7 @@ const AffiliateProductsVisibility: React.FC = () => {
                     onClick={() => setPage((p) => Math.max(1, p - 1))}
                     disabled={page <= 1}
                     className={`px-3 py-1 rounded-lg text-xs font-bold border ${
-                      isDark ? "border-gray-600 text-muted-foreground" : "border-gray-200 text-foreground"
+                      isDark ? "border-border text-muted-foreground" : "border-border text-foreground"
                     } disabled:opacity-40`}
                   >
                     السابق
@@ -562,7 +562,7 @@ const AffiliateProductsVisibility: React.FC = () => {
                     onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
                     disabled={page >= totalPages}
                     className={`px-3 py-1 rounded-lg text-xs font-bold border ${
-                      isDark ? "border-gray-600 text-muted-foreground" : "border-gray-200 text-foreground"
+                      isDark ? "border-border text-muted-foreground" : "border-border text-foreground"
                     } disabled:opacity-40`}
                   >
                     التالي

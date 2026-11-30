@@ -49,44 +49,44 @@ interface MatrixData {
 const KIND_META: { [K in MatrixKind]: { label: string; cell: string; dot: string; color: string } } = {
   invalid: {
     label: "غير مسموح",
-    cell: "bg-red-50 text-destructive border-destructive hover:bg-destructive dark:bg-destructive/40 dark:text-destructive dark:border-destructive/60 dark:hover:bg-destructive/30",
-    dot: "bg-red-500",
+    cell: "bg-destructive/10 text-destructive border-destructive hover:bg-destructive dark:bg-destructive/40 dark:text-destructive dark:border-destructive/60 dark:hover:bg-destructive/30",
+    dot: "bg-destructive",
     color: "#EF4444",
   },
   backward: {
     label: "تراجع",
-    cell: "bg-orange-50 text-warning border-warning hover:bg-warning dark:bg-warning/40 dark:text-warning dark:border-warning/60 dark:hover:bg-warning/30",
-    dot: "bg-orange-500",
+    cell: "bg-warning/10 text-warning border-warning hover:bg-warning dark:bg-warning/40 dark:text-warning dark:border-warning/60 dark:hover:bg-warning/30",
+    dot: "bg-warning",
     color: "#F97316",
   },
   skip: {
     label: "قفزة",
-    cell: "bg-amber-50 text-warning border-warning hover:bg-warning dark:bg-warning/40 dark:text-warning dark:border-warning/60 dark:hover:bg-warning/30",
-    dot: "bg-amber-500",
+    cell: "bg-warning/10 text-warning border-warning hover:bg-warning dark:bg-warning/40 dark:text-warning dark:border-warning/60 dark:hover:bg-warning/30",
+    dot: "bg-warning",
     color: "#F59E0B",
   },
   forward: {
     label: "تقدم",
-    cell: "bg-green-50 text-success border-success hover:bg-success dark:bg-success/40 dark:text-success dark:border-success/60 dark:hover:bg-success/30",
-    dot: "bg-green-500",
+    cell: "bg-success/10 text-success border-success hover:bg-success dark:bg-success/40 dark:text-success dark:border-success/60 dark:hover:bg-success/30",
+    dot: "bg-success",
     color: "#10B981",
   },
   start: {
     label: "بداية",
-    cell: "bg-blue-50 text-primary border-primary hover:bg-primary dark:bg-primary/40 dark:text-primary dark:border-primary/60 dark:hover:bg-primary/30",
-    dot: "bg-blue-500",
+    cell: "bg-primary/10 text-primary border-primary hover:bg-primary dark:bg-primary/40 dark:text-primary dark:border-primary/60 dark:hover:bg-primary/30",
+    dot: "bg-primary",
     color: "#3B82F6",
   },
   same: {
     label: "ثابت",
-    cell: "bg-gray-50 text-foreground border-border hover:bg-muted dark:bg-muted dark:text-muted-foreground dark:border-border dark:hover:bg-muted",
-    dot: "bg-gray-400",
+    cell: "bg-muted text-foreground border-border hover:bg-muted dark:bg-muted dark:text-muted-foreground dark:border-border dark:hover:bg-muted",
+    dot: "bg-muted",
     color: "#9CA3AF",
   },
   other: {
     label: "أخرى",
-    cell: "bg-slate-50 text-foreground border-border hover:bg-muted dark:bg-muted dark:text-muted-foreground dark:border-border dark:hover:bg-muted",
-    dot: "bg-slate-400",
+    cell: "bg-muted text-foreground border-border hover:bg-muted dark:bg-muted dark:text-muted-foreground dark:border-border dark:hover:bg-muted",
+    dot: "bg-muted",
     color: "#64748B",
   },
 };
@@ -176,32 +176,32 @@ export default function StatusMatrixTab({ startDate, endDate, mode, onSwitchToVe
           label="إجمالي الحركات"
           value={formatNumber(data.totalTransitions)}
           icon={ArrowRightLeft}
-          gradient="from-indigo-500 to-primary"
+          gradient="from-primary to-primary"
           hint={`من ${formatNumber(data.totalOrders)} طلب`}
         />
         <KpiCard
           label="تقدم"
           value={formatNumber(data.forwardCount)}
           icon={ArrowUpRight}
-          gradient="from-emerald-500 to-success"
+          gradient="from-success to-success"
         />
         <KpiCard
           label="تراجع"
           value={formatNumber(data.backwardCount)}
           icon={ArrowDownRight}
-          gradient="from-orange-500 to-warning"
+          gradient="from-warning to-warning"
         />
         <KpiCard
           label="قفزة"
           value={formatNumber(data.skipCount)}
           icon={Shuffle}
-          gradient="from-amber-500 to-warning"
+          gradient="from-warning to-warning"
         />
         <KpiCard
           label="غير مسموح"
           value={formatNumber(data.invalidCount)}
           icon={Ban}
-          gradient="from-red-500 to-destructive"
+          gradient="from-destructive to-destructive"
           hint={`نسبة ${formatPercent(invalidPercent)}`}
         />
       </div>
@@ -282,8 +282,8 @@ export default function StatusMatrixTab({ startDate, endDate, mode, onSwitchToVe
                           <p className="text-sm font-bold leading-none">{formatNumber(cell.count)}</p>
                           <p className="mt-0.5 text-[10px] leading-none opacity-75">{formatCurrency(cell.revenue)}</p>
                           <div className="mt-1.5 flex h-1 w-full overflow-hidden rounded-full bg-muted dark:bg-muted">
-                            <div className="bg-sky-500" style={{ width: `${manualPct}%` }} />
-                            <div className="bg-violet-500" style={{ width: `${autoPct}%` }} />
+                            <div className="bg-info" style={{ width: `${manualPct}%` }} />
+                            <div className="bg-primary" style={{ width: `${autoPct}%` }} />
                           </div>
                         </div>
                       </td>

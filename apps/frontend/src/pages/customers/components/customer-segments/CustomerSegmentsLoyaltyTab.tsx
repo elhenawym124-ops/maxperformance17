@@ -25,7 +25,7 @@ export const CustomerSegmentsLoyaltyTab: React.FC<CustomerSegmentsLoyaltyTabProp
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="bg-card rounded-xl p-5 shadow-sm border border-border dark:border-border">
           <div className="flex items-center gap-3 mb-3">
-            <div className="p-2.5 rounded-lg bg-primary dark:bg-primary/30">
+            <div className="p-2.5 rounded-lg bg-primary/10">
               <Users className="h-5 w-5 text-primary" />
             </div>
           </div>
@@ -36,7 +36,7 @@ export const CustomerSegmentsLoyaltyTab: React.FC<CustomerSegmentsLoyaltyTabProp
         </div>
         <div className="bg-card rounded-xl p-5 shadow-sm border border-border dark:border-border">
           <div className="flex items-center gap-3 mb-3">
-            <div className="p-2.5 rounded-lg bg-warning dark:bg-warning/30">
+            <div className="p-2.5 rounded-lg bg-warning/10">
               <Star className="h-5 w-5 text-warning" />
             </div>
           </div>
@@ -47,7 +47,7 @@ export const CustomerSegmentsLoyaltyTab: React.FC<CustomerSegmentsLoyaltyTabProp
         </div>
         <div className="bg-card rounded-xl p-5 shadow-sm border border-border dark:border-border">
           <div className="flex items-center gap-3 mb-3">
-            <div className="p-2.5 rounded-lg bg-success dark:bg-success/30">
+            <div className="p-2.5 rounded-lg bg-success/10">
               <TrendingUp className="h-5 w-5 text-success" />
             </div>
           </div>
@@ -58,7 +58,7 @@ export const CustomerSegmentsLoyaltyTab: React.FC<CustomerSegmentsLoyaltyTabProp
         </div>
         <div className="bg-card rounded-xl p-5 shadow-sm border border-border dark:border-border">
           <div className="flex items-center gap-3 mb-3">
-            <div className="p-2.5 rounded-lg bg-destructive dark:bg-destructive/30">
+            <div className="p-2.5 rounded-lg bg-destructive/10">
               <AlertTriangle className="h-5 w-5 text-destructive" />
             </div>
           </div>
@@ -129,7 +129,7 @@ export const CustomerSegmentsLoyaltyTab: React.FC<CustomerSegmentsLoyaltyTabProp
         <h3 className="text-lg font-bold text-foreground mb-4">أعضاء الولاء</h3>
         <div className="overflow-x-auto">
           <table className="min-w-full divide-y divide-border dark:divide-border">
-            <thead className="bg-gray-50 dark:bg-muted">
+            <thead className="bg-muted dark:bg-muted">
               <tr>
                 <th className="px-4 py-3 text-right text-xs font-semibold text-muted-foreground">العميل</th>
                 <th className="px-4 py-3 text-right text-xs font-semibold text-muted-foreground">البرنامج</th>
@@ -155,8 +155,8 @@ export const CustomerSegmentsLoyaltyTab: React.FC<CustomerSegmentsLoyaltyTabProp
                       <span
                         className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${
                           r.tier
-                            ? "bg-purple-100 text-primary dark:bg-primary/30 dark:text-primary"
-                            : "text-gray-400"
+                            ? "bg-primary text-primary dark:bg-primary/30 dark:text-primary"
+                            : "text-muted-foreground"
                         }`}
                       >
                         {r.tier?.nameAr || r.tier?.name || "-"}
@@ -169,10 +169,10 @@ export const CustomerSegmentsLoyaltyTab: React.FC<CustomerSegmentsLoyaltyTabProp
                       <span
                         className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${
                           r.status === "ACTIVE"
-                            ? "bg-green-100 text-success dark:bg-success/30 dark:text-success"
+                            ? "bg-success text-success dark:bg-success/30 dark:text-success"
                             : r.status === "INACTIVE"
-                            ? "bg-gray-100 text-foreground dark:bg-muted dark:text-muted-foreground"
-                            : "bg-red-100 text-destructive dark:bg-destructive/30 dark:text-destructive"
+                            ? "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground"
+                            : "bg-destructive text-destructive dark:bg-destructive/30 dark:text-destructive"
                         }`}
                       >
                         {r.status}

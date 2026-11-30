@@ -215,8 +215,8 @@ const AutoDiscountSettings: React.FC<AutoDiscountSettingsProps> = ({ onSaved }) 
                 title={isActivated ? "اضغط لإيقاف تفعيل نظام الخصم التلقائي" : "تفعيل نظام الخصم التلقائي"}
                 className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-semibold whitespace-nowrap transition-colors ${
                   isActivated
-                    ? "bg-amber-500 text-white hover:bg-warning"
-                    : "bg-amber-100 dark:bg-warning/40 text-warning dark:text-warning hover:bg-warning dark:hover:bg-warning/60"
+                    ? "bg-warning text-white hover:bg-warning"
+                    : "bg-warning dark:bg-warning/40 text-warning dark:text-warning hover:bg-warning dark:hover:bg-warning/60"
                 } disabled:opacity-50`}
               >
                 {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : isActivated ? <CheckCircle className="h-4 w-4" /> : <Zap className="h-4 w-4" />}
@@ -230,7 +230,7 @@ const AutoDiscountSettings: React.FC<AutoDiscountSettingsProps> = ({ onSaved }) 
             )}
           </div>
 
-          <div className="bg-amber-50 dark:bg-warning/20 border border-warning dark:border-warning rounded-lg p-4 text-sm text-warning dark:text-warning">
+          <div className="bg-warning/10 dark:bg-warning/20 border border-warning dark:border-warning rounded-lg p-4 text-sm text-warning dark:text-warning">
             <p className="font-semibold">ملاحظة:</p>
             <p>نظام الخصم التلقائي مستقل — ممكن يشتغل مع نظام المستويات في نفس الوقت. من قسم "دمج الخصم" تحت يمكنك تحديد إزاي الاتنين يتطبّقوا مع بعض (جمع / أعلى خصم / مركّب) وتحط حد أقصى لإجمالي الخصم.</p>
           </div>

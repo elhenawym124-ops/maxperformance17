@@ -25,9 +25,9 @@ interface Props {
 }
 
 const EXPENSE_SPLIT_LABEL: Record<string, { label: string; color: string }> = {
-  PATIENT: { label: "المريض", color: "bg-blue-500/10 text-primary dark:text-primary border border-primary/20" },
-  INSURANCE: { label: "التأمين", color: "bg-purple-500/10 text-primary dark:text-primary border border-primary/20" },
-  BOTH: { label: "مشترك", color: "bg-teal-500/10 text-success dark:text-success border border-success/20" },
+  PATIENT: { label: "المريض", color: "bg-primary/10 text-primary dark:text-primary border border-primary/20" },
+  INSURANCE: { label: "التأمين", color: "bg-primary/10 text-primary dark:text-primary border border-primary/20" },
+  BOTH: { label: "مشترك", color: "bg-success/10 text-success dark:text-success border border-success/20" },
 };
 
 const fmt = (n: number) => Number(n || 0).toFixed(2);
@@ -142,7 +142,7 @@ export default function InvoicesTab({
       <div className="bg-card border border-border/70 rounded-xl p-3.5 shadow-sm">
         <div className="flex flex-wrap justify-between items-center gap-3">
           <div className="flex items-center gap-3">
-            <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${shift ? "bg-emerald-500/10 text-success dark:text-success border border-success/20" : "bg-muted text-muted-foreground border border-border/60"}`}>
+            <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${shift ? "bg-success/10 text-success dark:text-success border border-success/20" : "bg-muted text-muted-foreground border border-border/60"}`}>
               <Wallet className="w-4 h-4" />
             </div>
             <div>
@@ -150,7 +150,7 @@ export default function InvoicesTab({
                 <span className="font-semibold text-xs text-foreground">
                   {shift ? `الشيفت مفتوح — ${shift.cashierName}` : "لا يوجد شيفت مفتوح حالياً"}
                 </span>
-                <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium ${shift ? "bg-emerald-500/10 text-success dark:text-success border border-success/20" : "bg-muted text-muted-foreground"}`}>
+                <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium ${shift ? "bg-success/10 text-success dark:text-success border border-success/20" : "bg-muted text-muted-foreground"}`}>
                   {shift ? "نشط" : "مغلق"}
                 </span>
               </div>

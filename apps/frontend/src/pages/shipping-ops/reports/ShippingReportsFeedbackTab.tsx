@@ -52,8 +52,8 @@ export const ShippingReportsFeedbackTab: React.FC<Props> = ({ data, loading }) =
                   key={s}
                   className={`w-3.5 h-3.5 ${
                     s <= Math.round(summary.averageRating)
-                      ? 'fill-amber-400 text-warning'
-                      : 'text-slate-200 dark:text-foreground'
+                      ? 'fill-warning text-warning'
+                      : 'text-muted-foreground dark:text-foreground'
                   }`}
                 />
               ))}
@@ -111,7 +111,7 @@ export const ShippingReportsFeedbackTab: React.FC<Props> = ({ data, loading }) =
                 <div className="flex-1 bg-muted dark:bg-muted h-2.5 rounded-full overflow-hidden">
                   <div
                     className={`h-full rounded-full transition-all duration-300 ${
-                      stars >= 4 ? 'bg-emerald-500' : stars === 3 ? 'bg-amber-500' : 'bg-rose-500'
+                      stars >= 4 ? 'bg-success' : stars === 3 ? 'bg-warning' : 'bg-destructive'
                     }`}
                     style={{ width: `${pct}%` }}
                   />
@@ -149,7 +149,7 @@ export const ShippingReportsFeedbackTab: React.FC<Props> = ({ data, loading }) =
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-right text-xs">
-              <thead className="bg-slate-50 dark:bg-muted text-muted-foreground dark:text-muted-foreground font-medium">
+              <thead className="bg-muted dark:bg-muted text-muted-foreground dark:text-muted-foreground font-medium">
                 <tr>
                   <th className="py-2.5 px-3">التقييم</th>
                   <th className="py-2.5 px-3">رقم التتبع</th>
@@ -162,12 +162,12 @@ export const ShippingReportsFeedbackTab: React.FC<Props> = ({ data, loading }) =
               </thead>
               <tbody className="divide-y divide-border dark:divide-border">
                 {worstShipments.map((w) => (
-                  <tr key={w.id} className="hover:bg-slate-50/50 dark:hover:bg-muted">
+                  <tr key={w.id} className="hover:hover:bg-muted dark:hover:bg-muted">
                     <td className="py-2 px-3">
                       <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-bold ${
                         w.rating <= 2
-                          ? 'bg-rose-100 text-destructive dark:bg-destructive/60 dark:text-destructive'
-                          : 'bg-amber-100 text-warning dark:bg-warning/60 dark:text-warning'
+                          ? 'bg-destructive text-destructive dark:bg-destructive/60 dark:text-destructive'
+                          : 'bg-warning text-warning dark:bg-warning/60 dark:text-warning'
                       }`}>
                         <span>{w.rating}</span>
                         <Star className="w-3 h-3 fill-current" />

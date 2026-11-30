@@ -29,10 +29,10 @@ interface DomainRow {
 
 const stateBadge = (state: string) => {
   const map: Record<string, string> = {
-    active: "bg-emerald-500/10 text-success dark:text-success border border-success/20",
-    draft: "bg-amber-500/10 text-warning dark:text-warning border border-warning/20",
+    active: "bg-success/10 text-success dark:text-success border border-success/20",
+    draft: "bg-warning/10 text-warning dark:text-warning border border-warning/20",
     tracked: "bg-muted/40 text-muted-foreground border border-border/60",
-    hidden: "bg-rose-500/10 text-destructive dark:text-destructive border border-destructive/20",
+    hidden: "bg-destructive/10 text-destructive dark:text-destructive border border-destructive/20",
   };
   return map[state] || "bg-muted/40 text-muted-foreground border border-border/60";
 };
@@ -189,12 +189,12 @@ export default function CapabilityCoveragePage() {
                       <span className="font-mono text-xs font-medium truncate text-foreground">{c.name}</span>
                       <Badge variant="secondary" className={stateBadge(c.exposure_state)}>{c.exposure_state}</Badge>
                       {c.risk_level === "write" && (
-                        <Badge variant="secondary" className="bg-violet-500/10 text-primary dark:text-primary border border-primary/20 text-[10px]">
+                        <Badge variant="secondary" className="bg-primary/10 text-primary dark:text-primary border border-primary/20 text-[10px]">
                           كتابة
                         </Badge>
                       )}
                       {c.stale && (
-                        <Badge variant="secondary" className="bg-rose-500/10 text-destructive dark:text-destructive border border-destructive/20 gap-0.5 text-[10px]">
+                        <Badge variant="secondary" className="bg-destructive/10 text-destructive dark:text-destructive border border-destructive/20 gap-0.5 text-[10px]">
                           <AlertTriangle className="w-3 h-3" /> متوقف
                         </Badge>
                       )}

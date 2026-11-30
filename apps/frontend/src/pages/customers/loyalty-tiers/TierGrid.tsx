@@ -42,7 +42,7 @@ export const TierGrid: React.FC<TierGridProps> = ({
             onClick={() => setSelectedGovFilter("ALL")}
             className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
               selectedGovFilter === "ALL"
-                ? "bg-purple-600 text-white shadow-sm"
+                ? "bg-primary text-white shadow-sm"
                 : "bg-muted text-foreground hover:bg-muted dark:hover:bg-muted"
             }`}
           >
@@ -53,7 +53,7 @@ export const TierGrid: React.FC<TierGridProps> = ({
             onClick={() => setSelectedGovFilter("GLOBAL")}
             className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
               selectedGovFilter === "GLOBAL"
-                ? "bg-purple-600 text-white shadow-sm"
+                ? "bg-primary text-white shadow-sm"
                 : "bg-muted text-foreground hover:bg-muted dark:hover:bg-muted"
             }`}
           >

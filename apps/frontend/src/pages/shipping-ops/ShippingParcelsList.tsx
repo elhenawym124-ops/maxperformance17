@@ -261,8 +261,8 @@ export const ShippingParcelsList: React.FC = () => {
                 }}
                 className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition cursor-pointer border ${
                   isSelected
-                    ? 'bg-blue-600 text-white border-primary shadow-sm'
-                    : 'bg-slate-50 dark:bg-muted text-foreground dark:text-muted-foreground border-border dark:border-border hover:bg-muted dark:hover:bg-muted'
+                    ? 'bg-primary text-white border-primary shadow-sm'
+                    : 'bg-muted dark:bg-muted text-foreground dark:text-muted-foreground border-border dark:border-border hover:bg-muted dark:hover:bg-muted'
                 }`}
               >
                 <span>{isEn ? tab.labelEn : tab.labelAr}</span>
@@ -270,7 +270,7 @@ export const ShippingParcelsList: React.FC = () => {
                   className={`px-1.5 py-0.5 rounded-full text-[11px] tabular-nums font-bold ${
                     isSelected
                       ? 'bg-white/20 text-white'
-                      : 'bg-slate-200/80 dark:bg-muted text-foreground dark:text-muted-foreground'
+                      : '/80/80bg-muted dark:bg-muted text-foreground dark:text-muted-foreground'
                   }`}
                 >
                   {count}
@@ -370,7 +370,7 @@ export const ShippingParcelsList: React.FC = () => {
         {/* Date Filter & Reset */}
         <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-border dark:border-border text-xs">
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-slate-500 font-medium">{t('shippingOps.list.dateFrom', 'من')}:</span>
+            <span className="text-muted-foreground font-medium">{t('shippingOps.list.dateFrom', 'من')}:</span>
             <DateInput
               
               value={fromDate}
@@ -380,7 +380,7 @@ export const ShippingParcelsList: React.FC = () => {
               }}
               className="px-2.5 py-1.5 bg-muted dark:bg-muted border border-border dark:border-border rounded-lg"
             />
-            <span className="text-slate-500 font-medium">{t('shippingOps.list.dateTo', 'إلى')}:</span>
+            <span className="text-muted-foreground font-medium">{t('shippingOps.list.dateTo', 'إلى')}:</span>
             <DateInput
               
               value={toDate}
@@ -401,8 +401,8 @@ export const ShippingParcelsList: React.FC = () => {
               }}
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border transition cursor-pointer ${
                 needsRtoReview
-                  ? 'bg-amber-100 text-warning border-warning dark:bg-warning dark:text-warning dark:border-warning'
-                  : 'bg-slate-50 text-foreground border-border hover:bg-muted dark:bg-muted dark:text-muted-foreground dark:border-border'
+                  ? 'bg-warning text-warning border-warning dark:bg-warning dark:text-warning dark:border-warning'
+                  : 'bg-muted text-foreground border-border hover:bg-muted dark:bg-muted dark:text-muted-foreground dark:border-border'
               }`}
             >
               <AlertCircle className="w-3.5 h-3.5 text-warning" />
@@ -416,8 +416,8 @@ export const ShippingParcelsList: React.FC = () => {
               }}
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border transition cursor-pointer ${
                 isInternational
-                  ? 'bg-blue-100 text-primary border-primary dark:bg-primary dark:text-primary dark:border-primary'
-                  : 'bg-slate-50 text-foreground border-border hover:bg-muted dark:bg-muted dark:text-muted-foreground dark:border-border'
+                  ? 'bg-primary text-primary border-primary dark:bg-primary dark:text-primary dark:border-primary'
+                  : 'bg-muted text-foreground border-border hover:bg-muted dark:bg-muted dark:text-muted-foreground dark:border-border'
               }`}
             >
               <Globe2 className="w-3.5 h-3.5 text-primary" />
@@ -455,7 +455,7 @@ export const ShippingParcelsList: React.FC = () => {
 
           <div className="flex items-center gap-2 flex-wrap">
             <div className="flex items-center gap-1.5 bg-white dark:bg-muted px-2 py-1 rounded-lg border border-primary dark:border-primary text-xs">
-              <span className="text-slate-500">{isEn ? 'Template:' : 'القالب:'}</span>
+              <span className="text-muted-foreground">{isEn ? 'Template:' : 'القالب:'}</span>
               <select
                 value={batchTemplate}
                 onChange={(e) => setBatchTemplate(e.target.value)}
@@ -469,7 +469,7 @@ export const ShippingParcelsList: React.FC = () => {
             </div>
 
             <div className="flex items-center gap-1.5 bg-white dark:bg-muted px-2 py-1 rounded-lg border border-primary dark:border-primary text-xs">
-              <span className="text-slate-500">{isEn ? 'Copies:' : 'النسخ:'}</span>
+              <span className="text-muted-foreground">{isEn ? 'Copies:' : 'النسخ:'}</span>
               <select
                 value={batchCopies}
                 onChange={(e) => setBatchCopies(Number(e.target.value))}
@@ -502,7 +502,7 @@ export const ShippingParcelsList: React.FC = () => {
       <div className="bg-white dark:bg-muted border border-border dark:border-border rounded-xl overflow-hidden shadow-sm">
         <div className="overflow-x-auto">
           <table className="w-full text-right rtl:text-right ltr:text-left text-xs sm:text-sm">
-            <thead className="bg-slate-50 dark:bg-muted text-muted-foreground dark:text-muted-foreground border-b border-border dark:border-border">
+            <thead className="bg-muted dark:bg-muted text-muted-foreground dark:text-muted-foreground border-b border-border dark:border-border">
               <tr>
                 <th className="w-10 px-3 py-3 text-center">
                   <input
@@ -546,7 +546,7 @@ export const ShippingParcelsList: React.FC = () => {
                   const isCancelable = ['PENDING', 'ASSIGNED', 'INCOMPLETE'].includes(s.status);
 
                   return (
-                    <tr key={s.id} className={`hover:bg-slate-50/70 dark:hover:bg-muted transition ${selectedIds.includes(s.id) ? 'bg-blue-50/40 dark:bg-primary/20' : ''}`}>
+                    <tr key={s.id} className={`hover:bg-slate-50/70 dark:hover:bg-muted transition ${selectedIds.includes(s.id) ? 'bg-primary/40 dark:bg-primary/20' : ''}`}>
                       <td className="w-10 px-3 py-3 text-center">
                         <input
                           type="checkbox"
@@ -564,10 +564,10 @@ export const ShippingParcelsList: React.FC = () => {
                             <span
                               className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold border ${
                                 s.intlAckStatus === 'APPROVED'
-                                  ? 'bg-emerald-50 text-success border-success dark:bg-success/60 dark:text-success'
+                                  ? 'bg-success/10 text-success border-success dark:bg-success/60 dark:text-success'
                                   : s.intlAckStatus === 'REJECTED'
-                                  ? 'bg-rose-50 text-destructive border-destructive dark:bg-destructive/60 dark:text-destructive'
-                                  : 'bg-amber-50 text-warning border-warning dark:bg-warning/60 dark:text-warning animate-pulse'
+                                  ? 'bg-destructive/10 text-destructive border-destructive dark:bg-destructive/60 dark:text-destructive'
+                                  : 'bg-warning/10 text-warning border-warning dark:bg-warning/60 dark:text-warning animate-pulse'
                               }`}
                               title={`شحنة دولية: ${s.destinationCountry || ''} (${s.intlAckStatus || 'معلق'})`}
                             >
@@ -597,7 +597,7 @@ export const ShippingParcelsList: React.FC = () => {
                         <div className="text-xs text-muted-foreground font-mono" dir="ltr">{s.recipientPhone}</div>
                       </td>
                       <td className="px-4 py-3">
-                        <div className="text-slate-900 dark:text-muted-foreground">{s.destinationGovernorate}</div>
+                        <div className="text-foreground dark:text-muted-foreground">{s.destinationGovernorate}</div>
                         {s.destinationCity && (
                           <div className="text-xs text-muted-foreground">{s.destinationCity}</div>
                         )}
@@ -727,8 +727,8 @@ export const ShippingParcelsList: React.FC = () => {
               {t('shippingOps.list.cancelConfirmDesc', 'هل أنت متأكد من رغبتك في إلغاء هذه الشحنة؟ لا يمكن التراجع عن هذا الإجراء.')}
             </p>
             <div className="p-3 bg-muted dark:bg-muted rounded-lg text-xs space-y-1">
-              <div><span className="text-slate-400">رقم التتبع:</span> <span className="font-mono font-medium">{cancellingShipment.trackingNumber}</span></div>
-              <div><span className="text-slate-400">المستلم:</span> <span className="font-medium">{cancellingShipment.recipientName}</span></div>
+              <div><span className="text-muted-foreground">رقم التتبع:</span> <span className="font-mono font-medium">{cancellingShipment.trackingNumber}</span></div>
+              <div><span className="text-muted-foreground">المستلم:</span> <span className="font-medium">{cancellingShipment.recipientName}</span></div>
             </div>
             <div>
               <label htmlFor="cancelReason" className="block text-xs font-medium text-foreground dark:text-muted-foreground mb-1">

@@ -230,7 +230,7 @@ const AudiencesManagement: React.FC = () => {
                         {aud.audienceSize ? aud.audienceSize.toLocaleString() : "قيد المعالجة"}
                       </td>
                       <td className="px-4 py-3">
-                        <Badge variant="outline" className={`text-[10px] px-1.5 py-0 font-medium ${aud.status === "ACTIVE" ? "bg-emerald-500/10 text-success border-success/20" : "bg-muted text-muted-foreground border-border/60"}`}>
+                        <Badge variant="outline" className={`text-[10px] px-1.5 py-0 font-medium ${aud.status === "ACTIVE" ? "bg-success/10 text-success border-success/20" : "bg-muted text-muted-foreground border-border/60"}`}>
                           {aud.status === "ACTIVE" ? "نشط ومتاح" : "معلق"}
                         </Badge>
                       </td>
@@ -287,7 +287,7 @@ const AudiencesManagement: React.FC = () => {
                         {aud.audienceSize ? aud.audienceSize.toLocaleString() : "قيد المعالجة"}
                       </td>
                       <td className="px-4 py-3">
-                        <Badge variant="outline" className={`text-[10px] px-1.5 py-0 font-medium ${aud.status === "ACTIVE" ? "bg-emerald-500/10 text-success border-success/20" : "bg-muted text-muted-foreground border-border/60"}`}>
+                        <Badge variant="outline" className={`text-[10px] px-1.5 py-0 font-medium ${aud.status === "ACTIVE" ? "bg-success/10 text-success border-success/20" : "bg-muted text-muted-foreground border-border/60"}`}>
                           {aud.status === "ACTIVE" ? "نشط" : "معلق"}
                         </Badge>
                       </td>

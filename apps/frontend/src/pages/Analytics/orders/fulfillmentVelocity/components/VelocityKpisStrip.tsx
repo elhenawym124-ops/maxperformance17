@@ -26,8 +26,8 @@ export const VelocityKpisStrip: React.FC<Props> = ({ kpis }) => {
             <div
               className={`flex h-7 w-7 items-center justify-center rounded-lg ${
                 isPrepMilestone
-                  ? "bg-amber-50 text-warning dark:bg-warning/50 dark:text-warning"
-                  : "bg-blue-50 text-primary dark:bg-primary/50 dark:text-primary"
+                  ? "bg-warning/10 text-warning dark:bg-warning/50 dark:text-warning"
+                  : "bg-primary/10 text-primary dark:bg-primary/50 dark:text-primary"
               }`}
             >
               {isPrepMilestone ? <Package className="h-4 w-4" /> : <Truck className="h-4 w-4" />}
@@ -112,8 +112,8 @@ export const VelocityKpisStrip: React.FC<Props> = ({ kpis }) => {
             <span
               className={`inline-flex items-center rounded-md px-1.5 py-0.5 text-[11px] font-bold ${
                 isBacklogDraining
-                  ? "bg-emerald-50 text-success dark:bg-success/60 dark:text-success"
-                  : "bg-rose-50 text-destructive dark:bg-destructive/60 dark:text-destructive"
+                  ? "bg-success/10 text-success dark:bg-success/60 dark:text-success"
+                  : "bg-destructive/10 text-destructive dark:bg-destructive/60 dark:text-destructive"
               }`}
             >
               {isBacklogDraining ? `+${kpis.netBacklogDelta} تصفية` : `${kpis.netBacklogDelta} تراكم`}
@@ -151,7 +151,7 @@ export const VelocityKpisStrip: React.FC<Props> = ({ kpis }) => {
 
         <div className="flex items-center gap-4 self-end sm:self-auto text-[11px]">
           <div>
-            <span className="text-slate-500 dark:text-muted-foreground">القيمة المعلقة: </span>
+            <span className="text-muted-foreground dark:text-muted-foreground">القيمة المعلقة: </span>
             <span className="font-bold tabular-nums text-foreground dark:text-muted-foreground">
               {(kpis.waitingCarrierRevenue ?? 0).toLocaleString("ar-EG")} ج.م
             </span>
@@ -159,13 +159,13 @@ export const VelocityKpisStrip: React.FC<Props> = ({ kpis }) => {
           {isPrepMilestone && kpis.handoffDoneCount !== undefined && (
             <div className="flex items-center gap-1.5 border-s border-warning ps-3 dark:border-warning/60">
               <CheckCircle2 className="h-3.5 w-3.5 text-success dark:text-success" />
-              <span className="text-slate-600 dark:text-muted-foreground">
+              <span className="text-foreground dark:text-muted-foreground">
                 استلم الكابتن من دفعة اليوم:{" "}
-                <strong className="text-emerald-600 tabular-nums dark:text-success">
+                <strong className="text-success tabular-nums dark:text-success">
                   {kpis.handoffDoneCount}
                 </strong>{" "}
                 · متبقي بالمخزن:{" "}
-                <strong className="text-amber-600 tabular-nums dark:text-warning">
+                <strong className="text-warning tabular-nums dark:text-warning">
                   {kpis.handoffPendingCount}
                 </strong>
               </span>

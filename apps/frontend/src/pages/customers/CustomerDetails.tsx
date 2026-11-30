@@ -30,12 +30,12 @@ const CustomerDetails: React.FC = () => {
   if (ctrl.error || !ctrl.data || !ctrl.data.customer) {
     return (
       <div className="text-center py-12">
-        <p className="text-rose-500 text-sm font-medium">
+        <p className="text-destructive text-sm font-medium">
           {ctrl.error || ctrl.t("customers.notFound")}
         </p>
         <Link
           to="/customers"
-          className="text-zinc-900 dark:text-muted-foreground hover:underline mt-4 inline-block text-xs font-semibold"
+          className="text-foreground dark:text-muted-foreground hover:underline mt-4 inline-block text-xs font-semibold"
         >
           {ctrl.t("common.backToList")}
         </Link>

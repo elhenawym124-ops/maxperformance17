@@ -82,35 +82,35 @@ export const getStatusLabel = (status?: string, isEn = false) => {
 export const getStatusBadge = (status?: string) => {
   const normalized = status || "";
   if (normalized === "ACTIVE") {
-    return "border-emerald-200 bg-success/10 text-success";
+    return "border-success bg-success/10 text-success";
   }
   if (normalized === "PAUSED") {
-    return "border-amber-200 bg-warning/10 text-warning";
+    return "border-warning bg-warning/10 text-warning";
   }
   if (["DISAPPROVED", "WITH_ISSUES", "DELETED"].includes(normalized)) {
-    return "border-red-200 bg-destructive/10 text-destructive";
+    return "border-destructive bg-destructive/10 text-destructive";
   }
-  return "border-slate-200 bg-muted text-foreground";
+  return "border-border bg-muted text-foreground";
 };
 
 export const getVerdictClass = (tone?: string) => {
   const classes: Record<string, string> = {
-    green: "border-emerald-200 bg-success/10 text-success",
-    red: "border-red-200 bg-destructive/10 text-destructive",
-    amber: "border-amber-200 bg-warning/10 text-warning",
-    blue: "border-blue-200 bg-primary/10 text-primary",
-    slate: "border-slate-200 bg-muted text-foreground",
+    green: "border-success bg-success/10 text-success",
+    red: "border-destructive bg-destructive/10 text-destructive",
+    amber: "border-warning bg-warning/10 text-warning",
+    blue: "border-primary bg-primary/10 text-primary",
+    slate: "border-border bg-muted text-foreground",
   };
 
   return classes[tone || "slate"] || classes["slate"];
 };
 
 export const getPriorityClass = (priority?: string) => {
-  if (priority === "HIGH") return "border-red-200 bg-destructive/10 text-destructive";
+  if (priority === "HIGH") return "border-destructive bg-destructive/10 text-destructive";
   if (priority === "MEDIUM") {
-    return "border-amber-200 bg-warning/10 text-warning";
+    return "border-warning bg-warning/10 text-warning";
   }
-  return "border-slate-200 bg-muted text-foreground";
+  return "border-border bg-muted text-foreground";
 };
 
 export const getPreviewHtml = (preview: unknown[]) => {

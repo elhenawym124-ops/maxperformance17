@@ -38,7 +38,7 @@ export const PosTopControlBar: React.FC<PosTopControlBarProps> = ({
           ref={searchRef as any}
           type="text"
           placeholder={t("posPage.searchPlaceholder")}
-          className="w-full pr-9 pl-12 py-1.5 text-xs bg-muted/40 border border-border/80 text-foreground placeholder-muted-foreground rounded-lg focus:outline-hidden focus:border-primary transition"
+          className="w-full pe-9 ps-12 py-1.5 text-xs bg-muted/40 border border-border/80 text-foreground placeholder-muted-foreground rounded-lg focus:outline-hidden focus:border-primary transition"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
         />
@@ -53,7 +53,7 @@ export const PosTopControlBar: React.FC<PosTopControlBarProps> = ({
           className="px-2.5 py-1.5 border border-border/80 bg-background/80 hover:bg-muted text-foreground rounded-lg transition active:scale-[0.98] flex items-center gap-1.5 text-xs font-medium"
           title="معايير الرسيبي وتكلفة المشروبات"
         >
-          <Coffee className="size-3.5 text-amber-600" />
+          <Coffee className="size-3.5 text-warning" />
           <span className="hidden sm:inline">الرسيبي</span>
         </a>
 
@@ -62,7 +62,7 @@ export const PosTopControlBar: React.FC<PosTopControlBarProps> = ({
           className="px-2.5 py-1.5 border border-border/80 bg-background/80 hover:bg-muted text-foreground rounded-lg transition active:scale-[0.98] flex items-center gap-1.5 text-xs font-medium"
           title="جلسات الجرد الفعلي للمخزن"
         >
-          <FileText className="size-3.5 text-blue-600" />
+          <FileText className="size-3.5 text-primary" />
           <span className="hidden sm:inline">الجرد</span>
         </a>
 
@@ -93,7 +93,7 @@ export const PosTopControlBar: React.FC<PosTopControlBarProps> = ({
           title={isDark ? t("posPage.toggleLightMode") : t("posPage.toggleDarkMode")}
         >
           {isDark ? (
-            <Sun className="size-4 text-amber-500" />
+            <Sun className="size-4 text-warning" />
           ) : (
             <Moon className="size-4" />
           )}

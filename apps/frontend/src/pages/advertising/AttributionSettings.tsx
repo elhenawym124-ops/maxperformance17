@@ -199,7 +199,7 @@ const AttributionSettings: React.FC = () => {
             </span>
             <span
               className={`inline-flex items-center gap-1 text-xs font-semibold mt-0.5 ${
-                settings.useAccountDefault ? "text-amber-500" : "text-emerald-500"
+                settings.useAccountDefault ? "text-warning" : "text-success"
               }`}
             >
               <ShieldCheck className="w-3.5 h-3.5" />
@@ -321,7 +321,7 @@ const AttributionSettings: React.FC = () => {
                   }
                   className={`p-3.5 rounded-lg border text-right transition-all cursor-pointer relative ${
                     isSelected
-                      ? "border-purple-500 bg-primary/5 text-foreground ring-1 ring-primary"
+                      ? "border-primary bg-primary/5 text-foreground ring-1 ring-primary"
                       : "border-border/70 bg-card hover:bg-muted/20 text-muted-foreground"
                   }`}
                 >
@@ -333,7 +333,7 @@ const AttributionSettings: React.FC = () => {
                     <span
                       className={`text-[10px] px-2 py-0.5 rounded-full font-medium ${
                         isSelected
-                          ? "bg-purple-600 text-white"
+                          ? "bg-primary text-white"
                           : "bg-muted text-muted-foreground"
                       }`}
                     >

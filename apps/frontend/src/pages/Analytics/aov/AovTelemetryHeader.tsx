@@ -79,7 +79,7 @@ export const AovTelemetryHeader: React.FC<AovTelemetryHeaderProps> = ({
                 className={`px-2 sm:px-2.5 py-1 text-[11px] font-medium rounded transition-all active:scale-[0.97] ${
                   period === item.id
                     ? "bg-white dark:bg-muted text-foreground dark:text-white shadow-xs font-semibold"
-                    : "text-zinc-500 hover:text-foreground dark:hover:text-white"
+                    : "text-muted-foreground hover:text-foreground dark:hover:text-white"
                 }`}
               >
                 {item.label}

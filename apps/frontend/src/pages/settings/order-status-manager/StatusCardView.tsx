@@ -95,10 +95,10 @@ export function StatusCardView({
             <span
               className={`px-2 py-0.5 rounded-md text-[11px] font-medium ${
                 status.source === "system"
-                  ? "bg-blue-100 dark:bg-primary/30 text-primary dark:text-primary"
+                  ? "bg-primary/10 text-primary dark:text-primary"
                   : status.source === "woocommerce"
-                  ? "bg-purple-100 dark:bg-primary/30 text-primary dark:text-primary"
-                  : "bg-emerald-100 dark:bg-success/30 text-success dark:text-success"
+                  ? "bg-primary/10 text-primary dark:text-primary"
+                  : "bg-success/10 text-success dark:text-success"
               }`}
             >
               {status.source === "system"
@@ -167,8 +167,8 @@ export function StatusCardView({
           onClick={() => onToggleAllowEdit(status)}
           className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
             status.allowStatusEdit === false
-              ? "border-red-300 dark:border-destructive bg-destructive/10 dark:bg-destructive/30 text-destructive dark:text-destructive hover:bg-destructive dark:hover:bg-destructive/30"
-              : "border-emerald-300 dark:border-success bg-success/10 dark:bg-success/30 text-success dark:text-success hover:bg-success dark:hover:bg-success/30"
+              ? "border-destructive dark:border-destructive bg-destructive/10 dark:bg-destructive/30 text-destructive dark:text-destructive hover:bg-destructive dark:hover:bg-destructive/30"
+              : "border-success dark:border-success bg-success/10 dark:bg-success/30 text-success dark:text-success hover:bg-success dark:hover:bg-success/30"
           }`}
         >
           {status.allowStatusEdit === false ? (

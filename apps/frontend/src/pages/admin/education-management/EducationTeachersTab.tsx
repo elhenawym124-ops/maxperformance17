@@ -333,7 +333,7 @@ export const EducationTeachersTab: React.FC<EducationTeachersTabProps> = ({
                     </div>
                     <span
                       className={`absolute -bottom-0.5 -left-0.5 w-3 h-3 rounded-full border-2 border-card ${
-                        t.isActive ? "bg-emerald-500" : "bg-rose-500"
+                        t.isActive ? "bg-success" : "bg-destructive"
                       }`}
                       title={t.isActive ? (isEn ? "Active" : "نشط") : (isEn ? "Inactive" : "معطل")}
                     />
@@ -351,8 +351,8 @@ export const EducationTeachersTab: React.FC<EducationTeachersTabProps> = ({
                       <span
                         className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium border ${
                           t.isActive
-                            ? "bg-emerald-500/10 text-success dark:text-success border-success/20"
-                            : "bg-rose-500/10 text-destructive dark:text-destructive border-destructive/20"
+                            ? "bg-success/10 text-success dark:text-success border-success/20"
+                            : "bg-destructive/10 text-destructive dark:text-destructive border-destructive/20"
                         }`}
                       >
                         {t.isActive
@@ -466,8 +466,8 @@ export const EducationTeachersTab: React.FC<EducationTeachersTabProps> = ({
                     onClick={() => handleToggleTeacher(t.id, t.isActive)}
                     className={`inline-flex items-center gap-1 px-2.5 py-1.5 text-xs rounded-lg transition-colors font-medium ${
                       t.isActive
-                        ? "bg-rose-500/10 text-destructive hover:bg-destructive/20"
-                        : "bg-emerald-500/10 text-success hover:bg-success/20"
+                        ? "bg-destructive/10 text-destructive hover:bg-destructive/20"
+                        : "bg-success/10 text-success hover:bg-success/20"
                     }`}
                     aria-label={t.isActive ? (isEn ? "Deactivate Teacher" : "تعطيل المدرس") : (isEn ? "Activate Teacher" : "تفعيل المدرس")} title={t.isActive ? (isEn ? "Deactivate Teacher" : "تعطيل المدرس") : (isEn ? "Activate Teacher" : "تفعيل المدرس")}
                   >

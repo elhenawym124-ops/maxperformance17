@@ -77,7 +77,7 @@ export default function StorePromotionSettings() {
           onUpdateTier={updateTier}
         />
 
-        <Separator className="dark:bg-slate-800" />
+        <Separator className="dark:dark:bg-muted" />
 
         <StorePromotionSaveBar
           saving={saving}

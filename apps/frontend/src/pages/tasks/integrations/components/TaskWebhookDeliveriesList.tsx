@@ -89,7 +89,7 @@ export const TaskWebhookDeliveriesList: React.FC<TaskWebhookDeliveriesListProps>
                   className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
                     delivery.success
                       ? 'border border-secondary/20 bg-secondary/10 text-secondary'
-                      : 'bg-rose-100 text-destructive dark:bg-destructive/40 dark:text-destructive'
+                      : 'bg-destructive text-destructive dark:bg-destructive/40 dark:text-destructive'
                   }`}
                 >
                   {delivery.success ? 'ناجح' : 'فشل'}

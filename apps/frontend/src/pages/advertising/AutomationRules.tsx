@@ -407,7 +407,7 @@ const AutomationRules: React.FC = () => {
               <div key={rule.id} className="bg-white p-6 transition-colors hover:bg-muted dark:bg-muted dark:hover:bg-muted">
                 <div className="flex items-start justify-between">
                   <div className="flex items-center gap-3">
-                    <div className={`flex h-10 w-10 items-center justify-center rounded-xl ${rule.status === "ACTIVE" ? "bg-emerald-50 text-success dark:bg-success/30 dark:text-success" : "bg-slate-100 text-muted-foreground dark:bg-muted dark:text-muted-foreground"}`}>
+                    <div className={`flex h-10 w-10 items-center justify-center rounded-xl ${rule.status === "ACTIVE" ? "bg-success/10 text-success dark:bg-success/30 dark:text-success" : "bg-muted text-muted-foreground dark:bg-muted dark:text-muted-foreground"}`}>
                       <Zap className="h-5 w-5" />
                     </div>
                     <div>
@@ -428,8 +428,8 @@ const AutomationRules: React.FC = () => {
                   </button>
                 </div>
                 <div className="mt-6 flex items-center justify-between">
-                  <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-black uppercase tracking-wider ${rule.status === "ACTIVE" ? "bg-emerald-50 text-success dark:bg-success/30 dark:text-success" : "bg-slate-100 text-foreground dark:bg-muted dark:text-muted-foreground"}`}>
-                    <span className={`h-1.5 w-1.5 rounded-full ${rule.status === "ACTIVE" ? "bg-emerald-500" : "bg-slate-400"}`}></span>
+                  <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-black uppercase tracking-wider ${rule.status === "ACTIVE" ? "bg-success/10 text-success dark:bg-success/30 dark:text-success" : "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground"}`}>
+                    <span className={`h-1.5 w-1.5 rounded-full ${rule.status === "ACTIVE" ? "bg-success" : "bg-muted"}`}></span>
                     {rule.status === "ACTIVE" ? (isEn ? "Active" : "نشط") : (isEn ? "Paused" : "متوقف")}
                   </span>
                 </div>
@@ -489,7 +489,7 @@ const AutomationRules: React.FC = () => {
                       key={action.value}
                       type="button"
                       onClick={() => setFormData((prev) => ({ ...prev, actionType: action.value }))}
-                      className={`flex items-center gap-2 rounded-xl border-2 p-3 text-sm font-bold transition-all ${formData.actionType === action.value ? "border-amber-500 bg-warning/10 text-warning dark:border-warning/50 dark:bg-warning/20 dark:text-warning" : "border-slate-200 text-foreground hover:border-border dark:border-border dark:text-muted-foreground dark:hover:border-border"}`}
+                      className={`flex items-center gap-2 rounded-xl border-2 p-3 text-sm font-bold transition-all ${formData.actionType === action.value ? "border-warning bg-warning/10 text-warning dark:border-warning/50 dark:bg-warning/20 dark:text-warning" : "border-border text-foreground hover:border-border dark:border-border dark:text-muted-foreground dark:hover:border-border"}`}
                     >
                       {action.icon}
                       <span className="truncate">{action.label}</span>

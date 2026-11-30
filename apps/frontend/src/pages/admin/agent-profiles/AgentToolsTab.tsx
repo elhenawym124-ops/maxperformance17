@@ -266,7 +266,7 @@ export default function AgentToolsTab({
                 className={cn(
                   "p-3 sm:p-3.5 rounded-xl border bg-card transition-all duration-150 flex flex-col justify-between gap-2 sm:gap-2.5",
                   isWrite
-                    ? "border-amber-500/20 hover:border-warning/40"
+                    ? "border-warning/20 hover:border-warning/40"
                     : "border-border/70 hover:border-primary/40"
                 )}
               >

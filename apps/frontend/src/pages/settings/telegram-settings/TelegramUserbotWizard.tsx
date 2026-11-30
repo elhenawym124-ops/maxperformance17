@@ -63,14 +63,14 @@ export function TelegramUserbotWizard({
     <div
       className={`rounded-xl border p-6 shadow-sm transition-all ${
         derivedTheme === "dark"
-          ? "border-slate-800 bg-muted"
-          : "border-slate-200 bg-white"
+          ? "border-border bg-muted"
+          : "border-border bg-white"
       }`}
     >
       <div className="mb-4 flex items-center justify-between">
         <h2
           className={`text-base font-bold ${
-            derivedTheme === "dark" ? "text-white" : "text-slate-900"
+            derivedTheme === "dark" ? "text-white" : "text-foreground"
           }`}
         >
           {connectionStep === "INIT" && "Add New Userbot"}
@@ -82,7 +82,7 @@ export function TelegramUserbotWizard({
           type="button"
           onClick={onResetForm}
           aria-label="Close"
-          className="text-slate-400 transition-colors hover:text-foreground dark:hover:text-muted-foreground"
+          className="text-muted-foreground transition-colors hover:text-foreground dark:hover:text-muted-foreground"
         >
           <XCircleIcon className="h-6 w-6" />
         </button>

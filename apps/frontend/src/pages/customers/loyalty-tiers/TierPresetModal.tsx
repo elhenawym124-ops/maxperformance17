@@ -73,11 +73,11 @@ export const TierPresetModal: React.FC<TierPresetModalProps> = ({
                 onClick={() => setSelectedPresetKey(pack.key)}
                 className={`w-full flex items-center gap-4 p-4 rounded-xl border transition-all text-right ${
                   selectedPresetKey === pack.key
-                    ? "border-purple-500 bg-primary/10 dark:bg-primary/20 ring-2 ring-primary/30"
-                    : "border-gray-200 dark:border-border hover:border-primary"
+                    ? "border-primary bg-primary/10 dark:bg-primary/20 ring-2 ring-primary/30"
+                    : "border-border dark:border-border hover:border-primary"
                 }`}
               >
-                <div className="p-3 rounded-xl bg-primary dark:bg-primary/30 text-primary dark:text-primary shrink-0">
+                <div className="p-3 rounded-xl bg-primary/10 text-primary dark:text-primary shrink-0">
                   {pack.icon === "crown" ? (
                     <Crown className="w-6 h-6" />
                   ) : pack.icon === "trophy" ? (

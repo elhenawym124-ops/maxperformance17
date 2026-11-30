@@ -89,8 +89,8 @@ export const LoyaltyTiersHeader: React.FC<LoyaltyTiersHeaderProps> = ({
           <p
             className={`text-sm font-medium ${
               tiersToggleMsg.includes("✓")
-                ? "text-emerald-600 dark:text-success"
-                : "text-red-600 dark:text-destructive"
+                ? "text-success dark:text-success"
+                : "text-destructive dark:text-destructive"
             }`}
           >
             {tiersToggleMsg}
@@ -98,7 +98,7 @@ export const LoyaltyTiersHeader: React.FC<LoyaltyTiersHeaderProps> = ({
         )}
       </div>
 
-      <div className="bg-blue-50 dark:bg-primary/20 p-4 rounded-lg flex items-start gap-3 border border-primary dark:border-primary/40">
+      <div className="bg-primary/10 dark:bg-primary/20 p-4 rounded-lg flex items-start gap-3 border border-primary dark:border-primary/40">
         <Info className="w-5 h-5 text-primary dark:text-primary mt-0.5 shrink-0" />
         <p className="text-sm text-primary dark:text-primary">
           تستخدم هذه المستويات أيضاً في <strong>نظام الكاش باك</strong> لتحديد

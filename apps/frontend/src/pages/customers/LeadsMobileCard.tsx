@@ -17,15 +17,15 @@ export const LEAD_STAGE_LABELS: Record<string, string> = {
 const PRIORITY_STYLES: Record<string, { label: string; cls: string }> = {
   HOT: {
     label: "ساخن",
-    cls: "bg-red-100 text-destructive border-destructive dark:bg-destructive/10 dark:text-destructive dark:border-destructive/20",
+    cls: "bg-destructive text-destructive border-destructive dark:bg-destructive/10 dark:text-destructive dark:border-destructive/20",
   },
   WARM: {
     label: "دافئ",
-    cls: "bg-amber-100 text-warning border-warning dark:bg-warning/10 dark:text-warning dark:border-warning/20",
+    cls: "bg-warning text-warning border-warning dark:bg-warning/10 dark:text-warning dark:border-warning/20",
   },
   COLD: {
     label: "بارد",
-    cls: "bg-slate-100 text-foreground border-border dark:bg-muted dark:text-muted-foreground dark:border-border",
+    cls: "bg-muted text-foreground border-border dark:bg-muted dark:text-muted-foreground dark:border-border",
   },
 };
 

@@ -54,7 +54,7 @@ const CustomerList: React.FC = () => {
 
         {/* Error Message */}
         {ctrl.error && (
-          <div className="bg-red-50 dark:bg-destructive/20 border border-destructive dark:border-destructive text-destructive dark:text-destructive px-4 py-3 rounded-lg text-xs sm:text-sm">
+          <div className="bg-destructive/10 dark:bg-destructive/20 border border-destructive dark:border-destructive text-destructive dark:text-destructive px-4 py-3 rounded-lg text-xs sm:text-sm">
             {ctrl.error}
           </div>
         )}

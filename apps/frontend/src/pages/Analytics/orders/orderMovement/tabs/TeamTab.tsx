@@ -96,20 +96,20 @@ export default function TeamTab({ startDate, endDate, mode }: MovementFilterProp
           label="حركات يدوية"
           value={formatNumber(data.summary.manualTransitions)}
           icon={MousePointerClick}
-          gradient="from-indigo-500 to-primary"
+          gradient="from-primary to-primary"
           hint={`${formatNumber(data.summary.totalTransitions)} إجمالي الحركات`}
         />
         <KpiCard
           label="حركات تلقائية"
           value={formatNumber(data.summary.autoTransitions)}
           icon={Bot}
-          gradient="from-violet-500 to-primary"
+          gradient="from-primary to-primary"
         />
         <KpiCard
           label="أعضاء نشطون"
           value={formatNumber(data.summary.activeMembers)}
           icon={Users}
-          gradient="from-sky-500 to-primary"
+          gradient="from-info to-primary"
         />
       </div>
 
@@ -213,7 +213,7 @@ export default function TeamTab({ startDate, endDate, mode }: MovementFilterProp
                       className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold ${
                         index < 3
                           ? "bg-gradient-to-br from-warning to-warning text-white shadow"
-                          : "bg-gray-100 text-foreground dark:bg-muted dark:text-muted-foreground"
+                          : "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground"
                       }`}
                     >
                       {index + 1}

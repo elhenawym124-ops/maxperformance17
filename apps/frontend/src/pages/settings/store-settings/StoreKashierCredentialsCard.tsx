@@ -192,8 +192,8 @@ export const StoreKashierCredentialsCard: React.FC<StoreKashierCredentialsCardPr
           <span
             className={`text-xs font-semibold px-2.5 py-1.5 rounded-lg inline-block uppercase ${
               gatewayConfig.mode === "live"
-                ? "bg-green-50 text-success border border-success dark:bg-success/20 dark:text-success dark:border-success/50"
-                : "bg-amber-50 text-warning border border-warning dark:bg-warning/20 dark:text-warning dark:border-warning/50"
+                ? "bg-success/10 text-success border border-success dark:bg-success/20 dark:text-success dark:border-success/50"
+                : "bg-warning/10 text-warning border border-warning dark:bg-warning/20 dark:text-warning dark:border-warning/50"
             }`}
           >
             {gatewayConfig.mode === "live" ? "Live" : "Test (Sandbox)"}

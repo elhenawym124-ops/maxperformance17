@@ -66,8 +66,8 @@ export const CreativeModelSelectorModal: React.FC<CreativeModelSelectorModalProp
                 }}
                 className={`group relative p-4 rounded-xl border text-right transition cursor-pointer flex flex-col gap-2 ${
                   isSelected
-                    ? "border-indigo-600 bg-primary/40 dark:bg-primary/20 ring-1 ring-primary"
-                    : "border-slate-200 dark:border-border hover:border-border dark:hover:border-border bg-white dark:bg-muted hover:bg-muted dark:hover:bg-muted"
+                    ? "border-primary bg-primary/40 dark:bg-primary/20 ring-1 ring-primary"
+                    : "border-border dark:border-border hover:border-border dark:hover:border-border bg-white dark:bg-muted hover:bg-muted dark:hover:bg-muted"
                 }`}
               >
                 <div className="flex items-center justify-between">

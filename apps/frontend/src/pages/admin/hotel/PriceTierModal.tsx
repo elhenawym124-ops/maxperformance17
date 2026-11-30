@@ -44,7 +44,7 @@ export default function PriceTierModal({
     }
   };
 
-  if (loading) return <Modal title="" onClose={onClose}><p className="text-gray-500">جاري التحميل...</p></Modal>;
+  if (loading) return <Modal title="" onClose={onClose}><p className="text-muted-foreground">جاري التحميل...</p></Modal>;
 
   return (
     <Modal title={`تسعير حسب عدد النزلاء - ${roomType.nameAr || roomType.name}`} onClose={onClose}>

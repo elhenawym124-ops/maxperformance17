@@ -35,10 +35,10 @@ export const CustomerActivityTab: React.FC<CustomerActivityTabProps> = ({
             <span
               className={`absolute -right-[31px] top-1.5 h-3.5 w-3.5 rounded-full ring-4 ring-white dark:ring-border ${
                 act.type === "order"
-                  ? "bg-indigo-500"
+                  ? "bg-primary"
                   : act.type === "conversation"
-                    ? "bg-teal-500"
-                    : "bg-amber-500"
+                    ? "bg-success"
+                    : "bg-warning"
               }`}
             />
             <div className="flex items-center justify-between flex-wrap gap-2">

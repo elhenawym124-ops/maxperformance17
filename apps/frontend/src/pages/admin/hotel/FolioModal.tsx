@@ -62,7 +62,7 @@ export default function FolioModal({
             <div className="max-h-32 overflow-y-auto border rounded-lg p-2 space-y-1">
               {catalog.map(s => (
                 <button key={s.id} type="button" onClick={() => pickService(s)}
-                  className={`w-full text-right px-2 py-1 text-sm rounded transition ${form.serviceId === s.id ? 'bg-blue-100 text-primary' : 'hover:bg-muted'}`}>
+                  className={`w-full text-right px-2 py-1 text-sm rounded transition ${form.serviceId === s.id ? 'bg-primary text-primary' : 'hover:bg-muted'}`}>
                   {s.nameAr || s.name} - {s.price} ج.م
                 </button>
               ))}

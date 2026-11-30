@@ -9,7 +9,7 @@ interface TurboInfoSectionProps {
 export const TurboInfoSection: React.FC<TurboInfoSectionProps> = ({ t }) => {
   return (
     <div className="border-t dark:border-border pt-6">
-      <div className="bg-indigo-50 dark:bg-primary/20 p-4 rounded-lg border border-primary dark:border-primary">
+      <div className="bg-primary/10 dark:bg-primary/20 p-4 rounded-lg border border-primary dark:border-primary">
         <div className="flex items-start">
           <InformationCircleIcon className="h-5 w-5 text-primary ms-2 mt-0.5 flex-shrink-0" />
           <div className="text-sm text-primary dark:text-primary">

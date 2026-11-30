@@ -289,7 +289,7 @@ export default function BranchModal({ branch, onClose, onSave }: Props) {
                       title={!isWorkingDay ? "يجب اختيار هذا اليوم كأحد أيام العمل أولاً" : ""}
                       className={`px-2.5 py-1 rounded-lg text-xs font-medium border transition-colors disabled:opacity-30 disabled:cursor-not-allowed ${
                         isSelected
-                          ? "bg-blue-600 text-white border-primary shadow-xs"
+                          ? "bg-primary text-white border-primary shadow-xs"
                           : "bg-background border-border/70 text-muted-foreground hover:text-foreground hover:bg-muted/40"
                       }`}>{d.label}</button>
                   );
@@ -307,7 +307,7 @@ export default function BranchModal({ branch, onClose, onSave }: Props) {
                       title={!isWorkingDay ? "يجب اختيار هذا اليوم كأحد أيام العمل أولاً" : ""}
                       className={`px-2.5 py-1 rounded-lg text-xs font-medium border transition-colors disabled:opacity-30 disabled:cursor-not-allowed ${
                         isSelected
-                          ? "bg-pink-600 text-white border-primary shadow-xs"
+                          ? "bg-primary text-white border-primary shadow-xs"
                           : "bg-background border-border/70 text-muted-foreground hover:text-foreground hover:bg-muted/40"
                       }`}>{d.label}</button>
                   );

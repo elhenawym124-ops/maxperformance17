@@ -31,7 +31,7 @@ export const CompanyOwnershipTab: React.FC<CompanyOwnershipTabProps> = ({
         نقل ملكية الشركة
       </h2>
 
-      <div className="bg-red-50 dark:bg-destructive/20 p-4 rounded-lg mb-6 border border-destructive dark:border-destructive">
+      <div className="bg-destructive/10 dark:bg-destructive/20 p-4 rounded-lg mb-6 border border-destructive dark:border-destructive">
         <div className="flex items-center gap-2 text-destructive dark:text-destructive font-medium mb-2">
           <ExclamationTriangleIcon className="h-5 w-5 shrink-0 text-destructive dark:text-destructive" />
           <span>منطقة خطر!</span>

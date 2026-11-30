@@ -35,15 +35,15 @@ const EVENT_LABELS: Record<string, string> = {
 const RECIPIENT_LABELS: Record<string, { label: string; badgeClass: string }> = {
   CUSTOMER: {
     label: 'العميل',
-    badgeClass: 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20',
+    badgeClass: 'bg-primary/10 text-primary dark:text-primary border-primary/20',
   },
   FACTORY: {
     label: 'المصنع',
-    badgeClass: 'bg-amber-500/10 text-warning dark:text-warning border-warning/20',
+    badgeClass: 'bg-warning/10 text-warning dark:text-warning border-warning/20',
   },
   TEAM: {
     label: 'فريق العمل',
-    badgeClass: 'bg-purple-500/10 text-primary dark:text-primary border-primary/20',
+    badgeClass: 'bg-primary/10 text-primary dark:text-primary border-primary/20',
   },
 };
 
@@ -375,7 +375,7 @@ export const ManufacturingNotificationsPage: React.FC = () => {
                               )}
                             </span>
                           ) : log.status === 'SENT' ? (
-                            <span className="text-emerald-600 text-[11px]">تم التسليم بنجاح</span>
+                            <span className="text-success text-[11px]">تم التسليم بنجاح</span>
                           ) : (
                             '-'
                           )}

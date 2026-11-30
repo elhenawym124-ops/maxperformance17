@@ -107,7 +107,7 @@ export const StageTemplatesLibraryPage: React.FC = () => {
           <div className="p-3.5 rounded-xl bg-card border border-border/70 shadow-2xs">
             <div className="flex items-center justify-between">
               <span className="text-xs text-muted-foreground font-medium">مرات الاستدعاء للأوامر</span>
-              <div className="p-1.5 rounded-lg bg-blue-500/10 text-blue-600">
+              <div className="p-1.5 rounded-lg bg-primary/10 text-primary">
                 <TrendingUp className="w-4 h-4" />
               </div>
             </div>

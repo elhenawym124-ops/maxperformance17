@@ -190,10 +190,10 @@ export const ProductFulfillmentTable: React.FC<ProductFulfillmentTableProps> = (
                     <span
                       className={`inline-block px-1.5 py-0.5 rounded text-[11px] ${
                         p.deliveryRate >= 70
-                          ? "bg-emerald-500/10 text-success dark:text-success"
+                          ? "bg-success/10 text-success dark:text-success"
                           : p.deliveryRate >= 50
-                          ? "bg-amber-500/10 text-warning dark:text-warning"
-                          : "bg-rose-500/10 text-destructive dark:text-destructive"
+                          ? "bg-warning/10 text-warning dark:text-warning"
+                          : "bg-destructive/10 text-destructive dark:text-destructive"
                       }`}
                     >
                       {p.deliveryRate.toFixed(1)}%

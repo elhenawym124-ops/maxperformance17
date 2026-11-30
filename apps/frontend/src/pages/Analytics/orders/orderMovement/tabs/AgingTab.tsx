@@ -100,19 +100,19 @@ export default function AgingTab({ startDate, endDate, mode }: MovementFilterPro
           label="الأقدم"
           value={formatDuration(summary.oldestHours)}
           icon={Clock}
-          gradient="from-amber-500 to-warning"
+          gradient="from-warning to-warning"
         />
         <KpiCard
           label="قيمة الفلوس المحبوسة"
           value={formatCurrency(summary.totalRevenue)}
           icon={Banknote}
-          gradient="from-rose-500 to-destructive"
+          gradient="from-destructive to-destructive"
         />
         <KpiCard
           label="أكثر من أسبوع"
           value={formatNumber(summary.stuckOver7d)}
           icon={AlertOctagon}
-          gradient="from-sky-500 to-primary"
+          gradient="from-info to-primary"
           hint="طلبات معلقة منذ أكثر من 7 أيام"
         />
       </div>

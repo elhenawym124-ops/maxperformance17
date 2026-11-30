@@ -226,19 +226,19 @@ export interface EducationLogStats {
 export const SESSION_STATUS: Record<string, { label: string; color: string }> = {
   SCHEDULED: {
     label: "مجدولة",
-    color: "bg-blue-500/10 text-primary dark:text-primary border-primary/20",
+    color: "bg-primary/10 text-primary dark:text-primary border-primary/20",
   },
   CONFIRMED: {
     label: "مؤكدة",
-    color: "bg-emerald-500/10 text-success dark:text-success border-success/20",
+    color: "bg-success/10 text-success dark:text-success border-success/20",
   },
   COMPLETED: {
     label: "مكتملة",
-    color: "bg-purple-500/10 text-primary dark:text-primary border-primary/20",
+    color: "bg-primary/10 text-primary dark:text-primary border-primary/20",
   },
   CANCELLED: {
     label: "ملغية",
-    color: "bg-red-500/10 text-destructive dark:text-destructive border-destructive/20",
+    color: "bg-destructive/10 text-destructive dark:text-destructive border-destructive/20",
   },
   NO_SHOW: {
     label: "غياب الطالب",
@@ -248,10 +248,10 @@ export const SESSION_STATUS: Record<string, { label: string; color: string }> = 
 
 export const getSessionStatus = (status: string, isEn = false): { label: string; color: string } => {
   const map: Record<string, { ar: string; en: string; color: string }> = {
-    SCHEDULED: { ar: "مجدولة", en: "Scheduled", color: "bg-blue-500/10 text-primary dark:text-primary border-primary/20" },
-    CONFIRMED: { ar: "مؤكدة", en: "Confirmed", color: "bg-emerald-500/10 text-success dark:text-success border-success/20" },
-    COMPLETED: { ar: "مكتملة", en: "Completed", color: "bg-purple-500/10 text-primary dark:text-primary border-primary/20" },
-    CANCELLED: { ar: "ملغية", en: "Cancelled", color: "bg-red-500/10 text-destructive dark:text-destructive border-destructive/20" },
+    SCHEDULED: { ar: "مجدولة", en: "Scheduled", color: "bg-primary/10 text-primary dark:text-primary border-primary/20" },
+    CONFIRMED: { ar: "مؤكدة", en: "Confirmed", color: "bg-success/10 text-success dark:text-success border-success/20" },
+    COMPLETED: { ar: "مكتملة", en: "Completed", color: "bg-primary/10 text-primary dark:text-primary border-primary/20" },
+    CANCELLED: { ar: "ملغية", en: "Cancelled", color: "bg-destructive/10 text-destructive dark:text-destructive border-destructive/20" },
     NO_SHOW: { ar: "غياب الطالب", en: "No-show", color: "bg-warning/10 text-warning border-warning/20" },
   };
   const item = map[status];

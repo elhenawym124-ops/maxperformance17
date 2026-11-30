@@ -166,7 +166,7 @@ const OrdersAnalytics: React.FC = () => {
       value: totalOrders,
       prev: prevPeriod?.totalOrders,
       icon: ShoppingCart,
-      color: "text-blue-500",
+      color: "text-primary",
       valueClass: "text-foreground",
     },
     {
@@ -174,7 +174,7 @@ const OrdersAnalytics: React.FC = () => {
       value: codOrders,
       prev: prevPeriod?.codOrders,
       icon: Banknote,
-      color: "text-amber-500",
+      color: "text-warning",
       valueClass: "text-foreground",
     },
     {
@@ -182,7 +182,7 @@ const OrdersAnalytics: React.FC = () => {
       value: prepaidOrders,
       prev: prevPeriod?.prepaidOrders,
       icon: CreditCard,
-      color: "text-emerald-500",
+      color: "text-success",
       valueClass: "text-foreground",
     },
     {
@@ -190,8 +190,8 @@ const OrdersAnalytics: React.FC = () => {
       value: cancelledOrders,
       prev: prevPeriod?.cancelledOrders,
       icon: XCircle,
-      color: "text-rose-500",
-      valueClass: "text-rose-600 dark:text-destructive",
+      color: "text-destructive",
+      valueClass: "text-destructive dark:text-destructive",
     },
   ];
 
@@ -280,7 +280,7 @@ const OrdersAnalytics: React.FC = () => {
                 {change && (
                   <div
                     className={`text-[11px] font-mono tabular-nums mt-0.5 ${
-                      change.startsWith("+") ? "text-emerald-600 dark:text-success" : "text-rose-600 dark:text-destructive"
+                      change.startsWith("+") ? "text-success dark:text-success" : "text-destructive dark:text-destructive"
                     }`}
                   >
                     {change} {comparisonType === "yoy" ? "عن العام الماضي" : "عن الفترة السابقة"}

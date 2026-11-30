@@ -61,7 +61,7 @@ export const ShippingReportsClientTab: React.FC<Props> = ({ data, loading }) => 
       <div className="border border-border dark:border-border rounded-lg bg-white dark:bg-muted overflow-hidden shadow-sm">
         <div className="overflow-x-auto">
           <table className="w-full text-right text-xs">
-            <thead className="bg-slate-50 dark:bg-muted text-foreground dark:text-muted-foreground border-b border-border dark:border-border font-medium">
+            <thead className="bg-muted dark:bg-muted text-foreground dark:text-muted-foreground border-b border-border dark:border-border font-medium">
               <tr>
                 <th className="py-3 px-4">العميل / التاجر</th>
                 <th className="py-3 px-4 text-center">الشحنات</th>
@@ -75,7 +75,7 @@ export const ShippingReportsClientTab: React.FC<Props> = ({ data, loading }) => 
             </thead>
             <tbody className="divide-y divide-border dark:divide-border">
               {filteredRows.map((row) => (
-                <tr key={row.clientId || 'none'} className="hover:bg-slate-50/50 dark:hover:bg-muted transition-colors">
+                <tr key={row.clientId || 'none'} className="hover:hover:bg-muted dark:hover:bg-muted transition-colors">
                   <td className="py-2.5 px-4 font-semibold text-foreground dark:text-muted-foreground">
                     <div>{row.clientName}</div>
                     {row.phone && (
@@ -107,7 +107,7 @@ export const ShippingReportsClientTab: React.FC<Props> = ({ data, loading }) => 
               ))}
             </tbody>
             {/* Totals Footer */}
-            <tfoot className="bg-slate-100/75 dark:bg-muted text-foreground dark:text-muted-foreground font-bold border-t-2 border-border dark:border-border">
+            <tfoot className="/75/75bg-muted dark:bg-muted text-foreground dark:text-muted-foreground font-bold border-t-2 border-border dark:border-border">
               <tr>
                 <td className="py-3 px-4">الإجمالي الكلي</td>
                 <td className="py-3 px-4 text-center tabular-nums font-extrabold">

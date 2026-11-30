@@ -75,12 +75,12 @@ export const OrderPreparationSlipTab: React.FC<OrderPreparationSlipTabProps> = (
   return (
     <div className="grid gap-6 xl:grid-cols-2">
       {/* Settings Form Column */}
-      <Card className="border-slate-200/80 bg-white dark:border-border dark:bg-muted">
+      <Card className="/80/80border-border bg-white dark:border-border dark:bg-muted">
         <CardHeader>
           <CardTitle className="text-lg font-bold text-foreground dark:text-white">
             إعدادات ورقة التجهيز
           </CardTitle>
-          <CardDescription className="text-slate-500 dark:text-muted-foreground">
+          <CardDescription className="text-muted-foreground dark:text-muted-foreground">
             تحكم في شكل المستند الذي يخرج عند طباعة ورقة التجهيز
           </CardDescription>
         </CardHeader>
@@ -105,7 +105,7 @@ export const OrderPreparationSlipTab: React.FC<OrderPreparationSlipTabProps> = (
             />
           </div>
 
-          <Separator className="border-slate-200/80 dark:border-border" />
+          <Separator className="/80/80border-border dark:border-border" />
 
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-1.5">
@@ -116,7 +116,7 @@ export const OrderPreparationSlipTab: React.FC<OrderPreparationSlipTabProps> = (
                 value={slipDocument.pageSize}
                 onValueChange={(v: "A4" | "A5") => onUpdateSlip("pageSize", v)}
               >
-                <SelectTrigger className="border-slate-200 dark:border-border">
+                <SelectTrigger className="border-border dark:border-border">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -136,7 +136,7 @@ export const OrderPreparationSlipTab: React.FC<OrderPreparationSlipTabProps> = (
                   onUpdateSlip("pageOrientation", v)
                 }
               >
-                <SelectTrigger className="border-slate-200 dark:border-border">
+                <SelectTrigger className="border-border dark:border-border">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -166,7 +166,7 @@ export const OrderPreparationSlipTab: React.FC<OrderPreparationSlipTabProps> = (
             </div>
           </div>
 
-          <Separator className="border-slate-200/80 dark:border-border" />
+          <Separator className="/80/80border-border dark:border-border" />
 
           <div className="space-y-3">
             <Label className="text-xs font-bold text-foreground dark:text-muted-foreground">
@@ -185,7 +185,7 @@ export const OrderPreparationSlipTab: React.FC<OrderPreparationSlipTabProps> = (
             </div>
           </div>
 
-          <Separator className="border-slate-200/80 dark:border-border" />
+          <Separator className="/80/80border-border dark:border-border" />
 
           <div className="space-y-2">
             <Label className="text-xs font-bold text-foreground dark:text-muted-foreground">
@@ -207,7 +207,7 @@ export const OrderPreparationSlipTab: React.FC<OrderPreparationSlipTabProps> = (
             </div>
           </div>
 
-          <Separator className="border-slate-200/80 dark:border-border" />
+          <Separator className="/80/80border-border dark:border-border" />
 
           <div className="space-y-1.5">
             <Label className="text-xs font-bold text-foreground dark:text-muted-foreground">

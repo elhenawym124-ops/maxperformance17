@@ -108,7 +108,7 @@ export const ReportPartnerFactoriesTab: React.FC<ReportPartnerFactoriesTabProps>
         <div className="p-3.5 rounded-xl border border-border/70 bg-card">
           <div className="text-[11px] text-muted-foreground font-medium flex items-center justify-between mb-1">
             <span>المراحل المسندة / المنجزة</span>
-            <Layers className="w-3.5 h-3.5 text-blue-500" />
+            <Layers className="w-3.5 h-3.5 text-primary" />
           </div>
           <div className="text-xl font-bold tracking-tight text-foreground tabular-nums">
             {totalCompleted} <span className="text-xs font-normal text-muted-foreground">/ {totalStages}</span>
@@ -168,9 +168,9 @@ export const ReportPartnerFactoriesTab: React.FC<ReportPartnerFactoriesTabProps>
                 data.map((f) => {
                   const onTimeBadge =
                     f.onTimeRate >= 90
-                      ? 'bg-emerald-500/10 text-success dark:text-success border-success/20'
+                      ? 'bg-success/10 text-success dark:text-success border-success/20'
                       : f.onTimeRate >= 70
-                      ? 'bg-amber-500/10 text-warning dark:text-warning border-warning/20'
+                      ? 'bg-warning/10 text-warning dark:text-warning border-warning/20'
                       : 'bg-destructive/10 text-destructive border-destructive/20';
 
                   return (
@@ -213,13 +213,13 @@ export const ReportPartnerFactoriesTab: React.FC<ReportPartnerFactoriesTabProps>
                       </td>
 
                       <td className="py-3 px-4 text-center font-mono tabular-nums">
-                        <span className="text-emerald-600 font-bold">{f.completedStagesCount}</span>
+                        <span className="text-success font-bold">{f.completedStagesCount}</span>
                         <span className="text-muted-foreground mx-1">/</span>
-                        <span className="text-blue-600 font-bold">{f.inProgressStagesCount}</span>
+                        <span className="text-primary font-bold">{f.inProgressStagesCount}</span>
                       </td>
 
                       <td className="py-3 px-4 text-center font-mono tabular-nums">
-                        <span className="text-emerald-600">{f.onTimeCount}</span>
+                        <span className="text-success">{f.onTimeCount}</span>
                         <span className="text-muted-foreground mx-1">/</span>
                         <span className={f.lateCount > 0 ? 'text-destructive font-bold' : 'text-muted-foreground'}>
                           {f.lateCount}

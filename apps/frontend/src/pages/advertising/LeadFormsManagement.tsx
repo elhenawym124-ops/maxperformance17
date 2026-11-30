@@ -122,7 +122,7 @@ const LeadFormsManagement: React.FC = () => {
             <FileText className="w-7 h-7 text-primary dark:text-primary" />
             نماذج جمع البيانات
           </h1>
-          <p className="text-gray-600 dark:text-muted-foreground mt-1">
+          <p className="text-foreground dark:text-muted-foreground mt-1">
             إدارة نماذج Lead Generation وجمع بيانات العملاء المحتملين
           </p>
         </div>

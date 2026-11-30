@@ -246,7 +246,7 @@ export const SampleInfoTab: React.FC<SampleInfoTabProps> = ({
                 <button
                   type="button"
                   onClick={() => onDeleteExpense(ex.id)}
-                  className="hover:text-rose-600 p-0.5 rounded transition-colors"
+                  className="hover:text-destructive p-0.5 rounded transition-colors"
                   title="حذف هذا المصروف"
                 >
                   <Trash2 className="w-3 h-3 text-muted-foreground hover:text-destructive" />
@@ -306,7 +306,7 @@ export const SampleInfoTab: React.FC<SampleInfoTabProps> = ({
                 </span>
               </span>
             ) : (
-              <span className="text-amber-600 dark:text-warning font-medium">
+              <span className="text-warning dark:text-warning font-medium">
                 في انتظار الاستلام من المصنع
               </span>
             )}

@@ -34,16 +34,16 @@ export const StorePromotionRelatedNav: React.FC<StorePromotionRelatedNavProps> =
             className={cn(
               "group flex min-w-[240px] shrink-0 items-start gap-2.5 rounded-xl border px-3.5 py-3 transition hover:-translate-y-px sm:min-w-0",
               isCurrent
-                ? "border-amber-400/80 bg-warning/70 shadow-xs dark:border-warning/70 dark:bg-warning/30"
-                : "border-slate-200/70 bg-white/85 hover:border-border hover:shadow-sm dark:border-border dark:bg-muted dark:hover:border-border"
+                ? "border-warning/80 bg-warning/70 shadow-xs dark:border-warning/70 dark:bg-warning/30"
+                : "/70/70border-border bg-white/85 hover:border-border hover:shadow-sm dark:border-border dark:bg-muted dark:hover:border-border"
             )}
           >
             <span
               className={cn(
                 "flex size-9 shrink-0 items-center justify-center rounded-xl ring-1 ring-inset transition",
                 isCurrent
-                  ? "bg-amber-100 text-warning ring-warning/80 dark:bg-warning/50 dark:text-warning dark:ring-warning"
-                  : "bg-slate-50 text-foreground ring-border group-hover:bg-white dark:bg-muted dark:text-muted-foreground dark:ring-border dark:group-hover:bg-muted"
+                  ? "bg-warning text-warning ring-warning/80 dark:bg-warning/50 dark:text-warning dark:ring-warning"
+                  : "bg-muted text-foreground ring-border group-hover:bg-white dark:bg-muted dark:text-muted-foreground dark:ring-border dark:group-hover:bg-muted"
               )}
             >
               <Icon className="size-4" />

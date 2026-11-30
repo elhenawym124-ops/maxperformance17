@@ -27,10 +27,10 @@ export function TelegramUserbotOtpStep({
       <div>
         <label
           className={`block text-xs font-semibold ${
-            derivedTheme === "dark" ? "text-slate-300" : "text-slate-700"
+            derivedTheme === "dark" ? "text-muted-foreground" : "text-foreground"
           } mb-1`}
         >
-          Verification Code <span className="text-red-500">*</span>
+          Verification Code <span className="text-destructive">*</span>
         </label>
         <input
           type="text"
@@ -40,8 +40,8 @@ export function TelegramUserbotOtpStep({
           maxLength={5}
           className={`w-full rounded-xl border p-3 text-center font-mono text-base tracking-widest outline-none transition focus:border-success focus:ring-1 focus:ring-success ${
             derivedTheme === "dark"
-              ? "border-slate-700 bg-muted text-white placeholder-muted"
-              : "border-slate-300 bg-white text-foreground placeholder-muted"
+              ? "border-border bg-muted text-white placeholder-muted"
+              : "border-border bg-white text-foreground placeholder-muted"
           }`}
         />
       </div>
@@ -53,7 +53,7 @@ export function TelegramUserbotOtpStep({
           className={`flex-1 rounded-xl py-2.5 text-xs font-semibold text-white transition-all ${
             isLoading || !verificationCode
               ? "cursor-not-allowed bg-success dark:bg-success/50"
-              : "bg-emerald-600 hover:bg-success shadow-xs"
+              : "bg-success hover:bg-success shadow-xs"
           }`}
         >
           {isLoading ? "Verifying..." : "Verify Code"}

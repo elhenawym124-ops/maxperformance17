@@ -216,7 +216,7 @@ export const Step6Review: React.FC<Step6ReviewProps> = ({
         </div>
       )}
 
-      <div className="bg-gray-50 dark:bg-muted border border-border dark:border-border rounded-xl p-6">
+      <div className="bg-muted dark:bg-muted border border-border dark:border-border rounded-xl p-6">
         <h3 className="text-lg font-bold text-foreground mb-4">
           {isEn ? "Ad Summary" : "ملخص الإعلان"}
         </h3>
@@ -224,19 +224,19 @@ export const Step6Review: React.FC<Step6ReviewProps> = ({
         {/* Campaign Summary */}
         <div className="space-y-4">
           <div className="flex justify-between py-2 border-b border-border dark:border-border">
-            <span className="text-gray-600 dark:text-muted-foreground">{isEn ? "Campaign Name" : "اسم الحملة"}</span>
+            <span className="text-foreground dark:text-muted-foreground">{isEn ? "Campaign Name" : "اسم الحملة"}</span>
             <span className="font-medium text-foreground">{formData.campaignName}</span>
           </div>
           {(formData.adSetName || formData.adName) && (
             <div className="flex justify-between gap-4 py-2 border-b border-border dark:border-border">
-              <span className="text-gray-600 dark:text-muted-foreground">{isEn ? "Ad Structure" : "هيكل الإعلان"}</span>
+              <span className="text-foreground dark:text-muted-foreground">{isEn ? "Ad Structure" : "هيكل الإعلان"}</span>
               <span className="text-left font-medium text-foreground">
                 {[formData.adSetName, formData.adName].filter(Boolean).join(" / ")}
               </span>
             </div>
           )}
           <div className="flex justify-between py-2 border-b border-border dark:border-border">
-            <span className="text-gray-600 dark:text-muted-foreground">{isEn ? "Objective" : "الهدف"}</span>
+            <span className="text-foreground dark:text-muted-foreground">{isEn ? "Objective" : "الهدف"}</span>
             <span className="font-medium text-foreground">
               {objectives.find((o) => o.value === formData.objective)?.label}
             </span>
@@ -249,7 +249,7 @@ export const Step6Review: React.FC<Step6ReviewProps> = ({
                 formData.objective === "OUTCOME_LEADS") && (
                 <>
                   <div className="flex justify-between py-2 border-b border-border dark:border-border">
-                    <span className="text-gray-600 dark:text-muted-foreground">{isEn ? "Performance Goal" : "هدف الأداء"}</span>
+                    <span className="text-foreground dark:text-muted-foreground">{isEn ? "Performance Goal" : "هدف الأداء"}</span>
                     <span className="font-medium text-foreground">
                       {
                         performanceGoals.find(
@@ -259,7 +259,7 @@ export const Step6Review: React.FC<Step6ReviewProps> = ({
                     </span>
                   </div>
                   <div className="flex justify-between py-2 border-b border-border dark:border-border">
-                    <span className="text-gray-600 dark:text-muted-foreground">{isEn ? "Conversion Event" : "حدث التحويل"}</span>
+                    <span className="text-foreground dark:text-muted-foreground">{isEn ? "Conversion Event" : "حدث التحويل"}</span>
                     <span className="font-medium text-foreground">
                       {
                         conversionEvents.find(
@@ -271,21 +271,21 @@ export const Step6Review: React.FC<Step6ReviewProps> = ({
                 </>
               )}
               <div className="flex justify-between py-2 border-b border-border dark:border-border">
-                <span className="text-gray-600 dark:text-muted-foreground">{isEn ? "Attribution Window" : "نافذة الإحالة"}</span>
+                <span className="text-foreground dark:text-muted-foreground">{isEn ? "Attribution Window" : "نافذة الإحالة"}</span>
                 <span className="font-medium text-foreground">{selectedAttributionWindowLabel}</span>
               </div>
             </>
           )}
 
           <div className="flex justify-between py-2 border-b border-border dark:border-border">
-            <span className="text-gray-600 dark:text-muted-foreground">{isEn ? "Budget" : "الميزانية"}</span>
+            <span className="text-foreground dark:text-muted-foreground">{isEn ? "Budget" : "الميزانية"}</span>
             <span className="font-medium text-foreground">
               {formatSelectedAdAccountCurrency(formData.budgetAmount)} /{" "}
               {formData.budgetType === "DAILY" ? (isEn ? "Daily" : "يومياً") : (isEn ? "Lifetime" : "إجمالي")}
             </span>
           </div>
           <div className="flex justify-between py-2 border-b border-border dark:border-border">
-            <span className="text-gray-600 dark:text-muted-foreground">{isEn ? "Bid Strategy" : "استراتيجية المزايدة"}</span>
+            <span className="text-foreground dark:text-muted-foreground">{isEn ? "Bid Strategy" : "استراتيجية المزايدة"}</span>
             <span className="font-medium text-foreground">
               {
                 bidStrategies.find((b) => b.value === formData.bidStrategy)
@@ -295,7 +295,7 @@ export const Step6Review: React.FC<Step6ReviewProps> = ({
           </div>
           {formData.frequencyCap && (
             <div className="flex justify-between py-2 border-b border-border dark:border-border">
-              <span className="text-gray-600 dark:text-muted-foreground">{isEn ? "Frequency Cap" : "حد التكرار"}</span>
+              <span className="text-foreground dark:text-muted-foreground">{isEn ? "Frequency Cap" : "حد التكرار"}</span>
               <span className="font-medium text-foreground">
                 {formData.frequencyCap} {isEn ? (formData.frequencyCap === 1 ? "time" : "times") : "مرة"} /{" "}
                 {formData.frequencyCapInterval === "DAY"
@@ -307,27 +307,27 @@ export const Step6Review: React.FC<Step6ReviewProps> = ({
             </div>
           )}
           <div className="flex justify-between py-2 border-b border-border dark:border-border">
-            <span className="text-gray-600 dark:text-muted-foreground">{isEn ? "Locations" : "المواقع"}</span>
+            <span className="text-foreground dark:text-muted-foreground">{isEn ? "Locations" : "المواقع"}</span>
             <span className={`font-medium text-foreground ${isEn ? "text-right" : "text-left"}`}>
               {selectedGeoSummary || (isEn ? "Unspecified" : "غير محدد")}
             </span>
           </div>
           {selectedTargetingSignalCount > 0 && (
             <div className="flex justify-between py-2 border-b border-border dark:border-border">
-              <span className="text-gray-600 dark:text-muted-foreground">{isEn ? "Active Targeting Signals" : "إشارات الاستهداف النشطة"}</span>
+              <span className="text-foreground dark:text-muted-foreground">{isEn ? "Active Targeting Signals" : "إشارات الاستهداف النشطة"}</span>
               <span className="font-medium text-foreground">
                 {selectedTargetingSignalCount} {isEn ? (selectedTargetingSignalCount === 1 ? "signal" : "signals") : "اختيار"}
               </span>
             </div>
           )}
           <div className="flex justify-between py-2 border-b border-border dark:border-border">
-            <span className="text-gray-600 dark:text-muted-foreground">{isEn ? "Age Range" : "الفئة العمرية"}</span>
+            <span className="text-foreground dark:text-muted-foreground">{isEn ? "Age Range" : "الفئة العمرية"}</span>
             <span className="font-medium text-foreground">
               {formData.ageMin} - {formData.ageMax}
             </span>
           </div>
           <div className="flex justify-between py-2 border-b border-border dark:border-border">
-            <span className="text-gray-600 dark:text-muted-foreground">{isEn ? "Placements" : "المواضع"}</span>
+            <span className="text-foreground dark:text-muted-foreground">{isEn ? "Placements" : "المواضع"}</span>
             <span className="font-medium text-foreground">
               {formData.placementType === "AUTOMATIC"
                 ? (isEn ? "Automatic" : "تلقائي")
@@ -335,7 +335,7 @@ export const Step6Review: React.FC<Step6ReviewProps> = ({
             </span>
           </div>
           <div className="flex justify-between py-2 border-b border-border dark:border-border">
-            <span className="text-gray-600 dark:text-muted-foreground">{isEn ? "Creative Format" : "نوع المحتوى"}</span>
+            <span className="text-foreground dark:text-muted-foreground">{isEn ? "Creative Format" : "نوع المحتوى"}</span>
             <span className="font-medium text-foreground">
               {formData.creativeType === "SINGLE_IMAGE"
                 ? (isEn ? "Single Image" : "صورة")
@@ -349,7 +349,7 @@ export const Step6Review: React.FC<Step6ReviewProps> = ({
             </span>
           </div>
           <div className="flex justify-between py-2 border-b border-border dark:border-border">
-            <span className="text-gray-600 dark:text-muted-foreground">{isEn ? "Ad Page" : "صفحة الإعلان"}</span>
+            <span className="text-foreground dark:text-muted-foreground">{isEn ? "Ad Page" : "صفحة الإعلان"}</span>
             <span className="font-medium text-foreground">
               {selectedFacebookPage?.name || formData.pageId || (isEn ? "Unspecified" : "غير محددة")}
             </span>
@@ -363,7 +363,7 @@ export const Step6Review: React.FC<Step6ReviewProps> = ({
           )}
           {formData.creativeType === "EXISTING_POST" && formData.postId && (
             <div className="flex justify-between py-2 border-b border-border dark:border-border">
-              <span className="text-gray-600 dark:text-muted-foreground">{isEn ? "Post ID" : "معرف المنشور"}</span>
+              <span className="text-foreground dark:text-muted-foreground">{isEn ? "Post ID" : "معرف المنشور"}</span>
               <span className="font-medium text-foreground">
                 {formData.postId}
               </span>
@@ -372,7 +372,7 @@ export const Step6Review: React.FC<Step6ReviewProps> = ({
           {formData.creativeType === "FLEXIBLE" &&
             (formData.flexibleAssets?.length || 0) > 0 && (
               <div className="flex justify-between py-2 border-b border-border dark:border-border">
-                <span className="text-gray-600 dark:text-muted-foreground">{isEn ? "File Count" : "عدد الملفات"}</span>
+                <span className="text-foreground dark:text-muted-foreground">{isEn ? "File Count" : "عدد الملفات"}</span>
                 <span className="font-medium text-success dark:text-success">
                   {formData.flexibleAssets?.length || 0} {isEn ? ((formData.flexibleAssets?.length || 0) === 1 ? "file" : "files") : "ملف"}
                 </span>
@@ -380,7 +380,7 @@ export const Step6Review: React.FC<Step6ReviewProps> = ({
             )}
           {formData.linkUrl && (
             <div className="flex justify-between py-2">
-              <span className="text-gray-600 dark:text-muted-foreground">{isEn ? "Destination URL" : "رابط الوجهة"}</span>
+              <span className="text-foreground dark:text-muted-foreground">{isEn ? "Destination URL" : "رابط الوجهة"}</span>
               <span className="font-medium text-primary dark:text-primary truncate max-w-xs">
                 {formData.linkUrl}
               </span>
@@ -388,7 +388,7 @@ export const Step6Review: React.FC<Step6ReviewProps> = ({
           )}
           {formData.urlParameters && (
             <div className="flex justify-between py-2">
-              <span className="text-gray-600 dark:text-muted-foreground">{isEn ? "URL Parameters" : "معاملات URL"}</span>
+              <span className="text-foreground dark:text-muted-foreground">{isEn ? "URL Parameters" : "معاملات URL"}</span>
               <span className="font-medium text-xs text-muted-foreground truncate max-w-xs">
                 {formData.urlParameters}
               </span>
@@ -408,8 +408,8 @@ export const Step6Review: React.FC<Step6ReviewProps> = ({
             onClick={() => handleChange("status", "PAUSED")}
             className={`p-4 border-2 rounded-xl text-center transition-all ${
               formData.status === "PAUSED"
-                ? "border-yellow-500 bg-warning/10 dark:bg-warning/40 text-warning dark:text-warning"
-                : "border-gray-200 dark:border-border hover:border-border text-foreground bg-card"
+                ? "border-warning bg-warning/10 dark:bg-warning/40 text-warning dark:text-warning"
+                : "border-border dark:border-border hover:border-border text-foreground bg-card"
             }`}
           >
             <div className="font-medium">{isEn ? "Paused" : "متوقف مؤقتاً"}</div>
@@ -422,8 +422,8 @@ export const Step6Review: React.FC<Step6ReviewProps> = ({
             onClick={() => handleChange("status", "ACTIVE")}
             className={`p-4 border-2 rounded-xl text-center transition-all ${
               formData.status === "ACTIVE"
-                ? "border-green-500 bg-success/10 dark:bg-success/40 text-success dark:text-success"
-                : "border-gray-200 dark:border-border hover:border-border text-foreground bg-card"
+                ? "border-success bg-success/10 dark:bg-success/40 text-success dark:text-success"
+                : "border-border dark:border-border hover:border-border text-foreground bg-card"
             }`}
           >
             <div className="font-medium">{isEn ? "Active Immediately" : "نشط فوراً"}</div>

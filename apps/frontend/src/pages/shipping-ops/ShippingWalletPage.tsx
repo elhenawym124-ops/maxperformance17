@@ -299,7 +299,7 @@ export const ShippingWalletPage: React.FC = () => {
       <div className="bg-white dark:bg-muted border border-border dark:border-border rounded-xl overflow-hidden shadow-sm">
         <div className="overflow-x-auto">
           <table className="w-full text-xs text-right border-collapse">
-            <thead className="bg-slate-50 dark:bg-muted text-muted-foreground dark:text-muted-foreground border-b border-border dark:border-border">
+            <thead className="bg-muted dark:bg-muted text-muted-foreground dark:text-muted-foreground border-b border-border dark:border-border">
               <tr>
                 <th className="px-3 py-3 font-semibold">{isEn ? 'ID' : 'المعرف'}</th>
                 <th className="px-3 py-3 font-semibold text-center">{isEn ? 'Type' : 'النوع'}</th>
@@ -330,7 +330,7 @@ export const ShippingWalletPage: React.FC = () => {
                 transactions.map((tx) => {
                   const isDeposit = tx.type === 'DEPOSIT';
                   return (
-                    <tr key={tx.id} className="hover:bg-slate-50/70 dark:hover:bg-muted transition-colors">
+                    <tr key={tx.id} className="hover:hover:bg-muted dark:hover:bg-muted transition-colors">
                       <td className="px-3 py-2.5 font-mono text-[11px] text-muted-foreground">
                         {tx.id.slice(0, 8)}...
                       </td>
@@ -338,8 +338,8 @@ export const ShippingWalletPage: React.FC = () => {
                         <span
                           className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold ${
                             isDeposit
-                              ? 'bg-emerald-50 text-success dark:bg-success/60 dark:text-success'
-                              : 'bg-rose-50 text-destructive dark:bg-destructive/60 dark:text-destructive'
+                              ? 'bg-success/10 text-success dark:bg-success/60 dark:text-success'
+                              : 'bg-destructive/10 text-destructive dark:bg-destructive/60 dark:text-destructive'
                           }`}
                         >
                           {isDeposit ? <ArrowDownLeft className="w-2.5 h-2.5" /> : <ArrowUpRight className="w-2.5 h-2.5" />}
@@ -354,7 +354,7 @@ export const ShippingWalletPage: React.FC = () => {
                       <td className="px-3 py-2.5 font-mono font-medium text-primary dark:text-primary">
                         {tx.code || '—'}
                       </td>
-                      <td className={`px-3 py-2.5 text-left font-bold tabular-nums ${isDeposit ? 'text-emerald-600 dark:text-success' : 'text-rose-600 dark:text-destructive'}`}>
+                      <td className={`px-3 py-2.5 text-left font-bold tabular-nums ${isDeposit ? 'text-success dark:text-success' : 'text-destructive dark:text-destructive'}`}>
                         {isDeposit ? '+' : '−'}{formatCurrency(tx.amount)}
                       </td>
                       <td className="px-3 py-2.5 text-left font-semibold tabular-nums text-foreground dark:text-muted-foreground">
@@ -380,7 +380,7 @@ export const ShippingWalletPage: React.FC = () => {
         {/* Pagination */}
         {pages > 1 && (
           <div className="flex items-center justify-between p-3 border-t border-border dark:border-border text-xs">
-            <span className="text-slate-400 font-mono">
+            <span className="text-muted-foreground font-mono">
               {isEn ? `Page ${page} of ${pages}` : `صفحة ${page} من ${pages}`}
             </span>
             <div className="flex items-center gap-1.5">
@@ -412,7 +412,7 @@ export const ShippingWalletPage: React.FC = () => {
                 <PlusCircle className="w-5 h-5 text-success" />
                 <span>{isEn ? 'Manual Wallet Adjustment' : 'تسوية يدوية للرصيد'}</span>
               </h3>
-              <button onClick={() => setIsAdjustModalOpen(false)} className="text-slate-400 hover:text-foreground">
+              <button onClick={() => setIsAdjustModalOpen(false)} className="text-muted-foreground hover:text-foreground">
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -432,8 +432,8 @@ export const ShippingWalletPage: React.FC = () => {
                     onClick={() => setAdjustType('DEPOSIT')}
                     className={`py-2 rounded-lg font-semibold border ${
                       adjustType === 'DEPOSIT'
-                        ? 'border-emerald-500 bg-success/10 text-success dark:bg-success/50 dark:text-success'
-                        : 'border-slate-300 dark:border-border'
+                        ? 'border-success bg-success/10 text-success dark:bg-success/50 dark:text-success'
+                        : 'border-border dark:border-border'
                     }`}
                   >
                     + {isEn ? 'Deposit' : 'إيداع'}
@@ -443,8 +443,8 @@ export const ShippingWalletPage: React.FC = () => {
                     onClick={() => setAdjustType('WITHDRAW')}
                     className={`py-2 rounded-lg font-semibold border ${
                       adjustType === 'WITHDRAW'
-                        ? 'border-rose-500 bg-destructive/10 text-destructive dark:bg-destructive/50 dark:text-destructive'
-                        : 'border-slate-300 dark:border-border'
+                        ? 'border-destructive bg-destructive/10 text-destructive dark:bg-destructive/50 dark:text-destructive'
+                        : 'border-border dark:border-border'
                     }`}
                   >
                     − {isEn ? 'Withdraw' : 'سحب / خصم'}

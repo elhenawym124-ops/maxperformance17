@@ -90,8 +90,8 @@ export const EducationFlowTestModal: React.FC<EducationFlowTestModalProps> = ({
             <div
               className={`p-3 rounded-xl border text-xs flex items-center gap-2 ${
                 feedback.success
-                  ? 'bg-emerald-500/10 border-success/20 text-success dark:text-success'
-                  : 'bg-rose-500/10 border-destructive/20 text-destructive dark:text-destructive'
+                  ? 'bg-success/10 border-success/20 text-success dark:text-success'
+                  : 'bg-destructive/10 border-destructive/20 text-destructive dark:text-destructive'
               }`}
             >
               <span>{feedback.msg}</span>

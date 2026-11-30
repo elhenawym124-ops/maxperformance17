@@ -199,7 +199,7 @@ const AdLibraryResearch: React.FC = () => {
                       "rounded-md px-4 py-2 text-sm font-black transition-colors",
                       searchMode === item.value
                         ? "bg-white text-foreground shadow-sm dark:bg-muted dark:text-white"
-                        : "text-slate-600 hover:text-foreground dark:text-muted-foreground dark:hover:text-white",
+                        : "text-foreground hover:text-foreground dark:text-muted-foreground dark:hover:text-white",
                     ].join(" ")}
                   >
                     {item.label}
@@ -343,8 +343,8 @@ const AdLibraryResearch: React.FC = () => {
                     className={[
                       "rounded-md border px-3 py-1.5 text-xs font-black transition-colors",
                       publisherPlatforms.includes(platform.value)
-                        ? "border-blue-600 bg-primary text-white"
-                        : "border-slate-200 bg-white text-foreground hover:border-primary dark:border-border dark:bg-muted dark:text-muted-foreground",
+                        ? "border-primary bg-primary text-white"
+                        : "border-border bg-white text-foreground hover:border-primary dark:border-border dark:bg-muted dark:text-muted-foreground",
                     ].join(" ")}
                   >
                     {platform.label}

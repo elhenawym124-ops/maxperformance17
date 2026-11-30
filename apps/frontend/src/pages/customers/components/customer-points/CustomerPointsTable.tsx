@@ -53,7 +53,7 @@ export const CustomerPointsTable: React.FC<CustomerPointsTableProps> = ({
             className={`flex items-center gap-1 rounded-md px-3 py-1 text-xs font-semibold transition-all cursor-pointer ${
               filterMode === "ALL"
                 ? "bg-white text-foreground dark:bg-muted dark:text-white shadow-2xs"
-                : "text-gray-500 hover:text-foreground dark:text-muted-foreground"
+                : "text-muted-foreground hover:text-foreground dark:text-muted-foreground"
             }`}
           >
             الكل
@@ -64,7 +64,7 @@ export const CustomerPointsTable: React.FC<CustomerPointsTableProps> = ({
             className={`flex items-center gap-1 rounded-md px-3 py-1 text-xs font-semibold transition-all cursor-pointer ${
               filterMode === "VIP"
                 ? "bg-white text-foreground dark:bg-muted dark:text-white shadow-2xs"
-                : "text-gray-500 hover:text-foreground dark:text-muted-foreground"
+                : "text-muted-foreground hover:text-foreground dark:text-muted-foreground"
             }`}
           >
             <Star className="h-3 w-3 text-warning" />
@@ -76,7 +76,7 @@ export const CustomerPointsTable: React.FC<CustomerPointsTableProps> = ({
             className={`flex items-center gap-1 rounded-md px-3 py-1 text-xs font-semibold transition-all cursor-pointer ${
               filterMode === "AT_RISK"
                 ? "bg-white text-foreground dark:bg-muted dark:text-white shadow-2xs"
-                : "text-gray-500 hover:text-foreground dark:text-muted-foreground"
+                : "text-muted-foreground hover:text-foreground dark:text-muted-foreground"
             }`}
           >
             <AlertTriangle className="h-3 w-3 text-destructive" />
@@ -89,7 +89,7 @@ export const CustomerPointsTable: React.FC<CustomerPointsTableProps> = ({
         {/* Table */}
         <div className="overflow-x-auto flex-1">
           <table className="min-w-full divide-y divide-border dark:divide-border">
-            <thead className="bg-gray-50/70 dark:bg-muted sticky top-0 border-b border-border dark:border-border">
+            <thead className="/70/70bg-muted dark:bg-muted sticky top-0 border-b border-border dark:border-border">
               <tr>
                 <th className="px-4 py-3 text-right text-xs font-semibold text-muted-foreground">العميل</th>
                 <th className="px-4 py-3 text-right text-xs font-semibold text-muted-foreground">البرنامج</th>
@@ -106,8 +106,8 @@ export const CustomerPointsTable: React.FC<CustomerPointsTableProps> = ({
                     onClick={() => onSelectRecord(record.id)}
                     className={`cursor-pointer transition-colors border-b border-border dark:border-border last:border-0 ${
                       isSelected
-                        ? "bg-slate-100/90 dark:bg-muted"
-                        : "hover:bg-gray-50/70 dark:hover:bg-muted"
+                        ? "/90/90bg-muted dark:bg-muted"
+                        : "hover:hover:bg-muted dark:hover:bg-muted"
                     }`}
                   >
                     <td className="px-4 py-2.5 text-right">

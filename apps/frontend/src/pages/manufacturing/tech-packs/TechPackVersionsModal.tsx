@@ -123,7 +123,7 @@ export const TechPackVersionsModal: React.FC<TechPackVersionsModalProps> = ({
                       {ver.approvedAt && (
                         <div>
                           <span>تاريخ الاعتماد: </span>
-                          <span className="text-emerald-600 dark:text-success tabular-nums">
+                          <span className="text-success dark:text-success tabular-nums">
                             {new Date(ver.approvedAt).toLocaleDateString('ar-EG')}
                           </span>
                         </div>

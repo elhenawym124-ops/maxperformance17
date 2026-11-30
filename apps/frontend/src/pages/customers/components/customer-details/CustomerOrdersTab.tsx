@@ -44,12 +44,12 @@ export const CustomerOrdersTab: React.FC<CustomerOrdersTabProps> = ({ orders }) 
           {orders.map((order) => (
             <tr
               key={order.id}
-              className="hover:bg-zinc-50/80 dark:hover:bg-muted transition-colors"
+              className="hover:hover:bg-muted dark:hover:bg-muted transition-colors"
             >
               <td className="px-4 py-3">
                 <Link
                   to={`/orders/${encodeURIComponent(String(order.id))}`}
-                  className="text-zinc-900 dark:text-muted-foreground font-bold font-mono hover:underline text-xs sm:text-sm"
+                  className="text-foreground dark:text-muted-foreground font-bold font-mono hover:underline text-xs sm:text-sm"
                 >
                   #{order.orderNumber}
                 </Link>

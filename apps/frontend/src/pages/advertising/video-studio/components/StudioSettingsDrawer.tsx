@@ -21,11 +21,11 @@ interface StudioSettingsDrawerProps {
 }
 
 const KEY_STATE: Record<KeyTestResult["state"], { label: string; cls: string }> = {
-  accepted: { label: "المفتاح صالح", cls: "text-emerald-600 dark:text-success" },
+  accepted: { label: "المفتاح صالح", cls: "text-success dark:text-success" },
   rejected: { label: "مرفوض من Higgsfield", cls: "text-destructive" },
   invalid_format: { label: "الصيغة غلط (KeyID:Secret)", cls: "text-destructive" },
-  reachable: { label: "واصل لكن استجابة غير متوقعة", cls: "text-amber-600 dark:text-warning" },
-  unreachable: { label: "تعذر الوصول للمزود", cls: "text-amber-600 dark:text-warning" },
+  reachable: { label: "واصل لكن استجابة غير متوقعة", cls: "text-warning dark:text-warning" },
+  unreachable: { label: "تعذر الوصول للمزود", cls: "text-warning dark:text-warning" },
   no_key: { label: "لا يوجد مفتاح", cls: "text-muted-foreground" },
 };
 

@@ -395,8 +395,8 @@ const FacebookAdsConnection: React.FC = () => {
                           className={[
                             "font-semibold tabular-nums",
                             sourceRemote.ok
-                              ? "text-emerald-700 dark:text-success"
-                              : "text-amber-700 dark:text-warning",
+                              ? "text-success dark:text-success"
+                              : "text-warning dark:text-warning",
                           ].join(" ")}
                         >
                           {sourceRemote.ok

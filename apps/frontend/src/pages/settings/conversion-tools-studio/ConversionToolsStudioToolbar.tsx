@@ -37,7 +37,7 @@ export function ConversionToolsStudioToolbar({
               onClick={() => onSelectCategory(tab.id)}
               className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold transition-all ${
                 isSelected
-                  ? "bg-indigo-600 text-white shadow-xs shadow-primary/25"
+                  ? "bg-primary text-white shadow-xs shadow-primary/25"
                   : "border border-border bg-white text-foreground hover:border-border hover:bg-muted dark:border-border dark:bg-muted dark:text-muted-foreground dark:hover:bg-muted"
               }`}
             >
@@ -46,7 +46,7 @@ export function ConversionToolsStudioToolbar({
                 className={`rounded-full px-1.5 py-0.2 font-mono text-[10px] font-extrabold tabular-nums ${
                   isSelected
                     ? "bg-white/20 text-white"
-                    : "bg-slate-100 text-muted-foreground dark:bg-muted dark:text-muted-foreground"
+                    : "bg-muted text-muted-foreground dark:bg-muted dark:text-muted-foreground"
                 }`}
               >
                 {tab.count}
@@ -86,8 +86,8 @@ export function ConversionToolsStudioToolbar({
               onClick={() => onStatusFilterChange("all")}
               className={`rounded-lg px-2.5 py-1.5 text-xs font-bold transition-all ${
                 statusFilter === "all"
-                  ? "bg-slate-100 text-foreground dark:bg-muted dark:text-white"
-                  : "text-slate-500 hover:text-foreground dark:text-muted-foreground dark:hover:text-white"
+                  ? "bg-muted text-foreground dark:bg-muted dark:text-white"
+                  : "text-muted-foreground hover:text-foreground dark:text-muted-foreground dark:hover:text-white"
               }`}
             >
               الكل
@@ -97,8 +97,8 @@ export function ConversionToolsStudioToolbar({
               onClick={() => onStatusFilterChange("active")}
               className={`flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-bold transition-all ${
                 statusFilter === "active"
-                  ? "bg-emerald-50 text-success dark:bg-success/60 dark:text-success"
-                  : "text-slate-500 hover:text-foreground dark:text-muted-foreground dark:hover:text-white"
+                  ? "bg-success/10 text-success dark:bg-success/60 dark:text-success"
+                  : "text-muted-foreground hover:text-foreground dark:text-muted-foreground dark:hover:text-white"
               }`}
             >
               <span className="h-1.5 w-1.5 rounded-full bg-success" />
@@ -109,8 +109,8 @@ export function ConversionToolsStudioToolbar({
               onClick={() => onStatusFilterChange("inactive")}
               className={`flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-bold transition-all ${
                 statusFilter === "inactive"
-                  ? "bg-slate-200 text-foreground dark:bg-muted dark:text-muted-foreground"
-                  : "text-slate-500 hover:text-foreground dark:text-muted-foreground dark:hover:text-white"
+                  ? "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground"
+                  : "text-muted-foreground hover:text-foreground dark:text-muted-foreground dark:hover:text-white"
               }`}
             >
               <span className="h-1.5 w-1.5 rounded-full bg-muted" />

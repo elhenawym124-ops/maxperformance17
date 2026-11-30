@@ -279,7 +279,7 @@ const AffiliateQuickActions: React.FC = () => {
                 return (
                   <tr
                     key={product.id}
-                    className={`hover:bg-muted/30 transition-colors ${isInvalid ? "bg-red-500/5" : ""}`}
+                    className={`hover:bg-muted/30 transition-colors ${isInvalid ? "bg-destructive/5" : ""}`}
                   >
                     <td className="px-4 py-3 font-sans whitespace-nowrap">
                       <div className="font-semibold text-foreground">{product.name}</div>
@@ -301,7 +301,7 @@ const AffiliateQuickActions: React.FC = () => {
 
                     {/* Platform margin */}
                     <td className="px-4 py-3 whitespace-nowrap">
-                      <div className={`font-semibold ${platformProfit < 0 ? "text-rose-600 dark:text-destructive" : "text-blue-600 dark:text-primary"}`}>
+                      <div className={`font-semibold ${platformProfit < 0 ? "text-destructive dark:text-destructive" : "text-primary dark:text-primary"}`}>
                         +{platformProfit.toFixed(2)}
                         <span className="me-1 text-[10px] text-muted-foreground font-sans">{displayCurrency}</span>
                       </div>
@@ -338,7 +338,7 @@ const AffiliateQuickActions: React.FC = () => {
 
                     {/* Affiliate profit */}
                     <td className="px-4 py-3 whitespace-nowrap">
-                      <div className={`font-semibold ${affiliateProfit < 0 ? "text-rose-600 dark:text-destructive" : "text-emerald-600 dark:text-success"}`}>
+                      <div className={`font-semibold ${affiliateProfit < 0 ? "text-destructive dark:text-destructive" : "text-success dark:text-success"}`}>
                         +{affiliateProfit.toFixed(2)}
                         <span className="me-1 text-[10px] text-muted-foreground font-sans">{displayCurrency}</span>
                       </div>

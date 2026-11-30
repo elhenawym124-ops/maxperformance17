@@ -413,7 +413,7 @@ export const SkillInspectorDrawer: React.FC<SkillInspectorDrawerProps> = ({
                         <div className="flex items-center gap-2">
                           <div className={cn(
                             "flex size-6 items-center justify-center rounded-lg text-xs",
-                            isWrite ? "bg-amber-500/10 text-warning" : "bg-blue-500/10 text-primary"
+                            isWrite ? "bg-warning/10 text-warning" : "bg-primary/10 text-primary"
                           )}>
                             {isWrite ? <Zap className="size-3" /> : <Eye className="size-3" />}
                           </div>

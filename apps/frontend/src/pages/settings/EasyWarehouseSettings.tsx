@@ -101,7 +101,7 @@ export const EasyWarehouseSettings: React.FC = () => {
               {enabled ? "مفعل تلقائياً" : "معطل"}
             </span>
             <span className={`text-[10px] font-medium px-1.5 py-0.5 rounded font-mono ${
-              enabled ? "bg-emerald-500/10 text-success dark:text-success" : "bg-muted text-muted-foreground"
+              enabled ? "bg-success/10 text-success dark:text-success" : "bg-muted text-muted-foreground"
             }`}>
               {enabled ? "Auto-Import" : "Manual Only"}
             </span>

@@ -339,7 +339,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
             >
               {/* Avatar */}
               <div className={`size-8 rounded-full flex items-center justify-center text-white text-xs flex-shrink-0 select-none ${
-                isUser ? "bg-slate-500" : "bg-indigo-600 dark:bg-primary"
+                isUser ? "bg-muted" : "bg-primary dark:bg-primary"
               }`}>
                 {isUser ? <User className="size-4" /> : <Bot className="size-4" />}
               </div>
@@ -349,7 +349,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
                 <div
                   className={`p-3.5 rounded-xl relative group shadow-sm text-sm ${
                     isUser
-                      ? "bg-indigo-600 text-white rounded-tr-none"
+                      ? "bg-primary text-white rounded-tr-none"
                       : "bg-white dark:bg-muted border border-border dark:border-border text-foreground dark:text-muted-foreground rounded-tl-none"
                   }`}
                 >
@@ -392,8 +392,8 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
                     <div className="mt-2 flex items-center">
                       <span className={`inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold border ${
                         msg.runtime === "local-nodejs"
-                          ? "bg-amber-50 text-warning border-warning dark:bg-warning/20 dark:text-warning dark:border-warning/50"
-                          : "bg-emerald-50 text-success border-success dark:bg-success/20 dark:text-success dark:border-success/50"
+                          ? "bg-warning/10 text-warning border-warning dark:bg-warning/20 dark:text-warning dark:border-warning/50"
+                          : "bg-success/10 text-success border-success dark:bg-success/20 dark:text-success dark:border-success/50"
                       }`}>
                         {msg.runtime === "local-nodejs" ? "⬡ Node" : "🐍 Python"}
                       </span>
@@ -533,8 +533,8 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
             onClick={() => fileInputRef.current?.click()}
             className={`border-2 border-dashed rounded-xl p-4 text-center cursor-pointer transition-all duration-200 ${
               isDragging
-                ? "border-indigo-500 bg-primary/50 dark:bg-primary/20 shadow-inner scale-[0.99]"
-                : "border-slate-200 dark:border-border hover:border-border dark:hover:border-border bg-white dark:bg-muted"
+                ? "border-primary bg-primary/50 dark:bg-primary/20 shadow-inner scale-[0.99]"
+                : "border-border dark:border-border hover:border-border dark:hover:border-border bg-white dark:bg-muted"
             }`}
           >
             <input
@@ -547,7 +547,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
             <Upload className="size-6 mx-auto text-muted-foreground dark:text-muted-foreground mb-1.5 animate-pulse" />
             <span className="text-xs text-foreground dark:text-muted-foreground block font-medium">
               {t("aiHub.sandbox.chat.dragDropImage")}{" "}
-              <span className="text-indigo-650 dark:text-primary font-semibold hover:underline">
+              <span className="text-primary dark:text-primary font-semibold hover:underline">
                 {t("aiHub.sandbox.chat.browse")}
               </span>
             </span>
@@ -574,7 +574,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
 
           {isSuper && (
           <div className="flex items-center gap-2 flex-wrap text-xs">
-            <span className="text-slate-450 font-medium">{t("aiHub.sandbox.chat.quickSelect")}</span>
+            <span className="text-muted-foreground font-medium">{t("aiHub.sandbox.chat.quickSelect")}</span>
             {TEST_IMAGES.map((img) => (
               <Badge
                 key={img.label}
@@ -612,7 +612,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
         </div>
       )}
 
-      <hr className="border-slate-200 dark:border-border" />
+      <hr className="border-border dark:border-border" />
 
       {/* Message Input Box */}
       <div className="p-3 bg-white dark:bg-muted border-t border-border dark:border-border flex items-end gap-2.5">

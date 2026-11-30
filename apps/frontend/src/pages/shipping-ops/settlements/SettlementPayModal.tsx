@@ -84,15 +84,15 @@ export const SettlementPayModal: React.FC<SettlementPayModalProps> = ({
               تسجيل توريد وصرف الكشف
             </h3>
           </div>
-          <button onClick={onClose} className="text-slate-400 hover:text-foreground">
+          <button onClick={onClose} className="text-muted-foreground hover:text-foreground">
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Form Body */}
         <form onSubmit={handlePay} className="p-5 space-y-4 text-xs">
-          <div className="bg-teal-50 dark:bg-success/30 border border-success dark:border-success rounded-lg p-3 text-center">
-            <span className="text-slate-600 dark:text-muted-foreground block text-[11px]">
+          <div className="bg-success/10 dark:bg-success/30 border border-success dark:border-success rounded-lg p-3 text-center">
+            <span className="text-foreground dark:text-muted-foreground block text-[11px]">
               صافي التوريد المستحق لـ {settlement.merchant?.name || 'العميل'}
             </span>
             <span className="text-xl font-bold text-success dark:text-success tabular-nums">

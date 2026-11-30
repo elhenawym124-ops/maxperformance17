@@ -16,10 +16,10 @@ export const WizardStepper: React.FC<WizardStepperProps> = ({ currentStep }) => 
               <div
                 className={`w-10 h-10 rounded-full flex items-center justify-center ${
                   step < currentStep
-                    ? "bg-green-500 dark:bg-success text-white"
+                    ? "bg-success dark:bg-success text-white"
                     : step === currentStep
-                      ? "bg-indigo-600 dark:bg-primary text-white"
-                      : "bg-gray-200 dark:bg-muted text-foreground dark:text-muted-foreground"
+                      ? "bg-primary dark:bg-primary text-white"
+                      : "bg-muted dark:bg-muted text-foreground dark:text-muted-foreground"
                 }`}
               >
                 {step < currentStep ? (
@@ -42,8 +42,8 @@ export const WizardStepper: React.FC<WizardStepperProps> = ({ currentStep }) => 
               <div
                 className={`hidden h-1 flex-1 mx-2 min-w-[20px] lg:block ${
                   step < currentStep
-                    ? "bg-green-500 dark:bg-success"
-                    : "bg-gray-200 dark:bg-muted"
+                    ? "bg-success dark:bg-success"
+                    : "bg-muted dark:bg-muted"
                 }`}
               />
             )}

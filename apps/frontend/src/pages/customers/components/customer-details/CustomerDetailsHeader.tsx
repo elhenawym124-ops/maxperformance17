@@ -98,7 +98,7 @@ export const CustomerDetailsHeader: React.FC<CustomerDetailsHeaderProps> = ({
         <div className="flex items-center gap-4">
           <Link
             to="/customers"
-            className="text-gray-500 hover:text-foreground dark:text-muted-foreground dark:hover:text-muted-foreground"
+            className="text-muted-foreground hover:text-foreground dark:text-muted-foreground dark:hover:text-muted-foreground"
           >
             <ArrowRightIcon className="h-5 w-5" />
           </Link>

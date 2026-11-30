@@ -157,7 +157,7 @@ export const MarketingControlHub: React.FC<MarketingControlHubProps> = ({
                   }}
                   className={`group w-full text-right p-2.5 rounded-xl border transition cursor-pointer flex items-center justify-between gap-2 ${
                     isActive
-                      ? "bg-indigo-50 dark:bg-primary/40 border-primary dark:border-primary text-primary dark:text-primary shadow-sm"
+                      ? "bg-primary/10 dark:bg-primary/40 border-primary dark:border-primary text-primary dark:text-primary shadow-sm"
                       : "bg-white dark:bg-muted border-border dark:border-border hover:bg-muted dark:hover:bg-muted"
                   }`}
                 >
@@ -165,8 +165,8 @@ export const MarketingControlHub: React.FC<MarketingControlHubProps> = ({
                     <div
                       className={`p-2 rounded-lg flex-shrink-0 ${
                         isActive
-                          ? "bg-indigo-600 text-white"
-                          : "bg-slate-100 dark:bg-muted text-muted-foreground"
+                          ? "bg-primary text-white"
+                          : "bg-muted dark:bg-muted text-muted-foreground"
                       }`}
                     >
                       <MessageSquare className="w-4 h-4" />

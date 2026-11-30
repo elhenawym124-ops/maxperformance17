@@ -91,7 +91,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
           <span>{isSuper ? "AI Agent Sandbox" : "المساعد الذكي"}</span>
         </div>
         <div className="h-4 w-px bg-muted dark:bg-muted" />
-        <span className="text-slate-500">
+        <span className="text-muted-foreground">
           {agents.length === 0 ? "No agents available" : "Select an agent"}
         </span>
       </div>
@@ -225,7 +225,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
       {isSuper && currentModel?.keyName && (
         <div className="hidden sm:block text-[10px] text-muted-foreground ps-1">
           <span className="font-semibold block text-[9px] uppercase tracking-wider text-muted-foreground">Central Key</span>
-          <span className="text-slate-700 dark:text-muted-foreground font-medium">{currentModel.keyName}</span>
+          <span className="text-foreground dark:text-muted-foreground font-medium">{currentModel.keyName}</span>
         </div>
       )}
 
@@ -237,7 +237,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
               key={key.id}
               className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-medium border border-border dark:border-border text-foreground dark:text-muted-foreground bg-muted dark:bg-muted"
             >
-              <span className={`w-1.5 h-1.5 rounded-full ${key.isActive ? "bg-emerald-500" : "bg-amber-500"}`} />
+              <span className={`w-1.5 h-1.5 rounded-full ${key.isActive ? "bg-success" : "bg-warning"}`} />
               <span>{key.name}</span>
               <span className="text-[9px] text-muted-foreground font-normal">[{key.isActive ? "Active" : "Inactive"}]</span>
             </span>

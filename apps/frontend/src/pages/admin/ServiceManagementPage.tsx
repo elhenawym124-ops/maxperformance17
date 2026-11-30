@@ -229,7 +229,7 @@ export default function ServiceManagementPage() {
                     </div>
                   </div>
                   <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium border ${
-                    s.isActive ? "bg-emerald-500/10 text-success dark:text-success border-success/20" : "bg-muted text-muted-foreground border-border"
+                    s.isActive ? "bg-success/10 text-success dark:text-success border-success/20" : "bg-muted text-muted-foreground border-border"
                   }`}>
                     {s.isActive ? "نشط" : "معطل"}
                   </span>

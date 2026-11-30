@@ -703,7 +703,7 @@ export const CreateSampleModal: React.FC<CreateSampleModalProps> = ({ isOpen, on
                 {/* Product Combobox */}
                 <div ref={productDropdownRef} className="relative">
                   <label className="block text-xs font-semibold text-foreground mb-1">
-                    المنتج التام (الأساسي) <span className="text-rose-500">*</span>
+                    المنتج التام (الأساسي) <span className="text-destructive">*</span>
                   </label>
                   <div className="relative">
                     <input
@@ -873,7 +873,7 @@ export const CreateSampleModal: React.FC<CreateSampleModalProps> = ({ isOpen, on
                           {/* Product Combobox */}
                           <div className="sm:col-span-5 relative">
                             <label className="block text-[11px] font-semibold text-foreground mb-1">
-                              المنتج #{idx + 1} <span className="text-rose-500">*</span>
+                              المنتج #{idx + 1} <span className="text-destructive">*</span>
                             </label>
                             <div className="relative">
                               <input
@@ -1579,7 +1579,7 @@ export const CreateSampleModal: React.FC<CreateSampleModalProps> = ({ isOpen, on
                       onClick={() => setMaterialSource('CUSTOMER')}
                       className={`px-3 py-2 rounded-lg text-xs font-medium border text-center transition-all ${
                         materialSource === 'CUSTOMER'
-                          ? 'border-amber-500 bg-warning/10 dark:bg-warning/40 text-warning dark:text-warning font-semibold'
+                          ? 'border-warning bg-warning/10 dark:bg-warning/40 text-warning dark:text-warning font-semibold'
                           : 'border-border bg-background text-muted-foreground hover:bg-muted'
                       }`}
                     >
@@ -1590,7 +1590,7 @@ export const CreateSampleModal: React.FC<CreateSampleModalProps> = ({ isOpen, on
                       onClick={() => setMaterialSource('COMPANY')}
                       className={`px-3 py-2 rounded-lg text-xs font-medium border text-center transition-all ${
                         materialSource === 'COMPANY'
-                          ? 'border-indigo-500 bg-primary/10 dark:bg-primary/40 text-primary dark:text-primary font-semibold'
+                          ? 'border-primary bg-primary/10 dark:bg-primary/40 text-primary dark:text-primary font-semibold'
                           : 'border-border bg-background text-muted-foreground hover:bg-muted'
                       }`}
                     >

@@ -57,22 +57,22 @@ type MarkdownBlock =
 
 // Decision / Status Badge Configurations
 const CHIP_MAP: Record<string, { icon: string; classes: string }> = {
-  SCALE: { icon: "🚀", classes: "bg-emerald-100 text-success dark:bg-success/80 dark:text-success border-success dark:border-success font-bold" },
-  مضاعفة: { icon: "🚀", classes: "bg-emerald-100 text-success dark:bg-success/80 dark:text-success border-success dark:border-success font-bold" },
-  "زيادة الميزانية": { icon: "🚀", classes: "bg-emerald-100 text-success dark:bg-success/80 dark:text-success border-success dark:border-success font-bold" },
-  KILL: { icon: "🛑", classes: "bg-rose-100 text-destructive dark:bg-destructive/80 dark:text-destructive border-destructive dark:border-destructive font-bold" },
-  إيقاف: { icon: "🛑", classes: "bg-rose-100 text-destructive dark:bg-destructive/80 dark:text-destructive border-destructive dark:border-destructive font-bold" },
-  حذف: { icon: "🛑", classes: "bg-rose-100 text-destructive dark:bg-destructive/80 dark:text-destructive border-destructive dark:border-destructive font-bold" },
-  WATCH: { icon: "👀", classes: "bg-amber-100 text-warning dark:bg-warning/80 dark:text-warning border-warning dark:border-warning font-bold" },
-  مراقبة: { icon: "👀", classes: "bg-amber-100 text-warning dark:bg-warning/80 dark:text-warning border-warning dark:border-warning font-bold" },
-  FIX_CREATIVE: { icon: "🎨", classes: "bg-indigo-100 text-primary dark:bg-primary/80 dark:text-primary border-primary dark:border-primary font-bold" },
-  "تعديل كريتيف": { icon: "🎨", classes: "bg-indigo-100 text-primary dark:bg-primary/80 dark:text-primary border-primary dark:border-primary font-bold" },
-  "تعديل المحتوى": { icon: "🎨", classes: "bg-indigo-100 text-primary dark:bg-primary/80 dark:text-primary border-primary dark:border-primary font-bold" },
-  LEARNING: { icon: "📚", classes: "bg-sky-100 text-info dark:bg-info/80 dark:text-info border-info dark:border-info font-semibold" },
-  "مرحلة التعلم": { icon: "📚", classes: "bg-sky-100 text-info dark:bg-info/80 dark:text-info border-info dark:border-info font-semibold" },
-  تعلم: { icon: "📚", classes: "bg-sky-100 text-info dark:bg-info/80 dark:text-info border-info dark:border-info font-semibold" },
-  PAUSED: { icon: "⏸️", classes: "bg-slate-100 text-foreground dark:bg-muted dark:text-muted-foreground border-border dark:border-border font-medium" },
-  متوقف: { icon: "⏸️", classes: "bg-slate-100 text-foreground dark:bg-muted dark:text-muted-foreground border-border dark:border-border font-medium" },
+  SCALE: { icon: "🚀", classes: "bg-success text-success dark:bg-success/80 dark:text-success border-success dark:border-success font-bold" },
+  مضاعفة: { icon: "🚀", classes: "bg-success text-success dark:bg-success/80 dark:text-success border-success dark:border-success font-bold" },
+  "زيادة الميزانية": { icon: "🚀", classes: "bg-success text-success dark:bg-success/80 dark:text-success border-success dark:border-success font-bold" },
+  KILL: { icon: "🛑", classes: "bg-destructive text-destructive dark:bg-destructive/80 dark:text-destructive border-destructive dark:border-destructive font-bold" },
+  إيقاف: { icon: "🛑", classes: "bg-destructive text-destructive dark:bg-destructive/80 dark:text-destructive border-destructive dark:border-destructive font-bold" },
+  حذف: { icon: "🛑", classes: "bg-destructive text-destructive dark:bg-destructive/80 dark:text-destructive border-destructive dark:border-destructive font-bold" },
+  WATCH: { icon: "👀", classes: "bg-warning text-warning dark:bg-warning/80 dark:text-warning border-warning dark:border-warning font-bold" },
+  مراقبة: { icon: "👀", classes: "bg-warning text-warning dark:bg-warning/80 dark:text-warning border-warning dark:border-warning font-bold" },
+  FIX_CREATIVE: { icon: "🎨", classes: "bg-primary text-primary dark:bg-primary/80 dark:text-primary border-primary dark:border-primary font-bold" },
+  "تعديل كريتيف": { icon: "🎨", classes: "bg-primary text-primary dark:bg-primary/80 dark:text-primary border-primary dark:border-primary font-bold" },
+  "تعديل المحتوى": { icon: "🎨", classes: "bg-primary text-primary dark:bg-primary/80 dark:text-primary border-primary dark:border-primary font-bold" },
+  LEARNING: { icon: "📚", classes: "bg-info text-info dark:bg-info/80 dark:text-info border-info dark:border-info font-semibold" },
+  "مرحلة التعلم": { icon: "📚", classes: "bg-info text-info dark:bg-info/80 dark:text-info border-info dark:border-info font-semibold" },
+  تعلم: { icon: "📚", classes: "bg-info text-info dark:bg-info/80 dark:text-info border-info dark:border-info font-semibold" },
+  PAUSED: { icon: "⏸️", classes: "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground border-border dark:border-border font-medium" },
+  متوقف: { icon: "⏸️", classes: "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground border-border dark:border-border font-medium" },
 };
 
 function splitTableRow(rowStr: string): string[] {
@@ -113,8 +113,8 @@ function renderInline(text: string, isUser?: boolean): React.ReactNode {
           key={key}
           className={`px-1.5 py-0.5 mx-0.5 rounded font-mono text-[10px] ${
             isUser
-              ? "bg-blue-700/80 text-white"
-              : "bg-slate-200 dark:bg-muted text-primary dark:text-primary"
+              ? "bg-primary/80 text-white"
+              : "bg-muted dark:bg-muted text-primary dark:text-primary"
           }`}
         >
           {token.slice(1, -1)}
@@ -286,7 +286,7 @@ export const MarketingMarkdownMessage: React.FC<MarketingMarkdownMessageProps> =
               >
                 <table className="w-full text-right border-collapse text-[11px]">
                   <thead>
-                    <tr className="bg-slate-100/90 dark:bg-muted text-foreground dark:text-muted-foreground font-bold border-b border-border dark:border-border">
+                    <tr className="/90/90bg-muted dark:bg-muted text-foreground dark:text-muted-foreground font-bold border-b border-border dark:border-border">
                       {block.headers.map((hdr, hIdx) => (
                         <th
                           key={hIdx}
@@ -378,7 +378,7 @@ export const MarketingMarkdownMessage: React.FC<MarketingMarkdownMessageProps> =
             return block.text === "" ? (
               <div key={idx} className="h-1" />
             ) : (
-              <p key={idx} className="text-slate-800 dark:text-muted-foreground">
+              <p key={idx} className="text-foreground dark:text-muted-foreground">
                 {renderInline(block.text)}
               </p>
             );

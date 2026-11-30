@@ -28,11 +28,11 @@ const getStatusColor = (status: string) => {
   switch (status) {
     case "CONFIRMED":
     case "PROCESSED":
-      return "text-emerald-600 bg-success/10 border border-success/20";
+      return "text-success bg-success/10 border border-success/20";
     case "PENDING":
-      return "text-amber-600 bg-warning/10 border border-warning/20";
+      return "text-warning bg-warning/10 border border-warning/20";
     case "PAID":
-      return "text-blue-600 bg-primary/10 border border-primary/20";
+      return "text-primary bg-primary/10 border border-primary/20";
     case "CANCELLED":
       return "text-destructive bg-destructive/10 border border-destructive/20";
     default:

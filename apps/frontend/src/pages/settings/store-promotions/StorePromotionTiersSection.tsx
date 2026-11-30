@@ -37,7 +37,7 @@ export const StorePromotionTiersSection: React.FC<StorePromotionTiersSectionProp
       icon={ShoppingCart}
       title={t("storePromotionSettings.discountTiers")}
       description={t("storePromotionSettings.discountTiersDesc")}
-      accentClassName="bg-emerald-50 text-success ring-success/70 dark:bg-success/40 dark:text-success dark:ring-success/30"
+      accentClassName="bg-success/10 text-success ring-success/70 dark:bg-success/40 dark:text-success dark:ring-success/30"
     >
       <div className="space-y-4">
         <div className="rounded-xl border border-info/80 bg-info/60 p-4 text-info dark:border-info/60 dark:bg-info/30 dark:text-info text-sm leading-relaxed flex items-start gap-3">
@@ -106,12 +106,12 @@ export const StorePromotionTiersSection: React.FC<StorePromotionTiersSectionProp
                       {getTierTypeLabel(tier.type, t)}
                     </SelectValue>
                   </SelectTrigger>
-                  <SelectContent className="dark:bg-slate-950 dark:border-border">
+                  <SelectContent className="dark:dark:bg-muted dark:border-border">
                     {typeOptions.map((option) => (
                       <SelectItem
                         key={option.value}
                         value={option.value}
-                        className="dark:text-slate-100 dark:focus:bg-muted"
+                        className="dark:dark:text-muted-foreground dark:focus:bg-muted"
                       >
                         {option.label}
                       </SelectItem>

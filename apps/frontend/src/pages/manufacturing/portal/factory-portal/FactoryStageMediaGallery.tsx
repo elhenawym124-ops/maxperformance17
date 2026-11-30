@@ -53,7 +53,7 @@ export const FactoryStageMediaGallery: React.FC<
                 </span>
               )}
               {att.reviewStatus === 'PUBLISHED' && (
-                <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-blue-600">
+                <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-primary">
                   <CheckCircle2 className="w-2.5 h-2.5" />
                   <span>معتمدة ومنشورة للعميل</span>
                 </span>

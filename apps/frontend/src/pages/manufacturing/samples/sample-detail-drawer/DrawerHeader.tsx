@@ -32,7 +32,7 @@ export const DrawerHeader: React.FC<DrawerHeaderProps> = ({
           <button
             type="button"
             onClick={onEdit}
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-blue-50 text-blue-700 hover:bg-blue-100 dark:bg-blue-950/40 dark:text-blue-300 dark:hover:bg-blue-900/50 border border-blue-200 dark:border-blue-800/60 transition-colors"
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-primary/10 text-primary hover:bg-primary dark:bg-primary/40 dark:text-primary dark:hover:bg-primary/50 border border-primary dark:border-primary/60 transition-colors"
             title="تعديل أمر العينة"
           >
             <Pencil className="w-3.5 h-3.5" />

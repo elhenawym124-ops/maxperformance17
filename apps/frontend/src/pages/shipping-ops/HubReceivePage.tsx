@@ -342,7 +342,7 @@ export const HubReceivePage: React.FC = () => {
 
         <div className="overflow-x-auto">
           <table className="w-full text-right text-xs sm:text-sm">
-            <thead className="bg-slate-50 dark:bg-muted text-xs text-muted-foreground font-semibold border-b border-border dark:border-border">
+            <thead className="bg-muted dark:bg-muted text-xs text-muted-foreground font-semibold border-b border-border dark:border-border">
               <tr>
                 <th className="px-4 py-2.5">رقم التتبع</th>
                 <th className="px-4 py-2.5">المستلم والمحافظة</th>
@@ -361,7 +361,7 @@ export const HubReceivePage: React.FC = () => {
                 </tr>
               ) : (
                 historyLog.map((item, idx) => (
-                  <tr key={`${item.id}-${idx}`} className="hover:bg-slate-50 dark:hover:bg-muted">
+                  <tr key={`${item.id}-${idx}`} className="hover:hover:bg-muted dark:hover:bg-muted">
                     <td className="px-4 py-3 font-mono font-bold text-primary dark:text-primary">
                       {item.trackingNumber}
                     </td>
@@ -378,7 +378,7 @@ export const HubReceivePage: React.FC = () => {
                           {item.priceAdjustment > 0 ? `+${item.priceAdjustment}` : item.priceAdjustment} ج.م
                         </span>
                       ) : (
-                        <span className="text-slate-400">0</span>
+                        <span className="text-muted-foreground">0</span>
                       )}
                     </td>
                     <td className="px-4 py-3 text-xs text-muted-foreground whitespace-nowrap">

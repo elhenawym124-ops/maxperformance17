@@ -41,7 +41,7 @@ export const DeliveryReturnsBranchesTable: React.FC<Props> = ({ branches, search
     <div className="space-y-2">
       <div className="overflow-x-auto">
         <table className="w-full text-right text-xs">
-          <thead className="bg-slate-50 dark:bg-muted border-b border-border dark:border-border text-muted-foreground">
+          <thead className="bg-muted dark:bg-muted border-b border-border dark:border-border text-muted-foreground">
             <tr>
               <th className="py-3 px-4 font-semibold">{t("deliveryReturnsReport.branchName")}</th>
               <th className="py-3 px-3 font-semibold">{t("deliveryReturnsReport.shipped")}</th>
@@ -66,7 +66,7 @@ export const DeliveryReturnsBranchesTable: React.FC<Props> = ({ branches, search
               return (
                 <tr
                   key={branch.name}
-                  className="hover:bg-slate-50/70 dark:hover:bg-muted transition-colors"
+                  className="hover:hover:bg-muted dark:hover:bg-muted transition-colors"
                 >
                   <td className="py-3 px-4 font-medium text-foreground whitespace-nowrap">
                     <div className="flex items-center gap-2">
@@ -90,10 +90,10 @@ export const DeliveryReturnsBranchesTable: React.FC<Props> = ({ branches, search
                     <span
                       className={`inline-block px-2 py-0.5 rounded text-[11px] ${
                         isHighDelivery
-                          ? "bg-emerald-50 dark:bg-success/40 text-success dark:text-success border border-success/60 dark:border-success/40"
+                          ? "bg-success/10 dark:bg-success/40 text-success dark:text-success border border-success/60 dark:border-success/40"
                           : isMidDelivery
-                            ? "bg-amber-50 dark:bg-warning/40 text-warning dark:text-warning border border-warning/60 dark:border-warning/40"
-                            : "bg-rose-50 dark:bg-destructive/40 text-destructive dark:text-destructive border border-destructive/60 dark:border-destructive/40"
+                            ? "bg-warning/10 dark:bg-warning/40 text-warning dark:text-warning border border-warning/60 dark:border-warning/40"
+                            : "bg-destructive/10 dark:bg-destructive/40 text-destructive dark:text-destructive border border-destructive/60 dark:border-destructive/40"
                       }`}
                       title={`${branch.delivered} مسلّم ÷ ${closedCount} محسوم`}
                     >

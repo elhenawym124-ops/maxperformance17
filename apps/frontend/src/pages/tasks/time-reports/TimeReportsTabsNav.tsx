@@ -37,7 +37,7 @@ export const TimeReportsTabsNav: React.FC<TimeReportsTabsNavProps> = ({
               onClick={() => onTabChange(tab.id)}
               className={`flex items-center py-4 px-6 text-sm font-medium border-b-2 whitespace-nowrap transition-colors ${
                 isActive
-                  ? "border-indigo-500 text-primary"
+                  ? "border-primary text-primary"
                   : "border-transparent text-muted-foreground hover:text-foreground dark:hover:text-muted-foreground hover:border-border"
               }`}
             >

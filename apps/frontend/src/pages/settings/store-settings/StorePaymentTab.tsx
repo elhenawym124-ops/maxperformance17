@@ -38,8 +38,8 @@ export const StorePaymentTab: React.FC<StorePaymentTabProps> = ({
               aria-pressed={isActive}
               className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition-colors ${
                 isActive
-                  ? "bg-indigo-600 text-white shadow-sm shadow-primary/20"
-                  : "text-gray-600 hover:bg-muted dark:text-muted-foreground dark:hover:bg-muted"
+                  ? "bg-primary text-white shadow-sm shadow-primary/20"
+                  : "text-foreground hover:bg-muted dark:text-muted-foreground dark:hover:bg-muted"
               }`}
             >
               <Icon className="w-4 h-4" />

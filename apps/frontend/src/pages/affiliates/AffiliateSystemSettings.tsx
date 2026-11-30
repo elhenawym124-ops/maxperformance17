@@ -26,24 +26,24 @@ const AffiliateSystemSettings: React.FC = () => {
 
   return (
     <div
-      className={`min-h-screen ${isDark ? "bg-gray-900" : "bg-gray-50"} p-6`}
+      className={`min-h-screen ${isDark ? "bg-muted" : "bg-muted"} p-6`}
     >
       <div
-        className={`w-full ${isDark ? "bg-gray-800" : "bg-white"} rounded-lg shadow-lg p-8`}
+        className={`w-full ${isDark ? "bg-muted" : "bg-white"} rounded-lg shadow-lg p-8`}
       >
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6 pb-6 border-b dark:border-border">
           <div className="flex items-center">
-            <div className="p-3 rounded-full bg-primary dark:bg-primary/30 ms-4">
+            <div className="p-3 rounded-full bg-primary/10 ms-4">
               <Cog6ToothIcon className="h-8 w-8 text-primary dark:text-primary" />
             </div>
             <div>
               <h1
-                className={`text-2xl sm:text-3xl font-bold ${isDark ? "text-white" : "text-gray-900"}`}
+                className={`text-2xl sm:text-3xl font-bold ${isDark ? "text-white" : "text-foreground"}`}
               >
                 إعدادات نظام المسوقين
               </h1>
               <p
-                className={`${isDark ? "text-gray-300" : "text-gray-600"} mt-1 text-sm`}
+                className={`${isDark ? "text-muted-foreground" : "text-foreground"} mt-1 text-sm`}
               >
                 تحكم في عمولات المسوقين، الشروط والأحكام، وروابط التسجيل
               </p>

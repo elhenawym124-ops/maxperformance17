@@ -53,9 +53,9 @@ export const TaskWorkspaceStat: React.FC<{
       tone === "primary" &&
         "border-primary/15 bg-primary/5 text-primary dark:bg-primary/10",
       tone === "warning" &&
-        "border-amber-500/20 bg-warning/10 text-warning dark:text-warning",
+        "border-warning/20 bg-warning/10 text-warning dark:text-warning",
       tone === "success" &&
-        "border-emerald-500/20 bg-success/10 text-success dark:text-success",
+        "border-success/20 bg-success/10 text-success dark:text-success",
       tone === "default" && "border-border/65 bg-background/75 text-foreground",
     )}
   >

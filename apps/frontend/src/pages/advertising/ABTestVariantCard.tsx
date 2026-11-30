@@ -11,7 +11,7 @@ export const ABTestVariantCard: React.FC<ABTestVariantCardProps> = ({ variant })
     <div
       className={`p-4 sm:p-5 transition-colors ${
         variant.isWinner
-          ? "bg-emerald-500/[0.04] border-s-2 border-s-emerald-500"
+          ? "bg-success/[0.04] border-s-2 border-s-emerald-500"
           : "hover:bg-muted/30"
       }`}
     >

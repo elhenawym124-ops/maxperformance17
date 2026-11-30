@@ -29,7 +29,7 @@ export const EducationFlowNodeCard: React.FC<EducationFlowNodeCardProps> = ({
 }) => {
   const isSelectedCls = isSelected
     ? 'ring-2 ring-primary border-primary shadow-lg scale-[1.01]'
-    : 'border-slate-200 dark:border-border hover:border-border dark:hover:border-border shadow-xs';
+    : 'border-border dark:border-border hover:border-border dark:hover:border-border shadow-xs';
 
   const getChannelConfig = (channel?: CanvasNodeData['channel']) => {
     switch (channel) {
@@ -37,51 +37,51 @@ export const EducationFlowNodeCard: React.FC<EducationFlowNodeCardProps> = ({
         return {
           icon: ShieldCheck,
           label: 'واتساب رسمي معتمد (Meta WABA)',
-          badgeCls: 'bg-emerald-500 text-white',
-          borderCls: 'border-emerald-500',
-          textCls: 'text-emerald-700 dark:text-success',
+          badgeCls: 'bg-success text-white',
+          borderCls: 'border-success',
+          textCls: 'text-success dark:text-success',
         };
       case 'WHATSAPP_BAILEYS':
       case 'WHATSAPP':
         return {
           icon: Smartphone,
           label: 'واتساب عادي (Baileys QR)',
-          badgeCls: 'bg-teal-600 text-white',
-          borderCls: 'border-teal-500',
-          textCls: 'text-teal-700 dark:text-success',
+          badgeCls: 'bg-success text-white',
+          borderCls: 'border-success',
+          textCls: 'text-success dark:text-success',
         };
       case 'FACEBOOK_MESSENGER':
       case 'MESSENGER':
         return {
           icon: MessageSquare,
           label: 'فيسبوك ماسنجر (Messenger)',
-          badgeCls: 'bg-blue-600 text-white',
-          borderCls: 'border-blue-500',
-          textCls: 'text-blue-700 dark:text-primary',
+          badgeCls: 'bg-primary text-white',
+          borderCls: 'border-primary',
+          textCls: 'text-primary dark:text-primary',
         };
       case 'INSTAGRAM_DIRECT':
         return {
           icon: MessageSquare,
           label: 'إنستجرام دايركت (Instagram)',
-          badgeCls: 'bg-pink-600 text-white',
-          borderCls: 'border-pink-500',
-          textCls: 'text-pink-700 dark:text-primary',
+          badgeCls: 'bg-primary text-white',
+          borderCls: 'border-primary',
+          textCls: 'text-primary dark:text-primary',
         };
       case 'PUSH_FIRST':
         return {
           icon: Bell,
           label: 'توفير ذكي (Push First)',
-          badgeCls: 'bg-indigo-600 text-white',
-          borderCls: 'border-indigo-500',
-          textCls: 'text-indigo-700 dark:text-primary',
+          badgeCls: 'bg-primary text-white',
+          borderCls: 'border-primary',
+          textCls: 'text-primary dark:text-primary',
         };
       default:
         return {
           icon: MessageSquare,
           label: 'رسالة تلقائية',
-          badgeCls: 'bg-slate-700 text-white',
-          borderCls: 'border-slate-500',
-          textCls: 'text-slate-700 dark:text-muted-foreground',
+          badgeCls: 'bg-muted text-white',
+          borderCls: 'border-border',
+          textCls: 'text-foreground dark:text-muted-foreground',
         };
     }
   };
@@ -346,7 +346,7 @@ export const EducationFlowNodeCard: React.FC<EducationFlowNodeCardProps> = ({
             مرسل: <strong className="text-foreground">{node.stats.enteredCount}</strong>
           </span>
           <span>
-            تم التسليم: <strong className="text-emerald-600 dark:text-success">{node.stats.deliveredCount}</strong>
+            تم التسليم: <strong className="text-success dark:text-success">{node.stats.deliveredCount}</strong>
           </span>
           <span className="flex items-center gap-1">
             <TrendingUp className="w-3 h-3 text-primary" />

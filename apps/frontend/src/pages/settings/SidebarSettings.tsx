@@ -374,7 +374,7 @@ const SidebarSettings: React.FC = () => {
           onClick={() => setActiveSubTab("general")}
           className={`pb-3 px-4 text-sm font-bold border-b-2 transition-colors flex items-center gap-2 ${
             activeSubTab === "general"
-              ? "border-indigo-600 text-primary"
+              ? "border-primary text-primary"
               : "border-transparent text-muted-foreground hover:text-foreground dark:hover:text-muted-foreground"
           }`}
         >
@@ -386,7 +386,7 @@ const SidebarSettings: React.FC = () => {
           onClick={() => setActiveSubTab("education")}
           className={`pb-3 px-4 text-sm font-bold border-b-2 transition-colors flex items-center gap-2 ${
             activeSubTab === "education"
-              ? "border-indigo-600 text-primary"
+              ? "border-primary text-primary"
               : "border-transparent text-muted-foreground hover:text-foreground dark:hover:text-muted-foreground"
           }`}
         >
@@ -434,8 +434,8 @@ const SidebarSettings: React.FC = () => {
                     onDrop={() => handleDrop(index)}
                     className={`flex items-center justify-between p-3 rounded-lg border transition-all ${
                       draggedIndex === index
-                        ? "border-indigo-500 bg-primary/50 dark:bg-primary/20 opacity-60"
-                        : "border-gray-200 dark:border-border bg-muted dark:bg-muted hover:bg-muted dark:hover:bg-muted"
+                        ? "border-primary bg-primary/50 dark:bg-primary/20 opacity-60"
+                        : "border-border dark:border-border bg-muted dark:bg-muted hover:bg-muted dark:hover:bg-muted"
                     }`}
                   >
                     <div className="flex items-center gap-3">
@@ -524,7 +524,7 @@ const SidebarSettings: React.FC = () => {
                     key={item.key}
                     className={`flex items-center justify-between p-3.5 rounded-lg border transition-all ${
                       item.visible
-                        ? "border-gray-200 dark:border-border bg-card"
+                        ? "border-border dark:border-border bg-card"
                         : "border-dashed border-border dark:border-border bg-muted dark:bg-muted opacity-70"
                     }`}
                   >
@@ -554,7 +554,7 @@ const SidebarSettings: React.FC = () => {
                           onClick={() => toggleVisibility(item.key)}
                           className={`inline-flex items-center gap-1.5 px-3 py-1 text-xs font-semibold rounded-md transition-colors ${
                             item.visible
-                              ? "bg-emerald-50 dark:bg-success/40 text-success dark:text-success border border-success dark:border-success hover:bg-success"
+                              ? "bg-success/10 dark:bg-success/40 text-success dark:text-success border border-success dark:border-success hover:bg-success"
                               : "bg-muted text-foreground dark:text-muted-foreground border border-border hover:bg-muted"
                           }`}
                         >
@@ -692,7 +692,7 @@ const SidebarSettings: React.FC = () => {
               </div>
 
               <div
-                className="bg-gray-900 text-white rounded-lg p-3 shadow-inner space-y-1.5 max-h-[600px] overflow-y-auto"
+                className="bg-muted text-white rounded-lg p-3 shadow-inner space-y-1.5 max-h-[600px] overflow-y-auto"
                 dir={previewLang === "ar" ? "rtl" : "ltr"}
               >
                 <div className="px-3 py-2 border-b border-border flex items-center gap-2 text-xs font-semibold text-muted-foreground">

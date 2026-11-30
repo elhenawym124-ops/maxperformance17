@@ -248,7 +248,7 @@ export const NewParcelPage: React.FC = () => {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
               <div className="sm:col-span-2">
                 <label htmlFor="recipientName" className="block text-xs font-medium text-foreground dark:text-muted-foreground mb-1">
-                  {t('shippingOps.form.recipientName', 'اسم المستلم')} <span className="text-red-500">*</span>
+                  {t('shippingOps.form.recipientName', 'اسم المستلم')} <span className="text-destructive">*</span>
                 </label>
                 <input
                   id="recipientName"
@@ -263,7 +263,7 @@ export const NewParcelPage: React.FC = () => {
               </div>
               <div>
                 <label htmlFor="recipientPhone" className="block text-xs font-medium text-foreground dark:text-muted-foreground mb-1">
-                  {t('shippingOps.form.recipientPhone', 'رقم الهاتف الأساسي')} <span className="text-red-500">*</span>
+                  {t('shippingOps.form.recipientPhone', 'رقم الهاتف الأساسي')} <span className="text-destructive">*</span>
                 </label>
                 <input
                   id="recipientPhone"
@@ -304,7 +304,7 @@ export const NewParcelPage: React.FC = () => {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
               <div>
                 <label htmlFor="destinationGovernorate" className="block text-xs font-medium text-foreground dark:text-muted-foreground mb-1">
-                  {t('shippingOps.form.destinationGovernorate', 'المحافظة')} <span className="text-red-500">*</span>
+                  {t('shippingOps.form.destinationGovernorate', 'المحافظة')} <span className="text-destructive">*</span>
                 </label>
                 <select
                   id="destinationGovernorate"
@@ -339,7 +339,7 @@ export const NewParcelPage: React.FC = () => {
               </div>
               <div className="sm:col-span-2">
                 <label htmlFor="destinationAddress" className="block text-xs font-medium text-foreground dark:text-muted-foreground mb-1">
-                  {t('shippingOps.form.destinationAddress', 'العنوان التفصيلي')} <span className="text-red-500">*</span>
+                  {t('shippingOps.form.destinationAddress', 'العنوان التفصيلي')} <span className="text-destructive">*</span>
                 </label>
                 <input
                   id="destinationAddress"
@@ -505,7 +505,7 @@ export const NewParcelPage: React.FC = () => {
               </div>
             ) : quote ? (
               <div className="space-y-3">
-                <div className="bg-blue-50/60 dark:bg-primary/30 p-3.5 rounded-lg border border-primary dark:border-primary/40">
+                <div className="bg-primary/60 dark:bg-primary/30 p-3.5 rounded-lg border border-primary dark:border-primary/40">
                   <div className="text-xs text-primary dark:text-primary font-medium mb-1">
                     {t('shippingOps.form.quoteTotal', 'تكلفة الشحن المقدرة')}
                   </div>
@@ -523,7 +523,7 @@ export const NewParcelPage: React.FC = () => {
                 )}
 
                   <div className="flex justify-between items-center pt-2">
-                    <span className="text-slate-500">{t('shippingOps.form.quoteSource', 'مصدر التسعير')}</span>
+                    <span className="text-muted-foreground">{t('shippingOps.form.quoteSource', 'مصدر التسعير')}</span>
                     <span className="font-medium text-foreground dark:text-muted-foreground text-end">
                       {quote.packageName ? (
                         <span className="inline-flex items-center gap-1 text-primary dark:text-primary">
@@ -553,18 +553,18 @@ export const NewParcelPage: React.FC = () => {
                   {quote.breakdown && (
                     <>
                       <div className="flex justify-between items-center pt-2">
-                        <span className="text-slate-500">{t('shippingOps.form.quoteBasePrice', 'السعر الأساسي')}</span>
+                        <span className="text-muted-foreground">{t('shippingOps.form.quoteBasePrice', 'السعر الأساسي')}</span>
                         <span className="font-medium tabular-nums">{formatCurrency(quote.breakdown.basePrice)}</span>
                       </div>
                       {Number(quote.breakdown.extraWeightFee || 0) > 0 && (
                         <div className="flex justify-between items-center pt-2">
-                          <span className="text-slate-500">{t('shippingOps.form.quoteExtraWeight', 'وزن إضافي')}</span>
+                          <span className="text-muted-foreground">{t('shippingOps.form.quoteExtraWeight', 'وزن إضافي')}</span>
                           <span className="font-medium tabular-nums">{formatCurrency(quote.breakdown.extraWeightFee)}</span>
                         </div>
                       )}
                       {Number(quote.breakdown.codFee || 0) > 0 && (
                         <div className="flex justify-between items-center pt-2">
-                          <span className="text-slate-500">{t('shippingOps.form.quoteCodFee', 'رسوم COD')}</span>
+                          <span className="text-muted-foreground">{t('shippingOps.form.quoteCodFee', 'رسوم COD')}</span>
                           <span className="font-medium tabular-nums">{formatCurrency(quote.breakdown.codFee)}</span>
                         </div>
                       )}

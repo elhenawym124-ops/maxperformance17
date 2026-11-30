@@ -186,7 +186,7 @@ export default function DoctorAvailabilityModal({ doctor, onClose, onSaved }: Pr
                       <span
                         className={`text-[11px] font-medium px-2.5 py-0.5 rounded-full shrink-0 ${
                           s.isAvailable
-                            ? "bg-emerald-500/10 text-success dark:text-success border border-success/20"
+                            ? "bg-success/10 text-success dark:text-success border border-success/20"
                             : "bg-muted text-muted-foreground border border-border/60"
                         }`}
                       >

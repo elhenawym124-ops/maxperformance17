@@ -47,12 +47,12 @@ export const OrderPreparationPipelineTab: React.FC<OrderPreparationPipelineTabPr
   return (
     <div className="space-y-6">
       {/* Pipeline Stages Card */}
-      <Card className="border-slate-200/80 bg-white dark:border-border dark:bg-muted">
+      <Card className="/80/80border-border bg-white dark:border-border dark:bg-muted">
         <CardHeader>
           <CardTitle className="text-lg font-bold text-foreground dark:text-white">
             مسار التجهيز
           </CardTitle>
-          <CardDescription className="text-slate-500 dark:text-muted-foreground">
+          <CardDescription className="text-muted-foreground dark:text-muted-foreground">
             المراحل التي يمر بها الطلب من التأكيد حتى التسليم لشركة الشحن
           </CardDescription>
         </CardHeader>
@@ -67,7 +67,7 @@ export const OrderPreparationPipelineTab: React.FC<OrderPreparationPipelineTabPr
                   {stage.label}
                 </div>
                 {idx < PIPELINE_STAGES.length - 1 && (
-                  <div className="text-slate-300 dark:text-foreground">
+                  <div className="text-muted-foreground dark:text-foreground">
                     <svg
                       className="h-4 w-4 rtl:rotate-180"
                       fill="none"
@@ -101,7 +101,7 @@ export const OrderPreparationPipelineTab: React.FC<OrderPreparationPipelineTabPr
                 value={startingStatus}
                 onValueChange={(v) => onUpdateSetting("startingStatus", v)}
               >
-                <SelectTrigger className="border-slate-200 dark:border-border">
+                <SelectTrigger className="border-border dark:border-border">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -125,7 +125,7 @@ export const OrderPreparationPipelineTab: React.FC<OrderPreparationPipelineTabPr
                 value={handoffStatus}
                 onValueChange={(v) => onUpdateSetting("handoffStatus", v)}
               >
-                <SelectTrigger className="border-slate-200 dark:border-border">
+                <SelectTrigger className="border-border dark:border-border">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -142,12 +142,12 @@ export const OrderPreparationPipelineTab: React.FC<OrderPreparationPipelineTabPr
       </Card>
 
       {/* Warehouse Assignment Card */}
-      <Card className="border-slate-200/80 bg-white dark:border-border dark:bg-muted">
+      <Card className="/80/80border-border bg-white dark:border-border dark:bg-muted">
         <CardHeader>
           <CardTitle className="text-lg font-bold text-foreground dark:text-white">
             المخزن
           </CardTitle>
-          <CardDescription className="text-slate-500 dark:text-muted-foreground">
+          <CardDescription className="text-muted-foreground dark:text-muted-foreground">
             إعدادات المخزن الافتراضي لصفحة التجهيز
           </CardDescription>
         </CardHeader>
@@ -161,7 +161,7 @@ export const OrderPreparationPipelineTab: React.FC<OrderPreparationPipelineTabPr
                 value={defaultWarehouseId}
                 onValueChange={(v) => onUpdateSetting("defaultWarehouseId", v)}
               >
-                <SelectTrigger className="border-slate-200 dark:border-border">
+                <SelectTrigger className="border-border dark:border-border">
                   <SelectValue placeholder="بدون مخزن افتراضي" />
                 </SelectTrigger>
                 <SelectContent>

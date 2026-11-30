@@ -60,7 +60,7 @@ export const CreativeCarouselCardsSection: React.FC<CreativeCarouselCardsSection
                 <button
                   type="button"
                   onClick={() => handleRemoveCard(card.id)}
-                  className="text-red-500 hover:text-destructive text-sm"
+                  className="text-destructive hover:text-destructive text-sm"
                   aria-label={isEn ? "Remove Card" : "حذف البطاقة"}
                 >
                   <X className="w-4 h-4" />

@@ -100,7 +100,7 @@ export const BranchCustodyDiffTab: React.FC = () => {
 
         <div className="flex flex-wrap items-center gap-2">
           <div className="flex items-center gap-1.5 text-xs">
-            <span className="text-slate-500 font-medium">من:</span>
+            <span className="text-muted-foreground font-medium">من:</span>
             <input
               type="date"
               value={from}
@@ -110,7 +110,7 @@ export const BranchCustodyDiffTab: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-1.5 text-xs">
-            <span className="text-slate-500 font-medium">إلى:</span>
+            <span className="text-muted-foreground font-medium">إلى:</span>
             <input
               type="date"
               value={to}
@@ -134,31 +134,31 @@ export const BranchCustodyDiffTab: React.FC = () => {
       {totals && (
         <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
           <div className="bg-white dark:bg-muted border border-border dark:border-border rounded-xl p-3 shadow-sm">
-            <span className="text-slate-500 text-[11px] block">الفروع النشطة</span>
+            <span className="text-muted-foreground text-[11px] block">الفروع النشطة</span>
             <span className="text-lg font-bold font-mono text-foreground dark:text-muted-foreground">{totals.totalBranches}</span>
           </div>
           <div className="bg-white dark:bg-muted border border-border dark:border-border rounded-xl p-3 shadow-sm">
-            <span className="text-slate-500 text-[11px] block">إجمالي المستلم</span>
+            <span className="text-muted-foreground text-[11px] block">إجمالي المستلم</span>
             <span className="text-lg font-bold font-mono text-primary">{totals.totalReceived}</span>
           </div>
           <div className="bg-white dark:bg-muted border border-border dark:border-border rounded-xl p-3 shadow-sm">
-            <span className="text-slate-500 text-[11px] block">تحويل صادر</span>
+            <span className="text-muted-foreground text-[11px] block">تحويل صادر</span>
             <span className="text-lg font-bold font-mono text-warning">{totals.totalTransferredOut}</span>
           </div>
           <div className="bg-white dark:bg-muted border border-border dark:border-border rounded-xl p-3 shadow-sm">
-            <span className="text-slate-500 text-[11px] block">تحويل وارد</span>
+            <span className="text-muted-foreground text-[11px] block">تحويل وارد</span>
             <span className="text-lg font-bold font-mono text-primary">{totals.totalTransferredIn}</span>
           </div>
           <div className="bg-white dark:bg-muted border border-border dark:border-border rounded-xl p-3 shadow-sm">
-            <span className="text-slate-500 text-[11px] block">إجمالي المسلّم</span>
+            <span className="text-muted-foreground text-[11px] block">إجمالي المسلّم</span>
             <span className="text-lg font-bold font-mono text-success">{totals.totalDelivered}</span>
           </div>
           <div className="bg-white dark:bg-muted border border-border dark:border-border rounded-xl p-3 shadow-sm">
-            <span className="text-slate-500 text-[11px] block">إجمالي المرتجع</span>
+            <span className="text-muted-foreground text-[11px] block">إجمالي المرتجع</span>
             <span className="text-lg font-bold font-mono text-destructive">{totals.totalReturned}</span>
           </div>
           <div className="bg-white dark:bg-muted border border-border dark:border-border rounded-xl p-3 shadow-sm">
-            <span className="text-slate-500 text-[11px] block">العهدة الحالية</span>
+            <span className="text-muted-foreground text-[11px] block">العهدة الحالية</span>
             <span className="text-lg font-bold font-mono text-foreground dark:text-muted-foreground">{totals.totalCurrentInventory}</span>
           </div>
         </div>
@@ -176,7 +176,7 @@ export const BranchCustodyDiffTab: React.FC = () => {
       <div className="bg-white dark:bg-muted border border-border dark:border-border rounded-xl shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-xs text-right">
-            <thead className="bg-slate-50 dark:bg-muted border-b border-border dark:border-border text-muted-foreground font-semibold">
+            <thead className="bg-muted dark:bg-muted border-b border-border dark:border-border text-muted-foreground font-semibold">
               <tr>
                 <th className="px-4 py-3">الفرع والكود</th>
                 <th className="px-3 py-3 text-center">المستلم في الهاَب</th>
@@ -190,7 +190,7 @@ export const BranchCustodyDiffTab: React.FC = () => {
             </thead>
             <tbody className="divide-y divide-border dark:divide-border">
               {diff.map((row) => (
-                <tr key={row.branchId} className="hover:bg-slate-50/50 dark:hover:bg-muted transition">
+                <tr key={row.branchId} className="hover:hover:bg-muted dark:hover:bg-muted transition">
                   <td className="px-4 py-3">
                     <div className="font-bold text-foreground dark:text-muted-foreground">{row.branchName}</div>
                     <div className="text-[11px] text-muted-foreground font-mono">{row.branchCode} • {row.governorate}</div>

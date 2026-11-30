@@ -285,7 +285,7 @@ export const FactoryPortalModals: React.FC<FactoryPortalModalsProps> = ({
                 type="button"
                 onClick={onSendApprovalRequest}
                 disabled={submitting}
-                className="px-4 py-2 rounded-lg bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 disabled:opacity-50 shadow"
+                className="px-4 py-2 rounded-lg bg-primary text-white text-xs font-semibold hover:bg-primary disabled:opacity-50 shadow"
               >
                 {submitting ? 'جارٍ الإرسال...' : 'إرسال طلب الاعتماد'}
               </button>

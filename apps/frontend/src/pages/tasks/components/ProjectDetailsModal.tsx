@@ -23,11 +23,11 @@ export interface ProjectDetailsModalProps {
 
 const projectStatusStyles: Record<string, string> = {
   active:
-    "bg-emerald-500/10 text-success dark:bg-success/15 dark:text-success",
+    "bg-success/10 text-success dark:bg-success/15 dark:text-success",
   completed:
     "bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary-foreground",
   planning:
-    "bg-amber-500/10 text-warning dark:bg-warning/15 dark:text-warning",
+    "bg-warning/10 text-warning dark:bg-warning/15 dark:text-warning",
   on_hold:
     "bg-muted text-muted-foreground dark:bg-muted/70 dark:text-muted-foreground",
 };

@@ -71,9 +71,9 @@ export const ToolRowCard: React.FC<ToolRowCardProps> = ({
           className={cn(
             "flex size-10 shrink-0 items-center justify-center rounded-xl border text-base shadow-2xs transition-transform group-hover:scale-105",
             isEquipped
-              ? "border-emerald-500/30 bg-success/10 text-foreground"
+              ? "border-success/30 bg-success/10 text-foreground"
               : isWrite
-              ? "border-amber-500/30 bg-warning/10 text-warning dark:text-warning"
+              ? "border-warning/30 bg-warning/10 text-warning dark:text-warning"
               : "border-border/50 bg-muted/40 text-muted-foreground"
           )}
         >

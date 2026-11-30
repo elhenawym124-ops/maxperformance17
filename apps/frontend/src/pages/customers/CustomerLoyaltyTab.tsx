@@ -254,7 +254,7 @@ const CustomerLoyaltyTab: React.FC<{
                     قبل تفعيل النظام
                   </span>
                 ) : (
-                  <span className="text-gray-400">لا يوجد كوبون حاليًا</span>
+                  <span className="text-muted-foreground">لا يوجد كوبون حاليًا</span>
                 )}
               </p>
               {summary?.autoDiscount?.activeVoucher && (

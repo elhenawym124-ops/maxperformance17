@@ -37,7 +37,7 @@ export const AutomationEventsCard: React.FC<AutomationEventsCardProps> = ({
           <span
             className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold ${
               events.print.enabled
-                ? "bg-emerald-500/10 text-emerald-500 border border-emerald-500/20"
+                ? "bg-success/10 text-success border border-success/20"
                 : "bg-muted text-muted-foreground border border-border/70"
             }`}
           >
@@ -86,7 +86,7 @@ export const AutomationEventsCard: React.FC<AutomationEventsCardProps> = ({
           <span
             className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold ${
               events.turbo.enabled
-                ? "bg-emerald-500/10 text-emerald-500 border border-emerald-500/20"
+                ? "bg-success/10 text-success border border-success/20"
                 : "bg-muted text-muted-foreground border border-border/70"
             }`}
           >

@@ -99,7 +99,7 @@ export const OrderWebhookLogsModal: React.FC<OrderWebhookLogsModalProps> = ({
                     <span
                       className={`px-2 py-0.5 rounded-full font-bold text-[10px] border ${
                         log.isSuccess
-                          ? "bg-emerald-500/10 text-success dark:text-success border-success/20"
+                          ? "bg-success/10 text-success dark:text-success border-success/20"
                           : "bg-destructive/10 text-destructive border-destructive/20"
                       }`}
                     >

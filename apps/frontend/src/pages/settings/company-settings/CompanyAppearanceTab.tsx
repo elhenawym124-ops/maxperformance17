@@ -75,14 +75,14 @@ export const CompanyAppearanceTab: React.FC<CompanyAppearanceTabProps> = ({
               disabled={savingLayout}
               className={`relative p-4 rounded-xl border-2 text-start transition-[background-color,border-color,color,box-shadow] duration-200 ${
                 sidebarLayout === option.id
-                  ? "border-indigo-500 bg-primary/10 dark:bg-primary/20"
-                  : "border-gray-200 dark:border-border hover:border-border"
+                  ? "border-primary bg-primary/10 dark:bg-primary/20"
+                  : "border-border dark:border-border hover:border-border"
               }`}
             >
               <h3
                 className={`font-semibold ${
                   sidebarLayout === option.id
-                    ? "text-indigo-700 dark:text-primary"
+                    ? "text-primary dark:text-primary"
                     : "text-foreground"
                 }`}
               >

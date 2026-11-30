@@ -24,46 +24,46 @@ import { MediaUploadZone, ServiceMediaFile } from "../../components/services/Med
 const STATUS_MAP: Record<string, { label: string; color: string; badge: string }> = {
   NEW: {
     label: "جديد",
-    color: "bg-blue-50 text-primary border-primary dark:bg-primary/40 dark:text-primary dark:border-primary",
-    badge: "bg-blue-500"
+    color: "bg-primary/10 text-primary border-primary dark:bg-primary/40 dark:text-primary dark:border-primary",
+    badge: "bg-primary"
   },
   IN_PROGRESS: {
     label: "قيد التنفيذ",
-    color: "bg-amber-50 text-warning border-warning dark:bg-warning/40 dark:text-warning dark:border-warning",
-    badge: "bg-amber-500"
+    color: "bg-warning/10 text-warning border-warning dark:bg-warning/40 dark:text-warning dark:border-warning",
+    badge: "bg-warning"
   },
   COMPLETED: {
     label: "مكتمل",
-    color: "bg-emerald-50 text-success border-success dark:bg-success/40 dark:text-success dark:border-success",
-    badge: "bg-emerald-500"
+    color: "bg-success/10 text-success border-success dark:bg-success/40 dark:text-success dark:border-success",
+    badge: "bg-success"
   },
   CANCELLED: {
     label: "ملغي",
-    color: "bg-rose-50 text-destructive border-destructive dark:bg-destructive/40 dark:text-destructive dark:border-destructive",
-    badge: "bg-rose-500"
+    color: "bg-destructive/10 text-destructive border-destructive dark:bg-destructive/40 dark:text-destructive dark:border-destructive",
+    badge: "bg-destructive"
   },
 };
 
 const PAYMENT_STATUS_MAP: Record<string, { label: string; color: string; badge: string }> = {
   UNPAID: {
     label: "غير مدفوع",
-    color: "bg-rose-50 text-destructive border-destructive dark:bg-destructive/40 dark:text-destructive",
-    badge: "bg-rose-500"
+    color: "bg-destructive/10 text-destructive border-destructive dark:bg-destructive/40 dark:text-destructive",
+    badge: "bg-destructive"
   },
   PARTIALLY_PAID: {
     label: "عربون / جزئي",
-    color: "bg-amber-50 text-warning border-warning dark:bg-warning/40 dark:text-warning",
-    badge: "bg-amber-500"
+    color: "bg-warning/10 text-warning border-warning dark:bg-warning/40 dark:text-warning",
+    badge: "bg-warning"
   },
   PAID: {
     label: "مدفوع بالكامل",
-    color: "bg-emerald-50 text-success border-success dark:bg-success/40 dark:text-success",
-    badge: "bg-emerald-500"
+    color: "bg-success/10 text-success border-success dark:bg-success/40 dark:text-success",
+    badge: "bg-success"
   },
   REFUNDED: {
     label: "مسترد",
-    color: "bg-gray-100 text-foreground border-border dark:bg-muted dark:text-muted-foreground",
-    badge: "bg-gray-400"
+    color: "bg-muted text-foreground border-border dark:bg-muted dark:text-muted-foreground",
+    badge: "bg-muted"
   }
 };
 
@@ -405,7 +405,7 @@ export default function ServiceOrdersPage() {
           onClick={() => setStatusFilter("NEW")}
           className={`p-3 rounded-xl border cursor-pointer transition-all ${
             statusFilter === "NEW"
-              ? "bg-blue-50/70 border-primary dark:bg-primary/40 dark:border-primary shadow-xs"
+              ? "bg-primary/70 border-primary dark:bg-primary/40 dark:border-primary shadow-xs"
               : "bg-card border-border dark:border-border hover:border-border"
           }`}
         >
@@ -419,7 +419,7 @@ export default function ServiceOrdersPage() {
           onClick={() => setStatusFilter("IN_PROGRESS")}
           className={`p-3 rounded-xl border cursor-pointer transition-all ${
             statusFilter === "IN_PROGRESS"
-              ? "bg-amber-50/70 border-warning dark:bg-warning/40 dark:border-warning shadow-xs"
+              ? "bg-warning/70 border-warning dark:bg-warning/40 dark:border-warning shadow-xs"
               : "bg-card border-border dark:border-border hover:border-border"
           }`}
         >
@@ -433,7 +433,7 @@ export default function ServiceOrdersPage() {
           onClick={() => setStatusFilter("COMPLETED")}
           className={`p-3 rounded-xl border cursor-pointer transition-all ${
             statusFilter === "COMPLETED"
-              ? "bg-emerald-50/70 border-success dark:bg-success/40 dark:border-success shadow-xs"
+              ? "bg-success/70 border-success dark:bg-success/40 dark:border-success shadow-xs"
               : "bg-card border-border dark:border-border hover:border-border"
           }`}
         >
@@ -447,7 +447,7 @@ export default function ServiceOrdersPage() {
           onClick={() => setPaymentFilter(paymentFilter === "UNPAID" ? "ALL" : "UNPAID")}
           className={`p-3 rounded-xl border cursor-pointer transition-all ${
             paymentFilter === "UNPAID"
-              ? "bg-rose-50/70 border-destructive dark:bg-destructive/40 dark:border-destructive shadow-xs"
+              ? "bg-destructive/70 border-destructive dark:bg-destructive/40 dark:border-destructive shadow-xs"
               : "bg-card border-border dark:border-border hover:border-border"
           }`}
         >
@@ -577,14 +577,14 @@ export default function ServiceOrdersPage() {
                           <span className="font-bold text-foreground dark:text-muted-foreground">
                             • {o.payment.totalAmount} ج.م
                             {o.payment.paidAmount > 0 && (
-                              <span className="text-emerald-600 dark:text-success font-normal me-1">
+                              <span className="text-success dark:text-success font-normal me-1">
                                 (مدفوع: {o.payment.paidAmount} ج.م)
                               </span>
                             )}
                           </span>
                         )}
                         {o.description && (
-                          <span className="text-gray-400 line-clamp-1">
+                          <span className="text-muted-foreground line-clamp-1">
                             — {o.description}
                           </span>
                         )}
@@ -704,7 +704,7 @@ export default function ServiceOrdersPage() {
             <form onSubmit={handleCreateOrder} className="space-y-4">
               <div className="space-y-1.5">
                 <label className="text-xs font-semibold text-foreground">
-                  اختر الخدمة <span className="text-rose-500">*</span>
+                  اختر الخدمة <span className="text-destructive">*</span>
                 </label>
                 <select
                   required
@@ -731,7 +731,7 @@ export default function ServiceOrdersPage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1.5">
                   <label className="text-xs font-semibold text-foreground">
-                    اسم العميل <span className="text-rose-500">*</span>
+                    اسم العميل <span className="text-destructive">*</span>
                   </label>
                   <input
                     type="text"
@@ -745,7 +745,7 @@ export default function ServiceOrdersPage() {
 
                 <div className="space-y-1.5">
                   <label className="text-xs font-semibold text-foreground">
-                    رقم الهاتف (واتساب) <span className="text-rose-500">*</span>
+                    رقم الهاتف (واتساب) <span className="text-destructive">*</span>
                   </label>
                   <input
                     type="tel"

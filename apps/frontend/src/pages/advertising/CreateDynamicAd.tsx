@@ -177,7 +177,7 @@ export const CreateDynamicAd: React.FC = () => {
                 item.step === currentStep
                   ? "bg-primary text-primary-foreground border-primary"
                   : item.step < currentStep
-                    ? "bg-emerald-500/10 text-success dark:text-success border-success/20"
+                    ? "bg-success/10 text-success dark:text-success border-success/20"
                     : "bg-muted/40 text-muted-foreground border-border/60"
               }`}
             >

@@ -81,7 +81,7 @@ export const AdPlacementPreview: React.FC<AdPlacementPreviewProps> = ({
     (formData.carouselCards?.[0]?.imageUrl ? formData.carouselCards[0].imageUrl : null);
 
   return (
-    <div className="bg-gray-100 dark:bg-muted border border-border dark:border-border rounded-xl p-4 space-y-3">
+    <div className="bg-muted dark:bg-muted border border-border dark:border-border rounded-xl p-4 space-y-3">
       {/* Header */}
       <div className="flex items-center justify-between">
         <h4 className="text-sm font-semibold text-foreground dark:text-muted-foreground flex items-center gap-2">
@@ -106,7 +106,7 @@ export const AdPlacementPreview: React.FC<AdPlacementPreviewProps> = ({
               onClick={() => setSelectedVariationIndex(i)}
               className={`px-2 py-0.5 rounded-md text-[11px] font-medium transition-all ${
                 selectedVariationIndex === i
-                  ? "bg-blue-600 text-white shadow-xs"
+                  ? "bg-primary text-white shadow-xs"
                   : "bg-card text-primary dark:text-primary hover:bg-primary dark:hover:bg-primary/40"
               }`}
             >
@@ -123,8 +123,8 @@ export const AdPlacementPreview: React.FC<AdPlacementPreviewProps> = ({
           onClick={() => setMode("FACEBOOK_FEED")}
           className={`py-1.5 px-2 rounded-lg text-xs font-medium flex items-center justify-center gap-1 transition-all ${
             mode === "FACEBOOK_FEED"
-              ? "bg-blue-600 text-white shadow-sm"
-              : "text-gray-600 dark:text-muted-foreground hover:bg-muted/50"
+              ? "bg-primary text-white shadow-sm"
+              : "text-foreground dark:text-muted-foreground hover:bg-muted/50"
           }`}
           title="آخر الأخبار فيسبوك"
         >
@@ -136,8 +136,8 @@ export const AdPlacementPreview: React.FC<AdPlacementPreviewProps> = ({
           onClick={() => setMode("INSTAGRAM_FEED")}
           className={`py-1.5 px-2 rounded-lg text-xs font-medium flex items-center justify-center gap-1 transition-all ${
             mode === "INSTAGRAM_FEED"
-              ? "bg-pink-600 text-white shadow-sm"
-              : "text-gray-600 dark:text-muted-foreground hover:bg-muted/50"
+              ? "bg-primary text-white shadow-sm"
+              : "text-foreground dark:text-muted-foreground hover:bg-muted/50"
           }`}
           title="آخر الأخبار إنستجرام"
         >
@@ -149,8 +149,8 @@ export const AdPlacementPreview: React.FC<AdPlacementPreviewProps> = ({
           onClick={() => setMode("STORIES_REELS")}
           className={`py-1.5 px-2 rounded-lg text-xs font-medium flex items-center justify-center gap-1 transition-all ${
             mode === "STORIES_REELS"
-              ? "bg-purple-600 text-white shadow-sm"
-              : "text-gray-600 dark:text-muted-foreground hover:bg-muted/50"
+              ? "bg-primary text-white shadow-sm"
+              : "text-foreground dark:text-muted-foreground hover:bg-muted/50"
           }`}
           title="القصص والريلز (9:16)"
         >
@@ -162,8 +162,8 @@ export const AdPlacementPreview: React.FC<AdPlacementPreviewProps> = ({
           onClick={() => setMode("RIGHT_COLUMN")}
           className={`py-1.5 px-2 rounded-lg text-xs font-medium flex items-center justify-center gap-1 transition-all ${
             mode === "RIGHT_COLUMN"
-              ? "bg-gray-800 dark:bg-muted text-white shadow-sm"
-              : "text-gray-600 dark:text-muted-foreground hover:bg-muted/50"
+              ? "bg-muted dark:bg-muted text-white shadow-sm"
+              : "text-foreground dark:text-muted-foreground hover:bg-muted/50"
           }`}
           title="العمود الجانبي للكمبيوتر"
         >

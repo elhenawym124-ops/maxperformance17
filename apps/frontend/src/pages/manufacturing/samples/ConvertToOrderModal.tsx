@@ -167,7 +167,7 @@ export const ConvertToOrderModal: React.FC<ConvertToOrderModalProps> = ({
             </div>
             <div className="flex justify-between">
               <span className="text-muted-foreground">مصنع العينة:</span>
-              <span className={`font-medium ${sampleFactoryName ? '' : 'text-amber-600 dark:text-warning'}`}>
+              <span className={`font-medium ${sampleFactoryName ? '' : 'text-warning dark:text-warning'}`}>
                 {sampleFactoryName || 'غير محدد — لازم تختار مصنع'}
               </span>
             </div>
@@ -176,7 +176,7 @@ export const ConvertToOrderModal: React.FC<ConvertToOrderModalProps> = ({
           {/* Planned Quantity */}
           <div>
             <label className="block text-xs font-semibold text-foreground mb-1">
-              الكمية المخططة لأمر التصنيع <span className="text-rose-500">*</span>
+              الكمية المخططة لأمر التصنيع <span className="text-destructive">*</span>
             </label>
             <input
               type="number"
@@ -209,7 +209,7 @@ export const ConvertToOrderModal: React.FC<ConvertToOrderModalProps> = ({
           {/* Partner Factory Choice */}
           <div>
             <label className="block text-xs font-semibold text-foreground mb-1">
-              مصنع التنفيذ <span className="text-rose-500">*</span>
+              مصنع التنفيذ <span className="text-destructive">*</span>
             </label>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <label className={`p-2.5 rounded-lg border text-xs flex items-start gap-2 cursor-pointer ${factoryMode==='SAME' ? 'border-primary bg-primary/5' : 'border-border'} ${!sampleFactoryId ? 'opacity-50 cursor-not-allowed' : ''}`}>
@@ -238,7 +238,7 @@ export const ConvertToOrderModal: React.FC<ConvertToOrderModalProps> = ({
           {/* BOM Selection */}
           <div>
             <label className="block text-xs font-semibold text-foreground mb-1">
-              قائمة المكونات (BOM) <span className="text-rose-500">*</span>
+              قائمة المكونات (BOM) <span className="text-destructive">*</span>
             </label>
             <select
               required

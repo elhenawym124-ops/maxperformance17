@@ -36,10 +36,10 @@ export const CustomerDeleteModal: React.FC<CustomerDeleteModalProps> = ({
             {t("customers.deleteConfirmTitle")}
           </h3>
         </div>
-        <p className="text-zinc-600 dark:text-muted-foreground text-xs sm:text-sm mb-6 leading-relaxed">
+        <p className="text-foreground dark:text-muted-foreground text-xs sm:text-sm mb-6 leading-relaxed">
           {t("customers.deleteConfirmMessage", { name: customerName })}
           <br />
-          <span className="text-rose-600 font-medium text-xs mt-1 block">
+          <span className="text-destructive font-medium text-xs mt-1 block">
             {t("customers.deleteWarning")}
           </span>
         </p>

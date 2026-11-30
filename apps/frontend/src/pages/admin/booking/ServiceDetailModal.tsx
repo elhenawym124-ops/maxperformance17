@@ -32,8 +32,8 @@ export default function ServiceDetailModal({ service, onClose }: Props) {
                 <span
                   className={`px-2 py-0.5 rounded-full text-[11px] font-medium border ${
                     service.isActive
-                      ? "bg-emerald-500/10 text-success dark:text-success border-success/20"
-                      : "bg-rose-500/10 text-destructive dark:text-destructive border-destructive/20"
+                      ? "bg-success/10 text-success dark:text-success border-success/20"
+                      : "bg-destructive/10 text-destructive dark:text-destructive border-destructive/20"
                   }`}
                 >
                   {service.isActive ? "نشط" : "غير نشط"}
@@ -135,8 +135,8 @@ export default function ServiceDetailModal({ service, onClose }: Props) {
                       <span
                         className={`text-[11px] px-2 py-0.5 rounded-full border ${
                           b.isActive
-                            ? "bg-emerald-500/10 text-success dark:text-success border-success/20"
-                            : "bg-rose-500/10 text-destructive dark:text-destructive border-destructive/20"
+                            ? "bg-success/10 text-success dark:text-success border-success/20"
+                            : "bg-destructive/10 text-destructive dark:text-destructive border-destructive/20"
                         }`}
                       >
                         {b.isActive ? "متاحة" : "غير متاحة"}

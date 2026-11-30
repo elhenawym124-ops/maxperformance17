@@ -223,7 +223,7 @@ export const StageTemplateSetDetailsModal: React.FC<StageTemplateSetDetailsModal
                           <span
                             className={`text-[9px] px-1.5 py-0.5 rounded font-semibold ${
                               tmpl?.executionEntity === 'EXTERNAL'
-                                ? 'bg-amber-500/10 text-warning dark:text-warning border border-warning/20'
+                                ? 'bg-warning/10 text-warning dark:text-warning border border-warning/20'
                                 : 'bg-primary/10 text-primary border border-primary/20'
                             }`}
                           >
@@ -240,7 +240,7 @@ export const StageTemplateSetDetailsModal: React.FC<StageTemplateSetDetailsModal
 
                     <div className="flex items-center gap-4">
                       <div className="text-left font-mono text-[11px] tabular-nums">
-                        <span className="text-emerald-600 font-bold ms-2">
+                        <span className="text-success font-bold ms-2">
                           {Number(tmpl?.ratePerPiece || 0).toFixed(2)} ج.م
                         </span>
                         <span className="text-muted-foreground">

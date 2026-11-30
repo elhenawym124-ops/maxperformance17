@@ -41,10 +41,10 @@ export const AudienceHeaderAndProgress: React.FC<AudienceHeaderAndProgressProps>
                 <div
                   className={`w-10 h-10 rounded-full flex items-center justify-center ${
                     step < currentStep
-                      ? "bg-green-500 text-white"
+                      ? "bg-success text-white"
                       : step === currentStep
-                        ? "bg-indigo-600 text-white"
-                        : "bg-gray-200 text-foreground"
+                        ? "bg-primary text-white"
+                        : "bg-muted text-foreground"
                   }`}
                 >
                   {step < currentStep ? (
@@ -55,7 +55,7 @@ export const AudienceHeaderAndProgress: React.FC<AudienceHeaderAndProgressProps>
                 </div>
                 <p
                   className={`mt-2 text-sm font-medium ${
-                    step <= currentStep ? "text-gray-900" : "text-gray-500"
+                    step <= currentStep ? "text-foreground" : "text-muted-foreground"
                   }`}
                 >
                   {step === 1 && "معلومات الجمهور"}
@@ -66,7 +66,7 @@ export const AudienceHeaderAndProgress: React.FC<AudienceHeaderAndProgressProps>
               {step < 3 && (
                 <div
                   className={`flex-1 h-1 mx-4 ${
-                    step < currentStep ? "bg-green-500" : "bg-gray-200"
+                    step < currentStep ? "bg-success" : "bg-muted"
                   }`}
                 />
               )}

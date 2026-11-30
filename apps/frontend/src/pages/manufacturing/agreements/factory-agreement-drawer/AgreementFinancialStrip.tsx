@@ -57,7 +57,7 @@ export const AgreementFinancialStrip: React.FC<
         </strong>
         <div className="w-full bg-muted rounded-full h-1.5 mt-1.5 overflow-hidden">
           <div
-            className="bg-emerald-500 h-full rounded-full transition-all"
+            className="bg-success h-full rounded-full transition-all"
             style={{ width: `${agreement.paidPercent || 0}%` }}
           />
         </div>

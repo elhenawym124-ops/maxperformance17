@@ -181,19 +181,19 @@ export const SessionList: React.FC<SessionListProps> = ({
               onDoubleClick={() => handleDoubleClick(session)}
               className={`p-2.5 rounded-lg cursor-pointer transition-all duration-150 relative group ${
                 isActive
-                  ? "bg-indigo-50 dark:bg-primary/40 border border-primary dark:border-primary/50"
-                  : "hover:bg-slate-50 dark:hover:bg-muted border border-transparent"
+                  ? "bg-primary/10 dark:bg-primary/40 border border-primary dark:border-primary/50"
+                  : "hover:hover:bg-muted dark:hover:bg-muted border border-transparent"
               }`}
             >
               <div className="flex items-center justify-between gap-1.5">
                 <button
                   onClick={(e) => handleTogglePin(e, session.id)}
                   className={`flex-shrink-0 opacity-40 hover:opacity-100 transition-opacity ${
-                    isPinned ? "text-amber-500 opacity-100" : "text-slate-400"
+                    isPinned ? "text-warning opacity-100" : "text-muted-foreground"
                   }`}
                   title={isPinned ? "Unpin session" : "Pin session"}
                 >
-                  <Pin className={`size-3.5 ${isPinned ? "fill-amber-500" : ""}`} />
+                  <Pin className={`size-3.5 ${isPinned ? "fill-warning" : ""}`} />
                 </button>
 
                 {editingId === session.id ? (
@@ -210,7 +210,7 @@ export const SessionList: React.FC<SessionListProps> = ({
                   />
                 ) : (
                   <span className={`flex-1 text-xs truncate font-medium ${
-                    isActive ? "text-indigo-700 dark:text-primary font-bold" : "text-slate-700 dark:text-muted-foreground"
+                    isActive ? "text-primary dark:text-primary font-bold" : "text-foreground dark:text-muted-foreground"
                   }`}>
                     {session.title}
                   </span>
@@ -265,7 +265,7 @@ export const SessionList: React.FC<SessionListProps> = ({
                   <>
                     <span className="w-1 h-1 bg-muted dark:bg-muted rounded-full" />
                     <div className="flex items-center gap-0.5">
-                      <Star className={`size-3 ${score >= 80 ? "fill-yellow-400 text-warning" : ""}`} />
+                      <Star className={`size-3 ${score >= 80 ? "fill-warning text-warning" : ""}`} />
                       <span>{score}</span>
                     </div>
                   </>

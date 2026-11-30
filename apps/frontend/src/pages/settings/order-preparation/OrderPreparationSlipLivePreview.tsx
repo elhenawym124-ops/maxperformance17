@@ -16,12 +16,12 @@ export const OrderPreparationSlipLivePreview: React.FC<OrderPreparationSlipLiveP
   slipDocument,
 }) => {
   return (
-    <Card className="border-slate-200/80 bg-white dark:border-border dark:bg-muted xl:sticky xl:top-4 xl:self-start">
+    <Card className="/80/80border-border bg-white dark:border-border dark:bg-muted xl:sticky xl:top-4 xl:self-start">
       <CardHeader>
         <CardTitle className="text-lg font-bold text-foreground dark:text-white">
           معاينة
         </CardTitle>
-        <CardDescription className="text-slate-500 dark:text-muted-foreground">
+        <CardDescription className="text-muted-foreground dark:text-muted-foreground">
           شكل ورقة التجهيز بعد الطباعة
         </CardDescription>
       </CardHeader>

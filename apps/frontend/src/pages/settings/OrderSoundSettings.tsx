@@ -221,8 +221,8 @@ export const OrderSoundSettings: React.FC = () => {
             <span
               className={`text-xs px-2 py-1 rounded font-medium ${
                 feedback.type === "error"
-                  ? "bg-rose-500/10 text-destructive dark:text-destructive"
-                  : "bg-emerald-500/10 text-success dark:text-success"
+                  ? "bg-destructive/10 text-destructive dark:text-destructive"
+                  : "bg-success/10 text-success dark:text-success"
               }`}
             >
               {feedback.message}
@@ -266,7 +266,7 @@ export const OrderSoundSettings: React.FC = () => {
               {sound.enabled ? `${sound.volume}%` : "معطل"}
             </span>
             <span className={`text-[10px] font-medium px-1.5 py-0.5 rounded font-mono ${
-              sound.enabled ? "bg-emerald-500/10 text-success dark:text-success" : "bg-muted text-muted-foreground"
+              sound.enabled ? "bg-success/10 text-success dark:text-success" : "bg-muted text-muted-foreground"
             }`}>
               {sound.enabled ? sound.pattern : "Muted"}
             </span>
@@ -283,7 +283,7 @@ export const OrderSoundSettings: React.FC = () => {
               {incompleteSound.enabled ? `${incompleteSound.volume}%` : "معطل"}
             </span>
             <span className={`text-[10px] font-medium px-1.5 py-0.5 rounded font-mono ${
-              incompleteSound.enabled ? "bg-teal-500/10 text-success dark:text-success" : "bg-muted text-muted-foreground"
+              incompleteSound.enabled ? "bg-success/10 text-success dark:text-success" : "bg-muted text-muted-foreground"
             }`}>
               {incompleteSound.enabled ? incompleteSound.pattern : "Muted"}
             </span>

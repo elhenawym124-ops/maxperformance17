@@ -46,17 +46,17 @@ export const CostTracker: React.FC<CostTrackerProps> = ({
         </div>
       </div>
 
-      <hr className="border-slate-100 dark:border-border" />
+      <hr className="border-border dark:border-border" />
 
       <div className="flex justify-between items-center text-xs">
-        <span className="text-slate-500">Tool Calls</span>
+        <span className="text-muted-foreground">Tool Calls</span>
         <Badge variant="secondary" className="text-[10px] py-0 px-2">
           {breakdown.toolCallCount}
         </Badge>
       </div>
 
       <div className="flex justify-between items-center text-xs font-bold pt-1">
-        <span className="text-slate-500">Total Cost</span>
+        <span className="text-muted-foreground">Total Cost</span>
         <span className="text-sm text-primary">
           {formatCost(breakdown.totalCost)}
         </span>

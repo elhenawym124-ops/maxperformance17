@@ -59,7 +59,7 @@ export const CheckoutOrderSummary: React.FC<CheckoutOrderSummaryProps> = ({
       {/* Order Summary Bottom Bar */}
       <div className="p-4 bg-muted dark:bg-muted border-t border-border dark:border-border space-y-2">
         <div className="flex justify-between text-sm">
-          <span className="text-gray-600 dark:text-muted-foreground">
+          <span className="text-foreground dark:text-muted-foreground">
             {t("manualOrder.k_118")}
             {cartItems.reduce((acc, item) => acc + item.quantity, 0)}{" "}
             {t("manualOrder.k_119")}
@@ -81,7 +81,7 @@ export const CheckoutOrderSummary: React.FC<CheckoutOrderSummaryProps> = ({
 
         {shippingCost > 0 && (
           <div className="flex justify-between text-sm">
-            <span className="text-gray-600 dark:text-muted-foreground">
+            <span className="text-foreground dark:text-muted-foreground">
               {t("manualOrder.k_24")}
             </span>
             <span className="font-medium text-foreground tabular-nums">
@@ -94,7 +94,7 @@ export const CheckoutOrderSummary: React.FC<CheckoutOrderSummaryProps> = ({
           <span className="text-foreground">
             {t("manualOrder.k_120")}
           </span>
-          <span className="text-blue-600 dark:text-primary tabular-nums">
+          <span className="text-primary dark:text-primary tabular-nums">
             {grandTotal.toLocaleString()} {t("manualOrder.k_75")}
           </span>
         </div>
@@ -111,8 +111,8 @@ export const CheckoutOrderSummary: React.FC<CheckoutOrderSummaryProps> = ({
           }
           className={`w-full py-3 px-4 rounded-lg flex items-center justify-center gap-2 text-white font-bold transition-all mt-3 active:scale-[0.98] ${
             isDisabled
-              ? "bg-gray-400 dark:bg-muted cursor-not-allowed"
-              : "bg-green-600 dark:bg-success hover:bg-success dark:hover:bg-success shadow-lg hover:shadow-xl"
+              ? "bg-muted dark:bg-muted cursor-not-allowed"
+              : "bg-success dark:bg-success hover:bg-success dark:hover:bg-success shadow-lg hover:shadow-xl"
           }`}
         >
           {loading ? (

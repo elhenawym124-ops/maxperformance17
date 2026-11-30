@@ -28,8 +28,8 @@ export const Step4Placements: React.FC<Step4PlacementsProps> = ({
           <div
             className={`p-4 border-2 rounded-lg cursor-pointer transition-colors ${
               formData.placementType === "AUTOMATIC"
-                ? "border-indigo-500 bg-primary/10 dark:bg-primary/20"
-                : "border-gray-200 dark:border-border hover:border-border bg-card"
+                ? "border-primary bg-primary/10 dark:bg-primary/20"
+                : "border-border dark:border-border hover:border-border bg-card"
             }`}
             onClick={() => handleInputChange("placementType", "AUTOMATIC")}
           >
@@ -46,8 +46,8 @@ export const Step4Placements: React.FC<Step4PlacementsProps> = ({
           <div
             className={`p-4 border-2 rounded-lg cursor-pointer transition-colors ${
               formData.placementType === "MANUAL"
-                ? "border-indigo-500 bg-primary/10 dark:bg-primary/20"
-                : "border-gray-200 dark:border-border hover:border-border bg-card"
+                ? "border-primary bg-primary/10 dark:bg-primary/20"
+                : "border-border dark:border-border hover:border-border bg-card"
             }`}
             onClick={() => handleInputChange("placementType", "MANUAL")}
           >
@@ -85,8 +85,8 @@ export const Step4Placements: React.FC<Step4PlacementsProps> = ({
                           onClick={() => handlePlacementToggle(placement.value)}
                           className={`py-2 px-4 rounded-lg border text-sm transition-colors ${
                             formData.placements.includes(placement.value)
-                              ? "border-indigo-500 bg-primary/10 dark:bg-primary/30 text-primary dark:text-primary"
-                              : "border-gray-200 dark:border-border hover:border-border text-foreground"
+                              ? "border-primary bg-primary/10 dark:bg-primary/30 text-primary dark:text-primary"
+                              : "border-border dark:border-border hover:border-border text-foreground"
                           }`}
                         >
                           {placement.label}

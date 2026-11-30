@@ -121,7 +121,7 @@ export const PackageModal: React.FC<PackageModalProps> = ({
                 onClick={() => setForm({ ...form, packageType: "PRIVATE" })}
                 className={`p-2.5 rounded-xl border text-xs font-bold flex items-center justify-center gap-2 transition-all ${
                   form.packageType === "PRIVATE"
-                    ? "bg-purple-600 text-white border-primary shadow-xs"
+                    ? "bg-primary text-white border-primary shadow-xs"
                     : "bg-card border-border text-muted-foreground hover:text-foreground"
                 }`}
               >

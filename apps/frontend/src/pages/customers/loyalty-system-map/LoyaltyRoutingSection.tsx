@@ -37,7 +37,7 @@ export const LoyaltyRoutingSection: React.FC<LoyaltyRoutingSectionProps> = ({
         <div
           className={`flex h-10 w-10 items-center justify-center rounded-lg ${
             routing.key === "meta"
-              ? "bg-sky-100 text-info dark:bg-info/40 dark:text-info"
+              ? "bg-info text-info dark:bg-info/40 dark:text-info"
               : routing.key === "wa"
                 ? "bg-success/10 text-success dark:bg-success/40 dark:text-success"
                 : "bg-muted text-muted-foreground dark:bg-muted dark:text-muted-foreground"

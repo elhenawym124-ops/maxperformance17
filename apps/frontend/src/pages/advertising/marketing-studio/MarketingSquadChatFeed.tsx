@@ -386,7 +386,7 @@ export const MarketingSquadChatFeed: React.FC<MarketingSquadChatFeedProps> = ({
                 {/* Avatar */}
                 <div
                   className={`w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0 text-white text-[11px] font-bold ${
-                    isUser ? "bg-slate-800" : "bg-gradient-to-tr from-primary to-primary shadow-sm"
+                    isUser ? "bg-muted" : "bg-gradient-to-tr from-primary to-primary shadow-sm"
                   }`}
                 >
                   {isUser ? <User className="w-4 h-4" /> : <Bot className="w-4 h-4" />}
@@ -450,8 +450,8 @@ export const MarketingSquadChatFeed: React.FC<MarketingSquadChatFeedProps> = ({
                               key={attIdx}
                               className={`p-2.5 rounded-xl border flex flex-col gap-1.5 w-full max-w-xs ${
                                 isUser
-                                  ? "bg-blue-700/70 border-primary/40 text-white"
-                                  : "bg-slate-200/80 dark:bg-muted border-border dark:border-border text-foreground dark:text-muted-foreground"
+                                  ? "bg-primary/70 border-primary/40 text-white"
+                                  : "/80/80bg-muted dark:bg-muted border-border dark:border-border text-foreground dark:text-muted-foreground"
                               }`}
                             >
                               <div className="flex items-center gap-1.5 text-[11px] font-semibold">
@@ -482,7 +482,7 @@ export const MarketingSquadChatFeed: React.FC<MarketingSquadChatFeedProps> = ({
                         <span>• {msg.telemetry.tokens} tkn</span>
                       )}
                       {msg.telemetry.p95_sla && (
-                        <span className="text-emerald-600 dark:text-success">
+                        <span className="text-success dark:text-success">
                           • SLA {msg.telemetry.p95_sla}
                         </span>
                       )}

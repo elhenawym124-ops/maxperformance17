@@ -27,8 +27,8 @@ export const ClarityHeader: React.FC<ClarityHeaderProps> = ({ isConnected }) => 
       <div
         className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-medium transition-all ${
           isConnected
-            ? 'border-green-200 bg-success/10 text-success dark:border-success/40 dark:bg-success/20 dark:text-success'
-            : 'border-gray-200 bg-muted text-muted-foreground dark:border-border dark:bg-muted dark:text-muted-foreground'
+            ? 'border-success bg-success/10 text-success dark:border-success/40 dark:bg-success/20 dark:text-success'
+            : 'border-border bg-muted text-muted-foreground dark:border-border dark:bg-muted dark:text-muted-foreground'
         }`}
       >
         {isConnected ? (

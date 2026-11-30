@@ -264,10 +264,10 @@ export const FabricConversionTab: React.FC<FabricConversionTabProps> = ({
                   result.weightDiff === null || result.weightDiff === undefined
                     ? 'text-muted-foreground'
                     : result.weightDiff > 0
-                    ? 'text-amber-600'
+                    ? 'text-warning'
                     : result.weightDiff < 0
                     ? 'text-destructive'
-                    : 'text-emerald-600'
+                    : 'text-success'
                 }`}
               >
                 {result.weightDiff !== null && result.weightDiff !== undefined ? (

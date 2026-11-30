@@ -122,11 +122,11 @@ export const AgentDataConflictsBanner: React.FC<ConflictsBannerProps> = ({
                   </span>
                 </div>
                 <div className="flex items-center gap-4 text-xs font-medium">
-                  <span className="text-rose-600 dark:text-destructive">
+                  <span className="text-destructive dark:text-destructive">
                     المكتوب: <span className="tabular-nums font-bold">{c.writtenValue}</span>
                   </span>
-                  <span className="text-zinc-300 dark:text-foreground">|</span>
-                  <span className="text-emerald-600 dark:text-success">
+                  <span className="text-muted-foreground dark:text-foreground">|</span>
+                  <span className="text-success dark:text-success">
                     الحيّ المسجل: <span className="tabular-nums font-bold">{c.liveValue}</span>
                   </span>
                 </div>

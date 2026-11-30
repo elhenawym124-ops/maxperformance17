@@ -87,7 +87,7 @@ export default function BranchesTab({
                       </span>
                     )}
                   </div>
-                  <span className={`px-2 py-0.5 rounded-full text-[11px] font-medium whitespace-nowrap ${b.isActive ? "bg-emerald-500/10 text-success dark:text-success border border-success/20" : "bg-rose-500/10 text-destructive dark:text-destructive border border-destructive/20"}`}>
+                  <span className={`px-2 py-0.5 rounded-full text-[11px] font-medium whitespace-nowrap ${b.isActive ? "bg-success/10 text-success dark:text-success border border-success/20" : "bg-destructive/10 text-destructive dark:text-destructive border border-destructive/20"}`}>
                     {b.isActive ? "نشط" : "غير نشط"}
                   </span>
                 </div>
@@ -134,7 +134,7 @@ export default function BranchesTab({
                   <button onClick={() => onEdit(b)} className="text-xs px-2.5 py-1 bg-primary/10 text-primary dark:text-primary rounded-md hover:bg-primary/20 flex items-center gap-1">
                     <Pencil className="w-3 h-3" /><span>تعديل</span>
                   </button>
-                  <button onClick={() => onToggleActive(b.id, b.isActive)} className={`text-xs px-2.5 py-1 rounded-md ${b.isActive ? "bg-rose-500/10 text-destructive hover:bg-destructive/20" : "bg-emerald-500/10 text-success hover:bg-success/20"}`}>
+                  <button onClick={() => onToggleActive(b.id, b.isActive)} className={`text-xs px-2.5 py-1 rounded-md ${b.isActive ? "bg-destructive/10 text-destructive hover:bg-destructive/20" : "bg-success/10 text-success hover:bg-success/20"}`}>
                     {b.isActive ? "تعطيل" : "تفعيل"}
                   </button>
                   <button onClick={() => onDelete(b.id)} className="text-xs px-2.5 py-1 bg-destructive/10 text-destructive rounded-md hover:bg-destructive/20 flex items-center gap-1">
@@ -198,14 +198,14 @@ export default function BranchesTab({
                       ) : "—"}
                     </td>
                     <td className="py-2.5 px-3">
-                      <span className={`px-2 py-0.5 rounded-full text-[11px] font-medium whitespace-nowrap ${b.isActive ? "bg-emerald-500/10 text-success dark:text-success border border-success/20" : "bg-rose-500/10 text-destructive dark:text-destructive border border-destructive/20"}`}>
+                      <span className={`px-2 py-0.5 rounded-full text-[11px] font-medium whitespace-nowrap ${b.isActive ? "bg-success/10 text-success dark:text-success border border-success/20" : "bg-destructive/10 text-destructive dark:text-destructive border border-destructive/20"}`}>
                         {b.isActive ? "نشط" : "غير نشط"}
                       </span>
                     </td>
                     <td className="py-2.5 px-3 text-left">
                       <div className="flex items-center justify-end gap-1">
                         <button onClick={() => onEdit(b)} className="p-1 text-primary hover:bg-primary/10 rounded transition-colors" title="تعديل"><Pencil className="w-4 h-4" /></button>
-                        <button onClick={() => onToggleActive(b.id, b.isActive)} className={`p-1 rounded transition-colors ${b.isActive ? "text-rose-500 hover:bg-destructive/10" : "text-emerald-500 hover:bg-success/10"}`} title={b.isActive ? "تعطيل" : "تفعيل"}><Plus className="w-4 h-4" /></button>
+                        <button onClick={() => onToggleActive(b.id, b.isActive)} className={`p-1 rounded transition-colors ${b.isActive ? "text-destructive hover:bg-destructive/10" : "text-success hover:bg-success/10"}`} title={b.isActive ? "تعطيل" : "تفعيل"}><Plus className="w-4 h-4" /></button>
                         <button onClick={() => onDelete(b.id)} className="p-1 text-destructive hover:bg-destructive/10 rounded transition-colors" title="حذف"><Trash2 className="w-4 h-4" /></button>
                       </div>
                     </td>

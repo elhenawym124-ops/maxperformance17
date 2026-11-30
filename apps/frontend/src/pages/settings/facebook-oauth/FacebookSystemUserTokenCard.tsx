@@ -336,7 +336,7 @@ export const FacebookSystemUserTokenCard: React.FC<FacebookSystemUserTokenCardPr
 
           {message && (
             <p
-              className={`text-xs font-medium ${message.kind === "ok" ? "text-emerald-600 dark:text-success" : "text-destructive"}`}
+              className={`text-xs font-medium ${message.kind === "ok" ? "text-success dark:text-success" : "text-destructive"}`}
             >
               {message.text}
             </p>

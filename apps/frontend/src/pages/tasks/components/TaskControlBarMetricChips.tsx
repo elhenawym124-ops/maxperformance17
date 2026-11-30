@@ -26,7 +26,7 @@ export const TaskControlBarMetricChips: React.FC<TaskControlBarMetricChipsProps>
           onClick={onToggleTodayStrip}
           className={`inline-flex items-center gap-1.5 rounded-lg border px-2 py-1 text-xs font-medium transition-all active:scale-[0.98] ${
             showTodayStrip
-              ? "border-amber-500/30 bg-warning/10 text-warning dark:text-warning"
+              ? "border-warning/30 bg-warning/10 text-warning dark:text-warning"
               : "border-border/60 bg-muted/20 text-muted-foreground hover:bg-muted/40"
           }`}
           title="تبديل عرض شريط مهام اليوم"

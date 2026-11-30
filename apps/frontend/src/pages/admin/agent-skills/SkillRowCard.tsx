@@ -72,7 +72,7 @@ export const SkillRowCard: React.FC<SkillRowCardProps> = ({
           className={cn(
             "flex size-9 shrink-0 items-center justify-center rounded-lg border text-xs shadow-2xs transition-transform group-hover:scale-105",
             isEquipped
-              ? "border-emerald-500/30 bg-success/10 text-success dark:text-success"
+              ? "border-success/30 bg-success/10 text-success dark:text-success"
               : "border-border/60 bg-muted/30 text-muted-foreground"
           )}
         >

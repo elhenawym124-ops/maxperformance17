@@ -22,10 +22,10 @@ import { Button } from "../../components/ui/button";
 import { Badge } from "../../components/ui/badge";
 
 const statusMap: Record<string, { label: string; class: string }> = {
-  RUNNING: { label: "قيد التشغيل", class: "bg-emerald-500/10 text-success border-success/20" },
-  PAUSED: { label: "متوقف مؤقتاً", class: "bg-amber-500/10 text-warning border-warning/20" },
+  RUNNING: { label: "قيد التشغيل", class: "bg-success/10 text-success border-success/20" },
+  PAUSED: { label: "متوقف مؤقتاً", class: "bg-warning/10 text-warning border-warning/20" },
   DRAFT: { label: "مسودة", class: "bg-muted text-muted-foreground border-border/60" },
-  COMPLETED: { label: "مكتمل بحسم", class: "bg-blue-500/10 text-primary border-primary/20" },
+  COMPLETED: { label: "مكتمل بحسم", class: "bg-primary/10 text-primary border-primary/20" },
   ARCHIVED: { label: "مؤرشف", class: "bg-muted text-muted-foreground border-border/60" },
 };
 

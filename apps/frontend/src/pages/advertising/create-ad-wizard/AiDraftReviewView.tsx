@@ -180,8 +180,8 @@ export const AiDraftReviewView: React.FC<AiDraftReviewViewProps> = ({
                 onClick={() => handleChange("status", "PAUSED")}
                 className={`rounded-md border px-3 py-2 text-sm font-bold ${
                   formData.status === "PAUSED"
-                    ? "border-amber-400 bg-warning/10 text-warning"
-                    : "border-slate-200 text-foreground hover:bg-muted dark:border-border dark:text-muted-foreground"
+                    ? "border-warning bg-warning/10 text-warning"
+                    : "border-border text-foreground hover:bg-muted dark:border-border dark:text-muted-foreground"
                 }`}
               >
                 PAUSED
@@ -191,8 +191,8 @@ export const AiDraftReviewView: React.FC<AiDraftReviewViewProps> = ({
                 onClick={() => handleChange("status", "ACTIVE")}
                 className={`rounded-md border px-3 py-2 text-sm font-bold ${
                   formData.status === "ACTIVE"
-                    ? "border-emerald-500 bg-success/10 text-success"
-                    : "border-slate-200 text-foreground hover:bg-muted dark:border-border dark:text-muted-foreground"
+                    ? "border-success bg-success/10 text-success"
+                    : "border-border text-foreground hover:bg-muted dark:border-border dark:text-muted-foreground"
                 }`}
               >
                 ACTIVE

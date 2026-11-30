@@ -3,7 +3,7 @@ import React from "react";
 export const buildSharedMock = () => ({
   fetchMovement: jest.fn(),
   getStatusLabel: (code: string) => `st:${String(code || "")}`,
-  getStatusColorClass: () => "bg-gray-100",
+  getStatusColorClass: () => "bg-muted",
   statusChartColor: (_code: string, index = 0) => `#${(index + 1).toString(16).padStart(6, "0")}`,
   formatNumber: (value: number | null | undefined) => String(Number(value || 0)),
   formatCurrency: (value: number | null | undefined) => `${String(Number(value || 0))} ج.م`,

@@ -183,12 +183,12 @@ export const RealtimeSimulatorTerminal: React.FC<RealtimeSimulatorTerminalProps>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1 text-[11px]">
               <div>
-                <span className="text-gray-500">Event: </span>
+                <span className="text-muted-foreground">Event: </span>
                 <span className="text-white font-bold">{result.eventName}</span>
               </div>
               <div className="truncate flex items-center gap-1">
-                <span className="text-gray-500">Event ID: </span>
-                <span className="text-amber-300 tabular-nums">{result.eventId}</span>
+                <span className="text-muted-foreground">Event ID: </span>
+                <span className="text-warning tabular-nums">{result.eventId}</span>
                 <button
                   type="button"
                   onClick={() => handleCopy(result.eventId)}
@@ -204,8 +204,8 @@ export const RealtimeSimulatorTerminal: React.FC<RealtimeSimulatorTerminalProps>
               </div>
               {result.testEventCode && (
                 <div>
-                  <span className="text-gray-500">Test Code: </span>
-                  <span className="text-cyan-300">{result.testEventCode}</span>
+                  <span className="text-muted-foreground">Test Code: </span>
+                  <span className="text-info">{result.testEventCode}</span>
                 </div>
               )}
             </div>
@@ -227,7 +227,7 @@ export const RealtimeSimulatorTerminal: React.FC<RealtimeSimulatorTerminalProps>
             <div className="border border-border dark:border-border rounded-lg overflow-hidden">
               <table className="w-full text-right text-xs">
                 <thead>
-                  <tr className="bg-gray-50 dark:bg-muted border-b border-border dark:border-border text-[11px] text-muted-foreground">
+                  <tr className="bg-muted dark:bg-muted border-b border-border dark:border-border text-[11px] text-muted-foreground">
                     <th className="px-3 py-2">الحدث</th>
                     <th className="px-3 py-2">معرف الحدث (Event ID)</th>
                     <th className="px-3 py-2 text-center">الوقت</th>
@@ -236,7 +236,7 @@ export const RealtimeSimulatorTerminal: React.FC<RealtimeSimulatorTerminalProps>
                 </thead>
                 <tbody className="divide-y divide-border dark:divide-border font-mono text-[11px]">
                   {recentEvents.map((ev, idx) => (
-                    <tr key={ev.eventId + idx} className="hover:bg-gray-50/50 dark:hover:bg-muted">
+                    <tr key={ev.eventId + idx} className="hover:hover:bg-muted dark:hover:bg-muted">
                       <td className="px-3 py-2 font-bold text-foreground">
                         {ev.eventName}
                       </td>

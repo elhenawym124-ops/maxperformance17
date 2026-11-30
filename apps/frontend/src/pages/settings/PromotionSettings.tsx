@@ -63,11 +63,11 @@ const PromotionSettings: React.FC = () => {
               className={cn(
                 "inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-bold transition-colors",
                 saveState === "saving" &&
-                  "border-amber-200 bg-warning/10 text-warning dark:border-warning/60 dark:bg-warning/40 dark:text-warning",
+                  "border-warning bg-warning/10 text-warning dark:border-warning/60 dark:bg-warning/40 dark:text-warning",
                 saveState === "saved" &&
-                  "border-emerald-200 bg-success/10 text-success dark:border-success/60 dark:bg-success/40 dark:text-success",
+                  "border-success bg-success/10 text-success dark:border-success/60 dark:bg-success/40 dark:text-success",
                 saveState === "idle" &&
-                  "border-slate-200 bg-white/85 text-muted-foreground dark:border-border dark:bg-muted dark:text-muted-foreground",
+                  "border-border bg-white/85 text-muted-foreground dark:border-border dark:bg-muted dark:text-muted-foreground",
               )}
             >
               {saveState === "saving" ? (

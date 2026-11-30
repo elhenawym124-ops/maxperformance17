@@ -42,7 +42,7 @@ export const DrawerReceiptStatusBar: React.FC<DrawerReceiptStatusBarProps> = ({
         className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all flex items-center gap-1 active:scale-95 disabled:opacity-50 ${
           sample.sampleReceived
             ? 'border border-border text-muted-foreground hover:bg-muted hover:text-foreground'
-            : 'bg-emerald-600 text-white hover:bg-success shadow-xs'
+            : 'bg-success text-white hover:bg-success shadow-xs'
         }`}
       >
         <CheckCircle2 className="w-3.5 h-3.5" />

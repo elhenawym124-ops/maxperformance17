@@ -71,7 +71,7 @@ const ErrorLogsPage: React.FC = () => {
     if (!status) return "bg-muted text-foreground";
     if (status >= 500) return "bg-destructive/10 text-destructive";
     if (status >= 400) return "bg-warning/10 text-warning";
-    return "bg-green-100 text-success";
+    return "bg-success text-success";
   };
 
   return (
@@ -83,7 +83,7 @@ const ErrorLogsPage: React.FC = () => {
             <ExclamationTriangleIcon className="w-8 h-8 text-destructive" />
             سجل الأخطاء والنظام
           </h1>
-          <p className="text-gray-500 mt-1">
+          <p className="text-muted-foreground mt-1">
             عرض وتحليل أخطاء التطبيق للمساعدة في الصيانة
           </p>
         </div>
@@ -132,19 +132,19 @@ const ErrorLogsPage: React.FC = () => {
       {stats && (
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
           <div className="bg-white p-4 rounded-xl shadow-sm border border-border">
-            <div className="text-gray-500 text-sm mb-1">إجمالي الأخطاء</div>
+            <div className="text-muted-foreground text-sm mb-1">إجمالي الأخطاء</div>
             <div className="text-2xl font-bold text-foreground">
               {stats.total}
             </div>
           </div>
           <div className="bg-white p-4 rounded-xl shadow-sm border border-border">
-            <div className="text-gray-500 text-sm mb-1">أخطاء آخر 24 ساعة</div>
+            <div className="text-muted-foreground text-sm mb-1">أخطاء آخر 24 ساعة</div>
             <div className="text-2xl font-bold text-primary">
               {stats.last24Hours}
             </div>
           </div>
           <div className="bg-white p-4 rounded-xl shadow-sm border border-border">
-            <div className="text-gray-500 text-sm mb-1">
+            <div className="text-muted-foreground text-sm mb-1">
               أكثر مسار فيه أخطاء
             </div>
             <div
@@ -155,7 +155,7 @@ const ErrorLogsPage: React.FC = () => {
             </div>
           </div>
           <div className="bg-white p-4 rounded-xl shadow-sm border border-border">
-            <div className="text-gray-500 text-sm mb-1">
+            <div className="text-muted-foreground text-sm mb-1">
               نوع الخطأ الأكثر شيوعاً
             </div>
             <div className="text-lg font-medium text-warning">
@@ -201,7 +201,7 @@ const ErrorLogsPage: React.FC = () => {
                   onClick={() => setSelectedLog(log)}
                   className={`p-3 rounded-lg border cursor-pointer transition-all ${
                     selectedLog === log
-                      ? "bg-blue-50 border-primary shadow-sm"
+                      ? "bg-primary/10 border-primary shadow-sm"
                       : "bg-white border-border hover:bg-muted"
                   }`}
                 >
@@ -214,7 +214,7 @@ const ErrorLogsPage: React.FC = () => {
                             ? "bg-muted text-foreground"
                             : log.errorState.errorType === "auth"
                               ? "bg-warning/10 text-warning"
-                              : "bg-orange-100 text-warning"
+                              : "bg-warning text-warning"
                       }`}
                     >
                       {log.errorState.errorType}
@@ -296,7 +296,7 @@ const ErrorLogsPage: React.FC = () => {
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                       <div className="p-3 rounded-lg bg-muted text-muted-foreground font-mono text-sm">
                         <div className="text-xs text-muted-foreground mb-1">Method</div>
-                        <span className="text-yellow-400">
+                        <span className="text-warning">
                           {selectedLog.errorState.details.method}
                         </span>
                       </div>
@@ -308,8 +308,8 @@ const ErrorLogsPage: React.FC = () => {
                           className={
                             selectedLog.errorState.details.statusCode &&
                             selectedLog.errorState.details.statusCode >= 400
-                              ? "text-red-400"
-                              : "text-green-400"
+                              ? "text-destructive"
+                              : "text-success"
                           }
                         >
                           {selectedLog.errorState.details.statusCode || "-"}
@@ -319,7 +319,7 @@ const ErrorLogsPage: React.FC = () => {
                         <div className="text-xs text-muted-foreground mb-1">
                           Endpoint
                         </div>
-                        <span className="text-blue-300 break-all">
+                        <span className="text-primary break-all">
                           {selectedLog.errorState.details.endpoint}
                         </span>
                       </div>
@@ -364,7 +364,7 @@ const ErrorLogsPage: React.FC = () => {
                           <div className="text-xs font-medium text-muted-foreground mb-2">
                             Stack Trace
                           </div>
-                          <pre className="bg-gray-50 text-destructive p-4 rounded-lg text-[10px] font-mono overflow-auto whitespace-pre max-h-60 border border-border">
+                          <pre className="bg-muted text-destructive p-4 rounded-lg text-[10px] font-mono overflow-auto whitespace-pre max-h-60 border border-border">
                             {selectedLog.errorState.details.stackTrace}
                           </pre>
                         </div>

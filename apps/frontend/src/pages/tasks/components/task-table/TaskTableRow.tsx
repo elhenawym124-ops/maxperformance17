@@ -64,7 +64,7 @@ export const TaskTableRow: React.FC<TaskTableRowProps> = ({
     <tr
       className={`group transition-colors duration-100 ${
         isSelected ? "bg-primary/5" : "hover:bg-muted/40"
-      } ${isOverdue(task.dueDate, task.status) ? "bg-rose-500/4" : ""}`}
+      } ${isOverdue(task.dueDate, task.status) ? "bg-destructive/4" : ""}`}
     >
       <td className="px-3 py-2.5 text-center align-top">
         <input
@@ -156,7 +156,7 @@ export const TaskTableRow: React.FC<TaskTableRowProps> = ({
         <div
           className={`space-y-0.5 text-xs ${
             isOverdue(task.dueDate, task.status)
-              ? "text-rose-600 dark:text-destructive"
+              ? "text-destructive dark:text-destructive"
               : "text-foreground"
           }`}
         >

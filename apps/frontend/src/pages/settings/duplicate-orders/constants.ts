@@ -27,12 +27,12 @@ export const DEFAULT_SETTINGS: DuplicateOrderSettingsData = {
 };
 
 export const AVAILABLE_STATUS_OPTIONS: StatusOption[] = [
-  { code: 'PENDING', label: 'قيد الانتظار', dot: 'bg-amber-500' },
-  { code: 'CONFIRMED', label: 'مؤكد', dot: 'bg-blue-500' },
-  { code: 'PROCESSING', label: 'قيد التنفيذ', dot: 'bg-purple-500' },
-  { code: 'READY', label: 'جاهز للشحن', dot: 'bg-emerald-500' },
-  { code: 'SHIPPED', label: 'تم الشحن', dot: 'bg-cyan-500' },
-  { code: 'ON_HOLD', label: 'معلق', dot: 'bg-orange-500' },
+  { code: 'PENDING', label: 'قيد الانتظار', dot: 'bg-warning' },
+  { code: 'CONFIRMED', label: 'مؤكد', dot: 'bg-primary' },
+  { code: 'PROCESSING', label: 'قيد التنفيذ', dot: 'bg-primary' },
+  { code: 'READY', label: 'جاهز للشحن', dot: 'bg-success' },
+  { code: 'SHIPPED', label: 'تم الشحن', dot: 'bg-info' },
+  { code: 'ON_HOLD', label: 'معلق', dot: 'bg-warning' },
 ];
 
 export const TIME_WINDOW_PRESETS: TimeWindowPreset[] = [

@@ -339,8 +339,8 @@ export const EducationEnrollmentsTab: React.FC<EducationEnrollmentsTabProps> = (
                 <span
                   className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium border shrink-0 ${
                     e.isActive !== false
-                      ? "bg-emerald-500/10 text-success dark:text-success border-success/20"
-                      : "bg-red-500/10 text-destructive dark:text-destructive border-destructive/20"
+                      ? "bg-success/10 text-success dark:text-success border-success/20"
+                      : "bg-destructive/10 text-destructive dark:text-destructive border-destructive/20"
                   }`}
                 >
                   {e.isActive !== false
@@ -364,9 +364,9 @@ export const EducationEnrollmentsTab: React.FC<EducationEnrollmentsTabProps> = (
                 <span
                   className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium border ${
                     ["COMPLETED", "PAID"].includes(e.paymentStatus)
-                      ? "bg-emerald-500/10 text-success dark:text-success border-success/20"
+                      ? "bg-success/10 text-success dark:text-success border-success/20"
                       : e.paymentStatus === "PENDING"
-                      ? "bg-amber-500/10 text-warning dark:text-warning border-warning/20"
+                      ? "bg-warning/10 text-warning dark:text-warning border-warning/20"
                       : "bg-muted/60 text-muted-foreground border-border"
                   }`}
                 >
@@ -383,10 +383,10 @@ export const EducationEnrollmentsTab: React.FC<EducationEnrollmentsTabProps> = (
                   <span
                     className={`font-semibold ${
                       remaining < total * 0.2
-                        ? "text-red-600 dark:text-destructive"
+                        ? "text-destructive dark:text-destructive"
                         : remaining < total * 0.5
-                        ? "text-amber-600 dark:text-warning"
-                        : "text-emerald-600 dark:text-success"
+                        ? "text-warning dark:text-warning"
+                        : "text-success dark:text-success"
                     }`}
                   >
                     {t("education.enrollments.remainingProgress", {
@@ -401,10 +401,10 @@ export const EducationEnrollmentsTab: React.FC<EducationEnrollmentsTabProps> = (
                   <div
                     className={`h-full rounded-full transition-all ${
                       pct <= 20
-                        ? "bg-red-500"
+                        ? "bg-destructive"
                         : pct <= 50
-                        ? "bg-amber-500"
-                        : "bg-emerald-500"
+                        ? "bg-warning"
+                        : "bg-success"
                     }`}
                     style={{ width: `${pct}%` }}
                   />
@@ -440,8 +440,8 @@ export const EducationEnrollmentsTab: React.FC<EducationEnrollmentsTabProps> = (
                   }
                   className={`px-2.5 py-1 text-xs rounded-lg transition-colors ${
                     e.isActive !== false
-                      ? "bg-red-500/10 text-destructive hover:bg-destructive/20"
-                      : "bg-emerald-500/10 text-success hover:bg-success/20"
+                      ? "bg-destructive/10 text-destructive hover:bg-destructive/20"
+                      : "bg-success/10 text-success hover:bg-success/20"
                   }`}
                 >
                   {e.isActive !== false
@@ -533,7 +533,7 @@ export const EducationEnrollmentsTab: React.FC<EducationEnrollmentsTabProps> = (
                     )}
                     <td className={CELL_CLS}>
                       {e.teacher?.name || (
-                        <span className="text-amber-500 text-[11px] font-medium">
+                        <span className="text-warning text-[11px] font-medium">
                           {t("education.enrollments.notAssigned", isEn ? "Not Assigned" : "لم يحدد بعد")}
                         </span>
                       )}
@@ -543,10 +543,10 @@ export const EducationEnrollmentsTab: React.FC<EducationEnrollmentsTabProps> = (
                         <span
                           className={`font-mono tabular-nums font-medium ${
                             remaining < total * 0.2
-                              ? "text-red-600 dark:text-destructive"
+                              ? "text-destructive dark:text-destructive"
                               : remaining < total * 0.5
-                              ? "text-amber-600 dark:text-warning"
-                              : "text-emerald-600 dark:text-success"
+                              ? "text-warning dark:text-warning"
+                              : "text-success dark:text-success"
                           }`}
                         >
                           {remaining}/{total}
@@ -555,10 +555,10 @@ export const EducationEnrollmentsTab: React.FC<EducationEnrollmentsTabProps> = (
                           <div
                             className={`h-full rounded-full ${
                               pct <= 20
-                                ? "bg-red-500"
+                                ? "bg-destructive"
                                 : pct <= 50
-                                ? "bg-amber-500"
-                                : "bg-emerald-500"
+                                ? "bg-warning"
+                                : "bg-success"
                             }`}
                             style={{ width: `${pct}%` }}
                           />
@@ -603,9 +603,9 @@ export const EducationEnrollmentsTab: React.FC<EducationEnrollmentsTabProps> = (
                       <span
                         className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium border ${
                           ["COMPLETED", "PAID"].includes(e.paymentStatus)
-                            ? "bg-emerald-500/10 text-success dark:text-success border-success/20"
+                            ? "bg-success/10 text-success dark:text-success border-success/20"
                             : e.paymentStatus === "PENDING"
-                            ? "bg-amber-500/10 text-warning dark:text-warning border-warning/20"
+                            ? "bg-warning/10 text-warning dark:text-warning border-warning/20"
                             : "bg-muted/60 text-muted-foreground border-border"
                         }`}
                       >
@@ -618,8 +618,8 @@ export const EducationEnrollmentsTab: React.FC<EducationEnrollmentsTabProps> = (
                       <span
                         className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium border ${
                           e.isActive !== false
-                            ? "bg-emerald-500/10 text-success dark:text-success border-success/20"
-                            : "bg-red-500/10 text-destructive dark:text-destructive border-destructive/20"
+                            ? "bg-success/10 text-success dark:text-success border-success/20"
+                            : "bg-destructive/10 text-destructive dark:text-destructive border-destructive/20"
                         }`}
                       >
                         {e.isActive !== false
@@ -663,8 +663,8 @@ export const EducationEnrollmentsTab: React.FC<EducationEnrollmentsTabProps> = (
                           }
                           className={`px-2.5 py-1 text-xs rounded-lg transition-colors ${
                             e.isActive !== false
-                              ? "bg-red-500/10 text-destructive hover:bg-destructive/20"
-                              : "bg-emerald-500/10 text-success hover:bg-success/20"
+                              ? "bg-destructive/10 text-destructive hover:bg-destructive/20"
+                              : "bg-success/10 text-success hover:bg-success/20"
                           }`}
                         >
                           {e.isActive !== false
@@ -695,7 +695,7 @@ export const EducationEnrollmentsTab: React.FC<EducationEnrollmentsTabProps> = (
       </div>
       {renewTarget && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" dir={isEn ? "ltr" : "rtl"}>
-          <div className="w-full max-w-md bg-card border border-border/80 rounded-2xl shadow-xl">
+          <div className="w-full max-w-md bg-card border border-border/80 rounded-xl shadow-xl">
             <div className="flex items-center justify-between px-4 py-3 border-b border-border/70">
               <div className="min-w-0">
                 <h3 className="text-sm font-bold text-foreground">{isEn ? "Renew subscription" : "تجديد الاشتراك"}</h3>

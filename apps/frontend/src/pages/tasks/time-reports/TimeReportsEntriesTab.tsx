@@ -23,7 +23,7 @@ export const TimeReportsEntriesTab: React.FC<TimeReportsEntriesTabProps> = ({
   return (
     <div className="overflow-x-auto">
       <table className="min-w-full divide-y divide-border dark:divide-border">
-        <thead className="bg-gray-50 dark:bg-muted">
+        <thead className="bg-muted dark:bg-muted">
           <tr>
             <th className="px-6 py-3 text-right text-xs font-medium text-muted-foreground uppercase">
               المهمة

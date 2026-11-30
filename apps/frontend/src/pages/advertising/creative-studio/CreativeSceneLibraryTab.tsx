@@ -297,8 +297,8 @@ export const CreativeSceneLibraryTab: React.FC<CreativeSceneLibraryTabProps> = (
                 onClick={() => setActiveCategoryFilter(cat.id as any)}
                 className={`px-2 py-1 text-[11px] font-bold rounded-md whitespace-nowrap transition cursor-pointer ${
                   activeCategoryFilter === cat.id
-                    ? "bg-indigo-600 text-white shadow-2xs"
-                    : "bg-slate-100 dark:bg-muted text-foreground dark:text-muted-foreground hover:text-foreground dark:hover:text-white"
+                    ? "bg-primary text-white shadow-2xs"
+                    : "bg-muted dark:bg-muted text-foreground dark:text-muted-foreground hover:text-foreground dark:hover:text-white"
                 }`}
               >
                 {cat.label}
@@ -324,8 +324,8 @@ export const CreativeSceneLibraryTab: React.FC<CreativeSceneLibraryTabProps> = (
                   key={scene.id}
                   className={`group relative rounded-xl border transition-all duration-200 flex flex-col overflow-hidden bg-white dark:bg-muted shadow-2xs hover:shadow-md ${
                     isApplied
-                      ? "border-indigo-500 ring-2 ring-primary/20"
-                      : "border-slate-200/90 dark:border-border hover:border-border dark:hover:border-border"
+                      ? "border-primary ring-2 ring-primary/20"
+                      : "/90/90border-border dark:border-border hover:border-border dark:hover:border-border"
                   }`}
                 >
                   {/* Image Container with Aspect Ratio */}
@@ -394,8 +394,8 @@ export const CreativeSceneLibraryTab: React.FC<CreativeSceneLibraryTabProps> = (
                         onClick={() => handleApplySwap(scene, false)}
                         className={`flex-1 py-1.5 px-2.5 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer ${
                           isApplied
-                            ? "bg-emerald-600 hover:bg-success text-white"
-                            : "bg-slate-900 hover:bg-black text-white dark:bg-muted dark:hover:bg-white dark:text-foreground"
+                            ? "bg-success hover:bg-success text-white"
+                            : "bg-muted hover:bg-black text-white dark:bg-muted dark:hover:bg-white dark:text-foreground"
                         }`}
                       >
                         {isApplied ? (
@@ -441,7 +441,7 @@ export const CreativeSceneLibraryTab: React.FC<CreativeSceneLibraryTabProps> = (
               <button
                 type="button"
                 onClick={() => setShowUploadModal(false)}
-                className="text-slate-400 hover:text-foreground dark:hover:text-muted-foreground text-lg leading-none cursor-pointer"
+                className="text-muted-foreground hover:text-foreground dark:hover:text-muted-foreground text-lg leading-none cursor-pointer"
               >
                 ✕
               </button>

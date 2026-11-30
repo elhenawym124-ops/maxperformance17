@@ -42,7 +42,7 @@ export function SlipTabContent({
           icon={PackageCheck}
           title={t("orderInvoiceSettings.k_41")}
           description={t("orderInvoiceSettings.k_42")}
-          accentClassName="bg-blue-50 text-primary ring-primary/70 dark:bg-primary/40 dark:text-primary"
+          accentClassName="bg-primary/10 text-primary ring-primary/70 dark:bg-primary/40 dark:text-primary"
           surfaceClassName="bg-white/90 dark:bg-muted"
         >
           <div className="grid gap-4 md:grid-cols-2">
@@ -163,7 +163,7 @@ export function SlipTabContent({
           icon={FileSpreadsheet}
           title={t("orderInvoiceSettings.k_31")}
           description={t("orderInvoiceSettings.k_32")}
-          accentClassName="bg-amber-50 text-warning ring-warning/70 dark:bg-warning/40 dark:text-warning"
+          accentClassName="bg-warning/10 text-warning ring-warning/70 dark:bg-warning/40 dark:text-warning"
           surfaceClassName="bg-white/90 dark:bg-muted"
         >
           <div className="space-y-3">
@@ -187,7 +187,7 @@ export function SlipTabContent({
         icon={ScanText}
         title="تعليمات التشغيل وملاحظات التجهيز"
         description="توجيهات تظهر للمجهز داخل مستند التجهيز لتسهيل إعداد وتغليف الشحنة بدقة."
-        accentClassName="bg-slate-100 text-foreground ring-border dark:bg-muted dark:text-muted-foreground"
+        accentClassName="bg-muted text-foreground ring-border dark:bg-muted dark:text-muted-foreground"
         surfaceClassName="bg-white/90 dark:bg-muted"
       >
         <div className="grid gap-5 xl:grid-cols-2">

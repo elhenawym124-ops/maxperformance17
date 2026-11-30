@@ -29,7 +29,7 @@ class TabErrorBoundary extends React.Component<Props, State> {
         if (this.state.hasError) {
             return (
                 <div className="p-12 text-center">
-                    <div className="bg-amber-50 dark:bg-warning/20 border border-warning dark:border-warning/50 rounded-xl p-8 inline-block">
+                    <div className="bg-warning/10 dark:bg-warning/20 border border-warning dark:border-warning/50 rounded-xl p-8 inline-block">
                         <ExclamationTriangleIcon className="w-12 h-12 text-warning mx-auto mb-4" />
                         <h3 className="text-lg font-bold text-warning dark:text-warning mb-2">حدث خطأ غير متوقع</h3>
                         <p className="text-sm text-warning dark:text-warning mb-4">

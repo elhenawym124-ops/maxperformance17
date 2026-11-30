@@ -28,7 +28,7 @@ export const CheckoutShippingSection: React.FC<CheckoutShippingSectionProps> = (
           {t("manualOrder.k_100")}
         </div>
       ) : shippingInfo?.zoneId ? (
-        <div className="bg-green-50 dark:bg-success/20 border border-success dark:border-success rounded-lg p-3">
+        <div className="bg-success/10 dark:bg-success/20 border border-success dark:border-success rounded-lg p-3">
           <div className="flex justify-between items-center">
             <span className="text-sm text-success dark:text-success">
               {t("manualOrder.k_101")}{shippingInfo.governorate})
@@ -42,7 +42,7 @@ export const CheckoutShippingSection: React.FC<CheckoutShippingSectionProps> = (
           </div>
         </div>
       ) : governorate ? (
-        <div className="bg-yellow-50 dark:bg-warning/20 border border-warning dark:border-warning rounded-lg p-3">
+        <div className="bg-warning/10 dark:bg-warning/20 border border-warning dark:border-warning rounded-lg p-3">
           <div className="flex items-center gap-2 text-sm text-warning dark:text-warning">
             <ExclamationTriangleIcon className="w-4 h-4" />
             {t("manualOrder.k_103")}

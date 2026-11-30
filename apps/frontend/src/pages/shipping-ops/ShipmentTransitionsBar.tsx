@@ -39,25 +39,25 @@ const ACTION_MAP: Record<string, ActionConfig> = {
   OUT_FOR_DELIVERY: {
     labelAr: 'خروج للتوصيل',
     labelEn: 'Out for Delivery',
-    btnClass: 'bg-sky-600 hover:bg-info text-white',
+    btnClass: 'bg-info hover:bg-info text-white',
     icon: Truck,
   },
   POSTPONED: {
     labelAr: 'تأجيل مع المندوب',
     labelEn: 'Postpone with Courier',
-    btnClass: 'bg-amber-600 hover:bg-warning text-white',
+    btnClass: 'bg-warning hover:bg-warning text-white',
     icon: Clock,
   },
   DELIVERED: {
     labelAr: 'تم التسليم (تحصيل)',
     labelEn: 'Mark Delivered',
-    btnClass: 'bg-emerald-600 hover:bg-success text-white',
+    btnClass: 'bg-success hover:bg-success text-white',
     icon: CheckCircle2,
   },
   FAILED: {
     labelAr: 'فشل التوصيل',
     labelEn: 'Delivery Failed',
-    btnClass: 'bg-rose-600 hover:bg-destructive text-white',
+    btnClass: 'bg-destructive hover:bg-destructive text-white',
     icon: AlertTriangle,
   },
   RETURNED_AT_COMPANY: {
@@ -69,43 +69,43 @@ const ACTION_MAP: Record<string, ActionConfig> = {
   RETURNED_RECEIVED: {
     labelAr: 'مرتجع وصلني',
     labelEn: 'Returned Received',
-    btnClass: 'bg-teal-600 hover:bg-success text-white',
+    btnClass: 'bg-success hover:bg-success text-white',
     icon: PackageCheck,
   },
   RETURNED_DAMAGED: {
     labelAr: 'مرتجع معدوم (تالف)',
     labelEn: 'Mark Damaged',
-    btnClass: 'bg-rose-700 hover:bg-destructive text-white',
+    btnClass: 'bg-destructive hover:bg-destructive text-white',
     icon: ShieldAlert,
   },
   RETURNED_LOST: {
     labelAr: 'مرتجع مفقود',
     labelEn: 'Mark Lost',
-    btnClass: 'bg-red-800 hover:bg-destructive text-white',
+    btnClass: 'bg-destructive hover:bg-destructive text-white',
     icon: ShieldAlert,
   },
   RESHIPPED: {
     labelAr: 'إعادة إرسال الشحنة',
     labelEn: 'Reship Order',
-    btnClass: 'bg-blue-600 hover:bg-primary text-white',
+    btnClass: 'bg-primary hover:bg-primary text-white',
     icon: Send,
   },
   REMITTED: {
     labelAr: 'تم التوريد المالي',
     labelEn: 'Mark Remitted',
-    btnClass: 'bg-emerald-700 hover:bg-success text-white',
+    btnClass: 'bg-success hover:bg-success text-white',
     icon: DollarSign,
   },
   CLOSED: {
     labelAr: 'إغلاق الشحنة',
     labelEn: 'Close Shipment',
-    btnClass: 'bg-slate-700 hover:bg-muted text-white',
+    btnClass: 'bg-muted hover:bg-muted text-white',
     icon: FileCheck,
   },
   CANCELLED: {
     labelAr: 'إلغاء الشحنة',
     labelEn: 'Cancel Shipment',
-    btnClass: 'text-rose-600 border border-destructive dark:border-destructive hover:bg-destructive/10 dark:hover:bg-destructive/40 bg-white dark:bg-muted',
+    btnClass: 'text-destructive border border-destructive dark:border-destructive hover:bg-destructive/10 dark:hover:bg-destructive/40 bg-white dark:bg-muted',
     icon: XCircle,
   },
 };
@@ -185,7 +185,7 @@ export const ShipmentTransitionsBar: React.FC<ShipmentTransitionsBarProps> = ({ 
           const config = ACTION_MAP[statusKey] || {
             labelAr: statusKey,
             labelEn: statusKey,
-            btnClass: 'bg-slate-600 hover:bg-muted text-white',
+            btnClass: 'bg-muted hover:bg-muted text-white',
             icon: CheckCircle2,
           };
           const Icon = config.icon;
@@ -215,7 +215,7 @@ export const ShipmentTransitionsBar: React.FC<ShipmentTransitionsBarProps> = ({ 
               <button
                 type="button"
                 onClick={() => setActiveModal(null)}
-                className="text-slate-400 hover:text-foreground"
+                className="text-muted-foreground hover:text-foreground"
               >
                 ✕
               </button>

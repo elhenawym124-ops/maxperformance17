@@ -42,10 +42,10 @@ const DownloadsAnalytics: React.FC = () => {
   };
 
   const cards = [
-    { title: "إجمالي عمليات التحميل", val: "0", icon: Download, color: "text-blue-500", sub: "تنزيل آمن للملفات الرقمية" },
-    { title: "المنتجات الرقمية المسجلة", val: `${digitalProducts.length}`, icon: FileCode, color: "text-emerald-500", sub: "ملفات، كتب، وحزم برمجية" },
+    { title: "إجمالي عمليات التحميل", val: "0", icon: Download, color: "text-primary", sub: "تنزيل آمن للملفات الرقمية" },
+    { title: "المنتجات الرقمية المسجلة", val: `${digitalProducts.length}`, icon: FileCode, color: "text-success", sub: "ملفات، كتب، وحزم برمجية" },
     { title: "معدل التحويل للتحميل", val: "0.0%", icon: HardDrive, color: "text-primary", sub: "نسبة المشترين الفاعلين" },
-    { title: "أمان الروابط والتراخيص", val: "100%", icon: ShieldCheck, color: "text-purple-500", sub: "روابط مؤقتة ومشفرة ضد المشاركة" },
+    { title: "أمان الروابط والتراخيص", val: "100%", icon: ShieldCheck, color: "text-primary", sub: "روابط مؤقتة ومشفرة ضد المشاركة" },
   ];
 
   return (

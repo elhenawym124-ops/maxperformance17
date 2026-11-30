@@ -304,7 +304,7 @@ export const TaskDetailsModal: React.FC<TaskDetailsModalProps> = ({
                   <span
                     className={
                       isOverdue(task.dueDate, task.status)
-                        ? "text-rose-600 dark:text-destructive"
+                        ? "text-destructive dark:text-destructive"
                         : undefined
                     }
                   >

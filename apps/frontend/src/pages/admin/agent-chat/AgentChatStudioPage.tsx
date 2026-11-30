@@ -371,8 +371,8 @@ export const AgentChatStudioPage: React.FC = () => {
                         }}
                         className={`w-full text-right p-3 rounded-xl border transition flex items-start gap-3 cursor-pointer ${
                           isCurrent
-                            ? "border-indigo-500 bg-primary/60 dark:bg-primary/40 ring-1 ring-primary/30"
-                            : "border-slate-200 dark:border-border hover:bg-muted dark:hover:bg-muted"
+                            ? "border-primary bg-primary/60 dark:bg-primary/40 ring-1 ring-primary/30"
+                            : "border-border dark:border-border hover:bg-muted dark:hover:bg-muted"
                         }`}
                       >
                         <div className="w-9 h-9 rounded-xl bg-muted dark:bg-muted flex items-center justify-center text-lg shrink-0 border border-border dark:border-border">

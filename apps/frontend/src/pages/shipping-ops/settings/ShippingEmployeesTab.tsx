@@ -238,7 +238,7 @@ export const ShippingEmployeesTab: React.FC = () => {
         <div className="overflow-x-auto">
           <table className="w-full text-xs sm:text-sm text-right border-collapse">
             <thead>
-              <tr className="bg-slate-50 dark:bg-muted border-b border-border dark:border-border text-foreground dark:text-muted-foreground font-semibold">
+              <tr className="bg-muted dark:bg-muted border-b border-border dark:border-border text-foreground dark:text-muted-foreground font-semibold">
                 <th className="px-4 py-3 text-center w-12">#</th>
                 <th className="px-4 py-3">{isEn ? 'Employee' : 'الموظف'}</th>
                 <th className="px-4 py-3">{isEn ? 'Code' : 'الكود'}</th>
@@ -260,7 +260,7 @@ export const ShippingEmployeesTab: React.FC = () => {
                 employees.map((emp, idx) => {
                   const linkedUser = teamUsers.find((u) => u.id === emp.userId);
                   return (
-                    <tr key={emp.id} className="hover:bg-slate-50/70 dark:hover:bg-muted transition">
+                    <tr key={emp.id} className="hover:hover:bg-muted dark:hover:bg-muted transition">
                       <td className="px-4 py-3 text-center font-mono text-muted-foreground">{idx + 1}</td>
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-2.5">
@@ -290,7 +290,7 @@ export const ShippingEmployeesTab: React.FC = () => {
                             <span>{linkedUser?.name || linkedUser?.email || 'مربوط'}</span>
                             <button
                               onClick={() => handleUnlinkUser(emp)}
-                              className="text-slate-400 hover:text-destructive me-1"
+                              className="text-muted-foreground hover:text-destructive me-1"
                               title="إلغاء الربط"
                             >
                               <Unlink className="w-3 h-3" />
@@ -313,8 +313,8 @@ export const ShippingEmployeesTab: React.FC = () => {
                         <span
                           className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold ${
                             emp.isActive
-                              ? 'bg-emerald-100 text-success dark:bg-success/60 dark:text-success'
-                              : 'bg-slate-100 text-foreground dark:bg-muted dark:text-muted-foreground'
+                              ? 'bg-success text-success dark:bg-success/60 dark:text-success'
+                              : 'bg-muted text-foreground dark:bg-muted dark:text-muted-foreground'
                           }`}
                         >
                           {emp.isActive ? <CheckCircle2 className="w-3 h-3" /> : <XCircle className="w-3 h-3" />}
@@ -357,7 +357,7 @@ export const ShippingEmployeesTab: React.FC = () => {
                 <Users className="w-4 h-4 text-primary" />
                 <span>{editingEmployee ? (isEn ? 'Edit Employee' : 'تعديل بيانات الموظف') : (isEn ? 'New Employee' : 'إضافة موظف جديد')}</span>
               </h3>
-              <button onClick={() => setShowAddModal(false)} className="text-slate-400 hover:text-foreground">
+              <button onClick={() => setShowAddModal(false)} className="text-muted-foreground hover:text-foreground">
                 <X className="w-4 h-4" />
               </button>
             </div>
@@ -503,7 +503,7 @@ export const ShippingEmployeesTab: React.FC = () => {
                 <Link2 className="w-4 h-4 text-primary" />
                 <span>{isEn ? 'Link User Account' : `ربط الموظف: ${linkingEmployee.fullName}`}</span>
               </h3>
-              <button onClick={() => setLinkingEmployee(null)} className="text-slate-400 hover:text-foreground">
+              <button onClick={() => setLinkingEmployee(null)} className="text-muted-foreground hover:text-foreground">
                 <X className="w-4 h-4" />
               </button>
             </div>

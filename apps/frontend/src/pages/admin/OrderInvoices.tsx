@@ -102,27 +102,27 @@ const PAYMENT_STATUS_META: Record<PaymentStatusKey, PaymentStatusMeta> = {
   PAID: {
     labelKey: "orders.orderInvoices_statusPaid",
     className:
-      "border-emerald-500/20 bg-success/10 text-success dark:text-success",
+      "border-success/20 bg-success/10 text-success dark:text-success",
   },
   PENDING: {
     labelKey: "orders.orderInvoices_statusPending",
     className:
-      "border-amber-500/20 bg-warning/10 text-warning dark:text-warning",
+      "border-warning/20 bg-warning/10 text-warning dark:text-warning",
   },
   CANCELLED: {
     labelKey: "orders.orderInvoices_statusCancelled",
     className:
-      "border-rose-500/20 bg-destructive/10 text-destructive dark:text-destructive",
+      "border-destructive/20 bg-destructive/10 text-destructive dark:text-destructive",
   },
   REFUNDED: {
     labelKey: "orders.orderInvoices_statusRefunded",
     className:
-      "border-sky-500/20 bg-info/10 text-info dark:text-info",
+      "border-info/20 bg-info/10 text-info dark:text-info",
   },
   PARTIALLY_PAID: {
     labelKey: "orders.orderInvoices_statusPartiallyPaid",
     className:
-      "border-orange-500/20 bg-warning/10 text-warning dark:text-warning",
+      "border-warning/20 bg-warning/10 text-warning dark:text-warning",
   },
 };
 
@@ -623,7 +623,7 @@ const OrderInvoices: React.FC = () => {
           {/* Error Message */}
           {error ? (
             <div className="p-3">
-              <Alert variant="destructive" className="border-rose-500/30">
+              <Alert variant="destructive" className="border-destructive/30">
                 <AlertCircle className="size-4" />
                 <AlertTitle>{t("orders.orderInvoices_errorTitle")}</AlertTitle>
                 <AlertDescription>{error}</AlertDescription>
@@ -718,10 +718,10 @@ const OrderInvoices: React.FC = () => {
                             )}
                           >
                             <span className={cn("size-1.5 rounded-full", 
-                              invoice.paymentStatus === "PAID" ? "bg-emerald-500" :
-                              invoice.paymentStatus === "PENDING" ? "bg-amber-500" :
-                              invoice.paymentStatus === "CANCELLED" ? "bg-rose-500" :
-                              invoice.paymentStatus === "REFUNDED" ? "bg-sky-500" : "bg-orange-500"
+                              invoice.paymentStatus === "PAID" ? "bg-success" :
+                              invoice.paymentStatus === "PENDING" ? "bg-warning" :
+                              invoice.paymentStatus === "CANCELLED" ? "bg-destructive" :
+                              invoice.paymentStatus === "REFUNDED" ? "bg-info" : "bg-warning"
                             )} />
                             {t(statusMeta.labelKey)}
                           </span>

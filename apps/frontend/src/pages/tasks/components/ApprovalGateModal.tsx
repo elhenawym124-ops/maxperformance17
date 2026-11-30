@@ -140,8 +140,8 @@ export const ApprovalGateModal: React.FC<ApprovalGateModalProps> = ({
               </h3>
               <span className={`text-xs px-2 py-0.5 rounded-full font-semibold ${
                 allCriteriaChecked
-                  ? "bg-emerald-100 text-success dark:bg-success dark:text-success"
-                  : "bg-amber-100 text-warning dark:bg-warning dark:text-warning"
+                  ? "bg-success text-success dark:bg-success dark:text-success"
+                  : "bg-warning text-warning dark:bg-warning dark:text-warning"
               }`}>
                 {checklist.filter(c => c.checked).length} / {checklist.length}
               </span>
@@ -154,8 +154,8 @@ export const ApprovalGateModal: React.FC<ApprovalGateModalProps> = ({
                   onClick={() => toggleCheck(idx)}
                   className={`flex items-start gap-2.5 p-3 rounded-xl border text-xs sm:text-sm cursor-pointer transition select-none ${
                     item.checked
-                      ? "border-emerald-300 bg-success/60 dark:border-success dark:bg-success/20 text-success dark:text-success"
-                      : "border-zinc-200 dark:border-border hover:bg-muted dark:hover:bg-muted text-foreground dark:text-muted-foreground"
+                      ? "border-success bg-success/60 dark:border-success dark:bg-success/20 text-success dark:text-success"
+                      : "border-border dark:border-border hover:bg-muted dark:hover:bg-muted text-foreground dark:text-muted-foreground"
                   }`}
                 >
                   <input
@@ -177,7 +177,7 @@ export const ApprovalGateModal: React.FC<ApprovalGateModalProps> = ({
                   تم إرجاع هذه المهمة للتعديل سابقاً {task.returnCount} مرة
                 </p>
                 {task.lastReturnReason && (
-                  <p className="text-zinc-600 dark:text-muted-foreground mt-1 italic">
+                  <p className="text-foreground dark:text-muted-foreground mt-1 italic">
                     «{task.lastReturnReason}»
                   </p>
                 )}
@@ -352,7 +352,7 @@ export const ApprovalGateModal: React.FC<ApprovalGateModalProps> = ({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block font-bold text-warning dark:text-warning mb-1">
-                  نوع سبب الإرجاع <span className="text-rose-500">*</span>
+                  نوع سبب الإرجاع <span className="text-destructive">*</span>
                 </label>
                 <select
                   value={returnReasonType}
@@ -369,7 +369,7 @@ export const ApprovalGateModal: React.FC<ApprovalGateModalProps> = ({
 
               <div>
                 <label className="block font-bold text-warning dark:text-warning mb-1">
-                  مستوى شدة الملاحظة <span className="text-rose-500">*</span>
+                  مستوى شدة الملاحظة <span className="text-destructive">*</span>
                 </label>
                 <select
                   value={returnSeverity}
@@ -385,7 +385,7 @@ export const ApprovalGateModal: React.FC<ApprovalGateModalProps> = ({
 
             <div>
               <label className="block font-bold text-warning dark:text-warning mb-1.5">
-                تفاصيل الملاحظات المطلوبة <span className="text-rose-500">* (إلزامي)</span>
+                تفاصيل الملاحظات المطلوبة <span className="text-destructive">* (إلزامي)</span>
               </label>
               <textarea
                 rows={2}
@@ -447,8 +447,8 @@ export const ApprovalGateModal: React.FC<ApprovalGateModalProps> = ({
               title="اعتماد وإنجاز المهمة"
               className={`px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-2 ${
                 !isSubmitting
-                  ? "bg-emerald-600 hover:bg-success text-white shadow-md cursor-pointer active:scale-95"
-                  : "bg-zinc-200 dark:bg-muted text-muted-foreground dark:text-muted-foreground cursor-not-allowed"
+                  ? "bg-success hover:bg-success text-white shadow-md cursor-pointer active:scale-95"
+                  : "bg-muted dark:bg-muted text-muted-foreground dark:text-muted-foreground cursor-not-allowed"
               }`}
             >
               {isSubmitting ? (

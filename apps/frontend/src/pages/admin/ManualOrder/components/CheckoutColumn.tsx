@@ -314,7 +314,7 @@ const CheckoutColumn: React.FC<CheckoutColumnProps> = ({
           </div>
         )}
 
-        <hr className="border-gray-100 dark:border-border" />
+        <hr className="border-border dark:border-border" />
 
         {/* Shipping Info */}
         <CheckoutShippingSection
@@ -324,7 +324,7 @@ const CheckoutColumn: React.FC<CheckoutColumnProps> = ({
           t={t}
         />
 
-        <hr className="border-gray-100 dark:border-border" />
+        <hr className="border-border dark:border-border" />
 
         {/* Coupon & Discount */}
         <CheckoutDiscountsSection
@@ -339,7 +339,7 @@ const CheckoutColumn: React.FC<CheckoutColumnProps> = ({
           t={t}
         />
 
-        <hr className="border-gray-100 dark:border-border" />
+        <hr className="border-border dark:border-border" />
 
         {/* Order Settings */}
         <CheckoutOrderSettingsSection
@@ -366,7 +366,7 @@ const CheckoutColumn: React.FC<CheckoutColumnProps> = ({
           t={t}
         />
 
-        <hr className="border-gray-100 dark:border-border" />
+        <hr className="border-border dark:border-border" />
 
         {/* Scheduled Order Section */}
         <CheckoutScheduledSection

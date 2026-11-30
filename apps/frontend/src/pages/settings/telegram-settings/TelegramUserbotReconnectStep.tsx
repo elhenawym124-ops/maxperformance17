@@ -32,10 +32,10 @@ export function TelegramUserbotReconnectStep({
       <div>
         <label
           className={`block text-xs font-semibold ${
-            derivedTheme === "dark" ? "text-slate-300" : "text-slate-700"
+            derivedTheme === "dark" ? "text-muted-foreground" : "text-foreground"
           } mb-1`}
         >
-          Phone Number <span className="text-red-500">*</span>
+          Phone Number <span className="text-destructive">*</span>
         </label>
         <input
           type="tel"
@@ -44,8 +44,8 @@ export function TelegramUserbotReconnectStep({
           placeholder="+1234567890"
           className={`w-full rounded-xl border p-3 font-mono text-xs outline-none transition focus:border-success focus:ring-1 focus:ring-success ${
             derivedTheme === "dark"
-              ? "border-slate-700 bg-muted text-white placeholder-muted"
-              : "border-slate-300 bg-white text-foreground placeholder-muted"
+              ? "border-border bg-muted text-white placeholder-muted"
+              : "border-border bg-white text-foreground placeholder-muted"
           }`}
         />
       </div>
@@ -57,7 +57,7 @@ export function TelegramUserbotReconnectStep({
           className={`flex-1 rounded-xl py-2.5 text-xs font-semibold text-white transition-all ${
             isLoading || !newUserbotPhone
               ? "cursor-not-allowed bg-success dark:bg-success/50"
-              : "bg-emerald-600 hover:bg-success shadow-xs"
+              : "bg-success hover:bg-success shadow-xs"
           }`}
         >
           {isLoading ? "Sending Code..." : "Send Login Code"}

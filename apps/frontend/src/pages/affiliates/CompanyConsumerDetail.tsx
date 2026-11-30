@@ -217,11 +217,11 @@ const CompanyConsumerDetail: React.FC = () => {
     const formatDate = (dateStr: string) => new Date(dateStr).toLocaleDateString("ar-EG");
     const getStatusColor = (status: string) => {
         switch (status) {
-            case "CONFIRMED": case "PROCESSED": return "text-green-600 bg-success dark:bg-success/30 dark:text-success";
-            case "PENDING": return "text-yellow-600 bg-warning dark:bg-warning/30 dark:text-warning";
-            case "PAID": return "text-blue-600 bg-primary dark:bg-primary/30 dark:text-primary";
-            case "CANCELLED": return "text-red-600 bg-destructive dark:bg-destructive/30 dark:text-destructive";
-            default: return "text-gray-600 bg-muted dark:bg-muted dark:text-muted-foreground";
+            case "CONFIRMED": case "PROCESSED": return "text-success bg-success/10 dark:text-success";
+            case "PENDING": return "text-warning bg-warning/10 dark:text-warning";
+            case "PAID": return "text-primary bg-primary/10 dark:text-primary";
+            case "CANCELLED": return "text-destructive bg-destructive/10 dark:text-destructive";
+            default: return "text-foreground bg-muted dark:bg-muted dark:text-muted-foreground";
         }
     };
     const getStatusText = (s: string) => {
@@ -315,7 +315,7 @@ const CompanyConsumerDetail: React.FC = () => {
                     <button
                         key={k}
                         onClick={() => setActiveTab(k as TabType)}
-                        className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition ${activeTab === k ? "bg-card text-foreground shadow-sm" : "text-gray-500 hover:text-foreground dark:hover:text-muted-foreground"}`}
+                        className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition ${activeTab === k ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground dark:hover:text-muted-foreground"}`}
                     >
                         <Icon className="w-4 h-4" />
                         {l}
@@ -363,7 +363,7 @@ const CompanyConsumerDetail: React.FC = () => {
                                 {ordersPages > 1 && (
                                     <div className="flex justify-center gap-2 mt-4">
                                         {Array.from({ length: ordersPages }, (_, i) => i + 1).map(p => (
-                                            <button key={p} onClick={() => loadOrders(p)} className={`px-3 py-1 rounded-md text-sm ${p === ordersPage ? "bg-blue-600 text-white" : "bg-muted text-muted-foreground"}`}>{p}</button>
+                                            <button key={p} onClick={() => loadOrders(p)} className={`px-3 py-1 rounded-md text-sm ${p === ordersPage ? "bg-primary text-white" : "bg-muted text-muted-foreground"}`}>{p}</button>
                                         ))}
                                     </div>
                                 )}
@@ -424,7 +424,7 @@ const CompanyConsumerDetail: React.FC = () => {
                                 {commissionsPages > 1 && (
                                     <div className="flex justify-center gap-2 mt-4">
                                         {Array.from({ length: commissionsPages }, (_, i) => i + 1).map(p => (
-                                            <button key={p} onClick={() => loadCommissions(p)} className={`px-3 py-1 rounded-md text-sm ${p === commissionsPage ? "bg-blue-600 text-white" : "bg-muted text-muted-foreground"}`}>{p}</button>
+                                            <button key={p} onClick={() => loadCommissions(p)} className={`px-3 py-1 rounded-md text-sm ${p === commissionsPage ? "bg-primary text-white" : "bg-muted text-muted-foreground"}`}>{p}</button>
                                         ))}
                                     </div>
                                 )}
@@ -470,7 +470,7 @@ const CompanyConsumerDetail: React.FC = () => {
                                 {payoutsPages > 1 && (
                                     <div className="flex justify-center gap-2 mt-4">
                                         {Array.from({ length: payoutsPages }, (_, i) => i + 1).map(p => (
-                                            <button key={p} onClick={() => loadPayouts(p)} className={`px-3 py-1 rounded-md text-sm ${p === payoutsPage ? "bg-blue-600 text-white" : "bg-muted text-muted-foreground"}`}>{p}</button>
+                                            <button key={p} onClick={() => loadPayouts(p)} className={`px-3 py-1 rounded-md text-sm ${p === payoutsPage ? "bg-primary text-white" : "bg-muted text-muted-foreground"}`}>{p}</button>
                                         ))}
                                     </div>
                                 )}

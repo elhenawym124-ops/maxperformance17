@@ -160,7 +160,7 @@ export const FactoryMediaReviewPage: React.FC = () => {
         );
       case 'PUBLISHED':
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-500/15 text-blue-700 dark:text-blue-400 border border-blue-500/30">
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-primary/15 text-primary dark:text-primary border border-primary/30">
             <Globe className="w-3 h-3" />
             <span>منشور للعميل</span>
           </span>
@@ -256,7 +256,7 @@ export const FactoryMediaReviewPage: React.FC = () => {
                       className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold ${
                         isActive
                           ? 'bg-primary-foreground/20 text-primary-foreground'
-                          : 'bg-amber-500/20 text-warning dark:text-warning'
+                          : 'bg-warning/20 text-warning dark:text-warning'
                       }`}
                     >
                       {tab.badge}
@@ -440,7 +440,7 @@ export const FactoryMediaReviewPage: React.FC = () => {
                         <>
                           <button
                             onClick={() => handlePublish(att)}
-                            className="flex-1 inline-flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-lg bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 active:scale-[0.98] transition-all"
+                            className="flex-1 inline-flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-lg bg-primary text-white text-xs font-semibold hover:bg-primary active:scale-[0.98] transition-all"
                             title="نشر الصورة في بوابات وتقارير العميل"
                           >
                             <Globe className="w-3.5 h-3.5" />
@@ -479,7 +479,7 @@ export const FactoryMediaReviewPage: React.FC = () => {
                       {att.reviewStatus === 'HIDDEN' && (
                         <button
                           onClick={() => handlePublish(att)}
-                          className="flex-1 inline-flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-lg bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 transition-all"
+                          className="flex-1 inline-flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-lg bg-primary text-white text-xs font-semibold hover:bg-primary transition-all"
                         >
                           <Globe className="w-3.5 h-3.5" />
                           <span>إعادة النشر للعميل</span>

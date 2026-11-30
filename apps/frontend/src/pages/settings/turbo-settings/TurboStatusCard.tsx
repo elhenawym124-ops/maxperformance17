@@ -17,8 +17,8 @@ export const TurboStatusCard: React.FC<TurboStatusCardProps> = ({
     <div
       className={`p-4 rounded-lg border-2 transition-colors ${
         enabled
-          ? "bg-green-50 dark:bg-success/20 border-success dark:border-success"
-          : "bg-gray-50 dark:bg-muted border-border dark:border-border"
+          ? "bg-success/10 dark:bg-success/20 border-success dark:border-success"
+          : "bg-muted dark:bg-muted border-border dark:border-border"
       }`}
     >
       <div className="flex items-center justify-between">

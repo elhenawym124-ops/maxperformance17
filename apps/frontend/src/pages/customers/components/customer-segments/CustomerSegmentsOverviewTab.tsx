@@ -201,7 +201,7 @@ export const CustomerSegmentsOverviewTab: React.FC<CustomerSegmentsOverviewTabPr
       <div className="rounded-xl border border-border dark:border-border bg-white dark:bg-muted shadow-2xs overflow-hidden">
         <div className="overflow-x-auto">
           <table className="min-w-full divide-y divide-border dark:divide-border">
-            <thead className="bg-gray-50/70 dark:bg-muted border-b border-border dark:border-border">
+            <thead className="/70/70bg-muted dark:bg-muted border-b border-border dark:border-border">
               <tr>
                 <th className="px-4 py-3 text-right text-xs font-semibold text-muted-foreground">العميل</th>
                 <th className="px-4 py-3 text-right text-xs font-semibold text-muted-foreground">مستوى الجودة</th>
@@ -230,8 +230,8 @@ export const CustomerSegmentsOverviewTab: React.FC<CustomerSegmentsOverviewTabPr
                       onClick={() => onSelectCustomer(isSelected ? null : c.id)}
                       className={`cursor-pointer transition-colors ${
                         isSelected
-                          ? "bg-slate-100/80 dark:bg-muted"
-                          : "hover:bg-gray-50/70 dark:hover:bg-muted"
+                          ? "/80/80bg-muted dark:bg-muted"
+                          : "hover:hover:bg-muted dark:hover:bg-muted"
                       } border-b border-border dark:border-border last:border-0`}
                     >
                       <td className="py-2.5 px-4">
@@ -276,27 +276,27 @@ export const CustomerSegmentsOverviewTab: React.FC<CustomerSegmentsOverviewTabPr
                         <span
                           className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium border ${
                             c.status === "ACTIVE"
-                              ? "bg-emerald-50 text-success border-success/80 dark:bg-success/30 dark:border-success/50 dark:text-success"
+                              ? "bg-success/10 text-success border-success/80 dark:bg-success/30 dark:border-success/50 dark:text-success"
                               : c.status === "VIP"
                               ? "bg-primary/10 text-primary border-primary/80 dark:bg-primary/30 dark:border-primary/50 dark:text-primary"
                               : c.status === "LEAD"
-                              ? "bg-blue-50 text-primary border-primary/80 dark:bg-primary/30 dark:border-primary/50 dark:text-primary"
+                              ? "bg-primary/10 text-primary border-primary/80 dark:bg-primary/30 dark:border-primary/50 dark:text-primary"
                               : c.status === "BLOCKED"
-                              ? "bg-rose-50 text-destructive border-destructive/80 dark:bg-destructive/30 dark:border-destructive/50 dark:text-destructive"
-                              : "bg-gray-100 text-foreground border-border dark:bg-muted dark:border-border dark:text-muted-foreground"
+                              ? "bg-destructive/10 text-destructive border-destructive/80 dark:bg-destructive/30 dark:border-destructive/50 dark:text-destructive"
+                              : "bg-muted text-foreground border-border dark:bg-muted dark:border-border dark:text-muted-foreground"
                           }`}
                         >
                           <span
                             className={`h-1.5 w-1.5 rounded-full ${
                               c.status === "ACTIVE"
-                                ? "bg-emerald-500"
+                                ? "bg-success"
                                 : c.status === "VIP"
                                 ? "bg-primary/100"
                                 : c.status === "LEAD"
-                                ? "bg-blue-500"
+                                ? "bg-primary"
                                 : c.status === "BLOCKED"
-                                ? "bg-rose-500"
-                                : "bg-gray-400"
+                                ? "bg-destructive"
+                                : "bg-muted"
                             }`}
                           />
                           {c.status}

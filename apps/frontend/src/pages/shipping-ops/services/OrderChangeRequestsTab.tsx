@@ -168,7 +168,7 @@ export const OrderChangeRequestsTab: React.FC<OrderChangeRequestsTabProps> = ({
                 className={`px-2.5 py-1 rounded-md font-medium transition-colors ${
                   statusFilter === st
                     ? 'bg-white dark:bg-muted text-foreground dark:text-white shadow-xs'
-                    : 'text-slate-600 dark:text-muted-foreground hover:text-foreground'
+                    : 'text-foreground dark:text-muted-foreground hover:text-foreground'
                 }`}
               >
                 {st === 'ALL' ? (isEn ? 'All' : 'الكل') : st === 'PENDING' ? (isEn ? 'Pending' : 'قيد المراجعة') : st === 'APPROVED' ? (isEn ? 'Approved' : 'المعتمدة') : (isEn ? 'Rejected' : 'المرفوضة')}
@@ -188,7 +188,7 @@ export const OrderChangeRequestsTab: React.FC<OrderChangeRequestsTabProps> = ({
       <div className="border border-border dark:border-border rounded-lg overflow-hidden bg-white dark:bg-muted">
         <div className="overflow-x-auto">
           <table className="w-full text-right text-xs">
-            <thead className="bg-slate-50 dark:bg-muted text-muted-foreground border-b border-border dark:border-border">
+            <thead className="bg-muted dark:bg-muted text-muted-foreground border-b border-border dark:border-border">
               <tr>
                 <th className="p-2.5 font-medium">{isEn ? 'Shipment' : 'الباركود / الشحنة'}</th>
                 <th className="p-2.5 font-medium">{isEn ? 'Type' : 'نوع التعديل'}</th>
@@ -206,7 +206,7 @@ export const OrderChangeRequestsTab: React.FC<OrderChangeRequestsTabProps> = ({
                 <tr><td colSpan={7} className="text-center py-8 text-muted-foreground">{isEn ? 'No requests' : 'لا توجد طلبات تعديل'}</td></tr>
               ) : (
                 filtered.map((req) => (
-                  <tr key={req.id} className="hover:bg-slate-50 dark:hover:bg-muted transition-colors">
+                  <tr key={req.id} className="hover:hover:bg-muted dark:hover:bg-muted transition-colors">
                     <td className="p-2.5">
                       <div className="font-mono font-medium text-foreground dark:text-white">
                         {req.shipment?.barcode || req.shipment?.trackingNumber || req.shipmentId}
@@ -242,9 +242,9 @@ export const OrderChangeRequestsTab: React.FC<OrderChangeRequestsTabProps> = ({
                     </td>
                     <td className="p-2.5">
                       <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium border ${
-                        req.status === 'PENDING' ? 'bg-amber-50 text-warning border-warning' :
-                        req.status === 'APPROVED' ? 'bg-emerald-50 text-success border-success' :
-                        'bg-rose-50 text-destructive border-destructive'
+                        req.status === 'PENDING' ? 'bg-warning/10 text-warning border-warning' :
+                        req.status === 'APPROVED' ? 'bg-success/10 text-success border-success' :
+                        'bg-destructive/10 text-destructive border-destructive'
                       }`}>
                         {req.status === 'PENDING' ? <Clock className="w-3 h-3" /> : req.status === 'APPROVED' ? <CheckCircle2 className="w-3 h-3" /> : <XCircle className="w-3 h-3" />}
                         {req.status === 'PENDING' ? (isEn ? 'Pending' : 'قيد المراجعة') : req.status === 'APPROVED' ? (isEn ? 'Approved' : 'معتمد') : (isEn ? 'Rejected' : 'مرفوض')}
@@ -253,11 +253,11 @@ export const OrderChangeRequestsTab: React.FC<OrderChangeRequestsTabProps> = ({
                     <td className="p-2.5">
                       {req.reviewedBy ? (
                         <div>
-                          <div className="text-slate-800 dark:text-muted-foreground font-medium">{req.reviewedBy}</div>
+                          <div className="text-foreground dark:text-muted-foreground font-medium">{req.reviewedBy}</div>
                           <div className="text-[10px] text-muted-foreground">{formatDateTime(req.reviewedAt)}</div>
                         </div>
                       ) : (
-                        <span className="text-slate-400 text-[11px]">{formatDateTime(req.createdAt)}</span>
+                        <span className="text-muted-foreground text-[11px]">{formatDateTime(req.createdAt)}</span>
                       )}
                     </td>
                     <td className="p-2.5 text-center">
@@ -279,7 +279,7 @@ export const OrderChangeRequestsTab: React.FC<OrderChangeRequestsTabProps> = ({
                           </button>
                         </div>
                       ) : (
-                        <span className="text-slate-400 text-[11px]">—</span>
+                        <span className="text-muted-foreground text-[11px]">—</span>
                       )}
                     </td>
                   </tr>

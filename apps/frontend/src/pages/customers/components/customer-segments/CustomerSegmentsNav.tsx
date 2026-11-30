@@ -30,7 +30,7 @@ export const CustomerSegmentsNav: React.FC<CustomerSegmentsNavProps> = ({
           className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all whitespace-nowrap cursor-pointer ${
             activeTab === tab.key
               ? "bg-white dark:bg-muted text-foreground dark:text-white shadow-xs"
-              : "text-gray-600 dark:text-muted-foreground hover:text-foreground dark:hover:text-white"
+              : "text-foreground dark:text-muted-foreground hover:text-foreground dark:hover:text-white"
           }`}
         >
           <tab.icon className="h-3.5 w-3.5" />

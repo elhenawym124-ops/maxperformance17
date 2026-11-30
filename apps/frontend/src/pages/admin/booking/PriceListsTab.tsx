@@ -345,7 +345,7 @@ export default function PriceListsTab() {
                           {overridden && basePrice !== effective && (
                             <span className={`text-[10px] me-1.5 px-1.5 py-0.2 rounded font-medium ${
                               effective < basePrice
-                                ? "bg-emerald-500/10 text-success dark:text-success"
+                                ? "bg-success/10 text-success dark:text-success"
                                 : "bg-destructive/10 text-destructive"
                             }`}>
                               {effective < basePrice ? "خصم" : "زيادة"}

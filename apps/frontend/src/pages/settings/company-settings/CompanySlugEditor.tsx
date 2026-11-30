@@ -49,7 +49,7 @@ export const CompanySlugEditor: React.FC<CompanySlugEditorProps> = ({
       {editingSlug ? (
         <div className="mt-1 flex items-center space-x-2 space-x-reverse">
           <div className="flex-1 flex items-center">
-            <span className="text-gray-500 bg-muted border border-l-0 border-border rounded-r-md px-3 py-2 text-sm">
+            <span className="text-muted-foreground bg-muted border border-l-0 border-border rounded-r-md px-3 py-2 text-sm">
               {window.location.host}/
             </span>
             <input

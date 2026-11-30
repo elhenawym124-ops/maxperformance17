@@ -266,7 +266,7 @@ export const DeliveryGateModal: React.FC<DeliveryGateModalProps> = ({
           {/* 1. Change Type */}
           <div>
             <label className="block font-medium text-foreground dark:text-muted-foreground mb-1.5">
-              1. نوع التغيير {normalizedPriority !== "LOW" && <span className="text-rose-500">*</span>}
+              1. نوع التغيير {normalizedPriority !== "LOW" && <span className="text-destructive">*</span>}
             </label>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
               {CHANGE_TYPES.map((type) => (
@@ -277,7 +277,7 @@ export const DeliveryGateModal: React.FC<DeliveryGateModalProps> = ({
                   className={`px-3 py-2 rounded-xl text-xs font-medium border text-center transition ${
                     changeType === type.value
                       ? "border-primary bg-primary/10 text-primary font-semibold shadow-sm"
-                      : "border-zinc-200 dark:border-border hover:bg-muted dark:hover:bg-muted text-foreground dark:text-muted-foreground"
+                      : "border-border dark:border-border hover:bg-muted dark:hover:bg-muted text-foreground dark:text-muted-foreground"
                   }`}
                 >
                   {type.label}
@@ -290,7 +290,7 @@ export const DeliveryGateModal: React.FC<DeliveryGateModalProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block font-medium text-foreground dark:text-muted-foreground mb-1.5">
-                2. أ. لينك الصفحة (Page URL) {normalizedPriority !== "LOW" && !commitOrPath.trim() && <span className="text-rose-500">*</span>}
+                2. أ. لينك الصفحة (Page URL) {normalizedPriority !== "LOW" && !commitOrPath.trim() && <span className="text-destructive">*</span>}
               </label>
               <div className="relative">
                 <input
@@ -306,7 +306,7 @@ export const DeliveryGateModal: React.FC<DeliveryGateModalProps> = ({
 
             <div>
               <label className="block font-medium text-foreground dark:text-muted-foreground mb-1.5">
-                2. ب. الكوميت أو مسار الملفات {normalizedPriority !== "LOW" && !pageUrl.trim() && <span className="text-rose-500">*</span>}
+                2. ب. الكوميت أو مسار الملفات {normalizedPriority !== "LOW" && !pageUrl.trim() && <span className="text-destructive">*</span>}
               </label>
               <input
                 type="text"
@@ -321,7 +321,7 @@ export const DeliveryGateModal: React.FC<DeliveryGateModalProps> = ({
           {/* 3. Numbers Before / After */}
           <div>
             <label className="block font-medium text-foreground dark:text-muted-foreground mb-1.5">
-              3. الأرقام قبل / بعد (Telemetry & Metrics) {normalizedPriority === "HIGH" && <span className="text-rose-500">*</span>}
+              3. الأرقام قبل / بعد (Telemetry & Metrics) {normalizedPriority === "HIGH" && <span className="text-destructive">*</span>}
             </label>
             <input
               type="text"
@@ -335,7 +335,7 @@ export const DeliveryGateModal: React.FC<DeliveryGateModalProps> = ({
           {/* 4. What wasn't tested */}
           <div>
             <label className="block font-medium text-foreground dark:text-muted-foreground mb-1.5">
-              4. «إيه اللي ما اختبرتهوش» (الحدود والافتراضات غير المغطاة) {normalizedPriority === "HIGH" && <span className="text-rose-500">*</span>}
+              4. «إيه اللي ما اختبرتهوش» (الحدود والافتراضات غير المغطاة) {normalizedPriority === "HIGH" && <span className="text-destructive">*</span>}
             </label>
             <textarea
               rows={2}
@@ -351,7 +351,7 @@ export const DeliveryGateModal: React.FC<DeliveryGateModalProps> = ({
             <div className="flex items-center justify-between">
               <label className="font-semibold text-foreground dark:text-muted-foreground flex items-center gap-1.5">
                 <PhotoIcon className="size-4 text-primary" />
-                مرفقات الإثبات: «صورة قبل» و «صورة بعد» {normalizedPriority === "HIGH" && <span className="text-rose-500">*</span>}
+                مرفقات الإثبات: «صورة قبل» و «صورة بعد» {normalizedPriority === "HIGH" && <span className="text-destructive">*</span>}
               </label>
               {task.attachments && task.attachments.length > 0 && (
                 <span className="text-xs text-muted-foreground">
@@ -366,7 +366,7 @@ export const DeliveryGateModal: React.FC<DeliveryGateModalProps> = ({
                 <div className="flex items-center justify-between">
                   <span className="font-medium text-xs text-foreground dark:text-muted-foreground flex items-center gap-1">
                     <span className="size-2 rounded-full bg-warning" />
-                    صورة قبل (Before) {normalizedPriority === "HIGH" && <span className="text-rose-500">*</span>}
+                    صورة قبل (Before) {normalizedPriority === "HIGH" && <span className="text-destructive">*</span>}
                   </span>
                   {(beforeFile || beforeAttachmentId) && (
                     <button
@@ -427,7 +427,7 @@ export const DeliveryGateModal: React.FC<DeliveryGateModalProps> = ({
                 <div className="flex items-center justify-between">
                   <span className="font-medium text-xs text-foreground dark:text-muted-foreground flex items-center gap-1">
                     <span className="size-2 rounded-full bg-success" />
-                    صورة بعد (After) {normalizedPriority === "HIGH" && <span className="text-rose-500">*</span>}
+                    صورة بعد (After) {normalizedPriority === "HIGH" && <span className="text-destructive">*</span>}
                   </span>
                   {(afterFile || afterAttachmentId) && (
                     <button
@@ -505,7 +505,7 @@ export const DeliveryGateModal: React.FC<DeliveryGateModalProps> = ({
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   <div>
                     <label className="block text-xs font-medium text-foreground dark:text-muted-foreground mb-1">
-                      اسم الوكيل <span className="text-rose-500">*</span>
+                      اسم الوكيل <span className="text-destructive">*</span>
                     </label>
                     <input
                       type="text"
@@ -517,7 +517,7 @@ export const DeliveryGateModal: React.FC<DeliveryGateModalProps> = ({
                   </div>
                   <div>
                     <label className="block text-xs font-medium text-foreground dark:text-muted-foreground mb-1">
-                      معرّف التشغيل أو الكوميت <span className="text-rose-500">*</span>
+                      معرّف التشغيل أو الكوميت <span className="text-destructive">*</span>
                     </label>
                     <input
                       type="text"
@@ -532,7 +532,7 @@ export const DeliveryGateModal: React.FC<DeliveryGateModalProps> = ({
                 <div>
                   <div className="flex items-center justify-between mb-1">
                     <label className="block text-xs font-medium text-foreground dark:text-muted-foreground">
-                      ناتج الاختبارات للوكيل (Test Suite Output) <span className="text-rose-500">*</span>
+                      ناتج الاختبارات للوكيل (Test Suite Output) <span className="text-destructive">*</span>
                     </label>
                     <span className="text-[10px] text-warning dark:text-warning font-semibold">
                       «تمّت» وحدها ليست دليلاً
@@ -570,7 +570,7 @@ export const DeliveryGateModal: React.FC<DeliveryGateModalProps> = ({
             className={`px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-2 ${
               !isSubmitting
                 ? "bg-primary text-primary-foreground hover:bg-primary/90 shadow-md cursor-pointer active:scale-95"
-                : "bg-zinc-200 dark:bg-muted text-muted-foreground dark:text-muted-foreground cursor-not-allowed"
+                : "bg-muted dark:bg-muted text-muted-foreground dark:text-muted-foreground cursor-not-allowed"
             }`}
           >
             {isSubmitting ? (

@@ -37,19 +37,19 @@ import { fetchEducationLogsApi, fetchEducationLogsStatsApi, getEducationLogsExpo
 const getSeverityConfig = (isEn: boolean): Record<string, { label: string; color: string }> => ({
   LOW: {
     label: isEn ? "Low" : "عادي",
-    color: "bg-blue-500/10 text-primary border-primary/20",
+    color: "bg-primary/10 text-primary border-primary/20",
   },
   MEDIUM: {
     label: isEn ? "Medium" : "متوسط",
-    color: "bg-amber-500/10 text-warning border-warning/20",
+    color: "bg-warning/10 text-warning border-warning/20",
   },
   HIGH: {
     label: isEn ? "High" : "هام",
-    color: "bg-orange-500/10 text-warning border-warning/20",
+    color: "bg-warning/10 text-warning border-warning/20",
   },
   CRITICAL: {
     label: isEn ? "Critical" : "حرج",
-    color: "bg-red-500/10 text-destructive border-destructive/20",
+    color: "bg-destructive/10 text-destructive border-destructive/20",
   },
 });
 
@@ -63,47 +63,47 @@ const getEntityConfig = (
   STUDENT: {
     label: isEn ? "Students" : "الطلاب",
     icon: User,
-    color: "text-blue-500 bg-primary/10 border-primary/20",
+    color: "text-primary bg-primary/10 border-primary/20",
   },
   TEACHER: {
     label: isEn ? "Teachers" : "المدرسين",
     icon: GraduationCap,
-    color: "text-purple-500 bg-primary/10 border-primary/20",
+    color: "text-primary bg-primary/10 border-primary/20",
   },
   SESSION: {
     label: isEn ? "Sessions" : "الحصص",
     icon: Clock,
-    color: "text-emerald-500 bg-success/10 border-success/20",
+    color: "text-success bg-success/10 border-success/20",
   },
   ENROLLMENT: {
     label: isEn ? "Enrollments" : "التسجيلات",
     icon: Layers,
-    color: "text-indigo-500 bg-primary/10 border-primary/20",
+    color: "text-primary bg-primary/10 border-primary/20",
   },
   PACKAGE: {
     label: isEn ? "Packages" : "الباقات",
     icon: Gift,
-    color: "text-amber-500 bg-warning/10 border-warning/20",
+    color: "text-warning bg-warning/10 border-warning/20",
   },
   SUBJECT: {
     label: isEn ? "Subjects" : "المواد الدراسية",
     icon: BookOpen,
-    color: "text-cyan-500 bg-info/10 border-info/20",
+    color: "text-info bg-info/10 border-info/20",
   },
   PAYMENT: {
     label: isEn ? "Payroll & Dues" : "المرتبات والمستحقات",
     icon: DollarSign,
-    color: "text-teal-500 bg-success/10 border-success/20",
+    color: "text-success bg-success/10 border-success/20",
   },
   NOTIFICATION: {
     label: isEn ? "Notifications" : "الإشعارات",
     icon: Bell,
-    color: "text-pink-500 bg-primary/10 border-primary/20",
+    color: "text-primary bg-primary/10 border-primary/20",
   },
   PORTAL: {
     label: isEn ? "Portals & Login" : "البوابات وتسجيل الدخول",
     icon: Calendar,
-    color: "text-slate-500 bg-muted border-border",
+    color: "text-muted-foreground bg-muted border-border",
   },
   EDUCATION: {
     label: isEn ? "Education System" : "النظام التعليمي",
@@ -816,8 +816,8 @@ export const EducationLogsTab: React.FC = () => {
                   <span
                     className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border ${
                       selectedLog.isSuccess
-                        ? "bg-emerald-500/10 text-success border-success/20"
-                        : "bg-red-500/10 text-destructive border-destructive/20"
+                        ? "bg-success/10 text-success border-success/20"
+                        : "bg-destructive/10 text-destructive border-destructive/20"
                     }`}
                   >
                     {selectedLog.isSuccess ? (

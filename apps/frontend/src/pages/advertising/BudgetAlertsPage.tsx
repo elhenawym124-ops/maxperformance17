@@ -493,8 +493,8 @@ export const BudgetAlertsPage: React.FC = () => {
                       }
                       className={`rounded-xl border px-2.5 py-2 text-center text-xs font-black transition ${
                         form.scope === opt.value
-                          ? "border-emerald-500 bg-success/10 text-success dark:border-success dark:bg-success/40 dark:text-success"
-                          : "border-slate-200 bg-muted text-foreground hover:border-border dark:border-border dark:bg-muted dark:text-muted-foreground"
+                          ? "border-success bg-success/10 text-success dark:border-success dark:bg-success/40 dark:text-success"
+                          : "border-border bg-muted text-foreground hover:border-border dark:border-border dark:bg-muted dark:text-muted-foreground"
                       }`}
                     >
                       {opt.label}
@@ -552,10 +552,10 @@ export const BudgetAlertsPage: React.FC = () => {
               {form.metric !== "CAMPAIGN_FINISHED" && (
                 <div>
                   <div className="mb-1 flex items-center justify-between text-xs font-bold">
-                    <span className="text-slate-700 dark:text-muted-foreground">
+                    <span className="text-foreground dark:text-muted-foreground">
                       {isEn ? "Minimum Alert Threshold" : "قيمة الحد الأدنى للتنبيه"}
                     </span>
-                    <span className="text-emerald-600 dark:text-success font-black">{selectedCurrency}</span>
+                    <span className="text-success dark:text-success font-black">{selectedCurrency}</span>
                   </div>
                   <input
                     type="number"
@@ -682,7 +682,7 @@ export const BudgetAlertsPage: React.FC = () => {
                         key={rule.id}
                         className={`rounded-xl border p-3 transition ${
                           rule.isEnabled
-                            ? "border-slate-200 bg-muted dark:border-border dark:bg-muted"
+                            ? "border-border bg-muted dark:border-border dark:bg-muted"
                             : "border-dashed border-border bg-muted opacity-70 dark:border-border"
                         }`}
                       >
@@ -692,8 +692,8 @@ export const BudgetAlertsPage: React.FC = () => {
                               <span
                                 className={`rounded-full px-2 py-0.5 text-[10px] font-black ${
                                   rule.isEnabled
-                                    ? "bg-emerald-100 text-success dark:bg-success/60 dark:text-success"
-                                    : "bg-slate-200 text-foreground dark:bg-muted dark:text-muted-foreground"
+                                    ? "bg-success text-success dark:bg-success/60 dark:text-success"
+                                    : "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground"
                                 }`}
                               >
                                 {rule.isEnabled ? (isEn ? "Active & Enabled" : "نشط ومفعل") : (isEn ? "Disabled" : "معطل")}
@@ -708,13 +708,13 @@ export const BudgetAlertsPage: React.FC = () => {
 
                             <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground dark:text-muted-foreground">
                               <span>
-                                {isEn ? "Condition: " : "الشرط: "}<strong className="text-slate-700 dark:text-muted-foreground">{metricLabels[rule.metric] || rule.metric}</strong>
+                                {isEn ? "Condition: " : "الشرط: "}<strong className="text-foreground dark:text-muted-foreground">{metricLabels[rule.metric] || rule.metric}</strong>
                               </span>
                               <span>
-                                {isEn ? "Threshold: " : "الحد: "}<strong className="text-emerald-600 dark:text-success">{formatCurrency(rule.thresholdAmount, rule.currency)}</strong>
+                                {isEn ? "Threshold: " : "الحد: "}<strong className="text-success dark:text-success">{formatCurrency(rule.thresholdAmount, rule.currency)}</strong>
                               </span>
                               <span>
-                                {isEn ? "Cooldown: " : "منع التكرار: "}<strong className="text-slate-700 dark:text-muted-foreground">{rule.cooldownMinutes} {isEn ? "min" : "دقيقة"}</strong>
+                                {isEn ? "Cooldown: " : "منع التكرار: "}<strong className="text-foreground dark:text-muted-foreground">{rule.cooldownMinutes} {isEn ? "min" : "دقيقة"}</strong>
                               </span>
                             </div>
 
@@ -796,17 +796,17 @@ export const BudgetAlertsPage: React.FC = () => {
                           <span
                             className={`rounded-full px-2 py-0.5 text-[10px] font-black ${
                               isSuccess
-                                ? "bg-emerald-100 text-success dark:bg-success/50 dark:text-success"
-                                : "bg-red-100 text-destructive dark:bg-destructive/50 dark:text-destructive"
+                                ? "bg-success text-success dark:bg-success/50 dark:text-success"
+                                : "bg-destructive text-destructive dark:bg-destructive/50 dark:text-destructive"
                             }`}
                           >
                             {isSuccess ? (isEn ? "Sent" : "تم الإرسال") : log.status}
                           </span>
-                          <span className="text-slate-800 dark:text-muted-foreground">
+                          <span className="text-foreground dark:text-muted-foreground">
                             {log.recipientPhone}
                           </span>
-                          <span className="text-slate-400">·</span>
-                          <span className="text-slate-500 dark:text-muted-foreground">
+                          <span className="text-muted-foreground">·</span>
+                          <span className="text-muted-foreground dark:text-muted-foreground">
                             {metricLabels[log.metric] || log.metric}
                           </span>
                         </div>

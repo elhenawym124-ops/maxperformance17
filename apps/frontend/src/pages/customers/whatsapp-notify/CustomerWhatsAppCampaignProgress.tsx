@@ -69,7 +69,7 @@ export const CustomerWhatsAppCampaignProgress: React.FC<CustomerWhatsAppCampaign
         <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
           <div
             className={`h-full transition-all duration-500 ${
-              isCompleted ? "bg-emerald-500" : "bg-blue-600"
+              isCompleted ? "bg-success" : "bg-primary"
             }`}
             style={{ width: `${percent}%` }}
           />

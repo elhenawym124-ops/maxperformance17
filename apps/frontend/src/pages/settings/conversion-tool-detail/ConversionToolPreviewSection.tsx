@@ -57,8 +57,8 @@ export const ConversionToolPreviewSection: React.FC<ConversionToolPreviewSection
               aria-pressed={canvasView === option.id}
               className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[11px] font-black transition-colors ${
                 canvasView === option.id
-                  ? "bg-gray-900 text-white dark:bg-white dark:text-foreground"
-                  : "text-gray-500 hover:text-foreground dark:text-muted-foreground dark:hover:text-white"
+                  ? "bg-muted text-white dark:bg-white dark:text-foreground"
+                  : "text-muted-foreground hover:text-foreground dark:text-muted-foreground dark:hover:text-white"
               }`}
             >
               <option.icon className="h-3.5 w-3.5" />

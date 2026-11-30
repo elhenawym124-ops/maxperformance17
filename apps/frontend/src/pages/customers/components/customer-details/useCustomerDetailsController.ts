@@ -396,13 +396,13 @@ export const useCustomerDetailsController = () => {
 
   const getStatusBadge = (status: string) => {
     const colors: Record<string, string> = {
-      LEAD: "bg-yellow-100 text-warning",
-      ACTIVE: "bg-green-100 text-success",
-      INACTIVE: "bg-gray-100 text-foreground",
-      VIP: "bg-purple-100 text-primary",
-      BLOCKED: "bg-red-100 text-destructive",
+      LEAD: "bg-warning text-warning",
+      ACTIVE: "bg-success text-success",
+      INACTIVE: "bg-muted text-foreground",
+      VIP: "bg-primary text-primary",
+      BLOCKED: "bg-destructive text-destructive",
     };
-    return colors[status] || "bg-gray-100 text-foreground";
+    return colors[status] || "bg-muted text-foreground";
   };
 
   const handleMerged = () => {

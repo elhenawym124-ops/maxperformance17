@@ -73,7 +73,7 @@ export const AgentActionConfirmModals: React.FC<AgentActionConfirmModalsProps> =
               {t("common.cancel", "إلغاء")}
             </Button>
             <Button
-              className="bg-amber-600 hover:bg-warning text-white"
+              className="bg-warning hover:bg-warning text-white"
               size="sm"
               onClick={onArchive}
               disabled={deleting}

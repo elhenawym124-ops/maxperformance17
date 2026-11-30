@@ -63,7 +63,7 @@ export const CustomerSegmentsQualityTab: React.FC<CustomerSegmentsQualityTabProp
         <h3 className="text-lg font-bold text-foreground mb-4">توزيع مستويات الجودة</h3>
         <div className="overflow-x-auto">
           <table className="min-w-full divide-y divide-border dark:divide-border">
-            <thead className="bg-gray-50 dark:bg-muted">
+            <thead className="bg-muted dark:bg-muted">
               <tr>
                 <th className="px-4 py-3 text-right text-xs font-semibold text-muted-foreground">العميل</th>
                 <th className="px-4 py-3 text-right text-xs font-semibold text-muted-foreground">المستوى</th>

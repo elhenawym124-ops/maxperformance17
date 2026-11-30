@@ -46,8 +46,8 @@ export function RevenueView({ d }: { d: any }) {
     <div className="space-y-4">
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         <KpiCard label="إجمالي الفواتير" value={fmt(d.totals?.billed)} color="text-primary" />
-        <KpiCard label="الخصومات" value={fmt(d.totals?.discounts)} color="text-amber-600 dark:text-warning" />
-        <KpiCard label="المحصّل" value={fmt(d.totals?.collected)} color="text-emerald-600 dark:text-success" />
+        <KpiCard label="الخصومات" value={fmt(d.totals?.discounts)} color="text-warning dark:text-warning" />
+        <KpiCard label="المحصّل" value={fmt(d.totals?.collected)} color="text-success dark:text-success" />
         <KpiCard label="المتبقي" value={fmt(d.totals?.outstanding)} color="text-destructive" />
       </div>
       <div>
@@ -94,11 +94,11 @@ export function ActualVsExpectedView({ d }: { d: any }) {
     <div className="space-y-4">
       <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
         <KpiCard label="المتوقع" value={fmt(d.totals?.expected)} color="text-primary" />
-        <KpiCard label="الفعلي" value={fmt(d.totals?.actual)} color="text-emerald-600 dark:text-success" />
+        <KpiCard label="الفعلي" value={fmt(d.totals?.actual)} color="text-success dark:text-success" />
         <KpiCard
           label="الفرق (كشف تسريب)"
           value={fmt(d.totals?.variance)}
-          color={d.totals?.variance < 0 ? "text-destructive" : "text-emerald-600 dark:text-success"}
+          color={d.totals?.variance < 0 ? "text-destructive" : "text-success dark:text-success"}
         />
       </div>
       {!d.rows?.length ? <EmptyReport /> : (
@@ -108,7 +108,7 @@ export function ActualVsExpectedView({ d }: { d: any }) {
               <td className={`${tdCls} font-mono tabular-nums text-foreground`} dir="ltr">{r.date}</td>
               <td className={`${tdCls} font-mono tabular-nums text-foreground`}>{fmt(r.expected)}</td>
               <td className={`${tdCls} font-mono tabular-nums text-success dark:text-success font-medium`}>{fmt(r.actual)}</td>
-              <td className={`${tdCls} font-mono tabular-nums font-semibold ${r.variance < 0 ? "text-destructive" : "text-emerald-600 dark:text-success"}`}>
+              <td className={`${tdCls} font-mono tabular-nums font-semibold ${r.variance < 0 ? "text-destructive" : "text-success dark:text-success"}`}>
                 {fmt(r.variance)}
               </td>
             </tr>
@@ -125,8 +125,8 @@ export function CommissionsView({ d }: { d: any }) {
     <div className="space-y-4">
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         <KpiCard label="الإجمالي" value={fmt(d.totals?.gross)} color="text-primary" />
-        <KpiCard label="العمولات" value={fmt(d.totals?.commission)} color="text-amber-600 dark:text-warning" />
-        <KpiCard label="الصافي" value={fmt(d.totals?.net)} color="text-emerald-600 dark:text-success" />
+        <KpiCard label="العمولات" value={fmt(d.totals?.commission)} color="text-warning dark:text-warning" />
+        <KpiCard label="الصافي" value={fmt(d.totals?.net)} color="text-success dark:text-success" />
         <KpiCard label="غير معتمدة" value={String(d.totals?.unapprovedCount || 0)} color="text-destructive" />
       </div>
       {!d.rows?.length ? <EmptyReport /> : (
@@ -163,7 +163,7 @@ export function DuesView({ d }: { d: any }) {
     <div className="space-y-4">
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         <KpiCard label="إجمالي المستحق" value={fmt(d.totals?.outstanding)} color="text-destructive" />
-        <KpiCard label="المسدد" value={fmt(d.totals?.paidBackTotal)} color="text-emerald-600 dark:text-success" />
+        <KpiCard label="المسدد" value={fmt(d.totals?.paidBackTotal)} color="text-success dark:text-success" />
         <KpiCard label="فواتير مفتوحة" value={String(d.totals?.invoiceCount || 0)} color="text-primary" />
         <KpiCard label="عملاء / مرضى" value={String(d.totals?.patientCount || 0)} color="text-primary dark:text-primary" />
       </div>
@@ -178,7 +178,7 @@ export function DuesView({ d }: { d: any }) {
                 </div>
                 <div className="flex gap-3 text-xs font-mono tabular-nums">
                   <span>المستحق: <strong className="text-destructive">{fmt(p.totalOutstanding)}</strong></span>
-                  <span>المسدد: <strong className="text-emerald-600 dark:text-success">{fmt(p.paidBackTotal)}</strong></span>
+                  <span>المسدد: <strong className="text-success dark:text-success">{fmt(p.paidBackTotal)}</strong></span>
                   <span className="text-muted-foreground">فواتير: {p.invoiceCount}</span>
                 </div>
               </summary>
@@ -254,8 +254,8 @@ export function CashierDailyView({ d }: { d: any }) {
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <KpiCard label="المحصّل" value={fmt(d.totals?.totalCollected)} color="text-emerald-600 dark:text-success" />
-        <KpiCard label="الخصومات" value={fmt(d.totals?.discounts)} color="text-amber-600 dark:text-warning" />
+        <KpiCard label="المحصّل" value={fmt(d.totals?.totalCollected)} color="text-success dark:text-success" />
+        <KpiCard label="الخصومات" value={fmt(d.totals?.discounts)} color="text-warning dark:text-warning" />
         <KpiCard label="الاستردادات" value={fmt(d.totals?.paybacks)} color="text-destructive" />
         <KpiCard label="الصافي" value={fmt(d.totals?.netCollected)} color="text-primary" />
       </div>

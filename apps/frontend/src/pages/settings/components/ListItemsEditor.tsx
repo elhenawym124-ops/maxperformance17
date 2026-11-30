@@ -87,7 +87,7 @@ const ListItemsEditor: React.FC<ListItemsEditorProps> = ({
             {items.map((item, index) => (
                 <div
                     key={index}
-                    className={`border rounded-md overflow-hidden transition-all duration-200 ${expandedIndex === index ? 'border-indigo-400 shadow-md ring-1 ring-primary' : 'border-gray-200'}`}
+                    className={`border rounded-md overflow-hidden transition-all duration-200 ${expandedIndex === index ? 'border-primary shadow-md ring-1 ring-primary' : 'border-border'}`}
                 >
                     {/* Item Header */}
                     <div
@@ -177,7 +177,7 @@ const ListItemsEditor: React.FC<ListItemsEditorProps> = ({
                                             <div className="flex items-center gap-2">
                                                 <label className="cursor-pointer bg-white px-3 py-1.5 text-xs border border-border rounded shadow-sm hover:bg-muted flex items-center gap-2">
                                                     {uploadingIndex === index ? (
-                                                        <span className="text-gray-500">جاري الرفع...</span>
+                                                        <span className="text-muted-foreground">جاري الرفع...</span>
                                                     ) : (
                                                         <>
                                                             <Upload className="w-3 h-3 text-muted-foreground" />

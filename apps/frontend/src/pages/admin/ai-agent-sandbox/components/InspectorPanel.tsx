@@ -110,30 +110,30 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
 
   const promptSections = React.useMemo(() => {
     const s: Array<{ key: string; label: string; color: string; content: string }> = [];
-    s.push({ key: "header", label: "SYSTEM — Agent Identity", color: "text-indigo-400", content:
+    s.push({ key: "header", label: "SYSTEM — Agent Identity", color: "text-primary", content:
       `You are ${agentName}, the ${agentRole} agent.\nDescription: ${agentDescription}`
     });
     if (activeSkill) {
-      s.push({ key: "activeSkill", label: "ACTIVE SKILL — Last Turn", color: "text-purple-400", content:
+      s.push({ key: "activeSkill", label: "ACTIVE SKILL — Last Turn", color: "text-primary", content:
         `  Skill: ${activeSkill.skillId}\n  Requires Approval: ${activeSkill.requiresHumanApproval}\n  Max Tool Count: ${activeSkill.maxToolCount}`
       });
     }
-    s.push({ key: "routing", label: "Agent Routing", color: "text-sky-400", content:
+    s.push({ key: "routing", label: "Agent Routing", color: "text-info", content:
       `  Role: ${agentRole}\n  Name: ${agentName}\n  Model: ${modelName || (traceSummary ? `${traceSummary.provider}/${traceSummary.model}` : "not set")}`
     });
     if (systemPrompt) {
-      s.push({ key: "soul", label: "SOURCE: SOUL.md", color: "text-indigo-400", content: systemPrompt });
+      s.push({ key: "soul", label: "SOURCE: SOUL.md", color: "text-primary", content: systemPrompt });
     }
     if (agentInstructions) {
-      s.push({ key: "agents", label: "SOURCE: AGENTS.md", color: "text-emerald-400", content: agentInstructions });
+      s.push({ key: "agents", label: "SOURCE: AGENTS.md", color: "text-success", content: agentInstructions });
     }
     if (tools.length > 0) {
-      s.push({ key: "tools", label: "SOURCE: Allowed Tools", color: "text-amber-400", content:
+      s.push({ key: "tools", label: "SOURCE: Allowed Tools", color: "text-warning", content:
         tools.map((t) => `  • ${t.name} (${t.sideEffect}) — ${t.description}`).join("\n")
       });
     }
     if (agentSkills.length > 0) {
-      s.push({ key: "skills", label: "SOURCE: Loaded Skills", color: "text-purple-400", content:
+      s.push({ key: "skills", label: "SOURCE: Loaded Skills", color: "text-primary", content:
         agentSkills.map((sk) => {
           const toolsList = sk.allowedTools?.length ? `\n    tools: ${sk.allowedTools.join(", ")}` : "";
           return `  • ${sk.name}: ${sk.description}${toolsList}`;
@@ -142,7 +142,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
     }
     const recent = conversationMessages.slice(-10);
     if (recent.length > 0) {
-      s.push({ key: "history", label: "SOURCE: Conversation History", color: "text-slate-400", content:
+      s.push({ key: "history", label: "SOURCE: Conversation History", color: "text-muted-foreground", content:
         recent.map((m) => `  ${m.role === "user" ? "USER" : "ASSISTANT"}: ${m.content.length > 200 ? m.content.slice(0, 200) + "..." : m.content}`).join("\n")
       });
     }
@@ -150,7 +150,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
     s.push({
       key: "input",
       label: lastUserMsg ? "Last User Input" : "Input (awaits)",
-      color: "text-blue-400",
+      color: "text-primary",
       content: lastUserMsg
         ? (lastUserMsg.content.length > 500 ? lastUserMsg.content.slice(0, 500) + "..." : lastUserMsg.content)
         : "<awaits user input>"
@@ -202,7 +202,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
           onClick={() => setTab(0)}
           className={`flex-1 py-2 text-xs font-semibold flex items-center justify-center gap-1.5 border-b-2 transition-all ${
             tab === 0
-              ? "border-indigo-650 text-primary dark:text-primary dark:border-primary"
+              ? "border-primary text-primary dark:text-primary dark:border-primary"
               : "border-transparent text-muted-foreground hover:text-foreground dark:hover:text-muted-foreground"
           }`}
         >
@@ -213,7 +213,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
           onClick={() => setTab(1)}
           className={`flex-1 py-2 text-xs font-semibold flex items-center justify-center gap-1.5 border-b-2 transition-all ${
             tab === 1
-              ? "border-indigo-650 text-primary dark:text-primary dark:border-primary"
+              ? "border-primary text-primary dark:text-primary dark:border-primary"
               : "border-transparent text-muted-foreground hover:text-foreground dark:hover:text-muted-foreground"
           }`}
         >
@@ -224,7 +224,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
           onClick={() => setTab(2)}
           className={`flex-1 py-2 text-xs font-semibold flex items-center justify-center gap-1.5 border-b-2 transition-all ${
             tab === 2
-              ? "border-indigo-650 text-primary dark:text-primary dark:border-primary"
+              ? "border-primary text-primary dark:text-primary dark:border-primary"
               : "border-transparent text-muted-foreground hover:text-foreground dark:hover:text-muted-foreground"
           }`}
         >
@@ -260,8 +260,8 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                   key={tool.name}
                   className={`p-2.5 rounded-lg border text-xs flex items-center justify-between gap-3 ${
                     tool.sideEffect === "write"
-                      ? "border-amber-200 bg-warning/15 dark:border-warning/40 dark:bg-warning/10"
-                      : "border-slate-100 dark:border-border bg-muted dark:bg-muted"
+                      ? "border-warning bg-warning/15 dark:border-warning/40 dark:bg-warning/10"
+                      : "border-border dark:border-border bg-muted dark:bg-muted"
                   }`}
                 >
                   <div className="min-w-0 flex-1">
@@ -366,7 +366,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                     onClick={() => setLogFilter(type)}
                     className={`px-1.5 py-0.5 rounded text-[9px] font-bold border transition-colors ${
                       logFilter === type
-                        ? "bg-indigo-600 border-primary text-white"
+                        ? "bg-primary border-primary text-white"
                         : "bg-background border-border dark:border-border text-muted-foreground hover:text-foreground dark:hover:text-muted-foreground"
                     }`}
                   >
@@ -503,7 +503,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                       </>
                     )}
                   </div>
-                  <span className="text-slate-400 font-mono">
+                  <span className="text-muted-foreground font-mono">
                     ~${estimatedCost.toFixed(5)}
                   </span>
                 </div>

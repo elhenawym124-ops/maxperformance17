@@ -149,7 +149,7 @@ export const BranchTransferModal: React.FC<BranchTransferModalProps> = ({
                   {resultManifest.failed.map((f: any, idx: number) => (
                     <div key={idx} className="flex items-center justify-between border-b border-warning/50 pb-1">
                       <span className="font-mono">{f.trackingNumber || f.id}</span>
-                      <span className="text-amber-700 dark:text-warning">{f.message || f.reason}</span>
+                      <span className="text-warning dark:text-warning">{f.message || f.reason}</span>
                     </div>
                   ))}
                 </div>
@@ -171,7 +171,7 @@ export const BranchTransferModal: React.FC<BranchTransferModalProps> = ({
           <form onSubmit={handleTransfer} className="p-6 space-y-4">
             {/* Source Branch context */}
             <div className="p-3 bg-muted dark:bg-muted border border-border dark:border-border rounded-xl flex items-center justify-between text-xs">
-              <span className="text-slate-500 font-medium">الفرع المصدر:</span>
+              <span className="text-muted-foreground font-medium">الفرع المصدر:</span>
               <span className="font-bold text-foreground dark:text-muted-foreground">{sourceBranch.name} ({sourceBranch.code})</span>
             </div>
 

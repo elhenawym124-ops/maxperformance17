@@ -47,7 +47,7 @@ export function OrderConfirmationEligibleUsersCard({
         <div
           className={`rounded-full px-3 py-1 text-xs font-semibold tabular-nums ${
             isRestrictedToSpecificUsers
-              ? "bg-indigo-600 text-white"
+              ? "bg-primary text-white"
               : "border border-primary bg-white text-primary dark:border-primary dark:bg-muted dark:text-primary"
           }`}
         >
@@ -69,8 +69,8 @@ export function OrderConfirmationEligibleUsersCard({
           onClick={onAllowAllEligibleUsers}
           className={`rounded-xl border p-3 text-right transition-colors ${
             !isRestrictedToSpecificUsers
-              ? "border-indigo-300 bg-white shadow-xs dark:bg-muted"
-              : "border-gray-200 bg-white/60 hover:bg-white dark:border-border dark:bg-muted"
+              ? "border-primary bg-white shadow-xs dark:bg-muted"
+              : "border-border bg-white/60 hover:bg-white dark:border-border dark:bg-muted"
           }`}
         >
           <span className="block text-sm font-semibold text-foreground">
@@ -85,8 +85,8 @@ export function OrderConfirmationEligibleUsersCard({
           onClick={onRestrictToSpecificUsers}
           className={`rounded-xl border p-3 text-right transition-colors ${
             isRestrictedToSpecificUsers
-              ? "border-indigo-300 bg-white shadow-xs dark:bg-muted"
-              : "border-gray-200 bg-white/60 hover:bg-white dark:border-border dark:bg-muted"
+              ? "border-primary bg-white shadow-xs dark:bg-muted"
+              : "border-border bg-white/60 hover:bg-white dark:border-border dark:bg-muted"
           }`}
         >
           <span className="block text-sm font-semibold text-foreground">
@@ -158,8 +158,8 @@ export function OrderConfirmationEligibleUsersCard({
               key={user.id}
               className={`flex items-start gap-2 rounded-lg border p-3 text-sm transition-colors cursor-pointer ${
                 visuallyIncludedUserIds.has(user.id)
-                  ? "border-indigo-300 bg-white dark:bg-muted"
-                  : "border-gray-200 bg-white/70 dark:border-border dark:bg-muted"
+                  ? "border-primary bg-white dark:bg-muted"
+                  : "border-border bg-white/70 dark:border-border dark:bg-muted"
               }`}
             >
               <input

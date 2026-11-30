@@ -161,11 +161,11 @@ export const CustomerOrderDetailPage: React.FC = () => {
   const getStatusBadge = (status: CustomerOrderStatus) => {
     const config: Record<CustomerOrderStatus, { label: string; class: string }> = {
       DRAFT: { label: 'مسودة عقد', class: 'bg-muted text-muted-foreground border-border' },
-      CONFIRMED: { label: 'مؤكد ومعتمد', class: 'bg-blue-500/10 text-blue-700 dark:text-blue-400 border-blue-500/20' },
-      IN_PRODUCTION: { label: 'قيد التشغيل والإنتاج', class: 'bg-amber-500/10 text-warning dark:text-warning border-warning/20' },
-      READY: { label: 'جاهز للتسليم', class: 'bg-violet-500/10 text-primary dark:text-primary border-primary/20' },
-      DELIVERED: { label: 'تم التسليم بالكامل', class: 'bg-emerald-500/10 text-success dark:text-success border-success/20' },
-      CANCELLED: { label: 'ملغي', class: 'bg-rose-500/10 text-destructive dark:text-destructive border-destructive/20' },
+      CONFIRMED: { label: 'مؤكد ومعتمد', class: 'bg-primary/10 text-primary dark:text-primary border-primary/20' },
+      IN_PRODUCTION: { label: 'قيد التشغيل والإنتاج', class: 'bg-warning/10 text-warning dark:text-warning border-warning/20' },
+      READY: { label: 'جاهز للتسليم', class: 'bg-primary/10 text-primary dark:text-primary border-primary/20' },
+      DELIVERED: { label: 'تم التسليم بالكامل', class: 'bg-success/10 text-success dark:text-success border-success/20' },
+      CANCELLED: { label: 'ملغي', class: 'bg-destructive/10 text-destructive dark:text-destructive border-destructive/20' },
     };
     const c = config[status] || { label: status, class: 'bg-muted text-muted-foreground border-border' };
     return (
@@ -180,7 +180,7 @@ export const CustomerOrderDetailPage: React.FC = () => {
       case 'FULL_PACKAGE':
         return <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-success/10 text-success dark:text-success border border-success/20">حزمة كاملة</span>;
       case 'CMT':
-        return <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-blue-500/10 text-blue-700 dark:text-blue-400 border border-blue-500/20">تشغيل CMT</span>;
+        return <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-primary/10 text-primary dark:text-primary border border-primary/20">تشغيل CMT</span>;
       case 'CUSTOMER_MATERIALS':
         return <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-primary/10 text-primary dark:text-primary border border-primary/20">خامات عميل</span>;
       case 'OUTSOURCED':
@@ -259,7 +259,7 @@ export const CustomerOrderDetailPage: React.FC = () => {
               <button
                 onClick={() => handleStatusChange('IN_PRODUCTION')}
                 disabled={actionLoading}
-                className="flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-blue-600 text-white hover:bg-blue-700 shadow-sm transition active:scale-[0.98]"
+                className="flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-primary text-white hover:bg-primary shadow-sm transition active:scale-[0.98]"
               >
                 <span>بدء الإنتاج الفعلي</span>
               </button>
@@ -428,8 +428,8 @@ export const CustomerOrderDetailPage: React.FC = () => {
                     disabled={actionLoading}
                     className={`flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-lg border transition ${
                       order.portalEnabled
-                        ? 'border-amber-200 text-warning hover:bg-warning/10 dark:hover:bg-warning/20'
-                        : 'border-emerald-200 text-success hover:bg-success/10 dark:hover:bg-success/20'
+                        ? 'border-warning text-warning hover:bg-warning/10 dark:hover:bg-warning/20'
+                        : 'border-success text-success hover:bg-success/10 dark:hover:bg-success/20'
                     }`}
                   >
                     <Power className="w-3.5 h-3.5" />
@@ -492,7 +492,7 @@ export const CustomerOrderDetailPage: React.FC = () => {
         <div className="p-4 sm:p-5 rounded-xl bg-card border border-border/70 shadow-xs space-y-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <div className="p-1.5 rounded-lg bg-blue-500/10 text-blue-600">
+              <div className="p-1.5 rounded-lg bg-primary/10 text-primary">
                 <Layers className="w-4 h-4" />
               </div>
               <div>
@@ -716,7 +716,7 @@ export const CustomerOrderDetailPage: React.FC = () => {
                               تسجيل السداد
                             </button>
                           ) : (
-                            <span className="text-emerald-600 text-[11px] font-semibold">مسدد</span>
+                            <span className="text-success text-[11px] font-semibold">مسدد</span>
                           )}
                         </td>
                       </tr>

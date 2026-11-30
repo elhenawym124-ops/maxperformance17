@@ -45,8 +45,8 @@ export const TicketConversationCard: React.FC<TicketConversationCardProps> = ({
                 <div
                   className={`max-w-[70%] ${
                     isClient
-                      ? "bg-gray-100 text-foreground dark:bg-muted dark:text-muted-foreground"
-                      : "bg-indigo-600 text-white"
+                      ? "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground"
+                      : "bg-primary text-white"
                   } rounded-lg p-4`}
                 >
                   {/* Sender info */}
@@ -76,7 +76,7 @@ export const TicketConversationCard: React.FC<TicketConversationCardProps> = ({
                     className={`text-xs mt-2 font-mono tabular-nums ${
                       isClient
                         ? "text-muted-foreground"
-                        : "text-indigo-200"
+                        : "text-primary"
                     }`}
                   >
                     {formatDate(message.created_at)}

@@ -271,15 +271,15 @@ export const GoalsStockSection: React.FC<{ slug?: string }> = ({
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-2 pt-1 text-muted-foreground">
             <div className="flex items-start gap-1.5">
-              <span className="text-emerald-500 font-bold">✓</span>
+              <span className="text-success font-bold">✓</span>
               <span><b>أرقام فعلية من الداتابيز:</b> استعلام مباشر للأوردرات والمخزون دون أي كاش.</span>
             </div>
             <div className="flex items-start gap-1.5">
-              <span className="text-emerald-500 font-bold">✓</span>
+              <span className="text-success font-bold">✓</span>
               <span><b>منع التكرار الصارم:</b> كل صنف تحت الحد يظهر مرة واحدة فقط في اليوم.</span>
             </div>
             <div className="flex items-start gap-1.5">
-              <span className="text-emerald-500 font-bold">✓</span>
+              <span className="text-success font-bold">✓</span>
               <span><b>جدولة في الموعد:</b> تقرير صباحي مجدول يرسل إلى واتساب وشاشة الإشعارات.</span>
             </div>
           </div>

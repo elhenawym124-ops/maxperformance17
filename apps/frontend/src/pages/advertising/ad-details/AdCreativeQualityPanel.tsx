@@ -140,8 +140,8 @@ export const AdCreativeQualityPanel: React.FC<AdCreativeQualityPanelProps> = ({
                 isEn ? "text-left" : "text-right"
               } text-sm hover:bg-muted transition-colors ${
                 sibling.id === details.ad.id
-                  ? "border-indigo-200 bg-primary/10"
-                  : "border-slate-200 bg-white"
+                  ? "border-primary bg-primary/10"
+                  : "border-border bg-white"
               }`}
             >
               <div className="flex items-center justify-between gap-3">

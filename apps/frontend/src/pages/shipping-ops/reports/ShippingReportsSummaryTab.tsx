@@ -32,45 +32,45 @@ export const ShippingReportsSummaryTab: React.FC<Props> = ({ data, loading }) =>
       title: 'إجمالي الشحنات',
       value: formatNumber(totals.totalShipments),
       icon: Package,
-      color: 'text-slate-700 dark:text-muted-foreground',
-      bg: 'bg-slate-100 dark:bg-muted',
+      color: 'text-foreground dark:text-muted-foreground',
+      bg: 'bg-muted dark:bg-muted',
     },
     {
       title: 'الشحنات المسلّمة',
       value: formatNumber(totals.delivered),
       icon: CheckCircle2,
-      color: 'text-emerald-600 dark:text-success',
-      bg: 'bg-emerald-50 dark:bg-success/40',
+      color: 'text-success dark:text-success',
+      bg: 'bg-success/10 dark:bg-success/40',
     },
     {
       title: 'الشحنات المرتجعة',
       value: formatNumber(totals.returned),
       icon: RotateCcw,
-      color: 'text-rose-600 dark:text-destructive',
-      bg: 'bg-rose-50 dark:bg-destructive/40',
+      color: 'text-destructive dark:text-destructive',
+      bg: 'bg-destructive/10 dark:bg-destructive/40',
     },
     {
       title: 'نسبة المرتجع (RTO)',
       value: `${totals.rtoRate}%`,
       icon: AlertTriangle,
-      color: 'text-amber-600 dark:text-warning',
-      bg: 'bg-amber-50 dark:bg-warning/40',
+      color: 'text-warning dark:text-warning',
+      bg: 'bg-warning/10 dark:bg-warning/40',
       sub: 'مرتجعة ÷ (مسلّمة + مرتجعة)',
     },
     {
       title: 'نجاح أول محاولة',
       value: `${totals.firstAttemptSuccessRate}%`,
       icon: Target,
-      color: 'text-blue-600 dark:text-primary',
-      bg: 'bg-blue-50 dark:bg-primary/40',
+      color: 'text-primary dark:text-primary',
+      bg: 'bg-primary/10 dark:bg-primary/40',
       sub: 'تسليم بدون أي فشل سابق',
     },
     {
       title: 'متوسط زمن التسليم',
       value: `${totals.avgDeliveryHours} س`,
       icon: Clock,
-      color: 'text-purple-600 dark:text-primary',
-      bg: 'bg-purple-50 dark:bg-primary/40',
+      color: 'text-primary dark:text-primary',
+      bg: 'bg-primary/10 dark:bg-primary/40',
       sub: 'من الإنشاء إلى التسليم',
     },
   ];
@@ -116,7 +116,7 @@ export const ShippingReportsSummaryTab: React.FC<Props> = ({ data, loading }) =>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-right text-xs">
-            <thead className="bg-slate-50 dark:bg-muted text-foreground dark:text-muted-foreground border-b border-border dark:border-border font-medium">
+            <thead className="bg-muted dark:bg-muted text-foreground dark:text-muted-foreground border-b border-border dark:border-border font-medium">
               <tr>
                 <th className="py-2.5 px-4">الحالة</th>
                 <th className="py-2.5 px-4 text-center">العدد</th>
@@ -126,7 +126,7 @@ export const ShippingReportsSummaryTab: React.FC<Props> = ({ data, loading }) =>
             </thead>
             <tbody className="divide-y divide-border dark:divide-border">
               {rows.map((row) => (
-                <tr key={row.key} className="hover:bg-slate-50/50 dark:hover:bg-muted transition-colors">
+                <tr key={row.key} className="hover:hover:bg-muted dark:hover:bg-muted transition-colors">
                   <td className="py-3 px-4 font-medium text-foreground dark:text-muted-foreground">
                     {row.label}
                   </td>
@@ -141,12 +141,12 @@ export const ShippingReportsSummaryTab: React.FC<Props> = ({ data, loading }) =>
                       <div
                         className={`h-full rounded-full transition-all duration-300 ${
                           row.key === 'delivered'
-                            ? 'bg-emerald-500'
+                            ? 'bg-success'
                             : row.key === 'returned'
-                            ? 'bg-rose-500'
+                            ? 'bg-destructive'
                             : row.key === 'failed'
-                            ? 'bg-amber-500'
-                            : 'bg-blue-500'
+                            ? 'bg-warning'
+                            : 'bg-primary'
                         }`}
                         style={{ width: `${Math.min(100, row.percentage)}%` }}
                       />

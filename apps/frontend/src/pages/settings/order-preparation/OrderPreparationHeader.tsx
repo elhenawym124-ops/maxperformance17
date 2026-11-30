@@ -18,7 +18,7 @@ export const OrderPreparationHeader: React.FC<OrderPreparationHeaderProps> = ({
   defaultWarehouseName,
 }) => {
   return (
-    <Card className="border-slate-200/80 bg-white dark:border-border dark:bg-muted">
+    <Card className="/80/80border-border bg-white dark:border-border dark:bg-muted">
       <CardHeader className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div>
           <div className="inline-flex items-center gap-2 rounded-full border border-warning bg-warning/10 px-3 py-1 text-xs font-semibold text-warning dark:border-warning/60 dark:bg-warning/40 dark:text-warning">
@@ -28,7 +28,7 @@ export const OrderPreparationHeader: React.FC<OrderPreparationHeaderProps> = ({
           <CardTitle className="mt-3 text-2xl font-bold text-foreground dark:text-white">
             إعدادات تجهيز الطلبات
           </CardTitle>
-          <CardDescription className="text-slate-500 dark:text-muted-foreground">
+          <CardDescription className="text-muted-foreground dark:text-muted-foreground">
             تحكم في قواعد تشغيل صفحة التجهيز، سياسات المخزون، فحص الجودة، والإجراءات الجماعية الخاصة بالمخزن.
           </CardDescription>
         </div>
@@ -40,7 +40,7 @@ export const OrderPreparationHeader: React.FC<OrderPreparationHeaderProps> = ({
           >
             <span
               className={`h-2 w-2 rounded-full ${
-                enabled ? "bg-emerald-400 animate-pulse" : "bg-slate-400"
+                enabled ? "bg-success animate-pulse" : "bg-muted"
               }`}
             />
             <span>{enabled ? "المسار مفعل" : "المسار متوقف"}</span>

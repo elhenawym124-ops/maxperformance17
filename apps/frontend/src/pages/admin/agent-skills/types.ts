@@ -57,14 +57,14 @@ export const VERTICAL_CONFIG: Record<
   SkillVertical,
   { labelAr: string; icon: string; accentColor: string }
 > = {
-  all: { labelAr: "الكل", icon: "", accentColor: "from-indigo-500 to-primary" },
+  all: { labelAr: "الكل", icon: "", accentColor: "from-primary to-primary" },
   sales: { labelAr: "المبيعات والتجارة", icon: "", accentColor: "from-success/80 to-success" },
   support: { labelAr: "خدمة العملاء والدعم", icon: "", accentColor: "from-info/80 to-info" },
   marketing: { labelAr: "التسويق والحملات", icon: "", accentColor: "from-primary/80 to-primary" },
   medical: { labelAr: "العيادات والمراكز الطبية", icon: "", accentColor: "from-destructive/80 to-destructive" },
-  hotels: { labelAr: "الفنادق والضيافة", icon: "", accentColor: "from-sky-500 to-info" },
+  hotels: { labelAr: "الفنادق والضيافة", icon: "", accentColor: "from-info to-info" },
   education: { labelAr: "التعليم والتدريب", icon: "", accentColor: "from-warning/80 to-warning" },
-  inventory: { labelAr: "المخزون والمنتجات", icon: "", accentColor: "from-teal-500 to-success" },
+  inventory: { labelAr: "المخزون والمنتجات", icon: "", accentColor: "from-success to-success" },
   management: { labelAr: "الإدارة والعمليات", icon: "", accentColor: "from-slate-600 to-zinc-800" },
   other: { labelAr: "مهارات مخصصة", icon: "", accentColor: "from-slate-500 to-gray-600" },
 };
@@ -244,7 +244,7 @@ export const COMMERCIAL_SKILLS_DICTIONARY: Record<string, SkillMetadataMeta> = {
     vertical: "hotels",
     triggerAr: "رغبة النزيل في حجز إقامة لعدد معين من الليالي والأفراد.",
     isApprovalRequired: false,
-    badgeColor: { bg: "bg-sky-500/10", text: "text-sky-700 dark:text-info", border: "border-sky-500/20", glow: "shadow-sky-500/10" },
+    badgeColor: { bg: "bg-info/10", text: "text-info dark:text-info", border: "border-info/20", glow: "shadow-info/10" },
   },
   "hotel-info": {
     titleAr: "خدمات وسياسات النزلاء بالفندق",
@@ -252,7 +252,7 @@ export const COMMERCIAL_SKILLS_DICTIONARY: Record<string, SkillMetadataMeta> = {
     vertical: "hotels",
     triggerAr: "سؤال عن مرافق الفندق، مواعيد الإفطار، أو سياسات الأطفال والحيوانات الأليفة.",
     isApprovalRequired: false,
-    badgeColor: { bg: "bg-sky-500/10", text: "text-sky-700 dark:text-info", border: "border-sky-500/20", glow: "shadow-sky-500/10" },
+    badgeColor: { bg: "bg-info/10", text: "text-info dark:text-info", border: "border-info/20", glow: "shadow-info/10" },
   },
   "education-center-info": {
     titleAr: "دليل كورسات وتدريب الأكاديمية",
@@ -292,7 +292,7 @@ export const COMMERCIAL_SKILLS_DICTIONARY: Record<string, SkillMetadataMeta> = {
     vertical: "inventory",
     triggerAr: "بحث العميل عن منتج محدد بالاسم أو الوصف أو كود القطعة.",
     isApprovalRequired: false,
-    badgeColor: { bg: "bg-teal-500/10", text: "text-teal-700 dark:text-success", border: "border-teal-500/20", glow: "shadow-teal-500/10" },
+    badgeColor: { bg: "bg-success/10", text: "text-success dark:text-success", border: "border-success/20", glow: "shadow-success/10" },
   },
   "low-stock-watch": {
     titleAr: "رادار مراقبة نواقص المخزون",
@@ -300,7 +300,7 @@ export const COMMERCIAL_SKILLS_DICTIONARY: Record<string, SkillMetadataMeta> = {
     vertical: "inventory",
     triggerAr: "انخفاض الكمية المتاحة لمنتج عن حد إعادة الطلب المحدد.",
     isApprovalRequired: false,
-    badgeColor: { bg: "bg-teal-500/10", text: "text-teal-700 dark:text-success", border: "border-teal-500/20", glow: "shadow-teal-500/10" },
+    badgeColor: { bg: "bg-success/10", text: "text-success dark:text-success", border: "border-success/20", glow: "shadow-success/10" },
   },
   "pricing-review": {
     titleAr: "تدقيق الأسعار وحماية هوامش الربح",
@@ -308,7 +308,7 @@ export const COMMERCIAL_SKILLS_DICTIONARY: Record<string, SkillMetadataMeta> = {
     vertical: "inventory",
     triggerAr: "تعديل أسعار المنتجات أو إطلاق حملة تخفيضات كبرى.",
     isApprovalRequired: true,
-    badgeColor: { bg: "bg-teal-500/10", text: "text-teal-700 dark:text-success", border: "border-teal-500/20", glow: "shadow-teal-500/10" },
+    badgeColor: { bg: "bg-success/10", text: "text-success dark:text-success", border: "border-success/20", glow: "shadow-success/10" },
   },
   "public-store-builder": {
     titleAr: "تخصيص واجهة المتجر الإلكتروني",
@@ -316,7 +316,7 @@ export const COMMERCIAL_SKILLS_DICTIONARY: Record<string, SkillMetadataMeta> = {
     vertical: "inventory",
     triggerAr: "تحديث وتجديد تصميم متجر التاجر الإلكتروني.",
     isApprovalRequired: true,
-    badgeColor: { bg: "bg-teal-500/10", text: "text-teal-700 dark:text-success", border: "border-teal-500/20", glow: "shadow-teal-500/10" },
+    badgeColor: { bg: "bg-success/10", text: "text-success dark:text-success", border: "border-success/20", glow: "shadow-success/10" },
   },
   "read-company-state": {
     titleAr: "لقطة المؤشرات والعمليات اليومية",
@@ -324,7 +324,7 @@ export const COMMERCIAL_SKILLS_DICTIONARY: Record<string, SkillMetadataMeta> = {
     vertical: "management",
     triggerAr: "طلب المدير أو الوكيل ملخصاً تشغيلياً شاملاً للوضع الحالي.",
     isApprovalRequired: false,
-    badgeColor: { bg: "bg-slate-500/10", text: "text-foreground dark:text-muted-foreground", border: "border-slate-500/20", glow: "shadow-slate-500/10" },
+    badgeColor: { bg: "/10/10bg-muted", text: "text-foreground dark:text-muted-foreground", border: "/20/20border-border", glow: "shadow-slate-500/10" },
   },
   "review-agent-performance": {
     titleAr: "تدقيق جودة وردود الوكلاء",
@@ -332,7 +332,7 @@ export const COMMERCIAL_SKILLS_DICTIONARY: Record<string, SkillMetadataMeta> = {
     vertical: "management",
     triggerAr: "فحص دوري لجودة محادثات الذكاء الاصطناعي وكفاءة فريق العمل.",
     isApprovalRequired: false,
-    badgeColor: { bg: "bg-slate-500/10", text: "text-foreground dark:text-muted-foreground", border: "border-slate-500/20", glow: "shadow-slate-500/10" },
+    badgeColor: { bg: "/10/10bg-muted", text: "text-foreground dark:text-muted-foreground", border: "/20/20border-border", glow: "shadow-slate-500/10" },
   },
   "delegate-goal": {
     titleAr: "تفكيك وتفويض الأهداف التجارية",
@@ -340,7 +340,7 @@ export const COMMERCIAL_SKILLS_DICTIONARY: Record<string, SkillMetadataMeta> = {
     vertical: "management",
     triggerAr: "تحديد هدف أعمال كبير يحتاج مشاركة وكيل المبيعات ووكيل المخزون معاً.",
     isApprovalRequired: true,
-    badgeColor: { bg: "bg-slate-500/10", text: "text-foreground dark:text-muted-foreground", border: "border-slate-500/20", glow: "shadow-slate-500/10" },
+    badgeColor: { bg: "/10/10bg-muted", text: "text-foreground dark:text-muted-foreground", border: "/20/20border-border", glow: "shadow-slate-500/10" },
   },
   "hire-agent": {
     titleAr: "تجهيز وتعيين وكيل جديد",
@@ -348,7 +348,7 @@ export const COMMERCIAL_SKILLS_DICTIONARY: Record<string, SkillMetadataMeta> = {
     vertical: "management",
     triggerAr: "رغبة الإدارة في توظيف وكيل جديد لخدمة قسم مستحدث في المنشأة.",
     isApprovalRequired: true,
-    badgeColor: { bg: "bg-slate-500/10", text: "text-foreground dark:text-muted-foreground", border: "border-slate-500/20", glow: "shadow-slate-500/10" },
+    badgeColor: { bg: "/10/10bg-muted", text: "text-foreground dark:text-muted-foreground", border: "/20/20border-border", glow: "shadow-slate-500/10" },
   },
 };
 
@@ -376,9 +376,9 @@ export const getSkillMeta = (skill: SkillDefinition): SkillMetadataMeta => {
     triggerAr: "يتم استدعاؤها حسب رغبة التاجر أو متطلبات المحادثة.",
     isApprovalRequired: skill.requiresHumanApproval ?? false,
     badgeColor: {
-      bg: "bg-slate-500/10",
+      bg: "/10/10bg-muted",
       text: "text-foreground dark:text-muted-foreground",
-      border: "border-slate-500/20",
+      border: "/20/20border-border",
       glow: "shadow-slate-500/10",
     },
   };

@@ -68,22 +68,22 @@ const getEventLabels = (isEn: boolean): Record<string, string> => ({
 });
 
 const EVENT_COLORS: Record<string, string> = {
-  education_enrollment_created: "text-blue-600 dark:text-primary",
-  education_session_scheduled: "text-amber-600 dark:text-warning",
-  education_session_confirmed: "text-emerald-600 dark:text-success",
-  education_session_cancelled: "text-red-600 dark:text-destructive",
-  education_session_reminder: "text-purple-600 dark:text-primary",
-  education_enrollment_low_hours: "text-orange-600 dark:text-warning",
-  education_enrollment_expiring: "text-rose-600 dark:text-destructive",
+  education_enrollment_created: "text-primary dark:text-primary",
+  education_session_scheduled: "text-warning dark:text-warning",
+  education_session_confirmed: "text-success dark:text-success",
+  education_session_cancelled: "text-destructive dark:text-destructive",
+  education_session_reminder: "text-primary dark:text-primary",
+  education_enrollment_low_hours: "text-warning dark:text-warning",
+  education_enrollment_expiring: "text-destructive dark:text-destructive",
   education_session_scheduled_teacher: "text-primary",
-  education_session_cancelled_teacher: "text-rose-600 dark:text-destructive",
-  education_session_reminder_teacher: "text-violet-600 dark:text-primary",
-  education_enrollment_created_staff: "text-teal-600 dark:text-success",
-  education_demo_day_registered: "text-purple-600 dark:text-primary",
-  education_demo_day_reminder_24h: "text-blue-600 dark:text-primary",
-  education_demo_day_reminder_2h: "text-amber-600 dark:text-warning",
-  education_demo_day_attended_feedback: "text-emerald-600 dark:text-success",
-  education_demo_day_no_show: "text-rose-600 dark:text-destructive",
+  education_session_cancelled_teacher: "text-destructive dark:text-destructive",
+  education_session_reminder_teacher: "text-primary dark:text-primary",
+  education_enrollment_created_staff: "text-success dark:text-success",
+  education_demo_day_registered: "text-primary dark:text-primary",
+  education_demo_day_reminder_24h: "text-primary dark:text-primary",
+  education_demo_day_reminder_2h: "text-warning dark:text-warning",
+  education_demo_day_attended_feedback: "text-success dark:text-success",
+  education_demo_day_no_show: "text-destructive dark:text-destructive",
 };
 
 const getPeriodLabels = (isEn: boolean): Record<string, string> => ({
@@ -491,7 +491,7 @@ export default function EducationFunnelPage() {
                 <button
                   type="button"
                   onClick={() => changeView("funnel")}
-                  className="text-emerald-700 dark:text-success font-medium hover:underline text-xs"
+                  className="text-success dark:text-success font-medium hover:underline text-xs"
                 >
                   {t("education.funnel.viewFunnelStats", isEn ? "View Funnel Analytics →" : "عرض إحصائيات الفانل ←")}
                 </button>
@@ -845,9 +845,9 @@ export default function EducationFunnelPage() {
                                 <td className="py-2.5 px-3">
                                   <span className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium ${
                                     camp.channel === "WHATSAPP"
-                                      ? "bg-emerald-500/10 text-success dark:text-success border border-success/20"
+                                      ? "bg-success/10 text-success dark:text-success border border-success/20"
                                       : camp.channel === "FACEBOOK" || camp.channel === "MESSENGER"
-                                      ? "bg-blue-500/10 text-primary dark:text-primary border border-primary/20"
+                                      ? "bg-primary/10 text-primary dark:text-primary border border-primary/20"
                                       : "bg-muted text-muted-foreground border border-border"
                                   }`}>
                                     {camp.channelLabel}
@@ -855,7 +855,7 @@ export default function EducationFunnelPage() {
                                 </td>
                                 <td className="py-2.5 px-3 text-center font-mono font-bold">{camp.leadsCount}</td>
                                 <td className="py-2.5 px-3 text-center font-mono tabular-nums">
-                                  <span className="text-blue-600 dark:text-primary font-bold">{camp.attendedCount}</span>
+                                  <span className="text-primary dark:text-primary font-bold">{camp.attendedCount}</span>
                                   <span className="text-[10px] text-muted-foreground me-1">({camp.attendanceRate}%)</span>
                                 </td>
                                 <td className="py-2.5 px-3 text-center font-mono tabular-nums text-success dark:text-success font-bold">
@@ -1046,9 +1046,9 @@ export default function EducationFunnelPage() {
                             <td className="py-2.5 px-3">
                               <span className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium ${
                                 camp.channel === "WHATSAPP"
-                                  ? "bg-emerald-500/10 text-success dark:text-success border border-success/20"
+                                  ? "bg-success/10 text-success dark:text-success border border-success/20"
                                   : camp.channel === "FACEBOOK" || camp.channel === "MESSENGER"
-                                  ? "bg-blue-500/10 text-primary dark:text-primary border border-primary/20"
+                                  ? "bg-primary/10 text-primary dark:text-primary border border-primary/20"
                                   : "bg-muted text-muted-foreground border border-border"
                               }`}>
                                 {camp.channelLabel}
@@ -1056,7 +1056,7 @@ export default function EducationFunnelPage() {
                             </td>
                             <td className="py-2.5 px-3 text-center font-mono font-bold">{camp.leadsCount}</td>
                             <td className="py-2.5 px-3 text-center font-mono tabular-nums">
-                              <span className="text-blue-600 dark:text-primary font-bold">{camp.attendedCount}</span>
+                              <span className="text-primary dark:text-primary font-bold">{camp.attendedCount}</span>
                               <span className="text-[10px] text-muted-foreground me-1">({camp.attendanceRate}%)</span>
                             </td>
                             <td className="py-2.5 px-3 text-center font-mono tabular-nums text-success dark:text-success font-bold">
@@ -1197,8 +1197,8 @@ export default function EducationFunnelPage() {
                           <span
                             className={`inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full font-medium border ${
                               log.success
-                                ? "bg-emerald-500/10 text-success dark:text-success border-success/20"
-                                : "bg-red-500/10 text-destructive dark:text-destructive border-destructive/20"
+                                ? "bg-success/10 text-success dark:text-success border-success/20"
+                                : "bg-destructive/10 text-destructive dark:text-destructive border-destructive/20"
                             }`}
                           >
                             {log.success ? (

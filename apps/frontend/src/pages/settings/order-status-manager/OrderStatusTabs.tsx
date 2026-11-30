@@ -32,8 +32,8 @@ export function OrderStatusTabs({
             onClick={() => setActiveTab(tab.id)}
             className={`flex-shrink-0 flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold transition-colors whitespace-nowrap ${
               isActive
-                ? "bg-blue-600 text-white shadow-xs"
-                : "bg-gray-100 dark:bg-muted text-foreground hover:bg-muted"
+                ? "bg-primary text-white shadow-xs"
+                : "bg-muted dark:bg-muted text-foreground hover:bg-muted"
             }`}
           >
             {tab.icon}
@@ -42,8 +42,8 @@ export function OrderStatusTabs({
               <span
                 className={`rounded-full px-2 py-0.5 font-mono text-[10px] tabular-nums ${
                   isActive
-                    ? "bg-blue-700/80 text-white"
-                    : "bg-gray-200 dark:bg-muted text-muted-foreground"
+                    ? "bg-primary/80 text-white"
+                    : "bg-muted dark:bg-muted text-muted-foreground"
                 }`}
               >
                 {count}

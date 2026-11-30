@@ -62,7 +62,7 @@ export const OrderCostAnalysisTab: React.FC<OrderCostAnalysisTabProps> = ({ orde
     return (
       <span
         className={`font-mono font-bold tabular-nums inline-flex items-center gap-0.5 ${
-          isFavorable ? 'text-emerald-600 dark:text-success' : 'text-rose-600 dark:text-destructive'
+          isFavorable ? 'text-success dark:text-success' : 'text-destructive dark:text-destructive'
         }`}
       >
         {isFavorable ? <TrendingDown className="w-3 h-3" /> : <TrendingUp className="w-3 h-3" />}
@@ -107,7 +107,7 @@ export const OrderCostAnalysisTab: React.FC<OrderCostAnalysisTabProps> = ({ orde
           <div className="flex items-baseline gap-1">
             <span
               className={`text-xl font-bold font-mono tabular-nums ${
-                variance.isFavorable ? 'text-emerald-600 dark:text-success' : 'text-rose-600 dark:text-destructive'
+                variance.isFavorable ? 'text-success dark:text-success' : 'text-destructive dark:text-destructive'
               }`}
             >
               {Math.abs(Number(variance.totalVariance)).toFixed(2)}

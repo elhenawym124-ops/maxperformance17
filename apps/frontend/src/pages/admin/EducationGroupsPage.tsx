@@ -1034,7 +1034,7 @@ export default function EducationGroupsPage({
           <div className="w-full bg-muted rounded-full h-1.5 mt-1 overflow-hidden">
             <div
               className={`h-full rounded-full transition-all ${
-                stats.capacityRatio > 85 ? "bg-amber-500" : "bg-emerald-500"
+                stats.capacityRatio > 85 ? "bg-warning" : "bg-success"
               }`}
               style={{ width: `${Math.min(stats.capacityRatio, 100)}%` }}
             />
@@ -1270,10 +1270,10 @@ export default function EducationGroupsPage({
                         <span
                           className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${
                             group.status === "OPEN"
-                              ? "bg-emerald-500/10 text-success border border-success/20"
+                              ? "bg-success/10 text-success border border-success/20"
                               : group.status === "FULL"
-                              ? "bg-amber-500/10 text-warning border border-warning/20"
-                              : "bg-blue-500/10 text-primary border border-primary/20"
+                              ? "bg-warning/10 text-warning border border-warning/20"
+                              : "bg-primary/10 text-primary border border-primary/20"
                           }`}
                         >
                           {group.status === "OPEN"
@@ -1408,7 +1408,7 @@ export default function EducationGroupsPage({
                   <div className="w-full bg-muted rounded-full h-2 overflow-hidden">
                     <div
                       className={`h-full rounded-full transition-all ${
-                        isFull ? "bg-amber-500" : "bg-primary"
+                        isFull ? "bg-warning" : "bg-primary"
                       }`}
                       style={{ width: `${Math.min(fillPercentage, 100)}%` }}
                     />
@@ -1509,10 +1509,10 @@ export default function EducationGroupsPage({
                       <span
                         className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${
                           g.status === "OPEN"
-                            ? "bg-emerald-500/10 text-success"
+                            ? "bg-success/10 text-success"
                             : g.status === "FULL"
-                            ? "bg-amber-500/10 text-warning"
-                            : "bg-blue-500/10 text-primary"
+                            ? "bg-warning/10 text-warning"
+                            : "bg-primary/10 text-primary"
                         }`}
                       >
                         {g.status === "OPEN"
@@ -1748,8 +1748,8 @@ export default function EducationGroupsPage({
                               <span
                                 className={`text-[10px] px-2 py-0.5 rounded-full font-semibold ${
                                   member.status === "ACTIVE"
-                                    ? "bg-emerald-500/10 text-success"
-                                    : "bg-purple-500/10 text-primary"
+                                    ? "bg-success/10 text-success"
+                                    : "bg-primary/10 text-primary"
                                 }`}
                               >
                                 {member.status === "ACTIVE"
@@ -1772,10 +1772,10 @@ export default function EducationGroupsPage({
                             <span
                               className={`text-[10px] px-2 py-0.5 rounded-md font-bold ${
                                 member.paymentStatus === "PAID"
-                                  ? "bg-emerald-500/10 text-success"
+                                  ? "bg-success/10 text-success"
                                   : member.paymentStatus === "PARTIAL"
-                                    ? "bg-amber-500/10 text-amber-600"
-                                    : "bg-red-500/10 text-destructive"
+                                    ? "bg-warning/10 text-warning"
+                                    : "bg-destructive/10 text-destructive"
                               }`}
                             >
                               {member.paymentStatus === "PAID"
@@ -1886,7 +1886,7 @@ export default function EducationGroupsPage({
                             key={session.id}
                             className={`rounded-xl p-3 space-y-2 text-xs shadow-xs border ${
                               isScheduled
-                                ? "bg-blue-500/5 border-primary/20"
+                                ? "bg-primary/5 border-primary/20"
                                 : "bg-muted/40 border-border/60"
                             }`}
                           >
@@ -1935,10 +1935,10 @@ export default function EducationGroupsPage({
                               </div>
                             ) : (
                               <div className="flex items-center justify-between text-[11px] pt-1 border-t border-border/60">
-                                <span className="text-emerald-600 font-semibold">
+                                <span className="text-success font-semibold">
                                   {t("education.groups.present", isEn ? "Present" : "حضور")}: {session.presentCount}
                                 </span>
-                                <span className="text-red-600 font-semibold">
+                                <span className="text-destructive font-semibold">
                                   {t("education.groups.absent", isEn ? "Absent" : "غياب")}: {session.absentCount}
                                 </span>
                                 <span className="text-muted-foreground">
@@ -2009,8 +2009,8 @@ export default function EducationGroupsPage({
                           </span>
                         </div>
 
-                        <div className="bg-blue-500/10 p-3 rounded-xl space-y-1">
-                          <span className="text-blue-700 dark:text-primary font-semibold">
+                        <div className="bg-primary/10 p-3 rounded-xl space-y-1">
+                          <span className="text-primary dark:text-primary font-semibold">
                             {t("education.groups.teacherShareCalculated", isEn ? "Instructor Share Calculated" : "مستحقات المعلم المحسوبة")}
                           </span>
                           <div className="text-xl font-bold text-primary dark:text-primary ">
@@ -2023,8 +2023,8 @@ export default function EducationGroupsPage({
                           </span>
                         </div>
 
-                        <div className="bg-emerald-500/10 p-3 rounded-xl space-y-1">
-                          <span className="text-emerald-700 dark:text-success font-semibold">
+                        <div className="bg-success/10 p-3 rounded-xl space-y-1">
+                          <span className="text-success dark:text-success font-semibold">
                             {t("education.groups.centerProfit", isEn ? "Center Net Profit" : "صافي ربح السنتر")}
                           </span>
                           <div className="text-xl font-bold text-success dark:text-success ">
@@ -2838,7 +2838,7 @@ export default function EducationGroupsPage({
                               }
                               className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all ${
                                 record.status === "PRESENT"
-                                  ? "bg-emerald-600 text-white shadow-xs"
+                                  ? "bg-success text-white shadow-xs"
                                   : "bg-muted text-muted-foreground hover:text-foreground"
                               }`}
                             >
@@ -2855,7 +2855,7 @@ export default function EducationGroupsPage({
                               }
                               className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all ${
                                 record.status === "ABSENT"
-                                  ? "bg-red-600 text-white shadow-xs"
+                                  ? "bg-destructive text-white shadow-xs"
                                   : "bg-muted text-muted-foreground hover:text-foreground"
                               }`}
                             >
@@ -2872,7 +2872,7 @@ export default function EducationGroupsPage({
                               }
                               className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all ${
                                 record.status === "EXCUSED"
-                                  ? "bg-amber-600 text-white shadow-xs"
+                                  ? "bg-warning text-white shadow-xs"
                                   : "bg-muted text-muted-foreground hover:text-foreground"
                               }`}
                             >

@@ -396,12 +396,12 @@ export const TaskWorkspaceControlBar: React.FC<TaskWorkspaceControlBarProps> = (
             }}
             className={`inline-flex items-center gap-1.5 rounded-lg border px-2 py-1 text-xs font-medium transition-all active:scale-[0.98] ${
               hideCompleted
-                ? "border-amber-500/30 bg-warning/10 text-warning dark:text-warning"
+                ? "border-warning/30 bg-warning/10 text-warning dark:text-warning"
                 : "border-border/60 bg-muted/20 text-muted-foreground hover:bg-muted/40"
             }`}
           >
             <span
-              className={`size-1.5 rounded-full ${hideCompleted ? "bg-amber-500" : "bg-muted-foreground/40"}`}
+              className={`size-1.5 rounded-full ${hideCompleted ? "bg-warning" : "bg-muted-foreground/40"}`}
             />
             <span>{hideCompleted ? "المكتملة مخفية" : "إخفاء المكتملة"}</span>
           </button>
@@ -463,12 +463,12 @@ export const TaskWorkspaceControlBar: React.FC<TaskWorkspaceControlBarProps> = (
               }}
               className={`inline-flex items-center gap-1.5 rounded-lg border px-2 py-1 text-xs font-medium ${
                 hideCompleted
-                  ? "border-amber-500/30 bg-warning/10 text-warning dark:text-warning"
+                  ? "border-warning/30 bg-warning/10 text-warning dark:text-warning"
                   : "border-border/60 bg-muted/20 text-muted-foreground"
               }`}
             >
               <span
-                className={`size-1.5 rounded-full ${hideCompleted ? "bg-amber-500" : "bg-muted-foreground/40"}`}
+                className={`size-1.5 rounded-full ${hideCompleted ? "bg-warning" : "bg-muted-foreground/40"}`}
               />
               <span>{hideCompleted ? "المكتملة مخفية" : "إخفاء المكتملة"}</span>
             </button>

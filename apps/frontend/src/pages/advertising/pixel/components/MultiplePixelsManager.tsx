@@ -83,16 +83,16 @@ export const MultiplePixelsManager: React.FC<MultiplePixelsManagerProps> = ({
               key={pixel.id}
               className={`p-3.5 sm:px-6 sm:py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors ${
                 pixel.isPrimary
-                  ? "bg-indigo-50/20 dark:bg-primary/10"
-                  : "hover:bg-gray-50/50 dark:hover:bg-muted"
+                  ? "bg-primary/20 dark:bg-primary/10"
+                  : "hover:hover:bg-muted dark:hover:bg-muted"
               }`}
             >
               <div className="flex items-start sm:items-center gap-3">
                 <div
                   className={`p-2 rounded-lg ${
                     pixel.isPrimary
-                      ? "bg-indigo-600 text-white"
-                      : "bg-gray-100 dark:bg-muted text-foreground dark:text-muted-foreground"
+                      ? "bg-primary text-white"
+                      : "bg-muted dark:bg-muted text-foreground dark:text-muted-foreground"
                   }`}
                 >
                   <SignalIcon className="w-4 h-4" />
@@ -112,8 +112,8 @@ export const MultiplePixelsManager: React.FC<MultiplePixelsManagerProps> = ({
                     <span
                       className={`text-[10px] px-2 py-0.5 rounded-full font-medium ${
                         pixel.isActive
-                          ? "bg-emerald-50 text-success dark:bg-success/40 dark:text-success border border-success/60 dark:border-success/60"
-                          : "bg-gray-100 text-foreground dark:bg-muted dark:text-muted-foreground"
+                          ? "bg-success/10 text-success dark:bg-success/40 dark:text-success border border-success/60 dark:border-success/60"
+                          : "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground"
                       }`}
                     >
                       {pixel.isActive ? "نشط" : "غير مفعل"}
@@ -130,7 +130,7 @@ export const MultiplePixelsManager: React.FC<MultiplePixelsManagerProps> = ({
                     <button
                       type="button"
                       onClick={() => handleCopy(pixel.pixelId)}
-                      className="text-gray-400 hover:text-foreground dark:hover:text-muted-foreground transition-colors p-0.5"
+                      className="text-muted-foreground hover:text-foreground dark:hover:text-muted-foreground transition-colors p-0.5"
                       title="نسخ المعرف"
                       aria-label="نسخ المعرف"
                     >

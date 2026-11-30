@@ -100,7 +100,7 @@ export const PixelSlideOver: React.FC<PixelSlideOverProps> = ({
         <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-5 space-y-4">
           <div>
             <label className="block text-xs font-bold text-foreground mb-1.5">
-              اسم البيكسل <span className="text-red-500">*</span>
+              اسم البيكسل <span className="text-destructive">*</span>
             </label>
             <input
               type="text"
@@ -116,7 +116,7 @@ export const PixelSlideOver: React.FC<PixelSlideOverProps> = ({
             <>
               <div>
                 <label className="block text-xs font-bold text-foreground mb-1.5">
-                  Pixel ID <span className="text-red-500">*</span>
+                  Pixel ID <span className="text-destructive">*</span>
                 </label>
                 <input
                   type="text"
@@ -167,7 +167,7 @@ export const PixelSlideOver: React.FC<PixelSlideOverProps> = ({
           ) : (
             <div>
               <label className="block text-xs font-bold text-foreground mb-1.5">
-                حساب الأعمال (Business Account) <span className="text-red-500">*</span>
+                حساب الأعمال (Business Account) <span className="text-destructive">*</span>
               </label>
               {isLoadingBusinesses ? (
                 <div className="flex items-center gap-2 text-xs text-muted-foreground py-2">

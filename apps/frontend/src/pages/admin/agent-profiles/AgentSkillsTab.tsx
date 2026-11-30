@@ -39,8 +39,8 @@ function ToolChip({ name }: { name: string }) {
       className={cn(
         "inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-mono border",
         isWrite
-          ? "bg-amber-500/10 border-warning/20 text-warning dark:text-warning"
-          : "bg-blue-500/10 border-primary/20 text-primary dark:text-primary"
+          ? "bg-warning/10 border-warning/20 text-warning dark:text-warning"
+          : "bg-primary/10 border-primary/20 text-primary dark:text-primary"
       )}
     >
       {name}

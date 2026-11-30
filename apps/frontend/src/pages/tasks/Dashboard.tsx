@@ -75,20 +75,20 @@ const formatPrice = (price: number) => {
 
 const getStatusColor = (status: string) => {
   switch (status.toUpperCase()) {
-    case 'PENDING': return 'bg-yellow-100 dark:bg-warning/30 text-warning dark:text-warning';
-    case 'IN_PROGRESS': return 'bg-blue-100 dark:bg-primary/30 text-primary dark:text-primary';
-    case 'COMPLETED': return 'bg-green-100 dark:bg-success/30 text-success dark:text-success';
-    case 'CANCELLED': return 'bg-red-100 dark:bg-destructive/30 text-destructive dark:text-destructive';
+    case 'PENDING': return 'bg-warning/10 text-warning dark:text-warning';
+    case 'IN_PROGRESS': return 'bg-primary/10 text-primary dark:text-primary';
+    case 'COMPLETED': return 'bg-success/10 text-success dark:text-success';
+    case 'CANCELLED': return 'bg-destructive/10 text-destructive dark:text-destructive';
     default: return 'bg-muted text-foreground dark:text-muted-foreground';
   }
 };
 
 const getPriorityColor = (priority: string) => {
   switch (priority.toUpperCase()) {
-    case 'URGENT': return 'bg-red-100 dark:bg-destructive/30 text-destructive dark:text-destructive';
-    case 'HIGH': return 'bg-orange-100 dark:bg-warning/30 text-warning dark:text-warning';
-    case 'MEDIUM': return 'bg-yellow-100 dark:bg-warning/30 text-warning dark:text-warning';
-    case 'LOW': return 'bg-green-100 dark:bg-success/30 text-success dark:text-success';
+    case 'URGENT': return 'bg-destructive/10 text-destructive dark:text-destructive';
+    case 'HIGH': return 'bg-warning/10 text-warning dark:text-warning';
+    case 'MEDIUM': return 'bg-warning/10 text-warning dark:text-warning';
+    case 'LOW': return 'bg-success/10 text-success dark:text-success';
     default: return 'bg-muted text-foreground dark:text-muted-foreground';
   }
 };
@@ -231,7 +231,7 @@ const Dashboard: React.FC = () => {
               <p className="text-sm font-medium text-foreground dark:text-muted-foreground">إجمالي المهام</p>
               <p className="text-3xl font-bold text-foreground">{stats.tasks.totalTasks}</p>
             </div>
-            <div className="bg-indigo-100 rounded-full p-3">
+            <div className="bg-primary rounded-full p-3">
               <ClipboardDocumentListIcon className="h-8 w-8 text-primary" />
             </div>
           </div>
@@ -248,7 +248,7 @@ const Dashboard: React.FC = () => {
               <p className="text-sm font-medium text-foreground">المهام المتأخرة</p>
               <p className="text-3xl font-bold text-destructive">{stats.tasks.overdueTasks}</p>
             </div>
-            <div className="bg-red-100 rounded-full p-3">
+            <div className="bg-destructive rounded-full p-3">
               <ExclamationTriangleIcon className="h-8 w-8 text-destructive" />
             </div>
           </div>
@@ -265,7 +265,7 @@ const Dashboard: React.FC = () => {
               <p className="text-sm font-medium text-foreground">معدل الإنجاز</p>
               <p className="text-3xl font-bold text-success">{stats.tasks.completionRate}%</p>
             </div>
-            <div className="bg-green-100 rounded-full p-3">
+            <div className="bg-success rounded-full p-3">
               <CheckCircleIcon className="h-8 w-8 text-success" />
             </div>
           </div>
@@ -282,7 +282,7 @@ const Dashboard: React.FC = () => {
               <p className="text-sm font-medium text-foreground">إجمالي المشاريع</p>
               <p className="text-3xl font-bold text-foreground">{stats.projects.totalProjects}</p>
             </div>
-            <div className="bg-purple-100 rounded-full p-3">
+            <div className="bg-primary rounded-full p-3">
               <FolderIcon className="h-8 w-8 text-primary" />
             </div>
           </div>
@@ -304,48 +304,48 @@ const Dashboard: React.FC = () => {
           <div className="space-y-4">
             <div>
               <div className="flex justify-between text-sm mb-1">
-                <span className="text-gray-600 dark:text-muted-foreground">في الانتظار</span>
+                <span className="text-foreground dark:text-muted-foreground">في الانتظار</span>
                 <span className="font-semibold">{stats.tasks.tasksByStatus.pending}</span>
               </div>
               <div className="w-full bg-muted dark:bg-muted rounded-full h-2">
                 <div
-                  className="bg-yellow-500 h-2 rounded-full"
+                  className="bg-warning h-2 rounded-full"
                   style={{ width: `${(stats.tasks.tasksByStatus.pending / stats.tasks.totalTasks) * 100}%` }}
                 ></div>
               </div>
             </div>
             <div>
               <div className="flex justify-between text-sm mb-1">
-                <span className="text-gray-600">قيد التنفيذ</span>
+                <span className="text-foreground">قيد التنفيذ</span>
                 <span className="font-semibold">{stats.tasks.tasksByStatus.inProgress}</span>
               </div>
               <div className="w-full bg-muted dark:bg-muted rounded-full h-2">
                 <div
-                  className="bg-blue-500 h-2 rounded-full"
+                  className="bg-primary h-2 rounded-full"
                   style={{ width: `${(stats.tasks.tasksByStatus.inProgress / stats.tasks.totalTasks) * 100}%` }}
                 ></div>
               </div>
             </div>
             <div>
               <div className="flex justify-between text-sm mb-1">
-                <span className="text-gray-600">مكتمل</span>
+                <span className="text-foreground">مكتمل</span>
                 <span className="font-semibold">{stats.tasks.tasksByStatus.completed}</span>
               </div>
               <div className="w-full bg-muted dark:bg-muted rounded-full h-2">
                 <div
-                  className="bg-green-500 h-2 rounded-full"
+                  className="bg-success h-2 rounded-full"
                   style={{ width: `${(stats.tasks.tasksByStatus.completed / stats.tasks.totalTasks) * 100}%` }}
                 ></div>
               </div>
             </div>
             <div>
               <div className="flex justify-between text-sm mb-1">
-                <span className="text-gray-600">ملغي</span>
+                <span className="text-foreground">ملغي</span>
                 <span className="font-semibold">{stats.tasks.tasksByStatus.cancelled}</span>
               </div>
               <div className="w-full bg-muted dark:bg-muted rounded-full h-2">
                 <div
-                  className="bg-red-500 h-2 rounded-full"
+                  className="bg-destructive h-2 rounded-full"
                   style={{ width: `${(stats.tasks.tasksByStatus.cancelled / stats.tasks.totalTasks) * 100}%` }}
                 ></div>
               </div>
@@ -362,48 +362,48 @@ const Dashboard: React.FC = () => {
           <div className="space-y-4">
             <div>
               <div className="flex justify-between text-sm mb-1">
-                <span className="text-gray-600">عاجل</span>
+                <span className="text-foreground">عاجل</span>
                 <span className="font-semibold">{stats.tasks.tasksByPriority.urgent}</span>
               </div>
               <div className="w-full bg-muted dark:bg-muted rounded-full h-2">
                 <div
-                  className="bg-red-500 h-2 rounded-full"
+                  className="bg-destructive h-2 rounded-full"
                   style={{ width: `${(stats.tasks.tasksByPriority.urgent / stats.tasks.totalTasks) * 100}%` }}
                 ></div>
               </div>
             </div>
             <div>
               <div className="flex justify-between text-sm mb-1">
-                <span className="text-gray-600">عالي</span>
+                <span className="text-foreground">عالي</span>
                 <span className="font-semibold">{stats.tasks.tasksByPriority.high}</span>
               </div>
               <div className="w-full bg-muted dark:bg-muted rounded-full h-2">
                 <div
-                  className="bg-orange-500 h-2 rounded-full"
+                  className="bg-warning h-2 rounded-full"
                   style={{ width: `${(stats.tasks.tasksByPriority.high / stats.tasks.totalTasks) * 100}%` }}
                 ></div>
               </div>
             </div>
             <div>
               <div className="flex justify-between text-sm mb-1">
-                <span className="text-gray-600">متوسط</span>
+                <span className="text-foreground">متوسط</span>
                 <span className="font-semibold">{stats.tasks.tasksByPriority.medium}</span>
               </div>
               <div className="w-full bg-muted dark:bg-muted rounded-full h-2">
                 <div
-                  className="bg-yellow-500 h-2 rounded-full"
+                  className="bg-warning h-2 rounded-full"
                   style={{ width: `${(stats.tasks.tasksByPriority.medium / stats.tasks.totalTasks) * 100}%` }}
                 ></div>
               </div>
             </div>
             <div>
               <div className="flex justify-between text-sm mb-1">
-                <span className="text-gray-600">منخفض</span>
+                <span className="text-foreground">منخفض</span>
                 <span className="font-semibold">{stats.tasks.tasksByPriority.low}</span>
               </div>
               <div className="w-full bg-muted dark:bg-muted rounded-full h-2">
                 <div
-                  className="bg-green-500 h-2 rounded-full"
+                  className="bg-success h-2 rounded-full"
                   style={{ width: `${(stats.tasks.tasksByPriority.low / stats.tasks.totalTasks) * 100}%` }}
                 ></div>
               </div>
@@ -421,19 +421,19 @@ const Dashboard: React.FC = () => {
             حالة المشاريع
           </h3>
           <div className="grid grid-cols-2 gap-4">
-            <div className="bg-green-50 dark:bg-success/20 p-4 rounded-lg">
+            <div className="bg-success/10 dark:bg-success/20 p-4 rounded-lg">
               <p className="text-sm text-foreground dark:text-muted-foreground">نشط</p>
               <p className="text-2xl font-bold text-success dark:text-success">{stats.projects.activeProjects}</p>
             </div>
-            <div className="bg-blue-50 dark:bg-primary/20 p-4 rounded-lg">
+            <div className="bg-primary/10 dark:bg-primary/20 p-4 rounded-lg">
               <p className="text-sm text-foreground dark:text-muted-foreground">مكتمل</p>
               <p className="text-2xl font-bold text-primary dark:text-primary">{stats.projects.completedProjects}</p>
             </div>
-            <div className="bg-yellow-50 dark:bg-warning/20 p-4 rounded-lg">
+            <div className="bg-warning/10 dark:bg-warning/20 p-4 rounded-lg">
               <p className="text-sm text-foreground dark:text-muted-foreground">تخطيط</p>
               <p className="text-2xl font-bold text-warning dark:text-warning">{stats.projects.planningProjects}</p>
             </div>
-            <div className="bg-gray-50 dark:bg-muted p-4 rounded-lg">
+            <div className="bg-muted dark:bg-muted p-4 rounded-lg">
               <p className="text-sm text-foreground dark:text-muted-foreground">متوقف</p>
               <p className="text-2xl font-bold text-foreground dark:text-muted-foreground">{stats.projects.onHoldProjects}</p>
             </div>
@@ -453,15 +453,15 @@ const Dashboard: React.FC = () => {
             نظرة عامة على الميزانية
           </h3>
           <div className="space-y-4">
-            <div className="bg-blue-50 dark:bg-primary/20 p-4 rounded-lg">
+            <div className="bg-primary/10 dark:bg-primary/20 p-4 rounded-lg">
               <p className="text-sm text-foreground dark:text-muted-foreground">إجمالي الميزانية</p>
               <p className="text-2xl font-bold text-primary dark:text-primary">{formatPrice(stats.projects.totalBudget)}</p>
             </div>
-            <div className="bg-orange-50 dark:bg-warning/20 p-4 rounded-lg">
+            <div className="bg-warning/10 dark:bg-warning/20 p-4 rounded-lg">
               <p className="text-sm text-foreground dark:text-muted-foreground">المنفق</p>
               <p className="text-2xl font-bold text-warning dark:text-warning">{formatPrice(stats.projects.totalSpent)}</p>
             </div>
-            <div className="bg-green-50 dark:bg-success/20 p-4 rounded-lg">
+            <div className="bg-success/10 dark:bg-success/20 p-4 rounded-lg">
               <p className="text-sm text-foreground dark:text-muted-foreground">المتبقي</p>
               <p className="text-2xl font-bold text-success dark:text-success">
                 {formatPrice(stats.projects.totalBudget - stats.projects.totalSpent)}
@@ -481,7 +481,7 @@ const Dashboard: React.FC = () => {
         </div>
         <div className="overflow-x-auto">
           <table className="min-w-full divide-y divide-border dark:divide-border">
-            <thead className="bg-gray-50 dark:bg-muted">
+            <thead className="bg-muted dark:bg-muted">
               <tr>
                 <th className="px-6 py-3 text-right text-xs font-medium text-muted-foreground uppercase">المهمة</th>
                 <th className="px-6 py-3 text-right text-xs font-medium text-muted-foreground uppercase">المشروع</th>

@@ -26,7 +26,7 @@ export const ConversionToolHeader: React.FC<ConversionToolHeaderProps> = ({
           <ArrowRight className="h-4 w-4" />
           {t("storeConversionSettings.backToTools")}
         </button>
-        <span className="text-gray-300 dark:text-foreground">/</span>
+        <span className="text-muted-foreground dark:text-foreground">/</span>
         <span className="font-black text-foreground">{toolLabel}</span>
       </div>
       {storePreviewUrl ? (

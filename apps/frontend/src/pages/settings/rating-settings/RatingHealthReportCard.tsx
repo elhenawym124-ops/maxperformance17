@@ -116,7 +116,7 @@ export const RatingHealthReportCard: React.FC<RatingHealthReportCardProps> = ({
         </div>
 
         <div className="flex items-center gap-2">
-          <span className="text-emerald-600 dark:text-success font-medium">
+          <span className="text-success dark:text-success font-medium">
             الأخطاء المسجلة: {healthData?.failureCount ?? 0} (سليم)
           </span>
         </div>

@@ -207,7 +207,7 @@ export default function FormsBuilderPage() {
                     <td className="py-2.5 px-3 text-center font-mono tabular-nums font-bold text-foreground">{subs}</td>
                     <td className="py-2.5 px-3 text-center font-mono tabular-nums text-primary dark:text-primary">{conv}%</td>
                     <td className="py-2.5 px-3 text-center">
-                      <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium border ${form.isActive ? "bg-emerald-500/10 text-success dark:text-success border-success/20" : "bg-muted text-muted-foreground border-border"}`}>
+                      <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium border ${form.isActive ? "bg-success/10 text-success dark:text-success border-success/20" : "bg-muted text-muted-foreground border-border"}`}>
                         {form.isActive ? "نشط" : "معطل"}
                       </span>
                     </td>

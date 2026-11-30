@@ -362,7 +362,7 @@ export const PickupsPage: React.FC = () => {
       <div className="bg-white dark:bg-muted border border-border dark:border-border rounded-xl overflow-hidden shadow-sm">
         <div className="overflow-x-auto">
           <table className="w-full text-right text-sm">
-            <thead className="bg-slate-50 dark:bg-muted border-b border-border dark:border-border text-xs text-muted-foreground font-semibold">
+            <thead className="bg-muted dark:bg-muted border-b border-border dark:border-border text-xs text-muted-foreground font-semibold">
               <tr>
                 <th className="px-4 py-3">{isEn ? 'Pickup #' : 'رقم الطلب'}</th>
                 <th className="px-4 py-3">{isEn ? 'Contact' : 'مسؤول الاستلام'}</th>
@@ -397,7 +397,7 @@ export const PickupsPage: React.FC = () => {
                   const isFinished = p.status === 'COMPLETED' || p.status === 'CANCELLED';
 
                   return (
-                    <tr key={p.id} className="hover:bg-slate-50/70 dark:hover:bg-muted transition">
+                    <tr key={p.id} className="hover:hover:bg-muted dark:hover:bg-muted transition">
                       <td className="px-4 py-3 font-mono font-bold text-primary dark:text-primary">
                         <button
                           onClick={() => setSelectedPickup(p)}
@@ -418,12 +418,12 @@ export const PickupsPage: React.FC = () => {
                       </td>
                       <td className="px-4 py-3 whitespace-nowrap text-xs text-foreground dark:text-muted-foreground">
                         <div>{formatDate(p.scheduledDate)}</div>
-                        {p.timeSlot && <div className="text-slate-400 text-[11px]">{p.timeSlot}</div>}
+                        {p.timeSlot && <div className="text-muted-foreground text-[11px]">{p.timeSlot}</div>}
                       </td>
                       <td className="px-4 py-3 text-center tabular-nums">
                         <span className="font-semibold text-foreground dark:text-muted-foreground">{p.expectedParcels}</span>
-                        <span className="text-slate-400"> / </span>
-                        <span className="text-emerald-600 dark:text-success font-bold">{p.actualParcels ?? '—'}</span>
+                        <span className="text-muted-foreground"> / </span>
+                        <span className="text-success dark:text-success font-bold">{p.actualParcels ?? '—'}</span>
                       </td>
                       <td className="px-4 py-3 text-xs">
                         {p.assignedCourier ? (
@@ -431,7 +431,7 @@ export const PickupsPage: React.FC = () => {
                             {p.assignedCourier.name}
                           </div>
                         ) : (
-                          <span className="text-slate-400">—</span>
+                          <span className="text-muted-foreground">—</span>
                         )}
                       </td>
                       <td className="px-4 py-3">
@@ -546,7 +546,7 @@ export const PickupsPage: React.FC = () => {
               </div>
               <button
                 onClick={() => setShowCreateModal(false)}
-                className="text-slate-400 hover:text-foreground dark:hover:text-muted-foreground"
+                className="text-muted-foreground hover:text-foreground dark:hover:text-muted-foreground"
               >
                 ✕
               </button>
@@ -908,7 +908,7 @@ export const PickupsPage: React.FC = () => {
                 </div>
                 <button
                   onClick={() => setSelectedPickup(null)}
-                  className="text-slate-400 hover:text-foreground dark:hover:text-muted-foreground text-lg font-bold"
+                  className="text-muted-foreground hover:text-foreground dark:hover:text-muted-foreground text-lg font-bold"
                 >
                   ✕
                 </button>
@@ -927,7 +927,7 @@ export const PickupsPage: React.FC = () => {
                 <div className="flex items-start gap-2.5">
                   <UserCheck className="w-4 h-4 text-muted-foreground mt-0.5" />
                   <div>
-                    <div className="text-slate-500">مسؤول الاستلام</div>
+                    <div className="text-muted-foreground">مسؤول الاستلام</div>
                     <div className="font-semibold text-foreground dark:text-muted-foreground text-sm">
                       {selectedPickup.contactName}
                     </div>
@@ -938,23 +938,23 @@ export const PickupsPage: React.FC = () => {
                 <div className="flex items-start gap-2.5">
                   <MapPin className="w-4 h-4 text-muted-foreground mt-0.5" />
                   <div>
-                    <div className="text-slate-500">العنوان والمحافظة</div>
+                    <div className="text-muted-foreground">العنوان والمحافظة</div>
                     <div className="font-semibold text-foreground dark:text-muted-foreground">
                       {selectedPickup.governorate} {selectedPickup.city ? `- ${selectedPickup.city}` : ''}
                     </div>
-                    <div className="text-slate-600 dark:text-muted-foreground">{selectedPickup.pickupAddress}</div>
+                    <div className="text-foreground dark:text-muted-foreground">{selectedPickup.pickupAddress}</div>
                   </div>
                 </div>
 
                 <div className="flex items-start gap-2.5">
                   <Clock className="w-4 h-4 text-muted-foreground mt-0.5" />
                   <div>
-                    <div className="text-slate-500">الموعد المحدد</div>
+                    <div className="text-muted-foreground">الموعد المحدد</div>
                     <div className="font-semibold text-foreground dark:text-muted-foreground">
                       {formatDate(selectedPickup.scheduledDate)}
                     </div>
                     {selectedPickup.timeSlot && (
-                      <div className="text-slate-500">{selectedPickup.timeSlot}</div>
+                      <div className="text-muted-foreground">{selectedPickup.timeSlot}</div>
                     )}
                   </div>
                 </div>
@@ -962,7 +962,7 @@ export const PickupsPage: React.FC = () => {
                 <div className="flex items-start gap-2.5">
                   <Boxes className="w-4 h-4 text-muted-foreground mt-0.5" />
                   <div>
-                    <div className="text-slate-500">إحصاء الطرود</div>
+                    <div className="text-muted-foreground">إحصاء الطرود</div>
                     <div className="font-semibold text-foreground dark:text-muted-foreground">
                       متوقع: {selectedPickup.expectedParcels} | فعلي: {selectedPickup.actualParcels ?? 'لم يتم بعد'}
                     </div>
@@ -973,7 +973,7 @@ export const PickupsPage: React.FC = () => {
                   <div className="flex items-start gap-2.5">
                     <Building2 className="w-4 h-4 text-muted-foreground mt-0.5" />
                     <div>
-                      <div className="text-slate-500">فرع الاستلام / الهاَب</div>
+                      <div className="text-muted-foreground">فرع الاستلام / الهاَب</div>
                       <div className="font-semibold text-foreground dark:text-muted-foreground">
                         {selectedPickup.branch.name} ({selectedPickup.branch.code})
                       </div>

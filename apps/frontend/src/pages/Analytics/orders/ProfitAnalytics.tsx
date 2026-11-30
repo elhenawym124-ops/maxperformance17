@@ -78,10 +78,10 @@ const ProfitAnalytics: React.FC = () => {
   }, [range]);
 
   const cards = [
-    { title: "إجمالي الأرباح الإجمالية", val: formatPrice(stats?.grossProfit || 0), icon: DollarSign, color: "text-emerald-500", sub: "قبل احتساب تكاليف التشغيل" },
-    { title: "صافي الأرباح المحققة", val: formatPrice(stats?.netProfit || 0), icon: TrendingUp, color: "text-blue-500", sub: "صافي الربح الفعلي" },
+    { title: "إجمالي الأرباح الإجمالية", val: formatPrice(stats?.grossProfit || 0), icon: DollarSign, color: "text-success", sub: "قبل احتساب تكاليف التشغيل" },
+    { title: "صافي الأرباح المحققة", val: formatPrice(stats?.netProfit || 0), icon: TrendingUp, color: "text-primary", sub: "صافي الربح الفعلي" },
     { title: "هامش الربح الإجمالي", val: `${(stats?.profitMargin || 0).toFixed(1)}%`, icon: Percent, color: "text-primary", sub: "معدل العائد على الإيرادات" },
-    { title: "تكلفة البضاعة المباعة (COGS)", val: formatPrice(stats?.cogs || 0), icon: Layers, color: "text-amber-500", sub: "تكاليف الإنتاج والشراء" },
+    { title: "تكلفة البضاعة المباعة (COGS)", val: formatPrice(stats?.cogs || 0), icon: Layers, color: "text-warning", sub: "تكاليف الإنتاج والشراء" },
   ];
 
   return (
@@ -188,8 +188,8 @@ const ProfitAnalytics: React.FC = () => {
                     <td className="py-2.5 px-3.5 text-center">
                       <span className={`inline-block text-[10px] font-semibold px-2 py-0.5 rounded ${
                         cat.margin >= 40
-                          ? "bg-emerald-500/10 text-success dark:text-success border border-success/20"
-                          : "bg-blue-500/10 text-primary dark:text-primary border border-primary/20"
+                          ? "bg-success/10 text-success dark:text-success border border-success/20"
+                          : "bg-primary/10 text-primary dark:text-primary border border-primary/20"
                       }`}>
                         {cat.margin >= 40 ? "عائد مرتفع" : "عائد مستقر"}
                       </span>

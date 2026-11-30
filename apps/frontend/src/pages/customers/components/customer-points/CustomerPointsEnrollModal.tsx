@@ -38,7 +38,7 @@ export const CustomerPointsEnrollModal: React.FC<CustomerPointsEnrollModalProps>
           <button
             type="button"
             onClick={onClose}
-            className="text-gray-400 hover:text-foreground dark:hover:text-muted-foreground cursor-pointer"
+            className="text-muted-foreground hover:text-foreground dark:hover:text-muted-foreground cursor-pointer"
           >
             <X className="h-5 w-5" />
           </button>
@@ -97,7 +97,7 @@ export const CustomerPointsEnrollModal: React.FC<CustomerPointsEnrollModalProps>
           </div>
 
           {errorMessage && (
-            <p className="bg-red-50 text-destructive p-3 rounded-md text-sm border border-destructive dark:bg-destructive/20 dark:border-destructive/50">
+            <p className="bg-destructive/10 text-destructive p-3 rounded-md text-sm border border-destructive dark:bg-destructive/20 dark:border-destructive/50">
               {errorMessage}
             </p>
           )}

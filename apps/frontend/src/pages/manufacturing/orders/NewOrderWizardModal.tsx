@@ -558,7 +558,7 @@ export const NewOrderWizardModal: React.FC<NewOrderWizardModalProps> = ({
                           <div className="relative">
                             <label className="block text-xs font-bold text-foreground mb-1 flex items-center gap-1.5">
                               <Shirt className="w-3.5 h-3.5 text-muted-foreground" />
-                              <span>المنتج التام <span className="text-rose-500">*</span></span>
+                              <span>المنتج التام <span className="text-destructive">*</span></span>
                             </label>
                             <input
                               type="text"
@@ -631,7 +631,7 @@ export const NewOrderWizardModal: React.FC<NewOrderWizardModalProps> = ({
                           {/* BOM Selector */}
                           <div>
                             <label className="block text-xs font-bold text-foreground mb-1">
-                              قائمة المكونات (BOM) <span className="text-rose-500">*</span>
+                              قائمة المكونات (BOM) <span className="text-destructive">*</span>
                             </label>
                             <select
                               value={row.bomId}

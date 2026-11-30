@@ -57,7 +57,7 @@ export const CompanyCurrencySection: React.FC<CompanyCurrencySectionProps> = ({
           <span className="block text-sm font-medium text-foreground mb-2">
             معاينة العملة
           </span>
-          <div className="bg-gray-50 dark:bg-muted border border-border rounded-md p-3">
+          <div className="bg-muted dark:bg-muted border border-border rounded-md p-3">
             <p className="text-sm text-muted-foreground mb-1">
               مثال على عرض السعر:
             </p>

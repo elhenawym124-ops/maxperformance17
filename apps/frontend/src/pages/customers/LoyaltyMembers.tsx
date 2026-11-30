@@ -283,13 +283,13 @@ const LoyaltyMembers: React.FC = () => {
   const getStatusColor = (status: string) => {
     switch (status) {
       case "ACTIVE":
-        return "bg-green-100 text-success dark:bg-success/30 dark:text-success";
+        return "bg-success text-success dark:bg-success/30 dark:text-success";
       case "INACTIVE":
-        return "bg-gray-100 text-foreground dark:bg-muted dark:text-muted-foreground";
+        return "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground";
       case "SUSPENDED":
-        return "bg-red-100 text-destructive dark:bg-destructive/30 dark:text-destructive";
+        return "bg-destructive text-destructive dark:bg-destructive/30 dark:text-destructive";
       default:
-        return "bg-gray-100 text-foreground";
+        return "bg-muted text-foreground";
     }
   };
 
@@ -364,7 +364,7 @@ const LoyaltyMembers: React.FC = () => {
         ) : (
           <div className="overflow-x-auto">
             <table className="min-w-full divide-y divide-border dark:divide-border">
-              <thead className="bg-gray-50 dark:bg-muted">
+              <thead className="bg-muted dark:bg-muted">
                 <tr>
                   <th className="px-6 py-4 text-right text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                     العميل
@@ -575,16 +575,16 @@ const LoyaltyMembers: React.FC = () => {
                   <button
                     onClick={() => setAdjustmentPoints(prev => Math.abs(prev) * -1)}
                     className={`flex-1 flex justify-center items-center py-2.5 rounded-lg border transition-all ${adjustmentPoints < 0 
-                      ? 'bg-red-50 border-destructive text-destructive dark:bg-destructive/30' 
-                      : 'border-gray-300 text-foreground hover:bg-muted dark:border-border dark:text-muted-foreground dark:hover:bg-muted'}`}
+                      ? 'bg-destructive/10 border-destructive text-destructive dark:bg-destructive/30' 
+                      : 'border-border text-foreground hover:bg-muted dark:border-border dark:text-muted-foreground dark:hover:bg-muted'}`}
                   >
                     خصم نقاط
                   </button>
                   <button
                     onClick={() => setAdjustmentPoints(prev => Math.abs(prev))}
                     className={`flex-1 flex justify-center items-center py-2.5 rounded-lg border transition-all ${adjustmentPoints >= 0 
-                      ? 'bg-green-50 border-success text-success dark:bg-success/30' 
-                      : 'border-gray-300 text-foreground hover:bg-muted dark:border-border dark:text-muted-foreground dark:hover:bg-muted'}`}
+                      ? 'bg-success/10 border-success text-success dark:bg-success/30' 
+                      : 'border-border text-foreground hover:bg-muted dark:border-border dark:text-muted-foreground dark:hover:bg-muted'}`}
                   >
                     إضافة نقاط
                   </button>

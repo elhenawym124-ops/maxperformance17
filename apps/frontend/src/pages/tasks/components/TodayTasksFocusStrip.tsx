@@ -88,7 +88,7 @@ export const TodayTasksFocusStrip: React.FC<TodayTasksFocusStripProps> = ({
                 variant="outline"
                 className={`rounded-full px-2 py-0 text-[10px] font-semibold tabular-nums font-mono ${
                   allDone
-                    ? "border-emerald-500/20 bg-success/10 text-success dark:text-success"
+                    ? "border-success/20 bg-success/10 text-success dark:text-success"
                     : "border-primary/25 bg-primary/10 text-primary"
                 }`}
               >
@@ -141,7 +141,7 @@ export const TodayTasksFocusStrip: React.FC<TodayTasksFocusStripProps> = ({
                 isDone
                   ? "border-border/40 bg-muted/30 opacity-70"
                   : isOverdue
-                  ? "border-rose-500/25 bg-destructive/[0.03] hover:border-destructive/40"
+                  ? "border-destructive/25 bg-destructive/[0.03] hover:border-destructive/40"
                   : "border-border/60 bg-card hover:border-primary/30 hover:bg-card/90"
               }`}
             >

@@ -730,7 +730,7 @@ export const EditSampleModal: React.FC<EditSampleModalProps> = ({
                 <div ref={productDropdownRef} className="relative md:col-span-2">
                   <label className="block text-xs font-medium text-foreground mb-1.5 flex items-center gap-1.5">
                     <Shirt className="w-3.5 h-3.5 text-muted-foreground" />
-                    <span>المنتج التام (الأساسي) <span className="text-rose-500">*</span></span>
+                    <span>المنتج التام (الأساسي) <span className="text-destructive">*</span></span>
                   </label>
                   <div className="relative">
                     <input
@@ -874,7 +874,7 @@ export const EditSampleModal: React.FC<EditSampleModalProps> = ({
                             {/* Product Combobox */}
                             <div className="sm:col-span-5 relative">
                               <label className="block text-[11px] font-semibold text-foreground mb-1">
-                                المنتج #{idx + 1} <span className="text-rose-500">*</span>
+                                المنتج #{idx + 1} <span className="text-destructive">*</span>
                               </label>
                               <div className="relative">
                                 <input

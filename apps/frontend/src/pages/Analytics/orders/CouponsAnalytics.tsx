@@ -64,9 +64,9 @@ const CouponsAnalytics: React.FC = () => {
   }, [totalRevenue, totalDiscounts]);
 
   const cards = [
-    { title: "إجمالي الخصومات الممنوحة", val: formatPrice(totalDiscounts), icon: Percent, color: "text-rose-500", sub: `موزعة على ${coupons.length} كوبون نشط` },
-    { title: "الطلبيات المستخدمة لكوبونات", val: totalCouponOrders.toLocaleString("en-US"), icon: Ticket, color: "text-blue-500", sub: `متوسط الخصم للطلب: ${totalCouponOrders > 0 ? formatPrice(totalDiscounts / totalCouponOrders) : formatPrice(0)}` },
-    { title: "الإيرادات الناتجة عن الكوبونات", val: formatPrice(totalRevenue), icon: DollarSign, color: "text-emerald-500", sub: "مبيعات محققة بفضل العروض" },
+    { title: "إجمالي الخصومات الممنوحة", val: formatPrice(totalDiscounts), icon: Percent, color: "text-destructive", sub: `موزعة على ${coupons.length} كوبون نشط` },
+    { title: "الطلبيات المستخدمة لكوبونات", val: totalCouponOrders.toLocaleString("en-US"), icon: Ticket, color: "text-primary", sub: `متوسط الخصم للطلب: ${totalCouponOrders > 0 ? formatPrice(totalDiscounts / totalCouponOrders) : formatPrice(0)}` },
+    { title: "الإيرادات الناتجة عن الكوبونات", val: formatPrice(totalRevenue), icon: DollarSign, color: "text-success", sub: "مبيعات محققة بفضل العروض" },
     { title: "العائد الاستثماري (ROI)", val: `${roi}%`, icon: TrendingUp, color: "text-primary", sub: "معدل العائد لكل جنيه خصم" },
   ];
 

@@ -214,7 +214,7 @@ export const BulkOrdersImportModal: React.FC<BulkOrdersImportModalProps> = ({
                   <button
                     type="button"
                     onClick={handleReset}
-                    className="text-rose-600 hover:underline"
+                    className="text-destructive hover:underline"
                   >
                     {isEn ? 'Remove' : 'إزالة'}
                   </button>
@@ -259,7 +259,7 @@ export const BulkOrdersImportModal: React.FC<BulkOrdersImportModalProps> = ({
 
                   <div className="border border-border dark:border-border rounded-xl overflow-hidden max-h-48 overflow-y-auto">
                     <table className="w-full text-right rtl:text-right ltr:text-left text-xs">
-                      <thead className="bg-slate-100 dark:bg-muted text-foreground dark:text-muted-foreground sticky top-0">
+                      <thead className="bg-muted dark:bg-muted text-foreground dark:text-muted-foreground sticky top-0">
                         <tr>
                           <th className="px-3 py-2"># الصف</th>
                           <th className="px-3 py-2">رقم الطلب/المرجع</th>
@@ -269,7 +269,7 @@ export const BulkOrdersImportModal: React.FC<BulkOrdersImportModalProps> = ({
                       </thead>
                       <tbody className="divide-y divide-border dark:divide-border">
                         {result.failed.map((f, idx) => (
-                          <tr key={idx} className="hover:bg-slate-50 dark:hover:bg-muted">
+                          <tr key={idx} className="hover:hover:bg-muted dark:hover:bg-muted">
                             <td className="px-3 py-2 font-mono font-bold text-foreground dark:text-muted-foreground">{f.row}</td>
                             <td className="px-3 py-2 font-mono text-foreground dark:text-muted-foreground">
                               {f.orderNumber || f.clientReference || '—'}

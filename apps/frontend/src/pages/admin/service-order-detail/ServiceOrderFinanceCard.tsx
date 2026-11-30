@@ -34,7 +34,7 @@ export const ServiceOrderFinanceCard: React.FC<ServiceOrderFinanceCardProps> = (
       {/* Financial Summary */}
       <div className="space-y-2 text-xs">
         <div className="flex justify-between items-center p-2 rounded-xl bg-muted dark:bg-muted">
-          <span className="text-gray-500">السعر الإجمالي:</span>
+          <span className="text-muted-foreground">السعر الإجمالي:</span>
           <span className="font-bold text-foreground tabular-nums">
             {order.payment?.totalAmount || 0} ج.م
           </span>

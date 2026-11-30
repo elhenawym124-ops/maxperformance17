@@ -55,37 +55,37 @@ const AutoDiscountAnalytics: React.FC = () => {
       label: "عملاء عندهم كوبون خصم",
       value: data?.appliedCustomers ?? 0,
       icon: Users,
-      color: "text-emerald-600 bg-success dark:text-success dark:bg-success/40",
+      color: "text-success bg-success dark:text-success dark:bg-success/40",
     },
     {
       label: "كوبونات متاحة",
       value: data?.activeVouchers ?? 0,
       icon: BadgePercent,
-      color: "text-amber-600 bg-warning dark:text-warning dark:bg-warning/40",
+      color: "text-warning bg-warning dark:text-warning dark:bg-warning/40",
     },
     {
       label: "كوبونات مستخدمة",
       value: data?.usedVouchers ?? 0,
       icon: CheckCircle2,
-      color: "text-blue-600 bg-primary dark:text-primary dark:bg-primary/40",
+      color: "text-primary bg-primary dark:text-primary dark:bg-primary/40",
     },
     {
       label: "اتحولت كاش باك",
       value: data?.convertedVouchers ?? 0,
       icon: RefreshCcw,
-      color: "text-purple-600 bg-primary dark:text-primary dark:bg-primary/40",
+      color: "text-primary bg-primary dark:text-primary dark:bg-primary/40",
     },
     {
       label: "كوبونات منتهية",
       value: data?.expiredVouchers ?? 0,
       icon: Clock,
-      color: "text-gray-600 bg-muted dark:text-muted-foreground dark:bg-muted",
+      color: "text-foreground bg-muted dark:text-muted-foreground dark:bg-muted",
     },
     {
       label: "أوردرات مستلمة مستنية كوبون",
       value: data?.waitingForDelivery ?? 0,
       icon: FileClock,
-      color: "text-orange-600 bg-warning dark:text-warning dark:bg-warning/40",
+      color: "text-warning bg-warning dark:text-warning dark:bg-warning/40",
     },
   ];
 

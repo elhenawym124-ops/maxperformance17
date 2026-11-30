@@ -143,7 +143,7 @@ export const QuickCustomerModal: React.FC<QuickCustomerModalProps> = ({ isOpen, 
             <div
               className={`p-3 rounded-lg text-xs flex flex-col gap-2 ${
                 isDuplicate
-                  ? 'bg-amber-500/10 border border-warning/20 text-warning dark:text-warning'
+                  ? 'bg-warning/10 border border-warning/20 text-warning dark:text-warning'
                   : 'bg-destructive/10 border border-destructive/20 text-destructive'
               }`}
             >

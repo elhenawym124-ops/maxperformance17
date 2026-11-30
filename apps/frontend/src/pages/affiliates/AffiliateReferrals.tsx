@@ -311,8 +311,8 @@ export default function AffiliateReferrals() {
                         <span
                           className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-mono border ${
                             referral.converted
-                              ? "bg-emerald-500/10 text-success border-success/20"
-                              : "bg-amber-500/10 text-warning border-warning/20"
+                              ? "bg-success/10 text-success border-success/20"
+                              : "bg-warning/10 text-warning border-warning/20"
                           }`}
                         >
                           {referral.converted ? "تم التحويل" : "قيد المتابعة"}

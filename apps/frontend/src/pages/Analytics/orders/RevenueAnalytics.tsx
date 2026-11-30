@@ -72,9 +72,9 @@ const RevenueAnalytics: React.FC = () => {
   }, [range]);
 
   const cards = [
-    { title: "إجمالي الإيرادات (Gross)", val: formatPrice(stats?.grossRevenue || 0), icon: DollarSign, color: "text-emerald-500", sub: "قبل احتساب أي استرجاعات" },
-    { title: "صافي الإيرادات (Net)", val: formatPrice(stats?.netRevenue || 0), icon: TrendingUp, color: "text-blue-500", sub: "بعد خصم المرتجعات" },
-    { title: "المرتجعات والتعويضات", val: formatPrice(stats?.refunds || 0), icon: RotateCcw, color: "text-rose-500", sub: "شحنات مسترجعة تم تسويتها", alert: (stats?.refunds || 0) > 0 },
+    { title: "إجمالي الإيرادات (Gross)", val: formatPrice(stats?.grossRevenue || 0), icon: DollarSign, color: "text-success", sub: "قبل احتساب أي استرجاعات" },
+    { title: "صافي الإيرادات (Net)", val: formatPrice(stats?.netRevenue || 0), icon: TrendingUp, color: "text-primary", sub: "بعد خصم المرتجعات" },
+    { title: "المرتجعات والتعويضات", val: formatPrice(stats?.refunds || 0), icon: RotateCcw, color: "text-destructive", sub: "شحنات مسترجعة تم تسويتها", alert: (stats?.refunds || 0) > 0 },
     { title: "متوسط قيمة الطلب (AOV)", val: formatPrice(stats?.averageOrderValue || 0), icon: ShoppingBag, color: "text-primary", sub: `معدل النمو: +${stats?.revenueGrowth || 0}%` },
   ];
 
@@ -107,7 +107,7 @@ const RevenueAnalytics: React.FC = () => {
               <div className="flex items-center justify-between text-xs text-muted-foreground mb-1">
                 <span>{c.title}</span><c.icon className={`h-3.5 w-3.5 ${c.color}`} />
               </div>
-              <div className={`text-xl font-bold font-mono tabular-nums ${c.alert ? "text-rose-600 dark:text-destructive" : "text-foreground"}`}>
+              <div className={`text-xl font-bold font-mono tabular-nums ${c.alert ? "text-destructive dark:text-destructive" : "text-foreground"}`}>
                 {loading ? "..." : c.val}
               </div>
               <div className="text-[11px] text-muted-foreground mt-0.5 truncate">{c.sub}</div>

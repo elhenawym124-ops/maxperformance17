@@ -356,7 +356,7 @@ export default function EducationBranchesPage() {
                         title={branch.isActive ? (isEn ? "Deactivate" : "تعطيل الفرع") : (isEn ? "Activate" : "تفعيل الفرع")}
                         className={`p-1.5 rounded-lg transition-colors min-h-[38px] min-w-[38px] flex items-center justify-center ${
                           branch.isActive
-                            ? "text-emerald-600 hover:bg-success/10"
+                            ? "text-success hover:bg-success/10"
                             : "text-muted-foreground hover:bg-muted"
                         }`}
                       >

@@ -76,10 +76,10 @@ const CategoriesAnalytics: React.FC = () => {
   }, [categories]);
 
   const cards = [
-    { title: "إجمالي إيرادات التصنيفات", val: formatPrice(totalRevenue), icon: DollarSign, color: "text-emerald-500", sub: `موزعة على ${categories.length} تصنيف` },
-    { title: "إجمالي الطلبيات", val: totalOrders.toLocaleString("en-US"), icon: ShoppingBag, color: "text-blue-500", sub: `متوسط الطلب: ${totalOrders > 0 ? formatPrice(totalRevenue / totalOrders) : formatPrice(0)}` },
+    { title: "إجمالي إيرادات التصنيفات", val: formatPrice(totalRevenue), icon: DollarSign, color: "text-success", sub: `موزعة على ${categories.length} تصنيف` },
+    { title: "إجمالي الطلبيات", val: totalOrders.toLocaleString("en-US"), icon: ShoppingBag, color: "text-primary", sub: `متوسط الطلب: ${totalOrders > 0 ? formatPrice(totalRevenue / totalOrders) : formatPrice(0)}` },
     { title: "التصنيف الأكثر مبيعاً", val: topCategory?.name || "—", icon: TrendingUp, color: "text-primary", sub: topCategory ? formatPrice(topCategory.revenue) : "لا توجد بيانات" },
-    { title: "متوسط إيراد التصنيف", val: categories.length > 0 ? formatPrice(totalRevenue / categories.length) : formatPrice(0), icon: Layers, color: "text-indigo-500", sub: "معدل العائد لكل فئة" },
+    { title: "متوسط إيراد التصنيف", val: categories.length > 0 ? formatPrice(totalRevenue / categories.length) : formatPrice(0), icon: Layers, color: "text-primary", sub: "معدل العائد لكل فئة" },
   ];
 
   return (

@@ -71,19 +71,19 @@ const AffiliateOrders: React.FC = () => {
     const statusMap: Record<string, { label: string; badgeClass: string }> = {
       PENDING: {
         label: "معلق",
-        badgeClass: "bg-amber-500/10 text-warning dark:text-warning border-warning/20",
+        badgeClass: "bg-warning/10 text-warning dark:text-warning border-warning/20",
       },
       CONFIRMED: {
         label: "مؤكد",
-        badgeClass: "bg-blue-500/10 text-primary dark:text-primary border-primary/20",
+        badgeClass: "bg-primary/10 text-primary dark:text-primary border-primary/20",
       },
       DELIVERED: {
         label: "تم التسليم",
-        badgeClass: "bg-emerald-500/10 text-success dark:text-success border-success/20",
+        badgeClass: "bg-success/10 text-success dark:text-success border-success/20",
       },
       CANCELLED: {
         label: "ملغي",
-        badgeClass: "bg-rose-500/10 text-destructive dark:text-destructive border-destructive/20",
+        badgeClass: "bg-destructive/10 text-destructive dark:text-destructive border-destructive/20",
       },
     };
     const info = statusMap[status] || {
@@ -103,11 +103,11 @@ const AffiliateOrders: React.FC = () => {
     const sourceMap: Record<string, { label: string; badgeClass: string }> = {
       AFFILIATE_REFERRAL: {
         label: "رابط إحالة",
-        badgeClass: "bg-purple-500/10 text-primary dark:text-primary border-primary/20",
+        badgeClass: "bg-primary/10 text-primary dark:text-primary border-primary/20",
       },
       AFFILIATE_DIRECT: {
         label: "طلب مسوق مباشر",
-        badgeClass: "bg-indigo-500/10 text-primary border-primary/20",
+        badgeClass: "bg-primary/10 text-primary border-primary/20",
       },
       REGULAR: {
         label: "طلب عادي",

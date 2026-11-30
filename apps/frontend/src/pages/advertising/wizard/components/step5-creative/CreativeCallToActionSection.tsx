@@ -30,8 +30,8 @@ export const CreativeCallToActionSection: React.FC<CreativeCallToActionSectionPr
               onClick={() => handleChange("callToAction", cta.value)}
               className={`py-2 px-3 text-xs rounded-lg border transition-all ${
                 formData.callToAction === cta.value
-                  ? "border-blue-500 bg-primary/10 dark:bg-primary/40 text-primary dark:text-primary"
-                  : "border-gray-200 dark:border-border hover:border-border text-foreground bg-card"
+                  ? "border-primary bg-primary/10 dark:bg-primary/40 text-primary dark:text-primary"
+                  : "border-border dark:border-border hover:border-border text-foreground bg-card"
               }`}
             >
               {cta.label}

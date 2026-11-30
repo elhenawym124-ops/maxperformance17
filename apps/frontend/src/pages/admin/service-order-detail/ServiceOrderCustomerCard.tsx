@@ -58,7 +58,7 @@ export const ServiceOrderCustomerCard: React.FC<ServiceOrderCustomerCardProps> =
               </span>
             )}
           </div>
-          <p className="text-emerald-700 dark:text-success truncate">
+          <p className="text-success dark:text-success truncate">
             {waDetection?.session?.name || "واتساب الشركة"} (
             {waDetection?.session?.phoneNumber || "متصل"})
           </p>

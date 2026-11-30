@@ -97,10 +97,10 @@ export default function PathsTab({ startDate, endDate, mode }: MovementFilterPro
     <div className="space-y-6">
       <TruncatedNotice truncated={data?.truncated} />
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <KpiCard label="إجمالي الطلبات المحركة" value={formatNumber(data?.totalOrders)} icon={Package} gradient="from-indigo-500 to-primary" hint={`${formatNumber(data?.uniquePaths)} مسار مختلف`} />
-        <KpiCard label="عدد المسارات" value={formatNumber(data?.uniquePaths)} icon={GitFork} gradient="from-violet-500 to-primary" hint={`${mode === "all" ? "كل الحركات" : mode === "manual" ? "حركات يدوية فقط" : "حركات تلقائية فقط"}`} />
-        <KpiCard label="أطول مسار" value={`${stats?.maxPathLength || 0} حالة`} icon={Route} gradient="from-fuchsia-500 to-primary" />
-        <KpiCard label="متوسط طول المسار" value={`${stats?.avgPathLength || 0} حالة`} icon={Gauge} gradient="from-sky-500 to-primary" />
+        <KpiCard label="إجمالي الطلبات المحركة" value={formatNumber(data?.totalOrders)} icon={Package} gradient="from-primary to-primary" hint={`${formatNumber(data?.uniquePaths)} مسار مختلف`} />
+        <KpiCard label="عدد المسارات" value={formatNumber(data?.uniquePaths)} icon={GitFork} gradient="from-primary to-primary" hint={`${mode === "all" ? "كل الحركات" : mode === "manual" ? "حركات يدوية فقط" : "حركات تلقائية فقط"}`} />
+        <KpiCard label="أطول مسار" value={`${stats?.maxPathLength || 0} حالة`} icon={Route} gradient="from-primary to-primary" />
+        <KpiCard label="متوسط طول المسار" value={`${stats?.avgPathLength || 0} حالة`} icon={Gauge} gradient="from-info to-primary" />
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
@@ -126,9 +126,9 @@ export default function PathsTab({ startDate, endDate, mode }: MovementFilterPro
 
         <MovementCard title="ملخص الإحصائيات" className="lg:col-span-2">
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-            <StatBox label="مسارات ناجحة" value={formatNumber(stats?.successPathCount)} color="text-emerald-600 dark:text-success" />
-            <StatBox label="مسارات فاشلة" value={formatNumber(stats?.failedPathCount)} color="text-red-600 dark:text-destructive" />
-            <StatBox label="مسارات معلقة" value={formatNumber(stats?.pendingPathCount)} color="text-amber-600 dark:text-warning" />
+            <StatBox label="مسارات ناجحة" value={formatNumber(stats?.successPathCount)} color="text-success dark:text-success" />
+            <StatBox label="مسارات فاشلة" value={formatNumber(stats?.failedPathCount)} color="text-destructive dark:text-destructive" />
+            <StatBox label="مسارات معلقة" value={formatNumber(stats?.pendingPathCount)} color="text-warning dark:text-warning" />
             <StatBox label="متوسط زمن المسارات" value={formatDuration(avgPathHours)} color="text-primary" />
           </div>
           <p className="mt-4 text-xs text-muted-foreground leading-relaxed">
@@ -162,7 +162,7 @@ export default function PathsTab({ startDate, endDate, mode }: MovementFilterPro
                   </div>
                   <div className="flex items-center gap-3 text-xs">
                     <span className="font-bold text-foreground text-sm">{formatNumber(p.orderCount)} طلب</span>
-                    <span className="text-gray-400">{formatPercent(p.percent)}</span>
+                    <span className="text-muted-foreground">{formatPercent(p.percent)}</span>
                   </div>
                 </div>
 

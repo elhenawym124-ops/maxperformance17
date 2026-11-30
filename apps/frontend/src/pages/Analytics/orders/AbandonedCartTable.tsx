@@ -171,7 +171,7 @@ export const AbandonedCartTable: React.FC<AbandonedCartTableProps> = ({
                         </div>
                         <div className="flex items-center gap-1.5 mt-0.5 text-[11px] font-mono text-muted-foreground">
                           {cart.customerPhone ? (
-                            <span className="text-emerald-600 dark:text-success font-semibold" dir="ltr">
+                            <span className="text-success dark:text-success font-semibold" dir="ltr">
                               {cart.customerPhone}
                             </span>
                           ) : (

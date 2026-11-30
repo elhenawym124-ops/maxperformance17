@@ -59,7 +59,7 @@ export const ShippingReportsGovTab: React.FC<Props> = ({ data, loading }) => {
       <div className="border border-border dark:border-border rounded-lg bg-white dark:bg-muted overflow-hidden shadow-sm">
         <div className="overflow-x-auto">
           <table className="w-full text-right text-xs">
-            <thead className="bg-slate-50 dark:bg-muted text-foreground dark:text-muted-foreground border-b border-border dark:border-border font-medium">
+            <thead className="bg-muted dark:bg-muted text-foreground dark:text-muted-foreground border-b border-border dark:border-border font-medium">
               <tr>
                 <th className="py-3 px-4">المحافظة</th>
                 <th className="py-3 px-4 text-center">إجمالي الشحنات</th>
@@ -71,7 +71,7 @@ export const ShippingReportsGovTab: React.FC<Props> = ({ data, loading }) => {
             </thead>
             <tbody className="divide-y divide-border dark:divide-border">
               {filteredRows.map((row) => (
-                <tr key={row.governorate} className="hover:bg-slate-50/50 dark:hover:bg-muted transition-colors">
+                <tr key={row.governorate} className="hover:hover:bg-muted dark:hover:bg-muted transition-colors">
                   <td className="py-2.5 px-4 font-semibold text-foreground dark:text-muted-foreground">
                     {row.governorate}
                   </td>
@@ -87,10 +87,10 @@ export const ShippingReportsGovTab: React.FC<Props> = ({ data, loading }) => {
                   <td className="py-2.5 px-4 text-center tabular-nums">
                     <span className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold ${
                       row.successRate >= 80
-                        ? 'bg-emerald-50 text-success dark:bg-success/40 dark:text-success'
+                        ? 'bg-success/10 text-success dark:bg-success/40 dark:text-success'
                         : row.successRate >= 60
-                        ? 'bg-amber-50 text-warning dark:bg-warning/40 dark:text-warning'
-                        : 'bg-rose-50 text-destructive dark:bg-destructive/40 dark:text-destructive'
+                        ? 'bg-warning/10 text-warning dark:bg-warning/40 dark:text-warning'
+                        : 'bg-destructive/10 text-destructive dark:bg-destructive/40 dark:text-destructive'
                     }`}>
                       {row.successRate}%
                     </span>
@@ -102,7 +102,7 @@ export const ShippingReportsGovTab: React.FC<Props> = ({ data, loading }) => {
               ))}
             </tbody>
             {/* Totals Footer */}
-            <tfoot className="bg-slate-100/75 dark:bg-muted text-foreground dark:text-muted-foreground font-bold border-t-2 border-border dark:border-border">
+            <tfoot className="/75/75bg-muted dark:bg-muted text-foreground dark:text-muted-foreground font-bold border-t-2 border-border dark:border-border">
               <tr>
                 <td className="py-3 px-4">الإجمالي الكلي</td>
                 <td className="py-3 px-4 text-center tabular-nums font-extrabold">

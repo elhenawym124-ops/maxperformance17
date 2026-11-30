@@ -126,8 +126,8 @@ export const CreativePresetsTab: React.FC<CreativePresetsTabProps> = ({
               onClick={() => onSelectModality(mod.id)}
               className={`flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold rounded-lg transition whitespace-nowrap cursor-pointer ${
                 selectedModality === mod.id
-                  ? "bg-indigo-600 text-white shadow-xs"
-                  : "bg-slate-100 dark:bg-muted text-foreground dark:text-muted-foreground hover:bg-muted"
+                  ? "bg-primary text-white shadow-xs"
+                  : "bg-muted dark:bg-muted text-foreground dark:text-muted-foreground hover:bg-muted"
               }`}
             >
               <Icon className="w-3 h-3" />
@@ -155,15 +155,15 @@ export const CreativePresetsTab: React.FC<CreativePresetsTabProps> = ({
               }}
               className={`text-right p-2.5 rounded-xl border transition-all cursor-pointer flex flex-col justify-between ${
                 isSelected
-                  ? "border-indigo-600 dark:border-primary bg-primary/60 dark:bg-primary/40 shadow-xs ring-1 ring-primary"
-                  : "border-slate-200 dark:border-border bg-white dark:bg-muted hover:border-border dark:hover:border-border"
+                  ? "border-primary dark:border-primary bg-primary/60 dark:bg-primary/40 shadow-xs ring-1 ring-primary"
+                  : "border-border dark:border-border bg-white dark:bg-muted hover:border-border dark:hover:border-border"
               }`}
             >
               <div>
                 <div className="flex items-center justify-between gap-1 mb-1">
                   <span
                     className={`text-[9px] font-bold px-1.5 py-0.5 rounded border ${
-                      preset.badgeColor || "bg-slate-100 text-foreground border-border"
+                      preset.badgeColor || "bg-muted text-foreground border-border"
                     }`}
                   >
                     {preset.category}

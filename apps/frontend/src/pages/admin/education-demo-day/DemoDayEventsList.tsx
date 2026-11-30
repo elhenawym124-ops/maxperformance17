@@ -84,12 +84,12 @@ export function DemoDayEventsList({
       case "SCHEDULED":
         return {
           label: isEn ? "Scheduled" : "مجدول",
-          cls: "bg-blue-500/10 text-primary dark:text-primary border-primary/20",
+          cls: "bg-primary/10 text-primary dark:text-primary border-primary/20",
         };
       case "IN_PROGRESS":
         return {
           label: isEn ? "Live Now" : "جاري الآن",
-          cls: "bg-emerald-500/10 text-success dark:text-success border-success/20 animate-pulse",
+          cls: "bg-success/10 text-success dark:text-success border-success/20 animate-pulse",
         };
       case "COMPLETED":
         return {
@@ -241,9 +241,9 @@ export function DemoDayEventsList({
                 <div
                   className={`h-full transition-all duration-300 ${
                     fillPercent >= 100
-                      ? "bg-rose-500"
+                      ? "bg-destructive"
                       : fillPercent >= 80
-                      ? "bg-amber-500"
+                      ? "bg-warning"
                       : "bg-primary"
                   }`}
                   style={{ width: `${fillPercent}%` }}

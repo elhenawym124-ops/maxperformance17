@@ -45,7 +45,7 @@ export const FacebookOAuthKPIs: React.FC<FacebookOAuthKPIsProps> = ({
         <div
           className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-md ${
             disconnectedPagesCount > 0
-              ? "bg-amber-500/10 text-warning dark:text-warning"
+              ? "bg-warning/10 text-warning dark:text-warning"
               : "bg-muted text-muted-foreground"
           }`}
         >

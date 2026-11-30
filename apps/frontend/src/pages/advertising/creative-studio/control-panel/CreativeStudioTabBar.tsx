@@ -32,13 +32,13 @@ export const CreativeStudioTabBar: React.FC<CreativeStudioTabBarProps> = ({
       id: "COPILOT" as const,
       label: "محادثة الإيجنت",
       icon: Bot,
-      iconClass: "text-indigo-500",
+      iconClass: "text-primary",
     },
     {
       id: "DIRECTOR" as const,
       label: "المخرج الإبداعي",
       icon: Sparkles,
-      iconClass: "text-amber-500",
+      iconClass: "text-warning",
     },
     {
       id: "LIBRARY" as const,
@@ -56,7 +56,7 @@ export const CreativeStudioTabBar: React.FC<CreativeStudioTabBarProps> = ({
       id: "PHYSICS" as const,
       label: "الظلال والحجم",
       icon: Sun,
-      iconClass: "text-amber-500",
+      iconClass: "text-warning",
     },
     {
       id: "TYPOGRAPHY" as const,
@@ -85,7 +85,7 @@ export const CreativeStudioTabBar: React.FC<CreativeStudioTabBarProps> = ({
             className={`flex items-center gap-1 px-2.5 py-1.5 text-xs font-bold rounded-t-lg transition cursor-pointer border-b-2 whitespace-nowrap ${
               isActive
                 ? "bg-white dark:bg-muted text-primary border-primary dark:border-primary shadow-2xs"
-                : "text-slate-500 hover:text-foreground dark:hover:text-muted-foreground border-transparent"
+                : "text-muted-foreground hover:text-foreground dark:hover:text-muted-foreground border-transparent"
             }`}
           >
             <IconComponent

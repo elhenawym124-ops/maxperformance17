@@ -44,7 +44,7 @@ export const getStatusLabel = (code: string): string => {
 
 export const getStatusColorClass = (code: string): string => {
   const c = String(code || "").toUpperCase();
-  if (!c) return "bg-gray-100 text-foreground dark:bg-muted dark:text-muted-foreground";
+  if (!c) return "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground";
   return getStatusDisplay(c).colorClass;
 };
 
@@ -169,7 +169,7 @@ export function KpiCard({
   label,
   value,
   icon: Icon,
-  gradient = "from-indigo-500 to-primary",
+  gradient = "from-primary to-primary",
   hint,
   trend,
 }: {
@@ -219,8 +219,8 @@ export function AutoBadge({ auto }: { auto: boolean }) {
     <span
       className={`inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-medium ${
         auto
-          ? "bg-violet-100 text-primary dark:bg-primary/30 dark:text-primary"
-          : "bg-sky-100 text-info dark:bg-info/30 dark:text-info"
+          ? "bg-primary text-primary dark:bg-primary/30 dark:text-primary"
+          : "bg-info text-info dark:bg-info/30 dark:text-info"
       }`}
     >
       {auto ? "تلقائي" : "يدوي"}
@@ -243,7 +243,7 @@ export function LoadingState() {
 export function ErrorState({ message, onRetry }: { message: string; onRetry?: () => void }) {
   return (
     <div className="flex flex-col items-center justify-center gap-3 min-h-[240px] rounded-xl border border-destructive/60 dark:border-destructive/40 bg-destructive/50 dark:bg-destructive/20 p-8 text-center">
-      <div className="flex h-12 w-12 items-center justify-center rounded-full bg-destructive dark:bg-destructive/30">
+      <div className="flex h-12 w-12 items-center justify-center rounded-full bg-destructive/10">
         <AlertTriangle className="h-6 w-6 text-destructive" />
       </div>
       <p className="text-sm font-medium text-destructive dark:text-destructive">{message}</p>

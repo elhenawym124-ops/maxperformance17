@@ -142,7 +142,7 @@ export const ManufacturingOrdersPage: React.FC = () => {
   const getStatusBadge = (status: ProductionOrderStatus) => {
     switch (status) {
       case 'PLANNED':
-        return <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-blue-500/10 text-blue-700 dark:text-blue-400 border border-blue-500/20">مخطط</span>;
+        return <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-primary/10 text-primary dark:text-primary border border-primary/20">مخطط</span>;
       case 'RELEASED':
         return <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-primary/10 text-primary dark:text-primary border border-primary/20">معتمد</span>;
       case 'IN_PROGRESS':
@@ -161,7 +161,7 @@ export const ManufacturingOrdersPage: React.FC = () => {
       case 'FULL_PACKAGE':
         return <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-success/10 text-success dark:text-success border border-success/20">حزمة كاملة</span>;
       case 'CMT':
-        return <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-blue-500/10 text-blue-700 dark:text-blue-400 border border-blue-500/20">تشغيل CMT</span>;
+        return <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-primary/10 text-primary dark:text-primary border border-primary/20">تشغيل CMT</span>;
       case 'CUSTOMER_MATERIALS':
         return <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-primary/10 text-primary dark:text-primary border border-primary/20">خامات عميل</span>;
       case 'OUTSOURCED':
@@ -419,13 +419,13 @@ export const ManufacturingOrdersPage: React.FC = () => {
                         </td>
                         <td className="p-3 text-center font-mono tabular-nums text-foreground">
                           <span className="font-bold text-success">{produced}</span> / {planned}{' '}
-                          {scrapped > 0 && <span className="text-amber-600 text-[10px]">({scrapped} هالك)</span>}
+                          {scrapped > 0 && <span className="text-warning text-[10px]">({scrapped} هالك)</span>}
                         </td>
                         <td className="p-3 w-28">
                           <div className="flex items-center gap-2">
                             <div className="flex-1 bg-muted/60 h-1.5 rounded-full overflow-hidden">
                               <div
-                                className="bg-emerald-600 h-full"
+                                className="bg-success h-full"
                                 style={{ width: `${percent}%` }}
                               />
                             </div>
@@ -471,7 +471,7 @@ export const ManufacturingOrdersPage: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => setEditingOrder(ord)}
-                              className="px-2.5 py-1 rounded-md text-xs font-semibold bg-blue-50 text-blue-700 hover:bg-blue-100 dark:bg-blue-950/40 dark:text-blue-300 dark:hover:bg-blue-900/50 border border-blue-200 dark:border-blue-800/60 transition-all flex items-center gap-1 active:scale-95 shadow-2xs"
+                              className="px-2.5 py-1 rounded-md text-xs font-semibold bg-primary/10 text-primary hover:bg-primary dark:bg-primary/40 dark:text-primary dark:hover:bg-primary/50 border border-primary dark:border-primary/60 transition-all flex items-center gap-1 active:scale-95 shadow-2xs"
                               title="تعديل أمر الإنتاج"
                             >
                               <Pencil className="w-3.5 h-3.5" />

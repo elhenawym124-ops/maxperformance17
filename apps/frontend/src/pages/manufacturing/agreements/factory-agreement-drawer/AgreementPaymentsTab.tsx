@@ -89,9 +89,9 @@ export const AgreementPaymentsTab: React.FC<AgreementPaymentsTabProps> = ({
                     <span
                       className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border ${
                         p.status === "PAID"
-                          ? "bg-emerald-500/10 text-success border-success/20"
+                          ? "bg-success/10 text-success border-success/20"
                           : p.status === "PENDING"
-                          ? "bg-amber-500/10 text-warning border-warning/20"
+                          ? "bg-warning/10 text-warning border-warning/20"
                           : "bg-muted text-muted-foreground border-border"
                       }`}
                     >

@@ -53,9 +53,9 @@ export const ReportOrdersTab: React.FC<ReportOrdersTabProps> = ({ orders, format
                       <span
                         className={`inline-flex px-2 py-0.5 rounded text-[10px] font-semibold ${
                           o.status === 'COMPLETED'
-                            ? 'bg-emerald-500/10 text-success dark:text-success'
+                            ? 'bg-success/10 text-success dark:text-success'
                             : o.status === 'IN_PROGRESS'
-                            ? 'bg-blue-500/10 text-blue-700 dark:text-blue-400'
+                            ? 'bg-primary/10 text-primary dark:text-primary'
                             : o.status === 'CANCELLED'
                             ? 'bg-destructive/10 text-destructive'
                             : 'bg-muted text-muted-foreground'
@@ -66,14 +66,14 @@ export const ReportOrdersTab: React.FC<ReportOrdersTabProps> = ({ orders, format
                     </td>
                     <td className="py-3 px-4 tabular-nums">
                       <span className="font-semibold text-foreground">{o.plannedQuantity}</span> مخطط /{' '}
-                      <span className="text-emerald-600 font-semibold">{o.producedQuantity}</span> منجز /{' '}
+                      <span className="text-success font-semibold">{o.producedQuantity}</span> منجز /{' '}
                       <span className="text-destructive font-semibold">{o.scrappedQuantity}</span> هالك
                     </td>
                     <td className="py-3 px-4 tabular-nums font-bold text-foreground">
                       {revenue > 0 ? `${formatEGP(revenue)} ج.م` : '—'}
                     </td>
                     <td className="py-3 px-4 tabular-nums font-bold text-foreground">{formatEGP(o.totalCost)} ج.م</td>
-                    <td className={`py-3 px-4 tabular-nums font-bold ${profit !== null && profit >= 0 ? 'text-emerald-600' : profit !== null ? 'text-rose-600' : 'text-muted-foreground'}`}>
+                    <td className={`py-3 px-4 tabular-nums font-bold ${profit !== null && profit >= 0 ? 'text-success' : profit !== null ? 'text-destructive' : 'text-muted-foreground'}`}>
                       {profit !== null ? `${formatEGP(profit)} ج.م` : '—'}
                     </td>
                     <td className="py-3 px-4 tabular-nums font-bold text-success">{formatEGP(o.unitCost)} ج.م</td>

@@ -160,17 +160,17 @@ export default function EducationTeacherSchedulePage() {
       case "CONFIRMED":
         return {
           label: isEn ? "Confirmed" : "مؤكدة",
-          color: "bg-emerald-500/10 text-success dark:text-success border-success/20",
+          color: "bg-success/10 text-success dark:text-success border-success/20",
         };
       case "SCHEDULED":
         return {
           label: isEn ? "Scheduled" : "مجدولة",
-          color: "bg-blue-500/10 text-primary dark:text-primary border-primary/20",
+          color: "bg-primary/10 text-primary dark:text-primary border-primary/20",
         };
       case "CANCELLED":
         return {
           label: isEn ? "Cancelled" : "ملغية",
-          color: "bg-red-500/10 text-destructive dark:text-destructive border-destructive/20",
+          color: "bg-destructive/10 text-destructive dark:text-destructive border-destructive/20",
         };
       default:
         return {

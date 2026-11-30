@@ -267,7 +267,7 @@ export const OrderWebhookSettings: React.FC = () => {
         <div
           className={`border rounded-xl p-3.5 space-y-1.5 text-xs transition animate-in fade-in ${
             testResult.isSuccess
-              ? "bg-emerald-500/5 border-success/30 text-success dark:text-success"
+              ? "bg-success/5 border-success/30 text-success dark:text-success"
               : "bg-destructive/5 border-destructive/30 text-destructive"
           }`}
         >

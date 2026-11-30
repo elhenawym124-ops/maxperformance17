@@ -76,10 +76,10 @@ const RegionAnalytics: React.FC = () => {
   }, [regions]);
 
   const cards = [
-    { title: "إجمالي إيرادات المحافظات", val: formatPrice(totalRevenue), icon: DollarSign, color: "text-emerald-500", sub: `موزعة على ${regions.length} محافظة` },
-    { title: "إجمالي الطلبيات المسجلة", val: totalOrders.toLocaleString("en-US"), icon: TrendingUp, color: "text-blue-500", sub: `متوسط الطلب: ${totalOrders > 0 ? formatPrice(totalRevenue / totalOrders) : formatPrice(0)}` },
+    { title: "إجمالي إيرادات المحافظات", val: formatPrice(totalRevenue), icon: DollarSign, color: "text-success", sub: `موزعة على ${regions.length} محافظة` },
+    { title: "إجمالي الطلبيات المسجلة", val: totalOrders.toLocaleString("en-US"), icon: TrendingUp, color: "text-primary", sub: `متوسط الطلب: ${totalOrders > 0 ? formatPrice(totalRevenue / totalOrders) : formatPrice(0)}` },
     { title: "المحافظة الأعلى طلباً", val: topRegion?.name || "—", icon: MapPin, color: "text-primary", sub: topRegion ? `${topRegion.orders} طلب (${formatPrice(topRegion.revenue)})` : "لا توجد بيانات" },
-    { title: "متوسط نسبة التسليم", val: `${avgDelivery.toFixed(1)}%`, icon: CheckCircle2, color: "text-indigo-500", sub: "معدل الإتمام عبر المحافظات" },
+    { title: "متوسط نسبة التسليم", val: `${avgDelivery.toFixed(1)}%`, icon: CheckCircle2, color: "text-primary", sub: "معدل الإتمام عبر المحافظات" },
   ];
 
   return (

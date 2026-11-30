@@ -196,7 +196,7 @@ const SavedAudiences: React.FC = () => {
               <Users className="w-7 h-7 text-primary dark:text-primary" />
               الجماهير المحفوظة
             </h1>
-            <p className="text-gray-600 dark:text-muted-foreground mt-1">
+            <p className="text-foreground dark:text-muted-foreground mt-1">
               إنشاء وإدارة الجماهير المستهدفة القابلة لإعادة الاستخدام
             </p>
           </div>
@@ -253,7 +253,7 @@ const SavedAudiences: React.FC = () => {
               <div className="p-4">
                 <div className="flex items-start justify-between">
                   <div className="flex items-center gap-3">
-                    <div className="p-2 bg-primary dark:bg-primary/30 rounded-lg">
+                    <div className="p-2 bg-primary/10 rounded-lg">
                       <Target className="w-5 h-5 text-primary dark:text-primary" />
                     </div>
                     <div>
@@ -408,8 +408,8 @@ const SavedAudiences: React.FC = () => {
                     onClick={() => toggleGender(1)}
                     className={`flex-1 p-2 rounded-lg border-2 transition-all ${
                       newAudience.genders.includes(1)
-                        ? "border-blue-500 bg-primary/10 text-primary"
-                        : "border-gray-200"
+                        ? "border-primary bg-primary/10 text-primary"
+                        : "border-border"
                     }`}
                   >
                     ذكور
@@ -418,8 +418,8 @@ const SavedAudiences: React.FC = () => {
                     onClick={() => toggleGender(2)}
                     className={`flex-1 p-2 rounded-lg border-2 transition-all ${
                       newAudience.genders.includes(2)
-                        ? "border-pink-500 bg-primary/10 text-primary"
-                        : "border-gray-200"
+                        ? "border-primary bg-primary/10 text-primary"
+                        : "border-border"
                     }`}
                   >
                     إناث
@@ -441,8 +441,8 @@ const SavedAudiences: React.FC = () => {
                       onClick={() => toggleCountry(country.code)}
                       className={`px-3 py-1.5 rounded-lg border-2 text-sm transition-all ${
                         newAudience.countries.includes(country.code)
-                          ? "border-green-500 bg-success/10 text-success"
-                          : "border-gray-200"
+                          ? "border-success bg-success/10 text-success"
+                          : "border-border"
                       }`}
                     >
                       {country.name}
@@ -516,11 +516,11 @@ const SavedAudiences: React.FC = () => {
             </div>
             <div className="p-6">
               {selectedAudience.description && (
-                <p className="text-gray-600 mb-4">
+                <p className="text-foreground mb-4">
                   {selectedAudience.description}
                 </p>
               )}
-              <div className="bg-gray-50 rounded-lg p-4">
+              <div className="bg-muted rounded-lg p-4">
                 <h3 className="font-medium text-foreground mb-2">
                   إعدادات الاستهداف
                 </h3>

@@ -80,22 +80,22 @@ export const STATUS_META: Record<
   PENDING: {
     label: "معلق",
     color: "var(--color-warning)",
-    pill: "border-amber-500/20 text-warning bg-warning/10",
+    pill: "border-warning/20 text-warning bg-warning/10",
   },
   APPROVED: {
     label: "معتمد",
     color: "var(--color-info)",
-    pill: "border-sky-500/20 text-info bg-info/10",
+    pill: "border-info/20 text-info bg-info/10",
   },
   REJECTED: {
     label: "مرفوض",
     color: "var(--color-destructive)",
-    pill: "border-rose-500/20 text-destructive bg-destructive/10",
+    pill: "border-destructive/20 text-destructive bg-destructive/10",
   },
   COMPLETED: {
     label: "مكتمل",
     color: "var(--color-success)",
-    pill: "border-emerald-500/20 text-success bg-success/10",
+    pill: "border-success/20 text-success bg-success/10",
   },
 };
 

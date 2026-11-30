@@ -113,7 +113,7 @@ export const DetailedTargetingExclusions: React.FC<
               onClick={() => handleSelect(preset)}
               className={`text-[11px] px-2.5 py-1 rounded-lg border transition-colors flex items-center gap-1 ${
                 isSelected
-                  ? "bg-red-100/50 dark:bg-destructive/30 border-destructive dark:border-destructive/40 text-destructive dark:text-destructive cursor-not-allowed"
+                  ? "bg-destructive/50 dark:bg-destructive/30 border-destructive dark:border-destructive/40 text-destructive dark:text-destructive cursor-not-allowed"
                   : "bg-card border-destructive dark:border-destructive/50 text-destructive dark:text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/30"
               }`}
             >

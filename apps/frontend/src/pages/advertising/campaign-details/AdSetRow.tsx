@@ -220,8 +220,8 @@ export const AdSetRow: React.FC<AdSetRowProps> = ({
             disabled={togglingAdSetId === adSet.id}
             className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-bold transition disabled:opacity-50 ${
               isAdSetActive
-                ? "border-amber-200 bg-warning/10 text-warning hover:bg-warning"
-                : "border-emerald-200 bg-success/10 text-success hover:bg-success"
+                ? "border-warning bg-warning/10 text-warning hover:bg-warning"
+                : "border-success bg-success/10 text-success hover:bg-success"
             }`}
             title={
               isEn

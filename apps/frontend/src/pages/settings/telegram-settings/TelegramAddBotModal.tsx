@@ -30,14 +30,14 @@ export function TelegramAddBotModal({
     <div
       className={`rounded-xl border p-6 shadow-sm transition-all ${
         derivedTheme === "dark"
-          ? "border-slate-800 bg-muted"
-          : "border-slate-200 bg-white"
+          ? "border-border bg-muted"
+          : "border-border bg-white"
       }`}
     >
       <div className="mb-4 flex items-center justify-between">
         <h2
           className={`text-base font-bold ${
-            derivedTheme === "dark" ? "text-white" : "text-slate-900"
+            derivedTheme === "dark" ? "text-white" : "text-foreground"
           }`}
         >
           Connect New Bot
@@ -56,7 +56,7 @@ export function TelegramAddBotModal({
         <div>
           <label
             className={`block text-xs font-semibold ${
-              derivedTheme === "dark" ? "text-slate-300" : "text-slate-700"
+              derivedTheme === "dark" ? "text-muted-foreground" : "text-foreground"
             } mb-1`}
           >
             Label (Optional)
@@ -68,15 +68,15 @@ export function TelegramAddBotModal({
             placeholder="e.g. Sales Bot, Support Team"
             className={`w-full rounded-xl border p-3 text-xs outline-none transition focus:border-info focus:ring-1 focus:ring-info ${
               derivedTheme === "dark"
-                ? "border-slate-700 bg-muted text-white placeholder-muted"
-                : "border-slate-300 bg-white text-foreground placeholder-muted"
+                ? "border-border bg-muted text-white placeholder-muted"
+                : "border-border bg-white text-foreground placeholder-muted"
             }`}
           />
         </div>
         <div>
           <label
             className={`block text-xs font-semibold ${
-              derivedTheme === "dark" ? "text-slate-300" : "text-slate-700"
+              derivedTheme === "dark" ? "text-muted-foreground" : "text-foreground"
             } mb-1`}
           >
             Bot API Token <span className="text-destructive">*</span>
@@ -88,8 +88,8 @@ export function TelegramAddBotModal({
             placeholder="123456789:ABCdefGHIjklMNOpqrsTUVwxyz"
             className={`w-full rounded-xl border p-3 font-mono text-xs outline-none transition focus:border-info focus:ring-1 focus:ring-info ${
               derivedTheme === "dark"
-                ? "border-slate-700 bg-muted text-white placeholder-muted"
-                : "border-slate-300 bg-white text-foreground placeholder-muted"
+                ? "border-border bg-muted text-white placeholder-muted"
+                : "border-border bg-white text-foreground placeholder-muted"
             }`}
           />
         </div>
@@ -101,7 +101,7 @@ export function TelegramAddBotModal({
             className={`flex-1 rounded-xl py-2.5 text-xs font-semibold text-white transition-all ${
               isLoading || !newBotToken
                 ? "cursor-not-allowed bg-info dark:bg-info/50"
-                : "bg-sky-600 hover:bg-info shadow-xs"
+                : "bg-info hover:bg-info shadow-xs"
             }`}
           >
             {isLoading ? "Connecting..." : "Connect Bot"}

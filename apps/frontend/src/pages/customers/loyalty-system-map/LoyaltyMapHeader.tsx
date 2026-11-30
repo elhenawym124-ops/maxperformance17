@@ -62,7 +62,7 @@ export const LoyaltyMapHeader: React.FC<LoyaltyMapHeaderProps> = ({
                 disabled={!hasTemporalData}
                 className={`rounded-md px-2.5 py-1.5 text-xs font-semibold transition-colors ${
                   dateRange === key
-                    ? "bg-fuchsia-600 text-white"
+                    ? "bg-primary text-white"
                     : "text-muted-foreground hover:bg-muted disabled:opacity-50 dark:text-muted-foreground dark:hover:bg-muted"
                 }`}
               >

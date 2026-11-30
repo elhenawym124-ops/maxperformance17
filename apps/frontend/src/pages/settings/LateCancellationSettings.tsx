@@ -234,7 +234,7 @@ export const LateCancellationSettings: React.FC = () => {
             </span>
             <span className={`text-[10px] font-medium px-1.5 py-0.5 rounded font-mono ${
               settings.lateCancellationInterceptEnabled
-                ? "bg-emerald-500/10 text-success dark:text-success"
+                ? "bg-success/10 text-success dark:text-success"
                 : "bg-muted text-muted-foreground"
             }`}>
               {settings.lateCancellationInterceptEnabled ? "Online" : "Off"}

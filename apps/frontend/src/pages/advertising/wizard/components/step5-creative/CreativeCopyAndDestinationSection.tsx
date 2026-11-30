@@ -58,7 +58,7 @@ export const CreativeCopyAndDestinationSection: React.FC<CreativeCopyAndDestinat
       {/* Link URL */}
       <div>
         <label className="block text-sm font-medium text-foreground mb-2">
-          {isEn ? "Destination URL" : "رابط الوجهة"} <span className="text-red-500">*</span>
+          {isEn ? "Destination URL" : "رابط الوجهة"} <span className="text-destructive">*</span>
         </label>
         <input
           type="url"
@@ -66,7 +66,7 @@ export const CreativeCopyAndDestinationSection: React.FC<CreativeCopyAndDestinat
           onChange={(e) => handleChange("linkUrl", e.target.value)}
           placeholder="https://yourwebsite.com"
           className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-primary bg-card text-foreground placeholder-muted dark:placeholder-muted ${
-            getError("linkUrl") ? "border-red-500" : "border-border"
+            getError("linkUrl") ? "border-destructive" : "border-border"
           }`}
         />
         {getError("linkUrl") && (

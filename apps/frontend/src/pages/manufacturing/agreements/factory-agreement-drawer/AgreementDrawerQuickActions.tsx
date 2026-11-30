@@ -61,7 +61,7 @@ export const AgreementDrawerQuickActions: React.FC<
           <button
             onClick={onCloseAgreement}
             disabled={actionLoading}
-            className="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-medium text-xs flex items-center gap-1.5"
+            className="px-3 py-1.5 rounded-lg bg-primary hover:bg-primary text-white font-medium text-xs flex items-center gap-1.5"
           >
             <Check className="w-3.5 h-3.5" />
             إغلاق الاتفاقية

@@ -60,8 +60,8 @@ export const StoreAnalyticsTelemetry: React.FC<StoreAnalyticsTelemetryProps> = (
       <span
         className={`inline-flex items-center gap-0.5 font-mono text-[10px] font-semibold tabular-nums px-1.5 py-0.5 rounded ${
           isUp
-            ? "bg-emerald-500/10 text-success dark:text-success"
-            : "bg-rose-500/10 text-destructive dark:text-destructive"
+            ? "bg-success/10 text-success dark:text-success"
+            : "bg-destructive/10 text-destructive dark:text-destructive"
         }`}
       >
         {isUp ? <TrendingUp className="h-3 w-3" /> : <TrendingDown className="h-3 w-3" />}

@@ -164,25 +164,25 @@ export default function EducationStudentProfilePage() {
       label: t("education.students.statActiveEnrollments", isEn ? "Active Enrollments" : "تسجيلات وباقات نشطة"),
       value: activeEnrollments.filter((e) => e.isActive !== false).length,
       icon: GraduationCap,
-      color: "bg-blue-500/10 text-primary dark:text-primary border-primary/20",
+      color: "bg-primary/10 text-primary dark:text-primary border-primary/20",
     },
     {
       label: t("education.students.statTotalSessions", isEn ? "Total Sessions" : "إجمالي الحصص"),
       value: activeSessions.length,
       icon: BarChart2,
-      color: "bg-purple-500/10 text-primary dark:text-primary border-primary/20",
+      color: "bg-primary/10 text-primary dark:text-primary border-primary/20",
     },
     {
       label: t("education.students.statConfirmedSessions", isEn ? "Confirmed Sessions" : "الحصص المؤكدة"),
       value: activeSessions.filter((s) => s.status === "CONFIRMED").length,
       icon: CheckCircle2,
-      color: "bg-emerald-500/10 text-success dark:text-success border-success/20",
+      color: "bg-success/10 text-success dark:text-success border-success/20",
     },
     {
       label: t("education.students.statHoursUtilization", isEn ? "Hours Utilization" : "نسبة استهلاك الساعات"),
       value: totalHours > 0 ? `${pct}%` : "—",
       icon: Clock,
-      color: pct >= 80 ? "bg-red-500/10 text-destructive dark:text-destructive border-destructive/20" : "bg-amber-500/10 text-warning dark:text-warning border-warning/20",
+      color: pct >= 80 ? "bg-destructive/10 text-destructive dark:text-destructive border-destructive/20" : "bg-warning/10 text-warning dark:text-warning border-warning/20",
     },
   ];
 
@@ -191,17 +191,17 @@ export default function EducationStudentProfilePage() {
       case "CONFIRMED":
         return {
           label: isEn ? "Confirmed" : "مؤكدة",
-          color: "bg-emerald-500/10 text-success dark:text-success border-success/20",
+          color: "bg-success/10 text-success dark:text-success border-success/20",
         };
       case "SCHEDULED":
         return {
           label: isEn ? "Scheduled" : "مجدولة",
-          color: "bg-blue-500/10 text-primary dark:text-primary border-primary/20",
+          color: "bg-primary/10 text-primary dark:text-primary border-primary/20",
         };
       case "CANCELLED":
         return {
           label: isEn ? "Cancelled" : "ملغية",
-          color: "bg-red-500/10 text-destructive dark:text-destructive border-destructive/20",
+          color: "bg-destructive/10 text-destructive dark:text-destructive border-destructive/20",
         };
       default:
         return {
@@ -294,8 +294,8 @@ export default function EducationStudentProfilePage() {
               <span
                 className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium border ${
                   activeStudent.isActive !== false
-                    ? "bg-emerald-500/10 text-success dark:text-success border-success/20"
-                    : "bg-red-500/10 text-destructive dark:text-destructive border-destructive/20"
+                    ? "bg-success/10 text-success dark:text-success border-success/20"
+                    : "bg-destructive/10 text-destructive dark:text-destructive border-destructive/20"
                 }`}
               >
                 {activeStudent.isActive !== false ? <CheckCircle2 className="w-3 h-3" /> : <XCircle className="w-3 h-3" />}
@@ -455,8 +455,8 @@ export default function EducationStudentProfilePage() {
               <div
                 className={`text-xs p-2.5 rounded-lg border flex items-center gap-1.5 ${
                   parentCredsMsg.type === "success"
-                    ? "bg-emerald-500/10 border-success/20 text-success dark:text-success"
-                    : "bg-red-500/10 border-destructive/20 text-destructive dark:text-destructive"
+                    ? "bg-success/10 border-success/20 text-success dark:text-success"
+                    : "bg-destructive/10 border-destructive/20 text-destructive dark:text-destructive"
                 }`}
               >
                 {parentCredsMsg.type === "success" ? (
@@ -518,7 +518,7 @@ export default function EducationStudentProfilePage() {
           <div className="w-full h-2 bg-muted/60 rounded-full overflow-hidden">
             <div
               className={`h-full rounded-full transition-all duration-300 ${
-                pct >= 85 ? "bg-red-500" : pct >= 50 ? "bg-amber-500" : "bg-emerald-500"
+                pct >= 85 ? "bg-destructive" : pct >= 50 ? "bg-warning" : "bg-success"
               }`}
               style={{ width: `${Math.min(pct, 100)}%` }}
             />
@@ -590,8 +590,8 @@ export default function EducationStudentProfilePage() {
                       <span
                         className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium border ${
                           e.paymentStatus === "COMPLETED"
-                            ? "bg-emerald-500/10 text-success dark:text-success border-success/20"
-                            : "bg-amber-500/10 text-warning dark:text-warning border-warning/20"
+                            ? "bg-success/10 text-success dark:text-success border-success/20"
+                            : "bg-warning/10 text-warning dark:text-warning border-warning/20"
                         }`}
                       >
                         {e.paymentStatus === "COMPLETED" ? <CheckCircle2 className="w-3 h-3" /> : <Clock className="w-3 h-3" />}

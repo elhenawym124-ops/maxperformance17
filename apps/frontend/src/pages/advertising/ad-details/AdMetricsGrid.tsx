@@ -22,7 +22,7 @@ export const AdMetricsGrid: React.FC<AdMetricsGridProps> = ({
   const renderChange = (value?: number, inverse = false) => {
     const change = getSafeNumber(value);
     const isGood = inverse ? change <= 0 : change >= 0;
-    const className = isGood ? "text-emerald-700" : "text-red-700";
+    const className = isGood ? "text-success" : "text-destructive";
     const sign = change > 0 ? "+" : "";
     return (
       <span className={`text-[11px] font-bold ${className} tabular-nums`}>

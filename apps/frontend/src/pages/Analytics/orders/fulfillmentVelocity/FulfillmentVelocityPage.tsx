@@ -80,7 +80,7 @@ export const FulfillmentVelocityPage: React.FC<FulfillmentVelocityPageProps> = (
           <div className="flex items-center gap-3">
             <div className={`p-2.5 rounded-lg border ${
               isPrep 
-                ? "bg-amber-500/10 text-warning border-warning/20" 
+                ? "bg-warning/10 text-warning border-warning/20" 
                 : "bg-primary/10 text-primary border-primary/20"
             }`}>
               {isPrep ? <Package className="h-5 w-5" /> : <Truck className="h-5 w-5" />}

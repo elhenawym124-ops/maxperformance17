@@ -112,7 +112,7 @@ export const TaskSubtasksTab: React.FC<TaskSubtasksTabProps> = ({
                   className={cn(
                     "mt-0.5 inline-flex size-6 items-center justify-center rounded-full border transition-colors",
                     subtask.status === "COMPLETED"
-                      ? "border-emerald-500 bg-success text-white"
+                      ? "border-success bg-success text-white"
                       : "border-border/80 bg-background text-muted-foreground hover:border-primary hover:text-primary",
                   )}
                 >

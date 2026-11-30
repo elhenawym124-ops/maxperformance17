@@ -59,8 +59,8 @@ export const CreativePhysicsTab: React.FC<CreativePhysicsTabProps> = ({
               }
               className={`p-2.5 rounded-xl border text-right transition cursor-pointer ${
                 transform.shadowType === s.id
-                  ? "border-indigo-600 bg-primary/10 dark:bg-primary/40 text-primary dark:text-primary ring-1 ring-primary"
-                  : "border-slate-200 dark:border-border bg-white dark:bg-muted text-foreground dark:text-muted-foreground"
+                  ? "border-primary bg-primary/10 dark:bg-primary/40 text-primary dark:text-primary ring-1 ring-primary"
+                  : "border-border dark:border-border bg-white dark:bg-muted text-foreground dark:text-muted-foreground"
               }`}
             >
               <div className="text-xs font-bold">{s.label}</div>
@@ -75,7 +75,7 @@ export const CreativePhysicsTab: React.FC<CreativePhysicsTabProps> = ({
       {/* Scale Slider */}
       <div className="space-y-1.5 pt-2 border-t border-border dark:border-border">
         <div className="flex items-center justify-between text-xs font-bold">
-          <span className="text-slate-700 dark:text-muted-foreground">
+          <span className="text-foreground dark:text-muted-foreground">
             حجم المنتج (Scale)
           </span>
           <span className="font-mono text-primary tabular-nums">
@@ -103,7 +103,7 @@ export const CreativePhysicsTab: React.FC<CreativePhysicsTabProps> = ({
       {/* Rotation Slider */}
       <div className="space-y-1.5 pt-2 border-t border-border dark:border-border">
         <div className="flex items-center justify-between text-xs font-bold">
-          <span className="text-slate-700 dark:text-muted-foreground">
+          <span className="text-foreground dark:text-muted-foreground">
             تدوير المنتج (Rotation)
           </span>
           <span className="font-mono text-primary tabular-nums">

@@ -59,7 +59,7 @@ export const AbandonedCartDetailModal: React.FC<AbandonedCartDetailModalProps> =
           {selectedCart.customerPhone && (
             <div className="flex justify-between font-mono tabular-nums">
               <span className="font-sans text-muted-foreground">الهاتف:</span>
-              <span className="text-emerald-600 dark:text-success font-semibold" dir="ltr">
+              <span className="text-success dark:text-success font-semibold" dir="ltr">
                 {selectedCart.customerPhone}
               </span>
             </div>

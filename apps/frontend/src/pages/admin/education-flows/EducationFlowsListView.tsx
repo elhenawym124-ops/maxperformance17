@@ -179,7 +179,7 @@ export const EducationFlowsListView: React.FC<EducationFlowsListViewProps> = ({
                 onClick={() => setSelectedCategory(tab.id as FlowCategory)}
                 className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${
                   selectedCategory === tab.id
-                    ? 'bg-slate-900 text-white dark:bg-white dark:text-foreground shadow-xs'
+                    ? 'bg-muted text-white dark:bg-white dark:text-foreground shadow-xs'
                     : 'text-muted-foreground hover:text-foreground hover:bg-muted dark:hover:bg-muted'
                 }`}
               >
@@ -219,7 +219,7 @@ export const EducationFlowsListView: React.FC<EducationFlowsListViewProps> = ({
                   filteredFlows.map((flow) => (
                     <tr
                       key={flow.id}
-                      className="hover:bg-slate-50/80 dark:hover:bg-muted transition-colors group"
+                      className="hover:hover:bg-muted dark:hover:bg-muted transition-colors group"
                     >
                       {/* Name & Trigger */}
                       <td className="py-4 px-4">
@@ -277,7 +277,7 @@ export const EducationFlowsListView: React.FC<EducationFlowsListViewProps> = ({
                           type="button"
                           onClick={() => onToggleFlow(flow.id)}
                           className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                            flow.isEnabled ? 'bg-emerald-500' : 'bg-slate-300 dark:bg-muted'
+                            flow.isEnabled ? 'bg-success' : 'bg-muted dark:bg-muted'
                           }`}
                         >
                           <span

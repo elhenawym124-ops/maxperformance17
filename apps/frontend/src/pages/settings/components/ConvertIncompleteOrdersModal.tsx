@@ -177,11 +177,11 @@ export const ConvertIncompleteOrdersModal: React.FC<ConvertIncompleteOrdersModal
                 <span className="text-border">|</span>
                 <span>مفقودة: <strong className="text-foreground">{lostTotal.toLocaleString()}</strong></span>
                 <span className="text-border">|</span>
-                <span className="text-emerald-600 dark:text-success">بهاتف العميل: <strong>{readyPhoneTotal.toLocaleString()}</strong></span>
+                <span className="text-success dark:text-success">بهاتف العميل: <strong>{readyPhoneTotal.toLocaleString()}</strong></span>
                 {(summary?.noPhoneCount ?? 0) > 0 && (
                   <>
                     <span className="text-border">|</span>
-                    <span className="text-amber-500">بدون هاتف: {(summary?.noPhoneCount ?? 0).toLocaleString()}</span>
+                    <span className="text-warning">بدون هاتف: {(summary?.noPhoneCount ?? 0).toLocaleString()}</span>
                   </>
                 )}
               </div>
@@ -198,7 +198,7 @@ export const ConvertIncompleteOrdersModal: React.FC<ConvertIncompleteOrdersModal
                   onClick={() => setScope("all")}
                   className={`flex flex-col items-center justify-center p-2.5 rounded-lg border text-center transition-all cursor-pointer ${
                     scope === "all"
-                      ? "border-emerald-500 bg-success/10 text-success dark:text-success font-bold shadow-2xs"
+                      ? "border-success bg-success/10 text-success dark:text-success font-bold shadow-2xs"
                       : "border-border/70 bg-background hover:bg-muted/40 text-foreground"
                   }`}
                 >
@@ -213,7 +213,7 @@ export const ConvertIncompleteOrdersModal: React.FC<ConvertIncompleteOrdersModal
                   onClick={() => setScope("active")}
                   className={`flex flex-col items-center justify-center p-2.5 rounded-lg border text-center transition-all cursor-pointer ${
                     scope === "active"
-                      ? "border-emerald-500 bg-success/10 text-success dark:text-success font-bold shadow-2xs"
+                      ? "border-success bg-success/10 text-success dark:text-success font-bold shadow-2xs"
                       : "border-border/70 bg-background hover:bg-muted/40 text-foreground"
                   }`}
                 >
@@ -228,7 +228,7 @@ export const ConvertIncompleteOrdersModal: React.FC<ConvertIncompleteOrdersModal
                   onClick={() => setScope("lost")}
                   className={`flex flex-col items-center justify-center p-2.5 rounded-lg border text-center transition-all cursor-pointer ${
                     scope === "lost"
-                      ? "border-emerald-500 bg-success/10 text-success dark:text-success font-bold shadow-2xs"
+                      ? "border-success bg-success/10 text-success dark:text-success font-bold shadow-2xs"
                       : "border-border/70 bg-background hover:bg-muted/40 text-foreground"
                   }`}
                 >

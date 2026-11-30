@@ -175,7 +175,7 @@ export const BranchesPage: React.FC = () => {
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
                 activeTab === 'custody'
                   ? 'bg-white dark:bg-muted text-primary shadow-sm'
-                  : 'text-slate-600 dark:text-muted-foreground hover:text-foreground'
+                  : 'text-foreground dark:text-muted-foreground hover:text-foreground'
               }`}
             >
               {isEn ? 'Branch Custody' : 'عهدة الفرع والتحويل'}
@@ -185,7 +185,7 @@ export const BranchesPage: React.FC = () => {
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
                 activeTab === 'branches'
                   ? 'bg-white dark:bg-muted text-primary shadow-sm'
-                  : 'text-slate-600 dark:text-muted-foreground hover:text-foreground'
+                  : 'text-foreground dark:text-muted-foreground hover:text-foreground'
               }`}
             >
               {isEn ? 'Branches' : 'إدارة الفروع'}
@@ -234,7 +234,7 @@ export const BranchesPage: React.FC = () => {
       <div className="bg-white dark:bg-muted border border-border dark:border-border rounded-xl overflow-hidden shadow-sm">
         <div className="overflow-x-auto">
           <table className="w-full text-right text-sm">
-            <thead className="bg-slate-50 dark:bg-muted border-b border-border dark:border-border text-xs text-muted-foreground font-semibold">
+            <thead className="bg-muted dark:bg-muted border-b border-border dark:border-border text-xs text-muted-foreground font-semibold">
               <tr>
                 <th className="px-4 py-3">{isEn ? 'Branch Name' : 'اسم الفرع'}</th>
                 <th className="px-4 py-3">{isEn ? 'Code' : 'الكود'}</th>
@@ -261,7 +261,7 @@ export const BranchesPage: React.FC = () => {
                 </tr>
               ) : (
                 branches.map((b) => (
-                  <tr key={b.id} className="hover:bg-slate-50/70 dark:hover:bg-muted transition">
+                  <tr key={b.id} className="hover:hover:bg-muted dark:hover:bg-muted transition">
                     <td className="px-4 py-3 font-semibold text-foreground dark:text-muted-foreground">
                       {b.name}
                     </td>
@@ -331,7 +331,7 @@ export const BranchesPage: React.FC = () => {
               </div>
               <button
                 onClick={() => setShowModal(false)}
-                className="text-slate-400 hover:text-foreground dark:hover:text-muted-foreground"
+                className="text-muted-foreground hover:text-foreground dark:hover:text-muted-foreground"
               >
                 ✕
               </button>

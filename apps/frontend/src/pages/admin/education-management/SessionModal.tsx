@@ -187,7 +187,7 @@ export const SessionModal: React.FC<SessionModalProps> = ({
                 onClick={() => setForm({ ...form, sessionType: "PRIVATE" })}
                 className={`p-2 rounded-lg text-xs font-bold transition-all border ${
                   form.sessionType === "PRIVATE"
-                    ? "bg-purple-600 text-white border-primary shadow-xs"
+                    ? "bg-primary text-white border-primary shadow-xs"
                     : "bg-card border-border text-muted-foreground hover:text-foreground"
                 }`}
               >
@@ -213,7 +213,7 @@ export const SessionModal: React.FC<SessionModalProps> = ({
                 {t("education.enrollments.title", isEn ? "Enrollment / Subscription *" : "التسجيل / الاشتراك *")}
               </label>
               <select
-                className={`${INPUT_CLS} ${fieldErrors.enrollmentId ? "border-red-500 focus:ring-destructive" : ""}`}
+                className={`${INPUT_CLS} ${fieldErrors.enrollmentId ? "border-destructive focus:ring-destructive" : ""}`}
                 value={form.enrollmentId}
                 onChange={(e) => handleEnrollmentChange(e.target.value)}
               >
@@ -247,7 +247,7 @@ export const SessionModal: React.FC<SessionModalProps> = ({
                   </div>
                   <div className="flex items-center justify-between text-[11px]">
                     <span className="text-muted-foreground">{isEn ? "Remaining Balance:" : "الرصيد المتبقي:"}</span>
-                    <span className="text-emerald-600 dark:text-success font-semibold">
+                    <span className="text-success dark:text-success font-semibold">
                       {isEn ? `${selectedEnrollment.remainingHours} of ${selectedEnrollment.totalHours} hours` : `${selectedEnrollment.remainingHours} من ${selectedEnrollment.totalHours} ساعة`}
                     </span>
                   </div>
@@ -270,7 +270,7 @@ export const SessionModal: React.FC<SessionModalProps> = ({
               )}
             </div>
             <select
-              className={`${INPUT_CLS} ${fieldErrors.teacherId ? "border-red-500 focus:ring-destructive" : ""}`}
+              className={`${INPUT_CLS} ${fieldErrors.teacherId ? "border-destructive focus:ring-destructive" : ""}`}
               value={form.teacherId}
               onChange={(e) => {
                 setForm({ ...form, teacherId: e.target.value });
@@ -305,7 +305,7 @@ export const SessionModal: React.FC<SessionModalProps> = ({
             </label>
             <input
               type="datetime-local"
-              className={`${INPUT_CLS} ${fieldErrors.scheduledAt ? "border-red-500 focus:ring-destructive" : ""}`}
+              className={`${INPUT_CLS} ${fieldErrors.scheduledAt ? "border-destructive focus:ring-destructive" : ""}`}
               value={form.scheduledAt}
               onChange={(e) => {
                 setForm({ ...form, scheduledAt: e.target.value });

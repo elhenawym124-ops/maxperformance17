@@ -249,22 +249,22 @@ export const OvertimeManagementTab: React.FC = () => {
                     {/* Status */}
                     <td className="py-2.5 px-3">
                       {session.status === "PENDING" && (
-                        <Badge variant="outline" className="border-amber-500/40 text-warning bg-warning/10 text-[10px]">
+                        <Badge variant="outline" className="border-warning/40 text-warning bg-warning/10 text-[10px]">
                           بانتظار الاعتماد
                         </Badge>
                       )}
                       {session.status === "APPROVED" && (
-                        <Badge variant="outline" className="border-emerald-500/40 text-success bg-success/10 text-[10px]">
+                        <Badge variant="outline" className="border-success/40 text-success bg-success/10 text-[10px]">
                           معتمدة
                         </Badge>
                       )}
                       {session.status === "REJECTED" && (
-                        <Badge variant="outline" className="border-rose-500/40 text-destructive bg-destructive/10 text-[10px]">
+                        <Badge variant="outline" className="border-destructive/40 text-destructive bg-destructive/10 text-[10px]">
                           مرفوضة
                         </Badge>
                       )}
                       {session.status === "ACTIVE" && (
-                        <Badge variant="outline" className="border-blue-500/40 text-primary bg-primary/10 text-[10px] animate-pulse">
+                        <Badge variant="outline" className="border-primary/40 text-primary bg-primary/10 text-[10px] animate-pulse">
                           نشطة حالياً
                         </Badge>
                       )}

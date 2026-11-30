@@ -405,10 +405,10 @@ const CreateAdSet: React.FC = () => {
                   }}
                   className={`flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                     isCurrent
-                      ? "bg-cyan-600 text-white shadow-xs"
+                      ? "bg-info text-white shadow-xs"
                       : isCompleted
-                        ? "bg-emerald-50 text-success dark:bg-success/40 dark:text-success hover:bg-success"
-                        : "text-gray-400 hover:text-foreground dark:hover:text-muted-foreground"
+                        ? "bg-success/10 text-success dark:bg-success/40 dark:text-success hover:bg-success"
+                        : "text-muted-foreground hover:text-foreground dark:hover:text-muted-foreground"
                   }`}
                 >
                   <div
@@ -416,7 +416,7 @@ const CreateAdSet: React.FC = () => {
                       isCurrent
                         ? "bg-white text-info"
                         : isCompleted
-                          ? "bg-emerald-600 text-white"
+                          ? "bg-success text-white"
                           : "bg-muted text-muted-foreground"
                     }`}
                   >
@@ -429,8 +429,8 @@ const CreateAdSet: React.FC = () => {
                   <div
                     className={`h-0.5 flex-1 mx-2 transition-colors ${
                       currentStep > idx + 1
-                        ? "bg-emerald-500"
-                        : "bg-gray-200 dark:bg-muted"
+                        ? "bg-success"
+                        : "bg-muted dark:bg-muted"
                     }`}
                   />
                 )}

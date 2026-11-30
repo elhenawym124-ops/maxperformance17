@@ -117,9 +117,9 @@ export const ToolInspectorDrawer: React.FC<ToolInspectorDrawerProps> = ({
                 className={cn(
                   "flex size-11 shrink-0 items-center justify-center rounded-xl border text-lg shadow-xs",
                   isEquipped
-                    ? "border-emerald-500/40 bg-success/10 text-foreground"
+                    ? "border-success/40 bg-success/10 text-foreground"
                     : isWrite
-                    ? "border-amber-500/40 bg-warning/10 text-warning"
+                    ? "border-warning/40 bg-warning/10 text-warning"
                     : "border-border/60 bg-muted/50 text-muted-foreground"
                 )}
               >

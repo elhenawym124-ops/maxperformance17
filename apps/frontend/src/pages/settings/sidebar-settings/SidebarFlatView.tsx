@@ -91,7 +91,7 @@ export function SidebarFlatView({
                       <span
                         key={role}
                         className={`rounded-md px-1.5 py-0.5 text-[10px] font-medium ${
-                          ROLE_COLORS[role] || "bg-gray-100 text-foreground"
+                          ROLE_COLORS[role] || "bg-muted text-foreground"
                         }`}
                       >
                         {getRoleLabel(t, role)}
@@ -167,7 +167,7 @@ export function SidebarFlatView({
                       );
                     })}
 
-                    <div className="bg-gray-50/50 px-4 py-2.5 dark:bg-muted">
+                    <div className="/50/50bg-muted px-4 py-2.5 dark:bg-muted">
                       <div className="flex items-center justify-between">
                         <span className="text-xs font-medium text-muted-foreground">
                           <ShieldCheckIcon className="ms-1 inline h-3.5 w-3.5" />
@@ -202,7 +202,7 @@ export function SidebarFlatView({
                                     onClick={() => onToggleRoleForSection(sectionId, role)}
                                     className={`rounded-lg px-2 py-1 text-xs font-medium transition ${
                                       isSelected
-                                        ? "bg-indigo-500 text-white shadow-xs"
+                                        ? "bg-primary text-white shadow-xs"
                                         : "bg-white text-foreground ring-1 ring-border hover:ring-primary dark:bg-muted dark:text-muted-foreground dark:ring-border"
                                     }`}
                                   >

@@ -350,8 +350,8 @@ export const AutoAssignPage: React.FC = () => {
         <div
           className={`p-3 rounded-lg text-xs sm:text-sm flex items-center gap-2 border ${
             statusMessage.type === 'success'
-              ? 'bg-emerald-50 text-success border-success dark:bg-success/40 dark:text-success dark:border-success'
-              : 'bg-rose-50 text-destructive border-destructive dark:bg-destructive/40 dark:text-destructive dark:border-destructive'
+              ? 'bg-success/10 text-success border-success dark:bg-success/40 dark:text-success dark:border-success'
+              : 'bg-destructive/10 text-destructive border-destructive dark:bg-destructive/40 dark:text-destructive dark:border-destructive'
           }`}
         >
           {statusMessage.type === 'success' ? (

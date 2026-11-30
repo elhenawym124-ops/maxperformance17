@@ -27,7 +27,7 @@ export const CheckoutScheduledSection: React.FC<CheckoutScheduledSectionProps> =
 }) => {
   return (
     <div className="space-y-3">
-      <div className="bg-orange-50 dark:bg-warning/10 border border-warning dark:border-warning rounded-lg p-3">
+      <div className="bg-warning/10 dark:bg-warning/10 border border-warning dark:border-warning rounded-lg p-3">
         <label className="flex items-center gap-2 cursor-pointer">
           <input
             type="checkbox"
@@ -46,7 +46,7 @@ export const CheckoutScheduledSection: React.FC<CheckoutScheduledSectionProps> =
             <div className="grid grid-cols-2 gap-2">
               <div>
                 <label className="block text-xs font-medium text-foreground mb-1">
-                  {t("manualOrder.k_114")} <span className="text-red-500">*</span>
+                  {t("manualOrder.k_114")} <span className="text-destructive">*</span>
                 </label>
                 <DateInput
                   value={scheduledDeliveryDate}

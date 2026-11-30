@@ -97,8 +97,8 @@ export const CreativeTypographyTab: React.FC<CreativeTypographyTabProps> = ({
             onClick={() => onUpdateBrandKit({ isLocked: !brandKit.isLocked })}
             className={`px-2 py-0.5 rounded-full text-[10px] font-bold transition flex items-center gap-1 cursor-pointer ${
               brandKit.isLocked
-                ? "bg-emerald-100 text-success dark:bg-success dark:text-success"
-                : "bg-slate-100 text-foreground dark:bg-muted dark:text-muted-foreground"
+                ? "bg-success text-success dark:bg-success dark:text-success"
+                : "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground"
             }`}
           >
             {brandKit.isLocked ? (
@@ -218,8 +218,8 @@ export const CreativeTypographyTab: React.FC<CreativeTypographyTabProps> = ({
             }
             className={`px-2 py-0.5 rounded-full text-[10px] font-bold transition cursor-pointer ${
               overlay.logo?.show
-                ? "bg-indigo-100 text-primary dark:bg-primary dark:text-primary"
-                : "bg-slate-100 text-muted-foreground"
+                ? "bg-primary text-primary dark:bg-primary dark:text-primary"
+                : "bg-muted text-muted-foreground"
             }`}
           >
             {overlay.logo?.show ? "مفعل" : "معطل"}

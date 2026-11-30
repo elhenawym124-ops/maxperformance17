@@ -23,7 +23,7 @@ export const OrderPreparationSaveBar: React.FC<OrderPreparationSaveBarProps> = (
           variant="outline"
           onClick={onReset}
           disabled={saving}
-          className="border-slate-200 text-xs font-bold text-foreground hover:bg-muted dark:border-border dark:text-muted-foreground dark:hover:bg-muted"
+          className="border-border text-xs font-bold text-foreground hover:bg-muted dark:border-border dark:text-muted-foreground dark:hover:bg-muted"
         >
           <ArrowPathIcon className="ms-1.5 h-3.5 w-3.5" />
           <span>استرجاع الافتراضي</span>
@@ -31,7 +31,7 @@ export const OrderPreparationSaveBar: React.FC<OrderPreparationSaveBarProps> = (
         <Button
           onClick={onSave}
           disabled={saving}
-          className="bg-indigo-600 text-xs font-bold text-white shadow-xs hover:bg-primary dark:bg-primary dark:hover:bg-primary"
+          className="bg-primary text-xs font-bold text-white shadow-xs hover:bg-primary dark:bg-primary dark:hover:bg-primary"
         >
           {saving ? "جاري الحفظ..." : "حفظ إعدادات التجهيز"}
         </Button>

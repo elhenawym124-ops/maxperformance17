@@ -108,9 +108,9 @@ export const ABTestDetails: React.FC = () => {
   const getStatusBadge = (status: string) => {
     const badges: Record<string, string> = {
       DRAFT: "bg-muted text-muted-foreground border-border/60",
-      RUNNING: "bg-emerald-500/10 text-success dark:text-success border-success/20",
-      PAUSED: "bg-amber-500/10 text-warning dark:text-warning border-warning/20",
-      COMPLETED: "bg-blue-500/10 text-primary dark:text-primary border-primary/20",
+      RUNNING: "bg-success/10 text-success dark:text-success border-success/20",
+      PAUSED: "bg-warning/10 text-warning dark:text-warning border-warning/20",
+      COMPLETED: "bg-primary/10 text-primary dark:text-primary border-primary/20",
       ARCHIVED: "bg-muted text-muted-foreground border-border/60",
     };
     return badges[status] || "bg-muted text-muted-foreground border-border/60";

@@ -36,8 +36,8 @@ import {
 
 const methodBadgeClass = (method: string) =>
   method === "GET"
-    ? "bg-emerald-50 text-success border-success"
-    : "bg-amber-50 text-warning border-warning";
+    ? "bg-success/10 text-success border-success"
+    : "bg-warning/10 text-warning border-warning";
 
 const ApiDocsTab: React.FC = () => {
   const { i18n } = useTranslation();

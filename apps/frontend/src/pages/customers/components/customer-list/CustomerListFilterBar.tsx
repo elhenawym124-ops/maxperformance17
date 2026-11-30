@@ -56,8 +56,8 @@ export const CustomerListFilterBar: React.FC<CustomerListFilterBarProps> = ({
           onClick={onToggleWithOrders}
           className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border text-xs font-medium transition-all duration-150 active:scale-[0.97] shrink-0 shadow-2xs ${
             showOnlyWithOrders
-              ? "border-zinc-900 dark:border-border text-foreground dark:text-muted-foreground bg-muted dark:bg-muted font-semibold"
-              : "border-zinc-200 dark:border-border text-foreground dark:text-muted-foreground bg-white dark:bg-muted hover:bg-muted dark:hover:bg-muted"
+              ? "border-border dark:border-border text-foreground dark:text-muted-foreground bg-muted dark:bg-muted font-semibold"
+              : "border-border dark:border-border text-foreground dark:text-muted-foreground bg-white dark:bg-muted hover:bg-muted dark:hover:bg-muted"
           }`}
         >
           {showOnlyWithOrders ? (

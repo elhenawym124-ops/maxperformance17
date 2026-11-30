@@ -104,7 +104,7 @@ export const ShippingReportsMissionsTab: React.FC<Props> = ({ data, loading }) =
       <div className="border border-border dark:border-border rounded-lg bg-white dark:bg-muted overflow-hidden shadow-sm">
         <div className="overflow-x-auto">
           <table className="w-full text-right text-xs">
-            <thead className="bg-slate-50 dark:bg-muted text-foreground dark:text-muted-foreground border-b border-border dark:border-border font-medium">
+            <thead className="bg-muted dark:bg-muted text-foreground dark:text-muted-foreground border-b border-border dark:border-border font-medium">
               <tr>
                 <th className="py-3 px-4">رقم الرحلة</th>
                 <th className="py-3 px-4">المندوب</th>
@@ -119,7 +119,7 @@ export const ShippingReportsMissionsTab: React.FC<Props> = ({ data, loading }) =
             </thead>
             <tbody className="divide-y divide-border dark:divide-border">
               {filteredRows.map((row) => (
-                <tr key={row.runId} className="hover:bg-slate-50/50 dark:hover:bg-muted">
+                <tr key={row.runId} className="hover:hover:bg-muted dark:hover:bg-muted">
                   <td className="py-2.5 px-4 font-mono font-bold text-primary dark:text-primary">
                     {row.runNumber}
                   </td>
@@ -155,7 +155,7 @@ export const ShippingReportsMissionsTab: React.FC<Props> = ({ data, loading }) =
                 </tr>
               ))}
             </tbody>
-            <tfoot className="bg-slate-50 dark:bg-muted font-bold border-t border-border dark:border-border">
+            <tfoot className="bg-muted dark:bg-muted font-bold border-t border-border dark:border-border">
               <tr>
                 <td colSpan={2} className="py-3 px-4 text-foreground dark:text-muted-foreground">
                   الإجمالي العام

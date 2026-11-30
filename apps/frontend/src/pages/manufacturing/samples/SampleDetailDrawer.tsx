@@ -120,7 +120,7 @@ export const SampleDetailDrawer: React.FC<SampleDetailDrawerProps> = ({
             <span>{actionError}</span>
             <button
               onClick={() => setActionError(null)}
-              className="text-rose-400 hover:text-destructive"
+              className="text-destructive hover:text-destructive"
             >
               <X className="w-4 h-4" />
             </button>

@@ -170,7 +170,7 @@ export const ShippingOpsDashboard: React.FC = () => {
           </div>
           <div className="mt-3 pt-3 border-t border-border dark:border-border flex items-center justify-between text-xs text-muted-foreground dark:text-muted-foreground">
             <span>{isEn ? 'COD − Fees − Payouts' : 'مجموع COD المحصّل − الرسوم'}</span>
-            <Link to="/shipping-ops/settlements" className="text-blue-600 dark:text-primary hover:underline font-medium">
+            <Link to="/shipping-ops/settlements" className="text-primary dark:text-primary hover:underline font-medium">
               {isEn ? 'Settlements' : 'كشوف التسوية'}
             </Link>
           </div>
@@ -191,7 +191,7 @@ export const ShippingOpsDashboard: React.FC = () => {
           </div>
           <div className="mt-3 pt-3 border-t border-border dark:border-border flex items-center justify-between text-xs text-muted-foreground dark:text-muted-foreground">
             <span>{isEn ? 'Net Issued Statements' : 'صافي كشوف التسوية المعتمدة'}</span>
-            <span className="text-slate-400 font-mono text-[11px]">{isEn ? 'ISSUED/APPROVED' : 'معتمد/قيد الصرف'}</span>
+            <span className="text-muted-foreground font-mono text-[11px]">{isEn ? 'ISSUED/APPROVED' : 'معتمد/قيد الصرف'}</span>
           </div>
         </div>
       </div>
@@ -225,7 +225,7 @@ export const ShippingOpsDashboard: React.FC = () => {
             <span className="text-xs font-semibold text-muted-foreground dark:text-muted-foreground tracking-wide">
               {isEn ? 'Max Delivery Window (SLA)' : 'أقصى فترة توصيل مسموحة'}
             </span>
-            <div className={`p-2 rounded-lg ${staleCount > 0 ? 'bg-rose-50 text-destructive dark:bg-destructive/50 dark:text-destructive' : 'bg-slate-100 text-foreground dark:bg-muted dark:text-muted-foreground'}`}>
+            <div className={`p-2 rounded-lg ${staleCount > 0 ? 'bg-destructive/10 text-destructive dark:bg-destructive/50 dark:text-destructive' : 'bg-muted text-foreground dark:bg-muted dark:text-muted-foreground'}`}>
               <AlertTriangle className="w-4 h-4" />
             </div>
           </div>
@@ -242,7 +242,7 @@ export const ShippingOpsDashboard: React.FC = () => {
           </div>
           <div className="mt-3 pt-3 border-t border-border dark:border-border flex items-center justify-between text-xs text-muted-foreground dark:text-muted-foreground">
             <span>{isEn ? 'Threshold for stale parcel alert' : 'تنبيه آلي للشحنات المتجاوزة للمهلة'}</span>
-            <Link to="/shipping-ops/parcels" className="text-blue-600 dark:text-primary hover:underline font-medium">
+            <Link to="/shipping-ops/parcels" className="text-primary dark:text-primary hover:underline font-medium">
               {isEn ? 'View Parcels' : 'سجل الشحنات'}
             </Link>
           </div>
@@ -338,7 +338,7 @@ export const ShippingOpsDashboard: React.FC = () => {
 
         <div className="overflow-x-auto">
           <table className="w-full text-right rtl:text-right ltr:text-left text-xs sm:text-sm">
-            <thead className="bg-slate-50 dark:bg-muted text-muted-foreground dark:text-muted-foreground border-b border-border dark:border-border">
+            <thead className="bg-muted dark:bg-muted text-muted-foreground dark:text-muted-foreground border-b border-border dark:border-border">
               <tr>
                 <th className="px-4 py-3 font-medium">{t('shippingOps.list.trackingNumber', 'رقم التتبع')}</th>
                 <th className="px-4 py-3 font-medium">{t('shippingOps.list.recipient', 'المستلم')}</th>
@@ -369,7 +369,7 @@ export const ShippingOpsDashboard: React.FC = () => {
                 stats.recentShipments.map((s) => {
                   const badge = getStatusBadge(s.status, isEn);
                   return (
-                    <tr key={s.id} className="hover:bg-slate-50/70 dark:hover:bg-muted transition">
+                    <tr key={s.id} className="hover:hover:bg-muted dark:hover:bg-muted transition">
                       <td className="px-4 py-3 font-mono font-medium text-primary dark:text-primary">
                         <Link to={`/shipping-ops/parcels/${s.id}`} className="hover:underline">
                           {s.trackingNumber}
@@ -380,7 +380,7 @@ export const ShippingOpsDashboard: React.FC = () => {
                         <div className="text-xs text-muted-foreground font-mono" dir="ltr">{s.recipientPhone}</div>
                       </td>
                       <td className="px-4 py-3">
-                        <div className="text-slate-900 dark:text-muted-foreground">{s.destinationGovernorate}</div>
+                        <div className="text-foreground dark:text-muted-foreground">{s.destinationGovernorate}</div>
                         {s.destinationCity && (
                           <div className="text-xs text-muted-foreground">{s.destinationCity}</div>
                         )}

@@ -125,7 +125,7 @@ export function SmartReplyTemplateCardEdit({
               >
                 <span
                   className={`w-2 h-2 rounded-full ${
-                    isSelected ? "bg-emerald-500" : "bg-gray-400"
+                    isSelected ? "bg-success" : "bg-muted"
                   }`}
                 />
                 <span>{channel.shortLabel}</span>
@@ -161,7 +161,7 @@ export function SmartReplyTemplateCardEdit({
                 <button
                   type="button"
                   onClick={() => onRemoveKeyword(idx)}
-                  className="hover:text-red-500 p-0.5 rounded-full hover:bg-white/40 dark:hover:bg-black/20 transition-colors"
+                  className="hover:text-destructive p-0.5 rounded-full hover:bg-white/40 dark:hover:bg-black/20 transition-colors"
                   title="إزالة الكلمة"
                 >
                   <XMarkIcon className="h-3 w-3" />
@@ -233,7 +233,7 @@ export function SmartReplyTemplateCardEdit({
                     <button
                       type="button"
                       onClick={() => onRemoveResponse(idx)}
-                      className="text-red-500 hover:text-destructive p-1 rounded-md hover:bg-destructive/10 dark:hover:bg-destructive/40 inline-flex items-center gap-1 transition-colors"
+                      className="text-destructive hover:text-destructive p-1 rounded-md hover:bg-destructive/10 dark:hover:bg-destructive/40 inline-flex items-center gap-1 transition-colors"
                       title="حذف هذا الرد البديل"
                     >
                       <TrashIcon className="h-3.5 w-3.5" />

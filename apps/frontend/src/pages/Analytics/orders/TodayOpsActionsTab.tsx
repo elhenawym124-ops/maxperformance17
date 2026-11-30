@@ -193,7 +193,7 @@ export const TodayOpsActionsTab: React.FC<Props> = ({ actions }) => {
                       {fmtTime(item.createdAt)}
                     </td>
                     <td className="py-2.5 px-4 text-left">
-                      <span className={`inline-flex px-2 py-0.5 rounded text-[10px] font-medium ${item.isOldOrder ? "bg-amber-500/10 text-warning border border-warning/20" : "bg-blue-500/10 text-primary border border-primary/20"}`}>
+                      <span className={`inline-flex px-2 py-0.5 rounded text-[10px] font-medium ${item.isOldOrder ? "bg-warning/10 text-warning border border-warning/20" : "bg-primary/10 text-primary border border-primary/20"}`}>
                         {item.isOldOrder ? "قديم" : "جديد"}
                       </span>
                     </td>

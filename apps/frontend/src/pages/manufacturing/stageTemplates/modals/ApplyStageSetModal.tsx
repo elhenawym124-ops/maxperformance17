@@ -285,7 +285,7 @@ export const ApplyStageSetModal: React.FC<ApplyStageSetModalProps> = ({
                   معاينة المراحل التي سيتم نسخها ({items.length} مرحلة):
                 </h4>
                 <div className="flex items-center gap-3 text-[11px] font-mono tabular-nums">
-                  <span className="text-emerald-600 font-bold">{totalLaborCost.toFixed(2)} ج.م/قطعة</span>
+                  <span className="text-success font-bold">{totalLaborCost.toFixed(2)} ج.م/قطعة</span>
                   <span className="text-muted-foreground">{totalStandardMinutes.toFixed(1)} دقيقة</span>
                 </div>
               </div>
@@ -324,7 +324,7 @@ export const ApplyStageSetModal: React.FC<ApplyStageSetModalProps> = ({
                             <span
                               className={`text-[9px] px-1.5 py-0.5 rounded font-semibold ${
                                 it.template?.executionEntity === 'EXTERNAL'
-                                  ? 'bg-amber-500/10 text-warning dark:text-warning border border-warning/20'
+                                  ? 'bg-warning/10 text-warning dark:text-warning border border-warning/20'
                                   : 'bg-primary/10 text-primary border border-primary/20'
                               }`}
                             >
@@ -344,7 +344,7 @@ export const ApplyStageSetModal: React.FC<ApplyStageSetModalProps> = ({
                 </table>
               </div>
 
-              <div className="p-2.5 rounded-lg bg-blue-500/10 border border-blue-500/20 text-blue-700 dark:text-blue-400 text-[11px] flex items-center gap-2">
+              <div className="p-2.5 rounded-lg bg-primary/10 border border-primary/20 text-primary dark:text-primary text-[11px] flex items-center gap-2">
                 <CheckCircle2 className="w-4 h-4 shrink-0" />
                 <span>
                   <strong>مبدأ اللقطة (Snapshot):</strong> سيتم نسخ هذه القيم كما هي إلى الأمر؛ وتعديل القالب لاحقاً لن يغيّر هذه المراحل إطلاقاً.

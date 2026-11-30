@@ -218,13 +218,13 @@ export const SecuritySettings: React.FC = () => {
                 key={item.label}
                 className={cn(
                   'flex items-center gap-2 text-sm',
-                  item.passed ? 'text-green-600 dark:text-success' : 'text-muted-foreground',
+                  item.passed ? 'text-success dark:text-success' : 'text-muted-foreground',
                 )}
               >
                 <span
                   className={cn(
                     'size-2.5 rounded-full',
-                    item.passed ? 'bg-green-500' : 'bg-muted-foreground/30',
+                    item.passed ? 'bg-success' : 'bg-muted-foreground/30',
                   )}
                 />
                 {item.label}

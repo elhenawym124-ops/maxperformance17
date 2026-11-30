@@ -50,7 +50,7 @@ export default function PaymentModal({ invoice, onClose, onSave, onPayback }: Pr
       <div className="bg-card border border-border/80 rounded-xl shadow-2xl w-full max-w-md max-h-[90vh] flex flex-col overflow-hidden text-card-foreground animate-in fade-in-0 zoom-in-95 duration-150" onClick={e => e.stopPropagation()}>
         <div className="flex items-center justify-between px-5 py-4 border-b border-border/60 bg-muted/20 shrink-0">
           <div className="flex items-center gap-2.5">
-            <div className={`p-2 rounded-xl border ${mode === "pay" ? "bg-emerald-500/10 text-success border-success/20" : "bg-rose-500/10 text-destructive border-destructive/20"}`}>
+            <div className={`p-2 rounded-xl border ${mode === "pay" ? "bg-success/10 text-success border-success/20" : "bg-destructive/10 text-destructive border-destructive/20"}`}>
               {mode === "pay" ? <CreditCard className="w-5 h-5" /> : <RotateCcw className="w-5 h-5" />}
             </div>
             <div>

@@ -148,7 +148,7 @@ const CashbackSettingsPage: React.FC = () => {
           </div>
           <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
             settings.status === "ACTIVE" 
-              ? "bg-emerald-500/10 text-success dark:text-success border border-success/20" 
+              ? "bg-success/10 text-success dark:text-success border border-success/20" 
               : "bg-muted/50 text-muted-foreground border border-border/70"
           }`}>
             {settings.status === "ACTIVE" ? <CheckCircle2 className="w-3 h-3" /> : <Clock className="w-3 h-3" />}

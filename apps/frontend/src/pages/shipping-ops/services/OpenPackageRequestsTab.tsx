@@ -172,7 +172,7 @@ export const OpenPackageRequestsTab: React.FC<OpenPackageRequestsTabProps> = ({
                 className={`px-2.5 py-1 rounded-md font-medium transition-colors ${
                   statusFilter === st
                     ? 'bg-white dark:bg-muted text-foreground dark:text-white shadow-xs'
-                    : 'text-slate-600 dark:text-muted-foreground hover:text-foreground'
+                    : 'text-foreground dark:text-muted-foreground hover:text-foreground'
                 }`}
               >
                 {st === 'ALL'
@@ -199,7 +199,7 @@ export const OpenPackageRequestsTab: React.FC<OpenPackageRequestsTabProps> = ({
       <div className="border border-border dark:border-border rounded-lg overflow-hidden bg-white dark:bg-muted">
         <div className="overflow-x-auto">
           <table className="w-full text-right text-xs">
-            <thead className="bg-slate-50 dark:bg-muted text-muted-foreground border-b border-border dark:border-border">
+            <thead className="bg-muted dark:bg-muted text-muted-foreground border-b border-border dark:border-border">
               <tr>
                 <th className="p-2.5 font-medium">{isEn ? 'Barcode / Shipment' : 'الباركود / الشحنة'}</th>
                 <th className="p-2.5 font-medium">{isEn ? 'Requested By' : 'مقدم الطلب'}</th>
@@ -225,7 +225,7 @@ export const OpenPackageRequestsTab: React.FC<OpenPackageRequestsTabProps> = ({
                 </tr>
               ) : (
                 filteredRequests.map((req) => (
-                  <tr key={req.id} className="hover:bg-slate-50 dark:hover:bg-muted transition-colors">
+                  <tr key={req.id} className="hover:hover:bg-muted dark:hover:bg-muted transition-colors">
                     <td className="p-2.5">
                       <div className="font-mono font-medium text-foreground dark:text-white">
                         {req.shipment?.barcode || req.shipment?.trackingNumber || req.shipmentId}
@@ -245,7 +245,7 @@ export const OpenPackageRequestsTab: React.FC<OpenPackageRequestsTabProps> = ({
                       </span>
                     </td>
                     <td className="p-2.5">
-                      <div className="text-slate-700 dark:text-muted-foreground line-clamp-2 max-w-xs">
+                      <div className="text-foreground dark:text-muted-foreground line-clamp-2 max-w-xs">
                         {req.reason || '—'}
                       </div>
                       {req.rejectionReason && (
@@ -261,11 +261,11 @@ export const OpenPackageRequestsTab: React.FC<OpenPackageRequestsTabProps> = ({
                     <td className="p-2.5">
                       {req.reviewedBy ? (
                         <div>
-                          <div className="text-slate-800 dark:text-muted-foreground font-medium">{req.reviewedBy}</div>
+                          <div className="text-foreground dark:text-muted-foreground font-medium">{req.reviewedBy}</div>
                           <div className="text-[10px] text-muted-foreground">{formatDateTime(req.reviewedAt)}</div>
                         </div>
                       ) : (
-                        <span className="text-slate-400 text-[11px]">{formatDateTime(req.createdAt)}</span>
+                        <span className="text-muted-foreground text-[11px]">{formatDateTime(req.createdAt)}</span>
                       )}
                     </td>
                     <td className="p-2.5 text-center">
@@ -287,7 +287,7 @@ export const OpenPackageRequestsTab: React.FC<OpenPackageRequestsTabProps> = ({
                           </button>
                         </div>
                       ) : (
-                        <span className="text-slate-400 text-[11px]">—</span>
+                        <span className="text-muted-foreground text-[11px]">—</span>
                       )}
                     </td>
                   </tr>

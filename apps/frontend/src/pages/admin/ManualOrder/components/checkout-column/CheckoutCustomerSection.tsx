@@ -77,7 +77,7 @@ export const CheckoutCustomerSection: React.FC<CheckoutCustomerSectionProps> = (
       <div className="relative">
         <label className="block text-xs text-muted-foreground mb-1">
           {t("manualOrder.k_91")}{" "}
-          <span className="text-red-500 dark:text-destructive">*</span>
+          <span className="text-destructive dark:text-destructive">*</span>
         </label>
         <div className="relative">
           <input
@@ -98,8 +98,8 @@ export const CheckoutCustomerSection: React.FC<CheckoutCustomerSectionProps> = (
         <div
           className={`rounded-lg border p-3 text-sm ${
             customerBlock?.blocked
-              ? "border-red-200 bg-destructive/10 text-destructive dark:border-destructive dark:bg-destructive/20 dark:text-destructive"
-              : "border-amber-200 bg-warning/10 text-warning dark:border-warning dark:bg-warning/20 dark:text-warning"
+              ? "border-destructive bg-destructive/10 text-destructive dark:border-destructive dark:bg-destructive/20 dark:text-destructive"
+              : "border-warning bg-warning/10 text-warning dark:border-warning dark:bg-warning/20 dark:text-warning"
           }`}
         >
           <div className="flex items-start gap-2">
@@ -137,7 +137,7 @@ export const CheckoutCustomerSection: React.FC<CheckoutCustomerSectionProps> = (
         <div>
           <label className="block text-xs text-muted-foreground mb-1">
             {t("manualOrder.k_93")}{" "}
-            <span className="text-red-500 dark:text-destructive">*</span>
+            <span className="text-destructive dark:text-destructive">*</span>
           </label>
           <input
             type="text"
@@ -162,7 +162,7 @@ export const CheckoutCustomerSection: React.FC<CheckoutCustomerSectionProps> = (
       <div>
         <label className="block text-xs text-muted-foreground mb-1">
           {t("manualOrder.k_95")}{" "}
-          <span className="text-red-500 dark:text-destructive">*</span>
+          <span className="text-destructive dark:text-destructive">*</span>
         </label>
         {canUseTurboLocationLookups ? (
           <GovernorateAreaSearch

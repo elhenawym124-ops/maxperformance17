@@ -30,7 +30,7 @@ export const StorePromotionBarSection: React.FC<StorePromotionBarSectionProps> =
       icon={PanelTop}
       title={t("storePromotionSettings.barSettings")}
       description={t("storePromotionSettings.barSettingsDesc")}
-      accentClassName="bg-amber-50 text-warning ring-warning/70 dark:bg-warning/40 dark:text-warning dark:ring-warning/30"
+      accentClassName="bg-warning/10 text-warning ring-warning/70 dark:bg-warning/40 dark:text-warning dark:ring-warning/30"
     >
       <div className="space-y-4">
         <div className="flex items-center justify-between">
@@ -48,7 +48,7 @@ export const StorePromotionBarSection: React.FC<StorePromotionBarSectionProps> =
           />
         </div>
 
-        <Separator className="dark:bg-slate-800" />
+        <Separator className="dark:dark:bg-muted" />
 
         <div className="flex items-center justify-between">
           <div className="space-y-1">
@@ -65,7 +65,7 @@ export const StorePromotionBarSection: React.FC<StorePromotionBarSectionProps> =
           />
         </div>
 
-        <Separator className="dark:bg-slate-800" />
+        <Separator className="dark:dark:bg-muted" />
 
         <div className="space-y-2">
           <Label className="text-sm font-semibold text-foreground dark:text-muted-foreground">
@@ -89,17 +89,17 @@ export const StorePromotionBarSection: React.FC<StorePromotionBarSectionProps> =
                       : t("storePromotionSettings.allPages")}
               </SelectValue>
             </SelectTrigger>
-            <SelectContent className="dark:bg-slate-950 dark:border-border">
-              <SelectItem value="all" className="dark:text-slate-100 dark:focus:bg-muted">
+            <SelectContent className="dark:dark:bg-muted dark:border-border">
+              <SelectItem value="all" className="dark:dark:text-muted-foreground dark:focus:bg-muted">
                 {t("storePromotionSettings.allPages")}
               </SelectItem>
-              <SelectItem value="shop" className="dark:text-slate-100 dark:focus:bg-muted">
+              <SelectItem value="shop" className="dark:dark:text-muted-foreground dark:focus:bg-muted">
                 {t("storePromotionSettings.shopOnly")}
               </SelectItem>
-              <SelectItem value="product" className="dark:text-slate-100 dark:focus:bg-muted">
+              <SelectItem value="product" className="dark:dark:text-muted-foreground dark:focus:bg-muted">
                 {t("storePromotionSettings.productOnly")}
               </SelectItem>
-              <SelectItem value="checkout" className="dark:text-slate-100 dark:focus:bg-muted">
+              <SelectItem value="checkout" className="dark:dark:text-muted-foreground dark:focus:bg-muted">
                 {t("storePromotionSettings.checkoutOnly")}
               </SelectItem>
             </SelectContent>

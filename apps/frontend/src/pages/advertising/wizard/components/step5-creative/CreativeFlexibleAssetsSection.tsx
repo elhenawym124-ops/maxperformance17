@@ -22,7 +22,7 @@ export const CreativeFlexibleAssetsSection: React.FC<CreativeFlexibleAssetsSecti
     <div>
       <label className="block text-sm font-medium text-foreground mb-2">
         {isEn ? "Images & Videos (up to 10 files)" : "الصور والفيديوهات (حتى 10 ملفات)"}{" "}
-        <span className="text-red-500">*</span>
+        <span className="text-destructive">*</span>
       </label>
 
       <div

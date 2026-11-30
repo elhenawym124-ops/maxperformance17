@@ -140,27 +140,27 @@ export default function OutcomesTab({ startDate, endDate, mode }: MovementFilter
           label="مُسلَّم"
           value={formatNumber(summary.delivered)}
           icon={CheckCircle2}
-          gradient="from-emerald-500 to-success"
+          gradient="from-success to-success"
           hint={formatCurrency(summary.deliveredRevenue)}
         />
         <KpiCard
           label="فاشل"
           value={formatNumber(summary.failed)}
           icon={XCircle}
-          gradient="from-rose-500 to-destructive"
+          gradient="from-destructive to-destructive"
           hint={formatCurrency(summary.failedRevenue)}
         />
         <KpiCard
           label="نسبة النجاح"
           value={formatPercent(summary.successRate)}
           icon={Target}
-          gradient="from-sky-500 to-primary"
+          gradient="from-info to-primary"
         />
         <KpiCard
           label="الإيراد الضائع"
           value={formatCurrency(summary.lostRevenue)}
           icon={Banknote}
-          gradient="from-amber-500 to-warning"
+          gradient="from-warning to-warning"
         />
       </div>
 

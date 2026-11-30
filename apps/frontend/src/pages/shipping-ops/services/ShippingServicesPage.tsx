@@ -72,11 +72,11 @@ export const ShippingServicesPage: React.FC = () => {
                 onClick={() => setActiveTab(tab.id)}
                 className={`flex items-center gap-2 px-4 py-2.5 text-xs font-medium border-b-2 transition-all whitespace-nowrap cursor-pointer ${
                   isActive
-                    ? 'border-blue-600 text-primary dark:text-primary bg-white dark:bg-muted rounded-t-lg shadow-2xs font-semibold'
+                    ? 'border-primary text-primary dark:text-primary bg-white dark:bg-muted rounded-t-lg shadow-2xs font-semibold'
                     : 'border-transparent text-foreground dark:text-muted-foreground hover:text-foreground dark:hover:text-white hover:border-border'
                 }`}
               >
-                <Icon className={`w-4 h-4 ${isActive ? 'text-blue-600 dark:text-primary' : 'text-slate-400'}`} />
+                <Icon className={`w-4 h-4 ${isActive ? 'text-primary dark:text-primary' : 'text-muted-foreground'}`} />
                 <span>{tab.label}</span>
               </button>
             );

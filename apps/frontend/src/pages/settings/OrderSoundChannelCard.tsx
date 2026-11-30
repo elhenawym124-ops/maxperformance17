@@ -42,8 +42,8 @@ export const OrderSoundChannelCard: React.FC<OrderSoundChannelCardProps> = ({
             <span
               className={`p-1.5 rounded-md ${
                 isAmber
-                  ? "bg-amber-500/10 text-warning dark:text-warning"
-                  : "bg-teal-500/10 text-success dark:text-success"
+                  ? "bg-warning/10 text-warning dark:text-warning"
+                  : "bg-success/10 text-success dark:text-success"
               }`}
             >
               <Icon className="w-4 h-4" />
@@ -52,8 +52,8 @@ export const OrderSoundChannelCard: React.FC<OrderSoundChannelCardProps> = ({
             <span
               className={`text-[10px] px-1.5 py-0.5 rounded font-mono uppercase ${
                 isAmber
-                  ? "bg-amber-500/10 text-warning dark:text-warning"
-                  : "bg-teal-500/10 text-success dark:text-success"
+                  ? "bg-warning/10 text-warning dark:text-warning"
+                  : "bg-success/10 text-success dark:text-success"
               }`}
             >
               {badge}

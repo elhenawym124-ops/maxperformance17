@@ -553,7 +553,7 @@ const ProductSearchColumn: React.FC<ProductSearchColumnProps> = ({
                       return (
                         <div className="flex flex-col">
                           <div className="flex items-baseline gap-1.5">
-                            <span className={`text-base font-bold ${wsInfo ? "text-emerald-600 dark:text-success" : "text-blue-600 dark:text-primary"}`}>
+                            <span className={`text-base font-bold ${wsInfo ? "text-success dark:text-success" : "text-primary dark:text-primary"}`}>
                               {wsInfo ? wsInfo.wholesalePrice : product.price} {t('manualOrder.k_75')}
                             </span>
                             {wsInfo && regularPrice > wsInfo.wholesalePrice && (
@@ -640,7 +640,7 @@ const ProductSearchColumn: React.FC<ProductSearchColumnProps> = ({
                         <label className="block text-sm font-semibold text-foreground">
                           {attr.name}
                           {isSelected && (
-                            <span className="text-blue-600 dark:text-primary me-2">
+                            <span className="text-primary dark:text-primary me-2">
                               : {isSelected}
                             </span>
                           )}
@@ -661,10 +661,10 @@ const ProductSearchColumn: React.FC<ProductSearchColumnProps> = ({
                                 className={`px-3 py-2 rounded-lg text-sm font-medium transition-all
                                     ${
                                       isActive
-                                        ? "bg-blue-600 dark:bg-primary text-white border-2 border-primary dark:border-primary"
+                                        ? "bg-primary dark:bg-primary text-white border-2 border-primary dark:border-primary"
                                         : isAvailable
                                           ? "bg-card text-foreground border-2 border-border hover:border-primary dark:hover:border-primary hover:bg-primary/10 dark:hover:bg-primary/20"
-                                          : "bg-gray-100 dark:bg-muted text-muted-foreground/80 border-2 border-border dark:border-border cursor-not-allowed line-through"
+                                          : "bg-muted dark:bg-muted text-muted-foreground/80 border-2 border-border dark:border-border cursor-not-allowed line-through"
                                     }
                                 `}
                               >
@@ -688,7 +688,7 @@ const ProductSearchColumn: React.FC<ProductSearchColumnProps> = ({
                             return (
                               <div className="flex flex-col">
                                 <div className="flex items-baseline gap-2">
-                                  <span className={`text-lg font-bold ${wsInfo ? "text-emerald-600 dark:text-success" : "text-blue-600 dark:text-primary"}`}>
+                                  <span className={`text-lg font-bold ${wsInfo ? "text-success dark:text-success" : "text-primary dark:text-primary"}`}>
                                     {wsInfo ? wsInfo.wholesalePrice : matchedVariant.price} {t('manualOrder.k_75')}
                                   </span>
                                   {wsInfo && regPrice > wsInfo.wholesalePrice && (
@@ -709,7 +709,7 @@ const ProductSearchColumn: React.FC<ProductSearchColumnProps> = ({
                             );
                           })()}
                           <div
-                            className={`text-sm ${isInStock(matchedVariant) ? "text-green-600 dark:text-success" : "text-red-500 dark:text-destructive font-medium"}`}
+                            className={`text-sm ${isInStock(matchedVariant) ? "text-success dark:text-success" : "text-destructive dark:text-destructive font-medium"}`}
                           >
                             {isInStock(matchedVariant)
                               ? matchedVariant.trackInventory === false
@@ -728,8 +728,8 @@ const ProductSearchColumn: React.FC<ProductSearchColumnProps> = ({
                         className={`w-full py-2.5 rounded-lg font-semibold transition-all flex items-center justify-center gap-2
                                                     ${
                                                       isInStock(matchedVariant)
-                                                        ? "bg-blue-600 dark:bg-primary text-white hover:bg-primary dark:hover:bg-primary"
-                                                        : "bg-gray-300 dark:bg-muted text-muted-foreground cursor-not-allowed"
+                                                        ? "bg-primary dark:bg-primary text-white hover:bg-primary dark:hover:bg-primary"
+                                                        : "bg-muted dark:bg-muted text-muted-foreground cursor-not-allowed"
                                                     }
                                                 `}
                       >
@@ -762,8 +762,8 @@ const ProductSearchColumn: React.FC<ProductSearchColumnProps> = ({
                       className={`w-full flex items-center justify-between p-3 rounded-lg border text-right transition-all
                                                 ${
                                                   isInStock(variant)
-                                                    ? "border-gray-200 dark:border-border hover:border-primary dark:hover:border-primary hover:bg-primary/10 dark:hover:bg-primary/20 cursor-pointer bg-card"
-                                                    : "border-gray-100 dark:border-border bg-muted dark:bg-muted opacity-60 cursor-not-allowed"
+                                                    ? "border-border dark:border-border hover:border-primary dark:hover:border-primary hover:bg-primary/10 dark:hover:bg-primary/20 cursor-pointer bg-card"
+                                                    : "border-border dark:border-border bg-muted dark:bg-muted opacity-60 cursor-not-allowed"
                                                 }
                                             `}
                     >
@@ -782,7 +782,7 @@ const ProductSearchColumn: React.FC<ProductSearchColumnProps> = ({
                           return (
                             <div className="flex flex-col items-end">
                               <div className="flex items-baseline gap-1.5">
-                                <span className={`font-bold text-sm ${wsInfo ? "text-emerald-600 dark:text-success" : "text-blue-600 dark:text-primary"}`}>
+                                <span className={`font-bold text-sm ${wsInfo ? "text-success dark:text-success" : "text-primary dark:text-primary"}`}>
                                   {wsInfo ? wsInfo.wholesalePrice : variant.price} {t('manualOrder.k_75')}
                                 </span>
                                 {wsInfo && regPrice > wsInfo.wholesalePrice && (
@@ -803,7 +803,7 @@ const ProductSearchColumn: React.FC<ProductSearchColumnProps> = ({
                           );
                         })()}
                         <div
-                          className={`text-xs mt-0.5 ${isInStock(variant) ? "text-green-600 dark:text-success" : "text-red-500 dark:text-destructive font-medium"}`}
+                          className={`text-xs mt-0.5 ${isInStock(variant) ? "text-success dark:text-success" : "text-destructive dark:text-destructive font-medium"}`}
                         >
                           {isInStock(variant)
                             ? variant.trackInventory === false

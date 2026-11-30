@@ -146,8 +146,8 @@ export const ClarityCredentialsCard: React.FC<ClarityCredentialsCardProps> = ({
         <div
           className={`flex items-start gap-3 rounded-lg border p-4 ${
             isConnected
-              ? 'border-green-100 bg-success/10 dark:border-success/30 dark:bg-success/20'
-              : 'border-yellow-100 bg-warning/10 dark:border-warning/30 dark:bg-warning/20'
+              ? 'border-success bg-success/10 dark:border-success/30 dark:bg-success/20'
+              : 'border-warning bg-warning/10 dark:border-warning/30 dark:bg-warning/20'
           }`}
         >
           {isConnected ? (

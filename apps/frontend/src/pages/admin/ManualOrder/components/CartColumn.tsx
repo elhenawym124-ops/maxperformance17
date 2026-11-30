@@ -52,7 +52,7 @@ const CartColumn: React.FC<CartColumnProps> = ({
                         {items.map((item) => (
                             <div
                                 key={`${item.productId}-${item.variantId || 'default'}`}
-                                className={`flex gap-3 p-3 bg-card border rounded-lg group transition-colors ${item.quantity > item.stock ? 'border-red-300 dark:border-destructive bg-destructive/50 dark:bg-destructive/20' : 'border-gray-100 dark:border-border hover:border-primary dark:hover:border-primary'}`}
+                                className={`flex gap-3 p-3 bg-card border rounded-lg group transition-colors ${item.quantity > item.stock ? 'border-destructive dark:border-destructive bg-destructive/50 dark:bg-destructive/20' : 'border-border dark:border-border hover:border-primary dark:hover:border-primary'}`}
                             >
                                 {/* Image */}
                                 <div className="w-16 h-16 bg-muted rounded-md overflow-hidden flex-shrink-0">
@@ -104,7 +104,7 @@ const CartColumn: React.FC<CartColumnProps> = ({
                                                     </div>
                                                 )}
                                             {/* Stock indicator */}
-                                            <div className={`text-[10px] mt-0.5 ${item.quantity > item.stock ? 'text-red-600 dark:text-destructive font-medium' : 'text-muted-foreground/80'}`}>
+                                            <div className={`text-[10px] mt-0.5 ${item.quantity > item.stock ? 'text-destructive dark:text-destructive font-medium' : 'text-muted-foreground/80'}`}>
                                                 {item.quantity > item.stock ? (
                                                     <span className="flex items-center gap-1">
                                                         <ExclamationTriangleIcon className="w-3 h-3" />
@@ -165,7 +165,7 @@ const CartColumn: React.FC<CartColumnProps> = ({
                                                             const val = parseFloat(e.target.value) || 0;
                                                             onUpdateItem(item.productId, { price: val }, item.variantId);
                                                         }}
-                                                        className={`w-full text-sm border-border rounded-md focus:ring-primary focus:border-primary pe-2 ps-8 font-bold dark:bg-muted dark:text-muted-foreground ${isAffiliate ? 'bg-gray-50 dark:bg-muted' : (item.price !== item.originalPrice ? 'text-orange-600 dark:text-warning bg-warning/10 dark:bg-warning/20 border-warning dark:border-warning' : 'text-foreground')}`}
+                                                        className={`w-full text-sm border-border rounded-md focus:ring-primary focus:border-primary pe-2 ps-8 font-bold dark:bg-muted dark:text-muted-foreground ${isAffiliate ? 'bg-muted dark:bg-muted' : (item.price !== item.originalPrice ? 'text-warning dark:text-warning bg-warning/10 dark:bg-warning/20 border-warning dark:border-warning' : 'text-foreground')}`}
                                                     />
                                                     <span className="absolute left-2 top-1.5 text-xs text-muted-foreground/80">{t('manualOrder.k_75')}</span>
                                                 </div>
@@ -214,7 +214,7 @@ const CartColumn: React.FC<CartColumnProps> = ({
                                                             : (item.wholesalePrice || item.originalPrice);
                                                         onUpdateItem(item.productId, { price: targetPrice }, item.variantId);
                                                     }}
-                                                    className="text-purple-600 dark:text-primary font-bold hover:underline"
+                                                    className="text-primary dark:text-primary font-bold hover:underline"
                                                 >
                                                     {item.price === item.wholesalePrice ? 'تبديل للعادي' : 'إعادة للجملة'}
                                                 </button>
@@ -225,7 +225,7 @@ const CartColumn: React.FC<CartColumnProps> = ({
                                             <div className="text-[10px] text-muted-foreground/80 mt-0.5 text-right flex justify-end gap-1">
                                                 <span>{t('manualOrder.k_78')}{item.originalPrice}</span>
                                                 <button
-                                                    className="text-blue-500 dark:text-primary hover:underline"
+                                                    className="text-primary dark:text-primary hover:underline"
                                                     onClick={() => onUpdateItem(item.productId, { price: item.originalPrice }, item.variantId)}
                                                 >
                                                     {t('manualOrder.k_88')}
@@ -249,7 +249,7 @@ const CartColumn: React.FC<CartColumnProps> = ({
             {/* Footer / Summary */}
             <div className="p-4 bg-muted dark:bg-muted border-t border-border dark:border-border">
                 <div className="flex justify-between items-center text-sm mb-2">
-                    <span className="text-gray-600 dark:text-muted-foreground">{t('manualOrder.k_79')}</span>
+                    <span className="text-foreground dark:text-muted-foreground">{t('manualOrder.k_79')}</span>
                     <span className="font-medium text-foreground">{items.reduce((acc, item) => acc + item.quantity, 0)}</span>
                 </div>
                 {isAffiliate && (
@@ -259,8 +259,8 @@ const CartColumn: React.FC<CartColumnProps> = ({
                     </div>
                 )}
                 <div className="flex justify-between items-center text-lg font-bold">
-                    <span className="text-gray-800 dark:text-muted-foreground">{t('manualOrder.k_81')}</span>
-                    <span className="text-blue-600 dark:text-primary">{totalAmount.toLocaleString()}{t('manualOrder.k_75')}</span>
+                    <span className="text-foreground dark:text-muted-foreground">{t('manualOrder.k_81')}</span>
+                    <span className="text-primary dark:text-primary">{totalAmount.toLocaleString()}{t('manualOrder.k_75')}</span>
                 </div>
             </div>
         </div>

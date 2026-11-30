@@ -264,18 +264,18 @@ export const CustomDomainPage: React.FC = () => {
                 <span
                   className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium border ${
                     dnsStatus?.success
-                      ? "bg-emerald-500/10 text-success dark:text-success border-success/20"
+                      ? "bg-success/10 text-success dark:text-success border-success/20"
                       : dnsStatus && !dnsStatus.success
-                        ? "bg-amber-500/10 text-warning dark:text-warning border-warning/20"
+                        ? "bg-warning/10 text-warning dark:text-warning border-warning/20"
                         : "bg-muted text-muted-foreground border-border/60"
                   }`}
                 >
                   <span
                     className={`h-1.5 w-1.5 rounded-full ${
                       dnsStatus?.success
-                        ? "bg-emerald-500"
+                        ? "bg-success"
                         : dnsStatus && !dnsStatus.success
-                          ? "bg-amber-500"
+                          ? "bg-warning"
                           : "bg-muted-foreground"
                     }`}
                   />
@@ -457,8 +457,8 @@ export const CustomDomainPage: React.FC = () => {
                   <div
                     className={`p-3.5 rounded-xl border space-y-2 text-xs ${
                       dnsStatus.success
-                        ? "bg-emerald-500/10 text-success dark:text-success border-success/25"
-                        : "bg-amber-500/10 text-warning dark:text-warning border-warning/25"
+                        ? "bg-success/10 text-success dark:text-success border-success/25"
+                        : "bg-warning/10 text-warning dark:text-warning border-warning/25"
                     }`}
                   >
                     <div className="flex items-start gap-2.5">

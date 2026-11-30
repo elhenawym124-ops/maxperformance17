@@ -39,8 +39,8 @@ export function SidebarToolbar({
           onClick={() => onViewModeChange("categories")}
           className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium transition ${
             viewMode === "categories"
-              ? "bg-indigo-100 text-primary dark:bg-primary/40 dark:text-primary"
-              : "text-gray-600 hover:bg-muted dark:text-muted-foreground dark:hover:bg-muted"
+              ? "bg-primary text-primary dark:bg-primary/40 dark:text-primary"
+              : "text-foreground hover:bg-muted dark:text-muted-foreground dark:hover:bg-muted"
           }`}
         >
           <Squares2X2Icon className="h-3.5 w-3.5" />
@@ -51,8 +51,8 @@ export function SidebarToolbar({
           onClick={() => onViewModeChange("flat")}
           className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium transition ${
             viewMode === "flat"
-              ? "bg-indigo-100 text-primary dark:bg-primary/40 dark:text-primary"
-              : "text-gray-600 hover:bg-muted dark:text-muted-foreground dark:hover:bg-muted"
+              ? "bg-primary text-primary dark:bg-primary/40 dark:text-primary"
+              : "text-foreground hover:bg-muted dark:text-muted-foreground dark:hover:bg-muted"
           }`}
         >
           <Bars3Icon className="h-3.5 w-3.5" />

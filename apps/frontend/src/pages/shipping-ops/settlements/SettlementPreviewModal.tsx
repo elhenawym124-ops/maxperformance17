@@ -128,7 +128,7 @@ export const SettlementPreviewModal: React.FC<SettlementPreviewModalProps> = ({
               معاينة وتوليد كشف COD جديد
             </h3>
           </div>
-          <button onClick={onClose} className="text-slate-400 hover:text-foreground">
+          <button onClick={onClose} className="text-muted-foreground hover:text-foreground">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -189,32 +189,32 @@ export const SettlementPreviewModal: React.FC<SettlementPreviewModalProps> = ({
             <>
               {/* Metrics Grid */}
               <div className="grid grid-cols-2 sm:grid-cols-5 md:grid-cols-6 gap-2 text-center">
-                <div className="bg-slate-50 dark:bg-muted p-2.5 rounded-lg border border-border dark:border-border">
+                <div className="bg-muted dark:bg-muted p-2.5 rounded-lg border border-border dark:border-border">
                   <span className="text-[11px] text-muted-foreground block">إجمالي المحصّل</span>
                   <span className="font-bold text-foreground dark:text-white text-sm tabular-nums">
                     {formatEgp(preview.summary.grossCOD)}
                   </span>
                 </div>
-                <div className="bg-slate-50 dark:bg-muted p-2.5 rounded-lg border border-border dark:border-border">
+                <div className="bg-muted dark:bg-muted p-2.5 rounded-lg border border-border dark:border-border">
                   <span className="text-[11px] text-muted-foreground block">رسوم الشحن</span>
                   <span className="font-bold text-destructive text-sm tabular-nums">
                     -{formatEgp(preview.summary.shippingFeesTotal)}
                   </span>
                 </div>
-                <div className="bg-slate-50 dark:bg-muted p-2.5 rounded-lg border border-border dark:border-border">
+                <div className="bg-muted dark:bg-muted p-2.5 rounded-lg border border-border dark:border-border">
                   <span className="text-[11px] text-muted-foreground block">رسوم COD</span>
                   <span className="font-bold text-destructive text-sm tabular-nums">
                     -{formatEgp(preview.summary.codFeesTotal)}
                   </span>
                 </div>
-                <div className="bg-slate-50 dark:bg-muted p-2.5 rounded-lg border border-border dark:border-border">
+                <div className="bg-muted dark:bg-muted p-2.5 rounded-lg border border-border dark:border-border">
                   <span className="text-[11px] text-muted-foreground block">رسوم المرتجع</span>
                   <span className="font-bold text-destructive text-sm tabular-nums">
                     -{formatEgp(preview.summary.returnFeesTotal)}
                   </span>
                 </div>
                 {(preview.summary.extraFeesTotal != null && preview.summary.extraFeesTotal > 0) && (
-                  <div className="bg-slate-50 dark:bg-muted p-2.5 rounded-lg border border-border dark:border-border">
+                  <div className="bg-muted dark:bg-muted p-2.5 rounded-lg border border-border dark:border-border">
                     <span className="text-[11px] text-muted-foreground block">رسوم إضافية</span>
                     <span className="font-bold text-destructive text-sm tabular-nums">
                       -{formatEgp(preview.summary.extraFeesTotal)}
@@ -233,7 +233,7 @@ export const SettlementPreviewModal: React.FC<SettlementPreviewModalProps> = ({
 
               {/* Lines Table */}
               <div className="border border-border dark:border-border rounded-lg overflow-hidden">
-                <div className="bg-slate-100 dark:bg-muted px-3 py-2 flex items-center justify-between text-xs text-foreground dark:text-muted-foreground">
+                <div className="bg-muted dark:bg-muted px-3 py-2 flex items-center justify-between text-xs text-foreground dark:text-muted-foreground">
                   <label className="flex items-center gap-2 cursor-pointer font-medium">
                     <input
                       type="checkbox"
@@ -251,7 +251,7 @@ export const SettlementPreviewModal: React.FC<SettlementPreviewModalProps> = ({
                 </div>
                 <div className="max-h-64 overflow-auto">
                   <table className="w-full text-right text-xs">
-                    <thead className="bg-slate-50 dark:bg-muted sticky top-0 text-muted-foreground border-b border-border dark:border-border">
+                    <thead className="bg-muted dark:bg-muted sticky top-0 text-muted-foreground border-b border-border dark:border-border">
                       <tr>
                         <th className="p-2 w-8"></th>
                         <th className="p-2">الباركود / التتبع</th>
@@ -273,7 +273,7 @@ export const SettlementPreviewModal: React.FC<SettlementPreviewModalProps> = ({
                             key={l.shipmentId}
                             onClick={() => toggleShipment(l.shipmentId)}
                             className={`hover:bg-slate-50 dark:hover:bg-muted cursor-pointer ${
-                              selectedShipmentIds.includes(l.shipmentId) ? 'bg-blue-50/40 dark:bg-primary/20' : ''
+                              selectedShipmentIds.includes(l.shipmentId) ? 'bg-primary/40 dark:bg-primary/20' : ''
                             }`}
                           >
                             <td className="p-2 text-center" onClick={(e) => e.stopPropagation()}>
@@ -293,8 +293,8 @@ export const SettlementPreviewModal: React.FC<SettlementPreviewModalProps> = ({
                               <span
                                 className={`px-1.5 py-0.5 rounded text-[10px] font-medium ${
                                   l.status === 'DELIVERED'
-                                    ? 'bg-emerald-50 text-success'
-                                    : 'bg-rose-50 text-destructive'
+                                    ? 'bg-success/10 text-success'
+                                    : 'bg-destructive/10 text-destructive'
                                 }`}
                               >
                                 {l.status === 'DELIVERED' ? 'مسلمة' : 'مرتجع'}

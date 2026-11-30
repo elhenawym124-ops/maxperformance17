@@ -31,8 +31,8 @@ export const InstagramIdentitySelector: React.FC<InstagramIdentitySelectorProps>
           onClick={() => onInstagramActorIdChange("")}
           className={`p-2.5 rounded-xl border ${isEn ? "text-left" : "text-right"} transition-all flex items-center justify-between ${
             isUsingPageIdentity
-              ? "border-pink-500 bg-primary/50 dark:bg-primary/30 text-foreground shadow-xs"
-              : "border-gray-200 dark:border-border bg-card hover:border-border text-muted-foreground"
+              ? "border-primary bg-primary/50 dark:bg-primary/30 text-foreground shadow-xs"
+              : "border-border dark:border-border bg-card hover:border-border text-muted-foreground"
           }`}
         >
           <div className="flex items-center gap-2">
@@ -62,8 +62,8 @@ export const InstagramIdentitySelector: React.FC<InstagramIdentitySelectorProps>
           onClick={() => onInstagramActorIdChange(instagramActorId || "manual_ig")}
           className={`p-2.5 rounded-xl border ${isEn ? "text-left" : "text-right"} transition-all flex items-center justify-between ${
             !isUsingPageIdentity
-              ? "border-pink-500 bg-primary/50 dark:bg-primary/30 text-foreground shadow-xs"
-              : "border-gray-200 dark:border-border bg-card hover:border-border text-muted-foreground"
+              ? "border-primary bg-primary/50 dark:bg-primary/30 text-foreground shadow-xs"
+              : "border-border dark:border-border bg-card hover:border-border text-muted-foreground"
           }`}
         >
           <div className="flex items-center gap-2">

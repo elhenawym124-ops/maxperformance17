@@ -112,12 +112,12 @@ const MarketingAiStudioPage: React.FC = () => {
         {latestTelemetry.model || "Hermes-Engine"}
       </span>
       {typeof latestTelemetry.latency_ms === "number" && (
-        <span className="text-slate-500 dark:text-muted-foreground">
+        <span className="text-muted-foreground dark:text-muted-foreground">
           • {latestTelemetry.latency_ms}ms
         </span>
       )}
       {latestTelemetry.p95_sla && (
-        <span className="text-emerald-600 dark:text-success hidden lg:inline">
+        <span className="text-success dark:text-success hidden lg:inline">
           • SLA {latestTelemetry.p95_sla}
         </span>
       )}

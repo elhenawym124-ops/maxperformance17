@@ -79,14 +79,14 @@ export const AdCard: React.FC<AdCardProps> = ({
                     {Number((ad as any).spend).toLocaleString()} ج.م
                   </strong>
                 </span>
-                <span className="text-slate-300">•</span>
+                <span className="text-muted-foreground">•</span>
                 <span className="font-semibold text-muted-foreground">
                   ROAS:{" "}
                   <strong className="font-mono text-success tabular-nums">
                     {Number((ad as any).roas || 0).toFixed(2)}x
                   </strong>
                 </span>
-                <span className="text-slate-300">•</span>
+                <span className="text-muted-foreground">•</span>
                 <span className="font-semibold text-muted-foreground">
                   {isEn ? "Orders:" : "الطلبات:"}{" "}
                   <strong className="font-mono text-primary tabular-nums">

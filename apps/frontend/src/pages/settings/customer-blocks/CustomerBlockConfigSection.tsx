@@ -164,7 +164,7 @@ export const CustomerBlockConfigSection: React.FC<CustomerBlockConfigSectionProp
           type="button"
           onClick={handleSaveSettings}
           disabled={isSaving}
-          className="bg-red-600 hover:bg-destructive text-white gap-2 font-semibold"
+          className="bg-destructive hover:bg-destructive text-white gap-2 font-semibold"
         >
           {isSaving ? (
             <Loader2 className="size-4 animate-spin" />

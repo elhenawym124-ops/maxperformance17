@@ -127,12 +127,12 @@ export const DEFAULT_SETTINGS: PreparationSettingsState = {
 };
 
 export const PIPELINE_STAGES = [
-  { key: "CONFIRMED", label: "مؤكد", color: "text-blue-600 bg-primary/10 border-primary" },
-  { key: "PENDING_PREPARATION", label: "في انتظار التجهيز", color: "text-amber-600 bg-warning/10 border-warning" },
-  { key: "PREPARING", label: "قيد التجهيز", color: "text-indigo-600 bg-primary/10 border-primary" },
-  { key: "QUALITY_CHECK", label: "فحص الجودة", color: "text-cyan-600 bg-info/10 border-info" },
-  { key: "PACKAGED", label: "تم التغليف", color: "text-violet-600 bg-primary/10 border-primary" },
-  { key: "READY_TO_SHIP", label: "جاهز للشحن", color: "text-emerald-600 bg-success/10 border-success" },
+  { key: "CONFIRMED", label: "مؤكد", color: "text-primary bg-primary/10 border-primary" },
+  { key: "PENDING_PREPARATION", label: "في انتظار التجهيز", color: "text-warning bg-warning/10 border-warning" },
+  { key: "PREPARING", label: "قيد التجهيز", color: "text-primary bg-primary/10 border-primary" },
+  { key: "QUALITY_CHECK", label: "فحص الجودة", color: "text-info bg-info/10 border-info" },
+  { key: "PACKAGED", label: "تم التغليف", color: "text-primary bg-primary/10 border-primary" },
+  { key: "READY_TO_SHIP", label: "جاهز للشحن", color: "text-success bg-success/10 border-success" },
 ];
 
 export const buildSettingsState = (

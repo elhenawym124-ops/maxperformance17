@@ -23,7 +23,7 @@ export function FlatShippingSection({
 }: FlatShippingSectionProps) {
   const { t } = useTranslation();
   const { flatShippingEnabled, flatShippingFee } = flatShippingSettings;
-  const lockedFieldsClass = "bg-slate-50/50 cursor-not-allowed";
+  const lockedFieldsClass = "/50/50bg-muted cursor-not-allowed";
 
   return (
     <PromoSection
@@ -32,8 +32,8 @@ export function FlatShippingSection({
       description={t("promotionSettings.flatShippingDesc")}
       isOn={flatShippingEnabled}
       accentClassName={{
-        sectionBorder: "border-sky-200/80",
-        iconActive: "bg-sky-50 text-info ring-info/70",
+        sectionBorder: "border-info/80",
+        iconActive: "bg-info/10 text-info ring-info/70",
       }}
       pill={
         <StatusPill
@@ -81,7 +81,7 @@ export function FlatShippingSection({
               className={cn(
                 "h-11 rounded-xl bg-white/90 font-semibold tabular-nums ltr:pe-14 rtl:ps-14 dark:border-border dark:bg-muted dark:text-muted-foreground",
                 !flatShippingEnabled && lockedFieldsClass,
-                feeError && "border-rose-300 focus-visible:ring-rose-200",
+                feeError && "border-destructive focus-visible:ring-rose-200",
               )}
             />
             <span className="pointer-events-none absolute top-1/2 -translate-y-1/2 rounded-md bg-muted px-2 py-0.5 text-xs font-bold text-foreground ltr:right-3 rtl:left-3 dark:bg-muted dark:text-muted-foreground">

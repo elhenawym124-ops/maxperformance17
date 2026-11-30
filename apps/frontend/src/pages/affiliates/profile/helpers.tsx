@@ -63,17 +63,17 @@ export const statusTone = (status?: string | null) => {
     case "DELIVERED":
     case "PAID":
     case "PROCESSED":
-      return "border-emerald-200 bg-success/10 text-success dark:border-success/20 dark:bg-success/10 dark:text-success";
+      return "border-success bg-success/10 text-success dark:border-success/20 dark:bg-success/10 dark:text-success";
     case "PENDING":
     case "PROCESSING":
     case "SHIPPED":
-      return "border-amber-200 bg-warning/10 text-warning dark:border-warning/20 dark:bg-warning/10 dark:text-warning";
+      return "border-warning bg-warning/10 text-warning dark:border-warning/20 dark:bg-warning/10 dark:text-warning";
     case "SUSPENDED":
     case "CANCELLED":
     case "FAILED":
-      return "border-red-200 bg-destructive/10 text-destructive dark:border-destructive/20 dark:bg-destructive/10 dark:text-destructive";
+      return "border-destructive bg-destructive/10 text-destructive dark:border-destructive/20 dark:bg-destructive/10 dark:text-destructive";
     default:
-      return "border-slate-200 bg-muted text-foreground dark:border-border dark:bg-muted dark:text-muted-foreground";
+      return "border-border bg-muted text-foreground dark:border-border dark:bg-muted dark:text-muted-foreground";
   }
 };
 

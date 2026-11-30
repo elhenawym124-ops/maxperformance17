@@ -18,7 +18,7 @@ export const CustomerListStatusTabs: React.FC<CustomerListStatusTabsProps> = ({
   ];
 
   return (
-    <div className="bg-zinc-100/80 dark:bg-muted p-1 rounded-lg border border-border dark:border-border flex items-center gap-1 overflow-x-auto no-scrollbar">
+    <div className="/80/80bg-muted dark:bg-muted p-1 rounded-lg border border-border dark:border-border flex items-center gap-1 overflow-x-auto no-scrollbar">
       {tabs.map((tab) => {
         const isActive = currentStatus === tab.id;
         return (
@@ -29,7 +29,7 @@ export const CustomerListStatusTabs: React.FC<CustomerListStatusTabsProps> = ({
             className={`px-3 py-1 rounded-md text-xs whitespace-nowrap transition-all duration-150 active:scale-[0.97] flex items-center gap-1.5 ${
               isActive
                 ? "bg-white dark:bg-muted text-foreground dark:text-muted-foreground shadow-xs font-semibold"
-                : "text-zinc-600 dark:text-muted-foreground hover:text-foreground dark:hover:text-muted-foreground hover:bg-muted dark:hover:bg-muted font-medium"
+                : "text-foreground dark:text-muted-foreground hover:text-foreground dark:hover:text-muted-foreground hover:bg-muted dark:hover:bg-muted font-medium"
             }`}
           >
             <span>{tab.label}</span>

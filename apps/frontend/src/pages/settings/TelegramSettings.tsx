@@ -57,7 +57,7 @@ const TelegramSettings: React.FC = () => {
   return (
     <div
       className={`p-6 w-full ${
-        derivedTheme === "dark" ? "bg-gray-900 text-white" : "bg-white text-foreground"
+        derivedTheme === "dark" ? "bg-muted text-white" : "bg-white text-foreground"
       }`}
     >
       <TelegramSettingsHeader

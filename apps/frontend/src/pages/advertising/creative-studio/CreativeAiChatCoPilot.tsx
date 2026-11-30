@@ -349,8 +349,8 @@ export const CreativeAiChatCoPilot: React.FC<CreativeAiChatCoPilotProps> = ({
               <div
                 className={`w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0 text-[10px] font-bold ${
                   isUser
-                    ? "bg-slate-900 text-white dark:bg-white dark:text-foreground"
-                    : "bg-indigo-600 text-white shadow-2xs"
+                    ? "bg-muted text-white dark:bg-white dark:text-foreground"
+                    : "bg-primary text-white shadow-2xs"
                 }`}
               >
                 {isUser ? <User className="w-3 h-3" /> : <Bot className="w-3.5 h-3.5" />}
@@ -361,8 +361,8 @@ export const CreativeAiChatCoPilot: React.FC<CreativeAiChatCoPilotProps> = ({
                 <div
                   className={`p-3 rounded-xl text-xs leading-relaxed ${
                     isUser
-                      ? "bg-slate-900 text-white dark:bg-muted dark:text-foreground rounded-tr-xs"
-                      : "bg-slate-100/90 dark:bg-muted text-foreground dark:text-muted-foreground border border-border dark:border-border rounded-tl-xs"
+                      ? "bg-muted text-white dark:bg-muted dark:text-foreground rounded-tr-xs"
+                      : "/90/90bg-muted dark:bg-muted text-foreground dark:text-muted-foreground border border-border dark:border-border rounded-tl-xs"
                   }`}
                 >
                   <p className="whitespace-pre-line">{msg.text}</p>
@@ -471,8 +471,8 @@ export const CreativeAiChatCoPilot: React.FC<CreativeAiChatCoPilotProps> = ({
                   onClick={() => handleSelectSlashCommand(cmd, false)}
                   className={`w-full text-right px-2.5 py-2 rounded-lg flex items-center justify-between transition cursor-pointer ${
                     isSelected
-                      ? "bg-indigo-50 dark:bg-primary/70 text-primary dark:text-primary"
-                      : "hover:bg-slate-50 dark:hover:bg-muted text-foreground dark:text-muted-foreground"
+                      ? "bg-primary/10 dark:bg-primary/70 text-primary dark:text-primary"
+                      : "hover:hover:bg-muted dark:hover:bg-muted text-foreground dark:text-muted-foreground"
                   }`}
                 >
                   <div className="flex items-center gap-2">

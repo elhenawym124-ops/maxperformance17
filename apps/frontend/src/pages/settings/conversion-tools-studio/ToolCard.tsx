@@ -80,8 +80,8 @@ export function ToolCard({
                 !available
                   ? "cursor-not-allowed bg-muted opacity-60 dark:bg-muted"
                   : enabled
-                  ? "bg-emerald-500 hover:bg-success"
-                  : "bg-slate-300 hover:bg-muted dark:bg-muted dark:hover:bg-muted"
+                  ? "bg-success hover:bg-success"
+                  : "bg-muted hover:bg-muted dark:bg-muted dark:hover:bg-muted"
               }`}
             >
               {isSaving ? (
@@ -145,19 +145,19 @@ export function ToolCard({
           <span
             className={`h-2 w-2 rounded-full ${
               !available
-                ? "bg-amber-400"
+                ? "bg-warning"
                 : enabled
-                ? "bg-emerald-500 shadow-xs shadow-success/50"
-                : "bg-slate-300 dark:bg-muted"
+                ? "bg-success shadow-xs shadow-success/50"
+                : "bg-muted dark:bg-muted"
             }`}
           />
           <span
             className={`text-xs font-bold ${
               !available
-                ? "text-amber-700 dark:text-warning"
+                ? "text-warning dark:text-warning"
                 : enabled
-                ? "text-emerald-700 dark:text-success"
-                : "text-slate-400 dark:text-muted-foreground"
+                ? "text-success dark:text-success"
+                : "text-muted-foreground dark:text-muted-foreground"
             }`}
           >
             {!available ? "غير متوفرة" : enabled ? "نشطة بالمتجر" : "معطّلة"}

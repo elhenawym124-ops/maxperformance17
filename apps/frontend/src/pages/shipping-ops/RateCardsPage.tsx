@@ -204,7 +204,7 @@ export const RateCardsPage: React.FC = () => {
           className={`flex items-center gap-2 px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium transition ${
             activeTab === 'rate_cards'
               ? 'bg-white dark:bg-muted text-primary dark:text-primary shadow-sm'
-              : 'text-slate-600 dark:text-muted-foreground hover:text-foreground'
+              : 'text-foreground dark:text-muted-foreground hover:text-foreground'
           }`}
         >
           <CreditCard className="w-4 h-4" />
@@ -216,7 +216,7 @@ export const RateCardsPage: React.FC = () => {
           className={`flex items-center gap-2 px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium transition ${
             activeTab === 'packages'
               ? 'bg-white dark:bg-muted text-primary dark:text-primary shadow-sm'
-              : 'text-slate-600 dark:text-muted-foreground hover:text-foreground'
+              : 'text-foreground dark:text-muted-foreground hover:text-foreground'
           }`}
         >
           <Package className="w-4 h-4" />
@@ -265,7 +265,7 @@ export const RateCardsPage: React.FC = () => {
       <div className="bg-white dark:bg-muted border border-border dark:border-border rounded-xl overflow-hidden shadow-sm">
         <div className="overflow-x-auto">
           <table className="w-full text-right rtl:text-right ltr:text-left text-xs sm:text-sm">
-            <thead className="bg-slate-50 dark:bg-muted text-muted-foreground dark:text-muted-foreground border-b border-border dark:border-border">
+            <thead className="bg-muted dark:bg-muted text-muted-foreground dark:text-muted-foreground border-b border-border dark:border-border">
               <tr>
                 <th className="px-4 py-3 font-medium">{t('shippingOps.rateCardsPage.name', 'اسم البطاقة')}</th>
                 <th className="px-4 py-3 font-medium">{t('shippingOps.rateCardsPage.merchant', 'العميل')}</th>
@@ -296,7 +296,7 @@ export const RateCardsPage: React.FC = () => {
                 </tr>
               ) : (
                 rateCards.map((rc) => (
-                  <tr key={rc.id} className="hover:bg-slate-50/70 dark:hover:bg-muted transition">
+                  <tr key={rc.id} className="hover:hover:bg-muted dark:hover:bg-muted transition">
                     <td className="px-4 py-3 font-semibold text-foreground dark:text-muted-foreground">
                       {rc.name}
                     </td>
@@ -335,8 +335,8 @@ export const RateCardsPage: React.FC = () => {
                     <td className="px-4 py-3">
                       <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium border ${
                         rc.isActive
-                          ? 'bg-emerald-50 text-success border-success dark:bg-success/40 dark:text-success'
-                          : 'bg-slate-100 text-foreground border-border dark:bg-muted dark:text-muted-foreground'
+                          ? 'bg-success/10 text-success border-success dark:bg-success/40 dark:text-success'
+                          : 'bg-muted text-foreground border-border dark:bg-muted dark:text-muted-foreground'
                       }`}>
                         {rc.isActive ? 'مفعلة' : 'معطلة'}
                       </span>
@@ -386,7 +386,7 @@ export const RateCardsPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setIsModalOpen(false)}
-                className="text-slate-400 hover:text-foreground dark:hover:text-muted-foreground"
+                className="text-muted-foreground hover:text-foreground dark:hover:text-muted-foreground"
               >
                 ✕
               </button>
@@ -396,7 +396,7 @@ export const RateCardsPage: React.FC = () => {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="sm:col-span-2">
                   <label className="block text-xs font-medium text-foreground dark:text-muted-foreground mb-1">
-                    العميل / التاجر <span className="text-red-500">*</span>
+                    العميل / التاجر <span className="text-destructive">*</span>
                   </label>
                   <select
                     value={formData.merchantId}
@@ -416,7 +416,7 @@ export const RateCardsPage: React.FC = () => {
 
                 <div className="sm:col-span-2">
                   <label className="block text-xs font-medium text-foreground dark:text-muted-foreground mb-1">
-                    اسم بطاقة السعر <span className="text-red-500">*</span>
+                    اسم بطاقة السعر <span className="text-destructive">*</span>
                   </label>
                   <input
                     type="text"
@@ -448,7 +448,7 @@ export const RateCardsPage: React.FC = () => {
 
                 <div>
                   <label className="block text-xs font-medium text-foreground dark:text-muted-foreground mb-1">
-                    السعر الأساسي (جنيه) <span className="text-red-500">*</span>
+                    السعر الأساسي (جنيه) <span className="text-destructive">*</span>
                   </label>
                   <input
                     type="number"

@@ -128,7 +128,7 @@ export const ProductLandingHeader: React.FC<ProductLandingHeaderProps> = ({
                 setIsMoreMenuOpen(false);
               }}
             >
-              <Plus size={16} className="text-emerald-600" />
+              <Plus size={16} className="text-success" />
               <span>+ صفحة هبوط جديدة</span>
             </button>
 
@@ -141,7 +141,7 @@ export const ProductLandingHeader: React.FC<ProductLandingHeaderProps> = ({
               }}
               disabled={isBusy || !selectedId}
             >
-              <Sparkles size={16} className="text-blue-600" />
+              <Sparkles size={16} className="text-primary" />
               <span>كتابة بالذكاء الاصطناعي ✨</span>
             </button>
 
@@ -154,7 +154,7 @@ export const ProductLandingHeader: React.FC<ProductLandingHeaderProps> = ({
                   setIsMoreMenuOpen(false);
                 }}
               >
-                <LayoutTemplate size={16} className="text-indigo-600" />
+                <LayoutTemplate size={16} className="text-primary" />
                 <span>نماذج وقوالب جاهزة</span>
               </button>
             )}
@@ -167,7 +167,7 @@ export const ProductLandingHeader: React.FC<ProductLandingHeaderProps> = ({
                 className="eo-menu-item-btn"
                 onClick={() => setIsMoreMenuOpen(false)}
               >
-                <Eye size={16} className="text-sky-600" />
+                <Eye size={16} className="text-info" />
                 <span>معاينة حية في المتجر ↗</span>
               </a>
             )}
@@ -181,7 +181,7 @@ export const ProductLandingHeader: React.FC<ProductLandingHeaderProps> = ({
                   setIsMoreMenuOpen(false);
                 }}
               >
-                <Copy size={16} className="text-slate-600" />
+                <Copy size={16} className="text-foreground" />
                 <span>نسخ رابط الصفحة</span>
               </button>
             )}
@@ -196,7 +196,7 @@ export const ProductLandingHeader: React.FC<ProductLandingHeaderProps> = ({
                 }}
                 disabled={!selectedId}
               >
-                <Download size={16} className="text-amber-600" />
+                <Download size={16} className="text-warning" />
                 <span>تصدير تصميم JSON</span>
               </button>
             )}
@@ -205,7 +205,7 @@ export const ProductLandingHeader: React.FC<ProductLandingHeaderProps> = ({
               <label
                 className="eo-menu-item-btn cursor-pointer"
               >
-                <Upload size={16} className="text-purple-600" />
+                <Upload size={16} className="text-primary" />
                 <span>استيراد تصميم JSON</span>
                 <input
                   type="file"
@@ -231,7 +231,7 @@ export const ProductLandingHeader: React.FC<ProductLandingHeaderProps> = ({
                 setIsMoreMenuOpen(false);
               }}
             >
-              <RefreshCw size={16} className="text-slate-600" />
+              <RefreshCw size={16} className="text-foreground" />
               <span>تحديث البيانات من السيرفر</span>
             </button>
           </div>

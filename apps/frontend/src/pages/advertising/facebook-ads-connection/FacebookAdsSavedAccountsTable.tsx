@@ -21,7 +21,7 @@ export const FacebookAdsSavedAccountsTable: React.FC<Props> = ({
   return (
     <div className="mt-4 overflow-x-auto rounded-xl border border-border dark:border-border">
       <table className="w-full text-start text-xs">
-        <thead className="bg-slate-50/90 text-muted-foreground dark:bg-muted dark:text-muted-foreground">
+        <thead className="/90/90bg-muted text-muted-foreground dark:bg-muted dark:text-muted-foreground">
           <tr>
             <th className="px-4 py-2.5 text-start font-semibold">{t.tableAccount}</th>
             <th className="px-4 py-2.5 text-start font-semibold">{t.tableSource}</th>

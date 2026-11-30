@@ -327,8 +327,8 @@ export default function AIKnowledgeQuestionsPage() {
                   <span
                     className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium border shrink-0 ${
                       q.status === "pending"
-                        ? "bg-amber-500/10 text-warning dark:text-warning border-warning/20"
-                        : "bg-emerald-500/10 text-success dark:text-success border-success/20"
+                        ? "bg-warning/10 text-warning dark:text-warning border-warning/20"
+                        : "bg-success/10 text-success dark:text-success border-success/20"
                     }`}
                   >
                     {q.status === "pending" ? "بانتظار الرد" : "تمت الإجابة"}
@@ -354,7 +354,7 @@ export default function AIKnowledgeQuestionsPage() {
                 )}
 
                 {q.status === "answered" && q.merchant_answer && (
-                  <div className="bg-emerald-500/5 border border-success/20 rounded-lg p-2.5 space-y-1">
+                  <div className="bg-success/5 border border-success/20 rounded-lg p-2.5 space-y-1">
                     <div className="flex items-center justify-between text-[11px] text-success dark:text-success font-semibold">
                       <span className="flex items-center gap-1">
                         <CheckCircle2 className="size-3.5" />

@@ -28,7 +28,7 @@ export const TurboSettingsHeader: React.FC<TurboSettingsHeaderProps> = ({
         <span>/</span>
         <button
           onClick={onNavigateStoreSettings}
-          className="hover:text-gray-900 dark:hover:text-muted-foreground transition-colors"
+          className="hover:hover:text-foreground dark:hover:text-muted-foreground transition-colors"
         >
           {t("turbo.k_24")}
         </button>

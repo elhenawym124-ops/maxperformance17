@@ -31,17 +31,17 @@ export const getStatusIcon = (status: string) => {
 export const getStatusColor = (status: string) => {
   switch (normalizeTaskStatus(status)) {
     case "pending":
-      return "bg-yellow-100 dark:bg-warning/30 text-warning dark:text-warning";
+      return "bg-warning/10 text-warning dark:text-warning";
     case "in_progress":
-      return "bg-blue-100 dark:bg-primary/30 text-primary dark:text-primary";
+      return "bg-primary/10 text-primary dark:text-primary";
     case "in_review":
-      return "bg-purple-100 dark:bg-primary/30 text-primary dark:text-primary";
+      return "bg-primary/10 text-primary dark:text-primary";
     case "on_hold":
-      return "bg-amber-100 dark:bg-warning/30 text-warning dark:text-warning";
+      return "bg-warning/10 text-warning dark:text-warning";
     case "completed":
-      return "bg-green-100 dark:bg-success/30 text-success dark:text-success";
+      return "bg-success/10 text-success dark:text-success";
     case "cancelled":
-      return "bg-red-100 dark:bg-destructive/30 text-destructive dark:text-destructive";
+      return "bg-destructive/10 text-destructive dark:text-destructive";
     default:
       return "bg-muted text-foreground dark:text-muted-foreground";
   }
@@ -69,13 +69,13 @@ export const getStatusText = (status: string) => {
 export const getPriorityColor = (priority: string) => {
   switch (priority) {
     case "urgent":
-      return "bg-red-100 dark:bg-destructive/30 text-destructive dark:text-destructive";
+      return "bg-destructive/10 text-destructive dark:text-destructive";
     case "high":
-      return "bg-orange-100 dark:bg-warning/30 text-warning dark:text-warning";
+      return "bg-warning/10 text-warning dark:text-warning";
     case "medium":
-      return "bg-yellow-100 dark:bg-warning/30 text-warning dark:text-warning";
+      return "bg-warning/10 text-warning dark:text-warning";
     case "low":
-      return "bg-green-100 dark:bg-success/30 text-success dark:text-success";
+      return "bg-success/10 text-success dark:text-success";
     default:
       return "bg-muted text-foreground dark:text-muted-foreground";
   }

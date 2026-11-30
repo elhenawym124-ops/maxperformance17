@@ -168,7 +168,7 @@ export const AgentProfilesSidebar: React.FC<AgentProfilesSidebarProps> = ({
                       className={cn(
                         "inline-block size-2 rounded-full shrink-0",
                         isAgentActive
-                          ? "bg-emerald-500"
+                          ? "bg-success"
                           : "bg-muted-foreground/30",
                       )}
                       title={isAgentActive ? "نشط" : "متوقف"}

@@ -218,8 +218,8 @@ export const TaskBacklogTab: React.FC<TaskBacklogTabProps> = ({ onTaskCreated })
                 variant="outline"
                 className={`tabular-nums text-xs px-2.5 py-0.5 font-medium ${
                   quota.isMet
-                    ? "border-emerald-500/30 bg-success/10 text-success dark:text-success"
-                    : "border-amber-500/30 bg-warning/10 text-warning dark:text-warning"
+                    ? "border-success/30 bg-success/10 text-success dark:text-success"
+                    : "border-warning/30 bg-warning/10 text-warning dark:text-warning"
                 }`}
               >
                 {quota.isMet ? "مستوفاة اليوم (1/1+)" : "غير مستوفاة بعد (0/1)"}
@@ -276,7 +276,7 @@ export const TaskBacklogTab: React.FC<TaskBacklogTabProps> = ({ onTaskCreated })
               <ExclamationCircleIcon className="w-4 h-4 text-warning dark:text-warning" />
               <span className="font-semibold">{suggestions.reason}</span>
             </div>
-            <Badge variant="outline" className="border-amber-500/40 text-[10px]">
+            <Badge variant="outline" className="border-warning/40 text-[10px]">
               اقتراح ذكي فوري
             </Badge>
           </div>
@@ -438,7 +438,7 @@ export const TaskBacklogTab: React.FC<TaskBacklogTabProps> = ({ onTaskCreated })
                         variant="outline"
                         className={`text-[10px] px-1.5 py-0 ${
                           item.priority === "URGENT" || item.priority === "HIGH"
-                            ? "border-rose-500/30 text-destructive"
+                            ? "border-destructive/30 text-destructive"
                             : "border-border/60 text-muted-foreground"
                         }`}
                       >
@@ -471,7 +471,7 @@ export const TaskBacklogTab: React.FC<TaskBacklogTabProps> = ({ onTaskCreated })
                     {isConverted ? (
                       <Badge
                         variant="outline"
-                        className="border-emerald-500/30 bg-success/10 text-success dark:text-success gap-1 text-[11px] py-1"
+                        className="border-success/30 bg-success/10 text-success dark:text-success gap-1 text-[11px] py-1"
                       >
                         <CheckCircleIcon className="w-3.5 h-3.5" />
                         تم التحويل لمهمة

@@ -172,8 +172,8 @@ export const StageTemplateSetsTab: React.FC<StageTemplateSetsTabProps> = ({
                         <span
                           className={`text-[9px] px-2 py-0.5 rounded-full font-semibold ${
                             s.isActive
-                              ? 'bg-emerald-500/10 text-success dark:text-success'
-                              : 'bg-rose-500/10 text-destructive dark:text-destructive'
+                              ? 'bg-success/10 text-success dark:text-success'
+                              : 'bg-destructive/10 text-destructive dark:text-destructive'
                           }`}
                         >
                           {s.isActive ? 'نشط' : 'معطل'}
@@ -199,8 +199,8 @@ export const StageTemplateSetsTab: React.FC<StageTemplateSetsTabProps> = ({
                         title={s.isActive ? 'تعطيل المسار' : 'إعادة تفعيل المسار'}
                         className={`p-1.5 rounded-lg transition ${
                           s.isActive
-                            ? 'text-rose-500 hover:bg-destructive/10'
-                            : 'text-emerald-600 hover:bg-success/10'
+                            ? 'text-destructive hover:bg-destructive/10'
+                            : 'text-success hover:bg-success/10'
                         }`}
                       >
                         <Power className="w-3.5 h-3.5" />

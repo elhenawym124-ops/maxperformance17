@@ -419,8 +419,8 @@ export const CampaignDraftLaunchCard: React.FC<CampaignDraftLaunchCardProps> = (
                 onClick={() => setActiveVariant("A")}
                 className={`px-2 py-0.5 rounded-md transition ${
                   activeVariant === "A"
-                    ? "bg-indigo-600 text-white shadow-xs"
-                    : "text-slate-500 hover:text-foreground dark:hover:text-muted-foreground"
+                    ? "bg-primary text-white shadow-xs"
+                    : "text-muted-foreground hover:text-foreground dark:hover:text-muted-foreground"
                 }`}
               >
                 نسخة A
@@ -430,8 +430,8 @@ export const CampaignDraftLaunchCard: React.FC<CampaignDraftLaunchCardProps> = (
                 onClick={() => setActiveVariant("B")}
                 className={`px-2 py-0.5 rounded-md transition ${
                   activeVariant === "B"
-                    ? "bg-indigo-600 text-white shadow-xs"
-                    : "text-slate-500 hover:text-foreground dark:hover:text-muted-foreground"
+                    ? "bg-primary text-white shadow-xs"
+                    : "text-muted-foreground hover:text-foreground dark:hover:text-muted-foreground"
                 }`}
               >
                 نسخة B (بديلة)
@@ -453,8 +453,8 @@ export const CampaignDraftLaunchCard: React.FC<CampaignDraftLaunchCardProps> = (
                   onClick={() => handleSelectDialect(d.id)}
                   className={`px-2 py-1 rounded-lg text-[11px] font-bold transition flex items-center gap-1 flex-shrink-0 cursor-pointer border ${
                     isSelected
-                      ? "bg-slate-900 text-white border-border dark:bg-primary dark:border-primary shadow-xs"
-                      : "bg-slate-50 dark:bg-muted text-foreground dark:text-muted-foreground border-border dark:border-border hover:bg-muted"
+                      ? "bg-muted text-white border-border dark:bg-primary dark:border-primary shadow-xs"
+                      : "bg-muted dark:bg-muted text-foreground dark:text-muted-foreground border-border dark:border-border hover:bg-muted"
                   }`}
                 >
                   <span>{d.flag}</span>
@@ -475,8 +475,8 @@ export const CampaignDraftLaunchCard: React.FC<CampaignDraftLaunchCardProps> = (
                   onClick={() => handleSelectFramework(fw)}
                   className={`p-2 rounded-xl text-start transition flex items-center justify-between border cursor-pointer ${
                     isSelected
-                      ? "bg-indigo-50/80 dark:bg-primary/40 border-primary text-primary dark:text-primary shadow-2xs"
-                      : "bg-slate-50/60 dark:bg-muted border-border dark:border-border text-foreground dark:text-muted-foreground hover:bg-muted"
+                      ? "bg-primary/80 dark:bg-primary/40 border-primary text-primary dark:text-primary shadow-2xs"
+                      : "/60/60bg-muted dark:bg-muted border-border dark:border-border text-foreground dark:text-muted-foreground hover:bg-muted"
                   }`}
                 >
                   <div className="min-w-0 flex-1">
@@ -585,7 +585,7 @@ export const CampaignDraftLaunchCard: React.FC<CampaignDraftLaunchCardProps> = (
             <div className="flex items-center justify-between text-[10px] text-muted-foreground pt-0.5">
               <span>
                 {primaryTextLength <= 125 ? (
-                  <span className="text-emerald-600 dark:text-success font-medium">
+                  <span className="text-success dark:text-success font-medium">
                     ✓ يظهر كاملاً قبل زر "عرض المزيد" في فيسبوك
                   </span>
                 ) : (
@@ -609,8 +609,8 @@ export const CampaignDraftLaunchCard: React.FC<CampaignDraftLaunchCardProps> = (
               <span
                 className={`text-[10px] font-mono font-semibold ${
                   isHeadlineTooLong
-                    ? "text-amber-600 dark:text-warning"
-                    : "text-slate-400"
+                    ? "text-warning dark:text-warning"
+                    : "text-muted-foreground"
                 }`}
               >
                 {headlineLength}/45 حرف {isHeadlineTooLong ? "(قد يُقتطع على الموبايل)" : ""}

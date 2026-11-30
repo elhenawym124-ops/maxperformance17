@@ -92,7 +92,7 @@ const CodDepositSettings: React.FC = () => {
             </h1>
             <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold font-mono tabular-nums ${
               enabled
-                ? 'bg-emerald-500/10 text-success dark:text-success'
+                ? 'bg-success/10 text-success dark:text-success'
                 : 'bg-muted text-muted-foreground'
             }`}>
               <ShieldCheck className="h-3 w-3" />

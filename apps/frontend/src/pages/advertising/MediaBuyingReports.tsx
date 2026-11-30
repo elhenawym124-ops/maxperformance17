@@ -445,8 +445,8 @@ const MediaBuyingReports: React.FC = () => {
                         className={[
                           "inline-flex items-center justify-center gap-2 rounded-lg border px-3 py-2 text-sm font-black transition",
                           mode === item.value
-                            ? "border-blue-600 bg-primary text-white"
-                            : "border-slate-200 bg-white text-foreground hover:border-primary dark:border-border dark:bg-muted dark:text-muted-foreground",
+                            ? "border-primary bg-primary text-white"
+                            : "border-border bg-white text-foreground hover:border-primary dark:border-border dark:bg-muted dark:text-muted-foreground",
                         ].join(" ")}
                       >
                         <Icon className="h-4 w-4" />
@@ -488,7 +488,7 @@ const MediaBuyingReports: React.FC = () => {
                         "rounded-md px-3 py-1.5 text-xs font-black",
                         dateMode === item.value
                           ? "bg-white text-foreground shadow-sm dark:bg-muted dark:text-white"
-                          : "text-slate-500",
+                          : "text-muted-foreground",
                       ].join(" ")}
                     >
                       {item.label}
@@ -783,7 +783,7 @@ const MediaBuyingReports: React.FC = () => {
                 </div>
                 <div className="overflow-x-auto">
                   <table className="min-w-full divide-y divide-border text-left text-sm dark:divide-border">
-                    <thead className="bg-slate-50 text-xs font-black uppercase text-muted-foreground dark:bg-muted">
+                    <thead className="bg-muted text-xs font-black uppercase text-muted-foreground dark:bg-muted">
                       <tr>
                         {tableFields.map((field) => (
                           <th key={field} className="px-3 py-3">

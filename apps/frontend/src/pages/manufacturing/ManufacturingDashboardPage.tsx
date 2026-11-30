@@ -122,7 +122,7 @@ export const ManufacturingDashboardPage: React.FC = () => {
           <div className="p-4 rounded-xl bg-card border border-border/70 shadow-xs">
             <div className="text-[11px] font-medium text-muted-foreground flex items-center justify-between mb-1">
               <span>أوامر الإنتاج النشطة</span>
-              <Factory className="w-4 h-4 text-blue-600" />
+              <Factory className="w-4 h-4 text-primary" />
             </div>
             <div className="text-2xl font-bold text-foreground tabular-nums">
               {metrics.activeOrdersCount}
@@ -229,9 +229,9 @@ export const ManufacturingDashboardPage: React.FC = () => {
                           <span
                             className={`inline-flex px-2 py-0.5 rounded text-[10px] font-semibold ${
                               o.status === 'COMPLETED'
-                                ? 'bg-emerald-500/10 text-success dark:text-success'
+                                ? 'bg-success/10 text-success dark:text-success'
                                 : o.status === 'IN_PROGRESS'
-                                ? 'bg-blue-500/10 text-blue-700 dark:text-blue-400'
+                                ? 'bg-primary/10 text-primary dark:text-primary'
                                 : o.status === 'CANCELLED'
                                 ? 'bg-destructive/10 text-destructive'
                                 : 'bg-muted text-muted-foreground'

@@ -144,7 +144,7 @@ export function AddStatusModal({
                   onClick={() => setNewStatus({ ...newStatus, color })}
                   className={`w-7 h-7 rounded-full border-2 transition-transform hover:scale-105 ${
                     newStatus.color === color
-                      ? "border-gray-900 dark:border-white scale-110 shadow-xs"
+                      ? "border-border dark:border-white scale-110 shadow-xs"
                       : "border-transparent"
                   }`}
                   style={{ backgroundColor: color }}
@@ -166,7 +166,7 @@ export function AddStatusModal({
                   onClick={() => setNewStatus({ ...newStatus, icon })}
                   className={`p-2 rounded-xl border transition-colors ${
                     newStatus.icon === icon
-                      ? "border-blue-500 bg-primary/10 dark:bg-primary/30 text-primary dark:text-primary"
+                      ? "border-primary bg-primary/10 dark:bg-primary/30 text-primary dark:text-primary"
                       : "border-border text-muted-foreground hover:bg-muted/50"
                   }`}
                 >

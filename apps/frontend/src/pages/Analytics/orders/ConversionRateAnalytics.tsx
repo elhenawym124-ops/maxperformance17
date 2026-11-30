@@ -126,7 +126,7 @@ const ConversionRateAnalytics: React.FC = () => {
           <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-primary"></div>
         </div>
       ) : error ? (
-        <div className="bg-red-50 dark:bg-destructive/20 p-6 rounded-xl text-center border border-destructive dark:border-destructive">
+        <div className="bg-destructive/10 dark:bg-destructive/20 p-6 rounded-xl text-center border border-destructive dark:border-destructive">
           <XCircleIcon className="h-12 w-12 text-destructive mx-auto mb-3" />
           <p className="text-sm sm:text-base text-destructive dark:text-destructive font-medium">
             {error}

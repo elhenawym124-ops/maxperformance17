@@ -175,8 +175,8 @@ export const ProductOpportunityRadar: React.FC<ProductOpportunityRadarProps> = (
               onClick={() => setFilterType("ALL")}
               className={`px-2.5 py-1 text-xs rounded-lg font-medium whitespace-nowrap transition ${
                 filterType === "ALL"
-                  ? "bg-slate-900 text-white dark:bg-white dark:text-foreground"
-                  : "bg-slate-100 text-foreground dark:bg-muted dark:text-muted-foreground hover:bg-muted"
+                  ? "bg-muted text-white dark:bg-white dark:text-foreground"
+                  : "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground hover:bg-muted"
               }`}
             >
               الكل
@@ -187,8 +187,8 @@ export const ProductOpportunityRadar: React.FC<ProductOpportunityRadarProps> = (
               onClick={() => setFilterType("TOP_MARGIN")}
               className={`px-2.5 py-1 text-xs rounded-lg font-medium whitespace-nowrap flex items-center gap-1 transition ${
                 filterType === "TOP_MARGIN"
-                  ? "bg-blue-600 text-white"
-                  : "bg-blue-50 text-primary dark:bg-primary/40 dark:text-primary"
+                  ? "bg-primary text-white"
+                  : "bg-primary/10 text-primary dark:bg-primary/40 dark:text-primary"
               }`}
             >
               <TrendingUp className="w-3 h-3" /> الأعلى هامش ربح
@@ -199,8 +199,8 @@ export const ProductOpportunityRadar: React.FC<ProductOpportunityRadarProps> = (
               onClick={() => setFilterType("READY")}
               className={`px-2.5 py-1 text-xs rounded-lg font-medium whitespace-nowrap flex items-center gap-1 transition ${
                 filterType === "READY"
-                  ? "bg-emerald-600 text-white"
-                  : "bg-emerald-50 text-success dark:bg-success/40 dark:text-success"
+                  ? "bg-success text-white"
+                  : "bg-success/10 text-success dark:bg-success/40 dark:text-success"
               }`}
             >
               <CheckCircle2 className="w-3 h-3" /> جاهز للحملة
@@ -211,8 +211,8 @@ export const ProductOpportunityRadar: React.FC<ProductOpportunityRadarProps> = (
               onClick={() => setFilterType("ALERT")}
               className={`px-2.5 py-1 text-xs rounded-lg font-medium whitespace-nowrap flex items-center gap-1 transition ${
                 filterType === "ALERT"
-                  ? "bg-amber-600 text-white"
-                  : "bg-amber-50 text-warning dark:bg-warning/40 dark:text-warning"
+                  ? "bg-warning text-white"
+                  : "bg-warning/10 text-warning dark:bg-warning/40 dark:text-warning"
               }`}
             >
               <AlertTriangle className="w-3 h-3" /> تنبيه مخزون
@@ -268,7 +268,7 @@ export const ProductOpportunityRadar: React.FC<ProductOpportunityRadarProps> = (
                   }}
                   className={`w-full text-right p-3 rounded-xl transition-all border flex items-center gap-3 cursor-pointer group ${
                     isSelected
-                      ? "bg-blue-50 dark:bg-primary/40 border-primary dark:border-primary shadow-sm ring-1 ring-primary"
+                      ? "bg-primary/10 dark:bg-primary/40 border-primary dark:border-primary shadow-sm ring-1 ring-primary"
                       : "bg-white dark:bg-muted border-border dark:border-border hover:border-primary dark:hover:border-primary hover:bg-muted dark:hover:bg-muted"
                   }`}
                 >
@@ -314,13 +314,13 @@ export const ProductOpportunityRadar: React.FC<ProductOpportunityRadarProps> = (
                       <span className="flex items-center gap-1.5">
                         <span
                           className={`w-2 h-2 rounded-full ${
-                            hasStock ? "bg-emerald-500" : "bg-amber-500"
+                            hasStock ? "bg-success" : "bg-warning"
                           }`}
                         />
                         المخزون: {product.stock}
                       </span>
                       {breakEvenRoas && (
-                        <span className="text-slate-400 font-mono">
+                        <span className="text-muted-foreground font-mono">
                           B.E ROAS: {breakEvenRoas}x
                         </span>
                       )}

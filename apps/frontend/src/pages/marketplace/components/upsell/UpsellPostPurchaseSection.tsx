@@ -129,14 +129,14 @@ export const UpsellPostPurchaseSection: React.FC<UpsellPostPurchaseSectionProps>
                   />
                 </div>
 
-                <div className="mt-3 rounded-xl border border-white/70 bg-white p-3 shadow-sm dark:border-border dark:bg-muted">
+                <div className="mt-3 rounded-xl border border-white/70 bg-card p-3 shadow-sm dark:border-border dark:bg-muted">
                   <div className="grid grid-cols-[64px_1fr_auto] items-center gap-3">
-                    <div className="h-16 rounded-xl bg-gradient-to-br from-slate-200 via-white to-slate-100 dark:from-gray-800 dark:via-gray-900 dark:to-gray-800" />
+                    <div className="h-16 rounded-xl bg-gradient-to-br from-muted via-card to-muted/50 dark:via-gray-900 dark:to-gray-800" />
                     <div>
                       <div className="h-3 w-2/3 rounded-full bg-muted dark:bg-muted" />
                       <div className="mt-2 h-3 w-1/4 rounded-full bg-muted dark:bg-muted" />
                     </div>
-                    <div className="rounded-full bg-muted px-3 py-1.5 text-[10px] font-bold text-white dark:bg-white dark:text-foreground">
+                    <div className="rounded-full bg-muted px-3 py-1.5 text-[10px] font-bold text-white dark:bg-card dark:text-foreground">
                       Add to cart
                     </div>
                   </div>
@@ -160,7 +160,7 @@ export const UpsellPostPurchaseSection: React.FC<UpsellPostPurchaseSectionProps>
               ].map((item) => (
                 <div
                   key={item}
-                  className="rounded-xl border border-border bg-white p-4 text-sm leading-7 text-foreground dark:border-border dark:bg-muted dark:text-muted-foreground"
+                  className="rounded-xl border border-border bg-card p-4 text-sm leading-7 text-foreground dark:border-border dark:bg-muted dark:text-muted-foreground"
                 >
                   {item}
                 </div>

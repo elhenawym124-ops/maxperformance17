@@ -30,7 +30,7 @@ export const PosShiftReportModal: React.FC<PosShiftReportModalProps> = ({
 
   return (
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-      <div className="bg-card rounded-2xl shadow-2xl max-w-lg w-full p-6">
+      <div className="bg-card rounded-xl shadow-2xl max-w-lg w-full p-6">
         <div className="flex justify-between items-center mb-6">
           <h2 className="text-xl font-bold text-foreground">
             {t("pos.k_56")}

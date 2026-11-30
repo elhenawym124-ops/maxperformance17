@@ -44,7 +44,7 @@ export const StoreShippingClassesCard: React.FC<StoreShippingClassesCardProps> =
   const { t } = useTranslation();
 
   return (
-    <div className="bg-gray-50/50 dark:bg-muted rounded-xl p-6 border border-border dark:border-border">
+    <div className="/50/50bg-muted dark:bg-muted rounded-xl p-6 border border-border dark:border-border">
       <div>
         <h3 className="text-lg font-semibold text-foreground">
           {t("storeSettings.shippingClassFeesTitle")}
@@ -164,8 +164,8 @@ export const StoreShippingClassesCard: React.FC<StoreShippingClassesCardProps> =
                     disabled={isDefaultClass}
                     className={`px-3 py-2 rounded-md text-sm font-semibold ${
                       isDefaultClass
-                        ? "bg-gray-200 text-muted-foreground dark:bg-muted dark:text-muted-foreground cursor-not-allowed"
-                        : "bg-red-50 text-destructive hover:bg-destructive dark:bg-destructive/20 dark:text-destructive"
+                        ? "bg-muted text-muted-foreground dark:bg-muted dark:text-muted-foreground cursor-not-allowed"
+                        : "bg-destructive/10 text-destructive hover:bg-destructive dark:bg-destructive/20 dark:text-destructive"
                     }`}
                   >
                     {t("storeSettings.delete")}
@@ -184,8 +184,8 @@ export const StoreShippingClassesCard: React.FC<StoreShippingClassesCardProps> =
           disabled={savingShippingClassFees}
           className={`px-4 py-2 rounded-md text-sm font-semibold ${
             savingShippingClassFees
-              ? "bg-gray-200 text-muted-foreground dark:bg-muted dark:text-muted-foreground cursor-not-allowed"
-              : "bg-indigo-600 text-white hover:bg-primary"
+              ? "bg-muted text-muted-foreground dark:bg-muted dark:text-muted-foreground cursor-not-allowed"
+              : "bg-primary text-white hover:bg-primary"
           }`}
         >
           {savingShippingClassFees

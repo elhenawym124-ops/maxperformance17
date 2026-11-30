@@ -198,7 +198,7 @@ export const EducationSessionsTab: React.FC<EducationSessionsTabProps> = ({
               onClick={() => setSessionTypeFilter("PRIVATE")}
               className={`px-2 py-0.5 rounded-lg text-xs font-semibold transition-all ${
                 sessionTypeFilter === "PRIVATE"
-                  ? "bg-purple-600 text-white shadow-xs"
+                  ? "bg-primary text-white shadow-xs"
                   : "bg-muted text-muted-foreground hover:text-foreground"
               }`}
             >
@@ -209,7 +209,7 @@ export const EducationSessionsTab: React.FC<EducationSessionsTabProps> = ({
               onClick={() => setSessionTypeFilter("GROUP")}
               className={`px-2 py-0.5 rounded-lg text-xs font-semibold transition-all ${
                 sessionTypeFilter === "GROUP"
-                  ? "bg-blue-600 text-white shadow-xs"
+                  ? "bg-primary text-white shadow-xs"
                   : "bg-muted text-muted-foreground hover:text-foreground"
               }`}
             >

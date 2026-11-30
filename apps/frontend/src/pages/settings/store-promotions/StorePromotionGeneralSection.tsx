@@ -24,7 +24,7 @@ export const StorePromotionGeneralSection: React.FC<StorePromotionGeneralSection
         icon={Gift}
         title={t("storePromotionSettings.enablePromo")}
         description={t("storePromotionSettings.enablePromoDesc")}
-        accentClassName="bg-amber-50 text-warning ring-warning/70 dark:bg-warning/40 dark:text-warning dark:ring-warning/30"
+        accentClassName="bg-warning/10 text-warning ring-warning/70 dark:bg-warning/40 dark:text-warning dark:ring-warning/30"
       >
         <div className="flex items-center justify-between">
           <div className="space-y-1">
@@ -46,7 +46,7 @@ export const StorePromotionGeneralSection: React.FC<StorePromotionGeneralSection
         icon={ShoppingCart}
         title={t("storePromotionSettings.disableOtherDiscounts")}
         description={t("storePromotionSettings.disableOtherDiscountsDesc")}
-        accentClassName="bg-rose-50 text-destructive ring-destructive/70 dark:bg-destructive/40 dark:text-destructive dark:ring-destructive/30"
+        accentClassName="bg-destructive/10 text-destructive ring-destructive/70 dark:bg-destructive/40 dark:text-destructive dark:ring-destructive/30"
       >
         <div className="flex items-center justify-between">
           <div className="space-y-1">
@@ -75,7 +75,7 @@ export const StorePromotionGeneralSection: React.FC<StorePromotionGeneralSection
         icon={Tag}
         title={t("storePromotionSettings.promoTitle")}
         description={t("storePromotionSettings.promoTitleDesc")}
-        accentClassName="bg-sky-50 text-info ring-info/70 dark:bg-info/40 dark:text-info dark:ring-info/30"
+        accentClassName="bg-info/10 text-info ring-info/70 dark:bg-info/40 dark:text-info dark:ring-info/30"
       >
         <Input
           value={promotion.title}
@@ -89,7 +89,7 @@ export const StorePromotionGeneralSection: React.FC<StorePromotionGeneralSection
         icon={Calendar}
         title={t("storePromotionSettings.promoDate")}
         description={t("storePromotionSettings.promoDateDesc")}
-        accentClassName="bg-violet-50 text-primary ring-primary/70 dark:bg-primary/40 dark:text-primary dark:ring-primary/30"
+        accentClassName="bg-primary/10 text-primary ring-primary/70 dark:bg-primary/40 dark:text-primary dark:ring-primary/30"
       >
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="space-y-2">

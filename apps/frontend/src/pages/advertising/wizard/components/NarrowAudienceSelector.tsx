@@ -136,7 +136,7 @@ export const NarrowAudienceSelector: React.FC<NarrowAudienceSelectorProps> = ({
                   onClick={() => handleSelect(preset)}
                   className={`text-[11px] px-2.5 py-1 rounded-lg border transition-colors flex items-center gap-1 ${
                     isSelected
-                      ? "bg-indigo-100/50 dark:bg-primary/30 border-primary dark:border-primary/40 text-primary dark:text-primary cursor-not-allowed"
+                      ? "bg-primary/50 dark:bg-primary/30 border-primary dark:border-primary/40 text-primary dark:text-primary cursor-not-allowed"
                       : "bg-card border-primary dark:border-primary/50 text-primary dark:text-primary hover:bg-primary/10 dark:hover:bg-primary/30"
                   }`}
                 >

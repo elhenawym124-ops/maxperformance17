@@ -88,7 +88,7 @@ export const OverviewDualTrendChart: React.FC<OverviewDualTrendChartProps> = ({
             className={`px-2.5 py-1 rounded-md font-medium transition-all ${
               metricMode === "orders"
                 ? "bg-white dark:bg-[#1e1e24] text-primary dark:text-primary shadow-sm"
-                : "text-gray-600 dark:text-muted-foreground hover:text-foreground dark:hover:text-white"
+                : "text-foreground dark:text-muted-foreground hover:text-foreground dark:hover:text-white"
             }`}
           >
             حجم الطلبات
@@ -99,7 +99,7 @@ export const OverviewDualTrendChart: React.FC<OverviewDualTrendChartProps> = ({
             className={`px-2.5 py-1 rounded-md font-medium transition-all ${
               metricMode === "revenue"
                 ? "bg-white dark:bg-[#1e1e24] text-success dark:text-success shadow-sm"
-                : "text-gray-600 dark:text-muted-foreground hover:text-foreground dark:hover:text-white"
+                : "text-foreground dark:text-muted-foreground hover:text-foreground dark:hover:text-white"
             }`}
           >
             الإيرادات المالية

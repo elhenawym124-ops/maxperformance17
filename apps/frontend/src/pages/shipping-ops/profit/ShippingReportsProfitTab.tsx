@@ -112,20 +112,20 @@ export const ShippingReportsProfitTab: React.FC<Props> = ({ getEffectiveDateRang
   const totals = data?.totals || { shipments: 0, revenue: 0, courierCost: 0, margin: 0, marginPct: 0 };
 
   const kpis = [
-    { label: 'إجمالي الشحنات', value: formatNumber(totals.shipments), icon: PackageCheck, color: 'text-blue-500' },
-    { label: 'إيرادات الشحن', value: formatCurrency(totals.revenue), icon: DollarSign, color: 'text-emerald-500' },
-    { label: 'تكلفة المناديب', value: formatCurrency(totals.courierCost), icon: Truck, color: 'text-amber-500' },
+    { label: 'إجمالي الشحنات', value: formatNumber(totals.shipments), icon: PackageCheck, color: 'text-primary' },
+    { label: 'إيرادات الشحن', value: formatCurrency(totals.revenue), icon: DollarSign, color: 'text-success' },
+    { label: 'تكلفة المناديب', value: formatCurrency(totals.courierCost), icon: Truck, color: 'text-warning' },
     {
       label: 'صافي الهامش',
       value: formatCurrency(totals.margin),
       icon: TrendingUp,
-      color: totals.margin >= 0 ? 'text-emerald-600 dark:text-success' : 'text-rose-600 dark:text-destructive',
+      color: totals.margin >= 0 ? 'text-success dark:text-success' : 'text-destructive dark:text-destructive',
     },
     {
       label: 'هامش الربح %',
       value: `${totals.marginPct}%`,
       icon: Percent,
-      color: totals.marginPct >= 0 ? 'text-emerald-600 dark:text-success' : 'text-rose-600 dark:text-destructive',
+      color: totals.marginPct >= 0 ? 'text-success dark:text-success' : 'text-destructive dark:text-destructive',
     },
   ];
 
@@ -144,7 +144,7 @@ export const ShippingReportsProfitTab: React.FC<Props> = ({ getEffectiveDateRang
                 className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md font-medium transition active:scale-95 ${
                   isSelected
                     ? 'bg-white dark:bg-muted text-primary dark:text-white shadow-xs font-semibold'
-                    : 'text-slate-600 dark:text-muted-foreground hover:text-foreground dark:hover:text-muted-foreground'
+                    : 'text-foreground dark:text-muted-foreground hover:text-foreground dark:hover:text-muted-foreground'
                 }`}
               >
                 <Icon className="w-3.5 h-3.5" />
@@ -209,7 +209,7 @@ export const ShippingReportsProfitTab: React.FC<Props> = ({ getEffectiveDateRang
                 <span>{kpi.label}</span>
                 <Icon className={`w-4 h-4 ${kpi.color}`} />
               </div>
-              <div className={`text-lg sm:text-xl font-bold tabular-nums ${kpi.color || 'text-slate-800 dark:text-muted-foreground'}`}>
+              <div className={`text-lg sm:text-xl font-bold tabular-nums ${kpi.color || 'text-foreground dark:text-muted-foreground'}`}>
                 {kpi.value}
               </div>
             </div>
@@ -252,7 +252,7 @@ export const ShippingReportsProfitTab: React.FC<Props> = ({ getEffectiveDateRang
         <div className="border border-border dark:border-border rounded-xl bg-white dark:bg-muted overflow-hidden shadow-xs">
           <div className="overflow-x-auto">
             <table className="w-full text-right text-xs">
-              <thead className="bg-slate-50 dark:bg-muted text-foreground dark:text-muted-foreground border-b border-border dark:border-border font-medium">
+              <thead className="bg-muted dark:bg-muted text-foreground dark:text-muted-foreground border-b border-border dark:border-border font-medium">
                 <tr>
                   <th className="py-3 px-4">
                     {groupBy === 'client' ? 'العميل / التاجر' : groupBy === 'governorate' ? 'المحافظة' : 'المندوب'}
@@ -266,7 +266,7 @@ export const ShippingReportsProfitTab: React.FC<Props> = ({ getEffectiveDateRang
               </thead>
               <tbody className="divide-y divide-border dark:divide-border">
                 {filteredRows.map((row) => (
-                  <tr key={row.key} className="hover:bg-slate-50/60 dark:hover:bg-muted transition-colors">
+                  <tr key={row.key} className="hover:hover:bg-muted dark:hover:bg-muted transition-colors">
                     <td className="py-2.5 px-4 font-semibold text-foreground dark:text-muted-foreground">
                       {row.name || row.label || row.key}
                     </td>
@@ -279,16 +279,16 @@ export const ShippingReportsProfitTab: React.FC<Props> = ({ getEffectiveDateRang
                     <td className="py-2.5 px-4 text-left tabular-nums text-warning dark:text-warning">
                       {formatCurrency(row.courierCost)}
                     </td>
-                    <td className={`py-2.5 px-4 text-left tabular-nums font-bold ${row.margin >= 0 ? 'text-emerald-600 dark:text-success' : 'text-rose-600 dark:text-destructive'}`}>
+                    <td className={`py-2.5 px-4 text-left tabular-nums font-bold ${row.margin >= 0 ? 'text-success dark:text-success' : 'text-destructive dark:text-destructive'}`}>
                       {formatCurrency(row.margin)}
                     </td>
                     <td className="py-2.5 px-4 text-center tabular-nums">
                       <span className={`inline-block px-2 py-0.5 rounded-full font-semibold text-[11px] ${
                         row.marginPct >= 20
-                          ? 'bg-emerald-100 dark:bg-success/60 text-success dark:text-success'
+                          ? 'bg-success dark:bg-success/60 text-success dark:text-success'
                           : row.marginPct >= 0
-                          ? 'bg-blue-100 dark:bg-primary/60 text-primary dark:text-primary'
-                          : 'bg-rose-100 dark:bg-destructive/60 text-destructive dark:text-destructive'
+                          ? 'bg-primary dark:bg-primary/60 text-primary dark:text-primary'
+                          : 'bg-destructive dark:bg-destructive/60 text-destructive dark:text-destructive'
                       }`}>
                         {row.marginPct}%
                       </span>
@@ -296,22 +296,22 @@ export const ShippingReportsProfitTab: React.FC<Props> = ({ getEffectiveDateRang
                   </tr>
                 ))}
               </tbody>
-              <tfoot className="bg-slate-100/80 dark:bg-muted font-bold border-t-2 border-border dark:border-border text-foreground dark:text-muted-foreground">
+              <tfoot className="/80/80bg-muted dark:bg-muted font-bold border-t-2 border-border dark:border-border text-foreground dark:text-muted-foreground">
                 <tr>
                   <td className="py-3 px-4">الإجمالي الكلي</td>
                   <td className="py-3 px-4 text-center tabular-nums">{formatNumber(totals.shipments)}</td>
                   <td className="py-3 px-4 text-left tabular-nums">{formatCurrency(totals.revenue)}</td>
                   <td className="py-3 px-4 text-left tabular-nums text-warning dark:text-warning">{formatCurrency(totals.courierCost)}</td>
-                  <td className={`py-3 px-4 text-left tabular-nums ${totals.margin >= 0 ? 'text-emerald-600 dark:text-success' : 'text-rose-600 dark:text-destructive'}`}>
+                  <td className={`py-3 px-4 text-left tabular-nums ${totals.margin >= 0 ? 'text-success dark:text-success' : 'text-destructive dark:text-destructive'}`}>
                     {formatCurrency(totals.margin)}
                   </td>
                   <td className="py-3 px-4 text-center tabular-nums">
                     <span className={`inline-block px-2 py-0.5 rounded-full text-[11px] ${
                       totals.marginPct >= 20
-                        ? 'bg-emerald-200 dark:bg-success text-success dark:text-success'
+                        ? 'bg-success dark:bg-success text-success dark:text-success'
                         : totals.marginPct >= 0
-                        ? 'bg-blue-200 dark:bg-primary text-primary dark:text-primary'
-                        : 'bg-rose-200 dark:bg-destructive text-destructive dark:text-destructive'
+                        ? 'bg-primary dark:bg-primary text-primary dark:text-primary'
+                        : 'bg-destructive dark:bg-destructive text-destructive dark:text-destructive'
                     }`}>
                       {totals.marginPct}%
                     </span>

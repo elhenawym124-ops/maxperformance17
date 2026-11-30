@@ -11,15 +11,15 @@ interface CompanyUsageTabProps {
 
 export const CompanyUsageTab: React.FC<CompanyUsageTabProps> = ({ usage }) => {
   const getUsageColor = (stat: UsageStat) => {
-    if (stat.exceeded) return "text-red-600 bg-destructive dark:bg-destructive/30 dark:text-destructive";
-    if (stat.warning) return "text-yellow-600 bg-warning dark:bg-warning/30 dark:text-warning";
-    return "text-green-600 bg-success dark:bg-success/30 dark:text-success";
+    if (stat.exceeded) return "text-destructive bg-destructive/10 dark:text-destructive";
+    if (stat.warning) return "text-warning bg-warning/10 dark:text-warning";
+    return "text-success bg-success/10 dark:text-success";
   };
 
   const getUsageBarColor = (stat: UsageStat) => {
-    if (stat.exceeded) return "bg-red-500";
-    if (stat.warning) return "bg-yellow-500";
-    return "bg-green-500";
+    if (stat.exceeded) return "bg-destructive";
+    if (stat.warning) return "bg-warning";
+    return "bg-success";
   };
 
   const formatLimit = (limit: number) => {

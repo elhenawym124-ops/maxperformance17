@@ -45,8 +45,8 @@ export const CreativeAdvancedTab: React.FC<CreativeAdvancedTabProps> = ({
               onClick={() => onSelectModel(model.id)}
               className={`w-full p-2 rounded-xl border text-right transition flex items-center justify-between cursor-pointer ${
                 selectedModel === model.id
-                  ? "border-indigo-600 bg-primary/10 dark:bg-primary/40 text-primary dark:text-primary ring-1 ring-primary"
-                  : "border-slate-200 dark:border-border bg-white dark:bg-muted text-foreground dark:text-muted-foreground"
+                  ? "border-primary bg-primary/10 dark:bg-primary/40 text-primary dark:text-primary ring-1 ring-primary"
+                  : "border-border dark:border-border bg-white dark:bg-muted text-foreground dark:text-muted-foreground"
               }`}
             >
               <span className="text-xs font-bold">{model.nameAr}</span>

@@ -24,7 +24,7 @@ export const Step2CustomerListCriteria: React.FC<Step2CustomerListCriteriaProps>
           className={`flex-1 py-2 rounded-md transition-all ${
             formData.sourceType === "STORE_CUSTOMERS"
               ? "bg-white text-primary shadow-sm"
-              : "text-gray-600 hover:text-foreground"
+              : "text-foreground hover:text-foreground"
           }`}
         >
           عملاء متجر MaxP (استيراد تلقائي)
@@ -35,7 +35,7 @@ export const Step2CustomerListCriteria: React.FC<Step2CustomerListCriteriaProps>
           className={`flex-1 py-2 rounded-md transition-all ${
             formData.sourceType === "MANUAL"
               ? "bg-white text-primary shadow-sm"
-              : "text-gray-600 hover:text-foreground"
+              : "text-foreground hover:text-foreground"
           }`}
         >
           إدخال يدوي / لصق نصوص
@@ -46,7 +46,7 @@ export const Step2CustomerListCriteria: React.FC<Step2CustomerListCriteriaProps>
           className={`flex-1 py-2 rounded-md transition-all ${
             formData.sourceType === "CSV_IMPORT"
               ? "bg-white text-primary shadow-sm"
-              : "text-gray-600 hover:text-foreground"
+              : "text-foreground hover:text-foreground"
           }`}
         >
           رفع ملف CSV

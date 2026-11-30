@@ -86,7 +86,7 @@ export const UpsellCartDrawerSection: React.FC<UpsellCartDrawerSectionProps> = (
             badge={<PreviewPill label="Cart Drawer" tone="blue" />}
           >
             <div className="space-y-4">
-              <div className="rounded-xl border border-border bg-white p-4 dark:border-border dark:bg-muted">
+              <div className="rounded-xl border border-border bg-card p-4 dark:border-border dark:bg-muted">
                 <div className="flex items-center justify-between gap-3">
                   <div className="text-sm font-bold text-foreground">
                     Your cart
@@ -99,7 +99,7 @@ export const UpsellCartDrawerSection: React.FC<UpsellCartDrawerSectionProps> = (
                       key={`cart-line-${item}`}
                       className="grid grid-cols-[52px_1fr_auto] items-center gap-3 rounded-xl bg-muted p-3 dark:bg-muted"
                     >
-                      <div className="h-12 rounded-xl bg-gradient-to-br from-slate-200 via-slate-100 to-slate-50 dark:from-gray-800 dark:via-gray-900 dark:to-gray-800" />
+                      <div className="h-12 rounded-xl bg-gradient-to-br from-muted via-card to-muted/50" />
                       <div>
                         <div className="h-3 w-2/3 rounded-full bg-muted dark:bg-muted" />
                         <div className="mt-2 h-3 w-1/3 rounded-full bg-muted dark:bg-muted" />
@@ -135,9 +135,9 @@ export const UpsellCartDrawerSection: React.FC<UpsellCartDrawerSectionProps> = (
                   />
                 </div>
 
-                <div className="mt-3 rounded-xl border border-white/70 bg-white p-3 shadow-sm dark:border-border dark:bg-muted">
+                <div className="mt-3 rounded-xl border border-white/70 bg-card p-3 shadow-sm dark:border-border dark:bg-muted">
                   <div className="grid grid-cols-[56px_1fr_auto] items-center gap-3">
-                    <div className="h-14 rounded-xl bg-gradient-to-br from-slate-200 via-white to-slate-100 dark:from-gray-800 dark:via-gray-900 dark:to-gray-800" />
+                    <div className="h-14 rounded-xl bg-gradient-to-br from-muted via-card to-muted/50" />
                     <div>
                       <div className="h-3 w-3/4 rounded-full bg-muted dark:bg-muted" />
                       <div className="mt-2 h-3 w-1/3 rounded-full bg-muted dark:bg-muted" />
@@ -166,7 +166,7 @@ export const UpsellCartDrawerSection: React.FC<UpsellCartDrawerSectionProps> = (
               ].map((item) => (
                 <div
                   key={item}
-                  className="rounded-xl border border-border bg-white p-4 text-sm leading-7 text-foreground dark:border-border dark:bg-muted dark:text-muted-foreground"
+                  className="rounded-xl border border-border bg-card p-4 text-sm leading-7 text-foreground dark:border-border dark:bg-muted dark:text-muted-foreground"
                 >
                   {item}
                 </div>

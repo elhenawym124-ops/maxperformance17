@@ -43,9 +43,9 @@ export const CheckoutConfirmModal: React.FC<CheckoutConfirmModalProps> = ({
           </p>
 
           {/* Order Summary in Modal */}
-          <div className="bg-gray-50 dark:bg-muted rounded-lg p-4 mb-4 space-y-2 text-sm">
+          <div className="bg-muted dark:bg-muted rounded-lg p-4 mb-4 space-y-2 text-sm">
             <div className="flex justify-between">
-              <span className="text-gray-600 dark:text-muted-foreground">
+              <span className="text-foreground dark:text-muted-foreground">
                 {t("manualOrder.k_123")}
               </span>
               <span className="font-medium text-foreground">
@@ -53,7 +53,7 @@ export const CheckoutConfirmModal: React.FC<CheckoutConfirmModalProps> = ({
               </span>
             </div>
             <div className="flex justify-between">
-              <span className="text-gray-600 dark:text-muted-foreground">
+              <span className="text-foreground dark:text-muted-foreground">
                 {t("manualOrder.k_124")}
               </span>
               <span
@@ -64,7 +64,7 @@ export const CheckoutConfirmModal: React.FC<CheckoutConfirmModalProps> = ({
               </span>
             </div>
             <div className="flex justify-between">
-              <span className="text-gray-600 dark:text-muted-foreground">
+              <span className="text-foreground dark:text-muted-foreground">
                 {t("manualOrder.k_125")}
               </span>
               <span className="font-medium text-foreground">
@@ -74,7 +74,7 @@ export const CheckoutConfirmModal: React.FC<CheckoutConfirmModalProps> = ({
               </span>
             </div>
             <div className="pt-2 border-t border-border">
-              <div className="text-gray-600 dark:text-muted-foreground mb-2">
+              <div className="text-foreground dark:text-muted-foreground mb-2">
                 {t("manualOrder.k_127")}
               </div>
               <div className="space-y-2 max-h-48 overflow-y-auto">
@@ -127,7 +127,7 @@ export const CheckoutConfirmModal: React.FC<CheckoutConfirmModalProps> = ({
               <span className="text-foreground">
                 {t("manualOrder.k_77")}
               </span>
-              <span className="text-blue-600 dark:text-primary tabular-nums">
+              <span className="text-primary dark:text-primary tabular-nums">
                 {grandTotal.toLocaleString()} {t("manualOrder.k_75")}
               </span>
             </div>

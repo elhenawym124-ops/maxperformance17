@@ -164,7 +164,7 @@ export default function AppointmentsTab({
               <span className="bg-muted text-muted-foreground font-mono tabular-nums px-2 py-0.5 rounded-md">{a.startTime}</span>
               {a.serviceName && <span className="bg-primary/10 text-primary px-2 py-0.5 rounded-md font-medium">{a.serviceName}</span>}
               {a.createdByName && (
-                <span className={`px-2 py-0.5 rounded-md text-[11px] ${a.createdByType === 'ai_service' ? 'bg-purple-500/10 text-primary dark:text-primary' : 'bg-blue-500/10 text-primary dark:text-primary'}`}>
+                <span className={`px-2 py-0.5 rounded-md text-[11px] ${a.createdByType === 'ai_service' ? 'bg-primary/10 text-primary dark:text-primary' : 'bg-primary/10 text-primary dark:text-primary'}`}>
                   {a.createdByType === 'ai_service' ? 'وكيل ذكي' : 'موظف'}: {a.createdByName}
                 </span>
               )}
@@ -253,7 +253,7 @@ export default function AppointmentsTab({
                 <td className="py-2.5 px-3 font-mono tabular-nums text-muted-foreground">{a.startTime}</td>
                 <td className="py-2.5 px-3">
                   {a.createdByName ? (
-                    <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] ${a.createdByType === 'ai_service' ? 'bg-purple-500/10 text-primary dark:text-primary' : 'bg-blue-500/10 text-primary dark:text-primary'}`}>
+                    <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] ${a.createdByType === 'ai_service' ? 'bg-primary/10 text-primary dark:text-primary' : 'bg-primary/10 text-primary dark:text-primary'}`}>
                       <span className="text-[9px] opacity-70">{a.createdByType === 'ai_service' ? 'وكيل' : 'موظف'}</span>
                       <span>{a.createdByName}</span>
                     </span>

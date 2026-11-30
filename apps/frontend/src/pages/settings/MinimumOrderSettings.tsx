@@ -133,7 +133,7 @@ export default function MinimumOrderSettings() {
             <span
               className={`inline-block w-2 h-2 rounded-full ${
                 settings.minimumOrderEnabled
-                  ? "bg-emerald-500 animate-pulse"
+                  ? "bg-success animate-pulse"
                   : "bg-muted-foreground"
               }`}
             />

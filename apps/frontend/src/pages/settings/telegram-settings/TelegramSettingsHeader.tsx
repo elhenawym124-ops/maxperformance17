@@ -27,7 +27,7 @@ export function TelegramSettingsHeader({
           <div>
             <h1
               className={`text-2xl font-bold ${
-                derivedTheme === "dark" ? "text-white" : "text-slate-900"
+                derivedTheme === "dark" ? "text-white" : "text-foreground"
               }`}
             >
               Telegram Integration
@@ -42,7 +42,7 @@ export function TelegramSettingsHeader({
       {/* Tabs */}
       <div
         className={`flex gap-2 border-b ${
-          derivedTheme === "dark" ? "border-slate-800" : "border-slate-200"
+          derivedTheme === "dark" ? "border-border" : "border-border"
         }`}
       >
         <button
@@ -50,7 +50,7 @@ export function TelegramSettingsHeader({
           onClick={() => setActiveTab("bots")}
           className={`flex items-center gap-2 px-4 py-2.5 text-xs font-semibold transition-colors border-b-2 -mb-px ${
             activeTab === "bots"
-              ? "border-sky-600 text-info dark:border-info dark:text-info"
+              ? "border-info text-info dark:border-info dark:text-info"
               : "border-transparent text-muted-foreground hover:text-foreground dark:text-muted-foreground dark:hover:text-muted-foreground"
           }`}
         >
@@ -64,7 +64,7 @@ export function TelegramSettingsHeader({
           onClick={() => setActiveTab("userbots")}
           className={`flex items-center gap-2 px-4 py-2.5 text-xs font-semibold transition-colors border-b-2 -mb-px ${
             activeTab === "userbots"
-              ? "border-emerald-600 text-success dark:border-success dark:text-success"
+              ? "border-success text-success dark:border-success dark:text-success"
               : "border-transparent text-muted-foreground hover:text-foreground dark:text-muted-foreground dark:hover:text-muted-foreground"
           }`}
         >

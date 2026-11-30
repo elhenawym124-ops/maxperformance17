@@ -46,7 +46,7 @@ export const FacebookOAuthPageCard: React.FC<FacebookOAuthPageCardProps> = ({
     <div
       className={`group flex items-start justify-between gap-3 rounded-lg border p-3 transition-colors ${
         isSelected
-          ? "border-blue-500/50 bg-primary/5 dark:bg-primary/10"
+          ? "border-primary/50 bg-primary/5 dark:bg-primary/10"
           : "border-border/60 bg-card hover:border-border hover:bg-muted/30"
       }`}
     >
@@ -99,9 +99,9 @@ export const FacebookOAuthPageCard: React.FC<FacebookOAuthPageCardProps> = ({
         <span
           className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${
             isConnected && !needsReconnect
-              ? "bg-emerald-500/15 text-success dark:text-success"
+              ? "bg-success/15 text-success dark:text-success"
               : needsReconnect
-                ? "bg-amber-500/15 text-warning dark:text-warning"
+                ? "bg-warning/15 text-warning dark:text-warning"
                 : "bg-muted text-muted-foreground"
           }`}
         >

@@ -211,9 +211,9 @@ export const ManufacturingReportsPage: React.FC = () => {
             </div>
             <div className="text-lg font-bold text-foreground tabular-nums">{metrics.totalOrders}</div>
             <div className="text-[10px] text-muted-foreground mt-1 flex gap-1">
-              <span className="text-emerald-600 font-semibold">{metrics.completedOrdersCount} منجز</span>
+              <span className="text-success font-semibold">{metrics.completedOrdersCount} منجز</span>
               <span>·</span>
-              <span className="text-amber-600 font-semibold">{metrics.inProgressOrdersCount} قيد التشغيل</span>
+              <span className="text-warning font-semibold">{metrics.inProgressOrdersCount} قيد التشغيل</span>
             </div>
           </div>
 
@@ -234,9 +234,9 @@ export const ManufacturingReportsPage: React.FC = () => {
           <div className="p-3.5 rounded-xl bg-card border border-border/70 shadow-xs">
             <div className="text-[11px] font-medium text-muted-foreground flex items-center justify-between mb-1">
               <span>القيمة المبيعة التقديرية</span>
-              <Coins className="w-4 h-4 text-blue-600" />
+              <Coins className="w-4 h-4 text-primary" />
             </div>
-            <div className="text-lg font-bold text-blue-600 tabular-nums">
+            <div className="text-lg font-bold text-primary tabular-nums">
               {formatEGP(metrics.totalContractRevenue)}{' '}
               <span className="text-xs font-normal text-muted-foreground">ج.م</span>
             </div>
@@ -250,7 +250,7 @@ export const ManufacturingReportsPage: React.FC = () => {
               <span>الربح التقديري المحقق</span>
               <Coins className="w-4 h-4 text-success" />
             </div>
-            <div className={`text-lg font-bold tabular-nums ${metrics.estimatedProfit >= 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
+            <div className={`text-lg font-bold tabular-nums ${metrics.estimatedProfit >= 0 ? 'text-success' : 'text-destructive'}`}>
               {formatEGP(metrics.estimatedProfit)}{' '}
               <span className="text-xs font-normal text-muted-foreground">ج.م</span>
             </div>

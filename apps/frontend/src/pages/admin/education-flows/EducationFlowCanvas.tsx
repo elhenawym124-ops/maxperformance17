@@ -179,7 +179,7 @@ export const EducationFlowCanvas: React.FC<EducationFlowCanvasProps> = ({
                       className={`w-7 h-7 rounded-full bg-white dark:bg-muted border-2 transition-all flex items-center justify-center shadow-xs cursor-pointer ${
                         isInsertOpen
                           ? 'border-primary bg-primary text-white scale-110'
-                          : 'border-slate-300 dark:border-border text-muted-foreground hover:border-primary hover:text-primary hover:scale-115'
+                          : 'border-border dark:border-border text-muted-foreground hover:border-primary hover:text-primary hover:scale-115'
                       }`}
                     >
                       {isInsertOpen ? <X className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />}

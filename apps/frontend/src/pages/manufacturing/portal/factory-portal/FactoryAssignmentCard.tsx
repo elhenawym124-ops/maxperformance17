@@ -80,7 +80,7 @@ export const FactoryAssignmentCard: React.FC<FactoryAssignmentCardProps> = ({
               <span>مكتملة</span>
             </span>
           ) : isReceived ? (
-            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-blue-500/15 text-blue-700 dark:text-blue-400 border border-blue-500/30">
+            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-primary/15 text-primary dark:text-primary border border-primary/30">
               <Play className="w-3 h-3" />
               <span>قيد التشغيل</span>
             </span>
@@ -185,7 +185,7 @@ export const FactoryAssignmentCard: React.FC<FactoryAssignmentCardProps> = ({
             type="button"
             onClick={() => onStart(asg)}
             disabled={submitting}
-            className="w-full py-3 px-4 rounded-xl bg-blue-600 text-white font-bold text-sm shadow hover:bg-blue-700 active:scale-[0.98] transition-all flex items-center justify-center gap-2"
+            className="w-full py-3 px-4 rounded-xl bg-primary text-white font-bold text-sm shadow hover:bg-primary active:scale-[0.98] transition-all flex items-center justify-center gap-2"
           >
             <Play className="w-4 h-4" />
             <span>بدء مرحلة التشغيل الفعلي</span>
@@ -219,7 +219,7 @@ export const FactoryAssignmentCard: React.FC<FactoryAssignmentCardProps> = ({
             disabled={!isReceived}
             className="py-2.5 px-3 rounded-xl border border-border bg-background hover:bg-muted text-foreground text-xs font-semibold transition-all disabled:opacity-40 flex items-center justify-center gap-1.5"
           >
-            <CheckCircle2 className="w-3.5 h-3.5 text-blue-600" />
+            <CheckCircle2 className="w-3.5 h-3.5 text-primary" />
             <span>طلب اعتماد</span>
           </button>
 

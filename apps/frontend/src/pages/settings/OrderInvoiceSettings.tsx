@@ -166,7 +166,7 @@ const OrderInvoiceSettings: React.FC<{ isEmbedded?: boolean }> = ({
                         className={cn(
                           "mt-1 text-xs font-medium leading-5",
                           isActive
-                            ? "text-slate-200 dark:text-foreground"
+                            ? "text-muted-foreground dark:text-foreground"
                             : "text-muted-foreground dark:text-muted-foreground"
                         )}
                       >
