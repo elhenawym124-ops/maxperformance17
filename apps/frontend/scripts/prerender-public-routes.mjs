@@ -72,13 +72,31 @@ const upsertCanonical = (html, url) => {
 // Text-only crawlers (and any scraper that ignores JS) see this instead of an
 // empty <div id="root">; React replaces the node on mount. Same pattern the
 // tenant storefronts already ship (storefrontHtmlController).
+//
+// index.html ships the homepage snippet inside #root, so the built shell is
+// never empty: the route's own snippet must REPLACE that block, otherwise every
+// prerendered route keeps the homepage <h1>/<p> (duplicate H1 on all routes).
+const EMPTY_ROOT_RE = /<div id="root"\s*><\/div>/i;
+const SR_ONLY_ROOT_RE =
+  /<div id="root">\s*<div class="sr-only"[^>]*>[\s\S]*?<\/div>\s*<\/div>/i;
+
+// True when the shell has a root we know how to fill (empty or snippet-only).
+const hasInjectableRoot = (html) =>
+  EMPTY_ROOT_RE.test(html) || SR_ONLY_ROOT_RE.test(html);
+
 const injectSemanticSnippet = (html, title, description) => {
   const snippet =
     `<div class="sr-only" style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0" aria-hidden="true">` +
     `<h1>${escapeHtml(title)}</h1><p>${escapeHtml(description)}</p></div>`;
-  if (/<div id="root"\s*><\/div>/i.test(html)) {
+  if (EMPTY_ROOT_RE.test(html)) {
     return html.replace(
-      /<div id="root"\s*><\/div>/i,
+      EMPTY_ROOT_RE,
+      `<div id="root">${snippet}</div>`,
+    );
+  }
+  if (SR_ONLY_ROOT_RE.test(html)) {
+    return html.replace(
+      SR_ONLY_ROOT_RE,
       `<div id="root">${snippet}</div>`,
     );
   }
@@ -104,9 +122,9 @@ const main = () => {
   const routes = Array.isArray(data.routes) ? data.routes : [];
   const shell = fs.readFileSync(indexHtmlPath, "utf8");
 
-  if (!/<div id="root"\s*><\/div>/i.test(shell)) {
+  if (!hasInjectableRoot(shell)) {
     console.warn(
-      "[prerender] ⚠ <div id=\"root\"></div> not found in the built shell — semantic snippet skipped",
+      "[prerender] ⚠ neither an empty <div id=\"root\"></div> nor the sr-only shell snippet was found in the built shell — semantic snippet skipped",
     );
   }
 
