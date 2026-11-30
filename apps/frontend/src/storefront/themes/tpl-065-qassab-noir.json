@@ -5,23 +5,23 @@
   "direction": "rtl",
   "tokens": {
     "colors": {
-      "primary": "105 15% 27%",
+      "primary": "352 58% 39%",
       "primaryForeground": "0 0% 100%",
-      "secondary": "90 12% 95%",
-      "secondaryForeground": "105 20% 15%",
-      "accent": "34 40% 53%",
-      "accentForeground": "0 0% 100%",
+      "secondary": "39 39% 93%",
+      "secondaryForeground": "352 45% 19%",
+      "accent": "47 41% 53%",
+      "accentForeground": "34 20% 7%",
       "background": "0 0% 100%",
-      "foreground": "0 0% 12%",
-      "muted": "40 10% 96%",
-      "mutedForeground": "0 0% 40%",
-      "border": "40 10% 88%",
+      "foreground": "34 20% 7%",
+      "muted": "39 30% 94%",
+      "mutedForeground": "37 11% 36%",
+      "border": "37 29% 86%",
       "card": "0 0% 100%",
-      "cardForeground": "0 0% 12%",
-      "ring": "105 15% 27%"
+      "cardForeground": "34 20% 7%",
+      "ring": "352 58% 39%"
     },
     "typography": {
-      "headingFont": "\"IBM Plex Sans Arabic\", \"Playfair Display\", Georgia, serif",
+      "headingFont": "\"Playfair Display\", \"IBM Plex Sans Arabic\", Georgia, serif",
       "bodyFont": "Cairo, \"IBM Plex Sans Arabic\", sans-serif",
       "baseSize": "16px",
       "direction": "rtl"
@@ -48,8 +48,8 @@
   },
   "preview": {
     "colors": [
-      "105 15% 27%",
-      "34 40% 53%",
+      "352 58% 39%",
+      "47 41% 53%",
       "0 0% 100%"
     ],
     "imageUrl": "/assets/themes/tpl-065-qassab-noir/preview.png"
