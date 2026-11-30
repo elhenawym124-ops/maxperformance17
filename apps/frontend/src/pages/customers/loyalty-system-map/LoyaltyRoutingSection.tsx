@@ -24,12 +24,12 @@ export const LoyaltyRoutingSection: React.FC<LoyaltyRoutingSectionProps> = ({
   openChannelDialog,
 }) => {
   return (
-    <div className="rounded-xl border border-border bg-white p-5 shadow-sm dark:border-border dark:bg-muted">
+    <div className="rounded-xl border border-border bg-card p-5 shadow-sm dark:border-border dark:bg-muted">
       <h3 className="mb-1 text-lg font-bold text-foreground">
         توجيه الرسائل (WhatsApp Routing)
       </h3>
       <p className="mb-4 text-xs text-muted-foreground">
-        المصدر الحالي للإرسال مأخوذ من جلسات واتساب المتصلة — أي قيمة غير مؤكدة تُعرض
+        المصدر الحالي للإرسال مأخوذ من جلسات واتساب المتصلة … أي قيمة غير مؤكدة تُعرض
         «غير محدد» ولا تُخمَّن.
       </p>
 
@@ -39,8 +39,8 @@ export const LoyaltyRoutingSection: React.FC<LoyaltyRoutingSectionProps> = ({
             routing.key === "meta"
               ? "bg-sky-100 text-info dark:bg-info/40 dark:text-info"
               : routing.key === "wa"
-                ? "bg-emerald-100 text-success dark:bg-success/40 dark:text-success"
-                : "bg-gray-100 text-muted-foreground dark:bg-muted dark:text-muted-foreground"
+                ? "bg-success/10 text-success dark:bg-success/40 dark:text-success"
+                : "bg-muted text-muted-foreground dark:bg-muted dark:text-muted-foreground"
           }`}
         >
           {routing.key === "meta" ? (
@@ -109,7 +109,7 @@ export const LoyaltyRoutingSection: React.FC<LoyaltyRoutingSectionProps> = ({
       </div>
       <p className="mt-3 flex items-center gap-1.5 text-xs text-muted-foreground">
         <Info className="h-3.5 w-3.5" />
-        المصدر الافتراضي بيتحدد من جلسة الواتساب المتصلة — عدّله من
+        المصدر الافتراضي بيتحدد من جلسة الواتساب المتصلة … عدّله من
         <Link to="/whatsapp/settings" className="ms-1 font-medium text-primary hover:underline dark:text-primary">
           إعدادات واتساب
         </Link>

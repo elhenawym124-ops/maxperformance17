@@ -29,14 +29,14 @@ export const LoyaltyMapCanvas: React.FC<LoyaltyMapCanvasProps> = ({
   setTimelineLog,
 }) => {
   return (
-    <div className="rounded-xl border border-border bg-white p-5 shadow-sm dark:border-border dark:bg-muted">
+    <div className="rounded-xl border border-border bg-card p-5 shadow-sm dark:border-border dark:bg-muted">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-lg font-bold text-foreground">
             خريطة الأدوات
           </h2>
           <p className="mt-0.5 text-xs text-muted-foreground">
-            كل عقدة بحجم متساوٍ — اللون يعبر عن الحالة فقط. الأسهم تمثل التدفق الزمني.
+            كل عقدة بحجم متساوٍ … اللون يعبر عن الحالة فقط. الأسهم تمثل التدفق الزمني.
           </p>
         </div>
         <div className="flex items-center gap-4 text-xs">
@@ -63,7 +63,7 @@ export const LoyaltyMapCanvas: React.FC<LoyaltyMapCanvasProps> = ({
                 refY="3"
                 orient="auto"
               >
-                <path d="M0,0 L7,3 L0,6 z" fill="#94a3b8" />
+                <path d="M0,0 L7,3 L0,6 z" fill="var(--color-muted-foreground)" />
               </marker>
               <marker
                 id="loyalty-map-arrow-amber"
@@ -73,7 +73,7 @@ export const LoyaltyMapCanvas: React.FC<LoyaltyMapCanvasProps> = ({
                 refY="3"
                 orient="auto"
               >
-                <path d="M0,0 L7,3 L0,6 z" fill="#f59e0b" />
+                <path d="M0,0 L7,3 L0,6 z" fill="var(--color-warning)" />
               </marker>
             </defs>
             {edges.map((e) => (
@@ -92,7 +92,7 @@ export const LoyaltyMapCanvas: React.FC<LoyaltyMapCanvasProps> = ({
                   y={e.ly}
                   textAnchor="middle"
                   fontSize="9"
-                  fill="#94a3b8"
+                  fill="var(--color-muted-foreground)"
                 >
                   {e.label}
                 </text>
@@ -134,7 +134,7 @@ export const LoyaltyMapCanvas: React.FC<LoyaltyMapCanvasProps> = ({
                         ref={(el) => {
                           nodeRefs.current[node.id] = el;
                         }}
-                        className={`h-[132px] cursor-pointer rounded-xl border-2 ${sm.border} bg-white p-3 transition-shadow hover:shadow-md dark:bg-muted`}
+                        className={`h-[132px] cursor-pointer rounded-xl border-2 ${sm.border} bg-card p-3 transition-shadow hover:shadow-md dark:bg-muted`}
                         role="button"
                         tabIndex={0}
                         onClick={() => setSelectedNode(node)}

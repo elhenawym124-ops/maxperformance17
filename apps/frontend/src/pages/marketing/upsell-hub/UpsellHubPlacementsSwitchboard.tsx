@@ -32,7 +32,7 @@ export const UpsellHubPlacementsSwitchboard: React.FC<
 
       <div className="grid gap-3 sm:grid-cols-3">
         {/* Touchpoint 1: Product Page */}
-        <div className="flex flex-col justify-between rounded-xl border border-border bg-white p-4 shadow-sm dark:border-border dark:bg-muted">
+        <div className="flex flex-col justify-between rounded-xl border border-border bg-card p-4 shadow-sm dark:border-border dark:bg-muted">
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-1 text-[10px] font-black text-primary dark:bg-primary/40 dark:text-primary">
@@ -55,14 +55,14 @@ export const UpsellHubPlacementsSwitchboard: React.FC<
           </div>
           <div className="mt-3 flex items-center gap-2 border-t border-border pt-3 text-[11px] font-bold text-muted-foreground dark:border-border">
             <span
-              className={`h-2 w-2 rounded-full ${pdpCrossSellActive ? "bg-emerald-500" : "bg-gray-300 dark:bg-muted"}`}
+              className={`h-2 w-2 rounded-full ${pdpCrossSellActive ? "bg-success" : "bg-muted"}`}
             />
             {pdpCrossSellActive ? "يعمل على المتجر الآن" : "متوقف مؤقتاً"}
           </div>
         </div>
 
         {/* Touchpoint 2: Cart Drawer */}
-        <div className="flex flex-col justify-between rounded-xl border border-border bg-white p-4 shadow-sm dark:border-border dark:bg-muted">
+        <div className="flex flex-col justify-between rounded-xl border border-border bg-card p-4 shadow-sm dark:border-border dark:bg-muted">
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-1 text-[10px] font-black text-primary dark:bg-primary/40 dark:text-primary">
@@ -85,14 +85,14 @@ export const UpsellHubPlacementsSwitchboard: React.FC<
           </div>
           <div className="mt-3 flex items-center gap-2 border-t border-border pt-3 text-[11px] font-bold text-muted-foreground dark:border-border">
             <span
-              className={`h-2 w-2 rounded-full ${cartUpsellActive ? "bg-emerald-500" : "bg-gray-300 dark:bg-muted"}`}
+              className={`h-2 w-2 rounded-full ${cartUpsellActive ? "bg-success" : "bg-muted"}`}
             />
             {cartUpsellActive ? "يعمل على المتجر الآن" : "متوقف مؤقتاً"}
           </div>
         </div>
 
         {/* Touchpoint 3: Thank You Page */}
-        <div className="flex flex-col justify-between rounded-xl border border-border bg-white p-4 shadow-sm dark:border-border dark:bg-muted">
+        <div className="flex flex-col justify-between rounded-xl border border-border bg-card p-4 shadow-sm dark:border-border dark:bg-muted">
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-success/10 px-2.5 py-1 text-[10px] font-black text-success dark:bg-success/40 dark:text-success">
@@ -117,7 +117,7 @@ export const UpsellHubPlacementsSwitchboard: React.FC<
           </div>
           <div className="mt-3 flex items-center gap-2 border-t border-border pt-3 text-[11px] font-bold text-muted-foreground dark:border-border">
             <span
-              className={`h-2 w-2 rounded-full ${postPurchaseActive ? "bg-emerald-500" : "bg-gray-300 dark:bg-muted"}`}
+              className={`h-2 w-2 rounded-full ${postPurchaseActive ? "bg-success" : "bg-muted"}`}
             />
             {postPurchaseActive ? "يعمل على المتجر الآن" : "متوقف مؤقتاً"}
           </div>

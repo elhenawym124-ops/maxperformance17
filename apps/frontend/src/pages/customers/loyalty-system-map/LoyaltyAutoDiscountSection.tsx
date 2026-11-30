@@ -57,7 +57,7 @@ export const LoyaltyAutoDiscountSection: React.FC<LoyaltyAutoDiscountSectionProp
         {items.map((item) => (
           <div
             key={item.label}
-            className="rounded-lg border border-warning bg-white p-3 dark:border-warning dark:bg-muted"
+            className="rounded-lg border border-warning bg-card p-3 dark:border-warning dark:bg-muted"
           >
             <p className="text-2xl font-bold font-mono tabular-nums text-foreground">
               {fmt(item.value)}
@@ -80,7 +80,7 @@ export const LoyaltyAutoDiscountSection: React.FC<LoyaltyAutoDiscountSectionProp
           <p className="flex flex-1 items-center gap-1.5 text-xs text-warning dark:text-warning">
             <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
             <span className="font-mono tabular-nums">{fmt(systemAnalytics.preActivationCustomers)}</span> عميل عندهم أوردرات اتسلمت قبل
-            تفعيل النظام — مش بياخدوا كوبون خصم تلقائي.
+            تفعيل النظام … مش بياخدوا كوبون خصم تلقائي.
           </p>
           <button
             onClick={() => setBackfillConfirm(true)}

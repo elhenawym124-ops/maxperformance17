@@ -310,7 +310,7 @@ export function useLoyaltySystemMapController() {
       const ty = y2 - uy * trim;
       const c1x = x1 + dx * 0.35;
       const c2x = x2 - dx * 0.35;
-      const color = def.loop ? "#f59e0b" : "#94a3b8";
+      const color = def.loop ? "var(--color-warning)" : "var(--color-muted-foreground)";
       const marker = def.loop
         ? "url(#loyalty-map-arrow-amber)"
         : "url(#loyalty-map-arrow-slate)";
@@ -443,7 +443,7 @@ export function useLoyaltySystemMapController() {
       if (id === "birthday") {
         const res = await apiClient.get("/customers/whatsapp-notify/birthday-automation/upcoming?days=30");
         rows = ((res.data as any)?.data || []).map((c: any) => ({
-          name: c.name || "—",
+          name: c.name || "…",
           phone: c.phone || "",
           extra: c.formattedNextDate || "",
         }));
@@ -453,7 +453,7 @@ export function useLoyaltySystemMapController() {
           `/hr/customer-loyalty/re-engagement/customers?type=inactive&inactiveDays=${days}&limit=50`,
         );
         rows = ((res.data as any)?.data || []).map((c: any) => ({
-          name: c.name || "—",
+          name: c.name || "…",
           phone: c.phone || "",
           extra: c.extra || "",
         }));
@@ -462,7 +462,7 @@ export function useLoyaltySystemMapController() {
           "/hr/customer-loyalty/re-engagement/customers?type=points&limit=50",
         );
         rows = ((res.data as any)?.data || []).map((c: any) => ({
-          name: c.name || "—",
+          name: c.name || "…",
           phone: c.phone || "",
           extra: c.extra || "",
         }));
@@ -588,25 +588,25 @@ export function useLoyaltySystemMapController() {
       label: "العملاء المشتركين",
       value: fmt(totalCustomers),
       icon: Users,
-      tone: "bg-green-100 text-success dark:bg-success/40 dark:text-success",
+      tone: "bg-success/10 text-success",
     },
     {
       label: "متوسط النقاط للعميل",
       value: fmt(avgPoints),
       icon: Coins,
-      tone: "bg-yellow-100 text-warning dark:bg-warning/40 dark:text-warning",
+      tone: "bg-warning/10 text-warning",
     },
     {
       label: "نسبة الاستبدال",
       value: `${redemptionRate}%`,
       icon: TrendingUp,
-      tone: "bg-blue-100 text-primary dark:bg-primary/40 dark:text-primary",
+      tone: "bg-info/10 text-primary dark:bg-primary/40 dark:text-primary",
     },
     {
       label: "إجمالي الكاش باك",
       value: `${fmt(totalCashback)} ج.م`,
       icon: Award,
-      tone: "bg-pink-100 text-primary dark:bg-primary/40 dark:text-primary",
+      tone: "bg-primary/10 text-primary",
     },
   ];
 

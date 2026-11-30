@@ -105,7 +105,7 @@ export const LoyaltyModals: React.FC<LoyaltyModalsProps> = ({
                 </p>
               </div>
               <p className="text-xs text-warning dark:text-warning">
-                التفعيل بيخلّي الحلقة «مجدولة» — الرسالة هتتبعت من أداة {pendingToggle.tool}.
+                التفعيل بيخلّي الحلقة «مجدولة» … الرسالة هتتبعت من أداة {pendingToggle.tool}.
               </p>
             </div>
           )}
@@ -173,7 +173,7 @@ export const LoyaltyModals: React.FC<LoyaltyModalsProps> = ({
             </DialogDescription>
           </DialogHeader>
           <div className="rounded-lg bg-warning/10 p-3 text-xs text-warning dark:bg-warning/20 dark:text-warning">
-            هذه عملية فعلية على بيانات الشركة — تأكد قبل التنفيذ.
+            هذه عملية فعلية على بيانات الشركة … تأكد قبل التنفيذ.
           </div>
           <DialogFooter>
             <button
@@ -214,7 +214,7 @@ export const LoyaltyModals: React.FC<LoyaltyModalsProps> = ({
                 className={`flex items-center gap-2 rounded-lg border-2 p-3 text-sm font-medium ${
                   channelDraft === opt.value
                     ? "border-fuchsia-500 bg-primary/10 text-primary dark:bg-primary/20 dark:text-primary"
-                    : "border-gray-200 text-foreground hover:bg-muted dark:border-border dark:text-muted-foreground dark:hover:bg-muted"
+                    : "border-border/70 text-foreground hover:bg-muted dark:border-border dark:text-muted-foreground dark:hover:bg-muted"
                 }`}
               >
                 <opt.icon className="h-4 w-4" />
@@ -251,7 +251,7 @@ export const LoyaltyModals: React.FC<LoyaltyModalsProps> = ({
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <History className="h-4 w-4 text-primary" />
-              سجل أحداث — {timelineLog?.label || ""}
+              سجل أحداث … {timelineLog?.label || ""}
             </DialogTitle>
             <DialogDescription>
               الأحداث المسجلة في هذه المرحلة من الداتا المتاحة.
@@ -268,7 +268,7 @@ export const LoyaltyModals: React.FC<LoyaltyModalsProps> = ({
                   {ev.date ? (
                     <span className="text-xs text-muted-foreground font-mono" dir="ltr">{ev.date}</span>
                   ) : (
-                    <span className="text-xs text-muted-foreground">—</span>
+                    <span className="text-xs text-muted-foreground">…</span>
                   )}
                 </div>
               ))

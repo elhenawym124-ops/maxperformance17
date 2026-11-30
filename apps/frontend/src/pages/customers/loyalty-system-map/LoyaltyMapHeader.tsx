@@ -45,7 +45,7 @@ export const LoyaltyMapHeader: React.FC<LoyaltyMapHeaderProps> = ({
             </span>
           )}
           <div
-            className="flex items-center gap-1 rounded-lg border border-border bg-white p-0.5 dark:border-border dark:bg-muted"
+            className="flex items-center gap-1 rounded-lg border border-border bg-card p-0.5 dark:border-border dark:bg-muted"
             title={!hasTemporalData ? "لا توجد بيانات تاريخية بعد" : undefined}
           >
             {(
@@ -63,7 +63,7 @@ export const LoyaltyMapHeader: React.FC<LoyaltyMapHeaderProps> = ({
                 className={`rounded-md px-2.5 py-1.5 text-xs font-semibold transition-colors ${
                   dateRange === key
                     ? "bg-fuchsia-600 text-white"
-                    : "text-gray-600 hover:bg-muted disabled:opacity-50 dark:text-muted-foreground dark:hover:bg-muted"
+                    : "text-muted-foreground hover:bg-muted disabled:opacity-50 dark:text-muted-foreground dark:hover:bg-muted"
                 }`}
               >
                 {label}
@@ -72,7 +72,7 @@ export const LoyaltyMapHeader: React.FC<LoyaltyMapHeaderProps> = ({
           </div>
           <button
             onClick={exportCsv}
-            className="flex items-center gap-2 rounded-lg border border-border bg-white px-4 py-2 text-sm font-medium text-foreground hover:bg-muted dark:border-border dark:bg-muted dark:text-muted-foreground dark:hover:bg-muted"
+            className="flex items-center gap-2 rounded-lg border border-border bg-card px-4 py-2 text-sm font-medium text-foreground hover:bg-muted dark:border-border dark:bg-muted dark:text-muted-foreground dark:hover:bg-muted"
           >
             <Download className="h-4 w-4" />
             CSV
@@ -83,7 +83,7 @@ export const LoyaltyMapHeader: React.FC<LoyaltyMapHeaderProps> = ({
               setTimeout(exportSvg, 0);
             }}
             disabled={svgBusy}
-            className="flex items-center gap-2 rounded-lg border border-border bg-white px-4 py-2 text-sm font-medium text-foreground hover:bg-muted disabled:opacity-50 dark:border-border dark:bg-muted dark:text-muted-foreground dark:hover:bg-muted"
+            className="flex items-center gap-2 rounded-lg border border-border bg-card px-4 py-2 text-sm font-medium text-foreground hover:bg-muted disabled:opacity-50 dark:border-border dark:bg-muted dark:text-muted-foreground dark:hover:bg-muted"
           >
             <FileImage className="h-4 w-4" />
             SVG
@@ -91,7 +91,7 @@ export const LoyaltyMapHeader: React.FC<LoyaltyMapHeaderProps> = ({
           <button
             onClick={load}
             disabled={loading}
-            className="flex items-center gap-2 rounded-lg border border-border bg-white px-4 py-2 text-sm font-medium text-foreground hover:bg-muted disabled:opacity-50 dark:border-border dark:bg-muted dark:text-muted-foreground dark:hover:bg-muted"
+            className="flex items-center gap-2 rounded-lg border border-border bg-card px-4 py-2 text-sm font-medium text-foreground hover:bg-muted disabled:opacity-50 dark:border-border dark:bg-muted dark:text-muted-foreground dark:hover:bg-muted"
           >
             {loading ? (
               <Loader2 className="h-4 w-4 animate-spin" />
@@ -106,12 +106,12 @@ export const LoyaltyMapHeader: React.FC<LoyaltyMapHeaderProps> = ({
       {!hasTemporalData ? (
         <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
           <Info className="h-3.5 w-3.5" />
-          لا توجد بيانات تاريخية بعد — الفلتر الزمني بيتفعل لما تبقى فيه حملات/مناسبات/رحلات/برامج مسجلة.
+          لا توجد بيانات تاريخية بعد … الفلتر الزمني بيتفعل لما تبقى فيه حملات/مناسبات/رحلات/برامج مسجلة.
         </p>
       ) : dateRange !== "all" ? (
         <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
           <Info className="h-3.5 w-3.5" />
-          الفلتر بينطبق على الأنشطة التاريخية (الحملات/المناسبات/الرحلات) في الخريطة —
+          الفلتر بينطبق على الأنشطة التاريخية (الحملات/المناسبات/الرحلات) في الخريطة …
           إجماليات الولاء (المشتركين/النقاط/الكاش باك) تراكمية وملها بُعد تاريخي في
           بيانات التحليلات.
         </p>

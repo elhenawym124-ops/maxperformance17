@@ -35,7 +35,7 @@ export const LoyaltyReEngagementSection: React.FC<LoyaltyReEngagementSectionProp
   viewCustomers,
 }) => {
   return (
-    <div className="rounded-xl border border-border bg-white p-5 shadow-sm dark:border-border dark:bg-muted">
+    <div className="rounded-xl border border-border bg-card p-5 shadow-sm dark:border-border dark:bg-muted">
       <div className="mb-1 flex items-center gap-2">
         <Target className="h-5 w-5 text-primary" />
         <h3 className="text-lg font-bold text-foreground">
@@ -83,8 +83,8 @@ export const LoyaltyReEngagementSection: React.FC<LoyaltyReEngagementSectionProp
                 <span
                   className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
                     line.trend.up === line.trend.goodWhenUp
-                      ? "bg-emerald-100 text-success dark:bg-success/40 dark:text-success"
-                      : "bg-amber-100 text-warning dark:bg-warning/40 dark:text-warning"
+                      ? "bg-success/10 text-success dark:bg-success/40 dark:text-success"
+                      : "bg-warning/10 text-warning dark:bg-warning/40 dark:text-warning"
                   }`}
                   title={line.trend.text}
                 >

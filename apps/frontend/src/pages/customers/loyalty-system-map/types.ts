@@ -174,7 +174,7 @@ export const STATUS_META: Record<
 > = {
   active: {
     label: "شغالة",
-    border: "border-emerald-500",
+    border: "border-success",
     badge: "bg-success/10 text-success dark:bg-success/40 dark:text-success",
     dot: "bg-success/100",
     iconBg: "bg-success/10 text-success dark:bg-success/40 dark:text-success",
@@ -183,14 +183,14 @@ export const STATUS_META: Record<
   inactive: {
     label: "مقفولة",
     border: "border-border",
-    badge: "bg-gray-100 text-muted-foreground dark:bg-muted dark:text-muted-foreground",
-    dot: "bg-gray-300 dark:bg-muted",
-    iconBg: "bg-gray-100 text-muted-foreground dark:bg-muted dark:text-muted-foreground",
-    iconFg: "text-gray-400 dark:text-muted-foreground",
+    badge: "bg-muted text-muted-foreground dark:bg-muted dark:text-muted-foreground",
+    dot: "bg-muted",
+    iconBg: "bg-muted text-muted-foreground dark:bg-muted dark:text-muted-foreground",
+    iconFg: "text-muted-foreground dark:text-muted-foreground",
   },
   warning: {
     label: "محتاجة مراجعة",
-    border: "border-amber-400 dark:border-warning",
+    border: "border-warning",
     badge: "bg-warning/10 text-warning dark:bg-warning/40 dark:text-warning",
     dot: "bg-warning/100",
     iconBg: "bg-warning/10 text-warning dark:bg-warning/40 dark:text-warning",
@@ -198,10 +198,10 @@ export const STATUS_META: Record<
   },
   unknown: {
     label: "غير محدد",
-    border: "border-blue-300 dark:border-primary",
-    badge: "bg-blue-100 text-primary dark:bg-primary/40 dark:text-primary",
-    dot: "bg-blue-400",
-    iconBg: "bg-blue-100 text-primary dark:bg-primary/40 dark:text-primary",
-    iconFg: "text-blue-600 dark:text-primary",
+    border: "border-info",
+    badge: "bg-info/10 text-primary dark:bg-primary/40 dark:text-primary",
+    dot: "bg-info",
+    iconBg: "bg-info/10 text-primary dark:bg-primary/40 dark:text-primary",
+    iconFg: "text-info dark:text-primary",
   },
 };

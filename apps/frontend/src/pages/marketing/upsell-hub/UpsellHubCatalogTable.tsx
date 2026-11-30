@@ -42,7 +42,7 @@ export const UpsellHubCatalogTable: React.FC<UpsellHubCatalogTableProps> = ({
   openEditModal,
 }) => {
   return (
-    <div className="space-y-4 rounded-xl border border-border bg-white p-4 shadow-sm sm:p-6 dark:border-border dark:bg-muted">
+    <div className="space-y-4 rounded-xl border border-border bg-card p-4 shadow-sm sm:p-6 dark:border-border dark:bg-muted">
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
         <div>
           <h2 className="text-base font-black text-foreground sm:text-lg dark:text-white">
@@ -69,7 +69,7 @@ export const UpsellHubCatalogTable: React.FC<UpsellHubCatalogTableProps> = ({
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="ابحث بالاسم، SKU أو الفئة..."
-            className="w-full rounded-xl border border-border bg-muted py-2.5 ps-3 pe-9 text-xs text-foreground placeholder:text-gray-400 focus:border-primary focus:bg-white focus:outline-none dark:border-border dark:bg-muted dark:text-white dark:placeholder:text-gray-500"
+            className="w-full rounded-xl border border-border bg-muted py-2.5 ps-3 pe-9 text-xs text-foreground placeholder:text-muted-foreground focus:border-primary focus:bg-card focus:outline-none dark:border-border dark:bg-muted dark:text-white dark:placeholder:text-muted-foreground"
           />
           {searchQuery && (
             <button
@@ -89,8 +89,8 @@ export const UpsellHubCatalogTable: React.FC<UpsellHubCatalogTableProps> = ({
             onClick={() => setFilterType("all")}
             className={`shrink-0 rounded-xl px-3 py-2 text-xs font-bold transition ${
               filterType === "all"
-                ? "bg-blue-600 text-white shadow-sm"
-                : "bg-gray-100 text-foreground hover:bg-muted dark:bg-muted dark:text-muted-foreground"
+                ? "bg-primary text-primary-foreground shadow-sm"
+                : "bg-muted text-foreground hover:bg-muted dark:bg-muted dark:text-muted-foreground"
             }`}
           >
             الكل
@@ -100,8 +100,8 @@ export const UpsellHubCatalogTable: React.FC<UpsellHubCatalogTableProps> = ({
             onClick={() => setFilterType("with_offers")}
             className={`shrink-0 rounded-xl px-3 py-2 text-xs font-bold transition ${
               filterType === "with_offers"
-                ? "bg-blue-600 text-white shadow-sm"
-                : "bg-gray-100 text-foreground hover:bg-muted dark:bg-muted dark:text-muted-foreground"
+                ? "bg-primary text-primary-foreground shadow-sm"
+                : "bg-muted text-foreground hover:bg-muted dark:bg-muted dark:text-muted-foreground"
             }`}
           >
             به عروض (<span className="tabular-nums">{stats.withOffers}</span>)
@@ -111,8 +111,8 @@ export const UpsellHubCatalogTable: React.FC<UpsellHubCatalogTableProps> = ({
             onClick={() => setFilterType("without_offers")}
             className={`shrink-0 rounded-xl px-3 py-2 text-xs font-bold transition ${
               filterType === "without_offers"
-                ? "bg-blue-600 text-white shadow-sm"
-                : "bg-gray-100 text-foreground hover:bg-muted dark:bg-muted dark:text-muted-foreground"
+                ? "bg-primary text-primary-foreground shadow-sm"
+                : "bg-muted text-foreground hover:bg-muted dark:bg-muted dark:text-muted-foreground"
             }`}
           >
             بدون عروض (

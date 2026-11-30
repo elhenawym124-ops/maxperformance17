@@ -57,7 +57,7 @@ export const UpsellHubEditRelationsModal: React.FC<
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3 backdrop-blur-sm sm:p-6">
-      <div className="relative flex max-h-[90vh] w-full max-w-2xl flex-col rounded-xl border border-border bg-white shadow-2xl dark:border-border dark:bg-muted">
+      <div className="relative flex max-h-[90vh] w-full max-w-2xl flex-col rounded-xl border border-border bg-card shadow-2xl dark:border-border dark:bg-muted">
         {/* Modal Header */}
         <div className="flex items-center justify-between border-b border-border p-4 sm:p-5 dark:border-border">
           <div className="space-y-1">
@@ -107,8 +107,8 @@ export const UpsellHubEditRelationsModal: React.FC<
                 <span
                   className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums ${
                     isActive
-                      ? "bg-blue-100 text-primary dark:bg-primary/50 dark:text-primary"
-                      : "bg-gray-100 text-foreground dark:bg-muted dark:text-muted-foreground"
+                      ? "bg-info/10 text-primary dark:bg-primary/50 dark:text-primary"
+                      : "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground"
                   }`}
                 >
                   {count}
@@ -225,7 +225,7 @@ export const UpsellHubEditRelationsModal: React.FC<
                 value={relationSearch}
                 onChange={(e) => setRelationSearch(e.target.value)}
                 placeholder="ابحث عن منتج من الكتالوج لإضافته..."
-                className="w-full rounded-xl border border-border bg-white py-2 ps-3 pe-8 text-xs text-foreground focus:border-primary focus:outline-none dark:border-border dark:bg-muted dark:text-white"
+                className="w-full rounded-xl border border-border bg-card py-2 ps-3 pe-8 text-xs text-foreground focus:border-primary focus:outline-none dark:border-border dark:bg-muted dark:text-white"
               />
             </div>
 

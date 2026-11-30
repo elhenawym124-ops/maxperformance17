@@ -12,17 +12,17 @@ export const AppPricingTableView: React.FC<{ c: AppPricingController }> = ({ c }
   const renderSortIcon = (field: SortField) => {
     if (c.sortField !== field) return <ArrowUpDown size={14} className="text-muted-foreground opacity-50" />;
     return c.sortOrder === "asc" ? (
-      <ArrowUp size={14} className="text-info dark:text-indigo-400" />
+      <ArrowUp size={14} className="text-info" />
     ) : (
-      <ArrowDown size={14} className="text-info dark:text-indigo-400" />
+      <ArrowDown size={14} className="text-info" />
     );
   };
 
   return (
-    <div className="bg-card rounded-xl shadow-md border border-slate-200/60 dark:border-slate-800 overflow-hidden">
+    <div className="bg-card rounded-xl shadow-md border border-border/70 overflow-hidden">
       <div className="overflow-x-auto max-h-[70vh]">
         <table className="w-full text-right border-collapse relative">
-          <thead className="sticky top-0 z-10 bg-slate-50 dark:bg-slate-900 shadow-sm border-b border-border/70">
+          <thead className="sticky top-0 z-10 bg-muted/40 shadow-sm border-b border-border/70">
             <tr>
               <th className="px-4 py-4 w-10">
                 {isSuperAdmin && (
@@ -34,7 +34,7 @@ export const AppPricingTableView: React.FC<{ c: AppPricingController }> = ({ c }
                 )}
               </th>
               <th
-                className="px-6 py-4 text-sm font-semibold text-foreground font-cairo cursor-pointer hover:bg-slate-100/50 dark:hover:bg-slate-800/50 transition-colors"
+                className="px-6 py-4 text-sm font-semibold text-foreground font-cairo cursor-pointer hover:bg-muted/50 dark:hover:bg-muted transition-colors"
                 onClick={() => c.handleSort("name")}
               >
                 <div className="flex items-center gap-1">
@@ -46,7 +46,7 @@ export const AppPricingTableView: React.FC<{ c: AppPricingController }> = ({ c }
                 {t("subscription.pricingModel")}
               </th>
               <th
-                className="px-6 py-4 text-sm font-semibold text-foreground font-cairo cursor-pointer hover:bg-slate-100/50 dark:hover:bg-slate-800/50 transition-colors"
+                className="px-6 py-4 text-sm font-semibold text-foreground font-cairo cursor-pointer hover:bg-muted/50 dark:hover:bg-muted transition-colors"
                 onClick={() => c.handleSort("monthlyPrice")}
               >
                 <div className="flex items-center gap-1">
@@ -58,7 +58,7 @@ export const AppPricingTableView: React.FC<{ c: AppPricingController }> = ({ c }
                 {t("subscription.yearlyPrice")}
               </th>
               <th
-                className="px-6 py-4 text-sm font-semibold text-foreground font-cairo cursor-pointer hover:bg-slate-100/50 dark:hover:bg-slate-800/50 transition-colors"
+                className="px-6 py-4 text-sm font-semibold text-foreground font-cairo cursor-pointer hover:bg-muted/50 dark:hover:bg-muted transition-colors"
                 onClick={() => c.handleSort("unitPrice")}
               >
                 <div className="flex items-center gap-1">
@@ -67,7 +67,7 @@ export const AppPricingTableView: React.FC<{ c: AppPricingController }> = ({ c }
                 </div>
               </th>
               <th
-                className="px-6 py-4 text-sm font-semibold text-foreground font-cairo cursor-pointer hover:bg-slate-100/50 dark:hover:bg-slate-800/50 transition-colors"
+                className="px-6 py-4 text-sm font-semibold text-foreground font-cairo cursor-pointer hover:bg-muted/50 dark:hover:bg-muted transition-colors"
                 onClick={() => c.handleSort("trialDays")}
               >
                 <div className="flex items-center gap-1">
@@ -86,12 +86,12 @@ export const AppPricingTableView: React.FC<{ c: AppPricingController }> = ({ c }
               </th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
+          <tbody className="divide-y divide-border/70">
             {paginatedApps.map((app, idx) => (
               <tr
                 key={app.id}
-                className={`group hover:bg-indigo-50/20 dark:hover:bg-indigo-950/10 transition-colors ${
-                  idx % 2 === 0 ? "bg-card" : "bg-slate-50/30 dark:bg-slate-900/40"
+                className={`group hover:bg-primary/5 transition-colors ${
+                  idx % 2 === 0 ? "bg-card" : "bg-muted/30"
                 }`}
               >
                 <td className="px-4 py-4">
@@ -105,12 +105,12 @@ export const AppPricingTableView: React.FC<{ c: AppPricingController }> = ({ c }
                 </td>
                 <td className="px-6 py-4 font-semibold text-foreground font-cairo">
                   <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-lg bg-indigo-50 dark:bg-indigo-950/50 flex items-center justify-center text-info dark:text-indigo-400 border border-indigo-100/30 flex-shrink-0">
+                    <div className="w-9 h-9 rounded-lg bg-info/10 flex items-center justify-center text-info border border-info/20 flex-shrink-0">
                       <Layers size={18} />
                     </div>
                     <div>
                       <div className="text-sm font-bold">{c.getAppName(app)}</div>
-                      <div className="text-xs text-muted-foreground dark:text-slate-500 mt-0.5">
+                      <div className="text-xs text-muted-foreground dark:text-muted-foreground mt-0.5">
                         {c.getCategoryLabel(app.category)}
                       </div>
                     </div>
@@ -119,7 +119,7 @@ export const AppPricingTableView: React.FC<{ c: AppPricingController }> = ({ c }
                 <td className="px-6 py-4 text-sm font-cairo">
                   <PricingModelBadge t={t} model={app.pricingModel} />
                 </td>
-                <td className="px-6 py-4 text-sm font-bold text-slate-800 dark:text-slate-200 font-cairo">
+                <td className="px-6 py-4 text-sm font-bold text-foreground font-cairo">
                   <div className="flex items-center gap-1.5 group/price">
                     {app.pricingModel === "SUBSCRIPTION" ? (
                       <span className="font-mono tabular-nums">
@@ -133,7 +133,7 @@ export const AppPricingTableView: React.FC<{ c: AppPricingController }> = ({ c }
                     )}
                     {isSuperAdmin && (
                       <button
-                        className="opacity-0 group-hover/price:opacity-100 transition-opacity p-0.5 rounded hover:bg-indigo-50 dark:hover:bg-indigo-950/30 text-indigo-500 hover:text-indigo-700"
+                        className="opacity-0 group-hover/price:opacity-100 transition-opacity p-0.5 rounded hover:bg-info/10 dark:hover:bg-primary/10/30 text-info hover:text-info"
                         onClick={(e) => {
                           e.stopPropagation();
                           c.handleOpenDialog(app);
@@ -145,7 +145,7 @@ export const AppPricingTableView: React.FC<{ c: AppPricingController }> = ({ c }
                     )}
                   </div>
                 </td>
-                <td className="px-6 py-4 text-sm font-bold text-slate-800 dark:text-slate-200 font-cairo">
+                <td className="px-6 py-4 text-sm font-bold text-foreground font-cairo">
                   {app.pricingModel === "SUBSCRIPTION" && app.yearlyPrice ? (
                     <span className="font-mono tabular-nums">
                       {app.yearlyPrice}{" "}
@@ -155,7 +155,7 @@ export const AppPricingTableView: React.FC<{ c: AppPricingController }> = ({ c }
                     <span className="text-muted-foreground">-</span>
                   )}
                 </td>
-                <td className="px-6 py-4 text-sm text-slate-800 dark:text-slate-200 font-cairo">
+                <td className="px-6 py-4 text-sm text-foreground font-cairo">
                   {app.unitPrice ? (
                     <div className="flex flex-col gap-0.5">
                       <div className="flex items-center gap-1.5 font-bold">
@@ -196,7 +196,7 @@ export const AppPricingTableView: React.FC<{ c: AppPricingController }> = ({ c }
                       <span className="font-cairo text-xs">{t("subscription.days")}</span>
                     </div>
                   ) : (
-                    <span className="text-muted-foreground dark:text-slate-500 text-xs">{t("subscription.none")}</span>
+                    <span className="text-muted-foreground dark:text-muted-foreground text-xs">{t("subscription.none")}</span>
                   )}
                 </td>
                 <td className="px-6 py-4 text-sm font-cairo">
@@ -204,8 +204,8 @@ export const AppPricingTableView: React.FC<{ c: AppPricingController }> = ({ c }
                     <span
                       className={`inline-flex items-center gap-1.5 text-xs font-semibold px-2 py-0.5 rounded-full ${
                         app.isInstalled
-                          ? "bg-emerald-50 text-success dark:bg-emerald-950/40 dark:text-emerald-400"
-                          : "bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-500"
+                          ? "bg-success/10 text-success "
+                          : "bg-slate-100 text-muted-foreground  dark:text-muted-foreground"
                       }`}
                     >
                       {app.isInstalled ? <CheckCircle size={11} /> : <XCircle size={11} />}
@@ -217,7 +217,7 @@ export const AppPricingTableView: React.FC<{ c: AppPricingController }> = ({ c }
                         onToggle={() => void c.handleToggleInstalled(app)}
                         onLabel={t("subscription.uninstall", "إلغاء التثبيت")}
                         offLabel={t("subscription.install", "تثبيت")}
-                        className="data-[state=checked]:bg-emerald-500 scale-90"
+                        className="data-[state=checked]:bg-success scale-90"
                       />
                     )}
                   </div>
@@ -240,17 +240,17 @@ export const AppPricingTableView: React.FC<{ c: AppPricingController }> = ({ c }
                     <Button
                       variant="ghost"
                       size="sm"
-                      className="text-info dark:text-indigo-400 hover:text-indigo-800 dark:hover:text-indigo-300 font-bold font-cairo hover:bg-indigo-50/50 dark:hover:bg-indigo-950/20"
+                      className="text-info hover:text-info dark:hover:text-info font-bold font-cairo hover:bg-info/10/50 dark:hover:bg-primary/10/20"
                       onClick={() => c.setDetailApp(app)}
                     >
-                      <Eye size={14} className="ml-1" />
+                      <Eye size={14} className="ms-1" />
                       {t("subscription.details")}
                     </Button>
                     {isSuperAdmin && (
                       <Button
                         variant="ghost"
                         size="icon"
-                        className="h-8 w-8 text-amber-600 hover:text-warning hover:bg-amber-50"
+                        className="h-8 w-8 text-warning hover:text-warning hover:bg-warning/10"
                         onClick={(e) => {
                           e.stopPropagation();
                           c.handleOpenDialog(app);

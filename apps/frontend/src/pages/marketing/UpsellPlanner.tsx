@@ -97,11 +97,11 @@ function MetricCard({ label, value, sub, positive, accent = "emerald" }: {
   label: string; value: string; sub: string; positive?: boolean; accent?: string;
 }) {
   const colorMap: Record<string, string> = {
-    emerald: "text-emerald-600 dark:text-success",
-    red: "text-red-600 dark:text-destructive",
-    blue: "text-blue-600 dark:text-primary",
-    purple: "text-purple-600 dark:text-primary",
-    yellow: "text-yellow-600 dark:text-warning",
+    emerald: "text-success dark:text-success",
+    red: "text-destructive dark:text-destructive",
+    blue: "text-info dark:text-primary",
+    purple: "text-primary dark:text-primary",
+    yellow: "text-warning dark:text-warning",
     gray: "text-foreground",
   };
   return (
@@ -116,7 +116,7 @@ function MetricCard({ label, value, sub, positive, accent = "emerald" }: {
 function WhatIfButton({ label, active, onClick }: { label: string; active: boolean; onClick: () => void }) {
   return (
     <button onClick={onClick}
-      className={`px-3 py-2 rounded-lg text-xs font-medium border transition-all text-center w-full ${active ? "bg-blue-50 dark:bg-primary/20 border-primary dark:border-primary ring-1 ring-primary text-primary dark:text-primary" : "bg-card border-border dark:border-border text-foreground dark:text-muted-foreground hover:border-primary"}`}>
+      className={`px-3 py-2 rounded-lg text-xs font-medium border transition-all text-center w-full ${active ? "bg-info/10 dark:bg-primary/20 border-primary dark:border-primary ring-1 ring-primary text-primary dark:text-primary" : "bg-card border-border dark:border-border text-foreground dark:text-muted-foreground hover:border-primary"}`}>
       {label}
     </button>
   );
@@ -129,10 +129,10 @@ function WhatIfRow({ label, current, whatIf, diff, isPositive }: {
   const isRtl = i18n.dir() === "rtl";
   return (
     <div className="grid grid-cols-4 gap-2 py-2 px-2 sm:px-3 hover:bg-muted dark:hover:bg-muted text-xs sm:text-sm border-b border-border dark:border-border last:border-0">
-      <div className={`text-gray-600 dark:text-muted-foreground ${isRtl ? "text-right" : "text-left"}`}>{label}</div>
+      <div className={`text-muted-foreground dark:text-muted-foreground ${isRtl ? "text-right" : "text-left"}`}>{label}</div>
       <div className={`text-foreground font-medium ${isRtl ? "text-right" : "text-left"}`}>{current}</div>
       <div className={`text-foreground font-medium ${isRtl ? "text-right" : "text-left"}`}>{whatIf}</div>
-      <div className={`font-semibold font-mono ${isPositive ? "text-emerald-600 dark:text-success" : "text-red-600 dark:text-destructive"} ${isRtl ? "text-left" : "text-right"}`}>{diff}</div>
+      <div className={`font-semibold font-mono ${isPositive ? "text-success dark:text-success" : "text-destructive dark:text-destructive"} ${isRtl ? "text-left" : "text-right"}`}>{diff}</div>
     </div>
   );
 }
@@ -233,10 +233,10 @@ export default function UpsellPlanner() {
     const total = r.currentRevenue + r.upsellRevenue + r.crossRevenue;
     if (total === 0) return [];
     return [
-      { label: T("chartCurrent"), value: fmtCurr(r.currentRevenue), pct: (r.currentRevenue / total) * 100, color: "#3b82f6" },
-      { label: T("chartUpsell"), value: fmtCurr(r.upsellRevenue), pct: (r.upsellRevenue / total) * 100, color: "#8b5cf6" },
-      { label: T("chartCross"), value: fmtCurr(r.crossRevenue), pct: (r.crossRevenue / total) * 100, color: "#06b6d4" },
-      { label: T("chartDiscount"), value: `-${fmtCurr(r.discountCost)}`, pct: (r.discountCost / total) * 100, color: "#f59e0b" },
+      { label: T("chartCurrent"), value: fmtCurr(r.currentRevenue), pct: (r.currentRevenue / total) * 100, color: "var(--color-info)" },
+      { label: T("chartUpsell"), value: fmtCurr(r.upsellRevenue), pct: (r.upsellRevenue / total) * 100, color: "var(--color-primary)" },
+      { label: T("chartCross"), value: fmtCurr(r.crossRevenue), pct: (r.crossRevenue / total) * 100, color: "var(--color-info)" },
+      { label: T("chartDiscount"), value: `-${fmtCurr(r.discountCost)}`, pct: (r.discountCost / total) * 100, color: "var(--color-warning)" },
     ];
   }, [r, T, fmtCurr]);
 
@@ -284,7 +284,7 @@ export default function UpsellPlanner() {
         <div className="flex flex-wrap gap-1.5 sm:gap-2">
           {(Object.keys(PRESETS) as Preset[]).map((p) => (
             <button key={p} onClick={() => loadPreset(p)}
-              className={`px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-medium border transition-all ${preset === p ? "bg-amber-50 dark:bg-warning/20 border-warning dark:border-warning text-warning dark:text-warning" : "bg-card border-border dark:border-border text-muted-foreground hover:border-border"}`}>
+              className={`px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-medium border transition-all ${preset === p ? "bg-warning/10 dark:bg-warning/20 border-warning dark:border-warning text-warning dark:text-warning" : "bg-card border-border dark:border-border text-muted-foreground hover:border-border"}`}>
               {T(`preset${p.charAt(0).toUpperCase() + p.slice(1)}`)}
             </button>
           ))}
@@ -302,7 +302,7 @@ export default function UpsellPlanner() {
           {saved.map((sc) => (
             <div key={sc.id} className="flex items-center gap-1 px-2 sm:px-3 py-1 rounded-lg text-xs bg-muted dark:bg-muted border border-border dark:border-border">
               <button onClick={() => loadScenario(sc)} className="text-foreground hover:text-warning truncate max-w-20 sm:max-w-none">{sc.name}</button>
-              <button onClick={() => deleteScenario(sc.id)} className="text-red-400 hover:text-destructive shrink-0"><TrashIcon className="w-3 h-3" /></button>
+              <button onClick={() => deleteScenario(sc.id)} className="text-destructive hover:text-destructive shrink-0"><TrashIcon className="w-3 h-3" /></button>
             </div>
           ))}
           {saved.length >= 3 && <span className="text-xs text-warning">{T("maxSaved")}</span>}
@@ -366,9 +366,9 @@ export default function UpsellPlanner() {
                   <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">{T("alerts")}</h3>
                   {alerts.map((alert, i) => {
                     const colors = {
-                      success: "bg-emerald-50 dark:bg-success/20 border-success dark:border-success text-success dark:text-success",
+                      success: "bg-success/10 border-success dark:border-success text-success dark:text-success",
                       warn: "bg-yellow-50 dark:bg-warning/20 border-warning dark:border-warning text-warning dark:text-warning",
-                      error: "bg-red-50 dark:bg-destructive/20 border-destructive dark:border-destructive text-destructive dark:text-destructive",
+                      error: "bg-destructive/10 border-destructive dark:border-destructive text-destructive dark:text-destructive",
                     };
                     const icons = {
                       success: <CheckCircleIcon className="w-4 h-4 shrink-0" />,
@@ -404,20 +404,20 @@ export default function UpsellPlanner() {
                           const upsellOk = inputs.upsellRate >= b.upsellRate;
                           const crossOk = inputs.crossRate >= b.crossRate;
                           return (
-                            <tr key={b.key} className="hover:bg-gray-50 dark:hover:bg-muted">
+                            <tr key={b.key} className="hover:bg-muted/30 dark:hover:bg-muted">
                               <td className={`py-2 px-2 text-foreground font-medium ${isRtl ? "text-right" : "text-left"}`}>{T(b.key)}</td>
                               <td className="py-2 px-2 text-center">
-                                <span className={`inline-flex items-center gap-1 ${upsellOk ? "text-emerald-600 dark:text-success" : "text-red-500"}`}>
+                                <span className={`inline-flex items-center gap-1 ${upsellOk ? "text-success dark:text-success" : "text-destructive"}`}>
                                   {b.upsellRate}% {upsellOk ? <ArrowUpIcon className="w-3 h-3" /> : <ArrowDownIcon className="w-3 h-3" />}
                                 </span>
                               </td>
                               <td className="py-2 px-2 text-center">
-                                <span className={`inline-flex items-center gap-1 ${crossOk ? "text-emerald-600 dark:text-success" : "text-red-500"}`}>
+                                <span className={`inline-flex items-center gap-1 ${crossOk ? "text-success dark:text-success" : "text-destructive"}`}>
                                   {b.crossRate}% {crossOk ? <ArrowUpIcon className="w-3 h-3" /> : <ArrowDownIcon className="w-3 h-3" />}
                                 </span>
                               </td>
                               <td className="py-2 px-2 text-center">
-                                <span className={`text-xs font-semibold ${upsellOk && crossOk ? "text-emerald-500" : "text-amber-500"}`}>
+                                <span className={`text-xs font-semibold ${upsellOk && crossOk ? "text-success" : "text-warning"}`}>
                                   {upsellOk && crossOk ? "✓" : "!"}
                                 </span>
                               </td>
@@ -507,7 +507,7 @@ export default function UpsellPlanner() {
                           { step: 4, label: T("formulaStep4"), formula: T("formulaStep4Eq"), result: fmtCurr(r.newRevenue) },
                           { step: 5, label: T("formulaStep5"), formula: T("formulaStep5Eq"), result: fmtCurr(r.additionalProfit) },
                         ].map((row) => (
-                          <tr key={row.step} className="hover:bg-gray-50 dark:hover:bg-muted">
+                          <tr key={row.step} className="hover:bg-muted/30 dark:hover:bg-muted">
                             <td className="py-2 px-2 sm:px-3 text-muted-foreground">{row.step}</td>
                             <td className={`py-2 px-2 sm:px-3 text-foreground font-medium ${isRtl ? "text-right" : "text-left"}`}>{row.label}</td>
                             <td className={`py-2 px-2 sm:px-3 text-muted-foreground font-mono ${isRtl ? "text-right" : "text-left"}`}>{row.formula}</td>
