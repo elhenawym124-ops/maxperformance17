@@ -43,7 +43,7 @@ const InventoryReports: React.FC = () => {
         raw.forEach((item: any) => {
           const pid = item.productId || item.id || `p-${Math.random()}`;
           const name = item.products?.name || item.name || "منتج عام";
-          const sku = item.products?.sku || item.sku || "—";
+          const sku = item.products?.sku || item.sku || "…";
           const price = Number(item.products?.price || item.price || 0);
           const qty = Number(item.quantity || 0);
 

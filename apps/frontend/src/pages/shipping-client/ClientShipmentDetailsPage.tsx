@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * Shipping Client — Shipment Details & Timeline (SHIP-W2C)
+ * Shipping Client - Shipment Details & Timeline (SHIP-W2C)
  * Displays full parcel specs, address, COD, and chronological events timeline
  */
 
@@ -14,7 +14,7 @@ const STATUS_LABELS: Record<string, { label: string; className: string }> = {
   OUT_FOR_DELIVERY: { label: 'خرج للتوصيل', className: 'bg-indigo-50 text-primary border-primary' },
   DELIVERED: { label: 'تم التسليم', className: 'bg-emerald-50 text-success border-success' },
   RETURNED: { label: 'مرتجع', className: 'bg-rose-50 text-destructive border-destructive' },
-  CANCELLED: { label: 'ملغي', className: 'bg-gray-100 text-foreground border-border' },
+  CANCELLED: { label: 'ملغي', className: 'bg-muted text-foreground border-border' },
 };
 
 export default function ClientShipmentDetailsPage() {
@@ -65,7 +65,7 @@ export default function ClientShipmentDetailsPage() {
 
   const statusInfo = STATUS_LABELS[shipment.status] || {
     label: shipment.status,
-    className: 'bg-gray-50 text-foreground border-border',
+    className: 'bg-muted/30 text-foreground border-border',
   };
 
   return (
@@ -106,29 +106,29 @@ export default function ClientShipmentDetailsPage() {
             </h2>
             <div className="grid grid-cols-2 gap-3 text-xs">
               <div>
-                <span className="text-gray-400 block mb-0.5">اسم المستلم:</span>
-                <span className="text-gray-900 font-semibold">{shipment.recipientName}</span>
+                <span className="text-muted-foreground block mb-0.5">اسم المستلم:</span>
+                <span className="text-foreground font-semibold">{shipment.recipientName}</span>
               </div>
               <div>
-                <span className="text-gray-400 block mb-0.5">رقم الهاتف:</span>
-                <span className="text-gray-900 font-mono">{shipment.recipientPhone}</span>
+                <span className="text-muted-foreground block mb-0.5">رقم الهاتف:</span>
+                <span className="text-foreground font-mono">{shipment.recipientPhone}</span>
               </div>
               {shipment.recipientPhone2 && (
                 <div>
-                  <span className="text-gray-400 block mb-0.5">هاتف بديل:</span>
-                  <span className="text-gray-900 font-mono">{shipment.recipientPhone2}</span>
+                  <span className="text-muted-foreground block mb-0.5">هاتف بديل:</span>
+                  <span className="text-foreground font-mono">{shipment.recipientPhone2}</span>
                 </div>
               )}
               <div>
-                <span className="text-gray-400 block mb-0.5">المحافظة والمدينة:</span>
-                <span className="text-gray-900">
-                  {shipment.destinationGovernorate} {shipment.destinationCity ? `— ${shipment.destinationCity}` : ''}
+                <span className="text-muted-foreground block mb-0.5">المحافظة والمدينة:</span>
+                <span className="text-foreground">
+                  {shipment.destinationGovernorate} {shipment.destinationCity ? `- ${shipment.destinationCity}` : ''}
                 </span>
               </div>
             </div>
             <div className="pt-2 border-t border-border text-xs">
-              <span className="text-gray-400 block mb-0.5">العنوان التفصيلي:</span>
-              <span className="text-gray-900">{shipment.destinationAddress}</span>
+              <span className="text-muted-foreground block mb-0.5">العنوان التفصيلي:</span>
+              <span className="text-foreground">{shipment.destinationAddress}</span>
             </div>
           </div>
 
@@ -139,28 +139,28 @@ export default function ClientShipmentDetailsPage() {
             </h2>
             <div className="grid grid-cols-3 gap-3 text-xs">
               <div>
-                <span className="text-gray-400 block mb-0.5">الوزن:</span>
-                <span className="text-gray-900 font-medium tabular-nums">{shipment.weight} كجم</span>
+                <span className="text-muted-foreground block mb-0.5">الوزن:</span>
+                <span className="text-foreground font-medium tabular-nums">{shipment.weight} كجم</span>
               </div>
               <div>
-                <span className="text-gray-400 block mb-0.5">عدد القطع:</span>
-                <span className="text-gray-900 font-medium tabular-nums">{shipment.pieces}</span>
+                <span className="text-muted-foreground block mb-0.5">عدد القطع:</span>
+                <span className="text-foreground font-medium tabular-nums">{shipment.pieces}</span>
               </div>
               <div>
-                <span className="text-gray-400 block mb-0.5">تكلفة الشحن:</span>
-                <span className="text-gray-900 font-medium tabular-nums">{shipment.cost} {shipment.currency}</span>
+                <span className="text-muted-foreground block mb-0.5">تكلفة الشحن:</span>
+                <span className="text-foreground font-medium tabular-nums">{shipment.cost} {shipment.currency}</span>
               </div>
               <div>
-                <span className="text-gray-400 block mb-0.5">المحتوى:</span>
-                <span className="text-gray-900">{shipment.contentDescription || 'غير محدد'}</span>
+                <span className="text-muted-foreground block mb-0.5">المحتوى:</span>
+                <span className="text-foreground">{shipment.contentDescription || 'غير محدد'}</span>
               </div>
               <div>
-                <span className="text-gray-400 block mb-0.5">فتح المعاينة:</span>
-                <span className="text-gray-900">{shipment.allowOpenPackage ? 'مسموح' : 'غير مسموح'}</span>
+                <span className="text-muted-foreground block mb-0.5">فتح المعاينة:</span>
+                <span className="text-foreground">{shipment.allowOpenPackage ? 'مسموح' : 'غير مسموح'}</span>
               </div>
               <div>
-                <span className="text-gray-400 block mb-0.5">قابل للكسر:</span>
-                <span className="text-gray-900">{shipment.isFragile ? 'نعم' : 'لا'}</span>
+                <span className="text-muted-foreground block mb-0.5">قابل للكسر:</span>
+                <span className="text-foreground">{shipment.isFragile ? 'نعم' : 'لا'}</span>
               </div>
             </div>
           </div>
@@ -199,15 +199,15 @@ export default function ClientShipmentDetailsPage() {
             </h2>
             <div className="space-y-2 text-xs">
               <div className="flex justify-between items-baseline">
-                <span className="text-gray-500">المبلغ المطلوب تحصيله:</span>
+                <span className="text-muted-foreground">المبلغ المطلوب تحصيله:</span>
                 <span className="text-base font-bold text-foreground tabular-nums">
                   {shipment.codAmount ? `${shipment.codAmount.toLocaleString('en-US')} ج.م` : 'بدون تحصيل'}
                 </span>
               </div>
               <div className="flex justify-between items-baseline">
-                <span className="text-gray-500">المبلغ المحصّل فعلياً:</span>
+                <span className="text-muted-foreground">المبلغ المحصّل فعلياً:</span>
                 <span className="text-sm font-semibold text-success tabular-nums">
-                  {shipment.collectedAmount ? `${shipment.collectedAmount.toLocaleString('en-US')} ج.م` : '—'}
+                  {shipment.collectedAmount ? `${shipment.collectedAmount.toLocaleString('en-US')} ج.م` : '…'}
                 </span>
               </div>
             </div>

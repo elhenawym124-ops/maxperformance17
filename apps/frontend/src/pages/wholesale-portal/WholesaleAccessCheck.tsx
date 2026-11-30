@@ -20,7 +20,7 @@ export const WholesaleAccessCheck: React.FC<WholesaleAccessCheckProps> = ({ erro
         {isInactive ? 'حساب الموزع موقوف مؤقتاً' : 'قسم خاص بالموزعين وتجار الجملة'}
       </h2>
 
-      <p className="text-gray-600 text-sm leading-relaxed mb-6">
+      <p className="text-muted-foreground text-sm leading-relaxed mb-6">
         {isInactive
           ? 'حساب الجملة الخاص بك غير مفعّل أو تم إيقافه من قِبل إدارة الشركة. يرجى التواصل مع مسؤول المبيعات لإعادة التفعيل واستئناف الطلبات.'
           : (error || 'هذه الصفحة مخصصة لعملاء وتجار الجملة المعتمدين فقط. إذا كنت ترغب في الانضمام إلى شبكة موزعينا، يرجى التواصل مع إدارة المتجر لتفعيل حساب الجملة الخاص بك.')}

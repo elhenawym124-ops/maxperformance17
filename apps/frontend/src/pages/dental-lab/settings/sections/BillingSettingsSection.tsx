@@ -65,7 +65,7 @@ export function BillingSettingsSection({
         >
           {INVOICE_MODES.map((m) => (
             <option key={m.id} value={m.id}>
-              {t(m.labelKey)} — {tKey(t, m.hintKey)}
+              {t(m.labelKey)} - {tKey(t, m.hintKey)}
             </option>
           ))}
         </select>

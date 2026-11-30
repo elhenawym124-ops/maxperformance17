@@ -114,10 +114,10 @@ export function TechnicianLedgerTable({
                     {methodLabel[p.paymentMethod] || p.paymentMethod}
                   </td>
                   <td className="py-2.5 px-3 whitespace-nowrap text-muted-foreground font-mono tabular-nums">
-                    {p.reference || "—"}
+                    {p.reference || "…"}
                   </td>
                   <td className="py-2.5 px-3 text-foreground max-w-xs truncate">
-                    {p.notes || "—"}
+                    {p.notes || "…"}
                   </td>
                   <td className="py-2.5 px-3 text-muted-foreground whitespace-nowrap">
                     {p.createdByName || "الإدارة"}

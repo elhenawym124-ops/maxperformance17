@@ -189,7 +189,7 @@ export const CreateCampaignTab: React.FC<CreateCampaignTabProps> = ({
       setNextRunPreview('');
       return;
     }
-    // Preview only — the authoritative nextRunAt is computed server-side in Africa/Cairo.
+    // Preview only - the authoritative nextRunAt is computed server-side in Africa/Cairo.
     const base = new Date();
     const candidate = new Date(base);
     candidate.setHours(sendHour, 0, 0, 0);
@@ -256,7 +256,7 @@ export const CreateCampaignTab: React.FC<CreateCampaignTabProps> = ({
               </Select>
               {sessions.find((s) => s.id === selectedSessionId)?.outboundEnabled === false && (
                 <p className="text-[11px] font-medium text-destructive">
-                  الإرسال موقوف على هذه القناة من إعدادات واتساب — لن يتم إرسال الحملة عبرها حتى تفعيله.
+                  الإرسال موقوف على هذه القناة من إعدادات واتساب - لن يتم إرسال الحملة عبرها حتى تفعيله.
                 </p>
               )}
             </div>
@@ -285,7 +285,7 @@ export const CreateCampaignTab: React.FC<CreateCampaignTabProps> = ({
                     <span>صورة الرأس</span>
                     {requiresMedia ? (
                       <span className="text-[10px] text-warning dark:text-warning font-normal">
-                        (مطلوبة لهذا القالب — هيدر {headerFormat})
+                        (مطلوبة لهذا القالب - هيدر {headerFormat})
                       </span>
                     ) : (
                       <span className="text-[10px] text-muted-foreground font-normal">(اختياري)</span>
@@ -476,7 +476,7 @@ export const CreateCampaignTab: React.FC<CreateCampaignTabProps> = ({
               </div>
               <p className="text-[11px] leading-5 text-muted-foreground">
                 {audienceMode === 'fixed'
-                  ? 'الأسماء تتجمد وقت الإنشاء — كل تشغيل يبعت لنفس الناس بالظبط.'
+                  ? 'الأسماء تتجمد وقت الإنشاء - كل تشغيل يبعت لنفس الناس بالظبط.'
                   : 'القائمة بتتحسب من جديد كل تشغيل من شروط قائمة العملاء المحفوظة.'}
               </p>
 
@@ -762,7 +762,7 @@ export const CreateCampaignTab: React.FC<CreateCampaignTabProps> = ({
                           key={i}
                           className="rounded-md bg-muted/50 p-2 text-[11px] font-mono text-destructive"
                         >
-                          {e.recipient?.to || e.recipient?.phone || '—'}: {e.error}
+                          {e.recipient?.to || e.recipient?.phone || '…'}: {e.error}
                         </p>
                       ))}
                     </div>

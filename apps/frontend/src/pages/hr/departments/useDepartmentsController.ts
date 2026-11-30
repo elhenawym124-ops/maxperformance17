@@ -39,7 +39,7 @@ export const useDepartmentsController = () => {
     name: "",
     nameEn: "",
     description: "",
-    color: "#3B82F6",
+    color: "var(--color-info)",
     parentId: "none",
     managerId: "none",
     isActive: true,

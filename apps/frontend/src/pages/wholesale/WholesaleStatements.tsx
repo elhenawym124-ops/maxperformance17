@@ -293,20 +293,20 @@ export default function WholesaleStatements() {
                   return (
                     <tr key={i} className="hover:bg-muted/25 transition-colors">
                       <td className="px-4 py-2.5 text-muted-foreground font-mono">
-                        {line.date ? new Date(line.date).toISOString().split("T")[0] : "—"}
+                        {line.date ? new Date(line.date).toISOString().split("T")[0] : "…"}
                       </td>
                       <td className="px-4 py-2.5">
                         <span className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium border ${typeInfo.color}`}>
                           {typeInfo.label}
                         </span>
                       </td>
-                      <td className="px-4 py-2.5 font-mono text-muted-foreground">{line.reference || "—"}</td>
-                      <td className="px-4 py-2.5 text-foreground">{line.description || "—"}</td>
+                      <td className="px-4 py-2.5 font-mono text-muted-foreground">{line.reference || "…"}</td>
+                      <td className="px-4 py-2.5 text-foreground">{line.description || "…"}</td>
                       <td className="px-4 py-2.5 font-mono tabular-nums font-semibold text-destructive">
-                        {Number(line.debit) > 0 ? Number(line.debit).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "—"}
+                        {Number(line.debit) > 0 ? Number(line.debit).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "…"}
                       </td>
                       <td className="px-4 py-2.5 font-mono tabular-nums font-semibold text-success">
-                        {Number(line.credit) > 0 ? Number(line.credit).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "—"}
+                        {Number(line.credit) > 0 ? Number(line.credit).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "…"}
                       </td>
                       <td className="px-4 py-2.5 font-mono tabular-nums font-semibold text-foreground">
                         {Number(line.balance).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}

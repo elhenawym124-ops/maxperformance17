@@ -133,7 +133,7 @@ export default function TelegramBulkMessages() {
             <span className="text-border">|</span>
             <span>المحادثات المستهدفة: <strong className="text-foreground">{totalTargets}</strong></span>
             <span className="text-border">|</span>
-            <span>الرسائل المسلمة: <strong className="text-emerald-500">{totalSent}</strong></span>
+            <span>الرسائل المسلمة: <strong className="text-success">{totalSent}</strong></span>
           </div>
         </div>
       </div>
@@ -170,7 +170,7 @@ export default function TelegramBulkMessages() {
         </div>
 
         {error && (
-          <div className="rounded-md border border-red-500/30 bg-red-500/10 p-3 text-xs text-red-500 flex items-center gap-2">
+          <div className="rounded-md border border-red-500/30 bg-red-500/10 p-3 text-xs text-destructive flex items-center gap-2">
             <AlertTriangle className="w-4 h-4 shrink-0" />
             {error}
           </div>
@@ -205,7 +205,7 @@ export default function TelegramBulkMessages() {
                     </span>
                     <span className="text-border">|</span>
                     <span>
-                      تم الإرسال: <strong className="text-emerald-500">{m.sentCount || 0}</strong>
+                      تم الإرسال: <strong className="text-success">{m.sentCount || 0}</strong>
                     </span>
                     {m.createdAt && (
                       <>
@@ -217,7 +217,7 @@ export default function TelegramBulkMessages() {
                 </div>
 
                 <div className="shrink-0">
-                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded text-[10px] font-medium bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">
+                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded text-[10px] font-medium bg-emerald-500/10 text-success border border-emerald-500/20">
                     <CheckCircle2 className="w-3 h-3" />
                     مكتمل
                   </span>

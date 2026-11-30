@@ -241,8 +241,8 @@ export function useConfirmationQueueData() {
 
   const statsSummaryLabel = useMemo(() => {
     if (statsStartDate || statsEndDate) {
-      const fromLabel = statsStartDate ? formatDate(statsStartDate) : "—";
-      const toLabel = statsEndDate ? formatDate(statsEndDate) : "—";
+      const fromLabel = statsStartDate ? formatDate(statsStartDate) : "…";
+      const toLabel = statsEndDate ? formatDate(statsEndDate) : "…";
       return t("orders.summaryFromTo", { from: fromLabel, to: toLabel, defaultValue: `من ${fromLabel} إلى ${toLabel}` });
     }
     return t("orders.summaryLast30Days", { defaultValue: "ملخص آخر 30 يوماً" });

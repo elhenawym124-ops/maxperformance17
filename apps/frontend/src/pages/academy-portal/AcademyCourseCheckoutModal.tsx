@@ -108,7 +108,7 @@ const AcademyCourseCheckoutModal: React.FC<CheckoutModalProps> = ({
         {/* Modal Header */}
         <div className="p-5 sm:p-6 border-b border-border/60 flex items-center justify-between">
           <div className="space-y-1">
-            <span className="text-xs font-semibold text-primary block">اشتراك رقمي فوري — الدفع داخل المنصة</span>
+            <span className="text-xs font-semibold text-primary block">اشتراك رقمي فوري - الدفع داخل المنصة</span>
             <h3 className="text-base font-extrabold text-foreground leading-tight">
               {isSuccess ? "تم تفعيل الاشتراك بنجاح!" : "تأكيد الاشتراك في الكورس"}
             </h3>
@@ -125,7 +125,7 @@ const AcademyCourseCheckoutModal: React.FC<CheckoutModalProps> = ({
         {/* Modal Body */}
         {isSuccess ? (
           <div className="p-6 sm:p-7 space-y-5 text-center">
-            <div className="w-14 h-14 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mx-auto border border-emerald-500/20">
+            <div className="w-14 h-14 rounded-full bg-emerald-500/10 text-success dark:text-emerald-400 flex items-center justify-center mx-auto border border-emerald-500/20">
               <CheckCircle2 className="w-8 h-8" />
             </div>
 
@@ -147,7 +147,7 @@ const AcademyCourseCheckoutModal: React.FC<CheckoutModalProps> = ({
               </div>
               <div className="flex justify-between items-center">
                 <span className="text-muted-foreground">حالة الوصول:</span>
-                <span className="font-semibold text-emerald-600 dark:text-emerald-400">مفتوح ونشط فوراً</span>
+                <span className="font-semibold text-success dark:text-emerald-400">مفتوح ونشط فوراً</span>
               </div>
             </div>
 
@@ -248,7 +248,7 @@ const AcademyCourseCheckoutModal: React.FC<CheckoutModalProps> = ({
 
             {/* Guarantees Note */}
             <div className="pt-2 flex items-center gap-2 text-[11px] text-muted-foreground border-t border-border/60">
-              <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+              <ShieldCheck className="w-4 h-4 text-success dark:text-emerald-400 shrink-0" />
               <span>دفع رقمي آمن 100% مشفّر · تفعيل فوري بعد السداد مباشرة.</span>
             </div>
 

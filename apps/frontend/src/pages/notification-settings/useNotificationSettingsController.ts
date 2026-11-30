@@ -343,22 +343,22 @@ export const useNotificationSettingsController = () => {
       case "granted":
         return {
           label: "مفعل",
-          className: "bg-green-50 text-green-700 border-green-100",
+          className: "bg-green-50 text-success border-green-100",
         };
       case "denied":
         return {
           label: "مرفوض",
-          className: "bg-red-50 text-red-700 border-red-100",
+          className: "bg-red-50 text-destructive border-red-100",
         };
       case "default":
         return {
           label: "بانتظار الإذن",
-          className: "bg-amber-50 text-amber-700 border-amber-100",
+          className: "bg-amber-50 text-warning border-amber-100",
         };
       default:
         return {
           label: "غير مدعوم",
-          className: "bg-gray-100 text-gray-700 border-gray-200",
+          className: "bg-muted text-foreground border-border/70",
         };
     }
   }, [browserPermission]);
@@ -367,34 +367,34 @@ export const useNotificationSettingsController = () => {
     if (!isBrowserNotificationSupported()) {
       return {
         label: "غير مدعوم",
-        className: "bg-gray-100 text-gray-700 border-gray-200",
+        className: "bg-muted text-foreground border-border/70",
       };
     }
 
     if (!settings?.channels.browser.enabled) {
       return {
         label: "متوقف",
-        className: "bg-gray-100 text-gray-700 border-gray-200",
+        className: "bg-muted text-foreground border-border/70",
       };
     }
 
     if (browserPermission === "granted") {
       return {
         label: "مفعّل",
-        className: "bg-green-50 text-green-700 border-green-100",
+        className: "bg-green-50 text-success border-green-100",
       };
     }
 
     if (browserPermission === "denied") {
       return {
         label: "محظور بالمتصفح",
-        className: "bg-red-50 text-red-700 border-red-100",
+        className: "bg-red-50 text-destructive border-red-100",
       };
     }
 
     return {
       label: "بانتظار منح الإذن",
-      className: "bg-amber-50 text-amber-700 border-amber-100",
+      className: "bg-amber-50 text-warning border-amber-100",
     };
   }, [browserPermission, settings?.channels.browser.enabled]);
 

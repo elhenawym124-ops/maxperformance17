@@ -14,7 +14,7 @@ export const CountdownSectionEditor: React.FC<SingleSectionEditorProps> = ({ con
             type="text"
             value={content.text || ""}
             onChange={(e) => update({ text: e.target.value })}
-            placeholder="مثال: عرض خاص لفترة محدودة — اطلب الآن قبل انتهاء الكمية!"
+            placeholder="مثال: عرض خاص لفترة محدودة - اطلب الآن قبل انتهاء الكمية!"
           />
         </label>
       </div>
@@ -173,7 +173,7 @@ export const HowItWorksSectionEditor: React.FC<SingleSectionEditorProps> = ({ co
         {steps.map((step, i) => (
           <div key={i} className="eo-sub-card">
             <div className="eo-sub-card-row">
-              <span style={{ fontWeight: 700, color: "#3b82f6", width: 24, textAlign: "center" }} className="font-mono tabular-nums">
+              <span style={{ fontWeight: 700, color: "var(--color-info)", width: 24, textAlign: "center" }} className="font-mono tabular-nums">
                 #{i + 1}
               </span>
               <input
@@ -227,7 +227,7 @@ export const BuyButtonSectionEditor: React.FC<SingleSectionEditorProps> = ({ con
             type="text"
             value={content.text || content.title || ""}
             onChange={(e) => update({ text: e.target.value, title: e.target.value })}
-            placeholder="اضغط هنا لطلب المنتج الآن — الدفع عند الاستلام"
+            placeholder="اضغط هنا لطلب المنتج الآن - الدفع عند الاستلام"
           />
         </label>
         <label style={{ marginTop: 8 }}>

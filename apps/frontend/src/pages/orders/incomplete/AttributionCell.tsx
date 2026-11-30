@@ -5,7 +5,7 @@ export const AttributionCell: React.FC<{
   attribution?: OrderAttributionData | null;
 }> = ({ attribution }) => {
   if (!attribution) {
-    return <span className="text-xs text-muted-foreground/60">—</span>;
+    return <span className="text-xs text-muted-foreground/60">-</span>;
   }
 
   const sourceLabel = (value?: string) =>

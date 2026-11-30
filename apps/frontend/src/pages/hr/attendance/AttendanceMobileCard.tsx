@@ -44,7 +44,7 @@ export const AttendanceMobileCard: React.FC<AttendanceMobileCardProps> = ({
   openLocationInMap,
 }) => {
   const formatAttendanceTime = (dateValue: string | null) => {
-    if (!dateValue) return "—";
+    if (!dateValue) return "…";
     return new Date(dateValue).toLocaleTimeString("ar-EG", {
       timeZone: attendanceTimezone,
       hour: "2-digit",
@@ -109,7 +109,7 @@ export const AttendanceMobileCard: React.FC<AttendanceMobileCardProps> = ({
             العمل
           </span>
           <span className="text-xs font-bold text-foreground font-mono tabular-nums">
-            {record.workHours ? `${record.workHours} س` : "—"}
+            {record.workHours ? `${record.workHours} س` : "…"}
           </span>
         </div>
       </div>

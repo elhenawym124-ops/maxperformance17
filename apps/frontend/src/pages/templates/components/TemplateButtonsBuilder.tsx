@@ -30,12 +30,12 @@ export default function TemplateButtonsBuilder({
   if (!config.features.enableButtons) return null;
 
   return (
-    <div className="rounded-lg border border-slate-200 p-3 dark:border-slate-700">
+    <div className="rounded-lg border border-border/70 p-3 dark:border-slate-700">
       <div className="flex items-center justify-between">
-        <label className="flex items-center gap-1 text-xs font-medium text-slate-700 dark:text-slate-300">
+        <label className="flex items-center gap-1 text-xs font-medium text-foreground dark:text-muted-foreground">
           الأزرار التفاعلية
           {dialogSlot === "meta" && templateForm.metaTemplateName && (
-            <FieldHint text="الأزرار الحالية معتمدة على ميتا — أي تعديل يحتاج «إرسال للمراجعة من جديد»" />
+            <FieldHint text="الأزرار الحالية معتمدة على ميتا - أي تعديل يحتاج «إرسال للمراجعة من جديد»" />
           )}
         </label>
         <Switch
@@ -50,10 +50,10 @@ export default function TemplateButtonsBuilder({
           {templateForm.buttons.map((btn, idx) => (
             <div
               key={btn.id || idx}
-              className="flex items-end gap-2 rounded-lg border border-slate-200 bg-slate-50/50 p-2 dark:border-slate-700 dark:bg-slate-800/40"
+              className="flex items-end gap-2 rounded-lg border border-border/70 bg-muted/30/50 p-2 dark:border-slate-700 dark:bg-slate-800/40"
             >
               <div className="w-32">
-                <label className="mb-0.5 block text-[10px] font-medium text-slate-400 dark:text-slate-500">نوع الزر</label>
+                <label className="mb-0.5 block text-[10px] font-medium text-muted-foreground dark:text-muted-foreground">نوع الزر</label>
                 <select
                   value={btn.type || "QUICK_REPLY"}
                   onChange={(e) => {
@@ -63,19 +63,19 @@ export default function TemplateButtonsBuilder({
                       action: type === "LINK" ? "LINK" : (btn.action === "LINK" ? "CONFIRMED" : btn.action),
                     });
                   }}
-                  className="w-full rounded-lg border border-slate-200 px-2 py-1.5 text-xs focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                  className="w-full rounded-lg border border-border/70 px-2 py-1.5 text-xs focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                 >
                   <option value="QUICK_REPLY">{config.features.quickReplyActions ? "إجراء سريع" : "تغيير الحالة"}</option>
                   <option value="LINK">صفحة العميل</option>
                 </select>
               </div>
               <div className="flex-1">
-                <label className="mb-0.5 block text-[10px] font-medium text-slate-400 dark:text-slate-500">نص الزر</label>
+                <label className="mb-0.5 block text-[10px] font-medium text-muted-foreground dark:text-muted-foreground">نص الزر</label>
                 <input
                   type="text"
                   value={btn.text}
                   onChange={(e) => updateButton(idx, { text: e.target.value })}
-                  className="w-full rounded-lg border border-slate-200 px-2.5 py-1.5 text-sm focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                  className="w-full rounded-lg border border-border/70 px-2.5 py-1.5 text-sm focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                   placeholder={btn.type === "LINK" ? "مثال: صفحتي على المتجر" : "مثال: تأكيد الأوردر"}
                 />
               </div>
@@ -87,11 +87,11 @@ export default function TemplateButtonsBuilder({
                 </div>
               ) : (
                 <div className="flex-1">
-                  <label className="mb-0.5 block text-[10px] font-medium text-slate-400 dark:text-slate-500">عند الضغط</label>
+                  <label className="mb-0.5 block text-[10px] font-medium text-muted-foreground dark:text-muted-foreground">عند الضغط</label>
                   <select
                     value={btn.action}
                     onChange={(e) => updateButton(idx, { action: e.target.value })}
-                    className="w-full rounded-lg border border-slate-200 px-2.5 py-1.5 text-sm focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                    className="w-full rounded-lg border border-border/70 px-2.5 py-1.5 text-sm focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                   >
                     {statusOptions.map((opt) => (
                       <option key={opt.value} value={opt.value}>
@@ -105,7 +105,7 @@ export default function TemplateButtonsBuilder({
                 type="button"
                 onClick={() => removeButton(idx)}
                 title="حذف الزر"
-                className="shrink-0 rounded-lg p-1.5 text-slate-400 transition hover:bg-red-50 hover:text-red-500 dark:hover:bg-red-900/20 dark:hover:text-red-400"
+                className="shrink-0 rounded-lg p-1.5 text-muted-foreground transition hover:bg-red-50 hover:text-destructive dark:hover:bg-red-900/20 dark:hover:text-destructive"
               >
                 <XCircleIcon className="h-4 w-4" />
               </button>
@@ -118,7 +118,7 @@ export default function TemplateButtonsBuilder({
                 type="button"
                 onClick={addButton}
                 title="الحد الأقصى 3 أزرار لكل رسالة"
-                className="flex flex-1 items-center justify-center gap-1 rounded-lg border border-dashed border-slate-300 py-2 text-xs font-medium text-indigo-600 transition hover:bg-indigo-50 dark:border-slate-700 dark:text-indigo-400 dark:hover:bg-indigo-900/20"
+                className="flex flex-1 items-center justify-center gap-1 rounded-lg border border-dashed border-border py-2 text-xs font-medium text-indigo-600 transition hover:bg-indigo-50 dark:border-slate-700 dark:text-indigo-400 dark:hover:bg-indigo-900/20"
               >
                 <PlusIcon className="h-3.5 w-3.5" />
                 إضافة زر حالة
@@ -129,7 +129,7 @@ export default function TemplateButtonsBuilder({
                 type="button"
                 onClick={addLinkButton}
                 title="الحد الأقصى 3 أزرار لكل رسالة"
-                className="flex flex-1 items-center justify-center gap-1 rounded-lg border border-dashed border-slate-300 py-2 text-xs font-medium text-indigo-600 transition hover:bg-indigo-50 dark:border-slate-700 dark:text-indigo-400 dark:hover:bg-indigo-900/20"
+                className="flex flex-1 items-center justify-center gap-1 rounded-lg border border-dashed border-border py-2 text-xs font-medium text-indigo-600 transition hover:bg-indigo-50 dark:border-slate-700 dark:text-indigo-400 dark:hover:bg-indigo-900/20"
               >
                 <GlobeAltIcon className="h-3.5 w-3.5" />
                 إضافة زر صفحة العميل

@@ -106,7 +106,7 @@ const PointsSettingsPage: React.FC = () => {
             إعدادات النقاط
           </h1>
           <p className="text-sm text-muted-foreground mt-1">
-            إعدادات عامة على مستوى الشركة — تُطبَّق على جميع أنظمة الولاء
+            إعدادات عامة على مستوى الشركة - تُطبَّق على جميع أنظمة الولاء
           </p>
         </div>
         <button

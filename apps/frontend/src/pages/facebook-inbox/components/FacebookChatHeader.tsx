@@ -154,15 +154,15 @@ export const FacebookChatHeader: React.FC<FacebookChatHeaderProps> = ({
     'inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border/60 bg-background text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-all active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer';
 
   const renderAiToggleButton = () => {
-    let btnClass = 'border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400 hover:bg-amber-500/15';
-    let btnTitle = t('facebookInbox.startAiTooltip', 'الذكاء الاصطناعي متوقف (تدخل بشري) — اضغط لإعادة تشغيل الرد الآلي');
+    let btnClass = 'border-amber-500/30 bg-amber-500/10 text-warning dark:text-amber-400 hover:bg-amber-500/15';
+    let btnTitle = t('facebookInbox.startAiTooltip', 'الذكاء الاصطناعي متوقف (تدخل بشري) - اضغط لإعادة تشغيل الرد الآلي');
 
     if (isMasterAiDisabled) {
-      btnClass = 'border-rose-500/30 bg-rose-500/10 text-rose-600 dark:text-rose-400 hover:bg-rose-500/15';
-      btnTitle = t('facebookInbox.masterAiDisabledTooltip', 'الذكاء الاصطناعي معطل من الإعدادات الرئيسية — مطلوب رد يدوي من الموظف');
+      btnClass = 'border-rose-500/30 bg-rose-500/10 text-destructive dark:text-rose-400 hover:bg-rose-500/15';
+      btnTitle = t('facebookInbox.masterAiDisabledTooltip', 'الذكاء الاصطناعي معطل من الإعدادات الرئيسية - مطلوب رد يدوي من الموظف');
     } else if (isAiActive) {
       btnClass = 'border-primary/30 bg-primary/10 text-primary hover:bg-primary/15';
-      btnTitle = t('facebookInbox.stopAiTooltip', 'الرد الذكي مفعّل — اضغط لإيقاف الذكاء الاصطناعي عن هذه المحادثة');
+      btnTitle = t('facebookInbox.stopAiTooltip', 'الرد الذكي مفعّل - اضغط لإيقاف الذكاء الاصطناعي عن هذه المحادثة');
     }
 
     return (
@@ -241,15 +241,15 @@ export const FacebookChatHeader: React.FC<FacebookChatHeaderProps> = ({
                 isWindowExpired ? (
                   <span
                     className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-zinc-500/10 text-zinc-600 dark:text-zinc-400 border border-zinc-500/20"
-                    title="انتهت نافذة الـ 24 ساعة للرد حسب سياسة ميتا — لا يمكن إرسال رسائل جديدة"
+                    title="انتهت نافذة الـ 24 ساعة للرد حسب سياسة ميتا - لا يمكن إرسال رسائل جديدة"
                   >
                     <span className="w-1.5 h-1.5 rounded-full bg-zinc-400" />
                     <span>النافذة مغلقة {hoursSinceExpiration > 0 ? `(من ${hoursSinceExpiration}س)` : ''}</span>
                   </span>
                 ) : (
                   <span
-                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25"
-                    title="نافذة الرد متاحة — يمكنك الرد على هذه المحادثة الآن"
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-success dark:text-emerald-300 border border-emerald-500/25"
+                    title="نافذة الرد متاحة - يمكنك الرد على هذه المحادثة الآن"
                   >
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
                     <span>متاح الرد {remainingHours ? `(متبقي ${remainingHours}س)` : ''}</span>
@@ -260,26 +260,26 @@ export const FacebookChatHeader: React.FC<FacebookChatHeaderProps> = ({
               {/* Hierarchical AI Status Indicator Pill */}
               {isMasterAiDisabled ? (
                 <span
-                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-500/30"
-                  title={t('facebookInbox.masterAiDisabledTooltip', 'الذكاء الاصطناعي معطل من الإعدادات الرئيسية — مطلوب رد يدوي من الموظف')}
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-500/15 text-destructive dark:text-rose-300 border border-rose-500/30"
+                  title={t('facebookInbox.masterAiDisabledTooltip', 'الذكاء الاصطناعي معطل من الإعدادات الرئيسية - مطلوب رد يدوي من الموظف')}
                 >
-                  <Bot className="w-3 h-3 text-rose-600 dark:text-rose-400" />
+                  <Bot className="w-3 h-3 text-destructive dark:text-rose-400" />
                   <span>{t('facebookInbox.masterAiDisabledBadge', 'معطل رئيسياً (يدوي)')}</span>
                 </span>
               ) : isAiActive ? (
                 <span
                   className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-500/30"
-                  title={t('facebookInbox.effectiveAiActiveTooltip', 'الرد الذكي مفعّل — الإيجنت يتولى الرد التلقائي')}
+                  title={t('facebookInbox.effectiveAiActiveTooltip', 'الرد الذكي مفعّل - الإيجنت يتولى الرد التلقائي')}
                 >
                   <Bot className="w-3 h-3 text-indigo-600 dark:text-indigo-400" />
                   <span>{t('facebookInbox.effectiveAiActiveBadge', 'الرد الذكي مفعّل')}</span>
                 </span>
               ) : (
                 <span
-                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30"
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-amber-500/15 text-warning dark:text-amber-300 border border-amber-500/30"
                   title={t('facebookInbox.conversationAiPausedTooltip', 'تم إيقاف الرد الذكي لهذه المحادثة (تدخل بشري)')}
                 >
-                  <Bot className="w-3 h-3 text-amber-600 dark:text-amber-400" />
+                  <Bot className="w-3 h-3 text-warning dark:text-amber-400" />
                   <span>{t('facebookInbox.conversationAiPausedBadge', 'تحكم يدوي')}</span>
                 </span>
               )}
@@ -418,7 +418,7 @@ export const FacebookChatHeader: React.FC<FacebookChatHeaderProps> = ({
                 type="button"
                 onClick={() => onCopyConversationLink(selectedConversation.id)}
                 className={`${iconBtnCls} ${
-                  copiedLink ? 'text-emerald-600 border-emerald-500/30 bg-emerald-500/10' : ''
+                  copiedLink ? 'text-success border-emerald-500/30 bg-emerald-500/10' : ''
                 }`}
                 title={String(
                   copiedLink ? t('sidebar.linkCopied') : t('sidebar.copyLink'),
@@ -458,7 +458,7 @@ export const FacebookChatHeader: React.FC<FacebookChatHeaderProps> = ({
                 onClick={onToggleNotesPanel}
                 className={`${iconBtnCls} ${
                   showNotes
-                    ? 'border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400'
+                    ? 'border-amber-500/30 bg-amber-500/10 text-warning dark:text-amber-400'
                     : ''
                 }`}
                 title={String(t('inbox.notes'))}

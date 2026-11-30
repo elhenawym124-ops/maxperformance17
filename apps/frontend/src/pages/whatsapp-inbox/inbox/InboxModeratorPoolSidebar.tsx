@@ -63,7 +63,7 @@ export const InboxModeratorPoolSidebar: React.FC<InboxModeratorPoolSidebarProps>
                 <span
                   className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${
                     moderator.online
-                      ? 'border border-emerald-500/20 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+                      ? 'border border-emerald-500/20 bg-emerald-500/10 text-success dark:text-emerald-400'
                       : 'border border-border/40 bg-muted/50 text-muted-foreground'
                   }`}
                 >

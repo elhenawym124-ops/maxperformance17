@@ -22,7 +22,7 @@ export default function DentalCaseInfoCard({ c }: DentalCaseInfoCardProps) {
           {c.patientPhone}
         </span>
       ) : (
-        "—"
+        "…"
       ),
     },
     {
@@ -37,7 +37,7 @@ export default function DentalCaseInfoCard({ c }: DentalCaseInfoCardProps) {
                 title={`عرض كل حالات د. ${c.doctor?.name || c.doctorName || ""}`}
               >
                 <Stethoscope className="w-3.5 h-3.5 text-primary shrink-0" />
-                <span>{c.doctor?.name || c.doctorName || "—"}</span>
+                <span>{c.doctor?.name || c.doctorName || "…"}</span>
               </Link>
               <Link
                 to={`/dental-lab/doctors/${c.doctorId}`}
@@ -48,7 +48,7 @@ export default function DentalCaseInfoCard({ c }: DentalCaseInfoCardProps) {
               </Link>
             </>
           ) : (
-            <span>{c.doctorName || "—"}</span>
+            <span>{c.doctorName || "…"}</span>
           )}
           {c.doctor && c.doctorName && c.doctor.name !== c.doctorName && (
             <span
@@ -74,7 +74,7 @@ export default function DentalCaseInfoCard({ c }: DentalCaseInfoCardProps) {
             className="text-primary hover:text-primary dark:hover:text-primary hover:underline inline-flex items-center gap-1 font-medium transition-colors"
             title={`عرض كل حالات نوع الشغل: ${c.workType?.name || c.workTypeName || ""}`}
           >
-            <span>{c.workType?.name || c.workTypeName || "—"}</span>
+            <span>{c.workType?.name || c.workTypeName || "…"}</span>
           </Link>
           {c.unitsCount && c.unitsCount > 1 ? (
             <span className="text-xs text-muted-foreground font-mono tabular-nums">
@@ -99,14 +99,14 @@ export default function DentalCaseInfoCard({ c }: DentalCaseInfoCardProps) {
           {c.shade}
         </span>
       ) : (
-        "—"
+        "…"
       ),
     },
     {
       label: "الخامة المستخدمة",
       value: (
         <span>
-          {c.material || "—"}
+          {c.material || "…"}
           {c.materialBrand ? ` (${c.materialBrand})` : ""}
         </span>
       ),
@@ -118,7 +118,7 @@ export default function DentalCaseInfoCard({ c }: DentalCaseInfoCardProps) {
           {c.lotNumber}
         </span>
       ) : (
-        "—"
+        "…"
       ),
     },
     {
@@ -129,7 +129,7 @@ export default function DentalCaseInfoCard({ c }: DentalCaseInfoCardProps) {
             {c.warrantyYears} سنوات ضمان
           </span>
         ) : (
-          "—"
+          "…"
         ),
     },
     {
@@ -157,7 +157,7 @@ export default function DentalCaseInfoCard({ c }: DentalCaseInfoCardProps) {
             label: "تكلفة التشغيل الخارجي",
             value: (
               <span className="font-mono tabular-nums">
-                {c.outsourceCost != null ? fmtMoney(c.outsourceCost) : "—"}
+                {c.outsourceCost != null ? fmtMoney(c.outsourceCost) : "…"}
               </span>
             ),
           },
@@ -165,7 +165,7 @@ export default function DentalCaseInfoCard({ c }: DentalCaseInfoCardProps) {
             label: "موعد العودة المتوقع",
             value: (
               <span className="font-mono tabular-nums">
-                {c.expectedReturnAt ? fmtDate(c.expectedReturnAt) : "—"}
+                {c.expectedReturnAt ? fmtDate(c.expectedReturnAt) : "…"}
               </span>
             ),
           },

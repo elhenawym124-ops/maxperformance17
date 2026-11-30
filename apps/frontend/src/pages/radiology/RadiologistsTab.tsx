@@ -31,7 +31,7 @@ const emptyForm = (): RadiologistForm => ({
 });
 
 const locationLabel = (value: string) =>
-  RADIOLOGIST_LOCATIONS.find(l => l.value === value)?.label || value || "—";
+  RADIOLOGIST_LOCATIONS.find(l => l.value === value)?.label || value || "…";
 
 export default function RadiologistsTab() {
   const { t } = useTranslation();

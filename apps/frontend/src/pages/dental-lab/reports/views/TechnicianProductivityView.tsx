@@ -59,7 +59,7 @@ export function TechnicianProductivityView() {
   const chartData = useMemo(
     () =>
       rows.map((r) => ({
-        name: r.name || "—",
+        name: r.name || "…",
         stages: r.completedStages ?? 0,
         units: r.completedUnits ?? 0,
         wages: r.earnedWages ?? 0,

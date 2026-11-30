@@ -170,9 +170,9 @@ const CashbackSettingsPage: React.FC = () => {
                 }
                 className="w-full ps-8 pe-3 py-2 bg-background border border-border/70 rounded-lg text-xs font-medium text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
               >
-                <option value="ACTIVE">نشط (Active) — احتساب الكاش باك لجميع الطلبات المؤهلة</option>
-                <option value="INACTIVE">متوقف (Inactive) — إيقاف مؤقت دون حذف الإعدادات</option>
-                <option value="DRAFT">مسودة (Draft) — قيد المراجعة والإعداد</option>
+                <option value="ACTIVE">نشط (Active) - احتساب الكاش باك لجميع الطلبات المؤهلة</option>
+                <option value="INACTIVE">متوقف (Inactive) - إيقاف مؤقت دون حذف الإعدادات</option>
+                <option value="DRAFT">مسودة (Draft) - قيد المراجعة والإعداد</option>
               </select>
               <div className="absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none">
                 {settings.status === "ACTIVE" ? (
@@ -197,7 +197,7 @@ const CashbackSettingsPage: React.FC = () => {
               className="w-full px-3 py-2 bg-background border border-border/70 rounded-lg text-xs font-medium text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
             >
               <option value="subtotal">
-                المجموع الفرعي (Subtotal) — صافي ثمن المنتجات قبل الشحن والضرائب
+                المجموع الفرعي (Subtotal) - صافي ثمن المنتجات قبل الشحن والضرائب
               </option>
               <option value="total">الإجمالي الكلي للطلب (Grand Total)</option>
             </select>

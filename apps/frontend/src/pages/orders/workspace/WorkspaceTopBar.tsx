@@ -18,7 +18,7 @@ interface WorkspaceTopBarProps {
   onRefresh: () => void;
   sortOption: 'recent' | 'oldest' | 'attempts';
   onSortChange: (sort: 'recent' | 'oldest' | 'attempts') => void;
-  /** آخر نجاح جلب — لشارة «حدث قبل X» بجانب زر التحديث */
+  /** آخر نجاح جلب - لشارة «حدث قبل X» بجانب زر التحديث */
   lastFetchedAt: number | null;
   isManager?: boolean;
   totalOrdersCount?: number;
@@ -91,7 +91,7 @@ export const WorkspaceTopBar: React.FC<WorkspaceTopBarProps> = ({
   return (
     <header className="border-b border-border/40 bg-card/95 px-3 py-2 backdrop-blur-sm sm:px-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        {/* Quick Filter Tabs — شريط التابات السريع والتقارير */}
+        {/* Quick Filter Tabs - شريط التابات السريع والتقارير */}
         <div
           role="tablist"
           aria-label={isArabic ? 'فلترة سريعة للطلبات' : 'Quick order filters'}

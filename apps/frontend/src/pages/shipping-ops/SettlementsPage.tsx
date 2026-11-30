@@ -251,7 +251,7 @@ export const SettlementsPage: React.FC = () => {
                     </td>
                     <td className="p-3">
                       <div className="font-medium text-foreground dark:text-white">
-                        {item.merchant?.name || '—'}
+                        {item.merchant?.name || '…'}
                       </div>
                       <div className="text-[10px] text-muted-foreground font-mono">
                         {item.merchant?.phone || ''}

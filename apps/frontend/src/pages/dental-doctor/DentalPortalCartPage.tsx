@@ -110,11 +110,11 @@ const DentalPortalCartPage: React.FC = () => {
     const createdList = result.created ?? [];
     return (
       <div className="mx-auto max-w-lg py-10 text-center">
-        <CheckCircle2 size={64} className="mx-auto mb-4 text-green-600" />
-        <h1 className="text-2xl font-bold text-gray-900">
+        <CheckCircle2 size={64} className="mx-auto mb-4 text-success" />
+        <h1 className="text-2xl font-bold text-foreground">
           {t("dentalPortal.cart.orderSuccess")}
         </h1>
-        <p className="mt-2 text-gray-600">
+        <p className="mt-2 text-muted-foreground">
           {t("dentalPortal.cart.orderPlaced")}
         </p>
 
@@ -123,9 +123,9 @@ const DentalPortalCartPage: React.FC = () => {
             {createdList.map((item, i) => (
               <li
                 key={item.id ?? i}
-                className="flex items-center justify-between gap-3 rounded-lg border border-gray-200 bg-white px-4 py-3 text-sm"
+                className="flex items-center justify-between gap-3 rounded-lg border border-border/70 bg-white px-4 py-3 text-sm"
               >
-                <span className="text-gray-600">
+                <span className="text-muted-foreground">
                   {item.workTypeName || t("dentalPortal.cart.title")}
                 </span>
                 {item.id ? (
@@ -136,7 +136,7 @@ const DentalPortalCartPage: React.FC = () => {
                     {item.caseNumber}
                   </Link>
                 ) : (
-                  <span className="font-semibold text-gray-900">
+                  <span className="font-semibold text-foreground">
                     {item.caseNumber}
                   </span>
                 )}
@@ -145,7 +145,7 @@ const DentalPortalCartPage: React.FC = () => {
           </ul>
         ) : null}
 
-        <p className="mt-6 text-gray-600">
+        <p className="mt-6 text-muted-foreground">
           {t("dentalPortal.newOrder.total")}:{" "}
           <span className="font-bold text-indigo-700">
             {formatCurrency(result.totalAll ?? 0)}
@@ -161,7 +161,7 @@ const DentalPortalCartPage: React.FC = () => {
           </Link>
           <Link
             to="/dental-portal/catalog"
-            className="rounded-lg border border-gray-300 bg-white px-5 py-2.5 text-sm font-semibold text-gray-700 transition-colors hover:bg-gray-50"
+            className="rounded-lg border border-border bg-white px-5 py-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-muted/30"
           >
             {t("dentalPortal.newOrder.backToStore")}
           </Link>
@@ -172,9 +172,9 @@ const DentalPortalCartPage: React.FC = () => {
 
   if (lines.length === 0) {
     return (
-      <div className="py-16 text-center text-gray-500">
+      <div className="py-16 text-center text-muted-foreground">
         <ShoppingCart size={48} className="mx-auto mb-3 text-gray-300" />
-        <p className="text-lg font-semibold text-gray-700">
+        <p className="text-lg font-semibold text-foreground">
           {t("dentalPortal.cart.empty")}
         </p>
         <p className="mt-1 text-sm">{t("dentalPortal.cart.emptyHint")}</p>
@@ -193,16 +193,16 @@ const DentalPortalCartPage: React.FC = () => {
     <div>
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">
+          <h1 className="text-2xl font-bold text-foreground">
             {t("dentalPortal.cart.title")}
           </h1>
-          <p className="mt-1 text-gray-500">
+          <p className="mt-1 text-muted-foreground">
             {t("dentalPortal.cart.subtitle")}
           </p>
         </div>
         <Link
           to="/dental-portal/catalog"
-          className="inline-flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 transition-colors hover:bg-gray-50"
+          className="inline-flex items-center gap-2 rounded-lg border border-border bg-white px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-muted/30"
         >
           <ShoppingBag size={16} />
           {t("dentalPortal.newOrder.backToStore")}
@@ -221,7 +221,7 @@ const DentalPortalCartPage: React.FC = () => {
       {error ? (
         <div
           role="alert"
-          className="mb-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700"
+          className="mb-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-destructive"
         >
           {error}
         </div>
@@ -233,20 +233,20 @@ const DentalPortalCartPage: React.FC = () => {
       >
         <div className="space-y-4 lg:col-span-2">
           <div className="rounded-xl border bg-white p-5 shadow-sm">
-            <h2 className="mb-2 font-semibold text-gray-900">
+            <h2 className="mb-2 font-semibold text-foreground">
               {t("dentalPortal.cart.items")}
             </h2>
             {lines.map((line, index) => (
               <div
                 key={`${line.workTypeId}-${index}`}
-                className="border-b border-gray-100 py-4 first:pt-2 last:border-0 last:pb-0"
+                className="border-b border-border/60 py-4 first:pt-2 last:border-0 last:pb-0"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <p className="font-semibold text-gray-900">
+                    <p className="font-semibold text-foreground">
                       {line.workTypeName}
                     </p>
-                    <p className="mt-0.5 text-sm text-gray-500">
+                    <p className="mt-0.5 text-sm text-muted-foreground">
                       {formatCurrency(line.price)} / وحدة
                       {(line.unitsCount && line.unitsCount > 1) ? (
                         <span className="font-semibold text-indigo-700 mx-1">
@@ -254,7 +254,7 @@ const DentalPortalCartPage: React.FC = () => {
                         </span>
                       ) : null}
                       {line.leadTimeDays
-                        ? ` — ${line.leadTimeDays} ${t(
+                        ? ` - ${line.leadTimeDays} ${t(
                             "dentalPortal.catalog.days",
                           )}`
                         : ""}
@@ -263,7 +263,7 @@ const DentalPortalCartPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => handleRemove(line.workTypeId)}
-                    className="flex shrink-0 items-center gap-1 rounded-md p-1.5 text-sm font-medium text-red-600 transition-colors hover:bg-red-50"
+                    className="flex shrink-0 items-center gap-1 rounded-md p-1.5 text-sm font-medium text-destructive transition-colors hover:bg-red-50"
                   >
                     <Trash2 size={16} />
                     {t("dentalPortal.cart.remove")}
@@ -272,7 +272,7 @@ const DentalPortalCartPage: React.FC = () => {
 
                 <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-4">
                   <div>
-                    <label className="mb-1.5 block text-xs font-medium text-gray-600">
+                    <label className="mb-1.5 block text-xs font-medium text-muted-foreground">
                       عدد الوحدات
                     </label>
                     <input
@@ -284,29 +284,29 @@ const DentalPortalCartPage: React.FC = () => {
                           unitsCount: Math.max(1, parseInt(e.target.value, 10) || 1),
                         })
                       }
-                      className="h-10 w-full rounded-lg border border-gray-300 bg-white px-3 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200"
+                      className="h-10 w-full rounded-lg border border-border bg-white px-3 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200"
                     />
                   </div>
                   <div>
-                    <label className="mb-1.5 block text-xs font-medium text-gray-600">
+                    <label className="mb-1.5 block text-xs font-medium text-muted-foreground">
                       {t("dentalPortal.cart.teeth")}
                     </label>
                     <input
                       type="text"
                       value={line.teeth ?? ""}
                       onChange={(e) => updateLine(index, { teeth: e.target.value })}
-                      className="h-10 w-full rounded-lg border border-gray-300 bg-white px-3 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200"
+                      className="h-10 w-full rounded-lg border border-border bg-white px-3 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200"
                       placeholder={t("dentalPortal.newOrder.teethPlaceholder")}
                     />
                   </div>
                   <div>
-                    <label className="mb-1.5 block text-xs font-medium text-gray-600">
+                    <label className="mb-1.5 block text-xs font-medium text-muted-foreground">
                       {t("dentalPortal.cart.shade")}
                     </label>
                     <select
                       value={line.shade ?? ""}
                       onChange={(e) => updateLine(index, { shade: e.target.value })}
-                      className="h-10 w-full rounded-lg border border-gray-300 bg-white px-3 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200"
+                      className="h-10 w-full rounded-lg border border-border bg-white px-3 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200"
                     >
                       <option value="">
                         {t("dentalPortal.newOrder.selectShade")}
@@ -319,7 +319,7 @@ const DentalPortalCartPage: React.FC = () => {
                     </select>
                   </div>
                   <div>
-                    <label className="mb-1.5 block text-xs font-medium text-gray-600">
+                    <label className="mb-1.5 block text-xs font-medium text-muted-foreground">
                       {t("dentalPortal.cart.material")}
                     </label>
                     <select
@@ -327,7 +327,7 @@ const DentalPortalCartPage: React.FC = () => {
                       onChange={(e) =>
                         updateLine(index, { material: e.target.value })
                       }
-                      className="h-10 w-full rounded-lg border border-gray-300 bg-white px-3 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200"
+                      className="h-10 w-full rounded-lg border border-border bg-white px-3 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200"
                     >
                       <option value="">
                         {t("dentalPortal.newOrder.selectMaterial")}
@@ -345,14 +345,14 @@ const DentalPortalCartPage: React.FC = () => {
           </div>
 
           <div className="rounded-xl border bg-white p-5 shadow-sm">
-            <h2 className="mb-4 font-semibold text-gray-900">
+            <h2 className="mb-4 font-semibold text-foreground">
               {t("dentalPortal.cart.patientInfo")}
             </h2>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
                 <label
                   htmlFor="dp-cart-patient"
-                  className="mb-1.5 block text-sm font-medium text-gray-700"
+                  className="mb-1.5 block text-sm font-medium text-foreground"
                 >
                   {t("dentalPortal.cart.patientName")} *
                 </label>
@@ -361,13 +361,13 @@ const DentalPortalCartPage: React.FC = () => {
                   type="text"
                   value={patientName}
                   onChange={(e) => setPatientName(e.target.value)}
-                  className="h-11 w-full rounded-lg border border-gray-300 bg-white px-3 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200"
+                  className="h-11 w-full rounded-lg border border-border bg-white px-3 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200"
                 />
               </div>
               <div>
                 <label
                   htmlFor="dp-cart-phone"
-                  className="mb-1.5 block text-sm font-medium text-gray-700"
+                  className="mb-1.5 block text-sm font-medium text-foreground"
                 >
                   {t("dentalPortal.cart.patientPhone")}
                 </label>
@@ -377,7 +377,7 @@ const DentalPortalCartPage: React.FC = () => {
                   dir="ltr"
                   value={patientPhone}
                   onChange={(e) => setPatientPhone(e.target.value)}
-                  className="h-11 w-full rounded-lg border border-gray-300 bg-white px-3 text-right text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200"
+                  className="h-11 w-full rounded-lg border border-border bg-white px-3 text-right text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200"
                   placeholder={t(
                     "dentalPortal.newOrder.patientPhonePlaceholder",
                   )}
@@ -387,7 +387,7 @@ const DentalPortalCartPage: React.FC = () => {
             <div className="mt-4">
               <label
                 htmlFor="dp-cart-notes"
-                className="mb-1.5 block text-sm font-medium text-gray-700"
+                className="mb-1.5 block text-sm font-medium text-foreground"
               >
                 {t("dentalPortal.cart.notes")}
               </label>
@@ -396,7 +396,7 @@ const DentalPortalCartPage: React.FC = () => {
                 rows={3}
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
-                className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200"
+                className="w-full rounded-lg border border-border bg-white px-3 py-2 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200"
                 placeholder={t("dentalPortal.newOrder.notesPlaceholder")}
               />
             </div>
@@ -405,22 +405,22 @@ const DentalPortalCartPage: React.FC = () => {
 
         <div>
           <div className="rounded-xl border bg-white p-5 shadow-sm">
-            <h2 className="mb-3 font-semibold text-gray-900">
+            <h2 className="mb-3 font-semibold text-foreground">
               {t("dentalPortal.newOrder.summary")}
             </h2>
-            <div className="space-y-2 text-sm text-gray-600">
+            <div className="space-y-2 text-sm text-muted-foreground">
               {lines.map((line, index) => (
                 <div
                   key={`${line.workTypeId}-${index}`}
                   className="flex items-start justify-between gap-2"
                 >
                   <span>{line.workTypeName}</span>
-                  <span className="font-semibold text-gray-900">
+                  <span className="font-semibold text-foreground">
                     {formatCurrency(line.price)}
                   </span>
                 </div>
               ))}
-              <div className="flex items-center justify-between border-t pt-2 text-gray-500">
+              <div className="flex items-center justify-between border-t pt-2 text-muted-foreground">
                 <span className="flex items-center gap-1.5">
                   <Clock size={15} />
                   {t("dentalPortal.cart.estimatedTime")}
@@ -430,7 +430,7 @@ const DentalPortalCartPage: React.FC = () => {
                 </span>
               </div>
               <div className="flex items-center justify-between border-t pt-2">
-                <span className="font-semibold text-gray-900">
+                <span className="font-semibold text-foreground">
                   {t("dentalPortal.cart.total")}
                 </span>
                 <span className="text-lg font-bold text-indigo-700">

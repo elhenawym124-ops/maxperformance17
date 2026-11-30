@@ -123,7 +123,7 @@ export const ConnectionCredentialsPanel: React.FC<ConnectionCredentialsPanelProp
           <div className="flex items-center gap-2">
             <ExclamationTriangleIcon className="w-4 h-4 text-warning shrink-0" />
             <span>
-              تم رصد مانع إعلانات (AdBlocker) في متصفحك — نظام Conversions API v26.0 السحابي يعمل تلقائياً كخط دفاع أول لحماية مبيعاتك من الفقدان.
+              تم رصد مانع إعلانات (AdBlocker) في متصفحك - نظام Conversions API v26.0 السحابي يعمل تلقائياً كخط دفاع أول لحماية مبيعاتك من الفقدان.
             </span>
           </div>
           <span className="font-mono font-bold text-[10px] px-2 py-0.5 rounded bg-warning dark:bg-warning/50">
@@ -152,7 +152,7 @@ export const ConnectionCredentialsPanel: React.FC<ConnectionCredentialsPanelProp
                 }
                 className="sr-only peer"
               />
-              <div className="w-9 h-5 bg-muted peer-focus:outline-none rounded-full peer dark:bg-muted peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all dark:border-border peer-checked:bg-indigo-600 relative" />
+              <div className="w-9 h-5 bg-muted peer-focus:outline-none rounded-full peer dark:bg-muted peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-border after:border after:rounded-full after:h-4 after:w-4 after:transition-all dark:border-border peer-checked:bg-indigo-600 relative" />
             </label>
           </div>
 
@@ -239,7 +239,7 @@ export const ConnectionCredentialsPanel: React.FC<ConnectionCredentialsPanelProp
                 }
                 className="sr-only peer"
               />
-              <div className="w-9 h-5 bg-muted peer-focus:outline-none rounded-full peer dark:bg-muted peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all dark:border-border peer-checked:bg-emerald-600 relative" />
+              <div className="w-9 h-5 bg-muted peer-focus:outline-none rounded-full peer dark:bg-muted peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-border after:border after:rounded-full after:h-4 after:w-4 after:transition-all dark:border-border peer-checked:bg-emerald-600 relative" />
             </label>
           </div>
 
@@ -356,7 +356,7 @@ export const ConnectionCredentialsPanel: React.FC<ConnectionCredentialsPanelProp
                   )}
                   {Number(settings.lastCapiErrorCode) === 190 && (
                     <div className="text-muted-foreground mt-1 text-[10px]">
-                      ⚠️ <strong>توضيح:</strong> رمز الوصول (Token) غير صالح أو انتهت صلاحيته — يرجى استخراج System User Token جديد.
+                      ⚠️ <strong>توضيح:</strong> رمز الوصول (Token) غير صالح أو انتهت صلاحيته - يرجى استخراج System User Token جديد.
                     </div>
                   )}
                 </div>

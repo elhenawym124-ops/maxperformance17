@@ -67,9 +67,9 @@ const CERT_TYPE_LABEL: Record<string, string> = {
 };
 
 const formatDate = (value?: string | null) => {
-  if (!value) return "—";
+  if (!value) return "…";
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "—";
+  if (Number.isNaN(date.getTime())) return "…";
   const pad = (n: number) => String(n).padStart(2, "0");
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 };
@@ -388,7 +388,7 @@ export function EducationExamsTab() {
                       </span>
                     </div>
                     <p className="text-[10px] text-muted-foreground mt-1 font-mono tabular-nums">
-                      {certificate.studentName || "—"} · {certificate.serialNumber} · {formatDate(certificate.issuedAt)}
+                      {certificate.studentName || "…"} · {certificate.serialNumber} · {formatDate(certificate.issuedAt)}
                     </p>
                   </div>
                   <div className="flex items-center gap-1.5 shrink-0">
@@ -519,7 +519,7 @@ export function EducationExamsTab() {
                         max={activeExam.exam.maxScore}
                         value={scores[student.studentId] ?? ""}
                         onChange={(e) => setScores({ ...scores, [student.studentId]: e.target.value })}
-                        placeholder="—"
+                        placeholder="…"
                         className="w-16 rounded-lg border border-border/70 bg-background px-2 py-1 text-[11px] text-foreground font-mono text-center"
                       />
                       <span className="text-[10px] text-muted-foreground font-mono">/{activeExam.exam.maxScore}</span>
@@ -599,7 +599,7 @@ export function EducationExamsTab() {
         <div className="fixed inset-0 z-[60] bg-black/40 flex items-center justify-center p-4">
           <div className="w-full max-w-sm rounded-xl border border-border/70 bg-card p-4 space-y-3">
             <h3 className="text-sm font-semibold text-foreground">
-              {isEn ? "Issue certificate" : "إصدار شهادة"} — {issueFor.studentName}
+              {isEn ? "Issue certificate" : "إصدار شهادة"} - {issueFor.studentName}
             </h3>
             <label className="block text-[11px] text-muted-foreground">
               {isEn ? "Type" : "نوع الشهادة"}

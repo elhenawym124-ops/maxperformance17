@@ -83,7 +83,7 @@ export const OwnerSalesReportSection: React.FC<
               onChange={(e) => onStartDateChange(e.target.value)}
               className="bg-transparent border-none text-sm font-mono tabular-nums text-foreground focus:ring-0 p-0 w-32"
             />
-            <span className="text-gray-400 text-sm">إلى</span>
+            <span className="text-muted-foreground text-sm">إلى</span>
             <DateInput
               value={endDate}
               onChange={(e) => onEndDateChange(e.target.value)}
@@ -144,7 +144,7 @@ export const OwnerSalesReportSection: React.FC<
         </div>
         <div className="overflow-x-auto">
           <table className="min-w-full divide-y divide-border dark:divide-border">
-            <thead className="bg-gray-50 dark:bg-muted">
+            <thead className="bg-muted/30 dark:bg-muted">
               <tr>
                 <th className="px-6 py-3 text-right text-xs font-medium text-muted-foreground uppercase">
                   الشركة

@@ -67,7 +67,7 @@ export const RemindersStatsTab: React.FC<RemindersStatsTabProps> = ({ stats }) =
                     تم الإنشاء: <strong className="text-foreground">{trend.created}</strong>
                   </span>
                   <span>
-                    مكتمل: <strong className="text-emerald-500">{trend.completed}</strong>
+                    مكتمل: <strong className="text-success">{trend.completed}</strong>
                   </span>
                   <span>
                     متأخر: <strong className="text-destructive">{trend.overdue}</strong>

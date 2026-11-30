@@ -17,7 +17,7 @@ const TOPICS = [
 ] as const;
 
 /**
- * AgentTrainingPage — teach the agent your business in plain words.
+ * AgentTrainingPage - teach the agent your business in plain words.
  * The backend splits the free-form text into knowledge embeddings the agent
  * retrieves when answering customers (same index as FAQ/Policy answers).
  */

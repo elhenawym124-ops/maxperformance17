@@ -39,12 +39,12 @@ export const AbandonedCartProductsChart: React.FC<AbandonedCartProductsChartProp
               layout="vertical"
               margin={{ top: 5, right: 20, left: 20, bottom: 5 }}
             >
-              <CartesianGrid strokeDasharray="3 3" stroke="#888888" opacity={0.15} />
-              <XAxis type="number" stroke="#888888" fontSize={10} tickLine={false} />
+              <CartesianGrid strokeDasharray="3 3" stroke="var(--color-muted-foreground)" opacity={0.15} />
+              <XAxis type="number" stroke="var(--color-muted-foreground)" fontSize={10} tickLine={false} />
               <YAxis
                 dataKey="productName"
                 type="category"
-                stroke="#888888"
+                stroke="var(--color-muted-foreground)"
                 fontSize={10}
                 tickLine={false}
                 width={120}

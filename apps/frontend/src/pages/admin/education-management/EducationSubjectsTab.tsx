@@ -166,7 +166,7 @@ export const EducationSubjectsTab: React.FC<EducationSubjectsTabProps> = ({
                     {s.name}
                   </td>
                   <td className={CELL_CLS + " text-muted-foreground"}>
-                    {s.description || "—"}
+                    {s.description || "…"}
                   </td>
                   <td className={CELL_CLS + " font-mono tabular-nums text-foreground"}>
                     {typeof s.price === "number" && s.price > 0 ? (

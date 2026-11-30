@@ -49,7 +49,7 @@ export const AppDetailsMobileStickyBar: React.FC<AppDetailsMobileStickyBarProps>
             {isFree ? "مجاني" : planPrices[selectedPlan]}
           </div>
           <div className="text-[11px] text-muted-foreground truncate">
-            {isInstalled ? "مفعل — جاهز للاستخدام" : planTitles[selectedPlan]}
+            {isInstalled ? "مفعل - جاهز للاستخدام" : planTitles[selectedPlan]}
           </div>
         </div>
         <div className="flex-1" />

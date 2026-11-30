@@ -283,7 +283,7 @@ export default function TestsTab() {
       ) : tests.length === 0 ? (
         <div className="bg-card rounded-xl border dark:border-border p-12 text-center text-muted-foreground/80">
           <FlaskConical className="w-10 h-10 mx-auto mb-3" />
-          {search || category ? "لا توجد نتائج مطابقة" : "لا توجد اختبارات بعد — أضف أول اختبار"}
+          {search || category ? "لا توجد نتائج مطابقة" : "لا توجد اختبارات بعد - أضف أول اختبار"}
         </div>
       ) : (
         <div className="bg-card rounded-xl border dark:border-border overflow-hidden">
@@ -305,9 +305,9 @@ export default function TestsTab() {
                 {tests.map(t => (
                   <tr key={t.id} className="border-b dark:border-border last:border-b-0">
                     <td className="py-3 px-4 font-medium">{t.name}</td>
-                    <td className="py-3 px-4">{t.category || "—"}</td>
-                    <td className="py-3 px-4">{t.abbreviation || "—"}</td>
-                    <td className="py-3 px-4">{t.sampleType || "—"}</td>
+                    <td className="py-3 px-4">{t.category || "…"}</td>
+                    <td className="py-3 px-4">{t.abbreviation || "…"}</td>
+                    <td className="py-3 px-4">{t.sampleType || "…"}</td>
                     <td className="py-3 px-4 whitespace-nowrap">{t.price ?? 0} ج.م</td>
                     <td className="py-3 px-4">{t.parameterCount ?? 0}</td>
                     <td className="py-3 px-4">

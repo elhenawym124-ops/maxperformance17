@@ -93,7 +93,7 @@ export const CourseCurriculumAccordion: React.FC<Props> = ({
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
                         {isDone ? (
-                          <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                          <CheckCircle2 className="w-4 h-4 text-success dark:text-emerald-400 shrink-0" />
                         ) : canOpen ? (
                           <PlayCircle className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
                         ) : (
@@ -110,9 +110,9 @@ export const CourseCurriculumAccordion: React.FC<Props> = ({
                             to={`/portal/course/${courseId}/lesson/${lesson.id}`}
                             className={`min-h-[40px] inline-flex items-center justify-center px-3 py-2 rounded-lg text-xs font-semibold transition-colors ${
                               isDone
-                                ? "bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100"
+                                ? "bg-emerald-50 text-success border border-emerald-200 hover:bg-emerald-100"
                                 : lesson.isFreePreview
-                                ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 hover:bg-emerald-500/20"
+                                ? "bg-emerald-500/10 text-success dark:text-emerald-400 border border-emerald-500/20 hover:bg-emerald-500/20"
                                 : "bg-primary/10 text-primary border border-primary/20 hover:bg-primary/20"
                             }`}
                           >

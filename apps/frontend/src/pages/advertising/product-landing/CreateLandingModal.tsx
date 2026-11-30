@@ -44,7 +44,7 @@ export const CreateLandingModal: React.FC<CreateLandingModalProps> = ({
   const handleSelectProduct = (prod: ProductLandingProduct) => {
     setSelectedProductId(prod.id);
     if (!isTitleTouched) {
-      setTitle(`${prod.name} — عرض حصري`);
+      setTitle(`${prod.name} - عرض حصري`);
     }
     if (!isSlugTouched) {
       const generatedSlug = (prod.slug || prod.name)
@@ -172,7 +172,7 @@ export const CreateLandingModal: React.FC<CreateLandingModalProps> = ({
                     setTitle(e.target.value);
                     setIsTitleTouched(true);
                   }}
-                  placeholder="مثال: سماعة بلوتوث لاسلكية — خصم 30%"
+                  placeholder="مثال: سماعة بلوتوث لاسلكية - خصم 30%"
                   required
                 />
               </div>

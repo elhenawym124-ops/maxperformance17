@@ -143,7 +143,7 @@ const ReturnEmployeePerformance: React.FC = () => {
 
           <div className="p-3 rounded-lg bg-muted/20 border border-border/40">
             <div className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
-              <Clock size={13} className="text-amber-500" />
+              <Clock size={13} className="text-warning" />
               <span>إجمالي المعين</span>
             </div>
             <div className="text-2xl font-bold font-mono tabular-nums text-warning dark:text-warning mt-1">
@@ -154,7 +154,7 @@ const ReturnEmployeePerformance: React.FC = () => {
 
           <div className="p-3 rounded-lg bg-muted/20 border border-border/40">
             <div className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
-              <CheckCircle2 size={13} className="text-emerald-500" />
+              <CheckCircle2 size={13} className="text-success" />
               <span>تمت مراجعته</span>
             </div>
             <div className="text-2xl font-bold font-mono tabular-nums text-success dark:text-success mt-1">

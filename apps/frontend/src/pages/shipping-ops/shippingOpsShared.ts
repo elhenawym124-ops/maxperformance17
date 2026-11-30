@@ -278,7 +278,7 @@ export async function downloadOrdersImportTemplate() {
 }
 
 export function formatDate(dateStr?: string | null): string {
-  if (!dateStr) return '—';
+  if (!dateStr) return '…';
   try {
     const d = new Date(dateStr);
     return d.toLocaleDateString('ar-EG', {

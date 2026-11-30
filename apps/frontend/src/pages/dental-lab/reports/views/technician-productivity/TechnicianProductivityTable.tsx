@@ -35,13 +35,13 @@ export const TechnicianProductivityTable: React.FC<TechnicianProductivityTablePr
             const roleMeta = ROLE_CONFIG[r.role || ""];
             return (
               <tr
-                key={r.technicianId ?? r.name ?? "—"}
+                key={r.technicianId ?? r.name ?? "…"}
                 className="border-b dark:border-border last:border-b-0 hover:bg-muted dark:hover:bg-muted"
               >
                 <td
                   className={`${tdCls} font-semibold text-foreground`}
                 >
-                  {r.name || "—"}
+                  {r.name || "…"}
                 </td>
                 <td className={tdCls}>
                   <span
@@ -72,11 +72,11 @@ export const TechnicianProductivityTable: React.FC<TechnicianProductivityTablePr
                       {r.avgHoursPerStage} ساعة (~{r.avgDaysPerStage} يوم)
                     </span>
                   ) : (
-                    "—"
+                    "…"
                   )}
                 </td>
                 <td className={`${tdCls} font-mono tabular-nums`}>
-                  {r.wagePerStage ? `${fmtMoney(r.wagePerStage)} ج.م` : "—"}
+                  {r.wagePerStage ? `${fmtMoney(r.wagePerStage)} ج.م` : "…"}
                 </td>
                 <td
                   className={`${tdCls} font-bold text-success dark:text-success font-mono tabular-nums`}

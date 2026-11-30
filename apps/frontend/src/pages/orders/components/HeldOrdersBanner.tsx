@@ -156,7 +156,7 @@ export const HeldOrdersBanner: React.FC = () => {
                   </b>
                 </>
               ) : (
-                "لا توجد رسوم مستحقة — الطلبات معلّقة بسبب انتهاء الاشتراك."
+                "لا توجد رسوم مستحقة - الطلبات معلّقة بسبب انتهاء الاشتراك."
               )}
             </div>
 
@@ -234,7 +234,7 @@ export const HeldOrdersBanner: React.FC = () => {
               <span className="font-mono tabular-nums font-semibold">
                 {held.amount.toLocaleString("en-US", { maximumFractionDigits: 2 })}
               </span>{" "}
-              ج.م —{" "}
+              ج.م -{" "}
             </>
           ) : (
             ""

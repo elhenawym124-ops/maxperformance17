@@ -145,7 +145,7 @@ export function useTasksPageController(embeddedInModal?: boolean) {
   const [newCategory, setNewCategory] = useState<CategoryDraft>({
     name: "",
     description: "",
-    color: "#6366f1",
+    color: "var(--color-primary)",
   });
 
   // Filter sidebar state
@@ -510,7 +510,7 @@ export function useTasksPageController(embeddedInModal?: boolean) {
       if (data.success) {
         fetchCategories();
         setShowCategoryModal(false);
-        setNewCategory({ name: "", description: "", color: "#6366f1" });
+        setNewCategory({ name: "", description: "", color: "var(--color-primary)" });
         tToast.success("tasks.success_create_d422");
       } else {
         toast.error(data.error || i18n.t("tasks.msg_cae9"));

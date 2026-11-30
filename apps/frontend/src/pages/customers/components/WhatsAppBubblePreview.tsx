@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 
 interface Props {
     content: string;
-    /** متغيرات المعاينة — كلها افتراضية */
+    /** متغيرات المعاينة - كلها افتراضية */
     variables?: Record<string, string>;
     /** اسم العميل/المناسبة تظهر في الشريط العلوي */
     headerLabel?: string;

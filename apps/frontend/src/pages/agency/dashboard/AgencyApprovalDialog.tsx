@@ -129,7 +129,7 @@ export const AgencyApprovalDialog: React.FC<AgencyApprovalDialogProps> = ({
                   type="button"
                   size="sm"
                   variant="ghost"
-                  className="text-[10px] text-rose-500 hover:text-rose-600 mt-1 h-6 px-2 w-full"
+                  className="text-[10px] text-destructive hover:text-destructive mt-1 h-6 px-2 w-full"
                   onClick={() => onFormChange({ ...approvalForm, mediaUrl: "" })}
                 >
                   إزالة الوسائط

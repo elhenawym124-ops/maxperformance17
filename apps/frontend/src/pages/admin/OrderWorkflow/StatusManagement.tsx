@@ -68,7 +68,7 @@ const StatusManagement: React.FC<Props> = ({ statuses, onUpdate }) => {
           <p className="text-xs text-muted-foreground mt-0.5">{t('orderSettings.k_51')}</p>
         </div>
         <button
-          onClick={() => setEditingStatus({ name: '', code: '', color: '#3b82f6', sortOrder: 0 })}
+          onClick={() => setEditingStatus({ name: '', code: '', color: 'var(--color-info)', sortOrder: 0 })}
           className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-primary text-primary-foreground rounded-lg text-xs font-semibold hover:bg-primary/90 transition-colors shadow-sm"
         >
           <Plus className="w-3.5 h-3.5" />

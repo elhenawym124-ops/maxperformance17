@@ -106,14 +106,14 @@ export default function ServiceRequestForm() {
 
     return (
       <div className="flex items-center justify-center p-3 sm:p-12 min-h-[60vh] rtl" dir="rtl">
-        <div className="bg-white dark:bg-gray-800 rounded-3xl shadow-xl p-6 sm:p-8 max-w-md w-full text-center border border-gray-100 dark:border-gray-700 space-y-4">
-          <div className="w-16 h-16 bg-emerald-100 dark:bg-emerald-900/40 text-emerald-600 dark:text-emerald-400 rounded-full flex items-center justify-center text-3xl mx-auto font-bold shadow-xs">
+        <div className="bg-white dark:bg-gray-800 rounded-3xl shadow-xl p-6 sm:p-8 max-w-md w-full text-center border border-border/60 dark:border-gray-700 space-y-4">
+          <div className="w-16 h-16 bg-emerald-100 dark:bg-emerald-900/40 text-success dark:text-emerald-400 rounded-full flex items-center justify-center text-3xl mx-auto font-bold shadow-xs">
             <CheckCircle2 className="w-10 h-10" />
           </div>
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-white">
+          <h1 className="text-2xl font-bold text-foreground dark:text-white">
             تم استلام الطلب بنجاح!
           </h1>
-          <p className="text-gray-500 dark:text-gray-400 text-xs sm:text-sm leading-relaxed">
+          <p className="text-muted-foreground dark:text-muted-foreground text-xs sm:text-sm leading-relaxed">
             سيتم مراجعة طلبك والمرفقات الصوتية والمرئية والتواصل معك للبدء في التنفيذ في أقرب وقت.
           </p>
           {waLink ? (
@@ -127,7 +127,7 @@ export default function ServiceRequestForm() {
               <span>متابعة الطلب عبر واتساب</span>
             </a>
           ) : (
-            <div className="p-3 bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300 rounded-xl text-xs flex items-center justify-center gap-1.5">
+            <div className="p-3 bg-emerald-50 dark:bg-emerald-950/30 text-success dark:text-emerald-300 rounded-xl text-xs flex items-center justify-center gap-1.5">
               <span>💬</span>
               <span>سيصلك إشعار تأكيد وتحديثات حالة الطلب مباشرة على رقم هاتفك عبر واتساب</span>
             </div>
@@ -139,30 +139,30 @@ export default function ServiceRequestForm() {
 
   return (
     <div className="p-3 sm:p-8 min-h-[85vh] flex items-center justify-center rtl" dir="rtl">
-      <div className="max-w-xl w-full bg-white dark:bg-gray-800 rounded-3xl shadow-xl p-5 sm:p-8 border border-gray-100 dark:border-gray-700 space-y-5">
-        <div className="text-center space-y-1 pb-3 border-b border-gray-100 dark:border-gray-700/60">
-          <h1 className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white">
+      <div className="max-w-xl w-full bg-white dark:bg-gray-800 rounded-3xl shadow-xl p-5 sm:p-8 border border-border/60 dark:border-gray-700 space-y-5">
+        <div className="text-center space-y-1 pb-3 border-b border-border/60 dark:border-gray-700/60">
+          <h1 className="text-xl sm:text-2xl font-bold text-foreground dark:text-white">
             طلب خدمة جديد
           </h1>
-          <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400">
+          <p className="text-xs sm:text-sm text-muted-foreground dark:text-muted-foreground">
             يرجى ملء تفاصيل الخدمة المطلوبة وإرفاق أي ملفات، موسيقى، أو فيديوهات توضيحية.
           </p>
         </div>
 
         {loading ? (
-          <div className="flex flex-col items-center justify-center py-12 gap-3 text-gray-500">
+          <div className="flex flex-col items-center justify-center py-12 gap-3 text-muted-foreground">
             <Loader2 className="w-8 h-8 animate-spin text-primary-600" />
             <p className="text-xs">جاري تحميل الخدمات المتاحة...</p>
           </div>
         ) : (
           <form onSubmit={submit} className="space-y-4">
             <div className="space-y-1.5">
-              <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300">
-                الخدمة المطلوبة <span className="text-rose-500">*</span>
+              <label className="block text-xs font-semibold text-foreground dark:text-gray-300">
+                الخدمة المطلوبة <span className="text-destructive">*</span>
               </label>
               <select
                 required
-                className="w-full border rounded-xl px-3 py-2.5 text-xs sm:text-sm dark:bg-gray-700 dark:border-gray-600 text-gray-800 dark:text-gray-200 outline-hidden focus:ring-2 focus:ring-primary-500"
+                className="w-full border rounded-xl px-3 py-2.5 text-xs sm:text-sm dark:bg-gray-700 dark:border-gray-600 text-foreground dark:text-gray-200 outline-hidden focus:ring-2 focus:ring-primary-500"
                 value={form.serviceId}
                 onChange={(e) => setForm({ ...form, serviceId: e.target.value })}
               >
@@ -175,18 +175,18 @@ export default function ServiceRequestForm() {
                 ))}
               </select>
               {services.length === 0 && (
-                <p className="text-xs text-gray-400 mt-1">لا توجد خدمات متاحة حالياً</p>
+                <p className="text-xs text-muted-foreground mt-1">لا توجد خدمات متاحة حالياً</p>
               )}
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300">
-                  الاسم بالكامل <span className="text-rose-500">*</span>
+                <label className="block text-xs font-semibold text-foreground dark:text-gray-300">
+                  الاسم بالكامل <span className="text-destructive">*</span>
                 </label>
                 <input
                   required
-                  className="w-full border rounded-xl px-3 py-2.5 text-xs sm:text-sm dark:bg-gray-700 dark:border-gray-600 text-gray-800 dark:text-gray-200 outline-hidden focus:ring-2 focus:ring-primary-500"
+                  className="w-full border rounded-xl px-3 py-2.5 text-xs sm:text-sm dark:bg-gray-700 dark:border-gray-600 text-foreground dark:text-gray-200 outline-hidden focus:ring-2 focus:ring-primary-500"
                   placeholder="مثال: محمد علي"
                   value={form.customerName}
                   onChange={(e) => setForm({ ...form, customerName: e.target.value })}
@@ -194,13 +194,13 @@ export default function ServiceRequestForm() {
               </div>
 
               <div className="space-y-1.5">
-                <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300">
-                  رقم الهاتف (واتساب) <span className="text-rose-500">*</span>
+                <label className="block text-xs font-semibold text-foreground dark:text-gray-300">
+                  رقم الهاتف (واتساب) <span className="text-destructive">*</span>
                 </label>
                 <input
                   required
                   type="tel"
-                  className="w-full border rounded-xl px-3 py-2.5 text-xs sm:text-sm dark:bg-gray-700 dark:border-gray-600 text-gray-800 dark:text-gray-200 outline-hidden focus:ring-2 focus:ring-primary-500"
+                  className="w-full border rounded-xl px-3 py-2.5 text-xs sm:text-sm dark:bg-gray-700 dark:border-gray-600 text-foreground dark:text-gray-200 outline-hidden focus:ring-2 focus:ring-primary-500"
                   placeholder="مثال: 01012345678"
                   value={form.phone}
                   onChange={(e) => setForm({ ...form, phone: e.target.value })}
@@ -210,11 +210,11 @@ export default function ServiceRequestForm() {
             </div>
 
             <div className="space-y-1.5">
-              <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300">
+              <label className="block text-xs font-semibold text-foreground dark:text-gray-300">
                 وصف ومتطلبات الخدمة
               </label>
               <textarea
-                className="w-full border rounded-xl px-3 py-2.5 text-xs sm:text-sm dark:bg-gray-700 dark:border-gray-600 text-gray-800 dark:text-gray-200 outline-hidden focus:ring-2 focus:ring-primary-500"
+                className="w-full border rounded-xl px-3 py-2.5 text-xs sm:text-sm dark:bg-gray-700 dark:border-gray-600 text-foreground dark:text-gray-200 outline-hidden focus:ring-2 focus:ring-primary-500"
                 rows={3}
                 placeholder="اكتب بالتفصيل ما تريده في الخدمة، الملاحظات، أو الأفكار المقترحة..."
                 value={form.description}
@@ -223,7 +223,7 @@ export default function ServiceRequestForm() {
             </div>
 
             {/* Media & Files with Music/Video Player */}
-            <div className="pt-2 border-t border-gray-100 dark:border-gray-700">
+            <div className="pt-2 border-t border-border/60 dark:border-gray-700">
               <MediaUploadZone
                 files={mediaFiles}
                 onChange={setMediaFiles}

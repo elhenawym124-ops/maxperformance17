@@ -180,7 +180,7 @@ const WhatsAppMetaTemplates: React.FC<{
               ? `${ctrl.statusCounts.total} قالب`
               : "قوالب Meta API"
           }
-          description="القوالب المسجلة لدى واتساب بزنس — مجمعة حسب الاسم"
+          description="القوالب المسجلة لدى واتساب بزنس - مجمعة حسب الاسم"
           action={null}
         >
           <div className="space-y-4">

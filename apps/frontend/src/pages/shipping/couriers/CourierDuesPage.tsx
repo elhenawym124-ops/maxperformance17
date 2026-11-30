@@ -9,7 +9,7 @@ import { CourierCommissionLedgerTable } from './components/CourierCommissionLedg
 import { PayCourierCommissionModal } from './components/PayCourierCommissionModal';
 
 /**
- * مستحقات المناديب — ledger العمولات: إجمالي DUE/PAID لكل مندوب + تفصيل القيود
+ * مستحقات المناديب - ledger العمولات: إجمالي DUE/PAID لكل مندوب + تفصيل القيود
  * والصرف للخزينة (WITHDRAWAL باسم صرف العمولة).
  */
 const CourierDuesPage: React.FC = () => {

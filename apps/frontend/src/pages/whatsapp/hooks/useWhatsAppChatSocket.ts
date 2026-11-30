@@ -105,7 +105,7 @@ export function useWhatsAppChatSocket({
       const playback = audio.play();
       if (playback && typeof playback.catch === 'function') {
         playback.catch(() => {
-          // المتصفح رفض تشغيل الملف (سياسة autoplay على الموبايل) — نرجع لنغمة Web Audio
+          // المتصفح رفض تشغيل الملف (سياسة autoplay على الموبايل) - نرجع لنغمة Web Audio
           socketService.playNotificationSound();
         });
       }

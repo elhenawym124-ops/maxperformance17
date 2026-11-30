@@ -75,7 +75,7 @@ export function DentalInvoiceBulkPaymentModal({
 
         <p className="text-xs text-muted-foreground mb-3">
           الطبيب:{" "}
-          <span className="font-bold text-foreground">{doctor.name}</span> —
+          <span className="font-bold text-foreground">{doctor.name}</span> -
           المتبقي الحالي:{" "}
           <span className="font-bold text-destructive font-mono tabular-nums">
             {fmtMoney(doctor.outstanding ?? 0)} ج.م

@@ -288,7 +288,7 @@ export default function FacebookPostManager() {
           background: "color-mix(in srgb, #ef4444 10%, transparent)",
           border: "1px solid #ef4444",
           borderRadius: "6px",
-          color: "#ef4444",
+          color: "var(--color-destructive)",
           marginBottom: "1rem",
           fontSize: "0.875rem",
         }}>⚠️ {error}</div>

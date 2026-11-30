@@ -686,7 +686,7 @@ const OrderInvoices: React.FC = () => {
                         </TableCell>
                         <TableCell className="text-right py-2.5">
                           <span className="font-mono text-xs text-muted-foreground">
-                            {invoice.order?.orderNumber || "—"}
+                            {invoice.order?.orderNumber || "…"}
                           </span>
                         </TableCell>
                         <TableCell className="text-right py-2.5">

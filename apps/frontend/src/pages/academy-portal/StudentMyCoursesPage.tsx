@@ -147,7 +147,7 @@ const StudentMyCoursesPage: React.FC = () => {
                     <span
                       className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-xs font-semibold ${
                         isCompleted
-                          ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20"
+                          ? "bg-emerald-500/10 text-success dark:text-emerald-400 border border-emerald-500/20"
                           : "bg-primary/10 text-primary border border-primary/20"
                       }`}
                     >
@@ -192,7 +192,7 @@ const StudentMyCoursesPage: React.FC = () => {
                   {isCompleted ? (
                     <Link
                       to={`/portal/certificate/${enr.enrollmentId}`}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-amber-600 dark:text-amber-400 bg-amber-500/10 hover:bg-amber-500/20 transition-colors"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-warning dark:text-amber-400 bg-amber-500/10 hover:bg-amber-500/20 transition-colors"
                     >
                       <Award className="w-3.5 h-3.5" />
                       <span>عرض الشهادة</span>

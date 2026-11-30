@@ -41,7 +41,7 @@ export const WhatsAppChatComposer: React.FC<WhatsAppChatComposerProps> = ({
           {inboundDisabled && (
             <div className="flex items-center gap-2 rounded-lg border border-warning/40 bg-warning/10 px-3 py-1.5 text-xs text-warning">
               <AlertTriangle className="size-3.5 shrink-0" />
-              <span>الاستقبال موقوف على هذه القناة — لن يتم استقبال ردود جديدة من العميل عليها.</span>
+              <span>الاستقبال موقوف على هذه القناة - لن يتم استقبال ردود جديدة من العميل عليها.</span>
             </div>
           )}
         </div>
@@ -94,7 +94,7 @@ export const WhatsAppChatComposer: React.FC<WhatsAppChatComposerProps> = ({
               className="inline-flex items-center gap-1 rounded-md border border-border/60 bg-muted/40 px-2.5 py-1 text-xs font-medium text-muted-foreground transition hover:bg-muted hover:text-foreground disabled:opacity-40"
               title="إرسال كـ SMS احتياطي إذا كان واتساب غير متاح"
             >
-              <Smartphone className="size-3 text-amber-500" />
+              <Smartphone className="size-3 text-warning" />
               <span>SMS</span>
             </button>
 

@@ -37,7 +37,7 @@ export interface DevUsageSummary {
 }
 
 export const formatDateTime = (value: string | null, lang: string | undefined): string => {
-  if (!value) return "—";
+  if (!value) return "…";
   try {
     return new Date(value).toLocaleString(lang === "en" ? "en-GB" : "ar-EG", {
       dateStyle: "short",

@@ -196,7 +196,7 @@ export function useStudyDetails(studyId: string) {
         setDraftText(res.draft);
         setAiDraftInfo(
           res.model
-            ? `${t("radiology.aiDraft.disclaimer")} — ${t("radiology.aiDraft.model")}: ${res.model}`
+            ? `${t("radiology.aiDraft.disclaimer")} - ${t("radiology.aiDraft.model")}: ${res.model}`
             : t("radiology.aiDraft.disclaimer"),
         );
         toast.info(t("radiology.aiDraft.filled"));

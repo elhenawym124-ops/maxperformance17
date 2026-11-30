@@ -44,7 +44,7 @@ const InstagramAccountSelector: React.FC<InstagramAccountSelectorProps> = ({
                 <span className="font-medium tabular-nums" dir="ltr">
                   {target.igUsername ? `@${target.igUsername}` : target.igId}
                 </span>
-                <span className="text-muted-foreground">— {target.pageName}</span>
+                <span className="text-muted-foreground">- {target.pageName}</span>
               </span>
             </SelectItem>
           ))}

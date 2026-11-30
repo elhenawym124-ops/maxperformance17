@@ -143,7 +143,7 @@ export const OwnerTodayAttendanceSection: React.FC<
                   className="px-3 py-2 border border-border rounded-lg text-sm font-mono tabular-nums dark:bg-muted dark:text-white focus:ring-2 focus:ring-primary focus:border-transparent"
                 />
               </div>
-              <span className="text-gray-400 font-bold">→</span>
+              <span className="text-muted-foreground font-bold">→</span>
               <div className="flex items-center gap-2">
                 <label className="text-sm font-medium text-foreground">
                   إلى:
@@ -223,7 +223,7 @@ export const OwnerTodayAttendanceSection: React.FC<
         ) : (
           <div className="overflow-x-auto">
             <table className="min-w-full divide-y divide-border dark:divide-border">
-              <thead className="bg-gray-50 dark:bg-muted">
+              <thead className="bg-muted/30 dark:bg-muted">
                 <tr>
                   <th className="px-6 py-3 text-right text-xs font-medium text-muted-foreground uppercase">
                     الموظف
@@ -305,17 +305,17 @@ export const OwnerTodayAttendanceSection: React.FC<
                       </div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap font-mono tabular-nums">
-                      <span className="text-green-600 dark:text-success font-medium">
+                      <span className="text-success dark:text-success font-medium">
                         {formatReportTime(record.checkIn)}
                       </span>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap font-mono tabular-nums">
                       {record.checkOut ? (
-                        <span className="text-blue-600 dark:text-primary font-medium">
+                        <span className="text-info dark:text-primary font-medium">
                           {formatReportTime(record.checkOut)}
                         </span>
                       ) : (
-                        <span className="text-gray-400 text-sm">
+                        <span className="text-muted-foreground text-sm">
                           لم ينصرف بعد
                         </span>
                       )}
@@ -326,7 +326,7 @@ export const OwnerTodayAttendanceSection: React.FC<
                           {record.workHours.toFixed(1)} ساعة
                         </span>
                       ) : (
-                        <span className="text-gray-400">-</span>
+                        <span className="text-muted-foreground">-</span>
                       )}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">

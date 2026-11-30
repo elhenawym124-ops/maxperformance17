@@ -38,7 +38,7 @@ export const MyDeductionsStatsAndFilters: React.FC<
           <DollarSign className="h-8 w-8 text-primary dark:text-primary ms-3" />
           {t("employee.deductions.title")}
         </h1>
-        <p className="text-gray-600 dark:text-muted-foreground mt-1">
+        <p className="text-muted-foreground dark:text-muted-foreground mt-1">
           {t("employee.deductions.subtitle")}
         </p>
       </div>

@@ -22,7 +22,7 @@ export const MindMapTimelineView: React.FC<{ c: MindMapController }> = ({ c }) =
       <div className="bg-slate-900/60 border border-slate-800 rounded-2xl p-4 flex items-center justify-between backdrop-blur">
         <div>
           <h3 className="text-sm font-bold text-white">المسار الزمني التنفيذي لدورة التجارة</h3>
-          <p className="text-xs text-slate-400 mt-0.5">عرض متوافق مع الموبايل بنسبة 100% يوضح كافة المراحل والعمليات</p>
+          <p className="text-xs text-muted-foreground mt-0.5">عرض متوافق مع الموبايل بنسبة 100% يوضح كافة المراحل والعمليات</p>
         </div>
         <button
           onClick={() => setViewMode("canvas")}
@@ -67,12 +67,12 @@ export const MindMapTimelineView: React.FC<{ c: MindMapController }> = ({ c }) =
                 </span>
                 <div>
                   <h4 className="text-sm font-bold text-white">{stage.title}</h4>
-                  <p className="text-xs text-slate-400 mt-0.5">{stage.subtitle}</p>
+                  <p className="text-xs text-muted-foreground mt-0.5">{stage.subtitle}</p>
                 </div>
               </div>
               <div className="flex items-center gap-2">
-                <span className="text-[11px] text-slate-500 font-bold">{stageNodes.length} أدوات</span>
-                {isExpanded ? <ChevronUp className="w-4 h-4 text-slate-400" /> : <ChevronDown className="w-4 h-4 text-slate-400" />}
+                <span className="text-[11px] text-muted-foreground font-bold">{stageNodes.length} أدوات</span>
+                {isExpanded ? <ChevronUp className="w-4 h-4 text-muted-foreground" /> : <ChevronDown className="w-4 h-4 text-muted-foreground" />}
               </div>
             </div>
 
@@ -86,7 +86,7 @@ export const MindMapTimelineView: React.FC<{ c: MindMapController }> = ({ c }) =
                       className="p-3.5 rounded-xl bg-slate-950/70 border border-slate-800 hover:border-slate-700 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition"
                     >
                       <div className="flex items-start gap-3">
-                        <span className="w-6 h-6 rounded-full bg-slate-800 text-slate-300 font-black text-xs flex items-center justify-center shrink-0 mt-0.5">
+                        <span className="w-6 h-6 rounded-full bg-slate-800 text-muted-foreground font-black text-xs flex items-center justify-center shrink-0 mt-0.5">
                           {node.stepOrder}
                         </span>
                         <div>
@@ -102,11 +102,11 @@ export const MindMapTimelineView: React.FC<{ c: MindMapController }> = ({ c }) =
                               {installed ? "مفعّل ✅" : "غير مفعّل 🔒"}
                             </span>
                           </div>
-                          <p className="text-[11px] text-slate-400 mt-1">{node.subtitle}</p>
+                          <p className="text-[11px] text-muted-foreground mt-1">{node.subtitle}</p>
                           {node.liveMetric && (
                             <div className="mt-1.5 flex items-center gap-1.5 text-[11px]">
                               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-                              <span className="text-slate-400">{node.liveMetric.label}:</span>
+                              <span className="text-muted-foreground">{node.liveMetric.label}:</span>
                               <span className={`font-bold ${node.liveMetric.color}`}>{node.liveMetric.value}</span>
                             </div>
                           )}

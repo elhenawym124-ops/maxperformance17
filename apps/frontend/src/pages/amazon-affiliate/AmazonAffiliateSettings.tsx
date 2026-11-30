@@ -89,7 +89,7 @@ const AmazonAffiliateSettingsPage: React.FC = () => {
       setCredentialVersion(saved.credentialVersion || "");
       toast.success("تم حفظ إعدادات أمازون أفليت بنجاح");
     } catch {
-      toast.error("فشل حفظ الإعدادات — يرجى إعادة المحاولة");
+      toast.error("فشل حفظ الإعدادات - يرجى إعادة المحاولة");
     } finally {
       setSaving(false);
     }
@@ -294,14 +294,14 @@ const AmazonAffiliateSettingsPage: React.FC = () => {
           <div className="pt-2">
             <div className={`inline-flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium border ${
               settings?.hasCredentials 
-                ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20" 
+                ? "bg-emerald-500/10 text-success dark:text-emerald-400 border-emerald-500/20" 
                 : "bg-muted/30 text-muted-foreground border-border/70"
             }`}>
-              {settings?.hasCredentials ? <CheckCircle2 className="w-4 h-4 text-emerald-500" /> : <ShieldCheck className="w-4 h-4 text-muted-foreground" />}
+              {settings?.hasCredentials ? <CheckCircle2 className="w-4 h-4 text-success" /> : <ShieldCheck className="w-4 h-4 text-muted-foreground" />}
               <span>
                 {settings?.hasCredentials 
                   ? "بيانات Creators API محفوظة ونشطة للمزامنة الدقيقة" 
-                  : "لم يتم حفظ بيانات Creators API — يتم الاعتماد على الفحص المباشر للروابط"}
+                  : "لم يتم حفظ بيانات Creators API - يتم الاعتماد على الفحص المباشر للروابط"}
               </span>
             </div>
           </div>

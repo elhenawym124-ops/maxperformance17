@@ -25,7 +25,7 @@ export interface ScriptSection {
  * - إزالة علامات المشاهد والتصوير («على الشاشة:»، «[مشهد AI]»، «طبقة صوت:»، «الكاميرا تزوّم...»)
  * - إزالة تعليمات الإخراج الداخلية وملاحظات ما قبل التصوير («ملاحظة المنصة:»، «تحقق قبل التصوير:»)
  * - إزالة حالات الإنتاج («قيد الاعتماد»، «بلا ظهور لأي حد»)
- * - دمج التكرارات وتنظيف وسوم المعلّق («المعلّق — mm:ss») والأقواس «...»
+ * - دمج التكرارات وتنظيف وسوم المعلّق («المعلّق - mm:ss») والأقواس «...»
  * - الحفاظ الكامل على كافة الأفكار التعليمية والأرقام والخطوات والشروح والتطبيقات
  */
 export function parseLessonScript(raw: string | null | undefined): ScriptSection[] {
@@ -64,9 +64,9 @@ export function parseLessonScript(raw: string | null | undefined): ScriptSection
       rawTitle = rawTitle.replace(/الهوك\s*مشهد\s*AI/g, "فكرة ومقدمة الدرس");
       rawTitle = rawTitle.replace(/مشهد\s*AI/g, "");
       rawTitle = rawTitle.replace(/\(قبل أي أداة\)/g, "");
-      rawTitle = rawTitle.replace(/—\s*بتسليم وبوابة قابلة للتنفيذ/g, "");
+      rawTitle = rawTitle.replace(/-\s*بتسليم وبوابة قابلة للتنفيذ/g, "");
       rawTitle = rawTitle.replace(/سيناريو على الشاشة/g, "");
-      rawTitle = rawTitle.replace(/^[\s—–+\-:]+|[\s—–+\-:]+$/g, "").trim();
+      rawTitle = rawTitle.replace(/^[\s-–+\-:]+|[\s-–+\-:]+$/g, "").trim();
 
       currentSection = {
         id: `sec-${sections.length + 1}`,
@@ -126,7 +126,7 @@ export function parseLessonScript(raw: string | null | undefined): ScriptSection
       cleanedVisual = cleanedVisual.replace(/الكاميرا تتزحلق.*$/g, "");
       cleanedVisual = cleanedVisual.replace(/الكاميرا بتلف.*$/g, "");
       cleanedVisual = cleanedVisual.replace(/الكاميرا تزوّم.*$/g, "");
-      cleanedVisual = cleanedVisual.replace(/^[\s—–+\-:]+|[\s—–+\-:]+$/g, "").trim();
+      cleanedVisual = cleanedVisual.replace(/^[\s-–+\-:]+|[\s-–+\-:]+$/g, "").trim();
       if (cleanedVisual && cleanedVisual.length > 15) {
         currentSection.visualConcept = cleanedVisual;
       }
@@ -136,7 +136,7 @@ export function parseLessonScript(raw: string | null | undefined): ScriptSection
     // نصوص الشاشة والمخططات المكتوبة (مثل الجداول والتسجيلات التعليمية)
     if (line.startsWith("على الشاشة:")) {
       let content = line.replace(/^على الشاشة:\s*/, "").trim();
-      content = content.replace(/نص التمرين المصغّر\s*—\s*/g, "");
+      content = content.replace(/نص التمرين المصغّر\s*-\s*/g, "");
       content = content.replace(/«|»/g, "");
       if (content.length > 10 && !content.includes("سكرين ريكوردينج")) {
         currentSection.visualConcept = currentSection.visualConcept
@@ -147,7 +147,7 @@ export function parseLessonScript(raw: string | null | undefined): ScriptSection
     }
 
     // إزالة وسوم المعلّق مع التوقيت
-    if (/^المعلّق(\s*—\s*\d+:\d+|\s*:)?/.test(line)) {
+    if (/^المعلّق(\s*-\s*\d+:\d+|\s*:)?/.test(line)) {
       continue;
     }
 
@@ -161,7 +161,7 @@ export function parseLessonScript(raw: string | null | undefined): ScriptSection
     if (
       cleanText.startsWith("- ") ||
       cleanText.startsWith("• ") ||
-      /^(واحد|اتنين|تلاتة|أربعة|خمسة|\d+)\s*[—–-]/.test(cleanText) ||
+      /^(واحد|اتنين|تلاتة|أربعة|خمسة|\d+)\s*[-–-]/.test(cleanText) ||
       cleanText.startsWith("الدايرة ") ||
       cleanText.startsWith("شاف:") ||
       cleanText.startsWith("اهتم:") ||
@@ -216,8 +216,8 @@ export const AcademyScriptViewer: React.FC<Props> = ({ scriptText }) => {
 
   if (!scriptText || sections.length === 0) {
     return (
-      <div className="p-8 text-center bg-slate-50 rounded-2xl border border-slate-200/80 text-slate-500 text-xs">
-        <FileText className="w-8 h-8 mx-auto mb-2 text-slate-400 stroke-[1.5]" />
+      <div className="p-8 text-center bg-muted/30 rounded-2xl border border-border/70/80 text-muted-foreground text-xs">
+        <FileText className="w-8 h-8 mx-auto mb-2 text-muted-foreground stroke-[1.5]" />
         <p className="font-semibold">لا يوجد نص أو سكريبت متاح لهذا الدرس حالياً.</p>
       </div>
     );
@@ -226,18 +226,18 @@ export const AcademyScriptViewer: React.FC<Props> = ({ scriptText }) => {
   return (
     <div className="space-y-4 text-right" dir="rtl">
       {/* Search & Overview Top Bar */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 pb-2 border-b border-slate-100">
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 pb-2 border-b border-border/60">
         <div className="relative flex-1">
-          <Search className="w-3.5 h-3.5 absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+          <Search className="w-3.5 h-3.5 absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="ابحث في محاور ونقاط الدرس..."
-            className="w-full pr-8 pl-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50/60 text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all"
+            className="w-full pr-8 pl-3 py-1.5 rounded-xl border border-border/70 bg-muted/30/60 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all"
           />
         </div>
-        <div className="flex items-center gap-2 text-[11px] font-semibold text-slate-600 shrink-0">
+        <div className="flex items-center gap-2 text-[11px] font-semibold text-muted-foreground shrink-0">
           <BookOpen className="w-3.5 h-3.5 text-indigo-600" />
           <span>{sections.length} محاور تعليمية</span>
         </div>
@@ -265,7 +265,7 @@ export const AcademyScriptViewer: React.FC<Props> = ({ scriptText }) => {
                     مراجع ودراسات موثقة
                   </span>
                 </div>
-                <div className="space-y-2 text-[11px] text-slate-700 leading-relaxed font-sans">
+                <div className="space-y-2 text-[11px] text-foreground leading-relaxed font-sans">
                   {sec.paragraphs.map((p, pIdx) => (
                     <div
                       key={pIdx}
@@ -290,7 +290,7 @@ export const AcademyScriptViewer: React.FC<Props> = ({ scriptText }) => {
           return (
             <div
               key={sec.id}
-              className="rounded-2xl border border-slate-200/90 bg-white p-4 space-y-3 shadow-2xs hover:border-slate-300 transition-all"
+              className="rounded-2xl border border-border/70/90 bg-white p-4 space-y-3 shadow-2xs hover:border-border transition-all"
             >
               {/* Section Header */}
               <div className="flex items-center justify-between gap-3">
@@ -299,7 +299,7 @@ export const AcademyScriptViewer: React.FC<Props> = ({ scriptText }) => {
                     {index + 1}
                   </span>
                   <div className="min-w-0">
-                    <h4 className="text-xs sm:text-sm font-extrabold text-slate-900 truncate">
+                    <h4 className="text-xs sm:text-sm font-extrabold text-foreground truncate">
                       {sec.title}
                     </h4>
                   </div>
@@ -307,15 +307,15 @@ export const AcademyScriptViewer: React.FC<Props> = ({ scriptText }) => {
 
                 <div className="flex items-center gap-2 shrink-0">
                   {sec.timeRange && (
-                    <span className="inline-flex items-center gap-1 text-[10px] font-mono font-bold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-md border border-slate-200/60 tabular-nums">
-                      <Clock className="w-3 h-3 text-slate-500" />
+                    <span className="inline-flex items-center gap-1 text-[10px] font-mono font-bold text-muted-foreground bg-muted px-2 py-0.5 rounded-md border border-border/70/60 tabular-nums">
+                      <Clock className="w-3 h-3 text-muted-foreground" />
                       <span>{sec.timeRange}</span>
                     </span>
                   )}
                   <button
                     type="button"
                     onClick={() => toggleCollapse(sec.id)}
-                    className="p-1 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors"
+                    className="p-1 text-muted-foreground hover:text-foreground hover:bg-muted rounded-lg transition-colors"
                     title={isCollapsed ? "توسيع القسم" : "طي القسم"}
                     aria-label="طي/توسيع"
                   >
@@ -332,8 +332,8 @@ export const AcademyScriptViewer: React.FC<Props> = ({ scriptText }) => {
                 <>
                   {/* Visual Concept / Key Scenario (Cleaned) */}
                   {sec.visualConcept && (
-                    <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70 text-[11px] text-slate-700 leading-relaxed space-y-1">
-                      <div className="flex items-center gap-1.5 font-bold text-slate-900 mb-1">
+                    <div className="p-3 rounded-xl bg-muted/30 border border-border/70/70 text-[11px] text-foreground leading-relaxed space-y-1">
+                      <div className="flex items-center gap-1.5 font-bold text-foreground mb-1">
                         <Sparkles className="w-3 h-3 text-indigo-600" />
                         <span>مفهوم المشهد والشاشة:</span>
                       </div>
@@ -347,9 +347,9 @@ export const AcademyScriptViewer: React.FC<Props> = ({ scriptText }) => {
                       {sec.keyPoints.map((point, kIdx) => (
                         <div
                           key={kIdx}
-                          className="flex items-start gap-2 text-xs text-slate-800 leading-relaxed font-sans"
+                          className="flex items-start gap-2 text-xs text-foreground leading-relaxed font-sans"
                         >
-                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
+                          <CheckCircle2 className="w-3.5 h-3.5 text-success shrink-0 mt-0.5" />
                           <span>{point}</span>
                         </div>
                       ))}
@@ -358,7 +358,7 @@ export const AcademyScriptViewer: React.FC<Props> = ({ scriptText }) => {
 
                   {/* Spoken Narration Paragraphs */}
                   {sec.paragraphs.length > 0 && (
-                    <div className="space-y-2 pt-1 border-t border-slate-100 text-xs text-slate-700 leading-relaxed font-sans text-pretty">
+                    <div className="space-y-2 pt-1 border-t border-border/60 text-xs text-foreground leading-relaxed font-sans text-pretty">
                       {sec.paragraphs.map((para, pIdx) => (
                         <p key={pIdx}>{para}</p>
                       ))}
@@ -371,7 +371,7 @@ export const AcademyScriptViewer: React.FC<Props> = ({ scriptText }) => {
         })}
 
         {filteredSections.length === 0 && (
-          <div className="p-6 text-center text-xs text-slate-500 bg-slate-50 rounded-2xl border border-slate-200">
+          <div className="p-6 text-center text-xs text-muted-foreground bg-muted/30 rounded-2xl border border-border/70">
             لا توجد محاور مطابقة لبحثك: «{searchQuery}»
           </div>
         )}

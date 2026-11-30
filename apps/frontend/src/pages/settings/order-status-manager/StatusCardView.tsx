@@ -116,7 +116,7 @@ export function StatusCardView({
             {isUnmappedCustomStatus && (
               <span
                 className="flex items-center gap-1 text-warning dark:text-warning font-medium"
-                title="حالة مخصصة بدون ربط بحالة نظام — لا يمكن تطبيقها على أي طلب. عدّلها وأضف ربطًا."
+                title="حالة مخصصة بدون ربط بحالة نظام - لا يمكن تطبيقها على أي طلب. عدّلها وأضف ربطًا."
               >
                 <AlertTriangle className="w-3 h-3" />
                 بدون ربط

@@ -2,7 +2,7 @@ import type { ApiLike } from "../types";
 import type { TemplateScopeConfig, EventRow, Template } from "../types";
 
 /**
- * نطاق معمل الأسنان — /dental-lab/notifications
+ * نطاق معمل الأسنان - /dental-lab/notifications
  * إشعارات واتساب لأطباء الأسنان: استلام الحالة / الجاهزية / التسليم / التأخير
  * مع جدولة الإرسال وقنواته (عادي BAILEYS / ميتا META_CLOUD / تلقائي AUTO).
  */
@@ -42,7 +42,7 @@ const DENTAL_META_ORDER: string[] = [
   "remainingAmount",
 ];
 
-// خريطة أسماء الأحداث — تُستخدم لعرض التسمية الصحيحة بدل ما بيجي من الـ backend
+// خريطة أسماء الأحداث - تُستخدم لعرض التسمية الصحيحة بدل ما بيجي من الـ backend
 const EVENT_LABELS: Record<string, string> = {
   DENTAL_CASE_RECEIVED: "استلام الحالة",
   DENTAL_CASE_READY: "الحالة جاهزة",
@@ -102,7 +102,7 @@ export const dentalScopeConfig: TemplateScopeConfig = {
   scope: "dental-lab",
   documentTitle: "إشعارات معمل الأسنان",
   title: "إشعارات معمل الأسنان",
-  description: "إدارة إشعارات واتساب لأطباء الأسنان — قوالب الرسائل ومواعيد إرسالها للحالات (استلام/جاهزية/تسليم/تأخير)",
+  description: "إدارة إشعارات واتساب لأطباء الأسنان - قوالب الرسائل ومواعيد إرسالها للحالات (استلام/جاهزية/تسليم/تأخير)",
   variableSyntax: "single",
   variables: DENTAL_VARIABLES,
   sampleVariables: {

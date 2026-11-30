@@ -74,7 +74,7 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
             </div>
             <div>
               <h2 className="text-sm font-bold tracking-tight">تسجيل سداد الدفعة التعاقدية</h2>
-              <p className="text-[11px] text-muted-foreground">{payment.label || 'دفعة تعاقد'} — المبلغ المستحق {payment.amount.toLocaleString()} {currency}</p>
+              <p className="text-[11px] text-muted-foreground">{payment.label || 'دفعة تعاقد'} - المبلغ المستحق {payment.amount.toLocaleString()} {currency}</p>
             </div>
           </div>
           <button

@@ -47,9 +47,9 @@ export function RadiologyReportModal({ studyId, onClose, onSaved }: RadiologyRep
   const criticalMeta = criticalCat ? RADIOLOGY_CRITICAL_META[criticalCat] : undefined;
 
   const fmtDateTime = (iso?: string): string => {
-    if (!iso) return "—";
+    if (!iso) return "…";
     const d = new Date(iso);
-    if (Number.isNaN(d.getTime())) return "—";
+    if (Number.isNaN(d.getTime())) return "…";
     return new Intl.DateTimeFormat("ar-EG", {
       year: "numeric",
       month: "long",

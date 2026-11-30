@@ -84,7 +84,7 @@ export const QuickAddCategoryWarehouseSection: React.FC<QuickAddCategoryWarehous
                   }
                 }}
                 placeholder="اكتب اسم القسم الجديد (مثال: ملابس)..."
-                className="flex-1 px-3 py-1.5 text-xs sm:text-sm bg-white dark:bg-muted border border-primary dark:border-primary rounded-lg text-foreground dark:text-muted-foreground placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/20"
+                className="flex-1 px-3 py-1.5 text-xs sm:text-sm bg-white dark:bg-muted border border-primary dark:border-primary rounded-lg text-foreground dark:text-muted-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/20"
               />
               <button
                 type="button"
@@ -210,7 +210,7 @@ export const QuickAddCategoryWarehouseSection: React.FC<QuickAddCategoryWarehous
           }
           onChange={(e) => setStock(e.target.value)}
           placeholder="10"
-          className="w-full px-3.5 py-2.5 text-sm tabular-nums bg-white dark:bg-muted border border-border dark:border-border rounded-xl text-foreground dark:text-muted-foreground placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary disabled:bg-muted dark:disabled:bg-muted disabled:text-muted-foreground transition-all"
+          className="w-full px-3.5 py-2.5 text-sm tabular-nums bg-white dark:bg-muted border border-border dark:border-border rounded-xl text-foreground dark:text-muted-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary disabled:bg-muted dark:disabled:bg-muted disabled:text-muted-foreground transition-all"
         />
       </div>
     </div>

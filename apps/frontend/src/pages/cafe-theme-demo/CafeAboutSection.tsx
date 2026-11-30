@@ -20,14 +20,14 @@ export const CafeAboutSection: React.FC = () => {
 
       <div className="md:w-1/2 relative z-10 pl-0 md:pl-8 text-center md:text-left">
         <h2
-          className="text-6xl md:text-7xl text-gray-800 mb-8"
+          className="text-6xl md:text-7xl text-foreground mb-8"
           style={{ fontFamily: "'Great Vibes', cursive" }}
         >
           Müt Coffee
         </h2>
         <div className="space-y-6">
           <p
-            className="text-gray-500 text-[15px] leading-relaxed max-w-md mx-auto md:mx-0 text-justify"
+            className="text-muted-foreground text-[15px] leading-relaxed max-w-md mx-auto md:mx-0 text-justify"
             style={{ fontFamily: "'Playfair Display', serif" }}
           >
             Discover a new dimension of taste where precision meets artistry.

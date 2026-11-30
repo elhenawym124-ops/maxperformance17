@@ -328,7 +328,7 @@ const KanbanBoard: React.FC = () => {
     );
   };
 
-  // A closed task can never be overdue — keep this in sync with Tasks.tsx isOverdue().
+  // A closed task can never be overdue - keep this in sync with Tasks.tsx isOverdue().
   const isOverdue = (dueDate: string | null, status?: string | null) => {
     if (!dueDate) return false;
     const normalized = String(status || "").toLowerCase();

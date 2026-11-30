@@ -53,7 +53,7 @@ export const ProfilePersonalTab: React.FC<ProfilePersonalTabProps> = ({
               <p className="text-sm font-medium text-foreground tabular-nums">
                 {employee?.dateOfBirth
                   ? `${formatDate(employee.dateOfBirth)} (${calculateAge(employee.dateOfBirth)} ${t("employee.profile.yearsOld")})`
-                  : "—"}
+                  : "…"}
               </p>
             )}
           </div>
@@ -78,7 +78,7 @@ export const ProfilePersonalTab: React.FC<ProfilePersonalTabProps> = ({
                   ? t("employee.profile.genderMale")
                   : formData.gender === "FEMALE"
                   ? t("employee.profile.genderFemale")
-                  : "—"}
+                  : "…"}
               </p>
             )}
           </div>
@@ -109,7 +109,7 @@ export const ProfilePersonalTab: React.FC<ProfilePersonalTabProps> = ({
               </select>
             ) : (
               <p className="text-sm font-medium text-foreground">
-                {maritalLabels[formData.maritalStatus] || "—"}
+                {maritalLabels[formData.maritalStatus] || "…"}
               </p>
             )}
           </div>
@@ -152,7 +152,7 @@ export const ProfilePersonalTab: React.FC<ProfilePersonalTabProps> = ({
               </select>
             ) : (
               <p className="text-sm font-medium text-foreground">
-                {TIMEZONE_OPTIONS.find((zone) => zone.value === formData.timezone)?.label || formData.timezone || "—"}
+                {TIMEZONE_OPTIONS.find((zone) => zone.value === formData.timezone)?.label || formData.timezone || "…"}
               </p>
             )}
           </div>

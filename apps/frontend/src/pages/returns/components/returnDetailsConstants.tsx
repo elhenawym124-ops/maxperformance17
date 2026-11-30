@@ -55,9 +55,9 @@ export const ACTION_CONFIG: Record<
     label: 'ملاحظة إدارية',
     icon: FileText,
     badgeClass:
-      'bg-slate-50 text-foreground dark:bg-muted dark:text-muted-foreground border-border dark:border-border',
+      'bg-muted/30 text-foreground dark:bg-muted dark:text-muted-foreground border-border dark:border-border',
     borderClass: 'border-slate-400 dark:border-border',
-    dotClass: 'bg-slate-500 dark:bg-muted',
+    dotClass: 'bg-muted/300 dark:bg-muted',
   },
   UPDATED: {
     label: 'تعديل بيانات المرتجع',

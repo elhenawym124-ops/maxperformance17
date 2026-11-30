@@ -218,7 +218,7 @@ export const PreparationOrdersTableRowMainCells: React.FC<PreparationOrdersTable
             </span>
           ) : (
             <span className="inline-flex items-center gap-1 rounded bg-muted/40 px-2 py-0.5 text-[11px] font-mono text-muted-foreground/60">
-              —
+              -
             </span>
           )}
         </td>
@@ -232,7 +232,7 @@ export const PreparationOrdersTableRowMainCells: React.FC<PreparationOrdersTable
               (order.shipments?.length
                 ? order.shipments.map((s) => s.trackingNumber).filter(Boolean).join(", ")
                 : null) ||
-              "—"}
+              "…"}
           </span>
         </td>
       )}

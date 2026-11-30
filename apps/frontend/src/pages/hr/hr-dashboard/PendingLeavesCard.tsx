@@ -77,7 +77,7 @@ export const PendingLeavesCard: React.FC<PendingLeavesCardProps> = ({
                       {leave.employee?.firstName} {leave.employee?.lastName}
                     </p>
                     <p className="text-[11px] font-medium text-muted-foreground truncate">
-                      {leave.employee?.department?.name || "—"}
+                      {leave.employee?.department?.name || "…"}
                     </p>
                   </div>
                 </div>

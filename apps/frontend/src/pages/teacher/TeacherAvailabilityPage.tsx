@@ -32,7 +32,7 @@ const DAYS = [
   "السبت",
 ];
 
-// قالب فاضي: الأيام غير مفعّلة افتراضياً — المدرس هو اللي يفعّل أيامه ويحدد ساعاته.
+// قالب فاضي: الأيام غير مفعّلة افتراضياً - المدرس هو اللي يفعّل أيامه ويحدد ساعاته.
 // (قبل كده كانت بتظهر "متاح 9-17" لكل الأيام من غير ما المدرس يحددها، وبتتحفظ كأنها اختياره.)
 const DEFAULT_SLOTS: Slot[] = [
   { dayOfWeek: 0, startTime: "09:00", endTime: "17:00", isAvailable: false },
@@ -200,30 +200,30 @@ export default function TeacherAvailabilityPage() {
             </p>
             <p className="text-[10px] text-muted-foreground/70 font-mono mt-0.5">جدول منتظم</p>
           </div>
-          <div className="size-7 rounded-md bg-blue-500/10 flex items-center justify-center text-blue-500 border border-blue-500/20">
+          <div className="size-7 rounded-md bg-blue-500/10 flex items-center justify-center text-info border border-blue-500/20">
             <Calendar className="size-3.5" />
           </div>
         </div>
 
         <div className="p-3 rounded-lg border border-border/70 bg-card/60 flex items-center justify-between">
           <div>
-            <p className="text-[11px] text-emerald-500">إجمالي الساعات المتاحة</p>
-            <p className="text-xl font-bold tracking-tight text-emerald-500 font-mono tabular-nums mt-0.5">
+            <p className="text-[11px] text-success">إجمالي الساعات المتاحة</p>
+            <p className="text-xl font-bold tracking-tight text-success font-mono tabular-nums mt-0.5">
               {totalWeeklyHours.toFixed(1)} ساعة
             </p>
             <p className="text-[10px] text-muted-foreground/70 font-mono mt-0.5">لكل أسبوع دراسي</p>
           </div>
-          <div className="size-7 rounded-md bg-emerald-500/10 flex items-center justify-center text-emerald-500 border border-emerald-500/20">
+          <div className="size-7 rounded-md bg-emerald-500/10 flex items-center justify-center text-success border border-emerald-500/20">
             <Clock className="size-3.5" />
           </div>
         </div>
 
         <div className="p-3 rounded-lg border border-border/70 bg-card/60 flex items-center justify-between">
           <div>
-            <p className="text-[11px] text-amber-500">حالة الحجز المباشر</p>
+            <p className="text-[11px] text-warning">حالة الحجز المباشر</p>
             <p
               className={`text-sm font-bold tracking-tight mt-0.5 font-mono inline-flex items-center gap-1.5 ${
-                activeDaysCount > 0 ? "text-emerald-500" : "text-muted-foreground"
+                activeDaysCount > 0 ? "text-success" : "text-muted-foreground"
               }`}
             >
               <span
@@ -231,13 +231,13 @@ export default function TeacherAvailabilityPage() {
                   activeDaysCount > 0 ? "bg-emerald-500 animate-pulse" : "bg-muted-foreground"
                 }`}
               />
-              {activeDaysCount > 0 ? "متاح لحجز الطلاب" : "غير متاح — لم تحدد أيام عمل"}
+              {activeDaysCount > 0 ? "متاح لحجز الطلاب" : "غير متاح - لم تحدد أيام عمل"}
             </p>
             <p className="text-[10px] text-muted-foreground/70 font-mono mt-0.5">
               {activeDaysCount > 0 ? "حسب الأيام المفعّلة أعلاه" : "فعّل أيام العمل أولاً ليظهر جدولك للطلاب"}
             </p>
           </div>
-          <div className="size-7 rounded-md bg-amber-500/10 flex items-center justify-center text-amber-500 border border-amber-500/20">
+          <div className="size-7 rounded-md bg-amber-500/10 flex items-center justify-center text-warning border border-amber-500/20">
             <Sun className="size-3.5" />
           </div>
         </div>
@@ -248,7 +248,7 @@ export default function TeacherAvailabilityPage() {
         <div
           className={`p-3 rounded-lg border text-xs flex items-center gap-2 font-mono ${
             message.type === "success"
-              ? "bg-emerald-500/10 text-emerald-500 border-emerald-500/20"
+              ? "bg-emerald-500/10 text-success border-emerald-500/20"
               : "bg-destructive/10 text-destructive border-destructive/20"
           }`}
         >
@@ -314,7 +314,7 @@ export default function TeacherAvailabilityPage() {
                   />
                 </div>
 
-                <span className="text-muted-foreground">—</span>
+                <span className="text-muted-foreground">-</span>
 
                 <div className="flex items-center gap-1.5">
                   <span className="text-[11px] text-muted-foreground">إلى:</span>

@@ -109,7 +109,7 @@ export const ClientTableRow: React.FC<ClientTableRowProps> = ({
             <span className="text-[11px] text-muted-foreground">{isEn ? '/mo' : 'ش/ش'}</span>
           </span>
         ) : (
-          <span className="text-muted-foreground">—</span>
+          <span className="text-muted-foreground">-</span>
         )}
       </td>
       <td className="px-4 py-3 text-center">

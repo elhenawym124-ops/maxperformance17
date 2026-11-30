@@ -225,14 +225,14 @@ const AutoDiscountSettings: React.FC<AutoDiscountSettingsProps> = ({ onSaved }) 
             </div>
             {isActivated && (
               <p className="text-xs text-success dark:text-success -mt-2">
-                نظام الخصم التلقائي مفعّل — الإعدادات بتتحفظ أوتوماتيكياً عند أي تعديل، وبادج "خصم متاح" بيظهر للعملاء.
+                نظام الخصم التلقائي مفعّل - الإعدادات بتتحفظ أوتوماتيكياً عند أي تعديل، وبادج "خصم متاح" بيظهر للعملاء.
               </p>
             )}
           </div>
 
           <div className="bg-warning/10 dark:bg-warning/20 border border-warning dark:border-warning rounded-lg p-4 text-sm text-warning dark:text-warning">
             <p className="font-semibold">ملاحظة:</p>
-            <p>نظام الخصم التلقائي مستقل — ممكن يشتغل مع نظام المستويات في نفس الوقت. من قسم "دمج الخصم" تحت يمكنك تحديد إزاي الاتنين يتطبّقوا مع بعض (جمع / أعلى خصم / مركّب) وتحط حد أقصى لإجمالي الخصم.</p>
+            <p>نظام الخصم التلقائي مستقل - ممكن يشتغل مع نظام المستويات في نفس الوقت. من قسم "دمج الخصم" تحت يمكنك تحديد إزاي الاتنين يتطبّقوا مع بعض (جمع / أعلى خصم / مركّب) وتحط حد أقصى لإجمالي الخصم.</p>
           </div>
 
           <div className="bg-card p-4 rounded-lg shadow space-y-4 border-t-2 border-primary dark:border-primary">

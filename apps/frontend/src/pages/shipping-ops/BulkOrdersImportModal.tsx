@@ -272,7 +272,7 @@ export const BulkOrdersImportModal: React.FC<BulkOrdersImportModalProps> = ({
                           <tr key={idx} className="hover:hover:bg-muted dark:hover:bg-muted">
                             <td className="px-3 py-2 font-mono font-bold text-foreground dark:text-muted-foreground">{f.row}</td>
                             <td className="px-3 py-2 font-mono text-foreground dark:text-muted-foreground">
-                              {f.orderNumber || f.clientReference || '—'}
+                              {f.orderNumber || f.clientReference || '…'}
                             </td>
                             <td className="px-3 py-2 font-semibold text-destructive">{f.reason}</td>
                             <td className="px-3 py-2 text-muted-foreground">{f.message}</td>

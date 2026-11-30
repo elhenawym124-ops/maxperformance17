@@ -58,7 +58,7 @@ export const SampleFinanceTab: React.FC<SampleFinanceTabProps> = ({
                 ? new Date(sample.expectedDeliveryAt).toLocaleDateString(
                     'ar-EG'
                   )
-                : '—'}{' '}
+                : '…'}{' '}
               (تأخير {sample.overdueDays} يوم)، والعينة لم يتم استلامها بعد.
             </p>
           </div>
@@ -101,13 +101,13 @@ export const SampleFinanceTab: React.FC<SampleFinanceTabProps> = ({
             <div className="flex justify-between">
               <span className="text-muted-foreground">مسؤول الاتصال:</span>
               <span className="font-medium">
-                {sample.partnerFactory.contactPerson || '—'}
+                {sample.partnerFactory.contactPerson || '…'}
               </span>
             </div>
             <div className="flex justify-between">
               <span className="text-muted-foreground">رقم الهاتف:</span>
               <span className="font-medium tabular-nums">
-                {sample.partnerFactory.phone || '—'}
+                {sample.partnerFactory.phone || '…'}
               </span>
             </div>
             {sample.partnerFactory.email && (
@@ -293,7 +293,7 @@ export const SampleFinanceTab: React.FC<SampleFinanceTabProps> = ({
                       <td className="py-2 px-3 tabular-nums whitespace-nowrap">
                         {p.paidAt
                           ? new Date(p.paidAt).toLocaleDateString('ar-EG')
-                          : '—'}
+                          : '…'}
                       </td>
                       <td className="py-2 px-3 whitespace-nowrap">
                         <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-primary/10 text-primary">
@@ -311,7 +311,7 @@ export const SampleFinanceTab: React.FC<SampleFinanceTabProps> = ({
                         {Number(p.amount).toLocaleString()} ج.م
                       </td>
                       <td className="py-2 px-3 text-muted-foreground truncate max-w-[150px]">
-                        {p.notes || p.reference || '—'}
+                        {p.notes || p.reference || '…'}
                       </td>
                       <td className="py-2 px-3 text-left whitespace-nowrap">
                         <button

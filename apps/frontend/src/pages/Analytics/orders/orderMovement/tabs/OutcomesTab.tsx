@@ -257,11 +257,11 @@ export default function OutcomesTab({ startDate, endDate, mode }: MovementFilter
                 />
                 <XAxis
                   dataKey="label"
-                  stroke="#9CA3AF"
+                  stroke="var(--color-muted-foreground)"
                   fontSize={12}
                   interval={0}
                 />
-                <YAxis stroke="#9CA3AF" fontSize={12} />
+                <YAxis stroke="var(--color-muted-foreground)" fontSize={12} />
                 <Tooltip
                   cursor={{ fill: "rgba(99,102,241,0.06)" }}
                   content={({ active, payload }) => {

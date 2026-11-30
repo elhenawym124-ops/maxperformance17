@@ -34,8 +34,8 @@ const WhatsAppCloudConnect: React.FC = () => {
       }
       description={
         isRtl
-          ? 'اربط رقم واتساب أعمالك بضغطة زر واحدة عبر حساب Facebook — بدون تعبئة بيانات يدوية'
-          : 'Connect your WhatsApp Business number with one click via Facebook — no manual setup needed'
+          ? 'اربط رقم واتساب أعمالك بضغطة زر واحدة عبر حساب Facebook - بدون تعبئة بيانات يدوية'
+          : 'Connect your WhatsApp Business number with one click via Facebook - no manual setup needed'
       }
       icon={Globe}
       backHref="/whatsapp/settings"

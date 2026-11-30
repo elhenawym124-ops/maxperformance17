@@ -223,7 +223,7 @@ const ParentChildDetailPage: React.FC = () => {
         <div className="p-4 rounded-xl border border-border/70 bg-card text-card-foreground shadow-sm">
           <div className="flex items-center justify-between">
             <span className="text-xs text-muted-foreground">الحصص المجدولة</span>
-            <CalendarCheck className="w-4 h-4 text-emerald-500" />
+            <CalendarCheck className="w-4 h-4 text-success" />
           </div>
           <div className="text-2xl font-bold font-mono tabular-nums text-foreground mt-2">
             {sessions.length} حصة
@@ -233,7 +233,7 @@ const ParentChildDetailPage: React.FC = () => {
         <div className="p-4 rounded-xl border border-border/70 bg-card text-card-foreground shadow-sm">
           <div className="flex items-center justify-between">
             <span className="text-xs text-muted-foreground">الباقات المشترك بها</span>
-            <GraduationCap className="w-4 h-4 text-blue-500" />
+            <GraduationCap className="w-4 h-4 text-info" />
           </div>
           <div className="text-2xl font-bold font-mono tabular-nums text-foreground mt-2">
             {enrollments.length} باقة
@@ -317,37 +317,37 @@ const ParentChildDetailPage: React.FC = () => {
                         {s.subject?.name || "حصة تدريس"}
                       </h4>
                       {s.sessionType === "GROUP" ? (
-                        <span className="px-2 py-0.5 rounded text-[10px] font-mono border bg-purple-500/10 text-purple-600 border-purple-500/20">
+                        <span className="px-2 py-0.5 rounded text-[10px] font-mono border bg-purple-500/10 text-primary border-purple-500/20">
                           مجموعة: {s.groupName}
                         </span>
                       ) : (
-                        <span className="px-2 py-0.5 rounded text-[10px] font-mono border bg-blue-500/10 text-blue-600 border-blue-500/20">
+                        <span className="px-2 py-0.5 rounded text-[10px] font-mono border bg-blue-500/10 text-info border-blue-500/20">
                           حصة خاصة
                         </span>
                       )}
                       <span
                         className={`px-2 py-0.5 rounded text-[10px] font-medium border ${
                           s.status === "CONFIRMED"
-                            ? "bg-emerald-500/10 text-emerald-600 border-emerald-500/20"
+                            ? "bg-emerald-500/10 text-success border-emerald-500/20"
                             : s.status === "COMPLETED"
                             ? "bg-primary/10 text-primary border-primary/20"
-                            : "bg-blue-500/10 text-blue-600 border-blue-500/20"
+                            : "bg-blue-500/10 text-info border-blue-500/20"
                         }`}
                       >
                         {s.status === "CONFIRMED" ? "مؤكدة" : s.status === "COMPLETED" ? "مكتملة" : "مجدولة"}
                       </span>
                       {s.attendanceStatus === "PRESENT" && (
-                        <span className="px-1.5 py-0.5 rounded text-[10px] font-mono border bg-emerald-500/10 text-emerald-600 border-emerald-500/20">
+                        <span className="px-1.5 py-0.5 rounded text-[10px] font-mono border bg-emerald-500/10 text-success border-emerald-500/20">
                           حاضر
                         </span>
                       )}
                       {s.attendanceStatus === "ABSENT" && (
-                        <span className="px-1.5 py-0.5 rounded text-[10px] font-mono border bg-rose-500/10 text-rose-600 border-rose-500/20">
+                        <span className="px-1.5 py-0.5 rounded text-[10px] font-mono border bg-rose-500/10 text-destructive border-rose-500/20">
                           غائب
                         </span>
                       )}
                       {s.attendanceStatus === "EXCUSED" && (
-                        <span className="px-1.5 py-0.5 rounded text-[10px] font-mono border bg-amber-500/10 text-amber-600 border-amber-500/20">
+                        <span className="px-1.5 py-0.5 rounded text-[10px] font-mono border bg-amber-500/10 text-warning border-amber-500/20">
                           معذور
                         </span>
                       )}
@@ -415,17 +415,17 @@ const ParentChildDetailPage: React.FC = () => {
                         {e.groupName || e.package?.name || "اشتراك تعليمي"}
                       </h4>
                       {isGroup ? (
-                        <span className="px-2 py-0.5 rounded text-[10px] font-medium bg-blue-500/10 text-blue-600 border border-blue-500/20">
+                        <span className="px-2 py-0.5 rounded text-[10px] font-medium bg-blue-500/10 text-info border border-blue-500/20">
                           مجموعة دراسية
                         </span>
                       ) : (
-                        <span className="px-2 py-0.5 rounded text-[10px] font-medium bg-emerald-500/10 text-emerald-600 border border-emerald-500/20">
+                        <span className="px-2 py-0.5 rounded text-[10px] font-medium bg-emerald-500/10 text-success border border-emerald-500/20">
                           باقة خاصة
                         </span>
                       )}
                     </div>
                     <p className="text-xs text-muted-foreground">
-                      {e.subject?.name || "—"} • المعلم: {e.teacher?.name || "لم يحدد"}
+                      {e.subject?.name || "…"} • المعلم: {e.teacher?.name || "لم يحدد"}
                     </p>
                     {!isGroup && total > 0 ? (
                       <div className="w-full pt-1 space-y-1">
@@ -442,7 +442,7 @@ const ParentChildDetailPage: React.FC = () => {
                       </div>
                     ) : isGroup ? (
                       <div className="text-[11px] text-muted-foreground flex items-center gap-1.5 pt-0.5">
-                        <Clock className="w-3.5 h-3.5 text-blue-500" />
+                        <Clock className="w-3.5 h-3.5 text-info" />
                         <span>نظام الرسوم: {e.feeType === "PER_SESSION" ? "رسوم لكل حصة" : "اشتراك شهري منتظم"}</span>
                       </div>
                     ) : null}
@@ -450,7 +450,7 @@ const ParentChildDetailPage: React.FC = () => {
 
                   <div className="text-left font-mono">
                     <div className="text-sm font-bold text-foreground">
-                      {price > 0 ? `${price.toLocaleString("ar-EG")} ج.م` : "—"}
+                      {price > 0 ? `${price.toLocaleString("ar-EG")} ج.م` : "…"}
                     </div>
                     <div className="text-[11px] text-muted-foreground">
                       {isGroup ? "رسوم المجموعة" : "سعر الباقة"}
@@ -482,7 +482,7 @@ const ParentChildDetailPage: React.FC = () => {
                     <div className="min-w-0">
                       <p className="text-sm font-semibold text-foreground truncate">{result.examTitle}</p>
                       <p className="text-[11px] text-muted-foreground font-mono mt-0.5">
-                        {result.publishedAt ? new Date(result.publishedAt).toLocaleDateString("ar-EG") : "—"}
+                        {result.publishedAt ? new Date(result.publishedAt).toLocaleDateString("ar-EG") : "…"}
                       </p>
                       {result.notes ? (
                         <p className="text-[11px] text-muted-foreground mt-1">{result.notes}</p>
@@ -490,7 +490,7 @@ const ParentChildDetailPage: React.FC = () => {
                     </div>
                     <div className="text-left shrink-0 font-mono tabular-nums">
                       <div className="text-sm font-bold text-foreground">
-                        {result.score === null || result.score === undefined ? "—" : result.score} / {result.maxScore}
+                        {result.score === null || result.score === undefined ? "…" : result.score} / {result.maxScore}
                       </div>
                       {result.grade ? (
                         <span className="inline-block mt-0.5 px-1.5 py-0.5 rounded bg-primary/10 text-primary text-[10px] font-bold">

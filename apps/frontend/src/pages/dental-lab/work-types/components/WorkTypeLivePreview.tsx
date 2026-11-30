@@ -46,7 +46,7 @@ export function WorkTypeLivePreview({
             <div className="flex items-center justify-between">
               <span className="text-muted-foreground">الخامة:</span>
               <span className="font-medium truncate max-w-[150px]">
-                {modal.defaultMaterial || "—"}
+                {modal.defaultMaterial || "…"}
               </span>
             </div>
             {modal.materialBrand && (

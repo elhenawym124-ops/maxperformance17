@@ -62,7 +62,7 @@ export const MetaTemplateLibraryDialog: React.FC<MetaTemplateLibraryDialogProps>
             <div>
               <DialogTitle className="text-lg">قوالب جاهزة</DialogTitle>
               <DialogDescription>
-                اختر قالباً لبدء الإنشاء. يتم تعبئة الحقول تلقائياً — يمكنك
+                اختر قالباً لبدء الإنشاء. يتم تعبئة الحقول تلقائياً - يمكنك
                 تعديلها قبل الإرسال.
               </DialogDescription>
             </div>

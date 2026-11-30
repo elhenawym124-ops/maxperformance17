@@ -97,11 +97,11 @@ const BroadcastDashboard: React.FC = () => {
       case "draft":
         return "text-muted-foreground border-border/70 bg-muted/40";
       case "scheduled":
-        return "text-blue-600 dark:text-primary border-primary/20 bg-primary/10";
+        return "text-info dark:text-primary border-primary/20 bg-primary/10";
       case "sent":
-        return "text-emerald-600 dark:text-success border-success/20 bg-success/10";
+        return "text-success dark:text-success border-success/20 bg-success/10";
       case "cancelled":
-        return "text-rose-600 dark:text-destructive border-destructive/20 bg-destructive/10";
+        return "text-destructive dark:text-destructive border-destructive/20 bg-destructive/10";
       default:
         return "text-muted-foreground border-border/70 bg-muted/40";
     }

@@ -34,12 +34,12 @@ export const UserChatMessages: React.FC<UserChatMessagesProps> = ({
               className={`max-w-xs lg:max-w-md px-4 py-3 rounded-lg ${
                 message.senderType === "user"
                   ? "bg-blue-600 text-white"
-                  : "bg-gray-100 dark:bg-muted text-foreground dark:text-muted-foreground"
+                  : "bg-muted dark:bg-muted text-foreground dark:text-muted-foreground"
               }`}
             >
               <div className="flex items-center mb-2">
                 {message.senderType === "admin" ? (
-                  <Shield className="w-4 h-4 ms-1 text-blue-600" />
+                  <Shield className="w-4 h-4 ms-1 text-info" />
                 ) : (
                   <User className="w-4 h-4 ms-1" />
                 )}

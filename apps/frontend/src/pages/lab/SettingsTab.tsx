@@ -171,7 +171,7 @@ export default function SettingsTab() {
         ) : sampleTypes.length === 0 ? (
           <div className="p-12 text-center text-muted-foreground/80">
             <FlaskConical className="w-10 h-10 mx-auto mb-3" />
-            {search ? "لا توجد نتائج مطابقة" : "لا توجد أنواع عينات بعد — أضف أول نوع عينة"}
+            {search ? "لا توجد نتائج مطابقة" : "لا توجد أنواع عينات بعد - أضف أول نوع عينة"}
           </div>
         ) : (
           <div className="overflow-x-auto">
@@ -188,7 +188,7 @@ export default function SettingsTab() {
                 {sampleTypes.map(s => (
                   <tr key={s.id} className="border-b dark:border-border last:border-b-0">
                     <td className="py-3 px-4 font-medium">{s.name}</td>
-                    <td className="py-3 px-4">{s.instructions || "—"}</td>
+                    <td className="py-3 px-4">{s.instructions || "…"}</td>
                     <td className="py-3 px-4">
                       {s.isActive ? (
                         <span className="text-xs px-2 py-0.5 rounded-full bg-success text-success dark:bg-success/40 dark:text-success">نشط</span>

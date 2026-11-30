@@ -31,7 +31,7 @@ export const ProfileDocumentsTab: React.FC<ProfileDocumentsTabProps> = ({ employ
                 <div className="min-w-0">
                   <h4 className="truncate text-sm font-medium text-foreground">{doc.title || doc.name}</h4>
                   <p className="mt-1 text-xs text-muted-foreground tabular-nums">
-                    {doc.createdAt ? formatDate(doc.createdAt) : "—"}
+                    {doc.createdAt ? formatDate(doc.createdAt) : "…"}
                   </p>
                 </div>
                 <span className="shrink-0 rounded-lg bg-muted/60 px-2 py-0.5 text-xs text-muted-foreground">

@@ -256,7 +256,7 @@ export const HashtagWizard: React.FC<Pick<CarrierWizardsProps, "formData" | "set
           }}
           placeholder={
             editingCompany?.hasApiCredentials
-              ? "•••••••• (محفوظ مشفر — اتركه فارغاً للإبقاء على الحالي)"
+              ? "•••••••• (محفوظ مشفر - اتركه فارغاً للإبقاء على الحالي)"
               : "مثال: 429010599"
           }
           className="w-full px-3 py-2 text-xs sm:text-sm border border-border rounded-lg bg-white dark:bg-muted text-foreground font-mono focus:ring-2 focus:ring-success"
@@ -308,7 +308,7 @@ export const LgWizard: React.FC<Pick<CarrierWizardsProps, "formData" | "setFormD
     <div className="p-3.5 bg-gradient-to-r from-blue-500/10 to-indigo-500/10 dark:from-blue-500/20 dark:to-indigo-500/20 rounded-xl border border-blue-200 dark:border-blue-800/60 space-y-2">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <span className="font-bold text-sm text-blue-700 dark:text-blue-300">
+          <span className="font-bold text-sm text-info dark:text-blue-300">
             LG Express (Accurate Logistics)
           </span>
           <span className="text-[10px] px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 dark:bg-blue-900/60 dark:text-blue-200 font-bold">
@@ -316,7 +316,7 @@ export const LgWizard: React.FC<Pick<CarrierWizardsProps, "formData" | "setFormD
           </span>
         </div>
         {(formData.username || formData.apiKey) && (
-          <span className="text-xs font-mono font-bold text-blue-700 dark:text-blue-300 bg-blue-100 dark:bg-blue-900/60 px-2.5 py-0.5 rounded-md">
+          <span className="text-xs font-mono font-bold text-info dark:text-blue-300 bg-blue-100 dark:bg-blue-900/60 px-2.5 py-0.5 rounded-md">
             الحساب: {formData.username || formData.apiKey}
           </span>
         )}

@@ -177,7 +177,7 @@ export const AccountingLedgerPage: React.FC = () => {
         <div className="rounded-xl bg-card border border-border/70 shadow-xs overflow-hidden">
           <div className="p-3 bg-muted/20 border-b border-border/60 flex justify-between items-center text-xs">
             <span className="font-bold text-foreground">
-              حركات الحساب: {ledger?.account?.code ? `${ledger.account.code} - ${ledger.account.name}` : (accounts.find((a) => a.id === selectedAccountId)?.name || '—')}
+              حركات الحساب: {ledger?.account?.code ? `${ledger.account.code} - ${ledger.account.name}` : (accounts.find((a) => a.id === selectedAccountId)?.name || '…')}
             </span>
             <span className="text-muted-foreground font-mono">
               عدد الحركات: {movements.length}
@@ -221,10 +221,10 @@ export const AccountingLedgerPage: React.FC = () => {
                       <td className="py-2.5 px-4 max-w-sm truncate text-foreground">{m.narration}</td>
                       <td className="py-2.5 px-4 text-muted-foreground font-mono text-[11px]">{m.sourceType}</td>
                       <td className="py-2.5 px-4 text-left font-mono tabular-nums text-success">
-                        {m.debit > 0 ? formatEGP(m.debit) : '—'}
+                        {m.debit > 0 ? formatEGP(m.debit) : '…'}
                       </td>
                       <td className="py-2.5 px-4 text-left font-mono tabular-nums text-destructive">
-                        {m.credit > 0 ? formatEGP(m.credit) : '—'}
+                        {m.credit > 0 ? formatEGP(m.credit) : '…'}
                       </td>
                       <td className="py-2.5 px-4 text-left font-mono font-bold tabular-nums text-foreground">
                         {formatEGP(m.runningBalance)} ج.م

@@ -46,30 +46,30 @@ export const StatusTemplateSlot: React.FC<StatusTemplateSlotProps> = ({
   const colors = isMeta
     ? {
         border: "border-blue-200 dark:border-blue-800/40",
-        badge: "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400",
+        badge: "bg-blue-100 text-info dark:bg-blue-900/30 dark:text-info",
         bg: "bg-blue-50/40 dark:bg-blue-900/10",
-        accent: "text-blue-600 hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-900/30",
+        accent: "text-info hover:bg-blue-50 dark:text-info dark:hover:bg-blue-900/30",
       }
     : {
         border: "border-emerald-200 dark:border-emerald-800/40",
-        badge: "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400",
+        badge: "bg-emerald-100 text-success dark:bg-emerald-900/30 dark:text-emerald-400",
         bg: "bg-emerald-50/40 dark:bg-emerald-900/10",
-        accent: "text-emerald-600 hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-emerald-900/30",
+        accent: "text-success hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-emerald-900/30",
       };
 
   const statusBadge = isMeta
     ? bound
       ? metaStatus === "APPROVED"
-        ? "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400"
+        ? "bg-green-100 text-success dark:bg-green-900/30 dark:text-green-400"
         : metaStatus === "REJECTED"
-          ? "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400"
-          : "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400"
+          ? "bg-red-100 text-destructive dark:bg-red-900/30 dark:text-destructive"
+          : "bg-amber-100 text-warning dark:bg-amber-900/30 dark:text-amber-400"
       : template
-        ? "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"
-        : "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400"
+        ? "bg-muted text-muted-foreground dark:bg-slate-800 dark:text-muted-foreground"
+        : "bg-amber-100 text-warning dark:bg-amber-900/30 dark:text-amber-400"
     : template
-      ? "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400"
-      : "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400";
+      ? "bg-green-100 text-success dark:bg-green-900/30 dark:text-green-400"
+      : "bg-amber-100 text-warning dark:bg-amber-900/30 dark:text-amber-400";
 
   const statusLabel = isMeta
     ? bound
@@ -108,7 +108,7 @@ export const StatusTemplateSlot: React.FC<StatusTemplateSlotProps> = ({
       </div>
 
       {isMeta && bound && template?.metaTemplateName && (
-        <p className="mt-1.5 truncate font-mono text-[11px] text-blue-700 dark:text-blue-300" dir="ltr">
+        <p className="mt-1.5 truncate font-mono text-[11px] text-info dark:text-blue-300" dir="ltr">
           {template.metaTemplateName}
           {isLegacy ? " (توصيف قديم)" : ""}
         </p>
@@ -129,8 +129,8 @@ export const StatusTemplateSlot: React.FC<StatusTemplateSlotProps> = ({
         ) : (
           <p className="text-xs text-muted-foreground">
             {isMeta
-              ? "لا يوجد قالب ميتا — اضغط «إنشاء قالب ميتا» لتأليف رسالة وإرسالها لميتا للمراجعة، أو «اختيار قالب معتمد» لربط قالب معتمد موجود"
-              : "لا يوجد قالب واتساب عادي — استخدم زر الإنشاء"}
+              ? "لا يوجد قالب ميتا - اضغط «إنشاء قالب ميتا» لتأليف رسالة وإرسالها لميتا للمراجعة، أو «اختيار قالب معتمد» لربط قالب معتمد موجود"
+              : "لا يوجد قالب واتساب عادي - استخدم زر الإنشاء"}
           </p>
         )}
       </div>
@@ -150,7 +150,7 @@ export const StatusTemplateSlot: React.FC<StatusTemplateSlotProps> = ({
             onClick={onSwitch}
             disabled={!status.notifyCustomer}
             title={!status.notifyCustomer ? "فعّل الإشعار أولاً" : ""}
-            className="flex items-center gap-1 rounded-lg bg-card/80 px-2.5 py-1.5 text-[11px] font-medium text-blue-600 transition hover:bg-card dark:text-blue-400 disabled:opacity-50"
+            className="flex items-center gap-1 rounded-lg bg-card/80 px-2.5 py-1.5 text-[11px] font-medium text-info transition hover:bg-card dark:text-info disabled:opacity-50"
           >
             <GlobeAltIcon className="h-3 w-3" />
             {bound ? "تغيير القالب" : "اختيار قالب معتمد"}
@@ -180,7 +180,7 @@ export const StatusTemplateSlot: React.FC<StatusTemplateSlotProps> = ({
         {isMeta && bound && onUnbind && (
           <button
             onClick={onUnbind}
-            className="flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-medium text-red-600 transition hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-900/20"
+            className="flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-medium text-destructive transition hover:bg-red-50 dark:text-destructive dark:hover:bg-red-900/20"
           >
             <XCircleIcon className="h-3 w-3" />
             فك الربط

@@ -26,23 +26,23 @@ function invoiceStatusVisual(
   if (s.includes("paid") && !s.includes("unpaid")) {
     return {
       label: t("dentalPortal.invoices.paidBadge"),
-      pill: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
+      pill: "bg-emerald-500/10 text-success dark:text-emerald-400 border-emerald-500/20",
     };
   }
   if (s.includes("partial")) {
     return {
       label: t("dentalPortal.invoices.partialBadge"),
-      pill: "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20",
+      pill: "bg-amber-500/10 text-warning dark:text-amber-400 border-amber-500/20",
     };
   }
   if (s.includes("unpaid") || s.includes("due") || s.includes("open")) {
     return {
       label: t("dentalPortal.invoices.unpaidBadge"),
-      pill: "bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20",
+      pill: "bg-rose-500/10 text-destructive dark:text-rose-400 border-rose-500/20",
     };
   }
   return {
-    label: status || "—",
+    label: status || "…",
     pill: "bg-muted/60 text-muted-foreground border-border/40",
   };
 }
@@ -97,7 +97,7 @@ const DentalPortalInvoicesPage: React.FC = () => {
 
   if (error) {
     return (
-      <div className="flex min-h-[300px] items-center justify-center rounded-2xl border border-rose-500/30 bg-rose-500/10 p-6 text-center text-xs text-rose-700 dark:text-rose-400">
+      <div className="flex min-h-[300px] items-center justify-center rounded-2xl border border-rose-500/30 bg-rose-500/10 p-6 text-center text-xs text-destructive dark:text-rose-400">
         <AlertCircle size={20} className="mb-2 mx-auto" />
         <p>{error}</p>
       </div>
@@ -146,9 +146,9 @@ const DentalPortalInvoicesPage: React.FC = () => {
         <div className="rounded-2xl border border-border/70 bg-card p-4 shadow-xs">
           <div className="flex items-center justify-between text-muted-foreground">
             <span className="text-xs font-medium">إجمالي المدفوع</span>
-            <CheckCircle2 size={15} className="text-emerald-600 dark:text-emerald-400" />
+            <CheckCircle2 size={15} className="text-success dark:text-emerald-400" />
           </div>
-          <div className="mt-2 font-mono text-xl font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
+          <div className="mt-2 font-mono text-xl font-bold tabular-nums text-success dark:text-emerald-400">
             {formatCurrency(stats.totalPaid)}
           </div>
           <div className="mt-1 font-mono text-[11px] text-muted-foreground">
@@ -159,9 +159,9 @@ const DentalPortalInvoicesPage: React.FC = () => {
         <div className="rounded-2xl border border-border/70 bg-card p-4 shadow-xs">
           <div className="flex items-center justify-between text-muted-foreground">
             <span className="text-xs font-medium">المتبقي المطلوب سداده</span>
-            <Clock size={15} className="text-rose-600 dark:text-rose-400" />
+            <Clock size={15} className="text-destructive dark:text-rose-400" />
           </div>
-          <div className="mt-2 font-mono text-xl font-bold tabular-nums text-rose-600 dark:text-rose-400">
+          <div className="mt-2 font-mono text-xl font-bold tabular-nums text-destructive dark:text-rose-400">
             {formatCurrency(stats.totalRemaining)}
           </div>
           <div className="mt-1 font-mono text-[11px] text-muted-foreground">
@@ -226,10 +226,10 @@ const DentalPortalInvoicesPage: React.FC = () => {
                         <td className="px-4 py-3.5 font-bold tabular-nums text-foreground">
                           {formatCurrency(inv.total)}
                         </td>
-                        <td className="px-4 py-3.5 font-medium tabular-nums text-emerald-600 dark:text-emerald-400">
+                        <td className="px-4 py-3.5 font-medium tabular-nums text-success dark:text-emerald-400">
                           {formatCurrency(inv.paid)}
                         </td>
-                        <td className="px-4 py-3.5 font-medium tabular-nums text-rose-600 dark:text-rose-400">
+                        <td className="px-4 py-3.5 font-medium tabular-nums text-destructive dark:text-rose-400">
                           {formatCurrency(inv.remaining)}
                         </td>
                         <td className="px-4 py-3.5 font-sans">
@@ -253,7 +253,7 @@ const DentalPortalInvoicesPage: React.FC = () => {
                               )}
                             </button>
                           ) : (
-                            <span className="text-[11px] text-muted-foreground/60">—</span>
+                            <span className="text-[11px] text-muted-foreground/60">-</span>
                           )}
                         </td>
                       </tr>
@@ -272,11 +272,11 @@ const DentalPortalInvoicesPage: React.FC = () => {
                                     className="flex items-center justify-between rounded-lg border border-border/40 bg-muted/30 px-3 py-2 text-xs"
                                   >
                                     <div className="flex items-center gap-2 text-foreground font-sans">
-                                      <CheckCircle2 size={13} className="text-emerald-600 dark:text-emerald-400" />
+                                      <CheckCircle2 size={13} className="text-success dark:text-emerald-400" />
                                       <span>طريقة السداد: {p.method || "نقدي"}</span>
                                     </div>
                                     <div className="flex items-center gap-3">
-                                      <span className="font-mono font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
+                                      <span className="font-mono font-bold tabular-nums text-success dark:text-emerald-400">
                                         {formatCurrency(p.amount)}
                                       </span>
                                       <span className="font-mono text-[11px] text-muted-foreground">

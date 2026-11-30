@@ -60,7 +60,7 @@ export const api = (path: string) => {
   return url.toString();
 };
 
-/** Reuse the shared booking endpoints (patients/invoices/price-lists/branches/reports) —
+/** Reuse the shared booking endpoints (patients/invoices/price-lists/branches/reports) -
  *  they are NOT gated by booking-app at the backend, so a radiology-only company can use them. */
 export const bookingApi = (path: string) => {
   const base = buildApiUrl(`booking/${path}`);

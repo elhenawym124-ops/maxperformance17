@@ -148,15 +148,15 @@ export const TemplateSettingsTab: React.FC<TemplateSettingsTabProps> = ({
                 <span
                   className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-medium ${
                     defaultSessionInfo.provider === "META_CLOUD"
-                      ? "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300"
-                      : "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300"
+                      ? "bg-blue-100 text-info dark:bg-blue-900/30 dark:text-blue-300"
+                      : "bg-emerald-100 text-success dark:bg-emerald-900/30 dark:text-emerald-300"
                   }`}
                 >
                   {defaultSessionInfo.provider === "META_CLOUD" ? "Meta Cloud API" : "Baileys"}
                 </span>
                 <span className="text-muted-foreground font-mono">{defaultSessionInfo.name}</span>
                 {defaultSessionInfo.provider === "META_CLOUD" && !Object.values(deliveryPreview).some((item) => item.riskLevel === "none") && (
-                  <span className="text-amber-500 dark:text-amber-400 font-medium">تحقق من حالة كل قالب</span>
+                  <span className="text-warning dark:text-amber-400 font-medium">تحقق من حالة كل قالب</span>
                 )}
               </div>
             )}

@@ -75,7 +75,7 @@ export const ShippingCompanyModal: React.FC<ShippingCompanyModalProps> = ({
           <button
             type="button"
             onClick={() => setShowModal(false)}
-            className="text-gray-400 hover:text-foreground p-1"
+            className="text-muted-foreground hover:text-foreground p-1"
           >
             <XMarkIcon className="h-5 w-5" />
           </button>
@@ -255,9 +255,9 @@ export const ShippingCompanyModal: React.FC<ShippingCompanyModalProps> = ({
                   }}
                   className="w-full px-3 py-2 text-xs border border-border rounded-lg bg-card text-foreground focus:ring-2 focus:ring-primary"
                 >
-                  <option value="ON_ORDER">عند إنشاء الطلب — إنشاء البوليصة فور تسجيل الطلب بالمتجر</option>
-                  <option value="ON_CONFIRM">عند تأكيد الطلب — إنشاء البوليصة بعد مراجعة وتأكيد الطلب</option>
-                  <option value="ON_READY">عند الجاهز للشحن — إنشاء البوليصة بعد اكتمال التجهيز</option>
+                  <option value="ON_ORDER">عند إنشاء الطلب - إنشاء البوليصة فور تسجيل الطلب بالمتجر</option>
+                  <option value="ON_CONFIRM">عند تأكيد الطلب - إنشاء البوليصة بعد مراجعة وتأكيد الطلب</option>
+                  <option value="ON_READY">عند الجاهز للشحن - إنشاء البوليصة بعد اكتمال التجهيز</option>
                 </select>
                 <p className="text-[11px] text-muted-foreground">
                   {formData.shipmentCreateTrigger === 'ON_CONFIRM'

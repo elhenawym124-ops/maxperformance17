@@ -51,43 +51,43 @@ const KIND_META: { [K in MatrixKind]: { label: string; cell: string; dot: string
     label: "غير مسموح",
     cell: "bg-destructive/10 text-destructive border-destructive hover:bg-destructive dark:bg-destructive/40 dark:text-destructive dark:border-destructive/60 dark:hover:bg-destructive/30",
     dot: "bg-destructive",
-    color: "#EF4444",
+    color: "var(--color-destructive)",
   },
   backward: {
     label: "تراجع",
     cell: "bg-warning/10 text-warning border-warning hover:bg-warning dark:bg-warning/40 dark:text-warning dark:border-warning/60 dark:hover:bg-warning/30",
     dot: "bg-warning",
-    color: "#F97316",
+    color: "var(--color-warning)",
   },
   skip: {
     label: "قفزة",
     cell: "bg-warning/10 text-warning border-warning hover:bg-warning dark:bg-warning/40 dark:text-warning dark:border-warning/60 dark:hover:bg-warning/30",
     dot: "bg-warning",
-    color: "#F59E0B",
+    color: "var(--color-warning)",
   },
   forward: {
     label: "تقدم",
     cell: "bg-success/10 text-success border-success hover:bg-success dark:bg-success/40 dark:text-success dark:border-success/60 dark:hover:bg-success/30",
     dot: "bg-success",
-    color: "#10B981",
+    color: "var(--color-success)",
   },
   start: {
     label: "بداية",
     cell: "bg-primary/10 text-primary border-primary hover:bg-primary dark:bg-primary/40 dark:text-primary dark:border-primary/60 dark:hover:bg-primary/30",
     dot: "bg-primary",
-    color: "#3B82F6",
+    color: "var(--color-info)",
   },
   same: {
     label: "ثابت",
     cell: "bg-muted text-foreground border-border hover:bg-muted dark:bg-muted dark:text-muted-foreground dark:border-border dark:hover:bg-muted",
     dot: "bg-muted",
-    color: "#9CA3AF",
+    color: "var(--color-muted-foreground)",
   },
   other: {
     label: "أخرى",
     cell: "bg-muted text-foreground border-border hover:bg-muted dark:bg-muted dark:text-muted-foreground dark:border-border dark:hover:bg-muted",
     dot: "bg-muted",
-    color: "#64748B",
+    color: "var(--color-muted-foreground)",
   },
 };
 
@@ -97,7 +97,7 @@ const modeLabel = (mode: MovementMode): string =>
   mode === "all" ? "جميع الحركات (يدوي + تلقائي)" : mode === "manual" ? "الحركات اليدوية فقط" : "الحركات التلقائية فقط";
 
 const cellTitle = (row: MatrixRow): string =>
-  `${KIND_META[row.kind].label} — الإجمالي: ${formatNumber(row.count)} · يدوي: ${formatNumber(row.manualCount)} · تلقائي: ${formatNumber(row.autoCount)} · الإيراد: ${formatCurrency(row.revenue)}`;
+  `${KIND_META[row.kind].label} - الإجمالي: ${formatNumber(row.count)} · يدوي: ${formatNumber(row.manualCount)} · تلقائي: ${formatNumber(row.autoCount)} · الإيراد: ${formatCurrency(row.revenue)}`;
 
 const chartDataFor = (data: MatrixData) =>
   KIND_ORDER.map((kind) => ({
@@ -209,7 +209,7 @@ export default function StatusMatrixTab({ startDate, endDate, mode, onSwitchToVe
       <div className="flex flex-wrap items-center gap-2 rounded-xl border border-primary/60 dark:border-primary/50 bg-primary/60 dark:bg-primary/20 px-4 py-3 text-xs text-primary dark:text-primary">
         <Info className="h-4 w-4 shrink-0" />
         <span>
-          تعرض المصفوفة الانتقالات من حالة إلى أخرى ({modeLabel(mode)}) — الأخضر تقدم، البرتقالي تراجع، الكهرماني قفزة،
+          تعرض المصفوفة الانتقالات من حالة إلى أخرى ({modeLabel(mode)}) - الأخضر تقدم، البرتقالي تراجع، الكهرماني قفزة،
           الأزرق بداية، الرمادي ثابت، الأحمر انتقال غير مسموح (مخالف لقواعد الحالات).
         </span>
       </div>
@@ -240,7 +240,7 @@ export default function StatusMatrixTab({ startDate, endDate, mode, onSwitchToVe
 
       <MovementCard
         title="مصفوفة الانتقالات"
-        subtitle="عدد الحركات من كل حالة إلى أخرى — الشريط داخل الخلية يقسم اليدوي (أزرق) والتلقائي (بنفسجي)"
+        subtitle="عدد الحركات من كل حالة إلى أخرى - الشريط داخل الخلية يقسم اليدوي (أزرق) والتلقائي (بنفسجي)"
       >
         <div className="overflow-x-auto">
           <table className="w-full min-w-[760px] border-separate border-spacing-1">

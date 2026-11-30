@@ -94,7 +94,7 @@ export function usePreparationTransitions({
       }
 
       // A held-for-problem order (ON_HOLD_PREP) cannot move directly to a
-      // forward preparation stage — it must be released first.
+      // forward preparation stage - it must be released first.
       const forwardStages = new Set([
         "PREPARING",
         "PROCESSING",

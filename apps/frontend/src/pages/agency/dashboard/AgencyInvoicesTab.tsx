@@ -107,10 +107,10 @@ export const AgencyInvoicesTab: React.FC<AgencyInvoicesTabProps> = ({
           </div>
           <div className="p-3 sm:p-3.5 rounded-xl border border-border/60 bg-card/60">
             <p className="text-[11px] sm:text-xs font-bold text-muted-foreground">تم تحصيله</p>
-            <p className="text-lg sm:text-xl font-black mt-0.5 text-emerald-600 font-mono tabular-nums">
+            <p className="text-lg sm:text-xl font-black mt-0.5 text-success font-mono tabular-nums">
               {invoicesData.summary.totalPaid.toLocaleString()} {currency}
             </p>
-            <p className="text-[10px] sm:text-[11px] text-emerald-600 font-bold mt-0.5">
+            <p className="text-[10px] sm:text-[11px] text-success font-bold mt-0.5">
               فواتير مسددة بالكامل
             </p>
           </div>
@@ -118,10 +118,10 @@ export const AgencyInvoicesTab: React.FC<AgencyInvoicesTabProps> = ({
             <p className="text-[11px] sm:text-xs font-bold text-muted-foreground">
               بانتظار التحصيل
             </p>
-            <p className="text-lg sm:text-xl font-black mt-0.5 text-amber-600 font-mono tabular-nums">
+            <p className="text-lg sm:text-xl font-black mt-0.5 text-warning font-mono tabular-nums">
               {invoicesData.summary.totalUnpaid.toLocaleString()} {currency}
             </p>
-            <p className="text-[10px] sm:text-[11px] text-amber-600 font-bold mt-0.5">
+            <p className="text-[10px] sm:text-[11px] text-warning font-bold mt-0.5">
               مبالغ مستحقة لم تسدد
             </p>
           </div>

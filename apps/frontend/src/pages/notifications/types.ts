@@ -108,13 +108,13 @@ export const getTypeBadge = (type: string): TypeBadgeInfo => {
   if (normalized.includes("stoppage") || normalized.includes("order_sync")) {
     return {
       label: "توقف أوردرات",
-      className: "bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/30 font-medium",
+      className: "bg-amber-500/10 text-warning dark:text-amber-400 border-amber-500/30 font-medium",
     };
   }
   if (normalized.includes("ad_campaign") || normalized.includes("ads_stopped")) {
     return {
       label: "توقف إعلانات",
-      className: "bg-rose-500/10 text-rose-700 dark:text-rose-400 border-rose-500/30 font-medium",
+      className: "bg-rose-500/10 text-destructive dark:text-rose-400 border-rose-500/30 font-medium",
     };
   }
   if (normalized.includes("automation")) {
@@ -126,31 +126,31 @@ export const getTypeBadge = (type: string): TypeBadgeInfo => {
   if (normalized.includes("incident") || normalized.includes("disconnect")) {
     return {
       label: "عطل سيستم",
-      className: "bg-rose-500/10 text-rose-700 dark:text-rose-400 border-rose-500/30 font-medium",
+      className: "bg-rose-500/10 text-destructive dark:text-rose-400 border-rose-500/30 font-medium",
     };
   }
   if (normalized.includes("order")) {
     return {
       label: "طلب بيع",
-      className: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/30 font-medium",
+      className: "bg-emerald-500/10 text-success dark:text-emerald-400 border-emerald-500/30 font-medium",
     };
   }
   if (normalized.includes("error")) {
     return {
       label: "خطأ",
-      className: "bg-rose-500/10 text-rose-700 dark:text-rose-400 border-rose-500/30 font-medium",
+      className: "bg-rose-500/10 text-destructive dark:text-rose-400 border-rose-500/30 font-medium",
     };
   }
   if (normalized.includes("warning")) {
     return {
       label: "تحذير",
-      className: "bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/30 font-medium",
+      className: "bg-amber-500/10 text-warning dark:text-amber-400 border-amber-500/30 font-medium",
     };
   }
   if (normalized.includes("success")) {
     return {
       label: "نجاح",
-      className: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/30 font-medium",
+      className: "bg-emerald-500/10 text-success dark:text-emerald-400 border-emerald-500/30 font-medium",
     };
   }
   return {

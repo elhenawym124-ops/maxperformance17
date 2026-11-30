@@ -65,7 +65,7 @@ export const ShippingCompanyDetailHeader: React.FC<ShippingCompanyDetailHeaderPr
           </Link>
           {isBuiltInShippingCompany(company) ? (
             <span className="text-xs text-muted-foreground px-3 py-1.5 rounded-lg bg-muted/40 border border-border/50">
-              شركة مدمجة — استخدم إيقاف العمل
+              شركة مدمجة - استخدم إيقاف العمل
             </span>
           ) : (
             <button

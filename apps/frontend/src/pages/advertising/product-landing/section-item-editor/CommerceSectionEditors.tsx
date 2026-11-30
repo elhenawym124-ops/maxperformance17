@@ -66,7 +66,7 @@ export const FormSectionEditor: React.FC<SingleSectionEditorProps> = ({ content,
             type="text"
             value={content.buttonLabel || ""}
             onChange={(e) => update({ buttonLabel: e.target.value })}
-            placeholder="تأكيد الطلب الآن — دفع عند الاستلام"
+            placeholder="تأكيد الطلب الآن - دفع عند الاستلام"
           />
         </label>
         <label>
@@ -121,7 +121,7 @@ export const FormSectionEditor: React.FC<SingleSectionEditorProps> = ({ content,
             </div>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8, marginTop: 6 }}>
               <div>
-                <span style={{ fontSize: "0.75rem", color: "#64748b" }}>نسبة الخصم %:</span>
+                <span style={{ fontSize: "0.75rem", color: "var(--color-muted-foreground)" }}>نسبة الخصم %:</span>
                 <input
                   type="number"
                   min={0}
@@ -132,7 +132,7 @@ export const FormSectionEditor: React.FC<SingleSectionEditorProps> = ({ content,
                 />
               </div>
               <div>
-                <span style={{ fontSize: "0.75rem", color: "#64748b" }}>شارة العرض:</span>
+                <span style={{ fontSize: "0.75rem", color: "var(--color-muted-foreground)" }}>شارة العرض:</span>
                 <input
                   type="text"
                   value={bundle.badge || ""}
@@ -141,7 +141,7 @@ export const FormSectionEditor: React.FC<SingleSectionEditorProps> = ({ content,
                 />
               </div>
               <div>
-                <span style={{ fontSize: "0.75rem", color: "#64748b" }}>هدية مجانية:</span>
+                <span style={{ fontSize: "0.75rem", color: "var(--color-muted-foreground)" }}>هدية مجانية:</span>
                 <input
                   type="text"
                   value={bundle.freeGift || ""}
@@ -279,7 +279,7 @@ export const FeaturedProductSectionEditor: React.FC<SingleSectionEditorProps> = 
           {bullets.map((bullet, i) => (
             <div key={i} className="eo-sub-card" style={{ padding: "6px 10px" }}>
               <div className="eo-sub-card-row">
-                <span style={{ color: "#10b981", fontWeight: 700 }}>✓</span>
+                <span style={{ color: "var(--color-success)", fontWeight: 700 }}>✓</span>
                 <input
                   type="text"
                   value={bullet}

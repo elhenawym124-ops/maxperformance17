@@ -18,10 +18,10 @@ export const ReportsConcernsCard: React.FC<ReportsConcernsCardProps> = ({ concer
   }
 
   return (
-    <Card className="bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700">
+    <Card className="bg-white dark:bg-gray-800 border-border/70 dark:border-gray-700">
       <CardHeader>
-        <CardTitle className="flex items-center space-x-2 space-x-reverse text-gray-900 dark:text-white">
-          <AlertTriangle className="w-5 h-5 text-red-600 dark:text-red-400" />
+        <CardTitle className="flex items-center space-x-2 space-x-reverse text-foreground dark:text-white">
+          <AlertTriangle className="w-5 h-5 text-destructive dark:text-destructive" />
           <span>المخاوف الرئيسية</span>
         </CardTitle>
       </CardHeader>
@@ -32,8 +32,8 @@ export const ReportsConcernsCard: React.FC<ReportsConcernsCardProps> = ({ concer
               key={index}
               className="flex items-center space-x-2 space-x-reverse"
             >
-              <AlertTriangle className="w-4 h-4 text-red-500 dark:text-red-400 ml-2" />
-              <span className="text-sm text-red-700 dark:text-red-300">
+              <AlertTriangle className="w-4 h-4 text-destructive dark:text-destructive ml-2" />
+              <span className="text-sm text-destructive dark:text-red-300">
                 {concern}
               </span>
             </div>

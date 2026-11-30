@@ -164,8 +164,8 @@ export const handleAttendanceActionError = (
 
   toast.error(
     mode === "checkout"
-      ? "فشل تسجيل الانصراف — السبب:"
-      : "فشل تسجيل الحضور — السبب:",
+      ? "فشل تسجيل الانصراف - السبب:"
+      : "فشل تسجيل الحضور - السبب:",
     {
       description: explicitError,
       duration: 8000,

@@ -13,7 +13,7 @@ interface VisitForm {
 }
 
 const STATUS_STYLES: Record<string, string> = {
-  SCHEDULED: "bg-gray-100 text-foreground dark:bg-muted dark:text-muted-foreground",
+  SCHEDULED: "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground",
   DONE: "bg-green-100 text-success dark:bg-success/40 dark:text-success",
   CANCELLED: "bg-red-100 text-destructive dark:bg-destructive/40 dark:text-destructive",
 };
@@ -28,9 +28,9 @@ const toDatetimeLocal = (iso?: string): string => {
 };
 
 const formatDate = (iso?: string): string => {
-  if (!iso) return "—";
+  if (!iso) return "…";
   const d = new Date(iso);
-  if (isNaN(d.getTime())) return "—";
+  if (isNaN(d.getTime())) return "…";
   return d.toLocaleString("ar-EG", { dateStyle: "medium", timeStyle: "short" });
 };
 
@@ -217,7 +217,7 @@ export default function HomeVisitsTab() {
       ) : visits.length === 0 ? (
         <div className="bg-card rounded-xl border dark:border-border p-12 text-center text-muted-foreground/80">
           <Home className="w-10 h-10 mx-auto mb-3" />
-          {search || status ? "لا توجد نتائج مطابقة" : "لا توجد زيارات منزلية بعد — أضف أول زيارة"}
+          {search || status ? "لا توجد نتائج مطابقة" : "لا توجد زيارات منزلية بعد - أضف أول زيارة"}
         </div>
       ) : (
         <div className="bg-card rounded-xl border dark:border-border overflow-hidden">
@@ -238,8 +238,8 @@ export default function HomeVisitsTab() {
                 {visits.map(v => (
                   <tr key={v.id} className="border-b dark:border-border last:border-b-0">
                     <td className="py-3 px-4 font-medium">{v.patientName}</td>
-                    <td className="py-3 px-4 whitespace-nowrap">{v.phone || "—"}</td>
-                    <td className="py-3 px-4">{v.address || "—"}</td>
+                    <td className="py-3 px-4 whitespace-nowrap">{v.phone || "…"}</td>
+                    <td className="py-3 px-4">{v.address || "…"}</td>
                     <td className="py-3 px-4 whitespace-nowrap">{formatDate(v.visitDate)}</td>
                     <td className="py-3 px-4">
                       <span className={`text-xs px-2 py-0.5 rounded-full ${STATUS_STYLES[v.status] || STATUS_STYLES["SCHEDULED"]}`}>

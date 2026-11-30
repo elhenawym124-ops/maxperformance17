@@ -49,19 +49,19 @@ export const TeamPerformanceCharts: React.FC<TeamPerformanceChartsProps> = ({ so
               <Legend verticalAlign="top" height={36} />
               <Bar
                 dataKey="ordersConfirmed"
-                fill="#10B981"
+                fill="var(--color-success)"
                 name={t("teamPerformance.ordersConfirmed", "طلبات مؤكدة")}
                 radius={[0, 4, 4, 0]}
               />
               <Bar
                 dataKey="ordersCreated"
-                fill="#3B82F6"
+                fill="var(--color-info)"
                 name={t("teamPerformance.ordersCreated", "طلبات منشأة")}
                 radius={[0, 4, 4, 0]}
               />
               <Bar
                 dataKey="ordersAssigned"
-                fill="#F59E0B"
+                fill="var(--color-warning)"
                 name={t("teamPerformance.ordersAssigned", "طلبات مسندة")}
                 radius={[0, 4, 4, 0]}
               />

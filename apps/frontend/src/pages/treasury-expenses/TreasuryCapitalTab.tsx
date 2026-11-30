@@ -198,15 +198,15 @@ export default function TreasuryCapitalTab({
             <span className="text-xs font-medium">السيولة النقدية الحالية</span>
             <Banknote
               className={`w-4 h-4 ${
-                (stats?.totalLiquidCash || 0) < 0 ? "text-red-500" : "text-emerald-600"
+                (stats?.totalLiquidCash || 0) < 0 ? "text-destructive" : "text-success"
               }`}
             />
           </div>
           <div
             className={`text-xl sm:text-2xl font-bold font-mono tabular-nums ${
               (stats?.totalLiquidCash || 0) < 0
-                ? "text-red-600 dark:text-destructive"
-                : "text-emerald-600 dark:text-success"
+                ? "text-destructive dark:text-destructive"
+                : "text-success dark:text-success"
             }`}
           >
             {formatMoney(stats?.totalLiquidCash || 0)}
@@ -376,7 +376,7 @@ export default function TreasuryCapitalTab({
                     <span
                       className={`text-lg font-bold font-mono tabular-nums ${
                         isNegative
-                          ? "text-red-600 dark:text-destructive"
+                          ? "text-destructive dark:text-destructive"
                           : "text-zinc-900 dark:text-muted-foreground"
                       }`}
                     >
@@ -589,7 +589,7 @@ export default function TreasuryCapitalTab({
                                 minute: "2-digit",
                                 second: "2-digit",
                               })
-                            : "—"}
+                            : "…"}
                         </td>
                         <td className="py-3 px-4 font-semibold text-foreground dark:text-muted-foreground">
                           {tx.treasuryAccount?.name || "الخزينة"}
@@ -621,8 +621,8 @@ export default function TreasuryCapitalTab({
                         <td
                           className={`py-3 px-4 text-left font-mono font-bold tabular-nums text-xs ${
                             isPositive
-                              ? "text-emerald-600 dark:text-success"
-                              : "text-red-600 dark:text-destructive"
+                              ? "text-success dark:text-success"
+                              : "text-destructive dark:text-destructive"
                           }`}
                         >
                           {isPositive ? `+${formatMoney(tx.amount)}` : formatMoney(tx.amount)}
@@ -630,7 +630,7 @@ export default function TreasuryCapitalTab({
                         <td
                           className={`py-3 px-4 text-left font-mono font-bold tabular-nums text-xs ${
                             Number(tx.runningBalance) < 0
-                              ? "text-red-600 dark:text-destructive font-extrabold"
+                              ? "text-destructive dark:text-destructive font-extrabold"
                               : "text-zinc-900 dark:text-muted-foreground"
                           }`}
                         >

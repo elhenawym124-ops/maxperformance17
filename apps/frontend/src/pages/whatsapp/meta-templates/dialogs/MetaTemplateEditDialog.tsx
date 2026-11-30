@@ -176,7 +176,7 @@ export const MetaTemplateEditDialog: React.FC<MetaTemplateEditDialogProps> = ({
             {editForm.headerFormat !== "TEXT" &&
               !editForm.headerMediaHandle && (
                 <p className="text-[11px] text-warning dark:text-warning">
-                  ارفع وسيطاً للهيدر — ميتا تتطلب sample media
+                  ارفع وسيطاً للهيدر - ميتا تتطلب sample media
                 </p>
               )}
           </div>
@@ -260,7 +260,7 @@ export const MetaTemplateEditDialog: React.FC<MetaTemplateEditDialogProps> = ({
             <div className="mt-2 space-y-1">
               {editComplianceResults.length === 0 ? (
                 <p className="flex items-center gap-1.5 text-xs text-success dark:text-success">
-                  <CheckCircle className="size-3.5" /> لا توجد مشاكل توافق —
+                  <CheckCircle className="size-3.5" /> لا توجد مشاكل توافق -
                   القالب جاهز للإرسال
                 </p>
               ) : (

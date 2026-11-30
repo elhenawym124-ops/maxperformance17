@@ -107,7 +107,7 @@ export const DeliveryRunWaybillModal: React.FC<DeliveryRunWaybillModalProps> = (
               {/* Parcel Items */}
               <div className="text-xs space-y-1">
                 <div className="font-bold text-[11px] text-muted-foreground">محتويات الشحنة:</div>
-                <div className="bg-slate-50 dark:bg-muted p-2.5 rounded-lg border border-border dark:border-border">
+                <div className="bg-muted/30 dark:bg-muted p-2.5 rounded-lg border border-border dark:border-border">
                   {s.order?.items && s.order.items.length > 0 ? (
                     s.order.items.map((it) => (
                       <div key={it.id} className="flex justify-between py-0.5">

@@ -169,26 +169,26 @@ const ScheduledCampaigns: React.FC = () => {
   const getPriorityColor = (priority: string) => {
     switch (priority) {
       case "high":
-        return "text-red-600 bg-destructive";
+        return "text-destructive bg-destructive";
       case "medium":
-        return "text-yellow-600 bg-warning";
+        return "text-warning bg-warning";
       case "low":
-        return "text-green-600 bg-success";
+        return "text-success bg-success";
       default:
-        return "text-gray-600 bg-muted";
+        return "text-muted-foreground bg-muted";
     }
   };
 
   const getStatusColor = (status: string) => {
     switch (status) {
       case "scheduled":
-        return "text-blue-600 bg-primary";
+        return "text-info bg-primary";
       case "paused":
-        return "text-yellow-600 bg-warning";
+        return "text-warning bg-warning";
       case "cancelled":
-        return "text-red-600 bg-destructive";
+        return "text-destructive bg-destructive";
       default:
-        return "text-gray-600 bg-muted";
+        return "text-muted-foreground bg-muted";
     }
   };
 
@@ -427,7 +427,7 @@ const ScheduledCampaigns: React.FC = () => {
               </h3>
               <button
                 onClick={() => setShowPreview(false)}
-                className="text-gray-400 hover:text-foreground"
+                className="text-muted-foreground hover:text-foreground"
               >
                 <XMarkIcon className="h-6 w-6" />
               </button>

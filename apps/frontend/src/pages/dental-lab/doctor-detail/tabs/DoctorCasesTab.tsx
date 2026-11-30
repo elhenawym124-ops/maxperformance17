@@ -150,9 +150,9 @@ export function DoctorCasesTab({
                           </p>
                         )}
                       </td>
-                      <td className="py-3 px-3.5 font-medium">{c.workTypeName || "—"}</td>
+                      <td className="py-3 px-3.5 font-medium">{c.workTypeName || "…"}</td>
                       <td className="py-3 px-3.5 text-xs text-muted-foreground font-mono">
-                        {c.shade ? <span className="font-semibold">{c.shade}</span> : "—"}
+                        {c.shade ? <span className="font-semibold">{c.shade}</span> : "…"}
                         {c.teeth && <span className="me-1 text-muted-foreground">({c.teeth})</span>}
                       </td>
                       <td className="py-3 px-3.5">

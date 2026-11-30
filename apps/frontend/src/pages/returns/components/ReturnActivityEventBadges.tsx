@@ -19,7 +19,7 @@ export const ReturnActivityEventBadges: React.FC<ReturnActivityEventBadgesProps>
   if (action === 'AUTO_CREATED') {
     return (
       <div className="text-xs text-primary dark:text-primary bg-primary/70 dark:bg-primary/30 p-2.5 rounded-lg border border-primary dark:border-primary/30 flex items-center gap-2">
-        <Bot size={16} className="text-blue-600 dark:text-primary shrink-0" />
+        <Bot size={16} className="text-info dark:text-primary shrink-0" />
         <span>
           {typeof details === 'string' && details.length > 0
             ? details
@@ -57,8 +57,8 @@ export const ReturnActivityEventBadges: React.FC<ReturnActivityEventBadgesProps>
   }
 
   if (action === 'STATUS_CHANGE') {
-    const fromVal = String(detailsObj.from || '—');
-    const toVal = String(detailsObj.to || '—');
+    const fromVal = String(detailsObj.from || '…');
+    const toVal = String(detailsObj.to || '…');
     const reason = detailsObj.reason as string | undefined;
 
     return (
@@ -68,13 +68,13 @@ export const ReturnActivityEventBadges: React.FC<ReturnActivityEventBadgesProps>
           <span className="font-semibold px-2 py-0.5 rounded bg-card border border-warning dark:border-warning text-foreground dark:text-white font-mono">
             {fromVal}
           </span>
-          <ArrowRightLeft size={12} className="text-amber-600 dark:text-warning" />
+          <ArrowRightLeft size={12} className="text-warning dark:text-warning" />
           <span className="font-semibold px-2 py-0.5 rounded bg-warning dark:bg-warning/50 border border-warning dark:border-warning text-warning dark:text-warning font-mono">
             {toVal}
           </span>
         </div>
         {reason && (
-          <p className="text-gray-600 dark:text-muted-foreground text-xs mt-1">السبب: {reason}</p>
+          <p className="text-muted-foreground dark:text-muted-foreground text-xs mt-1">السبب: {reason}</p>
         )}
       </div>
     );
@@ -99,10 +99,10 @@ export const ReturnActivityEventBadges: React.FC<ReturnActivityEventBadgesProps>
                 <span className="text-muted-foreground block text-[11px] mb-0.5">
                   {FIELD_LABELS[field] || field}
                 </span>
-                <span className="text-red-500 line-through me-1 font-mono">
+                <span className="text-destructive line-through me-1 font-mono">
                   {String(change?.from ?? 'فارغ')}
                 </span>
-                <span className="text-emerald-600 font-semibold font-mono">
+                <span className="text-success font-semibold font-mono">
                   {' '}← {String(change?.to ?? 'فارغ')}
                 </span>
               </div>
@@ -124,7 +124,7 @@ export const ReturnActivityEventBadges: React.FC<ReturnActivityEventBadgesProps>
     return (
       <div className="text-xs bg-muted dark:bg-muted p-2.5 rounded-lg border border-border dark:border-border">
         <span className="text-muted-foreground block mb-1">الملاحظة:</span>
-        <p className="text-gray-800 dark:text-muted-foreground font-medium">
+        <p className="text-foreground dark:text-muted-foreground font-medium">
           {noteText || 'تم تحديث الملاحظات الإدارية'}
         </p>
       </div>

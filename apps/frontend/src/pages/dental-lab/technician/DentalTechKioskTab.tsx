@@ -108,7 +108,7 @@ export const DentalTechKioskTab: React.FC<DentalTechKioskTabProps> = ({
                   المرحلة الحالية: <b>{kioskResult.nextStatus || kioskResult.case.status}</b>
                 </p>
                 <p>
-                  الطبيب: <b>{kioskResult.case.doctor?.name || "—"}</b>
+                  الطبيب: <b>{kioskResult.case.doctor?.name || "…"}</b>
                 </p>
               </div>
             )}

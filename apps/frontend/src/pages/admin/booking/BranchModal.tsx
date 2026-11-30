@@ -265,7 +265,7 @@ export default function BranchModal({ branch, onClose, onSave }: Props) {
                   <div key={day} className="flex items-center gap-2 p-2 rounded-xl bg-muted/10 border border-border/50">
                     <span className="w-20 text-xs font-medium text-foreground">{DAY_NAMES[day] || day}</span>
                     <input type="time" className={`${inputCls} flex-1 py-1 font-mono text-xs`} value={form.dayHours[day]?.start || form.workStart} onChange={e => setDayHour(day, "start", e.target.value)} />
-                    <span className="text-muted-foreground text-xs">—</span>
+                    <span className="text-muted-foreground text-xs">-</span>
                     <input type="time" className={`${inputCls} flex-1 py-1 font-mono text-xs`} value={form.dayHours[day]?.end || form.workEnd} onChange={e => setDayHour(day, "end", e.target.value)} />
                   </div>
                 ))}

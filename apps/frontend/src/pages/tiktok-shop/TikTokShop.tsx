@@ -34,7 +34,7 @@ const getErrorMessage = (error: unknown): string => {
 };
 
 const formatDate = (value: string | null): string => {
-  if (!value) return "—";
+  if (!value) return "…";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
   return date.toLocaleString("ar-EG");
@@ -218,7 +218,7 @@ export default function TikTokShop() {
             {account?.connected && (
               <button
                 onClick={handleDisconnect}
-                className="text-xs font-medium text-muted-foreground hover:text-red-500 transition-colors"
+                className="text-xs font-medium text-muted-foreground hover:text-destructive transition-colors"
               >
                 فصل وإعادة التهيئة
               </button>
@@ -234,19 +234,19 @@ export default function TikTokShop() {
               <div className="p-3 bg-muted/10 border border-border/60 rounded-md">
                 <p className="text-[11px] text-muted-foreground">اسم المتجر</p>
                 <p className="text-xs font-semibold text-foreground mt-0.5">
-                  {account.shopName || "—"}
+                  {account.shopName || "…"}
                 </p>
               </div>
               <div className="p-3 bg-muted/10 border border-border/60 rounded-md">
                 <p className="text-[11px] text-muted-foreground">المنطقة الجغرافية</p>
                 <p className="text-xs font-semibold font-mono text-foreground mt-0.5">
-                  {account.region || "—"}
+                  {account.region || "…"}
                 </p>
               </div>
               <div className="p-3 bg-muted/10 border border-border/60 rounded-md">
                 <p className="text-[11px] text-muted-foreground">حالة الاتصال</p>
-                <p className="text-xs font-semibold text-emerald-500 mt-0.5">
-                  {account.status === "connected" ? "متصل ونشط" : account.status || "—"}
+                <p className="text-xs font-semibold text-success mt-0.5">
+                  {account.status === "connected" ? "متصل ونشط" : account.status || "…"}
                 </p>
               </div>
               <div className="p-3 bg-muted/10 border border-border/60 rounded-md">

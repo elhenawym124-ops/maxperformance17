@@ -214,8 +214,8 @@ export default function ExpensesTab({
               <span
                 className={`px-1 py-0.2 rounded font-mono ${
                   stats.monthOverMonthDelta > 0
-                    ? "text-red-600 bg-destructive/10 dark:bg-destructive/40"
-                    : "text-emerald-600 bg-success/10 dark:bg-success/40"
+                    ? "text-destructive bg-destructive/10 dark:bg-destructive/40"
+                    : "text-success bg-success/10 dark:bg-success/40"
                 }`}
               >
                 {stats.monthOverMonthDelta > 0 ? `+${stats.monthOverMonthDelta}%` : `${stats.monthOverMonthDelta}%`}
@@ -256,7 +256,7 @@ export default function ExpensesTab({
           <div className="text-xl sm:text-2xl font-bold font-mono text-foreground dark:text-muted-foreground tabular-nums">
             {stats?.runwayMonths || 0} <span className="text-xs font-normal text-muted-foreground">شهر صمود</span>
           </div>
-          <p className={`text-[11px] mt-1 ${stats && stats.liquidCash < 0 ? "text-red-500 font-medium" : "text-zinc-500"}`}>
+          <p className={`text-[11px] mt-1 ${stats && stats.liquidCash < 0 ? "text-destructive font-medium" : "text-zinc-500"}`}>
             السيولة المتاحة: {formatMoney(stats?.liquidCash || 0)} {stats && stats.liquidCash < 0 ? "(عجز سيولة)" : ""}
           </p>
         </div>
@@ -543,7 +543,7 @@ export default function ExpensesTab({
                       </div>
                     </td>
                     <td className="py-3 px-4 text-foreground dark:text-muted-foreground">
-                      <div>{exp.beneficiary || "—"}</div>
+                      <div>{exp.beneficiary || "…"}</div>
                       {exp.invoiceNumber && (
                         <div className="text-[10px] text-muted-foreground font-mono">فاتورة: #{exp.invoiceNumber}</div>
                       )}
@@ -570,7 +570,7 @@ export default function ExpensesTab({
                       </span>
                     </td>
                     <td className="py-3 px-4 font-mono text-muted-foreground dark:text-muted-foreground text-[11px]">
-                      {exp.paymentDate ? new Date(exp.paymentDate).toLocaleDateString("ar-EG") : "—"}
+                      {exp.paymentDate ? new Date(exp.paymentDate).toLocaleDateString("ar-EG") : "…"}
                     </td>
                     <td className="py-3 px-4 text-left font-mono font-bold text-foreground dark:text-muted-foreground text-sm tabular-nums">
                       {formatMoney(exp.amount)}

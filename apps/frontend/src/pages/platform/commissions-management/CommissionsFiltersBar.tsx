@@ -22,7 +22,7 @@ export const CommissionsFiltersBar: React.FC<CommissionsFiltersBarProps> = ({
       <div className="flex items-center gap-4">
         <FunnelIcon
           className={`h-5 w-5 ${
-            isDark ? "text-gray-400" : "text-gray-500"
+            isDark ? "text-muted-foreground" : "text-muted-foreground"
           }`}
         />
         <select
@@ -34,7 +34,7 @@ export const CommissionsFiltersBar: React.FC<CommissionsFiltersBarProps> = ({
           className={`px-4 py-2 border rounded-lg ${
             isDark
               ? "bg-gray-700 border-gray-600 text-white"
-              : "bg-white border-gray-300 text-gray-900"
+              : "bg-white border-border text-foreground"
           }`}
         >
           <option value="">جميع الحالات</option>
@@ -53,7 +53,7 @@ export const CommissionsFiltersBar: React.FC<CommissionsFiltersBarProps> = ({
           className={`px-4 py-2 border rounded-lg ${
             isDark
               ? "bg-gray-700 border-gray-600 text-white"
-              : "bg-white border-gray-300 text-gray-900"
+              : "bg-white border-border text-foreground"
           }`}
         >
           <option value="">جميع الأنواع</option>

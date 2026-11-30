@@ -37,7 +37,7 @@ export function useCustomerSegmentsController() {
   const [filterRating, setFilterRating] = useState("ALL");
   const [selectedCustomerId, setSelectedCustomerId] = useState<string | null>(null);
 
-  // قائمة تصفح فقط — مش مصدر لأي رقم في الصفحة.
+  // قائمة تصفح فقط - مش مصدر لأي رقم في الصفحة.
   // كل الإحصائيات (total / tierCounts) بتيجي من تجميعات السيرفر في /analytics/customer-quality،
   // فرفع الحد هنا مش بيصلّح أي رقم وبيحمّل آلاف الصفوف على المتصفح بلا داعي.
   const CUSTOMER_LIST_PAGE_SIZE = 200;

@@ -7,7 +7,7 @@ interface AppDetailsPositioningProps {
 }
 
 /**
- * «لمين / بيحل إيه / النتيجة» — the three answers a buyer needs before the
+ * «لمين / بيحل إيه / النتيجة» - the three answers a buyer needs before the
  * feature list. Renders nothing when the row carries no positioning copy.
  */
 export const AppDetailsPositioning: React.FC<AppDetailsPositioningProps> = ({ app }) => {

@@ -266,12 +266,12 @@ const MerchantPortalDashboard: React.FC = () => {
     return (
       <div className={`min-h-screen p-6 ${isDark ? "bg-slate-950" : "bg-stone-50"}`}>
         <div className={`mx-auto max-w-3xl rounded-[2rem] border p-8 text-center ${cardClass}`}>
-          <p className="mb-3 text-sm font-bold text-amber-600">Merchant Portal</p>
+          <p className="mb-3 text-sm font-bold text-warning">Merchant Portal</p>
           <h1 className="text-3xl font-black">غير مسموح بفتح بورتال التاجر</h1>
-          <p className={`mx-auto mt-3 max-w-xl ${isDark ? "text-slate-300" : "text-stone-600"}`}>
+          <p className={`mx-auto mt-3 max-w-xl ${isDark ? "text-muted-foreground" : "text-stone-600"}`}>
             {accessError}
           </p>
-          <p className={`mx-auto mt-2 max-w-xl text-sm ${isDark ? "text-slate-400" : "text-stone-500"}`}>
+          <p className={`mx-auto mt-2 max-w-xl text-sm ${isDark ? "text-muted-foreground" : "text-stone-500"}`}>
             لو أنت مالك الشركة أو مديرها استخدم صفحة إدارة التجار، أما هذا المسار فهو مخصص لحسابات التجار فقط.
           </p>
           <button
@@ -300,7 +300,7 @@ const MerchantPortalDashboard: React.FC = () => {
                 ["طريقة التنفيذ", fulfillmentLabels[profile?.fulfillmentMode || "MERCHANT"] || "التاجر يشحن"],
               ].map(([label, value]) => (
                 <div key={label} className={`rounded-3xl border p-5 ${cardClass}`}>
-                  <p className={`text-sm ${isDark ? "text-slate-400" : "text-stone-500"}`}>{label}</p>
+                  <p className={`text-sm ${isDark ? "text-muted-foreground" : "text-stone-500"}`}>{label}</p>
                   <p className="mt-2 text-3xl font-black">{value}</p>
                 </div>
               ))}
@@ -308,7 +308,7 @@ const MerchantPortalDashboard: React.FC = () => {
 
             <section className={`rounded-[2rem] border p-6 ${cardClass}`}>
               <h2 className="text-2xl font-black">الأدوات الموحدة</h2>
-              <p className={`mt-2 max-w-2xl text-sm ${isDark ? "text-slate-400" : "text-stone-500"}`}>
+              <p className={`mt-2 max-w-2xl text-sm ${isDark ? "text-muted-foreground" : "text-stone-500"}`}>
                 لا توجد شاشة طلبات أو منتجات خاصة بالتاجر هنا. كل التشغيل يتم من نفس أدوات الشركة،
                 والبوابة تبقى لملخص الحساب والمستحقات فقط.
               </p>
@@ -319,7 +319,7 @@ const MerchantPortalDashboard: React.FC = () => {
                     className={`rounded-3xl border p-5 ${isDark ? "border-slate-800 bg-slate-950/50" : "border-stone-200 bg-stone-50"}`}
                   >
                     <p className="font-black">{tool.title}</p>
-                    <p className={`mt-2 text-sm ${isDark ? "text-slate-400" : "text-stone-500"}`}>
+                    <p className={`mt-2 text-sm ${isDark ? "text-muted-foreground" : "text-stone-500"}`}>
                       {tool.body}
                     </p>
                     <Link
@@ -340,7 +340,7 @@ const MerchantPortalDashboard: React.FC = () => {
             <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
               <div>
                 <h2 className="text-2xl font-black">مستحقاتي</h2>
-                <p className={`mt-2 max-w-2xl text-sm ${isDark ? "text-slate-400" : "text-stone-500"}`}>
+                <p className={`mt-2 max-w-2xl text-sm ${isDark ? "text-muted-foreground" : "text-stone-500"}`}>
                   المستحقات هنا مبنية على عمولات التاجر المؤكدة للطلبات التي تم تسليمها فقط. الطلبات المرتجعة
                   أو الملغية لا تدخل في الرصيد القابل للسحب.
                 </p>
@@ -371,7 +371,7 @@ const MerchantPortalDashboard: React.FC = () => {
                 ["تم دفعه", formatMoney(payoutBalances.paidAmount)],
               ].map(([label, value]) => (
                 <div key={label} className={`rounded-3xl border p-5 ${isDark ? "border-slate-800 bg-slate-950/50" : "border-stone-200 bg-stone-50"}`}>
-                  <p className={`text-sm ${isDark ? "text-slate-400" : "text-stone-500"}`}>{label}</p>
+                  <p className={`text-sm ${isDark ? "text-muted-foreground" : "text-stone-500"}`}>{label}</p>
                   <p className="mt-2 text-2xl font-black">{value}</p>
                 </div>
               ))}
@@ -385,7 +385,7 @@ const MerchantPortalDashboard: React.FC = () => {
                 ["قيمة في الشحن", formatMoney(operationTotals.inShippingAmount || 0)],
               ].map(([label, value]) => (
                 <div key={label} className={`rounded-2xl border p-4 ${isDark ? "border-slate-800" : "border-stone-200"}`}>
-                  <p className={`text-xs ${isDark ? "text-slate-400" : "text-stone-500"}`}>{label}</p>
+                  <p className={`text-xs ${isDark ? "text-muted-foreground" : "text-stone-500"}`}>{label}</p>
                   <p className="mt-1 text-lg font-black">{value}</p>
                 </div>
               ))}
@@ -393,7 +393,7 @@ const MerchantPortalDashboard: React.FC = () => {
 
             <div className="mt-6 overflow-x-auto">
               <table className="w-full min-w-[680px] text-right text-sm">
-                <thead className={isDark ? "text-slate-400" : "text-stone-500"}>
+                <thead className={isDark ? "text-muted-foreground" : "text-stone-500"}>
                   <tr>
                     <th className="py-3">طلب السحب</th>
                     <th className="py-3">تاريخ الطلب</th>
@@ -419,22 +419,22 @@ const MerchantPortalDashboard: React.FC = () => {
                 </tbody>
               </table>
               {payoutRows.length === 0 ? (
-                <p className={`py-8 text-center ${isDark ? "text-slate-400" : "text-stone-500"}`}>
+                <p className={`py-8 text-center ${isDark ? "text-muted-foreground" : "text-stone-500"}`}>
                   لا توجد طلبات سحب حتى الآن.
                 </p>
               ) : null}
             </div>
 
-            <div className={`mt-6 rounded-2xl border p-4 text-sm ${isDark ? "border-slate-800 bg-slate-950/50 text-slate-300" : "border-stone-200 bg-stone-50 text-stone-600"}`}>
+            <div className={`mt-6 rounded-2xl border p-4 text-sm ${isDark ? "border-slate-800 bg-slate-950/50 text-muted-foreground" : "border-stone-200 bg-stone-50 text-stone-600"}`}>
               المستحقات هنا هي الجزء المالي فقط. تشغيل الطلبات والمخزون يتم من
               {" "}
-              <Link to="/orders" className="font-bold text-amber-600 hover:text-amber-700">
+              <Link to="/orders" className="font-bold text-warning hover:text-warning">
                 الطلبات
               </Link>
               {" "}
               و
               {" "}
-              <Link to="/inventory" className="font-bold text-amber-600 hover:text-amber-700">
+              <Link to="/inventory" className="font-bold text-warning hover:text-warning">
                 المخزون
               </Link>
               {" "}

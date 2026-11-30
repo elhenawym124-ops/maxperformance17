@@ -30,7 +30,7 @@ export function createDefaultSection(
         type === "TEXT" ? "اكتب تفاصيل ومواصفات المنتج هنا..." : undefined,
       bannerText:
         type === "BANNERS"
-          ? "🔥 عرض خاص لفترة محدودة — خصم 30% + شحن مجاني"
+          ? "🔥 عرض خاص لفترة محدودة - خصم 30% + شحن مجاني"
           : undefined,
       timerEndsMinutes: type === "COUNTDOWN" ? 45 : undefined,
       lowStockCount: type === "COUNTDOWN" ? 14 : undefined,
@@ -229,9 +229,9 @@ export function createDefaultSection(
       youtubeUrl:
         type === "YOUTUBE_VIDEO" ? "https://www.youtube.com/watch?v=dQw4w9WgXcQ" : undefined,
       buyButtonText:
-        type === "BUY_BUTTON" ? "اضغط هنا لطلب المنتج الآن — الدفع عند الاستلام 🚚" : undefined,
+        type === "BUY_BUTTON" ? "اضغط هنا لطلب المنتج الآن - الدفع عند الاستلام 🚚" : undefined,
       text:
-        type === "BUY_BUTTON" ? "اضغط هنا لطلب المنتج الآن — الدفع عند الاستلام 🚚" : undefined,
+        type === "BUY_BUTTON" ? "اضغط هنا لطلب المنتج الآن - الدفع عند الاستلام 🚚" : undefined,
       targetAction:
         type === "BUY_BUTTON" ? "scroll_to_form" : undefined,
       btnColor:

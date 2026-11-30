@@ -124,7 +124,7 @@ export function EducationSectionRow({
         {isCustomized && !tab.locked && (
           <span
             className="w-1.5 h-1.5 rounded-full bg-warning shrink-0"
-            title={isEn ? "Modified label" : "معدّل — استعادة الاسم الأصلي"}
+            title={isEn ? "Modified label" : "معدّل - استعادة الاسم الأصلي"}
             aria-label={isEn ? "Modified label" : "معدّل"}
           />
         )}
@@ -139,7 +139,7 @@ export function EducationSectionRow({
           placeholder={tab.defaultLabelAr}
           title={`${isEn ? "Default" : "الأصل"}: ${tab.defaultLabelAr}`}
           maxLength={60}
-          aria-label={`${currentLabel} — ${isEn ? "Arabic label" : "الاسم بالعربية"}`}
+          aria-label={`${currentLabel} - ${isEn ? "Arabic label" : "الاسم بالعربية"}`}
           className="w-full bg-background border border-input rounded-lg px-2.5 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
         />
         <div className="flex items-center gap-1.5 min-w-0">
@@ -151,7 +151,7 @@ export function EducationSectionRow({
             title={`${isEn ? "Default" : "الأصل"}: ${tab.defaultLabelEn}`}
             maxLength={60}
             dir="ltr"
-            aria-label={`${currentLabel} — ${isEn ? "English label" : "الاسم بالإنجليزية"}`}
+            aria-label={`${currentLabel} - ${isEn ? "English label" : "الاسم بالإنجليزية"}`}
             className={`w-full min-w-0 bg-background border border-input rounded-lg px-2.5 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary ${
               enOpen ? "block" : "hidden sm:block"
             }`}
@@ -160,7 +160,7 @@ export function EducationSectionRow({
             type="button"
             onClick={() => setEnOpen((v) => !v)}
             aria-expanded={enOpen}
-            aria-label={`${currentLabel} — ${isEn ? "Toggle English label" : "إظهار الاسم بالإنجليزية"}`}
+            aria-label={`${currentLabel} - ${isEn ? "Toggle English label" : "إظهار الاسم بالإنجليزية"}`}
             className="sm:hidden shrink-0 px-2 py-1.5 rounded-lg border border-border text-[10px] font-semibold text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
           >
             EN

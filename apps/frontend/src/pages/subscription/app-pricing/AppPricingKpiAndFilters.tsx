@@ -23,12 +23,12 @@ export const AppPricingKpiAndFilters: React.FC<{ c: AppPricingController }> = ({
     <>
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6">
         {kpis.map(({ label, value, suffix, icon: Icon, tone }) => (
-          <Card key={label} className="border border-slate-200/70 dark:border-slate-800 shadow-sm bg-card">
+          <Card key={label} className="border border-border/70/70 dark:border-slate-800 shadow-sm bg-card">
             <CardHeader className="p-3 sm:p-4">
               <CardDescription className="text-muted-foreground text-xs font-bold font-cairo">
                 {label}
               </CardDescription>
-              <CardTitle className="text-2xl sm:text-3xl font-black font-cairo text-slate-800 dark:text-slate-100 flex items-center justify-between mt-1">
+              <CardTitle className="text-2xl sm:text-3xl font-black font-cairo text-foreground dark:text-slate-100 flex items-center justify-between mt-1">
                 {loading ? (
                   <Skeleton className="h-9 w-20" />
                 ) : (
@@ -50,7 +50,7 @@ export const AppPricingKpiAndFilters: React.FC<{ c: AppPricingController }> = ({
         <CardContent className="p-3 sm:p-6">
           <div className="flex flex-col lg:flex-row gap-4 items-center justify-between">
             <div className="relative w-full lg:w-96">
-              <Search className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground dark:text-slate-500" size={18} />
+              <Search className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground dark:text-muted-foreground" size={18} />
               <Input
                 type="text"
                 placeholder={t("subscription.searchPlaceholder") as string}
@@ -94,7 +94,7 @@ export const AppPricingKpiAndFilters: React.FC<{ c: AppPricingController }> = ({
                 </select>
               </div>
 
-              <div className="border border-border/70 rounded-lg p-0.5 flex gap-0.5 bg-slate-100 dark:bg-slate-950 ml-auto lg:ml-0">
+              <div className="border border-border/70 rounded-lg p-0.5 flex gap-0.5 bg-muted dark:bg-slate-950 ml-auto lg:ml-0">
                 <Button variant={c.viewMode === "sheet" ? "default" : "ghost"} size="sm" className="h-8 font-cairo text-xs px-3" onClick={() => c.setViewMode("sheet")}>
                   {t("subscription.sheetView")}
                 </Button>
@@ -122,13 +122,13 @@ export const AppPricingKpiAndFilters: React.FC<{ c: AppPricingController }> = ({
               <span className="text-sm text-muted-foreground font-cairo">
                 {t("subscription.selectedCount", "{{count}} selected", { count: c.selectedIds.size })}
               </span>
-              <Button variant="outline" size="sm" className="h-8 text-xs font-cairo text-emerald-600 border-emerald-200 hover:bg-emerald-50" onClick={() => c.handleBulkToggleActive(true)}>
+              <Button variant="outline" size="sm" className="h-8 text-xs font-cairo text-success border-emerald-200 hover:bg-emerald-50" onClick={() => c.handleBulkToggleActive(true)}>
                 {t("subscription.bulkActivate", "Activate All")}
               </Button>
-              <Button variant="outline" size="sm" className="h-8 text-xs font-cairo text-amber-600 border-amber-200 hover:bg-amber-50" onClick={() => c.handleBulkToggleActive(false)}>
+              <Button variant="outline" size="sm" className="h-8 text-xs font-cairo text-warning border-amber-200 hover:bg-amber-50" onClick={() => c.handleBulkToggleActive(false)}>
                 {t("subscription.bulkDeactivate", "Deactivate All")}
               </Button>
-              <Button variant="outline" size="sm" className="h-8 text-xs font-cairo text-red-600 border-red-200 hover:bg-red-50" onClick={c.handleBulkDelete}>
+              <Button variant="outline" size="sm" className="h-8 text-xs font-cairo text-destructive border-red-200 hover:bg-red-50" onClick={c.handleBulkDelete}>
                 {t("subscription.bulkDelete", "Delete Selected")}
               </Button>
             </div>

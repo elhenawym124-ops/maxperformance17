@@ -129,7 +129,7 @@ export const CustomerListMembersDrawer: React.FC<CustomerListMembersDrawerProps>
                         </div>
                       </TableCell>
                       <TableCell dir="ltr" className="text-sm tabular-nums font-mono">
-                        {m.phone || "—"}
+                        {m.phone || "…"}
                       </TableCell>
                       <TableCell dir="ltr" className="text-sm font-medium tabular-nums font-mono">
                         {(m.totalSpent ?? 0).toLocaleString("ar-EG")}

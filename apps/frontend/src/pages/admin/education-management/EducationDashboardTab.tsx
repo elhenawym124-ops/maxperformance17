@@ -85,9 +85,9 @@ export interface EducationDashboardTabProps {
 
 // Safe Date Formatter helper
 const formatSafeDateTime = (dateStr?: string | null, isEn = false) => {
-  if (!dateStr) return { date: "—", time: "—" };
+  if (!dateStr) return { date: "…", time: "…" };
   const d = new Date(dateStr);
-  if (isNaN(d.getTime())) return { date: dateStr, time: "—" };
+  if (isNaN(d.getTime())) return { date: dateStr, time: "…" };
   return {
     date: d.toLocaleDateString(isEn ? "en-US" : "ar-EG"),
     time: d.toLocaleTimeString(isEn ? "en-US" : "ar-EG", {
@@ -756,7 +756,7 @@ export const EducationDashboardTab: React.FC<EducationDashboardTabProps> = ({
                           </button>
                         ) : (
                           <span className="font-semibold text-xs text-foreground">
-                            —
+                            -
                           </span>
                         )}
 
@@ -876,7 +876,7 @@ export const EducationDashboardTab: React.FC<EducationDashboardTabProps> = ({
               </div>
             </div>
 
-            {/* «الجدول الكامل» link removed — duplicates the action-bar «جدول المدرسين» button (same /teacher-schedule destination) */}
+            {/* «الجدول الكامل» link removed - duplicates the action-bar «جدول المدرسين» button (same /teacher-schedule destination) */}
           </div>
 
           {/* Search instructors */}
@@ -1069,7 +1069,7 @@ export const EducationDashboardTab: React.FC<EducationDashboardTabProps> = ({
               </div>
             </div>
           )}
-          {/* «الجدول الكامل» button removed — duplicates the «الطلاب» tab in the tab bar above */}
+          {/* «الجدول الكامل» button removed - duplicates the «الطلاب» tab in the tab bar above */}
         </div>
 
         {/* Students Grid */}

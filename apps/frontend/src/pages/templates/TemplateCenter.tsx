@@ -157,7 +157,7 @@ export default function TemplateCenter({ config }: { config: TemplateScopeConfig
           className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800 dark:border-red-800/40 dark:bg-red-900/20 dark:text-red-300"
           role="alert"
         >
-          <span>فشل تحميل البيانات — اتأكد من الاتصال وحاول تاني.</span>
+          <span>فشل تحميل البيانات - اتأكد من الاتصال وحاول تاني.</span>
           <button
             type="button"
             onClick={() => d.fetchData()}

@@ -24,7 +24,7 @@ interface ClientSettlement {
 }
 
 const STATUS_MAP: Record<string, { label: string; badge: string }> = {
-  DRAFT: { label: 'مسودة', badge: 'bg-gray-100 text-foreground border-border' },
+  DRAFT: { label: 'مسودة', badge: 'bg-muted text-foreground border-border' },
   ISSUED: { label: 'تم الإصدار', badge: 'bg-blue-50 text-primary border-primary' },
   APPROVED: { label: 'معتمد', badge: 'bg-emerald-50 text-success border-success' },
   PAID: { label: 'تم التوريد والصرف', badge: 'bg-teal-50 text-success border-success' },
@@ -104,25 +104,25 @@ export const ClientSettlementsPage: React.FC = () => {
       {/* Metrics */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
         <div className="bg-white p-3 rounded-lg border border-border">
-          <span className="text-gray-500 block text-[11px]">عدد الكشوف</span>
+          <span className="text-muted-foreground block text-[11px]">عدد الكشوف</span>
           <span className="text-base font-bold text-foreground tabular-nums">
             {settlements.length}
           </span>
         </div>
         <div className="bg-white p-3 rounded-lg border border-border">
-          <span className="text-gray-500 block text-[11px]">إجمالي COD المحصّل</span>
+          <span className="text-muted-foreground block text-[11px]">إجمالي COD المحصّل</span>
           <span className="text-base font-bold text-foreground tabular-nums">
             {formatEgp(totalGross)}
           </span>
         </div>
         <div className="bg-white p-3 rounded-lg border border-border">
-          <span className="text-gray-500 block text-[11px]">رسوم الشحن والمرتجعات</span>
+          <span className="text-muted-foreground block text-[11px]">رسوم الشحن والمرتجعات</span>
           <span className="text-base font-bold text-destructive tabular-nums">
             -{formatEgp(totalGross - totalNet)}
           </span>
         </div>
         <div className="bg-emerald-50 p-3 rounded-lg border border-success">
-          <span className="text-emerald-700 font-medium block text-[11px]">صافي التوريدات</span>
+          <span className="text-success font-medium block text-[11px]">صافي التوريدات</span>
           <span className="text-base font-bold text-success tabular-nums">
             {formatEgp(totalNet)}
           </span>
@@ -146,7 +146,7 @@ export const ClientSettlementsPage: React.FC = () => {
       {/* Table */}
       <div className="bg-white border border-border rounded-lg overflow-hidden shadow-sm">
         <table className="w-full text-right text-xs">
-          <thead className="bg-gray-50 text-muted-foreground border-b border-border">
+          <thead className="bg-muted/30 text-muted-foreground border-b border-border">
             <tr>
               <th className="p-3">رقم الكشف</th>
               <th className="p-3">دورة الكشف</th>
@@ -180,7 +180,7 @@ export const ClientSettlementsPage: React.FC = () => {
                   Number(item.returnFeesTotal || 0);
 
                 return (
-                  <tr key={item.id} className="hover:bg-gray-50 transition-colors">
+                  <tr key={item.id} className="hover:bg-muted/30 transition-colors">
                     <td className="p-3 font-mono font-medium text-primary">
                       {item.settlementNumber}
                     </td>

@@ -142,7 +142,7 @@ export default function ReferringPhysiciansTab() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             {commissions.map(c => (
               <div key={c.physicianId} className="flex justify-between items-center border dark:border-border rounded-lg px-3 py-2 text-sm">
-                <span className="font-medium">{c.name || "—"}</span>
+                <span className="font-medium">{c.name || "…"}</span>
                 <span className="text-success font-bold">{Number(c.commission).toFixed(0)} {t("radiology.currency")}</span>
               </div>
             ))}
@@ -170,9 +170,9 @@ export default function ReferringPhysiciansTab() {
                 {items.map(p => (
                   <tr key={p.id} className="border-b dark:border-border hover:bg-muted/50 text-sm">
                     <td className="py-3 px-4 font-medium">{p.name}</td>
-                    <td className="py-3 px-4 text-muted-foreground">{p.specialty || "—"}</td>
-                    <td className="py-3 px-4" dir="ltr">{p.phone || "—"}</td>
-                    <td className="py-3 px-4">{p.marketingRepName || "—"}</td>
+                    <td className="py-3 px-4 text-muted-foreground">{p.specialty || "…"}</td>
+                    <td className="py-3 px-4" dir="ltr">{p.phone || "…"}</td>
+                    <td className="py-3 px-4">{p.marketingRepName || "…"}</td>
                     <td className="py-3 px-4">{t(COMMISSION_LABEL[p.commissionType] || p.commissionType)}{p.commissionType === "PERCENTAGE" ? ` ${p.commissionValue}%` : p.commissionType === "FIXED" ? ` ${p.commissionValue} ${t("radiology.currency")}` : ""}</td>
                     <td className="py-3 px-4">
                       <div className="flex items-center gap-1.5">
@@ -267,7 +267,7 @@ export default function ReferringPhysiciansTab() {
                     {results.items.map(i => (
                       <tr key={i.id} className="border-b dark:border-border">
                         <td className="py-2 px-2 font-medium">{i.patientName}</td>
-                        <td className="py-2 px-2">{i.examTypeName || i.modality || "—"}</td>
+                        <td className="py-2 px-2">{i.examTypeName || i.modality || "…"}</td>
                         <td className="py-2 px-2 whitespace-nowrap">{new Date(i.createdAt).toLocaleDateString("ar-EG")}</td>
                         <td className="py-2 px-2">
                           <span className={`inline-block px-2 py-0.5 rounded text-xs ${RadiologyStatusMap[i.status]?.color || "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground"}`}>

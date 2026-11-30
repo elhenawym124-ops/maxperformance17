@@ -10,7 +10,7 @@ interface HistoryState<T> {
 
 /**
  * Undo/redo history for the landing editor. Drop-in for useState when all
- * writers use the functional form — updateEditor accepts either an updater
+ * writers use the functional form - updateEditor accepts either an updater
  * function or a plain value. resetEditor replaces the state without polluting
  * history (used when switching between landing pages).
  */

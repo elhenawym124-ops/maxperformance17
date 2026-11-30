@@ -37,7 +37,7 @@ const NotificationSettings: React.FC = () => {
   if (loading) {
     return (
       <div className="flex h-64 items-center justify-center">
-        <div className="flex items-center gap-3 text-sm text-gray-500 dark:text-gray-300">
+        <div className="flex items-center gap-3 text-sm text-muted-foreground dark:text-gray-300">
           <ArrowPathIcon className="h-5 w-5 animate-spin" />
           جاري تحميل إعدادات الإشعارات...
         </div>
@@ -49,13 +49,13 @@ const NotificationSettings: React.FC = () => {
     return (
       <div className="rounded-2xl border border-red-100 bg-white p-6 shadow-sm dark:border-red-900/30 dark:bg-gray-900">
         <div className="flex items-start gap-3">
-          <ExclamationTriangleIcon className="mt-0.5 h-6 w-6 text-red-500" />
+          <ExclamationTriangleIcon className="mt-0.5 h-6 w-6 text-destructive" />
           <div className="space-y-3">
             <div>
-              <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
+              <h2 className="text-lg font-semibold text-foreground dark:text-white">
                 تعذر تحميل الصفحة
               </h2>
-              <p className="mt-1 text-sm text-gray-600 dark:text-gray-300">
+              <p className="mt-1 text-sm text-muted-foreground dark:text-gray-300">
                 {loadError || "لا يمكن عرض إعدادات الإشعارات الآن."}
               </p>
             </div>

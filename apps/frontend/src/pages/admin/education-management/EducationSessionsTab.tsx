@@ -328,7 +328,7 @@ export const EducationSessionsTab: React.FC<EducationSessionsTabProps> = ({
                       <span>
                         {s.student
                           ? `${s.student.firstName} ${s.student.lastName || ""}`
-                          : "—"}
+                          : "…"}
                       </span>
                       {s.student?.code && (
                         <span className="font-mono text-[10px] text-primary bg-primary/10 px-1 py-0.5 rounded border border-primary/20 shrink-0" dir="ltr">
@@ -541,7 +541,7 @@ export const EducationSessionsTab: React.FC<EducationSessionsTabProps> = ({
                           <span>
                             {s.student
                               ? `${s.student.firstName} ${s.student.lastName || ""}`
-                              : "—"}
+                              : "…"}
                           </span>
                           {s.student?.code && (
                             <span className="font-mono text-[10px] text-primary bg-primary/10 px-1 py-0.5 rounded border border-primary/20" dir="ltr">
@@ -558,10 +558,10 @@ export const EducationSessionsTab: React.FC<EducationSessionsTabProps> = ({
                     </div>
                   </td>
                   <td className={CELL_CLS + " text-muted-foreground"}>
-                    {s.teacher?.name || "—"}
+                    {s.teacher?.name || "…"}
                   </td>
                   <td className={CELL_CLS + " text-muted-foreground"}>
-                    {s.subject?.name || "—"}
+                    {s.subject?.name || "…"}
                   </td>
                   <td className={CELL_CLS + " font-mono text-muted-foreground"}>
                     {new Date(s.scheduledAt).toLocaleDateString(isEn ? "en-US" : "ar-EG")}{" "}

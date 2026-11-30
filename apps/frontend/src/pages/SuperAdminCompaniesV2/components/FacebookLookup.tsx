@@ -117,7 +117,7 @@ export function FacebookLookup({
                         <div className="space-y-2">
                           <div className="flex flex-wrap items-center gap-2">
                             <h3 className="text-sm font-bold text-foreground">{page.pageName}</h3>
-                            <Badge variant="outline" className={cn("rounded-full px-2.5 py-1 text-[13px] font-bold", page.isRegistered ? "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800/70 dark:bg-emerald-950/40 dark:text-emerald-300" : "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-800/70 dark:bg-amber-950/40 dark:text-amber-300")}>
+                            <Badge variant="outline" className={cn("rounded-full px-2.5 py-1 text-[13px] font-bold", page.isRegistered ? "border-emerald-200 bg-emerald-50 text-success dark:border-emerald-800/70 dark:bg-emerald-950/40 dark:text-emerald-300" : "border-amber-200 bg-amber-50 text-warning dark:border-amber-800/70 dark:bg-amber-950/40 dark:text-amber-300")}>
                               {page.isRegistered ? "مسجلة" : "غير مسجلة"}
                             </Badge>
                           </div>

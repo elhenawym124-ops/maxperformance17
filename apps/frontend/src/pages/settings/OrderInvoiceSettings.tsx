@@ -145,8 +145,8 @@ const OrderInvoiceSettings: React.FC<{ isEmbedded?: boolean }> = ({
                   className={cn(
                     "group min-h-[74px] w-full rounded-xl border px-4 py-3 text-right text-sm font-semibold transition-colors",
                     isActive
-                      ? "!border-slate-900 !bg-slate-900 !text-white shadow-sm dark:!border-slate-100 dark:!bg-slate-100 dark:!text-slate-900"
-                      : "!border-transparent !bg-slate-50/65 !text-slate-500 hover:!border-slate-200 hover:!bg-slate-50 dark:!bg-slate-900/60 dark:!text-muted-foreground"
+                      ? "!border-slate-900 !bg-slate-900 !text-white shadow-sm dark:!border-border/60 dark:!bg-muted dark:!text-foreground"
+                      : "!border-transparent !bg-muted/30/65 !text-muted-foreground hover:!border-border/70 hover:!bg-muted/30 dark:!bg-slate-900/60 dark:!text-muted-foreground"
                   )}
                 >
                   <div className="flex w-full items-start gap-3">

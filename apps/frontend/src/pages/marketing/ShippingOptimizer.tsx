@@ -113,13 +113,13 @@ export default function ShippingOptimizer() {
   const telemetryItems: TelemetryItem[] = [
     {
       label: T("verdict"),
-      value: best ? `${T("courier")} ${best.name}` : "—",
+      value: best ? `${T("courier")} ${best.name}` : "…",
       sub: best ? `${best.deliveryRate}% delivery` : undefined,
       color: "emerald",
     },
     {
       label: T("totalPerMonth"),
-      value: best ? fmtCurr(Math.round(best.total)) : "—",
+      value: best ? fmtCurr(Math.round(best.total)) : "…",
       sub: best ? `${fmtCurr(Math.round(best.costPerDelivered))} / order` : undefined,
       color: "primary",
     },

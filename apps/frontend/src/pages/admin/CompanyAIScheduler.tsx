@@ -67,12 +67,12 @@ export default function CompanyAIScheduler() {
   const normalizeJob = (job: any): ScheduledJob => ({
     id: String(job.id),
     naturalInput: String(job.description || job.naturalInput || job.parsedDescription || ""),
-    cronExpression: String(job.cronExpression || job.cron || "—"),
+    cronExpression: String(job.cronExpression || job.cron || "…"),
     taskType: String(job.taskType || "GENERAL"),
     enabled: job.status !== "CANCELLED",
     lastRun: job.lastRun || null,
     lastStatus: job.lastStatus || null,
-    nextRun: job.nextRun || "—",
+    nextRun: job.nextRun || "…",
     runCount: Number(job.runCount || 0),
   });
 
@@ -145,7 +145,7 @@ export default function CompanyAIScheduler() {
       setJobs((prev) =>
         removeFromList
           ? prev.filter((job) => job.id !== id)
-          : prev.map((job) => (job.id === id ? { ...job, enabled: false, nextRun: "—" } : job))
+          : prev.map((job) => (job.id === id ? { ...job, enabled: false, nextRun: "…" } : job))
       );
       setSuccess(removeFromList ? "تم حذف المهمة المجدولة بنجاح." : "تم تعطيل المهمة المجدولة.");
     } catch (err) {
@@ -319,7 +319,7 @@ export default function CompanyAIScheduler() {
                     <Badge variant="outline" className="font-mono text-xs">{job.cronExpression}</Badge>
                   </TableCell>
                   <TableCell className="text-sm" style={{ fontFamily: "Cairo, sans-serif" }}>
-                    {job.lastRun ? new Date(job.lastRun).toLocaleString("ar-EG") : "—"}
+                    {job.lastRun ? new Date(job.lastRun).toLocaleString("ar-EG") : "…"}
                   </TableCell>
                   <TableCell>
                     {job.lastStatus === "SUCCESS" && (
@@ -335,11 +335,11 @@ export default function CompanyAIScheduler() {
                       </Badge>
                     )}
                     {!job.lastStatus && (
-                      <span className="text-xs text-muted-foreground/50">—</span>
+                      <span className="text-xs text-muted-foreground/50">-</span>
                     )}
                   </TableCell>
                   <TableCell className="text-sm" style={{ fontFamily: "Cairo, sans-serif" }}>
-                    {job.nextRun !== "—" && job.nextRun !== "قريباً"
+                    {job.nextRun !== "…" && job.nextRun !== "قريباً"
                       ? new Date(job.nextRun).toLocaleString("ar-EG")
                       : job.nextRun}
                   </TableCell>

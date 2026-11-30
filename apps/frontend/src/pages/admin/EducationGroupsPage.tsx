@@ -610,7 +610,7 @@ export default function EducationGroupsPage({
         const data = await res.json();
         if (!cancelled && data.success) setCollectionBoard(data.data);
       } catch {
-        /* لوحة تحسينية — تتجاهل الفشل بدون تعطيل الصفحة */
+        /* لوحة تحسينية - تتجاهل الفشل بدون تعطيل الصفحة */
       } finally {
         if (!cancelled) setBoardLoading(false);
       }
@@ -669,8 +669,8 @@ export default function EducationGroupsPage({
         if (failures.length) {
           toast.error(
             isEn
-              ? `${failures.length} reminder(s) failed — ${failures[0].reason}`
-              : `${failures.length} تذكير فشل — ${failures[0].reason}`
+              ? `${failures.length} reminder(s) failed - ${failures[0].reason}`
+              : `${failures.length} تذكير فشل - ${failures[0].reason}`
           );
         }
         const noPhone = Number(data.data?.skippedNoPhone || 0);
@@ -717,8 +717,8 @@ export default function EducationGroupsPage({
         const amount = Number(data.data?.amount || 0);
         toast.success(
           isEn
-            ? `Collected ${data.data?.collected || 0} payment(s) — ${amount.toLocaleString()} EGP`
-            : `تم تحصيل ${data.data?.collected || 0} دفعة — ${amount.toLocaleString()} ج.م`
+            ? `Collected ${data.data?.collected || 0} payment(s) - ${amount.toLocaleString()} EGP`
+            : `تم تحصيل ${data.data?.collected || 0} دفعة - ${amount.toLocaleString()} ج.م`
         );
         if (data.data?.failed?.length) {
           toast.error(
@@ -1469,9 +1469,9 @@ export default function EducationGroupsPage({
                   <tr key={g.id} className="hover:bg-muted/30 transition-colors">
                     <td className="py-3 px-4">
                       <div className="font-bold text-foreground">{g.name}</div>
-                      <div className="text-[11px] text-muted-foreground font-mono">{g.code || "—"}</div>
+                      <div className="text-[11px] text-muted-foreground font-mono">{g.code || "…"}</div>
                     </td>
-                    {enableSubjects && <td className="py-3 px-4 font-medium text-foreground">{g.subjectName || "—"}</td>}
+                    {enableSubjects && <td className="py-3 px-4 font-medium text-foreground">{g.subjectName || "…"}</td>}
                     <td className="py-3 px-4 text-muted-foreground">{g.teacherName || (isEn ? "Unassigned" : "غير معين")}</td>
                     <td className="py-3 px-4">
                       {g.scheduleSlots && g.scheduleSlots.length > 0 ? (
@@ -1492,7 +1492,7 @@ export default function EducationGroupsPage({
                           <div className="text-foreground">
                             {Array.isArray(g.scheduleDays)
                               ? g.scheduleDays.map((d) => weekDays.find((wd) => wd.id === d)?.label || d).join(" • ")
-                              : "—"}
+                              : "…"}
                           </div>
                           <div className="text-[11px] text-muted-foreground font-mono" dir="ltr">
                             {g.startTime} - {g.endTime}
@@ -1585,7 +1585,7 @@ export default function EducationGroupsPage({
                     {t("education.groups.instructor", isEn ? "Instructor" : "المعلم")}: <strong>{activeGroup.teacherName || (isEn ? "Unassigned" : "غير معين")}</strong> • {t("education.groups.schedule", isEn ? "Schedule" : "المواعيد")}:{" "}
                     {Array.isArray(activeGroup.scheduleDays)
                       ? activeGroup.scheduleDays.map((d) => weekDays.find((wd) => wd.id === d)?.label || d).join(" • ")
-                      : "—"}{" "}
+                      : "…"}{" "}
                     ({activeGroup.startTime} - {activeGroup.endTime})
                   </p>
                 </div>
@@ -1908,7 +1908,7 @@ export default function EducationGroupsPage({
                               <span className="font-mono text-[11px] text-muted-foreground">
                                 {(() => {
                                   const d = new Date(session.sessionDate);
-                                  return isNaN(d.getTime()) ? (session.sessionDate || "—") : d.toLocaleDateString(isEn ? "en-US" : "ar-EG");
+                                  return isNaN(d.getTime()) ? (session.sessionDate || "…") : d.toLocaleDateString(isEn ? "en-US" : "ar-EG");
                                 })()}
                               </span>
                             </div>
@@ -2236,7 +2236,7 @@ export default function EducationGroupsPage({
                       .map((c) => (
                         <option key={c.id} value={c.id}>
                           {c.name}
-                          {c.capacity ? ` — ${c.capacity} ${isEn ? "seats" : "مقعد"}` : ""}
+                          {c.capacity ? ` - ${c.capacity} ${isEn ? "seats" : "مقعد"}` : ""}
                         </option>
                       ))}
                   </select>

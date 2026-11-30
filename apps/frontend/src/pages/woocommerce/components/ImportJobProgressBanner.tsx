@@ -34,17 +34,17 @@ export const ImportJobProgressBanner: React.FC<ImportJobProgressBannerProps> = (
             </div>
           )}
           {activeJob.status === "paused" && (
-            <div className="p-1.5 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
+            <div className="p-1.5 rounded-lg bg-amber-500/10 text-warning dark:text-amber-400 border border-amber-500/20">
               <Pause className="h-4 w-4" />
             </div>
           )}
           {activeJob.status === "failed" && (
-            <div className="p-1.5 rounded-lg bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20">
+            <div className="p-1.5 rounded-lg bg-rose-500/10 text-destructive dark:text-rose-400 border border-rose-500/20">
               <XCircle className="h-4 w-4" />
             </div>
           )}
           {activeJob.status === "completed" && (
-            <div className="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+            <div className="p-1.5 rounded-lg bg-emerald-500/10 text-success dark:text-emerald-400 border border-emerald-500/20">
               <CheckCircle2 className="h-4 w-4" />
             </div>
           )}
@@ -61,7 +61,7 @@ export const ImportJobProgressBanner: React.FC<ImportJobProgressBannerProps> = (
             <button
               type="button"
               onClick={pauseBackendImport}
-              className="p-1.5 hover:bg-muted rounded-lg text-amber-600 dark:text-amber-400 transition-colors"
+              className="p-1.5 hover:bg-muted rounded-lg text-warning dark:text-amber-400 transition-colors"
               title="إيقاف مؤقت"
             >
               <Pause className="h-4 w-4" />
@@ -71,7 +71,7 @@ export const ImportJobProgressBanner: React.FC<ImportJobProgressBannerProps> = (
             <button
               type="button"
               onClick={resumeBackendImport}
-              className="p-1.5 hover:bg-muted rounded-lg text-emerald-600 dark:text-emerald-400 transition-colors"
+              className="p-1.5 hover:bg-muted rounded-lg text-success dark:text-emerald-400 transition-colors"
               title="استئناف"
             >
               <Play className="h-4 w-4" />
@@ -81,7 +81,7 @@ export const ImportJobProgressBanner: React.FC<ImportJobProgressBannerProps> = (
             <button
               type="button"
               onClick={cancelBackendImport}
-              className="p-1.5 hover:bg-muted rounded-lg text-rose-600 dark:text-rose-400 transition-colors"
+              className="p-1.5 hover:bg-muted rounded-lg text-destructive dark:text-rose-400 transition-colors"
               title="إلغاء الأمر"
             >
               <Square className="h-4 w-4" />
@@ -115,7 +115,7 @@ export const ImportJobProgressBanner: React.FC<ImportJobProgressBannerProps> = (
         </span>
         <div className="flex items-center gap-3 flex-wrap">
           {activeJob.progress.imported > 0 && (
-            <span className="text-emerald-600 dark:text-emerald-400">
+            <span className="text-success dark:text-emerald-400">
               تم استيراد: {activeJob.progress.imported}
             </span>
           )}
@@ -125,7 +125,7 @@ export const ImportJobProgressBanner: React.FC<ImportJobProgressBannerProps> = (
             </span>
           )}
           {activeJob.progress.failed > 0 && (
-            <span className="text-rose-600 dark:text-rose-400">
+            <span className="text-destructive dark:text-rose-400">
               فشل: {activeJob.progress.failed}
             </span>
           )}
@@ -138,7 +138,7 @@ export const ImportJobProgressBanner: React.FC<ImportJobProgressBannerProps> = (
       </div>
 
       {activeJob.progress.error && (
-        <div className="mt-2 p-2.5 bg-rose-500/10 text-rose-600 dark:text-rose-400 rounded-lg text-xs border border-rose-500/20 flex items-center gap-2">
+        <div className="mt-2 p-2.5 bg-rose-500/10 text-destructive dark:text-rose-400 rounded-lg text-xs border border-rose-500/20 flex items-center gap-2">
           <AlertTriangle className="h-4 w-4 shrink-0" />
           <span>خطأ: {activeJob.progress.error}</span>
         </div>

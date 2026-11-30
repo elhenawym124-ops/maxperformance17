@@ -104,7 +104,7 @@ const ConversationsSimpleTest: React.FC = () => {
       <div className="p-8">
         <h1 className="text-2xl font-bold mb-4">🧪 اختبار المحادثات المبسط</h1>
         <div className="bg-red-50 border border-destructive rounded p-4">
-          <p className="text-red-700">❌ {error}</p>
+          <p className="text-destructive">❌ {error}</p>
           <button
             onClick={loadConversations}
             className="mt-2 px-4 py-2 bg-destructive text-white rounded hover:bg-destructive"
@@ -128,7 +128,7 @@ const ConversationsSimpleTest: React.FC = () => {
           </h2>
 
           {conversations.length === 0 ? (
-            <p className="text-gray-500">لا توجد محادثات</p>
+            <p className="text-muted-foreground">لا توجد محادثات</p>
           ) : (
             <div className="space-y-2">
               {conversations.map((conv) => (
@@ -173,9 +173,9 @@ const ConversationsSimpleTest: React.FC = () => {
           </h2>
 
           {!selectedConversation ? (
-            <p className="text-gray-500">اختر محادثة لعرض الرسائل</p>
+            <p className="text-muted-foreground">اختر محادثة لعرض الرسائل</p>
           ) : messages.length === 0 ? (
-            <p className="text-gray-500">لا توجد رسائل في هذه المحادثة</p>
+            <p className="text-muted-foreground">لا توجد رسائل في هذه المحادثة</p>
           ) : (
             <div className="space-y-3 max-h-96 overflow-y-auto">
               {messages.map((message) => (
@@ -183,7 +183,7 @@ const ConversationsSimpleTest: React.FC = () => {
                   key={message.id}
                   className={`p-3 rounded-lg ${
                     message.isFromCustomer
-                      ? "bg-gray-100 text-foreground"
+                      ? "bg-muted text-foreground"
                       : "bg-blue-100 text-primary"
                   }`}
                 >

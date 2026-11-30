@@ -82,7 +82,7 @@ export const CustomerBlockRulesTable: React.FC<CustomerBlockRulesTableProps> = (
                       : rule.email || t('customerBlocks.k_34', 'عميل غير مسجل')}
                   </td>
                   <td className="px-3 py-3 text-muted-foreground font-mono tabular-nums" dir="ltr">
-                    {rule.phone || '—'}
+                    {rule.phone || '…'}
                   </td>
                   <td className="px-3 py-3">
                     <span className="rounded-full bg-destructive/10 px-2.5 py-1 text-xs font-semibold text-destructive dark:text-destructive">

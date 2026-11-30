@@ -120,7 +120,7 @@ export const WorkReportRecordsTablesSection: React.FC<
                       <td key={field.key} className="px-3 py-3">
                         {field.dataType === "LONG_TEXT"
                           ? truncateText(value?.displayValue, 72)
-                          : value?.displayValue || "—"}
+                          : value?.displayValue || "…"}
                       </td>
                     );
                   })}

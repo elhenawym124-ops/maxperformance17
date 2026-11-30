@@ -111,7 +111,7 @@ export const MyDashboardFinancialTabContent: React.FC<
                   </div>
                   <div className="space-y-2">
                     <div className="flex justify-between text-xs font-bold font-mono tabular-nums mb-1">
-                      <span className="text-gray-400">
+                      <span className="text-muted-foreground">
                         {t("employee.dashboard.remainingAmount")}
                       </span>
                       <span className="text-primary">

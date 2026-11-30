@@ -66,7 +66,7 @@ export const CreateTypeModal: React.FC<CreateTypeModalProps> = ({ isOpen, onClos
       >
         <div className="flex items-center justify-between border-b border-border/70 px-5 py-4 bg-muted/50">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+            <div className="w-8 h-8 rounded-lg bg-emerald-50 text-success flex items-center justify-center">
               <FolderPlus className="w-4 h-4" />
             </div>
             <h3 className="text-base font-semibold text-foreground">إنشاء نوع تقرير جديد</h3>
@@ -83,7 +83,7 @@ export const CreateTypeModal: React.FC<CreateTypeModalProps> = ({ isOpen, onClos
         <form onSubmit={handleSubmit} className="p-5 space-y-4">
           <div>
             <label className="block text-xs font-medium text-foreground mb-1.5">
-              اسم النوع <span className="text-rose-500">*</span>
+              اسم النوع <span className="text-destructive">*</span>
             </label>
             <input
               type="text"

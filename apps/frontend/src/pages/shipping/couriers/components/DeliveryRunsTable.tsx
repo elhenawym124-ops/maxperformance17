@@ -87,7 +87,7 @@ export const DeliveryRunsTable: React.FC<DeliveryRunsTableProps> = ({
       <div className="bg-white dark:bg-muted border border-border dark:border-border rounded-xl overflow-hidden shadow-sm">
         <div className="overflow-x-auto">
           <table className="w-full text-right text-xs sm:text-sm">
-            <thead className="bg-slate-50 dark:bg-muted border-b border-border dark:border-border text-muted-foreground dark:text-muted-foreground">
+            <thead className="bg-muted/30 dark:bg-muted border-b border-border dark:border-border text-muted-foreground dark:text-muted-foreground">
               <tr>
                 <th className="py-3 px-4 font-medium">رقم المأمورية</th>
                 <th className="py-3 px-4 font-medium">المندوب</th>
@@ -110,7 +110,7 @@ export const DeliveryRunsTable: React.FC<DeliveryRunsTableProps> = ({
                 runs.map((r) => {
                   const statusConf = STATUS_CONFIG[r.status] ?? STATUS_CONFIG['DISPATCHED'] ?? { label: r.status, color: '' };
                   return (
-                    <tr key={r.id} className="hover:bg-slate-50/50 dark:hover:bg-muted transition">
+                    <tr key={r.id} className="hover:bg-muted/30/50 dark:hover:bg-muted transition">
                       <td className="py-3.5 px-4 font-mono font-semibold text-foreground dark:text-muted-foreground">
                         {r.runNumber}
                       </td>
@@ -129,9 +129,9 @@ export const DeliveryRunsTable: React.FC<DeliveryRunsTableProps> = ({
                       </td>
                       <td className="py-3.5 px-4 tabular-nums font-medium font-mono">
                         {r.status === 'SETTLED' ? (
-                          <span className="text-emerald-600 dark:text-success">{formatPrice(r.totalCODCollected)}</span>
+                          <span className="text-success dark:text-success">{formatPrice(r.totalCODCollected)}</span>
                         ) : (
-                          <span className="text-slate-400">بانتظار التوريد</span>
+                          <span className="text-muted-foreground">بانتظار التوريد</span>
                         )}
                       </td>
                       <td className="py-3.5 px-4">
@@ -183,7 +183,7 @@ export const DeliveryRunsTable: React.FC<DeliveryRunsTableProps> = ({
         {pagination && pagination.pages > 1 && (
           <div className="flex items-center justify-between px-4 py-2.5 border-t border-border dark:border-border text-xs text-muted-foreground dark:text-muted-foreground">
             <span className="tabular-nums font-mono">
-              {pagination.total} مأمورية — صفحة {pagination.page} من {pagination.pages}
+              {pagination.total} مأمورية - صفحة {pagination.page} من {pagination.pages}
             </span>
             <div className="flex items-center gap-1.5">
               <button

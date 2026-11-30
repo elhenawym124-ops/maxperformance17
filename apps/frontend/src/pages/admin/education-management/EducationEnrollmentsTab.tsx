@@ -84,7 +84,7 @@ export const EducationEnrollmentsTab: React.FC<EducationEnrollmentsTabProps> = (
     useState<EducationEnrollment | null>(null);
   const [payingInstallment, setPayingInstallment] = useState(false);
 
-  // الافتراضي: الاشتراكات النشطة فقط — المعطلة تظهر بفلتر صريح
+  // الافتراضي: الاشتراكات النشطة فقط - المعطلة تظهر بفلتر صريح
   const [activationFilter, setActivationFilter] = useState<"active" | "inactive" | "all">("active");
   const activeCount = enrollments.filter((e) => e.isActive !== false).length;
   const inactiveCount = enrollments.length - activeCount;
@@ -130,7 +130,7 @@ export const EducationEnrollmentsTab: React.FC<EducationEnrollmentsTabProps> = (
           });
         }
       } catch {
-        /* الملخص تحسيني — تجاهل الفشل بدون تعطيل الصفحة */
+        /* الملخص تحسيني - تجاهل الفشل بدون تعطيل الصفحة */
       }
     })();
     return () => { cancelled = true; };
@@ -231,7 +231,7 @@ export const EducationEnrollmentsTab: React.FC<EducationEnrollmentsTabProps> = (
         </div>
       </div>
 
-      {/* Renewal summary — renewals, recurring revenue, expiring soon */}
+      {/* Renewal summary - renewals, recurring revenue, expiring soon */}
       {renewalSummary && (
         <div className="grid grid-cols-3 gap-2">
           <div className="bg-card border border-border/80 rounded-xl px-3 py-2">
@@ -270,7 +270,7 @@ export const EducationEnrollmentsTab: React.FC<EducationEnrollmentsTabProps> = (
         </div>
       )}
 
-      {/* Activation filter — active subscriptions are the default view */}
+      {/* Activation filter - active subscriptions are the default view */}
       <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none">
         {([
           { key: "active" as const, label: isEn ? "Active" : "نشطة", count: activeCount },
@@ -312,7 +312,7 @@ export const EducationEnrollmentsTab: React.FC<EducationEnrollmentsTabProps> = (
                     <span>
                       {e.student
                         ? `${e.student.firstName} ${e.student.lastName || ""}`
-                        : "—"}
+                        : "…"}
                     </span>
                     {e.student?.code && (
                       <span className="font-mono text-[10px] text-primary bg-primary/10 px-1 py-0.5 rounded border border-primary/20 shrink-0" dir="ltr">
@@ -503,7 +503,7 @@ export const EducationEnrollmentsTab: React.FC<EducationEnrollmentsTabProps> = (
                         <span>
                           {e.student
                             ? `${e.student.firstName} ${e.student.lastName || ""}`
-                            : "—"}
+                            : "…"}
                         </span>
                         {e.student?.code && (
                           <span className="font-mono text-[10px] text-primary bg-primary/10 px-1 py-0.5 rounded border border-primary/20" dir="ltr">
@@ -513,7 +513,7 @@ export const EducationEnrollmentsTab: React.FC<EducationEnrollmentsTabProps> = (
                       </div>
                     </td>
                     <td className={CELL_CLS + " text-muted-foreground"}>
-                      <div>{e.package?.name || "—"}</div>
+                      <div>{e.package?.name || "…"}</div>
                       {e.groups && e.groups.length > 0 && (
                         <div className="text-[10px] text-muted-foreground/80">
                           {e.groups.map((g) => g.name).join(isEn ? ", " : "، ")}
@@ -528,7 +528,7 @@ export const EducationEnrollmentsTab: React.FC<EducationEnrollmentsTabProps> = (
                     </td>
                     {enableSubjects && (
                       <td className={CELL_CLS + " text-muted-foreground"}>
-                        {e.package?.subject?.name || "—"}
+                        {e.package?.subject?.name || "…"}
                       </td>
                     )}
                     <td className={CELL_CLS}>

@@ -63,7 +63,7 @@ const REWARD_STATUS: Record<string, { labelKey: string; color: string; icon: Rea
     },
     VOIDED: {
         labelKey: "employee.rewards.cancelledStatus",
-        color: "bg-gray-100 text-foreground dark:bg-muted dark:text-muted-foreground",
+        color: "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground",
         icon: AlertCircle,
     }
 };
@@ -160,7 +160,7 @@ const MyRewards: React.FC = () => {
                         <h3 className="text-2xl font-bold text-foreground mb-2">
                             {t("employee.rewards.noRewards")}
                         </h3>
-                        <p className="text-gray-600 dark:text-muted-foreground max-w-md mx-auto text-lg leading-relaxed">
+                        <p className="text-muted-foreground dark:text-muted-foreground max-w-md mx-auto text-lg leading-relaxed">
                             {t("employee.rewards.noRewardsDesc")}
                         </p>
                     </Card>
@@ -306,14 +306,14 @@ const MyRewards: React.FC = () => {
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
                                     <div className="flex items-center p-4 bg-muted dark:bg-muted rounded-xl border border-border dark:border-border">
                                         <Clock className="h-5 w-5 text-muted-foreground ms-3" />
-                                        <span className="text-gray-500 ms-2">{t("employee.rewards.currentStatus")}</span>
+                                        <span className="text-muted-foreground ms-2">{t("employee.rewards.currentStatus")}</span>
                                         <span className="font-bold text-foreground">
                                             {t(REWARD_STATUS[selectedReward.status]?.labelKey || "employee.rewards.pendingStatus")}
                                         </span>
                                     </div>
                                     <div className="flex items-center p-4 bg-muted dark:bg-muted rounded-xl border border-border dark:border-border">
                                         <Filter className="h-5 w-5 text-muted-foreground ms-3" />
-                                        <span className="text-gray-500 ms-2">{t("employee.rewards.categoryLabel")}</span>
+                                        <span className="text-muted-foreground ms-2">{t("employee.rewards.categoryLabel")}</span>
                                         <span className="font-bold text-foreground">
                                             {selectedReward.rewardCategory}
                                         </span>

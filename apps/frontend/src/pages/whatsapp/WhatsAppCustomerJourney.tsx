@@ -223,7 +223,7 @@ const WhatsAppCustomerJourney: React.FC<WhatsAppCustomerJourneyProps> = ({
         />
       )}
 
-      {/* MONITORING — full width below */}
+      {/* MONITORING - full width below */}
       <JourneyMonitoringGridCard
         journeys={journeys}
         onSelectJourney={setSelectedJourney}

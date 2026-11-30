@@ -32,7 +32,7 @@ const TOOL_GROUPS: ToolGroupDef[] = [
   {
     title: "1. التخطيط والحاسبات المالية",
     icon: Calculator,
-    iconColor: "text-blue-400",
+    iconColor: "text-info",
     tools: [
       {
         type: "calc_break_even",
@@ -182,19 +182,19 @@ export const MindMapToolsPalette: React.FC<{ c: MindMapController }> = ({ c }) =
           <Boxes className="w-5 h-5 text-violet-400" />
           <div>
             <h3 className="font-bold text-sm text-white">أدوات السيناريو الكاملة (17 أداة)</h3>
-            <p className="text-[11px] text-slate-400">اسحب الأداة وأفلتها في مكانها بالخريطة</p>
+            <p className="text-[11px] text-muted-foreground">اسحب الأداة وأفلتها في مكانها بالخريطة</p>
           </div>
         </div>
         <button
           onClick={() => setIsSidePanelOpen(false)}
-          className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white transition"
+          className="p-1.5 rounded-lg text-muted-foreground hover:bg-slate-800 hover:text-white transition"
         >
           <X className="w-4 h-4" />
         </button>
       </div>
 
       <div className="flex-1 overflow-y-auto p-4 space-y-4 text-xs">
-        <div className="p-2.5 rounded-xl bg-violet-950/40 border border-violet-500/30 text-slate-300 text-[11px] flex items-center gap-2">
+        <div className="p-2.5 rounded-xl bg-violet-950/40 border border-violet-500/30 text-muted-foreground text-[11px] flex items-center gap-2">
           <MousePointerClick className="w-4 h-4 text-violet-400 shrink-0" />
           <span>
             <strong>سحب وإفلات (Drag & Drop):</strong> اسحب أي أداة بالماوس وأفلتها في اللوحة لتستقر مكان
@@ -220,7 +220,7 @@ export const MindMapToolsPalette: React.FC<{ c: MindMapController }> = ({ c }) =
                     className="cursor-grab active:cursor-grabbing p-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-700 border border-slate-700/60 flex items-center justify-between text-slate-200 transition"
                   >
                     <span className="flex items-center gap-1.5">
-                      <GripVertical className="w-3.5 h-3.5 text-slate-500" /> {tool.label}
+                      <GripVertical className="w-3.5 h-3.5 text-muted-foreground" /> {tool.label}
                     </span>
                     <span className={`text-[10px] px-1.5 py-0.5 rounded ${tool.badgeColor}`}>
                       {tool.badge}

@@ -192,7 +192,7 @@ export const ReportPartnerFactoriesTab: React.FC<ReportPartnerFactoriesTabProps>
                             {f.specialty}
                           </span>
                         ) : (
-                          <span className="text-muted-foreground">—</span>
+                          <span className="text-muted-foreground">-</span>
                         )}
                       </td>
 
@@ -204,7 +204,7 @@ export const ReportPartnerFactoriesTab: React.FC<ReportPartnerFactoriesTabProps>
                               {f.phone}
                             </div>
                           )}
-                          {!f.contactPerson && !f.phone && <span className="text-muted-foreground">—</span>}
+                          {!f.contactPerson && !f.phone && <span className="text-muted-foreground">-</span>}
                         </div>
                       </td>
 
@@ -235,7 +235,7 @@ export const ReportPartnerFactoriesTab: React.FC<ReportPartnerFactoriesTabProps>
                       </td>
 
                       <td className="py-3 px-4 text-center font-mono tabular-nums text-muted-foreground">
-                        {f.avgExecutionDays > 0 ? `${f.avgExecutionDays} يوم` : '—'}
+                        {f.avgExecutionDays > 0 ? `${f.avgExecutionDays} يوم` : '…'}
                       </td>
 
                       <td className="py-3 px-4 font-mono font-bold tabular-nums text-foreground">

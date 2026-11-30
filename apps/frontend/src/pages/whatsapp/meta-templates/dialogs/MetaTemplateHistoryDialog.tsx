@@ -36,7 +36,7 @@ export const MetaTemplateHistoryDialog: React.FC<MetaTemplateHistoryDialogProps>
             <div>
               <DialogTitle>سجل التعديلات</DialogTitle>
               <DialogDescription>
-                آخر 100 عملية إنشاء وتعديل وحذف للقوالب — مخزنة محلياً في المتصفح
+                آخر 100 عملية إنشاء وتعديل وحذف للقوالب - مخزنة محلياً في المتصفح
               </DialogDescription>
             </div>
           </div>

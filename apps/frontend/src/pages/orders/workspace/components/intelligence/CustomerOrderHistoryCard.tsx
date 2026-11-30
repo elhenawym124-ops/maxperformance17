@@ -79,7 +79,7 @@ export const CustomerOrderHistoryCard: React.FC<CustomerOrderHistoryCardProps> =
             ? isArabic
               ? formatRelativeDays(ord.createdAt)
               : formatDate(ord.createdAt)
-            : "—"}
+            : "…"}
         </span>
 
         {items.length > 0 && (

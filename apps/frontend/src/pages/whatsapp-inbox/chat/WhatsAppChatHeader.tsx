@@ -81,8 +81,8 @@ export const WhatsAppChatHeader: React.FC<WhatsAppChatHeaderProps> = ({
             </span>
           ) : (conversation as any).aiStatusHierarchy?.reason === 'MASTER_AI_DISABLED' ? (
             <span
-              className="inline-flex items-center gap-1 rounded-md border border-rose-500/20 bg-rose-500/10 px-2 py-1 text-[11px] font-semibold text-rose-600 dark:text-rose-400"
-              title="الذكاء الاصطناعي معطل رئيسياً من إعدادات الإيجنت — مطلوب رد يدوي"
+              className="inline-flex items-center gap-1 rounded-md border border-rose-500/20 bg-rose-500/10 px-2 py-1 text-[11px] font-semibold text-destructive dark:text-rose-400"
+              title="الذكاء الاصطناعي معطل رئيسياً من إعدادات الإيجنت - مطلوب رد يدوي"
             >
               <Bot className="size-3.5" />
               <span>AI متوقف (يدوي)</span>
@@ -91,12 +91,12 @@ export const WhatsAppChatHeader: React.FC<WhatsAppChatHeaderProps> = ({
 
           {conversation.window && (!conversation.sessionProvider || conversation.sessionProvider === 'META_CLOUD') ? (
             conversation.window.isOpen ? (
-              <span className="inline-flex items-center gap-1 rounded-md border border-emerald-500/20 bg-emerald-500/10 px-2 py-1 text-[11px] font-mono tabular-nums text-emerald-600 dark:text-emerald-400">
+              <span className="inline-flex items-center gap-1 rounded-md border border-emerald-500/20 bg-emerald-500/10 px-2 py-1 text-[11px] font-mono tabular-nums text-success dark:text-emerald-400">
                 <Clock className="size-3.5" />
                 <span>{conversation.window.remainingLabel}</span>
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1 rounded-md border border-rose-500/20 bg-rose-500/10 px-2 py-1 text-[11px] font-mono tabular-nums text-rose-600 dark:text-rose-400">
+              <span className="inline-flex items-center gap-1 rounded-md border border-rose-500/20 bg-rose-500/10 px-2 py-1 text-[11px] font-mono tabular-nums text-destructive dark:text-rose-400">
                 <XCircle className="size-3.5" />
                 <span>{conversation.window.remainingLabel || 'نافذة منتهية'}</span>
               </span>
@@ -121,7 +121,7 @@ export const WhatsAppChatHeader: React.FC<WhatsAppChatHeaderProps> = ({
             className="inline-flex items-center gap-1 rounded-md border border-border/50 bg-card px-2.5 py-1 text-xs font-medium text-foreground transition hover:bg-muted/60 active:scale-95"
             title="طلب خدمة صيانة / تركيب"
           >
-            <Wrench className="size-3.5 text-amber-500" />
+            <Wrench className="size-3.5 text-warning" />
             <span className="hidden sm:inline">طلب خدمة</span>
           </button>
 
@@ -131,7 +131,7 @@ export const WhatsAppChatHeader: React.FC<WhatsAppChatHeaderProps> = ({
             className="inline-flex items-center gap-1 rounded-md border border-border/50 bg-card px-2.5 py-1 text-xs font-medium text-foreground transition hover:bg-muted/60 active:scale-95"
             title="إنشاء مهمة سريعة"
           >
-            <CheckSquare className="size-3.5 text-emerald-500" />
+            <CheckSquare className="size-3.5 text-success" />
             <span className="hidden sm:inline">مهمة</span>
           </button>
 

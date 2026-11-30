@@ -285,7 +285,7 @@ const AdvancedReports: React.FC = () => {
   };
 
   const getTrendColor = (trend: string) => {
-    return trend === "up" ? "text-green-600" : "text-red-600";
+    return trend === "up" ? "text-success" : "text-destructive";
   };
 
   if (loading) {
@@ -664,8 +664,8 @@ const AdvancedReports: React.FC = () => {
                 <p
                   className={`text-lg font-semibold ${
                     realTimeData.systemHealth.serverStatus === "healthy"
-                      ? "text-green-600"
-                      : "text-red-600"
+                      ? "text-success"
+                      : "text-destructive"
                   }`}
                 >
                   {realTimeData.systemHealth.serverStatus === "healthy"

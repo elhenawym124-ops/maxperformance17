@@ -150,7 +150,7 @@ export function DentalCaseAdvanceModal({
               value={assigneeId}
               onChange={(e) => setAssigneeId(e.target.value)}
             >
-              <option value="">— إسناد لفني محدد (اختياري) —</option>
+              <option value="">- إسناد لفني محدد (اختياري) -</option>
               {safeTechnicians
                 .filter((x) => x && (x.isActive ?? (x as any).active))
                 .map((x) => (

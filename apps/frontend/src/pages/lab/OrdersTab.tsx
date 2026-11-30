@@ -30,7 +30,7 @@ const ACTION_META: Record<ActionKind, { label: string; cls: string; message: str
   },
 };
 
-const FALLBACK_BADGE = { label: "", color: "bg-gray-100 text-foreground dark:bg-muted dark:text-muted-foreground" };
+const FALLBACK_BADGE = { label: "", color: "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground" };
 
 const statusBadge = (map: Record<string, { label: string; color: string }>, value: string) => {
   const meta = map[value] ?? { ...FALLBACK_BADGE, label: value };
@@ -39,7 +39,7 @@ const statusBadge = (map: Record<string, { label: string; color: string }>, valu
 
 const fmtMoney = (n?: number) => (typeof n === "number" && Number.isFinite(n) ? n.toFixed(2) : "0.00");
 
-const fmtDate = (iso?: string) => (iso ? new Date(iso).toLocaleDateString("ar-EG") : "—");
+const fmtDate = (iso?: string) => (iso ? new Date(iso).toLocaleDateString("ar-EG") : "…");
 
 const normalizeOptions = (v?: string[] | string): string[] => {
   if (!v) return [];
@@ -170,7 +170,7 @@ function ResultsEntryModal({ orderId, onClose, onSaved }: { orderId: string; onC
     <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center" onClick={onClose}>
       <div className={`${MODAL_CONTENT_CLS} !max-w-3xl max-h-[90vh] overflow-y-auto`} onClick={e => e.stopPropagation()}>
         <div className="flex items-center justify-between mb-4">
-          <h3 className="text-lg font-bold">إدخال النتائج — {order.patientName}</h3>
+          <h3 className="text-lg font-bold">إدخال النتائج - {order.patientName}</h3>
           <button onClick={onClose} className="p-1 hover:bg-muted rounded-lg dark:text-muted-foreground"><X className="w-5 h-5" /></button>
         </div>
         {order.orderNumber ? <p className="text-sm text-muted-foreground mb-4">رقم الطلب: <span dir="ltr">{order.orderNumber}</span></p> : null}
@@ -423,7 +423,7 @@ export default function OrdersTab() {
                     <tr key={o.id} className="border-b dark:border-border hover:bg-muted/50 text-sm">
                       <td className="py-3 px-4 font-medium" dir="ltr">{o.orderNumber || o.id.slice(0, 8)}</td>
                       <td className="py-3 px-4 font-medium">{o.patientName}</td>
-                      <td className="py-3 px-4 text-muted-foreground" dir="ltr">{o.patientPhone || "—"}</td>
+                      <td className="py-3 px-4 text-muted-foreground" dir="ltr">{o.patientPhone || "…"}</td>
                       <td className="py-3 px-4 text-muted-foreground">{o.tests?.length ?? 0}</td>
                       <td className="py-3 px-4">{statusBadge(LAB_STATUS_MAP, o.status)}</td>
                       <td className="py-3 px-4">{statusBadge(LAB_REPORT_STATUS_MAP, o.reportStatus)}</td>

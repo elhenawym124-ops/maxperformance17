@@ -199,7 +199,7 @@ export const OvertimeManagementTab: React.FC = () => {
                           <span>{formatDuration(session.durationSec)}</span>
                         </div>
                         <span className="text-[10px] text-muted-foreground tabular-nums">
-                          {new Date(session.startedAt).toLocaleDateString("ar-EG")} —{" "}
+                          {new Date(session.startedAt).toLocaleDateString("ar-EG")} -{" "}
                           {new Date(session.startedAt).toLocaleTimeString("ar-EG", {
                             hour: "2-digit",
                             minute: "2-digit",

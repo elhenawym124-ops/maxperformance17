@@ -158,7 +158,7 @@ export default function EducationPublicDemoPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-50 dark:bg-zinc-950 flex items-center justify-center p-4">
+      <div className="min-h-screen bg-muted/30 dark:bg-zinc-950 flex items-center justify-center p-4">
         <div className="w-8 h-8 border-3 border-primary border-t-transparent rounded-full animate-spin" />
       </div>
     );
@@ -166,7 +166,7 @@ export default function EducationPublicDemoPage() {
 
   if (error || !event) {
     return (
-      <div className="min-h-screen bg-slate-50 dark:bg-zinc-950 flex items-center justify-center p-4">
+      <div className="min-h-screen bg-muted/30 dark:bg-zinc-950 flex items-center justify-center p-4">
         <div className="max-w-md w-full bg-card border border-border rounded-2xl p-6 text-center space-y-3 shadow-lg">
           <div className="w-12 h-12 rounded-2xl bg-destructive/10 text-destructive flex items-center justify-center mx-auto">
             <AlertCircle className="w-6 h-6" />
@@ -179,12 +179,12 @@ export default function EducationPublicDemoPage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-zinc-950 flex flex-col items-center justify-center p-4 sm:p-6 font-sans" dir="rtl">
+    <div className="min-h-screen bg-muted/30 dark:bg-zinc-950 flex flex-col items-center justify-center p-4 sm:p-6 font-sans" dir="rtl">
       <div className="w-full max-w-xl space-y-4">
         {/* Event Card */}
         <div className="bg-card border border-border/80 rounded-3xl p-5 sm:p-7 shadow-sm space-y-4">
           <div className="flex items-center justify-between gap-2 border-b border-border/50 pb-4">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-500/20">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-purple-500/10 text-primary dark:text-purple-400 border border-purple-500/20">
               <Sparkles className="w-3.5 h-3.5" />
               جلسة تجريبية مجانية (Demo Day)
             </span>
@@ -226,7 +226,7 @@ export default function EducationPublicDemoPage() {
                 </>
               ) : (
                 <>
-                  <Building2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
+                  <Building2 className="w-4 h-4 text-success shrink-0 mt-0.5" />
                   <div className="space-y-1">
                     <div className="text-[10px] text-muted-foreground font-medium">مكان الحضور والمقر</div>
                     <div className="font-bold text-foreground">
@@ -255,7 +255,7 @@ export default function EducationPublicDemoPage() {
                           href={event.branchGoogleMapsUrl || event.googleMapsUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 text-[11px] font-semibold transition-colors"
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 text-success dark:text-emerald-400 border border-emerald-500/20 text-[11px] font-semibold transition-colors"
                         >
                           <MapPin className="w-3 h-3" />
                           <span>فتح الموقع على خرائط Google</span>
@@ -282,7 +282,7 @@ export default function EducationPublicDemoPage() {
         <div className="bg-card border border-border/80 rounded-3xl p-5 sm:p-7 shadow-sm">
           {submitted ? (
             <div className="text-center py-6 space-y-3">
-              <div className="w-14 h-14 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mx-auto border border-emerald-500/20">
+              <div className="w-14 h-14 rounded-full bg-emerald-500/10 text-success dark:text-emerald-400 flex items-center justify-center mx-auto border border-emerald-500/20">
                 <CheckCircle2 className="w-8 h-8" />
               </div>
               <h3 className="text-lg font-black text-foreground">تم تأكيد تسجيلك بنجاح!</h3>
@@ -312,7 +312,7 @@ export default function EducationPublicDemoPage() {
             </div>
           ) : (event.isFull || (event.spotsLeft !== undefined && event.spotsLeft <= 0)) ? (
             <div className="text-center py-6 space-y-2">
-              <div className="w-12 h-12 rounded-full bg-rose-500/10 text-rose-600 flex items-center justify-center mx-auto">
+              <div className="w-12 h-12 rounded-full bg-rose-500/10 text-destructive flex items-center justify-center mx-auto">
                 <AlertCircle className="w-6 h-6" />
               </div>
               <h3 className="text-base font-bold text-foreground">اكتملت المقاعد لهذه الجلسة</h3>

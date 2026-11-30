@@ -43,7 +43,7 @@ export const CloudConnectMethodsCard: React.FC<CloudConnectMethodsCardProps> = (
           </div>
           <p className="mt-1 text-[11px] text-muted-foreground">
             {isRtl
-              ? 'مسح كود QR من الهاتف — مفيد للأرقام الشخصية'
+              ? 'مسح كود QR من الهاتف - مفيد للأرقام الشخصية'
               : 'QR code scan directly from phone device'}
           </p>
         </div>

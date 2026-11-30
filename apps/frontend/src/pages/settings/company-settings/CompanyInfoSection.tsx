@@ -167,7 +167,7 @@ export const CompanyInfoSection: React.FC<CompanyInfoSectionProps> = ({
             style={{ direction: "ltr" }}
           >
             <BuildingOfficeIcon className="h-4 w-4 ms-2 shrink-0" />
-            {company?.publicCode || "—"}
+            {company?.publicCode || "…"}
           </div>
           <button
             type="button"
@@ -186,8 +186,8 @@ export const CompanyInfoSection: React.FC<CompanyInfoSectionProps> = ({
         <div className="mt-1.5 flex items-center gap-2 text-xs text-muted-foreground font-mono">
           <span>
             المعرف التقني:{" "}
-            <span title="Company.id — internal only" className="select-all">
-              {company?.id || companyIdFallback || "—"}
+            <span title="Company.id - internal only" className="select-all">
+              {company?.id || companyIdFallback || "…"}
             </span>
           </span>
           {(company?.id || companyIdFallback) && (

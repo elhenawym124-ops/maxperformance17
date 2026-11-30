@@ -55,7 +55,7 @@ export const InternalCourierFleetWorkflowSection: React.FC<InternalCourierFleetW
             <div>
               <span className="text-xs font-medium text-foreground block">إثبات التسليم بكود OTP من العميل</span>
               <span className="text-[11px] text-muted-foreground block mt-0.5">
-                كود من 4 أرقام يوصله العميل في رسالة خروج الطلب للتوصيل — المندوب لا يستطيع تسجيل التسليم بدون إدخاله.
+                كود من 4 أرقام يوصله العميل في رسالة خروج الطلب للتوصيل - المندوب لا يستطيع تسجيل التسليم بدون إدخاله.
               </span>
             </div>
           </label>
@@ -116,7 +116,7 @@ export const InternalCourierFleetWorkflowSection: React.FC<InternalCourierFleetW
           <div>
             <h3 className="text-sm font-semibold text-foreground">إشعارات العملاء على واتساب</h3>
             <p className="text-xs text-muted-foreground">
-              رسائل تلقائية للعميل من مسار أسطول المناديب — بتعمل طبقة إضافية فوق إعدادات الإشعارات العامة للشركة
+              رسائل تلقائية للعميل من مسار أسطول المناديب - بتعمل طبقة إضافية فوق إعدادات الإشعارات العامة للشركة
             </p>
           </div>
         </div>
@@ -132,7 +132,7 @@ export const InternalCourierFleetWorkflowSection: React.FC<InternalCourierFleetW
             <div>
               <span className="text-xs font-medium text-foreground block">إشعار خروج الطلب للتوصيل</span>
               <span className="text-[11px] text-muted-foreground block mt-0.5">
-                اسم الكابتن ورقم هاتفه والمبلغ المطلوب — وكود الاستلام لو إثبات OTP مفعّل.
+                اسم الكابتن ورقم هاتفه والمبلغ المطلوب - وكود الاستلام لو إثبات OTP مفعّل.
               </span>
             </div>
           </label>

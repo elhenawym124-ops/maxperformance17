@@ -561,7 +561,7 @@ export const MarketplaceStudioPage: React.FC = () => {
                 <label className="mb-1 block text-xs font-medium text-muted-foreground">صورة المنتج للتحليل بالذكاء الاصطناعي (Vision)</label>
                 <label className="flex cursor-pointer items-center justify-center gap-2 rounded-md border border-dashed border-border/70 bg-card px-3 py-2.5 text-xs text-muted-foreground hover:border-primary/60">
                   <Upload className="h-4 w-4" />
-                  <span>{uploadedImageDataUrl ? 'تم إرفاق الصورة — اضغط للتغيير' : 'اختر صورة المنتج'}</span>
+                  <span>{uploadedImageDataUrl ? 'تم إرفاق الصورة - اضغط للتغيير' : 'اختر صورة المنتج'}</span>
                   <input type="file" accept="image/*" onChange={handleImageUpload} className="hidden" />
                 </label>
               </div>

@@ -246,7 +246,7 @@ export const OpenPackageRequestsTab: React.FC<OpenPackageRequestsTabProps> = ({
                     </td>
                     <td className="p-2.5">
                       <div className="text-foreground dark:text-muted-foreground line-clamp-2 max-w-xs">
-                        {req.reason || '—'}
+                        {req.reason || '…'}
                       </div>
                       {req.rejectionReason && (
                         <div className="text-[11px] text-destructive mt-0.5 line-clamp-1">
@@ -256,7 +256,7 @@ export const OpenPackageRequestsTab: React.FC<OpenPackageRequestsTabProps> = ({
                     </td>
                     <td className="p-2.5">{renderStatusBadge(req.status)}</td>
                     <td className="p-2.5 text-left font-bold tabular-nums text-foreground dark:text-white">
-                      {req.fee != null ? `${Number(req.fee).toFixed(2)} ج.م` : '—'}
+                      {req.fee != null ? `${Number(req.fee).toFixed(2)} ج.م` : '…'}
                     </td>
                     <td className="p-2.5">
                       {req.reviewedBy ? (
@@ -287,7 +287,7 @@ export const OpenPackageRequestsTab: React.FC<OpenPackageRequestsTabProps> = ({
                           </button>
                         </div>
                       ) : (
-                        <span className="text-muted-foreground text-[11px]">—</span>
+                        <span className="text-muted-foreground text-[11px]">-</span>
                       )}
                     </td>
                   </tr>

@@ -173,7 +173,7 @@ const ABTestsManagement: React.FC = () => {
             <BarChart3 className="h-3.5 w-3.5 text-primary" />
           </div>
           <div className="text-xl font-bold font-mono tabular-nums text-foreground">
-            {stats.avgConfidence > 0 ? `${stats.avgConfidence}%` : "—"}
+            {stats.avgConfidence > 0 ? `${stats.avgConfidence}%` : "…"}
           </div>
           <div className="text-[11px] text-muted-foreground mt-0.5">Statistical Confidence</div>
         </div>

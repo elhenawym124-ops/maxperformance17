@@ -208,11 +208,11 @@ const MyCustody: React.FC = () => {
         </div>
 
         <div className="p-4 space-y-1">
-          <div className="flex items-center justify-between text-xs text-emerald-600 dark:text-emerald-400 font-medium">
+          <div className="flex items-center justify-between text-xs text-success dark:text-emerald-400 font-medium">
             <span>{t("employee.custody.excellentCondition")}</span>
             <ShieldCheck className="size-3.5" />
           </div>
-          <p className="text-xl md:text-2xl font-bold font-mono tabular-nums text-emerald-600 dark:text-emerald-400">
+          <p className="text-xl md:text-2xl font-bold font-mono tabular-nums text-success dark:text-emerald-400">
             {stats.newItems}
           </p>
         </div>
@@ -228,11 +228,11 @@ const MyCustody: React.FC = () => {
         </div>
 
         <div className="p-4 space-y-1">
-          <div className="flex items-center justify-between text-xs text-amber-600 dark:text-amber-400 font-medium">
+          <div className="flex items-center justify-between text-xs text-warning dark:text-amber-400 font-medium">
             <span>{t("employee.custody.needsMaintenance")}</span>
             <AlertTriangle className="size-3.5" />
           </div>
-          <p className="text-xl md:text-2xl font-bold font-mono tabular-nums text-amber-600 dark:text-amber-400">
+          <p className="text-xl md:text-2xl font-bold font-mono tabular-nums text-warning dark:text-amber-400">
             {stats.needsMaintenance}
           </p>
         </div>
@@ -330,7 +330,7 @@ const MyCustody: React.FC = () => {
                         </span>
                       </div>
                     </div>
-                    <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                    <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-success dark:bg-emerald-950/40 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
                       {t("employee.custody.delivered")}
                     </span>
                   </div>
@@ -361,12 +361,12 @@ const MyCustody: React.FC = () => {
                       <span
                         className={`inline-flex items-center px-1.5 py-0.2 rounded text-[10px] font-medium border ${
                           asset.condition === "NEW"
-                            ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800"
+                            ? "bg-emerald-50 text-success dark:bg-emerald-950/40 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800"
                             : asset.condition === "GOOD"
-                              ? "bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300 border-blue-200 dark:border-blue-800"
+                              ? "bg-blue-50 text-info dark:bg-blue-950/40 dark:text-blue-300 border-blue-200 dark:border-blue-800"
                               : asset.condition === "FAIR"
-                                ? "bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300 border-amber-200 dark:border-amber-800"
-                                : "bg-red-50 text-red-700 dark:bg-red-950/40 dark:text-red-300 border-red-200 dark:border-red-800"
+                                ? "bg-amber-50 text-warning dark:bg-amber-950/40 dark:text-amber-300 border-amber-200 dark:border-amber-800"
+                                : "bg-red-50 text-destructive dark:bg-red-950/40 dark:text-red-300 border-red-200 dark:border-red-800"
                         }`}
                       >
                         {asset.condition === "NEW"
@@ -451,25 +451,25 @@ const MyCustody: React.FC = () => {
                     </td>
                     <td className="px-4 py-3">
                       {req.status === "PENDING" && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium bg-amber-50 text-warning dark:bg-amber-950/40 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
                           <Clock className="size-3" />
                           {t("employee.custody.pendingStatus")}
                         </span>
                       )}
                       {req.status === "APPROVED" && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium bg-blue-50 text-info dark:bg-blue-950/40 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
                           <CheckCircle2 className="size-3" />
                           {t("employee.custody.approvedStatus")}
                         </span>
                       )}
                       {req.status === "FULFILLED" && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium bg-emerald-50 text-success dark:bg-emerald-950/40 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
                           <CheckCircle2 className="size-3" />
                           {t("employee.custody.deliveredStatus")}
                         </span>
                       )}
                       {req.status === "REJECTED" && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium bg-red-50 text-red-700 dark:bg-red-950/40 dark:text-red-300 border border-red-200 dark:border-red-800">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium bg-red-50 text-destructive dark:bg-red-950/40 dark:text-red-300 border border-red-200 dark:border-red-800">
                           <XCircle className="size-3" />
                           {t("employee.custody.rejectedStatus")}
                         </span>

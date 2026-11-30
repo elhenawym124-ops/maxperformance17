@@ -28,7 +28,7 @@ import { PortalPushToggle } from '../../components/common/PortalPushToggle';
 
 const DEFAULT_STATUS_LABEL = { label: 'في الميدان', color: 'bg-blue-50 text-primary dark:bg-primary/60 dark:text-primary border-primary' };
 const STATUS_LABELS: Record<string, { label: string; color: string }> = {
-  DRAFT: { label: 'مسودة', color: 'bg-slate-100 text-foreground dark:bg-muted dark:text-muted-foreground' },
+  DRAFT: { label: 'مسودة', color: 'bg-muted text-foreground dark:bg-muted dark:text-muted-foreground' },
   DISPATCHED: { label: 'في الميدان', color: 'bg-blue-50 text-primary dark:bg-primary/60 dark:text-primary border-primary' },
   COMPLETED: { label: 'مكتملة', color: 'bg-emerald-50 text-success dark:bg-success/60 dark:text-success border-success' },
   SETTLED: { label: 'تم التوريد', color: 'bg-purple-50 text-primary dark:bg-primary/60 dark:text-primary border-primary' },
@@ -244,11 +244,11 @@ export const CourierHomePage: React.FC = () => {
 
           <div className="mt-2.5 pt-2.5 border-t border-border dark:border-border grid grid-cols-2 gap-2 text-xs">
             <div className="flex justify-between items-center gap-1 px-2 py-1.5 bg-muted dark:bg-muted rounded-lg">
-              <span className="text-slate-500 text-[11px] truncate">مطلوب تحصيله:</span>
+              <span className="text-muted-foreground text-[11px] truncate">مطلوب تحصيله:</span>
               <span className="font-bold text-foreground dark:text-muted-foreground tabular-nums shrink-0"><span className="font-mono">{kpis.totalCODExpected.toLocaleString()}</span> ج.م</span>
             </div>
             <div className="flex justify-between items-center gap-1 px-2 py-1.5 bg-muted dark:bg-muted rounded-lg">
-              <span className="text-slate-500 text-[11px] truncate">محصل فعلياً:</span>
+              <span className="text-muted-foreground text-[11px] truncate">محصل فعلياً:</span>
               <span className="font-bold text-success dark:text-success tabular-nums shrink-0"><span className="font-mono">{kpis.totalCODCollected.toLocaleString()}</span> ج.م</span>
             </div>
           </div>
@@ -281,7 +281,7 @@ export const CourierHomePage: React.FC = () => {
                         <span className={`px-2 py-0.5 rounded-md text-[10px] font-semibold border shrink-0 ${status.color}`}>{status.label}</span>
                       </div>
                       <p className="text-[11px] text-muted-foreground mt-0.5">
-                        <span className="font-mono tabular-nums">{r.totalShipments}</span> طرد — مطلوب تحصيل{' '}
+                        <span className="font-mono tabular-nums">{r.totalShipments}</span> طرد - مطلوب تحصيل{' '}
                         <span className="font-mono font-semibold text-foreground dark:text-muted-foreground tabular-nums">{r.totalCODExpected.toLocaleString()}</span> ج.م
                       </p>
                     </div>

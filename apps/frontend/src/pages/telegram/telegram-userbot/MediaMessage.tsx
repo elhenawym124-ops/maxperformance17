@@ -143,8 +143,8 @@ export const MediaMessage: React.FC<MediaMessageProps> = ({
 
   if (loading) {
     return (
-      <div className="h-40 w-40 bg-gray-200 dark:bg-gray-700 animate-pulse rounded flex items-center justify-center">
-        <PhotoIcon className="w-8 h-8 text-gray-400 dark:text-gray-500" />
+      <div className="h-40 w-40 bg-muted dark:bg-gray-700 animate-pulse rounded flex items-center justify-center">
+        <PhotoIcon className="w-8 h-8 text-muted-foreground dark:text-muted-foreground" />
       </div>
     );
   }
@@ -152,7 +152,7 @@ export const MediaMessage: React.FC<MediaMessageProps> = ({
   if (error) {
     return (
       <div className="flex flex-col items-center justify-center p-2 border border-red-200 dark:border-red-800 rounded bg-red-50 dark:bg-red-900/20 mb-2">
-        <div className="text-xs text-red-500 dark:text-red-400 mb-1">
+        <div className="text-xs text-destructive dark:text-destructive mb-1">
           Failed to load media
         </div>
         <button
@@ -160,7 +160,7 @@ export const MediaMessage: React.FC<MediaMessageProps> = ({
             e.stopPropagation();
             loadMedia();
           }}
-          className="text-[10px] bg-white dark:bg-gray-800 border border-red-300 dark:border-red-700 px-2 py-1 rounded hover:bg-red-50 dark:hover:bg-red-900/30 text-red-600 dark:text-red-400 font-medium"
+          className="text-[10px] bg-white dark:bg-gray-800 border border-red-300 dark:border-red-700 px-2 py-1 rounded hover:bg-red-50 dark:hover:bg-red-900/30 text-destructive dark:text-destructive font-medium"
         >
           Retry
         </button>
@@ -205,7 +205,7 @@ export const MediaMessage: React.FC<MediaMessageProps> = ({
 
   if (finalIsAudio) {
     return (
-      <div className="mb-2 p-2 bg-gray-100 dark:bg-gray-700 rounded-lg">
+      <div className="mb-2 p-2 bg-muted dark:bg-gray-700 rounded-lg">
         <audio src={mediaUrl} controls className="w-full">
           Your browser does not support the audio tag.
         </audio>
@@ -214,10 +214,10 @@ export const MediaMessage: React.FC<MediaMessageProps> = ({
   }
 
   return (
-    <div className="mb-2 p-3 border border-gray-300 dark:border-gray-600 rounded-lg bg-gray-50 dark:bg-gray-700">
+    <div className="mb-2 p-3 border border-border dark:border-gray-600 rounded-lg bg-muted/30 dark:bg-gray-700">
       <div className="flex items-center gap-2">
-        <PhotoIcon className="w-5 h-5 text-gray-500 dark:text-gray-400" />
-        <span className="text-sm text-gray-700 dark:text-gray-200">
+        <PhotoIcon className="w-5 h-5 text-muted-foreground dark:text-muted-foreground" />
+        <span className="text-sm text-foreground dark:text-gray-200">
           Media file
         </span>
         <a
@@ -230,7 +230,7 @@ export const MediaMessage: React.FC<MediaMessageProps> = ({
         </a>
       </div>
       {mimeType && (
-        <div className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+        <div className="text-xs text-muted-foreground dark:text-muted-foreground mt-1">
           {mimeType}
         </div>
       )}

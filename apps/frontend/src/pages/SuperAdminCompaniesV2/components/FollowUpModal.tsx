@@ -297,7 +297,7 @@ export const FollowUpModal: React.FC<FollowUpModalProps> = ({
                   type="button"
                   variant="outline"
                   size="sm"
-                  className="h-9 rounded-lg border-border/60 text-xs font-black text-rose-500 hover:bg-rose-50 hover:text-rose-600"
+                  className="h-9 rounded-lg border-border/60 text-xs font-black text-destructive hover:bg-rose-50 hover:text-destructive"
                   disabled={!form.nextActionAt}
                   onClick={() => onChangeForm((prev) => ({ ...prev, nextActionAt: "" }))}
                 >

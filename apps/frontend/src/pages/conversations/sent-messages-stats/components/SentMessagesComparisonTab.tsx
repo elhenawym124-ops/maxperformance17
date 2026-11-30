@@ -96,12 +96,12 @@ export const SentMessagesComparisonTab: React.FC<SentMessagesComparisonTabProps>
                   {
                     key: "count",
                     name: t("sentMessagesStats.messagesLabel"),
-                    color: "#6366f1",
+                    color: "var(--color-primary)",
                   },
                   {
                     key: "saved",
                     name: t("sentMessagesStats.savedChart"),
-                    color: "#10b981",
+                    color: "var(--color-success)",
                   },
                 ]}
                 height={250}

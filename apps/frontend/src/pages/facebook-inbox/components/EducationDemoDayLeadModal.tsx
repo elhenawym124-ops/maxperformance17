@@ -147,7 +147,7 @@ export const EducationDemoDayLeadModal: React.FC<EducationDemoDayLeadModalProps>
       <DialogContent className="max-w-md p-5 bg-card text-foreground" dir="rtl">
         <DialogHeader className="text-right pb-2 border-b border-border/50">
           <DialogTitle className="flex items-center gap-2 text-base font-bold text-foreground">
-            <span className="p-1.5 rounded-lg bg-amber-500/15 text-amber-600 dark:text-amber-400">
+            <span className="p-1.5 rounded-lg bg-amber-500/15 text-warning dark:text-amber-400">
               <GraduationCap className="w-5 h-5" />
             </span>
             <span>حجز ديمو داي / تسجيل عميل محتمل (Lead)</span>
@@ -169,7 +169,7 @@ export const EducationDemoDayLeadModal: React.FC<EducationDemoDayLeadModalProps>
                   : "text-muted-foreground hover:text-foreground"
               }`}
             >
-              <Calendar className="w-3.5 h-3.5 text-amber-500" />
+              <Calendar className="w-3.5 h-3.5 text-warning" />
               <span>حجز موعد ديمو داي</span>
             </button>
             <button
@@ -181,7 +181,7 @@ export const EducationDemoDayLeadModal: React.FC<EducationDemoDayLeadModalProps>
                   : "text-muted-foreground hover:text-foreground"
               }`}
             >
-              <Sparkles className="w-3.5 h-3.5 text-blue-500" />
+              <Sparkles className="w-3.5 h-3.5 text-info" />
               <span>طلب تفاصيل (Lead فقط)</span>
             </button>
           </div>
@@ -208,7 +208,7 @@ export const EducationDemoDayLeadModal: React.FC<EducationDemoDayLeadModalProps>
                   >
                     {events.map((ev) => (
                       <option key={ev.id} value={ev.id}>
-                        {ev.title} — {new Date(ev.scheduledAt).toLocaleDateString("ar-EG", { month: "short", day: "numeric" })} (
+                        {ev.title} - {new Date(ev.scheduledAt).toLocaleDateString("ar-EG", { month: "short", day: "numeric" })} (
                         {ev.locationType === "ONLINE" ? "أونلاين" : "بالفرع"})
                       </option>
                     ))}
@@ -218,11 +218,11 @@ export const EducationDemoDayLeadModal: React.FC<EducationDemoDayLeadModalProps>
                     <div className="p-2.5 rounded-lg bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200/60 dark:border-amber-800/40 text-[11px] text-amber-900 dark:text-amber-200 space-y-1">
                       <div className="flex items-center gap-3">
                         <span className="flex items-center gap-1">
-                          <Clock className="w-3 h-3 text-amber-600" />
+                          <Clock className="w-3 h-3 text-warning" />
                           <span>{new Date(selectedEvent.scheduledAt).toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" })}</span>
                         </span>
                         <span className="flex items-center gap-1">
-                          <MapPin className="w-3 h-3 text-amber-600" />
+                          <MapPin className="w-3 h-3 text-warning" />
                           <span>{selectedEvent.locationType === "ONLINE" ? "أونلاين عبر زووم / تيمز" : selectedEvent.room || "مقر الأكاديمية بالفرع"}</span>
                         </span>
                       </div>

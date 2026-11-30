@@ -84,7 +84,7 @@ export const TurboCaptainOrdersTable: React.FC<TurboCaptainOrdersTableProps> = (
                   </td>
                   <td className="px-4 py-3">
                     <div className="text-xs font-bold text-foreground">
-                      {o.customerName || "—"}
+                      {o.customerName || "…"}
                     </div>
                     {o.customerPhone && (
                       <span
@@ -123,13 +123,13 @@ export const TurboCaptainOrdersTable: React.FC<TurboCaptainOrdersTableProps> = (
                     className="px-4 py-3 text-[11px] text-warning dark:text-warning max-w-[180px] truncate"
                     title={o.turboDelayReason || ""}
                   >
-                    {o.turboDelayReason || "—"}
+                    {o.turboDelayReason || "…"}
                   </td>
                   <td
                     className="px-4 py-3 text-[11px] text-destructive dark:text-destructive max-w-[180px] truncate"
                     title={o.turboReturnReason || ""}
                   >
-                    {o.turboReturnReason || "—"}
+                    {o.turboReturnReason || "…"}
                   </td>
                   <td className="px-4 py-3 text-center text-[11px] text-muted-foreground font-mono tabular-nums whitespace-nowrap">
                     {new Date(o.createdAt).toLocaleDateString("ar-EG")}

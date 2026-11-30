@@ -23,7 +23,7 @@ export const RadiologyReportStudyHeader: React.FC<RadiologyReportStudyHeaderProp
       {study ? (
         <div className="mb-4 rounded-lg border dark:border-border bg-muted dark:bg-muted p-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="font-semibold text-sm">{study.patientName || "—"}</p>
+            <p className="font-semibold text-sm">{study.patientName || "…"}</p>
             <span
               className="text-xs text-muted-foreground font-mono"
               dir="ltr"
@@ -32,7 +32,7 @@ export const RadiologyReportStudyHeader: React.FC<RadiologyReportStudyHeaderProp
             </span>
           </div>
           <p className="text-sm text-muted-foreground mt-1">
-            {study.examTypeName || study.examType?.name || "—"}
+            {study.examTypeName || study.examType?.name || "…"}
           </p>
           <div className="flex flex-wrap gap-1.5 mt-2">
             {parsePatientFlags(study.patientFlags).map((f) => {

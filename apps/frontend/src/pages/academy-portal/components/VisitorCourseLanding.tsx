@@ -74,7 +74,7 @@ export const VisitorCourseLanding: React.FC<Props> = ({
           <div className="flex items-center gap-2.5 text-indigo-950 font-bold">
             <GraduationCap className="w-5 h-5 text-indigo-600 shrink-0" />
             <span>
-              مرحباً بك يا {studentName || "عضو MaxP"} — حسابك مسجّل في الأكاديمية.
+              مرحباً بك يا {studentName || "عضو MaxP"} - حسابك مسجّل في الأكاديمية.
               {isFreeCourse
                 ? " يمكنك البدء في دراسة الكورس فوراً مجاناً."
                 : " كمّل اشتراكك لفتح كامل الدروس والتمارين والتواصل مع الكوتش."}
@@ -93,7 +93,7 @@ export const VisitorCourseLanding: React.FC<Props> = ({
               to={storeProductUrl}
               className="min-h-[40px] px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-xs flex items-center justify-center gap-1.5 shrink-0 transition-colors shadow-2xs"
             >
-              <span>إتمام الاشتراك — {course.price} ج.م</span>
+              <span>إتمام الاشتراك - {course.price} ج.م</span>
               <ArrowLeft className="w-3.5 h-3.5" />
             </Link>
           ) : (
@@ -103,7 +103,7 @@ export const VisitorCourseLanding: React.FC<Props> = ({
                 onClick={onCheckout}
                 className="min-h-[40px] px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-xs flex items-center justify-center gap-1.5 shrink-0 transition-colors shadow-2xs"
               >
-                <span>إتمام الاشتراك — {course.price} ج.م</span>
+                <span>إتمام الاشتراك - {course.price} ج.م</span>
                 <ArrowLeft className="w-3.5 h-3.5" />
               </button>
               <span className="text-[11px] text-indigo-700/80 font-medium">
@@ -114,7 +114,7 @@ export const VisitorCourseLanding: React.FC<Props> = ({
         </div>
       )}
 
-      {/* 2. Hero Section — Unified Single CTA */}
+      {/* 2. Hero Section - Unified Single CTA */}
       <section className="bg-card rounded-3xl border border-border/80 p-6 sm:p-10 shadow-xs space-y-6">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           <div className="lg:col-span-8 space-y-4">
@@ -132,7 +132,7 @@ export const VisitorCourseLanding: React.FC<Props> = ({
             <h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-foreground tracking-tight leading-tight text-balance">
               {course.title ||
                 (isDefaultCourse
-                  ? "من أول إعلان… لأول نظام — كورس صاحب المحل"
+                  ? "من أول إعلان… لأول نظام - كورس صاحب المحل"
                   : "تفاصيل الكورس التدريبي")}
             </h1>
 
@@ -161,7 +161,7 @@ export const VisitorCourseLanding: React.FC<Props> = ({
                       to={storeProductUrl}
                       className="px-6 py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-sm shadow-md shadow-indigo-200 transition-all flex items-center gap-2 active:scale-98"
                     >
-                      <span>اشترك الآن — {course.price} ج.م</span>
+                      <span>اشترك الآن - {course.price} ج.م</span>
                       <ArrowLeft className="w-4 h-4" />
                     </Link>
                   ) : (
@@ -171,7 +171,7 @@ export const VisitorCourseLanding: React.FC<Props> = ({
                         onClick={onCheckout}
                         className="px-6 py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-sm shadow-md shadow-indigo-200 transition-all flex items-center gap-2 active:scale-98"
                       >
-                        <span>اشترك الآن — {course.price} ج.م</span>
+                        <span>اشترك الآن - {course.price} ج.م</span>
                         <ArrowLeft className="w-4 h-4" />
                       </button>
                       <span className="text-xs text-muted-foreground font-medium">
@@ -200,8 +200,8 @@ export const VisitorCourseLanding: React.FC<Props> = ({
               >
                 {copiedShare ? (
                   <>
-                    <Check className="w-4 h-4 text-emerald-600" />
-                    <span className="text-emerald-700 font-extrabold">تم نسخ الرابط!</span>
+                    <Check className="w-4 h-4 text-success" />
+                    <span className="text-success font-extrabold">تم نسخ الرابط!</span>
                   </>
                 ) : (
                   <>
@@ -224,7 +224,7 @@ export const VisitorCourseLanding: React.FC<Props> = ({
                 تمارين عملية وتطبيقية على المنصة
               </span>
               {!isFreeCourse && freeLessons > 0 && (
-                <span className="px-3 py-1 rounded-lg bg-emerald-500/10 text-emerald-700 border border-emerald-500/20 font-medium">
+                <span className="px-3 py-1 rounded-lg bg-emerald-500/10 text-success border border-emerald-500/20 font-medium">
                   أول {formatArabicLessons(freeLessons)} متاحة للمعاينة
                 </span>
               )}
@@ -260,7 +260,7 @@ export const VisitorCourseLanding: React.FC<Props> = ({
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
           <div className="p-4 rounded-2xl bg-muted/20 border border-border/50 space-y-1.5">
             <div className="flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+              <CheckCircle2 className="w-4 h-4 text-success shrink-0" />
               <span className="font-bold text-xs text-foreground">تحديد العميل والعرض</span>
             </div>
             <p className="text-[11px] text-muted-foreground leading-relaxed">
@@ -270,7 +270,7 @@ export const VisitorCourseLanding: React.FC<Props> = ({
 
           <div className="p-4 rounded-2xl bg-muted/20 border border-border/50 space-y-1.5">
             <div className="flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+              <CheckCircle2 className="w-4 h-4 text-success shrink-0" />
               <span className="font-bold text-xs text-foreground">تنفيذ الحملات وقراءة الأرقام</span>
             </div>
             <p className="text-[11px] text-muted-foreground leading-relaxed">
@@ -280,7 +280,7 @@ export const VisitorCourseLanding: React.FC<Props> = ({
 
           <div className="p-4 rounded-2xl bg-muted/20 border border-border/50 space-y-1.5">
             <div className="flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+              <CheckCircle2 className="w-4 h-4 text-success shrink-0" />
               <span className="font-bold text-xs text-foreground">تطبيق عملي مع الكوتش</span>
             </div>
             <p className="text-[11px] text-muted-foreground leading-relaxed">
@@ -296,14 +296,14 @@ export const VisitorCourseLanding: React.FC<Props> = ({
           <div className="space-y-1">
             <span className="text-xs font-bold text-primary">المحتوى الأكاديمي</span>
             <h2 className="text-lg sm:text-xl font-bold text-foreground">
-              {formatArabicModules(modules.length)} · {formatArabicLessons(totalLessons)} — مسار تدريبي منظم
+              {formatArabicModules(modules.length)} · {formatArabicLessons(totalLessons)} - مسار تدريبي منظم
             </h2>
             <p className="text-xs text-muted-foreground">
               كل درس يقدم خطوة عملية محددة قابلة للتنفيذ المباشر.
             </p>
           </div>
           {!isFreeCourse && freeLessons > 0 && (
-            <span className="text-xs font-bold text-emerald-600 bg-emerald-500/10 border border-emerald-500/20 px-3 py-1 rounded-full self-start sm:self-auto">
+            <span className="text-xs font-bold text-success bg-emerald-500/10 border border-emerald-500/20 px-3 py-1 rounded-full self-start sm:self-auto">
               أول {formatArabicLessons(freeLessons)} متاحة مجاناً للمعاينة
             </span>
           )}
@@ -326,7 +326,7 @@ export const VisitorCourseLanding: React.FC<Props> = ({
           <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight">
             ابدأ مسارك التدريبي اليوم
           </h2>
-          <p className="text-xs sm:text-sm text-slate-300 max-w-lg mx-auto leading-relaxed text-pretty">
+          <p className="text-xs sm:text-sm text-muted-foreground max-w-lg mx-auto leading-relaxed text-pretty">
             انضم الآن واستفد من كامل المنهج والتمارين العملية مع الكوتش الذكي في حسابك.
           </p>
 
@@ -336,7 +336,7 @@ export const VisitorCourseLanding: React.FC<Props> = ({
                 to={storeProductUrl}
                 className="px-7 py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold text-sm transition-all shadow-md shadow-indigo-950 active:scale-95 flex items-center gap-2"
               >
-                <span>اشترك الآن — {course.price} ج.م</span>
+                <span>اشترك الآن - {course.price} ج.م</span>
                 <ArrowLeft className="w-4 h-4" />
               </Link>
             ) : (
@@ -346,10 +346,10 @@ export const VisitorCourseLanding: React.FC<Props> = ({
                   onClick={onCheckout}
                   className="px-7 py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold text-sm transition-all shadow-md shadow-indigo-950 active:scale-95 flex items-center gap-2"
                 >
-                  <span>اشترك الآن — {course.price} ج.م</span>
+                  <span>اشترك الآن - {course.price} ج.م</span>
                   <ArrowLeft className="w-4 h-4" />
                 </button>
-                <span className="text-xs text-slate-300 font-medium">
+                <span className="text-xs text-muted-foreground font-medium">
                   (الدفع داخل المنصة)
                 </span>
               </>

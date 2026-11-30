@@ -88,7 +88,7 @@ export const ReturnActivityTimelineTab: React.FC<ReturnActivityTimelineTabProps>
                     label: log.action,
                     icon: Info,
                     badgeClass:
-                      'bg-gray-100 text-foreground border-border dark:bg-muted dark:text-muted-foreground dark:border-border',
+                      'bg-muted text-foreground border-border dark:bg-muted dark:text-muted-foreground dark:border-border',
                     borderClass: 'border-gray-400 dark:border-border',
                     dotClass: 'bg-gray-400 dark:bg-muted',
                   };

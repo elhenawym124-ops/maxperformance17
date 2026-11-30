@@ -91,7 +91,7 @@ export const InternalIntegrations: React.FC = () => {
   }
 
   return (
-    <div className="w-full p-6 bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700">
+    <div className="w-full p-6 bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-border/70 dark:border-gray-700">
       <InternalIntegrationsHeader />
 
       <InternalIntegrationsTabsNav

@@ -111,7 +111,7 @@ export const ProductMobileListView: React.FC<ProductMobileListViewProps> = ({
               <div className="flex min-w-0 flex-1 flex-col justify-between">
                 <div>
                   <p className="truncate text-sm font-bold">{product.name}</p>
-                  <p className="text-xs text-muted-foreground font-mono">{product.sku || '—'}</p>
+                  <p className="text-xs text-muted-foreground font-mono">{product.sku || '…'}</p>
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-base font-black tabular-nums">

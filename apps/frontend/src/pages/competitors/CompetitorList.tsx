@@ -516,7 +516,7 @@ export const CompetitorList: React.FC = () => {
             </span>
             <h3 className="mt-4 text-[15px] font-semibold text-foreground">لسه مفيش متاجر مرصودة</h3>
             <p className="mx-auto mt-1 max-w-md text-[13px] leading-6 text-muted-foreground">
-              ابدأ بمنافس واحد — نسحب منتجاته وأسعاره ونقارنها بكتالوجك، والتقارير تتكوّن لوحدها.
+              ابدأ بمنافس واحد - نسحب منتجاته وأسعاره ونقارنها بكتالوجك، والتقارير تتكوّن لوحدها.
             </p>
             <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
               <button

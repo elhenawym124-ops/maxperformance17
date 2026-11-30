@@ -57,7 +57,7 @@ export const LoyaltyTiersHeader: React.FC<LoyaltyTiersHeaderProps> = ({
         </div>
       </div>
 
-      {/* 🆕 تفعيل نظام المستويات — مستقل عن الخصم التلقائي */}
+      {/* 🆕 تفعيل نظام المستويات - مستقل عن الخصم التلقائي */}
       <div className="bg-card p-4 rounded-lg shadow-sm space-y-3 border border-primary dark:border-primary">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2">

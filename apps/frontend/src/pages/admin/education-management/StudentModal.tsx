@@ -225,7 +225,7 @@ export const StudentModal: React.FC<StudentModalProps> = ({
   const handleSubmit = async () => {
     if (!form.firstName.trim() || saving) return;
     if (!hasGuardian) {
-      toast.error(t("education.students.guardianAlert", isEn ? "Select an existing guardian, or enter a new guardian, or enable 'Student is their own guardian'." : "اختر ولي أمر موجود، أو اضغط «إدخال ولي أمر جديد» واكتب اسمه ورقمه — أو فعّل «أنا ولي الأمر»."));
+      toast.error(t("education.students.guardianAlert", isEn ? "Select an existing guardian, or enter a new guardian, or enable 'Student is their own guardian'." : "اختر ولي أمر موجود، أو اضغط «إدخال ولي أمر جديد» واكتب اسمه ورقمه - أو فعّل «أنا ولي الأمر»."));
       return;
     }
     setSaving(true);
@@ -318,7 +318,7 @@ export const StudentModal: React.FC<StudentModalProps> = ({
                 <span className="text-[10px] text-muted-foreground font-normal">
                   {student?.id
                     ? t("education.students.codeUnique", isEn ? "Unique student identifier" : "معرف فريد للطالب")
-                    : t("education.students.codeOptional", isEn ? "Optional — auto-generated if blank" : "اختياري — سيتم إنشاؤه تلقائياً إذا تُرك فارغاً")}
+                    : t("education.students.codeOptional", isEn ? "Optional - auto-generated if blank" : "اختياري - سيتم إنشاؤه تلقائياً إذا تُرك فارغاً")}
                 </span>
                 <button
                   type="button"

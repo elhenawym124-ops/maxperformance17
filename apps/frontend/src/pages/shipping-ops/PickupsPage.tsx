@@ -423,7 +423,7 @@ export const PickupsPage: React.FC = () => {
                       <td className="px-4 py-3 text-center tabular-nums">
                         <span className="font-semibold text-foreground dark:text-muted-foreground">{p.expectedParcels}</span>
                         <span className="text-muted-foreground"> / </span>
-                        <span className="text-success dark:text-success font-bold">{p.actualParcels ?? '—'}</span>
+                        <span className="text-success dark:text-success font-bold">{p.actualParcels ?? '…'}</span>
                       </td>
                       <td className="px-4 py-3 text-xs">
                         {p.assignedCourier ? (
@@ -431,7 +431,7 @@ export const PickupsPage: React.FC = () => {
                             {p.assignedCourier.name}
                           </div>
                         ) : (
-                          <span className="text-muted-foreground">—</span>
+                          <span className="text-muted-foreground">-</span>
                         )}
                       </td>
                       <td className="px-4 py-3">
@@ -578,7 +578,7 @@ export const PickupsPage: React.FC = () => {
                     <option value="">{isEn ? '-- Select Team Member --' : '-- اختر مسؤول الاستلام من فريق العمل --'}</option>
                     {teamMembers.map((member) => (
                       <option key={member.id} value={member.id}>
-                        {member.name} ({member.role}) {member.phone ? `— ${member.phone}` : ''}
+                        {member.name} ({member.role}) {member.phone ? `- ${member.phone}` : ''}
                       </option>
                     ))}
                   </select>

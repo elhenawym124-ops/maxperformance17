@@ -141,9 +141,9 @@ export default function WorkflowPage() {
     );
   };
 
-  const rowPatientName = (row: WorkflowRow) => row.patient?.name || row.customerName || "—";
+  const rowPatientName = (row: WorkflowRow) => row.patient?.name || row.customerName || "…";
   const rowPatientPhone = (row: WorkflowRow) => row.patient?.phone || row.customerPhone || "";
-  const rowDoctorName = (row: WorkflowRow) => row.assignedDoctorName || row.doctorName || "—";
+  const rowDoctorName = (row: WorkflowRow) => row.assignedDoctorName || row.doctorName || "…";
 
   return (
     <div className="space-y-4">
@@ -267,13 +267,13 @@ export default function WorkflowPage() {
                         </span>
                       )}
                     </td>
-                    <td className="py-2.5 px-3 text-foreground">{row.serviceName || "—"}</td>
+                    <td className="py-2.5 px-3 text-foreground">{row.serviceName || "…"}</td>
                     <td className="py-2.5 px-3 font-mono tabular-nums text-foreground font-medium" dir="ltr">
-                      {row.startTime || "—"}
+                      {row.startTime || "…"}
                     </td>
                     <td className="py-2.5 px-3 text-foreground">
                       {activeTab === "doctor" ? (
-                        <span>{row.diagnosis || "—"}</span>
+                        <span>{row.diagnosis || "…"}</span>
                       ) : (
                         rowDoctorName(row)
                       )}

@@ -4,9 +4,9 @@ import { Package, Calendar, Layers, CheckCircle2, Clock, AlertTriangle, Factory 
 import { publicProductionApi, PublicProductionOrderData } from '../manufacturing/manufacturingApi';
 
 const fmt = (d?: string | null) => {
-  if (!d) return '—';
+  if (!d) return '…';
   const dt = new Date(d);
-  if (isNaN(dt.getTime())) return '—';
+  if (isNaN(dt.getTime())) return '…';
   return dt.toLocaleDateString('ar-EG');
 };
 
@@ -49,7 +49,7 @@ export const ProductionSharePage: React.FC = () => {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background p-6" dir="rtl">
         <div className="max-w-sm w-full text-center space-y-3">
-          <AlertTriangle className="w-10 h-10 text-amber-500 mx-auto" />
+          <AlertTriangle className="w-10 h-10 text-warning mx-auto" />
           <h1 className="text-lg font-bold text-foreground">الرابط غير صالح</h1>
           <p className="text-sm text-muted-foreground">{error || 'مش قادرين نلاقي أمر الإنتاج ده'}</p>
         </div>
@@ -75,7 +75,7 @@ export const ProductionSharePage: React.FC = () => {
                 <h1 className="text-base font-bold text-foreground font-mono">{data.orderNumber}</h1>
               </div>
             </div>
-            <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-400">
+            <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-500/10 text-success dark:text-emerald-400">
               {data.statusLabelAr}
             </span>
           </div>
@@ -123,7 +123,7 @@ export const ProductionSharePage: React.FC = () => {
                 const done = s.status === 'COMPLETED' || s.status === 'completed';
                 return (
                   <li key={i} className="flex items-start gap-2.5">
-                    <span className={`mt-0.5 w-5 h-5 rounded-full flex items-center justify-center shrink-0 ${done ? 'bg-emerald-500/15 text-emerald-600' : 'bg-muted text-muted-foreground'}`}>
+                    <span className={`mt-0.5 w-5 h-5 rounded-full flex items-center justify-center shrink-0 ${done ? 'bg-emerald-500/15 text-success' : 'bg-muted text-muted-foreground'}`}>
                       {done ? <CheckCircle2 className="w-3.5 h-3.5" /> : <Package className="w-3 h-3" />}
                     </span>
                     <div className="min-w-0">
@@ -137,7 +137,7 @@ export const ProductionSharePage: React.FC = () => {
           )}
         </div>
 
-        <p className="text-center text-[10px] text-muted-foreground">تم إنشاء الرابط بواسطة MaxP — للاستفسار تواصل مع المصنع.</p>
+        <p className="text-center text-[10px] text-muted-foreground">تم إنشاء الرابط بواسطة MaxP - للاستفسار تواصل مع المصنع.</p>
       </div>
     </div>
   );

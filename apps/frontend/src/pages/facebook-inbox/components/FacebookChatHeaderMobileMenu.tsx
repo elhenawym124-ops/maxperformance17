@@ -103,10 +103,10 @@ export const FacebookChatHeaderMobileMenu: React.FC<FacebookChatHeaderMobileMenu
           <Bot
             className={`h-4 w-4 ${
               isMasterAiDisabled
-                ? 'text-rose-500'
+                ? 'text-destructive'
                 : isAiActive
-                  ? 'text-amber-500'
-                  : 'text-emerald-500'
+                  ? 'text-warning'
+                  : 'text-success'
             }`}
           />
           <span>
@@ -152,7 +152,7 @@ export const FacebookChatHeaderMobileMenu: React.FC<FacebookChatHeaderMobileMenu
           }}
         >
           {copiedLink ? (
-            <Check className="h-4 w-4 text-emerald-500" />
+            <Check className="h-4 w-4 text-success" />
           ) : (
             <Copy className="h-4 w-4 text-muted-foreground" />
           )}
@@ -187,7 +187,7 @@ export const FacebookChatHeaderMobileMenu: React.FC<FacebookChatHeaderMobileMenu
             onMarkDone();
           }}
         >
-          <CheckCircle2 className="h-4 w-4 text-emerald-500" />
+          <CheckCircle2 className="h-4 w-4 text-success" />
           <span>{t('facebookInbox.markAsDone')}</span>
         </button>
 
@@ -201,7 +201,7 @@ export const FacebookChatHeaderMobileMenu: React.FC<FacebookChatHeaderMobileMenu
         >
           <Star
             className={`h-4 w-4 ${
-              isPriority ? 'fill-amber-500 text-amber-500' : 'text-muted-foreground'
+              isPriority ? 'fill-amber-500 text-warning' : 'text-muted-foreground'
             }`}
           />
           <span>

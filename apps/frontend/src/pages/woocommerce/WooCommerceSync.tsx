@@ -133,7 +133,7 @@ export default function WooCommerceSync() {
             <span className="text-xs font-semibold text-foreground">تكامل WooCommerce</span>
           </div>
           <h2 className="text-base font-semibold text-foreground flex items-center gap-2">
-            <Store className="w-4 h-4 text-purple-600" />
+            <Store className="w-4 h-4 text-primary" />
             تكامل ومزامنة متاجر WooCommerce (Bi-directional Sync)
           </h2>
           <p className="text-xs text-muted-foreground">
@@ -167,7 +167,7 @@ export default function WooCommerceSync() {
             </span>
             <span className={`text-[10px] font-medium px-1.5 py-0.2 rounded ${
               currentSettings?.syncEnabled
-                ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+                ? "bg-emerald-500/10 text-success dark:text-emerald-400"
                 : "bg-muted text-muted-foreground"
             }`}>
               {currentSettings?.syncEnabled ? "Live" : "Inactive"}

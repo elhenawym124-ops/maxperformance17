@@ -60,7 +60,7 @@ export const AdvanceDetailsDialog: React.FC<AdvanceDetailsDialogProps> = ({
                 سبب الطلب
               </p>
               <p className="text-foreground text-sm">
-                {request.reason || "—"}
+                {request.reason || "…"}
               </p>
             </div>
             <div>

@@ -60,7 +60,7 @@ export function DashboardTopDebtors({
                   {i + 1}
                 </span>
                 <span className="font-medium text-foreground group-hover:text-destructive dark:group-hover:text-destructive truncate">
-                  {d.doctorName || "—"}
+                  {d.doctorName || "…"}
                 </span>
                 <ExternalLink className="w-3 h-3 opacity-0 group-hover:opacity-70 transition-opacity text-destructive shrink-0" />
               </div>

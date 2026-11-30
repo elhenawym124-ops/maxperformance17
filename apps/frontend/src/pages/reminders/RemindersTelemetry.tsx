@@ -33,7 +33,7 @@ export const RemindersTelemetry: React.FC<RemindersTelemetryProps> = ({
           <span className="font-medium text-[11px]">متأخرة عن الموعد</span>
           <span className="size-1.5 rounded-full bg-rose-500" />
         </div>
-        <div className="text-2xl font-bold tracking-tight text-rose-600 dark:text-rose-400 font-mono tabular-nums">
+        <div className="text-2xl font-bold tracking-tight text-destructive dark:text-rose-400 font-mono tabular-nums">
           {stats?.active?.overdue ?? 0}
         </div>
       </div>
@@ -43,7 +43,7 @@ export const RemindersTelemetry: React.FC<RemindersTelemetryProps> = ({
           <span className="font-medium text-[11px]">مكتملة هذا الأسبوع</span>
           <span className="size-1.5 rounded-full bg-emerald-500" />
         </div>
-        <div className="text-2xl font-bold tracking-tight text-emerald-600 dark:text-emerald-400 font-mono tabular-nums">
+        <div className="text-2xl font-bold tracking-tight text-success dark:text-emerald-400 font-mono tabular-nums">
           {stats?.completed?.thisWeek ?? completedCount}
         </div>
       </div>

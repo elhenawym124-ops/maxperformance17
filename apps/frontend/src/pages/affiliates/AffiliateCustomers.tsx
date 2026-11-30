@@ -232,10 +232,10 @@ export default function AffiliateCustomers() {
                       {customer.firstName} {customer.lastName}
                     </td>
                     <td className="px-4 py-2.5 text-muted-foreground font-mono text-[11px]" dir="ltr">
-                      {customer.phone || "—"}
+                      {customer.phone || "…"}
                     </td>
                     <td className="px-4 py-2.5 text-muted-foreground font-mono text-[11px]">
-                      {customer.email || "—"}
+                      {customer.email || "…"}
                     </td>
                     <td className="px-4 py-2.5 text-center font-mono tabular-nums font-semibold text-foreground">
                       {customer.totalOrders}

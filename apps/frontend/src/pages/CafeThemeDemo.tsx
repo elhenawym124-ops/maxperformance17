@@ -37,7 +37,7 @@ export default function CafeThemeDemo() {
   }
 
   return (
-    <div className="bg-[#FCFBF8] text-gray-800 min-h-screen selection:bg-[#947771] selection:text-white font-sans">
+    <div className="bg-[#FCFBF8] text-foreground min-h-screen selection:bg-[#947771] selection:text-white font-sans">
       <CafeNavbar
         isScrolled={controller.isScrolled}
         cartTotalItems={controller.cartTotalItems}

@@ -5,7 +5,7 @@ import { AovToolDefinition } from "./aovToolsCatalog";
 
 /**
  * Pure helpers for the AOV Growth Cockpit. No side effects, no browser/runtime
- * dependencies — safe to unit-test and to import from any environment.
+ * dependencies - safe to unit-test and to import from any environment.
 
  */
 
@@ -30,7 +30,7 @@ const toNum = (v: unknown) => Number(v || 0);
 
 /**
  * Normalizes the real contract of POST /post-purchase-offer/analytics
- * (`data.kpis.*` — offerAcceptedOrders / offerAcceptsCount / offerRevenue /
+ * (`data.kpis.*` - offerAcceptedOrders / offerAcceptsCount / offerRevenue /
  * aovLiftAmount) while staying backward compatible with a flat legacy shape.
  */
 export const mapPostPurchaseAnalytics = (

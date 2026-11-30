@@ -132,21 +132,21 @@ const PatientInvoicesPage: React.FC = () => {
     switch (status) {
       case "PAID":
         return (
-          <span className="inline-flex items-center gap-1 rounded-md border border-emerald-500/20 bg-emerald-500/10 px-2.5 py-0.5 text-xs font-medium text-emerald-600 dark:text-emerald-400">
+          <span className="inline-flex items-center gap-1 rounded-md border border-emerald-500/20 bg-emerald-500/10 px-2.5 py-0.5 text-xs font-medium text-success dark:text-emerald-400">
             <CheckCircle2 className="h-3 w-3" />
             مسددة بالكامل
           </span>
         );
       case "PARTIAL":
         return (
-          <span className="inline-flex items-center gap-1 rounded-md border border-blue-500/20 bg-blue-500/10 px-2.5 py-0.5 text-xs font-medium text-blue-600 dark:text-blue-400">
+          <span className="inline-flex items-center gap-1 rounded-md border border-blue-500/20 bg-blue-500/10 px-2.5 py-0.5 text-xs font-medium text-info dark:text-info">
             <Clock className="h-3 w-3" />
             مسدد جزئياً
           </span>
         );
       case "UNPAID":
         return (
-          <span className="inline-flex items-center gap-1 rounded-md border border-amber-500/20 bg-amber-500/10 px-2.5 py-0.5 text-xs font-medium text-amber-600 dark:text-amber-400">
+          <span className="inline-flex items-center gap-1 rounded-md border border-amber-500/20 bg-amber-500/10 px-2.5 py-0.5 text-xs font-medium text-warning dark:text-amber-400">
             <AlertCircle className="h-3 w-3" />
             مستحقة السداد
           </span>
@@ -198,9 +198,9 @@ const PatientInvoicesPage: React.FC = () => {
         <div className="rounded-2xl border border-border/70 bg-card p-4 shadow-xs">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-muted-foreground">إجمالي المدفوع</span>
-            <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+            <CheckCircle2 className="h-4 w-4 text-success dark:text-emerald-400" />
           </div>
-          <div className="mt-2 font-mono text-2xl font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
+          <div className="mt-2 font-mono text-2xl font-bold tabular-nums text-success dark:text-emerald-400">
             {totalPaid.toLocaleString("ar-EG")} ج.م
           </div>
           <div className="mt-1 font-mono text-[11px] text-muted-foreground">سداد موثق بالإيصالات</div>
@@ -209,9 +209,9 @@ const PatientInvoicesPage: React.FC = () => {
         <div className="rounded-2xl border border-border/70 bg-card p-4 shadow-xs">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-muted-foreground">المبالغ المستحقة</span>
-            <Clock className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+            <Clock className="h-4 w-4 text-warning dark:text-amber-400" />
           </div>
-          <div className="mt-2 font-mono text-2xl font-bold tabular-nums text-amber-600 dark:text-amber-400">
+          <div className="mt-2 font-mono text-2xl font-bold tabular-nums text-warning dark:text-amber-400">
             {totalRemaining.toLocaleString("ar-EG")} ج.م
           </div>
           <div className="mt-1 font-mono text-[11px] text-muted-foreground">متبقي قيد السداد</div>
@@ -296,12 +296,12 @@ const PatientInvoicesPage: React.FC = () => {
                     <td className="px-4 py-3.5 font-mono tabular-nums text-foreground">
                       {inv.total.toLocaleString("ar-EG")} ج.م
                     </td>
-                    <td className="px-4 py-3.5 font-mono font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">
+                    <td className="px-4 py-3.5 font-mono font-semibold tabular-nums text-success dark:text-emerald-400">
                       {inv.amountPaid.toLocaleString("ar-EG")} ج.م
                     </td>
                     <td className="px-4 py-3.5 font-mono tabular-nums text-foreground">
                       {inv.remaining > 0 ? (
-                        <span className="font-semibold text-amber-600 dark:text-amber-400">
+                        <span className="font-semibold text-warning dark:text-amber-400">
                           {inv.remaining.toLocaleString("ar-EG")} ج.م
                         </span>
                       ) : (

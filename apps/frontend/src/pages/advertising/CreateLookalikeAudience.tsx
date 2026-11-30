@@ -258,7 +258,7 @@ const CreateLookalikeAudience: React.FC = () => {
               >
                 {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((ratio) => (
                   <option key={ratio} value={ratio}>
-                    {ratio}% — {ratio === 1 ? "أعلى درجات التطابق وأدق استهداف" : ratio === 10 ? "أوسع نطاق وصول جماهيري" : `مستوى تشابه ${ratio}%`}
+                    {ratio}% - {ratio === 1 ? "أعلى درجات التطابق وأدق استهداف" : ratio === 10 ? "أوسع نطاق وصول جماهيري" : `مستوى تشابه ${ratio}%`}
                   </option>
                 ))}
               </select>

@@ -49,7 +49,7 @@ export const EducationStudentsTable: React.FC<EducationStudentsTableProps> = ({
   const isSomeSelected = students.some((s) => selectedIds.has(s.id)) && !isAllSelected;
 
   const formatDate = (dateStr?: string) => {
-    if (!dateStr) return "—";
+    if (!dateStr) return "…";
     try {
       const d = new Date(dateStr);
       return d.toLocaleDateString(isEn ? "en-US" : "ar-EG", {
@@ -63,7 +63,7 @@ export const EducationStudentsTable: React.FC<EducationStudentsTableProps> = ({
   };
 
   const formatCurrency = (amount?: number) => {
-    if (amount === undefined || amount === null) return "—";
+    if (amount === undefined || amount === null) return "…";
     return `${amount.toLocaleString(isEn ? "en-US" : "ar-EG")} ${isEn ? "EGP" : "ج.م"}`;
   };
 
@@ -180,8 +180,8 @@ export const EducationStudentsTable: React.FC<EducationStudentsTableProps> = ({
           <tbody className="divide-y divide-border/60">
             {students.map((s) => {
               const activeEnrollment = s.enrollments?.[0];
-              const packageName = activeEnrollment?.package?.name || "—";
-              const teacherName = activeEnrollment?.teacher?.name || "—";
+              const packageName = activeEnrollment?.package?.name || "…";
+              const teacherName = activeEnrollment?.teacher?.name || "…";
               const packagePrice = activeEnrollment?.package?.price ?? 0;
               const amountPaid = activeEnrollment?.amountPaid ?? 0;
               const remainingAmount = Math.max(0, packagePrice - amountPaid);
@@ -251,7 +251,7 @@ export const EducationStudentsTable: React.FC<EducationStudentsTableProps> = ({
                       {s.phone ? (
                         <span className="font-mono text-[11px] text-foreground" dir="ltr">{s.phone}</span>
                       ) : (
-                        <span className="text-muted-foreground">—</span>
+                        <span className="text-muted-foreground">-</span>
                       )}
                       {s.phone2 && (
                         <span className="font-mono text-[10px] text-primary/90 bg-primary/5 px-1 py-0.5 rounded border border-primary/15 inline-block w-fit" dir="ltr">
@@ -278,7 +278,7 @@ export const EducationStudentsTable: React.FC<EducationStudentsTableProps> = ({
                         {isEn ? `Lvl ${s.currentLevel}` : `المستوى ${s.currentLevel}`}
                       </span>
                     ) : (
-                      <span className="text-muted-foreground">—</span>
+                      <span className="text-muted-foreground">-</span>
                     )}
                   </td>
 
@@ -305,7 +305,7 @@ export const EducationStudentsTable: React.FC<EducationStudentsTableProps> = ({
                         )}
                       </div>
                     ) : (
-                      <span className="text-muted-foreground">—</span>
+                      <span className="text-muted-foreground">-</span>
                     )}
                   </td>
 
@@ -317,19 +317,19 @@ export const EducationStudentsTable: React.FC<EducationStudentsTableProps> = ({
                         <span className="truncate">{packageName}</span>
                       </span>
                     ) : (
-                      <span className="text-muted-foreground">—</span>
+                      <span className="text-muted-foreground">-</span>
                     )}
                   </td>
 
                   {/* 7. Group */}
-                  <td className="py-2.5 px-3.5 align-middle font-medium text-foreground max-w-[130px] truncate" title={groupName || "—"}>
+                  <td className="py-2.5 px-3.5 align-middle font-medium text-foreground max-w-[130px] truncate" title={groupName || "…"}>
                     {groupName ? (
                       <span className="inline-flex items-center gap-1 text-xs truncate">
                         <Users className="w-3 h-3 text-primary shrink-0" />
                         <span className="truncate">{groupName}</span>
                       </span>
                     ) : (
-                      <span className="text-muted-foreground">—</span>
+                      <span className="text-muted-foreground">-</span>
                     )}
                   </td>
 
@@ -353,7 +353,7 @@ export const EducationStudentsTable: React.FC<EducationStudentsTableProps> = ({
                         )}
                       </div>
                     ) : (
-                      <span className="text-muted-foreground">—</span>
+                      <span className="text-muted-foreground">-</span>
                     )}
                   </td>
 
@@ -376,7 +376,7 @@ export const EducationStudentsTable: React.FC<EducationStudentsTableProps> = ({
                           : (isEn ? "Unpaid" : "غير مسدد")}
                       </span>
                     ) : (
-                      <span className="text-muted-foreground">—</span>
+                      <span className="text-muted-foreground">-</span>
                     )}
                   </td>
 

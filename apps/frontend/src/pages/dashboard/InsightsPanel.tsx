@@ -87,7 +87,7 @@ export function InsightsPanel({ dashboard, onNavigate }: Props) {
   );
 }
 
-// ponytail: deterministic heuristic engine. No LLM call — instant, free, offline.
+// ponytail: deterministic heuristic engine. No LLM call - instant, free, offline.
 // Upgrade path: replace with ai-service call for natural-language polish when ready.
 function generateInsights(
   d: DashboardData,

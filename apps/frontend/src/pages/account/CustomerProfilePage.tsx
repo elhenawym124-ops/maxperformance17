@@ -19,9 +19,9 @@ import { apiClient } from "../../services/apiClient";
 import { useCustomerLoyaltySummary } from "../../hooks/useCustomerLoyaltySummary";
 
 const formatDate = (value?: string | null) => {
-  if (!value) return "—";
+  if (!value) return "…";
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "—";
+  if (Number.isNaN(date.getTime())) return "…";
   return new Intl.DateTimeFormat("ar-EG", {
     year: "numeric",
     month: "long",
@@ -156,7 +156,7 @@ export default function CustomerProfilePage() {
               <span>رقم الهاتف</span>
             </div>
             <span className="font-mono text-xs font-medium tabular-nums text-foreground" dir="ltr">
-              {data.customer.phone || "—"}
+              {data.customer.phone || "…"}
             </span>
           </div>
 
@@ -166,7 +166,7 @@ export default function CustomerProfilePage() {
               <span>البريد الإلكتروني</span>
             </div>
             <span className="font-mono text-xs font-medium text-foreground" dir="ltr">
-              {data.customer.email || "—"}
+              {data.customer.email || "…"}
             </span>
           </div>
 
@@ -185,7 +185,7 @@ export default function CustomerProfilePage() {
       {/* 3. Detailed Shipping Address */}
       <div className="rounded-xl border border-border/70 bg-card p-6 shadow-sm">
         <div className="flex items-center gap-3 border-b border-border/60 pb-4">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-emerald-500/20 bg-emerald-500/10 text-emerald-500">
+          <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-emerald-500/20 bg-emerald-500/10 text-success">
             <MapPin className="h-4 w-4" />
           </div>
           <div className="text-right">
@@ -199,14 +199,14 @@ export default function CustomerProfilePage() {
             value={address}
             onChange={(e) => setAddress(e.target.value)}
             rows={3}
-            placeholder="مثال: شارع 9، المعادي، القاهرة — بجوار محطة المترو"
+            placeholder="مثال: شارع 9، المعادي، القاهرة - بجوار محطة المترو"
             className="w-full rounded-lg border border-border/70 bg-background px-3.5 py-2.5 text-xs text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
           />
           {addressMsg && (
             <div
               className={`flex items-center gap-2 rounded-lg border p-3 text-xs ${
                 addressMsg.ok
-                  ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-500"
+                  ? "border-emerald-500/30 bg-emerald-500/10 text-success"
                   : "border-destructive/30 bg-destructive/10 text-destructive"
               }`}
             >
@@ -279,7 +279,7 @@ export default function CustomerProfilePage() {
             <div
               className={`flex items-center gap-2 rounded-lg border p-3 text-xs ${
                 passwordMsg.ok
-                  ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-500"
+                  ? "border-emerald-500/30 bg-emerald-500/10 text-success"
                   : "border-destructive/30 bg-destructive/10 text-destructive"
               }`}
             >

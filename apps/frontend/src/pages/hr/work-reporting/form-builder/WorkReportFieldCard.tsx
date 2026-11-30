@@ -71,7 +71,7 @@ export const WorkReportFieldCard: React.FC<WorkReportFieldCardProps> = ({
             </div>
             <p className="text-xs text-muted-foreground dark:text-muted-foreground">
               المفتاح البرمجي:{" "}
-              <span className="font-mono">{field.key || "—"}</span>
+              <span className="font-mono">{field.key || "…"}</span>
             </p>
           </div>
         </div>

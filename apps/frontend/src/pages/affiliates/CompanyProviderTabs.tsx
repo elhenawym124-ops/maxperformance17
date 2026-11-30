@@ -180,7 +180,7 @@ export const CompanyProviderTabs: React.FC<CompanyProviderTabsProps> = ({
                   <tr key={p.id} className="hover:bg-muted/20 transition-colors">
                     <td className="px-4 py-3 font-mono tabular-nums font-bold text-foreground">{formatPrice(p.amount)}</td>
                     <td className="px-4 py-3 text-muted-foreground">{p.paymentMethod || 'تحويل بنكي'}</td>
-                    <td className="px-4 py-3 font-mono text-[11px] text-muted-foreground" dir="ltr">{p.transactionId || '—'}</td>
+                    <td className="px-4 py-3 font-mono text-[11px] text-muted-foreground" dir="ltr">{p.transactionId || '…'}</td>
                     <td className="px-4 py-3">
                       <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold ${getStatusColor(p.status)}`}>
                         {getStatusText(p.status)}

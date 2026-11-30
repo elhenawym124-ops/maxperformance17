@@ -56,7 +56,7 @@ export const InfoField = ({
         />
       )
     ) : (
-      <p className="text-sm font-medium text-foreground">{value || "—"}</p>
+      <p className="text-sm font-medium text-foreground">{value || "…"}</p>
     )}
   </div>
 );
@@ -73,14 +73,14 @@ export const SensitiveValue = ({
   const { t } = useTranslation();
   const [revealed, setRevealed] = useState(false);
   const raw = (value || "").trim();
-  const masked = raw ? `${"•".repeat(Math.max(raw.length - visibleChars, 0))}${raw.slice(-visibleChars)}` : "—";
+  const masked = raw ? `${"•".repeat(Math.max(raw.length - visibleChars, 0))}${raw.slice(-visibleChars)}` : "…";
 
   return (
     <div className="group">
       <p className="mb-1 text-xs text-muted-foreground">{label}</p>
       <div className="flex items-center gap-1.5">
         <p className="font-mono text-sm font-medium tabular-nums text-foreground" dir="ltr">
-          {revealed ? raw || "—" : masked}
+          {revealed ? raw || "…" : masked}
         </p>
         {raw && (
           <button
@@ -105,7 +105,7 @@ export const SectionCard = ({
   icon: ProfileIcon;
   title: string;
   children: React.ReactNode;
-  /** @deprecated kept for backwards compatibility — the design system no longer uses per-section accents */
+  /** @deprecated kept for backwards compatibility - the design system no longer uses per-section accents */
   accent?: string;
 }) => (
   <section className="border-t border-border/70 py-5 first:border-t-0 first:pt-0 last:pb-0">

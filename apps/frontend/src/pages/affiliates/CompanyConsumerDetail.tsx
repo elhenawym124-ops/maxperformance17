@@ -411,8 +411,8 @@ const CompanyConsumerDetail: React.FC = () => {
                                         <tbody>
                                             {commissions.map((c) => (
                                                 <tr key={c.id} className="border-b border-border dark:border-border hover:bg-muted/50/30">
-                                                    <td className="p-3 font-mono text-primary dark:text-primary">{c.orderNumber || "—"}</td>
-                                                    <td className="p-3">{c.orderTotal ? formatPrice(c.orderTotal) : "—"}</td>
+                                                    <td className="p-3 font-mono text-primary dark:text-primary">{c.orderNumber || "…"}</td>
+                                                    <td className="p-3">{c.orderTotal ? formatPrice(c.orderTotal) : "…"}</td>
                                                     <td className="p-3 font-bold text-success">+{formatPrice(c.amount)}</td>
                                                     <td className="p-3"><span className={`px-2 py-0.5 rounded-full text-xs ${getStatusColor(c.status)}`}>{getStatusText(c.status)}</span></td>
                                                     <td className="p-3 text-muted-foreground">{formatDate(c.createdAt)}</td>
@@ -459,9 +459,9 @@ const CompanyConsumerDetail: React.FC = () => {
                                                 <tr key={p.id} className="border-b border-border dark:border-border hover:bg-muted/50/30">
                                                     <td className="p-3 text-muted-foreground">{formatDate(p.createdAt)}</td>
                                                     <td className="p-3 font-bold">{formatPrice(p.amount)}</td>
-                                                    <td className="p-3">{p.paymentMethod || "—"}</td>
+                                                    <td className="p-3">{p.paymentMethod || "…"}</td>
                                                     <td className="p-3"><span className={`px-2 py-0.5 rounded-full text-xs ${getStatusColor(p.status)}`}>{getStatusText(p.status)}</span></td>
-                                                    <td className="p-3 text-muted-foreground text-xs">{p.notes || "—"}</td>
+                                                    <td className="p-3 text-muted-foreground text-xs">{p.notes || "…"}</td>
                                                 </tr>
                                             ))}
                                         </tbody>

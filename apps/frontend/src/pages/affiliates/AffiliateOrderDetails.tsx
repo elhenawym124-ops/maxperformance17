@@ -611,8 +611,8 @@ const AffiliateOrderDetails: React.FC = () => {
                     placeholder="اكتب تفاصيل طلب العميل..."
                     className={`w-full resize-none rounded-xl border px-3 py-2 text-sm ${
                       isDark
-                        ? "border-border bg-muted text-muted-foreground placeholder:text-gray-500"
-                        : "border-border bg-white text-foreground placeholder:text-gray-400"
+                        ? "border-border bg-muted text-muted-foreground placeholder:text-muted-foreground"
+                        : "border-border bg-white text-foreground placeholder:text-muted-foreground"
                     }`}
                   />
                   <button

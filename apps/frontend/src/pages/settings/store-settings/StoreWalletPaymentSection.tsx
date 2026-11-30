@@ -10,7 +10,7 @@ const PAYMENT_CARD_CLS =
 const PAYMENT_LABEL_CLS =
   "block text-xs font-medium text-muted-foreground mb-1.5";
 const PAYMENT_INPUT_CLS =
-  "w-full px-3.5 py-2.5 rounded-xl border border-border bg-white text-foreground placeholder:text-slate-400 shadow-sm transition-colors focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary dark:bg-muted dark:border-border dark:text-white dark:placeholder:text-gray-500 dark:focus:border-primary dark:focus:ring-primary/30";
+  "w-full px-3.5 py-2.5 rounded-xl border border-border bg-white text-foreground placeholder:text-muted-foreground shadow-sm transition-colors focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary dark:bg-muted dark:border-border dark:text-white dark:placeholder:text-muted-foreground dark:focus:border-primary dark:focus:ring-primary/30";
 const PAYMENT_PRIMARY_BTN_CLS =
   "inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl text-sm font-semibold bg-primary text-white hover:bg-primary disabled:opacity-50 disabled:cursor-not-allowed transition-colors shadow-sm shadow-primary/20";
 

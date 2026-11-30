@@ -29,7 +29,7 @@ export const AgentHireFormFields: React.FC<AgentHireFormFieldsProps> = ({
           type="text"
           value={customName}
           onChange={(e) => onCustomNameChange(e.target.value)}
-          placeholder="مثال: سليم — المساعد التنفيذي"
+          placeholder="مثال: سليم - المساعد التنفيذي"
           className="w-full h-9 rounded-lg border border-border bg-background px-3 text-xs text-foreground focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
         />
       </div>

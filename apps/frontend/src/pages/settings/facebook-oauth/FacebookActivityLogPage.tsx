@@ -376,7 +376,7 @@ export const FacebookActivityLogPage: React.FC = () => {
                           {label ? (isEn ? label.en : label.ar) : entry.action}                        </span>
                       </TableCell>
                       <TableCell className="min-w-[150px] text-xs text-foreground">
-                        {entry.targetName || entry.targetId || "—"}
+                        {entry.targetName || entry.targetId || "…"}
                         <div className="font-mono text-[10px] text-muted-foreground">{entry.targetType}</div>
                       </TableCell>
                       <TableCell className="min-w-[260px] space-y-1">
@@ -393,7 +393,7 @@ export const FacebookActivityLogPage: React.FC = () => {
                         )}
                       </TableCell>
                       <TableCell className="text-[11px] text-muted-foreground">
-                        {entry.metadata?.scope || "—"}
+                        {entry.metadata?.scope || "…"}
                       </TableCell>
                     </TableRow>
                   );

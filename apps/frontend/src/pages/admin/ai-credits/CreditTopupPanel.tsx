@@ -160,7 +160,7 @@ export const CreditTopupPanel: React.FC<Props> = ({ packages, companyWalletBalan
             <div>
               <div className="font-semibold text-foreground">محفظة الشركة</div>
               <div className="mt-0.5 font-mono text-[11px] tabular-nums text-muted-foreground">
-                المتاح: {companyWalletBalance !== null ? `${companyWalletBalance.toLocaleString('en-US')} ج.م` : '—'}
+                المتاح: {companyWalletBalance !== null ? `${companyWalletBalance.toLocaleString('en-US')} ج.م` : '…'}
               </div>
             </div>
           </button>

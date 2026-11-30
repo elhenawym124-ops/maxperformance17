@@ -336,7 +336,7 @@ export const buildDefaultSectionsForProduct = (
  title: "نص ووصف المنتج",
  enabled: true,
  content: {
- heading: `${prodName} — جودة عالية وتصميم عصري`,
+ heading: `${prodName} - جودة عالية وتصميم عصري`,
  subheading: "احصل على أفضل تجربة شراء مع شحن سريع وضمان شامل",
  bodyText: "تصميم أنيق وعملي يلبي احتياجاتك بدقة. مصنوع من خامات عالية الجودة لتدوم طويلاً، مع ضمان الرضا التام وسهولة الاستخدام.",
  },
@@ -423,7 +423,7 @@ export const buildDefaultSectionsForProduct = (
  orderKicker: "نموذج الطلب المباشر",
  orderTitle: prodName.length > 25 ? "اطلب الآن واستفد من العرض التوفيري" : `اطلب ${prodName} الآن`,
  orderCopy: "املأ بيانات التوصيل وسيتم التواصل معك هاتفياً لتأكيد الشحن فوراً.",
- buttonLabel: "تأكيد الطلب الآن — دفع عند الاستلام ",
+ buttonLabel: "تأكيد الطلب الآن - دفع عند الاستلام ",
  },
  },
  {
@@ -539,7 +539,7 @@ export const LANDING_TEMPLATES: LandingTemplateDemo[] = [
  title: "لافتة العرض الاستثنائي",
  enabled: true,
  content: {
- bannerText: " عرض الجمعة الذهبية — خصم 35% + شحن مجاني لكافة المحافظات اليوم فقط!",
+ bannerText: " عرض الجمعة الذهبية - خصم 35% + شحن مجاني لكافة المحافظات اليوم فقط!",
  bannerBg: "#dc2626",
  },
  },
@@ -550,7 +550,7 @@ export const LANDING_TEMPLATES: LandingTemplateDemo[] = [
  enabled: true,
  content: {
  heading: prodName,
- subheading: "الإصدار الأصلي المحدود — خامات فاخرة وضمان استبدال 14 يوم",
+ subheading: "الإصدار الأصلي المحدود - خامات فاخرة وضمان استبدال 14 يوم",
  mainImage: mainImg,
  featuredPrice: product?.price || 499,
  featuredBadge: "توفير 150 ج.م ",
@@ -565,7 +565,7 @@ export const LANDING_TEMPLATES: LandingTemplateDemo[] = [
  content: {
  timerEndsMinutes: 30,
  lowStockCount: 9,
- text: "متبقي 9 قطع فقط بالسعر المخفض — ينتهي الخصم بانتهاء العداد!",
+ text: "متبقي 9 قطع فقط بالسعر المخفض - ينتهي الخصم بانتهاء العداد!",
  },
  },
  {
@@ -589,7 +589,7 @@ export const LANDING_TEMPLATES: LandingTemplateDemo[] = [
  orderKicker: "خصم العرض السريع",
  orderTitle: `اطلب ${prodName} الآن واحصل على الشحن مجاناً`,
  orderCopy: "املأ بياناتك وسيتم التواصل لتأكيد الشحن فوراً والمعاينة قبل الدفع.",
- buttonLabel: "تأكيد الطلب — دفع عند الاستلام ",
+ buttonLabel: "تأكيد الطلب - دفع عند الاستلام ",
  },
  },
  {
@@ -637,7 +637,7 @@ export const LANDING_TEMPLATES: LandingTemplateDemo[] = [
  title: "عنوان وتفاصيل الإطلاق",
  enabled: true,
  content: {
- heading: `${prodName} — الابتكار الأمثل لراحتك اليومية`,
+ heading: `${prodName} - الابتكار الأمثل لراحتك اليومية`,
  subheading: "صُمم بمعايير هندسية متطورة تمنحك الأداء والراحة في كل خطوة",
  titleAlign: "center",
  },
@@ -707,7 +707,7 @@ export const LANDING_TEMPLATES: LandingTemplateDemo[] = [
  orderKicker: "طلب سهل وسريع",
  orderTitle: `اطلب ${prodName} مباشرة`,
  orderCopy: "املأ بيانات الشحن وسيتم الاتصال لتأكيد موعد التوصيل.",
- buttonLabel: "تأكيد الطلب — دفع عند الاستلام",
+ buttonLabel: "تأكيد الطلب - دفع عند الاستلام",
  },
  },
  ];
@@ -807,7 +807,7 @@ export const LANDING_TEMPLATES: LandingTemplateDemo[] = [
  orderKicker: "طلب سهل في دقيقة",
  orderTitle: `طلب ${prodName}`,
  orderCopy: "املأ بياناتك وسيتم التواصل لتأكيد المقاس وموعد التوصيل.",
- buttonLabel: "تأكيد الحجز — دفع عند الاستلام",
+ buttonLabel: "تأكيد الحجز - دفع عند الاستلام",
  },
  },
  ];

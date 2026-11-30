@@ -26,11 +26,11 @@ interface ScheduleAppointment {
 const STATUS_CONFIG: Record<string, { label: string; badgeCls: string }> = {
   pending: {
     label: "قيد الانتظار",
-    badgeCls: "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20",
+    badgeCls: "bg-amber-500/10 text-warning dark:text-amber-400 border-amber-500/20",
   },
   confirmed: {
     label: "مؤكد",
-    badgeCls: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
+    badgeCls: "bg-emerald-500/10 text-success dark:text-emerald-400 border-emerald-500/20",
   },
   completed: {
     label: "مكتمل",
@@ -255,9 +255,9 @@ const DoctorSchedulePage: React.FC = () => {
         <div className="rounded-2xl border border-border/70 bg-card p-4 shadow-xs">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-muted-foreground">حجوزات مؤكدة</span>
-            <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+            <CheckCircle2 className="h-4 w-4 text-success dark:text-emerald-400" />
           </div>
-          <div className="mt-2 font-mono text-2xl font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
+          <div className="mt-2 font-mono text-2xl font-bold tabular-nums text-success dark:text-emerald-400">
             {confirmedCount} مؤكد
           </div>
           <div className="mt-1 font-mono text-[11px] text-muted-foreground">جاهزة للاستقبال</div>
@@ -266,7 +266,7 @@ const DoctorSchedulePage: React.FC = () => {
         <div className="rounded-2xl border border-border/70 bg-card p-4 shadow-xs">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-muted-foreground">كشوفات منجزة</span>
-            <Clock className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+            <Clock className="h-4 w-4 text-info dark:text-info" />
           </div>
           <div className="mt-2 font-mono text-2xl font-bold tabular-nums text-foreground">
             {completedCount} مكتمل

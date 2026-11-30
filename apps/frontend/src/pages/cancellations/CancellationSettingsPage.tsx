@@ -42,16 +42,16 @@ const CancellationSettingsPage: React.FC<CancellationSettingsPageProps> = ({ isE
 
   return (
     <div
-      className={isEmbedded ? '' : 'p-6 bg-gray-50 dark:bg-gray-900 min-h-screen text-gray-900 dark:text-white'}
+      className={isEmbedded ? '' : 'p-6 bg-muted/30 dark:bg-gray-900 min-h-screen text-foreground dark:text-white'}
       dir="rtl"
     >
       {!isEmbedded && (
         <div className="flex justify-between items-center mb-6">
           <div>
-            <h1 className="text-2xl font-bold text-gray-800 dark:text-white">
+            <h1 className="text-2xl font-bold text-foreground dark:text-white">
               {t('cancellations.k_43')}
             </h1>
-            <p className="text-gray-500 dark:text-gray-400 text-sm">
+            <p className="text-muted-foreground dark:text-muted-foreground text-sm">
               {t('cancellations.k_44')}
             </p>
           </div>

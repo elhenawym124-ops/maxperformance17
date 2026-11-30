@@ -73,19 +73,19 @@ const DentalPortalDashboardPage: React.FC = () => {
       key: "ready",
       value: data?.readyCount ?? 0,
       icon: PackageCheck,
-      badgeColor: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
+      badgeColor: "bg-emerald-500/10 text-success dark:text-emerald-400 border-emerald-500/20",
     },
     {
       key: "overdue",
       value: data?.overdueCount ?? 0,
       icon: AlertTriangle,
-      badgeColor: "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20",
+      badgeColor: "bg-amber-500/10 text-warning dark:text-amber-400 border-amber-500/20",
     },
     {
       key: "outstanding",
       value: formatCurrency(data?.outstanding ?? 0),
       icon: Wallet,
-      badgeColor: "bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20",
+      badgeColor: "bg-rose-500/10 text-destructive dark:text-rose-400 border-rose-500/20",
     },
   ];
 

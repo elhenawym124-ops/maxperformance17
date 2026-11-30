@@ -229,7 +229,7 @@ const TurboCaptains: React.FC = () => {
                       )}
                     </td>
                     <td className="px-4 py-3">
-                      <span className="text-xs text-foreground block">{cap.branchName || '—'}</span>
+                      <span className="text-xs text-foreground block">{cap.branchName || '…'}</span>
                       {cap.branchPhone && (
                         <span className="text-[11px] text-muted-foreground font-mono block" dir="ltr">
                           {cap.branchPhone}
@@ -275,7 +275,7 @@ const TurboCaptains: React.FC = () => {
                             </span>
                           ))
                         ) : (
-                          <span className="text-[11px] text-muted-foreground/60">—</span>
+                          <span className="text-[11px] text-muted-foreground/60">-</span>
                         )}
                       </div>
                     </td>

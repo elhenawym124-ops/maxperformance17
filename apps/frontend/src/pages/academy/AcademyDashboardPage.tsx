@@ -163,10 +163,10 @@ export default function AcademyDashboardPage() {
           <div className="space-y-1.5 max-w-2xl">
             <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[10px] font-mono font-medium bg-primary/10 text-primary border border-primary/20">
               <Sparkles className="size-3" />
-              <span>المسار القيادي المعتمد — Flagship Program</span>
+              <span>المسار القيادي المعتمد - Flagship Program</span>
             </div>
             <h2 className="text-sm sm:text-base font-semibold text-foreground">
-              دورة الميديا باير المحترف — Performance Media Buyer
+              دورة الميديا باير المحترف - Performance Media Buyer
             </h2>
             <p className="text-xs text-muted-foreground leading-relaxed">
               تم تجهيز الدورة بالكامل بدروس تطبيقية مرتبة بالتسلسل، ومزودة بسكريبتات تدريبية، كويزات تقييم، علامة مائية ضد التسريب، ومساعد ذكي يرافق الطالب خطوة بخطوة.

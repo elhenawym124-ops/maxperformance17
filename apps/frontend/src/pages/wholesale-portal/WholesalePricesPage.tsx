@@ -79,7 +79,7 @@ export const WholesalePricesPage: React.FC = () => {
             <Tag className="text-indigo-600" size={26} />
             قائمة أسعاري ومنتجات الجملة
           </h1>
-          <p className="text-gray-500 text-sm mt-1">
+          <p className="text-muted-foreground text-sm mt-1">
             المنتجات والأسعار المعتمدة لحسابك بسعر الجملة الخاص بك مع حدود الكميات الدنيا
           </p>
         </div>
@@ -188,7 +188,7 @@ export const WholesalePricesPage: React.FC = () => {
                       </span>
                     )}
                     <div className="text-xs text-muted-foreground font-mono mt-1">
-                      SKU: {item.productSku || '—'}
+                      SKU: {item.productSku || '…'}
                     </div>
                   </div>
 

@@ -161,7 +161,7 @@ export const WorkspaceCustomerEditor: React.FC<WorkspaceCustomerEditorProps> = (
         <div className="mt-2 flex items-start gap-1.5 text-xs text-muted-foreground">
           <MapPinIcon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground/70" />
           <span className="leading-snug">
-            {[order.governorate, order.city, parseCleanAddress(order.shippingAddress)].filter(Boolean).join(' • ') || '—'}
+            {[order.governorate, order.city, parseCleanAddress(order.shippingAddress)].filter(Boolean).join(' • ') || '…'}
           </span>
         </div>
       )}

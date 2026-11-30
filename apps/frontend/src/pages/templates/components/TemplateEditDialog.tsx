@@ -137,7 +137,7 @@ export default function TemplateEditDialog({
           className="max-h-[90vh] max-w-2xl overflow-y-auto p-5 sm:max-w-2xl"
         >
           <DialogHeader>
-            <DialogTitle className="text-base font-bold text-slate-900 dark:text-white">
+            <DialogTitle className="text-base font-bold text-foreground dark:text-white">
               {metaDialogTitle}
             </DialogTitle>
             <DialogDescription className="sr-only">
@@ -171,7 +171,7 @@ export default function TemplateEditDialog({
             <div className="space-y-4">
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
+                  <label className="mb-1 block text-xs font-medium text-foreground dark:text-muted-foreground">
                     نوع الحدث
                   </label>
                   {dialogMode === "create" ? (
@@ -189,7 +189,7 @@ export default function TemplateEditDialog({
                           onSelectStatus({ ...selectedStatus, code: e.target.value });
                         }
                       }}
-                      className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                      className="w-full rounded-lg border border-border/70 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                     >
                       {statuses
                         .filter((s) => {
@@ -199,32 +199,32 @@ export default function TemplateEditDialog({
                         })
                         .map((s) => (
                           <option key={s.code} value={s.code}>
-                            {s.name} — {s.code}
+                            {s.name} - {s.code}
                           </option>
                         ))}
                     </select>
                   ) : (
                     <input
                       type="text"
-                      value={`${selectedStatus.name} — ${selectedStatus.code}`}
+                      value={`${selectedStatus.name} - ${selectedStatus.code}`}
                       disabled
-                      className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400"
+                      className="w-full rounded-lg border border-border/70 bg-muted/30 px-3 py-2 text-sm text-muted-foreground dark:border-slate-700 dark:bg-slate-800 dark:text-muted-foreground"
                     />
                   )}
                 </div>
 
                 <div>
-                  <label className="mb-1 flex items-center gap-1 text-xs font-medium text-slate-700 dark:text-slate-300">
+                  <label className="mb-1 flex items-center gap-1 text-xs font-medium text-foreground dark:text-muted-foreground">
                     اسم القالب
                     {dialogSlot === "meta" && (
-                      <FieldHint text="اسم محلي للعرض داخل المنصة فقط — ميتا بتولّد اسماً تقنياً يظهر على الكارت بعد النشر" />
+                      <FieldHint text="اسم محلي للعرض داخل المنصة فقط - ميتا بتولّد اسماً تقنياً يظهر على الكارت بعد النشر" />
                     )}
                   </label>
                   <input
                     type="text"
                     value={templateForm.name}
                     onChange={(e) => setTemplateForm((p) => ({ ...p, name: e.target.value }))}
-                    className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                    className="w-full rounded-lg border border-border/70 px-3 py-2 text-sm focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                     placeholder={config.scope === "customers" ? "مثال: قالب نقاط الولاء" : "مثال: قالب تأكيد الطلب"}
                   />
                 </div>
@@ -234,7 +234,7 @@ export default function TemplateEditDialog({
                 <div className="space-y-3 rounded-lg border border-blue-200 p-3 dark:border-blue-800/40">
                   <div className="grid gap-3 sm:grid-cols-2">
                     <div>
-                      <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
+                      <label className="mb-1 block text-xs font-medium text-foreground dark:text-muted-foreground">
                         {dialogMode === "create" ? "حساب النشر على ميتا" : "اختر قالب ميتا المعتمد"}
                       </label>
                       <MetaTemplateSelect
@@ -257,7 +257,7 @@ export default function TemplateEditDialog({
                     </div>
                     {dialogMode === "create" && (
                       <div>
-                        <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
+                        <label className="mb-1 block text-xs font-medium text-foreground dark:text-muted-foreground">
                           فئة قالب ميتا (Category)
                         </label>
                         <select
@@ -265,10 +265,10 @@ export default function TemplateEditDialog({
                           onChange={(e) =>
                             setTemplateForm((p) => ({ ...p, metaCategory: e.target.value }))
                           }
-                          className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                          className="w-full rounded-lg border border-border/70 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                         >
-                          <option value="UTILITY">UTILITY — تحديثات معاملات وطلبات</option>
-                          <option value="MARKETING">MARKETING — عروض وتسويق</option>
+                          <option value="UTILITY">UTILITY - تحديثات معاملات وطلبات</option>
+                          <option value="MARKETING">MARKETING - عروض وتسويق</option>
                         </select>
                       </div>
                     )}

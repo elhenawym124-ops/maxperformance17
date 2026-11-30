@@ -8,30 +8,30 @@ interface LogsTabProps {
 export const LogsTab: React.FC<LogsTabProps> = ({ logs }) => {
   return (
     <div>
-      <h2 className="text-xl font-semibold text-gray-900 dark:text-white mb-6">
+      <h2 className="text-xl font-semibold text-foreground dark:text-white mb-6">
         سجل عمليات المزامنة
       </h2>
 
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm overflow-hidden">
         <table className="w-full">
           <thead>
-            <tr className="bg-gray-50 dark:bg-gray-700">
-              <th className="px-6 py-3 text-right text-sm font-medium text-gray-500 dark:text-gray-400">
+            <tr className="bg-muted/30 dark:bg-gray-700">
+              <th className="px-6 py-3 text-right text-sm font-medium text-muted-foreground dark:text-muted-foreground">
                 التاريخ
               </th>
-              <th className="px-6 py-3 text-right text-sm font-medium text-gray-500 dark:text-gray-400">
+              <th className="px-6 py-3 text-right text-sm font-medium text-muted-foreground dark:text-muted-foreground">
                 النوع
               </th>
-              <th className="px-6 py-3 text-right text-sm font-medium text-gray-500 dark:text-gray-400">
+              <th className="px-6 py-3 text-right text-sm font-medium text-muted-foreground dark:text-muted-foreground">
                 الحالة
               </th>
-              <th className="px-6 py-3 text-right text-sm font-medium text-gray-500 dark:text-gray-400">
+              <th className="px-6 py-3 text-right text-sm font-medium text-muted-foreground dark:text-muted-foreground">
                 مكتمل
               </th>
-              <th className="px-6 py-3 text-right text-sm font-medium text-gray-500 dark:text-gray-400">
+              <th className="px-6 py-3 text-right text-sm font-medium text-muted-foreground dark:text-muted-foreground">
                 فشل
               </th>
-              <th className="px-6 py-3 text-right text-sm font-medium text-gray-500 dark:text-gray-400">
+              <th className="px-6 py-3 text-right text-sm font-medium text-muted-foreground dark:text-muted-foreground">
                 تفاصيل
               </th>
             </tr>
@@ -40,7 +40,7 @@ export const LogsTab: React.FC<LogsTabProps> = ({ logs }) => {
             {logs.map((log) => (
               <tr key={log.id}>
                 <td
-                  className="px-6 py-4 text-sm text-gray-900 dark:text-white"
+                  className="px-6 py-4 text-sm text-foreground dark:text-white"
                   dir="ltr"
                 >
                   {new Date(log.startedAt).toLocaleString("en-US", {
@@ -51,7 +51,7 @@ export const LogsTab: React.FC<LogsTabProps> = ({ logs }) => {
                     minute: "2-digit",
                   })}
                 </td>
-                <td className="px-6 py-4 text-sm text-gray-900 dark:text-white">
+                <td className="px-6 py-4 text-sm text-foreground dark:text-white">
                   {log.syncType === "auto_sync"
                     ? "مزامنة تلقائية"
                     : "مزامنة يدوية"}
@@ -73,13 +73,13 @@ export const LogsTab: React.FC<LogsTabProps> = ({ logs }) => {
                         : "فشل"}
                   </span>
                 </td>
-                <td className="px-6 py-4 text-sm text-green-600 dark:text-green-400 font-medium">
+                <td className="px-6 py-4 text-sm text-success dark:text-green-400 font-medium">
                   {log.successCount}
                 </td>
-                <td className="px-6 py-4 text-sm text-red-600 dark:text-red-400 font-medium">
+                <td className="px-6 py-4 text-sm text-destructive dark:text-destructive font-medium">
                   {log.failedCount}
                 </td>
-                <td className="px-6 py-4 text-sm text-gray-500 dark:text-gray-400">
+                <td className="px-6 py-4 text-sm text-muted-foreground dark:text-muted-foreground">
                   {log.errorMessage ? (
                     <span title={JSON.stringify(log.errorDetails)}>
                       {log.errorMessage}
@@ -94,7 +94,7 @@ export const LogsTab: React.FC<LogsTabProps> = ({ logs }) => {
               <tr>
                 <td
                   colSpan={6}
-                  className="px-6 py-8 text-center text-gray-500 dark:text-gray-400"
+                  className="px-6 py-8 text-center text-muted-foreground dark:text-muted-foreground"
                 >
                   لا توجد سجلات مزامنة حتى الآن
                 </td>

@@ -9,7 +9,7 @@ export const getRelativeIsoDate = (daysOffset: number) => {
 };
 
 export const formatArabicDate = (value?: string | Date | null) => {
-  if (!value) return "—";
+  if (!value) return "…";
   const date = value instanceof Date ? value : new Date(value);
   return date.toLocaleDateString("ar-EG", {
     year: "numeric",
@@ -19,7 +19,7 @@ export const formatArabicDate = (value?: string | Date | null) => {
 };
 
 export const formatArabicDateTime = (value?: string | Date | null) => {
-  if (!value) return "—";
+  if (!value) return "…";
   const date = value instanceof Date ? value : new Date(value);
   return date.toLocaleString("ar-EG", {
     year: "numeric",
@@ -73,7 +73,7 @@ export const formatMetricValue = (
   value: number | string | null | undefined,
   dataType?: WorkReportField["dataType"],
 ) => {
-  if (value === undefined || value === null || value === "") return "—";
+  if (value === undefined || value === null || value === "") return "…";
 
   if (typeof value === "number") {
     if (dataType === "PERCENT") {
@@ -89,7 +89,7 @@ export const formatMetricValue = (
 };
 
 export const truncateText = (value?: string | null, limit = 80) => {
-  if (!value) return "—";
+  if (!value) return "…";
   return value.length > limit ? `${value.slice(0, limit)}...` : value;
 };
 
@@ -109,7 +109,7 @@ export const valueFromRawInput = (
       valueText: values.length ? values.join("، ") : null,
       valueNumber: null,
       valueJson: values,
-      displayValue: values.length ? values.join("، ") : "—",
+      displayValue: values.length ? values.join("، ") : "…",
     };
   }
 
@@ -119,7 +119,7 @@ export const valueFromRawInput = (
       valueText: valueNumber === null ? null : String(valueNumber),
       valueNumber,
       valueJson: null,
-      displayValue: valueNumber === null ? "—" : formatMetricValue(valueNumber, field.dataType),
+      displayValue: valueNumber === null ? "…" : formatMetricValue(valueNumber, field.dataType),
     };
   }
 
@@ -128,7 +128,7 @@ export const valueFromRawInput = (
     valueText: valueText || null,
     valueNumber: null,
     valueJson: null,
-    displayValue: valueText || "—",
+    displayValue: valueText || "…",
   };
 };
 
@@ -166,7 +166,7 @@ export const buildLiveValuesByKey = (
       valueText: valueNumber === null ? null : String(valueNumber),
       valueNumber,
       valueJson: null,
-      displayValue: valueNumber === null ? "—" : formatMetricValue(valueNumber, field.dataType),
+      displayValue: valueNumber === null ? "…" : formatMetricValue(valueNumber, field.dataType),
     };
     numericContext[field.key] = valueNumber;
   });

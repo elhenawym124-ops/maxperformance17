@@ -215,14 +215,14 @@ export default function DentalCaseAssignStageModal({
               value={technicianId}
               onChange={(e) => setTechnicianId(e.target.value)}
             >
-              <option value="">— اختر فني —</option>
+              <option value="">- اختر فني -</option>
               {technicians
                 .filter((x) => x.isActive)
                 .map((x) => {
                   const alreadyAssigned = assignees.some((a) => a.technicianId === x.id);
                   return (
                     <option key={x.id} value={x.id}>
-                      {x.name} ({ROLE_CONFIG[x.role]?.label || x.role}) {alreadyAssigned ? "— (مسند بالفعل)" : ""}
+                      {x.name} ({ROLE_CONFIG[x.role]?.label || x.role}) {alreadyAssigned ? "- (مسند بالفعل)" : ""}
                     </option>
                   );
                 })}

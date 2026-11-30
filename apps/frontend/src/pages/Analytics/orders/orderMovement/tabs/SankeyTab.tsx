@@ -163,7 +163,7 @@ export default function SankeyTab({ startDate, endDate, mode }: MovementFilterPr
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-4">
         <div className="xl:col-span-2">
-          <MovementCard title="خريطة تدفق حركة الطلبات" subtitle="عرض حجم الطلبات المنتقلة بين الحالات — سماكة الخط تعبر عن العدد">
+          <MovementCard title="خريطة تدفق حركة الطلبات" subtitle="عرض حجم الطلبات المنتقلة بين الحالات - سماكة الخط تعبر عن العدد">
             <div className="overflow-x-auto">
               <div style={{ height: chartHeight, minWidth: 640 }} dir="ltr">
                 <ResponsiveContainer width="100%" height="100%">

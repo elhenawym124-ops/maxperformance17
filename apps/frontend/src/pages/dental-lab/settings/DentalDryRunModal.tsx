@@ -84,7 +84,7 @@ export default function DentalDryRunModal({ open, onClose }: DryRunModalProps) {
               >
                 {cases.map((c) => (
                   <option key={c.id} value={c.id}>
-                    {c.caseNumber || c.id} — {c.patientName || 'مريض'} ({c.workTypeName || 'شغل'}) [
+                    {c.caseNumber || c.id} - {c.patientName || 'مريض'} ({c.workTypeName || 'شغل'}) [
                     {c.status}]
                   </option>
                 ))}
@@ -118,7 +118,7 @@ export default function DentalDryRunModal({ open, onClose }: DryRunModalProps) {
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-sm font-semibold tabular-nums">
-                    {result.calculatedDueDate ? new Date(result.calculatedDueDate).toLocaleDateString('ar-EG') : '—'}
+                    {result.calculatedDueDate ? new Date(result.calculatedDueDate).toLocaleDateString('ar-EG') : '…'}
                   </span>
                   <span className="text-xs text-muted-foreground">{result.leadTimeReason || 'حسب نوع الشغل'}</span>
                 </div>

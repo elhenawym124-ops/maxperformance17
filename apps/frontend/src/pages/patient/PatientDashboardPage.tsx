@@ -119,21 +119,21 @@ const PatientDashboardPage: React.FC = () => {
       value: data?.completedAppointments ?? 7,
       subtext: "زيارات وفحوص سابقة",
       icon: CheckCircle2,
-      color: "text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border-emerald-500/20",
+      color: "text-success dark:text-emerald-400 bg-emerald-500/10 border-emerald-500/20",
     },
     {
       label: "فواتير معلقة",
       value: data?.unpaidInvoices ?? 0,
       subtext: "سندات سداد غير مسددة",
       icon: Wallet,
-      color: "text-amber-600 dark:text-amber-400 bg-amber-500/10 border-amber-500/20",
+      color: "text-warning dark:text-amber-400 bg-amber-500/10 border-amber-500/20",
     },
     {
       label: "إجمالي المصروفات",
       value: `${(data?.totalSpent ?? 1850).toLocaleString("ar-EG")} ج.م`,
       subtext: "مدفوعات الخدمات الطبية",
       icon: ClipboardList,
-      color: "text-blue-600 dark:text-blue-400 bg-blue-500/10 border-blue-500/20",
+      color: "text-info dark:text-info bg-blue-500/10 border-blue-500/20",
     },
   ];
 
@@ -151,7 +151,7 @@ const PatientDashboardPage: React.FC = () => {
               PATIENT HEALTH PORTAL
             </span>
             <span className="flex items-center gap-1.5 font-mono text-xs text-muted-foreground">
-              <ShieldCheck className="h-3.5 w-3.5 text-emerald-500" />
+              <ShieldCheck className="h-3.5 w-3.5 text-success" />
               الملف الطبي مؤمّن وموثّق
             </span>
           </div>
@@ -254,8 +254,8 @@ const PatientDashboardPage: React.FC = () => {
                   <span
                     className={`rounded-lg border px-2.5 py-1 text-[11px] font-medium ${
                       item.status === "CONFIRMED"
-                        ? "border-emerald-500/20 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-                        : "border-amber-500/20 bg-amber-500/10 text-amber-600 dark:text-amber-400"
+                        ? "border-emerald-500/20 bg-emerald-500/10 text-success dark:text-emerald-400"
+                        : "border-amber-500/20 bg-amber-500/10 text-warning dark:text-amber-400"
                     }`}
                   >
                     {item.status === "CONFIRMED" ? "مؤكد" : "قيد المراجعة"}

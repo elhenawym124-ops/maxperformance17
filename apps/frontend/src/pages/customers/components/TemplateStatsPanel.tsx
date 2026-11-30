@@ -30,7 +30,7 @@ interface TemplateInfo {
 }
 
 interface Props {
-    /** قوالب للربط بالأسماء — اختياري، هيتجاب تلقائياً لو مش متمرر */
+    /** قوالب للربط بالأسماء - اختياري، هيتجاب تلقائياً لو مش متمرر */
     templates?: TemplateInfo[];
     title?: string;
     description?: string;
@@ -38,7 +38,7 @@ interface Props {
 }
 
 /**
- * 📊 لوحة أداء القوالب — إحصائيات كل قالب على حدة من لوج الإشعارات
+ * 📊 لوحة أداء القوالب - إحصائيات كل قالب على حدة من لوج الإشعارات
  * (delivery / read / clicked / responded / failed / cost)
  */
 const TemplateStatsPanel: React.FC<Props> = ({ templates, title, description, compact }) => {
@@ -118,7 +118,7 @@ const TemplateStatsPanel: React.FC<Props> = ({ templates, title, description, co
                     </div>
                 ) : stats.length === 0 ? (
                     <div className="py-10 text-center text-sm text-[color:var(--color-muted-foreground)]">
-                        لسه مفيش رسايل اتبعتت بالقوالب — الإحصائيات هتظهر هنا بعد أول إرسال
+                        لسه مفيش رسايل اتبعتت بالقوالب - الإحصائيات هتظهر هنا بعد أول إرسال
                     </div>
                 ) : (
                     <div className="overflow-x-auto">
@@ -167,7 +167,7 @@ const TemplateStatsPanel: React.FC<Props> = ({ templates, title, description, co
                                             <TableCell className="text-center">
                                                 {s.failed > 0
                                                     ? <span className="font-mono text-sm text-destructive">{s.failed.toLocaleString('ar-EG')}</span>
-                                                    : <span className="text-[color:var(--color-muted-foreground)]">—</span>}
+                                                    : <span className="text-[color:var(--color-muted-foreground)]">-</span>}
                                             </TableCell>
                                             {!compact && <TableCell className="text-center font-mono text-sm">{s.cost.toFixed(2)}</TableCell>}
                                         </TableRow>

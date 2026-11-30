@@ -58,7 +58,7 @@ export const AdvancesFiltersCard: React.FC<AdvancesFiltersCardProps> = ({
               placeholder="بحث باسم الموظف..."
               value={searchTerm}
               onChange={(e) => onSearchChange(e.target.value)}
-              className="pe-10 bg-white border border-border text-foreground placeholder:text-slate-400 focus:border-info focus:ring-2 focus:ring-info dark:bg-muted dark:border-border dark:text-white dark:placeholder:text-slate-400 rounded-xl text-sm"
+              className="pe-10 bg-white border border-border text-foreground placeholder:text-muted-foreground focus:border-info focus:ring-2 focus:ring-info dark:bg-muted dark:border-border dark:text-white dark:placeholder:text-muted-foreground rounded-xl text-sm"
             />
           </div>
 

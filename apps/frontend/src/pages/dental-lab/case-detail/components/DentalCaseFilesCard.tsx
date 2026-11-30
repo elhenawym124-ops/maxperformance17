@@ -140,7 +140,7 @@ export default function DentalCaseFilesCard({
           {uploadDragOver ? "إفلت الملفات هنا" : "اسحب الملفات هنا أو اضغط للاختيار"}
         </p>
         <p className="text-xs text-muted-foreground text-center font-mono">
-          STL, PLY, OBJ, HTML (Exocad 3D), JPG, PNG, PDF, DCM — حد أقصى 50MB للملف
+          STL, PLY, OBJ, HTML (Exocad 3D), JPG, PNG, PDF, DCM - حد أقصى 50MB للملف
         </p>
       </div>
 

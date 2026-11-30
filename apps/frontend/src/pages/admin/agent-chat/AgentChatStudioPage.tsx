@@ -33,7 +33,7 @@ const DEFAULT_AGENTS: AgentItem[] = [
   {
     id: "order-confirmation-agent",
     slug: "order-confirmation-agent",
-    name: "منى — تأكيد الطلبات",
+    name: "منى - تأكيد الطلبات",
     role: "ORDER_CONFIRMATION",
     icon: "📦",
     departmentName: "العمليات والشحن",
@@ -43,7 +43,7 @@ const DEFAULT_AGENTS: AgentItem[] = [
   {
     id: "shipping-agent",
     slug: "shipping-agent",
-    name: "مروان — منسق الشحن والعمليات",
+    name: "مروان - منسق الشحن والعمليات",
     role: "SHIPPING",
     icon: "🚚",
     departmentName: "العمليات واللوجستيات",
@@ -83,7 +83,7 @@ const DEFAULT_AGENTS: AgentItem[] = [
   {
     id: "hr-assistant-agent",
     slug: "hr-assistant-agent",
-    name: "مروة — مستشارة شؤون الموظفين",
+    name: "مروة - مستشارة شؤون الموظفين",
     role: "HR_ASSISTANT",
     icon: "👥",
     departmentName: "الموارد البشرية وشؤون الموظفين",
@@ -93,7 +93,7 @@ const DEFAULT_AGENTS: AgentItem[] = [
   {
     id: "stock-target-monitor-agent",
     slug: "stock-target-monitor-agent",
-    name: "فارس — مراقب المخزون والتارجت",
+    name: "فارس - مراقب المخزون والتارجت",
     role: "STOCK_TARGET_MONITOR",
     icon: "📈",
     departmentName: "العمليات والمبيعات",

@@ -9,7 +9,7 @@ const DISCOUNT_TYPES = [
 ];
 
 const discountLabel = (type: string) =>
-  DISCOUNT_TYPES.find(d => d.value === type)?.label || type || "—";
+  DISCOUNT_TYPES.find(d => d.value === type)?.label || type || "…";
 
 interface ContractForm {
   id?: string;
@@ -189,7 +189,7 @@ export default function ContractsTab() {
       ) : contracts.length === 0 ? (
         <div className="bg-card rounded-xl border dark:border-border p-12 text-center text-muted-foreground/80">
           <FileText className="w-10 h-10 mx-auto mb-3" />
-          {search ? "لا توجد نتائج مطابقة" : "لا توجد تعاقدات بعد — أضف أول تعاقد"}
+          {search ? "لا توجد نتائج مطابقة" : "لا توجد تعاقدات بعد - أضف أول تعاقد"}
         </div>
       ) : (
         <div className="bg-card rounded-xl border dark:border-border overflow-hidden">
@@ -211,11 +211,11 @@ export default function ContractsTab() {
                 {contracts.map(c => (
                   <tr key={c.id} className="border-b dark:border-border last:border-b-0">
                     <td className="py-3 px-4 font-medium">{c.name}</td>
-                    <td className="py-3 px-4">{c.region || "—"}</td>
-                    <td className="py-3 px-4">{c.governorate || "—"}</td>
+                    <td className="py-3 px-4">{c.region || "…"}</td>
+                    <td className="py-3 px-4">{c.governorate || "…"}</td>
                     <td className="py-3 px-4">{discountLabel(c.discountType)}</td>
                     <td className="py-3 px-4 whitespace-nowrap">
-                      {c.discountType === "PERCENTAGE" ? `${c.discountPercent ?? 0}%` : "—"}
+                      {c.discountType === "PERCENTAGE" ? `${c.discountPercent ?? 0}%` : "…"}
                     </td>
                     <td className="py-3 px-4">
                       {c.externalSample ? (

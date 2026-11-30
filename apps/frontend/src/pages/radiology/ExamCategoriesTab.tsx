@@ -142,11 +142,11 @@ export default function ExamCategoriesTab() {
               {childrenCount > 0 && <span className="text-[10px] px-2 py-0.5 rounded-full bg-warning text-warning dark:bg-warning/40 dark:text-warning">{childrenCount}</span>}
             </div>
           </td>
-          <td className="py-3 px-4">{c.nameEn || "—"}</td>
+          <td className="py-3 px-4">{c.nameEn || "…"}</td>
           <td className="py-3 px-4">
-            {c.modality ? <span className="text-xs px-2 py-0.5 rounded-full bg-primary text-primary dark:bg-primary/40 dark:text-primary" dir="ltr">{c.modality}</span> : "—"}
+            {c.modality ? <span className="text-xs px-2 py-0.5 rounded-full bg-primary text-primary dark:bg-primary/40 dark:text-primary" dir="ltr">{c.modality}</span> : "…"}
           </td>
-          <td className="py-3 px-4">{c.parentName || "—"}</td>
+          <td className="py-3 px-4">{c.parentName || "…"}</td>
           <td className="py-3 px-4 whitespace-nowrap">{t("radiology.examCategories.examTypeCount", { count })}</td>
           <td className="py-3 px-4">
             {c.isActive ? (
@@ -234,9 +234,9 @@ export default function ExamCategoriesTab() {
                 {viewMode === "tree" ? renderRows(tree, 0) : filtered.map(c => (
                   <tr key={c.id} className="border-b dark:border-border hover:bg-muted/50 text-sm">
                     <td className="py-3 px-4 font-medium">{c.name}</td>
-                    <td className="py-3 px-4">{c.nameEn || "—"}</td>
-                    <td className="py-3 px-4">{c.modality ? <span className="text-xs px-2 py-0.5 rounded-full bg-primary text-primary dark:bg-primary/40 dark:text-primary" dir="ltr">{c.modality}</span> : "—"}</td>
-                    <td className="py-3 px-4">{c.parentName || "—"}</td>
+                    <td className="py-3 px-4">{c.nameEn || "…"}</td>
+                    <td className="py-3 px-4">{c.modality ? <span className="text-xs px-2 py-0.5 rounded-full bg-primary text-primary dark:bg-primary/40 dark:text-primary" dir="ltr">{c.modality}</span> : "…"}</td>
+                    <td className="py-3 px-4">{c.parentName || "…"}</td>
                     <td className="py-3 px-4 whitespace-nowrap">{t("radiology.examCategories.examTypeCount", { count: c._count?.examTypes ?? c.examTypeCount ?? 0 })}</td>
                     <td className="py-3 px-4">
                       {c.isActive ? (

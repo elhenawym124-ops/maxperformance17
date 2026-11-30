@@ -31,19 +31,19 @@ interface NotificationRowProps {
 const getNotificationIcon = (type: string) => {
   const normalized = type.toLowerCase();
   if (normalized.includes("order")) {
-    return <ShoppingBag className="size-4 text-emerald-600 dark:text-emerald-400" />;
+    return <ShoppingBag className="size-4 text-success dark:text-emerald-400" />;
   }
   if (normalized.includes("error")) {
-    return <AlertCircle className="size-4 text-rose-500" />;
+    return <AlertCircle className="size-4 text-destructive" />;
   }
   if (normalized.includes("warning")) {
-    return <AlertTriangle className="size-4 text-amber-500" />;
+    return <AlertTriangle className="size-4 text-warning" />;
   }
   if (normalized.includes("success")) {
-    return <CheckCircle2 className="size-4 text-emerald-500" />;
+    return <CheckCircle2 className="size-4 text-success" />;
   }
   if (normalized.includes("incident") || normalized.includes("stoppage")) {
-    return <ShieldAlert className="size-4 text-rose-500" />;
+    return <ShieldAlert className="size-4 text-destructive" />;
   }
   return <Info className="size-4 text-sky-500" />;
 };
@@ -123,7 +123,7 @@ export const NotificationRow: React.FC<NotificationRowProps> = ({
                 e.stopPropagation();
                 onDelete(notification.id);
               }}
-              className="size-7 text-muted-foreground hover:text-rose-600 rounded-md"
+              className="size-7 text-muted-foreground hover:text-destructive rounded-md"
               title="حذف الإشعار"
               aria-label="حذف الإشعار"
             >
@@ -146,7 +146,7 @@ export const NotificationRow: React.FC<NotificationRowProps> = ({
             </span>
             {notification.isRead && (
               <span className="inline-flex items-center gap-1 text-muted-foreground/70 mr-1.5">
-                <Check className="size-2.5 text-emerald-500" />
+                <Check className="size-2.5 text-success" />
                 <span>مقروء</span>
               </span>
             )}

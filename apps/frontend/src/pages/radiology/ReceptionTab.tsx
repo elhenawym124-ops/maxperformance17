@@ -296,7 +296,7 @@ export default function ReceptionTab() {
                     physicianResults.map(p => (
                       <button key={p.id} type="button" onClick={() => pickPhysician(p)} className="block w-full text-right px-3 py-2 text-sm hover:bg-muted/50">
                         <span className="font-medium">{p.name}</span>
-                        {p.specialty ? <span className="text-xs text-muted-foreground"> — {p.specialty}</span> : null}
+                        {p.specialty ? <span className="text-xs text-muted-foreground"> - {p.specialty}</span> : null}
                       </button>
                     ))
                   )}

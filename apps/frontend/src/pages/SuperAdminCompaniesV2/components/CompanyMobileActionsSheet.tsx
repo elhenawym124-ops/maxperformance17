@@ -141,7 +141,7 @@ export const CompanyMobileActionsSheet: React.FC<CompanyMobileActionsSheetProps>
                     onOpenChange(false);
                     onDelete(company);
                   },
-                  tone: "text-rose-600 font-black",
+                  tone: "text-destructive font-black",
                 },
               ].map((item) => (
                 <button

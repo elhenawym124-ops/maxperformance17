@@ -173,7 +173,7 @@ export const AutomationLogsTable: React.FC<AutomationLogsTableProps> = ({
                     <td className="py-2.5 px-3">
                       <div className="flex items-center gap-1.5 font-medium">
                         <span className="inline-flex items-center rounded-md border border-border/70 bg-muted/30 px-1.5 py-0.5 text-[10px] text-muted-foreground">
-                          {log.oldStatus ? getStatusName(log.oldStatus) : "—"}
+                          {log.oldStatus ? getStatusName(log.oldStatus) : "…"}
                         </span>
                         <ArrowLeft className="h-2.5 w-2.5 text-muted-foreground shrink-0" />
                         <span className="inline-flex items-center rounded-md border border-primary/30 bg-primary/10 text-primary px-1.5 py-0.5 text-[10px] font-bold">
@@ -191,7 +191,7 @@ export const AutomationLogsTable: React.FC<AutomationLogsTableProps> = ({
 
                     {/* Total */}
                     <td className="py-2.5 px-3 font-mono tabular-nums font-semibold text-foreground">
-                      {log.total > 0 ? `${log.total.toLocaleString("ar-EG")} ج.م` : "—"}
+                      {log.total > 0 ? `${log.total.toLocaleString("ar-EG")} ج.م` : "…"}
                     </td>
 
                     {/* Timestamp */}

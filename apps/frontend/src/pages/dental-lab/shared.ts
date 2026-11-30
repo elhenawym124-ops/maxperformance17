@@ -698,7 +698,7 @@ export const CASE_STATUS_MAP: Record<string, { label: string; color: string }> =
 /**
  * Translated case-status label. Reads `dentalLab.status.<STATUS>` via i18n
  * (e.g. status.RECEIVED / status.OUTSOURCED) and falls back to the legacy
- * Arabic label from CASE_STATUS_MAP, then to the raw status — so Arabic is
+ * Arabic label from CASE_STATUS_MAP, then to the raw status - so Arabic is
  * always preserved when no translator is available.
  * Usage: `dentalStatusLabel(c.status, t)` inside a React component.
  */
@@ -1129,7 +1129,7 @@ const buildKindsArray = (files: File[], kinds: (string | undefined)[], defaultKi
 };
 
 // Single file upload (backward compatible signature).
-// IMPORTANT: do NOT set Content-Type manually — the browser adds the
+// IMPORTANT: do NOT set Content-Type manually - the browser adds the
 // multipart boundary itself and a manual header breaks parsing on the
 // server side.
 export const uploadCaseAttachment = async (caseId: string, file: File, kind?: string): Promise<DentalCaseAttachment> => {
@@ -1137,7 +1137,7 @@ export const uploadCaseAttachment = async (caseId: string, file: File, kind?: st
   formData.append("files", file);
   if (kind) formData.append("kinds", kind);
   return unwrapEnvelope<DentalCaseAttachment>(await apiClient.post(`/dental-lab/cases/${caseId}/attachments`, formData, {
-    timeout: 300000, // 5 min — STL/PLY can be 15MB+ on slow networks
+    timeout: 300000, // 5 min - STL/PLY can be 15MB+ on slow networks
   }));
 };
 
@@ -1367,16 +1367,16 @@ export const caseFileUrl = (storedName?: string): string => {
 
 export const fetchCaseFileBlob = async (storedName?: string): Promise<Blob> => {
   if (!storedName) throw new Error("مفيش ملف");
-  // STL/PLY are 15MB+ and can exceed the 30s default on slow networks — use a 5 min timeout
+  // STL/PLY are 15MB+ and can exceed the 30s default on slow networks - use a 5 min timeout
   const res = await apiClient.get(`/dental-lab/files/${encodeURIComponent(storedName)}`, { responseType: "blob", timeout: 300000 });
   return res.data as Blob;
 };
 
 export const fmtMoney = (n?: number): string => (typeof n === "number" && Number.isFinite(n) ? n.toLocaleString("ar-EG", { maximumFractionDigits: 2 }).replace(/[\u061C\u200E\u200F]/g, "") : "0");
 
-export const fmtDate = (iso?: string): string => (iso ? new Date(iso).toLocaleDateString("ar-EG") : "—");
+export const fmtDate = (iso?: string): string => (iso ? new Date(iso).toLocaleDateString("ar-EG") : "…");
 
-export const fmtDateTime = (iso?: string): string => (iso ? new Date(iso).toLocaleString("ar-EG") : "—");
+export const fmtDateTime = (iso?: string): string => (iso ? new Date(iso).toLocaleString("ar-EG") : "…");
 
 /** i18next strict typing only accepts literal keys; this helper allows dynamic keys (e.g. from TABS arrays). */
 export const tKey = (t: (key: never) => unknown, key: string): string => String(t(key as never));

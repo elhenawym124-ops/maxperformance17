@@ -130,11 +130,11 @@ export const CompaniesTableMobileView: React.FC<CompaniesTableMobileViewProps> =
                 <p className="text-[10px] font-bold text-muted-foreground">منتج</p>
               </div>
               <div className="rounded-lg bg-muted/20 p-1.5 text-center">
-                <p className="text-xs font-black tabular-nums text-emerald-600">{ordersCount}</p>
+                <p className="text-xs font-black tabular-nums text-success">{ordersCount}</p>
                 <p className="text-[10px] font-bold text-muted-foreground">طلب</p>
               </div>
               <div className="rounded-lg bg-muted/20 p-1.5 text-center">
-                <p className="text-xs font-black tabular-nums text-blue-600">
+                <p className="text-xs font-black tabular-nums text-info">
                   {getCount(company, "customers")}
                 </p>
                 <p className="text-[10px] font-bold text-muted-foreground">عميل</p>
@@ -161,7 +161,7 @@ export const CompaniesTableMobileView: React.FC<CompaniesTableMobileViewProps> =
                   type="button"
                   size="sm"
                   variant="outline"
-                  className="h-8 px-2.5 rounded-lg text-xs font-black border-emerald-200 text-emerald-700 bg-emerald-50/50 hover:bg-emerald-100"
+                  className="h-8 px-2.5 rounded-lg text-xs font-black border-emerald-200 text-success bg-emerald-50/50 hover:bg-emerald-100"
                   onClick={() =>
                     onOpenWhatsApp ? onOpenWhatsApp(company) : window.open(waUrl, "_blank")
                   }

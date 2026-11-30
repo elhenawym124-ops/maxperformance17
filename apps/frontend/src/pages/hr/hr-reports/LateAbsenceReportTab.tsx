@@ -48,7 +48,7 @@ export const LateAbsenceReportTab: React.FC = () => {
                 <Tooltip />
                 <Bar
                   dataKey="minutes"
-                  fill="#f43f5e"
+                  fill="var(--color-destructive)"
                   radius={[4, 4, 0, 0]}
                   barSize={50}
                 />

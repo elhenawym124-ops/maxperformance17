@@ -292,8 +292,8 @@ export const SessionModal: React.FC<SessionModalProps> = ({
               <p className="text-[11px] text-warning dark:text-warning flex items-center gap-1 mt-1">
                 <UserCheck className="w-3.5 h-3.5 shrink-0" />
                 {t("education.sessions.autoAssignTeacherNotice", isEn
-                  ? "This enrollment has no assigned teacher yet — the teacher chosen here will be assigned automatically."
-                  : "هذا التسجيل لم يتم تعيين مدرس له مسبقاً — المدرس الذي تختاره هنا سيتم تعيينه تلقائياً لهذا التسجيل وهذه الحصة.")}
+                  ? "This enrollment has no assigned teacher yet - the teacher chosen here will be assigned automatically."
+                  : "هذا التسجيل لم يتم تعيين مدرس له مسبقاً - المدرس الذي تختاره هنا سيتم تعيينه تلقائياً لهذا التسجيل وهذه الحصة.")}
               </p>
             )}
           </div>
@@ -382,8 +382,8 @@ export const SessionModal: React.FC<SessionModalProps> = ({
               )}
               <p className="text-[11px] text-muted-foreground">
                 {isEn
-                  ? "This session is locked — only scheduled sessions can be edited."
-                  : "هذه الحصة مقفلة — التعديل متاح للحصص المجدولة فقط."}
+                  ? "This session is locked - only scheduled sessions can be edited."
+                  : "هذه الحصة مقفلة - التعديل متاح للحصص المجدولة فقط."}
               </p>
             </div>
           )}

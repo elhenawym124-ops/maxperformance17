@@ -196,7 +196,7 @@ export function useQuickStatusChange() {
         axiosError.response?.status === 401 ||
         axiosError.response?.status === 403
       ) {
-        setSearchError("انتهت صلاحية الجلسة — يرجى تسجيل الدخول مجدداً.");
+        setSearchError("انتهت صلاحية الجلسة - يرجى تسجيل الدخول مجدداً.");
       } else {
         console.error("Search error:", error);
         setSearchError(t("quickStatus.searchError"));

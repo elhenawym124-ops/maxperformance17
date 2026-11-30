@@ -136,13 +136,13 @@ export const CompanyAppearanceTab: React.FC<CompanyAppearanceTabProps> = ({
           >
             <p className="font-semibold">
               {isEn
-                ? "Welcome to your dashboard — 12,450 EGP"
-                : "أهلاً بك في لوحة التحكم — 12,450 ج.م"}
+                ? "Welcome to your dashboard - 12,450 EGP"
+                : "أهلاً بك في لوحة التحكم - 12,450 ج.م"}
             </p>
             <p className="text-xs text-muted-foreground mt-1" dir={isEn ? "rtl" : "ltr"}>
               {isEn
-                ? "أهلاً بك في لوحة التحكم — 0123456789"
-                : "Dashboard typography preview — 0123456789"}
+                ? "أهلاً بك في لوحة التحكم - 0123456789"
+                : "Dashboard typography preview - 0123456789"}
             </p>
           </div>
         </div>

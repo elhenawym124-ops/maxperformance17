@@ -42,10 +42,10 @@ interface ProductItem {
 }
 
 const REASONS: Record<string, { label: string; badge: string }> = {
-  CALIBRATION_DIAL_IN: { label: 'معايرة مطحنة (Dial-in)', badge: 'bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/30' },
-  SPILL_DROP: { label: 'انسكاب وسقوط (Spill/Drop)', badge: 'bg-rose-500/10 text-rose-700 dark:text-rose-400 border-rose-500/30' },
-  EXPIRED_SPOILED: { label: 'تلف وانتهاء صلاحية', badge: 'bg-red-500/10 text-red-700 dark:text-red-400 border-red-500/30' },
-  QUALITY_TEST: { label: 'تذوق واختبار جودة', badge: 'bg-blue-500/10 text-blue-700 dark:text-blue-400 border-blue-500/30' },
+  CALIBRATION_DIAL_IN: { label: 'معايرة مطحنة (Dial-in)', badge: 'bg-amber-500/10 text-warning dark:text-amber-400 border-amber-500/30' },
+  SPILL_DROP: { label: 'انسكاب وسقوط (Spill/Drop)', badge: 'bg-rose-500/10 text-destructive dark:text-rose-400 border-rose-500/30' },
+  EXPIRED_SPOILED: { label: 'تلف وانتهاء صلاحية', badge: 'bg-red-500/10 text-destructive dark:text-destructive border-red-500/30' },
+  QUALITY_TEST: { label: 'تذوق واختبار جودة', badge: 'bg-blue-500/10 text-info dark:text-info border-blue-500/30' },
   OTHER: { label: 'أخرى', badge: 'bg-zinc-500/10 text-zinc-700 dark:text-zinc-400 border-zinc-500/30' }
 };
 
@@ -189,7 +189,7 @@ export default function WasteTrackingPage() {
         <div className="flex items-center gap-2">
           <button
             onClick={handleQuickDialIn}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium border border-amber-500/40 text-amber-700 dark:text-amber-400 bg-amber-500/10 hover:bg-amber-500/20 active:scale-95 transition-all"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium border border-amber-500/40 text-warning dark:text-amber-400 bg-amber-500/10 hover:bg-amber-500/20 active:scale-95 transition-all"
           >
             <Flame className="w-3.5 h-3.5" />
             معايرة مطحنة (50 جم)
@@ -219,7 +219,7 @@ export default function WasteTrackingPage() {
         <div className="p-3.5 rounded-lg border border-border/60 bg-card space-y-1">
           <span className="text-xs text-muted-foreground flex items-center justify-between">
             <span>إجمالي الكميات المهدرة</span>
-            <Scale className="w-4 h-4 text-amber-500" />
+            <Scale className="w-4 h-4 text-warning" />
           </span>
           <div className="text-xl sm:text-2xl font-bold tabular-nums text-foreground">
             {totalWasteQty.toLocaleString('ar-EG')} <span className="text-xs font-normal text-muted-foreground">وحدة</span>
@@ -302,7 +302,7 @@ export default function WasteTrackingPage() {
                       </td>
                       <td className="py-2.5 px-3 text-muted-foreground tabular-nums">{formatPrice(Number(log.costPerUnit))}</td>
                       <td className="py-2.5 px-3 font-bold text-destructive tabular-nums">{formatPrice(Number(log.totalCost))}</td>
-                      <td className="py-2.5 px-3 text-muted-foreground truncate max-w-xs">{log.notes || '—'}</td>
+                      <td className="py-2.5 px-3 text-muted-foreground truncate max-w-xs">{log.notes || '…'}</td>
                     </tr>
                   );
                 })}

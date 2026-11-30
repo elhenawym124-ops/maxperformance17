@@ -169,7 +169,7 @@ export function useAgentProfilesState() {
   /* ── Dynamic Page Title ── */
   useEffect(() => {
     if (selectedAgent?.name) {
-      document.title = `${selectedAgent.name} — ${t("agentProfiles.sidebar.title", "فريق الايجنت")}`;
+      document.title = `${selectedAgent.name} - ${t("agentProfiles.sidebar.title", "فريق الايجنت")}`;
     }
   }, [selectedAgent?.name, t]);
 

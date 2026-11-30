@@ -172,7 +172,7 @@ export const LeadsTable: React.FC<LeadsTableProps> = ({
                         <span>{customer.phone}</span>
                       </div>
                     ) : (
-                      <span className="text-muted-foreground text-[11px]">—</span>
+                      <span className="text-muted-foreground text-[11px]">-</span>
                     )}
                   </td>
                   <td className="px-4 py-3 text-muted-foreground">
@@ -188,7 +188,7 @@ export const LeadsTable: React.FC<LeadsTableProps> = ({
                           {customer.source}
                         </span>
                       )}
-                      {!customer.city && !customer.source && <span>—</span>}
+                      {!customer.city && !customer.source && <span>-</span>}
                     </div>
                   </td>
                   <td className="px-4 py-3">{getRatingBadge(customer.rating)}</td>
@@ -197,7 +197,7 @@ export const LeadsTable: React.FC<LeadsTableProps> = ({
                     <span className="block max-w-[9rem] truncate min-w-0 text-[11px] text-muted-foreground">
                       {customer.assignedToId
                         ? assigneeNameById?.[customer.assignedToId] || 'مُسند'
-                        : '—'}
+                        : '…'}
                     </span>
                   </td>
                   <td className="px-4 py-3 font-mono tabular-nums text-muted-foreground text-[11px]">

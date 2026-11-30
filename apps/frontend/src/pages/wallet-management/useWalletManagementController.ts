@@ -181,7 +181,7 @@ export const useWalletManagementController = () => {
       },
       {
         title: "إجمالي أرصدة الشركات",
-        value: companiesLoaded ? formatCurrency(companyBalanceTotal) : "—",
+        value: companiesLoaded ? formatCurrency(companyBalanceTotal) : "…",
         subtitle: companiesLoaded
           ? "مجموع الأرصدة الحالية لكل الشركات."
           : "سيظهر بعد فتح تبويب محافظ الشركات.",

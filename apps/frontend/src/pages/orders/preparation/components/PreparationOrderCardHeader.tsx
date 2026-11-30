@@ -128,7 +128,7 @@ const PreparationOrderCardHeader = ({
           {/* Customer + location */}
           <p className="mt-1 text-xs text-muted-foreground">
             <span className="font-medium text-foreground">{order.customerName}</span>
-            {order.customerPhone ? <span className="font-mono tabular-nums text-muted-foreground"> — {order.customerPhone}</span> : ""}
+            {order.customerPhone ? <span className="font-mono tabular-nums text-muted-foreground"> - {order.customerPhone}</span> : ""}
             <span className="mx-1.5 text-muted-foreground/40">•</span>
             <span>
               {getAgeLabel(order.createdAt)}
@@ -199,7 +199,7 @@ const PreparationOrderCardHeader = ({
                       .map((s) => s.trackingNumber)
                       .filter(Boolean)
                       .join(", ")
-                  : null) || "—"}
+                  : null) || "…"}
             </p>
           </div>
 

@@ -40,7 +40,7 @@ export const ChatRightPanelOrdersTab: React.FC<ChatRightPanelOrdersTabProps> = (
             <ShoppingBag className="mx-auto mb-1 size-5 text-primary" />
             <p className="text-xs font-bold text-primary">سجل الطلبات</p>
             <p className="mt-0.5 text-[11px] font-mono tabular-nums text-muted-foreground">
-              {orders.length} طلب — بإجمالي {ltv.toLocaleString()} ج.م
+              {orders.length} طلب - بإجمالي {ltv.toLocaleString()} ج.م
             </p>
           </div>
 

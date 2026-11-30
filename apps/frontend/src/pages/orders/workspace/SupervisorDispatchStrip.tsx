@@ -127,7 +127,7 @@ export const SupervisorDispatchStrip: React.FC<SupervisorDispatchStripProps> = (
                     ? 'bg-primary text-primary-foreground shadow-xs'
                     : 'border border-border/50 bg-background text-foreground hover:bg-muted/50'
                 }`}
-                title={`${agent.name} — ${agent.pendingCount} معلق، ${agent.todayConfirmedCount} مؤكد اليوم`}
+                title={`${agent.name} - ${agent.pendingCount} معلق، ${agent.todayConfirmedCount} مؤكد اليوم`}
               >
                 <span
                   className={`h-1.5 w-1.5 rounded-full ${

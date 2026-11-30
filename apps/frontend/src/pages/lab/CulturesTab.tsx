@@ -251,7 +251,7 @@ export default function CulturesTab() {
       ) : cultures.length === 0 ? (
         <div className="bg-card rounded-xl border dark:border-border p-12 text-center text-muted-foreground/80">
           <Dna className="w-10 h-10 mx-auto mb-3" />
-          {search || category ? "لا توجد نتائج مطابقة" : "لا توجد مزارع بعد — أضف أول مزرعة"}
+          {search || category ? "لا توجد نتائج مطابقة" : "لا توجد مزارع بعد - أضف أول مزرعة"}
         </div>
       ) : (
         <div className="bg-card rounded-xl border dark:border-border overflow-hidden">
@@ -273,8 +273,8 @@ export default function CulturesTab() {
                 {cultures.map(c => (
                   <tr key={c.id} className="border-b dark:border-border last:border-b-0">
                     <td className="py-3 px-4 font-medium">{c.name}</td>
-                    <td className="py-3 px-4">{c.category || "—"}</td>
-                    <td className="py-3 px-4">{c.sampleType || "—"}</td>
+                    <td className="py-3 px-4">{c.category || "…"}</td>
+                    <td className="py-3 px-4">{c.sampleType || "…"}</td>
                     <td className="py-3 px-4 whitespace-nowrap">{c.price ?? 0} ج.م</td>
                     <td className="py-3 px-4">{c.organismCount ?? 0}</td>
                     <td className="py-3 px-4">{c.antibioticCount ?? 0}</td>

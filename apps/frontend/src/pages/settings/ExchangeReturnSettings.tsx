@@ -27,7 +27,7 @@ const DEFAULT_POLICY: ExchangeReturnPolicyState = {
 };
 
 const AVAILABLE_STATUS_OPTIONS = [
-  { code: "DELIVERED", label: "تم التسليم بنجاح (DELIVERED) — قياسي" },
+  { code: "DELIVERED", label: "تم التسليم بنجاح (DELIVERED) - قياسي" },
   { code: "SHIPPED", label: "خرج للشحن (SHIPPED)" },
   { code: "PARTIALLY_DELIVERED", label: "تسليم جزئي للأصناف (PARTIALLY_DELIVERED)" },
 ];

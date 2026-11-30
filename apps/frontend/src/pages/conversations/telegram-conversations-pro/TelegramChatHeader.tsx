@@ -66,7 +66,7 @@ export const TelegramChatHeader: React.FC<TelegramChatHeaderProps> = ({
           className={`p-2 business-hover-soft rounded-full transition-colors ${
             activeConversation.aiEnabled !== false
               ? "business-text-primary business-bg-primary-soft"
-              : "text-gray-400 hover:text-foreground"
+              : "text-muted-foreground hover:text-foreground"
           }`}
           title={
             activeConversation.aiEnabled !== false

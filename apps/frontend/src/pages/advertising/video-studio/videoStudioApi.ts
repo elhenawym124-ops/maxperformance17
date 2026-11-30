@@ -1,4 +1,4 @@
-// AI Video Studio — thin API layer over apiClient (baseURL already includes /api/v1)
+// AI Video Studio - thin API layer over apiClient (baseURL already includes /api/v1)
 import apiClient from "../../../services/apiClient";
 import type {
   CostEstimate,

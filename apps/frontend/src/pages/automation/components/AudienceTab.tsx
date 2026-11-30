@@ -165,7 +165,7 @@ const AudienceTab: React.FC = () => {
             {fields.map((f) => (
               <span key={f.id} className="inline-flex items-center gap-2 px-3 py-1 bg-muted text-foreground rounded-full text-sm">
                 {f.name} <code className="text-xs">{f.key}</code>
-                <button onClick={() => botAutomationService.deleteCustomField(f.id).then(load)} className="hover:text-red-500">
+                <button onClick={() => botAutomationService.deleteCustomField(f.id).then(load)} className="hover:text-destructive">
                   <XMarkIcon className="h-4 w-4" />
                 </button>
               </span>
@@ -240,7 +240,7 @@ const AudienceTab: React.FC = () => {
               <div>
                 <p className="font-medium text-foreground">{u.customerName || u.customerId}</p>
                 <p className="text-xs text-muted-foreground">
-                  {u.channel} · {u.phone || "—"} · {new Date(u.unsubscribedAt).toLocaleDateString()}
+                  {u.channel} · {u.phone || "…"} · {new Date(u.unsubscribedAt).toLocaleDateString()}
                 </p>
               </div>
               <button
@@ -261,7 +261,7 @@ const AudienceTab: React.FC = () => {
               <h2 className="text-lg font-semibold text-foreground">
                 {editingSegment.id ? t("botStudio.editSegment") : t("botStudio.addSegment")}
               </h2>
-              <button onClick={() => setSegmentDialog(false)} className="text-gray-500 hover:text-foreground">
+              <button onClick={() => setSegmentDialog(false)} className="text-muted-foreground hover:text-foreground">
                 <XMarkIcon className="h-5 w-5" />
               </button>
             </div>
@@ -283,7 +283,7 @@ const AudienceTab: React.FC = () => {
                       onClick={() =>
                         setEditingSegment({ ...editingSegment, rules: editingSegment.rules.filter((_, i) => i !== idx) })
                       }
-                      className="text-gray-500 hover:text-destructive"
+                      className="text-muted-foreground hover:text-destructive"
                     >
                       <XMarkIcon className="h-4 w-4" />
                     </button>

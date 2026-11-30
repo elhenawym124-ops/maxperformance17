@@ -32,18 +32,18 @@ export default function TemplateContentEditor({
           onClick={() => setShowLocalRef((s) => !s)}
           className="flex w-full items-center justify-between gap-2"
         >
-          <span className="flex items-center gap-1 text-xs font-medium text-slate-700 dark:text-slate-300">
+          <span className="flex items-center gap-1 text-xs font-medium text-foreground dark:text-muted-foreground">
             <ChevronDownIcon className={`h-3.5 w-3.5 transition ${showLocalRef ? "rotate-180" : ""}`} />
-            {selectedTemplate?.metaTemplateName ? "محتوى الرسالة" : "محتوى الرسالة (هي التي ترسل)"} <span className="text-red-500">*</span>
+            {selectedTemplate?.metaTemplateName ? "محتوى الرسالة" : "محتوى الرسالة (هي التي ترسل)"} <span className="text-destructive">*</span>
           </span>
           <span className="flex items-center gap-2">
             <span
               className={`text-[10px] font-medium tabular-nums font-mono ${
                 templateForm.content.length > META_BODY_CHAR_LIMIT
-                  ? "text-red-600 dark:text-red-400"
+                  ? "text-destructive dark:text-destructive"
                   : templateForm.content.length > META_BODY_CHAR_LIMIT * 0.9
-                    ? "text-amber-600 dark:text-amber-400"
-                    : "text-slate-400 dark:text-slate-500"
+                    ? "text-warning dark:text-amber-400"
+                    : "text-muted-foreground dark:text-muted-foreground"
               }`}
               aria-live="polite"
             >
@@ -56,16 +56,16 @@ export default function TemplateContentEditor({
         </button>
       ) : (
         <div className="mb-1 flex items-center justify-between">
-          <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
-            محتوى الرسالة <span className="text-red-500">*</span>
+          <label className="block text-xs font-medium text-foreground dark:text-muted-foreground">
+            محتوى الرسالة <span className="text-destructive">*</span>
           </label>
           <span
             className={`text-[10px] font-medium tabular-nums font-mono ${
               dialogSlot === "meta" && templateForm.content.length > META_BODY_CHAR_LIMIT
-                ? "text-red-600 dark:text-red-400"
+                ? "text-destructive dark:text-destructive"
                 : dialogSlot === "meta" && templateForm.content.length > META_BODY_CHAR_LIMIT * 0.9
-                  ? "text-amber-600 dark:text-amber-400"
-                  : "text-slate-400 dark:text-slate-500"
+                  ? "text-warning dark:text-amber-400"
+                  : "text-muted-foreground dark:text-muted-foreground"
             }`}
             aria-live="polite"
           >
@@ -95,13 +95,13 @@ export default function TemplateContentEditor({
               className={`w-full rounded-lg border px-3 py-2 text-sm focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white ${
                 dialogSlot === "meta" && templateForm.content.length > META_BODY_CHAR_LIMIT
                   ? "border-red-400 dark:border-red-500"
-                  : "border-slate-200"
+                  : "border-border/70"
               }`}
               placeholder="اكتب رسالتك هنا..."
             />
 
-            <div className="rounded-lg border border-slate-200 bg-[#e5ddd5] p-3 dark:border-slate-700 dark:bg-slate-900/60">
-              <p className="mb-2 text-[10px] font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            <div className="rounded-lg border border-border/70 bg-[#e5ddd5] p-3 dark:border-slate-700 dark:bg-slate-900/60">
+              <p className="mb-2 text-[10px] font-medium uppercase tracking-wider text-muted-foreground dark:text-muted-foreground">
                 معاينة مباشرة
               </p>
               <WhatsAppBubblePreview
@@ -114,8 +114,8 @@ export default function TemplateContentEditor({
           </div>
 
           {dialogSlot === "meta" && templateForm.content.length > META_BODY_CHAR_LIMIT && (
-            <p className="mt-1 text-[11px] text-red-600 dark:text-red-400" role="alert">
-              [تنبيه] النص أطول من حد ميتا ({META_BODY_CHAR_LIMIT} حرف) — القالب سيتم رفضه عند النشر على Meta Cloud API.
+            <p className="mt-1 text-[11px] text-destructive dark:text-destructive" role="alert">
+              [تنبيه] النص أطول من حد ميتا ({META_BODY_CHAR_LIMIT} حرف) - القالب سيتم رفضه عند النشر على Meta Cloud API.
             </p>
           )}
 
@@ -129,21 +129,21 @@ export default function TemplateContentEditor({
           </button>
 
           {showVariables && (
-            <div className="mt-1 max-h-40 overflow-y-auto rounded-lg border border-slate-200 dark:border-slate-700">
+            <div className="mt-1 max-h-40 overflow-y-auto rounded-lg border border-border/70 dark:border-slate-700">
               <table className="w-full text-[11px]">
                 <thead>
-                  <tr className="bg-slate-50 text-right dark:bg-slate-800">
-                    <th className="px-2 py-1 font-medium text-slate-500">المتغير</th>
-                    <th className="px-2 py-1 font-medium text-slate-500">الوصف</th>
+                  <tr className="bg-muted/30 text-right dark:bg-slate-800">
+                    <th className="px-2 py-1 font-medium text-muted-foreground">المتغير</th>
+                    <th className="px-2 py-1 font-medium text-muted-foreground">الوصف</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                   {config.variables.map((v) => (
-                    <tr key={v.var} className="hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                    <tr key={v.var} className="hover:bg-muted/30 dark:hover:bg-slate-800/50">
                       <td className="whitespace-nowrap px-2 py-1 font-mono text-indigo-600 dark:text-indigo-400">
                         {v.var}
                       </td>
-                      <td className="px-2 py-1 text-slate-600 dark:text-slate-400">{v.desc}</td>
+                      <td className="px-2 py-1 text-muted-foreground dark:text-muted-foreground">{v.desc}</td>
                     </tr>
                   ))}
                 </tbody>

@@ -96,7 +96,7 @@ export const ShippingReportsGovTab: React.FC<Props> = ({ data, loading }) => {
                     </span>
                   </td>
                   <td className="py-2.5 px-4 text-center tabular-nums text-foreground dark:text-muted-foreground">
-                    {row.avgDeliveryHours > 0 ? `${row.avgDeliveryHours} ساعة` : '—'}
+                    {row.avgDeliveryHours > 0 ? `${row.avgDeliveryHours} ساعة` : '…'}
                   </td>
                 </tr>
               ))}
@@ -118,7 +118,7 @@ export const ShippingReportsGovTab: React.FC<Props> = ({ data, loading }) => {
                   {totals.successRate}%
                 </td>
                 <td className="py-3 px-4 text-center tabular-nums">
-                  {totals.avgDeliveryHours > 0 ? `${totals.avgDeliveryHours} ساعة` : '—'}
+                  {totals.avgDeliveryHours > 0 ? `${totals.avgDeliveryHours} ساعة` : '…'}
                 </td>
               </tr>
             </tfoot>

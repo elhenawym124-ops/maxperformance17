@@ -71,10 +71,10 @@ const AcademyCatalogPublicPage: React.FC = () => {
         <div className="max-w-3xl space-y-3">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs font-semibold">
             <Sparkles className="w-3.5 h-3.5" />
-            <span>كتالوج الكورسات — {branding.name ? `أكاديمية ${branding.name}` : "أكاديمية MaxP"}</span>
+            <span>كتالوج الكورسات - {branding.name ? `أكاديمية ${branding.name}` : "أكاديمية MaxP"}</span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-foreground tracking-tight leading-snug">
-            تعلّم إدارة إعلاناتك ونظام بيعك — من الواقع المصري
+            تعلّم إدارة إعلاناتك ونظام بيعك - من الواقع المصري
           </h1>
           <p className="text-muted-foreground text-sm leading-relaxed">
             مسارات تطبيقية مصممة لأصحاب المحلات والمشاريع التجارية: كل درس خطوة واحدة قابلة للتنفيذ الفوري مع كوتش ذكي وتمارين عملية على المنصة.
@@ -120,7 +120,7 @@ const AcademyCatalogPublicPage: React.FC = () => {
                   isApexHost ? (
                     <a
                       href={getCourseUrl(course.id, (course as any).companySlug)}
-                      className="block relative aspect-video w-full overflow-hidden bg-slate-100 border-b border-border/50"
+                      className="block relative aspect-video w-full overflow-hidden bg-muted border-b border-border/50"
                     >
                       <img
                         src={course.thumbnailUrl || '/og/p1_course-path_1080x1080.png'}
@@ -132,7 +132,7 @@ const AcademyCatalogPublicPage: React.FC = () => {
                   ) : (
                     <Link
                       to={`/portal/course/${course.id}`}
-                      className="block relative aspect-video w-full overflow-hidden bg-slate-100 border-b border-border/50"
+                      className="block relative aspect-video w-full overflow-hidden bg-muted border-b border-border/50"
                     >
                       <img
                         src={course.thumbnailUrl || '/og/p1_course-path_1080x1080.png'}
@@ -149,7 +149,7 @@ const AcademyCatalogPublicPage: React.FC = () => {
                   {/* Badges Row */}
                   <div className="flex items-center justify-between gap-2">
                     {previewLessons > 0 ? (
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-xs font-semibold">
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-emerald-500/10 border border-emerald-500/20 text-success dark:text-emerald-400 text-xs font-semibold">
                         <CheckCircle2 className="w-3.5 h-3.5" />
                         <span>{previewLessons} {previewLessons === 1 ? "درس" : "دروس"} معاينة مجانًا</span>
                       </span>

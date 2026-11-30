@@ -56,7 +56,7 @@ export const RadiologyReportsTable: React.FC<RadiologyReportsTableProps> = ({
     }
     return (
       <span className="px-2 py-0.5 rounded-full text-xs whitespace-nowrap bg-muted text-foreground dark:bg-muted dark:text-muted-foreground">
-        {value || "—"}
+        {value || "…"}
       </span>
     );
   };
@@ -122,7 +122,7 @@ export const RadiologyReportsTable: React.FC<RadiologyReportsTableProps> = ({
                     {s.studyNumber || s.id.slice(0, 8)}
                   </td>
                   <td className="py-3 px-4 text-muted-foreground">
-                    {s.examTypeName || s.examType?.name || "—"}
+                    {s.examTypeName || s.examType?.name || "…"}
                   </td>
                   <td className="py-3 px-4">
                     <div className="flex items-center gap-1.5 flex-wrap">
@@ -147,7 +147,7 @@ export const RadiologyReportsTable: React.FC<RadiologyReportsTableProps> = ({
                             key={r.key}
                             className="text-xs text-right px-2 py-0.5 rounded border border-border dark:border-border"
                           >
-                            {t(r.labelKey)}: <b>{name || "—"}</b>
+                            {t(r.labelKey)}: <b>{name || "…"}</b>
                           </span>
                         );
                       })}

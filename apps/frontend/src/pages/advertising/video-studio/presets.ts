@@ -1,4 +1,4 @@
-// AI Video Studio — display presets (workflows, camera motions, helpers)
+// AI Video Studio - display presets (workflows, camera motions, helpers)
 import type { VideoModel } from "./types";
 
 export const WORKFLOWS = [
@@ -117,6 +117,6 @@ export function saveStudioPrefs(patch: StudioPrefs): void {
     localStorage.setItem(PREFS_KEY, JSON.stringify({ ...getStudioPrefs(), ...patch }));
     window.dispatchEvent(new CustomEvent(STUDIO_PREFS_EVENT));
   } catch {
-    /* storage unavailable — prefs stay session-only */
+    /* storage unavailable - prefs stay session-only */
   }
 }

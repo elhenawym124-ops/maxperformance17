@@ -90,14 +90,14 @@ export default function TelegramCampaigns() {
     switch (s) {
       case "COMPLETED":
       case "SENT":
-        return "bg-emerald-500/10 text-emerald-500 border-emerald-500/20";
+        return "bg-emerald-500/10 text-success border-emerald-500/20";
       case "RUNNING":
-        return "bg-blue-500/10 text-blue-500 border-blue-500/20";
+        return "bg-blue-500/10 text-info border-blue-500/20";
       case "FAILED":
       case "CANCELLED":
-        return "bg-red-500/10 text-red-500 border-red-500/20";
+        return "bg-red-500/10 text-destructive border-red-500/20";
       default:
-        return "bg-amber-500/10 text-amber-500 border-amber-500/20";
+        return "bg-amber-500/10 text-warning border-amber-500/20";
     }
   };
 
@@ -176,7 +176,7 @@ export default function TelegramCampaigns() {
             <span className="text-border">|</span>
             <span>المستهدفين: <strong className="text-foreground">{totalTargets}</strong></span>
             <span className="text-border">|</span>
-            <span>المرسلة: <strong className="text-emerald-500">{totalSent}</strong></span>
+            <span>المرسلة: <strong className="text-success">{totalSent}</strong></span>
           </div>
         </div>
       </div>
@@ -223,7 +223,7 @@ export default function TelegramCampaigns() {
         </div>
 
         {error && (
-          <div className="rounded-md border border-red-500/30 bg-red-500/10 p-3 text-xs text-red-500 flex items-center gap-2">
+          <div className="rounded-md border border-red-500/30 bg-red-500/10 p-3 text-xs text-destructive flex items-center gap-2">
             <AlertTriangle className="w-4 h-4 shrink-0" />
             {error}
           </div>
@@ -267,7 +267,7 @@ export default function TelegramCampaigns() {
                     </span>
                     <span className="text-border">|</span>
                     <span>
-                      تم الإرسال: <strong className="text-emerald-500">{c.sentCount || 0}</strong>
+                      تم الإرسال: <strong className="text-success">{c.sentCount || 0}</strong>
                     </span>
                   </div>
                   {c.message && (
@@ -281,7 +281,7 @@ export default function TelegramCampaigns() {
                   {(c.status === "PENDING" || c.status === "RUNNING") && (
                     <button
                       onClick={() => handleCancel(c.id)}
-                      className="p-1.5 text-muted-foreground hover:text-amber-500 hover:bg-muted/40 rounded transition-colors"
+                      className="p-1.5 text-muted-foreground hover:text-warning hover:bg-muted/40 rounded transition-colors"
                       title="إلغاء الحملة"
                     >
                       <XCircle className="w-4 h-4" />
@@ -289,7 +289,7 @@ export default function TelegramCampaigns() {
                   )}
                   <button
                     onClick={() => handleDelete(c.id)}
-                    className="p-1.5 text-muted-foreground hover:text-red-500 hover:bg-muted/40 rounded transition-colors"
+                    className="p-1.5 text-muted-foreground hover:text-destructive hover:bg-muted/40 rounded transition-colors"
                     title="حذف الحملة"
                   >
                     <Trash2 className="w-4 h-4" />

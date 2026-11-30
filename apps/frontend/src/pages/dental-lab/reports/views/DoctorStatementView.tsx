@@ -57,22 +57,22 @@ export function DoctorStatementView() {
   const kpi = [
     {
       label: t("dentalLab.reports.cases"),
-      value: String(totals?.cases ?? "—"),
+      value: String(totals?.cases ?? "…"),
       tone: "text-foreground",
     },
     {
       label: t("dentalLab.reports.invoices"),
-      value: String(totals?.invoicesCount ?? "—"),
+      value: String(totals?.invoicesCount ?? "…"),
       tone: "text-foreground",
     },
     {
       label: t("dentalLab.common.paid"),
-      value: totals ? fmtMoney(totals.paid) : "—",
+      value: totals ? fmtMoney(totals.paid) : "…",
       tone: "text-success dark:text-success",
     },
     {
       label: t("dentalLab.common.remaining"),
-      value: totals ? fmtMoney(totals.remaining) : "—",
+      value: totals ? fmtMoney(totals.remaining) : "…",
       tone: "text-destructive dark:text-destructive",
     },
   ];
@@ -183,10 +183,10 @@ export function DoctorStatementView() {
                         className="border-b dark:border-border last:border-b-0"
                       >
                         <td className={`${tdCls} font-mono`} dir="ltr">
-                          {cs.caseNumber || "—"}
+                          {cs.caseNumber || "…"}
                         </td>
-                        <td className={tdCls}>{cs.patientName || "—"}</td>
-                        <td className={tdCls}>{cs.workTypeName || "—"}</td>
+                        <td className={tdCls}>{cs.patientName || "…"}</td>
+                        <td className={tdCls}>{cs.workTypeName || "…"}</td>
                         <td className={`${tdCls} font-mono tabular-nums`}>
                           {fmtDate(cs.dueDate)}
                         </td>
@@ -236,7 +236,7 @@ export function DoctorStatementView() {
                         <td className={`${tdCls} font-mono`} dir="ltr">
                           {inv.invoiceNumber || inv.id.slice(0, 8)}
                         </td>
-                        <td className={tdCls}>{inv.patientName || "—"}</td>
+                        <td className={tdCls}>{inv.patientName || "…"}</td>
                         <td className={`${tdCls} font-mono tabular-nums`}>
                           {fmtMoney(inv.total)}
                         </td>

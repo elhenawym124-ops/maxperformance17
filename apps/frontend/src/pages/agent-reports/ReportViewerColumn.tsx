@@ -86,7 +86,7 @@ export const ReportViewerColumn: React.FC<ReportViewerColumnProps> = ({
         <div className="flex items-center gap-1.5 shrink-0">
           <button
             onClick={() => onCopyLink(report)}
-            className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-muted-foreground hover:text-slate-900 hover:bg-muted rounded-lg transition-colors border border-border/80 shadow-2xs"
+            className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-muted rounded-lg transition-colors border border-border/80 shadow-2xs"
             title="نسخ رابط HTML خام"
           >
             <Copy className="w-3.5 h-3.5" />
@@ -94,7 +94,7 @@ export const ReportViewerColumn: React.FC<ReportViewerColumnProps> = ({
           </button>
           <button
             onClick={() => onDownload(report)}
-            className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-muted-foreground hover:text-slate-900 hover:bg-muted rounded-lg transition-colors border border-border/80 shadow-2xs"
+            className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-muted rounded-lg transition-colors border border-border/80 shadow-2xs"
             title="تحميل كملف HTML"
           >
             <Download className="w-3.5 h-3.5" />

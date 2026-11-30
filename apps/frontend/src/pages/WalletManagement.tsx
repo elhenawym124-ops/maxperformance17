@@ -87,7 +87,7 @@ const WalletManagement: React.FC = () => {
         activeWallets={activeWalletsCount}
         pendingReceiptsCount={pendingReceipts.length}
         companyBalanceDisplay={
-          companiesLoaded ? formatCurrency(companyBalanceTotal) : "—"
+          companiesLoaded ? formatCurrency(companyBalanceTotal) : "…"
         }
       />
 

@@ -518,7 +518,7 @@ export const NewParcelPage: React.FC = () => {
                 {quote.isOverage && (
                   <div className="p-2.5 bg-warning/10 dark:bg-warning/40 border border-warning dark:border-warning text-warning dark:text-warning rounded-lg text-xs flex items-center gap-1.5 font-medium">
                     <AlertTriangle className="w-4 h-4 text-warning shrink-0" />
-                    <span>تجاوز الحد الشهري للباقة (+{quote.overage || 1} زائدة) — احتسبت بسعر Overage</span>
+                    <span>تجاوز الحد الشهري للباقة (+{quote.overage || 1} زائدة) - احتسبت بسعر Overage</span>
                   </div>
                 )}
 

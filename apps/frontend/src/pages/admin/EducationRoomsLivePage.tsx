@@ -307,7 +307,7 @@ const EducationRoomsLivePage: React.FC = () => {
               <Building2 className="h-4 w-4 text-muted-foreground" />
               {branch.name}
               {branch.city ? (
-                <span className="text-[11px] font-normal text-muted-foreground">— {branch.city}</span>
+                <span className="text-[11px] font-normal text-muted-foreground">- {branch.city}</span>
               ) : null}
             </h2>
             <span className="text-[11px] tabular-nums text-muted-foreground">
@@ -351,7 +351,7 @@ const EducationRoomsLivePage: React.FC = () => {
                             </div>
                           </>
                         ) : (
-                          <span className="text-muted-foreground">—</span>
+                          <span className="text-muted-foreground">-</span>
                         )}
                       </td>
                       <td className="px-3 py-2">
@@ -364,7 +364,7 @@ const EducationRoomsLivePage: React.FC = () => {
                             </div>
                           </>
                         ) : (
-                          <span className="text-muted-foreground">—</span>
+                          <span className="text-muted-foreground">-</span>
                         )}
                       </td>
                     </tr>

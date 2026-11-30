@@ -125,7 +125,7 @@ export function useProductsPageController() {
           }`
         );
       } else {
-        toast.error("لم يتم تحويل أي منتج — راجع المنتجات المحددة");
+        toast.error("لم يتم تحويل أي منتج - راجع المنتجات المحددة");
       }
     },
     [clearSelection, loadProducts]

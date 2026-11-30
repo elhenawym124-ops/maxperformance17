@@ -36,9 +36,9 @@ export const UsersTabsHeader: React.FC<UsersTabsHeaderProps> = ({
         value="active"
         className="rounded-md px-3 py-1 text-xs gap-1.5 data-[state=active]:bg-background data-[state=active]:shadow-2xs"
       >
-        <UserCheck className="size-3.5 text-emerald-600 dark:text-emerald-400" />
+        <UserCheck className="size-3.5 text-success dark:text-emerald-400" />
         <span>النشطون فعلياً</span>
-        <span className="rounded bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 px-1.5 py-0.2 text-[10px] font-mono font-semibold tabular-nums">
+        <span className="rounded bg-emerald-500/10 text-success dark:text-emerald-300 px-1.5 py-0.2 text-[10px] font-mono font-semibold tabular-nums">
           {statusCounts.active}
         </span>
       </TabsTrigger>
@@ -46,9 +46,9 @@ export const UsersTabsHeader: React.FC<UsersTabsHeaderProps> = ({
         value="never_logged_in"
         className="rounded-md px-3 py-1 text-xs gap-1.5 data-[state=active]:bg-background data-[state=active]:shadow-2xs"
       >
-        <AlertTriangle className="size-3.5 text-amber-600 dark:text-amber-400" />
+        <AlertTriangle className="size-3.5 text-warning dark:text-amber-400" />
         <span>لم يسجلوا الدخول</span>
-        <span className="rounded bg-amber-500/10 text-amber-700 dark:text-amber-300 px-1.5 py-0.2 text-[10px] font-mono font-semibold tabular-nums">
+        <span className="rounded bg-amber-500/10 text-warning dark:text-amber-300 px-1.5 py-0.2 text-[10px] font-mono font-semibold tabular-nums">
           {statusCounts.neverLoggedIn}
         </span>
       </TabsTrigger>
@@ -56,9 +56,9 @@ export const UsersTabsHeader: React.FC<UsersTabsHeaderProps> = ({
         value="inactive"
         className="rounded-md px-3 py-1 text-xs gap-1.5 data-[state=active]:bg-background data-[state=active]:shadow-2xs"
       >
-        <UserX className="size-3.5 text-rose-600 dark:text-rose-400" />
+        <UserX className="size-3.5 text-destructive dark:text-rose-400" />
         <span>غير النشطين</span>
-        <span className="rounded bg-rose-500/10 text-rose-700 dark:text-rose-300 px-1.5 py-0.2 text-[10px] font-mono font-semibold tabular-nums">
+        <span className="rounded bg-rose-500/10 text-destructive dark:text-rose-300 px-1.5 py-0.2 text-[10px] font-mono font-semibold tabular-nums">
           {statusCounts.inactive}
         </span>
       </TabsTrigger>

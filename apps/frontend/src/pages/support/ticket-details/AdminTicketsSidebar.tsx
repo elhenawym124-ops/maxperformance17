@@ -90,7 +90,7 @@ export const AdminTicketsSidebar: React.FC<AdminTicketsSidebarProps> = ({
                       ? "bg-orange-100 text-warning dark:bg-warning/40 dark:text-warning"
                       : t.priority === "low"
                         ? "bg-emerald-100 text-success dark:bg-success/40 dark:text-success"
-                        : "bg-slate-100 text-foreground dark:bg-muted dark:text-muted-foreground"
+                        : "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground"
                 }`}
               >
                 {t.priority === "critical"

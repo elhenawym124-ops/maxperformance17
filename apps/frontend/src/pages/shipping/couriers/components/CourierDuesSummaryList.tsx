@@ -22,7 +22,7 @@ export const CourierDuesSummaryList: React.FC<CourierDuesSummaryListProps> = ({
       <div className="divide-y divide-border/60">
         {summary.length === 0 ? (
           <div className="py-10 text-center text-xs text-muted-foreground font-mono">
-            لا توجد عمولات مسجلة بعد — يتم توليدها تلقائياً عند تسوية مأموريات التوصيل
+            لا توجد عمولات مسجلة بعد - يتم توليدها تلقائياً عند تسوية مأموريات التوصيل
           </div>
         ) : (
           summary.map((r) => (

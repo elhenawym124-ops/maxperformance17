@@ -51,7 +51,7 @@ export const BomModal: React.FC<BomModalProps> = ({
   const [isActive, setIsActive] = useState(true);
 
   // Components & Stages
-  // HZ-A: النموذج يفتح فاضي — ممنوع بنود تجريبية
+  // HZ-A: النموذج يفتح فاضي - ممنوع بنود تجريبية
   const [components, setComponents] = useState<BomComponentItem[]>([]);
 
   const [standardStages, setStandardStages] = useState<BomStandardStage[]>(DEFAULT_STAGES);

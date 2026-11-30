@@ -357,11 +357,11 @@ const PaymentsLedgerTab: React.FC<Props> = ({ reloadKey, onChanged, onOpenReceip
                             ? isEn
                               ? sourceLabel.en
                               : sourceLabel.ar
-                            : payment.source || "—"}
+                            : payment.source || "…"}
                         </div>
                       </td>
                       <td className="px-3 py-2.5">
-                        <div className="font-medium text-foreground">{payment.studentName || "—"}</div>
+                        <div className="font-medium text-foreground">{payment.studentName || "…"}</div>
                         {payment.reference ? (
                           <div className="text-[10px] text-muted-foreground font-mono">{payment.reference}</div>
                         ) : null}
@@ -380,7 +380,7 @@ const PaymentsLedgerTab: React.FC<Props> = ({ reloadKey, onChanged, onOpenReceip
                           : PAYMENT_METHOD_LABELS[payment.method]?.ar || payment.method}
                       </td>
                       <td className="px-3 py-2.5 font-mono text-muted-foreground"><span dir="ltr">{formatDateTime(payment.paidAt)}</span></td>
-                      <td className="px-3 py-2.5 text-muted-foreground">{payment.cashierName || "—"}</td>
+                      <td className="px-3 py-2.5 text-muted-foreground">{payment.cashierName || "…"}</td>
                       <td className="px-3 py-2.5">
                         {fullyReversed ? (
                           <div className="space-y-0.5">
@@ -479,7 +479,7 @@ const PaymentsLedgerTab: React.FC<Props> = ({ reloadKey, onChanged, onOpenReceip
                 <div key={payment.id} className="rounded-xl border border-border/70 bg-card p-3 space-y-2">
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <p className="text-xs font-semibold text-foreground">{payment.studentName || "—"}</p>
+                      <p className="text-xs font-semibold text-foreground">{payment.studentName || "…"}</p>
                       <p className="text-[10px] font-mono text-muted-foreground">{payment.paymentNumber}</p>
                     </div>
                     {fullyReversed ? (
@@ -614,7 +614,7 @@ const PaymentsLedgerTab: React.FC<Props> = ({ reloadKey, onChanged, onOpenReceip
                 ? "The amount is returned to the student balance and deducted from the treasury."
                 : "المبلغ هيرجع لرصيد الطالب ويتخصم من الخزينة."}
             </p>
-            <p className="text-[11px] font-mono text-foreground">{reverseTarget.paymentNumber} — {reverseTarget.studentName || "—"}</p>
+            <p className="text-[11px] font-mono text-foreground">{reverseTarget.paymentNumber} - {reverseTarget.studentName || "…"}</p>
             <div className="space-y-1">
               <label className="text-[11px] font-semibold text-foreground" htmlFor="edu-reverse-amount">
                 {isEn ? "Amount to reverse (EGP)" : "مبلغ الإلغاء (ج.م)"}

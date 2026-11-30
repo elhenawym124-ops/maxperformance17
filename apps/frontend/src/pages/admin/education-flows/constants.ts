@@ -301,10 +301,10 @@ export const FLOW_CONNECTIONS: FlowConnection[] = [
   { fromId: 'node-msg-3', toId: 'node-delay-2' },
   { fromId: 'node-delay-2', toId: 'node-msg-4' },
   { fromId: 'node-msg-4', toId: 'node-cond-1' },
-  { fromId: 'node-cond-1', toId: 'node-msg-5a', fromPort: 'yes', color: '#10b981', label: 'نعم: حضر' },
-  { fromId: 'node-cond-1', toId: 'node-msg-5b', fromPort: 'no', color: '#f59e0b', label: 'لا: غاب' },
+  { fromId: 'node-cond-1', toId: 'node-msg-5a', fromPort: 'yes', color: 'var(--color-success)', label: 'نعم: حضر' },
+  { fromId: 'node-cond-1', toId: 'node-msg-5b', fromPort: 'no', color: 'var(--color-warning)', label: 'لا: غاب' },
   { fromId: 'node-msg-5a', toId: 'node-delay-3' },
   { fromId: 'node-delay-3', toId: 'node-msg-6' },
   { fromId: 'node-msg-6', toId: 'node-cond-2' },
-  { fromId: 'node-cond-2', toId: 'node-msg-7', fromPort: 'yes', color: '#f59e0b', label: 'الرصيد أوشك على الانتهاء' },
+  { fromId: 'node-cond-2', toId: 'node-msg-7', fromPort: 'yes', color: 'var(--color-warning)', label: 'الرصيد أوشك على الانتهاء' },
 ];

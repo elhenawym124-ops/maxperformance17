@@ -175,7 +175,7 @@ const WhatsAppNotificationLogs: React.FC<WhatsAppNotificationLogsProps> = ({
             <AlertCircle className="size-4 shrink-0" />
             <div className="min-w-0 flex-1 space-y-0.5">
               <div className="font-semibold">
-                تنبيه فوترة Meta (كود <span className="font-mono tabular-nums">{billingAlert.code}</span>) — توقف إرسال{' '}
+                تنبيه فوترة Meta (كود <span className="font-mono tabular-nums">{billingAlert.code}</span>) - توقف إرسال{' '}
                 <span className="font-mono tabular-nums">{billingAlert.count}</span> إشعار
               </div>
               <div className="text-foreground/80">

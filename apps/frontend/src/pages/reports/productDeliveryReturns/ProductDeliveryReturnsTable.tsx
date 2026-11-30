@@ -198,7 +198,7 @@ export const ProductDeliveryReturnsTable: React.FC<Props> = ({
                   <td className="py-3 px-3 font-mono tabular-nums">
                     <div className="flex items-center gap-1.5">
                       <span className={`font-bold text-sm ${
-                        item.deliveryRate >= 75 ? 'text-emerald-600 dark:text-success' : item.deliveryRate >= 60 ? 'text-amber-600 dark:text-warning' : 'text-rose-600 dark:text-destructive'
+                        item.deliveryRate >= 75 ? 'text-success dark:text-success' : item.deliveryRate >= 60 ? 'text-warning dark:text-warning' : 'text-destructive dark:text-destructive'
                       }`}>
                         {item.deliveryRate}%
                       </span>

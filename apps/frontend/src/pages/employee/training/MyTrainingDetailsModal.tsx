@@ -165,7 +165,7 @@ export const MyTrainingDetailsModal: React.FC<MyTrainingDetailsModalProps> = ({
                 </p>
                 <div className="mt-1">
                   <span
-                    className={`px-3 py-1.5 rounded-lg text-xs font-black border flex items-center gap-2 w-fit ${trainingStatusConfig[selectedTraining.status]?.color || "bg-gray-100 text-foreground"}`}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-black border flex items-center gap-2 w-fit ${trainingStatusConfig[selectedTraining.status]?.color || "bg-muted text-foreground"}`}
                   >
                     {trainingStatusConfig[selectedTraining.status]?.icon}
                     {t(
@@ -192,7 +192,7 @@ export const MyTrainingDetailsModal: React.FC<MyTrainingDetailsModalProps> = ({
             <div className="pt-4 flex justify-end">
               <Button
                 onClick={onClose}
-                className="bg-gray-100 hover:bg-muted text-foreground font-bold px-8 rounded-xl"
+                className="bg-muted hover:bg-muted text-foreground font-bold px-8 rounded-xl"
               >
                 {t("employee.common.close")}
               </Button>

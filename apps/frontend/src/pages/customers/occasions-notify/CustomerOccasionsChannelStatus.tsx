@@ -44,14 +44,14 @@ export const CustomerOccasionsChannelStatus: React.FC<CustomerOccasionsChannelSt
         </span>
         <div className="min-w-0">
           <p className="text-xs font-semibold text-foreground">
-            {hasBaileys ? 'جلسة واتساب متصلة — الإرسال الفوري جاهز' : 'لا توجد جلسة واتساب متصلة'}
+            {hasBaileys ? 'جلسة واتساب متصلة - الإرسال الفوري جاهز' : 'لا توجد جلسة واتساب متصلة'}
           </p>
           <p className="text-[11px] text-muted-foreground truncate">
             {hasBaileys ? (
               'المناسبات المجدولة تعمل تلقائياً من الخادم في الموعد المحدد'
             ) : (
               <>
-                لا توجد جلسة نشطة —{' '}
+                لا توجد جلسة نشطة -{' '}
                 <Link
                   to="/customers/whatsapp-notify"
                   className="font-medium text-primary underline-offset-2 hover:underline"

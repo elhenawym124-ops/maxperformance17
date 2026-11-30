@@ -70,7 +70,7 @@ function ChannelBadges({ channels }: { channels: BotChannel[] }) {
           className={`px-2 py-0.5 rounded text-xs font-medium ${
             c === "WHATSAPP"
               ? "bg-green-100 dark:bg-success text-success dark:text-success"
-              : "bg-blue-100 dark:bg-blue-900 text-blue-700 dark:text-blue-300"
+              : "bg-blue-100 dark:bg-blue-900 text-info dark:text-blue-300"
           }`}
         >
           {c === "WHATSAPP" ? t("botStudio.whatsapp") : t("botStudio.facebook")}
@@ -420,7 +420,7 @@ const BotStudioPage: React.FC = () => {
                   onChange={(e) => setSettings({ ...settings, welcomeEnabled: e.target.checked })}
                   className="sr-only peer"
                 />
-                <div className="w-14 h-7 bg-muted dark:bg-muted peer-focus:ring-4 peer-focus:ring-indigo-300 dark:peer-focus:ring-indigo-800 rounded-full peer peer-checked:bg-indigo-600 dark:peer-checked:bg-indigo-500 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 dark:after:border-gray-600 after:border after:rounded-full after:h-6 after:w-6 after:transition-all"></div>
+                <div className="w-14 h-7 bg-muted dark:bg-muted peer-focus:ring-4 peer-focus:ring-indigo-300 dark:peer-focus:ring-indigo-800 rounded-full peer peer-checked:bg-indigo-600 dark:peer-checked:bg-indigo-500 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-border dark:after:border-gray-600 after:border after:rounded-full after:h-6 after:w-6 after:transition-all"></div>
               </label>
             </div>
             <textarea
@@ -450,7 +450,7 @@ const BotStudioPage: React.FC = () => {
                   onChange={(e) => setSettings({ ...settings, defaultReplyEnabled: e.target.checked })}
                   className="sr-only peer"
                 />
-                <div className="w-14 h-7 bg-muted dark:bg-muted peer-focus:ring-4 peer-focus:ring-indigo-300 dark:peer-focus:ring-indigo-800 rounded-full peer peer-checked:bg-indigo-600 dark:peer-checked:bg-indigo-500 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 dark:after:border-gray-600 after:border after:rounded-full after:h-6 after:w-6 after:transition-all"></div>
+                <div className="w-14 h-7 bg-muted dark:bg-muted peer-focus:ring-4 peer-focus:ring-indigo-300 dark:peer-focus:ring-indigo-800 rounded-full peer peer-checked:bg-indigo-600 dark:peer-checked:bg-indigo-500 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-border dark:after:border-gray-600 after:border after:rounded-full after:h-6 after:w-6 after:transition-all"></div>
               </label>
             </div>
             <textarea
@@ -500,7 +500,7 @@ const BotStudioPage: React.FC = () => {
               <h2 className="text-lg font-semibold text-foreground">
                 {editingRule.id ? t("botStudio.editRule") : t("botStudio.addRule")}
               </h2>
-              <button onClick={closeDialog} className="text-gray-500 hover:text-foreground">
+              <button onClick={closeDialog} className="text-muted-foreground hover:text-foreground">
                 <XMarkIcon className="h-5 w-5" />
               </button>
             </div>
@@ -557,7 +557,7 @@ const BotStudioPage: React.FC = () => {
                   {editingRule.keywords.map((kw, idx) => (
                     <span key={idx} className="inline-flex items-center gap-1 px-3 py-1 bg-primary dark:bg-primary text-primary dark:text-primary rounded-full text-sm">
                       {kw}
-                      <button onClick={() => removeKeyword(idx)} className="hover:text-red-500">
+                      <button onClick={() => removeKeyword(idx)} className="hover:text-destructive">
                         <XMarkIcon className="h-4 w-4" />
                       </button>
                     </span>

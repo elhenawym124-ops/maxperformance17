@@ -76,9 +76,9 @@ export const StatusRow: React.FC<StatusRowProps> = ({
   const p = previewEventType ? deliveryPreview[previewEventType] : undefined;
 
   const deliveryColors = {
-    none: "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300",
-    warning: "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300",
-    danger: "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300",
+    none: "bg-emerald-100 text-success dark:bg-emerald-900/30 dark:text-emerald-300",
+    warning: "bg-amber-100 text-warning dark:bg-amber-900/30 dark:text-amber-300",
+    danger: "bg-red-100 text-destructive dark:bg-red-900/30 dark:text-red-300",
   };
   const deliveryStatusText = { none: "سليم", warning: "تنبيه", danger: "حرج" };
 
@@ -119,7 +119,7 @@ export const StatusRow: React.FC<StatusRowProps> = ({
                 disabled={togglingId === status.id}
                 className={`flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium transition ${
                   status.notifyCustomer
-                    ? "bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-900/20 dark:text-emerald-400"
+                    ? "bg-emerald-50 text-success hover:bg-emerald-100 dark:bg-emerald-900/20 dark:text-emerald-400"
                     : "bg-muted text-muted-foreground hover:bg-muted/80"
                 }`}
               >

@@ -57,7 +57,7 @@ export const MessengerConversationsSidebar: React.FC<
               className={`px-3 py-1 text-xs rounded-full transition-colors ${
                 conversationFilter === filter
                   ? "bg-blue-500 text-white font-medium"
-                  : "bg-gray-100 text-foreground hover:bg-muted"
+                  : "bg-muted text-foreground hover:bg-muted"
               }`}
             >
               {filter === "all"
@@ -101,7 +101,7 @@ export const MessengerConversationsSidebar: React.FC<
                   />
                 ) : (
                   <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center shrink-0">
-                    <span className="text-gray-600 text-sm font-medium">
+                    <span className="text-muted-foreground text-sm font-medium">
                       {conversation.customerName?.charAt(0) || "ع"}
                     </span>
                   </div>
@@ -138,7 +138,7 @@ export const MessengerConversationsSidebar: React.FC<
                           : conversation.status === "active"
                             ? "bg-blue-100 text-primary"
                             : conversation.status === "archived"
-                              ? "bg-gray-100 text-foreground"
+                              ? "bg-muted text-foreground"
                               : "bg-yellow-100 text-warning"
                       }`}
                     >

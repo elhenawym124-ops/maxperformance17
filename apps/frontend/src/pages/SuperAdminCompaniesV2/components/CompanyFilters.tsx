@@ -134,7 +134,7 @@ export function CompanyFilters({
               {activeFilterLabels.filter(Boolean).map((label) => (
                 <Badge key={label} variant="secondary" className="rounded-full bg-primary/5 text-primary border-primary/10 px-3 py-1 text-xs">{label}</Badge>
               ))}
-              <Button type="button" variant="ghost" size="sm" className="h-7 rounded-full text-xs font-black text-rose-500 hover:bg-rose-50 hover:text-rose-600" onClick={onClearAll}>
+              <Button type="button" variant="ghost" size="sm" className="h-7 rounded-full text-xs font-black text-destructive hover:bg-rose-50 hover:text-destructive" onClick={onClearAll}>
                 مسح الفلاتر
               </Button>
             </div>

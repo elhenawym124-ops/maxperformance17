@@ -112,7 +112,7 @@ export default function DoctorsTab({
               </div>
 
               <div className="text-xs text-muted-foreground flex items-center justify-between pt-1 border-t border-border/50">
-                <span>الفرع: <strong className="text-foreground">{branch?.name || "—"}</strong></span>
+                <span>الفرع: <strong className="text-foreground">{branch?.name || "…"}</strong></span>
                 {d.serviceIds && d.serviceIds.length > 0 && (
                   <span className="text-primary font-mono tabular-nums text-[11px] bg-primary/10 px-2 py-0.5 rounded-md">
                     {d.serviceIds.length} خدمات

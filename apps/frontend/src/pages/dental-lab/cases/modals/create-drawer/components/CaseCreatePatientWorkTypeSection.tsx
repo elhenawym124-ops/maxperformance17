@@ -76,7 +76,7 @@ export const CaseCreatePatientWorkTypeSection: React.FC<
             value={workTypeId}
             onChange={onWorkTypeChange}
           >
-            <option value="">— اختر نوع الشغل —</option>
+            <option value="">- اختر نوع الشغل -</option>
             {workTypes
               .filter((w) => w.isActive)
               .map((w) => (
@@ -97,7 +97,7 @@ export const CaseCreatePatientWorkTypeSection: React.FC<
             value={technicianId}
             onChange={(e) => setTechnicianId(e.target.value)}
           >
-            <option value="">— بدون إسناد حالياً —</option>
+            <option value="">- بدون إسناد حالياً -</option>
             {safeTechnicians
               .filter((t) => t && (t.isActive ?? (t as any).active))
               .map((t) => (

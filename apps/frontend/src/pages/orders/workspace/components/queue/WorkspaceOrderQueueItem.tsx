@@ -26,7 +26,7 @@ export const WorkspaceOrderQueueItem: React.FC<WorkspaceOrderQueueItemProps> = (
   onSuppressFocus,
 }) => {
   const overdue = isOrderOverdue(order);
-  const location = [order.governorate, order.city].filter(Boolean).join('، ') || '—';
+  const location = [order.governorate, order.city].filter(Boolean).join('، ') || '…';
   const followUpDue = order.followUpDate ? new Date(order.followUpDate).getTime() <= Date.now() : false;
 
   const formatTimeAgo = (dateStr: string) => {
@@ -66,7 +66,7 @@ export const WorkspaceOrderQueueItem: React.FC<WorkspaceOrderQueueItemProps> = (
       tabIndex={0}
       role="button"
       aria-current={isSelected ? 'true' : undefined}
-      aria-label={`${isArabic ? 'طلب' : 'Order'} #${order.orderNumber} — ${order.customerName || ''} ${formatPrice(order.total)}`}
+      aria-label={`${isArabic ? 'طلب' : 'Order'} #${order.orderNumber} - ${order.customerName || ''} ${formatPrice(order.total)}`}
       onClick={handleClick}
       onKeyDown={handleKeyDown}
       className={`group relative cursor-pointer p-3 outline-none transition-colors border-b border-border/20 dark:dark:border-border focus-visible:bg-accent/40 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary ${
@@ -137,7 +137,7 @@ export const WorkspaceOrderQueueItem: React.FC<WorkspaceOrderQueueItemProps> = (
       {/* Customer info & location */}
       <div className="mt-1 flex items-baseline justify-between gap-2">
         <p className="truncate text-xs font-bold text-foreground dark:dark:text-muted-foreground">
-          {order.customerName || '—'}
+          {order.customerName || '…'}
         </p>
         <span className="shrink-0 font-mono text-xs font-black tabular-nums text-foreground dark:dark:text-muted-foreground">
           {formatPrice(order.total)}

@@ -229,7 +229,7 @@ export const ScheduleTable: React.FC<ScheduleTableProps> = ({
                     })}
                   </td>
                   <td className="py-3 px-4 text-muted-foreground">
-                    {a.examTypeName || "—"}
+                    {a.examTypeName || "…"}
                     {a.examTypeIds &&
                     (Array.isArray(a.examTypeIds)
                       ? a.examTypeIds.length
@@ -283,13 +283,13 @@ export const ScheduleTable: React.FC<ScheduleTableProps> = ({
                   <td className="py-3 px-4 text-muted-foreground tabular-nums">
                     {a.additionAmount
                       ? `${Number(a.additionAmount).toFixed(0)} ${t("radiology.currency")}`
-                      : "—"}
+                      : "…"}
                   </td>
                   <td className="py-3 px-4 tabular-nums">
                     {fmtDate(a.appointmentDate)}
                   </td>
                   <td className="py-3 px-4 tabular-nums" dir="ltr">
-                    {a.appointmentTime || "—"}
+                    {a.appointmentTime || "…"}
                   </td>
                   <td className="py-3 px-4">
                     <span
@@ -299,7 +299,7 @@ export const ScheduleTable: React.FC<ScheduleTableProps> = ({
                     </span>
                   </td>
                   <td className="py-3 px-4 text-muted-foreground/80 max-w-[160px] truncate">
-                    {a.notes || "—"}
+                    {a.notes || "…"}
                   </td>
                   <td className="py-3 px-4">
                     <div className="flex items-center gap-1.5">

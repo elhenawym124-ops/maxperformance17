@@ -79,40 +79,40 @@ const TestFacebookPage: React.FC = () => {
 
         <div className="space-y-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+            <label className="block text-sm font-medium text-foreground mb-2">
               Recipient ID (Facebook User ID)
             </label>
             <input
               type="text"
               value={recipientId}
               onChange={(e) => setRecipientId(e.target.value)}
-              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full px-3 py-2 border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
               placeholder="Enter Facebook User ID"
             />
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+            <label className="block text-sm font-medium text-foreground mb-2">
               Message
             </label>
             <textarea
               value={message}
               onChange={(e) => setMessage(e.target.value)}
-              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full px-3 py-2 border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
               rows={3}
               placeholder="Enter message to send"
             />
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+            <label className="block text-sm font-medium text-foreground mb-2">
               Page ID (Optional)
             </label>
             <input
               type="text"
               value={pageId}
               onChange={(e) => setPageId(e.target.value)}
-              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full px-3 py-2 border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
               placeholder="Enter Facebook Page ID (optional)"
             />
           </div>
@@ -149,7 +149,7 @@ const TestFacebookPage: React.FC = () => {
             >
               {result.success ? "✅ Success" : "❌ Failed"}
             </h3>
-            <pre className="mt-2 text-sm overflow-auto max-h-96 bg-gray-100 p-3 rounded">
+            <pre className="mt-2 text-sm overflow-auto max-h-96 bg-muted p-3 rounded">
               {JSON.stringify(result, null, 2)}
             </pre>
           </div>

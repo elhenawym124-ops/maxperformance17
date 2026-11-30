@@ -103,7 +103,7 @@ export const UserTableRow: React.FC<UserTableRowProps> = ({
             <p className="text-xs text-muted-foreground font-mono">{entry.email}</p>
             <div className="flex items-center gap-1.5 text-[11px]">
               {!entry.lastLoginAt ? (
-                <span className="inline-flex items-center gap-1 font-medium text-amber-600 dark:text-amber-400">
+                <span className="inline-flex items-center gap-1 font-medium text-warning dark:text-amber-400">
                   <AlertTriangle className="size-3" />
                   لم يسجل دخول بعد
                 </span>
@@ -168,12 +168,12 @@ export const UserTableRow: React.FC<UserTableRowProps> = ({
               <DropdownMenuItem onClick={() => onQuickToggleStatus(entry)}>
                 {entry.isActive ? (
                   <>
-                    <UserX className="size-4 text-rose-500" />
+                    <UserX className="size-4 text-destructive" />
                     تعطيل الحساب
                   </>
                 ) : (
                   <>
-                    <UserCheck className="size-4 text-emerald-500" />
+                    <UserCheck className="size-4 text-success" />
                     تفعيل الحساب
                   </>
                 )}

@@ -21,7 +21,7 @@ const getStatusBadge = (status: string) => {
     case "open":
       return { label: "مفتوحة", style: "bg-amber-500/10 text-warning dark:text-warning border-warning/20" };
     case "in_progress":
-      return { label: "قيد المتابعة", style: "bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20" };
+      return { label: "قيد المتابعة", style: "bg-blue-500/10 text-info dark:text-info border-blue-500/20" };
     case "closed":
       return { label: "مكتملة ومغلقة", style: "bg-muted text-muted-foreground border-border/60" };
     default:

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * Shipping Client — Shipments List (SHIP-W2C)
+ * Shipping Client - Shipments List (SHIP-W2C)
  * Scoped shipments table with filters and search
  */
 
@@ -24,7 +24,7 @@ const STATUS_STYLES: Record<string, { label: string; className: string }> = {
   OUT_FOR_DELIVERY: { label: 'خرج للتوصيل', className: 'bg-indigo-50 text-primary border-primary' },
   DELIVERED: { label: 'تم التسليم', className: 'bg-emerald-50 text-success border-success' },
   RETURNED: { label: 'مرتجع', className: 'bg-rose-50 text-destructive border-destructive' },
-  CANCELLED: { label: 'ملغي', className: 'bg-gray-100 text-foreground border-border' },
+  CANCELLED: { label: 'ملغي', className: 'bg-muted text-foreground border-border' },
 };
 
 export default function ClientShipmentsPage() {
@@ -162,7 +162,7 @@ export default function ClientShipmentsPage() {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-right text-xs">
-              <thead className="bg-gray-50 text-muted-foreground border-b border-border">
+              <thead className="bg-muted/30 text-muted-foreground border-b border-border">
                 <tr>
                   <th className="px-4 py-2.5 font-medium">رقم البوليصة</th>
                   <th className="px-4 py-2.5 font-medium">المستلم</th>
@@ -178,13 +178,13 @@ export default function ClientShipmentsPage() {
                 {shipments.map((s) => {
                   const statusInfo = STATUS_STYLES[s.status] || {
                     label: s.status,
-                    className: 'bg-gray-50 text-foreground border-border',
+                    className: 'bg-muted/30 text-foreground border-border',
                   };
                   return (
                     <tr
                       key={s.id}
                       onClick={() => navigate(`/client-portal/shipping/shipments/${s.id}`)}
-                      className="hover:bg-gray-50 cursor-pointer transition-colors"
+                      className="hover:bg-muted/30 cursor-pointer transition-colors"
                     >
                       <td className="px-4 py-3 font-mono font-medium text-primary">
                         {s.trackingNumber}
@@ -192,7 +192,7 @@ export default function ClientShipmentsPage() {
                       <td className="px-4 py-3 font-medium text-foreground">{s.recipientName}</td>
                       <td className="px-4 py-3 font-mono text-foreground">{s.recipientPhone}</td>
                       <td className="px-4 py-3 text-foreground truncate max-w-[200px]">
-                        {s.destinationGovernorate} — {s.destinationAddress}
+                        {s.destinationGovernorate} - {s.destinationAddress}
                       </td>
                       <td className="px-4 py-3 tabular-nums font-semibold text-foreground">
                         {s.codAmount ? `${s.codAmount.toLocaleString('en-US')}` : '0'}
@@ -222,7 +222,7 @@ export default function ClientShipmentsPage() {
         {pagination.totalPages > 1 && (
           <div className="px-4 py-3 border-t border-border flex items-center justify-between text-xs text-foreground">
             <span>
-              إجمالي {pagination.total} شحنة — صفحة {pagination.page} من {pagination.totalPages}
+              إجمالي {pagination.total} شحنة - صفحة {pagination.page} من {pagination.totalPages}
             </span>
             <div className="flex gap-1">
               <button

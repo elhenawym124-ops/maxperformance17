@@ -136,7 +136,7 @@ export const StepEditDialog: React.FC<StepEditDialogProps> = ({
                   </option>
                   {selectableTemplates.map((tpl) => (
                     <option key={tpl.id} value={tpl.id}>
-                      [{tpl.health}] {tpl.name} — {tpl.eventType}
+                      [{tpl.health}] {tpl.name} - {tpl.eventType}
                       {tpl.hasButtons ? " (يحتوي أزرار)" : ""}
                     </option>
                   ))}
@@ -246,7 +246,7 @@ export const StepEditDialog: React.FC<StepEditDialogProps> = ({
                           .filter((s) => s.id !== currentStep.id)
                           .map((s) => (
                             <option key={s.id} value={s.id}>
-                              {s.stepOrder} — {s.content.slice(0, 40)}
+                              {s.stepOrder} - {s.content.slice(0, 40)}
                             </option>
                           ))}
                       </select>

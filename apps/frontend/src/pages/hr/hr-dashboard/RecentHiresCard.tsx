@@ -80,7 +80,7 @@ export const RecentHiresCard: React.FC<RecentHiresCardProps> = ({
                   <span className="text-[11px] font-medium text-muted-foreground font-mono tabular-nums">
                     {employee.hireDate
                       ? new Date(employee.hireDate).toLocaleDateString("ar-EG")
-                      : "—"}
+                      : "…"}
                   </span>
                 </div>
               </div>

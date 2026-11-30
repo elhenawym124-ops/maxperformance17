@@ -88,7 +88,7 @@ export const CompanyRowActions: React.FC<CompanyRowActionsProps> = ({
             icon: MessageCircle,
             label: "مراسلة واتساب",
             action: () => onOpenWhatsApp(company),
-            tone: "text-emerald-600 font-black" as const,
+            tone: "text-success font-black" as const,
           },
         ]
       : []),
@@ -119,7 +119,7 @@ export const CompanyRowActions: React.FC<CompanyRowActionsProps> = ({
       icon: Trash2,
       label: "حذف الشركة",
       action: () => onDelete(company),
-      tone: "text-rose-600 font-black" as const,
+      tone: "text-destructive font-black" as const,
     },
   ];
 

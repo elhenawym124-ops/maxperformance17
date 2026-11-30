@@ -45,7 +45,7 @@ interface AgentConfig {
   skills: Skill[];
 }
 
-const DEFAULT_SOUL = `أنت CEO Agent — مساعد ذكي متخصص في إدارة الأعمال التجارية.
+const DEFAULT_SOUL = `أنت CEO Agent - مساعد ذكي متخصص في إدارة الأعمال التجارية.
 دورك هو مساعدة صاحب الشركة والمدير في اتخاذ قرارات مبنية على البيانات الفعلية.
 
 شخصيتك:
@@ -271,7 +271,7 @@ const AgentConfigPage: React.FC = () => {
 
       <div className="space-y-6">
 
-        {/* Card 1 — Soul */}
+        {/* Card 1 - Soul */}
         <Card>
           <CardHeader>
             <div className="flex items-center gap-3">
@@ -283,7 +283,7 @@ const AgentConfigPage: React.FC = () => {
               <div className="flex-1">
                 <CardTitle>الشخصية (Soul)</CardTitle>
                 <CardDescription>
-                  حدّد أسلوب الوكيل وشخصيته ودوره — يُدرج في بداية كل محادثة
+                  حدّد أسلوب الوكيل وشخصيته ودوره - يُدرج في بداية كل محادثة
                 </CardDescription>
               </div>
               <Button
@@ -312,7 +312,7 @@ const AgentConfigPage: React.FC = () => {
           </CardContent>
         </Card>
 
-        {/* Card 2 — Rules */}
+        {/* Card 2 - Rules */}
         <Card>
           <CardHeader>
             <div className="flex items-center gap-3">
@@ -324,7 +324,7 @@ const AgentConfigPage: React.FC = () => {
               <div className="flex-1">
                 <CardTitle>القواعد (Rules)</CardTitle>
                 <CardDescription>
-                  قواعد لا يخالفها الوكيل — مثل: لا تشارك بيانات العملاء، أجب بالعربية دائماً
+                  قواعد لا يخالفها الوكيل - مثل: لا تشارك بيانات العملاء، أجب بالعربية دائماً
                 </CardDescription>
               </div>
               <Badge
@@ -341,7 +341,7 @@ const AgentConfigPage: React.FC = () => {
             <div className="space-y-2">
               {config.rules.length === 0 ? (
                 <p className="py-2 text-center text-sm text-muted-foreground/50">
-                  لا توجد قواعد مخصصة — سيتم استخدام القواعد الافتراضية
+                  لا توجد قواعد مخصصة - سيتم استخدام القواعد الافتراضية
                 </p>
               ) : (
                 config.rules.map((rule, idx) => (
@@ -390,7 +390,7 @@ const AgentConfigPage: React.FC = () => {
           </CardContent>
         </Card>
 
-        {/* Card 3 — Skills */}
+        {/* Card 3 - Skills */}
         <Card>
           <CardHeader>
             <div className="flex items-center gap-3">

@@ -87,7 +87,7 @@ const MessagingCheckout: React.FC = () => {
                 ابدأ الآن
               </button>
               <button onClick={handleUpgrade} className="px-8 py-2 rounded-full bg-white/10 text-white font-semibold text-sm hover:bg-white/20 transition-colors border border-white/20">
-                اشترك الآن — بسعر الباقة الشهري
+                اشترك الآن - بسعر الباقة الشهري
               </button>
             </div>
           </>

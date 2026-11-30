@@ -94,28 +94,28 @@ const ParentDashboardPage: React.FC = () => {
       value: dashboard?.children ?? 0,
       subtext: "ملفات دراسية نشطة",
       icon: Users,
-      color: "text-blue-600 bg-blue-500/10 border-blue-500/20"
+      color: "text-info bg-blue-500/10 border-blue-500/20"
     },
     {
       label: "الباقات النشطة",
       value: dashboard?.activeEnrollments ?? 0,
       subtext: "اشتراكات جارية",
       icon: GraduationCap,
-      color: "text-emerald-600 bg-emerald-500/10 border-emerald-500/20"
+      color: "text-success bg-emerald-500/10 border-emerald-500/20"
     },
     {
       label: "الحصص القادمة",
       value: dashboard?.upcomingSessions ?? 0,
       subtext: "مجدولة هذا الأسبوع",
       icon: CalendarDays,
-      color: "text-amber-600 bg-amber-500/10 border-amber-500/20"
+      color: "text-warning bg-amber-500/10 border-amber-500/20"
     },
     {
       label: "إجمالي الحصص المنفذة",
       value: dashboard?.totalSessions ?? 0,
       subtext: "سجل الحضور الأكاديمي",
       icon: Clock,
-      color: "text-purple-600 bg-purple-500/10 border-purple-500/20"
+      color: "text-primary bg-purple-500/10 border-purple-500/20"
     }
   ];
 
@@ -328,7 +328,7 @@ const ParentDashboardPage: React.FC = () => {
 
           <div className="p-3.5 rounded-lg bg-muted/40 border border-border/50 text-xs text-muted-foreground space-y-1.5">
             <div className="flex items-center gap-1.5 text-foreground font-medium">
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
+              <CheckCircle2 className="w-3.5 h-3.5 text-success" />
               <span>متابعة الحضور المباشر</span>
             </div>
             <p className="leading-relaxed">

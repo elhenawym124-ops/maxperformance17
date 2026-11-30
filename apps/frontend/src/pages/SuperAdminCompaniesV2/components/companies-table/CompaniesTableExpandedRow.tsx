@@ -78,7 +78,7 @@ export const CompaniesTableExpandedRow: React.FC<ExpandedRowContentProps> = ({
       {/* 2. Follow-Up & CRM Status */}
       <div className="space-y-3 rounded-xl border border-border/50 bg-white p-4 dark:bg-card">
         <p className="text-xs font-black uppercase tracking-wider text-muted-foreground/70 flex items-center gap-1.5">
-          <CheckCircle2 className="size-3.5 text-emerald-600" /> المتابعة والاتصال
+          <CheckCircle2 className="size-3.5 text-success" /> المتابعة والاتصال
         </p>
         <div className="space-y-2 text-xs">
           <div>
@@ -103,7 +103,7 @@ export const CompaniesTableExpandedRow: React.FC<ExpandedRowContentProps> = ({
           {followUp?.nextActionAt ? (
             <div>
               <span className="text-muted-foreground">الموعد القادم: </span>
-              <span className="font-bold text-amber-700 dark:text-amber-300">
+              <span className="font-bold text-warning dark:text-amber-300">
                 {new Date(followUp.nextActionAt).toLocaleString("ar-EG", {
                   month: "short",
                   day: "numeric",
@@ -128,7 +128,7 @@ export const CompaniesTableExpandedRow: React.FC<ExpandedRowContentProps> = ({
                 type="button"
                 size="sm"
                 variant="outline"
-                className="h-7 text-xs font-bold border-emerald-200 text-emerald-700 hover:bg-emerald-50"
+                className="h-7 text-xs font-bold border-emerald-200 text-success hover:bg-emerald-50"
                 onClick={() =>
                   onOpenWhatsApp ? onOpenWhatsApp(company) : window.open(waUrl, "_blank")
                 }

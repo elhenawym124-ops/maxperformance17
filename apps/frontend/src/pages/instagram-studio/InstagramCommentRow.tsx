@@ -55,7 +55,7 @@ const InstagramCommentRow: React.FC<InstagramCommentRowProps> = ({
             isHidden ? "text-muted-foreground line-through" : "text-foreground/90"
           }`}
         >
-          {comment.text || "—"}
+          {comment.text || "…"}
         </p>
 
         {(comment.replies?.data || []).length > 0 && (
@@ -65,7 +65,7 @@ const InstagramCommentRow: React.FC<InstagramCommentRowProps> = ({
                 <span className="font-semibold text-foreground" dir="ltr">
                   @{reply.username || "unknown"}
                 </span>
-                <span className="text-muted-foreground"> — {reply.text || ""}</span>
+                <span className="text-muted-foreground"> - {reply.text || ""}</span>
               </div>
             ))}
           </div>

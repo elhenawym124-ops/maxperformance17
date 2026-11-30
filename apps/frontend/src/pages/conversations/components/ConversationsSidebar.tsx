@@ -164,7 +164,7 @@ export const ConversationsSidebar: React.FC<ConversationsSidebarProps> = ({
               <h3 className="text-lg font-semibold text-foreground mb-2">
                 لا توجد محادثات
               </h3>
-              <p className="text-gray-500 text-sm">في انتظار رسائل العملاء...</p>
+              <p className="text-muted-foreground text-sm">في انتظار رسائل العملاء...</p>
             </div>
           </div>
         ) : (
@@ -211,7 +211,7 @@ export const ConversationsSidebar: React.FC<ConversationsSidebarProps> = ({
                       className={`text-base font-semibold truncate transition-colors duration-300 ${
                         selectedConversation?.id === conversation.id
                           ? "text-white"
-                          : "text-gray-900"
+                          : "text-foreground"
                       }`}
                     >
                       {conversation.customerName}
@@ -226,7 +226,7 @@ export const ConversationsSidebar: React.FC<ConversationsSidebarProps> = ({
                         className={`text-xs font-medium tabular-nums ${
                           selectedConversation?.id === conversation.id
                             ? "text-white/80"
-                            : "text-gray-500"
+                            : "text-muted-foreground"
                         }`}
                       >
                         {formatTime(conversation.lastMessageTime)}
@@ -242,7 +242,7 @@ export const ConversationsSidebar: React.FC<ConversationsSidebarProps> = ({
                     className={`text-sm truncate transition-colors duration-300 ${
                       selectedConversation?.id === conversation.id
                         ? "text-white/90"
-                        : "text-gray-600"
+                        : "text-muted-foreground"
                     }`}
                   >
                     {conversation.lastMessage}

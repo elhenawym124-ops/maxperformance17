@@ -42,7 +42,7 @@ export default function AgentSettingsTab({
     {
       key: "none",
       label: t("agentProfiles.settings.reasoningNone", "فوري (بدون تفكير)"),
-      desc: t("agentProfiles.settings.reasoningNoneDesc", "إيقاف التفكير تماماً — استجابة فائقة السرعة (< ثانية واحدة) لخدمة العملاء والردود المباشرة"),
+      desc: t("agentProfiles.settings.reasoningNoneDesc", "إيقاف التفكير تماماً - استجابة فائقة السرعة (< ثانية واحدة) لخدمة العملاء والردود المباشرة"),
       icon: Zap,
       badge: "0 Token",
     },
@@ -84,7 +84,7 @@ export default function AgentSettingsTab({
     {
       key: "max",
       label: t("agentProfiles.settings.reasoningMax", "أقصى استدلال منطقي"),
-      desc: t("agentProfiles.settings.reasoningMaxDesc", "أقصى ميزانية استدلال ممكنة للنموذج — مخصص للتدقيق المالي الشامل والعمليات الحساسة"),
+      desc: t("agentProfiles.settings.reasoningMaxDesc", "أقصى ميزانية استدلال ممكنة للنموذج - مخصص للتدقيق المالي الشامل والعمليات الحساسة"),
       icon: Flame,
       badge: "~32K+",
     },
@@ -120,7 +120,7 @@ export default function AgentSettingsTab({
                 {t("agentProfiles.settings.agentName", "اسم الوكيل")}
               </label>
               <p className={`text-sm font-medium ${draftName ? "text-foreground" : "text-muted-foreground/40 italic"}`}>
-                {draftName || "—"}
+                {draftName || "…"}
               </p>
             </div>
 
@@ -132,7 +132,7 @@ export default function AgentSettingsTab({
                 {t("agentProfiles.settings.description", "وصف الوكيل ودوره")}
               </label>
               <p className={`text-sm leading-relaxed ${draftDescription ? "text-foreground/90" : "text-muted-foreground/40 italic"}`}>
-                {draftDescription || "—"}
+                {draftDescription || "…"}
               </p>
             </div>
 
@@ -180,7 +180,7 @@ export default function AgentSettingsTab({
                 {t("agentProfiles.settings.personaLabel", "تعليمات وتوجيهات خاصة بالمتجر")}
               </label>
               <p className={`text-sm whitespace-pre-wrap leading-relaxed ${draftFiles["PERSONA.md"] ? "text-foreground/90" : "text-muted-foreground/40 italic"}`}>
-                {draftFiles["PERSONA.md"] || "—"}
+                {draftFiles["PERSONA.md"] || "…"}
               </p>
               <p className="text-xs text-muted-foreground mt-1">
                 {t("agentProfiles.settings.personaOverrideHint", "تعليمات إضافية يلتزم بها الوكيل في ردوده لتعكس سياسة متجرك الخاصة")}

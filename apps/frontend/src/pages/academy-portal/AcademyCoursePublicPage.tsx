@@ -132,7 +132,7 @@ const AcademyCoursePublicPage: React.FC = () => {
     } else if (orderNumber && paymentSuccess && paymentSuccess !== "1") {
       setPaymentBanner({
         type: "error",
-        message: "لم تكتمل عملية الدفع. لم يتم خصم أي مبلغ — يمكنك إعادة المحاولة في أي وقت.",
+        message: "لم تكتمل عملية الدفع. لم يتم خصم أي مبلغ - يمكنك إعادة المحاولة في أي وقت.",
         actionUrl: `/portal/course/${targetId}`,
         actionText: "إعادة المحاولة",
       });
@@ -193,9 +193,9 @@ const AcademyCoursePublicPage: React.FC = () => {
         >
           <div className="flex items-center gap-3">
             {paymentBanner.type === "success" ? (
-              <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
+              <CheckCircle2 className="w-5 h-5 text-success shrink-0" />
             ) : (
-              <AlertCircle className="w-5 h-5 text-rose-600 shrink-0" />
+              <AlertCircle className="w-5 h-5 text-destructive shrink-0" />
             )}
             <span>{paymentBanner.message}</span>
           </div>

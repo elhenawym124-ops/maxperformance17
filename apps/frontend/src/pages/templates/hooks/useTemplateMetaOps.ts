@@ -113,7 +113,7 @@ export function useTemplateMetaOps({
       );
       const data = res.data;
       if (data?.success && data.mediaId) {
-        toast.success("تم رفع الوسيط — جاهز للنشر على ميتا");
+        toast.success("تم رفع الوسيط - جاهز للنشر على ميتا");
         return { mediaId: data.mediaId, fileName: data.fileName || file.name };
       }
       toast.error(data?.error || "فشل رفع الوسيط");
@@ -157,7 +157,7 @@ export function useTemplateMetaOps({
       return;
     }
     if (templateFormContent.length > META_BODY_CHAR_LIMIT) {
-      toast.error(`النص أطول من حد ميتا (${META_BODY_CHAR_LIMIT} حرف) — قلّل النص قبل النشر`);
+      toast.error(`النص أطول من حد ميتا (${META_BODY_CHAR_LIMIT} حرف) - قلّل النص قبل النشر`);
       return;
     }
     const templateId = await persistLocalTemplate();
@@ -196,7 +196,7 @@ export function useTemplateMetaOps({
     const saved = await persistLocalTemplate();
     if (!saved) return;
     if (templateFormContent.length > META_BODY_CHAR_LIMIT) {
-      toast.error(`النص أطول من حد ميتا (${META_BODY_CHAR_LIMIT} حرف) — قلّل النص قبل النشر`);
+      toast.error(`النص أطول من حد ميتا (${META_BODY_CHAR_LIMIT} حرف) - قلّل النص قبل النشر`);
       return;
     }
     setResubmittingMeta(true);
@@ -207,15 +207,15 @@ export function useTemplateMetaOps({
       const data = res.data;
       if (data?.applied && data?.success) {
         const status = data.verifiedStatus || "PENDING";
-        toast.success(data.message || `تم تحديث القالب على ميتا — الحالة: ${status}`);
+        toast.success(data.message || `تم تحديث القالب على ميتا - الحالة: ${status}`);
         setDialogOpen(false);
       } else if (data?.success && data?.metaTemplateName) {
-        toast.success(data.message || "تم تحديث القالب على ميتا — سيتم تفعيله بعد الموافقة");
+        toast.success(data.message || "تم تحديث القالب على ميتا - سيتم تفعيله بعد الموافقة");
         setDialogOpen(false);
       } else if (data?.applied === false) {
-        toast.warning(data.applyReason || "ميتا لسه شايلة المحتوى القديم — جرب تاني بعد شوية");
+        toast.warning(data.applyReason || "ميتا لسه شايلة المحتوى القديم - جرب تاني بعد شوية");
       } else {
-        toast.warning(data?.applyReason || "تم تحديث القالب على ميتا — هيتراجع تاني");
+        toast.warning(data?.applyReason || "تم تحديث القالب على ميتا - هيتراجع تاني");
       }
       fetchData();
       fetchDeliveryPreview();
@@ -265,12 +265,12 @@ export function useTemplateMetaOps({
       if (data?.success) {
         const synced = data.synced ?? 0;
         if (synced === 0) {
-          if (!silent) toast.success("كل القوالب محدّثة — مفيش حاجة اتغيرت");
+          if (!silent) toast.success("كل القوالب محدّثة - مفيش حاجة اتغيرت");
         } else {
           toast.success(`تمت مزامنة ${synced} قالب`);
           const rejectedCount = Object.values(deliveryPreview).filter((p) => p.metaTemplateStatus === "REJECTED").length;
           if (rejectedCount > 0) {
-            toast.warning(`${rejectedCount} قالب اترفض من ميتا — راجعهم`);
+            toast.warning(`${rejectedCount} قالب اترفض من ميتا - راجعهم`);
           }
         }
         fetchData();

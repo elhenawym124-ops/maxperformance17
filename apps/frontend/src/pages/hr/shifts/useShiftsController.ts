@@ -18,7 +18,7 @@ const INITIAL_FORM_DATA: ShiftFormData = {
   startTime: "09:00",
   endTime: "17:00",
   breakDuration: 60,
-  color: "#3B82F6",
+  color: "var(--color-info)",
   sortOrder: 0,
 };
 

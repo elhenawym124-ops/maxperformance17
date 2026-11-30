@@ -29,7 +29,7 @@ export const InternalConsumersTab: React.FC<InternalConsumersTabProps> = ({
         consumers.map((conn: any) => (
           <div
             key={conn.id}
-            className="p-4 border border-gray-200 dark:border-gray-700 rounded-xl bg-gray-50 dark:bg-gray-900/50"
+            className="p-4 border border-border/70 dark:border-gray-700 rounded-xl bg-muted/30 dark:bg-gray-900/50"
           >
             <div className="flex items-center gap-3 mb-6">
               <img
@@ -40,24 +40,24 @@ export const InternalConsumersTab: React.FC<InternalConsumersTabProps> = ({
                   )}&background=random`
                 }
                 alt={conn.consumer.name}
-                className="w-12 h-12 rounded-lg object-cover bg-gray-100"
+                className="w-12 h-12 rounded-lg object-cover bg-muted"
               />
               <div className="flex-1">
-                <h4 className="font-bold text-gray-900 dark:text-white">
+                <h4 className="font-bold text-foreground dark:text-white">
                   {conn.consumer.name}
                 </h4>
-                <p className="text-xs text-gray-500">{conn.consumer.email}</p>
+                <p className="text-xs text-muted-foreground">{conn.consumer.email}</p>
               </div>
-              <div className="flex items-center gap-1 px-2 py-1 bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 text-[10px] rounded-full">
+              <div className="flex items-center gap-1 px-2 py-1 bg-blue-100 dark:bg-blue-900/30 text-info dark:text-info text-[10px] rounded-full">
                 <UserGroupIcon className="w-3 h-3" />
                 {t("platform.k_102")}
               </div>
             </div>
 
             <div className="space-y-3">
-              <div className="flex items-center justify-between p-3 bg-white dark:bg-gray-800 rounded-lg border border-gray-100 dark:border-gray-700">
+              <div className="flex items-center justify-between p-3 bg-white dark:bg-gray-800 rounded-lg border border-border/60 dark:border-gray-700">
                 <div className="flex items-center gap-2">
-                  <ShoppingCartIcon className="w-4 h-4 text-blue-500" />
+                  <ShoppingCartIcon className="w-4 h-4 text-info" />
                   <span className="text-sm font-medium">
                     {t("platform.k_48")}
                   </span>
@@ -84,7 +84,7 @@ export const InternalConsumersTab: React.FC<InternalConsumersTabProps> = ({
                 </button>
               </div>
 
-              <div className="flex items-center justify-between p-3 bg-white dark:bg-gray-800 rounded-lg border border-gray-100 dark:border-gray-700">
+              <div className="flex items-center justify-between p-3 bg-white dark:bg-gray-800 rounded-lg border border-border/60 dark:border-gray-700">
                 <div className="flex items-center gap-2">
                   <ArrowDownTrayIcon className="w-4 h-4 text-indigo-500" />
                   <span className="text-sm font-medium">
@@ -115,7 +115,7 @@ export const InternalConsumersTab: React.FC<InternalConsumersTabProps> = ({
 
               <button
                 onClick={() => onDeleteConnection(conn.id)}
-                className="w-full mt-2 flex items-center justify-center gap-2 py-2 bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 text-sm rounded-lg hover:bg-red-100 transition-colors"
+                className="w-full mt-2 flex items-center justify-center gap-2 py-2 bg-red-50 dark:bg-red-900/20 text-destructive dark:text-destructive text-sm rounded-lg hover:bg-red-100 transition-colors"
               >
                 <TrashIcon className="w-4 h-4" />
                 {t("platform.k_103")}
@@ -124,7 +124,7 @@ export const InternalConsumersTab: React.FC<InternalConsumersTabProps> = ({
           </div>
         ))
       ) : (
-        <div className="col-span-full py-12 text-center text-gray-500">
+        <div className="col-span-full py-12 text-center text-muted-foreground">
           {t("platform.k_50")}
         </div>
       )}

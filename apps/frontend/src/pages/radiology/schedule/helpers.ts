@@ -26,4 +26,4 @@ export const birthFromNationalId = (raw: string): string => {
 };
 
 export const fmtDate = (d?: string) =>
-  d ? new Date(d).toLocaleDateString("ar-EG") : "—";
+  d ? new Date(d).toLocaleDateString("ar-EG") : "…";

@@ -153,16 +153,16 @@ export const CampaignAttributionCharts: React.FC<CampaignAttributionChartsProps>
                     <stop offset="95%" stopColor="#2563EB" stopOpacity={0.0} />
                   </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="#888888" opacity={0.15} />
-                <XAxis dataKey="date" stroke="#888888" fontSize={10} tickLine={false} />
-                <YAxis stroke="#888888" fontSize={10} tickLine={false} />
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--color-muted-foreground)" opacity={0.15} />
+                <XAxis dataKey="date" stroke="var(--color-muted-foreground)" fontSize={10} tickLine={false} />
+                <YAxis stroke="var(--color-muted-foreground)" fontSize={10} tickLine={false} />
                 <Tooltip content={<ChartTooltip />} />
                 <Legend wrapperStyle={{ fontSize: 11 }} />
                 <Area
                   type="monotone"
                   dataKey="totalOrders"
                   name="إجمالي الطلبات"
-                  stroke="#2563EB"
+                  stroke="var(--color-info)"
                   fill="url(#campaignTrendFill)"
                   strokeWidth={1.5}
                 />
@@ -170,7 +170,7 @@ export const CampaignAttributionCharts: React.FC<CampaignAttributionChartsProps>
                   type="monotone"
                   dataKey="campaignOrders"
                   name="طلبات مرتبطة بحملة"
-                  stroke="#10B981"
+                  stroke="var(--color-success)"
                   fillOpacity={0}
                   strokeWidth={1.5}
                 />
@@ -181,9 +181,9 @@ export const CampaignAttributionCharts: React.FC<CampaignAttributionChartsProps>
           <div className="h-[250px] min-w-0">
             <ResponsiveContainer width="100%" height="100%" minWidth={0}>
               <BarChart data={sourceChartData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#888888" opacity={0.15} />
-                <XAxis dataKey="source" stroke="#888888" fontSize={10} tickLine={false} />
-                <YAxis stroke="#888888" fontSize={10} tickLine={false} />
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--color-muted-foreground)" opacity={0.15} />
+                <XAxis dataKey="source" stroke="var(--color-muted-foreground)" fontSize={10} tickLine={false} />
+                <YAxis stroke="var(--color-muted-foreground)" fontSize={10} tickLine={false} />
                 <Tooltip
                   content={
                     <ChartTooltip
@@ -194,7 +194,7 @@ export const CampaignAttributionCharts: React.FC<CampaignAttributionChartsProps>
                 <Bar
                   dataKey="orders"
                   name="الطلبات"
-                  fill="#7C3AED"
+                  fill="var(--color-primary)"
                   radius={[4, 4, 0, 0]}
                 />
               </BarChart>

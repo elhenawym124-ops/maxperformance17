@@ -144,8 +144,8 @@ export const CustomerRatingDossierSection: React.FC<CustomerRatingDossierSection
           <AlertTriangle className="h-4 w-4 shrink-0" />
           <span>
             {isArabic
-              ? "تنبيه: مرتجع مرتفع — يفضل طلب عربون شحن"
-              : "High return risk — recommend shipping deposit"}
+              ? "تنبيه: مرتجع مرتفع - يفضل طلب عربون شحن"
+              : "High return risk - recommend shipping deposit"}
           </span>
         </div>
       )}
@@ -155,8 +155,8 @@ export const CustomerRatingDossierSection: React.FC<CustomerRatingDossierSection
           <ShieldCheck className="h-4 w-4 shrink-0 text-success dark:text-success" />
           <span>
             {isArabic
-              ? "عميل موثوق VIP — أولوية قصوى للشحن"
-              : "VIP Customer — top fulfillment priority"}
+              ? "عميل موثوق VIP - أولوية قصوى للشحن"
+              : "VIP Customer - top fulfillment priority"}
           </span>
         </div>
       )}

@@ -6,7 +6,7 @@ import {
 } from "lucide-react";
 import { BookingDoctorDetail, STATUS_MAP, api, getAuthHeaders } from "./shared";
 
-const fmtMoney = (n?: number) => (n != null ? `${Number(n).toFixed(2)} ج.م` : "—");
+const fmtMoney = (n?: number) => (n != null ? `${Number(n).toFixed(2)} ج.م` : "…");
 const WEEKDAY_NAMES = ["الأحد", "الإثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
 
 export default function DoctorDetailPage({ doctorId }: { doctorId?: string }) {
@@ -93,7 +93,7 @@ export default function DoctorDetailPage({ doctorId }: { doctorId?: string }) {
               )}
               <div className="space-y-1">
                 <h2 className="text-base font-bold text-foreground">{doctor.title} {doctor.name}</h2>
-                <p className="text-xs text-muted-foreground">{doctor.specialty || "—"}</p>
+                <p className="text-xs text-muted-foreground">{doctor.specialty || "…"}</p>
                 <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium border ${doctor.isActive ? "bg-success/10 text-success dark:text-success border-success/20" : "bg-destructive/10 text-destructive dark:text-destructive border-destructive/20"}`}>
                   <span className={`w-1.5 h-1.5 rounded-full ${doctor.isActive ? "bg-success" : "bg-destructive"}`} />
                   {doctor.isActive ? "نشط" : "غير نشط"}
@@ -105,7 +105,7 @@ export default function DoctorDetailPage({ doctorId }: { doctorId?: string }) {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="flex items-center gap-2 text-muted-foreground">
                   <Building2 className="w-4 h-4 text-primary shrink-0" />
-                  <span>الفرع: <strong className="text-foreground font-medium">{doctor.branchName || "—"}</strong></span>
+                  <span>الفرع: <strong className="text-foreground font-medium">{doctor.branchName || "…"}</strong></span>
                 </div>
                 {doctor.phone && (
                   <div className="flex items-center gap-2 text-muted-foreground" dir="ltr">
@@ -132,7 +132,7 @@ export default function DoctorDetailPage({ doctorId }: { doctorId?: string }) {
                   <span className="text-[11px] text-muted-foreground flex items-center gap-1">
                     <Percent className="w-3 h-3" /> نسبة العمولة
                   </span>
-                  <p className="font-mono tabular-nums text-sm font-bold text-foreground">{doctor.commissionRate != null ? `${doctor.commissionRate}%` : "—"}</p>
+                  <p className="font-mono tabular-nums text-sm font-bold text-foreground">{doctor.commissionRate != null ? `${doctor.commissionRate}%` : "…"}</p>
                 </div>
               </div>
 
@@ -226,7 +226,7 @@ export default function DoctorDetailPage({ doctorId }: { doctorId?: string }) {
                   <p className="font-mono text-sm font-bold text-destructive dark:text-destructive">{fmtMoney(doctor.stats?.outstanding)}</p>
                 </div>
                 <div className="bg-primary/5 border border-primary/20 rounded-lg p-3 col-span-2 space-y-0.5">
-                  <span className="text-primary font-medium">عمولة الطبيب المستحقة ({doctor.commissionRate != null ? `${doctor.commissionRate}%` : "—"})</span>
+                  <span className="text-primary font-medium">عمولة الطبيب المستحقة ({doctor.commissionRate != null ? `${doctor.commissionRate}%` : "…"})</span>
                   <p className="font-mono text-base font-bold text-primary">{fmtMoney(doctor.stats?.commission)}</p>
                 </div>
               </div>

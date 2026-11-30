@@ -187,7 +187,7 @@ export const useOrderDetailsController = () => {
   });
 
   const formatOptionalDate = (value?: string | null) =>
-    value ? formatDateString(value) : "—";
+    value ? formatDateString(value) : "…";
 
   return {
     order,

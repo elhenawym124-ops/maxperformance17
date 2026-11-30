@@ -288,7 +288,7 @@ export default function ExpenseModal({
                   const bal = Number(acc.balance);
                   return (
                     <option key={acc.id} value={acc.id}>
-                      {acc.name} — رصيد: {formatMoney(bal, acc.currency)} {bal < 0 ? "(سالب)" : ""}
+                      {acc.name} - رصيد: {formatMoney(bal, acc.currency)} {bal < 0 ? "(سالب)" : ""}
                     </option>
                   );
                 })}

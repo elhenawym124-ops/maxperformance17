@@ -162,13 +162,13 @@ export default function ReferralSourcesTab() {
                 <tr key={c.id} className="border-b dark:border-border last:border-0 hover:bg-muted/50">
                   <td className="py-3 px-4 font-medium"><span className="flex items-center gap-2"><Building2 className="w-4 h-4 text-muted-foreground" />{c.name}</span></td>
                   <td className="py-3 px-4">{TYPE_LABEL[c.type] ? t(TYPE_LABEL[c.type]) : c.type}</td>
-                  <td className="py-3 px-4">{c.marketingRepName || "—"}</td>
+                  <td className="py-3 px-4">{c.marketingRepName || "…"}</td>
                   <td className="py-3 px-4">
                     <span className="flex items-center gap-1 flex-wrap">
                       <Stethoscope className="w-3.5 h-3.5 text-muted-foreground" />
                       {(c.physicians || []).length > 0
                         ? (c.physicians || []).map(p => <span key={p.id} className="px-1.5 py-0.5 rounded bg-muted text-xs">{p.name}</span>)
-                        : <span className="text-muted-foreground">—</span>}
+                        : <span className="text-muted-foreground">-</span>}
                     </span>
                   </td>
                   <td className="py-3 px-4">

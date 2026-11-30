@@ -26,7 +26,7 @@ export const InternalRequestsTab: React.FC<InternalRequestsTabProps> = ({
         requests.map((req) => (
           <div
             key={req.id}
-            className="flex flex-col sm:flex-row sm:items-center justify-between p-4 border border-gray-200 dark:border-gray-700 rounded-xl gap-4"
+            className="flex flex-col sm:flex-row sm:items-center justify-between p-4 border border-border/70 dark:border-gray-700 rounded-xl gap-4"
           >
             <div className="flex items-center gap-3">
               <img
@@ -37,14 +37,14 @@ export const InternalRequestsTab: React.FC<InternalRequestsTabProps> = ({
                   )}&background=random`
                 }
                 alt={req.requester.name}
-                className="w-12 h-12 rounded-lg bg-gray-100 object-cover"
+                className="w-12 h-12 rounded-lg bg-muted object-cover"
               />
               <div>
-                <h4 className="font-semibold text-gray-900 dark:text-white">
+                <h4 className="font-semibold text-foreground dark:text-white">
                   {req.requester.name}
                 </h4>
-                <p className="text-xs text-gray-500">{req.requester.email}</p>
-                <p className="text-xs mt-1 bg-gray-50 dark:bg-gray-900 px-2 py-1 rounded italic">
+                <p className="text-xs text-muted-foreground">{req.requester.email}</p>
+                <p className="text-xs mt-1 bg-muted/30 dark:bg-gray-900 px-2 py-1 rounded italic">
                   "{req.message}"
                 </p>
               </div>
@@ -65,7 +65,7 @@ export const InternalRequestsTab: React.FC<InternalRequestsTabProps> = ({
               <button
                 onClick={() => onRespond(req.id, "REJECTED")}
                 disabled={respondingIds.has(req.id)}
-                className="flex items-center gap-1 px-4 py-2 border border-red-200 text-red-600 text-sm rounded-lg hover:bg-red-50 transition-colors disabled:opacity-50"
+                className="flex items-center gap-1 px-4 py-2 border border-red-200 text-destructive text-sm rounded-lg hover:bg-red-50 transition-colors disabled:opacity-50"
               >
                 {respondingIds.has(req.id) ? (
                   <ArrowPathIcon className="w-4 h-4 animate-spin" />
@@ -78,7 +78,7 @@ export const InternalRequestsTab: React.FC<InternalRequestsTabProps> = ({
           </div>
         ))
       ) : (
-        <div className="py-12 text-center text-gray-500">
+        <div className="py-12 text-center text-muted-foreground">
           {t("platform.k_47")}
         </div>
       )}

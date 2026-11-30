@@ -240,7 +240,7 @@ export const OrdersDuplicateReport: React.FC<OrdersDuplicateReportProps> = ({
                               {item.originalOrderNumber}
                             </button>
                           ) : (
-                            <span className="text-[11px] text-muted-foreground">—</span>
+                            <span className="text-[11px] text-muted-foreground">-</span>
                           )}
                         </td>
                         <td className="py-2.5 px-3">

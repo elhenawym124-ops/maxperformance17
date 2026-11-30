@@ -177,7 +177,7 @@ export function DemoDayEventsList({
                   e.stopPropagation();
                   onSelectEvent(evt.id);
                 }}
-                aria-label={`${evt.title}${isEn ? " — open attendees" : " — فتح قائمة الحضور"}`}
+                aria-label={`${evt.title}${isEn ? " - open attendees" : " - فتح قائمة الحضور"}`}
                 className="block w-full text-start text-sm font-bold text-foreground line-clamp-1 group-hover:text-primary transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded"
               >
                 {evt.title}

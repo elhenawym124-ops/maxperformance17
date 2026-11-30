@@ -119,7 +119,7 @@ const CouponsAnalytics: React.FC = () => {
                 <XAxis type="number" stroke="currentColor" className="text-muted-foreground" fontSize={11} />
                 <YAxis dataKey="code" type="category" stroke="currentColor" className="text-muted-foreground" fontSize={11} width={110} />
                 <Tooltip contentStyle={{ backgroundColor: "hsl(var(--card))", borderColor: "hsl(var(--border))", borderRadius: "8px", color: "hsl(var(--foreground))", fontSize: "12px" }} />
-                <Bar dataKey="usageCount" fill="#8B5CF6" name="عدد الاستخدامات" radius={[0, 4, 4, 0]} />
+                <Bar dataKey="usageCount" fill="var(--color-primary)" name="عدد الاستخدامات" radius={[0, 4, 4, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>

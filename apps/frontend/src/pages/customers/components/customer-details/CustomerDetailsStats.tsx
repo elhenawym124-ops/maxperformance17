@@ -20,8 +20,8 @@ interface CustomerDetailsStatsProps {
   walletBalance: number;
 }
 
-// 🆕 المعلم القياسي: شريط إحصائيات واحد بسطح واحد — كل مؤشر رقم + ليبل + أيقونة
-// بدون بوكسات متداخلة (Ban Nested Border Nesting — AGENTS.md)
+// 🆕 المعلم القياسي: شريط إحصائيات واحد بسطح واحد - كل مؤشر رقم + ليبل + أيقونة
+// بدون بوكسات متداخلة (Ban Nested Border Nesting - AGENTS.md)
 export const CustomerDetailsStats: React.FC<CustomerDetailsStatsProps> = ({
   customer,
   stats,

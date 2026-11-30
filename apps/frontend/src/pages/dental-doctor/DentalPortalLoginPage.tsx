@@ -103,7 +103,7 @@ const DentalPortalLoginPage: React.FC = () => {
                 src={resolvedLogo}
                 alt={portalTitle}
                 onError={() => setLogoError(true)}
-                className="mx-auto mb-3 h-14 w-14 rounded-2xl border border-gray-200 bg-white object-contain p-1 shadow-2xs"
+                className="mx-auto mb-3 h-14 w-14 rounded-2xl border border-border/70 bg-white object-contain p-1 shadow-2xs"
               />
             ) : (
               <div
@@ -113,16 +113,16 @@ const DentalPortalLoginPage: React.FC = () => {
                 <Stethoscope size={28} />
               </div>
             )}
-            <h1 className="text-xl sm:text-2xl font-bold text-gray-900 truncate">
+            <h1 className="text-xl sm:text-2xl font-bold text-foreground truncate">
               {portalTitle}
             </h1>
-            <p className="mt-1 text-sm text-gray-500">
+            <p className="mt-1 text-sm text-muted-foreground">
               {branding.name?.trim() ? t("dentalPortal.portalName") : t("dentalPortal.login.subtitle")}
             </p>
           </div>
 
           {error ? (
-            <div role="alert" className="mb-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">
+            <div role="alert" className="mb-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-destructive">
               {error}
             </div>
           ) : null}
@@ -139,13 +139,13 @@ const DentalPortalLoginPage: React.FC = () => {
           ) : (
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
-                <label htmlFor="dp-phone" className="mb-1.5 block text-sm font-medium text-gray-700">
+                <label htmlFor="dp-phone" className="mb-1.5 block text-sm font-medium text-foreground">
                   {t("dentalPortal.login.phone")}
                 </label>
                 <div className="relative">
                   <Phone
                     size={18}
-                    className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-gray-400"
+                    className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground"
                   />
                   <input
                     id="dp-phone"
@@ -154,7 +154,7 @@ const DentalPortalLoginPage: React.FC = () => {
                     dir="ltr"
                     value={phone}
                     onChange={handleChange(setPhone)}
-                    className="min-h-[44px] h-11 w-full rounded-lg border border-gray-300 bg-white pr-10 pl-3 text-right text-sm focus-visible:outline-none focus-visible:border-indigo-500 focus-visible:ring-2 focus-visible:ring-indigo-300"
+                    className="min-h-[44px] h-11 w-full rounded-lg border border-border bg-white pr-10 pl-3 text-right text-sm focus-visible:outline-none focus-visible:border-indigo-500 focus-visible:ring-2 focus-visible:ring-indigo-300"
                     placeholder="01xxxxxxxxx"
                     disabled={loading}
                     required
@@ -163,13 +163,13 @@ const DentalPortalLoginPage: React.FC = () => {
               </div>
 
               <div>
-                <label htmlFor="dp-pin" className="mb-1.5 block text-sm font-medium text-gray-700">
+                <label htmlFor="dp-pin" className="mb-1.5 block text-sm font-medium text-foreground">
                   {t("dentalPortal.login.pin")}
                 </label>
                 <div className="relative">
                   <Lock
                     size={18}
-                    className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-gray-400"
+                    className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground"
                   />
                   <input
                     id="dp-pin"
@@ -177,7 +177,7 @@ const DentalPortalLoginPage: React.FC = () => {
                     type={showPin ? "text" : "password"}
                     value={pin}
                     onChange={handleChange(setPin)}
-                    className="min-h-[44px] h-11 w-full rounded-lg border border-gray-300 bg-white pr-10 pl-11 text-sm focus-visible:outline-none focus-visible:border-indigo-500 focus-visible:ring-2 focus-visible:ring-indigo-300"
+                    className="min-h-[44px] h-11 w-full rounded-lg border border-border bg-white pr-10 pl-11 text-sm focus-visible:outline-none focus-visible:border-indigo-500 focus-visible:ring-2 focus-visible:ring-indigo-300"
                     placeholder="••••••"
                     disabled={loading}
                     required
@@ -185,7 +185,7 @@ const DentalPortalLoginPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setShowPin((s) => !s)}
-                    className="absolute left-1.5 top-1/2 -translate-y-1/2 flex min-h-[36px] min-w-[36px] items-center justify-center rounded-md text-gray-400 hover:text-gray-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300 cursor-pointer"
+                    className="absolute left-1.5 top-1/2 -translate-y-1/2 flex min-h-[36px] min-w-[36px] items-center justify-center rounded-md text-muted-foreground hover:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300 cursor-pointer"
                     aria-label={t("dentalPortal.login.togglePin")}
                   >
                     {showPin ? <EyeOff size={18} /> : <Eye size={18} />}
@@ -204,7 +204,7 @@ const DentalPortalLoginPage: React.FC = () => {
             </form>
           )}
         </div>
-        <p className="mt-4 text-center text-xs text-gray-400">
+        <p className="mt-4 text-center text-xs text-muted-foreground">
           {t("dentalPortal.login.footerNote")}
         </p>
       </div>

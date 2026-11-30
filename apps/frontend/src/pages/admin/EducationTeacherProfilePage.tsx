@@ -335,7 +335,7 @@ export default function EducationTeacherProfilePage() {
                           {s.student ? `${s.student.firstName} ${s.student.lastName}` : (isEn ? "Student" : "طالب")}
                           {s.student?.phone && <span className="block text-[11px] font-mono text-muted-foreground tabular-nums">{s.student.phone}</span>}
                         </td>
-                        <td className="py-3 px-4 text-muted-foreground">{s.subject?.name || "—"}</td>
+                        <td className="py-3 px-4 text-muted-foreground">{s.subject?.name || "…"}</td>
                         <td className="py-3 px-4 font-mono text-muted-foreground tabular-nums">
                           {d.toLocaleDateString(isEn ? "en-US" : "ar-EG")} • {d.toLocaleTimeString(isEn ? "en-US" : "ar-EG", { hour: "2-digit", minute: "2-digit" })}
                         </td>
@@ -378,13 +378,13 @@ export default function EducationTeacherProfilePage() {
                   {payments.map((p) => (
                     <tr key={p.id} className="hover:bg-muted/20 transition-colors">
                       <td className="py-3 px-4 font-mono text-muted-foreground tabular-nums">
-                        {new Date(p.periodFrom).toLocaleDateString(isEn ? "en-US" : "ar-EG")} — {new Date(p.periodTo).toLocaleDateString(isEn ? "en-US" : "ar-EG")}
+                        {new Date(p.periodFrom).toLocaleDateString(isEn ? "en-US" : "ar-EG")} - {new Date(p.periodTo).toLocaleDateString(isEn ? "en-US" : "ar-EG")}
                       </td>
                       <td className="py-3 px-4 font-mono tabular-nums text-foreground">{p.totalSessions}</td>
                       <td className="py-3 px-4 font-mono tabular-nums text-foreground">{p.totalHours} {t("education.common.hour", isEn ? "hrs" : "س")}</td>
                       <td className="py-3 px-4 font-mono tabular-nums text-foreground">{p.grossAmount.toLocaleString()} {t("education.common.egp", isEn ? "EGP" : "ج.م")}</td>
                       <td className="py-3 px-4 font-mono tabular-nums text-destructive dark:text-destructive">
-                        {p.deductions > 0 ? `-${p.deductions.toLocaleString()} ${t("education.common.egp", isEn ? "EGP" : "ج.م")}` : "—"}
+                        {p.deductions > 0 ? `-${p.deductions.toLocaleString()} ${t("education.common.egp", isEn ? "EGP" : "ج.م")}` : "…"}
                       </td>
                       <td className="py-3 px-4 font-mono tabular-nums font-bold text-foreground">{p.netAmount.toLocaleString()} {t("education.common.egp", isEn ? "EGP" : "ج.م")}</td>
                       <td className="py-3 px-4">

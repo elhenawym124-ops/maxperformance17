@@ -59,9 +59,9 @@ const OffersReview: React.FC = () => {
     const now = new Date();
     if (!c.isActive) return { label: t('offersReview.disabled'), color: 'bg-muted/40 text-muted-foreground border-border/60' };
     if (now < new Date(c.validFrom)) return { label: t('offersReview.comingSoon'), color: 'bg-sky-500/10 text-sky-600 dark:text-sky-400 border-sky-500/20' };
-    if (now > new Date(c.validTo)) return { label: t('offersReview.expired'), color: 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20' };
-    if (c.usageLimit && c.usageCount >= c.usageLimit) return { label: t('offersReview.depleted'), color: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20' };
-    return { label: t('offersReview.active'), color: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20' };
+    if (now > new Date(c.validTo)) return { label: t('offersReview.expired'), color: 'bg-rose-500/10 text-destructive dark:text-rose-400 border-rose-500/20' };
+    if (c.usageLimit && c.usageCount >= c.usageLimit) return { label: t('offersReview.depleted'), color: 'bg-amber-500/10 text-warning dark:text-amber-400 border-amber-500/20' };
+    return { label: t('offersReview.active'), color: 'bg-emerald-500/10 text-success dark:text-emerald-400 border-emerald-500/20' };
   };
 
   const getTypeText = (type: string) =>
@@ -154,7 +154,7 @@ const OffersReview: React.FC = () => {
         </div>
 
         {error && (
-          <div className="flex items-center gap-2.5 p-3.5 bg-rose-500/10 border border-rose-500/20 rounded-xl text-rose-600 dark:text-rose-400 text-xs">
+          <div className="flex items-center gap-2.5 p-3.5 bg-rose-500/10 border border-rose-500/20 rounded-xl text-destructive dark:text-rose-400 text-xs">
             <AlertTriangle size={16} className="shrink-0" />
             <span>{error}</span>
           </div>
@@ -164,10 +164,10 @@ const OffersReview: React.FC = () => {
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 bg-card border border-border/70 rounded-xl p-3 shadow-xs">
           <div className="p-3 rounded-lg bg-muted/20 border border-border/40">
             <div className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
-              <Ticket size={13} className="text-emerald-500" />
+              <Ticket size={13} className="text-success" />
               <span>{t('offersReview.activeCoupons')}</span>
             </div>
-            <div className="text-2xl font-bold font-mono tabular-nums text-emerald-600 dark:text-emerald-400 mt-1">
+            <div className="text-2xl font-bold font-mono tabular-nums text-success dark:text-emerald-400 mt-1">
               {activeCoupons.length}
             </div>
             <div className="text-[10px] text-muted-foreground mt-0.5">كوبونات خصم مفعلة بالمتجر</div>
@@ -175,12 +175,12 @@ const OffersReview: React.FC = () => {
 
           <div className="p-3 rounded-lg bg-muted/20 border border-border/40">
             <div className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
-              <Sparkles size={13} className="text-amber-500" />
+              <Sparkles size={13} className="text-warning" />
               <span>{t('offersReview.storePromotions')}</span>
             </div>
             <div className="text-2xl font-bold font-mono text-foreground mt-1">
               {hasActiveStorePromo ? (
-                <span className="text-emerald-600 dark:text-emerald-400">{t('offersReview.active')}</span>
+                <span className="text-success dark:text-emerald-400">{t('offersReview.active')}</span>
               ) : (
                 <span className="text-muted-foreground text-sm font-normal">{t('offersReview.disabled')}</span>
               )}
@@ -195,7 +195,7 @@ const OffersReview: React.FC = () => {
             </div>
             <div className="text-2xl font-bold font-mono text-foreground mt-1">
               {hasActiveFreeShipping ? (
-                <span className="text-emerald-600 dark:text-emerald-400">{t('offersReview.active')}</span>
+                <span className="text-success dark:text-emerald-400">{t('offersReview.active')}</span>
               ) : (
                 <span className="text-muted-foreground text-sm font-normal">{t('offersReview.disabled')}</span>
               )}
@@ -219,7 +219,7 @@ const OffersReview: React.FC = () => {
         {activeCoupons.length > 0 && (
           <div className="space-y-3">
             <div className="flex items-center gap-2">
-              <CheckCircle2 size={16} className="text-emerald-500" />
+              <CheckCircle2 size={16} className="text-success" />
               <h2 className="text-sm font-bold text-foreground">
                 {t('offersReview.activeCoupons')} ({activeCoupons.length})
               </h2>
@@ -260,12 +260,12 @@ const OffersReview: React.FC = () => {
           <div className="bg-card border border-border/70 rounded-xl p-5 shadow-xs space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-border/60">
               <div className="flex items-center gap-2">
-                <Sparkles size={16} className="text-amber-500" />
+                <Sparkles size={16} className="text-warning" />
                 <h2 className="text-sm font-bold text-foreground">{t('offersReview.storePromoTitle')}</h2>
               </div>
               <span className={`text-[10px] font-mono px-2 py-0.5 rounded-full border ${
                 hasActiveStorePromo
-                  ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20'
+                  ? 'bg-emerald-500/10 text-success dark:text-emerald-400 border-emerald-500/20'
                   : 'bg-muted/40 text-muted-foreground border-border/60'
               }`}>
                 {hasActiveStorePromo ? t('offersReview.active') : t('offersReview.disabled')}
@@ -280,7 +280,7 @@ const OffersReview: React.FC = () => {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   {parsedTiers.map((tier, i) => (
                     <div key={i} className="flex items-center gap-3 p-3 bg-muted/15 rounded-lg border border-border/50">
-                      <ShoppingBag size={18} className="text-amber-500 shrink-0" />
+                      <ShoppingBag size={18} className="text-warning shrink-0" />
                       <div className="min-w-0">
                         <p className="text-xs font-semibold text-foreground">
                           {tierTypeLabels[tier.type] || tier.type}
@@ -289,7 +289,7 @@ const OffersReview: React.FC = () => {
                         </p>
                         <p className="text-[11px] font-mono text-muted-foreground mt-0.5">
                           {t('offersReview.tierFrom', { minQty: tier.minQty })} {t('offersReview.tierTo', { maxQty: tier.maxQty || '∞' })} {t('offersReview.tierPieces')}
-                          {tier.label && ` — ${tier.label}`}
+                          {tier.label && ` - ${tier.label}`}
                         </p>
                       </div>
                     </div>
@@ -311,7 +311,7 @@ const OffersReview: React.FC = () => {
               <h3 className="text-xs font-bold text-foreground">{t('offersReview.freeShippingCardTitle')}</h3>
               <span className={`text-[10px] font-mono px-2 py-0.5 rounded-full border ${
                 hasActiveFreeShipping
-                  ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20'
+                  ? 'bg-emerald-500/10 text-success dark:text-emerald-400 border-emerald-500/20'
                   : 'bg-muted/40 text-muted-foreground border-border/60'
               }`}>
                 {hasActiveFreeShipping ? t('offersReview.active') : t('offersReview.disabled')}
@@ -329,7 +329,7 @@ const OffersReview: React.FC = () => {
               <h3 className="text-xs font-bold text-foreground">{t('offersReview.flatShippingCardTitle')}</h3>
               <span className={`text-[10px] font-mono px-2 py-0.5 rounded-full border ${
                 hasActiveFlatShipping
-                  ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20'
+                  ? 'bg-emerald-500/10 text-success dark:text-emerald-400 border-emerald-500/20'
                   : 'bg-muted/40 text-muted-foreground border-border/60'
               }`}>
                 {hasActiveFlatShipping ? t('offersReview.active') : t('offersReview.disabled')}

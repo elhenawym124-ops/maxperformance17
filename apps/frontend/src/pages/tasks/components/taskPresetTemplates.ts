@@ -21,7 +21,7 @@ export interface PresetProjectTemplate {
 export const PRESET_PROJECT_TEMPLATES: PresetProjectTemplate[] = [
   {
     id: "courses-first-month",
-    title: "خطة كورسات ومحتوى تدريبي — الشهر الأول",
+    title: "خطة كورسات ومحتوى تدريبي - الشهر الأول",
     description: "هيكل متكامل لإطلاق وتصوير ومتابعة دورة تدريبية أو محتوى كورسات خطوة بخطوة مع الطلاب.",
     categoryName: "كورسات وتعليم",
     badge: "الأكثر طلباً",

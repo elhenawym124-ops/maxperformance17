@@ -171,8 +171,8 @@ export const CheckoutOrderSettingsSection: React.FC<CheckoutOrderSettingsSection
                   </option>
                   {eligiblePreviousOrders.map((ord) => (
                     <option key={ord.id} value={ord.id}>
-                      #{ord.orderNumber} —{" "}
-                      {new Date(ord.createdAt).toLocaleDateString("ar-EG")} —{" "}
+                      #{ord.orderNumber} -{" "}
+                      {new Date(ord.createdAt).toLocaleDateString("ar-EG")} -{" "}
                       {Number(ord.total).toLocaleString()} ج.م ({ord.status})
                     </option>
                   ))}

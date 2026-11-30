@@ -139,12 +139,12 @@ export function DoctorsTable({
                     className="py-3 px-3 text-muted-foreground font-mono"
                     dir="ltr"
                   >
-                    {d.phone || "—"}
+                    {d.phone || "…"}
                   </td>
                   <td className="py-3 px-3">
                     <div>
                       <span className="font-medium text-foreground">
-                        {d.clinicName || "—"}
+                        {d.clinicName || "…"}
                       </span>
                       {d.doctors && d.doctors.length > 0 && (
                         <div className="flex flex-wrap items-center gap-1 mt-0.5">
@@ -156,7 +156,7 @@ export function DoctorsTable({
                       )}
                     </div>
                   </td>
-                  <td className="py-3 px-3">{d.governorate || "—"}</td>
+                  <td className="py-3 px-3">{d.governorate || "…"}</td>
                   <td className="py-3 px-3 font-mono tabular-nums">
                     {fmtMoney(d.totalBilled ?? 0)}
                   </td>
@@ -181,7 +181,7 @@ export function DoctorsTable({
                     )}
                   </td>
                   <td className="py-3 px-3 font-mono tabular-nums">
-                    {d.creditLimit ? fmtMoney(d.creditLimit) : "—"}
+                    {d.creditLimit ? fmtMoney(d.creditLimit) : "…"}
                   </td>
                   <td className="py-3 px-3">
                     {d.creditExceeded ? (

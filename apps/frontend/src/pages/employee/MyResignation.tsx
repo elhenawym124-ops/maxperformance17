@@ -164,7 +164,7 @@ const MyResignation = () => {
         return (
             <div className="flex flex-col items-center justify-center min-h-[60vh] gap-4">
                 <Loader2 className="w-12 h-12 text-primary animate-spin" />
-                <p className="text-gray-500 animate-pulse font-medium">{t("employee.resignation.loading")}</p>
+                <p className="text-muted-foreground animate-pulse font-medium">{t("employee.resignation.loading")}</p>
             </div>
         );
     }
@@ -293,7 +293,7 @@ const MyResignation = () => {
                                             variant="ghost"
                                             size="lg"
                                             onClick={() => setShowForm(false)}
-                                            className="text-gray-500 hover:bg-muted px-8"
+                                            className="text-muted-foreground hover:bg-muted px-8"
                                         >
                                             {t("employee.resignation.cancelEdit")}
                                         </Button>
@@ -348,11 +348,11 @@ const MyResignation = () => {
 
                             {history.length === 0 ? (
                                 <div className="bg-white/50 backdrop-blur-sm border-2 border-dashed border-border rounded-xl p-16 text-center space-y-4">
-                                    <div className="bg-gray-50 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-2 border border-border shadow-inner">
+                                    <div className="bg-muted/30 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-2 border border-border shadow-inner">
                                         <FileX className="w-10 h-10 text-muted-foreground" />
                                     </div>
                                     <h3 className="text-2xl font-bold text-foreground">{t("employee.resignation.noPreviousRequests")}</h3>
-                                    <p className="text-gray-500 text-lg max-w-md mx-auto">{t("employee.resignation.noPreviousRequestsDesc")}</p>
+                                    <p className="text-muted-foreground text-lg max-w-md mx-auto">{t("employee.resignation.noPreviousRequestsDesc")}</p>
                                     {!showForm && (
                                         <Button
                                             onClick={() => setShowForm(true)}
@@ -389,7 +389,7 @@ const MyResignation = () => {
                                                     <div className="flex items-center gap-2 bg-muted p-2.5 rounded-xl border border-border">
                                                         <Clock className="w-4 h-4 text-primary" />
                                                         <span className="font-semibold">{t("employee.resignation.lastDay")}</span>
-                                                        <span className="text-blue-700">{new Date(req.lastWorkingDay).toLocaleDateString('ar-EG')}</span>
+                                                        <span className="text-info">{new Date(req.lastWorkingDay).toLocaleDateString('ar-EG')}</span>
                                                     </div>
                                                     {req.reason && (
                                                         <div className="space-y-1.5">

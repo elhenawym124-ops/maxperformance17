@@ -122,8 +122,8 @@ export const AgencyInvoiceDialog: React.FC<AgencyInvoiceDialogProps> = ({
                     variant="outline"
                     className={`text-xs px-2.5 py-0.5 font-black uppercase tracking-wider ${
                       selectedInvoice.isPaid
-                        ? "bg-emerald-500/10 text-emerald-600 border-emerald-400"
-                        : "bg-amber-500/10 text-amber-600 border-amber-400"
+                        ? "bg-emerald-500/10 text-success border-emerald-400"
+                        : "bg-amber-500/10 text-warning border-amber-400"
                     }`}
                   >
                     {selectedInvoice.isPaid
@@ -223,7 +223,7 @@ export const AgencyInvoiceDialog: React.FC<AgencyInvoiceDialogProps> = ({
                   <span className="text-[10px] font-bold text-muted-foreground block font-sans">
                     عائد الإنفاق (ROAS)
                   </span>
-                  <span className="text-sm font-black text-emerald-600 mt-0.5 block">
+                  <span className="text-sm font-black text-success mt-0.5 block">
                     {selectedInvoice.performance.roas ||
                       (selectedInvoice.performance.spend > 0
                         ? (

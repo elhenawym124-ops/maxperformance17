@@ -26,13 +26,13 @@ export const PartnerDashboardStatsGrid: React.FC<PartnerDashboardStatsGridProps>
     {
       label: t("platformPartner.dashboard.stats.totalEarnings"),
       value: formatPrice(partner.totalEarnings),
-      icon: <Wallet className="text-emerald-500" />,
+      icon: <Wallet className="text-success" />,
       trendValue: trends?.earningsChange,
     },
     {
       label: t("platformPartner.dashboard.stats.availablePayout"),
       value: formatPrice(partner.pendingEarnings),
-      icon: <DollarSign className="text-blue-500" />,
+      icon: <DollarSign className="text-info" />,
       trendValue: null,
     },
     {
@@ -61,7 +61,7 @@ export const PartnerDashboardStatsGrid: React.FC<PartnerDashboardStatsGridProps>
           <Card className="border-none shadow-md bg-white dark:bg-gray-900 hover:shadow-xl transition-shadow duration-300">
             <CardContent className="p-6">
               <div className="flex justify-between items-start">
-                <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-xl">
+                <div className="p-3 bg-muted/30 dark:bg-gray-800 rounded-xl">
                   {stat.icon}
                 </div>
                 <Badge
@@ -69,12 +69,12 @@ export const PartnerDashboardStatsGrid: React.FC<PartnerDashboardStatsGridProps>
                   className={getTrendTone(stat.trendValue)}
                 >
                   {stat.trendValue === null || stat.trendValue === undefined
-                    ? "—"
+                    ? "…"
                     : `${stat.trendValue > 0 ? "+" : ""}${stat.trendValue}%`}
                 </Badge>
               </div>
               <div className="mt-4">
-                <p className="text-sm text-gray-500 dark:text-gray-400">
+                <p className="text-sm text-muted-foreground dark:text-muted-foreground">
                   {stat.label}
                 </p>
                 <h3 className="text-2xl font-bold mt-1 tabular-nums">

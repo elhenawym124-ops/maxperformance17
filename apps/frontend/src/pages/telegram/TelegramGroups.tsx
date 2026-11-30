@@ -164,7 +164,7 @@ export default function TelegramGroups() {
             <span className="text-border">|</span>
             <span>المجموعات: <strong className="text-foreground">{groupsCount}</strong></span>
             <span className="text-border">|</span>
-            <span>إجمالي الأعضاء: <strong className="text-emerald-500">{totalMembers}</strong></span>
+            <span>إجمالي الأعضاء: <strong className="text-success">{totalMembers}</strong></span>
           </div>
         </div>
       </div>
@@ -231,7 +231,7 @@ export default function TelegramGroups() {
         </div>
 
         {error && (
-          <div className="rounded-md border border-red-500/30 bg-red-500/10 p-3 text-xs text-red-500 flex items-center gap-2">
+          <div className="rounded-md border border-red-500/30 bg-red-500/10 p-3 text-xs text-destructive flex items-center gap-2">
             <AlertTriangle className="w-4 h-4 shrink-0" />
             {error}
           </div>
@@ -289,7 +289,7 @@ export default function TelegramGroups() {
                       {getTypeLabel(group.type)}
                     </span>
                     {group.managedByUs && (
-                      <span className="text-[10px] font-medium px-2 py-0.5 rounded border border-emerald-500/20 bg-emerald-500/10 text-emerald-500">
+                      <span className="text-[10px] font-medium px-2 py-0.5 rounded border border-emerald-500/20 bg-emerald-500/10 text-success">
                         مُدار بواسطتنا
                       </span>
                     )}

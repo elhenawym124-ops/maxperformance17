@@ -165,7 +165,7 @@ export default function TelegramAutoReply() {
           <div className="flex items-center gap-4 font-mono tabular-nums text-muted-foreground">
             <span>إجمالي القواعد: <strong className="text-foreground">{rules.length}</strong></span>
             <span className="text-border">|</span>
-            <span>القواعد النشطة: <strong className="text-emerald-500">{activeRulesCount}</strong></span>
+            <span>القواعد النشطة: <strong className="text-success">{activeRulesCount}</strong></span>
           </div>
         </div>
       </div>
@@ -232,7 +232,7 @@ export default function TelegramAutoReply() {
         </div>
 
         {error && (
-          <div className="rounded-md border border-red-500/30 bg-red-500/10 p-3 text-xs text-red-500 flex items-center gap-2">
+          <div className="rounded-md border border-red-500/30 bg-red-500/10 p-3 text-xs text-destructive flex items-center gap-2">
             <AlertTriangle className="w-4 h-4 shrink-0" />
             {error}
           </div>
@@ -268,7 +268,7 @@ export default function TelegramAutoReply() {
                     <span
                       className={`text-[10px] font-medium px-2 py-0.5 rounded border ${
                         rule.isActive
-                          ? "border-emerald-500/20 bg-emerald-500/10 text-emerald-500"
+                          ? "border-emerald-500/20 bg-emerald-500/10 text-success"
                           : "border-border/70 bg-muted text-muted-foreground"
                       }`}
                     >
@@ -286,7 +286,7 @@ export default function TelegramAutoReply() {
                     className="p-1.5 text-muted-foreground hover:text-foreground hover:bg-muted/40 rounded transition-colors"
                     title={rule.isActive ? "تعطيل القاعدة" : "تفعيل القاعدة"}
                   >
-                    {rule.isActive ? <Square className="w-4 h-4 text-amber-500" /> : <Play className="w-4 h-4 text-emerald-500" />}
+                    {rule.isActive ? <Square className="w-4 h-4 text-warning" /> : <Play className="w-4 h-4 text-success" />}
                   </button>
                   <button
                     onClick={() => {
@@ -306,7 +306,7 @@ export default function TelegramAutoReply() {
                   </button>
                   <button
                     onClick={() => handleDelete(rule.id)}
-                    className="p-1.5 text-muted-foreground hover:text-red-500 hover:bg-muted/40 rounded transition-colors"
+                    className="p-1.5 text-muted-foreground hover:text-destructive hover:bg-muted/40 rounded transition-colors"
                     title="حذف القاعدة"
                   >
                     <Trash2 className="w-4 h-4" />

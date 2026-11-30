@@ -330,7 +330,7 @@ export const ComplianceReportsTab: React.FC = () => {
                       {m.totalReturns}
                     </td>
                     <td className="py-3 px-3 text-center tabular-nums">
-                      {m.avgApprovalTimeHours > 0 ? `${m.avgApprovalTimeHours}h` : "—"}
+                      {m.avgApprovalTimeHours > 0 ? `${m.avgApprovalTimeHours}h` : "…"}
                     </td>
                     <td className="py-3 px-3 text-center">
                       {m.blockedReviewCount > 0 ? (

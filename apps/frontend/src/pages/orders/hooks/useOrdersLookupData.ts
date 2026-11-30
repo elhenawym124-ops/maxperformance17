@@ -187,7 +187,7 @@ export const useOrdersLookupData = ({
         setAffiliateOptions([]);
         setAffiliateOptionsError(
           i18n.t("orders.affiliatesLoadError", {
-            defaultValue: "تعذّر تحميل المسوقين — إعادة المحاولة",
+            defaultValue: "تعذّر تحميل المسوقين - إعادة المحاولة",
           }),
         );
       } finally {

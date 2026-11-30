@@ -20,9 +20,9 @@ const FAILURE_LABELS: Record<string, string> = {
 };
 
 export function formatAlertTime(value?: string | null): string {
-  if (!value) return "—";
+  if (!value) return "…";
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "—";
+  if (Number.isNaN(date.getTime())) return "…";
   return date.toLocaleString("ar-EG", {
     day: "2-digit",
     month: "2-digit",
@@ -89,11 +89,11 @@ export const DeliveryLogSection: React.FC<DeliveryLogSectionProps> = ({ refreshT
           <span>جاري تحميل السجل…</span>
         </div>
       ) : failed ? (
-        <div className="text-xs text-destructive py-2">تعذر تحميل سجل الإرسال — أعد المحاولة.</div>
+        <div className="text-xs text-destructive py-2">تعذر تحميل سجل الإرسال - أعد المحاولة.</div>
       ) : entries.length === 0 ? (
         <div className="flex items-center gap-1.5 text-xs text-muted-foreground py-2">
           <Send className="w-3.5 h-3.5" />
-          <span>لا توجد محاولات إرسال بعد — استخدم «جرّب رسالة الطلب» لعمل أول اختبار.</span>
+          <span>لا توجد محاولات إرسال بعد - استخدم «جرّب رسالة الطلب» لعمل أول اختبار.</span>
         </div>
       ) : (
         <div className="divide-y divide-border/60 -mx-1">

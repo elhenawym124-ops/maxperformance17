@@ -28,7 +28,7 @@ interface Props {
 }
 
 const fmtMoney = (n?: number) =>
-  n != null ? `${Number(n).toLocaleString("ar-EG", { minimumFractionDigits: 2 })} ج.م` : "—";
+  n != null ? `${Number(n).toLocaleString("ar-EG", { minimumFractionDigits: 2 })} ج.م` : "…";
 
 export default function PatientDetailInvoicesTable({
   invoices = [],

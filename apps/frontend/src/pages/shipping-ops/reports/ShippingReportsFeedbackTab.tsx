@@ -180,10 +180,10 @@ export const ShippingReportsFeedbackTab: React.FC<Props> = ({ data, loading }) =
                       {w.recipientName}
                     </td>
                     <td className="py-2 px-3 text-foreground dark:text-muted-foreground">
-                      {w.courierName || '—'}
+                      {w.courierName || '…'}
                     </td>
                     <td className="py-2 px-3 text-foreground dark:text-muted-foreground max-w-xs truncate" title={w.comment || ''}>
-                      {w.comment || '—'}
+                      {w.comment || '…'}
                     </td>
                     <td className="py-2 px-3">
                       {Array.isArray(w.tags) && w.tags.length > 0 ? (
@@ -195,11 +195,11 @@ export const ShippingReportsFeedbackTab: React.FC<Props> = ({ data, loading }) =
                           ))}
                         </div>
                       ) : (
-                        '—'
+                        '…'
                       )}
                     </td>
                     <td className="py-2 px-3 text-muted-foreground text-[11px] tabular-nums whitespace-nowrap">
-                      {w.submittedAt ? new Date(w.submittedAt).toLocaleDateString('ar-EG') : '—'}
+                      {w.submittedAt ? new Date(w.submittedAt).toLocaleDateString('ar-EG') : '…'}
                     </td>
                   </tr>
                 ))}

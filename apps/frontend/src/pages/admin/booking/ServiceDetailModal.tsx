@@ -80,7 +80,7 @@ export default function ServiceDetailModal({ service, onClose }: Props) {
                 <span>السعر الأساسي</span>
               </p>
               <p className="text-xs sm:text-sm font-bold text-foreground font-mono tabular-nums">
-                {service.basePrice != null ? `${Number(service.basePrice).toLocaleString()} ج.م` : "—"}
+                {service.basePrice != null ? `${Number(service.basePrice).toLocaleString()} ج.م` : "…"}
               </p>
             </div>
           </div>
@@ -102,7 +102,7 @@ export default function ServiceDetailModal({ service, onClose }: Props) {
                     {ds.fee ? (
                       <span className="font-mono tabular-nums me-1">
                         {" "}
-                        — {ds.fee} ج.م
+                        - {ds.fee} ج.م
                       </span>
                     ) : null}
                   </span>
@@ -150,7 +150,7 @@ export default function ServiceDetailModal({ service, onClose }: Props) {
                             key={i}
                             className="text-xs bg-muted text-foreground border border-border/70 px-2.5 py-1 rounded-lg font-mono tabular-nums"
                           >
-                            {pkg.count} جلسات — {pkg.price} ج.م
+                            {pkg.count} جلسات - {pkg.price} ج.م
                             {pkg.originalPrice && (
                               <span className="line-through me-1 text-muted-foreground text-[11px]">
                                 {pkg.originalPrice} ج.م

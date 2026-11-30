@@ -112,7 +112,7 @@ export const ImageOnlySectionEditor: React.FC<SingleSectionEditorProps> = ({ con
           <div style={{ marginTop: 10, textAlign: "center", background: "#f8fafc", padding: 8, borderRadius: 8, display: "flex", justifyContent: "center", gap: 12 }}>
             {content.imageUrl && (
               <div>
-                <small style={{ display: "block", color: "#64748b", fontSize: "0.7rem", marginBottom: 2 }}>الحاسوب</small>
+                <small style={{ display: "block", color: "var(--color-muted-foreground)", fontSize: "0.7rem", marginBottom: 2 }}>الحاسوب</small>
                 <img
                   src={content.imageUrl}
                   alt={content.altText || "Preview"}
@@ -127,7 +127,7 @@ export const ImageOnlySectionEditor: React.FC<SingleSectionEditorProps> = ({ con
             )}
             {content.mobileImage && (
               <div>
-                <small style={{ display: "block", color: "#64748b", fontSize: "0.7rem", marginBottom: 2 }}>الموبايل</small>
+                <small style={{ display: "block", color: "var(--color-muted-foreground)", fontSize: "0.7rem", marginBottom: 2 }}>الموبايل</small>
                 <img
                   src={content.mobileImage}
                   alt={content.altText || "Preview Mobile"}

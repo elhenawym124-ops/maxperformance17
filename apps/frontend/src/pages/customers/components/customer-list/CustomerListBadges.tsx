@@ -76,7 +76,7 @@ export const getAutoDiscountBadge = (status: string | null | undefined) => {
     return (
       <span
         className="me-2 inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-muted text-foreground dark:bg-muted dark:text-muted-foreground"
-        title="طلب قبل تفعيل نظام الولاء — الخصم التلقائي مش بيطبق عليه"
+        title="طلب قبل تفعيل نظام الولاء - الخصم التلقائي مش بيطبق عليه"
       >
         قبل تفعيل النظام
       </span>

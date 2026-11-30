@@ -26,7 +26,7 @@ export const WalletTelemetryRibbon: React.FC<WalletTelemetryRibbonProps> = ({
             {totalWallets}
           </span>
         </div>
-        <p className="mt-0.5 text-[10px] font-mono text-emerald-600 dark:text-emerald-400">
+        <p className="mt-0.5 text-[10px] font-mono text-success dark:text-emerald-400">
           {activeWallets} نشطة
         </p>
       </div>
@@ -37,7 +37,7 @@ export const WalletTelemetryRibbon: React.FC<WalletTelemetryRibbonProps> = ({
           <span className="size-1.5 rounded-full bg-emerald-500" />
         </div>
         <div className="mt-2">
-          <span className="text-xl font-bold font-mono tabular-nums tracking-tight text-emerald-600 dark:text-emerald-400">
+          <span className="text-xl font-bold font-mono tabular-nums tracking-tight text-success dark:text-emerald-400">
             {activeWallets}
           </span>
         </div>
@@ -59,7 +59,7 @@ export const WalletTelemetryRibbon: React.FC<WalletTelemetryRibbonProps> = ({
             className={cn(
               "text-xl font-bold font-mono tabular-nums tracking-tight",
               pendingReceiptsCount > 0
-                ? "text-amber-600 dark:text-amber-400"
+                ? "text-warning dark:text-amber-400"
                 : "text-foreground",
             )}
           >

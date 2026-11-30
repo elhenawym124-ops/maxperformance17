@@ -139,7 +139,7 @@ export const StockMovementsTable: React.FC<StockMovementsTableProps> = ({
                     </td>
 
                     <td className="py-2.5 px-3.5 text-muted-foreground">
-                      {movement.reason || '—'}
+                      {movement.reason || '…'}
                     </td>
 
                     <td className="py-2.5 px-3.5 font-mono text-foreground text-xs">
@@ -148,7 +148,7 @@ export const StockMovementsTable: React.FC<StockMovementsTableProps> = ({
                           {movement.reference}
                         </span>
                       ) : (
-                        <span className="text-muted-foreground">—</span>
+                        <span className="text-muted-foreground">-</span>
                       )}
                     </td>
 
@@ -156,7 +156,7 @@ export const StockMovementsTable: React.FC<StockMovementsTableProps> = ({
                       className="py-2.5 px-3.5 text-left text-muted-foreground text-[11px] truncate max-w-[140px]"
                       title={movement.notes}
                     >
-                      {movement.notes || '—'}
+                      {movement.notes || '…'}
                     </td>
                   </tr>
                 );

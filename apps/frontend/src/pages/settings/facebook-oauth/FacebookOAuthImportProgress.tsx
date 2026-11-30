@@ -35,7 +35,7 @@ const toCount = (value: unknown): number => {
 };
 
 /**
- * يحوّل أي payload خارجي (من /status) لشكل آمن — بيرجع null لو مفيش بيانات.
+ * يحوّل أي payload خارجي (من /status) لشكل آمن - بيرجع null لو مفيش بيانات.
  */
 export const normalizeFacebookImportProgress = (
   raw: unknown,

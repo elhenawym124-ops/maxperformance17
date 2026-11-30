@@ -52,7 +52,7 @@ export const PendingReceiptsSection: React.FC<PendingReceiptsSectionProps> = ({
           className={cn(
             "rounded-full px-3 py-1 font-mono tabular-nums",
             receipts.length > 0
-              ? "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300"
+              ? "border-amber-500/30 bg-amber-500/10 text-warning dark:text-amber-300"
               : undefined,
           )}
         >

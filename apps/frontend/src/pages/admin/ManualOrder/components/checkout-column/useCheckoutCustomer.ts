@@ -174,7 +174,7 @@ export function useCheckoutCustomer({
     fetchGovernments();
   }, [canUseTurboLocationLookups]);
 
-  // Debounced Phone Search — auto-fill customer data from previous orders
+  // Debounced Phone Search - auto-fill customer data from previous orders
   useEffect(() => {
     const digits = phone.replace(/\D/g, "");
     if (digits.length < 9) {

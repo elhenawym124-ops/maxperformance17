@@ -71,9 +71,9 @@ export const NotificationSettingsHeader: React.FC<NotificationSettingsHeaderProp
         <div
           className={`rounded-lg border px-3.5 py-2 text-xs font-medium flex items-center gap-2 ${
             feedback.type === "success"
-              ? "border-emerald-500/20 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+              ? "border-emerald-500/20 bg-emerald-500/10 text-success dark:text-emerald-300"
               : feedback.type === "error"
-                ? "border-rose-500/20 bg-rose-500/10 text-rose-700 dark:text-rose-300"
+                ? "border-rose-500/20 bg-rose-500/10 text-destructive dark:text-rose-300"
                 : "border-sky-500/20 bg-sky-500/10 text-sky-700 dark:text-sky-300"
           }`}
         >

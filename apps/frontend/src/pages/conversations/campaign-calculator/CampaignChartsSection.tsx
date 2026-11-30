@@ -26,7 +26,7 @@ export const CampaignChartsSection: React.FC<CampaignChartsSectionProps> = ({
           <BarChart
             data={funnelData}
             xKey="name"
-            bars={[{ key: "value", name: "العدد", color: "#3b82f6" }]}
+            bars={[{ key: "value", name: "العدد", color: "var(--color-info)" }]}
             height={300}
           />
         </div>
@@ -44,12 +44,12 @@ export const CampaignChartsSection: React.FC<CampaignChartsSectionProps> = ({
               {
                 key: "cumulative",
                 name: "الإيرادات التراكمية",
-                color: "#10b981",
+                color: "var(--color-success)",
               },
               {
                 key: "breakEven",
                 name: "نقطة التعادل",
-                color: "#ef4444",
+                color: "var(--color-destructive)",
               },
             ]}
             height={300}

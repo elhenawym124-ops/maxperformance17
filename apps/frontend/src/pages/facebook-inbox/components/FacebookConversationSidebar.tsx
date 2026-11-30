@@ -203,7 +203,7 @@ export const FacebookConversationSidebar: React.FC<FacebookConversationSidebarPr
             {filters.priorityOnly ? (
               <>
                 <div className="flex justify-center mb-3">
-                  <div className="h-14 w-14 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-500">
+                  <div className="h-14 w-14 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-warning">
                     <Star className="h-7 w-7 stroke-[1.5]" />
                   </div>
                 </div>

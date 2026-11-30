@@ -297,7 +297,7 @@ export const MetaTemplateCreateDialog: React.FC<MetaTemplateCreateDialogProps> =
                   </div>
                   {form.headerFormat !== "TEXT" && !form.headerMediaHandle && (
                     <p className="text-[11px] text-warning dark:text-warning">
-                      ارفع وسيطاً (صورة/فيديو/مستند) — ميتا تتطلب sample media
+                      ارفع وسيطاً (صورة/فيديو/مستند) - ميتا تتطلب sample media
                       في الهيدر لاعتماد القالب
                     </p>
                   )}
@@ -412,7 +412,7 @@ export const MetaTemplateCreateDialog: React.FC<MetaTemplateCreateDialogProps> =
 
                   {bodyVars.length === 0 ? (
                     <p className="text-[11px] text-muted-foreground">
-                      مفيش متغيرات لحد دلوقتي — اضغط «إضافة متغير» لإدراج{" "}
+                      مفيش متغيرات لحد دلوقتي - اضغط «إضافة متغير» لإدراج{" "}
                       {"{{1}}"} ثم {"{{2}}"} … حسب ترتيب الظهور.
                     </p>
                   ) : (
@@ -441,7 +441,7 @@ export const MetaTemplateCreateDialog: React.FC<MetaTemplateCreateDialogProps> =
                         })}
                       </div>
                       <p className="text-[11px] text-muted-foreground">
-                        القيم دي للمراجعة فقط — القيم الحقيقية بتتحدد وقت
+                        القيم دي للمراجعة فقط - القيم الحقيقية بتتحدد وقت
                         الإرسال.
                       </p>
                     </div>
@@ -542,7 +542,7 @@ export const MetaTemplateCreateDialog: React.FC<MetaTemplateCreateDialogProps> =
                 <div className="mt-2 space-y-1">
                   {complianceResults.length === 0 ? (
                     <p className="flex items-center gap-1.5 text-xs text-success dark:text-success">
-                      <CheckCircle className="size-3.5" /> لا توجد مشاكل توافق —
+                      <CheckCircle className="size-3.5" /> لا توجد مشاكل توافق -
                       القالب جاهز للإرسال
                     </p>
                   ) : (

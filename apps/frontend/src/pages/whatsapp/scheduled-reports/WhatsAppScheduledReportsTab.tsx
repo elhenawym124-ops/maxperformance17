@@ -272,8 +272,8 @@ export const WhatsAppScheduledReportsTab: React.FC<WhatsAppScheduledReportsTabPr
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="DAILY_EOD">{isAr ? "نهاية اليوم — المبيعات والعمليات" : "Daily EOD — Sales & Ops"}</SelectItem>
-                    <SelectItem value="AOV_DAILY">{isAr ? "تقرير AOV اليومي — متوسط قيمة الطلب" : "AOV Daily — Avg Order Value"}</SelectItem>
+                    <SelectItem value="DAILY_EOD">{isAr ? "نهاية اليوم - المبيعات والعمليات" : "Daily EOD - Sales & Ops"}</SelectItem>
+                    <SelectItem value="AOV_DAILY">{isAr ? "تقرير AOV اليومي - متوسط قيمة الطلب" : "AOV Daily - Avg Order Value"}</SelectItem>
                     <SelectItem value="SALES_OPERATIONS">{isAr ? "تقرير المبيعات والعمليات" : "Sales & Operations"}</SelectItem>
                     <SelectItem value="MORNING_BRIEF">{isAr ? "ملخص الصباح" : "Morning Brief"}</SelectItem>
                     <SelectItem value="WEEKLY_DIGEST">{isAr ? "الملخص الأسبوعي" : "Weekly Digest"}</SelectItem>

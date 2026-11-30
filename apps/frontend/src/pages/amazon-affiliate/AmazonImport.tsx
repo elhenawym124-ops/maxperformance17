@@ -37,12 +37,12 @@ const AmazonImportPage: React.FC = () => {
       const data = await resolveAmazonProduct(previewInput.trim());
       setPreview(data);
       if (!data.data) {
-        setPreviewError("تعذر جلب تفاصيل المنتج الدقيقة من المصدر — سيتم تسجيله ببيانات افتراضية قابلة للتعديل لاحقاً.");
+        setPreviewError("تعذر جلب تفاصيل المنتج الدقيقة من المصدر - سيتم تسجيله ببيانات افتراضية قابلة للتعديل لاحقاً.");
       }
     } catch (error) {
       const message =
         (error as { response?: { data?: { message?: string } } })?.response?.data?.message ||
-        "فشل فحص الرابط — يرجى التأكد من صلاحية رابط المنتج أو كود ASIN التابع لأمازون";
+        "فشل فحص الرابط - يرجى التأكد من صلاحية رابط المنتج أو كود ASIN التابع لأمازون";
       setPreviewError(message);
     } finally {
       setPreviewing(false);
@@ -64,7 +64,7 @@ const AmazonImportPage: React.FC = () => {
       const data = await importAmazonProducts(lines);
       setResult({ succeeded: data.succeeded, failed: data.failed, status: data.status, errors: data.errors });
       if (data.succeeded > 0) toast.success(`تم استيراد ${data.succeeded} منتج بنجاح إلى كتالوج المتجر`);
-      if (data.failed > 0) toast.error(`فشل استيراد ${data.failed} منتج — يرجى مراجعة الأخطاء`);
+      if (data.failed > 0) toast.error(`فشل استيراد ${data.failed} منتج - يرجى مراجعة الأخطاء`);
     } catch (error) {
       const message = (error as { response?: { data?: { message?: string } } })?.response?.data?.message || "فشلت عملية الاستيراد";
       toast.error(message);
@@ -117,7 +117,7 @@ const AmazonImportPage: React.FC = () => {
           </div>
 
           <p className="text-xs text-muted-foreground leading-relaxed">
-            الصق روابط المنتجات أو أكواد الـ ASIN — سطر واحد لكل منتج. سيقوم النظام باستخلاص البيانات وربطها بمعرف الإحالة الخاص بك تلقائياً.
+            الصق روابط المنتجات أو أكواد الـ ASIN - سطر واحد لكل منتج. سيقوم النظام باستخلاص البيانات وربطها بمعرف الإحالة الخاص بك تلقائياً.
           </p>
 
           <textarea
@@ -143,11 +143,11 @@ const AmazonImportPage: React.FC = () => {
             {result && (
               <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${
                 result.failed === 0 
-                  ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20" 
-                  : "bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20"
+                  ? "bg-emerald-500/10 text-success dark:text-emerald-400 border border-emerald-500/20" 
+                  : "bg-amber-500/10 text-warning dark:text-amber-400 border border-amber-500/20"
               }`}>
                 {result.failed === 0 ? <CheckCircle2 className="w-3.5 h-3.5" /> : <AlertCircle className="w-3.5 h-3.5" />}
-                <span>نجح: {result.succeeded} — فشل: {result.failed} ({result.status})</span>
+                <span>نجح: {result.succeeded} - فشل: {result.failed} ({result.status})</span>
               </span>
             )}
           </div>
@@ -239,7 +239,7 @@ const AmazonImportPage: React.FC = () => {
           )}
 
           {previewError && (
-            <div className="flex items-center gap-2 p-3 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-700 dark:text-amber-400 text-xs">
+            <div className="flex items-center gap-2 p-3 rounded-lg bg-amber-500/10 border border-amber-500/20 text-warning dark:text-amber-400 text-xs">
               <AlertCircle className="w-4 h-4 shrink-0" />
               <span>{previewError}</span>
             </div>

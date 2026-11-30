@@ -90,7 +90,7 @@ export const OrderHeaderTitle: React.FC<OrderHeaderTitleProps> = ({
               >
                 <span>
                   {(order as any).affiliate?.user?.company?.name
-                    ? `مرتبط — ${(order as any).affiliate.user.company.name}`
+                    ? `مرتبط - ${(order as any).affiliate.user.company.name}`
                     : "مرتبط"}
                 </span>
               </span>

@@ -43,15 +43,15 @@ export function QuickOrderSummaryPricingCard({
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-foreground">
         <div>
           <span className="text-muted-foreground">الطبيب: </span>
-          {selectedDoctor?.name || "—"}
+          {selectedDoctor?.name || "…"}
         </div>
         <div>
           <span className="text-muted-foreground">الخدمة: </span>
-          {primaryWorkType?.name || "—"}
+          {primaryWorkType?.name || "…"}
         </div>
         <div>
           <span className="text-muted-foreground">الأسنان: </span>
-          {selectedTeeth.length > 0 ? selectedTeeth.join(", ") : "—"}
+          {selectedTeeth.length > 0 ? selectedTeeth.join(", ") : "…"}
         </div>
         <div>
           <span className="text-muted-foreground">عدد الوحدات: </span>

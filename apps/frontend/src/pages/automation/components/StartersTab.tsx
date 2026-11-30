@@ -198,7 +198,7 @@ const StartersTab: React.FC = () => {
                           className={`px-2 py-0.5 rounded text-xs font-medium ${
                             c === "WHATSAPP"
                               ? "bg-green-100 dark:bg-success text-success dark:text-success"
-                              : "bg-blue-100 dark:bg-blue-900 text-blue-700 dark:text-blue-300"
+                              : "bg-blue-100 dark:bg-blue-900 text-info dark:text-blue-300"
                           }`}
                         >
                           {c === "WHATSAPP" ? t("botStudio.whatsapp") : t("botStudio.facebook")}
@@ -256,7 +256,7 @@ const StartersTab: React.FC = () => {
               <h2 className="text-lg font-semibold text-foreground">
                 {editing.id ? t("botStudio.editStarter") : t("botStudio.addStarter")}
               </h2>
-              <button onClick={closeDialog} className="text-gray-500 hover:text-foreground">
+              <button onClick={closeDialog} className="text-muted-foreground hover:text-foreground">
                 <XMarkIcon className="h-5 w-5" />
               </button>
             </div>
@@ -336,7 +336,7 @@ const StartersTab: React.FC = () => {
                 <QrCodeIcon className="h-5 w-5 text-primary" />
                 {qrLink.channel === "WHATSAPP" ? "WhatsApp" : "Messenger"}
               </h2>
-              <button onClick={() => setQrLink(null)} className="text-gray-500 hover:text-foreground">
+              <button onClick={() => setQrLink(null)} className="text-muted-foreground hover:text-foreground">
                 <XMarkIcon className="h-5 w-5" />
               </button>
             </div>

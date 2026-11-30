@@ -471,7 +471,7 @@ export const PolarisOrdersView: React.FC<PolarisOrdersViewProps> = ({
           />
         )}
 
-        {/* Desktop Table View (embedded inside outer card — no duplicate card border) */}
+        {/* Desktop Table View (embedded inside outer card - no duplicate card border) */}
         <div className="hidden lg:block">
           <OrdersTable
             embedded
@@ -504,7 +504,7 @@ export const PolarisOrdersView: React.FC<PolarisOrdersViewProps> = ({
         </div>
       </div>
 
-      {/* Mobile List View + Pagination (directly on Polaris canvas — zero box-in-box) */}
+      {/* Mobile List View + Pagination (directly on Polaris canvas - zero box-in-box) */}
       <div className="lg:hidden space-y-2">
         <OrdersMobileList
           orders={displayedOrders}

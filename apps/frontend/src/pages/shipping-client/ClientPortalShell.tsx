@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /**
  * Shipping Client Portal Shell (SHIP-W2C)
- * Internal navigation — No top navbar (NAV-1 Law compliant)
+ * Internal navigation - No top navbar (NAV-1 Law compliant)
  */
 import React from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
@@ -35,7 +35,7 @@ export default function ClientPortalShell() {
     <div className="min-h-screen bg-muted flex flex-col" dir="rtl">
       {/* Top bar */}
       <header className="bg-white border-b border-border px-4 py-3 flex items-center justify-between gap-2">
-        <span className="font-semibold text-foreground text-base">بوابة العميل — الشحن</span>
+        <span className="font-semibold text-foreground text-base">بوابة العميل - الشحن</span>
         <div className="flex items-center gap-2">
           <PortalPushToggle portal="client" />
           <button
@@ -59,7 +59,7 @@ export default function ClientPortalShell() {
                 `px-4 py-2.5 text-sm font-medium rounded-none transition-colors ${
                   isActive
                     ? 'bg-blue-50 text-primary border-r-2 border-primary'
-                    : 'text-gray-600 hover:bg-muted hover:text-foreground'
+                    : 'text-muted-foreground hover:bg-muted hover:text-foreground'
                 }`
               }
             >

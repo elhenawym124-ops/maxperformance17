@@ -98,10 +98,10 @@ const FacebookStatusPage: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gray-50 dark:bg-gray-950 flex items-center justify-center">
+      <div className="min-h-screen bg-muted/30 dark:bg-gray-950 flex items-center justify-center">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
-          <p className="mt-4 text-gray-600 dark:text-gray-300">
+          <p className="mt-4 text-muted-foreground dark:text-gray-300">
             جاري تحميل حالة Facebook...
           </p>
         </div>
@@ -111,10 +111,10 @@ const FacebookStatusPage: React.FC = () => {
 
   if (error) {
     return (
-      <div className="min-h-screen bg-gray-50 dark:bg-gray-950 flex items-center justify-center">
+      <div className="min-h-screen bg-muted/30 dark:bg-gray-950 flex items-center justify-center">
         <div className="text-center">
-          <div className="text-red-500 text-xl mb-4">❌</div>
-          <p className="text-red-600 mb-4">{error}</p>
+          <div className="text-destructive text-xl mb-4">❌</div>
+          <p className="text-destructive mb-4">{error}</p>
           <button
             onClick={loadFacebookStatus}
             className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700"
@@ -127,11 +127,11 @@ const FacebookStatusPage: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 p-6 text-gray-900 dark:bg-gray-950 dark:text-gray-100">
+    <div className="min-h-screen bg-muted/30 p-6 text-foreground dark:bg-gray-950 dark:text-gray-100">
       <div className="w-full">
         <div className="rounded-lg bg-white p-6 shadow-lg dark:bg-gray-900 dark:shadow-black/20">
           <div className="flex justify-between items-center mb-6">
-            <h1 className="text-2xl font-bold text-gray-800 dark:text-white">
+            <h1 className="text-2xl font-bold text-foreground dark:text-white">
               حالة صفحات Facebook
             </h1>
             <button
@@ -148,7 +148,7 @@ const FacebookStatusPage: React.FC = () => {
               <h3 className="text-lg font-semibold text-blue-800">
                 إجمالي الصفحات
               </h3>
-              <p className="text-3xl font-bold text-blue-600">
+              <p className="text-3xl font-bold text-info">
                 {status?.totalPages || 0}
               </p>
             </div>
@@ -156,7 +156,7 @@ const FacebookStatusPage: React.FC = () => {
               <h3 className="text-lg font-semibold text-green-800">
                 الصفحات النشطة
               </h3>
-              <p className="text-3xl font-bold text-green-600">
+              <p className="text-3xl font-bold text-success">
                 {status?.activePages || 0}
               </p>
             </div>
@@ -164,7 +164,7 @@ const FacebookStatusPage: React.FC = () => {
               <h3 className="text-lg font-semibold text-red-800">
                 الصفحات غير النشطة
               </h3>
-              <p className="text-3xl font-bold text-red-600">
+              <p className="text-3xl font-bold text-destructive">
                 {status?.inactivePages || 0}
               </p>
             </div>
@@ -176,25 +176,25 @@ const FacebookStatusPage: React.FC = () => {
               تفاصيل الصفحات
             </h2>
             <div className="overflow-x-auto">
-              <table className="w-full border-collapse border border-gray-300 dark:border-gray-700">
+              <table className="w-full border-collapse border border-border dark:border-gray-700">
                 <thead>
-                  <tr className="bg-gray-100 dark:bg-gray-800">
-                    <th className="border border-gray-300 px-4 py-2 text-right dark:border-gray-700">
+                  <tr className="bg-muted dark:bg-gray-800">
+                    <th className="border border-border px-4 py-2 text-right dark:border-gray-700">
                       اسم الصفحة
                     </th>
-                    <th className="border border-gray-300 px-4 py-2 text-right dark:border-gray-700">
+                    <th className="border border-border px-4 py-2 text-right dark:border-gray-700">
                       معرف الصفحة
                     </th>
-                    <th className="border border-gray-300 px-4 py-2 text-right dark:border-gray-700">
+                    <th className="border border-border px-4 py-2 text-right dark:border-gray-700">
                       الشركة
                     </th>
-                    <th className="border border-gray-300 px-4 py-2 text-right dark:border-gray-700">
+                    <th className="border border-border px-4 py-2 text-right dark:border-gray-700">
                       الحالة
                     </th>
-                    <th className="border border-gray-300 px-4 py-2 text-right dark:border-gray-700">
+                    <th className="border border-border px-4 py-2 text-right dark:border-gray-700">
                       تاريخ الاتصال
                     </th>
-                    <th className="border border-gray-300 px-4 py-2 text-right dark:border-gray-700">
+                    <th className="border border-border px-4 py-2 text-right dark:border-gray-700">
                       أيام منذ الاتصال
                     </th>
                   </tr>
@@ -209,16 +209,16 @@ const FacebookStatusPage: React.FC = () => {
                           : "bg-red-50 dark:bg-red-950/20"
                       }
                     >
-                      <td className="border border-gray-300 px-4 py-2 dark:border-gray-700">
+                      <td className="border border-border px-4 py-2 dark:border-gray-700">
                         {page.pageName}
                       </td>
-                      <td className="border border-gray-300 px-4 py-2 font-mono text-sm dark:border-gray-700">
+                      <td className="border border-border px-4 py-2 font-mono text-sm dark:border-gray-700">
                         {page.pageId}
                       </td>
-                      <td className="border border-gray-300 px-4 py-2 dark:border-gray-700">
+                      <td className="border border-border px-4 py-2 dark:border-gray-700">
                         {page.companyName}
                       </td>
-                      <td className="border border-gray-300 px-4 py-2 dark:border-gray-700">
+                      <td className="border border-border px-4 py-2 dark:border-gray-700">
                         <span
                           className={`px-2 py-1 rounded text-sm ${
                             page.isActive
@@ -229,14 +229,14 @@ const FacebookStatusPage: React.FC = () => {
                           {page.status}
                         </span>
                       </td>
-                      <td className="border border-gray-300 px-4 py-2 dark:border-gray-700">
+                      <td className="border border-border px-4 py-2 dark:border-gray-700">
                         {page.connectedAt
                           ? new Date(page.connectedAt).toLocaleDateString(
                               "ar-SA",
                             )
                           : "غير محدد"}
                       </td>
-                      <td className="border border-gray-300 px-4 py-2 dark:border-gray-700">
+                      <td className="border border-border px-4 py-2 dark:border-gray-700">
                         {page.daysSinceConnection !== null
                           ? `${page.daysSinceConnection} يوم`
                           : "غير محدد"}
@@ -249,44 +249,44 @@ const FacebookStatusPage: React.FC = () => {
           </div>
 
           {/* اختبار إرسال الرسائل */}
-          <div className="rounded-lg bg-gray-50 p-6 dark:bg-gray-800/80">
+          <div className="rounded-lg bg-muted/30 p-6 dark:bg-gray-800/80">
             <h2 className="mb-4 text-xl font-semibold dark:text-white">
               اختبار إرسال الرسائل
             </h2>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                <label className="mb-2 block text-sm font-medium text-foreground dark:text-gray-300">
                   معرف المستلم (Facebook ID)
                 </label>
                 <input
                   type="text"
                   value={testRecipientId}
                   onChange={(e) => setTestRecipientId(e.target.value)}
-                  className="w-full rounded border border-gray-300 px-3 py-2 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100"
+                  className="w-full rounded border border-border px-3 py-2 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100"
                   placeholder="مثال: 1234567890123456"
                 />
               </div>
               <div>
-                <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                <label className="mb-2 block text-sm font-medium text-foreground dark:text-gray-300">
                   معرف الصفحة (اختياري)
                 </label>
                 <input
                   type="text"
                   value={testPageId}
                   onChange={(e) => setTestPageId(e.target.value)}
-                  className="w-full rounded border border-gray-300 px-3 py-2 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100"
+                  className="w-full rounded border border-border px-3 py-2 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100"
                   placeholder="اتركه فارغاً لاستخدام الصفحة الافتراضية"
                 />
               </div>
             </div>
             <div className="mt-4">
-              <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+              <label className="mb-2 block text-sm font-medium text-foreground dark:text-gray-300">
                 الرسالة التجريبية
               </label>
               <textarea
                 value={testMessage}
                 onChange={(e) => setTestMessage(e.target.value)}
-                className="h-20 w-full rounded border border-gray-300 px-3 py-2 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100"
+                className="h-20 w-full rounded border border-border px-3 py-2 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100"
                 placeholder="اكتب رسالة تجريبية هنا..."
               />
             </div>

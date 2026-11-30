@@ -1252,7 +1252,7 @@ export default function WholesaleManageQueue() {
                 </div>
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">سبب الإيقاف السابق:</span>
-                  <span className="text-rose-500 max-w-[200px] truncate">{resumeDistributor.notes}</span>
+                  <span className="text-destructive max-w-[200px] truncate">{resumeDistributor.notes}</span>
                 </div>
               </div>
 

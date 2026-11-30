@@ -11,17 +11,17 @@ export const money = (value: number | null | undefined): string =>
   });
 
 export const formatDate = (value?: string | null): string => {
-  if (!value) return "—";
+  if (!value) return "…";
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "—";
+  if (Number.isNaN(date.getTime())) return "…";
   const pad = (n: number) => String(n).padStart(2, "0");
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 };
 
 export const formatDateTime = (value?: string | null): string => {
-  if (!value) return "—";
+  if (!value) return "…";
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "—";
+  if (Number.isNaN(date.getTime())) return "…";
   const pad = (n: number) => String(n).padStart(2, "0");
   return `${formatDate(value)} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
 };

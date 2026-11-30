@@ -9,7 +9,7 @@ export interface MetaErrorInfo {
 export const META_ERROR_CODES: Record<string, MetaErrorInfo> = {
   '131042': {
     code: '131042',
-    title: 'حساب واتساب عليه مدفوعات معلّقة — لازم تسوية الدفع في Meta',
+    title: 'حساب واتساب عليه مدفوعات معلّقة - لازم تسوية الدفع في Meta',
     description:
       'حساب الدفع في Meta Business بحاجة إلى تسوية الفواتير المعلقة أو تحديث وسيلة الدفع لتتمكن من استئناف إرسال الرسائل.',
     actionText: 'فتح في Meta',
@@ -17,7 +17,7 @@ export const META_ERROR_CODES: Record<string, MetaErrorInfo> = {
   },
   '141006': {
     code: '141006',
-    title: 'خطأ في وسيلة الدفع بحساب Meta (WABA) — الإرسال محظور',
+    title: 'خطأ في وسيلة الدفع بحساب Meta (WABA) - الإرسال محظور',
     description:
       'قامت Meta بحظر إرسال الرسائل الصادرة من حساب WhatsApp Business لوجود مشكلة في وسيلة الدفع. يرجى إضافة أو تحديث وسيلة الدفع في Meta لاستئناف الإرسال.',
     actionText: 'تحديث وسيلة الدفع في Meta',
@@ -169,7 +169,7 @@ export function getMetaErrorInfo(
   if (normalizedCode) {
     return {
       code: normalizedCode,
-      title: 'كود غير معروف — التفاصيل التقنية تحت',
+      title: 'كود غير معروف - التفاصيل التقنية تحت',
       description:
         'لم يتم التعرف على كود الخطأ تلقائياً. يرجى مراجعة التفاصيل التقنية أدناه لمعرفة السبب بالتفصيل.',
       actionText: urlInMessage ? 'فتح في Meta' : undefined,

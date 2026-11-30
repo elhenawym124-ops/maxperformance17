@@ -14,7 +14,7 @@ export const STATUS_CONFIG: Record<string, StatusConfig> = {
   },
   SETTLED: {
     label: 'تمت التسوية والتوريد',
-    color: 'bg-slate-100 text-foreground dark:bg-muted dark:text-muted-foreground border-border dark:border-border'
+    color: 'bg-muted text-foreground dark:bg-muted dark:text-muted-foreground border-border dark:border-border'
   },
   DRAFT: {
     label: 'مسودة',

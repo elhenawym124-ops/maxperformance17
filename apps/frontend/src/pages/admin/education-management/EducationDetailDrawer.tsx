@@ -58,9 +58,9 @@ export interface EducationDetailDrawerProps {
 
 // Safe Date Formatter that will never throw a RangeError on invalid dates
 const formatSafeDateTime = (dateStr?: string | null, isEn = false) => {
-  if (!dateStr) return { date: "—", time: "—" };
+  if (!dateStr) return { date: "…", time: "…" };
   const d = new Date(dateStr);
-  if (isNaN(d.getTime())) return { date: dateStr, time: "—" };
+  if (isNaN(d.getTime())) return { date: dateStr, time: "…" };
   return {
     date: d.toLocaleDateString(isEn ? "en-US" : "ar-EG"),
     time: d.toLocaleTimeString(isEn ? "en-US" : "ar-EG", {
@@ -473,7 +473,7 @@ export const EducationDetailDrawer: React.FC<EducationDetailDrawerProps> = ({
                       <span className="text-muted-foreground">
                         {isEn ? "Instructor: " : "المهندس: "}
                         <strong className="text-foreground">
-                          {s.teacher?.name || "—"}
+                          {s.teacher?.name || "…"}
                         </strong>
                       </span>
 
@@ -861,7 +861,7 @@ export const EducationDetailDrawer: React.FC<EducationDetailDrawerProps> = ({
               <div className="font-bold text-sm text-foreground">
                 {student
                   ? `${student.firstName} ${student.lastName || ""}`
-                  : "—"}
+                  : "…"}
               </div>
             </div>
           </div>
@@ -1042,7 +1042,7 @@ export const EducationDetailDrawer: React.FC<EducationDetailDrawerProps> = ({
               >
                 {student
                   ? `${student.firstName} ${student.lastName || ""}`
-                  : "—"}
+                  : "…"}
               </button>
             </div>
 

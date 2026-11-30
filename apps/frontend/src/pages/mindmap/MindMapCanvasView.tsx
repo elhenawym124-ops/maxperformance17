@@ -119,7 +119,7 @@ export const MindMapCanvasView: React.FC<{ c: MindMapController }> = ({ c }) => 
                   </span>
                   <h3 className="text-xs font-bold text-slate-200">{st.title}</h3>
                 </div>
-                <span className="text-[10px] text-slate-400 font-medium hidden sm:inline">
+                <span className="text-[10px] text-muted-foreground font-medium hidden sm:inline">
                   {st.subtitle}
                 </span>
               </div>
@@ -164,7 +164,7 @@ export const MindMapCanvasView: React.FC<{ c: MindMapController }> = ({ c }) => 
                   }`}
                 />
                 {(isExecuting || mode === "exec") && (
-                  <circle r="4" fill="#34d399">
+                  <circle r="4" fill="var(--color-success)">
                     <animateMotion path={edgePath} dur="2.5s" repeatCount="indefinite" />
                   </circle>
                 )}

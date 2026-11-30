@@ -41,10 +41,10 @@ interface ParentPayment {
 }
 
 const TYPE_CONFIG: Record<string, { label: string; badgeCls: string; isPositive: boolean }> = {
-  CREDIT: { label: "إيداع وشحن", badgeCls: "bg-emerald-500/10 text-emerald-600 border-emerald-500/20", isPositive: true },
+  CREDIT: { label: "إيداع وشحن", badgeCls: "bg-emerald-500/10 text-success border-emerald-500/20", isPositive: true },
   DEBIT: { label: "شراء باقة", badgeCls: "bg-muted text-foreground/80 border-border/60", isPositive: false },
-  CASHBACK: { label: "كاش باك", badgeCls: "bg-blue-500/10 text-blue-600 border-blue-500/20", isPositive: true },
-  REFUND: { label: "استرجاع", badgeCls: "bg-amber-500/10 text-amber-600 border-amber-500/20", isPositive: true }
+  CASHBACK: { label: "كاش باك", badgeCls: "bg-blue-500/10 text-info border-blue-500/20", isPositive: true },
+  REFUND: { label: "استرجاع", badgeCls: "bg-amber-500/10 text-warning border-amber-500/20", isPositive: true }
 };
 
 const ParentWalletPage: React.FC = () => {
@@ -269,12 +269,12 @@ const ParentWalletPage: React.FC = () => {
         <div
           className={`p-3.5 rounded-lg border text-xs flex items-center gap-2.5 ${
             message.type === "success"
-              ? "bg-emerald-500/10 text-emerald-700 border-emerald-500/20"
+              ? "bg-emerald-500/10 text-success border-emerald-500/20"
               : "bg-destructive/10 text-destructive border-destructive/20"
           }`}
         >
           {message.type === "success" ? (
-            <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600" />
+            <CheckCircle2 className="w-4 h-4 shrink-0 text-success" />
           ) : (
             <AlertCircle className="w-4 h-4 shrink-0 text-destructive" />
           )}
@@ -367,9 +367,9 @@ const ParentWalletPage: React.FC = () => {
         <div className="p-4 rounded-xl border border-border/70 bg-card text-card-foreground shadow-sm">
           <div className="flex items-center justify-between">
             <span className="text-xs text-muted-foreground">إجمالي المبالغ المشحونة</span>
-            <ArrowDownLeft className="w-4 h-4 text-emerald-500" />
+            <ArrowDownLeft className="w-4 h-4 text-success" />
           </div>
-          <div className="text-2xl font-bold font-mono tabular-nums text-emerald-600 mt-2">
+          <div className="text-2xl font-bold font-mono tabular-nums text-success mt-2">
             {totalEarned.toLocaleString("ar-EG")} ج.م
           </div>
           <div className="text-[11px] text-muted-foreground mt-1">عمليات الإيداع التراكمية</div>
@@ -378,7 +378,7 @@ const ParentWalletPage: React.FC = () => {
         <div className="p-4 rounded-xl border border-border/70 bg-card text-card-foreground shadow-sm">
           <div className="flex items-center justify-between">
             <span className="text-xs text-muted-foreground">إجمالي المنصرف على الباقات</span>
-            <ArrowUpRight className="w-4 h-4 text-amber-500" />
+            <ArrowUpRight className="w-4 h-4 text-warning" />
           </div>
           <div className="text-2xl font-bold font-mono tabular-nums text-foreground mt-2">
             {totalSpent.toLocaleString("ar-EG")} ج.م
@@ -424,7 +424,7 @@ const ParentWalletPage: React.FC = () => {
                   <div className="flex items-center gap-3">
                     <div className="w-8 h-8 rounded-lg bg-muted flex items-center justify-center shrink-0 border border-border/60">
                       {cfg.isPositive ? (
-                        <ArrowDownLeft className="w-4 h-4 text-emerald-500" />
+                        <ArrowDownLeft className="w-4 h-4 text-success" />
                       ) : (
                         <ArrowUpRight className="w-4 h-4 text-muted-foreground" />
                       )}
@@ -455,7 +455,7 @@ const ParentWalletPage: React.FC = () => {
                         isPending || isCancelled
                           ? "text-muted-foreground line-through"
                           : cfg.isPositive
-                          ? "text-emerald-600"
+                          ? "text-success"
                           : "text-foreground"
                       }`}
                     >
@@ -490,11 +490,11 @@ const ParentWalletPage: React.FC = () => {
               <div key={payment.id} className="p-4 flex items-center justify-between gap-3">
                 <div className="min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-xs font-semibold text-foreground">{payment.studentName || "—"}</span>
+                    <span className="text-xs font-semibold text-foreground">{payment.studentName || "…"}</span>
                     {payment.status === "REVERSED" ? (
                       <span className="px-1.5 py-0.2 rounded text-[10px] border bg-destructive/10 text-destructive border-destructive/20">ملغاة</span>
                     ) : (
-                      <span className="px-1.5 py-0.2 rounded text-[10px] border bg-emerald-500/10 text-emerald-600 border-emerald-500/20">محصلة</span>
+                      <span className="px-1.5 py-0.2 rounded text-[10px] border bg-emerald-500/10 text-success border-emerald-500/20">محصلة</span>
                     )}
                   </div>
                   <p className="text-[11px] text-muted-foreground font-mono mt-0.5">

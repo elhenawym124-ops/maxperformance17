@@ -104,7 +104,7 @@ export const ClientSettlementDetailModal: React.FC<ClientSettlementDetailModalPr
               <Download className="w-3.5 h-3.5" />
               تحميل CSV
             </a>
-            <button onClick={onClose} className="text-gray-400 hover:text-foreground">
+            <button onClick={onClose} className="text-muted-foreground hover:text-foreground">
               <X className="w-5 h-5" />
             </button>
           </div>
@@ -118,25 +118,25 @@ export const ClientSettlementDetailModal: React.FC<ClientSettlementDetailModalPr
             <>
               {/* Metrics */}
               <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-center text-xs">
-                <div className="bg-gray-50 p-2.5 rounded-lg border border-border">
+                <div className="bg-muted/30 p-2.5 rounded-lg border border-border">
                   <span className="text-[11px] text-muted-foreground block">إجمالي المحصّل</span>
                   <span className="font-bold text-foreground tabular-nums text-sm">
                     {formatEgp(data.grossCOD)}
                   </span>
                 </div>
-                <div className="bg-gray-50 p-2.5 rounded-lg border border-border">
+                <div className="bg-muted/30 p-2.5 rounded-lg border border-border">
                   <span className="text-[11px] text-muted-foreground block">رسوم الشحن</span>
                   <span className="font-bold text-destructive tabular-nums text-sm">
                     -{formatEgp(data.shippingFeesTotal)}
                   </span>
                 </div>
-                <div className="bg-gray-50 p-2.5 rounded-lg border border-border">
+                <div className="bg-muted/30 p-2.5 rounded-lg border border-border">
                   <span className="text-[11px] text-muted-foreground block">رسوم COD</span>
                   <span className="font-bold text-destructive tabular-nums text-sm">
                     -{formatEgp(data.codFeesTotal)}
                   </span>
                 </div>
-                <div className="bg-gray-50 p-2.5 rounded-lg border border-border">
+                <div className="bg-muted/30 p-2.5 rounded-lg border border-border">
                   <span className="text-[11px] text-muted-foreground block">رسوم المرتجع</span>
                   <span className="font-bold text-destructive tabular-nums text-sm">
                     -{formatEgp(data.returnFeesTotal)}
@@ -159,7 +159,7 @@ export const ClientSettlementDetailModal: React.FC<ClientSettlementDetailModalPr
                   </div>
                   <div>
                     <span className="font-medium text-success">مرجع التوريد: </span>
-                    <span className="font-mono">{data.paymentReference || '—'}</span>
+                    <span className="font-mono">{data.paymentReference || '…'}</span>
                   </div>
                   {data.paidAt && (
                     <div>
@@ -172,12 +172,12 @@ export const ClientSettlementDetailModal: React.FC<ClientSettlementDetailModalPr
 
               {/* Lines Table */}
               <div className="border border-border rounded-lg overflow-hidden">
-                <div className="bg-gray-100 px-3 py-2 text-xs font-medium text-foreground">
+                <div className="bg-muted px-3 py-2 text-xs font-medium text-foreground">
                   شحنات الكشف ({data.lines?.length || 0})
                 </div>
                 <div className="max-h-64 overflow-auto">
                   <table className="w-full text-right text-xs">
-                    <thead className="bg-gray-50 sticky top-0 text-muted-foreground border-b border-border">
+                    <thead className="bg-muted/30 sticky top-0 text-muted-foreground border-b border-border">
                       <tr>
                         <th className="p-2">الباركود</th>
                         <th className="p-2">المستلم / المحافظة</th>
@@ -191,11 +191,11 @@ export const ClientSettlementDetailModal: React.FC<ClientSettlementDetailModalPr
                     </thead>
                     <tbody className="divide-y divide-border">
                       {(data.lines || []).map((l) => (
-                        <tr key={l.id} className="hover:bg-gray-50">
+                        <tr key={l.id} className="hover:bg-muted/30">
                           <td className="p-2 font-mono text-[11px]">{l.barcode || l.shipmentId}</td>
                           <td className="p-2">
-                            <div>{l.recipientName || '—'}</div>
-                            <div className="text-[10px] text-muted-foreground">{l.destinationGovernorate || '—'}</div>
+                            <div>{l.recipientName || '…'}</div>
+                            <div className="text-[10px] text-muted-foreground">{l.destinationGovernorate || '…'}</div>
                           </td>
                           <td className="p-2">
                             <span

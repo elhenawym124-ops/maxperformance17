@@ -25,13 +25,13 @@ const TIME_UNITS = [
 ];
 
 const DEFAULT_STATUSES: OrderStatusDefinition[] = [
-  { code: "PENDING", name: "قيد الانتظار", color: "#F59E0B" },
-  { code: "CONFIRMED", name: "مؤكد", color: "#3B82F6" },
-  { code: "PROCESSING", name: "قيد التجهيز", color: "#8B5CF6" },
-  { code: "SHIPPED", name: "تم الشحن", color: "#06B6D4" },
-  { code: "DELIVERED", name: "تم التوصيل", color: "#10B981" },
-  { code: "CANCELLED", name: "ملغي", color: "#EF4444" },
-  { code: "ON_HOLD", name: "معلق", color: "#F97316" },
+  { code: "PENDING", name: "قيد الانتظار", color: "var(--color-warning)" },
+  { code: "CONFIRMED", name: "مؤكد", color: "var(--color-info)" },
+  { code: "PROCESSING", name: "قيد التجهيز", color: "var(--color-primary)" },
+  { code: "SHIPPED", name: "تم الشحن", color: "var(--color-info)" },
+  { code: "DELIVERED", name: "تم التوصيل", color: "var(--color-success)" },
+  { code: "CANCELLED", name: "ملغي", color: "var(--color-destructive)" },
+  { code: "ON_HOLD", name: "معلق", color: "var(--color-warning)" },
 ];
 
 export default function OrderStatusAutomationPage() {

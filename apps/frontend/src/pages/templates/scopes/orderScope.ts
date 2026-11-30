@@ -2,7 +2,7 @@ import type { ApiLike } from "../types";
 import type { TemplateScopeConfig, EventRow } from "../types";
 
 /**
- * نطاق الأوردرز — /orders/status-templates
+ * نطاق الأوردرز - /orders/status-templates
  * بيحافظ على نفس السلوك والـ endpoints الحالية بالضبط.
  */
 
@@ -167,7 +167,7 @@ export const orderScopeConfig: TemplateScopeConfig = {
     enableHeaderProductImage: true,
     enableMetaSwitch: true,
     enableMetaMultiBind: true,
-    // 🛡️ (custom-status-test-sender): فعّلنا زر التجربة — التاجر يقدر يجرّب قالب أي
+    // 🛡️ (custom-status-test-sender): فعّلنا زر التجربة - التاجر يقدر يجرّب قالب أي
     // حالة (خصيصًا المخصصة) برقم موبايل قبل الاعتماد عليه في الإنتاج، بدل ما
     // أول اختبار حقيقي يكون على عميل فعلي.
     enableTestSender: true,

@@ -65,7 +65,7 @@ export const TechnicianTableRow: React.FC<TechnicianTableRowProps> = ({
   };
 
   const teamName = (userId?: string) => {
-    if (!userId) return "—";
+    if (!userId) return "…";
     const m = team.find((mm) => mm.userId === userId);
     return m ? m.name || m.email || userId : userId;
   };
@@ -87,7 +87,7 @@ export const TechnicianTableRow: React.FC<TechnicianTableRowProps> = ({
         </Link>
       </td>
       <td className="py-3 px-3 text-xs text-muted-foreground font-mono" dir="ltr">
-        {x.phone || "—"}
+        {x.phone || "…"}
       </td>
       <td className="py-3 px-3">{roleBadge(x.role)}</td>
       <td className="py-3 px-3 text-xs">
@@ -131,7 +131,7 @@ export const TechnicianTableRow: React.FC<TechnicianTableRowProps> = ({
               rows.find((r) => r.id === x.backupTechnicianId)?.name}
           </span>
         ) : (
-          <span className="text-muted-foreground">—</span>
+          <span className="text-muted-foreground">-</span>
         )}
       </td>
       <td className="py-3 px-3">
@@ -180,7 +180,7 @@ export const TechnicianTableRow: React.FC<TechnicianTableRowProps> = ({
       <td className="py-3 px-3 text-xs">
         {x.userEmail ||
         x.user?.email ||
-        (x.userId && teamName(x.userId) !== "—") ? (
+        (x.userId && teamName(x.userId) !== "…") ? (
           <div className="inline-flex items-center gap-1.5 font-mono text-xs text-primary dark:text-primary bg-primary/10 dark:bg-primary/30 px-2.5 py-1 rounded-lg border border-primary dark:border-primary">
             <ShieldCheck className="w-3.5 h-3.5 text-primary dark:text-primary shrink-0" />
             <span

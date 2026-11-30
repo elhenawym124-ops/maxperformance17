@@ -1,5 +1,5 @@
 /**
- * جدول نماذج جمع البيانات — مكوّن خاص بصفحة LeadFormsManagement
+ * جدول نماذج جمع البيانات - مكوّن خاص بصفحة LeadFormsManagement
  */
 
 import React from "react";
@@ -53,7 +53,7 @@ export const LeadFormsTable: React.FC<LeadFormsTableProps> = ({
         </h3>
         <p className="text-muted-foreground">
           {hasPages
-            ? "لا توجد نماذج على هذه الصفحة — ابدأ بإنشاء نموذج جديد"
+            ? "لا توجد نماذج على هذه الصفحة - ابدأ بإنشاء نموذج جديد"
             : "اربط صفحة Facebook أولاً لعرض نماذج جمع البيانات"}
         </p>
       </div>

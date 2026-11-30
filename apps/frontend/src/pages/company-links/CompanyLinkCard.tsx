@@ -57,7 +57,7 @@ export const CompanyLinkCard: React.FC<CompanyLinkCardProps> = ({
             {link.hasPassword ? (
               <Badge
                 variant="outline"
-                className="rounded-full border-amber-500/20 bg-amber-500/10 text-amber-700 dark:text-amber-400"
+                className="rounded-full border-amber-500/20 bg-amber-500/10 text-warning dark:text-amber-400"
               >
                 <LockKeyhole className="ml-1 size-3.5" />
                 محمي بكلمة مرور
@@ -174,7 +174,7 @@ export const CompanyLinkCard: React.FC<CompanyLinkCardProps> = ({
                     type="button"
                     variant="outline"
                     size="icon-sm"
-                    className="rounded-xl border-rose-500/30 text-rose-600 hover:bg-rose-500/10 hover:text-rose-700"
+                    className="rounded-xl border-rose-500/30 text-destructive hover:bg-rose-500/10 hover:text-destructive"
                     onClick={() => onDelete(link)}
                     aria-label={String(t("common.delete"))}
                   >

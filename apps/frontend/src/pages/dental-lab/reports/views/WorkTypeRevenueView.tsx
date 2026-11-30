@@ -50,7 +50,7 @@ export function WorkTypeRevenueView() {
   const chartData = useMemo(
     () =>
       rows.map((r) => ({
-        name: r.workType || "—",
+        name: r.workType || "…",
         paid: r.paid ?? 0,
         remaining: r.remaining ?? 0,
       })),
@@ -134,7 +134,7 @@ export function WorkTypeRevenueView() {
                 <Bar
                   dataKey="paid"
                   name={String(t("dentalLab.common.paid"))}
-                  fill="#10b981"
+                  fill="var(--color-success)"
                   radius={[0, 6, 6, 0]}
                   barSize={16}
                 />
@@ -157,10 +157,10 @@ export function WorkTypeRevenueView() {
                 <tbody>
                   {rows.map((r) => (
                     <tr
-                      key={r.workType ?? "—"}
+                      key={r.workType ?? "…"}
                       className="border-b dark:border-border last:border-b-0"
                     >
-                      <td className={`${tdCls} font-medium`}>{r.workType || "—"}</td>
+                      <td className={`${tdCls} font-medium`}>{r.workType || "…"}</td>
                       <td className={`${tdCls} font-mono tabular-nums`}>
                         {r.cases ?? 0}
                       </td>

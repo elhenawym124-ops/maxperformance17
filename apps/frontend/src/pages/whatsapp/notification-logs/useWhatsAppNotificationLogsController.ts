@@ -111,7 +111,7 @@ export function useWhatsAppNotificationLogsController({
 
   const formatDate = useCallback(
     (value?: string | null) => {
-      if (!value) return '—';
+      if (!value) return '…';
       try {
         return new Date(value).toLocaleString(
           i18n.language === 'ar' ? 'ar-EG' : 'en-US',

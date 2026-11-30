@@ -66,7 +66,7 @@ export const AvailabilityTableRow: React.FC<AvailabilityTableRowProps> = ({
               {row.name}
             </Link>
             <p className="text-[11px] text-muted-foreground font-mono mt-0.5">
-              {row.sku || "—"}
+              {row.sku || "…"}
               {row.variantsCount > 0 ? ` • ${row.variantsCount} خيار` : ""}
             </p>
           </div>
@@ -75,7 +75,7 @@ export const AvailabilityTableRow: React.FC<AvailabilityTableRowProps> = ({
 
       {/* Category */}
       <td className="px-3 py-3 text-xs text-muted-foreground whitespace-nowrap">
-        {row.categoryName || "—"}
+        {row.categoryName || "…"}
       </td>
 
       {/* Price */}
@@ -173,7 +173,7 @@ export const AvailabilityTableRow: React.FC<AvailabilityTableRowProps> = ({
             )}
           </div>
         ) : (
-          <span className="text-xs text-muted-foreground">—</span>
+          <span className="text-xs text-muted-foreground">-</span>
         )}
       </td>
 

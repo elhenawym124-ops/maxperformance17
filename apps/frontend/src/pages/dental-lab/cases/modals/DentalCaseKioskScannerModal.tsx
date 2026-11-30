@@ -194,7 +194,7 @@ export function DentalCaseKioskScannerModal({
                   رقم: <b className="font-mono">{lastScanned.caseNumber}</b>
                 </span>
                 <span>
-                  المريض: <b>{lastScanned.patientName || "—"}</b>
+                  المريض: <b>{lastScanned.patientName || "…"}</b>
                 </span>
                 {lastScanned.doctorName && (
                   <span>

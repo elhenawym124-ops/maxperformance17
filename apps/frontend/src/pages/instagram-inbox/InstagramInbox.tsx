@@ -79,7 +79,7 @@ const InstagramInbox: React.FC = () => {
   // Mobile sidebar
   const [showMobileSidebar, setShowMobileSidebar] = useState(false);
 
-  // Inbox hook — filter to INSTAGRAM channel
+  // Inbox hook - filter to INSTAGRAM channel
   const {
     conversations,
     selectedConversation,
@@ -197,7 +197,7 @@ const InstagramInbox: React.FC = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [companyId, activeTab, debouncedSearch]);
 
-  // Socket — listen for new Instagram messages
+  // Socket - listen for new Instagram messages
   const { socket } = useSocket();
   useEffect(() => {
     if (!socket) return;
@@ -263,7 +263,7 @@ const InstagramInbox: React.FC = () => {
             <div style={{ fontWeight: 700, fontSize: 15, color: "#111827" }}>
               {t("instagramInbox.title")}
             </div>
-            <div style={{ fontSize: 12, color: "#9ca3af" }}>
+            <div style={{ fontSize: 12, color: "var(--color-muted-foreground)" }}>
               {apiCounts.total > 0 ? t("instagramInbox.conversationCount", { count: apiCounts.total }) : t("instagramInbox.directMessages")}
             </div>
           </div>
@@ -297,7 +297,7 @@ const InstagramInbox: React.FC = () => {
       {/* Conversations list */}
       <div style={{ flex: 1, overflowY: "auto" }}>
         {loading ? (
-          <div style={{ padding: 40, textAlign: "center", color: "#9ca3af" }}>
+          <div style={{ padding: 40, textAlign: "center", color: "var(--color-muted-foreground)" }}>
             <div
               style={{
                 width: 28, height: 28, border: "2px solid #fce7f3",
@@ -308,7 +308,7 @@ const InstagramInbox: React.FC = () => {
             {t("instagramInbox.loading")}
           </div>
         ) : conversations.length === 0 ? (
-          <div style={{ padding: 40, textAlign: "center", color: "#9ca3af" }}>
+          <div style={{ padding: 40, textAlign: "center", color: "var(--color-muted-foreground)" }}>
             <div style={{ fontSize: 32, marginBottom: 8 }}>📭</div>
             <div style={{ fontSize: 13 }}>{t("instagramInbox.noMessages")}</div>
           </div>
@@ -411,7 +411,7 @@ const InstagramInbox: React.FC = () => {
             style={{
               flex: 1, display: "flex", flexDirection: "column",
               alignItems: "center", justifyContent: "center",
-              color: "#9ca3af", padding: 30, textAlign: "center",
+              color: "var(--color-muted-foreground)", padding: 30, textAlign: "center",
             }}
           >
             <div
@@ -510,7 +510,7 @@ const InstagramInbox: React.FC = () => {
                       title={showProfilePanel ? t("instagramInbox.hideProfile") : t("instagramInbox.showProfile")}
                       style={{
                         background: "none", border: "none", cursor: "pointer",
-                        color: "#6b7280", padding: 4,
+                        color: "var(--color-muted-foreground)", padding: 4,
                       }}
                     >
                       {showProfilePanel ? <PanelRightClose size={20} /> : <PanelRightOpen size={20} />}
@@ -522,7 +522,7 @@ const InstagramInbox: React.FC = () => {
               {/* Messages */}
               <div style={{ flex: 1, overflowY: "auto", padding: "16px" }}>
                 {loadingMessages ? (
-                  <div style={{ textAlign: "center", color: "#9ca3af", padding: 30 }}>
+                  <div style={{ textAlign: "center", color: "var(--color-muted-foreground)", padding: 30 }}>
                     {t("instagramInbox.loadingMessages")}
                   </div>
                 ) : (
@@ -534,7 +534,7 @@ const InstagramInbox: React.FC = () => {
                           display: "block", margin: "0 auto 12px",
                           background: "none", border: "1px solid #e5e7eb",
                           borderRadius: 8, padding: "6px 16px", fontSize: 12,
-                          color: "#6b7280", cursor: "pointer",
+                          color: "var(--color-muted-foreground)", cursor: "pointer",
                         }}
                       >
                         {t("instagramInbox.loadOlder")}
@@ -573,7 +573,7 @@ const InstagramInbox: React.FC = () => {
               style={{
                 flex: 1, display: "flex", flexDirection: "column",
                 alignItems: "center", justifyContent: "center",
-                color: "#9ca3af",
+                color: "var(--color-muted-foreground)",
               }}
             >
               <div

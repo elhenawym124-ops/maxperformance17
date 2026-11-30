@@ -221,14 +221,14 @@ export const FacebookMessageStream: React.FC<FacebookMessageStreamProps> = ({
             <div className="flex items-center gap-2 min-w-0">
               <Bot
                 className={`h-4 w-4 flex-shrink-0 ${
-                  isMasterAiDisabled ? 'text-rose-600 dark:text-rose-400' : 'text-amber-500'
+                  isMasterAiDisabled ? 'text-destructive dark:text-rose-400' : 'text-warning'
                 }`}
               />
               <span className="truncate font-medium">
                 {isMasterAiDisabled
                   ? t(
                       'facebookInbox.masterAiDisabledBanner',
-                      'الذكاء الاصطناعي معطل من الإعدادات الرئيسية — لن يقوم الإيجنت بالرد التلقائي. مطلوب رد يدوي على العميل.',
+                      'الذكاء الاصطناعي معطل من الإعدادات الرئيسية - لن يقوم الإيجنت بالرد التلقائي. مطلوب رد يدوي على العميل.',
                     )
                   : isAiPaused
                   ? t(
@@ -255,16 +255,16 @@ export const FacebookMessageStream: React.FC<FacebookMessageStreamProps> = ({
 
         {/* 24-hour Facebook window notice */}
         {isFacebookConv && isWindowExpired && (
-          <div className="flex items-center justify-between px-4 py-2 text-xs border-b border-amber-500/25 bg-amber-500/10 text-amber-700 dark:text-amber-300 backdrop-blur-sm">
+          <div className="flex items-center justify-between px-4 py-2 text-xs border-b border-amber-500/25 bg-amber-500/10 text-warning dark:text-amber-300 backdrop-blur-sm">
             <div className="flex items-center gap-2 min-w-0">
-              <AlertTriangle className="h-4 w-4 flex-shrink-0 text-amber-500" />
+              <AlertTriangle className="h-4 w-4 flex-shrink-0 text-warning" />
               <span className="font-semibold tabular-nums">
                 {hoursSinceExpiration > 0
-                  ? `النافذة اتقفلت من ${hoursSinceExpiration} ساعة — لا يمكن إرسال رسائل جديدة`
+                  ? `النافذة اتقفلت من ${hoursSinceExpiration} ساعة - لا يمكن إرسال رسائل جديدة`
                   : 'انتهت نافذة الـ 24 ساعة للرد على العميل عبر فيسبوك'}
               </span>
             </div>
-            <div className="text-[11px] text-amber-600/80 dark:text-amber-300/80 hidden sm:block">
+            <div className="text-[11px] text-warning/80 dark:text-amber-300/80 hidden sm:block">
               تواصل مع العميل هاتفياً أو انتظر رداً جديداً منه لفتح النافذة
             </div>
           </div>
@@ -272,16 +272,16 @@ export const FacebookMessageStream: React.FC<FacebookMessageStreamProps> = ({
 
         {/* Failed delivery banner if conversation has failed messages */}
         {(selectedConversation.hasFailedDelivery || selectedConversation.lastMessageDeliveryStatus === 'FAILED') && (
-          <div className="flex items-center justify-between px-4 py-2 text-xs border-b border-red-500/25 bg-red-500/10 text-red-700 dark:text-red-300 backdrop-blur-sm">
+          <div className="flex items-center justify-between px-4 py-2 text-xs border-b border-red-500/25 bg-red-500/10 text-destructive dark:text-red-300 backdrop-blur-sm">
             <div className="flex items-center gap-2 min-w-0">
               <span className="text-sm flex-shrink-0">⚠️</span>
               <span className="font-semibold">
                 {selectedConversation.lastMessageFailureReason
                   ? `فشل إرسال رسالة إلى فيسبوك: ${selectedConversation.lastMessageFailureReason}`
-                  : 'توجد رسائل لم تصل إلى العميل على فيسبوك (Meta) — راجع الرسائل بالأسفل لإعادة المحاولة'}
+                  : 'توجد رسائل لم تصل إلى العميل على فيسبوك (Meta) - راجع الرسائل بالأسفل لإعادة المحاولة'}
               </span>
             </div>
-            <div className="text-[11px] text-red-600/80 dark:text-red-300/80 hidden sm:block">
+            <div className="text-[11px] text-destructive/80 dark:text-red-300/80 hidden sm:block">
               اضغط على زر إعادة المحاولة بجوار الرسالة الفاشلة
             </div>
           </div>
@@ -310,7 +310,7 @@ export const FacebookMessageStream: React.FC<FacebookMessageStreamProps> = ({
           disabledReason={
             isFacebookConv && isWindowExpired
               ? hoursSinceExpiration > 0
-                ? `النافذة اتقفلت من ${hoursSinceExpiration} ساعة — لا يمكن إرسال رسائل جديدة`
+                ? `النافذة اتقفلت من ${hoursSinceExpiration} ساعة - لا يمكن إرسال رسائل جديدة`
                 : 'انتهت نافذة الـ 24 ساعة للرد على العميل'
               : undefined
           }

@@ -128,7 +128,7 @@ export default function DentalCaseTeamQualityCards({
                     </span>
                   </div>
                   <p className="text-xs text-muted-foreground">
-                    {t("dentalLab.detail.changedBy")}: {q.checkedByName || q.checkedBy || "—"}
+                    {t("dentalLab.detail.changedBy")}: {q.checkedByName || q.checkedBy || "…"}
                   </p>
                   {q.notes ? (
                     <p className="text-xs text-muted-foreground mt-0.5">{q.notes}</p>
@@ -187,7 +187,7 @@ export default function DentalCaseTeamQualityCards({
                   ) : null}
                   <p className="text-xs text-muted-foreground mt-1">
                     {t("dentalLab.detail.refabStageFrom")}:{" "}
-                    {r.stageFrom ? t(`dentalLab.status.${r.stageFrom}` as any) : "—"}
+                    {r.stageFrom ? t(`dentalLab.status.${r.stageFrom}` as any) : "…"}
                   </p>
                   {!(r.resolved || r.status === "RESOLVED") && (
                     <button

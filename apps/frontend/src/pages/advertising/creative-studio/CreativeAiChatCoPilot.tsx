@@ -535,7 +535,7 @@ export const CreativeAiChatCoPilot: React.FC<CreativeAiChatCoPilotProps> = ({
             onKeyDown={handleKeyDown}
             disabled={isLoading}
             placeholder="اكتب بالعامية أو اضغط / للأوامر السريعة (مثال: /luxury)..."
-            className="w-full ps-10 pe-3.5 py-2 text-xs rounded-xl border border-border dark:border-border bg-white dark:bg-muted text-foreground dark:text-muted-foreground placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary transition shadow-2xs"
+            className="w-full ps-10 pe-3.5 py-2 text-xs rounded-xl border border-border dark:border-border bg-white dark:bg-muted text-foreground dark:text-muted-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary transition shadow-2xs"
           />
 
           <button

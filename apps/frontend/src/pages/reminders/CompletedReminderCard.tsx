@@ -18,7 +18,7 @@ export const CompletedReminderCard: React.FC<CompletedReminderCardProps> = ({
         <div className="flex-1 min-w-0">
           <div className="flex flex-wrap items-center gap-2 mb-1.5">
             {reminder.status === "completed" ? (
-              <CheckCircleIcon className="h-4 w-4 text-emerald-500" />
+              <CheckCircleIcon className="h-4 w-4 text-success" />
             ) : (
               <XMarkIcon className="h-4 w-4 text-muted-foreground" />
             )}
@@ -28,7 +28,7 @@ export const CompletedReminderCard: React.FC<CompletedReminderCardProps> = ({
             <span
               className={`px-2 py-0.5 rounded-md text-[11px] font-medium border ${
                 reminder.status === "completed"
-                  ? "bg-emerald-500/10 text-emerald-500 border-emerald-500/20"
+                  ? "bg-emerald-500/10 text-success border-emerald-500/20"
                   : "bg-muted text-muted-foreground border-border"
               }`}
             >

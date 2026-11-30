@@ -1,5 +1,5 @@
 /**
- * مودال إنشاء نموذج جمع بيانات — مكوّن خاص بصفحة LeadFormsManagement
+ * مودال إنشاء نموذج جمع بيانات - مكوّن خاص بصفحة LeadFormsManagement
  */
 
 import React, { useState } from "react";

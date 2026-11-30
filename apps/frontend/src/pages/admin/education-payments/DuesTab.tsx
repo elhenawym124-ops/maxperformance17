@@ -314,7 +314,7 @@ const DuesTab: React.FC<Props> = ({ reloadKey, onCollect }) => {
                     ) : null}
                   </div>
                   <p className="text-[11px] text-muted-foreground truncate">
-                    {[due.packageName, due.subjectName].filter(Boolean).join(" · ") || "—"}
+                    {[due.packageName, due.subjectName].filter(Boolean).join(" · ") || "…"}
                     {due.nextDueDate ? ` · ${isEn ? "next due" : "الاستحقاق"}: ` : ""}
                     {due.nextDueDate ? <span dir="ltr">{formatDate(due.nextDueDate)}</span> : null}
                   </p>
@@ -432,7 +432,7 @@ const DuesTab: React.FC<Props> = ({ reloadKey, onCollect }) => {
                     onClick={() =>
                       onCollect({
                         groupMemberId: due.groupMemberId,
-                        label: `${due.studentName} — ${due.groupName}`,
+                        label: `${due.studentName} - ${due.groupName}`,
                         remaining: Math.max(0, due.remaining),
                       })
                     }

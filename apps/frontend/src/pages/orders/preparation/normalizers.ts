@@ -134,7 +134,7 @@ export const normalizeSimpleOrder = (order: ApiOrderResponse): SimpleOrder => {
     turboShipmentId: String(order.turboShipmentId || "") || null,
     turboShipmentStatus: String(order.turboShipmentStatus || "") || null,
     shipments: Array.isArray(order.shipments) ? order.shipments.map(normalizeShipment) : [],
-    // «استبدال» كنوع عمل — الباك بيرجّع workType/requestType، والـ metadata fallback
+    // «استبدال» كنوع عمل - الباك بيرجّع workType/requestType، والـ metadata fallback
     // للنصوص القديمة (task 69cc5d36)
     originalOrderId: order.originalOrderId || toOptionalString(metadata.originalOrderId),
     originalOrderNumber:

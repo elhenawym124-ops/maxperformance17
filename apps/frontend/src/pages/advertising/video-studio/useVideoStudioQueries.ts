@@ -1,4 +1,4 @@
-// AI Video Studio — react-query hooks (namespaced keys + 5s polling for active jobs)
+// AI Video Studio - react-query hooks (namespaced keys + 5s polling for active jobs)
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { videoStudioApi, getApiErrorMessage } from "./videoStudioApi";
@@ -174,7 +174,7 @@ export function useStoryMutations() {
   const render = useMutation({
     mutationFn: (id: string) => videoStudioApi.renderStory(id),
     onSuccess: () => {
-      toast.success("بدأ تنفيذ القصة — المشاهد هتترندر بالتتابع");
+      toast.success("بدأ تنفيذ القصة - المشاهد هتترندر بالتتابع");
       invalidate();
     },
     onError: (e) => toast.error(getApiErrorMessage(e, "فشل بدء القصة")),
@@ -199,7 +199,7 @@ export function useByokMutations() {
   const save = useMutation({
     mutationFn: videoStudioApi.saveByok,
     onSuccess: () => {
-      toast.success("تم حفظ المفتاح — الاستخدام الآن على حسابك لدى Higgsfield");
+      toast.success("تم حفظ المفتاح - الاستخدام الآن على حسابك لدى Higgsfield");
       invalidate();
     },
     onError: (e) => toast.error(getApiErrorMessage(e, "فشل حفظ المفتاح")),

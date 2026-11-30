@@ -267,7 +267,7 @@ const DailyClosingTab: React.FC<Props> = ({ reloadKey, onChanged }) => {
                 </div>
                 <div className="flex items-center gap-4 font-mono tabular-nums">
                   <span className="text-muted-foreground">{isEn ? "Expected" : "متوقع"}: {money(shift.expected)}</span>
-                  <span>{isEn ? "Actual" : "فعلي"}: {shift.actual === null ? "—" : money(shift.actual)}</span>
+                  <span>{isEn ? "Actual" : "فعلي"}: {shift.actual === null ? "…" : money(shift.actual)}</span>
                   {shift.difference !== null && shift.difference !== undefined ? (
                     <span className={Math.abs(shift.difference) < 0.01 ? "text-success" : "text-destructive"}>
                       {money(shift.difference)}
@@ -306,7 +306,7 @@ const DailyClosingTab: React.FC<Props> = ({ reloadKey, onChanged }) => {
                     <StatusPill tone="warning">{isEn ? "Reopened" : "أُعيد فتحه"}</StatusPill>
                   )}
                   <p className="text-muted-foreground">
-                    {row.closedByName || "—"} · <span dir="ltr">{formatDateTime(row.closedAt)}</span>
+                    {row.closedByName || "…"} · <span dir="ltr">{formatDateTime(row.closedAt)}</span>
                   </p>
                 </div>
                 <div className="flex items-center gap-4 font-mono tabular-nums">

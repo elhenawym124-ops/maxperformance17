@@ -53,7 +53,7 @@ export const DeliveryRunReassignModal: React.FC<DeliveryRunReassignModalProps> =
               .filter((c) => c.id !== selectedRun?.courierId)
               .map((c) => (
                 <option key={c.id} value={c.id}>
-                  {c.name} — {c.status === 'AVAILABLE' ? 'متاح' : 'في مأمورية'}
+                  {c.name} - {c.status === 'AVAILABLE' ? 'متاح' : 'في مأمورية'}
                 </option>
               ))}
           </select>

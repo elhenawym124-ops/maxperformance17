@@ -149,12 +149,12 @@ export const MyDashboardActivityTabsAndFooter: React.FC<
                           className={[
                             "h-5 w-5",
                             item.color === "green"
-                              ? "text-green-600 dark:text-success"
+                              ? "text-success dark:text-success"
                               : item.color === "yellow"
-                                ? "text-yellow-600 dark:text-warning"
+                                ? "text-warning dark:text-warning"
                                 : item.color === "blue"
-                                  ? "text-blue-600 dark:text-primary"
-                                  : "text-purple-600 dark:text-primary",
+                                  ? "text-info dark:text-primary"
+                                  : "text-primary dark:text-primary",
                           ].join(" ")}
                         />
                       </div>
@@ -215,10 +215,10 @@ export const MyDashboardActivityTabsAndFooter: React.FC<
                     permissions.length === 0 &&
                     rewards.length === 0 && (
                       <div className="text-center py-12">
-                        <div className="bg-gray-50 dark:bg-muted h-16 w-16 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <div className="bg-muted/30 dark:bg-muted h-16 w-16 rounded-full flex items-center justify-center mx-auto mb-4">
                           <Users className="h-8 w-8 text-muted-foreground" />
                         </div>
-                        <p className="text-gray-400 font-medium">
+                        <p className="text-muted-foreground font-medium">
                           {t("employee.dashboard.noRecentActivity")}
                         </p>
                       </div>
@@ -333,8 +333,8 @@ export const MyDashboardActivityTabsAndFooter: React.FC<
                           variant="outline"
                           className={
                             l.status === "APPROVED"
-                              ? "text-green-600 border-success"
-                              : "text-yellow-600 border-warning"
+                              ? "text-success border-success"
+                              : "text-warning border-warning"
                           }
                         >
                           {l.status === "APPROVED"

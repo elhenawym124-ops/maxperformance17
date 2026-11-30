@@ -56,7 +56,7 @@ export const DeviceAndTimingSection: React.FC<DeviceAndTimingSectionProps> = ({
             .map(d => (
               <option key={d.id} value={d.id}>
                 {d.name}
-                {d.room ? ` — ${d.room}` : ''}
+                {d.room ? ` - ${d.room}` : ''}
               </option>
             ))}
         </select>
@@ -77,7 +77,7 @@ export const DeviceAndTimingSection: React.FC<DeviceAndTimingSectionProps> = ({
               <Zap className="w-3 h-3" />{' '}
               {t('radiology.schedule.deviceConflict', {
                 name: clash.patientName,
-                time: clash.appointmentTime || '—',
+                time: clash.appointmentTime || '…',
               })}
             </p>
           ) : null;

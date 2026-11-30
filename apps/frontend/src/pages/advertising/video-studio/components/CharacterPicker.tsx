@@ -22,7 +22,7 @@ export const CharacterPicker: React.FC<CharacterPickerProps> = ({
   if (characters.length === 0) {
     return (
       <p className="rounded-md border border-dashed border-border px-3 py-2 text-xs text-muted-foreground">
-        مفيش شخصيات بعد — أنشئ شخصية من تابة «شخصيات» لتثبيتها عبر المشاهد
+        مفيش شخصيات بعد - أنشئ شخصية من تابة «شخصيات» لتثبيتها عبر المشاهد
       </p>
     );
   }
@@ -64,7 +64,7 @@ export const CharacterPicker: React.FC<CharacterPickerProps> = ({
             {!hasRefs && (
               <span
                 className="text-[10px] text-warning dark:text-warning"
-                title="الشخصية بدون مراجع بعد — ولّد الشيت أولًا"
+                title="الشخصية بدون مراجع بعد - ولّد الشيت أولًا"
               >
                 بلا مراجع
               </span>

@@ -31,7 +31,7 @@ export const OvertimeReportTab: React.FC = () => {
                 <XAxis dataKey="name" />
                 <YAxis />
                 <Tooltip />
-                <Bar dataKey="hours" fill="#f59e0b" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="hours" fill="var(--color-warning)" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>

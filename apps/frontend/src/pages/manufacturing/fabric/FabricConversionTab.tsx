@@ -242,7 +242,7 @@ export const FabricConversionTab: React.FC<FabricConversionTabProps> = ({
             <div className="p-3 rounded-lg bg-muted/30 border border-border/60">
               <span className="text-[11px] text-muted-foreground block mb-1">الوزن النظري المحسوب</span>
               <div className="text-base sm:text-lg font-bold font-mono tabular-nums text-success">
-                {result.display?.computedWeight ?? result.computedWeight ?? '—'} <span className="text-xs font-normal text-muted-foreground">كجم</span>
+                {result.display?.computedWeight ?? result.computedWeight ?? '…'} <span className="text-xs font-normal text-muted-foreground">كجم</span>
               </div>
               <span className="text-[10px] text-muted-foreground">الطول × العرض × GSM ÷ 1000</span>
             </div>
@@ -251,7 +251,7 @@ export const FabricConversionTab: React.FC<FabricConversionTabProps> = ({
             <div className="p-3 rounded-lg bg-muted/30 border border-border/60">
               <span className="text-[11px] text-muted-foreground block mb-1">الطول النظري المحسوب</span>
               <div className="text-base sm:text-lg font-bold font-mono tabular-nums text-primary">
-                {result.display?.computedLength ?? result.computedLength ?? '—'} <span className="text-xs font-normal text-muted-foreground">متر</span>
+                {result.display?.computedLength ?? result.computedLength ?? '…'} <span className="text-xs font-normal text-muted-foreground">متر</span>
               </div>
               <span className="text-[10px] text-muted-foreground">الوزن × 1000 ÷ (GSM × العرض)</span>
             </div>
@@ -276,7 +276,7 @@ export const FabricConversionTab: React.FC<FabricConversionTabProps> = ({
                     <span className="text-xs font-normal text-muted-foreground">كجم</span>
                   </>
                 ) : (
-                  '—'
+                  '…'
                 )}
               </div>
               <span className="text-[10px] text-muted-foreground">الوزن الفعلي − الوزن النظري</span>

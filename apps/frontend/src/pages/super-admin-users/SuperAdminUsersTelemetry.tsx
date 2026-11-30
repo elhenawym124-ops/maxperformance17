@@ -33,7 +33,7 @@ export const SuperAdminUsersTelemetry: React.FC<SuperAdminUsersTelemetryProps> =
           <span className="size-1.5 rounded-full bg-emerald-500" />
         </div>
         <div className="mt-2">
-          <span className="text-xl font-bold font-mono tabular-nums tracking-tight text-emerald-600 dark:text-emerald-400">
+          <span className="text-xl font-bold font-mono tabular-nums tracking-tight text-success dark:text-emerald-400">
             {activeCount}
           </span>
         </div>

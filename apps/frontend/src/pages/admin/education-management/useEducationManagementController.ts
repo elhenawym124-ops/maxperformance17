@@ -278,7 +278,7 @@ export function useEducationManagementController() {
         .finally(() => setLoading(false));
     } else if (activeTab === "sessions") {
       setLoading(true);
-      // مودال «إضافة حصة» بيعتمد على قائمة التسجيلات — من غير تحميلها هنا
+      // مودال «إضافة حصة» بيعتمد على قائمة التسجيلات - من غير تحميلها هنا
       // كانت القائمة بتفضل فاضية على طول (السبب الحقيقي للمشكلة).
       Promise.all([fetchSessions(), fetchEnrollments(), fetchTeachers()])
         .catch((e: any) => setError(e.message || "فشل تحميل البيانات"))
@@ -300,7 +300,7 @@ export function useEducationManagementController() {
   };
 
   // CRUD helpers
-  // 502/504 بيرجعوا HTML مش JSON — من غير الهاندلينج ده الواجهة كانت بتفشل بصمت
+  // 502/504 بيرجعوا HTML مش JSON - من غير الهاندلينج ده الواجهة كانت بتفشل بصمت
   // (المستخدم يشوف الشاشة قفلت من غير أي رسالة، أو "فشل الحفظ" من غير سبب).
   const readJsonSafe = async (res: Response): Promise<any> => {
     const text = await res.text();
@@ -317,10 +317,10 @@ export function useEducationManagementController() {
       return body.error;
     }
     if (res.status === 502 || res.status === 503 || res.status === 504) {
-      return "السيرفر بيرجّع خطأ مؤقت (502) — استنى لحظة وجرّب تاني";
+      return "السيرفر بيرجّع خطأ مؤقت (502) - استنى لحظة وجرّب تاني";
     }
     if (res.status === 401 || res.status === 403) {
-      return "الجلسة انتهت أو مفيش صلاحية — اعمل تحديث للصفحة وادخل تاني";
+      return "الجلسة انتهت أو مفيش صلاحية - اعمل تحديث للصفحة وادخل تاني";
     }
     if (res.status === 409) return "البيانات مكررة";
     return `${fallback} (كود ${res.status})`;

@@ -71,7 +71,7 @@ export const CustomerActivityTab: React.FC<CustomerActivityTabProps> = ({
             {act.content && (
               <p className="mt-1 text-xs sm:text-sm text-foreground dark:text-muted-foreground">
                 {act.content}
-                {act.author ? ` — ${act.author}` : ""}
+                {act.author ? ` - ${act.author}` : ""}
               </p>
             )}
           </li>

@@ -26,14 +26,14 @@ export const CafeCheckoutView: React.FC<CafeCheckoutViewProps> = ({
 }) => {
   return (
     <div
-      className="min-h-screen bg-[#FCFBF8] text-gray-800 flex flex-col font-sans"
+      className="min-h-screen bg-[#FCFBF8] text-foreground flex flex-col font-sans"
       style={{ fontFamily: "'Inter', sans-serif" }}
     >
       {/* Minimal Sticky Navbar for Checkout */}
-      <nav className="bg-white border-b border-gray-100 py-6 sticky top-0 z-50 shadow-xs">
+      <nav className="bg-white border-b border-border/60 py-6 sticky top-0 z-50 shadow-xs">
         <div className="container mx-auto px-6 flex items-center justify-between">
           <div
-            className="flex items-center gap-4 cursor-pointer text-gray-500 hover:text-gray-900 transition-colors"
+            className="flex items-center gap-4 cursor-pointer text-muted-foreground hover:text-foreground transition-colors"
             onClick={onReturnToStore}
             role="button"
             aria-label="Return to Store"
@@ -71,12 +71,12 @@ export const CafeCheckoutView: React.FC<CafeCheckoutViewProps> = ({
           <div className="lg:w-3/5 space-y-12 animate-in slide-in-from-left duration-500">
             <div>
               <h1
-                className="text-4xl md:text-5xl text-gray-900 mb-2"
+                className="text-4xl md:text-5xl text-foreground mb-2"
                 style={{ fontFamily: "'Playfair Display', serif" }}
               >
                 Secure Checkout
               </h1>
-              <p className="text-gray-500 text-sm">
+              <p className="text-muted-foreground text-sm">
                 Please finalize your details to get your daily brew.
               </p>
             </div>
@@ -84,39 +84,39 @@ export const CafeCheckoutView: React.FC<CafeCheckoutViewProps> = ({
             {/* Contact Info */}
             <div className="bg-white p-8 rounded-3xl shadow-xs border border-gray-50">
               <h3
-                className="text-xl font-bold mb-6 text-gray-800 border-b border-gray-100 pb-4"
+                className="text-xl font-bold mb-6 text-foreground border-b border-border/60 pb-4"
                 style={{ fontFamily: "'Playfair Display', serif" }}
               >
                 1. Contact Information
               </h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
-                  <label className="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">
+                  <label className="block text-xs font-bold text-muted-foreground uppercase tracking-widest mb-2">
                     First Name
                   </label>
                   <input
                     type="text"
-                    className="w-full bg-gray-50 focus:bg-white border border-gray-200 focus:border-[#947771] focus:ring-4 focus:ring-[#947771]/10 rounded-xl px-4 py-3 outline-hidden transition-all"
+                    className="w-full bg-muted/30 focus:bg-white border border-border/70 focus:border-[#947771] focus:ring-4 focus:ring-[#947771]/10 rounded-xl px-4 py-3 outline-hidden transition-all"
                     placeholder="John"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">
+                  <label className="block text-xs font-bold text-muted-foreground uppercase tracking-widest mb-2">
                     Last Name
                   </label>
                   <input
                     type="text"
-                    className="w-full bg-gray-50 focus:bg-white border border-gray-200 focus:border-[#947771] focus:ring-4 focus:ring-[#947771]/10 rounded-xl px-4 py-3 outline-hidden transition-all"
+                    className="w-full bg-muted/30 focus:bg-white border border-border/70 focus:border-[#947771] focus:ring-4 focus:ring-[#947771]/10 rounded-xl px-4 py-3 outline-hidden transition-all"
                     placeholder="Doe"
                   />
                 </div>
                 <div className="md:col-span-2">
-                  <label className="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">
+                  <label className="block text-xs font-bold text-muted-foreground uppercase tracking-widest mb-2">
                     Email Address
                   </label>
                   <input
                     type="email"
-                    className="w-full bg-gray-50 focus:bg-white border border-gray-200 focus:border-[#947771] focus:ring-4 focus:ring-[#947771]/10 rounded-xl px-4 py-3 outline-hidden transition-all"
+                    className="w-full bg-muted/30 focus:bg-white border border-border/70 focus:border-[#947771] focus:ring-4 focus:ring-[#947771]/10 rounded-xl px-4 py-3 outline-hidden transition-all"
                     placeholder="hello@example.com"
                   />
                 </div>
@@ -126,40 +126,40 @@ export const CafeCheckoutView: React.FC<CafeCheckoutViewProps> = ({
             {/* Delivery Info */}
             <div className="bg-white p-8 rounded-3xl shadow-xs border border-gray-50">
               <h3
-                className="text-xl font-bold mb-6 text-gray-800 border-b border-gray-100 pb-4"
+                className="text-xl font-bold mb-6 text-foreground border-b border-border/60 pb-4"
                 style={{ fontFamily: "'Playfair Display', serif" }}
               >
                 2. Delivery Address
               </h3>
               <div className="space-y-6">
                 <div>
-                  <label className="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">
+                  <label className="block text-xs font-bold text-muted-foreground uppercase tracking-widest mb-2">
                     Street Address
                   </label>
                   <input
                     type="text"
-                    className="w-full bg-gray-50 focus:bg-white border border-gray-200 focus:border-[#947771] focus:ring-4 focus:ring-[#947771]/10 rounded-xl px-4 py-3 outline-hidden transition-all"
+                    className="w-full bg-muted/30 focus:bg-white border border-border/70 focus:border-[#947771] focus:ring-4 focus:ring-[#947771]/10 rounded-xl px-4 py-3 outline-hidden transition-all"
                     placeholder="123 Coffee Lane"
                   />
                 </div>
                 <div className="grid grid-cols-2 gap-6">
                   <div>
-                    <label className="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">
+                    <label className="block text-xs font-bold text-muted-foreground uppercase tracking-widest mb-2">
                       City
                     </label>
                     <input
                       type="text"
-                      className="w-full bg-gray-50 focus:bg-white border border-gray-200 focus:border-[#947771] focus:ring-4 focus:ring-[#947771]/10 rounded-xl px-4 py-3 outline-hidden transition-all"
+                      className="w-full bg-muted/30 focus:bg-white border border-border/70 focus:border-[#947771] focus:ring-4 focus:ring-[#947771]/10 rounded-xl px-4 py-3 outline-hidden transition-all"
                       placeholder="Cairo"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">
+                    <label className="block text-xs font-bold text-muted-foreground uppercase tracking-widest mb-2">
                       Phone Number
                     </label>
                     <input
                       type="tel"
-                      className="w-full bg-gray-50 focus:bg-white border border-gray-200 focus:border-[#947771] focus:ring-4 focus:ring-[#947771]/10 rounded-xl px-4 py-3 outline-hidden transition-all"
+                      className="w-full bg-muted/30 focus:bg-white border border-border/70 focus:border-[#947771] focus:ring-4 focus:ring-[#947771]/10 rounded-xl px-4 py-3 outline-hidden transition-all"
                       placeholder="+20 100 000 0000"
                     />
                   </div>
@@ -170,7 +170,7 @@ export const CafeCheckoutView: React.FC<CafeCheckoutViewProps> = ({
             {/* Payment Method */}
             <div className="bg-white p-8 rounded-3xl shadow-xs border border-gray-50">
               <h3
-                className="text-xl font-bold mb-6 text-gray-800 border-b border-gray-100 pb-4"
+                className="text-xl font-bold mb-6 text-foreground border-b border-border/60 pb-4"
                 style={{ fontFamily: "'Playfair Display', serif" }}
               >
                 3. Payment Method
@@ -180,10 +180,10 @@ export const CafeCheckoutView: React.FC<CafeCheckoutViewProps> = ({
                   <input
                     type="radio"
                     name="payment"
-                    className="w-5 h-5 text-[#947771] focus:ring-[#947771] border-gray-300"
+                    className="w-5 h-5 text-[#947771] focus:ring-[#947771] border-border"
                     defaultChecked
                   />
-                  <span className="ml-4 font-semibold text-gray-800">
+                  <span className="ml-4 font-semibold text-foreground">
                     Credit or Debit Card
                   </span>
                   <div className="ml-auto flex gap-2">
@@ -195,13 +195,13 @@ export const CafeCheckoutView: React.FC<CafeCheckoutViewProps> = ({
                     </div>
                   </div>
                 </label>
-                <label className="flex items-center p-4 border border-gray-200 hover:border-gray-300 rounded-2xl cursor-pointer transition-colors opacity-70 hover:opacity-100">
+                <label className="flex items-center p-4 border border-border/70 hover:border-border rounded-2xl cursor-pointer transition-colors opacity-70 hover:opacity-100">
                   <input
                     type="radio"
                     name="payment"
-                    className="w-5 h-5 text-[#947771] focus:ring-[#947771] border-gray-300"
+                    className="w-5 h-5 text-[#947771] focus:ring-[#947771] border-border"
                   />
-                  <span className="ml-4 font-semibold text-gray-800">
+                  <span className="ml-4 font-semibold text-foreground">
                     Cash on Delivery (COD)
                   </span>
                 </label>
@@ -213,7 +213,7 @@ export const CafeCheckoutView: React.FC<CafeCheckoutViewProps> = ({
           <div className="lg:w-2/5 animate-in slide-in-from-right duration-500">
             <div className="bg-white p-8 rounded-[32px] shadow-xl border border-gray-50 sticky top-32">
               <h3
-                className="text-2xl font-bold mb-8 text-gray-900"
+                className="text-2xl font-bold mb-8 text-foreground"
                 style={{ fontFamily: "'Playfair Display', serif" }}
               >
                 Order Summary
@@ -227,52 +227,52 @@ export const CafeCheckoutView: React.FC<CafeCheckoutViewProps> = ({
                         <img
                           src={item.img}
                           alt={item.title}
-                          className="w-14 h-14 rounded-xl object-cover border border-gray-100"
+                          className="w-14 h-14 rounded-xl object-cover border border-border/60"
                         />
-                        <span className="absolute -top-2 -right-2 bg-gray-500 text-white w-5 h-5 flex items-center justify-center rounded-full text-[10px] font-bold">
+                        <span className="absolute -top-2 -right-2 bg-muted/300 text-white w-5 h-5 flex items-center justify-center rounded-full text-[10px] font-bold">
                           {item.quantity}
                         </span>
                       </div>
                       <div>
-                        <h5 className="font-bold text-gray-800 text-sm">
+                        <h5 className="font-bold text-foreground text-sm">
                           {item.title}
                         </h5>
                         {item.options && (
-                          <p className="text-[10px] text-gray-400 uppercase">
+                          <p className="text-[10px] text-muted-foreground uppercase">
                             {item.options}
                           </p>
                         )}
                       </div>
                     </div>
-                    <span className="font-semibold text-gray-800 font-mono tabular-nums">
+                    <span className="font-semibold text-foreground font-mono tabular-nums">
                       ${(item.price * item.quantity).toFixed(2)}
                     </span>
                   </div>
                 ))}
               </div>
 
-              <div className="space-y-3 text-sm text-gray-500 border-t border-gray-100 pt-6 mb-6">
+              <div className="space-y-3 text-sm text-muted-foreground border-t border-border/60 pt-6 mb-6">
                 <div className="flex justify-between">
                   <span>Subtotal</span>
-                  <span className="text-gray-800 font-medium font-mono tabular-nums">
+                  <span className="text-foreground font-medium font-mono tabular-nums">
                     ${subTotal.toFixed(2)}
                   </span>
                 </div>
                 <div className="flex justify-between">
                   <span>Shipping</span>
-                  <span className="text-gray-800 font-medium font-mono tabular-nums">
+                  <span className="text-foreground font-medium font-mono tabular-nums">
                     ${shippingFee.toFixed(2)}
                   </span>
                 </div>
                 <div className="flex justify-between">
                   <span>Estimated Taxes (14%)</span>
-                  <span className="text-gray-800 font-medium font-mono tabular-nums">
+                  <span className="text-foreground font-medium font-mono tabular-nums">
                     ${taxAmount.toFixed(2)}
                   </span>
                 </div>
               </div>
 
-              <div className="flex justify-between items-center text-xl font-bold text-gray-900 border-t border-gray-900 pt-6 mb-10">
+              <div className="flex justify-between items-center text-xl font-bold text-foreground border-t border-gray-900 pt-6 mb-10">
                 <span>Total</span>
                 <span className="font-mono tabular-nums">
                   ${grandTotal.toFixed(2)}
@@ -286,7 +286,7 @@ export const CafeCheckoutView: React.FC<CafeCheckoutViewProps> = ({
               >
                 Place Full Order
               </button>
-              <p className="text-center text-[11px] text-gray-400 mt-4 flex items-center justify-center gap-1">
+              <p className="text-center text-[11px] text-muted-foreground mt-4 flex items-center justify-center gap-1">
                 <svg
                   className="w-3 h-3"
                   fill="none"
@@ -317,7 +317,7 @@ export const CafeCheckoutView: React.FC<CafeCheckoutViewProps> = ({
           <div className="relative bg-white rounded-[40px] p-12 max-w-md w-full text-center shadow-2xl animate-in zoom-in-50 duration-500 transform">
             <div className="w-24 h-24 bg-green-50 rounded-full flex items-center justify-center mx-auto mb-6 shadow-inner ring-8 ring-green-50/50">
               <svg
-                className="w-12 h-12 text-green-500"
+                className="w-12 h-12 text-success"
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24"
@@ -331,13 +331,13 @@ export const CafeCheckoutView: React.FC<CafeCheckoutViewProps> = ({
               </svg>
             </div>
             <h3
-              className="text-4xl text-gray-900 mb-4"
+              className="text-4xl text-foreground mb-4"
               style={{ fontFamily: "'Playfair Display', serif" }}
             >
               Thank You!
             </h3>
-            <p className="text-gray-500 text-sm mb-10 leading-relaxed font-medium">
-              Your order <strong className="text-gray-900">#MAX-8842</strong> has
+            <p className="text-muted-foreground text-sm mb-10 leading-relaxed font-medium">
+              Your order <strong className="text-foreground">#MAX-8842</strong> has
               been placed successfully. We'll send an email confirmation shortly!
             </p>
             <button

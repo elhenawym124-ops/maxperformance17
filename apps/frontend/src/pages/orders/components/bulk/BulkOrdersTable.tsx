@@ -186,7 +186,7 @@ export const BulkOrdersTable: React.FC<BulkOrdersTableProps> = ({
                     </div>
                   </td>
                   <td className="px-3.5 py-3 text-muted-foreground">
-                    {item.createdByName || "—"}
+                    {item.createdByName || "…"}
                   </td>
                   <td className="px-3.5 py-3 text-muted-foreground whitespace-nowrap font-mono tabular-nums">
                     {new Date(item.createdAt).toLocaleDateString(isRtl ? "ar-EG" : "en-US", {

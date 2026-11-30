@@ -104,7 +104,7 @@ const PatientHistoryPage: React.FC = () => {
               MEDICAL HISTORY
             </span>
             <span className="flex items-center gap-1.5 font-mono text-xs text-muted-foreground">
-              <ShieldCheck className="h-3.5 w-3.5 text-emerald-500" />
+              <ShieldCheck className="h-3.5 w-3.5 text-success" />
               سجل سري ومحمي
             </span>
           </div>
@@ -144,9 +144,9 @@ const PatientHistoryPage: React.FC = () => {
         <div className="rounded-2xl border border-border/70 bg-card p-4 shadow-xs">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-muted-foreground">الروشتات الموثقة</span>
-            <Pill className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+            <Pill className="h-4 w-4 text-success dark:text-emerald-400" />
           </div>
-          <div className="mt-2 font-mono text-2xl font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
+          <div className="mt-2 font-mono text-2xl font-bold tabular-nums text-success dark:text-emerald-400">
             {visits.filter((v) => v.prescription).length} وصفة
           </div>
           <div className="mt-1 font-mono text-[11px] text-muted-foreground">أدوية معتمدة</div>
@@ -155,7 +155,7 @@ const PatientHistoryPage: React.FC = () => {
         <div className="rounded-2xl border border-border/70 bg-card p-4 shadow-xs">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-muted-foreground">حالة السجل الطبي</span>
-            <CheckCircle2 className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+            <CheckCircle2 className="h-4 w-4 text-info dark:text-info" />
           </div>
           <div className="mt-2 flex items-center gap-2 text-xs font-semibold text-foreground">
             <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
@@ -248,7 +248,7 @@ const PatientHistoryPage: React.FC = () => {
                   {v.treatmentPlan && (
                     <div className="space-y-1.5 rounded-xl border border-border/60 bg-muted/20 p-3.5">
                       <div className="flex items-center gap-1.5 font-semibold text-foreground">
-                        <ShieldCheck className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+                        <ShieldCheck className="h-3.5 w-3.5 text-success dark:text-emerald-400" />
                         <span>خطة العلاج والإرشادات</span>
                       </div>
                       <p className="leading-relaxed text-muted-foreground">
@@ -260,7 +260,7 @@ const PatientHistoryPage: React.FC = () => {
                   {v.prescription && (
                     <div className="space-y-1.5 rounded-xl border border-border/60 bg-muted/20 p-3.5">
                       <div className="flex items-center gap-1.5 font-semibold text-foreground">
-                        <Pill className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400" />
+                        <Pill className="h-3.5 w-3.5 text-info dark:text-info" />
                         <span>الوصفة الدوائية (الروشتة)</span>
                       </div>
                       <p className="font-mono leading-relaxed text-muted-foreground">

@@ -82,7 +82,7 @@ const CustomerDetails: React.FC = () => {
         walletBalance={ctrl.walletBalance}
       />
 
-      {/* Tabs — سطح واحد: شريط التابات بفاصل سفلي والمحتوى مباشرة تحته (بدون بوكس محيط) */}
+      {/* Tabs - سطح واحد: شريط التابات بفاصل سفلي والمحتوى مباشرة تحته (بدون بوكس محيط) */}
       <div>
         <CustomerDetailsTabsNav
           activeTab={ctrl.activeTab}

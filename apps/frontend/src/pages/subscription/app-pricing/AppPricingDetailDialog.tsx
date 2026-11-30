@@ -33,7 +33,7 @@ export const AppPricingDetailDialog: React.FC<{ c: AppPricingController }> = ({ 
       >
         <DialogContent className="max-w-2xl font-cairo">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-slate-800 dark:text-slate-100">
+            <DialogTitle className="flex items-center gap-2 text-foreground dark:text-slate-100">
               <div className="w-8 h-8 rounded-lg bg-indigo-50 dark:bg-indigo-950/50 flex items-center justify-center text-info">
                 <Layers size={16} />
               </div>
@@ -67,7 +67,7 @@ export const AppPricingDetailDialog: React.FC<{ c: AppPricingController }> = ({ 
                     <p className="text-xs text-muted-foreground font-semibold uppercase tracking-wide">
                       {t("subscription.monthlyPrice", "السعر الشهري")}
                     </p>
-                    <p className="text-lg font-black font-mono tabular-nums text-slate-800 dark:text-slate-100">
+                    <p className="text-lg font-black font-mono tabular-nums text-foreground dark:text-slate-100">
                       {detailApp.monthlyPrice || 0}{" "}
                       <span className="text-xs font-normal text-muted-foreground font-cairo">
                         {t("subscription.egpPerMonth")}
@@ -78,7 +78,7 @@ export const AppPricingDetailDialog: React.FC<{ c: AppPricingController }> = ({ 
                     <p className="text-xs text-muted-foreground font-semibold uppercase tracking-wide">
                       {t("subscription.yearlyPrice", "السعر السنوي")}
                     </p>
-                    <p className="text-lg font-black font-mono tabular-nums text-slate-800 dark:text-slate-100">
+                    <p className="text-lg font-black font-mono tabular-nums text-foreground dark:text-slate-100">
                       {detailApp.yearlyPrice || 0}{" "}
                       <span className="text-xs font-normal text-muted-foreground font-cairo">
                         {t("subscription.egpPerYear")}
@@ -93,7 +93,7 @@ export const AppPricingDetailDialog: React.FC<{ c: AppPricingController }> = ({ 
                   <p className="text-xs text-muted-foreground font-semibold uppercase tracking-wide">
                     {t("subscription.usagePricing", "سعر الاستخدام")}
                   </p>
-                  <p className="text-lg font-black font-mono tabular-nums text-slate-800 dark:text-slate-100">
+                  <p className="text-lg font-black font-mono tabular-nums text-foreground dark:text-slate-100">
                     {detailApp.unitPrice || 0}{" "}
                     <span className="text-xs font-normal text-muted-foreground font-cairo">
                       {t("subscription.egp")} / {detailApp.unitName}
@@ -173,7 +173,7 @@ export const AppPricingDetailDialog: React.FC<{ c: AppPricingController }> = ({ 
       >
         <DialogContent className="max-w-md font-cairo">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-red-600">
+            <DialogTitle className="flex items-center gap-2 text-destructive">
               <AlertTriangle size={20} />
               {t("subscription.confirmDeleteTitle", "Confirm Delete")}
             </DialogTitle>

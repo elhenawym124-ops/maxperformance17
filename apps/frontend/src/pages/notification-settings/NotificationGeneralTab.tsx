@@ -37,17 +37,17 @@ export const NotificationGeneralTab: React.FC<NotificationGeneralTabProps> = ({
   return (
     <div className="space-y-6">
       <div className="rounded-2xl bg-white p-6 shadow-2xs border border-border/60 dark:bg-gray-800">
-        <h2 className="mb-4 text-lg font-semibold text-gray-900 dark:text-white">
+        <h2 className="mb-4 text-lg font-semibold text-foreground dark:text-white">
           الإعدادات العامة
         </h2>
 
         <div className="space-y-4">
           <div className="flex items-center justify-between gap-4">
             <div>
-              <h3 className="text-sm font-medium text-gray-900 dark:text-white">
+              <h3 className="text-sm font-medium text-foreground dark:text-white">
                 تفعيل الإشعارات
               </h3>
-              <p className="text-sm text-gray-500 dark:text-gray-400">
+              <p className="text-sm text-muted-foreground dark:text-muted-foreground">
                 إيقاف أو تشغيل كل الإشعارات دفعة واحدة.
               </p>
             </div>
@@ -58,13 +58,13 @@ export const NotificationGeneralTab: React.FC<NotificationGeneralTabProps> = ({
             />
           </div>
 
-          <div className="border-t border-gray-100 pt-4 dark:border-gray-700">
+          <div className="border-t border-border/60 pt-4 dark:border-gray-700">
             <div className="flex items-center justify-between gap-4">
               <div>
-                <h3 className="text-sm font-medium text-gray-900 dark:text-white">
+                <h3 className="text-sm font-medium text-foreground dark:text-white">
                   ساعات الهدوء
                 </h3>
-                <p className="text-sm text-gray-500 dark:text-gray-400">
+                <p className="text-sm text-muted-foreground dark:text-muted-foreground">
                   منع التنبيهات في أوقات معينة.
                 </p>
               </div>
@@ -80,7 +80,7 @@ export const NotificationGeneralTab: React.FC<NotificationGeneralTabProps> = ({
             {settings.quietHours.enabled ? (
               <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-3">
                 <div>
-                  <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                  <label className="mb-1 block text-sm font-medium text-foreground dark:text-gray-300">
                     من الساعة
                   </label>
                   <input
@@ -89,11 +89,11 @@ export const NotificationGeneralTab: React.FC<NotificationGeneralTabProps> = ({
                     onChange={(event) =>
                       updateSettings("quietHours.startTime", event.target.value)
                     }
-                    className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white font-mono tabular-nums"
+                    className="w-full rounded-lg border border-border bg-white px-3 py-2 text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white font-mono tabular-nums"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                  <label className="mb-1 block text-sm font-medium text-foreground dark:text-gray-300">
                     إلى الساعة
                   </label>
                   <input
@@ -102,11 +102,11 @@ export const NotificationGeneralTab: React.FC<NotificationGeneralTabProps> = ({
                     onChange={(event) =>
                       updateSettings("quietHours.endTime", event.target.value)
                     }
-                    className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white font-mono tabular-nums"
+                    className="w-full rounded-lg border border-border bg-white px-3 py-2 text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white font-mono tabular-nums"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                  <label className="mb-1 block text-sm font-medium text-foreground dark:text-gray-300">
                     المنطقة الزمنية
                   </label>
                   <input
@@ -115,7 +115,7 @@ export const NotificationGeneralTab: React.FC<NotificationGeneralTabProps> = ({
                     onChange={(event) =>
                       updateSettings("quietHours.timezone", event.target.value)
                     }
-                    className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white"
+                    className="w-full rounded-lg border border-border bg-white px-3 py-2 text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white"
                   />
                 </div>
               </div>
@@ -125,21 +125,21 @@ export const NotificationGeneralTab: React.FC<NotificationGeneralTabProps> = ({
       </div>
 
       <div className="rounded-2xl bg-white p-6 shadow-2xs border border-border/60 dark:bg-gray-800">
-        <h2 className="mb-4 text-lg font-semibold text-gray-900 dark:text-white">
+        <h2 className="mb-4 text-lg font-semibold text-foreground dark:text-white">
           قنوات الإشعارات
         </h2>
 
         <div className="space-y-4">
           {/* Push Notifications Card */}
-          <div className="rounded-2xl border border-gray-200 p-4 dark:border-gray-700">
+          <div className="rounded-2xl border border-border/70 p-4 dark:border-gray-700">
             <div className="flex items-start justify-between gap-4">
               <div className="flex items-start">
-                <DevicePhoneMobileIcon className="ml-3 h-6 w-6 text-blue-600" />
+                <DevicePhoneMobileIcon className="ml-3 h-6 w-6 text-info" />
                 <div>
-                  <h3 className="text-sm font-medium text-gray-900 dark:text-white">
+                  <h3 className="text-sm font-medium text-foreground dark:text-white">
                     الإشعارات المنبثقة
                   </h3>
-                  <p className="text-sm text-gray-500 dark:text-gray-400">
+                  <p className="text-sm text-muted-foreground dark:text-muted-foreground">
                     تنبيه سريع داخل الواجهة الحالية.
                   </p>
                 </div>
@@ -154,7 +154,7 @@ export const NotificationGeneralTab: React.FC<NotificationGeneralTabProps> = ({
             </div>
 
             {settings.channels.push.enabled ? (
-              <div className="mt-4 space-y-3 border-t border-gray-100 pt-4 dark:border-gray-700">
+              <div className="mt-4 space-y-3 border-t border-border/60 pt-4 dark:border-gray-700">
                 {[
                   {
                     label: "الصوت",
@@ -176,7 +176,7 @@ export const NotificationGeneralTab: React.FC<NotificationGeneralTabProps> = ({
                     key={option.path}
                     className="flex items-center justify-between gap-4"
                   >
-                    <span className="text-sm text-gray-700 dark:text-gray-300">
+                    <span className="text-sm text-foreground dark:text-gray-300">
                       {option.label}
                     </span>
                     <ToggleSwitch
@@ -193,13 +193,13 @@ export const NotificationGeneralTab: React.FC<NotificationGeneralTabProps> = ({
           </div>
 
           {/* Browser Notifications Card */}
-          <div className="rounded-2xl border border-gray-200 p-4 dark:border-gray-700">
+          <div className="rounded-2xl border border-border/70 p-4 dark:border-gray-700">
             <div className="flex items-start justify-between gap-4">
               <div className="flex items-start">
                 <ComputerDesktopIcon className="ml-3 h-6 w-6 text-indigo-600" />
                 <div className="space-y-2">
                   <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="text-sm font-medium text-gray-900 dark:text-white">
+                    <h3 className="text-sm font-medium text-foreground dark:text-white">
                       إشعار المتصفح
                     </h3>
                     <span
@@ -213,7 +213,7 @@ export const NotificationGeneralTab: React.FC<NotificationGeneralTabProps> = ({
                       {browserNotificationStatusLabel.label}
                     </span>
                   </div>
-                  <p className="text-sm text-gray-500 dark:text-gray-400">
+                  <p className="text-sm text-muted-foreground dark:text-muted-foreground">
                     تنبيهات فورية تظهر في نظام التشغيل عند ورود طلبات أو رسائل جديدة للمنشأة.
                   </p>
                 </div>
@@ -225,20 +225,20 @@ export const NotificationGeneralTab: React.FC<NotificationGeneralTabProps> = ({
               />
             </div>
 
-            <div className="mt-4 space-y-3 border-t border-gray-100 pt-4 dark:border-gray-700">
+            <div className="mt-4 space-y-3 border-t border-border/60 pt-4 dark:border-gray-700">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div
                   className={`flex items-start gap-2 text-sm ${
                     browserPermission === "denied"
-                      ? "text-red-600 dark:text-red-300"
-                      : "text-gray-600 dark:text-gray-300"
+                      ? "text-destructive dark:text-red-300"
+                      : "text-muted-foreground dark:text-gray-300"
                   }`}
                 >
                   <InformationCircleIcon
                     className={`mt-0.5 h-5 w-5 ${
                       browserPermission === "denied"
-                        ? "text-red-500"
-                        : "text-blue-500"
+                        ? "text-destructive"
+                        : "text-info"
                     }`}
                   />
                   <span>
@@ -250,7 +250,7 @@ export const NotificationGeneralTab: React.FC<NotificationGeneralTabProps> = ({
                   <button
                     type="button"
                     onClick={onRequestBrowserPermission}
-                    className="inline-flex items-center rounded-lg border border-blue-200 px-3 py-2 text-sm font-medium text-blue-700 transition hover:bg-blue-50"
+                    className="inline-flex items-center rounded-lg border border-blue-200 px-3 py-2 text-sm font-medium text-info transition hover:bg-blue-50"
                   >
                     {browserPermissionAction.label}
                   </button>
@@ -258,7 +258,7 @@ export const NotificationGeneralTab: React.FC<NotificationGeneralTabProps> = ({
               </div>
 
               <div className="flex items-center justify-between gap-4">
-                <span className="text-sm text-gray-700 dark:text-gray-300">
+                <span className="text-sm text-foreground dark:text-gray-300">
                   إبقاء الإشعار ظاهرًا حتى يتم إغلاقه
                 </span>
                 <ToggleSwitch
@@ -274,7 +274,7 @@ export const NotificationGeneralTab: React.FC<NotificationGeneralTabProps> = ({
               </div>
 
               <div className="flex items-center justify-between gap-4">
-                <span className="text-sm text-gray-700 dark:text-gray-300">
+                <span className="text-sm text-foreground dark:text-gray-300">
                   عرض معاينة مختصرة داخل التنبيه
                 </span>
                 <ToggleSwitch
@@ -286,12 +286,12 @@ export const NotificationGeneralTab: React.FC<NotificationGeneralTabProps> = ({
                 />
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed border-slate-200 bg-slate-50/80 p-3.5 dark:border-slate-700 dark:bg-slate-900/40">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed border-border/70 bg-muted/30/80 p-3.5 dark:border-slate-700 dark:bg-slate-900/40">
                 <div>
-                  <h4 className="text-xs font-semibold text-slate-900 dark:text-white">
+                  <h4 className="text-xs font-semibold text-foreground dark:text-white">
                     تجربة إشعار المتصفح
                   </h4>
-                  <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+                  <p className="mt-0.5 text-[11px] text-muted-foreground dark:text-muted-foreground">
                     اختبار فوري لظهور إشعار سطح المكتب والنظام على هذا الجهاز.
                   </p>
                 </div>
@@ -319,7 +319,7 @@ export const NotificationGeneralTab: React.FC<NotificationGeneralTabProps> = ({
                       });
                     }
                   }}
-                  className="inline-flex items-center rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200"
+                  className="inline-flex items-center rounded-lg border border-border bg-white px-3 py-1.5 text-xs font-medium text-foreground transition hover:bg-muted dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200"
                 >
                   <PlayIcon className="ml-1.5 h-3.5 w-3.5 text-primary" />
                   إرسال إشعار تجريبي الآن
@@ -329,15 +329,15 @@ export const NotificationGeneralTab: React.FC<NotificationGeneralTabProps> = ({
           </div>
 
           {/* Email Card */}
-          <div className="rounded-2xl border border-gray-200 p-4 dark:border-gray-700">
+          <div className="rounded-2xl border border-border/70 p-4 dark:border-gray-700">
             <div className="flex items-start justify-between gap-4">
               <div className="flex items-start">
-                <EnvelopeIcon className="ml-3 h-6 w-6 text-green-600" />
+                <EnvelopeIcon className="ml-3 h-6 w-6 text-success" />
                 <div>
-                  <h3 className="text-sm font-medium text-gray-900 dark:text-white">
+                  <h3 className="text-sm font-medium text-foreground dark:text-white">
                     البريد الإلكتروني
                   </h3>
-                  <p className="text-sm text-gray-500 dark:text-gray-400">
+                  <p className="text-sm text-muted-foreground dark:text-muted-foreground">
                     ملخصات أو تنبيهات فورية عبر البريد.
                   </p>
                 </div>
@@ -352,9 +352,9 @@ export const NotificationGeneralTab: React.FC<NotificationGeneralTabProps> = ({
             </div>
 
             {settings.channels.email.enabled ? (
-              <div className="mt-4 grid grid-cols-1 gap-4 border-t border-gray-100 pt-4 md:grid-cols-2 dark:border-gray-700">
+              <div className="mt-4 grid grid-cols-1 gap-4 border-t border-border/60 pt-4 md:grid-cols-2 dark:border-gray-700">
                 <div className="md:col-span-2">
-                  <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                  <label className="mb-1 block text-sm font-medium text-foreground dark:text-gray-300">
                     عنوان البريد الإلكتروني
                   </label>
                   <input
@@ -364,11 +364,11 @@ export const NotificationGeneralTab: React.FC<NotificationGeneralTabProps> = ({
                       updateSettings("channels.email.address", event.target.value)
                     }
                     placeholder="example@domain.com"
-                    className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white font-mono"
+                    className="w-full rounded-lg border border-border bg-white px-3 py-2 text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white font-mono"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                  <label className="mb-1 block text-sm font-medium text-foreground dark:text-gray-300">
                     تكرار الإرسال
                   </label>
                   <select
@@ -376,7 +376,7 @@ export const NotificationGeneralTab: React.FC<NotificationGeneralTabProps> = ({
                     onChange={(event) =>
                       updateSettings("channels.email.frequency", event.target.value)
                     }
-                    className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white"
+                    className="w-full rounded-lg border border-border bg-white px-3 py-2 text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white"
                   >
                     <option value="immediate">فوري</option>
                     <option value="hourly">كل ساعة</option>
@@ -384,7 +384,7 @@ export const NotificationGeneralTab: React.FC<NotificationGeneralTabProps> = ({
                   </select>
                 </div>
                 <div>
-                  <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                  <label className="mb-1 block text-sm font-medium text-foreground dark:text-gray-300">
                     تنسيق الرسالة
                   </label>
                   <select
@@ -392,7 +392,7 @@ export const NotificationGeneralTab: React.FC<NotificationGeneralTabProps> = ({
                     onChange={(event) =>
                       updateSettings("channels.email.format", event.target.value)
                     }
-                    className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white"
+                    className="w-full rounded-lg border border-border bg-white px-3 py-2 text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white"
                   >
                     <option value="html">HTML</option>
                     <option value="text">Text</option>
@@ -403,15 +403,15 @@ export const NotificationGeneralTab: React.FC<NotificationGeneralTabProps> = ({
           </div>
 
           {/* SMS Card */}
-          <div className="rounded-2xl border border-gray-200 p-4 dark:border-gray-700">
+          <div className="rounded-2xl border border-border/70 p-4 dark:border-gray-700">
             <div className="flex items-start justify-between gap-4">
               <div className="flex items-start">
-                <ChatBubbleLeftRightIcon className="ml-3 h-6 w-6 text-purple-600" />
+                <ChatBubbleLeftRightIcon className="ml-3 h-6 w-6 text-primary" />
                 <div>
-                  <h3 className="text-sm font-medium text-gray-900 dark:text-white">
+                  <h3 className="text-sm font-medium text-foreground dark:text-white">
                     الرسائل النصية
                   </h3>
-                  <p className="text-sm text-gray-500 dark:text-gray-400">
+                  <p className="text-sm text-muted-foreground dark:text-muted-foreground">
                     تنبيه مختصر على الجوال للحالات المهمة.
                   </p>
                 </div>
@@ -426,9 +426,9 @@ export const NotificationGeneralTab: React.FC<NotificationGeneralTabProps> = ({
             </div>
 
             {settings.channels.sms.enabled ? (
-              <div className="mt-4 grid grid-cols-1 gap-4 border-t border-gray-100 pt-4 md:grid-cols-2 dark:border-gray-700">
+              <div className="mt-4 grid grid-cols-1 gap-4 border-t border-border/60 pt-4 md:grid-cols-2 dark:border-gray-700">
                 <div className="md:col-span-2">
-                  <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                  <label className="mb-1 block text-sm font-medium text-foreground dark:text-gray-300">
                     رقم الهاتف
                   </label>
                   <input
@@ -441,11 +441,11 @@ export const NotificationGeneralTab: React.FC<NotificationGeneralTabProps> = ({
                       )
                     }
                     placeholder="+966501234567"
-                    className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white font-mono tabular-nums"
+                    className="w-full rounded-lg border border-border bg-white px-3 py-2 text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white font-mono tabular-nums"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                  <label className="mb-1 block text-sm font-medium text-foreground dark:text-gray-300">
                     تكرار الإرسال
                   </label>
                   <select
@@ -456,7 +456,7 @@ export const NotificationGeneralTab: React.FC<NotificationGeneralTabProps> = ({
                         event.target.value,
                       )
                     }
-                    className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white"
+                    className="w-full rounded-lg border border-border bg-white px-3 py-2 text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white"
                   >
                     <option value="immediate">فوري</option>
                     <option value="hourly">كل ساعة</option>
@@ -468,15 +468,15 @@ export const NotificationGeneralTab: React.FC<NotificationGeneralTabProps> = ({
           </div>
 
           {/* WhatsApp Card */}
-          <div className="rounded-2xl border border-gray-200 p-4 dark:border-gray-700">
+          <div className="rounded-2xl border border-border/70 p-4 dark:border-gray-700">
             <div className="flex items-start justify-between gap-4">
               <div className="flex items-start">
-                <ChatBubbleLeftRightIcon className="ml-3 h-6 w-6 text-emerald-600" />
+                <ChatBubbleLeftRightIcon className="ml-3 h-6 w-6 text-success" />
                 <div>
-                  <h3 className="text-sm font-medium text-gray-900 dark:text-white">
+                  <h3 className="text-sm font-medium text-foreground dark:text-white">
                     واتساب الإدارة (إشعارات وأعطال السيستم)
                   </h3>
-                  <p className="text-sm text-gray-500 dark:text-gray-400">
+                  <p className="text-sm text-muted-foreground dark:text-muted-foreground">
                     إرسال تنبيهات الأعطال الحرجة فوراً والتحذيرات مجمعة كل ساعة إلى رقم الإدارة.
                   </p>
                 </div>
@@ -491,9 +491,9 @@ export const NotificationGeneralTab: React.FC<NotificationGeneralTabProps> = ({
             </div>
 
             {settings.channels.whatsapp?.enabled ? (
-              <div className="mt-4 grid grid-cols-1 gap-4 border-t border-gray-100 pt-4 dark:border-gray-700">
+              <div className="mt-4 grid grid-cols-1 gap-4 border-t border-border/60 pt-4 dark:border-gray-700">
                 <div>
-                  <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                  <label className="mb-1 block text-sm font-medium text-foreground dark:text-gray-300">
                     رقم هاتف الإدارة لاستلام التنبيهات والأعطال
                   </label>
                   <input
@@ -506,9 +506,9 @@ export const NotificationGeneralTab: React.FC<NotificationGeneralTabProps> = ({
                       )
                     }
                     placeholder="مثال: 201012345678"
-                    className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white font-mono tabular-nums"
+                    className="w-full rounded-lg border border-border bg-white px-3 py-2 text-foreground focus:outline-none focus:ring-2 focus:ring-emerald-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white font-mono tabular-nums"
                   />
-                  <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                  <p className="mt-1 text-xs text-muted-foreground dark:text-muted-foreground">
                     💡 الأعطال الحرجة (مثل انقطاع الجلسة) تُرسل فوراً في نفس الدقيقة، بينما التحذيرات العادية تُرسل في تقرير ملخص كل ساعة.
                   </p>
                 </div>

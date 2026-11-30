@@ -78,7 +78,7 @@ export default function DentalCaseInvoicesCard({
                     {(inv.payments ?? []).map((p) => (
                       <div key={p.id} className="flex items-center justify-between text-xs">
                         <span>
-                          {fmtDate(p.createdAt)} — {fmtMoney(p.amount)}{" "}
+                          {fmtDate(p.createdAt)} - {fmtMoney(p.amount)}{" "}
                           {p.method ? `(${p.method})` : ""}
                         </span>
                         <span className="text-muted-foreground font-sans">{p.note}</span>
@@ -118,9 +118,9 @@ export default function DentalCaseInvoicesCard({
                 className="flex items-center justify-between border dark:border-border rounded-lg px-3 py-2 text-sm"
               >
                 <span className="text-muted-foreground">
-                  {v.field?.name || v.fieldId || "—"}
+                  {v.field?.name || v.fieldId || "…"}
                 </span>
-                <span className="font-medium font-mono">{v.value || "—"}</span>
+                <span className="font-medium font-mono">{v.value || "…"}</span>
               </div>
             ))}
           </div>

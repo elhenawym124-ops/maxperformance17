@@ -70,7 +70,7 @@ export const CourierCommissionLedgerTable: React.FC<CourierCommissionLedgerTable
             ) : (
               entries.map((e) => (
                 <tr key={e.id} className="hover:bg-muted/10 transition-colors">
-                  <td className="py-2.5 px-4 font-semibold text-foreground">{e.courier?.name || '—'}</td>
+                  <td className="py-2.5 px-4 font-semibold text-foreground">{e.courier?.name || '…'}</td>
                   <td className="py-2.5 px-4 text-muted-foreground text-xs">
                     {getCommissionTypeLabel(e.commissionType)}
                   </td>
@@ -89,7 +89,7 @@ export const CourierCommissionLedgerTable: React.FC<CourierCommissionLedgerTable
                     </span>
                   </td>
                   <td className="py-2.5 px-4 text-muted-foreground text-[11px] truncate max-w-xs font-mono">
-                    {e.notes || '—'}
+                    {e.notes || '…'}
                   </td>
                 </tr>
               ))

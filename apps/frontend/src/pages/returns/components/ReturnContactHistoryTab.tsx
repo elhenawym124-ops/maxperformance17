@@ -33,7 +33,7 @@ export const ReturnContactHistoryTab: React.FC<ReturnContactHistoryTabProps> = (
       {/* Add Attempt Form */}
       <form
         onSubmit={handleAddContact}
-        className="bg-gray-50 dark:bg-muted p-4 rounded-lg border border-border dark:border-border"
+        className="bg-muted/30 dark:bg-muted p-4 rounded-lg border border-border dark:border-border"
       >
         <h3 className="text-sm font-bold text-foreground dark:text-white mb-4 flex items-center gap-2">
           <Phone size={16} /> {t('returns.k_209')}

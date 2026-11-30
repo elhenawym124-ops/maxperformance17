@@ -243,10 +243,10 @@ export function RemakesAnalysisView() {
                         <td className={`${tdCls} font-mono font-semibold`}>
                           {r.case?.caseNumber || r.caseId.slice(0, 8)}
                         </td>
-                        <td className={tdCls}>{r.case?.doctor?.name || "—"}</td>
-                        <td className={tdCls}>{r.case?.patientName || "—"}</td>
+                        <td className={tdCls}>{r.case?.doctor?.name || "…"}</td>
+                        <td className={tdCls}>{r.case?.patientName || "…"}</td>
                         <td className={tdCls}>
-                          {r.case?.workType?.name || r.case?.workTypeName || "—"}
+                          {r.case?.workType?.name || r.case?.workTypeName || "…"}
                         </td>
                         <td className={tdCls}>
                           <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-destructive/10 text-destructive border border-destructive dark:bg-destructive/40 dark:text-destructive dark:border-destructive">

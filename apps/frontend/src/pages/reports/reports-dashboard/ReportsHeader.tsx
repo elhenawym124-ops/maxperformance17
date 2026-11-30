@@ -59,7 +59,7 @@ export const ReportsHeader: React.FC<ReportsHeaderProps> = ({
             onChange={(e) => onStartDateChange(e.target.value)}
             className="p-2 border rounded-md dark:bg-muted dark:border-border dark:text-white tabular-nums text-sm focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-none"
           />
-          <span className="text-gray-500">{t("reports.to", "إلى")}</span>
+          <span className="text-muted-foreground">{t("reports.to", "إلى")}</span>
           <DateInput
             aria-label={t("reports.endDate", "تاريخ الانتهاء")}
             value={dateRange.end}

@@ -165,14 +165,14 @@ export const OrderStatusOverviewTab: React.FC<OrderStatusOverviewTabProps> = ({
                     <stop offset="95%" stopColor="#7C3AED" stopOpacity={0} />
                   </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="#888888" opacity={0.15} />
-                <XAxis dataKey="date" stroke="#888888" fontSize={10} tickLine={false} tickFormatter={(v) => v.slice(5)} />
-                <YAxis stroke="#888888" fontSize={10} tickLine={false} />
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--color-muted-foreground)" opacity={0.15} />
+                <XAxis dataKey="date" stroke="var(--color-muted-foreground)" fontSize={10} tickLine={false} tickFormatter={(v) => v.slice(5)} />
+                <YAxis stroke="var(--color-muted-foreground)" fontSize={10} tickLine={false} />
                 <Tooltip labelFormatter={(v) => new Date(v).toLocaleDateString("ar-EG")} />
                 <Area
                   type="monotone"
                   dataKey="SHORTAGE_FAILED"
-                  stroke="#7C3AED"
+                  stroke="var(--color-primary)"
                   fill="url(#shortageGrad)"
                   strokeWidth={1.5}
                   name={STATUS_LABELS["SHORTAGE_FAILED"]}
@@ -180,7 +180,7 @@ export const OrderStatusOverviewTab: React.FC<OrderStatusOverviewTabProps> = ({
                 <Area
                   type="monotone"
                   dataKey="DELIVERED"
-                  stroke="#10B981"
+                  stroke="var(--color-success)"
                   fill="transparent"
                   strokeWidth={1.5}
                   name={STATUS_LABELS["DELIVERED"]}
@@ -188,7 +188,7 @@ export const OrderStatusOverviewTab: React.FC<OrderStatusOverviewTabProps> = ({
                 <Area
                   type="monotone"
                   dataKey="CANCELLED"
-                  stroke="#EF4444"
+                  stroke="var(--color-destructive)"
                   fill="transparent"
                   strokeWidth={1.5}
                   name={STATUS_LABELS["CANCELLED"]}
@@ -208,11 +208,11 @@ export const OrderStatusOverviewTab: React.FC<OrderStatusOverviewTabProps> = ({
           <div className="h-[220px]">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={hourlyData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#888888" opacity={0.15} />
-                <XAxis dataKey="hour" stroke="#888888" fontSize={10} tickLine={false} />
-                <YAxis stroke="#888888" fontSize={10} tickLine={false} />
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--color-muted-foreground)" opacity={0.15} />
+                <XAxis dataKey="hour" stroke="var(--color-muted-foreground)" fontSize={10} tickLine={false} />
+                <YAxis stroke="var(--color-muted-foreground)" fontSize={10} tickLine={false} />
                 <Tooltip />
-                <Bar dataKey="count" fill="#6366F1" radius={[3, 3, 0, 0]} />
+                <Bar dataKey="count" fill="var(--color-primary)" radius={[3, 3, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>

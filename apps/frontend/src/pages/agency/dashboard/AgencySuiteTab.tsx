@@ -20,21 +20,21 @@ export const AgencySuiteTab: React.FC<AgencySuiteTabProps> = ({ onNavigate }) =>
       title: "إعلانات ميتا (Facebook Ads Pro)",
       desc: "إطلاق الحملات وتتبع النتائج والـ ROAS لحسابات عملائك.",
       icon: Megaphone,
-      color: "bg-blue-500/10 text-blue-600",
+      color: "bg-blue-500/10 text-info",
       path: "/advertising/facebook-ads",
     },
     {
       title: "الإنبوكس الموحد (Unified Inbox)",
       desc: "إدارة محادثات واتساب وفيسبوك وإنستجرام وتليجرام في شاشة واحدة.",
       icon: MessageCircle,
-      color: "bg-emerald-500/10 text-emerald-600",
+      color: "bg-emerald-500/10 text-success",
       path: "/unified-inbox",
     },
     {
       title: "لوحة مهام الفريق (Kanban OS)",
       desc: "توزيع مهام الميديا بايينج والتصميم على أعضاء الفريق ومتابعة التنفيذ.",
       icon: Kanban,
-      color: "bg-amber-500/10 text-amber-600",
+      color: "bg-amber-500/10 text-warning",
       path: "/tasks/kanban",
     },
     {
@@ -48,7 +48,7 @@ export const AgencySuiteTab: React.FC<AgencySuiteTabProps> = ({ onNavigate }) =>
       title: "مخطط ميزانيات الإعلانات",
       desc: "تقدير تكاليف الحملات وتوزيع الميزانية على القنوات المختلفة.",
       icon: BarChart3,
-      color: "bg-purple-500/10 text-purple-600",
+      color: "bg-purple-500/10 text-primary",
       path: "/tools/ad-budget-planner",
     },
     {

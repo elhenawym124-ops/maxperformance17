@@ -222,7 +222,7 @@ export default function YoutubeSettingsPanel() {
 
               <div className="flex flex-col items-stretch gap-2 border-t border-border/70 pt-3 sm:flex-row sm:items-center sm:justify-between">
                 <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
-                  {settings ? `${settings.usedToday} مرفوع اليوم` : "—"}
+                  {settings ? `${settings.usedToday} مرفوع اليوم` : "…"}
                 </span>
                 <button
                   type="button"

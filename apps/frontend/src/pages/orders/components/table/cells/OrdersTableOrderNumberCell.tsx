@@ -42,7 +42,7 @@ export const OrdersTableOrderNumberCell: React.FC<OrdersTableOrderNumberCellProp
               className="inline-flex items-center gap-1 rounded-md bg-muted px-1.5 py-0.5 text-[10px] font-medium text-foreground"
               title={affiliateCompanyName ? `أوردر من شركة مرتبطة: ${affiliateCompanyName}` : "أوردر من شركة مرتبطة"}
             >
-              <span>{affiliateCompanyName ? `مرتبط — ${affiliateCompanyName}` : "مرتبط"}</span>
+              <span>{affiliateCompanyName ? `مرتبط - ${affiliateCompanyName}` : "مرتبط"}</span>
             </span>
           )}
           {(Boolean(order.isWholesale) || order.orderSource === "WHOLESALE" || Boolean(order.wholesaleCustomerId)) && (

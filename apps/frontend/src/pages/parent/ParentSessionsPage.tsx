@@ -242,7 +242,7 @@ const ParentSessionsPage: React.FC = () => {
             dt.setHours(hh || 9, mm || 0, 0, 0);
             if (dt <= now) continue;
             const value = `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}T${pad(dt.getHours())}:${pad(dt.getMinutes())}`;
-            const label = `${dt.toLocaleDateString("ar-EG", { weekday: "long", day: "2-digit", month: "2-digit" })} — ${dt.toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" })}`;
+            const label = `${dt.toLocaleDateString("ar-EG", { weekday: "long", day: "2-digit", month: "2-digit" })} - ${dt.toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" })}`;
             options.push({ label, value });
             if (options.length >= 8) break;
           }
@@ -323,21 +323,21 @@ const ParentSessionsPage: React.FC = () => {
     switch (status) {
       case "PRESENT":
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono border bg-emerald-500/10 text-emerald-600 border-emerald-500/20">
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono border bg-emerald-500/10 text-success border-emerald-500/20">
             <CheckCircle2 className="size-3" />
             حاضر
           </span>
         );
       case "ABSENT":
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono border bg-rose-500/10 text-rose-600 border-rose-500/20">
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono border bg-rose-500/10 text-destructive border-rose-500/20">
             <AlertCircle className="size-3" />
             غائب
           </span>
         );
       case "EXCUSED":
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono border bg-amber-500/10 text-amber-600 border-amber-500/20">
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono border bg-amber-500/10 text-warning border-amber-500/20">
             <HelpCircle className="size-3" />
             معذور
           </span>
@@ -402,7 +402,7 @@ const ParentSessionsPage: React.FC = () => {
         <div className="p-4 rounded-xl border border-border/70 bg-card text-card-foreground shadow-sm">
           <div className="flex items-center justify-between">
             <span className="text-xs text-muted-foreground">الطلاب المشمولون</span>
-            <GraduationCap className="w-4 h-4 text-emerald-500" />
+            <GraduationCap className="w-4 h-4 text-success" />
           </div>
           <div className="text-2xl font-bold font-mono tabular-nums text-foreground mt-2">
             {children.length} طلاب
@@ -412,7 +412,7 @@ const ParentSessionsPage: React.FC = () => {
         <div className="p-4 rounded-xl border border-border/70 bg-card text-card-foreground shadow-sm">
           <div className="flex items-center justify-between">
             <span className="text-xs text-muted-foreground">إجمالي الحصص</span>
-            <CalendarDays className="w-4 h-4 text-blue-500" />
+            <CalendarDays className="w-4 h-4 text-info" />
           </div>
           <div className="text-2xl font-bold font-mono tabular-nums text-foreground mt-2">
             {allSessions.length} حصة
@@ -487,19 +487,19 @@ const ParentSessionsPage: React.FC = () => {
                           {s.subject?.name || "حصة تدريس"}
                         </h3>
                         {s.sessionType === "GROUP" ? (
-                          <span className="px-2 py-0.5 rounded text-[10px] font-mono border bg-purple-500/10 text-purple-600 border-purple-500/20">
+                          <span className="px-2 py-0.5 rounded text-[10px] font-mono border bg-purple-500/10 text-primary border-purple-500/20">
                             مجموعة: {s.groupName}
                           </span>
                         ) : (
-                          <span className="px-2 py-0.5 rounded text-[10px] font-mono border bg-blue-500/10 text-blue-600 border-blue-500/20">
+                          <span className="px-2 py-0.5 rounded text-[10px] font-mono border bg-blue-500/10 text-info border-blue-500/20">
                             حصة خاصة
                           </span>
                         )}
                         <span
                           className={`px-2 py-0.5 rounded text-[11px] font-medium border ${
                             s.status === "CONFIRMED" || s.status === "COMPLETED"
-                              ? "bg-emerald-500/10 text-emerald-600 border-emerald-500/20"
-                              : "bg-blue-500/10 text-blue-600 border-blue-500/20"
+                              ? "bg-emerald-500/10 text-success border-emerald-500/20"
+                              : "bg-blue-500/10 text-info border-blue-500/20"
                           }`}
                         >
                           {s.status === "CONFIRMED" || s.status === "COMPLETED" ? "مؤكدة / مكتملة" : "مجدولة"}
@@ -515,7 +515,7 @@ const ParentSessionsPage: React.FC = () => {
                         <span>•</span>
                         <span className="flex items-center gap-1">
                           <CalendarDays className="w-3.5 h-3.5 text-muted-foreground" />
-                          {dateStr} — {timeStr}
+                          {dateStr} - {timeStr}
                         </span>
                         {s.room && (
                           <>
@@ -560,7 +560,7 @@ const ParentSessionsPage: React.FC = () => {
 
                           {s.evaluationGrade && (
                             <div className="p-2 rounded-md bg-emerald-500/10 border border-emerald-500/20 text-emerald-800 dark:text-emerald-300 flex items-start gap-2">
-                              <Sparkles className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
+                              <Sparkles className="w-4 h-4 text-success shrink-0 mt-0.5" />
                               <div>
                                 <span className="font-bold">درجة التقييم والأداء: </span>
                                 <span className="font-mono font-semibold">{s.evaluationGrade}</span>
@@ -570,7 +570,7 @@ const ParentSessionsPage: React.FC = () => {
 
                           {s.rescheduledInfo && (
                             <div className="p-2 rounded-md bg-blue-500/10 border border-blue-500/20 text-blue-800 dark:text-blue-300 flex items-start gap-2">
-                              <Clock className="w-4 h-4 text-blue-500 shrink-0 mt-0.5" />
+                              <Clock className="w-4 h-4 text-info shrink-0 mt-0.5" />
                               <div>
                                 <span className="font-bold">الموعد الجديد المعتمد من المعلم: </span>
                                 <span>{s.rescheduledInfo}</span>
@@ -580,7 +580,7 @@ const ParentSessionsPage: React.FC = () => {
 
                           {s.homework && (
                             <div className="p-2 rounded-md bg-amber-500/10 border border-amber-500/20 text-amber-800 dark:text-amber-300 flex items-start gap-2">
-                              <Sparkles className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
+                              <Sparkles className="w-4 h-4 text-warning shrink-0 mt-0.5" />
                               <div>
                                 <span className="font-bold">الواجب والتكليف المنزلي: </span>
                                 <span>{s.homework}</span>
@@ -649,7 +649,7 @@ const ParentSessionsPage: React.FC = () => {
             </div>
 
             {rescheduleSuccess && (
-              <div className="p-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 text-xs font-medium flex items-center gap-2">
+              <div className="p-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-success text-xs font-medium flex items-center gap-2">
                 <Check className="size-4" />
                 <span>{rescheduleSuccess}</span>
               </div>
@@ -739,7 +739,7 @@ const ParentSessionsPage: React.FC = () => {
             </div>
 
             {bookSuccess && (
-              <div className="p-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 text-xs font-medium flex items-center gap-2">
+              <div className="p-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-success text-xs font-medium flex items-center gap-2">
                 <Check className="size-4" />
                 <span>{bookSuccess}</span>
               </div>
@@ -786,7 +786,7 @@ const ParentSessionsPage: React.FC = () => {
                   >
                     {selectedChildEnrollments.map((enr) => (
                       <option key={enr.id} value={enr.id}>
-                        {enr.package?.name || "باقة تدريس"} — المتبقي: {enr.remainingHours} ساعة ({enr.teacher?.name ? `المعلم: ${enr.teacher.name}` : "لم يعين معلم"})
+                        {enr.package?.name || "باقة تدريس"} - المتبقي: {enr.remainingHours} ساعة ({enr.teacher?.name ? `المعلم: ${enr.teacher.name}` : "لم يعين معلم"})
                       </option>
                     ))}
                   </select>

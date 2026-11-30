@@ -121,7 +121,7 @@ export const CompanyOrdersListAndExpandedDetails: React.FC<
 
               {expandedOrder === order.id && (
                 <div className="px-4 pb-4 animate-fadeIn">
-                  <div className="bg-gray-50 dark:bg-muted rounded-lg p-4 space-y-4">
+                  <div className="bg-muted/30 dark:bg-muted rounded-lg p-4 space-y-4">
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                       <div className="flex items-center gap-2">
                         <UserIcon className="w-4 h-4 text-muted-foreground" />
@@ -209,7 +209,7 @@ export const CompanyOrdersListAndExpandedDetails: React.FC<
 
                     <div className="border-t border-border dark:border-border pt-3">
                       <div className="flex justify-between text-sm mb-1">
-                        <span className="text-gray-600 dark:text-muted-foreground">
+                        <span className="text-muted-foreground dark:text-muted-foreground">
                           المجموع الفرعي
                         </span>
                         <span className="font-mono tabular-nums text-foreground dark:text-white">
@@ -218,7 +218,7 @@ export const CompanyOrdersListAndExpandedDetails: React.FC<
                       </div>
                       {order.discount > 0 && (
                         <div className="flex justify-between text-sm mb-1">
-                          <span className="text-gray-600 dark:text-muted-foreground">
+                          <span className="text-muted-foreground dark:text-muted-foreground">
                             الخصم
                           </span>
                           <span className="font-mono tabular-nums text-destructive">
@@ -227,7 +227,7 @@ export const CompanyOrdersListAndExpandedDetails: React.FC<
                         </div>
                       )}
                       <div className="flex justify-between text-sm mb-1">
-                        <span className="text-gray-600 dark:text-muted-foreground">
+                        <span className="text-muted-foreground dark:text-muted-foreground">
                           الشحن
                         </span>
                         <span className="font-mono tabular-nums text-foreground dark:text-white">
@@ -235,7 +235,7 @@ export const CompanyOrdersListAndExpandedDetails: React.FC<
                         </span>
                       </div>
                       <div className="flex justify-between font-bold text-lg mt-2 pt-2 border-t border-border dark:border-border">
-                        <span className="text-gray-800 dark:text-white">
+                        <span className="text-foreground dark:text-white">
                           الإجمالي
                         </span>
                         <span className="font-mono tabular-nums text-success">

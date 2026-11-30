@@ -395,7 +395,7 @@ export default function WholesalePriceListDetail() {
                 </span>
               </div>
               <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-foreground">
-                {isNew ? "إنشاء قائمة أسعار جملة جديدة" : `قائمة الأسعار: ${form.name || "—"}`}
+                {isNew ? "إنشاء قائمة أسعار جملة جديدة" : `قائمة الأسعار: ${form.name || "…"}`}
               </h1>
               <p className="text-xs text-muted-foreground">
                 تحديد الأسعار الحصرية وهوامش الخصم لتطبيقها تلقائياً على طلبات التجار والموزعين
@@ -747,7 +747,7 @@ export default function WholesalePriceListDetail() {
                               </Button>
                             </div>
                           ) : (
-                            <span className="text-muted-foreground text-[10px]">—</span>
+                            <span className="text-muted-foreground text-[10px]">-</span>
                           )}
                         </td>
                       </tr>

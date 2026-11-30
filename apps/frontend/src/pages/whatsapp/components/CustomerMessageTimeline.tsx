@@ -48,7 +48,7 @@ interface Props {
 }
 
 /**
- * 🕐 الخط الزمني لرسايل عميل — كل الرسايل اللي اتبعتت له (سلاسل + إشعارات + حملات)
+ * 🕐 الخط الزمني لرسايل عميل - كل الرسايل اللي اتبعتت له (سلاسل + إشعارات + حملات)
  * مرتبة من الأحدث للأقدم بتصميم Timeline عمودي.
  */
 const CustomerMessageTimeline: React.FC<Props> = ({ open, onClose, customerId: presetId, customerName: presetName }) => {

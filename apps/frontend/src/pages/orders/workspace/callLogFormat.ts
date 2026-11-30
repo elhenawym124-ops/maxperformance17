@@ -39,7 +39,7 @@ export const formatCallDuration = (seconds: number | undefined, isArabic: boolea
   return isArabic ? `${s} ث` : `${s}s`;
 };
 
-/** التاريخ مع الوقت — الوقت وحده كان يجعل محاولة الأمس تبدو كأنها اليوم */
+/** التاريخ مع الوقت - الوقت وحده كان يجعل محاولة الأمس تبدو كأنها اليوم */
 export const formatCallTimestamp = (iso: string, isArabic: boolean): string =>
   new Date(iso).toLocaleString(isArabic ? 'ar-EG' : 'en-US', {
     month: 'short',

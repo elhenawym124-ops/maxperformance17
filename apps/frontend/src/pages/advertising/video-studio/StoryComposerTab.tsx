@@ -105,7 +105,7 @@ export const StoryComposerTab: React.FC = () => {
 
           {!activeStoryId && (
             <div className="flex gap-2">
-              <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="عنوان قصة جديدة — مثال: إعلان تشكيلة الشتاء" />
+              <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="عنوان قصة جديدة - مثال: إعلان تشكيلة الشتاء" />
               <Button size="sm" onClick={createStory} disabled={!title.trim() || mutations.create.isPending}>
                 {mutations.create.isPending ? <Loader2 className="size-4 animate-spin" /> : <Plus className="size-4" />}
                 إنشاء
@@ -145,7 +145,7 @@ export const StoryComposerTab: React.FC = () => {
                     chaining ? "border-primary bg-primary/10 text-primary" : "border-border",
                   )}
                 >
-                  <span>{chaining ? "مفعّل — آخر فريم يبدأ المشهد التالي" : "متوقف — مشاهد مستقلة"}</span>
+                  <span>{chaining ? "مفعّل - آخر فريم يبدأ المشهد التالي" : "متوقف - مشاهد مستقلة"}</span>
                   <span className={cn("h-2 w-8 rounded-full transition-colors", chaining ? "bg-primary" : "bg-muted-foreground/30")}>
                     <span className={cn("block size-2 rounded-full bg-white transition-transform", chaining ? "translate-x-4" : "translate-x-0")} />
                   </span>
@@ -262,7 +262,7 @@ export const StoryComposerTab: React.FC = () => {
             <>
               <StoryPlayer story={story} />
               {story.status === "FAILED" && (
-                <p className="text-[11px] text-destructive">فشل مشهد — أعد الترندر ليُكمل من المشهد المتوقف</p>
+                <p className="text-[11px] text-destructive">فشل مشهد - أعد الترندر ليُكمل من المشهد المتوقف</p>
               )}
             </>
           ) : (

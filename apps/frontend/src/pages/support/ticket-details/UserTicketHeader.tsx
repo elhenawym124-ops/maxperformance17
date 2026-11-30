@@ -22,7 +22,7 @@ export const UserTicketHeader: React.FC<UserTicketHeaderProps> = ({
       case "open":
         return <Clock className="w-5 h-5 text-warning" />;
       case "in_progress":
-        return <AlertCircle className="w-5 h-5 text-blue-500" />;
+        return <AlertCircle className="w-5 h-5 text-info" />;
       case "closed":
         return <CheckCircle className="w-5 h-5 text-success" />;
       default:
@@ -34,7 +34,7 @@ export const UserTicketHeader: React.FC<UserTicketHeaderProps> = ({
     <div className="mb-6">
       <button
         onClick={onBack}
-        className="flex items-center text-blue-600 hover:text-blue-700 mb-4"
+        className="flex items-center text-info hover:text-info mb-4"
       >
         <ArrowLeft className="w-4 h-4 ms-2" />
         العودة إلى التذاكر
@@ -75,7 +75,7 @@ export const UserTicketHeader: React.FC<UserTicketHeaderProps> = ({
             </div>
             {ticket.rating && (
               <div className="mt-2 flex items-center">
-                <span className="text-green-700 dark:text-success ms-2">التقييم:</span>
+                <span className="text-success dark:text-success ms-2">التقييم:</span>
                 <div className="flex">
                   {[1, 2, 3, 4, 5].map((star) => (
                     <Star

@@ -242,7 +242,7 @@ export const useProfileData = () => {
   const handleSave = async () => {
     try {
       setSaving(true);
-      // Merchant / affiliate accounts have no HR employee record — their profile
+      // Merchant / affiliate accounts have no HR employee record - their profile
       // lives on the User row, so they save through the self-service endpoint.
       if (isMerchantUser || isAffiliateUser) {
         const response = await api.put("/auth/me", {

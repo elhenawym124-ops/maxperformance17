@@ -65,7 +65,7 @@ export function DoctorCard({ doctor, selected, onSelect }: DoctorCardProps) {
         <div className="bg-muted dark:bg-muted rounded p-1.5 text-center">
           <div className="text-muted-foreground">حد الائتمان</div>
           <div className="font-bold text-success dark:text-success font-mono tabular-nums" dir="ltr">
-            {doctor.creditLimit ? fmtMoney(doctor.creditLimit) : "—"}
+            {doctor.creditLimit ? fmtMoney(doctor.creditLimit) : "…"}
           </div>
         </div>
       </div>

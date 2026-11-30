@@ -58,7 +58,7 @@ export function DentalCaseMaterialConsumeModal({
                 setSelectedStockId(stocks.length > 0 ? stocks[0].id : "");
               }}
             >
-              <option value="">— اختر المادة الخام —</option>
+              <option value="">- اختر المادة الخام -</option>
               {materialsList.map((m) => (
                 <option key={m.id} value={m.id}>
                   {m.name} ({m.category}) {m.shade ? `· لون: ${m.shade}` : ""}{" "}
@@ -91,7 +91,7 @@ export function DentalCaseMaterialConsumeModal({
                     onChange={(e) => setSelectedStockId(e.target.value)}
                   >
                     <option value="">
-                      — خصم من الرصيد العام بدون تشغيلة محددة —
+                      - خصم من الرصيد العام بدون تشغيلة محددة -
                     </option>
                     {stocks.map((s) => (
                       <option key={s.id} value={s.id}>

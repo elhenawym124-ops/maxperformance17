@@ -243,7 +243,7 @@ export const CourierRunPage: React.FC = () => {
             className={`px-3 py-1 rounded-lg font-medium whitespace-nowrap transition flex items-center gap-1 ${
               tab === 'ALL'
                 ? 'bg-blue-600 text-white font-bold'
-                : 'bg-slate-100 dark:bg-muted text-foreground dark:text-muted-foreground'
+                : 'bg-muted dark:bg-muted text-foreground dark:text-muted-foreground'
             }`}
           >
             <span>الكل</span>
@@ -254,7 +254,7 @@ export const CourierRunPage: React.FC = () => {
             className={`px-3 py-1 rounded-lg font-medium whitespace-nowrap transition flex items-center gap-1 ${
               tab === 'PENDING'
                 ? 'bg-blue-600 text-white font-bold'
-                : 'bg-slate-100 dark:bg-muted text-foreground dark:text-muted-foreground'
+                : 'bg-muted dark:bg-muted text-foreground dark:text-muted-foreground'
             }`}
           >
             <span>متبقي</span>
@@ -265,7 +265,7 @@ export const CourierRunPage: React.FC = () => {
             className={`px-3 py-1 rounded-lg font-medium whitespace-nowrap transition flex items-center gap-1 ${
               tab === 'DELIVERED'
                 ? 'bg-emerald-600 text-white font-bold'
-                : 'bg-slate-100 dark:bg-muted text-foreground dark:text-muted-foreground'
+                : 'bg-muted dark:bg-muted text-foreground dark:text-muted-foreground'
             }`}
           >
             <span>مسلّم</span>
@@ -276,7 +276,7 @@ export const CourierRunPage: React.FC = () => {
             className={`px-3 py-1 rounded-lg font-medium whitespace-nowrap transition flex items-center gap-1 ${
               tab === 'RETURNED'
                 ? 'bg-rose-600 text-white font-bold'
-                : 'bg-slate-100 dark:bg-muted text-foreground dark:text-muted-foreground'
+                : 'bg-muted dark:bg-muted text-foreground dark:text-muted-foreground'
             }`}
           >
             <span>مرتجع</span>

@@ -133,7 +133,7 @@ const BirthdayWhatsAppNotify: React.FC = () => {
             رسايل عيد الميلاد
           </h1>
           <p className="mt-1 text-sm text-[color:var(--color-muted-foreground)]">
-            تهنئة أوتوماتيك في يوم عميلك — كود خصم يخليها فرصة بيع
+            تهنئة أوتوماتيك في يوم عميلك - كود خصم يخليها فرصة بيع
           </p>
         </div>
         <div className="flex items-center gap-3">
@@ -167,7 +167,7 @@ const BirthdayWhatsAppNotify: React.FC = () => {
 
         {/* ═══ أعياد اليوم والقادمة ═══ */}
         <TabsContent value="audience" className="space-y-5">
-          <BirthdaySection title="أعياد النهارده" icon={<Sparkles className="h-4 w-4 text-warning" />} list={todayList} loading={loading} emptyText="مفيش عميلة عندها عيد ميلاد النهارده — سجلي تواريخ الميلاد من صفحة العميلة" highlight />
+          <BirthdaySection title="أعياد النهارده" icon={<Sparkles className="h-4 w-4 text-warning" />} list={todayList} loading={loading} emptyText="مفيش عميلة عندها عيد ميلاد النهارده - سجلي تواريخ الميلاد من صفحة العميلة" highlight />
           <BirthdaySection title="القادمة خلال 30 يوم" icon={<CalendarDays className="h-4 w-4" />} list={upcomingList.slice(0, 15)} loading={loading} emptyText="مفيش أعياد قريبة" />
         </TabsContent>
 
@@ -176,7 +176,7 @@ const BirthdayWhatsAppNotify: React.FC = () => {
           <Card className="border-[color:var(--color-border)]">
             <CardHeader>
               <CardTitle className="text-base">قالب التهنئة</CardTitle>
-              <CardDescription>بيتبعت أوتوماتيك يوم الميلاد في الوقت المحدد — اختاري قالب ميتا معتمد أو اكتبي رسالة عادية</CardDescription>
+              <CardDescription>بيتبعت أوتوماتيك يوم الميلاد في الوقت المحدد - اختاري قالب ميتا معتمد أو اكتبي رسالة عادية</CardDescription>
             </CardHeader>
             <CardContent className="space-y-5">
               <div className="grid gap-4 md:grid-cols-3">
@@ -297,12 +297,12 @@ const BirthdaySection: React.FC<{
             <TableBody>
               {list.map((c) => (
                 <TableRow key={c.id}>
-                  <TableCell className="font-medium">{c.name || '—'}</TableCell>
-                  <TableCell className="font-mono text-sm" dir="ltr">{c.phone || '—'}</TableCell>
+                  <TableCell className="font-medium">{c.name || '…'}</TableCell>
+                  <TableCell className="font-mono text-sm" dir="ltr">{c.phone || '…'}</TableCell>
                   <TableCell className="text-center text-sm">
                     {c.birthDate
                       ? new Date(c.birthDate).toLocaleDateString('ar-EG', { day: 'numeric', month: 'long' })
-                      : '—'}
+                      : '…'}
                     {highlight && <Badge variant="outline" className="me-2 rounded-full border-warning text-warning dark:text-warning">النهارده 🎉</Badge>}
                   </TableCell>
                 </TableRow>

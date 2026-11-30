@@ -25,7 +25,7 @@ export default function LabDashboardTab() {
         try {
           const rep = await fetchJson<{ totals?: { collected?: number; billed?: number } }>(bookingApi("reports/revenue"));
           revenue = rep.totals?.billed;
-        } catch { /* reports may be empty — leave undefined */ }
+        } catch { /* reports may be empty - leave undefined */ }
 
         setStats({ ordersToday: orders.total ?? items.length, pending: inProgress, resultsPending, signed, revenue, collected });
       } catch (e) {
@@ -34,15 +34,15 @@ export default function LabDashboardTab() {
     })();
   }, []);
 
-  if (error) return <div className="text-red-500">{error}</div>;
+  if (error) return <div className="text-destructive">{error}</div>;
 
   const cards = [
-    { label: "طلبات اليوم", value: stats?.ordersToday ?? "—" },
-    { label: "قيد التحليل", value: stats?.pending ?? "—" },
-    { label: "بانتظار النتائج", value: stats?.resultsPending ?? "—" },
-    { label: "موقعة / مسلمة", value: stats?.signed ?? "—" },
-    { label: "إجمالي الفواتير", value: stats?.revenue != null ? `${Number(stats.revenue).toFixed(0)} ج` : "—" },
-    { label: "المحصل", value: stats?.collected != null ? `${Number(stats.collected).toFixed(0)} ج` : "—" },
+    { label: "طلبات اليوم", value: stats?.ordersToday ?? "…" },
+    { label: "قيد التحليل", value: stats?.pending ?? "…" },
+    { label: "بانتظار النتائج", value: stats?.resultsPending ?? "…" },
+    { label: "موقعة / مسلمة", value: stats?.signed ?? "…" },
+    { label: "إجمالي الفواتير", value: stats?.revenue != null ? `${Number(stats.revenue).toFixed(0)} ج` : "…" },
+    { label: "المحصل", value: stats?.collected != null ? `${Number(stats.collected).toFixed(0)} ج` : "…" },
   ];
 
   return (
@@ -63,7 +63,7 @@ export default function LabDashboardTab() {
           ))}
         </div>
       </div>
-      <p className="text-sm text-muted-foreground">لوحة المعمل — بيانات الطلبات والفواتير.</p>
+      <p className="text-sm text-muted-foreground">لوحة المعمل - بيانات الطلبات والفواتير.</p>
     </div>
   );
 }

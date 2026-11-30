@@ -231,12 +231,12 @@ const ParentBuyPackagePage: React.FC = () => {
         <div
           className={`p-3.5 rounded-lg border text-xs flex items-center gap-2.5 ${
             message.type === "success"
-              ? "bg-emerald-500/10 text-emerald-700 border-emerald-500/20"
+              ? "bg-emerald-500/10 text-success border-emerald-500/20"
               : "bg-destructive/10 text-destructive border-destructive/20"
           }`}
         >
           {message.type === "success" ? (
-            <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600" />
+            <CheckCircle2 className="w-4 h-4 shrink-0 text-success" />
           ) : (
             <AlertCircle className="w-4 h-4 shrink-0 text-destructive" />
           )}
@@ -386,7 +386,7 @@ const ParentBuyPackagePage: React.FC = () => {
                         {pkg.hoursCount} ساعة{pkg.hoursCount > 0 ? ` • ${perHour} ج.م / س` : ""}
                       </div>
                       {siblingDiscountRate > 0 && (
-                        <div className="text-[10px] font-mono text-emerald-600">
+                        <div className="text-[10px] font-mono text-success">
                           خصم الأخوات 10% مطبَّق
                         </div>
                       )}
@@ -424,11 +424,11 @@ const ParentBuyPackagePage: React.FC = () => {
               <div className="flex justify-between py-1.5 border-b border-border/40">
                 <span className="text-muted-foreground">عدد الساعات:</span>
                 <span className="font-mono tabular-nums font-semibold text-foreground">
-                  {selectedPkg ? `${selectedPkg.hoursCount} ساعة` : "—"}
+                  {selectedPkg ? `${selectedPkg.hoursCount} ساعة` : "…"}
                 </span>
               </div>
               {siblingDiscountRate > 0 && selectedPkg && (
-                <div className="flex justify-between py-1.5 border-b border-border/40 text-emerald-600">
+                <div className="flex justify-between py-1.5 border-b border-border/40 text-success">
                   <span>خصم الأخوات 10%:</span>
                   <span className="font-mono tabular-nums font-semibold">
                     − {(selectedPkg.price - payable).toLocaleString("ar-EG")} ج.م
@@ -438,7 +438,7 @@ const ParentBuyPackagePage: React.FC = () => {
               <div className="flex justify-between py-2 text-sm font-bold">
                 <span className="text-foreground">المبلغ الإجمالي:</span>
                 <span className="font-mono tabular-nums text-primary">
-                  {selectedPkg ? `${totalPayable.toLocaleString("ar-EG")} ج.م` : "—"}
+                  {selectedPkg ? `${totalPayable.toLocaleString("ar-EG")} ج.م` : "…"}
                 </span>
               </div>
             </div>
@@ -468,7 +468,7 @@ const ParentBuyPackagePage: React.FC = () => {
                 </div>
               </label>
               {coupon && (
-                <div className="flex items-center justify-between text-[11px] text-emerald-600">
+                <div className="flex items-center justify-between text-[11px] text-success">
                   <span>تم تطبيق {coupon.code}</span>
                   <span className="font-mono tabular-nums">− {coupon.discountAmount.toLocaleString("ar-EG")} ج.م</span>
                 </div>
@@ -477,7 +477,7 @@ const ParentBuyPackagePage: React.FC = () => {
             </div>
 
             {selectedPkg && userBalance < totalPayable && (
-              <div className="p-3 rounded-lg bg-amber-500/10 border border-amber-500/20 text-xs text-amber-700 space-y-1">
+              <div className="p-3 rounded-lg bg-amber-500/10 border border-amber-500/20 text-xs text-warning space-y-1">
                 <p className="font-semibold">رصيد المحفظة غير كافٍ</p>
                 <p className="text-[11px]">المتبقي المطلوب: {totalPayable - userBalance} ج.م</p>
                 <Link to="/parent/wallet" className="text-primary hover:underline font-bold inline-block pt-1">

@@ -214,9 +214,9 @@ export const EducationFinanceTab: React.FC<{ isEn: boolean }> = ({ isEn }) => {
             {(data?.outstanding.top || []).map((due) => (
               <div key={due.enrollmentId} className="px-4 py-2.5 flex items-center justify-between gap-3 text-[11px]">
                 <div className="min-w-0">
-                  <p className="font-semibold text-foreground truncate">{due.studentName || "—"}</p>
+                  <p className="font-semibold text-foreground truncate">{due.studentName || "…"}</p>
                   <p className="text-muted-foreground truncate">
-                    {due.packageName || "—"}
+                    {due.packageName || "…"}
                     {due.overdueAmount > 0 ? ` · ${isEn ? "overdue" : "متأخر"}: ${money(due.overdueAmount)}` : ""}
                   </p>
                 </div>

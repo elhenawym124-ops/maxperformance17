@@ -393,7 +393,7 @@ export const SampleOrdersPage: React.FC = () => {
                           <span>
                             {s.expectedDeliveryAt
                               ? new Date(s.expectedDeliveryAt).toLocaleDateString('ar-EG')
-                              : '—'}
+                              : '…'}
                           </span>
                           {s.sampleReceived ? (
                             <span
@@ -445,7 +445,7 @@ export const SampleOrdersPage: React.FC = () => {
                           const total = s.totalAmount !== null && s.totalAmount !== undefined ? Number(s.totalAmount) : (s.fee !== null && s.fee !== undefined ? Number(s.fee) : null);
                           const paid = Number(s.paidAmount || 0);
                           const remaining = s.remaining !== undefined ? Number(s.remaining) : (total !== null ? total - paid : 0);
-                          if (total === null) return <span className="text-muted-foreground">—</span>;
+                          if (total === null) return <span className="text-muted-foreground">-</span>;
                           return (
                             <div>
                               <div className="font-semibold text-foreground">

@@ -58,7 +58,7 @@ export const TagsInput: React.FC<TagsInputProps> = ({
               handleAddTag();
             }
           }}
-          className="flex-1 border-border bg-card text-foreground placeholder:text-gray-500 dark:placeholder:text-gray-400 rounded-md shadow-sm focus:ring-primary focus:border-primary"
+          className="flex-1 border-border bg-card text-foreground placeholder:text-muted-foreground dark:placeholder:text-muted-foreground rounded-md shadow-sm focus:ring-primary focus:border-primary"
           placeholder={placeholder}
         />
         <button

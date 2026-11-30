@@ -35,7 +35,7 @@ export const ConversationAnalyticsHeroCards: React.FC<
       />
       <WhatsAppMetricCard
         label="متوسط الرد"
-        value={summary?.avgResponseTimeMin != null ? `${summary.avgResponseTimeMin} د` : "—"}
+        value={summary?.avgResponseTimeMin != null ? `${summary.avgResponseTimeMin} د` : "…"}
         hint={`${summary?.avgMessagesPerConversation ?? 0} رسالة/محادثة`}
         icon={Clock}
         tone="primary"

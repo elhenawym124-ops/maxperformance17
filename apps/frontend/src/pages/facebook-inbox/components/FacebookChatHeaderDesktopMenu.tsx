@@ -124,10 +124,10 @@ export const FacebookChatHeaderDesktopMenu: React.FC<FacebookChatHeaderDesktopMe
               <Bot
                 className={`h-4 w-4 ${
                   isMasterAiDisabled
-                    ? 'text-rose-500'
+                    ? 'text-destructive'
                     : isAiActive
-                      ? 'text-amber-500'
-                      : 'text-emerald-500'
+                      ? 'text-warning'
+                      : 'text-success'
                 }`}
               />
               <span>
@@ -160,7 +160,7 @@ export const FacebookChatHeaderDesktopMenu: React.FC<FacebookChatHeaderDesktopMe
               }}
             >
               {copiedLink ? (
-                <Check className="h-4 w-4 text-emerald-500" />
+                <Check className="h-4 w-4 text-success" />
               ) : (
                 <Copy className="h-4 w-4 text-muted-foreground" />
               )}

@@ -71,7 +71,7 @@ export const ProfileWarningsTab: React.FC<ProfileWarningsTabProps> = ({
                     <div className="min-w-0">
                       <h4 className="text-sm font-medium text-foreground">{warning.title}</h4>
                       <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">
-                        {warning.incidentDate ? formatDate(warning.incidentDate) : "—"}
+                        {warning.incidentDate ? formatDate(warning.incidentDate) : "…"}
                       </p>
                     </div>
                     <span className={`shrink-0 rounded-lg border px-2 py-0.5 text-xs font-semibold ${sev.border} ${sev.badge}`}>
@@ -99,7 +99,7 @@ export const ProfileWarningsTab: React.FC<ProfileWarningsTabProps> = ({
                   ) : (
                     <div className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
                       <CheckIcon className="h-3.5 w-3.5" />
-                      <span>{t("employee.warnings.acknowledged", { date: warning.acknowledgedAt ? formatDate(warning.acknowledgedAt) : "—" })}</span>
+                      <span>{t("employee.warnings.acknowledged", { date: warning.acknowledgedAt ? formatDate(warning.acknowledgedAt) : "…" })}</span>
                     </div>
                   )}
                 </div>

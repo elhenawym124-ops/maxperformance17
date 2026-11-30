@@ -80,9 +80,9 @@ const DeliveryReturnsAnalytics: React.FC = () => {
   const compositionData = useMemo(() => {
     if (!summary || summary.totalShipped <= 0) return [];
     return [
-      { key: "delivered", name: t("deliveryReturnsReport.delivered", "تم التسليم"), value: summary.deliveredOrders, color: "#10B981" },
-      { key: "returned", name: t("deliveryReturnsReport.returned", "مرتجع"), value: summary.returnedOrders, color: "#F59E0B" },
-      { key: "inTransit", name: t("deliveryReturnsReport.inTransit", "في الطريق"), value: summary.inTransitOrders, color: "#3B82F6" },
+      { key: "delivered", name: t("deliveryReturnsReport.delivered", "تم التسليم"), value: summary.deliveredOrders, color: "var(--color-success)" },
+      { key: "returned", name: t("deliveryReturnsReport.returned", "مرتجع"), value: summary.returnedOrders, color: "var(--color-warning)" },
+      { key: "inTransit", name: t("deliveryReturnsReport.inTransit", "في الطريق"), value: summary.inTransitOrders, color: "var(--color-info)" },
     ].filter((d) => d.value > 0);
   }, [summary, t]);
 

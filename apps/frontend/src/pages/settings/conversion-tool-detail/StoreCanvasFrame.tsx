@@ -31,7 +31,7 @@ export const StoreCanvasFrame: React.FC<StoreCanvasFrameProps> = ({
           متجر-التاجر.maxp.online
         </span>
       </div>
-      {/* عالم المتجر فاتح دائمًا — النافذة لا تتبع وضع اللوحة */}
+      {/* عالم المتجر فاتح دائمًا - النافذة لا تتبع وضع اللوحة */}
       <div className="space-y-4 rounded-b-xl border border-t-0 border-border bg-white p-4 text-foreground shadow-sm sm:p-5">
         {displayKind === "pdp" ? (
           <div className="flex items-center justify-between border-b border-border pb-3 dark:border-border">

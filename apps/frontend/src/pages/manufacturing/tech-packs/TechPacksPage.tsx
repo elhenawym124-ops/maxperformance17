@@ -235,7 +235,7 @@ export const TechPacksPage: React.FC = () => {
                       </td>
                       <td className="p-3 max-w-xs">
                         <span className="text-[11px] text-foreground line-clamp-1 block">
-                          {tp.fabricSummary || '—'}
+                          {tp.fabricSummary || '…'}
                         </span>
                       </td>
                       <td className="p-3 whitespace-nowrap">

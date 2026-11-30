@@ -209,7 +209,7 @@ export const SettlementDetailModal: React.FC<SettlementDetailModalProps> = ({
                   </div>
                   <div>
                     <span className="font-medium text-success dark:text-success">المرجع: </span>
-                    <span className="font-mono">{settlement.paymentReference || '—'}</span>
+                    <span className="font-mono">{settlement.paymentReference || '…'}</span>
                   </div>
                   {settlement.paidAt && (
                     <div>
@@ -250,9 +250,9 @@ export const SettlementDetailModal: React.FC<SettlementDetailModalProps> = ({
                               {l.shipment?.barcode || l.shipment?.trackingNumber || l.shipmentId}
                             </td>
                             <td className="p-2">
-                              <div>{l.shipment?.recipientName || '—'}</div>
+                              <div>{l.shipment?.recipientName || '…'}</div>
                               <div className="text-[10px] text-muted-foreground">
-                                {l.shipment?.destinationGovernorate || '—'}
+                                {l.shipment?.destinationGovernorate || '…'}
                               </div>
                             </td>
                             <td className="p-2">

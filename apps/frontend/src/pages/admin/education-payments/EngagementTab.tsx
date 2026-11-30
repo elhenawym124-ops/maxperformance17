@@ -87,18 +87,18 @@ export const EngagementTab: React.FC<{ isEn: boolean; reloadKey?: number }> = ({
               { label: isEn ? "Messages" : "الرسائل", value: String(summary?.messages || 0), tone: "text-foreground" },
               {
                 label: isEn ? "Read rate" : "نسبة القراءة",
-                value: summary?.readRate === null || summary?.readRate === undefined ? "—" : `${summary.readRate}%`,
+                value: summary?.readRate === null || summary?.readRate === undefined ? "…" : `${summary.readRate}%`,
                 tone: rateTone(summary?.readRate ?? null),
               },
               {
                 label: isEn ? "Portal activation" : "تفعيل البوابة",
-                value: summary?.activationRate === null || summary?.activationRate === undefined ? "—" : `${summary.activationRate}%`,
+                value: summary?.activationRate === null || summary?.activationRate === undefined ? "…" : `${summary.activationRate}%`,
                 hint: `${summary?.activated || 0}/${summary?.guardians || 0}`,
                 tone: rateTone(summary?.activationRate ?? null),
               },
               {
                 label: isEn ? "Best send hour" : "أفضل ساعة إرسال",
-                value: data?.bestHour ? `${String(data.bestHour.hour).padStart(2, "0")}:00` : "—",
+                value: data?.bestHour ? `${String(data.bestHour.hour).padStart(2, "0")}:00` : "…",
                 hint: data?.bestHour ? `${data.bestHour.readRate}%` : null,
                 tone: "text-primary",
               },
@@ -128,7 +128,7 @@ export const EngagementTab: React.FC<{ isEn: boolean; reloadKey?: number }> = ({
                       <div className="flex items-center gap-3 shrink-0 font-mono tabular-nums">
                         <span className="text-muted-foreground">{row.total}</span>
                         <span className={rateTone(row.readRate)}>
-                          {row.readRate === null ? "—" : `${row.readRate}%`}
+                          {row.readRate === null ? "…" : `${row.readRate}%`}
                         </span>
                       </div>
                     </div>

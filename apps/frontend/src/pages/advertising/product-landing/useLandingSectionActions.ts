@@ -159,7 +159,7 @@ export function useLandingSectionActions({
         setIsDirty(true);
         toast.success(`تم استيراد ${imported.sections.length} أقسام من ملف JSON بنجاح! 🚀`);
       } catch {
-        toast.error("فشل قراءة ملف JSON — تأكد من صحة الملف");
+        toast.error("فشل قراءة ملف JSON - تأكد من صحة الملف");
       }
     };
     reader.readAsText(file);

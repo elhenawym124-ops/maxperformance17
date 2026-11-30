@@ -116,9 +116,9 @@ export default function ApprovalsTab({ startDate, endDate, mode }: MovementFilte
   const { summary } = data;
 
   const pieData = [
-    { name: "بانتظار الموافقة", value: summary.pending, color: "#F59E0B" },
-    { name: "موافق عليها", value: summary.approved, color: "#10B981" },
-    { name: "مرفوضة", value: summary.rejected, color: "#EF4444" },
+    { name: "بانتظار الموافقة", value: summary.pending, color: "var(--color-warning)" },
+    { name: "موافق عليها", value: summary.approved, color: "var(--color-success)" },
+    { name: "مرفوضة", value: summary.rejected, color: "var(--color-destructive)" },
   ].filter((d) => d.value > 0);
 
   return (

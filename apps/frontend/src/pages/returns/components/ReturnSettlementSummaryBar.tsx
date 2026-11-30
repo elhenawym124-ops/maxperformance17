@@ -22,7 +22,7 @@ export const ReturnSettlementSummaryBar: React.FC<ReturnSettlementSummaryBarProp
   return (
     <div className="bg-amber-50 dark:bg-warning/20 p-4 rounded-lg border border-warning dark:border-warning/30">
       <h3 className="text-sm font-bold text-warning dark:text-warning mb-3 flex items-center gap-2">
-        <Coins size={16} className="text-amber-600 dark:text-warning" />
+        <Coins size={16} className="text-warning dark:text-warning" />
         التسوية المالية
       </h3>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
@@ -61,8 +61,8 @@ export const ReturnSettlementSummaryBar: React.FC<ReturnSettlementSummaryBarProp
             <span
               className={`font-bold tabular-nums font-mono ${
                 Number(request.settlementAmount) >= 0
-                  ? 'text-green-600 dark:text-success'
-                  : 'text-red-600 dark:text-destructive'
+                  ? 'text-success dark:text-success'
+                  : 'text-destructive dark:text-destructive'
               }`}
             >
               {request.settlementAmount} {orderCurrency}

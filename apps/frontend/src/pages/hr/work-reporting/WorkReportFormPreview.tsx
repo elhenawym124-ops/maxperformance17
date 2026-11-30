@@ -261,7 +261,7 @@ const WorkReportFormPreview: React.FC = () => {
                           <div className="font-medium">
                             {previewValue
                               ? formatMetricValue(previewValue.valueNumber ?? previewValue.displayValue, field.dataType)
-                              : "—"}
+                              : "…"}
                           </div>
                           <div className="text-xs font-mono text-muted-foreground">
                             {field.formula || "بدون معادلة"}
@@ -276,7 +276,7 @@ const WorkReportFormPreview: React.FC = () => {
                                   previewValue.valueNumber ?? previewValue.displayValue,
                                   field.dataType,
                                 )
-                              : "—"}
+                              : "…"}
                           </div>
                           <div className="text-xs font-mono text-muted-foreground">
                             {field.systemKey || "SYSTEM"}

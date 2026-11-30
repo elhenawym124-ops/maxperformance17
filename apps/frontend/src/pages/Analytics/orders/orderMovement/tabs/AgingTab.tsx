@@ -125,8 +125,8 @@ export default function AgingTab({ startDate, endDate, mode }: MovementFilterPro
           <DeferredResponsiveContainer width="100%" height="100%" minWidth={0}>
             <BarChart data={data.buckets}>
               <CartesianGrid strokeDasharray="3 3" stroke="#374151" opacity={0.12} />
-              <XAxis dataKey="label" stroke="#9CA3AF" fontSize={12} interval={0} />
-              <YAxis stroke="#9CA3AF" fontSize={12} allowDecimals={false} />
+              <XAxis dataKey="label" stroke="var(--color-muted-foreground)" fontSize={12} interval={0} />
+              <YAxis stroke="var(--color-muted-foreground)" fontSize={12} allowDecimals={false} />
               <Tooltip
                 cursor={{ fill: "rgba(99,102,241,0.06)" }}
                 content={({ active, payload }) => {

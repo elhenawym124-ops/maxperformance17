@@ -94,8 +94,8 @@ const PaymentMethodAnalytics: React.FC = () => {
 
   const codVsOnlineChartData = stats
     ? [
-        { name: "عند الاستلام (COD)", value: stats.codVsOnline.cod.count, color: "#F59E0B" },
-        { name: "الدفع الإلكتروني", value: stats.codVsOnline.online.count, color: "#10B981" },
+        { name: "عند الاستلام (COD)", value: stats.codVsOnline.cod.count, color: "var(--color-warning)" },
+        { name: "الدفع الإلكتروني", value: stats.codVsOnline.online.count, color: "var(--color-success)" },
       ]
     : [];
 

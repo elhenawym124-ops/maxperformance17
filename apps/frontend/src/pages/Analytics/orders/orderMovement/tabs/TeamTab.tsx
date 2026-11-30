@@ -131,11 +131,11 @@ export default function TeamTab({ startDate, endDate, mode }: MovementFilterProp
           <ResponsiveContainer width="100%" height="100%" minWidth={0}>
             <BarChart data={chartData} layout="vertical">
               <CartesianGrid strokeDasharray="3 3" stroke="#374151" opacity={0.12} />
-              <XAxis type="number" stroke="#9CA3AF" fontSize={12} allowDecimals={false} />
-              <YAxis type="category" dataKey="name" stroke="#9CA3AF" fontSize={12} width={150} />
+              <XAxis type="number" stroke="var(--color-muted-foreground)" fontSize={12} allowDecimals={false} />
+              <YAxis type="category" dataKey="name" stroke="var(--color-muted-foreground)" fontSize={12} width={150} />
               <Tooltip contentStyle={CHART_TOOLTIP_STYLE} cursor={{ fill: "rgba(99,102,241,0.06)" }} />
-              <Bar dataKey="manual" name="يدوي" fill="#6366F1" stackId="transitions" />
-              <Bar dataKey="auto" name="تلقائي" fill="#8B5CF6" stackId="transitions" radius={[0, 4, 4, 0]} />
+              <Bar dataKey="manual" name="يدوي" fill="var(--color-primary)" stackId="transitions" />
+              <Bar dataKey="auto" name="تلقائي" fill="var(--color-primary)" stackId="transitions" radius={[0, 4, 4, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </div>

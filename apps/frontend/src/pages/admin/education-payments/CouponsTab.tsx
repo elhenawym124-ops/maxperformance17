@@ -8,9 +8,9 @@ const money = (value: number) =>
   (Math.round((Number(value) || 0) * 100) / 100).toLocaleString("en-EG", { maximumFractionDigits: 2 });
 
 const formatDate = (value?: string | null) => {
-  if (!value) return "—";
+  if (!value) return "…";
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "—";
+  if (Number.isNaN(date.getTime())) return "…";
   const pad = (n: number) => String(n).padStart(2, "0");
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 };
@@ -171,7 +171,7 @@ export const CouponsTab: React.FC<{ isEn: boolean; reloadKey?: number; onChanged
                       <span className="px-1.5 py-0.5 rounded border border-border/70 text-[10px] text-muted-foreground font-mono">
                         {item.kind === "COUPON" ? (item.code || "COUPON") : (isEn ? "WAIVER" : "إعفاء")}
                       </span>
-                      <span className="font-semibold text-foreground truncate">{item.studentName || "—"}</span>
+                      <span className="font-semibold text-foreground truncate">{item.studentName || "…"}</span>
                       {item.groupName ? <span className="text-muted-foreground">{item.groupName}</span> : null}
                     </div>
                     <div className="flex items-center gap-3 shrink-0 font-mono tabular-nums">

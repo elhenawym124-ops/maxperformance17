@@ -102,7 +102,7 @@ export const WarningsReportTab: React.FC<WarningsReportTabProps> = ({
                         <Tooltip />
                         <Bar
                           dataKey="count"
-                          fill="#ef4444"
+                          fill="var(--color-destructive)"
                           radius={[4, 4, 0, 0]}
                         />
                       </BarChart>

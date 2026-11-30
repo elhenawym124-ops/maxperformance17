@@ -185,7 +185,7 @@ const CreateResignation: React.FC = () => {
             {expectedDate && (
               <div className="flex items-center gap-2 rounded-md border border-border/60 bg-muted/20 p-2 text-[11px] text-muted-foreground font-mono">
                 <Calculator className="h-3.5 w-3.5 text-primary shrink-0" />
-                <span>فترة الإشعار ({noticePeriod} يوم) — آخر يوم متوقع: <strong className="text-foreground">{expectedDate}</strong></span>
+                <span>فترة الإشعار ({noticePeriod} يوم) - آخر يوم متوقع: <strong className="text-foreground">{expectedDate}</strong></span>
               </div>
             )}
           </div>

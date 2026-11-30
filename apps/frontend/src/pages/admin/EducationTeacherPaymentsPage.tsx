@@ -426,9 +426,9 @@ export default function EducationTeacherPaymentsPage() {
                 const locale = isEn ? "en-US" : "ar-EG";
                 return (
                   <tr key={p.id} className="hover:bg-muted/20 transition-colors">
-                    <td className="py-3 px-4 font-semibold text-foreground">{p.teacher?.name || "—"}</td>
+                    <td className="py-3 px-4 font-semibold text-foreground">{p.teacher?.name || "…"}</td>
                     <td className="py-3 px-4 text-muted-foreground font-mono tabular-nums">
-                      {new Date(p.periodFrom).toLocaleDateString(locale)} — {new Date(p.periodTo).toLocaleDateString(locale)}
+                      {new Date(p.periodFrom).toLocaleDateString(locale)} - {new Date(p.periodTo).toLocaleDateString(locale)}
                     </td>
                     <td className="py-3 px-4 font-mono tabular-nums text-foreground">{p.totalSessions}</td>
                     <td className="py-3 px-4 font-mono tabular-nums text-foreground">{p.totalHours}</td>
@@ -436,7 +436,7 @@ export default function EducationTeacherPaymentsPage() {
                       {p.grossAmount} {t("education.common.egp", isEn ? "EGP" : "ج.م")}
                     </td>
                     <td className="py-3 px-4 font-mono tabular-nums text-destructive dark:text-destructive">
-                      {p.deductions > 0 ? `-${p.deductions} ${t("education.common.egp", isEn ? "EGP" : "ج.م")}` : "—"}
+                      {p.deductions > 0 ? `-${p.deductions} ${t("education.common.egp", isEn ? "EGP" : "ج.م")}` : "…"}
                     </td>
                     <td className="py-3 px-4 font-mono tabular-nums font-bold text-foreground">
                       {p.netAmount} {t("education.common.egp", isEn ? "EGP" : "ج.م")}

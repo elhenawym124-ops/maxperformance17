@@ -82,9 +82,9 @@ export default function PathsTab({ startDate, endDate, mode }: MovementFilterPro
   const paths = data?.topPaths || [];
 
   const donutData = [
-    { name: "ناجح", value: stats?.successPathCount || 0, color: "#10B981" },
-    { name: "فاشل", value: stats?.failedPathCount || 0, color: "#EF4444" },
-    { name: "قيد التنفيذ", value: stats?.pendingPathCount || 0, color: "#F59E0B" },
+    { name: "ناجح", value: stats?.successPathCount || 0, color: "var(--color-success)" },
+    { name: "فاشل", value: stats?.failedPathCount || 0, color: "var(--color-destructive)" },
+    { name: "قيد التنفيذ", value: stats?.pendingPathCount || 0, color: "var(--color-warning)" },
   ].filter((d) => d.value > 0);
 
   const totalPathOrders = paths.reduce((acc, p) => acc + p.orderCount, 0);

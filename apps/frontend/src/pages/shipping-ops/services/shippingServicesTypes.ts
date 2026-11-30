@@ -82,7 +82,7 @@ export function formatServiceAmount(mode: ServicePricingMode, amount: number | s
 }
 
 export function formatDateTime(dateStr?: string | null): string {
-  if (!dateStr) return '—';
+  if (!dateStr) return '…';
   try {
     const d = new Date(dateStr);
     return d.toLocaleString('ar-EG', {

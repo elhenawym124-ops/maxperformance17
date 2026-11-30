@@ -8,7 +8,7 @@ interface AppDetailsFitFenceProps {
 
 /**
  * The honest exclusion: «مش ليك لو…». One line telling a merchant this app is
- * the wrong buy — it is the cheapest trust signal on the page.
+ * the wrong buy - it is the cheapest trust signal on the page.
  */
 export const AppDetailsFitFence: React.FC<AppDetailsFitFenceProps> = ({ app }) => {
   const note = getMarketplaceLimitations(app);

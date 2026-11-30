@@ -174,7 +174,7 @@ export const ManufacturingOrderDetailPage: React.FC = () => {
     <div className="w-full h-full min-h-0 flex-1 overflow-y-auto overflow-x-hidden bg-background text-foreground font-sans pb-16" dir="rtl">
       <ManufacturingHeader
         title={`أمر إنتاج: ${order.orderNumber}`}
-        subtitle={`موديل: ${order.bom?.name || '—'} (${order.bom?.code || ''})`}
+        subtitle={`موديل: ${order.bom?.name || '…'} (${order.bom?.code || ''})`}
         actions={
           <div className="flex items-center gap-2">
             {order.publicToken && (
@@ -250,7 +250,7 @@ export const ManufacturingOrderDetailPage: React.FC = () => {
                   <div className="flex items-center gap-1">
                     <Phone className="w-3.5 h-3.5 text-muted-foreground" />
                     <span dir="ltr" className="font-mono">
-                      {order.customer?.phone || '—'}
+                      {order.customer?.phone || '…'}
                     </span>
                   </div>
                   {(order.brandName || order.customerOrder?.brandName) && (

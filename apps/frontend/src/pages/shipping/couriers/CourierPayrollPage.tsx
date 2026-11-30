@@ -115,7 +115,7 @@ const CourierPayrollPage: React.FC = () => {
       }
     } catch (err: any) {
       if (err?.response?.status === 409) {
-        toast.error('شهر واحد لا يُصرف مرتين — تم صرف هذا المسير مسبقاً (409)');
+        toast.error('شهر واحد لا يُصرف مرتين - تم صرف هذا المسير مسبقاً (409)');
       } else {
         toast.error(err?.message || 'تعذر إتمام صرف الراتب');
       }
@@ -147,7 +147,7 @@ const CourierPayrollPage: React.FC = () => {
             إدارة أسطول المناديب
           </Link>
           <div className="flex items-center gap-1.5 bg-white dark:bg-muted border border-border dark:border-border rounded-lg p-1 text-xs sm:text-sm">
-            <span className="text-slate-500 text-xs px-1">الشهر:</span>
+            <span className="text-muted-foreground text-xs px-1">الشهر:</span>
             <input
               type="month"
               value={selectedMonth}
@@ -228,7 +228,7 @@ const CourierPayrollPage: React.FC = () => {
       <div className="bg-white dark:bg-muted border border-border dark:border-border rounded-xl overflow-hidden shadow-xs">
         <div className="overflow-x-auto">
           <table className="w-full text-right text-xs sm:text-sm">
-            <thead className="bg-slate-50 dark:bg-muted border-b border-border dark:border-border text-muted-foreground dark:text-muted-foreground">
+            <thead className="bg-muted/30 dark:bg-muted border-b border-border dark:border-border text-muted-foreground dark:text-muted-foreground">
               <tr>
                 <th className="py-3 px-4 font-medium">المندوب</th>
                 <th className="py-3 px-4 font-medium">نظام التعويض</th>
@@ -251,7 +251,7 @@ const CourierPayrollPage: React.FC = () => {
                 </tr>
               ) : (
                 payrolls.map((p) => (
-                  <tr key={p.id} className="hover:bg-slate-50/50 dark:hover:bg-muted transition">
+                  <tr key={p.id} className="hover:bg-muted/30/50 dark:hover:bg-muted transition">
                     <td className="py-3.5 px-4">
                       <div className="font-semibold text-foreground dark:text-muted-foreground">
                         {p.courier?.name || 'مندوب غير مسمى'}
@@ -341,16 +341,16 @@ const CourierPayrollPage: React.FC = () => {
                 <BanknotesIcon className="w-5 h-5 text-success" />
                 صرف مسير الراتب من الخزينة
               </h3>
-              <button onClick={() => setPayingPayroll(null)} className="text-slate-400 hover:text-foreground">✕</button>
+              <button onClick={() => setPayingPayroll(null)} className="text-muted-foreground hover:text-foreground">✕</button>
             </div>
 
-            <div className="bg-slate-50 dark:bg-muted p-3 rounded-xl border border-border dark:border-border space-y-1">
+            <div className="bg-muted/30 dark:bg-muted p-3 rounded-xl border border-border dark:border-border space-y-1">
               <div className="flex justify-between">
-                <span className="text-slate-500">المندوب:</span>
+                <span className="text-muted-foreground">المندوب:</span>
                 <span className="font-bold">{payingPayroll.courier?.name}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-500">شهر الاستحقاق:</span>
+                <span className="text-muted-foreground">شهر الاستحقاق:</span>
                 <span className="font-mono font-bold">{payingPayroll.month}</span>
               </div>
               <div className="flex justify-between text-base font-bold text-success dark:text-success pt-1 border-t border-border dark:border-border">
@@ -371,7 +371,7 @@ const CourierPayrollPage: React.FC = () => {
               >
                 {treasuryAccounts.map((acc) => (
                   <option key={acc.id} value={acc.id}>
-                    {acc.name} — رصيد متاح: {formatPrice(acc.balance)}
+                    {acc.name} - رصيد متاح: {formatPrice(acc.balance)}
                   </option>
                 ))}
               </select>

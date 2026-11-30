@@ -47,7 +47,7 @@ export const OrderReturnCollectionFeeCard: React.FC<OrderReturnCollectionFeeCard
         {returnAmt
           ? t("orderDetails.returnCustomValue", { defaultValue: "قيمة مخصصة للمرتجع" })
           : t("orderDetails.returnDefaultValue", { defaultValue: "القيمة الافتراضية للشحن" })}{" "}
-        — {t("orderDetails.returnDescription", { defaultValue: "المبلغ المستحق تحصيله من العميل أو شركة الشحن عند استلام المرتجع" })}
+        - {t("orderDetails.returnDescription", { defaultValue: "المبلغ المستحق تحصيله من العميل أو شركة الشحن عند استلام المرتجع" })}
       </p>
     </div>
   );

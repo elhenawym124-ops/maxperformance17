@@ -63,7 +63,7 @@ export function useDentalInvoices() {
     async (opts?: { silent?: boolean }) => {
       try {
         const [invs, cs, docs, uninv] = await Promise.all([
-          // جلب كل الصفحات — الافتراضي في الباكند 50 فاتورة فقط والباقي كان بيبقى غير ظاهر
+          // جلب كل الصفحات - الافتراضي في الباكند 50 فاتورة فقط والباقي كان بيبقى غير ظاهر
           (async () => {
             const base = {
               doctorId: selectedDoctorId || undefined,
@@ -155,10 +155,10 @@ export function useDentalInvoices() {
       { key: "statusLabel", label: "حالة الفاتورة" },
     ];
     const data: Array<Record<string, unknown>> = rows.map((inv) => ({
-      doctorName: inv.doctorName || inv.doctor?.name || "—",
-      caseNumber: inv.case?.caseNumber || inv.caseNumber || "—",
-      patientName: inv.patientName || inv.case?.patientName || "—",
-      workTypeName: inv.workTypeName || inv.case?.workTypeName || "—",
+      doctorName: inv.doctorName || inv.doctor?.name || "…",
+      caseNumber: inv.case?.caseNumber || inv.caseNumber || "…",
+      patientName: inv.patientName || inv.case?.patientName || "…",
+      workTypeName: inv.workTypeName || inv.case?.workTypeName || "…",
       unitsCount: inv.unitsCount ?? inv.case?.unitsCount ?? 1,
       invoiceNumber: inv.invoiceNumber || inv.id?.slice(0, 8),
       createdAt: fmtDate(inv.createdAt),

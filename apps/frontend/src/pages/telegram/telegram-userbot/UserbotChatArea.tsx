@@ -29,7 +29,7 @@ export const UserbotChatArea: React.FC<UserbotChatAreaProps> = ({
 }) => {
   if (!selectedChat) {
     return (
-      <div className="flex-1 flex flex-col justify-center items-center text-gray-400">
+      <div className="flex-1 flex flex-col justify-center items-center text-muted-foreground">
         <ChatBubbleLeftRightIcon className="h-20 w-20 mb-4 opacity-20" />
         <p>Select a chat to view conversation</p>
       </div>
@@ -39,7 +39,7 @@ export const UserbotChatArea: React.FC<UserbotChatAreaProps> = ({
   const sortedMessages = [...messages].sort((a, b) => a.date - b.date);
 
   return (
-    <div className="flex-1 flex flex-col bg-slate-50 dark:bg-gray-900">
+    <div className="flex-1 flex flex-col bg-muted/30 dark:bg-gray-900">
       {/* Active Chat Header */}
       <div className="p-4 bg-white dark:bg-gray-800 border-b dark:border-b-gray-700 shadow-sm flex-none">
         <h3 className="font-bold text-lg dark:text-white">
@@ -58,7 +58,7 @@ export const UserbotChatArea: React.FC<UserbotChatAreaProps> = ({
               className={`max-w-[70%] rounded-lg shadow-sm overflow-hidden ${
                 msg.isOut
                   ? "bg-blue-600 text-white rounded-br-none"
-                  : "bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-100 rounded-bl-none"
+                  : "bg-white dark:bg-gray-800 text-foreground dark:text-gray-100 rounded-bl-none"
               } ${msg.media ? "p-0" : "p-3"}`}
             >
               {/* Sender name for incoming messages */}
@@ -67,7 +67,7 @@ export const UserbotChatArea: React.FC<UserbotChatAreaProps> = ({
                   className={`text-xs font-semibold mb-1 px-3 pt-3 ${
                     msg.isOut
                       ? "text-blue-200"
-                      : "text-gray-600 dark:text-gray-400"
+                      : "text-muted-foreground dark:text-muted-foreground"
                   }`}
                 >
                   {msg.senderName}
@@ -88,7 +88,7 @@ export const UserbotChatArea: React.FC<UserbotChatAreaProps> = ({
               )}
               <div
                 className={`text-[10px] mt-1 flex justify-between items-center px-3 pb-2 ${
-                  msg.isOut ? "text-blue-200" : "text-gray-400"
+                  msg.isOut ? "text-blue-200" : "text-muted-foreground"
                 }`}
               >
                 <span className="tabular-nums">
@@ -107,7 +107,7 @@ export const UserbotChatArea: React.FC<UserbotChatAreaProps> = ({
 
       {/* Message Input Bar */}
       <div className="p-4 bg-white dark:bg-gray-800 border-t dark:border-t-gray-700 flex gap-2 flex-none items-center">
-        <label className="cursor-pointer p-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-full text-gray-500">
+        <label className="cursor-pointer p-2 hover:bg-muted dark:hover:bg-gray-700 rounded-full text-muted-foreground">
           <input
             type="file"
             className="hidden"

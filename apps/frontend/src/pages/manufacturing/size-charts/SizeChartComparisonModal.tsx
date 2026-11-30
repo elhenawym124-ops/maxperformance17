@@ -47,7 +47,7 @@ export const SizeChartComparisonModal: React.FC<SizeChartComparisonModalProps> =
                   {sizeChart.code} (V{sizeChart.version})
                 </span>
               </div>
-              <p className="text-[11px] text-muted-foreground">{sizeChart.name} — فحص تجاوزات نسبة التفاوت (Tolerance)</p>
+              <p className="text-[11px] text-muted-foreground">{sizeChart.name} - فحص تجاوزات نسبة التفاوت (Tolerance)</p>
             </div>
           </div>
           <button onClick={onClose} className="p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/50 transition">
@@ -140,13 +140,13 @@ export const SizeChartComparisonModal: React.FC<SizeChartComparisonModalProps> =
                             {row.measurementKey}
                           </td>
                           <td className="p-2.5 text-center font-mono font-semibold text-foreground tabular-nums">
-                            {row.customerValue !== null ? `${row.customerValue} ${data.chart.unit}` : '—'}
+                            {row.customerValue !== null ? `${row.customerValue} ${data.chart.unit}` : '…'}
                           </td>
                           <td className="p-2.5 text-center font-mono font-semibold text-foreground tabular-nums">
-                            {row.patternValue !== null ? `${row.patternValue} ${data.chart.unit}` : '—'}
+                            {row.patternValue !== null ? `${row.patternValue} ${data.chart.unit}` : '…'}
                           </td>
                           <td className="p-2.5 text-center font-mono font-semibold text-foreground tabular-nums">
-                            {row.factoryValue !== null ? `${row.factoryValue} ${data.chart.unit}` : '—'}
+                            {row.factoryValue !== null ? `${row.factoryValue} ${data.chart.unit}` : '…'}
                           </td>
                           <td className="p-2.5 text-center font-mono text-muted-foreground tabular-nums">
                             ±{row.tolerance}

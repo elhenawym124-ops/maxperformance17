@@ -167,7 +167,7 @@ export const StorePromotionTiersSection: React.FC<StorePromotionTiersSectionProp
                 value={tier.label}
                 onChange={(e) => onUpdateTier(tier.id, { label: e.target.value })}
                 placeholder={t("storePromotionSettings.customerLabelPlaceholder", { min: tier.minQuantity })}
-                className="max-w-md bg-white text-foreground border-border dark:bg-muted dark:text-muted-foreground dark:border-border dark:placeholder:text-slate-500 font-medium"
+                className="max-w-md bg-white text-foreground border-border dark:bg-muted dark:text-muted-foreground dark:border-border dark:placeholder:text-muted-foreground font-medium"
               />
             </div>
           </div>

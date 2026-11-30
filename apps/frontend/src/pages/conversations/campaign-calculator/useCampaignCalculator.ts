@@ -285,22 +285,22 @@ export const useCampaignCalculator = () => {
       {
         name: "الجمهور المستهدف",
         value: currentResults.expectedMessagesSent,
-        color: "#3b82f6",
+        color: "var(--color-info)",
       },
       {
         name: "الرسائل المحفوظة",
         value: currentResults.expectedSavedMessages,
-        color: "#8b5cf6",
+        color: "var(--color-primary)",
       },
       {
         name: "المحادثات",
         value: currentResults.expectedConversations,
-        color: "#f59e0b",
+        color: "var(--color-warning)",
       },
       {
         name: "التحويلات",
         value: currentResults.expectedConversions,
-        color: "#10b981",
+        color: "var(--color-success)",
       },
     ];
   }, [currentResults]);

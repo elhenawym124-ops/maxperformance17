@@ -68,7 +68,7 @@ export const CompanyLinksHeader: React.FC<CompanyLinksHeaderProps> = ({
                 type="button"
                 variant="outline"
                 size="icon-sm"
-                className="rounded-xl border-rose-500/30 text-rose-600 hover:bg-rose-500/10 hover:text-rose-700"
+                className="rounded-xl border-rose-500/30 text-destructive hover:bg-rose-500/10 hover:text-destructive"
                 onClick={onRevokeShareLink}
                 aria-label={String(t("companyLinks.revokeShareLinkError"))}
               >

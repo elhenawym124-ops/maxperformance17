@@ -7,9 +7,9 @@ const money = (value: number) =>
   (Math.round((Number(value) || 0) * 100) / 100).toLocaleString("en-EG", { maximumFractionDigits: 2 });
 
 const formatDate = (value?: string | null) => {
-  if (!value) return "—";
+  if (!value) return "…";
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "—";
+  if (Number.isNaN(date.getTime())) return "…";
   const pad = (n: number) => String(n).padStart(2, "0");
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 };
@@ -217,7 +217,7 @@ export const EducationGrowthTab: React.FC<{ isEn: boolean }> = ({ isEn }) => {
               <div key={student.studentId} className="px-4 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11px]">
                 <div className="min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="font-semibold text-foreground">{student.studentName || "—"}</span>
+                    <span className="font-semibold text-foreground">{student.studentName || "…"}</span>
                     {student.phone ? <span className="text-muted-foreground font-mono">{student.phone}</span> : null}
                   </div>
                   <div className="flex items-center gap-1 flex-wrap mt-1">
@@ -252,8 +252,8 @@ export const EducationGrowthTab: React.FC<{ isEn: boolean }> = ({ isEn }) => {
             {data?.groupDue.map((member) => (
               <div key={`${member.studentId}-${member.groupName}`} className="px-4 py-2.5 flex items-center justify-between gap-2 text-[11px]">
                 <div className="min-w-0">
-                  <span className="font-semibold text-foreground">{member.studentName || "—"}</span>
-                  <span className="text-muted-foreground"> — {member.groupName}</span>
+                  <span className="font-semibold text-foreground">{member.studentName || "…"}</span>
+                  <span className="text-muted-foreground"> - {member.groupName}</span>
                   {member.nextRenewalDate ? (
                     <p className="text-muted-foreground font-mono mt-0.5">
                       {isEn ? "Renew" : "التجديد"}: <span dir="ltr">{formatDate(member.nextRenewalDate)}</span>
@@ -299,10 +299,10 @@ export const EducationGrowthTab: React.FC<{ isEn: boolean }> = ({ isEn }) => {
             {absenceAlerts.map((alert) => (
               <div key={`${alert.studentId}-${alert.groupName}`} className="px-4 py-2.5 flex items-center justify-between gap-2 text-[11px]">
                 <div className="min-w-0">
-                  <span className="font-semibold text-foreground">{alert.studentName || "—"}</span>
-                  <span className="text-muted-foreground"> — {alert.groupName || (isEn ? "Group" : "مجموعة")}</span>
+                  <span className="font-semibold text-foreground">{alert.studentName || "…"}</span>
+                  <span className="text-muted-foreground"> - {alert.groupName || (isEn ? "Group" : "مجموعة")}</span>
                   <p className="text-[10px] text-muted-foreground font-mono mt-0.5">
-                    {alert.parentPhone || "—"}
+                    {alert.parentPhone || "…"}
                     {alert.lastSessionAt ? ` · ${formatDate(alert.lastSessionAt)}` : ""}
                   </p>
                 </div>
@@ -349,7 +349,7 @@ export const EducationGrowthTab: React.FC<{ isEn: boolean }> = ({ isEn }) => {
                     </td>
                     <td className="px-3 py-2 font-mono tabular-nums">{teacher.hoursTaught}</td>
                     <td className="px-3 py-2 font-mono tabular-nums">
-                      {teacher.attendanceRate === null ? "—" : `${teacher.attendanceRate}%`}
+                      {teacher.attendanceRate === null ? "…" : `${teacher.attendanceRate}%`}
                     </td>
                     <td className="px-3 py-2 font-mono tabular-nums">{teacher.students}</td>
                     <td className="px-3 py-2 font-mono tabular-nums font-semibold text-success">

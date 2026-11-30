@@ -160,7 +160,7 @@ export const WarehouseStockPanel: React.FC = () => {
         </div>
       ) : (
         <div className="rounded-md border border-border/70 bg-background p-8 text-center text-xs text-muted-foreground">
-          لا توجد منتجات أو مستودعات مرتبطة بعد — استورد ملف CSV أو أضف منتجات لبدء التوزيع.
+          لا توجد منتجات أو مستودعات مرتبطة بعد - استورد ملف CSV أو أضف منتجات لبدء التوزيع.
         </div>
       )}
     </div>

@@ -33,7 +33,7 @@ export default function WorkflowStatusBadge({ status, type }: Props) {
   const entry = status ? map[status] : undefined;
   return (
     <span className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-medium whitespace-nowrap ${entry?.color || "bg-muted text-muted-foreground"}`}>
-      {entry?.label || status || "—"}
+      {entry?.label || status || "…"}
     </span>
   );
 }

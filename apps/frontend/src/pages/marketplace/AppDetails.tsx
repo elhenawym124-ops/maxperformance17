@@ -95,7 +95,7 @@ export default function AppDetails() {
 
             <section>
               <h2 className={sectionTitle}>التفاصيل</h2>
-              <p className={sectionSub}>الميزات والشاشات والأسئلة — كل حاجة في مكانها.</p>
+              <p className={sectionSub}>الميزات والشاشات والأسئلة - كل حاجة في مكانها.</p>
 
               <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
                 {(screenshots.length > 0 ||

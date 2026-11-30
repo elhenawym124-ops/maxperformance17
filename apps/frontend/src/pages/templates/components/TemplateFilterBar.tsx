@@ -129,18 +129,18 @@ export default function TemplateFilterBar({
       </div>
 
       {config.scope === "customers" && activeTabDef?.kind === "list" && (
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-900/50">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border/70 bg-white p-3 dark:border-slate-700 dark:bg-slate-900/50">
           <div className="flex flex-wrap items-center gap-2">
             {filteredStatuses.length > 0 ? (
               <select
                 value={topCreateEvent || filteredStatuses[0]?.code || ""}
                 onChange={(e) => setTopCreateEvent(e.target.value)}
                 aria-label="نوع الحدث"
-                className="w-full min-w-0 sm:w-auto sm:min-w-[200px] max-w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                className="w-full min-w-0 sm:w-auto sm:min-w-[200px] max-w-full rounded-lg border border-border/70 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
               >
                 {filteredStatuses.map((s) => (
                   <option key={s.code} value={s.code}>
-                    {s.name} {s.hasTemplate || s.hasMetaTemplate ? "— به قالب" : "— بدون قالب"}
+                    {s.name} {s.hasTemplate || s.hasMetaTemplate ? "- به قالب" : "- بدون قالب"}
                   </option>
                 ))}
                 {activeTab === "occasions" && (
@@ -151,9 +151,9 @@ export default function TemplateFilterBar({
                 )}
               </select>
             ) : (
-              <span className="text-sm text-slate-500 dark:text-slate-400">
+              <span className="text-sm text-muted-foreground dark:text-muted-foreground">
                 {activeTab === "occasions"
-                  ? "لا توجد مناسبات بعد — أنشئ أول مناسبة"
+                  ? "لا توجد مناسبات بعد - أنشئ أول مناسبة"
                   : activeTab === "products"
                     ? "لا توجد قوالب منتجات بعد"
                     : "لا توجد أحداث في هذا التبويب"}
@@ -179,7 +179,7 @@ export default function TemplateFilterBar({
               إنشاء قالب عادي
             </button>
           </div>
-          <span className="text-xs text-slate-400 dark:text-slate-500">
+          <span className="text-xs text-muted-foreground dark:text-muted-foreground">
             {visibleStatuses.length} {noun.plural} في هذا التبويب
           </span>
         </div>

@@ -346,7 +346,7 @@ export const CustomerOrdersListPage: React.FC = () => {
                               <span>{new Date(ord.expectedDelivery).toLocaleDateString('ar-EG')}</span>
                             </div>
                           ) : (
-                            '—'
+                            '…'
                           )}
                         </td>
 

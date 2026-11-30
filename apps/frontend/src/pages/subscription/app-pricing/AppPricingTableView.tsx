@@ -205,7 +205,7 @@ export const AppPricingTableView: React.FC<{ c: AppPricingController }> = ({ c }
                       className={`inline-flex items-center gap-1.5 text-xs font-semibold px-2 py-0.5 rounded-full ${
                         app.isInstalled
                           ? "bg-success/10 text-success "
-                          : "bg-slate-100 text-muted-foreground  dark:text-muted-foreground"
+                          : "bg-muted text-muted-foreground  dark:text-muted-foreground"
                       }`}
                     >
                       {app.isInstalled ? <CheckCircle size={11} /> : <XCircle size={11} />}

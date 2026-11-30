@@ -150,7 +150,7 @@ export const ShippingReportsMissionsTab: React.FC<Props> = ({ data, loading }) =
                     </span>
                   </td>
                   <td className="py-2.5 px-4 text-muted-foreground text-[11px] tabular-nums whitespace-nowrap">
-                    {row.createdAt ? new Date(row.createdAt).toLocaleDateString('ar-EG') : '—'}
+                    {row.createdAt ? new Date(row.createdAt).toLocaleDateString('ar-EG') : '…'}
                   </td>
                 </tr>
               ))}

@@ -78,7 +78,7 @@ export const TemplatesLibraryModal: React.FC<TemplatesLibraryModalProps> = ({
                 height: 36,
                 borderRadius: 10,
                 background: "#eff6ff",
-                color: "#2563eb",
+                color: "var(--color-info)",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
@@ -90,7 +90,7 @@ export const TemplatesLibraryModal: React.FC<TemplatesLibraryModalProps> = ({
               <h3 style={{ margin: 0, fontSize: "1.05rem", fontWeight: 700, color: "#0f172a" }}>
                 مكتبة قوالب صفحات الهبوط الجاهزة
               </h3>
-              <p style={{ margin: 0, fontSize: "0.8rem", color: "#64748b" }}>
+              <p style={{ margin: 0, fontSize: "0.8rem", color: "var(--color-muted-foreground)" }}>
                 اختر قالباً تسويقياً متكاملاً ومجرّباً لتحقيق أعلى معدل تحويل (CRO) لمنتجك
               </p>
             </div>
@@ -105,7 +105,7 @@ export const TemplatesLibraryModal: React.FC<TemplatesLibraryModalProps> = ({
               cursor: "pointer",
               padding: 6,
               borderRadius: 8,
-              color: "#94a3b8",
+              color: "var(--color-muted-foreground)",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
@@ -165,7 +165,7 @@ export const TemplatesLibraryModal: React.FC<TemplatesLibraryModalProps> = ({
                 <span
                   style={{
                     fontSize: "0.75rem",
-                    color: "#64748b",
+                    color: "var(--color-muted-foreground)",
                     display: "flex",
                     alignItems: "center",
                     gap: 4,
@@ -180,7 +180,7 @@ export const TemplatesLibraryModal: React.FC<TemplatesLibraryModalProps> = ({
                 {tmpl.name}
               </h4>
 
-              <p style={{ margin: 0, fontSize: "0.82rem", color: "#64748b", lineHeight: 1.5, flex: 1 }}>
+              <p style={{ margin: 0, fontSize: "0.82rem", color: "var(--color-muted-foreground)", lineHeight: 1.5, flex: 1 }}>
                 {tmpl.desc}
               </p>
 
@@ -207,7 +207,7 @@ export const TemplatesLibraryModal: React.FC<TemplatesLibraryModalProps> = ({
                   onMouseEnter={(e) => (e.currentTarget.style.background = "#1e293b")}
                   onMouseLeave={(e) => (e.currentTarget.style.background = "#0f172a")}
                 >
-                  <Sparkles size={14} style={{ color: "#fbbf24" }} />
+                  <Sparkles size={14} style={{ color: "var(--color-warning)" }} />
                   تطبيق هذا القالب
                 </button>
               </div>
@@ -246,7 +246,7 @@ export const TemplatesLibraryModal: React.FC<TemplatesLibraryModalProps> = ({
                   height: 44,
                   borderRadius: "50%",
                   background: "#fef2f2",
-                  color: "#ef4444",
+                  color: "var(--color-destructive)",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
@@ -258,7 +258,7 @@ export const TemplatesLibraryModal: React.FC<TemplatesLibraryModalProps> = ({
               <h4 style={{ margin: "0 0 8px", fontSize: "1.05rem", fontWeight: 700, color: "#0f172a" }}>
                 استبدال الأقسام الحالية؟
               </h4>
-              <p style={{ margin: 0, fontSize: "0.85rem", color: "#64748b", lineHeight: 1.5 }}>
+              <p style={{ margin: 0, fontSize: "0.85rem", color: "var(--color-muted-foreground)", lineHeight: 1.5 }}>
                 الصفحة الحالية تحتوي بالفعل على <strong>{currentSectionsCount}</strong> أقسام. تطبيق القالب الجديد سيستبدل أقسام الصفحة الحالية بأقسام القالب المختار.
               </p>
               <div style={{ display: "flex", gap: 10, marginTop: 18, justifyContent: "center" }}>

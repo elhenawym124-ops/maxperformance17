@@ -131,7 +131,7 @@ export default function EducationManagementPage() {
       className={`w-full h-full min-h-0 flex-1 overflow-y-auto max-w-[1600px] mx-auto p-3.5 sm:p-5 lg:p-6 pb-24 sm:pb-12 space-y-4 sm:space-y-5 font-sans ${isEn ? "ltr" : "rtl"}`}
       dir={isEn ? "ltr" : "rtl"}
     >
-      {/* Sub-navigation lives exclusively in the central sidebar (sidebar.ts education section) —
+      {/* Sub-navigation lives exclusively in the central sidebar (sidebar.ts education section) -
           in-page tab bar removed per Ban Duplicate In-Page Navigation rule.
           NOTE: sidebar navigation keeps this component mounted (same catch-all route),
           so unsaved settings edits persist across tab switches. */}

@@ -104,7 +104,7 @@ export const OwnerAttendanceHeaderAndFilters: React.FC<
               onChange={(e) => onStartDateChange(e.target.value)}
               className="bg-transparent border-none focus:ring-0 text-sm py-1 font-mono tabular-nums dark:text-white"
             />
-            <span className="text-gray-400">إلى</span>
+            <span className="text-muted-foreground">إلى</span>
             <DateInput
               value={endDate}
               onChange={(e) => onEndDateChange(e.target.value)}
@@ -173,7 +173,7 @@ export const OwnerAttendanceHeaderAndFilters: React.FC<
               {overview.totalOnLeave}
             </p>
           </div>
-          <div className="bg-gray-50 dark:bg-muted p-4 rounded-xl border border-dashed border-border flex flex-col justify-center">
+          <div className="bg-muted/30 dark:bg-muted p-4 rounded-xl border border-dashed border-border flex flex-col justify-center">
             <p className="text-xs text-muted-foreground">
               الشركات المشمولة
             </p>
@@ -234,7 +234,7 @@ export const OwnerAttendanceHeaderAndFilters: React.FC<
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-all ${
                 viewMode === "cards"
                   ? "bg-white dark:bg-muted text-primary shadow-sm"
-                  : "text-gray-600 dark:text-muted-foreground hover:text-foreground"
+                  : "text-muted-foreground dark:text-muted-foreground hover:text-foreground"
               }`}
             >
               <Squares2X2Icon className="w-4 h-4" />
@@ -245,7 +245,7 @@ export const OwnerAttendanceHeaderAndFilters: React.FC<
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-all ${
                 viewMode === "table"
                   ? "bg-white dark:bg-muted text-primary shadow-sm"
-                  : "text-gray-600 dark:text-muted-foreground hover:text-foreground"
+                  : "text-muted-foreground dark:text-muted-foreground hover:text-foreground"
               }`}
             >
               <TableCellsIcon className="w-4 h-4" />

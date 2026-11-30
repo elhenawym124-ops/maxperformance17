@@ -78,7 +78,7 @@ const RegionAnalytics: React.FC = () => {
   const cards = [
     { title: "إجمالي إيرادات المحافظات", val: formatPrice(totalRevenue), icon: DollarSign, color: "text-success", sub: `موزعة على ${regions.length} محافظة` },
     { title: "إجمالي الطلبيات المسجلة", val: totalOrders.toLocaleString("en-US"), icon: TrendingUp, color: "text-primary", sub: `متوسط الطلب: ${totalOrders > 0 ? formatPrice(totalRevenue / totalOrders) : formatPrice(0)}` },
-    { title: "المحافظة الأعلى طلباً", val: topRegion?.name || "—", icon: MapPin, color: "text-primary", sub: topRegion ? `${topRegion.orders} طلب (${formatPrice(topRegion.revenue)})` : "لا توجد بيانات" },
+    { title: "المحافظة الأعلى طلباً", val: topRegion?.name || "…", icon: MapPin, color: "text-primary", sub: topRegion ? `${topRegion.orders} طلب (${formatPrice(topRegion.revenue)})` : "لا توجد بيانات" },
     { title: "متوسط نسبة التسليم", val: `${avgDelivery.toFixed(1)}%`, icon: CheckCircle2, color: "text-primary", sub: "معدل الإتمام عبر المحافظات" },
   ];
 
@@ -132,7 +132,7 @@ const RegionAnalytics: React.FC = () => {
                 <XAxis type="number" stroke="currentColor" className="text-muted-foreground" fontSize={11} />
                 <YAxis dataKey="name" type="category" stroke="currentColor" className="text-muted-foreground" fontSize={11} width={90} />
                 <Tooltip formatter={(val) => formatPrice(Number(val) || 0)} contentStyle={{ backgroundColor: "hsl(var(--card))", borderColor: "hsl(var(--border))", borderRadius: "8px", color: "hsl(var(--foreground))", fontSize: "12px" }} />
-                <Bar dataKey="revenue" fill="#10B981" name="الإيراد" radius={[0, 4, 4, 0]} />
+                <Bar dataKey="revenue" fill="var(--color-success)" name="الإيراد" radius={[0, 4, 4, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>

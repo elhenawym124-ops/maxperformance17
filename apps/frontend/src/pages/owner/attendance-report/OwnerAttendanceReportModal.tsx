@@ -80,14 +80,14 @@ export const OwnerAttendanceReportModal: React.FC<
                 className={`p-4 rounded-xl border-2 transition-all ${
                   reportOptions.format === "pdf"
                     ? "border-indigo-600 bg-primary/10 dark:bg-primary/20"
-                    : "border-gray-200 dark:border-border hover:border-primary"
+                    : "border-border/70 dark:border-border hover:border-primary"
                 }`}
               >
                 <DocumentTextIcon
                   className={`w-8 h-8 mx-auto mb-2 ${
                     reportOptions.format === "pdf"
                       ? "text-indigo-600"
-                      : "text-gray-400"
+                      : "text-muted-foreground"
                   }`}
                 />
                 <div className="font-bold text-foreground">
@@ -104,14 +104,14 @@ export const OwnerAttendanceReportModal: React.FC<
                 className={`p-4 rounded-xl border-2 transition-all ${
                   reportOptions.format === "excel"
                     ? "border-indigo-600 bg-primary/10 dark:bg-primary/20"
-                    : "border-gray-200 dark:border-border hover:border-primary"
+                    : "border-border/70 dark:border-border hover:border-primary"
                 }`}
               >
                 <DocumentChartBarIcon
                   className={`w-8 h-8 mx-auto mb-2 ${
                     reportOptions.format === "excel"
                       ? "text-indigo-600"
-                      : "text-gray-400"
+                      : "text-muted-foreground"
                   }`}
                 />
                 <div className="font-bold text-foreground">

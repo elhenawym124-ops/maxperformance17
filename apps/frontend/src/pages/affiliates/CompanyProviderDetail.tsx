@@ -22,7 +22,7 @@ import {
 type TabType = "orders" | "commissions" | "payouts";
 
 const formatPrice = (value: number) => `${(value || 0).toLocaleString("ar-EG")} ج.م`;
-const formatDate = (dateStr: string) => (dateStr ? new Date(dateStr).toLocaleDateString("ar-EG") : "—");
+const formatDate = (dateStr: string) => (dateStr ? new Date(dateStr).toLocaleDateString("ar-EG") : "…");
 
 const getStatusColor = (status: string) => {
   switch (status) {

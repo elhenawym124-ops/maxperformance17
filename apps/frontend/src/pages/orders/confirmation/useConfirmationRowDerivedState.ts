@@ -63,14 +63,14 @@ export function useConfirmationRowDerivedState(
 
     if (paymentMethodUpper.includes("WALLET") || paymentMethodUpper.includes("VODAFONE")) {
       paymentBadge = {
-        label: isPaid ? "محفظة إلكترونية — مدفوع" : "محفظة إلكترونية — مراجعة الدفع",
+        label: isPaid ? "محفظة إلكترونية - مدفوع" : "محفظة إلكترونية - مراجعة الدفع",
         className: isPaid
           ? "bg-success/10 text-success border-success dark:bg-success/40 dark:text-success dark:border-success"
           : "bg-warning/10 text-warning border-warning dark:bg-warning/40 dark:text-warning dark:border-warning",
       };
     } else if (paymentMethodUpper.includes("INSTAPAY")) {
       paymentBadge = {
-        label: isPaid ? "إنستاباي — مدفوع" : "إنستاباي — مراجعة الدفع",
+        label: isPaid ? "إنستاباي - مدفوع" : "إنستاباي - مراجعة الدفع",
         className: isPaid
           ? "bg-primary/10 text-primary border-primary dark:bg-primary/40 dark:text-primary dark:border-primary"
           : "bg-warning/10 text-warning border-warning dark:bg-warning/40 dark:text-warning dark:border-warning",
@@ -81,7 +81,7 @@ export function useConfirmationRowDerivedState(
       paymentMethodUpper.includes("MASTERCARD")
     ) {
       paymentBadge = {
-        label: isPaid ? "بطاقة بنكية — مدفوع أونلاين" : "بطاقة بنكية — مراجعة الدفع",
+        label: isPaid ? "بطاقة بنكية - مدفوع أونلاين" : "بطاقة بنكية - مراجعة الدفع",
         className: isPaid
           ? "bg-success/10 text-success border-success dark:bg-success/40 dark:text-success dark:border-success"
           : "bg-primary/10 text-primary border-primary dark:bg-primary/40 dark:text-primary dark:border-primary",

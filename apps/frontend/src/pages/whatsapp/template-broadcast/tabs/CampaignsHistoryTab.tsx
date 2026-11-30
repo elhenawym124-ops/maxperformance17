@@ -129,7 +129,7 @@ const CampaignRunsSection: React.FC<{ campaignId: string }> = ({ campaignId }) =
             {runs.map((r) => (
               <tr key={r.id} className="hover:bg-muted/10">
                 <td className="py-1.5 px-2 font-mono tabular-nums text-muted-foreground">
-                  {r.startedAt ? new Date(r.startedAt).toLocaleString('ar-EG') : '—'}
+                  {r.startedAt ? new Date(r.startedAt).toLocaleString('ar-EG') : '…'}
                 </td>
                 <td className="py-1.5 px-2 font-mono tabular-nums">{r.audienceCount ?? 0}</td>
                 <td className="py-1.5 px-2 font-mono tabular-nums text-primary dark:text-primary font-semibold">
@@ -302,7 +302,7 @@ export const CampaignsHistoryTab: React.FC<CampaignsHistoryTabProps> = ({
                     <div className="mt-2.5 space-y-1.5 max-w-md">
                       <div className="flex items-center justify-between text-xs text-muted-foreground font-mono tabular-nums">
                         <span>
-                          {c.sentCount || 0} من {c.recipientCount || 0} — {c.recipientCount > 0 ? Math.round(((c.sentCount || 0) / c.recipientCount) * 100) : 0}%
+                          {c.sentCount || 0} من {c.recipientCount || 0} - {c.recipientCount > 0 ? Math.round(((c.sentCount || 0) / c.recipientCount) * 100) : 0}%
                         </span>
                       </div>
                       <Progress

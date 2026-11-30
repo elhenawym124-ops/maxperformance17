@@ -121,7 +121,7 @@ export const ReportTypesColumn: React.FC<ReportTypesColumnProps> = ({
                       e.stopPropagation();
                       onDeleteType(type);
                     }}
-                    className="opacity-0 group-hover:opacity-100 p-1 text-muted-foreground/80 hover:text-rose-600 rounded-md transition-opacity"
+                    className="opacity-0 group-hover:opacity-100 p-1 text-muted-foreground/80 hover:text-destructive rounded-md transition-opacity"
                     title="حذف النوع"
                   >
                     <Trash2 className="w-3.5 h-3.5" />

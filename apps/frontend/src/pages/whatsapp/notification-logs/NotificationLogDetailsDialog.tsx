@@ -113,7 +113,7 @@ export const NotificationLogDetailsDialog: React.FC<NotificationLogDetailsDialog
                       MESSAGE_TYPE_STYLES[log.messageType] || MESSAGE_TYPE_STYLES.TEXT
                     )}
                   >
-                    {MESSAGE_TYPE_LABELS[log.messageType] || '—'}
+                    {MESSAGE_TYPE_LABELS[log.messageType] || '…'}
                   </Badge>
                 </div>
               )}
@@ -356,7 +356,7 @@ export const NotificationLogDetailsDialog: React.FC<NotificationLogDetailsDialog
                   {log.recipientName || 'مستلم غير محدد'}
                 </p>
                 <p className="text-xs font-mono tabular-nums text-muted-foreground" dir="ltr">
-                  {log.recipientPhone || '—'}
+                  {log.recipientPhone || '…'}
                 </p>
               </div>
 
@@ -366,7 +366,7 @@ export const NotificationLogDetailsDialog: React.FC<NotificationLogDetailsDialog
                     الجلسة المستخدمة
                   </span>
                   <p className="mt-1 text-xs font-bold text-foreground">
-                    {log.sessionName || '—'}
+                    {log.sessionName || '…'}
                   </p>
                   <p className="text-xs font-mono tabular-nums text-muted-foreground" dir="ltr">
                     {log.sessionPhone || ''}{' '}
@@ -387,7 +387,7 @@ export const NotificationLogDetailsDialog: React.FC<NotificationLogDetailsDialog
                       MESSAGE_TYPE_STYLES[log.messageType] || MESSAGE_TYPE_STYLES.TEXT
                     )}
                   >
-                    {MESSAGE_TYPE_LABELS[log.messageType] || log.messageType || '—'}
+                    {MESSAGE_TYPE_LABELS[log.messageType] || log.messageType || '…'}
                   </Badge>
                   {log.eventType && (
                     <span className="text-xs text-muted-foreground">

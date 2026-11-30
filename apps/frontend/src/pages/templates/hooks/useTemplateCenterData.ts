@@ -334,7 +334,7 @@ export function useTemplateCenterData(config: TemplateScopeConfig) {
       return;
     }
     if (!/^\+?\d{8,15}$/.test(phone)) {
-      toast.error("صيغة رقم الهاتف غير صالحة — تأكد إن الرقم مكوّن من 8 إلى 15 رقمًا");
+      toast.error("صيغة رقم الهاتف غير صالحة - تأكد إن الرقم مكوّن من 8 إلى 15 رقمًا");
       return;
     }
     setTesting(true);
@@ -345,9 +345,9 @@ export function useTemplateCenterData(config: TemplateScopeConfig) {
     } catch (e: any) {
       if (e?.response?.data?.error === "DISABLED") {
         if (config.features.enableSettings) {
-          toast.error(e?.response?.data?.message || "الإشعارات معطلة — فعّلها من تبويب الإعدادات");
+          toast.error(e?.response?.data?.message || "الإشعارات معطلة - فعّلها من تبويب الإعدادات");
         } else if (config.settingsPath) {
-          toast.error("الإشعارات معطّلة حالياً — بتتدار من صفحة قوالب إشعارات الطلبات", {
+          toast.error("الإشعارات معطّلة حالياً - بتتدار من صفحة قوالب إشعارات الطلبات", {
             action: { label: "فتح الإعدادات", onClick: () => navigate(config.settingsPath!) },
           });
         } else {
@@ -458,7 +458,7 @@ export function useTemplateCenterData(config: TemplateScopeConfig) {
       id: "__new_occasion__",
       code: `CUSTOMER_OCCASION_${Date.now().toString(36)}`,
       name: "مناسبة جديدة",
-      color: "#8B5CF6",
+      color: "var(--color-primary)",
       sortOrder: 100000,
       statusType: "occasion",
       notifyCustomer: true,
@@ -478,7 +478,7 @@ export function useTemplateCenterData(config: TemplateScopeConfig) {
       id: "__new_product__",
       code: `NEW_PRODUCT_${Date.now().toString(36).toUpperCase()}`,
       name: "قالب منتج جديد",
-      color: "#0EA5E9",
+      color: "var(--color-info)",
       sortOrder: 200000,
       statusType: "products",
       notifyCustomer: true,

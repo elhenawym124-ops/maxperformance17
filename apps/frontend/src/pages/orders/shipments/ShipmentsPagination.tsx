@@ -19,7 +19,7 @@ export const ShipmentsPagination: React.FC<ShipmentsPaginationProps> = ({
   return (
     <div className="px-4 py-2.5 border-t border-border/70 flex items-center justify-between text-xs bg-card">
       <p className="text-muted-foreground font-mono tabular-nums">
-        إجمالي {totalItems} شحنة — صفحة {page} من {totalPages}
+        إجمالي {totalItems} شحنة - صفحة {page} من {totalPages}
       </p>
 
       <div className="flex items-center gap-1">

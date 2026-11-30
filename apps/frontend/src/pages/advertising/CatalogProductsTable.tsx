@@ -103,7 +103,7 @@ export const CatalogProductsTable: React.FC<CatalogProductsTableProps> = ({
                   {product.availability === 'in stock' ? 'متوفر' : 'غير متوفر'}
                 </td>
                 <td className="px-4 py-3 text-muted-foreground">
-                  {product.brand || '—'}
+                  {product.brand || '…'}
                 </td>
                 <td className="px-4 py-3 text-center">
                   {getSyncStatusBadge(product.syncStatus)}

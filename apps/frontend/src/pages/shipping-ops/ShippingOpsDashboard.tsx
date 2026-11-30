@@ -144,7 +144,7 @@ export const ShippingOpsDashboard: React.FC = () => {
             </div>
           </div>
           <div className="text-2xl sm:text-3xl font-bold tabular-nums tracking-tight text-white mt-1">
-            {loading ? '—' : formatCurrency(wallet?.balance ?? 0, wallet?.currency || 'EGP')}
+            {loading ? '…' : formatCurrency(wallet?.balance ?? 0, wallet?.currency || 'EGP')}
           </div>
           <div className="mt-3 pt-3 border-t border-border flex items-center justify-between text-xs text-muted-foreground">
             <span>{isEn ? 'Live Net Liquidity' : 'صافي الرصيد اللحظي'}</span>
@@ -166,7 +166,7 @@ export const ShippingOpsDashboard: React.FC = () => {
             </div>
           </div>
           <div className="text-2xl sm:text-3xl font-bold tabular-nums tracking-tight text-primary dark:text-primary mt-1">
-            {loading ? '—' : formatCurrency(wallet?.availableForRemittance ?? 0, wallet?.currency || 'EGP')}
+            {loading ? '…' : formatCurrency(wallet?.availableForRemittance ?? 0, wallet?.currency || 'EGP')}
           </div>
           <div className="mt-3 pt-3 border-t border-border dark:border-border flex items-center justify-between text-xs text-muted-foreground dark:text-muted-foreground">
             <span>{isEn ? 'COD − Fees − Payouts' : 'مجموع COD المحصّل − الرسوم'}</span>
@@ -187,7 +187,7 @@ export const ShippingOpsDashboard: React.FC = () => {
             </div>
           </div>
           <div className="text-2xl sm:text-3xl font-bold tabular-nums tracking-tight text-warning dark:text-warning mt-1">
-            {loading ? '—' : formatCurrency(wallet?.upcomingRemittance ?? 0, wallet?.currency || 'EGP')}
+            {loading ? '…' : formatCurrency(wallet?.upcomingRemittance ?? 0, wallet?.currency || 'EGP')}
           </div>
           <div className="mt-3 pt-3 border-t border-border dark:border-border flex items-center justify-between text-xs text-muted-foreground dark:text-muted-foreground">
             <span>{isEn ? 'Net Issued Statements' : 'صافي كشوف التسوية المعتمدة'}</span>
@@ -209,7 +209,7 @@ export const ShippingOpsDashboard: React.FC = () => {
             </div>
           </div>
           <div className="text-xl sm:text-2xl font-bold tracking-tight text-primary mt-1">
-            {loading ? '—' : formattedDaysText}
+            {loading ? '…' : formattedDaysText}
           </div>
           <div className="mt-3 pt-3 border-t border-border dark:border-border flex items-center justify-between text-xs text-muted-foreground dark:text-muted-foreground">
             <span>{isEn ? 'Automatic COD payout cycle' : 'دورة توريد وتحويل متحصلات الشحن'}</span>
@@ -231,7 +231,7 @@ export const ShippingOpsDashboard: React.FC = () => {
           </div>
           <div className="flex items-baseline gap-2 mt-1">
             <span className="text-2xl sm:text-3xl font-bold tabular-nums tracking-tight text-foreground dark:text-muted-foreground">
-              {loading ? '—' : maxDaysVal}
+              {loading ? '…' : maxDaysVal}
             </span>
             <span className="text-xs text-muted-foreground font-medium">{isEn ? 'Days' : 'يوم'}</span>
             {staleCount > 0 && (
@@ -258,7 +258,7 @@ export const ShippingOpsDashboard: React.FC = () => {
             <Clock className="w-4 h-4 text-primary" />
           </div>
           <div className="text-xl sm:text-2xl font-bold tabular-nums">
-            {loading ? '—' : stats?.todayCount ?? 0}
+            {loading ? '…' : stats?.todayCount ?? 0}
           </div>
         </div>
 
@@ -269,7 +269,7 @@ export const ShippingOpsDashboard: React.FC = () => {
             <Truck className="w-4 h-4 text-info" />
           </div>
           <div className="text-xl sm:text-2xl font-bold tabular-nums text-info dark:text-info">
-            {loading ? '—' : stats?.outForDeliveryCount ?? 0}
+            {loading ? '…' : stats?.outForDeliveryCount ?? 0}
           </div>
         </div>
 
@@ -280,7 +280,7 @@ export const ShippingOpsDashboard: React.FC = () => {
             <CheckCircle2 className="w-4 h-4 text-success" />
           </div>
           <div className="text-xl sm:text-2xl font-bold tabular-nums text-success dark:text-success">
-            {loading ? '—' : stats?.deliveredCount ?? 0}
+            {loading ? '…' : stats?.deliveredCount ?? 0}
           </div>
         </div>
 
@@ -291,7 +291,7 @@ export const ShippingOpsDashboard: React.FC = () => {
             <XCircle className="w-4 h-4 text-destructive" />
           </div>
           <div className="text-xl sm:text-2xl font-bold tabular-nums text-destructive dark:text-destructive">
-            {loading ? '—' : stats?.returnedCount ?? 0}
+            {loading ? '…' : stats?.returnedCount ?? 0}
           </div>
         </div>
 
@@ -302,7 +302,7 @@ export const ShippingOpsDashboard: React.FC = () => {
             <Banknote className="w-4 h-4 text-warning" />
           </div>
           <div className="text-lg sm:text-xl font-bold tabular-nums text-warning dark:text-warning truncate">
-            {loading ? '—' : formatCurrency(stats?.codExpected)}
+            {loading ? '…' : formatCurrency(stats?.codExpected)}
           </div>
         </div>
 
@@ -313,7 +313,7 @@ export const ShippingOpsDashboard: React.FC = () => {
             <Banknote className="w-4 h-4 text-success" />
           </div>
           <div className="text-lg sm:text-xl font-bold tabular-nums text-success dark:text-success truncate">
-            {loading ? '—' : formatCurrency(stats?.codCollected)}
+            {loading ? '…' : formatCurrency(stats?.codCollected)}
           </div>
         </div>
       </div>

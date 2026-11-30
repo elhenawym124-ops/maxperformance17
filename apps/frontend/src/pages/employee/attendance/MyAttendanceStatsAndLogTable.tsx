@@ -72,7 +72,7 @@ export const MyAttendanceStatsAndLogTable: React.FC<
     const checkOutLoc = parseLocationJson(checkOutLocation);
 
     if (!checkInLoc && !checkOutLoc) {
-      return <span className="text-gray-400">-</span>;
+      return <span className="text-muted-foreground">-</span>;
     }
 
     return (
@@ -268,20 +268,20 @@ export const MyAttendanceStatsAndLogTable: React.FC<
                         </TableCell>
                         <TableCell>
                           {record.checkIn ? (
-                            <span className="text-green-600 font-medium font-mono tabular-nums">
+                            <span className="text-success font-medium font-mono tabular-nums">
                               {formatTimeWithTZ(record.checkIn, timezone)}
                             </span>
                           ) : (
-                            <span className="text-gray-400">-</span>
+                            <span className="text-muted-foreground">-</span>
                           )}
                         </TableCell>
                         <TableCell>
                           {record.checkOut ? (
-                            <span className="text-blue-600 font-medium font-mono tabular-nums">
+                            <span className="text-info font-medium font-mono tabular-nums">
                               {formatTimeWithTZ(record.checkOut, timezone)}
                             </span>
                           ) : (
-                            <span className="text-gray-400">-</span>
+                            <span className="text-muted-foreground">-</span>
                           )}
                         </TableCell>
                         <TableCell>
@@ -310,27 +310,27 @@ export const MyAttendanceStatsAndLogTable: React.FC<
                               {t("employee.attendance.hour")}
                             </span>
                           ) : (
-                            <span className="text-gray-400">-</span>
+                            <span className="text-muted-foreground">-</span>
                           )}
                         </TableCell>
                         <TableCell className="font-mono tabular-nums">
                           {Number(record.lateMinutes) > 0 ? (
-                            <span className="text-red-600">
+                            <span className="text-destructive">
                               {record.lateMinutes}{" "}
                               {t("employee.attendance.minute")}
                             </span>
                           ) : (
-                            <span className="text-gray-400">-</span>
+                            <span className="text-muted-foreground">-</span>
                           )}
                         </TableCell>
                         <TableCell className="font-mono tabular-nums">
                           {Number(record.earlyLeaveMinutes) > 0 ? (
-                            <span className="text-amber-700">
+                            <span className="text-warning">
                               {record.earlyLeaveMinutes}{" "}
                               {t("employee.attendance.minute")}
                             </span>
                           ) : (
-                            <span className="text-gray-400">-</span>
+                            <span className="text-muted-foreground">-</span>
                           )}
                         </TableCell>
                         <TableCell>

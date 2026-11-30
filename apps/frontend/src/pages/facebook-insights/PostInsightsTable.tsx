@@ -22,14 +22,14 @@ interface PostInsightsTableProps {
 }
 
 const formatValue = (value: number | undefined): string => {
-  if (value === undefined || value === null || !Number.isFinite(value)) return "—";
+  if (value === undefined || value === null || !Number.isFinite(value)) return "…";
   return new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }).format(value);
 };
 
 const formatDate = (iso: string | null): string => {
-  if (!iso) return "—";
+  if (!iso) return "…";
   const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return "—";
+  if (Number.isNaN(date.getTime())) return "…";
   return date.toLocaleDateString("en-GB", {
     day: "2-digit",
     month: "short",
@@ -123,7 +123,7 @@ export function PostInsightsTable({ posts, loading = false }: PostInsightsTableP
                         <ExternalLink className="h-3 w-3" />
                       </a>
                     ) : (
-                      <span className="text-[11px] text-muted-foreground">—</span>
+                      <span className="text-[11px] text-muted-foreground">-</span>
                     )}
                   </td>
                 </tr>

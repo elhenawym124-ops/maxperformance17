@@ -272,9 +272,9 @@ export const STORE_CONVERSION_PAGES: StoreConversionPageConfig[] = [
                 type: "select",
                 path: "ui.boughtTogetherStyle",
                 options: [
-                  { value: "stacked", label: "مكدسة عموديًا (Stacked) — الأكثر وضوحًا" },
-                  { value: "compact", label: "كروت مدمجة (Compact) — عصرية وأنيقة" },
-                  { value: "editorial", label: "استعراض واسع (Editorial) — صور كبيرة وفخمة" },
+                  { value: "stacked", label: "مكدسة عموديًا (Stacked) - الأكثر وضوحًا" },
+                  { value: "compact", label: "كروت مدمجة (Compact) - عصرية وأنيقة" },
+                  { value: "editorial", label: "استعراض واسع (Editorial) - صور كبيرة وفخمة" },
                 ],
               },
               {

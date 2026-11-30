@@ -18,7 +18,7 @@ export function InspectorDoctorPatientCards({
           <span>الطبيب والعيادة</span>
         </div>
         <p className="font-bold text-foreground dark:text-muted-foreground text-xs">
-          {caseData.doctorName ? `د. ${caseData.doctorName}` : "—"}
+          {caseData.doctorName ? `د. ${caseData.doctorName}` : "…"}
         </p>
         {caseData.doctor?.clinicName && (
           <p className="text-[11px] text-muted-foreground dark:text-muted-foreground truncate">
@@ -43,7 +43,7 @@ export function InspectorDoctorPatientCards({
           <span>المريض</span>
         </div>
         <p className="font-bold text-foreground dark:text-muted-foreground text-xs">
-          {caseData.patientName || "—"}
+          {caseData.patientName || "…"}
         </p>
         {caseData.patientPhone ? (
           <a
@@ -55,7 +55,7 @@ export function InspectorDoctorPatientCards({
             <span>{caseData.patientPhone}</span>
           </a>
         ) : (
-          <p className="text-[11px] text-muted-foreground">—</p>
+          <p className="text-[11px] text-muted-foreground">-</p>
         )}
       </div>
     </div>

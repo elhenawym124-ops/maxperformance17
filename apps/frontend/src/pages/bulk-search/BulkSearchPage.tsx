@@ -298,12 +298,12 @@ const BulkSearchPage: React.FC = () => {
       pending: {
         label: t("orders.status.pending"),
         color:
-          "bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300 border-amber-200 dark:border-amber-800",
+          "bg-amber-50 text-warning dark:bg-amber-950/40 dark:text-amber-300 border-amber-200 dark:border-amber-800",
       },
       processing: {
         label: t("orders.status.processing"),
         color:
-          "bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300 border-blue-200 dark:border-blue-800",
+          "bg-blue-50 text-info dark:bg-blue-950/40 dark:text-blue-300 border-blue-200 dark:border-blue-800",
       },
       shipped: {
         label: t("orders.status.shipped"),
@@ -313,17 +313,17 @@ const BulkSearchPage: React.FC = () => {
       delivered: {
         label: t("orders.status.delivered"),
         color:
-          "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800",
+          "bg-emerald-50 text-success dark:bg-emerald-950/40 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800",
       },
       cancelled: {
         label: t("orders.status.cancelled"),
         color:
-          "bg-red-50 text-red-700 dark:bg-red-950/40 dark:text-red-300 border-red-200 dark:border-red-800",
+          "bg-red-50 text-destructive dark:bg-red-950/40 dark:text-red-300 border-red-200 dark:border-red-800",
       },
       completed: {
         label: t("orders.status.completed"),
         color:
-          "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800",
+          "bg-emerald-50 text-success dark:bg-emerald-950/40 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800",
       },
     };
 
@@ -497,11 +497,11 @@ const BulkSearchPage: React.FC = () => {
           </div>
 
           <div className="p-4 space-y-1">
-            <div className="flex items-center justify-between text-xs text-emerald-600 dark:text-emerald-400 font-medium">
+            <div className="flex items-center justify-between text-xs text-success dark:text-emerald-400 font-medium">
               <span>{t("orders.found")}</span>
               <CheckCircle2 className="size-3.5" />
             </div>
-            <p className="text-xl md:text-2xl font-bold font-mono tabular-nums text-emerald-600 dark:text-emerald-400">
+            <p className="text-xl md:text-2xl font-bold font-mono tabular-nums text-success dark:text-emerald-400">
               {stats.found}
             </p>
           </div>
@@ -526,7 +526,7 @@ const BulkSearchPage: React.FC = () => {
                 {stats.ordersCount}
               </p>
               {typeof stats.storefrontCount === "number" && stats.storefrontCount > 0 && (
-                <span className="text-[11px] px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-medium border border-emerald-500/20">
+                <span className="text-[11px] px-1.5 py-0.5 rounded bg-emerald-500/10 text-success dark:text-emerald-400 font-medium border border-emerald-500/20">
                   {stats.storefrontCount} متجر
                 </span>
               )}
@@ -702,7 +702,7 @@ const BulkSearchPage: React.FC = () => {
                           order.isGuestOrder ||
                           order.sourceType === "storefront" ||
                           order.orderSource === "STOREFRONT") && (
-                          <span className="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded text-[10px] font-medium bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                          <span className="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded text-[10px] font-medium bg-emerald-50 text-success dark:bg-emerald-950/40 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
                             <Store className="size-2.5" />
                             متجر
                           </span>

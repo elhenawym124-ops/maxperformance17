@@ -72,7 +72,7 @@ export const BulkStatusResultsTable: React.FC<BulkStatusResultsTableProps> = ({
                   )}
                 </td>
                 <td className="px-4 sm:px-6 py-3 text-muted-foreground text-[11px]">
-                  {r.error || "—"}
+                  {r.error || "…"}
                 </td>
               </tr>
             ))}

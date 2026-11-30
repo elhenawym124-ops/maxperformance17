@@ -23,13 +23,13 @@ interface ReminderCardProps {
 const getStatusIcon = (status: string) => {
   switch (status) {
     case "completed":
-      return <CheckCircleIcon className="h-4 w-4 text-emerald-500" />;
+      return <CheckCircleIcon className="h-4 w-4 text-success" />;
     case "triggered":
       return <BellIcon className="h-4 w-4 text-primary" />;
     case "dismissed":
       return <XMarkIcon className="h-4 w-4 text-muted-foreground" />;
     default:
-      return <ClockIcon className="h-4 w-4 text-amber-500" />;
+      return <ClockIcon className="h-4 w-4 text-warning" />;
   }
 };
 
@@ -90,7 +90,7 @@ export const ReminderCard: React.FC<ReminderCardProps> = ({
                 </span>
               )}
               {reminder.snoozeCount > 0 && (
-                <span className="text-amber-500 font-mono text-[11px]">
+                <span className="text-warning font-mono text-[11px]">
                   تم التأجيل {reminder.snoozeCount} مرة
                 </span>
               )}
@@ -101,7 +101,7 @@ export const ReminderCard: React.FC<ReminderCardProps> = ({
             <button
               type="button"
               onClick={() => onUpdateStatus(reminder.id, "completed")}
-              className="h-8 w-8 rounded-lg flex items-center justify-center text-emerald-500 hover:bg-emerald-500/10 transition-colors"
+              className="h-8 w-8 rounded-lg flex items-center justify-center text-success hover:bg-emerald-500/10 transition-colors"
               title="تم الإنجاز"
               aria-label="تم الإنجاز"
             >
@@ -112,7 +112,7 @@ export const ReminderCard: React.FC<ReminderCardProps> = ({
               <div className="relative group">
                 <button
                   type="button"
-                  className="h-8 w-8 rounded-lg flex items-center justify-center text-amber-500 hover:bg-amber-500/10 transition-colors"
+                  className="h-8 w-8 rounded-lg flex items-center justify-center text-warning hover:bg-amber-500/10 transition-colors"
                   title="تأجيل"
                   aria-label="تأجيل"
                 >

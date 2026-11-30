@@ -9,7 +9,7 @@ interface AppDetailsVideoProps {
 }
 
 /**
- * The explainer sits right under the hero — it is the strongest thing on the
+ * The explainer sits right under the hero - it is the strongest thing on the
  * page and it should not be buried under a tab.
  */
 export const AppDetailsVideo: React.FC<AppDetailsVideoProps> = ({ app, explanation }) => {

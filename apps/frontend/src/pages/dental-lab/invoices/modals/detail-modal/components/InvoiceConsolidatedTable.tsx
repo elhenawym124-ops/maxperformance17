@@ -22,7 +22,7 @@ export function InvoiceConsolidatedTable({
       <div className="bg-primary/70 dark:bg-primary/40 p-2.5 px-3 border-b dark:border-border flex items-center justify-between">
         <span className="font-bold text-primary dark:text-primary flex items-center gap-1.5 text-xs">
           <FileSpreadsheet className="w-4 h-4 text-primary" />
-          تفاصيل حالات الفاتورة المجمعة ({casesCount} حالة — {totalUnits} وحدة)
+          تفاصيل حالات الفاتورة المجمعة ({casesCount} حالة - {totalUnits} وحدة)
         </span>
         <span className="text-[11px] text-primary dark:text-primary font-medium tabular-nums">
           متوسط الحالة: {fmtMoney(total / (casesCount || 1))} ج.م
@@ -50,10 +50,10 @@ export function InvoiceConsolidatedTable({
               >
                 <td className="py-2 px-2.5 text-center text-muted-foreground font-mono text-[11px]">{idx + 1}</td>
                 <td className="py-2 px-2.5 font-bold text-primary dark:text-primary font-mono whitespace-nowrap">
-                  {item.caseNumber || "—"}
+                  {item.caseNumber || "…"}
                 </td>
                 <td className="py-2 px-2.5 font-semibold text-foreground whitespace-nowrap">
-                  {item.patientName || "—"}
+                  {item.patientName || "…"}
                 </td>
                 <td className="py-2 px-2.5 text-foreground whitespace-nowrap">
                   {item.doctorName ? (
@@ -61,10 +61,10 @@ export function InvoiceConsolidatedTable({
                       د. {item.doctorName}
                     </span>
                   ) : (
-                    <span className="text-muted-foreground">—</span>
+                    <span className="text-muted-foreground">-</span>
                   )}
                 </td>
-                <td className="py-2 px-2.5 text-foreground">{item.workTypeName || "—"}</td>
+                <td className="py-2 px-2.5 text-foreground">{item.workTypeName || "…"}</td>
                 <td className="py-2 px-2.5 text-center font-bold text-foreground dark:text-muted-foreground font-mono">
                   {item.unitsCount || 1}
                 </td>

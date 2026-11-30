@@ -126,7 +126,7 @@ const MyWarnings: React.FC = () => {
         return (
             <div className="flex flex-col items-center justify-center min-h-[400px]">
                 <Loader2 className="h-12 w-12 animate-spin text-primary mb-4" />
-                <p className="text-gray-500 font-medium animate-pulse">{t("employee.warnings.loading")}</p>
+                <p className="text-muted-foreground font-medium animate-pulse">{t("employee.warnings.loading")}</p>
             </div>
         );
     }
@@ -238,7 +238,7 @@ const MyWarnings: React.FC = () => {
                                         </CardHeader>
 
                                         <CardContent className="p-6 pt-0 space-y-4">
-                                            <div className="bg-gray-50 dark:bg-white/5 p-4 rounded-xl border border-border dark:border-white/10">
+                                            <div className="bg-muted/30 dark:bg-white/5 p-4 rounded-xl border border-border dark:border-white/10">
                                                 <div className="flex flex-col gap-2">
                                                     <div className="flex items-center gap-2 text-muted-foreground">
                                                         <FileText className="h-4 w-4" />
@@ -320,7 +320,7 @@ const MyWarnings: React.FC = () => {
                                 <div className="flex items-center gap-5 relative z-10">
                                     <div className={`p-4 rounded-[1.5rem] shadow-xl ring-4 ring-white dark:ring-border ${severityConfig[selectedWarning.severity]?.color || 'bg-blue-500'} bg-opacity-10 dark:bg-opacity-20`}>
                                         {React.createElement(severityConfig[selectedWarning.severity]?.icon || severityConfig.low.icon, {
-                                            className: `h-8 w-8 ${selectedWarning.severity === 'critical' || selectedWarning.severity === 'major' ? 'text-red-500' : 'text-blue-500'}`
+                                            className: `h-8 w-8 ${selectedWarning.severity === 'critical' || selectedWarning.severity === 'major' ? 'text-destructive' : 'text-info'}`
                                         })}
                                     </div>
                                     <div className="space-y-1">

@@ -104,19 +104,19 @@ const STATUS_META: Record<
   out: {
     label: "نفد المخزون",
     className:
-      "text-red-700 bg-red-100 border-red-200 dark:text-red-300 dark:bg-red-900/30 dark:border-red-800",
+      "text-destructive bg-red-100 border-red-200 dark:text-red-300 dark:bg-red-900/30 dark:border-red-800",
     dot: "bg-red-500",
   },
   safe: {
     label: "متوفر",
     className:
-      "text-emerald-700 bg-emerald-100 border-emerald-200 dark:text-emerald-300 dark:bg-emerald-900/30 dark:border-emerald-800",
+      "text-success bg-emerald-100 border-emerald-200 dark:text-emerald-300 dark:bg-emerald-900/30 dark:border-emerald-800",
     dot: "bg-emerald-500",
   },
   untracked: {
     label: "بدون تتبع",
     className:
-      "text-gray-600 bg-gray-100 border-gray-200 dark:text-gray-400 dark:bg-gray-800 dark:border-gray-700",
+      "text-muted-foreground bg-muted border-border/70 dark:text-muted-foreground dark:bg-gray-800 dark:border-gray-700",
     dot: "bg-gray-400",
   },
 };
@@ -139,7 +139,7 @@ const getErrorMessage = (
 function Skeleton({ className }: { className?: string }) {
   return (
     <div
-      className={`animate-pulse bg-gray-200 dark:bg-gray-700 rounded-xl ${className ?? ""}`}
+      className={`animate-pulse bg-muted dark:bg-gray-700 rounded-xl ${className ?? ""}`}
     />
   );
 }
@@ -224,7 +224,7 @@ const ProductSheet: React.FC = () => {
         setCategories(response.data.data);
       }
     } catch {
-      // غير حاسم — القائمة اختيارية
+      // غير حاسم - القائمة اختيارية
     }
   }, []);
 
@@ -267,13 +267,13 @@ const ProductSheet: React.FC = () => {
         title: t("productSheet.lowStock", "مخزون منخفض"),
         value: s.lowStockCount,
         icon: ExclamationTriangleIcon,
-        gradient: "from-yellow-500/20 to-yellow-500/5 text-yellow-600",
+        gradient: "from-yellow-500/20 to-yellow-500/5 text-warning",
       },
       {
         title: t("productSheet.outOfStock", "نفد المخزون"),
         value: s.outOfStockCount,
         icon: XCircleIcon,
-        gradient: "from-red-500/20 to-red-500/5 text-red-600",
+        gradient: "from-red-500/20 to-red-500/5 text-destructive",
       },
     ];
   }, [summary, t]);
@@ -402,20 +402,20 @@ const ProductSheet: React.FC = () => {
 
   return (
     <div
-      className="min-h-screen bg-gray-50 dark:bg-gray-900 p-4 sm:p-6 lg:p-8"
+      className="min-h-screen bg-muted/30 dark:bg-gray-900 p-4 sm:p-6 lg:p-8"
       dir="rtl"
     >
       <div className="mx-auto max-w-[1400px]">
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
           <div>
-            <h1 className="text-2xl font-bold text-gray-900 dark:text-white flex items-center gap-2">
+            <h1 className="text-2xl font-bold text-foreground dark:text-white flex items-center gap-2">
               <TableCellsIcon className="h-8 w-8 text-indigo-600 dark:text-indigo-400" />
               {t("productSheet.title", "شيت المنتجات")}
             </h1>
-            <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+            <p className="mt-1 text-sm text-muted-foreground dark:text-muted-foreground">
               {t(
                 "productSheet.subtitle",
-                "عرض جميع المنتجات بشكل جدولي — تتبع المخزون وحالة الطلب المسبق لكل منتج",
+                "عرض جميع المنتجات بشكل جدولي - تتبع المخزون وحالة الطلب المسبق لكل منتج",
               )}
             </p>
           </div>
@@ -435,7 +435,7 @@ const ProductSheet: React.FC = () => {
           {metricCards.map((card, index) => (
             <div
               key={index}
-              className="rounded-2xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-5 shadow-sm overflow-hidden relative"
+              className="rounded-2xl border border-border/70 dark:border-gray-700 bg-white dark:bg-gray-800 p-5 shadow-sm overflow-hidden relative"
             >
               <div
                 className={`absolute inset-0 bg-gradient-to-br ${card.gradient} pointer-events-none`}
@@ -445,10 +445,10 @@ const ProductSheet: React.FC = () => {
                   <card.icon className="h-6 w-6" />
                 </div>
                 <div>
-                  <p className="text-sm font-medium text-gray-500 dark:text-gray-400">
+                  <p className="text-sm font-medium text-muted-foreground dark:text-muted-foreground">
                     {card.title}
                   </p>
-                  <p className="text-2xl font-bold text-gray-900 dark:text-white">
+                  <p className="text-2xl font-bold text-foreground dark:text-white">
                     {loading ? "..." : card.value}
                   </p>
                 </div>
@@ -461,15 +461,15 @@ const ProductSheet: React.FC = () => {
           <Card className="mb-6 border-red-200 dark:border-red-800">
             <CardContent className="pt-6">
               <div className="flex items-start gap-3">
-                <XCircleIcon className="h-8 w-8 text-red-500 shrink-0" />
+                <XCircleIcon className="h-8 w-8 text-destructive shrink-0" />
                 <div>
-                  <h3 className="font-semibold text-gray-900 dark:text-white">
+                  <h3 className="font-semibold text-foreground dark:text-white">
                     {t("productSheet.featureRequired", "الميزة غير متاحة")}
                   </h3>
-                  <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
+                  <p className="text-sm text-muted-foreground dark:text-muted-foreground mt-1">
                     {blocked.message}
                   </p>
-                  <p className="text-xs text-gray-500 dark:text-gray-500 mt-2">
+                  <p className="text-xs text-muted-foreground dark:text-muted-foreground mt-2">
                     {t(
                       "productSheet.activateHint",
                       "فعّل تطبيق إدارة المخزون (Inventory Pro) من المتجر للاستفادة من هذه الصفحة.",
@@ -485,7 +485,7 @@ const ProductSheet: React.FC = () => {
           <CardContent className="pt-5">
             <div className="flex flex-col lg:flex-row lg:items-center gap-3">
               <div className="relative flex-1">
-                <MagnifyingGlassIcon className="h-4 w-4 absolute right-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                <MagnifyingGlassIcon className="h-4 w-4 absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
                 <Input
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
@@ -552,17 +552,17 @@ const ProductSheet: React.FC = () => {
               </div>
             ) : items.length === 0 ? (
               <div className="py-16 text-center">
-                <CheckCircleIcon className="h-12 w-12 mx-auto text-gray-300 dark:text-gray-600" />
-                <p className="mt-4 text-gray-500 dark:text-gray-400">
+                <CheckCircleIcon className="h-12 w-12 mx-auto text-gray-300 dark:text-muted-foreground" />
+                <p className="mt-4 text-muted-foreground dark:text-muted-foreground">
                   {t("productSheet.empty", "لا توجد بيانات مطابقة")}
                 </p>
               </div>
             ) : (
               <div className="overflow-x-auto">
                 <Table className="min-w-[1300px]">
-                  <TableHeader className="sticky top-0 z-10 bg-gray-50 dark:bg-gray-900">
+                  <TableHeader className="sticky top-0 z-10 bg-muted/30 dark:bg-gray-900">
                     <TableRow>
-                      <TableHead className="w-10 text-center text-gray-400">
+                      <TableHead className="w-10 text-center text-muted-foreground">
                         #
                       </TableHead>
                       <TableHead>{sortableHead("name", t("productSheet.colProduct", "المنتج"))}</TableHead>
@@ -591,9 +591,9 @@ const ProductSheet: React.FC = () => {
                       return (
                         <TableRow
                           key={item.productId}
-                          className="hover:bg-gray-50 dark:hover:bg-gray-800/60"
+                          className="hover:bg-muted/30 dark:hover:bg-gray-800/60"
                         >
-                          <TableCell className="text-center text-gray-400 text-xs">
+                          <TableCell className="text-center text-muted-foreground text-xs">
                             {rowNumber}
                           </TableCell>
                           <TableCell>
@@ -602,35 +602,35 @@ const ProductSheet: React.FC = () => {
                                 <img
                                   src={imageUrl}
                                   alt={item.name}
-                                  className="h-9 w-9 rounded-lg object-cover border border-gray-200 dark:border-gray-700"
+                                  className="h-9 w-9 rounded-lg object-cover border border-border/70 dark:border-gray-700"
                                 />
                               ) : (
-                                <div className="h-9 w-9 rounded-lg bg-gray-100 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 flex items-center justify-center">
-                                  <ArchiveBoxIcon className="h-5 w-5 text-gray-400" />
+                                <div className="h-9 w-9 rounded-lg bg-muted dark:bg-gray-800 border border-border/70 dark:border-gray-700 flex items-center justify-center">
+                                  <ArchiveBoxIcon className="h-5 w-5 text-muted-foreground" />
                                 </div>
                               )}
                               <div className="min-w-[180px]">
-                                <p className="text-sm font-semibold text-gray-900 dark:text-white whitespace-nowrap">
+                                <p className="text-sm font-semibold text-foreground dark:text-white whitespace-nowrap">
                                   {item.name}
                                 </p>
                                 {item.preOrderMessage ? (
-                                  <p className="text-[11px] text-gray-400 truncate max-w-[220px]">
+                                  <p className="text-[11px] text-muted-foreground truncate max-w-[220px]">
                                     {item.preOrderMessage}
                                   </p>
                                 ) : null}
                               </div>
                             </div>
                           </TableCell>
-                          <TableCell className="text-xs text-gray-500 dark:text-gray-400 whitespace-nowrap">
-                            {item.sku || "—"}
+                          <TableCell className="text-xs text-muted-foreground dark:text-muted-foreground whitespace-nowrap">
+                            {item.sku || "…"}
                           </TableCell>
-                          <TableCell className="text-sm text-gray-700 dark:text-gray-300 whitespace-nowrap">
+                          <TableCell className="text-sm text-foreground dark:text-gray-300 whitespace-nowrap">
                             <span className="inline-flex items-center gap-1">
-                              <TagIcon className="h-3.5 w-3.5 text-gray-400" />
-                              {item.categoryName || "—"}
+                              <TagIcon className="h-3.5 w-3.5 text-muted-foreground" />
+                              {item.categoryName || "…"}
                             </span>
                           </TableCell>
-                          <TableCell className="text-sm font-semibold text-gray-900 dark:text-white whitespace-nowrap">
+                          <TableCell className="text-sm font-semibold text-foreground dark:text-white whitespace-nowrap">
                             {formatPrice(item.price)}
                           </TableCell>
                           <TableCell>
@@ -641,8 +641,8 @@ const ProductSheet: React.FC = () => {
                               title={t("productSheet.toggleTrack", "تبديل تتبع المخزون") as string}
                               className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold transition-colors disabled:opacity-50 ${
                                 item.trackInventory
-                                  ? "text-emerald-700 bg-emerald-100 border-emerald-200 dark:text-emerald-300 dark:bg-emerald-900/30 dark:border-emerald-800"
-                                  : "text-gray-600 bg-gray-100 border-gray-200 dark:text-gray-400 dark:bg-gray-800 dark:border-gray-700"
+                                  ? "text-success bg-emerald-100 border-emerald-200 dark:text-emerald-300 dark:bg-emerald-900/30 dark:border-emerald-800"
+                                  : "text-muted-foreground bg-muted border-border/70 dark:text-muted-foreground dark:bg-gray-800 dark:border-gray-700"
                               }`}
                             >
                               <CubeTransparentIcon className="h-3.5 w-3.5" />
@@ -655,22 +655,22 @@ const ProductSheet: React.FC = () => {
                             <span
                               className={`text-sm font-bold ${
                                 item.status === "out"
-                                  ? "text-red-600 dark:text-red-400"
+                                  ? "text-destructive dark:text-destructive"
                                   : item.status === "low"
-                                    ? "text-yellow-600 dark:text-yellow-400"
-                                    : "text-gray-900 dark:text-white"
+                                    ? "text-warning dark:text-yellow-400"
+                                    : "text-foreground dark:text-white"
                               }`}
                             >
                               {item.available}
                             </span>
                           </TableCell>
-                          <TableCell className="text-sm text-gray-600 dark:text-gray-400">
-                            {item.reserved > 0 ? item.reserved : "—"}
+                          <TableCell className="text-sm text-muted-foreground dark:text-muted-foreground">
+                            {item.reserved > 0 ? item.reserved : "…"}
                           </TableCell>
-                          <TableCell className="text-sm text-gray-900 dark:text-gray-100">
+                          <TableCell className="text-sm text-foreground dark:text-gray-100">
                             {item.quantity}
                           </TableCell>
-                          <TableCell className="text-sm text-gray-700 dark:text-gray-300">
+                          <TableCell className="text-sm text-foreground dark:text-gray-300">
                             {item.reorderPoint}
                           </TableCell>
                           <TableCell>
@@ -690,7 +690,7 @@ const ProductSheet: React.FC = () => {
                               className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold transition-colors disabled:opacity-50 ${
                                 item.isPreOrder
                                   ? "text-fuchsia-700 bg-fuchsia-100 border-fuchsia-200 dark:text-fuchsia-300 dark:bg-fuchsia-900/30 dark:border-fuchsia-800"
-                                  : "text-gray-600 bg-gray-100 border-gray-200 dark:text-gray-400 dark:bg-gray-800 dark:border-gray-700"
+                                  : "text-muted-foreground bg-muted border-border/70 dark:text-muted-foreground dark:bg-gray-800 dark:border-gray-700"
                               }`}
                             >
                               <ShoppingBagIcon className="h-3.5 w-3.5" />
@@ -699,14 +699,14 @@ const ProductSheet: React.FC = () => {
                                 : t("productSheet.preOrderNotAllowed", "غير مسموح")}
                             </button>
                           </TableCell>
-                          <TableCell className="text-xs text-gray-500 dark:text-gray-400 whitespace-nowrap">
+                          <TableCell className="text-xs text-muted-foreground dark:text-muted-foreground whitespace-nowrap">
                             {item.preOrderDate
                               ? new Date(item.preOrderDate).toLocaleDateString("ar-EG")
-                              : "—"}
+                              : "…"}
                           </TableCell>
                           <TableCell>
                             <div className="flex flex-col gap-1">
-                              <span className="text-sm font-bold text-gray-900 dark:text-white">
+                              <span className="text-sm font-bold text-foreground dark:text-white">
                                 {item.daysUntilStockout === 999
                                   ? "∞"
                                   : item.daysUntilStockout}
@@ -724,7 +724,7 @@ const ProductSheet: React.FC = () => {
             {!blocked && items.length > 0 && (
               <div className="mt-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                 <div className="flex items-center gap-2">
-                  <span className="text-sm text-gray-500 dark:text-gray-400">
+                  <span className="text-sm text-muted-foreground dark:text-muted-foreground">
                     {t("productSheet.total", "الإجمالي: {{count}}").replace(
                       "{{count}}",
                       String(pagination.total),

@@ -107,7 +107,7 @@ export const TaskWebhookDeliveriesList: React.FC<TaskWebhookDeliveriesListProps>
                   </span>
                 </span>
                 <span className="font-mono tabular-nums">
-                  status: {delivery.responseStatus ?? '—'}
+                  status: {delivery.responseStatus ?? '…'}
                 </span>
                 <span className="font-mono tabular-nums">
                   {delivery.durationMs ? `${delivery.durationMs}ms` : 'بدون مدة'}

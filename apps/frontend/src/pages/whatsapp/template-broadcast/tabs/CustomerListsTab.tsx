@@ -306,7 +306,7 @@ export const CustomerListsTab: React.FC<CustomerListsTabProps> = ({
                       ) : (
                         members.map((m: any, i: number) => (
                           <div key={i} className="flex items-center justify-between text-xs py-0.5">
-                            <span className="truncate">{m.name || m.pushName || '—'}</span>
+                            <span className="truncate">{m.name || m.pushName || '…'}</span>
                             <span className="text-muted-foreground font-mono tabular-nums" dir="ltr">
                               {m.phoneNumber || ''}
                             </span>

@@ -292,7 +292,7 @@ const TaskNotifications: React.FC = () => {
                             className="inline-flex items-center gap-1 text-destructive hover:underline"
                           >
                             <AlertTriangle className="w-3 h-3" />
-                            <span>تعذر الإرسال — إعادة المحاولة الآن</span>
+                            <span>تعذر الإرسال - إعادة المحاولة الآن</span>
                           </button>
                         )}
                         {notification.whatsappStatus === "pending" && (

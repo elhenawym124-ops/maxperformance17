@@ -146,7 +146,7 @@ export const AppPricingFormDialog: React.FC<{ c: AppPricingController }> = ({ c 
 
           {editingApp?.pricingModel === "PAY_PER_USE" && (
             <div className="space-y-3 md:col-span-2 bg-amber-50/60 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800 rounded-xl p-4">
-              <p className="text-xs font-bold text-amber-700 dark:text-amber-400 uppercase tracking-wider">
+              <p className="text-xs font-bold text-warning dark:text-amber-400 uppercase tracking-wider">
                 {t("subscription.usagePricingSettings", "إعدادات التسعير حسب الاستخدام")}
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -183,7 +183,7 @@ export const AppPricingFormDialog: React.FC<{ c: AppPricingController }> = ({ c 
                 <div className="space-y-2">
                   <Label>
                     {t("subscription.freeUnitsIncluded", "وحدات مجانية مضمنة")}
-                    <span className="text-xs font-normal text-slate-400 mr-1">
+                    <span className="text-xs font-normal text-muted-foreground mr-1">
                       ({t("subscription.freeUnitsHint", "تُحتسب مجاناً قبل الفوترة")})
                     </span>
                   </Label>
@@ -202,7 +202,7 @@ export const AppPricingFormDialog: React.FC<{ c: AppPricingController }> = ({ c 
                 <div className="space-y-2">
                   <Label>
                     {t("subscription.minimumCharge", "الحد الأدنى للفوترة (جنيه/شهر)")}
-                    <span className="text-xs font-normal text-slate-400 mr-1">
+                    <span className="text-xs font-normal text-muted-foreground mr-1">
                       ({t("subscription.minimumChargeHint", "0 = بدون حد أدنى")})
                     </span>
                   </Label>

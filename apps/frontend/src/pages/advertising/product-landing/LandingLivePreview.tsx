@@ -4,7 +4,7 @@ import { ExternalLink, Monitor, RefreshCw, Smartphone } from "lucide-react";
 interface LandingLivePreviewProps {
   /** Storefront URL of the landing (tenant subdomain). */
   customerUrl: string;
-  /** Company id — required so the in-frame preview endpoint can resolve drafts. */
+  /** Company id - required so the in-frame preview endpoint can resolve drafts. */
   companyId?: string;
   /**
    * Any change to this string reloads the frame (debounced). Feed it the
@@ -18,7 +18,7 @@ interface LandingLivePreviewProps {
 const MOBILE_FRAME_WIDTH = 390;
 
 /**
- * Live preview rendering the REAL storefront page inside an iframe —
+ * Live preview rendering the REAL storefront page inside an iframe -
  * same render pipeline customers see (sections, style variables, SEO meta),
  * unlike the old hand-written mock. Reloads (debounced) after edits are saved.
  */
@@ -68,7 +68,7 @@ export const LandingLivePreview: React.FC<LandingLivePreviewProps> = ({
     <div className={`eolp-preview ${isMobileView ? "is-mobile" : "is-desktop"}`}>
       <div className="eolp-preview-toolbar">
         <span className="eolp-preview-dot" aria-hidden="true" />
-        <span className="eolp-preview-label">معاينة حية — الصفحة الفعلية</span>
+        <span className="eolp-preview-label">معاينة حية - الصفحة الفعلية</span>
         <button
           type="button"
           className="eolp-preview-tool"

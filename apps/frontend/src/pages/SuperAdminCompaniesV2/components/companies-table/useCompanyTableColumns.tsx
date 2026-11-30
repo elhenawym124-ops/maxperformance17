@@ -173,7 +173,7 @@ export function useCompanyTableColumns({
                       target="_blank"
                       rel="noreferrer"
                       onClick={(e) => e.stopPropagation()}
-                      className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-black text-emerald-700 bg-emerald-50 hover:bg-emerald-100 transition-colors border border-emerald-200 dark:bg-emerald-950/30 dark:border-emerald-800 dark:text-emerald-400"
+                      className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-black text-success bg-emerald-50 hover:bg-emerald-100 transition-colors border border-emerald-200 dark:bg-emerald-950/30 dark:border-emerald-800 dark:text-emerald-400"
                       title="مراسلة واتساب فورية"
                     >
                       <MessageCircle className="size-2.5" /> واتساب
@@ -204,13 +204,13 @@ export function useCompanyTableColumns({
               </Badge>
               <div className="flex items-center gap-1.5 text-xs">
                 <Wallet
-                  className={cn("size-3", isLowBalance ? "text-amber-500" : "text-emerald-600")}
+                  className={cn("size-3", isLowBalance ? "text-warning" : "text-success")}
                 />
                 <span className="text-[11px] font-bold text-muted-foreground/70">المحفظة:</span>
                 <span
                   className={cn(
                     "font-mono font-black tabular-nums text-[11px]",
-                    isLowBalance ? "text-amber-600 dark:text-amber-400" : "text-foreground",
+                    isLowBalance ? "text-warning dark:text-amber-400" : "text-foreground",
                   )}
                 >
                   {balance.toLocaleString("en-US")} {company.currency || "EGP"}
@@ -247,10 +247,10 @@ export function useCompanyTableColumns({
 
                 <Tooltip>
                   <TooltipTrigger asChild>
-                    <span className="inline-flex cursor-help items-center gap-1 rounded bg-emerald-50 px-1.5 py-0.5 text-[11px] font-black text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-300">
-                      <ShoppingBag className="size-3 text-emerald-500" />
+                    <span className="inline-flex cursor-help items-center gap-1 rounded bg-emerald-50 px-1.5 py-0.5 text-[11px] font-black text-success dark:bg-emerald-950/30 dark:text-emerald-300">
+                      <ShoppingBag className="size-3 text-success" />
                       <span className="tabular-nums">{ordersCount}</span>
-                      <span className="text-[10px] font-bold text-emerald-600/70">طلب</span>
+                      <span className="text-[10px] font-bold text-success/70">طلب</span>
                     </span>
                   </TooltipTrigger>
                   <TooltipContent>عدد طلبات المتجر الكلية</TooltipContent>
@@ -263,7 +263,7 @@ export function useCompanyTableColumns({
                   <span className="tabular-nums">{customersCount}</span> عميل
                 </span>
                 {isStuckOnboarding ? (
-                  <span className="rounded bg-amber-50 px-1.5 py-0.2 text-[9px] font-black text-amber-700 border border-amber-200 dark:bg-amber-950/30 dark:text-amber-300 dark:border-amber-800">
+                  <span className="rounded bg-amber-50 px-1.5 py-0.2 text-[9px] font-black text-warning border border-amber-200 dark:bg-amber-950/30 dark:text-amber-300 dark:border-amber-800">
                     لم يضف منتجات
                   </span>
                 ) : null}
@@ -289,7 +289,7 @@ export function useCompanyTableColumns({
                 {isCritical ? (
                   <Badge
                     variant="outline"
-                    className="rounded-full border-rose-300 bg-rose-50 px-2 py-0.5 text-[11px] font-black text-rose-700 dark:border-rose-800/40 dark:bg-rose-950/30 dark:text-rose-300"
+                    className="rounded-full border-rose-300 bg-rose-50 px-2 py-0.5 text-[11px] font-black text-destructive dark:border-rose-800/40 dark:bg-rose-950/30 dark:text-rose-300"
                   >
                     <span className="ml-1 size-1.5 rounded-full bg-rose-500 animate-pulse" />
                     حرجة
@@ -297,7 +297,7 @@ export function useCompanyTableColumns({
                 ) : isAttention ? (
                   <Badge
                     variant="outline"
-                    className="rounded-full border-amber-300 bg-amber-50 px-2 py-0.5 text-[11px] font-black text-amber-700 dark:border-amber-800/40 dark:bg-amber-950/30 dark:text-amber-300"
+                    className="rounded-full border-amber-300 bg-amber-50 px-2 py-0.5 text-[11px] font-black text-warning dark:border-amber-800/40 dark:bg-amber-950/30 dark:text-amber-300"
                   >
                     <span className="ml-1 size-1.5 rounded-full bg-amber-500" />
                     متابعة
@@ -308,8 +308,8 @@ export function useCompanyTableColumns({
                     className={cn(
                       "rounded-full px-2 py-0.5 text-[11px] font-black",
                       active
-                        ? "border-emerald-200/60 bg-emerald-50/50 text-emerald-700 dark:border-emerald-800/40 dark:bg-emerald-950/30 dark:text-emerald-400"
-                        : "border-slate-200 bg-slate-50 text-slate-600 dark:border-slate-700 dark:bg-slate-900/40 dark:text-slate-400",
+                        ? "border-emerald-200/60 bg-emerald-50/50 text-success dark:border-emerald-800/40 dark:bg-emerald-950/30 dark:text-emerald-400"
+                        : "border-border/70 bg-muted/30 text-muted-foreground dark:border-slate-700 dark:bg-slate-900/40 dark:text-muted-foreground",
                     )}
                   >
                     <span

@@ -41,7 +41,7 @@ export const TaskPerformanceListsSection: React.FC<
                     hour: "2-digit",
                     minute: "2-digit",
                   })
-                : "—";
+                : "…";
 
               const isReview = task.status === "IN_REVIEW";
 
@@ -123,7 +123,7 @@ export const TaskPerformanceListsSection: React.FC<
                     hour: "2-digit",
                     minute: "2-digit",
                   })
-                : "—";
+                : "…";
 
               return (
                 <div

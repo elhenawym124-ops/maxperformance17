@@ -28,7 +28,7 @@ export const FactorySizeChartCard: React.FC<FactorySizeChartCardProps> = ({
             {sizeChart.code} V{sizeChart.version}
           </span>
           <span className="text-[10px] text-muted-foreground">
-            ({sizeChart.unit} — {methodLabel})
+            ({sizeChart.unit} - {methodLabel})
           </span>
         </div>
       </div>

@@ -80,7 +80,7 @@ export default function BranchesTab({
                 <div className="flex justify-between items-start">
                   <div>
                     <h3 className="font-bold text-sm text-foreground">{b.name}</h3>
-                    <p className="text-xs text-muted-foreground">{b.address || "—"}</p>
+                    <p className="text-xs text-muted-foreground">{b.address || "…"}</p>
                     {b.facilityType && (
                       <span className="inline-block mt-1 text-[10px] px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20">
                         {FACILITY_TYPE_LABEL[b.facilityType] || b.facilityType}
@@ -159,9 +159,9 @@ export default function BranchesTab({
                 {paged.map((b) => (
                   <tr key={b.id} className={`hover:bg-muted/40 transition-colors ${!b.isActive ? "opacity-60" : ""}`}>
                     <td className="py-2.5 px-3 font-semibold text-foreground">{b.name}</td>
-                    <td className="py-2.5 px-3 text-muted-foreground">{b.address || "—"}</td>
+                    <td className="py-2.5 px-3 text-muted-foreground">{b.address || "…"}</td>
                     <td className="py-2.5 px-3 text-muted-foreground font-mono tabular-nums" dir="ltr">
-                      {(b.phones?.length ? b.phones : b.phone ? [b.phone] : []).join(" · ") || "—"}
+                      {(b.phones?.length ? b.phones : b.phone ? [b.phone] : []).join(" · ") || "…"}
                     </td>
                     <td className="py-2.5 px-3">
                       <div className="flex gap-1 justify-start">
@@ -195,7 +195,7 @@ export default function BranchesTab({
                         ) : (
                           <span className="text-muted-foreground">{b.location}</span>
                         )
-                      ) : "—"}
+                      ) : "…"}
                     </td>
                     <td className="py-2.5 px-3">
                       <span className={`px-2 py-0.5 rounded-full text-[11px] font-medium whitespace-nowrap ${b.isActive ? "bg-success/10 text-success dark:text-success border border-success/20" : "bg-destructive/10 text-destructive dark:text-destructive border border-destructive/20"}`}>

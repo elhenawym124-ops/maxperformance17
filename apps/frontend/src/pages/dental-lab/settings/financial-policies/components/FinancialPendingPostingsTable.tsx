@@ -57,7 +57,7 @@ export function FinancialPendingPostingsTable({
                       {p.sourceType}
                     </Badge>
                   </td>
-                  <td className="p-2.5 font-medium">{p.partyName || '—'}</td>
+                  <td className="p-2.5 font-medium">{p.partyName || '…'}</td>
                   <td className="p-2.5">
                     {p.direction === 'INCOME' ? (
                       <span className="text-success inline-flex items-center gap-1 font-bold">
@@ -72,7 +72,7 @@ export function FinancialPendingPostingsTable({
                   <td className="p-2.5 font-bold tabular-nums font-mono">
                     {Number(p.amount || 0).toLocaleString()} ج.م
                   </td>
-                  <td className="p-2.5 max-w-xs truncate text-muted-foreground">{p.notes || '—'}</td>
+                  <td className="p-2.5 max-w-xs truncate text-muted-foreground">{p.notes || '…'}</td>
                   <td className="p-2.5">
                     <div className="flex items-center justify-center gap-1.5">
                       <Button

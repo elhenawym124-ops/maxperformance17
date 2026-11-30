@@ -3,7 +3,7 @@ import type { TemplateButton } from "./types";
 
 /**
  * أدوات مساعدة مشتركة بين نطاقات صفحة TemplateCenter.
- * كل الدوال هنا pure (بدون حالة) — سهلة الاختبار وإعادة الاستخدام.
+ * كل الدوال هنا pure (بدون حالة) - سهلة الاختبار وإعادة الاستخدام.
  */
 
 export const META_BODY_CHAR_LIMIT = 1024;
@@ -228,7 +228,7 @@ export function formatWhatsAppText(text: string): string {
 }
 
 /**
- * يختار لون نص مقروء (أسود/أبيض) حسب سطوع خلفية الشارة — يضمن تباين WCAG AA
+ * يختار لون نص مقروء (أسود/أبيض) حسب سطوع خلفية الشارة - يضمن تباين WCAG AA
  * يدعم #RGB و #RRGGBB و #RRGGBBAA (يتجاهل alpha)
  */
 export function readableTextColor(hex: string): string {

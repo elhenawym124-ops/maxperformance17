@@ -67,7 +67,7 @@ export const BranchCustodyTable: React.FC<BranchCustodyTableProps> = ({
               return (
                 <tr
                   key={s.id}
-                  className={`hover:bg-slate-50/60 dark:hover:bg-muted transition cursor-pointer ${
+                  className={`hover:bg-muted/30/60 dark:hover:bg-muted transition cursor-pointer ${
                     isSelected ? 'bg-primary/40 dark:bg-primary/20' : ''
                   }`}
                   onClick={() => onToggleSelect(s.id)}
@@ -98,7 +98,7 @@ export const BranchCustodyTable: React.FC<BranchCustodyTableProps> = ({
                   </td>
                   <td className="px-4 py-3">
                     <div className="font-medium text-foreground dark:text-muted-foreground">
-                      {s.recipientName || '—'}
+                      {s.recipientName || '…'}
                     </div>
                     <div className="text-[11px] text-muted-foreground">
                       {s.destinationGovernorate || ''}{' '}

@@ -2,7 +2,7 @@ import type { MapNode } from "./types";
 
 export const TOOL_PRESETS: Record<string, Partial<MapNode>> = {
   calc_break_even: {
-    title: "حاسبة المشاريع — نقطة التعادل",
+    title: "حاسبة المشاريع - نقطة التعادل",
     subtitle: "حساب التكاليف الثابتة، المتغيرة، وهامش الأمان",
     badge: "نقطة التعادل 🧮",
     color: "border-blue-500 text-blue-300 bg-blue-950/40",

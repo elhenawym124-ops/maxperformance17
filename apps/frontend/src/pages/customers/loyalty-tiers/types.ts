@@ -71,9 +71,9 @@ export const EGYPT_GOVERNORATES = [
 ];
 
 export const TIER_PRESET_PACKS: TierPresetPack[] = [
-  { key: "classic5", name: "كلاسيك — 5 مستويات", description: "برونز، فضة، ذهب، بلاتين، دايموند", count: 5, icon: "crown" },
-  { key: "stars10", name: "نجوم — 10 مستويات", description: "10 مستويات متدرجة بأسلوب الألعاب", count: 10, icon: "trophy" },
-  { key: "vip3", name: "VIP — 3 مستويات", description: "مستويات فاخرة بقيمة عالية", count: 3, icon: "gem" },
+  { key: "classic5", name: "كلاسيك - 5 مستويات", description: "برونز، فضة، ذهب، بلاتين، دايموند", count: 5, icon: "crown" },
+  { key: "stars10", name: "نجوم - 10 مستويات", description: "10 مستويات متدرجة بأسلوب الألعاب", count: 10, icon: "trophy" },
+  { key: "vip3", name: "VIP - 3 مستويات", description: "مستويات فاخرة بقيمة عالية", count: 3, icon: "gem" },
 ];
 
 export const normalizeBenefits = (b: any): string[] => {

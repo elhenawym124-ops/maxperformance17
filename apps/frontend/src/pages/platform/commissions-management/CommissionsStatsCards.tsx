@@ -33,20 +33,20 @@ export const CommissionsStatsCards: React.FC<CommissionsStatsCardsProps> = ({
           <div>
             <p
               className={`text-sm ${
-                isDark ? "text-gray-400" : "text-gray-600"
+                isDark ? "text-muted-foreground" : "text-muted-foreground"
               }`}
             >
               إجمالي العمولات
             </p>
             <p
               className={`text-2xl font-bold mt-1 tabular-nums ${
-                isDark ? "text-white" : "text-gray-900"
+                isDark ? "text-white" : "text-foreground"
               }`}
             >
               {formatPrice(stats.totalAmount || 0)}
             </p>
           </div>
-          <CurrencyDollarIcon className="h-8 w-8 text-blue-600" />
+          <CurrencyDollarIcon className="h-8 w-8 text-info" />
         </div>
       </div>
 
@@ -59,20 +59,20 @@ export const CommissionsStatsCards: React.FC<CommissionsStatsCardsProps> = ({
           <div>
             <p
               className={`text-sm ${
-                isDark ? "text-gray-400" : "text-gray-600"
+                isDark ? "text-muted-foreground" : "text-muted-foreground"
               }`}
             >
               عمولات المسوقين
             </p>
             <p
               className={`text-2xl font-bold mt-1 tabular-nums ${
-                isDark ? "text-white" : "text-gray-900"
+                isDark ? "text-white" : "text-foreground"
               }`}
             >
               {formatPrice(stats.byType?.AFFILIATE || 0)}
             </p>
           </div>
-          <CurrencyDollarIcon className="h-8 w-8 text-green-600" />
+          <CurrencyDollarIcon className="h-8 w-8 text-success" />
         </div>
       </div>
 
@@ -85,20 +85,20 @@ export const CommissionsStatsCards: React.FC<CommissionsStatsCardsProps> = ({
           <div>
             <p
               className={`text-sm ${
-                isDark ? "text-gray-400" : "text-gray-600"
+                isDark ? "text-muted-foreground" : "text-muted-foreground"
               }`}
             >
               عمولات التجار
             </p>
             <p
               className={`text-2xl font-bold mt-1 tabular-nums ${
-                isDark ? "text-white" : "text-gray-900"
+                isDark ? "text-white" : "text-foreground"
               }`}
             >
               {formatPrice(stats.byType?.MERCHANT || 0)}
             </p>
           </div>
-          <CurrencyDollarIcon className="h-8 w-8 text-purple-600" />
+          <CurrencyDollarIcon className="h-8 w-8 text-primary" />
         </div>
       </div>
 
@@ -111,14 +111,14 @@ export const CommissionsStatsCards: React.FC<CommissionsStatsCardsProps> = ({
           <div>
             <p
               className={`text-sm ${
-                isDark ? "text-gray-400" : "text-gray-600"
+                isDark ? "text-muted-foreground" : "text-muted-foreground"
               }`}
             >
               عمولات المنصة
             </p>
             <p
               className={`text-2xl font-bold mt-1 tabular-nums ${
-                isDark ? "text-white" : "text-gray-900"
+                isDark ? "text-white" : "text-foreground"
               }`}
             >
               {formatPrice(stats.byType?.PLATFORM || 0)}
@@ -137,20 +137,20 @@ export const CommissionsStatsCards: React.FC<CommissionsStatsCardsProps> = ({
           <div>
             <p
               className={`text-sm ${
-                isDark ? "text-gray-400" : "text-gray-600"
+                isDark ? "text-muted-foreground" : "text-muted-foreground"
               }`}
             >
               طلبات السحب المعلقة
             </p>
             <p
               className={`text-2xl font-bold mt-1 tabular-nums ${
-                isDark ? "text-white" : "text-gray-900"
+                isDark ? "text-white" : "text-foreground"
               }`}
             >
               {pendingPayoutsCount}
             </p>
           </div>
-          <BanknotesIcon className="h-8 w-8 text-amber-600" />
+          <BanknotesIcon className="h-8 w-8 text-warning" />
         </div>
       </div>
 
@@ -163,14 +163,14 @@ export const CommissionsStatsCards: React.FC<CommissionsStatsCardsProps> = ({
           <div>
             <p
               className={`text-sm ${
-                isDark ? "text-gray-400" : "text-gray-600"
+                isDark ? "text-muted-foreground" : "text-muted-foreground"
               }`}
             >
               قيمة السحب المعلق
             </p>
             <p
               className={`text-2xl font-bold mt-1 tabular-nums ${
-                isDark ? "text-white" : "text-gray-900"
+                isDark ? "text-white" : "text-foreground"
               }`}
             >
               {formatPrice(pendingPayoutAmount)}

@@ -47,7 +47,7 @@ export const ReportOrdersTab: React.FC<ReportOrdersTabProps> = ({ orders, format
                       {o.bom?.name || o.bom?.code || 'نمط تشغيل'}
                     </td>
                     <td className="py-3 px-4 text-foreground font-semibold">
-                      {o.brandName || o.customer?.name || '—'}
+                      {o.brandName || o.customer?.name || '…'}
                     </td>
                     <td className="py-3 px-4">
                       <span
@@ -70,11 +70,11 @@ export const ReportOrdersTab: React.FC<ReportOrdersTabProps> = ({ orders, format
                       <span className="text-destructive font-semibold">{o.scrappedQuantity}</span> هالك
                     </td>
                     <td className="py-3 px-4 tabular-nums font-bold text-foreground">
-                      {revenue > 0 ? `${formatEGP(revenue)} ج.م` : '—'}
+                      {revenue > 0 ? `${formatEGP(revenue)} ج.م` : '…'}
                     </td>
                     <td className="py-3 px-4 tabular-nums font-bold text-foreground">{formatEGP(o.totalCost)} ج.م</td>
                     <td className={`py-3 px-4 tabular-nums font-bold ${profit !== null && profit >= 0 ? 'text-success' : profit !== null ? 'text-destructive' : 'text-muted-foreground'}`}>
-                      {profit !== null ? `${formatEGP(profit)} ج.م` : '—'}
+                      {profit !== null ? `${formatEGP(profit)} ج.م` : '…'}
                     </td>
                     <td className="py-3 px-4 tabular-nums font-bold text-success">{formatEGP(o.unitCost)} ج.م</td>
                     <td className="py-3 px-4 text-center">

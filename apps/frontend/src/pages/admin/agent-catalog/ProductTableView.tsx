@@ -140,7 +140,7 @@ export const ProductTableView: React.FC<ProductTableViewProps> = ({
                     </TableCell>
                     <TableCell>
                       <code className="text-xs text-muted-foreground font-mono">
-                        {product.sku || '—'}
+                        {product.sku || '…'}
                       </code>
                     </TableCell>
                     <TableCell className="text-center">
@@ -166,7 +166,7 @@ export const ProductTableView: React.FC<ProductTableViewProps> = ({
                           {variantCount}
                         </Badge>
                       ) : (
-                        <span className="text-xs text-muted-foreground/50">—</span>
+                        <span className="text-xs text-muted-foreground/50">-</span>
                       )}
                     </TableCell>
                     <TableCell className="text-center">

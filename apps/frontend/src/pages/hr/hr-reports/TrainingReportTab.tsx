@@ -64,7 +64,7 @@ export const TrainingReportTab: React.FC<TrainingReportTabProps> = ({
                       <Tooltip />
                       <Bar
                         dataKey="count"
-                        fill="#8b5cf6"
+                        fill="var(--color-primary)"
                         radius={[0, 4, 4, 0]}
                       />
                     </BarChart>

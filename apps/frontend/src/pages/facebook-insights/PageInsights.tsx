@@ -60,9 +60,9 @@ const KPI_DEFS = [
 ];
 
 const formatShortDate = (iso: string | null): string => {
-  if (!iso) return "—";
+  if (!iso) return "…";
   const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return "—";
+  if (Number.isNaN(date.getTime())) return "…";
   return date.toLocaleDateString("en-GB", {
     day: "2-digit",
     month: "short",
@@ -80,7 +80,7 @@ const getApiErrorMessage = (error: unknown, fallback: string): string => {
   if (payload) {
     if (typeof payload.error === "string" && payload.error.trim()) {
       const hint =
-        typeof payload.hint === "string" && payload.hint.trim() ? ` — ${payload.hint}` : "";
+        typeof payload.hint === "string" && payload.hint.trim() ? ` - ${payload.hint}` : "";
       return `${payload.error}${hint}`;
     }
     if (typeof payload.message === "string" && payload.message.trim()) {
@@ -205,7 +205,7 @@ export default function PageInsights() {
     [pages, selectedPageId],
   );
 
-  const pageName = insights?.page?.name || selectedPage?.pageName || selectedPageId || "—";
+  const pageName = insights?.page?.name || selectedPage?.pageName || selectedPageId || "…";
 
   const kpiItems: KpiItem[] = useMemo(() => {
     const totals = insights?.totals ?? {};
@@ -245,8 +245,8 @@ export default function PageInsights() {
   );
 
   const rangeLabel = insights
-    ? `${formatShortDate(insights.range.since)} — ${formatShortDate(insights.range.until)}`
-    : "—";
+    ? `${formatShortDate(insights.range.since)} - ${formatShortDate(insights.range.until)}`
+    : "…";
 
   return (
     <div className="space-y-4 p-4 md:p-6" dir="rtl">
@@ -319,7 +319,7 @@ export default function PageInsights() {
         </div>
       ) : (
         <>
-          {/* اسم الصفحة المحددة — مطلوب لعرض الأصل في مراجعة Meta */}
+          {/* اسم الصفحة المحددة - مطلوب لعرض الأصل في مراجعة Meta */}
           <div className="flex flex-col gap-2 rounded-lg border border-border/70 bg-card px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex min-w-0 items-center gap-2.5">
               {insights?.page?.picture ? (
@@ -348,8 +348,8 @@ export default function PageInsights() {
 
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-muted-foreground">
               <span>الفترة: <span className="tabular-nums text-foreground">{rangeLabel}</span></span>
-              <span>المتابعون: <span className="tabular-nums text-foreground">{insights?.page?.followersCount ?? selectedPage?.followersCount ?? "—"}</span></span>
-              <span>المعجبون: <span className="tabular-nums text-foreground">{insights?.page?.fanCount ?? selectedPage?.fanCount ?? "—"}</span></span>
+              <span>المتابعون: <span className="tabular-nums text-foreground">{insights?.page?.followersCount ?? selectedPage?.followersCount ?? "…"}</span></span>
+              <span>المعجبون: <span className="tabular-nums text-foreground">{insights?.page?.fanCount ?? selectedPage?.fanCount ?? "…"}</span></span>
             </div>
           </div>
 
@@ -378,7 +378,7 @@ export default function PageInsights() {
           <PostInsightsTable posts={posts} loading={postsLoading} />
 
           <p className="text-[10px] text-muted-foreground">
-            البيانات من Meta Graph API عبر صلاحية read_insights — الصفحة: {selectedPageId}
+            البيانات من Meta Graph API عبر صلاحية read_insights - الصفحة: {selectedPageId}
           </p>
         </>
       )}

@@ -41,7 +41,7 @@ export const ProfileOverviewTab: React.FC<ProfileOverviewTabProps> = ({
   const statsData = [
     {
       label: t("employee.profile.joinDate"),
-      value: employee?.hireDate ? formatDate(employee.hireDate) : "—",
+      value: employee?.hireDate ? formatDate(employee.hireDate) : "…",
       icon: CalendarDaysIcon,
     },
     {
@@ -95,7 +95,7 @@ export const ProfileOverviewTab: React.FC<ProfileOverviewTabProps> = ({
                   className="min-w-0 flex-1 rounded-lg border border-border/70 bg-card px-3 py-1.5 text-sm text-foreground outline-none transition focus:border-primary/60 focus:ring-2 focus:ring-primary/15"
                 />
               ) : (
-                <span className="truncate text-sm text-foreground">{item.value || "—"}</span>
+                <span className="truncate text-sm text-foreground">{item.value || "…"}</span>
               )}
             </div>
           ))}

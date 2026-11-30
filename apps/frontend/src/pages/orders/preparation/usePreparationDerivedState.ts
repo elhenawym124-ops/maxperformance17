@@ -32,7 +32,7 @@ export function usePreparationDerivedState({
   const stageCounts = summary.stageCounts;
   const totalPages = Math.max(1, pagination.pages);
   // NOTE: server-side pagination already ran; this is just the inventory-enriched
-  // version of the current page's orders — not a client-side slice.
+  // version of the current page's orders - not a client-side slice.
   const enrichedOrders = preparationOrders;
   const visibleOrdersCount = summary.filteredTotal;
   const currentPageCount = enrichedOrders.length;

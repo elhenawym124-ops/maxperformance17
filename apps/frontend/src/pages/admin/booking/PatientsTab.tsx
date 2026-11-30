@@ -155,7 +155,7 @@ export default function PatientsTab({
                     {statusMeta(p.status).label}
                   </span>
                 </div>
-                <p className="text-xs text-muted-foreground font-mono tabular-nums" dir="ltr">{p.phone || "—"}</p>
+                <p className="text-xs text-muted-foreground font-mono tabular-nums" dir="ltr">{p.phone || "…"}</p>
                 {p.insuranceNumber && (
                   <p className="text-xs text-muted-foreground">
                     <span dir="ltr">رقم التأمين: <strong className="font-mono tabular-nums">{p.insuranceNumber}</strong></span>
@@ -206,11 +206,11 @@ export default function PatientsTab({
                 {filtered.map(p => (
                   <tr key={p.id} className={`hover:bg-muted/40 transition-colors ${!p.isActive ? "opacity-60" : ""}`}>
                     <td className="py-2.5 px-3 font-semibold text-foreground">{p.firstName} {p.lastName || ""}</td>
-                    <td className="py-2.5 px-3 font-mono tabular-nums text-muted-foreground" dir="ltr">{p.phone || "—"}</td>
-                    <td className="py-2.5 px-3 text-muted-foreground">{GENDER_LABEL[p.gender || ""] || "—"}</td>
-                    <td className="py-2.5 px-3 font-mono tabular-nums text-muted-foreground">{p.bloodType || "—"}</td>
+                    <td className="py-2.5 px-3 font-mono tabular-nums text-muted-foreground" dir="ltr">{p.phone || "…"}</td>
+                    <td className="py-2.5 px-3 text-muted-foreground">{GENDER_LABEL[p.gender || ""] || "…"}</td>
+                    <td className="py-2.5 px-3 font-mono tabular-nums text-muted-foreground">{p.bloodType || "…"}</td>
                     <td className="py-2.5 px-3 text-muted-foreground">
-                      <span className="font-mono tabular-nums" dir="ltr">{p.insuranceNumber || "—"}</span>
+                      <span className="font-mono tabular-nums" dir="ltr">{p.insuranceNumber || "…"}</span>
                       {p.insuranceCompany?.name ? <div className="text-[10px] text-muted-foreground/75">{p.insuranceCompany.name}</div> : null}
                     </td>
                     <td className="py-2.5 px-3 font-mono tabular-nums text-muted-foreground">{p.visitCount ?? 0}</td>
@@ -219,7 +219,7 @@ export default function PatientsTab({
                         {statusMeta(p.status).label}
                       </span>
                     </td>
-                    <td className="py-2.5 px-3 text-muted-foreground">{p.source || "—"}</td>
+                    <td className="py-2.5 px-3 text-muted-foreground">{p.source || "…"}</td>
                     <td className="py-2.5 px-3 text-left">
                       <div className="flex items-center justify-end gap-1">
                         <button onClick={() => onView(p.id)} className="p-1 text-muted-foreground hover:text-foreground hover:bg-muted rounded transition-colors" title="عرض الملف"><Eye className="w-4 h-4" /></button>

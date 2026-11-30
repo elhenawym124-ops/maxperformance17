@@ -15,7 +15,7 @@ export function InvoiceSingleCaseCard({ invoiceCase }: InvoiceSingleCaseCardProp
         <div>
           <span className="text-muted-foreground">نوع الشغل:</span>
           <p className="font-semibold text-foreground">
-            {invoiceCase.workTypeName || "—"}
+            {invoiceCase.workTypeName || "…"}
           </p>
         </div>
         <div>
@@ -32,15 +32,15 @@ export function InvoiceSingleCaseCard({ invoiceCase }: InvoiceSingleCaseCardProp
         </div>
         <div>
           <span className="text-muted-foreground">الأسنان:</span>
-          <p className="font-semibold text-foreground">{invoiceCase.teeth || "—"}</p>
+          <p className="font-semibold text-foreground">{invoiceCase.teeth || "…"}</p>
         </div>
         <div>
           <span className="text-muted-foreground">اللون (Shade):</span>
-          <p className="font-semibold text-foreground">{invoiceCase.shade || "—"}</p>
+          <p className="font-semibold text-foreground">{invoiceCase.shade || "…"}</p>
         </div>
         <div>
           <span className="text-muted-foreground">الخامة:</span>
-          <p className="font-semibold text-foreground">{invoiceCase.material || "—"}</p>
+          <p className="font-semibold text-foreground">{invoiceCase.material || "…"}</p>
         </div>
       </div>
     </div>

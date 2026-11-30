@@ -44,7 +44,7 @@ export const api = (path: string) => {
   return url.toString();
 };
 
-/** Reuse the shared booking endpoints (patients/invoices/price-lists/branches/reports) —
+/** Reuse the shared booking endpoints (patients/invoices/price-lists/branches/reports) -
  *  they are NOT gated by booking-app at the backend, so a lab-only company can use them. */
 export const bookingApi = (path: string) => {
   const base = buildApiUrl(`booking/${path}`);
@@ -123,7 +123,7 @@ export interface LabSampleType {
 export const CULTURE_STATUS = { SCHEDULED: "مجدولة", DONE: "تمت", CANCELLED: "ملغاة" };
 
 export const LAB_STATUS_MAP: Record<string, { label: string; color: string }> = {
-  PENDING: { label: "بانتظار أخذ العينة", color: "bg-gray-100 text-foreground dark:bg-muted dark:text-muted-foreground" },
+  PENDING: { label: "بانتظار أخذ العينة", color: "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground" },
   COLLECTED: { label: "تم أخذ العينة", color: "bg-blue-100 text-primary dark:bg-primary/40 dark:text-primary" },
   IN_PROGRESS: { label: "جارٍ التحليل", color: "bg-indigo-100 text-primary dark:bg-primary/40 dark:text-primary" },
   REVIEWED: { label: "تمت المراجعة", color: "bg-yellow-100 text-warning dark:bg-warning/40 dark:text-warning" },
@@ -132,7 +132,7 @@ export const LAB_STATUS_MAP: Record<string, { label: string; color: string }> = 
 };
 
 export const LAB_REPORT_STATUS_MAP: Record<string, { label: string; color: string }> = {
-  PENDING: { label: "بانتظار النتائج", color: "bg-gray-100 text-foreground dark:bg-muted dark:text-muted-foreground" },
+  PENDING: { label: "بانتظار النتائج", color: "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground" },
   RESULTS_ENTERED: { label: "تم إدخال النتائج", color: "bg-blue-100 text-primary dark:bg-primary/40 dark:text-primary" },
   REVIEWED: { label: "تمت المراجعة", color: "bg-yellow-100 text-warning dark:bg-warning/40 dark:text-warning" },
   SIGNED: { label: "تم التوقيع", color: "bg-green-100 text-success dark:bg-success/40 dark:text-success" },

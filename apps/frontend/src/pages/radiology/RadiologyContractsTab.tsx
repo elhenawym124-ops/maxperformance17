@@ -28,7 +28,7 @@ const emptyForm = (): ContractForm => ({
 });
 
 const discountLabel = (type: string) =>
-  DISCOUNT_TYPES.find(d => d.value === type)?.label || type || "—";
+  DISCOUNT_TYPES.find(d => d.value === type)?.label || type || "…";
 
 export default function RadiologyContractsTab() {
   const { t } = useTranslation();
@@ -143,9 +143,9 @@ export default function RadiologyContractsTab() {
                 {contracts.map(c => (
                   <tr key={c.id} className="border-b dark:border-border hover:bg-muted/50 text-sm">
                     <td className="py-3 px-4 font-medium">{c.name}</td>
-                    <td className="py-3 px-4 text-muted-foreground">{c.region || "—"}</td>
+                    <td className="py-3 px-4 text-muted-foreground">{c.region || "…"}</td>
                     <td className="py-3 px-4">{t(discountLabel(c.discountType))}</td>
-                    <td className="py-3 px-4">{c.discountType === "NONE" ? "—" : `${c.discountPercent}%`}</td>
+                    <td className="py-3 px-4">{c.discountType === "NONE" ? "…" : `${c.discountPercent}%`}</td>
                     <td className="py-3 px-4">{c.externalSample ? t("radiology.yes") : t("radiology.no")}</td>
                     <td className="py-3 px-4">
                       <div className="flex items-center gap-1.5">

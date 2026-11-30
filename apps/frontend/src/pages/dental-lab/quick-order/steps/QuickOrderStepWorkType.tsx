@@ -89,7 +89,7 @@ export function QuickOrderStepWorkType({
                         ? `${fmtMoney(specialPrice)} ج.م (خاص)`
                         : w.price
                         ? `${fmtMoney(w.price)} ج.م`
-                        : "—"}{" "}
+                        : "…"}{" "}
                       {w.pricingMode === "PER_UNIT" ? "/ وحدة" : ""}
                     </div>
                   </div>

@@ -111,7 +111,7 @@ export const usePreparationShortageOperations = ({
 
         // Skip refresh when the caller (e.g. handleMarkAsShortageHold /
         // handleReleaseShortageHold) will trigger handleSingleStatusUpdate,
-        // which already calls fetchAll — avoids a double network round-trip.
+        // which already calls fetchAll - avoids a double network round-trip.
         if (!options?.skipRefresh) {
           void fetchAll();
         }

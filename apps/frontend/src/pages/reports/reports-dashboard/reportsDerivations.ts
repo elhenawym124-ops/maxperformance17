@@ -199,7 +199,7 @@ export function calculateDerivedMetrics(
           );
 
           let value = 0;
-          let label = "—";
+          let label = "…";
           let sortValue = 0;
 
           if (quantityKey) {
@@ -237,14 +237,14 @@ export function calculateDerivedMetrics(
       title: "إجمالي المبيعات",
       value: formatPrice(totalSales),
       icon: CurrencyDollarIcon,
-      color: "text-emerald-600 bg-success/10 dark:bg-success/20",
+      color: "text-success bg-success/10 dark:bg-success/20",
     },
     {
       id: "total-orders",
       title: "إجمالي الطلبات",
       value: totalOrders.toLocaleString(),
       icon: ShoppingCartIcon,
-      color: "text-blue-600 bg-primary/10 dark:bg-primary/20",
+      color: "text-info bg-primary/10 dark:bg-primary/20",
     },
     {
       id: "items-sold",
@@ -256,7 +256,7 @@ export function calculateDerivedMetrics(
             ? "0"
             : "غير متاح",
       icon: ChartPieIcon,
-      color: "text-amber-600 bg-warning/10 dark:bg-warning/20",
+      color: "text-warning bg-warning/10 dark:bg-warning/20",
     },
     {
       id: "store-visits",
@@ -283,7 +283,7 @@ export function calculateDerivedMetrics(
       title: "عملاء جدد",
       value: totalNewCustomers.toLocaleString(),
       icon: UserGroupIcon,
-      color: "text-purple-600 bg-primary/10 dark:bg-primary/20",
+      color: "text-primary bg-primary/10 dark:bg-primary/20",
     },
   ];
 

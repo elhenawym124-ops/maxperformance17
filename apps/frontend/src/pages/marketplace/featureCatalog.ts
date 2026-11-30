@@ -251,7 +251,7 @@ const LIMITATION_COPY: Record<string, string> = {
   "profitability-engine": "بتسعّر بالتجربة ومش بتتابع تكاليف الشحن والإعلان على كل طلب",
 };
 
-/** «مش ليك لو…» — prefers the row's own limitations, else the curated line. */
+/** «مش ليك لو…» - prefers the row's own limitations, else the curated line. */
 export const getMarketplaceLimitations = (app: {
   slug?: string;
   limitations?: unknown;

@@ -54,7 +54,7 @@ export const HRApiKeysTab: React.FC<HRApiKeysTabProps> = ({
                   </span>
                   {k.lastUsedAt && (
                     <>
-                      {" — آخر استخدام: "}
+                      {" - آخر استخدام: "}
                       <span className="font-mono tabular-nums">
                         {new Date(k.lastUsedAt).toLocaleDateString("ar-EG")}
                       </span>

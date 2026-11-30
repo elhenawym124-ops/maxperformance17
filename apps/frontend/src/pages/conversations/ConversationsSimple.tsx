@@ -153,7 +153,7 @@ const ConversationsSimple: React.FC = () => {
       <div className="flex items-center justify-center h-screen">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
-          <p className="text-gray-600">جاري تحميل المحادثات...</p>
+          <p className="text-muted-foreground">جاري تحميل المحادثات...</p>
         </div>
       </div>
     );
@@ -163,8 +163,8 @@ const ConversationsSimple: React.FC = () => {
     return (
       <div className="flex items-center justify-center h-screen">
         <div className="text-center">
-          <div className="text-red-500 text-xl mb-4">❌</div>
-          <p className="text-red-600 mb-4">{error}</p>
+          <div className="text-destructive text-xl mb-4">❌</div>
+          <p className="text-destructive mb-4">{error}</p>
           <button
             onClick={loadConversations}
             className="px-4 py-2 bg-primary text-white rounded hover:bg-primary"
@@ -330,7 +330,7 @@ const ConversationsSimple: React.FC = () => {
           <div className="flex-1 flex items-center justify-center bg-muted">
             <div className="text-center">
               <div className="text-5xl mb-4">💬</div>
-              <p className="text-gray-500">
+              <p className="text-muted-foreground">
                 اختر محادثة من القائمة لعرض الرسائل
               </p>
             </div>

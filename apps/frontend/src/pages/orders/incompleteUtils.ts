@@ -383,7 +383,7 @@ export const getAbandonReasonLabel = (
         const base = t(key);
         const isNumeric = Number.isFinite(Number(evidence));
         if (base && base !== key) {
-          return evidence && !isNumeric ? `${base} — ${evidence}` : base;
+          return evidence && !isNumeric ? `${base} - ${evidence}` : base;
         }
       }
       // باقي الأسباب: بدون interpolation

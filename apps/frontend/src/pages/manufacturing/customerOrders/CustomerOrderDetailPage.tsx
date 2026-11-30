@@ -233,7 +233,7 @@ export const CustomerOrderDetailPage: React.FC = () => {
     <div className="min-h-screen bg-background text-foreground font-sans" dir="rtl">
       <ManufacturingHeader
         title={`عقد العميل: ${order.orderNumber}`}
-        subtitle={`${order.brandName || 'براند غير محدد'} — متابعة أوامر التشغيل وجدول الدفعات`}
+        subtitle={`${order.brandName || 'براند غير محدد'} - متابعة أوامر التشغيل وجدول الدفعات`}
         actions={
           <div className="flex items-center gap-2">
             <Link
@@ -298,7 +298,7 @@ export const CustomerOrderDetailPage: React.FC = () => {
                 {getStatusBadge(order.status)}
               </div>
               <p className="text-xs text-muted-foreground flex items-center gap-2">
-                <span>البراند: <strong className="text-foreground">{order.brandName || '—'}</strong></span>
+                <span>البراند: <strong className="text-foreground">{order.brandName || '…'}</strong></span>
                 {order.customer?.name && <span>• العميل: <strong className="text-foreground">{order.customer.name}</strong></span>}
                 {order.customerCountry && <span>• الدولة: <strong className="text-foreground">{order.customerCountry}</strong></span>}
               </p>
@@ -662,7 +662,7 @@ export const CustomerOrderDetailPage: React.FC = () => {
                         </td>
 
                         <td className="py-2.5 px-3 text-center font-mono font-bold text-foreground tabular-nums">
-                          {p.percent ? `${p.percent}%` : '—'}
+                          {p.percent ? `${p.percent}%` : '…'}
                         </td>
 
                         <td className="py-2.5 px-3 text-left font-mono font-bold text-foreground tabular-nums">
@@ -700,7 +700,7 @@ export const CustomerOrderDetailPage: React.FC = () => {
                               </span>
                             </div>
                           ) : (
-                            <span className="text-muted-foreground text-[11px]">—</span>
+                            <span className="text-muted-foreground text-[11px]">-</span>
                           )}
                         </td>
 

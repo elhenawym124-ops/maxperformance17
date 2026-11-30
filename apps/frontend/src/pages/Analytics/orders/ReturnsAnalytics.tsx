@@ -253,7 +253,7 @@ const ReturnsAnalytics: React.FC = () => {
                       name === "lostRevenue" ? "الخسارة" : "عدد المرتجعات",
                     ]}
                   />
-                  <Bar dataKey="returns" name="returns" fill="#F43F5E" radius={[0, 4, 4, 0]} />
+                  <Bar dataKey="returns" name="returns" fill="var(--color-destructive)" radius={[0, 4, 4, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -303,7 +303,7 @@ const ReturnsAnalytics: React.FC = () => {
                       name === "lostRevenue" ? "الخسارة" : "عدد المرتجعات",
                     ]}
                   />
-                  <Bar dataKey="returns" name="returns" fill="#F59E0B" radius={[0, 4, 4, 0]} />
+                  <Bar dataKey="returns" name="returns" fill="var(--color-warning)" radius={[0, 4, 4, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>

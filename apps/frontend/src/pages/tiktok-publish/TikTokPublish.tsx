@@ -30,9 +30,9 @@ const inputClass =
 const labelClass = "mb-1 block text-xs font-medium text-foreground";
 
 function formatDate(value?: string | null): string {
-  if (!value) return "—";
+  if (!value) return "…";
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "—";
+  if (Number.isNaN(date.getTime())) return "…";
   return date.toLocaleString("ar-EG", {
     day: "numeric",
     month: "short",
@@ -220,7 +220,7 @@ export default function TikTokPublish() {
         </div>
 
         {error && (
-          <div className="rounded-md border border-red-500/30 bg-red-500/10 p-3 text-xs text-red-500 flex items-center gap-2">
+          <div className="rounded-md border border-red-500/30 bg-red-500/10 p-3 text-xs text-destructive flex items-center gap-2">
             <AlertTriangle className="w-4 h-4 shrink-0" />
             {error}
           </div>
@@ -249,7 +249,7 @@ export default function TikTokPublish() {
                   {account.displayName || "حساب TikTok"}
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="inline-flex items-center gap-1 rounded px-1.5 py-0.2 text-[10px] font-medium border border-emerald-500/20 bg-emerald-500/10 text-emerald-500">
+                  <span className="inline-flex items-center gap-1 rounded px-1.5 py-0.2 text-[10px] font-medium border border-emerald-500/20 bg-emerald-500/10 text-success">
                     متصل ونشط
                   </span>
                   <span className="text-[11px] text-muted-foreground font-mono">
@@ -262,7 +262,7 @@ export default function TikTokPublish() {
             </div>
           ) : (
             <div className="text-xs text-muted-foreground">
-              الحساب غير متصل — يرجى ربط حساب TikTok من إعدادات الربط للتفعيل
+              الحساب غير متصل - يرجى ربط حساب TikTok من إعدادات الربط للتفعيل
             </div>
           )}
         </div>

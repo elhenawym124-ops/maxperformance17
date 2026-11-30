@@ -100,18 +100,18 @@ const ReceiptModal: React.FC<Props> = ({ paymentId, onClose }) => {
               <div>
                 <span className="block text-black/60">{isEn ? "Student" : "الطالب"}</span>
                 <span className="font-semibold">
-                  {data.payment.studentName || `${data.student?.firstName || ""} ${data.student?.lastName || ""}`.trim() || "—"}
+                  {data.payment.studentName || `${data.student?.firstName || ""} ${data.student?.lastName || ""}`.trim() || "…"}
                 </span>
               </div>
               <div>
                 <span className="block text-black/60">{isEn ? "Student code" : "كود الطالب"}</span>
-                <span className="font-mono">{data.student?.code || "—"}</span>
+                <span className="font-mono">{data.student?.code || "…"}</span>
               </div>
               {data.package ? (
                 <div className="col-span-2">
                   <span className="block text-black/60">{isEn ? "Package" : "الباقة"}</span>
                   <span className="font-semibold">{data.package.name}</span>
-                  {data.package.hoursCount ? <span className="text-black/60"> — {data.package.hoursCount} {isEn ? "hours" : "ساعة"}</span> : null}
+                  {data.package.hoursCount ? <span className="text-black/60"> - {data.package.hoursCount} {isEn ? "hours" : "ساعة"}</span> : null}
                 </div>
               ) : null}
               <div>
@@ -120,7 +120,7 @@ const ReceiptModal: React.FC<Props> = ({ paymentId, onClose }) => {
               </div>
               <div>
                 <span className="block text-black/60">{isEn ? "Cashier" : "الكاشير"}</span>
-                <span>{data.payment.cashierName || "—"}</span>
+                <span>{data.payment.cashierName || "…"}</span>
               </div>
             </div>
 
@@ -134,7 +134,7 @@ const ReceiptModal: React.FC<Props> = ({ paymentId, onClose }) => {
             {data.payment.status === "REVERSED" ? (
               <p className="text-[11px] text-center font-bold">
                 {isEn ? "REVERSED" : "ملغاة"}
-                {data.payment.reversalReason ? ` — ${data.payment.reversalReason}` : ""}
+                {data.payment.reversalReason ? ` - ${data.payment.reversalReason}` : ""}
               </p>
             ) : null}
 

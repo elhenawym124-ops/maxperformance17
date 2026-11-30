@@ -55,7 +55,7 @@ export const PerformanceReportTab: React.FC<PerformanceReportTabProps> = ({
                       <Tooltip />
                       <Bar
                         dataKey="count"
-                        fill="#10b981"
+                        fill="var(--color-success)"
                         radius={[4, 4, 0, 0]}
                         barSize={50}
                       />

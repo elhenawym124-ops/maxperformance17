@@ -47,7 +47,7 @@ export const CourierMobileActionModal: React.FC<CourierMobileActionModalProps> =
               ? 'تسجيل تأجيل الطرد'
               : 'تسجيل رفض أو مرتجع'}
           </h3>
-          <button onClick={onClose} className="text-slate-400 p-1">
+          <button onClick={onClose} className="text-muted-foreground p-1">
             ✕
           </button>
         </div>
@@ -115,7 +115,7 @@ export const CourierMobileActionModal: React.FC<CourierMobileActionModalProps> =
               className="w-full px-3 py-2.5 bg-muted dark:bg-muted border border-border dark:border-border rounded-xl text-base font-bold tracking-[0.5em] text-center tabular-nums font-mono focus:outline-none"
             />
             <p className="text-[11px] text-muted-foreground mt-1">
-              الكود وصل العميل في رسالة خروج الطلب للتوصيل — إثبات الاستلام منه مباشرة.
+              الكود وصل العميل في رسالة خروج الطلب للتوصيل - إثبات الاستلام منه مباشرة.
             </p>
           </div>
         )}

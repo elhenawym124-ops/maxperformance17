@@ -35,7 +35,7 @@ export const MessengerChatHeader: React.FC<MessengerChatHeaderProps> = ({
           />
         ) : (
           <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center shrink-0">
-            <span className="text-gray-600 text-sm font-medium">
+            <span className="text-muted-foreground text-sm font-medium">
               {conversation.customerName?.charAt(0) || "ع"}
             </span>
           </div>
@@ -55,8 +55,8 @@ export const MessengerChatHeader: React.FC<MessengerChatHeaderProps> = ({
           onClick={onToggleAi}
           className={`p-2 rounded-full transition-colors ${
             conversation.aiEnabled !== false
-              ? "text-blue-600 hover:text-primary bg-primary/10"
-              : "text-gray-400 hover:text-foreground"
+              ? "text-info hover:text-primary bg-primary/10"
+              : "text-muted-foreground hover:text-foreground"
           }`}
           title={
             conversation.aiEnabled !== false

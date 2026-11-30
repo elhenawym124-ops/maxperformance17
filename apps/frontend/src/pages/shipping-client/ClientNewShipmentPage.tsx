@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * Shipping Client — New Shipment Form (SHIP-W2C)
+ * Shipping Client - New Shipment Form (SHIP-W2C)
  * Instant rate-card calculation + full parcel creation fields
  */
 
@@ -152,8 +152,8 @@ export default function ClientNewShipmentPage() {
           ✓
         </div>
         <h2 className="text-lg font-bold text-foreground">تم إنشاء الشحنة بنجاح</h2>
-        <div className="bg-gray-50 border border-border rounded p-3 text-sm">
-          <span className="text-gray-500">رقم البوليصة: </span>
+        <div className="bg-muted/30 border border-border rounded p-3 text-sm">
+          <span className="text-muted-foreground">رقم البوليصة: </span>
           <span className="font-mono font-bold text-primary">{createdSuccess.trackingNumber}</span>
         </div>
         <div className="flex justify-center gap-3 pt-2">
@@ -390,7 +390,7 @@ export default function ClientNewShipmentPage() {
                 )}
                 <div className="pt-2 border-t border-border flex justify-between items-baseline font-bold text-sm text-foreground">
                   <span>إجمالي تكلفة الشحن:</span>
-                  <span className="text-blue-600 tabular-nums text-base">{livePriceQuote.total} ج.م</span>
+                  <span className="text-info tabular-nums text-base">{livePriceQuote.total} ج.م</span>
                 </div>
                 <div className="text-[11px] text-muted-foreground pt-1">
                   البطاقة المطبقة: {livePriceQuote.cardName}

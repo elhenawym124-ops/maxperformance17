@@ -74,7 +74,7 @@ const DentalPortalLayout: React.FC = () => {
         }}
         style={isActive ? { backgroundColor: `${accentColor}16`, color: accentColor } : undefined}
         className={`flex min-h-[44px] items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
-          isActive ? "font-semibold" : "text-gray-600 hover:bg-gray-100"
+          isActive ? "font-semibold" : "text-muted-foreground hover:bg-muted"
         }`}
       >
         <Icon size={18} className="shrink-0" />
@@ -89,7 +89,7 @@ const DentalPortalLayout: React.FC = () => {
   };
 
   return (
-    <div dir="rtl" className="min-h-screen bg-gray-50 flex flex-col" style={{ "--portal-primary": accentColor, "--auth-accent": accentColor } as React.CSSProperties}>
+    <div dir="rtl" className="min-h-screen bg-muted/30 flex flex-col" style={{ "--portal-primary": accentColor, "--auth-accent": accentColor } as React.CSSProperties}>
       <header className="sticky top-0 z-40 border-b bg-white shadow-sm">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-3 sm:px-4">
           <Link
@@ -98,7 +98,7 @@ const DentalPortalLayout: React.FC = () => {
             style={{ color: accentColor }}
           >
             {resolvedLogo ? (
-              <img src={resolvedLogo} alt={brandTitle} onError={() => setLogoError(true)} className="size-8 shrink-0 rounded-lg border border-gray-200 bg-white object-cover" />
+              <img src={resolvedLogo} alt={brandTitle} onError={() => setLogoError(true)} className="size-8 shrink-0 rounded-lg border border-border/70 bg-white object-cover" />
             ) : (
               <Stethoscope size={24} className="shrink-0" />
             )}
@@ -110,14 +110,14 @@ const DentalPortalLayout: React.FC = () => {
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             <PortalPushToggle portal="dental" accentColor={accentColor} />
             <div className="hidden items-center gap-2 text-sm sm:flex">
-              <User size={16} className="text-gray-400 shrink-0" />
-              <span className="font-medium text-gray-800 truncate max-w-[130px]">{dentist?.name || t("dentalPortal.layout.doctor")}</span>
-              {dentist?.clinicName ? <span className="text-gray-400 truncate max-w-[120px]">— {dentist.clinicName}</span> : null}
+              <User size={16} className="text-muted-foreground shrink-0" />
+              <span className="font-medium text-foreground truncate max-w-[130px]">{dentist?.name || t("dentalPortal.layout.doctor")}</span>
+              {dentist?.clinicName ? <span className="text-muted-foreground truncate max-w-[120px]">- {dentist.clinicName}</span> : null}
             </div>
             <button
               type="button"
               onClick={handleLogout}
-              className="flex min-h-[44px] items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-red-600 transition-colors hover:bg-red-50 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer"
+              className="flex min-h-[44px] items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-destructive transition-colors hover:bg-red-50 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer"
             >
               <LogOut size={18} className="shrink-0" />
               <span className="hidden sm:inline">{t("dentalPortal.layout.logout")}</span>
@@ -125,7 +125,7 @@ const DentalPortalLayout: React.FC = () => {
             <button
               type="button"
               onClick={() => setMenuOpen((open) => !open)}
-              className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md p-2 text-gray-600 hover:bg-gray-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary md:hidden cursor-pointer"
+              className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md p-2 text-muted-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary md:hidden cursor-pointer"
               aria-label={t("dentalPortal.layout.menu")}
             >
               {menuOpen ? <X size={22} /> : <Menu size={22} />}
@@ -139,7 +139,7 @@ const DentalPortalLayout: React.FC = () => {
             <button
               type="button"
               onClick={handleLogout}
-              className="flex min-h-[44px] w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-red-600 transition-colors hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer"
+              className="flex min-h-[44px] w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-destructive transition-colors hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer"
             >
               <LogOut size={18} />
               {t("dentalPortal.layout.logout")}
@@ -160,7 +160,7 @@ const DentalPortalLayout: React.FC = () => {
         <Outlet />
       </main>
 
-      <footer className="border-t bg-white py-4 text-center text-xs text-gray-400">{t("dentalPortal.layout.footer")}</footer>
+      <footer className="border-t bg-white py-4 text-center text-xs text-muted-foreground">{t("dentalPortal.layout.footer")}</footer>
     </div>
   );
 };

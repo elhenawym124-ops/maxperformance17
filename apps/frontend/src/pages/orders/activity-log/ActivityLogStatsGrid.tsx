@@ -44,7 +44,7 @@ export const ActivityLogStatsGrid: React.FC<ActivityLogStatsGridProps> = ({
         <div>
           <div className="text-[11px] text-muted-foreground font-medium">الموظفون الفاعلون</div>
           <div className="text-base sm:text-lg font-bold font-mono tabular-nums tracking-tight mt-0.5 text-foreground">
-            {actorsCount > 0 ? actorsCount.toLocaleString("ar-EG") : "—"}
+            {actorsCount > 0 ? actorsCount.toLocaleString("ar-EG") : "…"}
           </div>
         </div>
         <div className="w-8 h-8 rounded-lg bg-success/10 text-success dark:text-success flex items-center justify-center border border-success/20">

@@ -271,19 +271,19 @@ const FunnelAnalytics: React.FC = () => {
                   <BarChart data={stats.funnelSteps}>
                     <CartesianGrid
                       strokeDasharray="3 3"
-                      stroke="#9CA3AF"
+                      stroke="var(--color-muted-foreground)"
                       opacity={0.15}
                       vertical={false}
                     />
                     <XAxis
                       dataKey="step"
-                      stroke="#9CA3AF"
+                      stroke="var(--color-muted-foreground)"
                       fontSize={11}
                       tickLine={false}
                       axisLine={false}
                     />
                     <YAxis
-                      stroke="#9CA3AF"
+                      stroke="var(--color-muted-foreground)"
                       fontSize={11}
                       tickLine={false}
                       axisLine={false}
@@ -399,7 +399,7 @@ const FunnelAnalytics: React.FC = () => {
                     {t("funnelAnalytics.from")}{" "}
                     <span className="font-bold">{stats.biggestDropOff.from}</span>{" "}
                     {t("funnelAnalytics.to")}{" "}
-                    <span className="font-bold">{stats.biggestDropOff.to}</span> —{" "}
+                    <span className="font-bold">{stats.biggestDropOff.to}</span> -{" "}
                     {t("funnelAnalytics.dropRate")}:{" "}
                     <span className="font-bold text-destructive dark:text-destructive">
                       {stats.biggestDropOff.dropRate.toFixed(1)}%

@@ -12,7 +12,7 @@ export const CampaignAchievementCards: React.FC<
 > = ({ inputs, currentResults, formatNumber }) => {
   return (
     <div className="lg:col-span-2 grid grid-cols-2 gap-4">
-      <div className="bg-gray-50 dark:bg-muted p-5 rounded-xl border business-border">
+      <div className="bg-muted/30 dark:bg-muted p-5 rounded-xl border business-border">
         <p className="text-sm text-muted-foreground mb-1">
           الوصول الفعلي (ناجح)
         </p>
@@ -29,7 +29,7 @@ export const CampaignAchievementCards: React.FC<
         </div>
       </div>
 
-      <div className="bg-gray-50 dark:bg-muted p-5 rounded-xl border business-border">
+      <div className="bg-muted/30 dark:bg-muted p-5 rounded-xl border business-border">
         <p className="text-sm text-muted-foreground mb-1">
           الردود (الناس اللي ردت)
         </p>
@@ -41,7 +41,7 @@ export const CampaignAchievementCards: React.FC<
         </p>
       </div>
 
-      <div className="bg-gray-50 dark:bg-muted p-5 rounded-xl border business-border">
+      <div className="bg-muted/30 dark:bg-muted p-5 rounded-xl border business-border">
         <p className="text-sm text-muted-foreground mb-1">
           عدد الاوردرات الحالي
         </p>
@@ -61,7 +61,7 @@ export const CampaignAchievementCards: React.FC<
         </p>
       </div>
 
-      <div className="bg-gray-50 dark:bg-muted p-5 rounded-xl border business-border">
+      <div className="bg-muted/30 dark:bg-muted p-5 rounded-xl border business-border">
         <p className="text-sm text-muted-foreground mb-1">
           تحليل الأداء (أوردر/إرسال)
         </p>

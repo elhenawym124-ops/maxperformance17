@@ -214,7 +214,7 @@ export const WhatsAppChatDetailsSidebar: React.FC<WhatsAppChatDetailsSidebarProp
       {/* Internal Notes */}
       <div className="rounded-xl border border-border/50 bg-background/60 p-3.5 shadow-xs">
         <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground mb-2">
-          <FileText className="size-3.5 text-amber-500" />
+          <FileText className="size-3.5 text-warning" />
           <span>ملاحظات داخلية</span>
         </div>
 
@@ -260,7 +260,7 @@ export const WhatsAppChatDetailsSidebar: React.FC<WhatsAppChatDetailsSidebarProp
               type="button"
               onClick={() => onAddNote(true)}
               disabled={saving || !noteDraft.trim()}
-              className="rounded-md border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-xs font-semibold text-amber-600 dark:text-amber-400 hover:bg-amber-500/20 disabled:opacity-40"
+              className="rounded-md border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-xs font-semibold text-warning dark:text-amber-400 hover:bg-amber-500/20 disabled:opacity-40"
             >
               طلب مساعدة
             </button>

@@ -253,19 +253,19 @@ const ConversionRateAnalytics: React.FC = () => {
                   <LineChart data={stats.dailyTrends}>
                     <CartesianGrid
                       strokeDasharray="3 3"
-                      stroke="#9CA3AF"
+                      stroke="var(--color-muted-foreground)"
                       opacity={0.15}
                       vertical={false}
                     />
                     <XAxis
                       dataKey="date"
-                      stroke="#9CA3AF"
+                      stroke="var(--color-muted-foreground)"
                       fontSize={11}
                       tickLine={false}
                       axisLine={false}
                     />
                     <YAxis
-                      stroke="#9CA3AF"
+                      stroke="var(--color-muted-foreground)"
                       fontSize={11}
                       tickLine={false}
                       axisLine={false}
@@ -284,7 +284,7 @@ const ConversionRateAnalytics: React.FC = () => {
                     <Line
                       type="monotone"
                       dataKey="rate"
-                      stroke="#2563EB"
+                      stroke="var(--color-info)"
                       strokeWidth={2.5}
                       dot={{ r: 3, fill: "#2563EB" }}
                       activeDot={{ r: 5 }}

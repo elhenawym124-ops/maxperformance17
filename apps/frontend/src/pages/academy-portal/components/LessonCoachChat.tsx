@@ -130,7 +130,7 @@ export const LessonCoachChat: React.FC<Props> = ({ lessonId }) => {
       )}
 
       {/* Messages container */}
-      <div className="h-64 sm:h-72 overflow-y-auto space-y-3 p-3.5 bg-slate-50/60 rounded-2xl border border-slate-200/80 text-xs">
+      <div className="h-64 sm:h-72 overflow-y-auto space-y-3 p-3.5 bg-muted/30/60 rounded-2xl border border-border/70/80 text-xs">
         {messages.map((msg, i) => {
           const isUser = msg.sender === "user";
 
@@ -139,10 +139,10 @@ export const LessonCoachChat: React.FC<Props> = ({ lessonId }) => {
               key={i}
               className={`flex flex-col ${isUser ? "items-start" : "items-end"}`}
             >
-              <span className="text-[10px] text-slate-500 mb-1 inline-flex items-center gap-1">
+              <span className="text-[10px] text-muted-foreground mb-1 inline-flex items-center gap-1">
                 {isUser ? (
                   <>
-                    <User className="w-3 h-3 text-slate-400" />
+                    <User className="w-3 h-3 text-muted-foreground" />
                     <span>أنت</span>
                   </>
                 ) : (
@@ -158,13 +158,13 @@ export const LessonCoachChat: React.FC<Props> = ({ lessonId }) => {
                     ? "bg-indigo-600 text-white rounded-tr-xs"
                     : msg.isError
                     ? "bg-rose-50 border border-rose-200 text-rose-800 rounded-tl-xs"
-                    : "bg-white border border-slate-200 text-slate-900 rounded-tl-xs"
+                    : "bg-white border border-border/70 text-foreground rounded-tl-xs"
                 }`}
               >
                 {msg.text}
                 {msg.isError && !isAuthenticated && (
                   <div className="mt-2.5 pt-2 border-t border-rose-200/80 flex items-center justify-between">
-                    <span className="text-[10px] text-rose-700">لديك حساب أو مشترك بالفعل؟</span>
+                    <span className="text-[10px] text-destructive">لديك حساب أو مشترك بالفعل؟</span>
                     <Link
                       to="/portal/login"
                       className="inline-flex items-center gap-1 text-[11px] font-bold text-rose-900 underline"
@@ -214,7 +214,7 @@ export const LessonCoachChat: React.FC<Props> = ({ lessonId }) => {
               ? "سجّل الدخول للمتابعة مع الكوتش..."
               : "اسأل الكوتش عن أي خطوة أو مفهوم في هذا الدرس..."
           }
-          className="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all disabled:opacity-50"
+          className="flex-1 px-3.5 py-2.5 rounded-xl border border-border/70 bg-white text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all disabled:opacity-50"
           disabled={loading || isPreviewLimitReached}
         />
         <button

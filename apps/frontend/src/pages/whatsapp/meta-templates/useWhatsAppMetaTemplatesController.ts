@@ -357,7 +357,7 @@ export function useWhatsAppMetaTemplatesController({
     }
     if (form.headerFormat !== "TEXT" && !form.headerMediaHandle) {
       tToast.error(
-        "ارفع صورة/وسيط الرأس الأول — ميتا مش هتقبل قالب برأس IMAGE من غير صورة.",
+        "ارفع صورة/وسيط الرأس الأول - ميتا مش هتقبل قالب برأس IMAGE من غير صورة.",
       );
       return;
     }

@@ -191,7 +191,7 @@ const ModeratorDashboard: React.FC = () => {
   if (loading) {
     return (
       <div className="flex min-h-[60vh] items-center justify-center">
-        <div className="h-10 w-10 animate-spin rounded-full border-4 border-slate-200 border-t-cyan-500" />
+        <div className="h-10 w-10 animate-spin rounded-full border-4 border-border/70 border-t-cyan-500" />
       </div>
     );
   }
@@ -245,7 +245,7 @@ const ModeratorDashboard: React.FC = () => {
           <div className="mt-4 grid gap-3 md:grid-cols-2">
             {[
               ['مصعدة', dashboard.queueCounters.escalated, 'text-destructive'],
-              ['معرضة للخطر', dashboard.queueCounters.slaAtRisk, 'text-amber-600'],
+              ['معرضة للخطر', dashboard.queueCounters.slaAtRisk, 'text-warning'],
               ['محادثات فائتة', dashboard.queueCounters.missedChats, 'text-fuchsia-600'],
               ['غير مقروءة', dashboard.stats.unreadCount, 'text-foreground'],
             ].map(([label, value, tone]) => (
@@ -272,7 +272,7 @@ const ModeratorDashboard: React.FC = () => {
                 </div>
                 <span
                   className={`rounded-full px-2 py-0.5 text-xs font-medium ${
-                    session.isOnline ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-200' : 'bg-muted text-muted-foreground'
+                    session.isOnline ? 'bg-emerald-100 text-success dark:bg-emerald-950/30 dark:text-emerald-200' : 'bg-muted text-muted-foreground'
                   }`}
                 >
                   {session.status}
@@ -303,7 +303,7 @@ const ModeratorDashboard: React.FC = () => {
                   </div>
                   <span
                     className={`rounded-full px-2 py-0.5 text-xs font-medium ${
-                      moderator.online ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-200' : 'bg-muted text-muted-foreground'
+                      moderator.online ? 'bg-emerald-100 text-success dark:bg-emerald-950/30 dark:text-emerald-200' : 'bg-muted text-muted-foreground'
                     }`}
                   >
                     {moderator.online ? 'Online' : 'Offline'}

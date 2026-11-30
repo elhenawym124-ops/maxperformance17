@@ -21,9 +21,9 @@ export const canManageRadiology = (): boolean => {
 };
 
 export const fmtDate = (iso?: string): string => {
-  if (!iso) return "—";
+  if (!iso) return "…";
   const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "—";
+  if (Number.isNaN(d.getTime())) return "…";
   return new Intl.DateTimeFormat("ar-EG", {
     year: "numeric",
     month: "long",
@@ -32,9 +32,9 @@ export const fmtDate = (iso?: string): string => {
 };
 
 export const fmtDateTime = (iso?: string): string => {
-  if (!iso) return "—";
+  if (!iso) return "…";
   const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "—";
+  if (Number.isNaN(d.getTime())) return "…";
   return new Intl.DateTimeFormat("ar-EG", {
     year: "numeric",
     month: "long",
@@ -67,7 +67,7 @@ export const renderBadge = (
   }
   return (
     <span className="px-2.5 py-1 rounded-full text-xs font-medium whitespace-nowrap bg-muted text-foreground dark:bg-muted dark:text-muted-foreground">
-      {value || "—"}
+      {value || "…"}
     </span>
   );
 };
@@ -88,7 +88,7 @@ export const statusText = (
   status?: string,
   t: (k: string) => string = (k) => k,
 ): string => {
-  if (!status) return "—";
+  if (!status) return "…";
   const meta = statusMetaFor(dimension, status);
   return meta ? t(meta.label) : status;
 };
@@ -110,7 +110,7 @@ export const genderText = (g?: string, t: (k: string) => string = (k) => k): str
 };
 
 export const methodText = (method?: string, t: (k: string) => string = (k) => k): string => {
-  if (!method) return "—";
+  if (!method) return "…";
   const key = `radiology.paymentMethod.${method}`;
   const translated = t(key);
   return translated !== key ? translated : method;
@@ -119,17 +119,17 @@ export const methodText = (method?: string, t: (k: string) => string = (k) => k)
 export const billingTypeText = (b?: string, t: (k: string) => string = (k) => k): string => {
   if (b === "INSURANCE") return t("radiology.details.billingType.INSURANCE");
   if (b === "PATIENT") return t("radiology.details.billingType.PATIENT");
-  return b || "—";
+  return b || "…";
 };
 
 export const turnaroundText = (report?: RadiologyReport | null): string => {
-  if (!report || !report.createdAt) return "—";
+  if (!report || !report.createdAt) return "…";
   const from = new Date(report.createdAt);
-  if (Number.isNaN(from.getTime())) return "—";
+  if (Number.isNaN(from.getTime())) return "…";
   const to = report.signedAt ? new Date(report.signedAt) : new Date(report.updatedAt);
-  if (Number.isNaN(to.getTime())) return "—";
+  if (Number.isNaN(to.getTime())) return "…";
   const diffMin = Math.round((to.getTime() - from.getTime()) / 60000);
-  if (diffMin < 0) return "—";
+  if (diffMin < 0) return "…";
   const h = Math.floor(diffMin / 60);
   const m = diffMin % 60;
   return `${h}س ${m}د`;

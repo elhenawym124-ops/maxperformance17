@@ -414,7 +414,7 @@ export const AutoAssignPage: React.FC = () => {
                         </div>
                       </td>
                       <td className="py-2.5 px-3">
-                        <span className="font-semibold text-foreground">{item.destinationGovernorate || '—'}</span>
+                        <span className="font-semibold text-foreground">{item.destinationGovernorate || '…'}</span>
                         {item.destinationCity && (
                           <span className="text-muted-foreground text-[11px] block">{item.destinationCity}</span>
                         )}

@@ -69,7 +69,7 @@ export const UserDetailsDialog: React.FC<UserDetailsDialogProps> = ({
             <div className="relative overflow-hidden rounded-xl border border-border/70 bg-card/80 p-4">
               <div className="flex items-center gap-2 mb-4">
                 <div className="rounded-lg bg-violet-500/10 p-1.5">
-                  <Eye className="size-3.5 text-violet-600" />
+                  <Eye className="size-3.5 text-primary" />
                 </div>
                 <p className="font-semibold text-xs text-foreground">المعلومات الأساسية</p>
               </div>
@@ -113,7 +113,7 @@ export const UserDetailsDialog: React.FC<UserDetailsDialogProps> = ({
             <div className="relative overflow-hidden rounded-xl border border-border/70 bg-card/80 p-4">
               <div className="flex items-center gap-2 mb-4">
                 <div className="rounded-lg bg-emerald-500/10 p-1.5">
-                  <Users className="size-3.5 text-emerald-600" />
+                  <Users className="size-3.5 text-success" />
                 </div>
                 <p className="font-semibold text-xs text-foreground">ملف الموظف</p>
               </div>

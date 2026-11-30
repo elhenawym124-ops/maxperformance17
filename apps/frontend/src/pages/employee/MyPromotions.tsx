@@ -78,7 +78,7 @@ const MyPromotions: React.FC = () => {
     };
 
     const formatCurrency = (amount?: number) => {
-        if (amount === undefined || amount === null) return "—";
+        if (amount === undefined || amount === null) return "…";
         return new Intl.NumberFormat("ar-EG", {
             style: "currency",
             currency: "EGP",
@@ -106,7 +106,7 @@ const MyPromotions: React.FC = () => {
                         <Award className="h-8 w-8 text-primary ms-3" />
                         {t("employee.promotions.title")}
                     </h1>
-                    <p className="text-gray-600 dark:text-muted-foreground mt-1">
+                    <p className="text-muted-foreground dark:text-muted-foreground mt-1">
                         {t("employee.promotions.subtitle")}
                     </p>
                 </div>
@@ -122,7 +122,7 @@ const MyPromotions: React.FC = () => {
                         <h3 className="text-lg font-medium text-foreground mb-2">
                             {t("employee.promotions.noPromotions")}
                         </h3>
-                        <p className="text-gray-600 dark:text-muted-foreground max-w-sm mx-auto">
+                        <p className="text-muted-foreground dark:text-muted-foreground max-w-sm mx-auto">
                             {t("employee.promotions.noPromotionsDesc")}
                         </p>
                     </div>
@@ -195,7 +195,7 @@ const MyPromotions: React.FC = () => {
                                                 </div>
                                             </div>
 
-                                            <div className="bg-gray-50 dark:bg-muted rounded-lg p-3">
+                                            <div className="bg-muted/30 dark:bg-muted rounded-lg p-3">
                                                 <p className="text-sm text-muted-foreground">
                                                     <span className="font-semibold ms-1">{t("employee.promotions.reason")}</span>
                                                     {promotion.reason}
@@ -250,7 +250,7 @@ const MyPromotions: React.FC = () => {
                                 <div>
                                     <p className="text-xs text-muted-foreground uppercase tracking-widest mb-1">{t("employee.promotions.previousPosition")}</p>
                                     <p className="text-lg font-medium text-muted-foreground line-through">
-                                        {selectedPromotion.fromPositionName || selectedPromotion.fromPosition?.title || "—"}
+                                        {selectedPromotion.fromPositionName || selectedPromotion.fromPosition?.title || "…"}
                                     </p>
                                 </div>
                                 <div>

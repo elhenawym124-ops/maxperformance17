@@ -35,7 +35,7 @@ export const ChatHeader: React.FC<ChatHeaderProps> = ({
             </h3>
             <div className="flex items-center space-x-3 space-x-reverse mt-1">
               <span
-                className={`text-sm font-medium ${conversation.isOnline ? "text-green-600" : "text-gray-500"}`}
+                className={`text-sm font-medium ${conversation.isOnline ? "text-success" : "text-muted-foreground"}`}
               >
                 {conversation.isOnline ? "متصل الآن" : "غير متصل"}
               </span>

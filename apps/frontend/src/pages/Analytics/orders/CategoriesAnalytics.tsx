@@ -78,7 +78,7 @@ const CategoriesAnalytics: React.FC = () => {
   const cards = [
     { title: "إجمالي إيرادات التصنيفات", val: formatPrice(totalRevenue), icon: DollarSign, color: "text-success", sub: `موزعة على ${categories.length} تصنيف` },
     { title: "إجمالي الطلبيات", val: totalOrders.toLocaleString("en-US"), icon: ShoppingBag, color: "text-primary", sub: `متوسط الطلب: ${totalOrders > 0 ? formatPrice(totalRevenue / totalOrders) : formatPrice(0)}` },
-    { title: "التصنيف الأكثر مبيعاً", val: topCategory?.name || "—", icon: TrendingUp, color: "text-primary", sub: topCategory ? formatPrice(topCategory.revenue) : "لا توجد بيانات" },
+    { title: "التصنيف الأكثر مبيعاً", val: topCategory?.name || "…", icon: TrendingUp, color: "text-primary", sub: topCategory ? formatPrice(topCategory.revenue) : "لا توجد بيانات" },
     { title: "متوسط إيراد التصنيف", val: categories.length > 0 ? formatPrice(totalRevenue / categories.length) : formatPrice(0), icon: Layers, color: "text-primary", sub: "معدل العائد لكل فئة" },
   ];
 
@@ -148,10 +148,10 @@ const CategoriesAnalytics: React.FC = () => {
             <ResponsiveContainer width="100%" height="100%" minWidth={0}>
               <BarChart data={categories} layout="vertical">
                 <CartesianGrid strokeDasharray="3 3" stroke="#334155" opacity={0.15} />
-                <XAxis type="number" stroke="#94a3b8" fontSize={11} />
-                <YAxis dataKey="name" type="category" stroke="#94a3b8" fontSize={11} width={110} />
+                <XAxis type="number" stroke="var(--color-muted-foreground)" fontSize={11} />
+                <YAxis dataKey="name" type="category" stroke="var(--color-muted-foreground)" fontSize={11} width={110} />
                 <Tooltip contentStyle={{ backgroundColor: "#1e293b", borderColor: "#334155", borderRadius: "8px", color: "#fff", fontSize: "12px" }} />
-                <Bar dataKey="orders" fill="#10B981" name="الطلبات" radius={[0, 4, 4, 0]} />
+                <Bar dataKey="orders" fill="var(--color-success)" name="الطلبات" radius={[0, 4, 4, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>

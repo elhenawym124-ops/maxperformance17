@@ -54,7 +54,7 @@ function TatSection() {
   useEffect(() => { load(); }, []);
 
   const fmtHours = (v?: number | null) =>
-    v === undefined || v === null ? "—" : `${Math.round(v * 10) / 10} ${t("radiology.tat.hours")}`;
+    v === undefined || v === null ? "…" : `${Math.round(v * 10) / 10} ${t("radiology.tat.hours")}`;
 
   const stageLabel = (dimension: string, status: string) => {
     const key = dimension === "REPORT" ? RadiologyReportStatusMap[status]?.label : RadiologyStatusMap[status]?.label;
@@ -161,7 +161,7 @@ function TatSection() {
                     <div key={s.id} className="flex justify-between items-center text-sm border dark:border-border rounded-lg px-3 py-2">
                       <div>
                         <p className="font-medium">{s.patientName}</p>
-                        <p className="text-xs text-muted-foreground">{s.examTypeName || s.modality || "—"}{s.studyNumber ? ` • ${s.studyNumber}` : ""}</p>
+                        <p className="text-xs text-muted-foreground">{s.examTypeName || s.modality || "…"}{s.studyNumber ? ` • ${s.studyNumber}` : ""}</p>
                       </div>
                       <span className="text-xs text-warning dark:text-warning">{RadiologyStatusMap[s.status] ? t(RadiologyStatusMap[s.status].label) : s.status}</span>
                     </div>

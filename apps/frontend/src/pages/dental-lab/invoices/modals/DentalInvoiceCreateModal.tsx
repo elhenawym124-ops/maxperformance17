@@ -128,7 +128,7 @@ export function DentalInvoiceCreateModal({
               <option value="">-- بدون ربط بحالة (فاتورة يدوية للطبيب) --</option>
               {cases.map((c) => (
                 <option key={c.id} value={c.id}>
-                  {c.caseNumber || c.id.slice(0, 8)} — {c.patientName}{" "}
+                  {c.caseNumber || c.id.slice(0, 8)} - {c.patientName}{" "}
                   {c.doctorName ? `(د. ${c.doctorName})` : ""}
                 </option>
               ))}

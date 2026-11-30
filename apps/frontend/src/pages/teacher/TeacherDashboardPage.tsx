@@ -44,7 +44,7 @@ export default function TeacherDashboardPage() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
-  // الحصص القادمة الحقيقية — كانت قبل كده لستة ثابتة (أسماء طلبة وهمية).
+  // الحصص القادمة الحقيقية - كانت قبل كده لستة ثابتة (أسماء طلبة وهمية).
   const fetchUpcoming = async (token: string | null) => {
     try {
       const res = await fetch("/api/v1/education/teacher-portal/sessions", {
@@ -89,7 +89,7 @@ export default function TeacherDashboardPage() {
           return {
             id: String(s.id),
             studentName: [s?.student?.firstName, s?.student?.lastName].filter(Boolean).join(" ") || s?.studentName || "طالب",
-            subject: s?.subject?.name ?? s?.subjectName ?? "—",
+            subject: s?.subject?.name ?? s?.subjectName ?? "…",
             time: when.toLocaleTimeString("ar-EG", {
               hour: "2-digit",
               minute: "2-digit",
@@ -166,7 +166,7 @@ export default function TeacherDashboardPage() {
       subtext: "مجدولة للأيام القادمة",
       icon: CalendarDays,
       badge: "جاهزة",
-      color: "text-blue-500 bg-blue-500/10 border-blue-500/20",
+      color: "text-info bg-blue-500/10 border-blue-500/20",
     },
     {
       label: "حصص هذا الأسبوع",
@@ -174,7 +174,7 @@ export default function TeacherDashboardPage() {
       subtext: "ضمن الجدول الأسبوعي",
       icon: Clock,
       badge: "نشط",
-      color: "text-emerald-500 bg-emerald-500/10 border-emerald-500/20",
+      color: "text-success bg-emerald-500/10 border-emerald-500/20",
     },
     {
       label: "إجمالي الحصص المنفذة",
@@ -190,7 +190,7 @@ export default function TeacherDashboardPage() {
       subtext: "الرصيد المعتمد",
       icon: DollarSign,
       badge: "معتمد",
-      color: "text-amber-500 bg-amber-500/10 border-amber-500/20",
+      color: "text-warning bg-amber-500/10 border-amber-500/20",
     },
   ];
 
@@ -316,8 +316,8 @@ export default function TeacherDashboardPage() {
                   <span
                     className={`px-2 py-0.5 rounded text-[10px] font-mono border ${
                       item.status === "CONFIRMED"
-                        ? "bg-emerald-500/10 text-emerald-500 border-emerald-500/20"
-                        : "bg-blue-500/10 text-blue-500 border-blue-500/20"
+                        ? "bg-emerald-500/10 text-success border-emerald-500/20"
+                        : "bg-blue-500/10 text-info border-blue-500/20"
                     }`}
                   >
                     {item.status === "CONFIRMED" ? "مؤكدة" : "مجدولة"}
@@ -365,12 +365,12 @@ export default function TeacherDashboardPage() {
 
           <div className="p-3 rounded-md bg-muted/30 border border-border/50 text-[11px] text-muted-foreground space-y-1 font-mono">
             <div className="flex items-center gap-1.5 text-foreground font-medium">
-              <CheckCircle2 className="size-3.5 text-emerald-500" />
+              <CheckCircle2 className="size-3.5 text-success" />
               <span>معدل الالتزام التعليمي</span>
             </div>
             <p className="leading-relaxed text-[10px]">
               {stats.total === 0
-                ? "لا توجد حصص مسجّلة خلال الـ 30 يوماً الماضية — سيظهر المعدل بعد أول حصة."
+                ? "لا توجد حصص مسجّلة خلال الـ 30 يوماً الماضية - سيظهر المعدل بعد أول حصة."
                 : `تم إنجاز ${stats.rate}% من ${stats.total} حصة مسجّلة خلال الـ 30 يوماً الماضية.`}
             </p>
           </div>

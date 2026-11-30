@@ -238,7 +238,7 @@ export const UnifiedInbox: React.FC = () => {
         {/* Content Area */}
         <div className="flex-1 overflow-hidden relative flex flex-col">
           {isCommentsActive ? (
-            <div className="absolute inset-0 overflow-hidden bg-slate-50 dark:bg-slate-900 p-2">
+            <div className="absolute inset-0 overflow-hidden bg-muted/30 dark:bg-slate-900 p-2">
               <PostsManagement
                 embedded
                 defaultPlatform={

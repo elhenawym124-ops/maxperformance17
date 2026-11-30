@@ -178,9 +178,9 @@ export const isInvitationExpired = (expiresAt?: string | null) =>
 export const getRoleBadgeClassName = (role: string) => {
   switch (role) {
     case "COMPANY_ADMIN":
-      return "border-rose-200 bg-rose-500/10 text-rose-700";
+      return "border-rose-200 bg-rose-500/10 text-destructive";
     case "MANAGER":
-      return "border-amber-200 bg-amber-500/10 text-amber-700";
+      return "border-amber-200 bg-amber-500/10 text-warning";
     case "AGENT":
       return "border-sky-200 bg-sky-500/10 text-sky-700";
     case "SUPER_ADMIN":
@@ -192,20 +192,20 @@ export const getRoleBadgeClassName = (role: string) => {
 
 export const getAccountStatusClassName = (isActive: boolean) =>
   isActive
-    ? "border-emerald-200 bg-emerald-500/10 text-emerald-700"
-    : "border-slate-200 bg-slate-500/10 text-slate-700";
+    ? "border-emerald-200 bg-emerald-500/10 text-success"
+    : "border-border/70 bg-muted/300/10 text-foreground";
 
 export const getEmployeeStatusClassName = (status?: string | null) => {
   switch (status) {
     case "ACTIVE":
-      return "border-emerald-200 bg-emerald-500/10 text-emerald-700 dark:border-emerald-700 dark:text-emerald-300";
+      return "border-emerald-200 bg-emerald-500/10 text-success dark:border-emerald-700 dark:text-emerald-300";
     case "ON_LEAVE":
-      return "border-amber-200 bg-amber-500/10 text-amber-700 dark:border-amber-700 dark:text-amber-300";
+      return "border-amber-200 bg-amber-500/10 text-warning dark:border-amber-700 dark:text-amber-300";
     case "SUSPENDED":
-      return "border-rose-200 bg-rose-500/10 text-rose-700 dark:border-rose-900/40 dark:text-rose-400";
+      return "border-rose-200 bg-rose-500/10 text-destructive dark:border-rose-900/40 dark:text-rose-400";
     case "TERMINATED":
     case "RESIGNED":
-      return "border-slate-300 bg-slate-500/10 text-slate-700 dark:border-slate-700 dark:text-slate-300";
+      return "border-border bg-muted/300/10 text-foreground dark:border-slate-700 dark:text-muted-foreground";
     default:
       return "border-border bg-muted text-foreground";
   }
@@ -260,7 +260,7 @@ export const renderUserActivityBadge = (entry?: UserRecord | null) => {
 
   if (hrStatus === "RESIGNED") {
     return (
-      <Badge variant="outline" className="gap-1.5 rounded-full border-slate-300 bg-slate-500/10 text-slate-700 dark:border-slate-700 dark:text-slate-300">
+      <Badge variant="outline" className="gap-1.5 rounded-full border-border bg-muted/300/10 text-foreground dark:border-slate-700 dark:text-muted-foreground">
         <span className="h-1.5 w-1.5 rounded-full bg-slate-400" />
         مستقيل
       </Badge>
@@ -268,7 +268,7 @@ export const renderUserActivityBadge = (entry?: UserRecord | null) => {
   }
   if (hrStatus === "TERMINATED") {
     return (
-      <Badge variant="outline" className="gap-1.5 rounded-full border-rose-200 bg-rose-500/10 text-rose-700 dark:border-rose-900/40 dark:text-rose-400">
+      <Badge variant="outline" className="gap-1.5 rounded-full border-rose-200 bg-rose-500/10 text-destructive dark:border-rose-900/40 dark:text-rose-400">
         <span className="h-1.5 w-1.5 rounded-full bg-rose-500" />
         منتهي الخدمة
       </Badge>
@@ -276,7 +276,7 @@ export const renderUserActivityBadge = (entry?: UserRecord | null) => {
   }
   if (hrStatus === "SUSPENDED") {
     return (
-      <Badge variant="outline" className="gap-1.5 rounded-full border-rose-200 bg-rose-500/10 text-rose-700 dark:border-rose-900/40 dark:text-rose-400">
+      <Badge variant="outline" className="gap-1.5 rounded-full border-rose-200 bg-rose-500/10 text-destructive dark:border-rose-900/40 dark:text-rose-400">
         <span className="h-1.5 w-1.5 rounded-full bg-rose-500" />
         موقوف
       </Badge>
@@ -284,7 +284,7 @@ export const renderUserActivityBadge = (entry?: UserRecord | null) => {
   }
   if (!entry.isActive) {
     return (
-      <Badge variant="outline" className="gap-1.5 rounded-full border-slate-300 bg-slate-500/10 text-slate-700 dark:border-slate-700 dark:text-slate-300">
+      <Badge variant="outline" className="gap-1.5 rounded-full border-border bg-muted/300/10 text-foreground dark:border-slate-700 dark:text-muted-foreground">
         <span className="h-1.5 w-1.5 rounded-full bg-slate-400" />
         غير نشط (معطل)
       </Badge>
@@ -292,14 +292,14 @@ export const renderUserActivityBadge = (entry?: UserRecord | null) => {
   }
   if (!entry.lastLoginAt) {
     return (
-      <Badge variant="outline" className="gap-1.5 rounded-full border-amber-300 bg-amber-500/10 text-amber-700 dark:border-amber-700 dark:text-amber-300">
+      <Badge variant="outline" className="gap-1.5 rounded-full border-amber-300 bg-amber-500/10 text-warning dark:border-amber-700 dark:text-amber-300">
         <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
         لم يسجل دخول بعد
       </Badge>
     );
   }
   return (
-    <Badge variant="outline" className="gap-1.5 rounded-full border-emerald-200 bg-emerald-500/10 text-emerald-700 dark:border-emerald-700 dark:text-emerald-300">
+    <Badge variant="outline" className="gap-1.5 rounded-full border-emerald-200 bg-emerald-500/10 text-success dark:border-emerald-700 dark:text-emerald-300">
       <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
       نشط
     </Badge>

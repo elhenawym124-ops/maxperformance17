@@ -98,13 +98,13 @@ export default function TelegramScheduler() {
   const getStatusBadge = (s: string) => {
     switch (s) {
       case "SENT":
-        return "bg-emerald-500/10 text-emerald-500 border-emerald-500/20";
+        return "bg-emerald-500/10 text-success border-emerald-500/20";
       case "FAILED":
-        return "bg-red-500/10 text-red-500 border-red-500/20";
+        return "bg-red-500/10 text-destructive border-red-500/20";
       case "CANCELLED":
         return "bg-muted text-muted-foreground border-border/70";
       default:
-        return "bg-amber-500/10 text-amber-500 border-amber-500/20";
+        return "bg-amber-500/10 text-warning border-amber-500/20";
     }
   };
 
@@ -202,7 +202,7 @@ export default function TelegramScheduler() {
           <div className="flex items-center gap-4 font-mono tabular-nums text-muted-foreground">
             <span>إجمالي المجدول: <strong className="text-foreground">{scheduledMessages.length}</strong></span>
             <span className="text-border">|</span>
-            <span>المرسلة: <strong className="text-emerald-500">{sentCount}</strong></span>
+            <span>المرسلة: <strong className="text-success">{sentCount}</strong></span>
             <span className="text-border">|</span>
             <span>المهام المتكررة: <strong className="text-foreground">{recurringCount}</strong></span>
           </div>
@@ -241,7 +241,7 @@ export default function TelegramScheduler() {
         </div>
 
         {error && (
-          <div className="rounded-md border border-red-500/30 bg-red-500/10 p-3 text-xs text-red-500 flex items-center gap-2">
+          <div className="rounded-md border border-red-500/30 bg-red-500/10 p-3 text-xs text-destructive flex items-center gap-2">
             <AlertTriangle className="w-4 h-4 shrink-0" />
             {error}
           </div>
@@ -322,7 +322,7 @@ export default function TelegramScheduler() {
                     <button
                       onClick={() => handleCancel(msg.id)}
                       disabled={loading}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded bg-muted/40 text-muted-foreground hover:text-red-500 hover:bg-red-500/10 border border-border/70 transition-colors"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded bg-muted/40 text-muted-foreground hover:text-destructive hover:bg-red-500/10 border border-border/70 transition-colors"
                       title="إلغاء الجدولة"
                     >
                       <XCircle className="w-3.5 h-3.5" />

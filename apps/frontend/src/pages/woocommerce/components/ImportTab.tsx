@@ -289,7 +289,7 @@ export const ImportTab: React.FC<ImportTabProps> = ({ settings }) => {
                       </td>
                       <td className="px-3.5 py-2.5">
                         {order.localStatus ? (
-                          <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+                          <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-500/10 text-success dark:text-emerald-400 border border-emerald-500/20">
                             موجود ({order.localStatus})
                           </span>
                         ) : (

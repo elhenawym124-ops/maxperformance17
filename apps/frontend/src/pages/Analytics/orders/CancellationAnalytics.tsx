@@ -193,7 +193,7 @@ const CancellationAnalytics: React.FC = () => {
                   <XAxis type="number" stroke="currentColor" className="text-muted-foreground" fontSize={11} />
                   <YAxis dataKey="chartLabel" type="category" stroke="currentColor" className="text-muted-foreground" fontSize={11} width={110} />
                   <Tooltip contentStyle={{ backgroundColor: "hsl(var(--card))", borderColor: "hsl(var(--border))", borderRadius: "8px", fontSize: "12px", color: "hsl(var(--foreground))" }} formatter={(val: any, name: string) => [name === "lostRevenue" ? formatPrice(Number(val)) : val, name === "lostRevenue" ? "الخسارة" : "عدد الطلبات"]} />
-                  <Bar dataKey="count" name="count" fill="#F43F5E" radius={[0, 4, 4, 0]} />
+                  <Bar dataKey="count" name="count" fill="var(--color-destructive)" radius={[0, 4, 4, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>

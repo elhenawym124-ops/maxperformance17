@@ -59,7 +59,7 @@ export const useAovCockpitData = () => {
 
   const periodRange = useMemo(() => getPeriodDateRange(period), [period]);
 
-  // A. Installed apps + settings — mount & manual refresh only (NOT per period)
+  // A. Installed apps + settings - mount & manual refresh only (NOT per period)
   const loadApps = useCallback(async (): Promise<boolean> => {
     const reqId = ++appsReqRef.current;
     try {
@@ -77,7 +77,7 @@ export const useAovCockpitData = () => {
         };
       });
       setAppStateMap(map);
-      appsRef.current = map; // immediate commit — loadUsage may run before the next render flush
+      appsRef.current = map; // immediate commit - loadUsage may run before the next render flush
       return true;
     } catch {
       return reqId !== appsReqRef.current; // superseded requests don't count as errors
@@ -165,9 +165,9 @@ export const useAovCockpitData = () => {
     const okApps = await loadApps();
     const [okPeriod, okUsage] = await Promise.all([loadPeriodData(period), loadUsage()]);
     if (!okApps && !okPeriod && !okUsage) {
-      setError("تعذر تحميل بيانات المركز — تحقق من الاتصال ثم اضغط تحديث");
+      setError("تعذر تحميل بيانات المركز - تحقق من الاتصال ثم اضغط تحديث");
     } else if (!okPeriod) {
-      setError("تعذر تحميل تحليلات الفترة — اضغط تحديث لإعادة المحاولة");
+      setError("تعذر تحميل تحليلات الفترة - اضغط تحديث لإعادة المحاولة");
     }
     setLastRefreshedAt(new Date());
     setLoading(false);
@@ -239,7 +239,7 @@ export const useAovCockpitData = () => {
     return result;
   }, [appStateMap, postPurchaseData, quantityInsights, conversionUsageMap, togglingToolIds]);
 
-  // Overall KPIs — every source is period-scoped now
+  // Overall KPIs - every source is period-scoped now
   const overallKpis = useMemo(() => {
     const postPurchaseRev = postPurchaseData?.offerRevenue || 0;
     const quantityRev = quantityInsights?.trackedOrderValue || 0;
@@ -278,7 +278,7 @@ export const useAovCockpitData = () => {
       const nextVal = !currentVal;
       const existingSettings = isRecord(app.settings) ? app.settings : {};
       const existingModules = isRecord(existingSettings.modules) ? existingSettings.modules : {};
-      // PUT /my-apps/:id/settings replaces the whole settings object — always send it merged
+      // PUT /my-apps/:id/settings replaces the whole settings object - always send it merged
       const nextSettings = {
         ...existingSettings,
         modules: { ...existingModules, [tool.moduleKey]: nextVal },

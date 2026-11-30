@@ -67,7 +67,7 @@ export function DashboardTopDoctors({
                   title="اضغط لفتح الملف الكامل للطبيب وحالاته"
                 >
                   <td className="py-2.5 px-2 font-medium group-hover:text-primary dark:group-hover:text-primary flex items-center gap-1.5">
-                    <span>{d.doctorName || "—"}</span>
+                    <span>{d.doctorName || "…"}</span>
                     <ExternalLink className="w-3 h-3 opacity-0 group-hover:opacity-70 transition-opacity text-primary" />
                   </td>
                   <td className="py-2.5 px-2 text-center font-semibold font-mono tabular-nums">

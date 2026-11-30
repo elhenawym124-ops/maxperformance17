@@ -209,7 +209,7 @@ const StudentPortalLayout: React.FC<StudentPortalLayoutProps> = ({ children }) =
           <div className="flex items-center gap-2 min-w-0">
             <GraduationCap className="w-4 h-4 shrink-0 text-primary" style={accentColor ? { color: accentColor } : undefined} />
             <span className="font-semibold text-foreground truncate">{portalTitle}</span>
-            <span>—</span>
+            <span>-</span>
             <span className="truncate">أكاديمية تعليمية مخصصة لأصحاب المشاريع والشركات</span>
           </div>
           <div className="flex items-center gap-4 text-[11px] tabular-nums">

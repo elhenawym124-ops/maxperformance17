@@ -7,7 +7,7 @@ export const UnifiedEmptyChatPlaceholder: React.FC = () => {
 
   return (
     <div className="flex-1 flex flex-col items-center justify-center p-8 text-center bg-card/30">
-      <div className="h-20 w-20 rounded-2xl bg-slate-100 dark:bg-slate-800/60 flex items-center justify-center text-slate-400 dark:text-slate-500 shadow-inner mb-4">
+      <div className="h-20 w-20 rounded-2xl bg-muted dark:bg-slate-800/60 flex items-center justify-center text-muted-foreground dark:text-muted-foreground shadow-inner mb-4">
         <MessageSquare className="h-10 w-10 stroke-[1.5]" />
       </div>
       <h3 className="text-lg font-semibold text-foreground mb-1">

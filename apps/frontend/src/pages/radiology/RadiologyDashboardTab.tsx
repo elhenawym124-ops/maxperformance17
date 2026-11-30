@@ -81,12 +81,12 @@ export default function RadiologyDashboardTab() {
   if (error) return <div className="text-destructive">{error}</div>;
 
   const cards = [
-    { label: t("radiology.dashboard.todayAppointments"), value: todayAppointments ?? "—", to: "/radiology/schedule" },
-    { label: t("radiology.dashboard.studiesToday"), value: stats?.studiesToday ?? "—" },
-    { label: t("radiology.dashboard.awaitingReport"), value: stats?.awaiting ?? "—" },
-    { label: t("radiology.dashboard.reportsReady"), value: stats?.ready ?? "—" },
-    { label: t("radiology.dashboard.emergencyCases"), value: stats?.emergency ?? "—" },
-    { label: t("radiology.dashboard.totalCollected"), value: stats?.revenue != null ? `${Number(stats.revenue).toFixed(0)} ${t("radiology.currency")}` : "—" },
+    { label: t("radiology.dashboard.todayAppointments"), value: todayAppointments ?? "…", to: "/radiology/schedule" },
+    { label: t("radiology.dashboard.studiesToday"), value: stats?.studiesToday ?? "…" },
+    { label: t("radiology.dashboard.awaitingReport"), value: stats?.awaiting ?? "…" },
+    { label: t("radiology.dashboard.reportsReady"), value: stats?.ready ?? "…" },
+    { label: t("radiology.dashboard.emergencyCases"), value: stats?.emergency ?? "…" },
+    { label: t("radiology.dashboard.totalCollected"), value: stats?.revenue != null ? `${Number(stats.revenue).toFixed(0)} ${t("radiology.currency")}` : "…" },
   ];
 
   return (

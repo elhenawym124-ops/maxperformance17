@@ -171,7 +171,7 @@ export const GroupAvailabilityPanel: React.FC<GroupAvailabilityPanelProps> = ({
           <p className="text-[11px] text-muted-foreground">
             {isEn
               ? "Green = free (click to add it to the schedule). Red = busy, hover to see who has it."
-              : "الأخضر متاح (اضغط لإضافته للجدول)، والأحمر محجوز — مرّر عليه لتعرف مين فيه."}
+              : "الأخضر متاح (اضغط لإضافته للجدول)، والأحمر محجوز - مرّر عليه لتعرف مين فيه."}
           </p>
           <div className="max-h-64 space-y-1.5 overflow-y-auto pe-1">
             {(payload?.days || []).map((day) => (
@@ -201,7 +201,7 @@ export const GroupAvailabilityPanel: React.FC<GroupAvailabilityPanelProps> = ({
                                 endTime: sessionEnd(slot),
                               })
                             }
-                            title={isEn ? "Free — click to add" : "متاح — اضغط للإضافة"}
+                            title={isEn ? "Free - click to add" : "متاح - اضغط للإضافة"}
                             className="rounded-md border border-success/40 bg-success/10 px-1.5 py-0.5 text-[10px] tabular-nums text-success transition hover:bg-success/20"
                           >
                             {slot.start} - {slot.end}

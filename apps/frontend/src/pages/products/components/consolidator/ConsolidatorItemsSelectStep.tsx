@@ -61,7 +61,7 @@ export const ConsolidatorItemsSelectStep: React.FC<ConsolidatorItemsSelectStepPr
                   {item.name}
                 </p>
                 <p className="text-xs text-muted-foreground font-mono tabular-nums">
-                  SKU: {item.sku || "—"}
+                  SKU: {item.sku || "…"}
                 </p>
                 <p className="text-xs text-muted-foreground font-mono tabular-nums">
                   {item.price} ج.م

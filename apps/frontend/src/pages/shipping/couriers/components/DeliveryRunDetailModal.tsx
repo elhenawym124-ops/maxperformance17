@@ -121,7 +121,7 @@ export const DeliveryRunDetailModal: React.FC<DeliveryRunDetailModalProps> = ({
           {/* Shipments List */}
           <div className="border border-border dark:border-border rounded-xl overflow-hidden">
             <table className="w-full text-right text-xs">
-              <thead className="bg-slate-50 dark:bg-muted border-b border-border dark:border-border font-medium text-muted-foreground">
+              <thead className="bg-muted/30 dark:bg-muted border-b border-border dark:border-border font-medium text-muted-foreground">
                 <tr>
                   <th className="py-2.5 px-3">#</th>
                   <th className="py-2.5 px-3">رقم الطلب</th>

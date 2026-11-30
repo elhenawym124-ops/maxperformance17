@@ -139,7 +139,7 @@ export default function AppSettings() {
 
   useEffect(() => {
     if (!loading && companyApp && slug && !supportsAppSettings(slug, companyApp)) {
-      toast.info("التطبيق ده مالوش إعدادات — دي صفحته");
+      toast.info("التطبيق ده مالوش إعدادات - دي صفحته");
       navigate(`/marketplace/${slug}`, { replace: true });
     }
   }, [loading, companyApp, slug, navigate, companyApp?.app?.settingsSchema, companyApp?.settingsSchema]);

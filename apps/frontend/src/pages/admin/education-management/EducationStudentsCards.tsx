@@ -72,7 +72,7 @@ export const EducationStudentsCards: React.FC<EducationStudentsCardsProps> = ({
           {/* Student Phones */}
           <div className="text-xs text-muted-foreground flex flex-wrap items-center gap-1.5 font-mono">
             <Phone className="w-3 h-3 text-primary shrink-0" />
-            <span>{s.phone || "—"}</span>
+            <span>{s.phone || "…"}</span>
             {s.phone2 && (
               <span className="text-[10px] text-primary/90 font-sans bg-primary/10 px-1.5 py-0.5 rounded border border-primary/20">
                 {isEn ? "Alt: " : "إضافي: "}{s.phone2}
@@ -95,7 +95,7 @@ export const EducationStudentsCards: React.FC<EducationStudentsCardsProps> = ({
               <span className="text-foreground font-medium">
                 {s.customer
                   ? `${s.customer.firstName} ${s.customer.lastName || ""}`
-                  : "—"}
+                  : "…"}
               </span>
             </div>
             {s.customer?.phone && (

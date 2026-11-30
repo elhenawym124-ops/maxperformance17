@@ -167,10 +167,10 @@ export const PostPurchaseOfferAnalyticsTab: React.FC = () => {
             <Percent className="w-3.5 h-3.5 text-success" />
           </div>
           <div className="text-xl font-bold tracking-tight text-foreground tabular-nums">
-            {kpis ? `${kpis.acceptanceRate}%` : "—"}
+            {kpis ? `${kpis.acceptanceRate}%` : "…"}
           </div>
           <p className="text-[10px] text-muted-foreground tabular-nums">
-            {kpis ? `${kpis.offerAcceptedOrders} من ${kpis.totalOrders} طلب` : "—"}
+            {kpis ? `${kpis.offerAcceptedOrders} من ${kpis.totalOrders} طلب` : "…"}
           </p>
         </div>
 
@@ -181,7 +181,7 @@ export const PostPurchaseOfferAnalyticsTab: React.FC = () => {
             <DollarSign className="w-3.5 h-3.5 text-success" />
           </div>
           <div className="text-xl font-bold tracking-tight text-success dark:text-success tabular-nums">
-            {kpis ? `${formatCurrency(kpis.offerRevenue)}` : "—"}
+            {kpis ? `${formatCurrency(kpis.offerRevenue)}` : "…"}
           </div>
           <p className="text-[10px] text-muted-foreground">
             إيراد مباشر من الـ Upsell
@@ -195,10 +195,10 @@ export const PostPurchaseOfferAnalyticsTab: React.FC = () => {
             <TrendingUp className="w-3.5 h-3.5 text-primary" />
           </div>
           <div className="text-xl font-bold tracking-tight text-primary dark:text-primary tabular-nums">
-            {kpis ? `+${formatCurrency(kpis.aovLift)}` : "—"}
+            {kpis ? `+${formatCurrency(kpis.aovLift)}` : "…"}
           </div>
           <p className="text-[10px] text-muted-foreground tabular-nums">
-            {kpis ? `+${kpis.aovLiftPercent}% من السلة الأساسية` : "—"}
+            {kpis ? `+${kpis.aovLiftPercent}% من السلة الأساسية` : "…"}
           </p>
         </div>
 
@@ -209,7 +209,7 @@ export const PostPurchaseOfferAnalyticsTab: React.FC = () => {
             <Clock className="w-3.5 h-3.5 text-warning" />
           </div>
           <div className="text-xl font-bold tracking-tight text-foreground tabular-nums">
-            {kpis?.avgAcceptanceSecondsText || "—"}
+            {kpis?.avgAcceptanceSecondsText || "…"}
           </div>
           <p className="text-[10px] text-muted-foreground">
             سرعة اتخاذ القرار بالثواني
@@ -223,10 +223,10 @@ export const PostPurchaseOfferAnalyticsTab: React.FC = () => {
             <ShieldCheck className="w-3.5 h-3.5 text-success" />
           </div>
           <div className="text-xl font-bold tracking-tight text-foreground tabular-nums">
-            {delivery ? `${formatCurrency(delivery.deliveredOfferRevenue)}` : "—"}
+            {delivery ? `${formatCurrency(delivery.deliveredOfferRevenue)}` : "…"}
           </div>
           <p className="text-[10px] text-muted-foreground tabular-nums">
-            {delivery ? `${delivery.deliveredOrders} طلب مسلّم` : "—"}
+            {delivery ? `${delivery.deliveredOrders} طلب مسلّم` : "…"}
           </p>
         </div>
 
@@ -237,10 +237,10 @@ export const PostPurchaseOfferAnalyticsTab: React.FC = () => {
             <RotateCcw className="w-3.5 h-3.5 text-destructive" />
           </div>
           <div className="text-xl font-bold tracking-tight text-destructive dark:text-destructive tabular-nums">
-            {delivery ? `${formatCurrency(delivery.returnedOfferRevenue)}` : "—"}
+            {delivery ? `${formatCurrency(delivery.returnedOfferRevenue)}` : "…"}
           </div>
           <p className="text-[10px] text-muted-foreground tabular-nums">
-            {delivery ? `${delivery.returnedOrders} طلب مرتجع` : "—"}
+            {delivery ? `${delivery.returnedOrders} طلب مرتجع` : "…"}
           </p>
         </div>
       </div>
@@ -333,8 +333,8 @@ export const PostPurchaseOfferAnalyticsTab: React.FC = () => {
                 <tbody className="divide-y divide-border/40">
                   {variants.map((v, idx) => (
                     <tr key={idx} className="hover:bg-muted/30">
-                      <td className="py-2.5 font-medium text-foreground">{v.color || "—"}</td>
-                      <td className="py-2.5 font-medium text-foreground">{v.size || "—"}</td>
+                      <td className="py-2.5 font-medium text-foreground">{v.color || "…"}</td>
+                      <td className="py-2.5 font-medium text-foreground">{v.size || "…"}</td>
                       <td className="py-2.5 text-center font-bold text-foreground tabular-nums">
                         {v.count}
                       </td>
@@ -399,7 +399,7 @@ export const PostPurchaseOfferAnalyticsTab: React.FC = () => {
                           {ord.variant.size && <span>• {ord.variant.size}</span>}
                         </span>
                       ) : (
-                        "—"
+                        "…"
                       )}
                     </td>
                     <td className="py-2.5 text-center font-bold text-success dark:text-success tabular-nums">
@@ -408,7 +408,7 @@ export const PostPurchaseOfferAnalyticsTab: React.FC = () => {
                     <td className="py-2.5 text-center text-muted-foreground tabular-nums">
                       {typeof ord.timeToAcceptSeconds === "number"
                         ? `${ord.timeToAcceptSeconds} ثانية`
-                        : "—"}
+                        : "…"}
                     </td>
                     <td className="py-2.5 text-center">
                       <span className="inline-block px-2 py-0.5 text-[10px] font-semibold rounded-full bg-muted dark:bg-muted text-foreground dark:text-muted-foreground">

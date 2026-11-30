@@ -38,7 +38,7 @@ export const OrderSourceAffiliateRow: React.FC<OrderSourceAffiliateRowProps> = (
       <Users className="h-4 w-4 text-primary dark:text-primary mt-0.5 flex-shrink-0" />
       <div className="flex-1 min-w-0">
         <div className="text-[11px] text-muted-foreground mb-0.5">
-          {affiliateCompanyName ? `مسوق بالعمولة — شركة مرتبطة (${affiliateCompanyName})` : "مسوق بالعمولة"}
+          {affiliateCompanyName ? `مسوق بالعمولة - شركة مرتبطة (${affiliateCompanyName})` : "مسوق بالعمولة"}
         </div>
         <div className="font-medium text-foreground">
           {affiliate.user

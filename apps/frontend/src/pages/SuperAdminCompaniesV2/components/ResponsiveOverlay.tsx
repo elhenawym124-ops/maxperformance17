@@ -18,10 +18,10 @@ export function FormField({
     <div className="space-y-2.5">
       <label className="text-[13px] font-black uppercase tracking-widest text-muted-foreground/80 px-1">
         {label}
-        {required ? <span className="mr-1 text-rose-500">*</span> : null}
+        {required ? <span className="mr-1 text-destructive">*</span> : null}
       </label>
       <div className="relative">{children}</div>
-      {error ? <p className="text-xs font-bold text-rose-500 px-1">{error}</p> : null}
+      {error ? <p className="text-xs font-bold text-destructive px-1">{error}</p> : null}
     </div>
   );
 }

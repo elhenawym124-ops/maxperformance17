@@ -89,7 +89,7 @@ export const OrdersAnalyticsCharts: React.FC<OrdersAnalyticsChartsProps> = ({
                   <Line
                     type="monotone"
                     dataKey="orders"
-                    stroke="#3B82F6"
+                    stroke="var(--color-info)"
                     strokeWidth={2.5}
                     name="الطلبات"
                     dot={false}
@@ -143,7 +143,7 @@ export const OrdersAnalyticsCharts: React.FC<OrdersAnalyticsChartsProps> = ({
                       color: "hsl(var(--foreground))",
                     }}
                   />
-                  <Bar dataKey="value" fill="#3B82F6" radius={[0, 4, 4, 0]} />
+                  <Bar dataKey="value" fill="var(--color-info)" radius={[0, 4, 4, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>

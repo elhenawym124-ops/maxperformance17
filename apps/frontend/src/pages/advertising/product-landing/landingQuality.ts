@@ -12,7 +12,7 @@ const STOCK_VIDEO_DOMAIN_PATTERN =
   /(mixkit|pexels|unsplash|coverr|videvo|pixabay|storyblocks)\./i;
 
 /**
- * Live quality report for the landing editor — same critical rules the
+ * Live quality report for the landing editor - same critical rules the
  * backend enforces on publish (identical before/after, stock videos) plus
  * advisory warnings (empty SEO, media without images). Critical issues
  * block publishing from the UI; the backend remains the source of truth.
@@ -34,7 +34,7 @@ export const getLandingQualityIssues = (
         issues.push({
           id: `before-after-same:${section.id}`,
           severity: "critical",
-          label: 'قسم "قبل وبعد" بنفس الصورة في الجهتين — ارفع صورتين مختلفتين',
+          label: 'قسم "قبل وبعد" بنفس الصورة في الجهتين - ارفع صورتين مختلفتين',
         });
       }
     }
@@ -45,7 +45,7 @@ export const getLandingQualityIssues = (
         issues.push({
           id: `stock-video:${section.id}`,
           severity: "critical",
-          label: "فيديو القسم من مكتبة جاهزة (stock) — ارفع فيديو حقيقي للمنتج",
+          label: "فيديو القسم من مكتبة جاهزة (stock) - ارفع فيديو حقيقي للمنتج",
         });
       }
     }
@@ -56,7 +56,7 @@ export const getLandingQualityIssues = (
         issues.push({
           id: `media-empty:${section.id}`,
           severity: "warning",
-          label: "قسم صور فاضي — الصفحة بتتحسن جدًا بصور منتج حقيقية",
+          label: "قسم صور فاضي - الصفحة بتتحسن جدًا بصور منتج حقيقية",
         });
       }
     }
@@ -66,7 +66,7 @@ export const getLandingQualityIssues = (
     issues.push({
       id: "seo-empty",
       severity: "warning",
-      label: "عنوان/وصف المشاركة (SEO) فاضي — اللينك هيظهر عام في واتساب وفيسبوك",
+      label: "عنوان/وصف المشاركة (SEO) فاضي - اللينك هيظهر عام في واتساب وفيسبوك",
     });
   }
 

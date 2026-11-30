@@ -126,7 +126,7 @@ export const FinanceCockpitTab: React.FC<{ isEn: boolean; reloadKey?: number }> 
               },
               {
                 label: isEn ? "Collection rate" : "نسبة التحصيل",
-                value: summary?.collectionRate === null || summary?.collectionRate === undefined ? "—" : `${summary.collectionRate}%`,
+                value: summary?.collectionRate === null || summary?.collectionRate === undefined ? "…" : `${summary.collectionRate}%`,
                 hint: `${money(summary?.collected || 0)} / ${money(summary?.billed || 0)}`,
                 tone: "text-primary",
               },
@@ -203,7 +203,7 @@ export const FinanceCockpitTab: React.FC<{ isEn: boolean; reloadKey?: number }> 
                     {link?.risky.slice(0, 10).map((row) => (
                       <div key={row.studentId} className="px-4 py-2 flex items-center justify-between gap-2 text-[11px]">
                         <div className="min-w-0">
-                          <span className="font-semibold text-foreground truncate">{row.studentName || "—"}</span>
+                          <span className="font-semibold text-foreground truncate">{row.studentName || "…"}</span>
                           <p className="text-[10px] text-muted-foreground font-mono mt-0.5">
                             {row.attendanceRate}% · {row.absent}/{row.totalSessions}
                             {row.phone ? ` · ${row.phone}` : ""}
@@ -245,7 +245,7 @@ export const FinanceCockpitTab: React.FC<{ isEn: boolean; reloadKey?: number }> 
                   <div key={action.id} className="px-4 py-2 flex items-center justify-between gap-2 text-[11px]">
                     <div className="min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="font-semibold text-foreground truncate">{action.studentName || "—"}</span>
+                        <span className="font-semibold text-foreground truncate">{action.studentName || "…"}</span>
                         {(action.reasons || []).slice(0, 3).map((reason) => (
                           <span key={reason} className="px-1 py-0.5 rounded border border-warning/20 bg-warning/10 text-warning text-[9px] font-mono">
                             {reason}
@@ -253,7 +253,7 @@ export const FinanceCockpitTab: React.FC<{ isEn: boolean; reloadKey?: number }> 
                         ))}
                       </div>
                       <p className="text-[10px] text-muted-foreground font-mono mt-0.5">
-                        {action.attendanceRate ?? "—"}% · {money(action.dues)}
+                        {action.attendanceRate ?? "…"}% · {money(action.dues)}
                         {action.phone ? ` · ${action.phone}` : ""}
                       </p>
                     </div>
@@ -288,12 +288,12 @@ export const FinanceCockpitTab: React.FC<{ isEn: boolean; reloadKey?: number }> 
                     { label: isEn ? "Closed" : "مغلقة", value: `${winbackPerf?.summary.closed || 0}`, tone: "text-foreground" },
                     {
                       label: isEn ? "Close rate" : "نسبة الإغلاق",
-                      value: winbackPerf?.summary.closedRate === null || winbackPerf?.summary.closedRate === undefined ? "—" : `${winbackPerf.summary.closedRate}%`,
+                      value: winbackPerf?.summary.closedRate === null || winbackPerf?.summary.closedRate === undefined ? "…" : `${winbackPerf.summary.closedRate}%`,
                       tone: "text-primary",
                     },
                     {
                       label: isEn ? "Avg hours" : "متوسط الساعات",
-                      value: winbackPerf?.summary.avgCloseHours === null || winbackPerf?.summary.avgCloseHours === undefined ? "—" : String(winbackPerf.summary.avgCloseHours),
+                      value: winbackPerf?.summary.avgCloseHours === null || winbackPerf?.summary.avgCloseHours === undefined ? "…" : String(winbackPerf.summary.avgCloseHours),
                       tone: "text-muted-foreground",
                     },
                     {
@@ -318,7 +318,7 @@ export const FinanceCockpitTab: React.FC<{ isEn: boolean; reloadKey?: number }> 
                         <div className="flex items-center gap-3 shrink-0 font-mono tabular-nums">
                           <span className="text-muted-foreground">{row.closed}</span>
                           <span className="text-muted-foreground">
-                            {row.conversionRate === null ? "—" : `${row.conversionRate}%`}
+                            {row.conversionRate === null ? "…" : `${row.conversionRate}%`}
                           </span>
                           <span className="text-success font-semibold">{money(row.revenue)}</span>
                         </div>

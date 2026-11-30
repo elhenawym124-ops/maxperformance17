@@ -70,7 +70,7 @@ export const EnrolledCourseCockpit: React.FC<Props> = ({
       <section className="bg-card rounded-3xl border border-border/80 p-6 sm:p-10 shadow-xs space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border/60 pb-5">
           <div className="space-y-1">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-700 text-xs font-extrabold">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-success text-xs font-extrabold">
               <CheckCircle2 className="w-3.5 h-3.5" />
               <span>{isAllCompleted ? "كورس مكتمل" : "مشترك نشط"}</span>
             </div>
@@ -88,8 +88,8 @@ export const EnrolledCourseCockpit: React.FC<Props> = ({
             >
               {copiedShare ? (
                 <>
-                  <Check className="w-4 h-4 text-emerald-600" />
-                  <span className="text-emerald-700 font-extrabold">تم نسخ الرابط!</span>
+                  <Check className="w-4 h-4 text-success" />
+                  <span className="text-success font-extrabold">تم نسخ الرابط!</span>
                 </>
               ) : (
                 <>
@@ -186,7 +186,7 @@ export const EnrolledCourseCockpit: React.FC<Props> = ({
               </div>
               <div className="flex items-center justify-between">
                 <span>الكوتش الذكي:</span>
-                <span className="font-bold text-emerald-600">متاح في كل درس</span>
+                <span className="font-bold text-success">متاح في كل درس</span>
               </div>
             </div>
           </div>
@@ -221,7 +221,7 @@ export const EnrolledCourseCockpit: React.FC<Props> = ({
           <Sparkles className="w-5 h-5 text-indigo-600 shrink-0" />
           <span>الكوتش الذكي يرافقك في كل خطوة</span>
         </div>
-        <p className="text-xs text-slate-700 leading-relaxed text-pretty">
+        <p className="text-xs text-foreground leading-relaxed text-pretty">
           في مشغل كل درس، يمكنك فتح تاب «الكوتش الذكي للدرس» لطرح أي سؤال حول الشرح، أو الحصول على
           إرشادات مباشرة لحل التمرين العملي على شاشات المنصة.
         </p>

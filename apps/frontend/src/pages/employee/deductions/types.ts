@@ -63,7 +63,7 @@ export const DEDUCTION_STATUS: Record<
   },
   CANCELLED: {
     labelKey: "employee.deductions.cancelledStatus",
-    color: "bg-gray-100 text-foreground dark:bg-muted dark:text-muted-foreground",
+    color: "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground",
     icon: XCircle,
   },
 };

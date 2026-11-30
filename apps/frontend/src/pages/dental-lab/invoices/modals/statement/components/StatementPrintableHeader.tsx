@@ -17,7 +17,7 @@ export const StatementPrintableHeader: React.FC<StatementPrintableHeaderProps> =
       <div className="flex justify-between items-start">
         <div className="text-right">
           <h1 className="text-xl font-bold text-foreground">
-            كشف حساب العميل — معمل الأسنان
+            كشف حساب العميل - معمل الأسنان
           </h1>
           <p className="text-sm font-semibold text-foreground mt-1">
             العميل / الطبيب: {doctor.name}{" "}

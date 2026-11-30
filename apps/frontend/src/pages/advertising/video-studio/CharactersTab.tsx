@@ -141,7 +141,7 @@ export const CharactersTab: React.FC = () => {
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label htmlFor="char-name">الاسم</Label>
-                <Input id="char-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="مثال: سلمى — عارضة العطور" />
+                <Input id="char-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="مثال: سلمى - عارضة العطور" />
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <div className="space-y-1.5">
@@ -190,7 +190,7 @@ export const CharactersTab: React.FC = () => {
             <ReferenceImagesInput
               images={referenceImages}
               onChange={setReferenceImages}
-              label="صور مرجعية مرفوعة (اختياري — أو ولّد الشيت بالذكاء الاصطناعي)"
+              label="صور مرجعية مرفوعة (اختياري - أو ولّد الشيت بالذكاء الاصطناعي)"
               max={4}
             />
             <div className="flex justify-end gap-2">

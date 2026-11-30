@@ -26,14 +26,14 @@ export const PartnerPayoutsTable: React.FC<PartnerPayoutsTableProps> = ({
     <Card className="border-none shadow-sm bg-white dark:bg-gray-900 overflow-hidden">
       <CardHeader className="border-b dark:border-gray-800">
         <CardTitle className="text-lg flex items-center gap-2">
-          <DollarSign className="w-5 h-5 text-gray-400" />{" "}
+          <DollarSign className="w-5 h-5 text-muted-foreground" />{" "}
           {t("platformPartner.dashboard.payout.recentPayouts")}
         </CardTitle>
       </CardHeader>
       <CardContent className="p-0">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
-            <thead className="bg-gray-50 dark:bg-gray-800 text-gray-600 dark:text-gray-400 font-medium">
+            <thead className="bg-muted/30 dark:bg-gray-800 text-muted-foreground dark:text-muted-foreground font-medium">
               <tr className="text-left border-b dark:border-gray-800">
                 <th className="px-6 py-4">
                   {t("platformPartner.dashboard.payout.amount")}
@@ -54,12 +54,12 @@ export const PartnerPayoutsTable: React.FC<PartnerPayoutsTableProps> = ({
                 payouts.map((payout, idx) => (
                   <tr
                     key={payout.id || idx}
-                    className="hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
+                    className="hover:bg-muted/30 dark:hover:bg-gray-800 transition-colors"
                   >
-                    <td className="px-6 py-4 font-bold text-gray-900 dark:text-white tabular-nums">
+                    <td className="px-6 py-4 font-bold text-foreground dark:text-white tabular-nums">
                       {formatPrice(payout.amount)}
                     </td>
-                    <td className="px-6 py-4 text-gray-500 dark:text-gray-400">
+                    <td className="px-6 py-4 text-muted-foreground dark:text-muted-foreground">
                       {getMethodLabel(payout.paymentMethod, t)}
                     </td>
                     <td className="px-6 py-4">
@@ -71,7 +71,7 @@ export const PartnerPayoutsTable: React.FC<PartnerPayoutsTableProps> = ({
                         {getStatusLabel(payout.status, t)}
                       </Badge>
                     </td>
-                    <td className="px-6 py-4 text-gray-500 dark:text-gray-400 tabular-nums">
+                    <td className="px-6 py-4 text-muted-foreground dark:text-muted-foreground tabular-nums">
                       {new Date(payout.createdAt).toLocaleDateString()}
                     </td>
                   </tr>
@@ -80,7 +80,7 @@ export const PartnerPayoutsTable: React.FC<PartnerPayoutsTableProps> = ({
                 <tr>
                   <td
                     colSpan={4}
-                    className="px-6 py-12 text-center text-gray-400"
+                    className="px-6 py-12 text-center text-muted-foreground"
                   >
                     {t("platformPartner.dashboard.payout.noPayouts")}
                   </td>

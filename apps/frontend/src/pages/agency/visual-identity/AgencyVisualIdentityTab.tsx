@@ -108,7 +108,7 @@ export const AgencyVisualIdentityTab: React.FC = () => {
     <div className="max-w-5xl mx-auto rounded-xl border border-border/70 bg-card divide-y divide-border/60" dir="rtl">
       <div className="flex items-center justify-between gap-3 px-4 sm:px-6 py-3">
         <div className="flex items-center gap-2">
-          <Palette className="size-4 text-amber-600" aria-hidden="true" />
+          <Palette className="size-4 text-warning" aria-hidden="true" />
           <h1 className="text-base sm:text-lg font-black text-foreground">الهوية البصرية</h1>
         </div>
         <Button size="sm" onClick={handleSave} disabled={saving} className="h-9 gap-1.5 font-bold text-xs active:scale-[0.97]">

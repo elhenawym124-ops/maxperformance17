@@ -187,7 +187,7 @@ export const TodayOpsSnapshotTab: React.FC<Props> = ({
                       labelFormatter={(h: number) => fmtHour(h)}
                       formatter={(v: number) => [v, "طلبات"]}
                     />
-                    <Bar dataKey="count" fill="#3B82F6" radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="count" fill="var(--color-info)" radius={[4, 4, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>

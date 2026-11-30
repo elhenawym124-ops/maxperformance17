@@ -313,7 +313,7 @@ export const TaskFilters: React.FC<TaskFiltersProps> = ({
           type="button"
           className={`business-chip-button gap-1 ${
             hideCompleted
-              ? "data-[active=true]:border-amber-500/30 data-[active=true]:bg-amber-500/5 data-[active=true]:text-amber-700 dark:data-[active=true]:text-amber-300"
+              ? "data-[active=true]:border-amber-500/30 data-[active=true]:bg-amber-500/5 data-[active=true]:text-warning dark:data-[active=true]:text-amber-300"
               : ""
           }`}
           data-active={hideCompleted ? "true" : undefined}

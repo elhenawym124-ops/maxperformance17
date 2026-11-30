@@ -74,7 +74,7 @@ export default function DentalCaseTimelineCard({ history }: DentalCaseTimelineCa
                   </span>
                 </div>
                 <p className="text-xs text-muted-foreground mt-1">
-                  {t("dentalLab.detail.changedBy")}: {h.userName || h.changedBy || "—"}
+                  {t("dentalLab.detail.changedBy")}: {h.userName || h.changedBy || "…"}
                 </p>
                 {h.reason ? (
                   <p className="text-xs text-muted-foreground mt-0.5">{h.reason}</p>

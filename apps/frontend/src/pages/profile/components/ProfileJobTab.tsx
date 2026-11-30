@@ -68,7 +68,7 @@ export const ProfileJobTab: React.FC<ProfileJobTabProps> = ({ employee }) => {
             <div key={item.label} className="py-3 sm:px-4 sm:py-0 sm:first:ps-0">
               <p className="text-xs text-muted-foreground">{item.label}</p>
               <p className="mt-1 text-2xl font-semibold tabular-nums text-foreground">
-                {item.value != null ? <AnimatedNumber value={Number(item.value)} /> : "—"}
+                {item.value != null ? <AnimatedNumber value={Number(item.value)} /> : "…"}
               </p>
               <p className="mt-1 text-xs text-muted-foreground">{item.unit}</p>
             </div>

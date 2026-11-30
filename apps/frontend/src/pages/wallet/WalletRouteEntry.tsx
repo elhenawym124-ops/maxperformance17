@@ -5,7 +5,7 @@ import CustomerWallet from "./CustomerWallet";
 
 const LoadingState = () => (
   <div className="min-h-[40vh] flex items-center justify-center">
-    <div className="text-center text-gray-500">
+    <div className="text-center text-muted-foreground">
       <div className="mx-auto h-10 w-10 animate-spin rounded-full border-b-2 border-stone-600" />
       <p className="mt-4">جاري تحميل المحفظة...</p>
     </div>

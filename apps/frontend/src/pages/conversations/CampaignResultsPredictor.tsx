@@ -265,7 +265,7 @@ const CampaignResultsPredictor: React.FC = () => {
                 <CalculatorIcon className="w-10 h-10 text-primary" />
                 حاسبة توقعات نتائج حملات الرسائل
               </h1>
-              <p className="text-gray-600 dark:text-muted-foreground">
+              <p className="text-muted-foreground dark:text-muted-foreground">
                 أداة متقدمة لتوقعات أداء حملات الرسائل بناءً على البيانات التاريخية والتجارب السابقة
               </p>
             </div>
@@ -295,7 +295,7 @@ const CampaignResultsPredictor: React.FC = () => {
         {loading && (
           <div className="bg-card rounded-xl shadow-lg p-12 text-center">
             <RefreshCwIcon className="h-12 w-12 animate-spin text-primary mx-auto mb-4" />
-            <p className="text-gray-600 dark:text-muted-foreground text-lg">جاري تحميل البيانات التاريخية...</p>
+            <p className="text-muted-foreground dark:text-muted-foreground text-lg">جاري تحميل البيانات التاريخية...</p>
           </div>
         )}
 
@@ -535,29 +535,29 @@ const CampaignResultsPredictor: React.FC = () => {
                         >
                           <div className="flex justify-between items-start mb-2">
                             <h4 className="font-semibold text-foreground">{scenario.name}</h4>
-                            <span className={`text-sm font-bold ${scenario.roi >= 0 ? 'text-green-600 dark:text-success' : 'text-red-600 dark:text-destructive'
+                            <span className={`text-sm font-bold ${scenario.roi >= 0 ? 'text-success dark:text-success' : 'text-destructive dark:text-destructive'
                               }`}>
                               {parseFloat(scenario.roi.toFixed(1))}% ROI
                             </span>
                           </div>
                           <p className="text-sm text-foreground dark:text-muted-foreground mb-2">{scenario.description}</p>
                           <div className="flex justify-between text-sm">
-                            <span className="text-gray-600 dark:text-muted-foreground">نسبة الحفظ:</span>
+                            <span className="text-muted-foreground dark:text-muted-foreground">نسبة الحفظ:</span>
                             <span className="font-medium">{scenario.savedRate}%</span>
                           </div>
                           <div className="flex justify-between text-sm">
-                            <span className="text-gray-600 dark:text-muted-foreground">معدل التحويل:</span>
+                            <span className="text-muted-foreground dark:text-muted-foreground">معدل التحويل:</span>
                             <span className="font-medium">{scenario.conversionRate}%</span>
                           </div>
                           <div className="flex justify-between text-sm font-semibold">
-                            <span className="text-gray-600 dark:text-muted-foreground">الإيرادات:</span>
+                            <span className="text-muted-foreground dark:text-muted-foreground">الإيرادات:</span>
                             <span className="text-foreground">
                               {parseFloat(scenario.revenue.toFixed(0)).toLocaleString('ar-EG')} ج.م
                             </span>
                           </div>
                           <div className="flex justify-between text-sm font-semibold">
-                            <span className="text-gray-600 dark:text-muted-foreground">الأرباح:</span>
-                            <span className={`${scenario.profit >= 0 ? 'text-green-600 dark:text-success' : 'text-red-600 dark:text-destructive'
+                            <span className="text-muted-foreground dark:text-muted-foreground">الأرباح:</span>
+                            <span className={`${scenario.profit >= 0 ? 'text-success dark:text-success' : 'text-destructive dark:text-destructive'
                               }`}>
                               {parseFloat(scenario.profit.toFixed(0)).toLocaleString('ar-EG')} ج.م
                             </span>
@@ -647,8 +647,8 @@ const CampaignResultsPredictor: React.FC = () => {
                       data={historicalStats.dailyTrend}
                       xKey="date"
                       lines={[
-                        { key: 'savedRate', name: 'نسبة الحفظ (%)', color: '#10b981' },
-                        { key: 'conversionRate', name: 'معدل التحويل (%)', color: '#3b82f6' }
+                        { key: 'savedRate', name: 'نسبة الحفظ (%)', color: 'var(--color-success)' },
+                        { key: 'conversionRate', name: 'معدل التحويل (%)', color: 'var(--color-info)' }
                       ]}
                       height={300}
                     />
@@ -662,8 +662,8 @@ const CampaignResultsPredictor: React.FC = () => {
                       data={historicalStats.hourlyPattern}
                       xKey="hour"
                       bars={[
-                        { key: 'savedRate', name: 'نسبة الحفظ (%)', color: '#10b981' },
-                        { key: 'conversionRate', name: 'معدل التحويل (%)', color: '#3b82f6' }
+                        { key: 'savedRate', name: 'نسبة الحفظ (%)', color: 'var(--color-success)' },
+                        { key: 'conversionRate', name: 'معدل التحويل (%)', color: 'var(--color-info)' }
                       ]}
                       height={300}
                     />

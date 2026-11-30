@@ -166,7 +166,7 @@ export const TeacherModal: React.FC<TeacherModalProps> = ({
               return (
                 <div key={sr.subjectId} className="flex items-center gap-2">
                   <span className="text-xs w-28 text-foreground truncate">
-                    {subj?.name || "—"}
+                    {subj?.name || "…"}
                   </span>
                   <input
                     type="number"

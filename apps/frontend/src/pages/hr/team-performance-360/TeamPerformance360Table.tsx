@@ -67,7 +67,7 @@ export const TeamPerformance360Table: React.FC<
                 >
                   {/* Rank */}
                   <td className="py-3 px-4 text-center font-bold text-muted-foreground font-mono tabular-nums">
-                    {emp.isEvaluated ? index + 1 : "—"}
+                    {emp.isEvaluated ? index + 1 : "…"}
                   </td>
 
                   {/* Employee Profile */}
@@ -113,7 +113,7 @@ export const TeamPerformance360Table: React.FC<
                         emp.isEvaluated,
                       )}`}
                     >
-                      {emp.isEvaluated ? emp.compositeScore : "—"}
+                      {emp.isEvaluated ? emp.compositeScore : "…"}
                     </span>
                   </td>
 
@@ -137,7 +137,7 @@ export const TeamPerformance360Table: React.FC<
                       >
                         {emp.pillars.delivery.isApplicable !== false
                           ? emp.pillars.delivery.score
-                          : "—"}
+                          : "…"}
                       </span>
                       <span className="text-muted-foreground/40">|</span>
                       <span
@@ -146,7 +146,7 @@ export const TeamPerformance360Table: React.FC<
                       >
                         {emp.pillars.quality.isApplicable !== false
                           ? emp.pillars.quality.score
-                          : "—"}
+                          : "…"}
                       </span>
                       <span className="text-muted-foreground/40">|</span>
                       <span
@@ -155,7 +155,7 @@ export const TeamPerformance360Table: React.FC<
                       >
                         {emp.pillars.punctuality.isApplicable !== false
                           ? emp.pillars.punctuality.score
-                          : "—"}
+                          : "…"}
                       </span>
                       <span className="text-muted-foreground/40">|</span>
                       <span
@@ -164,7 +164,7 @@ export const TeamPerformance360Table: React.FC<
                       >
                         {emp.pillars.focus.isApplicable !== false
                           ? emp.pillars.focus.score
-                          : "—"}
+                          : "…"}
                       </span>
                       <span className="text-muted-foreground/40">|</span>
                       <span
@@ -173,7 +173,7 @@ export const TeamPerformance360Table: React.FC<
                       >
                         {emp.pillars.goals.isApplicable !== false
                           ? emp.pillars.goals.score
-                          : "—"}
+                          : "…"}
                       </span>
                     </div>
                   </td>

@@ -129,23 +129,23 @@ export default function AppointmentModal({ appointment, branches, branchDoctors,
               </span>
             </div>
             <div className="p-3.5 bg-muted/20 border border-border/60 rounded-xl grid grid-cols-2 gap-3">
-              <InfoBlock label="اسم العميل" value={appointment.customerName || "—"} />
-              <InfoBlock label="رقم الهاتف" value={appointment.customerPhone || "—"} dir="ltr" />
+              <InfoBlock label="اسم العميل" value={appointment.customerName || "…"} />
+              <InfoBlock label="رقم الهاتف" value={appointment.customerPhone || "…"} dir="ltr" />
               <InfoBlock label="النوع" value={appointment.customerGender === "female" ? "أنثى" : "ذكر"} />
               <InfoBlock label="المصدر" value={appointment.source || "dashboard"} />
             </div>
             <div className="p-3.5 bg-muted/20 border border-border/60 rounded-xl grid grid-cols-2 gap-3">
-              <InfoBlock label="الفرع" value={branchName || "—"} />
-              <InfoBlock label="الخدمة" value={serviceName || "—"} />
+              <InfoBlock label="الفرع" value={branchName || "…"} />
+              <InfoBlock label="الخدمة" value={serviceName || "…"} />
               <InfoBlock label="الطبيب المعالج" value={doctorName || "أي طبيب متاح"} />
               <InfoBlock label="مدة الكشف" value={`${appointment.duration || 30} دقيقة`} />
-              <InfoBlock label="تاريخ الموعد" value={appointment.appointmentDate || "—"} />
-              <InfoBlock label="توقيت الحجز" value={`${appointment.startTime} - ${appointment.endTime || "—"}`} />
+              <InfoBlock label="تاريخ الموعد" value={appointment.appointmentDate || "…"} />
+              <InfoBlock label="توقيت الحجز" value={`${appointment.startTime} - ${appointment.endTime || "…"}`} />
             </div>
             {(appointment.paymentRequired || appointment.paymentStatus) && (
               <div className="p-3.5 bg-muted/20 border border-border/60 rounded-xl grid grid-cols-2 gap-3">
                 <InfoBlock label="مطلوب دفع" value={appointment.paymentRequired ? "نعم" : "لا"} />
-                <InfoBlock label="حالة الدفع" value={appointment.paymentStatus || "—"} />
+                <InfoBlock label="حالة الدفع" value={appointment.paymentStatus || "…"} />
               </div>
             )}
             {appointment.room && <InfoBlock label="الغرفة" value={appointment.room} />}
@@ -155,7 +155,7 @@ export default function AppointmentModal({ appointment, branches, branchDoctors,
             {appointment.treatmentPlan && <InfoBlock label="خطة العلاج" value={appointment.treatmentPlan} fullWidth />}
             {appointment.prescription && <InfoBlock label="الوصفة الطبية" value={appointment.prescription} fullWidth />}
             {appointment.followUpDate && <InfoBlock label="موعد المتابعة" value={String(appointment.followUpDate).split("T")[0] ?? ""} fullWidth />}
-            <InfoBlock label="تاريخ الإنشاء" value={appointment.createdAt ? new Date(appointment.createdAt).toLocaleString("ar-EG") : "—"} fullWidth />
+            <InfoBlock label="تاريخ الإنشاء" value={appointment.createdAt ? new Date(appointment.createdAt).toLocaleString("ar-EG") : "…"} fullWidth />
           </div>
 
           <div className="flex items-center justify-end gap-2.5 px-5 py-3.5 border-t border-border/60 bg-muted/20 shrink-0">
@@ -292,7 +292,7 @@ export default function AppointmentModal({ appointment, branches, branchDoctors,
             <div>
               <label className="block text-xs font-medium text-foreground mb-1">مدة الكشف المتوقعة</label>
               <div className="border border-border/70 rounded-xl px-3 py-2 text-xs bg-muted/20 text-foreground font-mono tabular-nums">
-                {(() => { const sel = services.find(s => s.id === form.serviceId); return sel?.durationMinutes ? `${sel.durationMinutes} دقيقة` : "—"; })()}
+                {(() => { const sel = services.find(s => s.id === form.serviceId); return sel?.durationMinutes ? `${sel.durationMinutes} دقيقة` : "…"; })()}
               </div>
             </div>
           </div>

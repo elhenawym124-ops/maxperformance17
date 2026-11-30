@@ -183,7 +183,7 @@ export const ReorderPointsTable: React.FC<ReorderPointsTableProps> = ({
                 {view === "warehouse" ? (
                   <TableCell>
                     <span className="text-sm text-foreground">
-                      {item.warehouseName || "—"}
+                      {item.warehouseName || "…"}
                     </span>
                   </TableCell>
                 ) : null}
@@ -278,7 +278,7 @@ export const ReorderPointsTable: React.FC<ReorderPointsTableProps> = ({
                 <TableCell>
                   <div className="flex flex-col gap-0.5">
                     <span className="text-sm font-semibold text-foreground tabular-nums font-mono">
-                      {item.suggestedReorder || "—"}
+                      {item.suggestedReorder || "…"}
                     </span>
                     {typeof item.dailyAvgSales === "number" && item.dailyAvgSales > 0 ? (
                       <span className="text-[11px] text-muted-foreground tabular-nums font-mono">

@@ -280,7 +280,7 @@ export const OrderStagesTab: React.FC<OrderStagesTabProps> = ({ order, onRefresh
                             )}
                           </div>
                         ) : (
-                          <span className="text-muted-foreground/60 text-[11px]">— تشغيل داخلي —</span>
+                          <span className="text-muted-foreground/60 text-[11px]">- تشغيل داخلي -</span>
                         )}
                       </td>
 

@@ -32,7 +32,7 @@ const ReportsPage: React.FC = () => {
 
   return (
     <div
-      className="min-h-screen bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-white transition-colors duration-300"
+      className="min-h-screen bg-muted/30 dark:bg-gray-900 text-foreground dark:text-white transition-colors duration-300"
       dir="rtl"
     >
       <div className="container mx-auto p-4 sm:p-6 space-y-6">
@@ -45,8 +45,8 @@ const ReportsPage: React.FC = () => {
         {error && (
           <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-4">
             <div className="flex items-center">
-              <AlertTriangle className="w-5 h-5 text-red-600 dark:text-red-400 ml-2" />
-              <span className="text-red-600 dark:text-red-400 font-medium text-sm">
+              <AlertTriangle className="w-5 h-5 text-destructive dark:text-destructive ml-2" />
+              <span className="text-destructive dark:text-destructive font-medium text-sm">
                 {error}
               </span>
             </div>

@@ -15,7 +15,7 @@ export const CampaignSuccessState: React.FC<CampaignSuccessStateProps> = ({
         <h3 className="text-lg font-medium text-success dark:text-success mb-2">
           تم إنشاء الحملة بنجاح!
         </h3>
-        <p className="text-green-600 dark:text-success">{message}</p>
+        <p className="text-success dark:text-success">{message}</p>
       </div>
     </div>
   );

@@ -59,7 +59,7 @@ export const DentalTechNotificationsTab: React.FC<DentalTechNotificationsTabProp
                       <span className="font-semibold text-destructive">{c.workTypeName}</span>
                     </div>
                     <p className="text-foreground dark:text-muted-foreground mt-0.5">
-                      الطبيب: {c.doctorName || "—"} | متأخرة منذ {getOverdueDays(c)} يوم
+                      الطبيب: {c.doctorName || "…"} | متأخرة منذ {getOverdueDays(c)} يوم
                     </p>
                   </div>
                   <Link

@@ -19,7 +19,7 @@ export const CafeMenuSection: React.FC<CafeMenuSectionProps> = ({
     <section id="menu" className="container mx-auto px-6 pb-28 pt-20">
       <div className="text-center mb-10">
         <h2
-          className="text-5xl text-gray-800 mb-4"
+          className="text-5xl text-foreground mb-4"
           style={{ fontFamily: "'Great Vibes', cursive" }}
         >
           Our Menu
@@ -33,7 +33,7 @@ export const CafeMenuSection: React.FC<CafeMenuSectionProps> = ({
               className={`px-5 py-2 rounded-full text-sm font-medium transition-all ${
                 activeCategory === cat
                   ? "bg-[#947771] text-white shadow-md"
-                  : "bg-gray-100 text-gray-500 hover:bg-gray-200"
+                  : "bg-muted text-muted-foreground hover:bg-muted"
               }`}
             >
               {cat}

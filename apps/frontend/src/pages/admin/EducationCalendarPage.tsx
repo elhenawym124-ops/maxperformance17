@@ -1291,7 +1291,7 @@ const EducationCalendarPage: React.FC = () => {
                       month: "long",
                       day: "numeric",
                     })}{" "}
-                    — {isEn ? "at" : "الساعة"} {toLocalTimeStr(selectedSession.scheduledAt)}
+                    - {isEn ? "at" : "الساعة"} {toLocalTimeStr(selectedSession.scheduledAt)}
                   </p>
                   <p className="text-[11px] text-muted-foreground font-mono tabular-nums">
                     {t("education.calendar.durationLabel", isEn ? "Duration:" : "المدة المحددة:")} {selectedSession.actualDuration || selectedSession.plannedDuration} {t("education.calendar.minutes", isEn ? "minutes" : "دقيقة")}

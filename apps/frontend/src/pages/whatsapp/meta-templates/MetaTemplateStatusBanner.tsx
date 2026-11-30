@@ -46,7 +46,7 @@ export const MetaTemplateStatusBanner: React.FC<MetaTemplateStatusBannerProps> =
       )}
       <AlertTitle className="text-sm font-semibold">
         {isRejected
-          ? `${statusCounts.rejected} قالب${statusCounts.rejected === 1 ? "" : "ات"} مرفوض${statusCounts.rejected === 1 ? "" : "ة"} من Meta — يحتاج تعديل`
+          ? `${statusCounts.rejected} قالب${statusCounts.rejected === 1 ? "" : "ات"} مرفوض${statusCounts.rejected === 1 ? "" : "ة"} من Meta - يحتاج تعديل`
           : `${statusCounts.pending} قالب${statusCounts.pending === 1 ? "" : "ات"} في انتظار موافقة Meta`}
       </AlertTitle>
       <AlertDescription className="text-xs leading-relaxed">

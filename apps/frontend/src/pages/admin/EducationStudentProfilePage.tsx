@@ -180,7 +180,7 @@ export default function EducationStudentProfilePage() {
     },
     {
       label: t("education.students.statHoursUtilization", isEn ? "Hours Utilization" : "نسبة استهلاك الساعات"),
-      value: totalHours > 0 ? `${pct}%` : "—",
+      value: totalHours > 0 ? `${pct}%` : "…",
       icon: Clock,
       color: pct >= 80 ? "bg-destructive/10 text-destructive dark:text-destructive border-destructive/20" : "bg-warning/10 text-warning dark:text-warning border-warning/20",
     },
@@ -578,9 +578,9 @@ export default function EducationStudentProfilePage() {
                 )}
                 {activeEnrollments.map((e) => (
                   <tr key={e.id} className="hover:bg-muted/20 transition-colors">
-                    <td className="py-3 px-4 font-semibold text-foreground">{e.package?.name || "—"}</td>
-                    <td className="py-3 px-4 text-foreground">{e.package?.subject?.name || "—"}</td>
-                    <td className="py-3 px-4 text-muted-foreground">{e.teacher?.name || "—"}</td>
+                    <td className="py-3 px-4 font-semibold text-foreground">{e.package?.name || "…"}</td>
+                    <td className="py-3 px-4 text-foreground">{e.package?.subject?.name || "…"}</td>
+                    <td className="py-3 px-4 text-muted-foreground">{e.teacher?.name || "…"}</td>
                     <td className="py-3 px-4 tabular-nums text-foreground">{e.remainingHours || 0} {t("education.common.hour", isEn ? "hrs" : "ساعة")}</td>
                     <td className="py-3 px-4 tabular-nums text-muted-foreground">{e.totalHours || 0} {t("education.common.hour", isEn ? "hrs" : "ساعة")}</td>
                     <td className="py-3 px-4 tabular-nums font-medium text-foreground">
@@ -633,8 +633,8 @@ export default function EducationStudentProfilePage() {
                   const st = getSessionBadge(s.status);
                   return (
                     <tr key={s.id} className="hover:bg-muted/20 transition-colors">
-                      <td className="py-3 px-4 font-semibold text-foreground">{s.teacher?.name || "—"}</td>
-                      <td className="py-3 px-4 text-foreground">{s.subject?.name || "—"}</td>
+                      <td className="py-3 px-4 font-semibold text-foreground">{s.teacher?.name || "…"}</td>
+                      <td className="py-3 px-4 text-foreground">{s.subject?.name || "…"}</td>
                       <td className="py-3 px-4 font-mono tabular-nums text-muted-foreground">
                         {new Date(s.scheduledAt).toLocaleDateString(isEn ? "en-US" : "ar-EG")}{" "}
                         {new Date(s.scheduledAt).toLocaleTimeString(isEn ? "en-US" : "ar-EG", { hour: "2-digit", minute: "2-digit" })}
@@ -642,7 +642,7 @@ export default function EducationStudentProfilePage() {
                       <td className="py-3 px-4 tabular-nums text-foreground">
                         {s.actualDuration || s.plannedDuration} {t("education.common.min", isEn ? "min" : "دقيقة")}
                       </td>
-                      <td className="py-3 px-4 text-muted-foreground">{s.topic || "—"}</td>
+                      <td className="py-3 px-4 text-muted-foreground">{s.topic || "…"}</td>
                       <td className="py-3 px-4">
                         <span
                           className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium border ${

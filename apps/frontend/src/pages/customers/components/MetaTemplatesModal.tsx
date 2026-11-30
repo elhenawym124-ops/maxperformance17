@@ -1,5 +1,5 @@
 /**
- * Modal منبثق لاختيار قوالب ميتا المعتمدة — يُستخدم في صفحات المناسبات/الميلاد/العروض
+ * Modal منبثق لاختيار قوالب ميتا المعتمدة - يُستخدم في صفحات المناسبات/الميلاد/العروض
  * يعرض قوالب Meta المعتمدة (APPROVED) ويحقن محتوى القالب في النموذج الحالي.
  */
 import React, { useEffect, useMemo, useState } from 'react';
@@ -19,7 +19,7 @@ interface MetaTemplate {
 interface Props {
     open: boolean;
     onClose: () => void;
-    /** يُستدعى عند اختيار قالب — النص الجاهز للحقن */
+    /** يُستدعى عند اختيار قالب - النص الجاهز للحقن */
     onPick: (content: string, template: MetaTemplate) => void;
     title?: string;
 }
@@ -66,7 +66,7 @@ export default function MetaTemplatesModal({ open, onClose, onPick, title }: Pro
                     <div>
                         <h3 className="text-lg font-bold">{title || '📚 قوالب ميتا المعتمدة'}</h3>
                         <p className="text-xs text-muted-foreground">
-                            اختاري قالباً معتمداً ليُحمَّل نصه في الرسالة — القوالب دي بتتصل بـ Meta Cloud API
+                            اختاري قالباً معتمداً ليُحمَّل نصه في الرسالة - القوالب دي بتتصل بـ Meta Cloud API
                         </p>
                     </div>
                     <button onClick={onClose} className="rounded-full p-2 hover:bg-muted">✕</button>

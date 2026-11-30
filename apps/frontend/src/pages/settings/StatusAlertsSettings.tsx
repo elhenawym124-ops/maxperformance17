@@ -82,15 +82,15 @@ interface StatusAlertsSettingsProps {
 }
 
 const FALLBACK_STATUSES: OrderStatusItem[] = [
-  { code: "PENDING", name: "قيد الانتظار", color: "#F59E0B", isTerminal: false },
-  { code: "CONFIRMED", name: "مؤكد", color: "#3B82F6", isTerminal: false },
-  { code: "PROCESSING", name: "قيد التجهيز", color: "#8B5CF6", isTerminal: false },
-  { code: "READY_TO_SHIP", name: "جاهز للشحن", color: "#06B6D4", isTerminal: false },
-  { code: "SHIPPED", name: "تم الشحن", color: "#6366F1", isTerminal: false },
-  { code: "OUT_FOR_DELIVERY", name: "خرج للتوصيل", color: "#0EA5E9", isTerminal: false },
-  { code: "DELIVERED", name: "تم التوصيل", color: "#10B981", isTerminal: true },
-  { code: "CANCELLED", name: "ملغي", color: "#EF4444", isTerminal: true },
-  { code: "RETURNED", name: "مرتجع", color: "#F97316", isTerminal: true },
+  { code: "PENDING", name: "قيد الانتظار", color: "var(--color-warning)", isTerminal: false },
+  { code: "CONFIRMED", name: "مؤكد", color: "var(--color-info)", isTerminal: false },
+  { code: "PROCESSING", name: "قيد التجهيز", color: "var(--color-primary)", isTerminal: false },
+  { code: "READY_TO_SHIP", name: "جاهز للشحن", color: "var(--color-info)", isTerminal: false },
+  { code: "SHIPPED", name: "تم الشحن", color: "var(--color-primary)", isTerminal: false },
+  { code: "OUT_FOR_DELIVERY", name: "خرج للتوصيل", color: "var(--color-info)", isTerminal: false },
+  { code: "DELIVERED", name: "تم التوصيل", color: "var(--color-success)", isTerminal: true },
+  { code: "CANCELLED", name: "ملغي", color: "var(--color-destructive)", isTerminal: true },
+  { code: "RETURNED", name: "مرتجع", color: "var(--color-warning)", isTerminal: true },
 ];
 
 const ROLE_OPTIONS: Array<{ value: string; label: string }> = [
@@ -500,7 +500,7 @@ export const StatusAlertsSettings: React.FC<StatusAlertsSettingsProps> = ({
         if (result.inApp || result.whatsapp?.success || result.telegram?.success) {
           toast.success("تم إرسال التنبيه التجريبي");
         } else {
-          toast.warning("تمت محاولة الاختبار — راجع حالة القنوات أدناه");
+          toast.warning("تمت محاولة الاختبار - راجع حالة القنوات أدناه");
         }
         setLogsRefreshToken((token) => token + 1);
       } else {
@@ -533,7 +533,7 @@ export const StatusAlertsSettings: React.FC<StatusAlertsSettingsProps> = ({
         if (result.inApp || result.whatsapp?.success || result.telegram?.success) {
           toast.success("تم إرسال نموذج رسالة الطلب");
         } else {
-          toast.warning("تمت المحاولة — راجع سبب الفشل في السجل");
+          toast.warning("تمت المحاولة - راجع سبب الفشل في السجل");
         }
         setLogsRefreshToken((token) => token + 1);
       } else {
@@ -1060,7 +1060,7 @@ export const StatusAlertsSettings: React.FC<StatusAlertsSettingsProps> = ({
             <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
               <AlertTriangle className="w-3.5 h-3.5 text-warning" />
               <span>
-                لا توجد أرقام يدوية مضافة — سيتم الإرسال لأرقام المالك والأدوار المختارة تلقائياً
+                لا توجد أرقام يدوية مضافة - سيتم الإرسال لأرقام المالك والأدوار المختارة تلقائياً
               </span>
             </div>
           )}

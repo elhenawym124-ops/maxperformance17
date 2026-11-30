@@ -36,15 +36,15 @@ export const OrderStatusTrendsTab: React.FC<OrderStatusTrendsTabProps> = ({
         <div className="h-[320px]">
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={trendData}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#888888" opacity={0.15} />
-              <XAxis dataKey="date" stroke="#888888" fontSize={10} tickLine={false} tickFormatter={(v) => v.slice(5)} />
-              <YAxis stroke="#888888" fontSize={10} tickLine={false} />
+              <CartesianGrid strokeDasharray="3 3" stroke="var(--color-muted-foreground)" opacity={0.15} />
+              <XAxis dataKey="date" stroke="var(--color-muted-foreground)" fontSize={10} tickLine={false} tickFormatter={(v) => v.slice(5)} />
+              <YAxis stroke="var(--color-muted-foreground)" fontSize={10} tickLine={false} />
               <Tooltip labelFormatter={(v) => new Date(v).toLocaleDateString("ar-EG")} />
-              <Line type="monotone" dataKey="SHORTAGE_FAILED" stroke="#7C3AED" strokeWidth={2} dot={{ r: 3 }} name={STATUS_LABELS["SHORTAGE_FAILED"]} />
-              <Line type="monotone" dataKey="DELIVERED" stroke="#10B981" strokeWidth={1.5} dot={false} name={STATUS_LABELS["DELIVERED"]} />
-              <Line type="monotone" dataKey="CANCELLED" stroke="#EF4444" strokeWidth={1.5} dot={false} name={STATUS_LABELS["CANCELLED"]} />
-              <Line type="monotone" dataKey="PROCESSING" stroke="#6366F1" strokeWidth={1.5} dot={false} name={STATUS_LABELS["PROCESSING"]} />
-              <Line type="monotone" dataKey="SHIPPED" stroke="#3B82F6" strokeWidth={1.5} dot={false} name={STATUS_LABELS["SHIPPED"]} />
+              <Line type="monotone" dataKey="SHORTAGE_FAILED" stroke="var(--color-primary)" strokeWidth={2} dot={{ r: 3 }} name={STATUS_LABELS["SHORTAGE_FAILED"]} />
+              <Line type="monotone" dataKey="DELIVERED" stroke="var(--color-success)" strokeWidth={1.5} dot={false} name={STATUS_LABELS["DELIVERED"]} />
+              <Line type="monotone" dataKey="CANCELLED" stroke="var(--color-destructive)" strokeWidth={1.5} dot={false} name={STATUS_LABELS["CANCELLED"]} />
+              <Line type="monotone" dataKey="PROCESSING" stroke="var(--color-primary)" strokeWidth={1.5} dot={false} name={STATUS_LABELS["PROCESSING"]} />
+              <Line type="monotone" dataKey="SHIPPED" stroke="var(--color-info)" strokeWidth={1.5} dot={false} name={STATUS_LABELS["SHIPPED"]} />
             </LineChart>
           </ResponsiveContainer>
         </div>

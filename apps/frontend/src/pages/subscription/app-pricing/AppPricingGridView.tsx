@@ -13,7 +13,7 @@ export const AppPricingGridView: React.FC<{ c: AppPricingController }> = ({ c })
       {paginatedApps.map((app) => (
         <Card
           key={app.id}
-          className="border border-slate-200/70 dark:border-slate-800 shadow-md bg-card hover:-translate-y-1 hover:shadow-lg transition-all duration-300 flex flex-col justify-between overflow-hidden"
+          className="border border-border/70/70 dark:border-slate-800 shadow-md bg-card hover:-translate-y-1 hover:shadow-lg transition-all duration-300 flex flex-col justify-between overflow-hidden"
         >
           <div>
             <CardHeader className="pb-3">
@@ -23,7 +23,7 @@ export const AppPricingGridView: React.FC<{ c: AppPricingController }> = ({ c })
                     <Layers size={20} />
                   </div>
                   <div>
-                    <CardTitle className="text-base font-bold font-cairo text-slate-800 dark:text-slate-100">
+                    <CardTitle className="text-base font-bold font-cairo text-foreground dark:text-slate-100">
                       {c.getAppName(app)}
                     </CardTitle>
                     <CardDescription className="text-xs font-cairo">
@@ -40,12 +40,12 @@ export const AppPricingGridView: React.FC<{ c: AppPricingController }> = ({ c })
                 {app.description}
               </p>
 
-              <div className="grid grid-cols-2 gap-4 bg-muted/30/50 rounded-lg p-3 border border-slate-100 dark:border-slate-800">
+              <div className="grid grid-cols-2 gap-4 bg-muted/30/50 rounded-lg p-3 border border-border/60 dark:border-slate-800">
                 <div>
-                  <div className="text-xs text-muted-foreground dark:text-slate-500 mb-1 font-cairo">
+                  <div className="text-xs text-muted-foreground dark:text-muted-foreground mb-1 font-cairo">
                     {t("subscription.subscriptionFee")}
                   </div>
-                  <div className="text-sm font-bold font-cairo text-slate-800 dark:text-slate-200">
+                  <div className="text-sm font-bold font-cairo text-foreground dark:text-slate-200">
                     {app.pricingModel === "SUBSCRIPTION" ? (
                       <div className="flex flex-col">
                         <span className="font-mono tabular-nums">
@@ -72,10 +72,10 @@ export const AppPricingGridView: React.FC<{ c: AppPricingController }> = ({ c })
                 </div>
 
                 <div>
-                  <div className="text-xs text-muted-foreground dark:text-slate-500 mb-1 font-cairo">
+                  <div className="text-xs text-muted-foreground dark:text-muted-foreground mb-1 font-cairo">
                     {t("subscription.usagePricing")}
                   </div>
-                  <div className="text-sm font-bold font-cairo text-slate-800 dark:text-slate-200">
+                  <div className="text-sm font-bold font-cairo text-foreground dark:text-slate-200">
                     {app.unitPrice ? (
                       <div className="flex flex-col">
                         <span className="font-mono tabular-nums">
@@ -97,7 +97,7 @@ export const AppPricingGridView: React.FC<{ c: AppPricingController }> = ({ c })
             </CardContent>
           </div>
 
-          <div className="px-6 py-4 border-t border-slate-100 dark:border-slate-800 mt-auto">
+          <div className="px-6 py-4 border-t border-border/60 dark:border-slate-800 mt-auto">
             <div className="flex items-center justify-between mb-3">
               <div className="text-xs font-semibold font-cairo flex items-center gap-1.5">
                 {isSuperAdmin ? (
@@ -114,7 +114,7 @@ export const AppPricingGridView: React.FC<{ c: AppPricingController }> = ({ c })
                     {app.trialDays} <span className="font-cairo">{t("subscription.daysTrial")}</span>
                   </span>
                 ) : (
-                  <span className="text-muted-foreground dark:text-slate-500">{t("subscription.noTrialPeriod")}</span>
+                  <span className="text-muted-foreground dark:text-muted-foreground">{t("subscription.noTrialPeriod")}</span>
                 )}
               </div>
 

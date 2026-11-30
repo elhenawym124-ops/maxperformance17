@@ -71,7 +71,7 @@ export const CouponTableCard: React.FC<CouponTableCardProps> = ({
                     ? `${coupon.value}%`
                     : coupon.type === 'FIXED_AMOUNT'
                     ? formatPrice(coupon.value)
-                    : '—'}
+                    : '…'}
                 </td>
                 <td className="py-2.5 px-4 font-mono tabular-nums">
                   <div className="flex items-center gap-2">

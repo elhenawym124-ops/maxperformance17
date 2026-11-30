@@ -12,7 +12,7 @@ import McpTab from "./McpTab";
 import UsageTab from "./UsageTab";
 
 /**
- * Developer Hub — a single Settings tab hosting four independent sub-screens
+ * Developer Hub - a single Settings tab hosting four independent sub-screens
  * (API keys / documentation / MCP / usage). Each sub-screen keeps its own
  * state and error handling so a failure in one never affects the others.
  */

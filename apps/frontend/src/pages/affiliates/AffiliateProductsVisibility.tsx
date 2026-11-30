@@ -532,7 +532,7 @@ const AffiliateProductsVisibility: React.FC = () => {
                               {visibleIds.length} مسوق
                             </button>
                           ) : (
-                            <span className={`text-xs ${isDark ? "text-muted-foreground" : "text-muted-foreground"}`}>—</span>
+                            <span className={`text-xs ${isDark ? "text-muted-foreground" : "text-muted-foreground"}`}>-</span>
                           )}
                         </td>
                       </tr>

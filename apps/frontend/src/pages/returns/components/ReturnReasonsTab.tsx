@@ -92,7 +92,7 @@ export const ReturnReasonsTab: React.FC<ReturnReasonsTabProps> = ({
         <div className="lg:col-span-1">
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-lg font-bold text-foreground flex items-center gap-2">
-              <FolderPlus size={20} className="text-blue-500" /> {t('returns.k_173')}
+              <FolderPlus size={20} className="text-info" /> {t('returns.k_173')}
             </h2>
             <button
               onClick={() => {
@@ -101,7 +101,7 @@ export const ReturnReasonsTab: React.FC<ReturnReasonsTabProps> = ({
                 setDefaultRole('OTHER');
                 setIsCategoryModalOpen(true);
               }}
-              className="text-blue-600 hover:text-primary text-sm font-medium"
+              className="text-info hover:text-primary text-sm font-medium"
             >
               {t('returns.k_174')}
             </button>
@@ -138,13 +138,13 @@ export const ReturnReasonsTab: React.FC<ReturnReasonsTabProps> = ({
                         setDefaultRole(cat.defaultRole);
                         setIsCategoryModalOpen(true);
                       }}
-                      className="text-gray-400 hover:text-primary opacity-0 group-hover:opacity-100 transition-opacity"
+                      className="text-muted-foreground hover:text-primary opacity-0 group-hover:opacity-100 transition-opacity"
                     >
                       <Edit2 size={16} />
                     </button>
                     <button
                       onClick={() => deleteCategory(cat.id)}
-                      className="text-gray-400 hover:text-destructive opacity-0 group-hover:opacity-100 transition-opacity"
+                      className="text-muted-foreground hover:text-destructive opacity-0 group-hover:opacity-100 transition-opacity"
                     >
                       <Trash2 size={16} />
                     </button>
@@ -159,7 +159,7 @@ export const ReturnReasonsTab: React.FC<ReturnReasonsTabProps> = ({
         <div className="lg:col-span-2">
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-lg font-bold text-foreground flex items-center gap-2">
-              <Tag size={20} className="text-green-500" /> {t('returns.k_176')}
+              <Tag size={20} className="text-success" /> {t('returns.k_176')}
             </h2>
             <button
               onClick={() => {
@@ -169,14 +169,14 @@ export const ReturnReasonsTab: React.FC<ReturnReasonsTabProps> = ({
                 setSelectedCategoryId(categories[0]?.id || '');
                 setIsReasonModalOpen(true);
               }}
-              className="text-blue-600 hover:text-primary text-sm font-medium"
+              className="text-info hover:text-primary text-sm font-medium"
             >
               {t('returns.k_177')}
             </button>
           </div>
           <div className="bg-card rounded-lg shadow-xs border border-border dark:border-border overflow-hidden">
             <table className="min-w-full divide-y divide-border dark:divide-border">
-              <thead className="bg-gray-50 dark:bg-muted">
+              <thead className="bg-muted/30 dark:bg-muted">
                 <tr>
                   <th className="px-6 py-3 text-right text-xs font-medium text-muted-foreground uppercase">
                     {t('returns.k_57')}
@@ -229,7 +229,7 @@ export const ReturnReasonsTab: React.FC<ReturnReasonsTabProps> = ({
                       </td>
                       <td className="px-6 py-4">
                         {reason.isActive ? (
-                          <span className="text-green-600 dark:text-success flex items-center gap-1 text-xs">
+                          <span className="text-success dark:text-success flex items-center gap-1 text-xs">
                             <CheckCircle size={14} /> {t('returns.k_180')}
                           </span>
                         ) : (
@@ -248,13 +248,13 @@ export const ReturnReasonsTab: React.FC<ReturnReasonsTabProps> = ({
                               setSelectedCategoryId(reason.categoryId || '');
                               setIsReasonModalOpen(true);
                             }}
-                            className="text-blue-600 hover:text-primary dark:text-primary"
+                            className="text-info hover:text-primary dark:text-primary"
                           >
                             <Edit2 size={16} />
                           </button>
                           <button
                             onClick={() => deleteReason(reason.id)}
-                            className="text-red-400 hover:text-destructive"
+                            className="text-destructive hover:text-destructive"
                           >
                             <Trash2 size={16} />
                           </button>

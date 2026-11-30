@@ -37,7 +37,7 @@ const PartnerDashboard: React.FC = () => {
       <div className="flex items-center justify-center min-h-[60vh]">
         <div className="relative">
           <div className="h-16 w-16 rounded-full border-t-4 border-blue-500 animate-spin" />
-          <div className="absolute inset-0 flex items-center justify-center text-xs font-bold text-blue-500">
+          <div className="absolute inset-0 flex items-center justify-center text-xs font-bold text-info">
             {t("common.loading")}
           </div>
         </div>
@@ -47,7 +47,7 @@ const PartnerDashboard: React.FC = () => {
 
   if (error && !data) {
     return (
-      <div className="p-8 text-center max-w-2xl mx-auto text-gray-500">
+      <div className="p-8 text-center max-w-2xl mx-auto text-muted-foreground">
         {error}
       </div>
     );
@@ -57,11 +57,11 @@ const PartnerDashboard: React.FC = () => {
     return (
       <div className="p-8 text-center max-w-2xl mx-auto">
         <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-100 dark:border-blue-800 p-8 rounded-2xl shadow-sm">
-          <AlertCircle className="w-16 h-16 text-blue-500 mx-auto mb-4" />
+          <AlertCircle className="w-16 h-16 text-info mx-auto mb-4" />
           <h2 className="text-2xl font-bold mb-2">
             {t("platformPartner.dashboard.accountRequired")}
           </h2>
-          <p className="text-gray-600 dark:text-gray-400 mb-6">
+          <p className="text-muted-foreground dark:text-muted-foreground mb-6">
             {t("platformPartner.dashboard.accountRequiredDesc")}
           </p>
         </div>
@@ -76,7 +76,7 @@ const PartnerDashboard: React.FC = () => {
   return (
     <div className="p-6 max-w-6xl 2xl:max-w-7xl mx-auto space-y-8 animate-in fade-in duration-500">
       {error && (
-        <div className="p-4 border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-900/30 rounded-xl text-red-700 dark:text-red-200 flex items-center justify-between">
+        <div className="p-4 border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-900/30 rounded-xl text-destructive dark:text-red-200 flex items-center justify-between">
           <span>{error}</span>
           <Button
             size="sm"

@@ -131,14 +131,14 @@ const DoctorDashboardPage: React.FC = () => {
       value: data?.todayAppointments ?? 6,
       subtext: "بالعيادة الميدانية",
       icon: CalendarDays,
-      color: "text-blue-600 dark:text-blue-400 bg-blue-500/10 border-blue-500/20",
+      color: "text-info dark:text-info bg-blue-500/10 border-blue-500/20",
     },
     {
       label: "المواعيد القادمة",
       value: data?.upcomingAppointments ?? 18,
       subtext: "مجدولة خلال الأسبوع",
       icon: Clock,
-      color: "text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border-emerald-500/20",
+      color: "text-success dark:text-emerald-400 bg-emerald-500/10 border-emerald-500/20",
     },
     {
       label: "إجمالي الكشوفات",
@@ -159,7 +159,7 @@ const DoctorDashboardPage: React.FC = () => {
       value: data?.unpaidInvoices ?? 2,
       subtext: "تحتاج تحصيل / تأكيد",
       icon: Wallet,
-      color: "text-amber-600 dark:text-amber-400 bg-amber-500/10 border-amber-500/20",
+      color: "text-warning dark:text-amber-400 bg-amber-500/10 border-amber-500/20",
     },
   ];
 
@@ -285,9 +285,9 @@ const DoctorDashboardPage: React.FC = () => {
                   <span
                     className={`rounded-lg border px-2.5 py-1 text-[11px] font-medium ${
                       item.status === "IN_PROGRESS"
-                        ? "border-blue-500/20 bg-blue-500/10 text-blue-600 dark:text-blue-400"
+                        ? "border-blue-500/20 bg-blue-500/10 text-info dark:text-info"
                         : item.status === "COMPLETED"
-                        ? "border-emerald-500/20 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+                        ? "border-emerald-500/20 bg-emerald-500/10 text-success dark:text-emerald-400"
                         : "border-border/60 bg-muted text-muted-foreground"
                     }`}
                   >

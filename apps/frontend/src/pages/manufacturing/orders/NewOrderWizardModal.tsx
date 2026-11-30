@@ -662,7 +662,7 @@ export const NewOrderWizardModal: React.FC<NewOrderWizardModalProps> = ({
                               <option value="">-- اختر قائمة مكونات معتمدة --</option>
                               {boms.map((b) => (
                                 <option key={b.id} value={b.id}>
-                                  {b.code} — {b.name} (v{b.version})
+                                  {b.code} - {b.name} (v{b.version})
                                 </option>
                               ))}
                             </select>
@@ -727,8 +727,8 @@ export const NewOrderWizardModal: React.FC<NewOrderWizardModalProps> = ({
                       onChange={(e) => setOrderType(e.target.value as ProductionOrderType)}
                       className="w-full p-2 text-xs rounded-lg border border-border bg-background focus:outline-none font-medium"
                     >
-                      <option value="FULL_PACKAGE">حزمة كاملة (Full Package — قماش وتصنيع)</option>
-                      <option value="CMT">تشغيل للغير (CMT — قص وخياطة فقط)</option>
+                      <option value="FULL_PACKAGE">حزمة كاملة (Full Package - قماش وتصنيع)</option>
+                      <option value="CMT">تشغيل للغير (CMT - قص وخياطة فقط)</option>
                       <option value="CUSTOMER_MATERIALS">تشغيل بخامات العميل</option>
                       <option value="OUTSOURCED">تشغيل خارجي لدى الغير</option>
                       <option value="SAMPLE">عينة / بروتوتايب (Sample)</option>

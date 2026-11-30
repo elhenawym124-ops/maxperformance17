@@ -20,7 +20,7 @@ export function StagesModalHeader({
         </div>
         <div>
           <h3 className="text-base font-semibold text-foreground flex items-center gap-2">
-            قالب مراحل الإنتاج — {workType.name}
+            قالب مراحل الإنتاج - {workType.name}
           </h3>
           <p className="text-xs text-muted-foreground">
             تسلسل المحطات الفنية، الدور المطلوب (requiredRole)، الحد الأقصى للإنجاز (SLA Hours)، وأجر المرحلة

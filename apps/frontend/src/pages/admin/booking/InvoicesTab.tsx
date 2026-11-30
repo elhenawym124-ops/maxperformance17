@@ -148,7 +148,7 @@ export default function InvoicesTab({
             <div>
               <div className="flex items-center gap-2">
                 <span className="font-semibold text-xs text-foreground">
-                  {shift ? `الشيفت مفتوح — ${shift.cashierName}` : "لا يوجد شيفت مفتوح حالياً"}
+                  {shift ? `الشيفت مفتوح - ${shift.cashierName}` : "لا يوجد شيفت مفتوح حالياً"}
                 </span>
                 <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium ${shift ? "bg-success/10 text-success dark:text-success border border-success/20" : "bg-muted text-muted-foreground"}`}>
                   {shift ? "نشط" : "مغلق"}
@@ -233,7 +233,7 @@ export default function InvoicesTab({
                     </td>
                     <td className="py-2.5 px-3">
                       <span className="font-medium text-foreground">
-                        {inv.patient ? `${inv.patient.firstName} ${inv.patient.lastName || ""}` : "—"}
+                        {inv.patient ? `${inv.patient.firstName} ${inv.patient.lastName || ""}` : "…"}
                       </span>
                       {inv.patient?.phone && (
                         <span className="block text-[10px] text-muted-foreground font-mono tabular-nums" dir="ltr">
@@ -267,11 +267,11 @@ export default function InvoicesTab({
                         inv.payments.map(p => (
                           <div key={p.id} className={p.amount < 0 ? "text-destructive" : ""}>
                             {fmt(p.amount)} {PAYMENT_METHOD_LABEL[p.method] || p.method}
-                            {p.reason ? ` — ${p.reason}` : ""}
+                            {p.reason ? ` - ${p.reason}` : ""}
                           </div>
                         ))
                       ) : (
-                        "—"
+                        "…"
                       )}
                     </td>
                     <td className="py-2.5 px-3">

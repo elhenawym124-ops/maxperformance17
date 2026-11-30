@@ -532,7 +532,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
                 <div className="flex items-center gap-1.5 min-w-0">
                   <AlertTriangle className="size-4 shrink-0" />
                   <span className="truncate sm:whitespace-normal">
-                    الاستقبال موقوف حالياً على هذه القناة — الرسائل الواردة الجديدة من العملاء لن يتم استقبالها.
+                    الاستقبال موقوف حالياً على هذه القناة - الرسائل الواردة الجديدة من العملاء لن يتم استقبالها.
                   </span>
                 </div>
               </div>

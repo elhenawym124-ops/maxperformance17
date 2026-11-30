@@ -88,7 +88,7 @@ export const CourierModal: React.FC<CourierModalProps> = ({
           </div>
           <button
             onClick={onClose}
-            className="text-slate-400 hover:text-foreground dark:hover:text-muted-foreground text-lg"
+            className="text-muted-foreground hover:text-foreground dark:hover:text-muted-foreground text-lg"
           >
             ✕
           </button>
@@ -130,8 +130,8 @@ export const CourierModal: React.FC<CourierModalProps> = ({
                 <KeyIcon className="w-4 h-4 text-primary dark:text-primary shrink-0 mt-0.5" />
                 <div className="space-y-0.5">
                   <p className="font-semibold">بيانات دخول المندوب على التطبيق:</p>
-                  <p className="text-slate-600 dark:text-muted-foreground">
-                    لا يلزم بريد إلكتروني — يدخل المندوب على التطبيق بـ <b>رقم الهاتف</b> و <b>رمز PIN الميداني</b> (الافتراضي 0000).
+                  <p className="text-muted-foreground dark:text-muted-foreground">
+                    لا يلزم بريد إلكتروني - يدخل المندوب على التطبيق بـ <b>رقم الهاتف</b> و <b>رمز PIN الميداني</b> (الافتراضي 0000).
                   </p>
                 </div>
               </div>
@@ -349,7 +349,7 @@ export const CourierModal: React.FC<CourierModalProps> = ({
 
                   <div>
                     <label className="block text-foreground dark:text-muted-foreground mb-1">
-                      شرائح البونص المتقدمة (JSON اختياري — يلغي البونص البسيط أعلاه عند وجوده)
+                      شرائح البونص المتقدمة (JSON اختياري - يلغي البونص البسيط أعلاه عند وجوده)
                     </label>
                     <textarea
                       rows={2}

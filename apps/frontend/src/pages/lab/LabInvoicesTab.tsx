@@ -13,7 +13,7 @@ const STATUS: Record<string, { label: string; color: string }> = {
   UNPAID: { label: "غير مسددة", color: "bg-red-100 text-destructive" },
   PARTIAL: { label: "مسدد جزئياً", color: "bg-yellow-100 text-warning" },
   PAID: { label: "مسددة", color: "bg-green-100 text-success" },
-  REFUNDED: { label: "ملغاة", color: "bg-gray-100 text-foreground" },
+  REFUNDED: { label: "ملغاة", color: "bg-muted text-foreground" },
 };
 
 const fmtMoney = (n?: number) => (n != null ? `${Number(n).toFixed(2)} ج` : "0.00 ج");
@@ -70,7 +70,7 @@ export default function LabInvoicesTab() {
                 return (
                   <tr key={i.id} className="border-b dark:border-border last:border-0">
                     <td className="py-3 px-4" dir="ltr">{i.invoiceNumber}</td>
-                    <td className="py-3 px-4 font-medium">{i.patient ? `${i.patient.firstName} ${i.patient.lastName || ""}` : "—"}</td>
+                    <td className="py-3 px-4 font-medium">{i.patient ? `${i.patient.firstName} ${i.patient.lastName || ""}` : "…"}</td>
                     <td className="py-3 px-4">{fmtMoney(net(i))}</td>
                     <td className="py-3 px-4">{fmtMoney(i.amountPaid)}</td>
                     <td className="py-3 px-4">{fmtMoney(remaining(i))}</td>

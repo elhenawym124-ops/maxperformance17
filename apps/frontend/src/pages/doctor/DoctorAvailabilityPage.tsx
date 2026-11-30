@@ -202,7 +202,7 @@ const DoctorAvailabilityPage: React.FC = () => {
         <div className="rounded-2xl border border-border/70 bg-card p-4 shadow-xs">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-muted-foreground">إجمالي ساعات الاستشارة</span>
-            <Clock className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+            <Clock className="h-4 w-4 text-success dark:text-emerald-400" />
           </div>
           <div className="mt-2 font-mono text-2xl font-bold tabular-nums text-foreground">
             {totalWeeklyHours.toFixed(1)} ساعة / أسبوع
@@ -212,7 +212,7 @@ const DoctorAvailabilityPage: React.FC = () => {
         <div className="rounded-2xl border border-border/70 bg-card p-4 shadow-xs">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-muted-foreground">حالة الحجز الرقمي</span>
-            <Stethoscope className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+            <Stethoscope className="h-4 w-4 text-info dark:text-info" />
           </div>
           <div className="mt-2 flex items-center gap-2 text-xs font-semibold text-foreground">
             <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
@@ -226,12 +226,12 @@ const DoctorAvailabilityPage: React.FC = () => {
         <div
           className={`flex items-center gap-2.5 rounded-xl border p-3.5 text-xs ${
             message.type === "success"
-              ? "border-emerald-500/20 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
+              ? "border-emerald-500/20 bg-emerald-500/10 text-success dark:text-emerald-400"
               : "border-destructive/20 bg-destructive/10 text-destructive"
           }`}
         >
           {message.type === "success" ? (
-            <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-success dark:text-emerald-400" />
           ) : (
             <AlertCircle className="h-4 w-4 shrink-0 text-destructive" />
           )}
@@ -292,7 +292,7 @@ const DoctorAvailabilityPage: React.FC = () => {
                   />
                 </div>
 
-                <span className="font-mono text-muted-foreground">—</span>
+                <span className="font-mono text-muted-foreground">-</span>
 
                 <div className="flex items-center gap-2">
                   <span className="text-xs text-muted-foreground">إلى:</span>

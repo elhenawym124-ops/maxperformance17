@@ -79,7 +79,7 @@ export const MyTrainingHeaderAndStats: React.FC<
                 className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap ${
                   statusFilter === status
                     ? "bg-white text-primary shadow-sm"
-                    : "text-gray-500 hover:text-primary"
+                    : "text-muted-foreground hover:text-primary"
                 }`}
               >
                 {status === "ALL"
@@ -93,7 +93,7 @@ export const MyTrainingHeaderAndStats: React.FC<
             variant="ghost"
             size="icon"
             onClick={onRefresh}
-            className="text-purple-600 hover:bg-primary rounded-xl shrink-0"
+            className="text-primary hover:bg-primary rounded-xl shrink-0"
             disabled={loading}
             aria-label="تحديث البيانات"
           >

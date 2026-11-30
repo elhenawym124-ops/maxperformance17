@@ -8,19 +8,19 @@ export function ReportsKpiCards({ kpi }: { kpi: ReportsKpi | null }) {
   const kpiCards = [
     {
       label: t("dentalLab.dashboard.collected"),
-      value: kpi ? fmtMoney(kpi.revenue) : "—",
+      value: kpi ? fmtMoney(kpi.revenue) : "…",
     },
     {
       label: t("dentalLab.dashboard.outstanding"),
-      value: kpi ? fmtMoney(kpi.outstanding) : "—",
+      value: kpi ? fmtMoney(kpi.outstanding) : "…",
     },
     {
       label: t("dentalLab.dashboard.todayReceived"),
-      value: String(kpi?.todayReceived ?? "—"),
+      value: String(kpi?.todayReceived ?? "…"),
     },
     {
       label: t("dentalLab.dashboard.overdueCount"),
-      value: String(kpi?.overdueCount ?? "—"),
+      value: String(kpi?.overdueCount ?? "…"),
     },
   ];
 

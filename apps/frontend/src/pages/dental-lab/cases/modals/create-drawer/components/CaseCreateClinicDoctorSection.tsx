@@ -42,7 +42,7 @@ export const CaseCreateClinicDoctorSection: React.FC<
             }
           }}
         >
-          <option value="">— اختر العيادة / الحساب —</option>
+          <option value="">- اختر العيادة / الحساب -</option>
           {doctors
             .filter((d) => d.isActive)
             .map((d) => (

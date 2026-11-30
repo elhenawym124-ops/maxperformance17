@@ -20,7 +20,7 @@ type OnboardingStep = {
 };
 
 // ponytail: deterministic onboarding checklist from existing dashboard signals.
-// No backend call — reuses counts/company/activeApps already in the payload.
+// No backend call - reuses counts/company/activeApps already in the payload.
 // Upgrade path: backend returns a dedicated `onboarding` block with per-step state.
 
 export function OnboardingChecklist({

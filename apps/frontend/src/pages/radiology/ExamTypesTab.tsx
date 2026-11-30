@@ -251,8 +251,8 @@ export default function ExamTypesTab() {
                       {et.name}
                       {et.isAddition ? <span className="me-2 text-[10px] px-2 py-0.5 rounded-full bg-warning text-warning dark:bg-warning/40 dark:text-warning">{t("radiology.examTypes.additionBadge")}</span> : null}
                     </td>
-                    <td className="py-3 px-4">{et.examCategory?.name || et.category || "—"}</td>
-                    <td className="py-3 px-4">{et.abbreviation || "—"}</td>
+                    <td className="py-3 px-4">{et.examCategory?.name || et.category || "…"}</td>
+                    <td className="py-3 px-4">{et.abbreviation || "…"}</td>
                     <td className="py-3 px-4 whitespace-nowrap">{et.price ?? 0} {t("radiology.currency")}</td>
                     <td className="py-3 px-4">
                       {et.isActive ? (

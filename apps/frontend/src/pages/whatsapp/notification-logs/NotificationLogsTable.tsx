@@ -64,7 +64,7 @@ export const NotificationLogsTable: React.FC<NotificationLogsTableProps> = ({
                 </TableCell>
                 <TableCell>
                   <div className="space-y-0.5">
-                    <p className="text-xs text-foreground font-medium">{log.sessionName || '—'}</p>
+                    <p className="text-xs text-foreground font-medium">{log.sessionName || '…'}</p>
                     {log.sessionPhone && (
                       <p className="text-[11px] font-mono tabular-nums text-muted-foreground" dir="ltr">
                         {log.sessionPhone}
@@ -80,7 +80,7 @@ export const NotificationLogsTable: React.FC<NotificationLogsTableProps> = ({
                       MESSAGE_TYPE_STYLES[log.messageType] || MESSAGE_TYPE_STYLES.TEXT
                     )}
                   >
-                    {MESSAGE_TYPE_LABELS[log.messageType] || log.messageType || '—'}
+                    {MESSAGE_TYPE_LABELS[log.messageType] || log.messageType || '…'}
                   </Badge>
                 </TableCell>
                 <TableCell>
@@ -140,7 +140,7 @@ export const NotificationLogsTable: React.FC<NotificationLogsTableProps> = ({
                       </span>
                     </div>
                   ) : (
-                    <span className="text-xs text-muted-foreground/60">—</span>
+                    <span className="text-xs text-muted-foreground/60">-</span>
                   )}
                 </TableCell>
                 <TableCell className="whitespace-nowrap text-xs font-mono tabular-nums text-muted-foreground">

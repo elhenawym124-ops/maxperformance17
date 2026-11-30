@@ -106,22 +106,22 @@ export const AdminMetaPanel: React.FC<AdminMetaPanelProps> = ({
                     <Flag
                       className={`w-4 h-4 ${
                         ticket.priority === "critical"
-                          ? "text-red-500 fill-destructive"
+                          ? "text-destructive fill-destructive"
                           : ticket.priority === "high"
                             ? "text-orange-500"
                             : ticket.priority === "low"
-                              ? "text-emerald-500"
-                              : "text-blue-500"
+                              ? "text-success"
+                              : "text-info"
                       }`}
                     />
                     {ticket.priority === "critical" ? (
-                      <span className="text-red-600 dark:text-destructive">حرجة</span>
+                      <span className="text-destructive dark:text-destructive">حرجة</span>
                     ) : ticket.priority === "high" ? (
                       <span className="text-orange-600 dark:text-warning">عالية</span>
                     ) : ticket.priority === "low" ? (
-                      <span className="text-emerald-600 dark:text-success">منخفضة</span>
+                      <span className="text-success dark:text-success">منخفضة</span>
                     ) : (
-                      <span className="text-blue-600 dark:text-blue-400">متوسطة</span>
+                      <span className="text-info dark:text-info">متوسطة</span>
                     )}
                   </span>
                 </button>
@@ -136,7 +136,7 @@ export const AdminMetaPanel: React.FC<AdminMetaPanelProps> = ({
                   <button
                     type="button"
                     onClick={() => onUpdatePriority("medium")}
-                    className="w-full text-right px-4 py-3 hover:bg-blue-50 dark:hover:bg-blue-950/30 text-blue-700 dark:text-blue-400 text-base flex items-center gap-2 border-b border-border dark:border-border font-medium"
+                    className="w-full text-right px-4 py-3 hover:bg-blue-50 dark:hover:bg-blue-950/30 text-info dark:text-info text-base flex items-center gap-2 border-b border-border dark:border-border font-medium"
                   >
                     متوسطة
                   </button>

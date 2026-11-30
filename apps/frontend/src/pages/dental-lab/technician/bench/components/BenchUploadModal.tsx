@@ -58,7 +58,7 @@ export const BenchUploadModal: React.FC<BenchUploadModalProps> = ({
               id="bench-upload-file-input"
               type="file"
               onChange={(e) => onFileChange(e.target.files?.[0] || null)}
-              className="w-full text-xs text-muted-foreground file:me-2 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
+              className="w-full text-xs text-muted-foreground file:me-2 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-info hover:file:bg-blue-100"
               required
             />
           </div>

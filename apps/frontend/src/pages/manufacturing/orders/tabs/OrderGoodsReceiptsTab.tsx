@@ -116,8 +116,8 @@ export const OrderGoodsReceiptsTab: React.FC<OrderGoodsReceiptsTabProps> = ({ or
                           ) : (
                             items.map((it) => (
                               <tr key={it.id} className="hover:bg-muted/20 transition">
-                                <td className="p-2 font-mono font-bold text-foreground">{it.size || '—'}</td>
-                                <td className="p-2 text-foreground">{it.color || '—'}</td>
+                                <td className="p-2 font-mono font-bold text-foreground">{it.size || '…'}</td>
+                                <td className="p-2 text-foreground">{it.color || '…'}</td>
                                 <td className="p-2 text-center font-mono font-bold text-success tabular-nums">{it.goodQuantity}</td>
                                 <td className="p-2 text-center font-mono font-bold text-warning tabular-nums">{it.scrapQuantity}</td>
                                 <td className="p-2 font-mono text-muted-foreground tabular-nums">{Number(it.unitCost).toFixed(2)} ج.م</td>

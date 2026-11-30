@@ -70,7 +70,7 @@ const emptyData: ReturnReasonsAnalyticsData = {
 const getStatusMeta = (status: string) =>
   STATUS_META[status] || {
     label: status,
-    color: "#94A3B8",
+    color: "var(--color-muted-foreground)",
     pill: "border-border/70 text-muted-foreground bg-muted",
   };
 
@@ -254,7 +254,7 @@ const ReturnReasonsAnalytics: React.FC = () => {
                     }}
                     formatter={(val: any) => [Number(val).toLocaleString(), "حالة"]}
                   />
-                  <Bar dataKey="count" fill="#F43F5E" radius={[0, 4, 4, 0]} />
+                  <Bar dataKey="count" fill="var(--color-destructive)" radius={[0, 4, 4, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>

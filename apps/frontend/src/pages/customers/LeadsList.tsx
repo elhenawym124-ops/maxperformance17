@@ -238,7 +238,7 @@ const LeadsList: React.FC = () => {
         )}
       </div>
 
-      {/* Search & Filter Bar — سطح واحد بدون بوكس غلاف (المعلم القياسي) */}
+      {/* Search & Filter Bar - سطح واحد بدون بوكس غلاف (المعلم القياسي) */}
       <div className="flex flex-col sm:flex-row gap-3">
         <form onSubmit={handleSearch} className="flex-1">
           <div className="relative">

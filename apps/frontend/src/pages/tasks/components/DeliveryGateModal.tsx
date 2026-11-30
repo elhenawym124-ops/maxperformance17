@@ -230,7 +230,7 @@ export const DeliveryGateModal: React.FC<DeliveryGateModalProps> = ({
             <div className="flex items-start gap-2">
               <ExclamationTriangleIcon className="size-4 shrink-0 mt-0.5 text-destructive dark:text-destructive" />
               <div>
-                <strong className="block font-semibold">رفض السيرفر (HTTP 422 — أدلة تسليم ناقصة):</strong>
+                <strong className="block font-semibold">رفض السيرفر (HTTP 422 - أدلة تسليم ناقصة):</strong>
                 <p className="mt-0.5">{serverError}</p>
                 {serverMissingFields.length > 0 && (
                   <p className="mt-1 font-semibold text-destructive dark:text-destructive">

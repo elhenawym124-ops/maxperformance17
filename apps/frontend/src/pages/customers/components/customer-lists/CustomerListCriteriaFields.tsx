@@ -260,7 +260,7 @@ const ProductCriteriaPicker: React.FC<ProductCriteriaPickerProps> = ({
 
       {showGuestWarning && (
         <p className="text-xs text-muted-foreground">
-          أوردرات الضيوف (Guest Orders) مش داخلة في الشرط ده — مفيش ربط productId فيها.
+          أوردرات الضيوف (Guest Orders) مش داخلة في الشرط ده - مفيش ربط productId فيها.
         </p>
       )}
     </div>
@@ -542,7 +542,7 @@ export const CustomerListCriteriaFields: React.FC<CustomerListCriteriaFieldsProp
                   <Sparkles className="size-4 text-[color:var(--color-primary)]" />
                 )}
                 <span className="text-sm font-medium text-foreground">
-                  {preset ? preset.label : "قالب جاهز"} —{" "}
+                  {preset ? preset.label : "قالب جاهز"} -{" "}
                   {preset ? preset.hint : "سيتم تطبيق المعايير الذكية تلقائياً"}
                 </span>
               </>

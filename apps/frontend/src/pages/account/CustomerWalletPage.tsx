@@ -154,7 +154,7 @@ export default function CustomerWalletPage() {
         <div className="rounded-xl border border-border/70 bg-card p-4 shadow-sm">
           <div className="flex items-center justify-between text-xs text-muted-foreground">
             <span>إجمالي الأرباح والمكافآت</span>
-            <div className="flex h-7 w-7 items-center justify-center rounded-lg border border-amber-500/20 bg-amber-500/10 text-amber-500">
+            <div className="flex h-7 w-7 items-center justify-center rounded-lg border border-amber-500/20 bg-amber-500/10 text-warning">
               <Gift className="h-3.5 w-3.5" />
             </div>
           </div>
@@ -166,7 +166,7 @@ export default function CustomerWalletPage() {
         <div className="rounded-xl border border-border/70 bg-card p-4 shadow-sm">
           <div className="flex items-center justify-between text-xs text-muted-foreground">
             <span>الرصيد المستخدم في الشراء</span>
-            <div className="flex h-7 w-7 items-center justify-center rounded-lg border border-blue-500/20 bg-blue-500/10 text-blue-500">
+            <div className="flex h-7 w-7 items-center justify-center rounded-lg border border-blue-500/20 bg-blue-500/10 text-info">
               <CreditCard className="h-3.5 w-3.5" />
             </div>
           </div>
@@ -207,8 +207,8 @@ export default function CustomerWalletPage() {
                     <div
                       className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border ${
                         isPositive
-                          ? "border-emerald-500/20 bg-emerald-500/10 text-emerald-500"
-                          : "border-rose-500/20 bg-rose-500/10 text-rose-500"
+                          ? "border-emerald-500/20 bg-emerald-500/10 text-success"
+                          : "border-rose-500/20 bg-rose-500/10 text-destructive"
                       }`}
                     >
                       <Icon className="h-4 w-4" />
@@ -240,7 +240,7 @@ export default function CustomerWalletPage() {
                   <div className="text-left sm:text-right">
                     <div
                       className={`font-mono text-sm font-bold tabular-nums ${
-                        isPositive ? "text-emerald-500" : "text-rose-500"
+                        isPositive ? "text-success" : "text-destructive"
                       }`}
                       dir="ltr"
                     >

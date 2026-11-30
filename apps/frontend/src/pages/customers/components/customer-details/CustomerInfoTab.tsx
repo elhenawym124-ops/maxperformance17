@@ -265,7 +265,7 @@ export const CustomerInfoTab: React.FC<CustomerInfoTabProps> = ({
         </div>
       </div>
 
-      {/* Section: Customer Interests & Work Inquiries — سطح واحد بفواصل (بدون بوكس داخل بوكس) */}
+      {/* Section: Customer Interests & Work Inquiries - سطح واحد بفواصل (بدون بوكس داخل بوكس) */}
       <div className="md:col-span-2 space-y-4">
         <div className="flex items-center justify-between border-b border-border dark:border-border pb-2">
           <h3 className="text-sm sm:text-base font-semibold text-foreground dark:text-white flex items-center gap-2">
@@ -315,7 +315,7 @@ export const CustomerInfoTab: React.FC<CustomerInfoTabProps> = ({
         )}
       </div>
 
-      {/* Section: Pipeline & Follow-Up Quick Summary — سطح واحد بفواصل */}
+      {/* Section: Pipeline & Follow-Up Quick Summary - سطح واحد بفواصل */}
       <div className="md:col-span-2 space-y-3">
         <div className="flex items-center justify-between border-b border-border dark:border-border pb-2">
           <h3 className="text-sm sm:text-base font-semibold text-foreground dark:text-white">

@@ -154,8 +154,8 @@ export const UsersInvitationsTable: React.FC<UsersInvitationsTableProps> = ({
                       className={cn(
                         "rounded-full border text-[11px]",
                         expired
-                          ? "border-rose-200 bg-rose-500/10 text-rose-700"
-                          : "border-amber-200 bg-amber-500/10 text-amber-700",
+                          ? "border-rose-200 bg-rose-500/10 text-destructive"
+                          : "border-amber-200 bg-amber-500/10 text-warning",
                       )}
                     >
                       {expired ? "منتهية" : "معلقة"}

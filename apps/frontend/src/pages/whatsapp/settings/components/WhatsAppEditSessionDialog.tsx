@@ -231,7 +231,7 @@ export const WhatsAppEditSessionDialog: React.FC<
             {editingSession.provider !== "META_CLOUD" && (
               <div className="space-y-3 rounded-xl border border-warning/30 bg-warning/5 p-4">
                 <SettingsToggle
-                  label="درع المكالمات (Call Shield) — رفض المكالمات الواردة تلقائياً"
+                  label="درع المكالمات (Call Shield) - رفض المكالمات الواردة تلقائياً"
                   checked={editingSession.callShieldEnabled ?? false}
                   onCheckedChange={(checked) =>
                     setEditingSession((previous) =>

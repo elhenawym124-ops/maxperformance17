@@ -50,7 +50,7 @@ export const TikTokShopTables: React.FC<TikTokShopTablesProps> = ({
                       </span>
                     </td>
                     <td className="px-4 py-2.5 text-foreground">
-                      {order.buyerName || order.buyerUsername || "—"}
+                      {order.buyerName || order.buyerUsername || "…"}
                     </td>
                     <td className="px-4 py-2.5 font-mono tabular-nums font-semibold text-foreground">
                       {formatAmount(order.totalAmount)}
@@ -92,7 +92,7 @@ export const TikTokShopTables: React.FC<TikTokShopTablesProps> = ({
                     <td className="px-4 py-2.5 font-mono text-muted-foreground">{product.productId}</td>
                     <td className="px-4 py-2.5 text-foreground font-medium">{product.title}</td>
                     <td className="px-4 py-2.5">
-                      <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">
+                      <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium bg-emerald-500/10 text-success border border-emerald-500/20">
                         {product.status}
                       </span>
                     </td>

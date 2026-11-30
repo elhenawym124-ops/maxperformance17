@@ -78,7 +78,7 @@ export function shareInvoiceWhatsApp(inv: DentalInvoice) {
       inv.paid
     )} ج.م*\nالمتبقي المستحق: *${fmtMoney(inv.remaining)} ج.م*\n------------------\nشكراً لتعاملكم معنا.`;
   } else {
-    const patient = inv.patientName || inv.case?.patientName || "—";
+    const patient = inv.patientName || inv.case?.patientName || "…";
     const caseNum = inv.case?.caseNumber ? ` (حالة: ${inv.case.caseNumber})` : "";
     const workType = inv.case?.workTypeName ? `\nنوع الشغل: ${inv.case.workTypeName}` : "";
     const teeth = inv.case?.teeth ? `\nالأسنان: ${inv.case.teeth}` : "";

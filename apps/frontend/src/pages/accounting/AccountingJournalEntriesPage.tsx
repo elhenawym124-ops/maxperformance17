@@ -248,14 +248,14 @@ export const AccountingJournalEntriesPage: React.FC = () => {
                         <tbody className="divide-y divide-border/40">
                           {entry.lines.map((l, i) => (
                             <tr key={i}>
-                              <td className="py-2 font-mono font-semibold text-foreground">{l.account?.code || '—'}</td>
-                              <td className="py-2 font-medium text-foreground">{l.account?.name || '—'}</td>
-                              <td className="py-2 text-muted-foreground">{l.narration || '—'}</td>
+                              <td className="py-2 font-mono font-semibold text-foreground">{l.account?.code || '…'}</td>
+                              <td className="py-2 font-medium text-foreground">{l.account?.name || '…'}</td>
+                              <td className="py-2 text-muted-foreground">{l.narration || '…'}</td>
                               <td className="py-2 text-left font-mono tabular-nums text-success">
-                                {Number(l.debit) > 0 ? formatEGP(Number(l.debit)) : '—'}
+                                {Number(l.debit) > 0 ? formatEGP(Number(l.debit)) : '…'}
                               </td>
                               <td className="py-2 text-left font-mono tabular-nums text-destructive">
-                                {Number(l.credit) > 0 ? formatEGP(Number(l.credit)) : '—'}
+                                {Number(l.credit) > 0 ? formatEGP(Number(l.credit)) : '…'}
                               </td>
                             </tr>
                           ))}

@@ -143,9 +143,9 @@ const ArticlesList: React.FC = () => {
           <CardContent className="p-4">
             <div className="flex items-center justify-between text-xs text-muted-foreground mb-2">
               <span>المقالات المنشورة</span>
-              <CheckCircle2 className="h-4 w-4 text-emerald-500" />
+              <CheckCircle2 className="h-4 w-4 text-success" />
             </div>
-            <div className="text-2xl font-bold font-mono tabular-nums text-emerald-600 dark:text-emerald-400">
+            <div className="text-2xl font-bold font-mono tabular-nums text-success dark:text-emerald-400">
               {publishedCount.toLocaleString()}
             </div>
             <div className="mt-1.5 text-[11px] text-muted-foreground">متاحة ومفهرسة للمتسوقين</div>
@@ -156,9 +156,9 @@ const ArticlesList: React.FC = () => {
           <CardContent className="p-4">
             <div className="flex items-center justify-between text-xs text-muted-foreground mb-2">
               <span>المسودات قيد الإعداد</span>
-              <Clock className="h-4 w-4 text-amber-500" />
+              <Clock className="h-4 w-4 text-warning" />
             </div>
-            <div className="text-2xl font-bold font-mono tabular-nums text-amber-600 dark:text-amber-400">
+            <div className="text-2xl font-bold font-mono tabular-nums text-warning dark:text-amber-400">
               {draftCount.toLocaleString()}
             </div>
             <div className="mt-1.5 text-[11px] text-muted-foreground">بانتظار المراجعة والنشر</div>
@@ -169,9 +169,9 @@ const ArticlesList: React.FC = () => {
           <CardContent className="p-4">
             <div className="flex items-center justify-between text-xs text-muted-foreground mb-2">
               <span>إجمالي القراءات والمشاهدات</span>
-              <TrendingUp className="h-4 w-4 text-blue-500" />
+              <TrendingUp className="h-4 w-4 text-info" />
             </div>
-            <div className="text-2xl font-bold font-mono tabular-nums text-blue-600 dark:text-blue-400">
+            <div className="text-2xl font-bold font-mono tabular-nums text-info dark:text-info">
               {totalViews.toLocaleString()}
             </div>
             <div className="mt-1.5 text-[11px] text-muted-foreground">قراءات تراكمية للمقالات</div>
@@ -276,8 +276,8 @@ const ArticlesList: React.FC = () => {
                         variant="outline"
                         className={`text-[10px] font-semibold px-2 py-0.5 border ${
                           a.isPublished
-                            ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20"
-                            : "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20"
+                            ? "bg-emerald-500/10 text-success dark:text-emerald-400 border-emerald-500/20"
+                            : "bg-amber-500/10 text-warning dark:text-amber-400 border-amber-500/20"
                         }`}
                       >
                         {a.isPublished ? "منشور" : "مسودة"}

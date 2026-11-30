@@ -199,23 +199,23 @@ const GoogleSheetsIntegration: React.FC = () => {
 
   return (
     <div className="w-full space-y-6">
-      <div className="w-full bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-6">
+      <div className="w-full bg-white dark:bg-gray-800 rounded-xl border border-border/70 dark:border-gray-700 p-6">
         <div className="flex items-center gap-3 mb-4">
           <div className="p-2 bg-emerald-50 dark:bg-emerald-900/30 rounded-lg">
-            <TableCellsIcon className="w-6 h-6 text-emerald-600 dark:text-emerald-400" />
+            <TableCellsIcon className="w-6 h-6 text-success dark:text-emerald-400" />
           </div>
           <div>
-            <h2 className="text-xl font-bold text-gray-900 dark:text-white">
+            <h2 className="text-xl font-bold text-foreground dark:text-white">
               {t('platform.k_106')}
             </h2>
-            <p className="text-sm text-gray-500 dark:text-gray-400">
+            <p className="text-sm text-muted-foreground dark:text-muted-foreground">
               {t('platform.k_107')}
             </p>
           </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 mb-4">
-          <span className="text-sm text-gray-600 dark:text-gray-300">
+          <span className="text-sm text-muted-foreground dark:text-gray-300">
             {t('platform.k_108')}
           </span>
           <button
@@ -223,7 +223,7 @@ const GoogleSheetsIntegration: React.FC = () => {
             className={`px-3 py-1.5 rounded-full text-sm border transition-colors ${
               importType === "products"
                 ? "bg-emerald-600 text-white border-emerald-600"
-                : "border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800"
+                : "border-border/70 dark:border-gray-700 text-muted-foreground dark:text-gray-300 hover:bg-muted/30 dark:hover:bg-gray-800"
             }`}
           >
             {t('platform.k_109')}
@@ -233,7 +233,7 @@ const GoogleSheetsIntegration: React.FC = () => {
             className={`px-3 py-1.5 rounded-full text-sm border transition-colors ${
               importType === "orders"
                 ? "bg-blue-600 text-white border-blue-600"
-                : "border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800"
+                : "border-border/70 dark:border-gray-700 text-muted-foreground dark:text-gray-300 hover:bg-muted/30 dark:hover:bg-gray-800"
             }`}
           >
             {t('platform.k_110')}
@@ -242,7 +242,7 @@ const GoogleSheetsIntegration: React.FC = () => {
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
           <div className="lg:col-span-2">
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+            <label className="block text-sm font-medium text-foreground dark:text-gray-300 mb-2">
               {t('platform.k_111')}
             </label>
             <input
@@ -250,7 +250,7 @@ const GoogleSheetsIntegration: React.FC = () => {
               value={sheetUrl}
               onChange={(e) => setSheetUrl(e.target.value)}
               placeholder="https://docs.google.com/spreadsheets/d/..."
-              className="w-full px-4 py-3 border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900 text-gray-900 dark:text-white focus:ring-2 focus:ring-emerald-500"
+              className="w-full px-4 py-3 border border-border/70 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900 text-foreground dark:text-white focus:ring-2 focus:ring-emerald-500"
               dir="ltr"
             />
           </div>
@@ -282,27 +282,27 @@ const GoogleSheetsIntegration: React.FC = () => {
           </div>
         </div>
 
-        <div className="mt-4 p-4 bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-100 dark:border-emerald-800 rounded-lg text-sm text-emerald-700 dark:text-emerald-300">
+        <div className="mt-4 p-4 bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-100 dark:border-emerald-800 rounded-lg text-sm text-success dark:text-emerald-300">
           {t('platform.k_114')} {requirementsText}
         </div>
 
         {totalRows !== null && (
-          <div className="mt-4 text-xs text-gray-500 dark:text-gray-400">
+          <div className="mt-4 text-xs text-muted-foreground dark:text-muted-foreground">
             {t('platform.k_115')} {totalRows}
           </div>
         )}
 
         {previewRows.length > 0 && (
           <div className="mt-6">
-            <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-200 mb-2">
+            <h3 className="text-sm font-semibold text-foreground dark:text-gray-200 mb-2">
               {t('platform.k_116')}
             </h3>
-            <div className="overflow-x-auto border border-gray-200 dark:border-gray-700 rounded-lg">
+            <div className="overflow-x-auto border border-border/70 dark:border-gray-700 rounded-lg">
               <table className="min-w-full text-sm text-right">
-                <thead className="bg-gray-50 dark:bg-gray-900/50">
+                <thead className="bg-muted/30 dark:bg-gray-900/50">
                   <tr>
                     {columns.map((col) => (
-                      <th key={col} className="px-4 py-2 font-medium text-gray-600 dark:text-gray-300">
+                      <th key={col} className="px-4 py-2 font-medium text-muted-foreground dark:text-gray-300">
                         {col}
                       </th>
                     ))}
@@ -310,9 +310,9 @@ const GoogleSheetsIntegration: React.FC = () => {
                 </thead>
                 <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
                   {previewRows.slice(0, 5).map((row, idx) => (
-                    <tr key={idx} className="hover:bg-gray-50 dark:hover:bg-gray-800">
+                    <tr key={idx} className="hover:bg-muted/30 dark:hover:bg-gray-800">
                       {columns.map((col) => (
-                        <td key={col} className="px-4 py-2 text-gray-700 dark:text-gray-200">
+                        <td key={col} className="px-4 py-2 text-foreground dark:text-gray-200">
                           {String(row[col] ?? "-")}
                         </td>
                       ))}
@@ -326,21 +326,21 @@ const GoogleSheetsIntegration: React.FC = () => {
 
         {importResult && (
           <div className="mt-6 p-4 rounded-lg border border-green-100 dark:border-green-800 bg-green-50 dark:bg-green-900/20">
-            <div className="flex items-center gap-2 text-green-700 dark:text-green-300">
+            <div className="flex items-center gap-2 text-success dark:text-green-300">
               <CheckCircleIcon className="w-5 h-5" />
               <span className="font-medium">{t('platform.k_75')}</span>
             </div>
-            <div className="mt-2 text-sm text-gray-700 dark:text-gray-200">
+            <div className="mt-2 text-sm text-foreground dark:text-gray-200">
               {t('platform.k_117')} {importResult.imported} {importUnitLabel}{t('platform.k_76')}{importResult.skipped}{t('platform.k_77')}{importResult.failed}.
             </div>
           </div>
         )}
 
-        <div className="mt-6 p-4 border border-gray-200 dark:border-gray-700 rounded-lg">
+        <div className="mt-6 p-4 border border-border/70 dark:border-gray-700 rounded-lg">
           <div className="flex items-center justify-between gap-3 flex-wrap">
             <div>
-              <h3 className="font-semibold text-gray-800 dark:text-gray-200">{t('platform.k_78')}</h3>
-              <p className="text-xs text-gray-500 dark:text-gray-400">
+              <h3 className="font-semibold text-foreground dark:text-gray-200">{t('platform.k_78')}</h3>
+              <p className="text-xs text-muted-foreground dark:text-muted-foreground">
                 {t('platform.k_118')}
               </p>
             </div>
@@ -355,7 +355,7 @@ const GoogleSheetsIntegration: React.FC = () => {
 
           <div className="mt-4 grid grid-cols-1 lg:grid-cols-3 gap-4">
             <div className="lg:col-span-2">
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              <label className="block text-sm font-medium text-foreground dark:text-gray-300 mb-2">
                 {t('platform.k_119')}
               </label>
               <input
@@ -363,7 +363,7 @@ const GoogleSheetsIntegration: React.FC = () => {
                 value={webhookUrl}
                 onChange={(e) => setWebhookUrl(e.target.value)}
                 placeholder="https://script.google.com/macros/s/..."
-                className="w-full px-4 py-3 border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500"
+                className="w-full px-4 py-3 border border-border/70 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900 text-foreground dark:text-white focus:ring-2 focus:ring-blue-500"
                 dir="ltr"
               />
             </div>
@@ -373,42 +373,42 @@ const GoogleSheetsIntegration: React.FC = () => {
                 type="checkbox"
                 checked={webhookEnabled}
                 onChange={(e) => setWebhookEnabled(e.target.checked)}
-                className="h-4 w-4 text-blue-600 border-gray-300 rounded"
+                className="h-4 w-4 text-info border-border rounded"
               />
               <label
                 htmlFor="googleSheetsWebhookEnabled"
-                className="text-sm text-gray-700 dark:text-gray-300"
+                className="text-sm text-foreground dark:text-gray-300"
               >
                 {t('platform.k_120')}
               </label>
             </div>
           </div>
 
-          <div className="mt-3 text-xs text-gray-500 dark:text-gray-400">
+          <div className="mt-3 text-xs text-muted-foreground dark:text-muted-foreground">
             سيتم إرسال بيانات الطلب بصيغة JSON وتشمل الحقول الأساسية وعناصر الطلب داخل `itemsText`.
           </div>
         </div>
       </div>
 
-      <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-6">
+      <div className="bg-white dark:bg-gray-800 rounded-xl border border-border/70 dark:border-gray-700 p-6">
         <div className="flex items-center gap-3 mb-4">
           <div className="p-2 bg-blue-50 dark:bg-blue-900/30 rounded-lg">
-            <ArrowUpTrayIcon className="w-6 h-6 text-blue-600 dark:text-blue-400" />
+            <ArrowUpTrayIcon className="w-6 h-6 text-info dark:text-info" />
           </div>
           <div>
-            <h2 className="text-xl font-bold text-gray-900 dark:text-white">
+            <h2 className="text-xl font-bold text-foreground dark:text-white">
               {t('platform.k_121')}
             </h2>
-            <p className="text-sm text-gray-500 dark:text-gray-400">
+            <p className="text-sm text-muted-foreground dark:text-muted-foreground">
               {t('platform.k_122')}
             </p>
           </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="p-4 border border-gray-200 dark:border-gray-700 rounded-lg">
-            <h3 className="font-semibold text-gray-800 dark:text-gray-200 mb-2">{t('platform.k_81')}</h3>
-            <p className="text-xs text-gray-500 dark:text-gray-400 mb-3">
+          <div className="p-4 border border-border/70 dark:border-gray-700 rounded-lg">
+            <h3 className="font-semibold text-foreground dark:text-gray-200 mb-2">{t('platform.k_81')}</h3>
+            <p className="text-xs text-muted-foreground dark:text-muted-foreground mb-3">
               {t('platform.k_123')}
             </p>
             <div className="flex flex-col gap-2">
@@ -423,7 +423,7 @@ const GoogleSheetsIntegration: React.FC = () => {
               <button
                 onClick={() => downloadFile("/api/v1/google-sheets/template/products", "products-template.csv")}
                 disabled={exporting}
-                className="w-full flex items-center justify-center gap-2 px-4 py-2 border border-emerald-200 text-emerald-700 dark:text-emerald-300 rounded-lg hover:bg-emerald-50 dark:hover:bg-emerald-900/30"
+                className="w-full flex items-center justify-center gap-2 px-4 py-2 border border-emerald-200 text-success dark:text-emerald-300 rounded-lg hover:bg-emerald-50 dark:hover:bg-emerald-900/30"
               >
                 <TableCellsIcon className="w-4 h-4" />
                 {t('platform.k_125')}
@@ -431,9 +431,9 @@ const GoogleSheetsIntegration: React.FC = () => {
             </div>
           </div>
 
-          <div className="p-4 border border-gray-200 dark:border-gray-700 rounded-lg">
-            <h3 className="font-semibold text-gray-800 dark:text-gray-200 mb-2">{t('platform.k_82')}</h3>
-            <p className="text-xs text-gray-500 dark:text-gray-400 mb-3">
+          <div className="p-4 border border-border/70 dark:border-gray-700 rounded-lg">
+            <h3 className="font-semibold text-foreground dark:text-gray-200 mb-2">{t('platform.k_82')}</h3>
+            <p className="text-xs text-muted-foreground dark:text-muted-foreground mb-3">
               {t('platform.k_126')}
             </p>
             <div className="flex flex-col gap-2">
@@ -448,7 +448,7 @@ const GoogleSheetsIntegration: React.FC = () => {
               <button
                 onClick={() => downloadFile("/api/v1/google-sheets/template/orders", "orders-template.csv")}
                 disabled={exporting}
-                className="w-full flex items-center justify-center gap-2 px-4 py-2 border border-blue-200 text-blue-700 dark:text-blue-300 rounded-lg hover:bg-blue-50 dark:hover:bg-blue-900/30"
+                className="w-full flex items-center justify-center gap-2 px-4 py-2 border border-blue-200 text-info dark:text-blue-300 rounded-lg hover:bg-blue-50 dark:hover:bg-blue-900/30"
               >
                 <TableCellsIcon className="w-4 h-4" />
                 {t('platform.k_125')}
@@ -456,7 +456,7 @@ const GoogleSheetsIntegration: React.FC = () => {
               <button
                 onClick={() => downloadFile("/api/v1/orders/export", "orders.xlsx")}
                 disabled={exporting}
-                className="w-full flex items-center justify-center gap-2 px-4 py-2 border border-blue-200 text-blue-700 dark:text-blue-300 rounded-lg hover:bg-blue-50 dark:hover:bg-blue-900/30"
+                className="w-full flex items-center justify-center gap-2 px-4 py-2 border border-blue-200 text-info dark:text-blue-300 rounded-lg hover:bg-blue-50 dark:hover:bg-blue-900/30"
               >
                 <ArrowDownTrayIcon className="w-4 h-4" />
                 {t('platform.k_127')}
@@ -466,13 +466,13 @@ const GoogleSheetsIntegration: React.FC = () => {
         </div>
 
         {exporting && (
-          <div className="mt-4 flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
+          <div className="mt-4 flex items-center gap-2 text-xs text-muted-foreground dark:text-muted-foreground">
             <ArrowPathIcon className="w-4 h-4 animate-spin" />
             {t('platform.k_128')}
           </div>
         )}
 
-        <div className="mt-4 flex items-center gap-2 text-xs text-amber-700 dark:text-amber-400">
+        <div className="mt-4 flex items-center gap-2 text-xs text-warning dark:text-amber-400">
           <ExclamationTriangleIcon className="w-4 h-4" />
           {t('platform.k_129')}
         </div>

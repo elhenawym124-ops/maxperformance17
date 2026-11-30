@@ -297,7 +297,7 @@ const CustomerListsManager: React.FC = () => {
                       {!list.isDefault && (
                         <button
                           onClick={() => handleDeleteList(list.id)}
-                          className="text-red-600 hover:text-destructive"
+                          className="text-destructive hover:text-destructive"
                         >
                           <TrashIcon className="h-4 w-4" />
                         </button>
@@ -377,7 +377,7 @@ const CustomerListsManager: React.FC = () => {
             <div className="bg-white shadow overflow-hidden sm:rounded-md">
               <div className="overflow-x-auto">
                 <table className="min-w-full divide-y divide-border">
-                  <thead className="bg-gray-50">
+                  <thead className="bg-muted/30">
                     <tr>
                       <th className="px-6 py-3 text-right text-xs font-medium text-muted-foreground uppercase tracking-wider">
                         العميل
@@ -404,7 +404,7 @@ const CustomerListsManager: React.FC = () => {
                   </thead>
                   <tbody className="bg-white divide-y divide-border">
                     {customers.map((customer) => (
-                      <tr key={customer.id} className="hover:bg-gray-50">
+                      <tr key={customer.id} className="hover:bg-muted/30">
                         <td className="px-6 py-4 whitespace-nowrap">
                           <div className="flex items-center">
                             <div className="h-8 w-8 bg-primary rounded-full flex items-center justify-center">
@@ -439,7 +439,7 @@ const CustomerListsManager: React.FC = () => {
                             className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
                               customer.status === "active"
                                 ? "text-green-800 bg-success"
-                                : "text-gray-800 bg-muted"
+                                : "text-foreground bg-muted"
                             }`}
                           >
                             {customer.status === "active" ? "نشط" : "غير نشط"}

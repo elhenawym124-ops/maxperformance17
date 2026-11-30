@@ -112,8 +112,8 @@ const CustomerPortalLayout: React.FC<CustomerPortalLayoutProps> = ({ children })
 
   if (isLoading || hasMagicToken) {
     return (
-      <div dir="rtl" className="flex min-h-screen items-center justify-center bg-gray-50">
-        <div className="text-center text-gray-500">
+      <div dir="rtl" className="flex min-h-screen items-center justify-center bg-muted/30">
+        <div className="text-center text-muted-foreground">
           <div className="mx-auto h-10 w-10 animate-spin rounded-full border-b-2 border-indigo-600" />
           <p className="mt-4">جاري فتح حسابك…</p>
         </div>
@@ -126,7 +126,7 @@ const CustomerPortalLayout: React.FC<CustomerPortalLayoutProps> = ({ children })
   }
 
   return (
-    <div dir="rtl" className="min-h-screen bg-gray-50" style={{ "--auth-accent": accentColor, "--portal-primary": accentColor } as React.CSSProperties}>
+    <div dir="rtl" className="min-h-screen bg-muted/30" style={{ "--auth-accent": accentColor, "--portal-primary": accentColor } as React.CSSProperties}>
       <div className="flex">
         <aside
           className={`${
@@ -137,7 +137,7 @@ const CustomerPortalLayout: React.FC<CustomerPortalLayoutProps> = ({ children })
             {branding.name ? (
               <div className="mb-3 flex items-center gap-2 min-w-0">
                 {resolvedLogo ? (
-                  <img src={resolvedLogo} alt={branding.name} onError={() => setLogoError(true)} className="h-9 w-9 shrink-0 rounded-full object-cover border border-gray-100" />
+                  <img src={resolvedLogo} alt={branding.name} onError={() => setLogoError(true)} className="h-9 w-9 shrink-0 rounded-full object-cover border border-border/60" />
                 ) : (
                   <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-white font-bold" style={{ backgroundColor: accentColor }}>
                     {branding.name.charAt(0)}
@@ -163,7 +163,7 @@ const CustomerPortalLayout: React.FC<CustomerPortalLayoutProps> = ({ children })
                   onClick={() => setSidebarOpen(false)}
                   style={isActive ? { backgroundColor: `${accentColor}14`, color: accentColor } : undefined}
                   className={`flex min-h-[44px] items-center gap-3 rounded-lg px-3.5 py-2.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
-                    isActive ? "font-semibold" : "text-gray-700 hover:bg-gray-100"
+                    isActive ? "font-semibold" : "text-foreground hover:bg-muted"
                   }`}
                 >
                   <Icon size={18} className="shrink-0" />
@@ -173,7 +173,7 @@ const CustomerPortalLayout: React.FC<CustomerPortalLayoutProps> = ({ children })
             })}
 
             {wholesaleProfile?.isActive ? (
-              <div className="pt-3 mt-3 border-t border-gray-100">
+              <div className="pt-3 mt-3 border-t border-border/60">
                 <div className="px-3 mb-2 flex items-center justify-between gap-2">
                   <span className="text-[11px] font-bold text-indigo-600 truncate">بوابة الموزع</span>
                   <span className="text-[11px] bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded font-bold shrink-0">معتمد</span>
@@ -187,7 +187,7 @@ const CustomerPortalLayout: React.FC<CustomerPortalLayoutProps> = ({ children })
                       to={item.path}
                       onClick={() => setSidebarOpen(false)}
                       className={`flex min-h-[44px] items-center gap-3 rounded-lg px-3.5 py-2.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
-                        isActive ? "bg-indigo-50 text-indigo-700 font-bold" : "text-gray-700 hover:bg-gray-100"
+                        isActive ? "bg-indigo-50 text-indigo-700 font-bold" : "text-foreground hover:bg-muted"
                       }`}
                     >
                       <Icon size={18} className="shrink-0" />
@@ -203,7 +203,7 @@ const CustomerPortalLayout: React.FC<CustomerPortalLayoutProps> = ({ children })
             <button
               type="button"
               onClick={handleLogout}
-              className="flex min-h-[44px] w-full items-center gap-3 rounded-lg px-3.5 py-2.5 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer"
+              className="flex min-h-[44px] w-full items-center gap-3 rounded-lg px-3.5 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer"
             >
               <LogOut size={18} className="shrink-0" />
               <span className="truncate">تسجيل خروج</span>
@@ -220,7 +220,7 @@ const CustomerPortalLayout: React.FC<CustomerPortalLayoutProps> = ({ children })
                 <button
                   type="button"
                   onClick={() => setSidebarOpen(!sidebarOpen)}
-                  className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md p-2 hover:bg-gray-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer"
+                  className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md p-2 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer"
                   aria-label="القائمة"
                 >
                   {sidebarOpen ? <X size={22} /> : <Menu size={22} />}
@@ -234,7 +234,7 @@ const CustomerPortalLayout: React.FC<CustomerPortalLayoutProps> = ({ children })
                   <span className="truncate">{displayBrandName}</span>
                 </Link>
               </div>
-              <div className="hidden lg:flex items-center gap-2 min-w-0 text-sm font-semibold text-gray-800">
+              <div className="hidden lg:flex items-center gap-2 min-w-0 text-sm font-semibold text-foreground">
                 <span className="truncate">{displayBrandName}</span>
               </div>
               <PortalPushToggle portal="customer" accentColor={accentColor} />

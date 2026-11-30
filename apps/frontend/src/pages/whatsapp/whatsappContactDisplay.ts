@@ -166,7 +166,7 @@ export function getBestContactDisplayName(contact: ContactDisplaySource): string
     return displayPhone;
   }
 
-  // LID contacts without mapping — show partial JID instead of "WhatsApp"
+  // LID contacts without mapping - show partial JID instead of "WhatsApp"
   if (contact.jid?.includes('@lid')) {
     const bareJid = contact.jid.split('@')[0].replace(/\D/g, '');
     if (bareJid) return `اتصال واتساب (${bareJid.slice(-4)})`;

@@ -90,7 +90,7 @@ export const PatientSelectionSection: React.FC<PatientSelectionSectionProps> = (
                     {p.firstName} {p.lastName || ''}
                   </span>
                   {p.phone ? (
-                    <span className="text-xs text-muted-foreground"> — {p.phone}</span>
+                    <span className="text-xs text-muted-foreground"> - {p.phone}</span>
                   ) : null}
                 </button>
               ))

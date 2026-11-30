@@ -11,7 +11,7 @@ export interface OrderTabCounts {
 
 /**
  * Global per-tab order counts (Shopify-caliber): fetched once per mount,
- * unaffected by the active table filters. Any failure degrades silently —
+ * unaffected by the active table filters. Any failure degrades silently -
  * tabs simply render without counts.
  */
 export const useOrderTabCounts = (refreshTrigger = 0): OrderTabCounts => {
@@ -58,7 +58,7 @@ export const useOrderTabCounts = (refreshTrigger = 0): OrderTabCounts => {
         if (!cancelled) setCounts({ ...summary, ...unpaid, ...all });
       })
       .catch(() => {
-        /* silent — tabs render without counts */
+        /* silent - tabs render without counts */
       });
 
     return () => {

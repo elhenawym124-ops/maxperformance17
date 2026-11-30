@@ -134,7 +134,7 @@ export function CommissionsView({ d }: { d: any }) {
           {d.rows.map((r: any) => (
             <tr key={r.doctorId} className="hover:bg-muted/30 transition-colors">
               <td className={`${tdCls} font-medium text-foreground`}>{r.doctorName}</td>
-              <td className={`${tdCls} text-muted-foreground`}>{r.specialty || "—"}</td>
+              <td className={`${tdCls} text-muted-foreground`}>{r.specialty || "…"}</td>
               <td className={`${tdCls} text-muted-foreground`}>{r.branchName}</td>
               <td className={`${tdCls} font-mono tabular-nums text-foreground`}>{fmt(r.gross)}</td>
               <td className={`${tdCls} font-mono tabular-nums text-foreground`}>{r.commissionRate}%</td>
@@ -174,7 +174,7 @@ export function DuesView({ d }: { d: any }) {
               <summary className="cursor-pointer flex flex-wrap justify-between items-center gap-2 text-xs">
                 <div>
                   <span className="font-semibold text-foreground">{p.patientName}</span>
-                  <span className="text-[10px] text-muted-foreground me-2 font-mono tabular-nums" dir="ltr">{p.patientPhone || "—"}</span>
+                  <span className="text-[10px] text-muted-foreground me-2 font-mono tabular-nums" dir="ltr">{p.patientPhone || "…"}</span>
                 </div>
                 <div className="flex gap-3 text-xs font-mono tabular-nums">
                   <span>المستحق: <strong className="text-destructive">{fmt(p.totalOutstanding)}</strong></span>
@@ -193,7 +193,7 @@ export function DuesView({ d }: { d: any }) {
                       <td className={`${tdCls} font-mono tabular-nums text-success dark:text-success`}>{fmt(inv.amountPaid)}</td>
                       <td className={`${tdCls} font-mono tabular-nums text-destructive font-semibold`}>{fmt(inv.remaining)}</td>
                       <td className={tdCls}>{inv.status === "UNPAID" ? "غير مسددة" : "مسدد جزئياً"}</td>
-                      <td className={`${tdCls} font-mono tabular-nums text-muted-foreground`} dir="ltr">{inv.dueDate || "—"}</td>
+                      <td className={`${tdCls} font-mono tabular-nums text-muted-foreground`} dir="ltr">{inv.dueDate || "…"}</td>
                     </tr>
                   ))}
                 </DataTable>
@@ -232,12 +232,12 @@ export function RefundsView({ d }: { d: any }) {
         <DataTable headers={["رقم الفاتورة", "العميل", "الهاتف", "المبلغ", "طريقة الدفع", "السبب", "الكاشير", "التاريخ"]}>
           {d.rows.map((r: any) => (
             <tr key={r.id} className="hover:bg-muted/30 transition-colors">
-              <td className={`${tdCls} font-mono tabular-nums text-foreground`} dir="ltr">{r.invoiceNumber || "—"}</td>
-              <td className={`${tdCls} font-medium text-foreground`}>{r.patientName || "—"}</td>
-              <td className={`${tdCls} font-mono tabular-nums text-muted-foreground`} dir="ltr">{r.patientPhone || "—"}</td>
+              <td className={`${tdCls} font-mono tabular-nums text-foreground`} dir="ltr">{r.invoiceNumber || "…"}</td>
+              <td className={`${tdCls} font-medium text-foreground`}>{r.patientName || "…"}</td>
+              <td className={`${tdCls} font-mono tabular-nums text-muted-foreground`} dir="ltr">{r.patientPhone || "…"}</td>
               <td className={`${tdCls} font-mono tabular-nums text-destructive font-semibold`}>{fmt(r.amount)}</td>
               <td className={`${tdCls} text-foreground`}>{PAYMENT_METHOD_LABEL[r.method] || r.method}</td>
-              <td className={`${tdCls} text-muted-foreground`}>{r.reason || "—"}</td>
+              <td className={`${tdCls} text-muted-foreground`}>{r.reason || "…"}</td>
               <td className={`${tdCls} text-foreground`}>{r.cashierName}</td>
               <td className={`${tdCls} font-mono tabular-nums text-muted-foreground`} dir="ltr">{r.paidAt}</td>
             </tr>
@@ -266,7 +266,7 @@ export function CashierDailyView({ d }: { d: any }) {
               <td className={`${tdCls} font-mono tabular-nums text-foreground`} dir="ltr">{r.date}</td>
               <td className={`${tdCls} font-medium text-foreground`}>{r.cashierName}</td>
               <td className={tdCls}>
-                {!r.byMethod?.length ? "—" : r.byMethod.map((m: any, i: number) => (
+                {!r.byMethod?.length ? "…" : r.byMethod.map((m: any, i: number) => (
                   <span key={i} className="inline-block mx-0.5 px-2 py-0.5 rounded-full text-[10px] bg-muted text-muted-foreground font-mono tabular-nums">
                     {PAYMENT_METHOD_LABEL[m.method] || m.method}: {fmt(m.amount)} ({m.count})
                   </span>
@@ -278,7 +278,7 @@ export function CashierDailyView({ d }: { d: any }) {
               <td className={`${tdCls} font-mono tabular-nums text-destructive`}>{fmt(r.paybacks)}</td>
               <td className={`${tdCls} font-mono tabular-nums text-primary font-bold`}>{fmt(r.netCollected)}</td>
               <td className={`${tdCls} font-mono tabular-nums text-muted-foreground`}>{fmt(r.openingBalance)}</td>
-              <td className={`${tdCls} font-mono tabular-nums text-muted-foreground`}>{r.closingBalance != null ? fmt(r.closingBalance) : "—"}</td>
+              <td className={`${tdCls} font-mono tabular-nums text-muted-foreground`}>{r.closingBalance != null ? fmt(r.closingBalance) : "…"}</td>
               <td className={tdCls}>
                 <span className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-medium ${
                   r.shiftStatus === "OPEN" ? "bg-success/10 text-success dark:text-success border border-success/20" : "bg-muted text-muted-foreground"

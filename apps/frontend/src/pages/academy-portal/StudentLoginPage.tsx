@@ -247,7 +247,7 @@ const StudentLoginPage: React.FC = () => {
       </div>
 
       {infoMsg ? (
-        <div className="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-xs font-semibold leading-relaxed flex items-center gap-2">
+        <div className="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-success dark:text-emerald-400 text-xs font-semibold leading-relaxed flex items-center gap-2">
           <CheckCircle2 className="w-4 h-4 shrink-0" />
           <span className="min-w-0 flex-1">{infoMsg}</span>
         </div>

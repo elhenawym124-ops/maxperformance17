@@ -267,7 +267,7 @@ export const ClientPackagesTab: React.FC<ClientPackagesTabProps> = ({ merchants,
                       </div>
                     </td>
                     <td className="px-4 py-3 text-foreground dark:text-muted-foreground">
-                      {pkg.merchant?.name || '—'}
+                      {pkg.merchant?.name || '…'}
                     </td>
                     <td className="px-4 py-3 text-center tabular-nums text-foreground dark:text-muted-foreground">
                       {pkg.monthlyVolumeFrom} - {pkg.monthlyVolumeTo ?? '∞'} {isEn ? 'sh.' : 'شحنة'}

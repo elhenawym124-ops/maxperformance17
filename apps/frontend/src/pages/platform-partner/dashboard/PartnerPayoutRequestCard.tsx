@@ -89,19 +89,19 @@ export const PartnerPayoutRequestCard: React.FC<PartnerPayoutRequestCardProps> =
                 onChange={(e) => setPayoutMethod(e.target.value)}
                 className="w-full bg-white/10 border border-white/20 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-white/30 transition-all appearance-none text-white cursor-pointer"
               >
-                <option value="VODAFONE_CASH" className="text-gray-900">
+                <option value="VODAFONE_CASH" className="text-foreground">
                   {t("platformPartner.dashboard.payout.methods.vodafoneCash")}
                 </option>
-                <option value="INSTAPAY" className="text-gray-900">
+                <option value="INSTAPAY" className="text-foreground">
                   {t("platformPartner.dashboard.payout.methods.instapay")}
                 </option>
-                <option value="BANK_TRANSFER" className="text-gray-900">
+                <option value="BANK_TRANSFER" className="text-foreground">
                   {t("platformPartner.dashboard.payout.methods.bankTransfer")}
                 </option>
-                <option value="CASH" className="text-gray-900">
+                <option value="CASH" className="text-foreground">
                   {t("platformPartner.dashboard.payout.methods.cash")}
                 </option>
-                <option value="WALLET" className="text-gray-900">
+                <option value="WALLET" className="text-foreground">
                   {t("platformPartner.dashboard.payout.methods.wallet")}
                 </option>
               </select>
@@ -126,25 +126,25 @@ export const PartnerPayoutRequestCard: React.FC<PartnerPayoutRequestCardProps> =
 
       <Card className="border-none shadow-sm bg-white dark:bg-gray-900">
         <CardHeader>
-          <CardTitle className="text-sm font-medium text-gray-500">
+          <CardTitle className="text-sm font-medium text-muted-foreground">
             {t("platformPartner.dashboard.rankings.title")}
           </CardTitle>
         </CardHeader>
         <CardContent>
           <div className="flex items-center gap-4">
-            <div className="h-2 w-full bg-gray-100 dark:bg-gray-800 rounded-full overflow-hidden">
+            <div className="h-2 w-full bg-muted dark:bg-gray-800 rounded-full overflow-hidden">
               <div
                 className="h-full bg-blue-600 rounded-full transition-all duration-500"
                 style={{ width: `${progressToTop}%` }}
               />
             </div>
-            <span className="text-xs font-bold text-blue-600 tabular-nums">
+            <span className="text-xs font-bold text-info tabular-nums">
               {progressToTop}%
             </span>
           </div>
-          <p className="text-xs text-gray-400 mt-2">
+          <p className="text-xs text-muted-foreground mt-2">
             {t("platformPartner.dashboard.rankings.nextRank")}{" "}
-            <span className="text-gray-600 dark:text-gray-300">
+            <span className="text-muted-foreground dark:text-gray-300">
               {nextRankLabel}
             </span>
           </p>

@@ -40,7 +40,7 @@ export const LandingSeoPanel: React.FC<LandingSeoPanelProps> = ({
               type="text"
               value={seo.title || ""}
               onChange={(e) => onChange({ ...seo, title: e.target.value })}
-              placeholder="مثال: كوتشي Dash — عرض خاص لفترة محدودة"
+              placeholder="مثال: كوتشي Dash - عرض خاص لفترة محدودة"
               maxLength={70}
             />
           </label>

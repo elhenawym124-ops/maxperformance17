@@ -91,11 +91,11 @@ export function useDoctorStatement({ doctor }: UseDoctorStatementOptions) {
       { key: "statusLabel", label: "حالة الفاتورة" },
     ];
     const data: any[] = statement.invoices.map((inv) => ({
-      doctorName: inv.doctorName || inv.doctor?.name || doctor.name || "—",
-      clinicName: inv.clinicName || inv.doctor?.clinicName || doctor.clinicName || "—",
-      caseNumber: inv.caseNumber || inv.case?.caseNumber || "—",
-      patientName: inv.patientName || inv.case?.patientName || "—",
-      workTypeName: inv.workTypeName || inv.case?.workTypeName || "—",
+      doctorName: inv.doctorName || inv.doctor?.name || doctor.name || "…",
+      clinicName: inv.clinicName || inv.doctor?.clinicName || doctor.clinicName || "…",
+      caseNumber: inv.caseNumber || inv.case?.caseNumber || "…",
+      patientName: inv.patientName || inv.case?.patientName || "…",
+      workTypeName: inv.workTypeName || inv.case?.workTypeName || "…",
       unitsCount: inv.unitsCount ?? inv.case?.unitsCount ?? 1,
       invoiceNumber: inv.invoiceNumber || inv.id?.slice(0, 8),
       createdAt: fmtDate(inv.createdAt),

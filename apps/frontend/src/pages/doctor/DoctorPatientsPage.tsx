@@ -186,7 +186,7 @@ const DoctorPatientsPage: React.FC = () => {
         <div className="rounded-2xl border border-border/70 bg-card p-4 shadow-xs">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-muted-foreground">إجمالي الزيارات والكشوفات</span>
-            <HeartPulse className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+            <HeartPulse className="h-4 w-4 text-success dark:text-emerald-400" />
           </div>
           <div className="mt-2 font-mono text-2xl font-bold tabular-nums text-foreground">
             {totalVisits} زيارة
@@ -196,7 +196,7 @@ const DoctorPatientsPage: React.FC = () => {
         <div className="rounded-2xl border border-border/70 bg-card p-4 shadow-xs">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-muted-foreground">معدل مراجعة المريض</span>
-            <CalendarDays className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+            <CalendarDays className="h-4 w-4 text-info dark:text-info" />
           </div>
           <div className="mt-2 font-mono text-2xl font-bold tabular-nums text-foreground">
             {(totalVisits / Math.max(1, totalPatients)).toFixed(1)} كشوفات / ملف
@@ -291,10 +291,10 @@ const DoctorPatientsPage: React.FC = () => {
                       </div>
                     </td>
                     <td className="px-4 py-3.5 font-mono tabular-nums text-foreground" dir="ltr">
-                      {p.phone || "—"}
+                      {p.phone || "…"}
                     </td>
                     <td className="px-4 py-3.5 text-muted-foreground">
-                      {p.gender === "female" ? "أنثى" : p.gender === "male" ? "ذكر" : "—"}
+                      {p.gender === "female" ? "أنثى" : p.gender === "male" ? "ذكر" : "…"}
                     </td>
                     <td className="px-4 py-3.5">
                       {p.bloodType ? (
@@ -303,7 +303,7 @@ const DoctorPatientsPage: React.FC = () => {
                           {p.bloodType}
                         </span>
                       ) : (
-                        <span className="text-muted-foreground">—</span>
+                        <span className="text-muted-foreground">-</span>
                       )}
                     </td>
                     <td className="px-4 py-3.5">
@@ -312,7 +312,7 @@ const DoctorPatientsPage: React.FC = () => {
                       </span>
                     </td>
                     <td className="px-4 py-3.5 font-mono text-muted-foreground">
-                      {p.lastVisit ? new Date(p.lastVisit).toLocaleDateString("ar-EG") : "—"}
+                      {p.lastVisit ? new Date(p.lastVisit).toLocaleDateString("ar-EG") : "…"}
                     </td>
                   </tr>
                 ))}

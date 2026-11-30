@@ -272,7 +272,7 @@ const AIChatPage: React.FC<AIChatPageProps> = ({ companyId, fullHeight }) => {
       }
       if (data.session?.id) setActiveSessionId(data.session.id);
     } catch {
-      // no history yet — that's fine
+      // no history yet - that's fine
     } finally {
       setHistoryLoading(false);
     }

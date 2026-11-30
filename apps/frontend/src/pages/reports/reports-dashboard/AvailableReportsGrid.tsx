@@ -66,7 +66,7 @@ export const AvailableReportsGrid: React.FC<AvailableReportsGridProps> = ({
       case "moderators":
         return "bg-pink-100 dark:bg-primary/30 text-primary dark:text-primary";
       default:
-        return "bg-gray-100 dark:bg-muted text-foreground dark:text-muted-foreground";
+        return "bg-muted dark:bg-muted text-foreground dark:text-muted-foreground";
     }
   };
 
@@ -105,7 +105,7 @@ export const AvailableReportsGrid: React.FC<AvailableReportsGridProps> = ({
               className={`rounded-xl border p-4 text-right transition-all active:scale-[0.99] focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-none ${
                 isSelected
                   ? "border-indigo-500 bg-primary/10 shadow-sm ring-2 ring-primary dark:border-primary dark:bg-primary/20 dark:ring-primary/40"
-                  : "border-gray-200 bg-white hover:border-primary hover:bg-primary/60 dark:border-border dark:bg-muted dark:hover:border-primary/50 dark:hover:bg-muted"
+                  : "border-border/70 bg-white hover:border-primary hover:bg-primary/60 dark:border-border dark:bg-muted dark:hover:border-primary/50 dark:hover:bg-muted"
               }`}
             >
               <div className="flex items-start gap-3">

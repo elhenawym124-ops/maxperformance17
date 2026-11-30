@@ -1,7 +1,7 @@
 /**
  * AgentMarketplacePage.tsx
  * ─────────────────────────────────────────────────────────────────────────────
- * MaxP Candidate CV Hiring Portal (/marketplace/agents) — Polaris Track (§16).
+ * MaxP Candidate CV Hiring Portal (/marketplace/agents) - Polaris Track (§16).
  * - Scroll-safe across Classic, Horizontal, AppDashboard, and SuperAdmin shells.
  * - Live Single-Source-of-Truth catalog from GET /api/agent-manager/catalog.
  * - Candidate CV cards, full CV drawer, side-by-side comparison (up to 3),
@@ -136,7 +136,7 @@ export default function AgentMarketplacePage() {
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
                 <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
-                  بوابة التوظيف — مرشحو العمل
+                  بوابة التوظيف - مرشحو العمل
                 </h1>
                 {!loading && (
                   <span className="rounded-md bg-card border border-border/70 px-2 py-0.5 text-xs text-muted-foreground">

@@ -183,7 +183,7 @@ export const StageTemplateSetDetailsModal: React.FC<StageTemplateSetDetailsModal
               <option value="">-- اختر مرحلة من المكتبة لإضافتها إلى هذا المسار --</option>
               {availableTemplates.map((t) => (
                 <option key={t.id} value={t.id}>
-                  {t.name} ({t.code}) — {Number(t.ratePerPiece).toFixed(2)} ج.م / {t.standardMinutes} دقيقة
+                  {t.name} ({t.code}) - {Number(t.ratePerPiece).toFixed(2)} ج.م / {t.standardMinutes} دقيقة
                 </option>
               ))}
             </select>
@@ -202,7 +202,7 @@ export const StageTemplateSetDetailsModal: React.FC<StageTemplateSetDetailsModal
             <h4 className="font-bold text-xs text-foreground">تسلسل المراحل التشغيلية:</h4>
             {items.length === 0 ? (
               <div className="py-8 text-center text-muted-foreground border border-dashed border-border/70 rounded-xl">
-                هذا المسار فارغ حالياً — أضف مراحل من القائمة أعلاه
+                هذا المسار فارغ حالياً - أضف مراحل من القائمة أعلاه
               </div>
             ) : (
               items.map((item, index) => {

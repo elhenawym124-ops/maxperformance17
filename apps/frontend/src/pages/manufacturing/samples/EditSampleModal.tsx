@@ -540,7 +540,7 @@ export const EditSampleModal: React.FC<EditSampleModalProps> = ({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (products.length === 0) {
-      setError('لا توجد منتجات — أضف منتج من شاشة المنتجات أولًا');
+      setError('لا توجد منتجات - أضف منتج من شاشة المنتجات أولًا');
       return;
     }
     if (sampleItems.length === 0) {
@@ -766,11 +766,11 @@ export const EditSampleModal: React.FC<EditSampleModalProps> = ({
                   <div className="mt-1">
                     {products.length === 0 && !productsLoading ? (
                       <p className="text-[11px] text-destructive font-medium">
-                        لا توجد منتجات — أضف منتج من شاشة المنتجات أولًا
+                        لا توجد منتجات - أضف منتج من شاشة المنتجات أولًا
                       </p>
                     ) : selectedProduct ? (
                       <p className="text-[11px] text-success dark:text-success font-medium">
-                        المنتج المختار: {selectedProduct.name} — كود {selectedProduct.sku ? selectedProduct.sku : 'بدون كود'}
+                        المنتج المختار: {selectedProduct.name} - كود {selectedProduct.sku ? selectedProduct.sku : 'بدون كود'}
                       </p>
                     ) : (
                       <p className="text-[11px] text-muted-foreground">
@@ -787,7 +787,7 @@ export const EditSampleModal: React.FC<EditSampleModalProps> = ({
                       ) : filteredProducts.length === 0 ? (
                         <div className="p-3 text-center text-xs text-muted-foreground">
                           {products.length === 0
-                            ? 'لا توجد منتجات — أضف منتج من شاشة المنتجات أولًا'
+                            ? 'لا توجد منتجات - أضف منتج من شاشة المنتجات أولًا'
                             : 'لا توجد نتائج مطابقة للبحث'}
                         </div>
                       ) : (
@@ -1163,7 +1163,7 @@ export const EditSampleModal: React.FC<EditSampleModalProps> = ({
                                 <div className="absolute z-40 top-full mt-1 right-2 left-2 bg-popover border border-border rounded-lg shadow-xl max-h-52 overflow-y-auto">
                                   {rowFilteredProducts.length === 0 ? (
                                     <div className="p-2 text-center text-[11px] text-muted-foreground">
-                                      لا توجد نتائج — سيتم الحفظ كخامة حرة
+                                      لا توجد نتائج - سيتم الحفظ كخامة حرة
                                     </div>
                                   ) : (
                                     rowFilteredProducts.map((p) => (

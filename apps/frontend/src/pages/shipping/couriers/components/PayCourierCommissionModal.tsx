@@ -62,7 +62,7 @@ export const PayCourierCommissionModal: React.FC<PayCourierCommissionModalProps>
               <option value="">بدون قيد خزينة (صرف خارج الدفاتر)</option>
               {treasuryAccounts.map((a) => (
                 <option key={a.id} value={a.id}>
-                  {a.name} — رصيد: {formatPrice(a.balance)}
+                  {a.name} - رصيد: {formatPrice(a.balance)}
                 </option>
               ))}
             </select>

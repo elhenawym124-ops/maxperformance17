@@ -25,14 +25,14 @@ export const CourierMobileWaybillModal: React.FC<CourierMobileWaybillModalProps>
               {shipment.order?.orderNumber}
             </h3>
           </div>
-          <button onClick={onClose} className="text-slate-400 p-1">
+          <button onClick={onClose} className="text-muted-foreground p-1">
             ✕
           </button>
         </div>
 
         <div className="space-y-3 text-xs">
           <div className="p-3 rounded-xl bg-muted dark:bg-muted border border-border dark:border-border space-y-1">
-            <div className="text-slate-400 text-[11px]">المستلم</div>
+            <div className="text-muted-foreground text-[11px]">المستلم</div>
             <div className="font-bold text-sm text-foreground dark:text-muted-foreground">
               {shipment.order?.customerName}
             </div>

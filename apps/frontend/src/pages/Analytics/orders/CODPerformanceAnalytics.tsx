@@ -161,8 +161,8 @@ const CODPerformanceAnalytics: React.FC = () => {
                   <XAxis type="number" stroke="currentColor" className="text-muted-foreground" fontSize={11} />
                   <YAxis dataKey="region" type="category" stroke="currentColor" className="text-muted-foreground" fontSize={11} width={130} />
                   <Tooltip contentStyle={{ backgroundColor: "hsl(var(--card))", borderColor: "hsl(var(--border))", borderRadius: "8px", color: "hsl(var(--foreground))", fontSize: "12px" }} />
-                  <Bar dataKey="deliveredOrders" fill="#10B981" name="مسلم بنجاح" radius={[0, 4, 4, 0]} />
-                  <Bar dataKey="cancelledOrders" fill="#EF4444" name="ملغي / مرفوض" radius={[0, 4, 4, 0]} />
+                  <Bar dataKey="deliveredOrders" fill="var(--color-success)" name="مسلم بنجاح" radius={[0, 4, 4, 0]} />
+                  <Bar dataKey="cancelledOrders" fill="var(--color-destructive)" name="ملغي / مرفوض" radius={[0, 4, 4, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>

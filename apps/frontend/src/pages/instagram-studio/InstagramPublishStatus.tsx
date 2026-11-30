@@ -43,11 +43,11 @@ const InstagramPublishStatus: React.FC<InstagramPublishStatusProps> = ({
 
     {result && (
       <div className="rounded-md border border-emerald-500/30 bg-emerald-500/5 px-3 py-2.5 space-y-1.5">
-        <div className="flex items-center gap-1.5 text-xs font-semibold text-emerald-600">
+        <div className="flex items-center gap-1.5 text-xs font-semibold text-success">
           <CheckCircle2 className="h-3.5 w-3.5" /> تم النشر بنجاح
         </div>
         <div className="text-[11px] text-muted-foreground tabular-nums" dir="ltr">
-          media id: {result.mediaId || "—"}
+          media id: {result.mediaId || "…"}
         </div>
         {result.permalink && (
           <a

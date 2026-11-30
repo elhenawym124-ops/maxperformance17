@@ -158,7 +158,7 @@ export const UnifiedMessageComposer: React.FC<UnifiedMessageComposerProps> = ({
                   className="text-xs truncate max-w-full"
                   style={{ color: 'var(--color-muted-foreground)' }}
                 >
-                  — {reply.content.substring(0, 60)}
+                  - {reply.content.substring(0, 60)}
                 </span>
               </button>
             ))}

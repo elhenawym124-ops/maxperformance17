@@ -49,7 +49,7 @@ export function useBulkStatusUpdate() {
         );
       } else {
         toast.warning(
-          t("bulkStatus.partialUpdated", "تم التحديث جزئيًا — راجع النتائج")
+          t("bulkStatus.partialUpdated", "تم التحديث جزئيًا - راجع النتائج")
         );
       }
     } catch (error: any) {

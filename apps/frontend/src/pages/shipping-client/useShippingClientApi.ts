@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * Shipping Client Portal — API hook (SHIP-W2C)
+ * Shipping Client Portal - API hook (SHIP-W2C)
  */
 
 import { tokenManager } from '../../utils/tokenManager';

@@ -300,7 +300,7 @@ export const MerchantProfileView: React.FC<MerchantProfileViewProps> = ({
                   <option value="Asia/Dubai">دبي (Asia/Dubai)</option>
                 </select>
               ) : (
-                <p className="text-sm font-medium text-foreground">{formData.timezone || "—"}</p>
+                <p className="text-sm font-medium text-foreground">{formData.timezone || "…"}</p>
               )}
             </div>
           </section>

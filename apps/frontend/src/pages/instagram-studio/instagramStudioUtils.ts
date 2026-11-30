@@ -3,9 +3,9 @@
  */
 
 export const formatIgDate = (value?: string | null): string => {
-  if (!value) return "—";
+  if (!value) return "…";
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "—";
+  if (Number.isNaN(date.getTime())) return "…";
   return date.toLocaleString("ar-EG", {
     day: "numeric",
     month: "short",

@@ -136,7 +136,7 @@ export function WorkTypesTable({
                     </td>
                     <td className="py-3 px-4 text-muted-foreground">
                       <span className="px-2 py-0.5 rounded-full text-xs bg-muted">
-                        {CATEGORY_LABELS[w.category ?? ""] || w.category || "—"}
+                        {CATEGORY_LABELS[w.category ?? ""] || w.category || "…"}
                       </span>
                     </td>
                     <td className="py-3 px-4">
@@ -174,7 +174,7 @@ export function WorkTypesTable({
                     </td>
                     <td className="py-3 px-4">
                       <div className="text-xs text-foreground font-medium">
-                        {w.defaultMaterial || "—"}
+                        {w.defaultMaterial || "…"}
                       </div>
                       {w.materialBrand && (
                         <div className="text-[11px] text-primary dark:text-primary font-semibold flex items-center gap-1 mt-0.5">

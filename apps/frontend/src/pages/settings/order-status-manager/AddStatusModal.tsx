@@ -201,7 +201,7 @@ export function AddStatusModal({
               {isUnmappedCustom && (
                 <p className="mt-1 flex items-center gap-1 text-[11px] text-warning dark:text-warning">
                   <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
-                  حالة مخصصة بدون ربط بحالة نظام لا يمكن تطبيقها على أي طلب — اختر ربطًا.
+                  حالة مخصصة بدون ربط بحالة نظام لا يمكن تطبيقها على أي طلب - اختر ربطًا.
                 </p>
               )}
             </div>

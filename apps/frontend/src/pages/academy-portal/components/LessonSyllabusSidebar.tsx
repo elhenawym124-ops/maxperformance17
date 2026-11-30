@@ -70,7 +70,7 @@ export const LessonSyllabusSidebar: React.FC<Props> = ({
                       <span className="truncate">{l.title}</span>
                     </div>
                     {l.isFreePreview && (
-                      <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold bg-emerald-500/10 border border-emerald-500/20 px-1.5 py-0.5 rounded-md shrink-0">
+                      <span className="text-[10px] text-success dark:text-emerald-400 font-semibold bg-emerald-500/10 border border-emerald-500/20 px-1.5 py-0.5 rounded-md shrink-0">
                         معاينة
                       </span>
                     )}

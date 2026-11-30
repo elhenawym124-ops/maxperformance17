@@ -89,7 +89,7 @@ const FIELD_LABELS: Record<string, string> = {
 };
 
 const formatFieldValue = (field: string, val: any): string => {
-  if (val === null || val === undefined || val === "") return "—";
+  if (val === null || val === undefined || val === "") return "…";
   if (typeof val === "boolean") {
     if (field === "isActive") return val ? "مفعل" : "معطل";
     if (field === "isHidden") return val ? "مخفي" : "ظاهر";

@@ -110,7 +110,7 @@ export const useWhatsAppConversationAnalyticsController = ({
   );
 
   const formatTime = useCallback((dateStr: string | null) => {
-    if (!dateStr) return "—";
+    if (!dateStr) return "…";
     return new Date(dateStr).toLocaleString("ar-EG", {
       month: "short",
       day: "numeric",

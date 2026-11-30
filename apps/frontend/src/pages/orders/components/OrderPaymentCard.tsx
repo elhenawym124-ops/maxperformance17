@@ -52,13 +52,13 @@ export const OrderPaymentCard: React.FC<OrderPaymentCardProps> = ({
       const kMethod = String(kashier.method || "").toLowerCase();
       if (kMethod.includes("wallet") || paymentMethod.includes("wallet")) {
         return {
-          label: "كاشير — محفظة إلكترونية (Kashier Wallet)",
+          label: "كاشير - محفظة إلكترونية (Kashier Wallet)",
           icon: <Smartphone className="h-4 w-4 text-primary" />,
           badge: "محفظة كاشير",
         };
       }
       return {
-        label: "كاشير — بطاقة بنكية (Visa / Mastercard)",
+        label: "كاشير - بطاقة بنكية (Visa / Mastercard)",
         icon: <CreditCard className="h-4 w-4 text-primary" />,
         badge: "كارت كاشير",
       };

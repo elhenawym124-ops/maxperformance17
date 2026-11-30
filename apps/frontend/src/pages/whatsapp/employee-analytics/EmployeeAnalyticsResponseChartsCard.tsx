@@ -122,7 +122,7 @@ export const EmployeeAnalyticsResponseChartsCard: React.FC<EmployeeAnalyticsResp
             </div>
             <div>
               <p className="text-lg font-bold font-mono tabular-nums text-primary">
-                {summary.overallAvgResponseTimeMin ?? "—"}
+                {summary.overallAvgResponseTimeMin ?? "…"}
               </p>
               <p className="text-[10px] text-muted-foreground">دقيقة رد</p>
             </div>

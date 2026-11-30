@@ -276,13 +276,13 @@ export default function StudiesTab() {
   const statusBadge = (value?: string) => {
     const meta = value ? RadiologyStatusMap[value] : undefined;
     if (meta) return <span className={`px-2 py-0.5 rounded-full text-xs whitespace-nowrap ${meta.color}`}>{t(meta.label)}</span>;
-    return <span className="px-2 py-0.5 rounded-full text-xs whitespace-nowrap bg-muted text-foreground dark:bg-muted dark:text-muted-foreground">{value || "—"}</span>;
+    return <span className="px-2 py-0.5 rounded-full text-xs whitespace-nowrap bg-muted text-foreground dark:bg-muted dark:text-muted-foreground">{value || "…"}</span>;
   };
 
   const submissionBadge = (value?: string) => {
     const meta = value ? RadiologySubmissionStatusMap[value] : undefined;
     if (meta) return <span className={`px-2 py-0.5 rounded-full text-xs whitespace-nowrap ${meta.color}`}>{t(meta.label)}</span>;
-    return <span className="px-2 py-0.5 rounded-full text-xs whitespace-nowrap bg-muted text-foreground dark:bg-muted dark:text-muted-foreground">{value || "—"}</span>;
+    return <span className="px-2 py-0.5 rounded-full text-xs whitespace-nowrap bg-muted text-foreground dark:bg-muted dark:text-muted-foreground">{value || "…"}</span>;
   };
 
   const criticalBadge = (r?: RadiologyReport | null) => {
@@ -375,7 +375,7 @@ export default function StudiesTab() {
     }
   };
 
-  const fmtDate = (iso?: string) => (iso ? new Date(iso).toLocaleDateString("ar-EG") : "—");
+  const fmtDate = (iso?: string) => (iso ? new Date(iso).toLocaleDateString("ar-EG") : "…");
 
   const renderStudyRow = (s: StudyWithRadiologist) => (
     <Fragment key={s.id}>
@@ -383,7 +383,7 @@ export default function StudiesTab() {
         <td className="py-3 px-4 w-8">
           <input type="checkbox" className="w-4 h-4" checked={selectedIds.has(s.id)} onChange={() => toggleSelect(s.id)} />
         </td>
-        <td className="py-3 px-4 whitespace-nowrap" dir="ltr">{s.bookingNo ? String(s.bookingNo).padStart(4, "0") : "—"}</td>
+        <td className="py-3 px-4 whitespace-nowrap" dir="ltr">{s.bookingNo ? String(s.bookingNo).padStart(4, "0") : "…"}</td>
         <td className="py-3 px-4 font-medium" dir="ltr">{s.studyNumber || s.id.slice(0, 8)}</td>
         <td className="py-3 px-4 font-medium">
           {s.patientName}
@@ -393,7 +393,7 @@ export default function StudiesTab() {
             return meta ? <span key={f} className={`me-1.5 px-2 py-0.5 rounded-full text-[11px] whitespace-nowrap inline-block align-middle ${meta.color}`}>{meta.label}</span> : null;
           })}
         </td>
-        <td className="py-3 px-4 text-muted-foreground">{s.examTypeName || s.examType?.name || "—"}</td>
+        <td className="py-3 px-4 text-muted-foreground">{s.examTypeName || s.examType?.name || "…"}</td>
         <td className="py-3 px-4">
           <div className="flex flex-col gap-1 min-w-[150px]">
             <select
@@ -684,7 +684,7 @@ export default function StudiesTab() {
               <div className="mb-4 max-h-32 overflow-y-auto">
                 {payModal.payments.map(p => (
                   <div key={p.id} className="flex justify-between text-sm border-b dark:border-border py-1.5">
-                    <span>{p.method || "CASH"} {p.note ? `— ${p.note}` : ""}</span>
+                    <span>{p.method || "CASH"} {p.note ? `- ${p.note}` : ""}</span>
                     <b className="text-success">{p.amount.toFixed(0)} {t("radiology.currency")}</b>
                   </div>
                 ))}

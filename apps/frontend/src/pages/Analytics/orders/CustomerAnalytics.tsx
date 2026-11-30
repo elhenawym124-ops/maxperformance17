@@ -237,7 +237,7 @@ const CustomerAnalytics: React.FC = () => {
                   <XAxis dataKey="segment" stroke="currentColor" className="text-muted-foreground" fontSize={11} />
                   <YAxis stroke="currentColor" className="text-muted-foreground" fontSize={11} />
                   <Tooltip contentStyle={{ backgroundColor: "hsl(var(--card))", borderColor: "hsl(var(--border))", borderRadius: "8px", fontSize: "12px", color: "hsl(var(--foreground))" }} formatter={(val: any) => [Number(val).toLocaleString(), "عميل"]} />
-                  <Bar dataKey="count" fill="#6366F1" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="count" fill="var(--color-primary)" radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>

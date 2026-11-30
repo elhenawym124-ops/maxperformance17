@@ -384,7 +384,7 @@ export const TemplatePicker: React.FC<TemplatePickerProps> = ({
           {filteredTemplates.length > 0 && (
             <div className="border-t border-border/40 bg-muted/20 px-3 py-1.5 text-center text-[10px] text-muted-foreground select-none shrink-0">
               {filteredTemplates.length > MAX_RENDERED
-                ? `عرض ${MAX_RENDERED} من ${filteredTemplates.length} — اكتب للتصفية`
+                ? `عرض ${MAX_RENDERED} من ${filteredTemplates.length} - اكتب للتصفية`
                 : `${filteredTemplates.length} نتيجة`}
             </div>
           )}

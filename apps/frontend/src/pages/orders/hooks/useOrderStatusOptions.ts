@@ -59,7 +59,7 @@ export function useOrderStatusOptions({
     return {
       code: effectiveStatus,
       name: effectiveStatus.replace(/_/g, " "),
-      color: "#6B7280",
+      color: "var(--color-muted-foreground)",
     };
   }, [effectiveStatus, orderStatuses]);
 

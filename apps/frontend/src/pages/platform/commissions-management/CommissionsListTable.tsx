@@ -33,53 +33,53 @@ export const CommissionsListTable: React.FC<CommissionsListTableProps> = ({
       {commissions.length > 0 ? (
         <div className="overflow-x-auto">
           <table className="min-w-full divide-y divide-gray-200">
-            <thead className={isDark ? "bg-gray-700" : "bg-gray-50"}>
+            <thead className={isDark ? "bg-gray-700" : "bg-muted/30"}>
               <tr>
                 <th
                   className={`px-6 py-3 text-right text-xs font-medium uppercase ${
-                    isDark ? "text-gray-300" : "text-gray-500"
+                    isDark ? "text-gray-300" : "text-muted-foreground"
                   }`}
                 >
                   رقم الطلب
                 </th>
                 <th
                   className={`px-6 py-3 text-right text-xs font-medium uppercase ${
-                    isDark ? "text-gray-300" : "text-gray-500"
+                    isDark ? "text-gray-300" : "text-muted-foreground"
                   }`}
                 >
                   النوع
                 </th>
                 <th
                   className={`px-6 py-3 text-right text-xs font-medium uppercase ${
-                    isDark ? "text-gray-300" : "text-gray-500"
+                    isDark ? "text-gray-300" : "text-muted-foreground"
                   }`}
                 >
                   المستفيد
                 </th>
                 <th
                   className={`px-6 py-3 text-right text-xs font-medium uppercase ${
-                    isDark ? "text-gray-300" : "text-gray-500"
+                    isDark ? "text-gray-300" : "text-muted-foreground"
                   }`}
                 >
                   المبلغ
                 </th>
                 <th
                   className={`px-6 py-3 text-right text-xs font-medium uppercase ${
-                    isDark ? "text-gray-300" : "text-gray-500"
+                    isDark ? "text-gray-300" : "text-muted-foreground"
                   }`}
                 >
                   الحالة
                 </th>
                 <th
                   className={`px-6 py-3 text-right text-xs font-medium uppercase ${
-                    isDark ? "text-gray-300" : "text-gray-500"
+                    isDark ? "text-gray-300" : "text-muted-foreground"
                   }`}
                 >
                   التاريخ
                 </th>
                 <th
                   className={`px-6 py-3 text-right text-xs font-medium uppercase ${
-                    isDark ? "text-gray-300" : "text-gray-500"
+                    isDark ? "text-gray-300" : "text-muted-foreground"
                   }`}
                 >
                   إجراءات
@@ -96,11 +96,11 @@ export const CommissionsListTable: React.FC<CommissionsListTableProps> = ({
               {commissions.map((commission) => (
                 <tr
                   key={commission.id}
-                  className={isDark ? "hover:bg-gray-700" : "hover:bg-gray-50"}
+                  className={isDark ? "hover:bg-gray-700" : "hover:bg-muted/30"}
                 >
                   <td
                     className={`px-6 py-4 whitespace-nowrap text-sm font-medium tabular-nums ${
-                      isDark ? "text-gray-300" : "text-gray-900"
+                      isDark ? "text-gray-300" : "text-foreground"
                     }`}
                   >
                     {commission.order?.orderNumber || "-"}
@@ -117,7 +117,7 @@ export const CommissionsListTable: React.FC<CommissionsListTableProps> = ({
                   </td>
                   <td
                     className={`px-6 py-4 whitespace-nowrap text-sm ${
-                      isDark ? "text-gray-300" : "text-gray-900"
+                      isDark ? "text-gray-300" : "text-foreground"
                     }`}
                   >
                     {commission.affiliate
@@ -126,7 +126,7 @@ export const CommissionsListTable: React.FC<CommissionsListTableProps> = ({
                         ? commission.merchant.name
                         : "المنصة"}
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-green-600 tabular-nums">
+                  <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-success tabular-nums">
                     {formatPrice(commission.amount)}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
@@ -141,7 +141,7 @@ export const CommissionsListTable: React.FC<CommissionsListTableProps> = ({
                   </td>
                   <td
                     className={`px-6 py-4 whitespace-nowrap text-sm tabular-nums ${
-                      isDark ? "text-gray-400" : "text-gray-500"
+                      isDark ? "text-muted-foreground" : "text-muted-foreground"
                     }`}
                   >
                     {new Date(commission.createdAt).toLocaleDateString("ar-EG")}
@@ -152,7 +152,7 @@ export const CommissionsListTable: React.FC<CommissionsListTableProps> = ({
                         onClick={() =>
                           onUpdateCommissionStatus(commission.id, "PAID")
                         }
-                        className="text-green-600 hover:text-green-800 flex items-center gap-1 transition"
+                        className="text-success hover:text-green-800 flex items-center gap-1 transition"
                       >
                         <CheckCircleIcon className="h-4 w-4" />
                         تأكيد الدفع
@@ -168,10 +168,10 @@ export const CommissionsListTable: React.FC<CommissionsListTableProps> = ({
         <div className="text-center py-12">
           <CurrencyDollarIcon
             className={`h-12 w-12 mx-auto mb-4 ${
-              isDark ? "text-gray-600" : "text-gray-400"
+              isDark ? "text-muted-foreground" : "text-muted-foreground"
             }`}
           />
-          <p className={isDark ? "text-gray-400" : "text-gray-500"}>
+          <p className={isDark ? "text-muted-foreground" : "text-muted-foreground"}>
             لا توجد عمولات
           </p>
         </div>

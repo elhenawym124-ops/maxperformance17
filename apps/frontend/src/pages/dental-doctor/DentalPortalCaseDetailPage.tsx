@@ -54,15 +54,15 @@ function stageVisual(
     case "COMPLETED":
       return {
         label: t("dentalPortal.caseDetail.stageDone"),
-        icon: <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />,
-        className: "text-emerald-600 dark:text-emerald-400",
+        icon: <CheckCircle2 className="w-4 h-4 text-success dark:text-emerald-400" />,
+        className: "text-success dark:text-emerald-400",
       };
     case "IN_PROGRESS":
     case "SKIPPED":
       return {
         label: t("dentalPortal.caseDetail.stageInProgress"),
-        icon: <Loader2 className="w-4 h-4 animate-spin text-amber-500" />,
-        className: "text-amber-500",
+        icon: <Loader2 className="w-4 h-4 animate-spin text-warning" />,
+        className: "text-warning",
       };
     default:
       return {
@@ -81,22 +81,22 @@ function invoiceStatusVisual(
   if (s.includes("paid") && !s.includes("unpaid")) {
     return {
       label: t("dentalPortal.invoices.paidBadge"),
-      pill: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
+      pill: "bg-emerald-500/10 text-success dark:text-emerald-400 border-emerald-500/20",
     };
   }
   if (s.includes("partial")) {
     return {
       label: t("dentalPortal.invoices.partialBadge"),
-      pill: "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20",
+      pill: "bg-amber-500/10 text-warning dark:text-amber-400 border-amber-500/20",
     };
   }
   if (s.includes("unpaid") || s.includes("due") || s.includes("open")) {
     return {
       label: t("dentalPortal.invoices.unpaidBadge"),
-      pill: "bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20",
+      pill: "bg-rose-500/10 text-destructive dark:text-rose-400 border-rose-500/20",
     };
   }
-  return { label: status || "—", pill: "bg-muted text-muted-foreground border-border/70" };
+  return { label: status || "…", pill: "bg-muted text-muted-foreground border-border/70" };
 }
 
 function InvoiceBlock({
@@ -135,18 +135,18 @@ function InvoiceBlock({
           </p>
         </div>
         <div className="p-2 rounded-lg bg-emerald-500/5 border border-emerald-500/20">
-          <p className="text-[10px] text-emerald-600 dark:text-emerald-400">
+          <p className="text-[10px] text-success dark:text-emerald-400">
             {t("dentalPortal.caseDetail.paid")}
           </p>
-          <p className="font-bold text-emerald-600 dark:text-emerald-400 font-mono tabular-nums mt-0.5">
+          <p className="font-bold text-success dark:text-emerald-400 font-mono tabular-nums mt-0.5">
             {formatCurrency(invoice.paid)}
           </p>
         </div>
         <div className="p-2 rounded-lg bg-rose-500/5 border border-rose-500/20">
-          <p className="text-[10px] text-rose-600 dark:text-rose-400">
+          <p className="text-[10px] text-destructive dark:text-rose-400">
             {t("dentalPortal.caseDetail.remaining")}
           </p>
-          <p className="font-bold text-rose-600 dark:text-rose-400 font-mono tabular-nums mt-0.5">
+          <p className="font-bold text-destructive dark:text-rose-400 font-mono tabular-nums mt-0.5">
             {formatCurrency(invoice.remaining)}
           </p>
         </div>
@@ -162,7 +162,7 @@ function InvoiceBlock({
                 key={p.id}
                 className="flex flex-wrap items-center justify-between gap-2 text-muted-foreground bg-muted/20 p-2 rounded-lg"
               >
-                <span className="font-medium text-foreground">{p.method || "—"}</span>
+                <span className="font-medium text-foreground">{p.method || "…"}</span>
                 <span className="flex items-center gap-2 font-mono tabular-nums">
                   <span className="font-bold text-foreground">
                     {formatCurrency(p.amount)}
@@ -398,11 +398,11 @@ const DentalPortalCaseDetailPage: React.FC = () => {
   const infoItems: Array<{ label: string; value: React.ReactNode }> = [
     {
       label: t("dentalPortal.caseDetail.patientName"),
-      value: c.patientName || "—",
+      value: c.patientName || "…",
     },
-    { label: t("dentalPortal.caseDetail.teeth"), value: c.teeth || "—" },
-    { label: t("dentalPortal.caseDetail.shade"), value: c.shade || "—" },
-    { label: t("dentalPortal.caseDetail.material"), value: c.material || "—" },
+    { label: t("dentalPortal.caseDetail.teeth"), value: c.teeth || "…" },
+    { label: t("dentalPortal.caseDetail.shade"), value: c.shade || "…" },
+    { label: t("dentalPortal.caseDetail.material"), value: c.material || "…" },
     {
       label: t("dentalPortal.caseDetail.dueDate"),
       value: formatDate(c.dueDate),
@@ -467,7 +467,7 @@ const DentalPortalCaseDetailPage: React.FC = () => {
             {detail.designReview && (
               <button
                 onClick={openViewer}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 hover:bg-emerald-500/20 px-3.5 py-1.5 text-xs font-semibold text-emerald-600 dark:text-emerald-400 transition-all active:scale-[0.98]"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 hover:bg-emerald-500/20 px-3.5 py-1.5 text-xs font-semibold text-success dark:text-emerald-400 transition-all active:scale-[0.98]"
               >
                 <Boxes className="w-3.5 h-3.5" />
                 <span>{t("dentalPortal.caseDetail.designReview")}</span>
@@ -508,7 +508,7 @@ const DentalPortalCaseDetailPage: React.FC = () => {
           {t("dentalPortal.caseDetail.stages")}
         </h2>
         {detail.stages.length === 0 ? (
-          <p className="text-xs text-muted-foreground">—</p>
+          <p className="text-xs text-muted-foreground">-</p>
         ) : (
           <ol className="space-y-2.5 divide-y divide-border/60">
             {detail.stages.map((stage, i) => {
@@ -605,9 +605,9 @@ const DentalPortalCaseDetailPage: React.FC = () => {
                   </span>
                   <span className="flex items-center gap-2">
                     {item.status === "done" ? (
-                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
+                      <CheckCircle2 className="w-3.5 h-3.5 text-success" />
                     ) : item.status === "error" ? (
-                      <span className="text-rose-500 text-[10px]">{item.error}</span>
+                      <span className="text-destructive text-[10px]">{item.error}</span>
                     ) : (
                       <span className="text-muted-foreground font-mono text-[10px] tabular-nums">
                         {item.progress}%
@@ -681,7 +681,7 @@ const DentalPortalCaseDetailPage: React.FC = () => {
             <div className="flex items-center gap-2">
               <Boxes className="w-4 h-4 text-emerald-400" />
               <span className="text-xs sm:text-sm font-semibold font-mono">
-                {c.caseNumber} — {t("dentalPortal.caseDetail.designReview")}
+                {c.caseNumber} - {t("dentalPortal.caseDetail.designReview")}
               </span>
             </div>
             <button

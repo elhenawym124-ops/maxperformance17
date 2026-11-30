@@ -134,7 +134,7 @@ function formatProductCriteriaSummary(c: any, isEn: boolean): string {
     : (isEn ? "no time limit" : "بدون حد زمني");
 
   const prefix = isEn ? "Purchased: " : "اشترى: ";
-  return `${prefix}${prodStr} — ${statusLabel} · ${timeStr}`;
+  return `${prefix}${prodStr} - ${statusLabel} · ${timeStr}`;
 }
 
 export function criteriaSummary(criteria: any, locale = "ar"): string {
@@ -223,7 +223,7 @@ export function criteriaSummary(criteria: any, locale = "ar"): string {
         : "";
       summary = productStatus
         ? (isEn
-            ? `Product order (${productLabel}) — ${productStatusLabel}`
+            ? `Product order (${productLabel}) - ${productStatusLabel}`
             : `طلب منتج (${productLabel}) بحالة ${productStatusLabel}`)
         : (isEn ? `Product order (${productLabel})` : `طلب منتج (${productLabel})`);
       break;
@@ -279,10 +279,10 @@ export function criteriaSummary(criteria: any, locale = "ar"): string {
 }
 
 export function formatDate(date: string | undefined): string {
-  if (!date) return "—";
+  if (!date) return "…";
   try {
     return new Date(date).toLocaleString("ar-EG");
   } catch {
-    return "—";
+    return "…";
   }
 }

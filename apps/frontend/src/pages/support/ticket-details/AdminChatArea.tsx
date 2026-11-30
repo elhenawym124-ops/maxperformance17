@@ -53,7 +53,7 @@ export const AdminChatArea: React.FC<AdminChatAreaProps> = ({
       case "open":
         return <Clock className="w-5 h-5 text-warning" />;
       case "in_progress":
-        return <AlertCircle className="w-5 h-5 text-blue-500" />;
+        return <AlertCircle className="w-5 h-5 text-info" />;
       case "closed":
         return <CheckCircle className="w-5 h-5 text-success" />;
       default:
@@ -88,7 +88,7 @@ export const AdminChatArea: React.FC<AdminChatAreaProps> = ({
                 {new Date(ticket.createdAt).toLocaleDateString()}
               </span>
               <span>•</span>
-              <span className="bg-slate-100 dark:bg-muted px-2 py-0.5 rounded text-xs text-foreground dark:text-muted-foreground font-medium">
+              <span className="bg-muted dark:bg-muted px-2 py-0.5 rounded text-xs text-foreground dark:text-muted-foreground font-medium">
                 {getCategoryText(ticket.category)}
               </span>
             </div>
@@ -104,7 +104,7 @@ export const AdminChatArea: React.FC<AdminChatAreaProps> = ({
                   ? "bg-emerald-50 dark:bg-success/40 text-success dark:text-success border-success dark:border-success"
                   : ticket.status === "in_progress"
                     ? "bg-indigo-50 dark:bg-primary/40 text-primary dark:text-primary border-primary dark:border-primary"
-                    : "bg-slate-50 dark:bg-muted text-foreground dark:text-muted-foreground border-border dark:border-border"
+                    : "bg-muted/30 dark:bg-muted text-foreground dark:text-muted-foreground border-border dark:border-border"
               }`}
             >
               {getStatusIcon(ticket.status)}
@@ -165,7 +165,7 @@ export const AdminChatArea: React.FC<AdminChatAreaProps> = ({
                   className={`flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center ${message.senderType === "admin" ? "bg-blue-100 ms-3 order-last" : "bg-gray-300 me-3"}`}
                 >
                   {message.senderType === "admin" ? (
-                    <Shield className="w-4 h-4 text-blue-600" />
+                    <Shield className="w-4 h-4 text-info" />
                   ) : (
                     <User className="w-4 h-4 text-foreground" />
                   )}
@@ -240,7 +240,7 @@ export const AdminChatArea: React.FC<AdminChatAreaProps> = ({
             <div className="flex border-b border-border dark:border-border px-3 pt-2">
               <button
                 onClick={() => setAdminTab("reply")}
-                className={`pb-2 px-2 text-xs font-semibold transition-all relative ${adminTab === "reply" ? "text-primary" : "text-slate-400 hover:text-foreground"}`}
+                className={`pb-2 px-2 text-xs font-semibold transition-all relative ${adminTab === "reply" ? "text-primary" : "text-muted-foreground hover:text-foreground"}`}
               >
                 رد عام
                 {adminTab === "reply" && (
@@ -250,7 +250,7 @@ export const AdminChatArea: React.FC<AdminChatAreaProps> = ({
 
               <button
                 onClick={() => setAdminTab("note")}
-                className={`pb-2 px-2 text-xs font-semibold transition-all relative flex items-center gap-1 ${adminTab === "note" ? "text-amber-600 dark:text-warning" : "text-slate-400 hover:text-foreground"}`}
+                className={`pb-2 px-2 text-xs font-semibold transition-all relative flex items-center gap-1 ${adminTab === "note" ? "text-warning dark:text-warning" : "text-muted-foreground hover:text-foreground"}`}
               >
                 <Lock className="w-3 h-3" /> ملاحظة داخلية
                 {adminTab === "note" && (
@@ -269,7 +269,7 @@ export const AdminChatArea: React.FC<AdminChatAreaProps> = ({
                 className={`w-full p-2 border rounded-lg focus:ring-1 outline-none resize-none transition-all text-sm custom-scrollbar text-foreground dark:text-muted-foreground ${
                   adminTab === "note"
                     ? "bg-white dark:bg-muted border-warning dark:border-warning focus:ring-warning focus:border-warning"
-                    : "bg-slate-50 dark:bg-muted focus:bg-white dark:focus:bg-muted border-border dark:border-border focus:ring-primary focus:border-primary"
+                    : "bg-muted/30 dark:bg-muted focus:bg-white dark:focus:bg-muted border-border dark:border-border focus:ring-primary focus:border-primary"
                 }`}
                 style={{ height: "60px" }}
                 placeholder={

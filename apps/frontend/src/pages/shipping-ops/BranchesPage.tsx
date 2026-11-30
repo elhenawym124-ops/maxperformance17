@@ -272,7 +272,7 @@ export const BranchesPage: React.FC = () => {
                       {b.governorate}
                     </td>
                     <td className="px-4 py-3 text-xs text-muted-foreground">
-                      <div>{b.address || '—'}</div>
+                      <div>{b.address || '…'}</div>
                       {b.phone && <div className="font-mono text-muted-foreground mt-0.5">{b.phone}</div>}
                     </td>
                     <td className="px-4 py-3">

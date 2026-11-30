@@ -20,7 +20,7 @@ import {
 type BucketKey = "overdue" | "today" | "upcoming";
 
 const BUCKETS: { key: BucketKey; label: string; empty: string }[] = [
-  { key: "overdue", label: "متأخرة", empty: "مفيش متابعات متأخرة — تمام كده" },
+  { key: "overdue", label: "متأخرة", empty: "مفيش متابعات متأخرة - تمام كده" },
   { key: "today", label: "النهارده", empty: "مفيش متابعات مستحقة النهارده" },
   { key: "upcoming", label: "قادمة", empty: "مفيش متابعات قادمة خلال الأسبوع ده" },
 ];
@@ -285,7 +285,7 @@ const LeadsFollowUps: React.FC = () => {
                   <Clock className="h-3.5 w-3.5 shrink-0" />
                   <span>المتابعة القادمة:</span>
                   <span dir="ltr" className="tabular-nums font-mono text-foreground">
-                    {lead.nextFollowUpDate ? dtf.format(new Date(lead.nextFollowUpDate)) : "—"}
+                    {lead.nextFollowUpDate ? dtf.format(new Date(lead.nextFollowUpDate)) : "…"}
                   </span>
                 </div>
 

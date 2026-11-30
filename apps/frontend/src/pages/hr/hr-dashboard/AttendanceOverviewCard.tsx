@@ -139,7 +139,7 @@ export const AttendanceOverviewCard: React.FC<AttendanceOverviewCardProps> = ({
                         {record.employee?.firstName} {record.employee?.lastName}
                       </p>
                       <p className="text-[11px] font-medium text-muted-foreground truncate">
-                        {record.employee?.department?.name || "—"}
+                        {record.employee?.department?.name || "…"}
                       </p>
                     </div>
                   </div>

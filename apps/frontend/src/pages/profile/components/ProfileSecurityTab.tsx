@@ -45,11 +45,11 @@ export const ProfileSecurityTab: React.FC = () => {
         <div className="grid grid-cols-1 gap-x-8 gap-y-5 sm:grid-cols-2">
           <InfoField
             label={t("profile.lastLogin", "آخر تسجيل دخول")}
-            value={snapshot.lastLoginAt ? formatDate(snapshot.lastLoginAt) : "—"}
+            value={snapshot.lastLoginAt ? formatDate(snapshot.lastLoginAt) : "…"}
           />
           <InfoField
             label={t("profile.passwordChangedAt", "آخر تحديث لكلمة المرور")}
-            value={snapshot.passwordChangedAt ? formatDate(snapshot.passwordChangedAt) : "—"}
+            value={snapshot.passwordChangedAt ? formatDate(snapshot.passwordChangedAt) : "…"}
           />
         </div>
       </SectionCard>

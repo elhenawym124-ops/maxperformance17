@@ -178,7 +178,7 @@ export const AgentCompareModal: React.FC<AgentCompareModalProps> = ({
                       className="w-full inline-flex items-center justify-center gap-1.5 h-9 px-3 rounded-lg border border-success/30 bg-success/10 text-xs font-semibold text-success hover:bg-success/15 active:scale-[0.97] transition-all"
                     >
                       <Check className="size-3.5 stroke-[2]" />
-                      <span>موظف بالفعل — إدارة</span>
+                      <span>موظف بالفعل - إدارة</span>
                       <ArrowUpLeft className="size-3.5 stroke-[1.5]" />
                     </button>
                   ) : (

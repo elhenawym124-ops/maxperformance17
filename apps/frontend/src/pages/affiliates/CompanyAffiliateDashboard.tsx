@@ -137,7 +137,7 @@ export default function CompanyAffiliateDashboard() {
 
       <div className="pt-2.5 border-t border-border/50 flex items-center justify-between text-[11px] font-mono">
         <span className="text-muted-foreground">
-          آخر طلب: {item.lastOrderAt ? new Date(item.lastOrderAt).toLocaleDateString("ar-EG") : "—"}
+          آخر طلب: {item.lastOrderAt ? new Date(item.lastOrderAt).toLocaleDateString("ar-EG") : "…"}
         </span>
         <Link
           to={

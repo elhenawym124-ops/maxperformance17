@@ -180,8 +180,8 @@ export const DentalTechReportsTab: React.FC<DentalTechReportsTabProps> = ({
                     <td className="py-2.5 px-3 text-muted-foreground">{fmtDate(st.completedAt)}</td>
                     <td className="py-2.5 px-3 font-mono font-bold">#{st.caseNumber}</td>
                     <td className="py-2.5 px-3 font-semibold text-foreground">{st.stageName}</td>
-                    <td className="py-2.5 px-3 text-foreground dark:text-muted-foreground">{st.workTypeName || "—"}</td>
-                    <td className="py-2.5 px-3 text-foreground dark:text-muted-foreground">{st.doctorName || "—"}</td>
+                    <td className="py-2.5 px-3 text-foreground dark:text-muted-foreground">{st.workTypeName || "…"}</td>
+                    <td className="py-2.5 px-3 text-foreground dark:text-muted-foreground">{st.doctorName || "…"}</td>
                     <td className="py-2.5 px-3 text-left font-bold text-success dark:text-success">
                       +{fmtMoney(st.wageAmount)} ج.م
                     </td>

@@ -158,12 +158,12 @@ const ParentReceiptModal: React.FC<{ paymentId: string; onClose: () => void }> =
               <div>
                 <span className="block text-black/60">الطالب</span>
                 <span className="font-semibold">
-                  {data.payment.studentName || `${data.student?.firstName || ""} ${data.student?.lastName || ""}`.trim() || "—"}
+                  {data.payment.studentName || `${data.student?.firstName || ""} ${data.student?.lastName || ""}`.trim() || "…"}
                 </span>
               </div>
               <div>
                 <span className="block text-black/60">كود الطالب</span>
-                <span className="font-mono">{data.student?.code || "—"}</span>
+                <span className="font-mono">{data.student?.code || "…"}</span>
               </div>
               {data.package ? (
                 <div className="col-span-2">
@@ -188,7 +188,7 @@ const ParentReceiptModal: React.FC<{ paymentId: string; onClose: () => void }> =
 
             {data.payment.status === "REVERSED" ? (
               <p className="text-[11px] text-center font-bold">
-                ملغاة{data.payment.reversalReason ? ` — ${data.payment.reversalReason}` : ""}
+                ملغاة{data.payment.reversalReason ? ` - ${data.payment.reversalReason}` : ""}
               </p>
             ) : null}
           </div>

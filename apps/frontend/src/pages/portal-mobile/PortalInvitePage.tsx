@@ -262,7 +262,7 @@ export const PortalInvitePage: React.FC = () => {
                 <p className="truncate text-base font-bold text-foreground">{selectedCompany.name}</p>
                 <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                   {selectedCompany.publicCode ? <span className="rounded-md bg-muted px-2 py-0.5 font-mono text-[11px] font-semibold tabular-nums text-foreground">{selectedCompany.publicCode}</span> : null}
-                  {hasActiveSessionForCompany(selectedPortal, selectedCompany) ? <span className="inline-flex items-center gap-1 text-emerald-600 font-medium"><CheckCircle2 className="size-3.5" aria-hidden="true" /><span>جلسة نشطة</span></span> : null}
+                  {hasActiveSessionForCompany(selectedPortal, selectedCompany) ? <span className="inline-flex items-center gap-1 text-success font-medium"><CheckCircle2 className="size-3.5" aria-hidden="true" /><span>جلسة نشطة</span></span> : null}
                 </div>
               </div>
             </div>

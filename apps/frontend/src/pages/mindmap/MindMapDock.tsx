@@ -98,7 +98,7 @@ export const MindMapDock: React.FC<{ c: MindMapController }> = ({ c }) => {
               handleResetZoom();
               toast.info("عرض دورة التجارة الكاملة");
             }}
-            className="px-2.5 py-1 rounded-lg text-slate-300 hover:bg-slate-800 transition font-bold"
+            className="px-2.5 py-1 rounded-lg text-muted-foreground hover:bg-slate-800 transition font-bold"
           >
             الكل
           </button>
@@ -122,24 +122,24 @@ export const MindMapDock: React.FC<{ c: MindMapController }> = ({ c }) => {
         <div className="flex items-center gap-1">
           <button
             onClick={handleZoomIn}
-            className="w-7 h-7 rounded-lg flex items-center justify-center text-slate-300 hover:bg-slate-800 transition"
+            className="w-7 h-7 rounded-lg flex items-center justify-center text-muted-foreground hover:bg-slate-800 transition"
             title="تكبير"
           >
             <ZoomIn className="w-3.5 h-3.5" />
           </button>
-          <span className="text-[10px] font-bold text-slate-400 w-8 text-center font-mono tabular-nums">
+          <span className="text-[10px] font-bold text-muted-foreground w-8 text-center font-mono tabular-nums">
             {Math.round(zoom * 100)}%
           </span>
           <button
             onClick={handleZoomOut}
-            className="w-7 h-7 rounded-lg flex items-center justify-center text-slate-300 hover:bg-slate-800 transition"
+            className="w-7 h-7 rounded-lg flex items-center justify-center text-muted-foreground hover:bg-slate-800 transition"
             title="تصغير"
           >
             <ZoomOut className="w-3.5 h-3.5" />
           </button>
           <button
             onClick={handleResetZoom}
-            className="w-7 h-7 rounded-lg flex items-center justify-center text-slate-300 hover:bg-slate-800 transition"
+            className="w-7 h-7 rounded-lg flex items-center justify-center text-muted-foreground hover:bg-slate-800 transition"
             title="إعادة ضبط"
           >
             <Scan className="w-3.5 h-3.5" />
@@ -149,7 +149,7 @@ export const MindMapDock: React.FC<{ c: MindMapController }> = ({ c }) => {
         <button
           onClick={() => setIsMinimapOpen(!isMinimapOpen)}
           className={`w-7 h-7 rounded-lg flex items-center justify-center transition ${
-            isMinimapOpen ? "bg-slate-800 text-violet-400" : "text-slate-500 hover:bg-slate-800"
+            isMinimapOpen ? "bg-slate-800 text-violet-400" : "text-muted-foreground hover:bg-slate-800"
           }`}
           title="إظهار/إخفاء الخريطة المصغرة"
         >
@@ -163,12 +163,12 @@ export const MindMapDock: React.FC<{ c: MindMapController }> = ({ c }) => {
           className="hidden sm:flex flex-col absolute bottom-5 left-5 z-30 w-44 h-28 backdrop-blur-2xl bg-slate-900/90 border border-slate-700/70 rounded-2xl shadow-2xl p-2 select-none pointer-events-auto"
           dir="rtl"
         >
-          <div className="flex items-center justify-between text-[10px] text-slate-400 font-bold mb-1 border-b border-slate-800/80 pb-1">
+          <div className="flex items-center justify-between text-[10px] text-muted-foreground font-bold mb-1 border-b border-slate-800/80 pb-1">
             <span className="flex items-center gap-1">
               <MapIcon className="w-3 h-3 text-violet-400" />
               <span>خريطة المسار</span>
             </span>
-            <span className="text-[9px] text-slate-500 font-normal">{nodes.length} عقدة</span>
+            <span className="text-[9px] text-muted-foreground font-normal">{nodes.length} عقدة</span>
           </div>
           <div className="relative flex-1 w-full bg-slate-950/80 rounded-xl overflow-hidden border border-slate-800/60" dir="ltr">
             {WORKFLOW_STAGES.map((st) => (

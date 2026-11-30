@@ -36,7 +36,7 @@ export const DetailsPanel: React.FC<DetailsPanelProps> = ({ ticket, userHistory 
       case "open":
         return "bg-amber-500/10 text-warning dark:text-warning border-warning/20";
       case "in_progress":
-        return "bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20";
+        return "bg-blue-500/10 text-info dark:text-info border-blue-500/20";
       case "closed":
         return "bg-emerald-500/10 text-success dark:text-success border-success/20";
       default:
@@ -51,7 +51,7 @@ export const DetailsPanel: React.FC<DetailsPanelProps> = ({ ticket, userHistory 
       case "high":
         return "bg-amber-500/10 text-warning dark:text-warning border-warning/20";
       case "medium":
-        return "bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20";
+        return "bg-blue-500/10 text-info dark:text-info border-blue-500/20";
       case "low":
         return "bg-muted text-muted-foreground border-border/60";
       default:
@@ -66,7 +66,7 @@ export const DetailsPanel: React.FC<DetailsPanelProps> = ({ ticket, userHistory 
       case "billing":
         return "bg-amber-500/10 text-warning dark:text-warning border-warning/20";
       case "inquiry":
-        return "bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20";
+        return "bg-blue-500/10 text-info dark:text-info border-blue-500/20";
       case "suggestion":
         return "bg-emerald-500/10 text-success dark:text-success border-success/20";
       case "complaint":
@@ -137,7 +137,7 @@ export const DetailsPanel: React.FC<DetailsPanelProps> = ({ ticket, userHistory 
             {ticket.status === "closed" ? (
               <CheckCircle2 className="w-3 h-3 text-success" />
             ) : ticket.status === "in_progress" ? (
-              <AlertCircle className="w-3 h-3 text-blue-500" />
+              <AlertCircle className="w-3 h-3 text-info" />
             ) : (
               <Clock className="w-3 h-3 text-warning" />
             )}
@@ -251,7 +251,7 @@ export const DetailsPanel: React.FC<DetailsPanelProps> = ({ ticket, userHistory 
                     key={star}
                     className={`w-3.5 h-3.5 ${
                       star <= ticket.rating!
-                        ? "text-amber-500 fill-warning"
+                        ? "text-warning fill-warning"
                         : "text-muted-foreground/30"
                     }`}
                   />

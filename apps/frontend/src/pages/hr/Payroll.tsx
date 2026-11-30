@@ -289,7 +289,7 @@ const PayrollBoard: React.FC = () => {
   );
 };
 
-// الموظف العادي يستخدم /my-payroll — لوحة رواتب الشركة ترجع 403 له
+// الموظف العادي يستخدم /my-payroll - لوحة رواتب الشركة ترجع 403 له
 const Payroll: React.FC = () => {
   const { user } = useAuth();
   const adminRoles = ["SUPER_ADMIN", "COMPANY_ADMIN", "OWNER", "MANAGER"];

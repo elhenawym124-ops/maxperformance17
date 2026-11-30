@@ -12,7 +12,7 @@ export const CampaignPreviewCard: React.FC<CampaignPreviewCardProps> = ({
 }) => {
   return (
     <div className="lg:sticky lg:top-6">
-      <div className="bg-gray-50 dark:bg-muted rounded-lg p-4">
+      <div className="bg-muted/30 dark:bg-muted rounded-lg p-4">
         <h4 className="text-sm font-medium text-foreground mb-3">
           معاينة الرسالة
         </h4>
@@ -88,10 +88,10 @@ export const CampaignPreviewCard: React.FC<CampaignPreviewCardProps> = ({
             <span
               className={`font-medium ${
                 formData.priority === "high"
-                  ? "text-red-600 dark:text-destructive"
+                  ? "text-destructive dark:text-destructive"
                   : formData.priority === "medium"
-                  ? "text-yellow-600 dark:text-warning"
-                  : "text-green-600 dark:text-success"
+                  ? "text-warning dark:text-warning"
+                  : "text-success dark:text-success"
               }`}
             >
               {formData.priority === "high"

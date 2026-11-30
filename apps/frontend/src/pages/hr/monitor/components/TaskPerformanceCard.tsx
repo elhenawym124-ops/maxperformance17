@@ -197,7 +197,7 @@ export const TaskPerformanceCard: React.FC<TaskPerformanceCardProps> = ({
           <div className="mt-2 text-lg font-bold text-foreground font-mono tabular-nums">
             {tasksCount > 0
               ? formatDuration(taskPerformance?.avgActiveSecondsPerTask || 0)
-              : "—"}
+              : "…"}
           </div>
           <div className="mt-1 text-[11px] text-muted-foreground">
             {tasksCount > 0
@@ -230,7 +230,7 @@ export const TaskPerformanceCard: React.FC<TaskPerformanceCardProps> = ({
           <div className="mt-2 text-lg font-bold text-foreground font-mono tabular-nums">
             {tasksCount > 0
               ? formatDuration(taskPerformance?.avgIdleSecondsPerTask || 0)
-              : "—"}
+              : "…"}
           </div>
           <div className="mt-1 text-[11px] text-muted-foreground">
             {tasksCount > 0

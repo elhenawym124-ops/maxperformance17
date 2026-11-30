@@ -585,7 +585,7 @@ export default function ServiceOrdersPage() {
                         )}
                         {o.description && (
                           <span className="text-muted-foreground line-clamp-1">
-                            — {o.description}
+                            - {o.description}
                           </span>
                         )}
                       </div>

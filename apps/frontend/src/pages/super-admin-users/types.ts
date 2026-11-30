@@ -168,9 +168,9 @@ export const getRoleClassName = (role?: string | null): string => {
     case "COMPANY_ADMIN":
       return "border-sky-200 bg-sky-500/10 text-sky-700";
     case "MANAGER":
-      return "border-amber-200 bg-amber-500/10 text-amber-700";
+      return "border-amber-200 bg-amber-500/10 text-warning";
     case "AGENT":
-      return "border-emerald-200 bg-emerald-500/10 text-emerald-700";
+      return "border-emerald-200 bg-emerald-500/10 text-success";
     default:
       return "border-border bg-muted text-foreground";
   }
@@ -179,13 +179,13 @@ export const getRoleClassName = (role?: string | null): string => {
 export const getAvailabilityClassName = (value?: string | null): string => {
   switch (value) {
     case "available":
-      return "border-emerald-200 bg-emerald-500/10 text-emerald-700";
+      return "border-emerald-200 bg-emerald-500/10 text-success";
     case "busy":
-      return "border-rose-200 bg-rose-500/10 text-rose-700";
+      return "border-rose-200 bg-rose-500/10 text-destructive";
     case "away":
-      return "border-amber-200 bg-amber-500/10 text-amber-700";
+      return "border-amber-200 bg-amber-500/10 text-warning";
     case "offline":
-      return "border-slate-200 bg-slate-500/10 text-slate-700";
+      return "border-border/70 bg-muted/300/10 text-foreground";
     default:
       return "border-border bg-muted text-foreground";
   }
@@ -193,5 +193,5 @@ export const getAvailabilityClassName = (value?: string | null): string => {
 
 export const getStatusClassName = (isActive: boolean): string =>
   isActive
-    ? "border-emerald-200 bg-emerald-500/10 text-emerald-700"
-    : "border-slate-200 bg-slate-500/10 text-slate-700";
+    ? "border-emerald-200 bg-emerald-500/10 text-success"
+    : "border-border/70 bg-muted/300/10 text-foreground";

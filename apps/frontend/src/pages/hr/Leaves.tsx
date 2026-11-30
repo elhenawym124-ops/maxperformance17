@@ -261,13 +261,13 @@ const LeavesBoard: React.FC = () => {
   );
 };
 
-// الموظف العادي يستخدم /my-leaves — إدارة إجازات الشركة ترجع 403 له
+// الموظف العادي يستخدم /my-leaves - إدارة إجازات الشركة ترجع 403 له
 const Leaves: React.FC = () => {
   const [searchParams] = useSearchParams();
   const { user } = useAuth();
   const adminRoles = ["SUPER_ADMIN", "COMPANY_ADMIN", "OWNER", "MANAGER"];
   const canManageLeaves = !user?.role || adminRoles.includes(user.role);
-  // نفس المكوّن يخدم /my-leaves أيضًا — لا نعيد التوجيه منه تجنّبًا للحلقة
+  // نفس المكوّن يخدم /my-leaves أيضًا - لا نعيد التوجيه منه تجنّبًا للحلقة
   const isMyLeavesRoute = window.location.pathname.startsWith("/my-leaves");
   if (!canManageLeaves && !isMyLeavesRoute) {
     return <Navigate to="/my-leaves" replace />;

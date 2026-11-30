@@ -190,7 +190,7 @@ const CheckoutAddressSettingsSection: React.FC<{
             }
             className={selectClassName}
           >
-            <option value="hybrid">Hybrid — نص حر + AI يقترح ويطابق الخريطة (مُوصى به)</option>
+            <option value="hybrid">Hybrid - نص حر + AI يقترح ويطابق الخريطة (مُوصى به)</option>
             <option value="ai_parse">AI كامل بدون تأكيد العميل</option>
             <option value="dropdown">قوائم منسدلة تقليدية (المحافظة ثم المنطقة)</option>
           </select>

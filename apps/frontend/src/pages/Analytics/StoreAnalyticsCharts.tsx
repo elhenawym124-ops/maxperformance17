@@ -112,16 +112,16 @@ export const StoreAnalyticsCharts: React.FC<StoreAnalyticsChartsProps> = ({
                     <stop offset="95%" stopColor="#2563EB" stopOpacity={0.0} />
                   </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="#888888" opacity={0.15} />
-                <XAxis dataKey="date" stroke="#888888" fontSize={10} tickLine={false} />
-                <YAxis stroke="#888888" fontSize={10} tickLine={false} />
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--color-muted-foreground)" opacity={0.15} />
+                <XAxis dataKey="date" stroke="var(--color-muted-foreground)" fontSize={10} tickLine={false} />
+                <YAxis stroke="var(--color-muted-foreground)" fontSize={10} tickLine={false} />
                 <Tooltip content={<ChartTooltip />} />
                 <Legend wrapperStyle={{ fontSize: 11 }} />
                 <Area
                   type="monotone"
                   dataKey="visits"
                   name="الزيارات"
-                  stroke="#2563EB"
+                  stroke="var(--color-info)"
                   fill="url(#visitsFill)"
                   strokeWidth={1.5}
                 />
@@ -129,23 +129,23 @@ export const StoreAnalyticsCharts: React.FC<StoreAnalyticsChartsProps> = ({
                   type="monotone"
                   dataKey="purchases"
                   name="الطلبات"
-                  stroke="#10B981"
+                  stroke="var(--color-success)"
                   fillOpacity={0}
                   strokeWidth={2}
                 />
               </AreaChart>
             ) : (
               <LineChart data={chartData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#888888" opacity={0.15} />
-                <XAxis dataKey="date" stroke="#888888" fontSize={10} tickLine={false} />
-                <YAxis stroke="#888888" fontSize={10} tickLine={false} />
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--color-muted-foreground)" opacity={0.15} />
+                <XAxis dataKey="date" stroke="var(--color-muted-foreground)" fontSize={10} tickLine={false} />
+                <YAxis stroke="var(--color-muted-foreground)" fontSize={10} tickLine={false} />
                 <Tooltip content={<ChartTooltip />} />
                 <Legend wrapperStyle={{ fontSize: 11 }} />
                 <Line
                   type="monotone"
                   dataKey="rate"
                   name="معدل التحويل (%)"
-                  stroke="#7C3AED"
+                  stroke="var(--color-primary)"
                   strokeWidth={2}
                   dot={{ r: 3 }}
                 />

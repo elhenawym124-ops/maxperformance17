@@ -87,9 +87,9 @@ export const getMaritalLabels = (t: TFunction): Record<string, string> => ({
 });
 
 export const sectionAccents: Record<string, { bar: string; text: string; iconBg: string }> = {
-  violet: { bar: "from-violet-500/20 to-violet-500/0", text: "text-violet-600 dark:text-violet-400", iconBg: "bg-violet-500/10 dark:bg-violet-500/15" },
-  emerald: { bar: "from-emerald-500/20 to-emerald-500/0", text: "text-emerald-600 dark:text-emerald-400", iconBg: "bg-emerald-500/10 dark:bg-emerald-500/15" },
-  rose: { bar: "from-rose-500/20 to-rose-500/0", text: "text-rose-600 dark:text-rose-400", iconBg: "bg-rose-500/10 dark:bg-rose-500/15" },
+  violet: { bar: "from-violet-500/20 to-violet-500/0", text: "text-primary dark:text-violet-400", iconBg: "bg-violet-500/10 dark:bg-violet-500/15" },
+  emerald: { bar: "from-emerald-500/20 to-emerald-500/0", text: "text-success dark:text-emerald-400", iconBg: "bg-emerald-500/10 dark:bg-emerald-500/15" },
+  rose: { bar: "from-rose-500/20 to-rose-500/0", text: "text-destructive dark:text-rose-400", iconBg: "bg-rose-500/10 dark:bg-rose-500/15" },
   indigo: { bar: "from-indigo-500/20 to-indigo-500/0", text: "text-indigo-600 dark:text-indigo-400", iconBg: "bg-indigo-500/10 dark:bg-indigo-500/15" },
-  amber: { bar: "from-amber-500/20 to-amber-500/0", text: "text-amber-600 dark:text-amber-400", iconBg: "bg-amber-500/10 dark:bg-amber-500/15" },
+  amber: { bar: "from-amber-500/20 to-amber-500/0", text: "text-warning dark:text-amber-400", iconBg: "bg-amber-500/10 dark:bg-amber-500/15" },
 };

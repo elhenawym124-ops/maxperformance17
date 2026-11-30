@@ -22,7 +22,7 @@ export function useOrderStatusManagerController() {
     name: "",
     nameEn: "",
     description: "",
-    color: "#6B7280",
+    color: "var(--color-muted-foreground)",
     icon: "Tag",
     statusType: "order",
     mapsToSystem: "",

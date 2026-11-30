@@ -160,7 +160,7 @@ export const AuthorizedDeviceRow: React.FC<AuthorizedDeviceRowProps> = ({
               hour: "2-digit",
               minute: "2-digit",
             })
-          : "—"}
+          : "…"}
       </td>
 
       {/* Delete Action */}

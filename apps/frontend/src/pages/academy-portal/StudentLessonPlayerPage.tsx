@@ -117,7 +117,7 @@ const StudentLessonPlayerPage: React.FC = () => {
         setOutlineModules(outlineData.modules);
       }
     } catch {
-      // تحديث الفهرس تحسين اختياري — لا نكسر الصفحة لفشله
+      // تحديث الفهرس تحسين اختياري - لا نكسر الصفحة لفشله
     }
   };
 
@@ -145,10 +145,10 @@ const StudentLessonPlayerPage: React.FC = () => {
         setIsCompleted(true);
         refreshOutline();
       } else {
-        setCompleteError(data.error || data.message || "تعذر حفظ إنهاء الدرس — حاول مرة أخرى.");
+        setCompleteError(data.error || data.message || "تعذر حفظ إنهاء الدرس - حاول مرة أخرى.");
       }
     } catch (err: any) {
-      setCompleteError(err?.message || "تعذر حفظ إنهاء الدرس — حاول مرة أخرى.");
+      setCompleteError(err?.message || "تعذر حفظ إنهاء الدرس - حاول مرة أخرى.");
     } finally {
       setIsCompleting(false);
     }
@@ -162,7 +162,7 @@ const StudentLessonPlayerPage: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="min-h-[460px] flex flex-col items-center justify-center gap-3 text-slate-500">
+      <div className="min-h-[460px] flex flex-col items-center justify-center gap-3 text-muted-foreground">
         <Loader2 className="w-8 h-8 animate-spin text-indigo-600" />
         <span className="text-sm font-medium">جاري تجهيز مشغل الدرس ومحتواه...</span>
       </div>
@@ -196,16 +196,16 @@ const StudentLessonPlayerPage: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Top Bar Navigation */}
-      <div className="flex items-center justify-between gap-4 bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+      <div className="flex items-center justify-between gap-4 bg-white p-4 rounded-2xl border border-border/70 shadow-sm">
         <Link
           to={`/portal/course/${courseId || FALLBACK_COURSE_ID}`}
-          className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700 hover:text-indigo-600 transition-colors"
+          className="inline-flex items-center gap-1.5 text-xs font-bold text-foreground hover:text-indigo-600 transition-colors"
         >
           <ArrowRight className="w-4 h-4" />
           <span>منهج الكورس</span>
         </Link>
 
-        <h1 className="text-xs sm:text-sm font-extrabold text-slate-900 truncate max-w-md">
+        <h1 className="text-xs sm:text-sm font-extrabold text-foreground truncate max-w-md">
           {lesson.title}
         </h1>
 
@@ -213,7 +213,7 @@ const StudentLessonPlayerPage: React.FC = () => {
           {prevLesson && (
             <Link
               to={`/portal/course/${courseId || FALLBACK_COURSE_ID}/lesson/${prevLesson.id}`}
-              className="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors"
+              className="p-2 rounded-lg bg-muted hover:bg-muted text-foreground transition-colors"
               title="الدرس السابق"
             >
               <ArrowRight className="w-4 h-4" />
@@ -222,7 +222,7 @@ const StudentLessonPlayerPage: React.FC = () => {
           {nextLesson && (
             <Link
               to={`/portal/course/${courseId || FALLBACK_COURSE_ID}/lesson/${nextLesson.id}`}
-              className="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors"
+              className="p-2 rounded-lg bg-muted hover:bg-muted text-foreground transition-colors"
               title="الدرس التالي"
             >
               <ArrowLeft className="w-4 h-4" />
@@ -246,8 +246,8 @@ const StudentLessonPlayerPage: React.FC = () => {
                 allowFullScreen
               />
             ) : (
-              <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center text-slate-400 space-y-2">
-                <PlayCircle className="w-12 h-12 text-slate-600" />
+              <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center text-muted-foreground space-y-2">
+                <PlayCircle className="w-12 h-12 text-muted-foreground" />
                 <p className="text-xs font-semibold">فيديو الشرح قيد التجهيز</p>
               </div>
             )}
@@ -261,10 +261,10 @@ const StudentLessonPlayerPage: React.FC = () => {
           </div>
 
           {/* Action Row: Mark Complete & Status */}
-          <div className="bg-white rounded-2xl border border-slate-200 p-4 flex items-center justify-between gap-4">
+          <div className="bg-white rounded-2xl border border-border/70 p-4 flex items-center justify-between gap-4">
             <div className="flex items-center gap-2 min-w-0">
               <span className={`w-3 h-3 rounded-full shrink-0 ${isCompleted ? "bg-emerald-500" : "bg-amber-400"}`} />
-              <span className="text-xs font-bold text-slate-800 truncate">
+              <span className="text-xs font-bold text-foreground truncate">
                 {isCompleted
                   ? "تم إنهاء هذا الدرس"
                   : content.quiz
@@ -280,7 +280,7 @@ const StudentLessonPlayerPage: React.FC = () => {
                   disabled={isCompleting || isCompleted}
                   className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all ${
                     isCompleted
-                      ? "bg-emerald-50 text-emerald-700 border border-emerald-100 cursor-default"
+                      ? "bg-emerald-50 text-success border border-emerald-100 cursor-default"
                       : "bg-slate-900 hover:bg-slate-800 text-white active:scale-95"
                   }`}
                 >
@@ -302,20 +302,20 @@ const StudentLessonPlayerPage: React.FC = () => {
           </div>
 
           {completeError && (
-            <p className="text-xs font-bold text-rose-700 bg-rose-50 border border-rose-200 rounded-xl p-3">
+            <p className="text-xs font-bold text-destructive bg-rose-50 border border-rose-200 rounded-xl p-3">
               {completeError}
             </p>
           )}
 
           {/* Interactive Lesson Tabs */}
-          <div className="bg-white rounded-3xl border border-slate-200 p-6 space-y-4 shadow-sm">
+          <div className="bg-white rounded-3xl border border-border/70 p-6 space-y-4 shadow-sm">
             {/* Tabs Header */}
-            <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
+            <div className="flex items-center gap-2 border-b border-border/60 pb-3">
               <button
                 type="button"
                 onClick={() => setActiveTab("script")}
                 className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-colors ${
-                  activeTab === "script" ? "bg-indigo-50 text-indigo-700" : "text-slate-600 hover:bg-slate-100"
+                  activeTab === "script" ? "bg-indigo-50 text-indigo-700" : "text-muted-foreground hover:bg-muted"
                 }`}
               >
                 <FileText className="w-4 h-4" />
@@ -326,7 +326,7 @@ const StudentLessonPlayerPage: React.FC = () => {
                 type="button"
                 onClick={() => setActiveTab("exercise")}
                 className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-colors ${
-                  activeTab === "exercise" ? "bg-indigo-50 text-indigo-700" : "text-slate-600 hover:bg-slate-100"
+                  activeTab === "exercise" ? "bg-indigo-50 text-indigo-700" : "text-muted-foreground hover:bg-muted"
                 }`}
               >
                 <Dumbbell className="w-4 h-4" />
@@ -338,12 +338,12 @@ const StudentLessonPlayerPage: React.FC = () => {
                   type="button"
                   onClick={() => setActiveTab("quiz")}
                   className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-colors ${
-                    activeTab === "quiz" ? "bg-indigo-50 text-indigo-700" : "text-slate-600 hover:bg-slate-100"
+                    activeTab === "quiz" ? "bg-indigo-50 text-indigo-700" : "text-muted-foreground hover:bg-muted"
                   }`}
                 >
                   <HelpCircle className="w-4 h-4" />
                   <span>اختبار الدرس</span>
-                  {isCompleted && <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />}
+                  {isCompleted && <CheckCircle2 className="w-3.5 h-3.5 text-success" />}
                 </button>
               )}
 
@@ -351,7 +351,7 @@ const StudentLessonPlayerPage: React.FC = () => {
                 type="button"
                 onClick={() => setActiveTab("coach")}
                 className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-colors ${
-                  activeTab === "coach" ? "bg-indigo-50 text-indigo-700" : "text-slate-600 hover:bg-slate-100"
+                  activeTab === "coach" ? "bg-indigo-50 text-indigo-700" : "text-muted-foreground hover:bg-muted"
                 }`}
               >
                 <Sparkles className="w-4 h-4 text-indigo-600" />
@@ -375,10 +375,10 @@ const StudentLessonPlayerPage: React.FC = () => {
                   onAccepted={handleLessonCompleted}
                 />
               ) : (
-                <div className="text-xs text-slate-700 leading-relaxed whitespace-pre-line space-y-3 p-2 bg-slate-50/70 rounded-2xl border border-slate-100">
+                <div className="text-xs text-foreground leading-relaxed whitespace-pre-line space-y-3 p-2 bg-muted/30/70 rounded-2xl border border-border/60">
                   {lesson.exerciseText || "لا يوجد تمرين عملي مخصص لهذا الدرس."}
                   <p className="text-[11px] font-bold text-indigo-700 bg-indigo-50 border border-indigo-100 rounded-xl p-2.5">
-                    تسليم التمرين ومراجعته متاح للأعضاء المشتركين أو بعد تسجيل الدخول — سجل دخولك أو اشترك في الكورس لتسليم تطبيقك ومراجعته مع الكوتش.
+                    تسليم التمرين ومراجعته متاح للأعضاء المشتركين أو بعد تسجيل الدخول - سجل دخولك أو اشترك في الكورس لتسليم تطبيقك ومراجعته مع الكوتش.
                   </p>
                 </div>
               ))}

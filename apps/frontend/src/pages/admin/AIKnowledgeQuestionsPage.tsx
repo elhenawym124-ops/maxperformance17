@@ -133,7 +133,7 @@ export default function AIKnowledgeQuestionsPage() {
     try {
       const res = await aiKnowledgeQuestionService.reject(question.id).catch(() => null);
       if (res?.success) {
-        toast.success("اتجاهلت السؤال — مش هيظهر في الطابور تاني");
+        toast.success("اتجاهلت السؤال - مش هيظهر في الطابور تاني");
         setPending((prev) => prev.filter((item) => item.id !== question.id));
       } else {
         toast.error("تعذر تجاهل السؤال");
@@ -291,7 +291,7 @@ export default function AIKnowledgeQuestionsPage() {
               {search || channelFilter !== "all"
                 ? "مفيش نتائج مطابقة للبحث أو الفلتر"
                 : tab === "pending"
-                  ? "الطابور فاضي — مفيش أسئلة مستنية رد"
+                  ? "الطابور فاضي - مفيش أسئلة مستنية رد"
                   : "لسه مفيش إجابات معتمدة"}
             </p>
           </div>

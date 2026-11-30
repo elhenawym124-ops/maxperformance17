@@ -235,7 +235,7 @@ export default function MinimumOrderSettings() {
               <p className="text-[11px] text-muted-foreground mt-1 font-mono">
                 {settings.minimumOrderEnabled
                   ? `مفعل إجبارياً للطلبات الأقل من ${formatAmount(settings.minimumOrderAmount)} ج.م`
-                  : "معطل — يسمح بإتمام الطلب بأي قيمة"}
+                  : "معطل - يسمح بإتمام الطلب بأي قيمة"}
               </p>
             </div>
           </div>

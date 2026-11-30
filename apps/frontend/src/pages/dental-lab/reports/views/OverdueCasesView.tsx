@@ -75,11 +75,11 @@ export function OverdueCasesView() {
                   className="border-b dark:border-border last:border-b-0"
                 >
                   <td className={`${tdCls} font-mono`} dir="ltr">
-                    {r.caseNumber || "—"}
+                    {r.caseNumber || "…"}
                   </td>
-                  <td className={tdCls}>{r.doctorName || "—"}</td>
-                  <td className={tdCls}>{r.patientName || "—"}</td>
-                  <td className={tdCls}>{r.workTypeName || "—"}</td>
+                  <td className={tdCls}>{r.doctorName || "…"}</td>
+                  <td className={tdCls}>{r.patientName || "…"}</td>
+                  <td className={tdCls}>{r.workTypeName || "…"}</td>
                   <td className={`${tdCls} font-mono tabular-nums`}>
                     {fmtDate(r.dueDate)}
                   </td>

@@ -81,7 +81,7 @@ export const StorePromotionGeneralSection: React.FC<StorePromotionGeneralSection
           value={promotion.title}
           onChange={(e) => onChange({ title: e.target.value })}
           placeholder={t("storePromotionSettings.promoTitlePlaceholder")}
-          className="max-w-md bg-white text-foreground border-border dark:bg-muted dark:text-muted-foreground dark:border-border dark:placeholder:text-slate-500 font-medium"
+          className="max-w-md bg-white text-foreground border-border dark:bg-muted dark:text-muted-foreground dark:border-border dark:placeholder:text-muted-foreground font-medium"
         />
       </SettingsSection>
 

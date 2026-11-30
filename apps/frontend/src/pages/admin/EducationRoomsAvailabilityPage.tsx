@@ -305,7 +305,7 @@ export const EducationRoomsAvailabilityPage: React.FC = () => {
                         <span className="text-success">
                           {isEn ? "Free" : "متاح"}: {hoursLabel(room.freeMinutes)}
                         </span>
-                        <span>{room.utilization === null ? "—" : `${room.utilization}%`}</span>
+                        <span>{room.utilization === null ? "…" : `${room.utilization}%`}</span>
                       </div>
                     </div>
 

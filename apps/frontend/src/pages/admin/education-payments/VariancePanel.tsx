@@ -87,7 +87,7 @@ export const VariancePanel: React.FC<{ isEn: boolean; reloadKey?: number }> = ({
 
       {(data?.items.length || 0) === 0 ? (
         <p className="p-4 text-[11px] text-muted-foreground">
-          {isEn ? "No variance recorded — every close balanced" : "لا توجد فروق — كل الإغلاقات مطابقة"}
+          {isEn ? "No variance recorded - every close balanced" : "لا توجد فروق - كل الإغلاقات مطابقة"}
         </p>
       ) : (
         <div className="divide-y divide-border/60 max-h-72 overflow-y-auto">

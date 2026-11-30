@@ -126,7 +126,7 @@ export const WholesaleOrdersPage: React.FC = () => {
             <ShoppingBag className="text-indigo-600" size={26} />
             طلبات الجملة
           </h1>
-          <p className="text-gray-500 text-sm mt-1">
+          <p className="text-muted-foreground text-sm mt-1">
             متابعة حالة طلبات التوريد والجملة الخاصة بك وتفاصيل الشحن
           </p>
         </div>
@@ -283,7 +283,7 @@ export const WholesaleOrdersPage: React.FC = () => {
 
             {selectedOrder.shippingAddress && (
               <div className="text-sm p-3 bg-warning/60 rounded-xl border border-warning/50 flex items-start gap-2 text-foreground">
-                <MapPin size={16} className="text-amber-600 mt-0.5 shrink-0" />
+                <MapPin size={16} className="text-warning mt-0.5 shrink-0" />
                 <div>
                   <span className="font-semibold block text-xs text-warning">عنوان التسليم:</span>
                   <span>{selectedOrder.shippingAddress} {selectedOrder.city ? `- ${selectedOrder.city}` : ''}</span>
@@ -296,7 +296,7 @@ export const WholesaleOrdersPage: React.FC = () => {
               <h4 className="font-bold text-sm text-foreground mb-3">الأصناف المطلوبة</h4>
               <div className="border border-border rounded-xl overflow-hidden">
                 <table className="w-full text-sm text-right">
-                  <thead className="bg-gray-50 border-b border-border text-xs text-foreground">
+                  <thead className="bg-muted/30 border-b border-border text-xs text-foreground">
                     <tr>
                       <th className="p-3">المنتج</th>
                       <th className="p-3 text-center">الكمية</th>
@@ -306,7 +306,7 @@ export const WholesaleOrdersPage: React.FC = () => {
                   </thead>
                   <tbody className="divide-y divide-border">
                     {(selectedOrder.items || []).map((item) => (
-                      <tr key={item.id} className="hover:bg-gray-50/50">
+                      <tr key={item.id} className="hover:bg-muted/30/50">
                         <td className="p-3">
                           <div className="font-medium text-foreground">{item.productName}</div>
                           {item.productSku && (

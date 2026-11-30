@@ -337,7 +337,7 @@ export default function PriceListsTab() {
                               {item!.price} ج.م
                             </span>
                           ) : (
-                            <span className="text-muted-foreground/60">—</span>
+                            <span className="text-muted-foreground/60">-</span>
                           )}
                         </td>
                         <td className="py-2 px-3 whitespace-nowrap font-mono tabular-nums font-semibold text-foreground">

@@ -66,14 +66,14 @@ export const TechnicianProductivityChart: React.FC<TechnicianProductivityChartPr
           <Bar
             dataKey="stages"
             name="المراحل"
-            fill="#3b82f6"
+            fill="var(--color-info)"
             radius={[6, 6, 0, 0]}
             barSize={20}
           />
           <Bar
             dataKey="units"
             name="الوحدات"
-            fill="#a855f7"
+            fill="var(--color-primary)"
             radius={[6, 6, 0, 0]}
             barSize={20}
           />

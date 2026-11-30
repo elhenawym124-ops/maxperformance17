@@ -47,13 +47,13 @@ export default function PatientDetailAppointmentsTable({ appointments = [] }: Pr
                   <td className="py-2.5 px-3 whitespace-nowrap font-mono tabular-nums text-muted-foreground">
                     {a.startTime}
                   </td>
-                  <td className="py-2.5 px-3 text-muted-foreground">{a.branch?.name || "—"}</td>
+                  <td className="py-2.5 px-3 text-muted-foreground">{a.branch?.name || "…"}</td>
                   <td className="py-2.5 px-3 font-medium text-foreground">
-                    {(a.doctor ? `${a.doctor.title || ""} ${a.doctor.name || ""}` : a.doctorName || "—").trim()}
+                    {(a.doctor ? `${a.doctor.title || ""} ${a.doctor.name || ""}` : a.doctorName || "…").trim()}
                   </td>
-                  <td className="py-2.5 px-3 text-foreground">{a.serviceName || "—"}</td>
+                  <td className="py-2.5 px-3 text-foreground">{a.serviceName || "…"}</td>
                   <td className="py-2.5 px-3 text-[11px] text-muted-foreground font-mono tabular-nums">
-                    {renderVitals(a.vitals) || "—"}
+                    {renderVitals(a.vitals) || "…"}
                   </td>
                   <td className="py-2.5 px-3 max-w-[200px]">
                     {a.diagnosis ? (
@@ -67,7 +67,7 @@ export default function PatientDetailAppointmentsTable({ appointments = [] }: Pr
                           </p>
                         )}
                       </div>
-                    ) : "—"}
+                    ) : "…"}
                   </td>
                   <td className="py-2.5 px-3">
                     <span className={`px-2 py-0.5 rounded-full text-[11px] font-medium border ${STATUS_MAP[a.status]?.color || "bg-muted text-muted-foreground"}`}>
@@ -85,7 +85,7 @@ export default function PatientDetailAppointmentsTable({ appointments = [] }: Pr
                       }`}>
                         {a.paymentStatus === "paid" ? "مدفوع" : a.paymentStatus === "partial" ? "جزئي" : "غير مدفوع"}
                       </span>
-                    ) : "—"}
+                    ) : "…"}
                   </td>
                 </tr>
               ))}

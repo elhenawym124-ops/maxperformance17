@@ -35,7 +35,7 @@ const getDisplayOrderNumber = (order: Order): string => {
 };
 
 const INVALID_DATE_PLACEHOLDERS = new Set([
-  "—",
+  "…",
   "-",
   "تاريخ غير صحيح",
   "Invalid date",

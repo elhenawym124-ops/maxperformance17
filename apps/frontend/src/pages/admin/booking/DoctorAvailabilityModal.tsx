@@ -173,7 +173,7 @@ export default function DoctorAvailabilityModal({ doctor, onClose, onSaved }: Pr
                           value={s.startTime}
                           onChange={e => updateDay(d.value, { startTime: e.target.value })}
                         />
-                        <span className="text-muted-foreground text-xs">—</span>
+                        <span className="text-muted-foreground text-xs">-</span>
                         <input
                           type="time"
                           className={timeInputCls}

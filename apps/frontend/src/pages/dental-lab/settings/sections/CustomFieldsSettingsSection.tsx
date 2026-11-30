@@ -144,7 +144,7 @@ export function CustomFieldsSettingsSection({
                 <span className="text-xs text-muted-foreground">
                   {f.fieldType
                     ? tKey(t, `dentalLab.settings.fieldTypes.${f.fieldType}`)
-                    : "—"}
+                    : "…"}
                 </span>
                 <button
                   onClick={() => toggleField(f)}

@@ -30,8 +30,8 @@ export default function TemplateOccasionsSection({
           <h3 className="text-sm font-bold text-violet-900 dark:text-violet-200">
             المناسبات المجدولة ({liveOccasions.length})
           </h3>
-          <p className="text-xs text-violet-600 dark:text-violet-400">
-            كل مناسبة بتبعت برسالتها الخاصة — اربطي كل مناسبة بقالب ميتا أو رسالة عادية
+          <p className="text-xs text-primary dark:text-violet-400">
+            كل مناسبة بتبعت برسالتها الخاصة - اربطي كل مناسبة بقالب ميتا أو رسالة عادية
           </p>
         </div>
       </div>
@@ -45,10 +45,10 @@ export default function TemplateOccasionsSection({
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">
+                  <p className="truncate text-sm font-semibold text-foreground dark:text-white">
                     {occ.name}
                   </p>
-                  <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+                  <p className="mt-0.5 text-[11px] text-muted-foreground dark:text-muted-foreground">
                     {new Date(occ.scheduledAt).toLocaleDateString("ar-EG", {
                       day: "numeric",
                       month: "long",
@@ -67,7 +67,7 @@ export default function TemplateOccasionsSection({
                   </p>
                 </div>
                 {occ.templateId && !isLinked && (
-                  <span className="shrink-0 rounded-full bg-green-100 px-2 py-0.5 text-[10px] font-medium text-green-700 dark:bg-green-900/30 dark:text-green-400">
+                  <span className="shrink-0 rounded-full bg-green-100 px-2 py-0.5 text-[10px] font-medium text-success dark:bg-green-900/30 dark:text-green-400">
                     مربوطة بقالب
                   </span>
                 )}

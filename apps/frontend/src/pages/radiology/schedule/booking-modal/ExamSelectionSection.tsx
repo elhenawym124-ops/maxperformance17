@@ -121,7 +121,7 @@ export const ExamSelectionSection: React.FC<ExamSelectionSectionProps> = ({
                       : 'bg-primary/10 dark:bg-primary/30 text-primary dark:text-primary'
                   }`}
                 >
-                  <span className="font-medium">{et?.name || '—'}</span>
+                  <span className="font-medium">{et?.name || '…'}</span>
                   {cov && !cov.covered ? (
                     <span className="text-[10px] font-semibold">
                       {t('radiology.schedule.notCovered')}

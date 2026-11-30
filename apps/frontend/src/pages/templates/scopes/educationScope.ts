@@ -1,7 +1,7 @@
 import type { ApiLike, TemplateScopeConfig, EventRow, Template } from "../types";
 
 /**
- * نطاق التعليم والسناتر — /admin/education/funnel
+ * نطاق التعليم والسناتر - /admin/education/funnel
  * إشعارات واتساب لطلاب وأولياء أمور ومعلمي الأكاديمية:
  * تسجيل الباقات، جدولة وتأكيد وإلغاء الحصص، تذكيرات المواعيد، تنبيهات رصيد الساعات وقرب انتهاء الباقات.
  */

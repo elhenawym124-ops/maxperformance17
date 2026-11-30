@@ -104,7 +104,7 @@ export const AttendanceRegularizationDialog: React.FC<AttendanceRegularizationDi
     } catch (err: any) {
       const msg = err?.response?.data?.error || err?.message || "حدث خطأ أثناء إرسال الطلب";
       setErrorMessage(msg);
-      toast.error("تعذر إرسال الطلب — السبب: " + msg);
+      toast.error("تعذر إرسال الطلب - السبب: " + msg);
     } finally {
       setSubmitting(false);
     }
@@ -149,7 +149,7 @@ export const AttendanceRegularizationDialog: React.FC<AttendanceRegularizationDi
                 className={`py-2 px-3 rounded-lg text-xs font-semibold border transition-all ${
                   action === "CHECK_IN"
                     ? "bg-blue-600 text-white border-primary shadow-sm"
-                    : "bg-gray-50 dark:bg-muted border-border dark:border-border text-foreground"
+                    : "bg-muted/30 dark:bg-muted border-border dark:border-border text-foreground"
                 }`}
               >
                 بصمة حضور (وصول)
@@ -160,7 +160,7 @@ export const AttendanceRegularizationDialog: React.FC<AttendanceRegularizationDi
                 className={`py-2 px-3 rounded-lg text-xs font-semibold border transition-all ${
                   action === "CHECK_OUT"
                     ? "bg-blue-600 text-white border-primary shadow-sm"
-                    : "bg-gray-50 dark:bg-muted border-border dark:border-border text-foreground"
+                    : "bg-muted/30 dark:bg-muted border-border dark:border-border text-foreground"
                 }`}
               >
                 بصمة انصراف (مغادرة)

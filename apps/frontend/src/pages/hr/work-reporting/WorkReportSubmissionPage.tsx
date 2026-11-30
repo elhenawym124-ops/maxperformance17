@@ -185,7 +185,7 @@ const WorkReportSubmissionPage: React.FC = () => {
             )}
           </div>
           <div className="text-sm font-medium text-foreground dark:text-white">
-            {value?.displayValue || "—"}
+            {value?.displayValue || "…"}
           </div>
           <div className="mt-2 text-[11px] font-mono text-muted-foreground">
             {field.sourceType === "SYSTEM" ? field.systemKey : field.formula}
@@ -366,7 +366,7 @@ const WorkReportSubmissionPage: React.FC = () => {
                     )}
                   </div>
                   <div className="text-3xl font-semibold">
-                    {value?.displayValue || "—"}
+                    {value?.displayValue || "…"}
                   </div>
                 </div>
               );

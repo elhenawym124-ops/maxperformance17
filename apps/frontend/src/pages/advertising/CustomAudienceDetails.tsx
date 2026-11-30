@@ -176,7 +176,7 @@ const CustomAudienceDetails: React.FC = () => {
             </div>
           </div>
           <div className="mt-2 font-mono text-xl font-bold tabular-nums text-foreground">
-            {audience.audienceSize ? audience.audienceSize.toLocaleString("en-US") : "—"}
+            {audience.audienceSize ? audience.audienceSize.toLocaleString("en-US") : "…"}
             <span className="me-1.5 text-xs font-normal text-muted-foreground">مستخدم</span>
           </div>
         </div>
@@ -201,7 +201,7 @@ const CustomAudienceDetails: React.FC = () => {
           <div className="rounded-lg border border-border/60 bg-muted/20 p-3.5">
             <span className="text-xs text-muted-foreground">معرف الجمهور لدى Meta</span>
             <div className="mt-1 font-mono text-xs font-semibold tabular-nums text-foreground" dir="ltr">
-              {audience.facebookAudienceId || "—"}
+              {audience.facebookAudienceId || "…"}
             </div>
           </div>
 
@@ -221,7 +221,7 @@ const CustomAudienceDetails: React.FC = () => {
               <div className="rounded-lg border border-border/60 bg-muted/20 p-3.5">
                 <span className="text-xs text-muted-foreground">معرف البكسل (Pixel ID)</span>
                 <div className="mt-1 font-mono text-xs font-semibold tabular-nums text-foreground" dir="ltr">
-                  {audience.pixelId || "—"}
+                  {audience.pixelId || "…"}
                 </div>
               </div>
 

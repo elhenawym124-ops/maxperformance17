@@ -97,7 +97,7 @@ export const DentalCasesTableRow: React.FC<DentalCasesTableRowProps> = ({
       <td className="py-2 px-3">
         <div className="text-xs font-medium text-foreground dark:text-muted-foreground truncate max-w-[130px] flex items-center gap-1">
           <Stethoscope className="w-3 h-3 text-primary shrink-0 opacity-70" />
-          <span>{dentalCase.doctorName ? `د. ${dentalCase.doctorName}` : "—"}</span>
+          <span>{dentalCase.doctorName ? `د. ${dentalCase.doctorName}` : "…"}</span>
         </div>
       </td>
       <td className="py-2 px-3 whitespace-nowrap">
@@ -107,7 +107,7 @@ export const DentalCasesTableRow: React.FC<DentalCasesTableRowProps> = ({
             <span className="truncate max-w-[120px]">{dentalCase.workTypeName}</span>
           </span>
         ) : (
-          <span className="text-muted-foreground">—</span>
+          <span className="text-muted-foreground">-</span>
         )}
       </td>
       <td className="py-2 px-3 whitespace-nowrap">

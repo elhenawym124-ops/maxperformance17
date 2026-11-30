@@ -53,7 +53,7 @@ export const ChatMessageList: React.FC<ChatMessageListProps> = ({
                   <div
                     className={`text-xs font-medium tabular-nums ${
                       message.isFromCustomer
-                        ? "text-gray-500"
+                        ? "text-muted-foreground"
                         : "text-white/80"
                     }`}
                   >
@@ -72,7 +72,7 @@ export const ChatMessageList: React.FC<ChatMessageListProps> = ({
               <h3 className="text-xl font-bold text-foreground mb-2">
                 لا توجد رسائل بعد
               </h3>
-              <p className="text-gray-500 mb-4">
+              <p className="text-muted-foreground mb-4">
                 ابدأ محادثة جديدة مع العميل
               </p>
               <div className="inline-flex items-center px-4 py-2 bg-gradient-to-r from-primary to-primary text-white rounded-xl text-sm font-medium shadow-lg">

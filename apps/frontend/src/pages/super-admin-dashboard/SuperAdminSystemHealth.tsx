@@ -19,7 +19,7 @@ export const formatUptime = (seconds?: number): string => {
 };
 
 export const formatLatency = (ms?: number | null): string => {
-  if (ms === undefined || ms === null || isNaN(ms)) return "—";
+  if (ms === undefined || ms === null || isNaN(ms)) return "…";
   if (ms >= 1000) {
     const seconds = ms / 1000;
     const formatted = formatNumber(seconds, {
@@ -50,8 +50,8 @@ export const SuperAdminSystemHealth: React.FC<SuperAdminSystemHealthProps> = ({
 
   const dbColor =
     health.database === "connected"
-      ? "text-emerald-600 dark:text-success"
-      : "text-rose-600 dark:text-destructive";
+      ? "text-success dark:text-success"
+      : "text-destructive dark:text-destructive";
 
   const uptimeStr = formatUptime(health?.uptime);
 
@@ -66,10 +66,10 @@ export const SuperAdminSystemHealth: React.FC<SuperAdminSystemHealthProps> = ({
           className={cn(
             "font-semibold text-xs",
             health.status === "healthy"
-              ? "text-emerald-600 dark:text-success"
+              ? "text-success dark:text-success"
               : health.status === "degraded"
-                ? "text-amber-600 dark:text-warning"
-                : "text-rose-600 dark:text-destructive",
+                ? "text-warning dark:text-warning"
+                : "text-destructive dark:text-destructive",
           )}
         >
           {statusText}

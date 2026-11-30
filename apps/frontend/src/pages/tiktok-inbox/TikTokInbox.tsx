@@ -277,7 +277,7 @@ const TikTokInbox: React.FC = () => {
 
       <div style={{ flex: 1, overflowY: "auto" }}>
         {loading ? (
-          <div style={{ padding: 40, textAlign: "center", color: "#9ca3af" }}>
+          <div style={{ padding: 40, textAlign: "center", color: "var(--color-muted-foreground)" }}>
             <div
               style={{
                 width: 28, height: 28, border: "2px solid #e0f2fe",
@@ -288,7 +288,7 @@ const TikTokInbox: React.FC = () => {
             {t("tiktokInbox.loading")}
           </div>
         ) : conversations.length === 0 ? (
-          <div style={{ padding: 40, textAlign: "center", color: "#9ca3af" }}>
+          <div style={{ padding: 40, textAlign: "center", color: "var(--color-muted-foreground)" }}>
             <div style={{ fontSize: 32, marginBottom: 8 }}>📬</div>
             <div style={{ fontSize: 13 }}>{t("tiktokInbox.noMessages")}</div>
           </div>
@@ -388,7 +388,7 @@ const TikTokInbox: React.FC = () => {
             style={{
               flex: 1, display: "flex", flexDirection: "column",
               alignItems: "center", justifyContent: "center",
-              color: "#9ca3af", padding: 30, textAlign: "center",
+              color: "var(--color-muted-foreground)", padding: 30, textAlign: "center",
             }}
           >
             <div
@@ -485,7 +485,7 @@ const TikTokInbox: React.FC = () => {
                       title={showProfilePanel ? t("tiktokInbox.hideProfile") : t("tiktokInbox.showProfile")}
                       style={{
                         background: "none", border: "none", cursor: "pointer",
-                        color: "#6b7280", padding: 4,
+                        color: "var(--color-muted-foreground)", padding: 4,
                       }}
                     >
                       {showProfilePanel ? <PanelRightClose size={20} /> : <PanelRightOpen size={20} />}
@@ -496,7 +496,7 @@ const TikTokInbox: React.FC = () => {
 
               <div style={{ flex: 1, overflowY: "auto", padding: "16px" }}>
                 {loadingMessages ? (
-                  <div style={{ textAlign: "center", color: "#9ca3af", padding: 30 }}>
+                  <div style={{ textAlign: "center", color: "var(--color-muted-foreground)", padding: 30 }}>
                     {t("tiktokInbox.loadingMessages")}
                   </div>
                 ) : (
@@ -508,7 +508,7 @@ const TikTokInbox: React.FC = () => {
                           display: "block", margin: "0 auto 12px",
                           background: "none", border: "1px solid #e5e7eb",
                           borderRadius: 8, padding: "6px 16px", fontSize: 12,
-                          color: "#6b7280", cursor: "pointer",
+                          color: "var(--color-muted-foreground)", cursor: "pointer",
                         }}
                       >
                         {t("tiktokInbox.loadOlder")}
@@ -545,7 +545,7 @@ const TikTokInbox: React.FC = () => {
               style={{
                 flex: 1, display: "flex", flexDirection: "column",
                 alignItems: "center", justifyContent: "center",
-                color: "#9ca3af",
+                color: "var(--color-muted-foreground)",
               }}
             >
               <div

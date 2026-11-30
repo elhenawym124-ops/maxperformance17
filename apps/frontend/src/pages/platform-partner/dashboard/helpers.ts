@@ -34,31 +34,31 @@ export const getStatusLabel = (status: string, t: TFunction): string => {
     ACTIVE: t("platformPartner.dashboard.status.active") || "نشط",
     INACTIVE: t("platformPartner.dashboard.status.inactive") || "غير نشط",
   };
-  return map[status] || status || "—";
+  return map[status] || status || "…";
 };
 
 export const getStatusTone = (status: string): string => {
   const key = status?.toUpperCase();
   if (["PAID", "CONFIRMED", "PROCESSED", "ACTIVE"].includes(key)) {
-    return "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-200 border border-emerald-200/60 dark:border-emerald-800/60";
+    return "bg-emerald-100 text-success dark:bg-emerald-900/40 dark:text-emerald-200 border border-emerald-200/60 dark:border-emerald-800/60";
   }
   if (["PENDING"].includes(key)) {
-    return "bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-200 border border-amber-200/60 dark:border-amber-800/60";
+    return "bg-amber-100 text-warning dark:bg-amber-900/40 dark:text-amber-200 border border-amber-200/60 dark:border-amber-800/60";
   }
-  return "bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-200 border border-red-200/60 dark:border-red-800/60";
+  return "bg-red-100 text-destructive dark:bg-red-900/40 dark:text-red-200 border border-red-200/60 dark:border-red-800/60";
 };
 
 export const getTrendTone = (value?: number | null): string => {
   if (value === null || value === undefined) {
-    return "bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300";
+    return "bg-muted dark:bg-gray-800 text-muted-foreground dark:text-gray-300";
   }
   if (value > 0) {
-    return "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-200";
+    return "bg-emerald-100 text-success dark:bg-emerald-900/40 dark:text-emerald-200";
   }
   if (value < 0) {
-    return "bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-200";
+    return "bg-red-100 text-destructive dark:bg-red-900/40 dark:text-red-200";
   }
-  return "bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-200";
+  return "bg-amber-100 text-warning dark:bg-amber-900/40 dark:text-amber-200";
 };
 
 export const getMethodLabel = (method: string, t: TFunction): string => {
@@ -74,7 +74,7 @@ export const getMethodLabel = (method: string, t: TFunction): string => {
     CASH: t("platformPartner.dashboard.payout.methods.cash") || "نقدي",
     WALLET: t("platformPartner.dashboard.payout.methods.wallet") || "محفظة",
   };
-  return map[method] || method || "—";
+  return map[method] || method || "…";
 };
 
 export const RANK_ORDER = [

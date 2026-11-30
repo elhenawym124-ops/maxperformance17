@@ -330,7 +330,7 @@ export const useMyAttendanceController = () => {
 
       if (isNotEmp) {
         setIsNotAnEmployee(true);
-        toast.error("لم تُسجّل — السبب: أنت غير مسجل كموظف في الشركة", {
+        toast.error("لم تُسجّل - السبب: أنت غير مسجل كموظف في الشركة", {
           description: "حسابك لا يمتلك ملفاً في سجل موظفي الشركة. يرجى الضغط على زر طلب الربط بالأسفل.",
           duration: 9000,
         });
@@ -350,7 +350,7 @@ export const useMyAttendanceController = () => {
           method: "self_service",
           lastError: isNetworkErr ? "انقطاع الاتصال بالإنترنت" : `خطأ مؤقت بالسيرفر (${apiErr.response?.status})`,
         });
-        toast.error(`لم تُسجّل — السبب: ${isNetworkErr ? "انقطاع الاتصال بالإنترنت" : "خطأ مؤقت بالسيرفر"}`, {
+        toast.error(`لم تُسجّل - السبب: ${isNetworkErr ? "انقطاع الاتصال بالإنترنت" : "خطأ مؤقت بالسيرفر"}`, {
           description: "تم حفظ بصمة الانصراف محلياً وسيتم إرسالها تلقائياً فور عودة الاتصال.",
           duration: 8000,
         });
@@ -362,7 +362,7 @@ export const useMyAttendanceController = () => {
             setShowGeofenceModal(true);
           });
         } else {
-          toast.error(`لم تُسجّل — السبب: ${errorReason}`);
+          toast.error(`لم تُسجّل - السبب: ${errorReason}`);
         }
       }
     } finally {
@@ -450,7 +450,7 @@ export const useMyAttendanceController = () => {
 
       if (isNotEmp) {
         setIsNotAnEmployee(true);
-        toast.error("لم تُسجّل — السبب: أنت غير مسجل كموظف في الشركة", {
+        toast.error("لم تُسجّل - السبب: أنت غير مسجل كموظف في الشركة", {
           description: "حسابك لا يمتلك ملفاً في سجل موظفي الشركة. يرجى الضغط على زر طلب الربط بالأسفل.",
           duration: 9000,
         });
@@ -470,7 +470,7 @@ export const useMyAttendanceController = () => {
           method: "self_service",
           lastError: isNetworkErr ? "انقطاع الاتصال بالإنترنت" : `خطأ مؤقت بالسيرفر (${apiErr.response?.status})`,
         });
-        toast.error(`لم تُسجّل — السبب: ${isNetworkErr ? "انقطاع الاتصال بالإنترنت" : "خطأ مؤقت بالسيرفر"}`, {
+        toast.error(`لم تُسجّل - السبب: ${isNetworkErr ? "انقطاع الاتصال بالإنترنت" : "خطأ مؤقت بالسيرفر"}`, {
           description: "تم حفظ البصمة محلياً وسيتم إرسالها تلقائياً بالوقت الأصلي فور عودة الاتصال.",
           duration: 8000,
         });
@@ -482,7 +482,7 @@ export const useMyAttendanceController = () => {
             setShowGeofenceModal(true);
           });
         } else {
-          toast.error(`لم تُسجّل — السبب: ${errorReason}`);
+          toast.error(`لم تُسجّل - السبب: ${errorReason}`);
         }
       }
     } finally {

@@ -286,7 +286,7 @@ export default function EducationTeacherSchedulePage() {
           </button>
 
           <span className="text-[11px] sm:text-xs font-semibold px-2 sm:px-3 py-1.5 bg-muted/30 rounded-lg border border-border/60 font-mono tabular-nums text-foreground truncate">
-            {weekDays[0]?.toLocaleDateString(isEn ? "en-US" : "ar-EG")} — {weekDays[6]?.toLocaleDateString(isEn ? "en-US" : "ar-EG")}
+            {weekDays[0]?.toLocaleDateString(isEn ? "en-US" : "ar-EG")} - {weekDays[6]?.toLocaleDateString(isEn ? "en-US" : "ar-EG")}
           </span>
 
           <button
@@ -369,7 +369,7 @@ export default function EducationTeacherSchedulePage() {
                           </div>
 
                           <div className="text-muted-foreground text-[11px] truncate">
-                            {t("education.schedule.studentPrefix", isEn ? "Student:" : "الطالب:")} {s.student ? `${s.student.firstName} ${s.student.lastName || ""}` : "—"}
+                            {t("education.schedule.studentPrefix", isEn ? "Student:" : "الطالب:")} {s.student ? `${s.student.firstName} ${s.student.lastName || ""}` : "…"}
                           </div>
 
                           {s.subject?.name && (

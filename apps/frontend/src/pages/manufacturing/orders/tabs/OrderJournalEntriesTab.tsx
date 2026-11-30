@@ -108,14 +108,14 @@ export const OrderJournalEntriesTab: React.FC<OrderJournalEntriesTabProps> = ({ 
                       const credit = Number(line.credit) || 0;
                       return (
                         <tr key={idx} className="hover:bg-muted/20 transition">
-                          <td className="p-2.5 font-mono text-muted-foreground">{line.account?.code || '—'}</td>
+                          <td className="p-2.5 font-mono text-muted-foreground">{line.account?.code || '…'}</td>
                           <td className="p-2.5 font-medium text-foreground">{line.account?.name || line.accountId}</td>
-                          <td className="p-2.5 text-muted-foreground">{line.narration || '—'}</td>
+                          <td className="p-2.5 text-muted-foreground">{line.narration || '…'}</td>
                           <td className="p-2.5 font-mono font-bold tabular-nums text-success dark:text-success">
-                            {debit > 0 ? `${debit.toFixed(2)} ج.م` : '—'}
+                            {debit > 0 ? `${debit.toFixed(2)} ج.م` : '…'}
                           </td>
                           <td className="p-2.5 font-mono font-bold tabular-nums text-destructive dark:text-destructive">
-                            {credit > 0 ? `${credit.toFixed(2)} ج.م` : '—'}
+                            {credit > 0 ? `${credit.toFixed(2)} ج.م` : '…'}
                           </td>
                         </tr>
                       );

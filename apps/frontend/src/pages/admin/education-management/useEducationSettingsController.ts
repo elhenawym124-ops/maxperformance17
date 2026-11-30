@@ -307,13 +307,13 @@ export function useEducationSettingsController(onSaved?: (newSettings: Education
     const modeHint =
       preset.mode && preset.mode !== educationMode
         ? isEn
-          ? " — mode switch needs your confirmation"
-          : " — تبديل النمط يحتاج تأكيدك"
+          ? " - mode switch needs your confirmation"
+          : " - تبديل النمط يحتاج تأكيدك"
         : "";
     toast.success(
       isEn
-        ? `Applied "${presetName}" preset — click Save to apply changes${modeHint}`
-        : `تم تطبيق قالب "${presetName}" — اضغط حفظ لتطبيق التغييرات${modeHint}`,
+        ? `Applied "${presetName}" preset - click Save to apply changes${modeHint}`
+        : `تم تطبيق قالب "${presetName}" - اضغط حفظ لتطبيق التغييرات${modeHint}`,
     );
     // Always gate the implied mode switch behind the confirm dialog: the preset
     // labels are fresh unsaved state and must be saved together with the mode

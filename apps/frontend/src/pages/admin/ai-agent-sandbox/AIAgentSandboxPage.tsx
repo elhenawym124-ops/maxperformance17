@@ -200,7 +200,7 @@ const AIAgentSandboxPage: React.FC = () => {
         isSuper={isSuper}
       />
 
-      {/* Skills Bar — shows skill names the agent uses in a single horizontal swipeable strip */}
+      {/* Skills Bar - shows skill names the agent uses in a single horizontal swipeable strip */}
       {agentSkillDetails.length > 0 && (
         <div className="px-3 py-1.5 border-b border-border dark:border-border bg-muted dark:bg-muted flex items-center gap-2 overflow-x-auto no-scrollbar shrink-0">
           <div className="flex items-center gap-1 text-[10px] font-bold text-muted-foreground uppercase tracking-wider flex-shrink-0">

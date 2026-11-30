@@ -49,7 +49,7 @@ export default function WholesaleCustomers() {
         const name = c.customer
           ? `${c.customer.firstName || ""} ${c.customer.lastName || ""}`.trim()
           : (c.name || c.customerName || "تاجر معتمد");
-        const phone = c.customer?.phone || c.phone || "—";
+        const phone = c.customer?.phone || c.phone || "…";
         return {
           id: c.id || String(Math.random()),
           name: name || "تاجر معتمد",
@@ -288,7 +288,7 @@ export default function WholesaleCustomers() {
                       {Number(c.creditLimit).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ج.م
                     </td>
                     <td className="px-4 py-2.5 font-mono tabular-nums font-bold">
-                      <span className={Number(c.currentBalance) > 0 ? "text-amber-500" : "text-foreground"}>
+                      <span className={Number(c.currentBalance) > 0 ? "text-warning" : "text-foreground"}>
                         {Number(c.currentBalance).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ج.م
                       </span>
                     </td>

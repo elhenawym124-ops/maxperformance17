@@ -94,13 +94,13 @@ export const BenchCaseCard: React.FC<BenchCaseCardProps> = ({
           <div>
             <span className="text-muted-foreground block text-[10px]">الطبيب:</span>
             <span className="font-semibold text-foreground dark:text-muted-foreground truncate block">
-              {c.doctorName || "—"}
+              {c.doctorName || "…"}
             </span>
           </div>
           <div>
             <span className="text-muted-foreground block text-[10px]">المريض:</span>
             <span className="font-semibold text-foreground dark:text-muted-foreground truncate block">
-              {c.patientName || "—"}
+              {c.patientName || "…"}
             </span>
           </div>
           <div>

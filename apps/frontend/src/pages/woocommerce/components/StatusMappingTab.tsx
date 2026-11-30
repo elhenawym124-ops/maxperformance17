@@ -142,7 +142,7 @@ export const StatusMappingTab: React.FC<StatusMappingTabProps> = ({
             }
             className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-muted hover:bg-muted/80 text-foreground text-xs font-semibold rounded-lg border border-border/60 transition-colors active:scale-[0.98]"
           >
-            <RotateCcw className="h-3.5 w-3.5 text-amber-500" />
+            <RotateCcw className="h-3.5 w-3.5 text-warning" />
             <span>الافتراضي</span>
           </button>
           <button

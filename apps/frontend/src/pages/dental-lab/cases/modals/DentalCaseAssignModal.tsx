@@ -176,7 +176,7 @@ export function DentalCaseAssignModal({
               value={technicianId}
               onChange={(e) => setTechnicianId(e.target.value)}
             >
-              <option value="">— اختر الفني —</option>
+              <option value="">- اختر الفني -</option>
               {active.map((x) => (
                 <option key={x.id} value={x.id}>
                   {x.name} (

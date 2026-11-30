@@ -88,14 +88,14 @@ const TermsAndConditions: React.FC = () => {
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-3 space-x-reverse">
             <div className="p-3 bg-blue-100 dark:bg-blue-900 rounded-lg">
-              <ClipboardDocumentCheckIcon className="h-6 w-6 text-blue-600 dark:text-blue-400" />
+              <ClipboardDocumentCheckIcon className="h-6 w-6 text-info dark:text-info" />
             </div>
             <div>
-              <h1 className="text-2xl font-bold text-gray-900 dark:text-white">
+              <h1 className="text-2xl font-bold text-foreground dark:text-white">
                 الشروط والأحكام
               </h1>
               {lastUpdated && (
-                <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
+                <p className="text-sm text-muted-foreground dark:text-muted-foreground mt-1">
                   آخر تحديث: {lastUpdated}
                 </p>
               )}
@@ -106,7 +106,7 @@ const TermsAndConditions: React.FC = () => {
               <>
                 <button
                   onClick={() => setIsEditing(false)}
-                  className="px-4 py-2 text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-700 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors"
+                  className="px-4 py-2 text-foreground dark:text-gray-300 bg-muted dark:bg-gray-700 rounded-lg hover:bg-muted dark:hover:bg-gray-600 transition-colors"
                   disabled={loading}
                 >
                   إلغاء
@@ -142,7 +142,7 @@ const TermsAndConditions: React.FC = () => {
           <div className="space-y-4">
             <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-4">
               <div className="flex items-start space-x-3 space-x-reverse">
-                <EyeIcon className="h-5 w-5 text-blue-600 dark:text-blue-400 flex-shrink-0 mt-0.5" />
+                <EyeIcon className="h-5 w-5 text-info dark:text-info flex-shrink-0 mt-0.5" />
                 <div className="text-sm text-blue-800 dark:text-blue-300">
                   <p className="font-medium mb-1">نصائح للتحرير:</p>
                   <ul className="list-disc list-inside space-y-1">
@@ -177,7 +177,7 @@ const TermsAndConditions: React.FC = () => {
       {!isEditing && (
         <div className="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-lg p-4">
           <div className="flex items-start space-x-3 space-x-reverse">
-            <ClipboardDocumentCheckIcon className="h-5 w-5 text-amber-600 dark:text-amber-400 flex-shrink-0 mt-0.5" />
+            <ClipboardDocumentCheckIcon className="h-5 w-5 text-warning dark:text-amber-400 flex-shrink-0 mt-0.5" />
             <div className="text-sm text-amber-800 dark:text-amber-300">
               <p className="font-medium mb-1">معلومات مهمة</p>
               <p>

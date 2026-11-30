@@ -30,9 +30,9 @@ export const StatementInvoicesTable: React.FC<StatementInvoicesTableProps> = ({
   invoices,
 }) => {
   return (
-    <div className="overflow-x-auto max-h-72 print:max-h-none print:overflow-visible border dark:border-border rounded-xl print:border-slate-300 print:rounded-none">
+    <div className="overflow-x-auto max-h-72 print:max-h-none print:overflow-visible border dark:border-border rounded-xl print:border-border print:rounded-none">
       <table className="w-full text-xs text-right">
-        <thead className="bg-muted dark:bg-muted text-muted-foreground font-semibold print:bg-slate-100 print:text-black">
+        <thead className="bg-muted dark:bg-muted text-muted-foreground font-semibold print:bg-muted print:text-black">
           <tr>
             <th className="py-2.5 px-3">رقم الفاتورة</th>
             <th className="py-2.5 px-3">رقم الكارتة</th>
@@ -63,13 +63,13 @@ export const StatementInvoicesTable: React.FC<StatementInvoicesTableProps> = ({
                   {inv.invoiceNumber || inv.id?.slice(0, 8)}
                 </td>
                 <td className="py-2.5 px-3 text-foreground">
-                  {inv.caseNumber || inv.case?.caseNumber || "—"}
+                  {inv.caseNumber || inv.case?.caseNumber || "…"}
                 </td>
                 <td className="py-2.5 px-3 font-medium text-foreground font-sans">
-                  {inv.patientName || inv.case?.patientName || "—"}
+                  {inv.patientName || inv.case?.patientName || "…"}
                 </td>
                 <td className="py-2.5 px-3 text-foreground dark:text-muted-foreground font-sans">
-                  {inv.workTypeName || inv.case?.workTypeName || "—"}
+                  {inv.workTypeName || inv.case?.workTypeName || "…"}
                 </td>
                 <td className="py-2.5 px-3 font-semibold text-foreground">
                   {inv.unitsCount ?? inv.case?.unitsCount ?? 1}

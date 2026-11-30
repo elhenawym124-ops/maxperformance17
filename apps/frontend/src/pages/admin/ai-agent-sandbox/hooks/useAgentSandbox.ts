@@ -188,7 +188,7 @@ function reconstructActivityLogFromMessages(messages: ChatMessage[]): ActivityLo
             type: "plan",
             icon: "🛣️" as any,
             title: "Tool Plan",
-            details: `${toolPlan.primaryTool || 'none'} — ${toolPlan.reason || ''}`,
+            details: `${toolPlan.primaryTool || 'none'} - ${toolPlan.reason || ''}`,
             metadata: toolPlan as any,
           });
         }

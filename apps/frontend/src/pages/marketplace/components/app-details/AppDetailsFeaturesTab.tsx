@@ -18,7 +18,7 @@ export const AppDetailsFeaturesTab: React.FC<AppDetailsFeaturesTabProps> = ({ ap
     return (
       <div className="rounded-xl border border-dashed border-border/70 py-12 text-center text-sm text-muted-foreground">
         <Sparkles size={30} className="mx-auto mb-3 text-muted-foreground/40" />
-        الميزات التفصيلية لهذا التطبيق لسه بتتكتب — الشرح بالفيديو فوق بيغطي الشاشة الأساسية.
+        الميزات التفصيلية لهذا التطبيق لسه بتتكتب - الشرح بالفيديو فوق بيغطي الشاشة الأساسية.
       </div>
     );
   }

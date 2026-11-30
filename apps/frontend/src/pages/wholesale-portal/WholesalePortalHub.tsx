@@ -34,7 +34,7 @@ export const WholesalePortalHub: React.FC = () => {
                 className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all whitespace-nowrap ${
                   isActive
                     ? 'bg-indigo-600 text-white shadow-sm'
-                    : 'text-gray-600 hover:text-foreground hover:bg-muted'
+                    : 'text-muted-foreground hover:text-foreground hover:bg-muted'
                 }`}
               >
                 <Icon size={18} />

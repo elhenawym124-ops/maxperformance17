@@ -19,7 +19,7 @@ export interface McpStatus {
 }
 
 /**
- * `GET /api/v1/public/ext/mcp/status` — credential-free probe that reports
+ * `GET /api/v1/public/ext/mcp/status` - credential-free probe that reports
  * whether the MCP servers are actually deployed in this environment.
  *
  * Throws on network/HTTP errors. Callers must fail closed (treat a throw as

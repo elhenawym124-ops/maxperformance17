@@ -20,13 +20,13 @@ export const InternalIntegrationsTabsNav: React.FC<InternalIntegrationsTabsNavPr
   const { t } = useTranslation();
 
   return (
-    <div className="flex border-b border-gray-200 dark:border-gray-700 mb-6 overflow-x-auto no-scrollbar">
+    <div className="flex border-b border-border/70 dark:border-gray-700 mb-6 overflow-x-auto no-scrollbar">
       <button
         onClick={() => setActiveTab("connections")}
         className={`px-6 py-3 text-sm font-medium transition-colors whitespace-nowrap ${
           activeTab === "connections"
-            ? "border-b-2 border-blue-600 text-blue-600"
-            : "text-gray-500 hover:text-gray-700"
+            ? "border-b-2 border-blue-600 text-info"
+            : "text-muted-foreground hover:text-foreground"
         }`}
       >
         {t("platform.k_94")}
@@ -37,8 +37,8 @@ export const InternalIntegrationsTabsNav: React.FC<InternalIntegrationsTabsNavPr
         onClick={() => setActiveTab("requests")}
         className={`px-6 py-3 text-sm font-medium transition-colors whitespace-nowrap relative ${
           activeTab === "requests"
-            ? "border-b-2 border-blue-600 text-blue-600"
-            : "text-gray-500 hover:text-gray-700"
+            ? "border-b-2 border-blue-600 text-info"
+            : "text-muted-foreground hover:text-foreground"
         }`}
       >
         {t("platform.k_95")}
@@ -52,8 +52,8 @@ export const InternalIntegrationsTabsNav: React.FC<InternalIntegrationsTabsNavPr
         onClick={() => setActiveTab("consumers")}
         className={`px-6 py-3 text-sm font-medium transition-colors whitespace-nowrap ${
           activeTab === "consumers"
-            ? "border-b-2 border-blue-600 text-blue-600"
-            : "text-gray-500 hover:text-gray-700"
+            ? "border-b-2 border-blue-600 text-info"
+            : "text-muted-foreground hover:text-foreground"
         }`}
       >
         {t("platform.k_96")}
@@ -64,8 +64,8 @@ export const InternalIntegrationsTabsNav: React.FC<InternalIntegrationsTabsNavPr
         onClick={() => setActiveTab("find")}
         className={`px-6 py-3 text-sm font-medium transition-colors whitespace-nowrap ${
           activeTab === "find"
-            ? "border-b-2 border-blue-600 text-blue-600"
-            : "text-gray-500 hover:text-gray-700"
+            ? "border-b-2 border-blue-600 text-info"
+            : "text-muted-foreground hover:text-foreground"
         }`}
       >
         {t("platform.k_97")}

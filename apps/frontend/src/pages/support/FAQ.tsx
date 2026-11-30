@@ -162,7 +162,7 @@ export const FAQ: React.FC = () => {
         <div className="bg-card border border-border/70 rounded-lg p-3">
           <div className="flex items-center justify-between text-muted-foreground text-xs">
             <span>التصنيفات المغطاة</span>
-            <Layers className="w-3.5 h-3.5 text-blue-500" />
+            <Layers className="w-3.5 h-3.5 text-info" />
           </div>
           <div className="mt-1 flex items-baseline gap-1.5">
             <span className="text-base font-bold font-mono text-foreground tabular-nums">

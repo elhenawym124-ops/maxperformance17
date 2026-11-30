@@ -12,7 +12,7 @@ export const CampaignRemainingMetrics: React.FC<
 > = ({ inputs, currentResults, formatNumber }) => {
   return (
     <div className="lg:col-span-2 grid grid-cols-2 gap-4">
-      <div className="bg-gray-50 dark:bg-muted p-5 rounded-xl border business-border">
+      <div className="bg-muted/30 dark:bg-muted p-5 rounded-xl border business-border">
         <p className="text-sm text-muted-foreground mb-1">
           الباقي علي تارجت الاوردرات
         </p>
@@ -24,7 +24,7 @@ export const CampaignRemainingMetrics: React.FC<
         </p>
       </div>
 
-      <div className="bg-gray-50 dark:bg-muted p-5 rounded-xl border business-border relative overflow-hidden">
+      <div className="bg-muted/30 dark:bg-muted p-5 rounded-xl border business-border relative overflow-hidden">
         <p className="text-sm text-muted-foreground mb-1">
           إحصائيات الفشل
         </p>
@@ -36,7 +36,7 @@ export const CampaignRemainingMetrics: React.FC<
         </p>
       </div>
 
-      <div className="bg-gray-50 dark:bg-muted p-5 rounded-xl border business-border">
+      <div className="bg-muted/30 dark:bg-muted p-5 rounded-xl border business-border">
         <p className="text-sm text-muted-foreground mb-1">
           الباقي علي تارجيت ارسال
         </p>

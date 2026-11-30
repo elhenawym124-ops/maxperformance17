@@ -37,7 +37,7 @@ export const GroupHeader: React.FC<GroupHeaderProps> = ({
         </span>
       </div>
       {!isNoTemplate && (members[0]?.template?.content || members[0]?.metaTemplate?.content) && (
-        <p className="mt-2 line-clamp-1 text-xs italic text-slate-500 dark:text-slate-500">
+        <p className="mt-2 line-clamp-1 text-xs italic text-muted-foreground dark:text-muted-foreground">
           "{(members[0].template?.content || members[0].metaTemplate?.content || "").substring(0, 80)}…"
         </p>
       )}

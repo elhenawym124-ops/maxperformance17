@@ -139,7 +139,7 @@ const DentalPortalNewOrderPage: React.FC = () => {
     return (
       <div className="mx-auto max-w-xl py-12">
         <div className="rounded-2xl border border-border/70 bg-card p-8 text-center shadow-xs">
-          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-emerald-500/20 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-emerald-500/20 bg-emerald-500/10 text-success dark:text-emerald-400">
             <CheckCircle2 size={32} />
           </div>
           <div className="inline-flex items-center gap-1.5 rounded-full border border-border/60 bg-muted/40 px-3 py-1 font-mono text-xs text-muted-foreground">
@@ -214,7 +214,7 @@ const DentalPortalNewOrderPage: React.FC = () => {
       {error ? (
         <div
           role="alert"
-          className="flex items-center gap-2 rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-xs text-rose-700 dark:text-rose-400"
+          className="flex items-center gap-2 rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-xs text-destructive dark:text-rose-400"
         >
           <Info size={16} />
           <span>{error}</span>
@@ -276,7 +276,7 @@ const DentalPortalNewOrderPage: React.FC = () => {
                   </option>
                   {workTypes.map((w) => (
                     <option key={w.id} value={w.id}>
-                      {w.name} — {formatCurrency(w.price)}
+                      {w.name} - {formatCurrency(w.price)}
                     </option>
                   ))}
                 </select>

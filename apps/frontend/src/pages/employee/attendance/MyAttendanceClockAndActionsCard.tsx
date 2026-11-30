@@ -107,8 +107,8 @@ export const MyAttendanceClockAndActionsCard: React.FC<
                     <AlertCircle
                       className={`h-5 w-5 ${
                         showOvernightWarning
-                          ? "text-amber-600"
-                          : "text-green-500 dark:text-success"
+                          ? "text-warning"
+                          : "text-success dark:text-success"
                       }`}
                     />
                     <span className="font-medium text-foreground">
@@ -261,7 +261,7 @@ export const MyAttendanceClockAndActionsCard: React.FC<
                         الوقت الأصلي: {formatTimeArabic(item.originalTimestamp)}
                       </span>
                       {item.lastError && (
-                        <p className="text-red-600 dark:text-destructive mt-0.5 font-medium">السبب: {item.lastError}</p>
+                        <p className="text-destructive dark:text-destructive mt-0.5 font-medium">السبب: {item.lastError}</p>
                       )}
                     </div>
                     <div className="flex items-center gap-2">
@@ -299,12 +299,12 @@ export const MyAttendanceClockAndActionsCard: React.FC<
                     className={`flex items-center gap-2 px-6 py-2.5 rounded-lg transition-all duration-300 ${
                       workMode === "OFFICE"
                         ? "bg-card text-primary shadow-md scale-105"
-                        : "text-gray-500 hover:text-foreground dark:hover:text-muted-foreground"
+                        : "text-muted-foreground hover:text-foreground dark:hover:text-muted-foreground"
                     }`}
                   >
                     <MapPin
                       className={`h-4 w-4 ${
-                        workMode === "OFFICE" ? "text-blue-500" : ""
+                        workMode === "OFFICE" ? "text-info" : ""
                       }`}
                     />
                     <span className="font-bold">
@@ -316,7 +316,7 @@ export const MyAttendanceClockAndActionsCard: React.FC<
                     className={`flex items-center gap-2 px-6 py-2.5 rounded-lg transition-all duration-300 ${
                       workMode === "HOME"
                         ? "bg-card text-primary shadow-md scale-105"
-                        : "text-gray-500 hover:text-foreground dark:hover:text-muted-foreground"
+                        : "text-muted-foreground hover:text-foreground dark:hover:text-muted-foreground"
                     }`}
                   >
                     <Home

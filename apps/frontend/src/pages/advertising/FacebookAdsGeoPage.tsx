@@ -206,7 +206,7 @@ const FacebookAdsGeoPage: React.FC = () => {
                   <p className="font-bold font-mono tabular-nums text-foreground mt-0.5">
                     {row.metrics.purchases > 0
                       ? formatCurrency(row.metrics.cpa, selectedCurrency)
-                      : "—"}
+                      : "…"}
                   </p>
                 </div>
                 <div className="p-2 rounded-lg bg-muted/20 border border-border/50">

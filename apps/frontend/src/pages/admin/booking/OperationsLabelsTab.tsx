@@ -42,9 +42,9 @@ const todayStr = () => {
 };
 
 const formatDateTime = (iso?: string | null) => {
-  if (!iso) return "—";
+  if (!iso) return "…";
   const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "—";
+  if (Number.isNaN(d.getTime())) return "…";
   return `${d.toLocaleDateString("ar-EG")} ${d.toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" })}`;
 };
 
@@ -59,7 +59,7 @@ const BarcodeSvg = ({ value, svgRef }: { value: string; svgRef: { current: SVGSV
           JsBarcode(svgRef.current, value, { format: "CODE128", width: 1.6, height: 44, displayValue: false, margin: 0 });
         }
       } catch {
-        // jsbarcode غير متاح — يعرض النص فقط
+        // jsbarcode غير متاح - يعرض النص فقط
       }
     })();
     return () => { cancelled = true; };
@@ -80,10 +80,10 @@ const openPrintWindow = (label: UnprintedLabel, svgHtml: string | null) => {
     `.name{font-size:20px;font-weight:bold;margin:0}.sub{color:#555;font-size:13px;margin:4px 0}` +
     `.code{font-family:monospace;font-size:11px;color:#666;letter-spacing:1px;direction:ltr}` +
     `.btn{margin-top:16px;width:100%;padding:10px;font-size:14px;font-weight:bold;border:0;border-radius:8px;background:#2563eb;color:#fff;cursor:pointer}</style>` +
-    `</head><body><div class="label"><h1 class="name">${label.patientName || "—"}</h1>` +
+    `</head><body><div class="label"><h1 class="name">${label.patientName || "…"}</h1>` +
     `<p class="sub" dir="ltr">${label.patientPhone || ""}</p>` +
     `<p class="sub">${label.serviceName || ""} ${label.room ? "· " + label.room : ""}</p>` +
-    `<p class="sub">${label.appointmentDate} — ${label.startTime || ""}</p>` +
+    `<p class="sub">${label.appointmentDate} - ${label.startTime || ""}</p>` +
     `${svgHtml || ""}<p class="code">${label.ticketNumber || label.accessionNumber || label.appointmentId}</p></div>` +
     `<button class="btn no-print" onclick="window.print()">طباعة</button>` +
     `</body></html>`
@@ -237,12 +237,12 @@ export default function OperationsLabelsTab() {
                   </td></tr>
                 ) : unprinted.map((a, idx) => (
                   <tr key={`${a.appointmentId || "apt"}-${idx}`} className="hover:bg-muted/30 transition-colors">
-                    <td className="py-2.5 px-3 font-medium text-foreground">{a.patientName || "—"}</td>
-                    <td className="py-2.5 px-3 font-mono text-xs text-muted-foreground" dir="ltr">{a.patientPhone || "—"}</td>
-                    <td className="py-2.5 px-3 text-foreground">{a.serviceName || "—"}</td>
-                    <td className="py-2.5 px-3 text-muted-foreground">{a.room || "—"}</td>
+                    <td className="py-2.5 px-3 font-medium text-foreground">{a.patientName || "…"}</td>
+                    <td className="py-2.5 px-3 font-mono text-xs text-muted-foreground" dir="ltr">{a.patientPhone || "…"}</td>
+                    <td className="py-2.5 px-3 text-foreground">{a.serviceName || "…"}</td>
+                    <td className="py-2.5 px-3 text-muted-foreground">{a.room || "…"}</td>
                     <td className="py-2.5 px-3 font-mono text-xs">{a.appointmentDate}</td>
-                    <td className="py-2.5 px-3 font-mono text-xs">{a.startTime || "—"}</td>
+                    <td className="py-2.5 px-3 font-mono text-xs">{a.startTime || "…"}</td>
                     <td className="py-2.5 px-3 text-left">
                       <button
                         onClick={() => handlePrintLabel(a)}
@@ -293,16 +293,16 @@ export default function OperationsLabelsTab() {
                   </td></tr>
                 ) : printed.map((l, idx) => (
                   <tr key={`${l.id || "prt"}-${idx}`} className="hover:bg-muted/30 transition-colors">
-                    <td className="py-2.5 px-3 font-medium text-foreground">{l.patientName || "—"}</td>
-                    <td className="py-2.5 px-3 font-mono text-xs text-muted-foreground" dir="ltr">{l.patientPhone || "—"}</td>
+                    <td className="py-2.5 px-3 font-medium text-foreground">{l.patientName || "…"}</td>
+                    <td className="py-2.5 px-3 font-mono text-xs text-muted-foreground" dir="ltr">{l.patientPhone || "…"}</td>
                     <td className="py-2.5 px-3">
                       <span className="px-2 py-0.5 text-xs rounded-md bg-muted border border-border/60 text-foreground">
                         {LABEL_TYPE_MAP[l.labelType] || l.labelType}
                       </span>
                     </td>
-                    <td className="py-2.5 px-3 text-foreground">{l.serviceName || "—"}</td>
+                    <td className="py-2.5 px-3 text-foreground">{l.serviceName || "…"}</td>
                     <td className="py-2.5 px-3 font-mono text-xs text-muted-foreground">{formatDateTime(l.printedAt)}</td>
-                    <td className="py-2.5 px-3 text-muted-foreground text-xs">{l.printedBy || "—"}</td>
+                    <td className="py-2.5 px-3 text-muted-foreground text-xs">{l.printedBy || "…"}</td>
                   </tr>
                 ))}
               </tbody>
@@ -325,10 +325,10 @@ export default function OperationsLabelsTab() {
               </button>
             </div>
             <div className="border border-dashed border-border/80 rounded-xl p-4 text-center space-y-1.5 bg-muted/20">
-              <p className="text-base font-bold text-foreground">{selected.patientName || "—"}</p>
+              <p className="text-base font-bold text-foreground">{selected.patientName || "…"}</p>
               <p className="font-mono text-xs text-muted-foreground" dir="ltr">{selected.patientPhone || ""}</p>
               <p className="text-xs text-foreground">{selected.serviceName || ""} {selected.room ? "· " + selected.room : ""}</p>
-              <p className="font-mono text-xs text-muted-foreground">{selected.appointmentDate} — {selected.startTime || ""}</p>
+              <p className="font-mono text-xs text-muted-foreground">{selected.appointmentDate} - {selected.startTime || ""}</p>
               <BarcodeSvg value={selected.ticketNumber || selected.accessionNumber || selected.appointmentId} svgRef={barcodeSvgRef} />
               <p className="font-mono text-[10px] tracking-widest text-muted-foreground" dir="ltr">
                 {selected.ticketNumber || selected.accessionNumber || selected.appointmentId}

@@ -79,16 +79,16 @@ export function DoctorPortalTab({
           <div className="py-2.5 flex justify-between">
             <span className="text-muted-foreground">رقم الهاتف:</span>
             <span className="font-mono" dir="ltr">
-              {doctor.phone || "—"}
+              {doctor.phone || "…"}
             </span>
           </div>
           <div className="py-2.5 flex justify-between">
             <span className="text-muted-foreground">اسم العيادة / المركز:</span>
-            <span>{doctor.clinicName || "—"}</span>
+            <span>{doctor.clinicName || "…"}</span>
           </div>
           <div className="py-2.5 flex justify-between">
             <span className="text-muted-foreground">المحافظة / العنوان:</span>
-            <span>{doctor.governorate || "—"}</span>
+            <span>{doctor.governorate || "…"}</span>
           </div>
           <div className="py-2.5 flex justify-between">
             <span className="text-muted-foreground">حد الائتمان المسموح:</span>
@@ -99,7 +99,7 @@ export function DoctorPortalTab({
           <div className="py-2.5 flex justify-between">
             <span className="text-muted-foreground">تاريخ التسجيل:</span>
             <span className="font-mono tabular-nums">
-              {doctor.createdAt ? fmtDateTime(doctor.createdAt) : "—"}
+              {doctor.createdAt ? fmtDateTime(doctor.createdAt) : "…"}
             </span>
           </div>
         </div>

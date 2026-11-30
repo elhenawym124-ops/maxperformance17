@@ -417,7 +417,7 @@ export const QrBarcodePage: React.FC = () => {
                 const dataUrl = canvas.toDataURL('image/png');
                 const win = window.open('', '_blank', 'width=420,height=320');
                 if (!win) return;
-                const title = selectedProduct ? `${selectedProduct.name} — ${selectedProduct.price}` : barcodeValue;
+                const title = selectedProduct ? `${selectedProduct.name} - ${selectedProduct.price}` : barcodeValue;
                 win.document.write(
                   `<html dir="rtl"><body style="font-family:sans-serif;text-align:center;padding:16px;margin:0">` +
                   `<div style="font-size:12px;font-weight:bold;margin-bottom:6px">${title}</div>` +

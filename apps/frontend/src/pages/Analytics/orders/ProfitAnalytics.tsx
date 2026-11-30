@@ -133,8 +133,8 @@ const ProfitAnalytics: React.FC = () => {
                 <XAxis dataKey="date" stroke="currentColor" className="text-muted-foreground" fontSize={11} />
                 <YAxis stroke="currentColor" className="text-muted-foreground" fontSize={11} tickFormatter={(val) => `${(val / 1000).toFixed(0)}k`} />
                 <Tooltip formatter={(val) => formatPrice(Number(val) || 0)} contentStyle={{ backgroundColor: "hsl(var(--card))", borderColor: "hsl(var(--border))", borderRadius: "8px", color: "hsl(var(--foreground))", fontSize: "12px" }} />
-                <Area type="monotone" dataKey="revenue" stroke="#3B82F6" fill="#3B82F6" fillOpacity={0.1} name="الإيرادات" />
-                <Area type="monotone" dataKey="profit" stroke="#10B981" fill="#10B981" fillOpacity={0.2} name="صافي الربح" />
+                <Area type="monotone" dataKey="revenue" stroke="var(--color-info)" fill="var(--color-info)" fillOpacity={0.1} name="الإيرادات" />
+                <Area type="monotone" dataKey="profit" stroke="var(--color-success)" fill="var(--color-success)" fillOpacity={0.2} name="صافي الربح" />
               </AreaChart>
             </ResponsiveContainer>
           </div>

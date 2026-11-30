@@ -174,7 +174,7 @@ export const OverviewDualTrendChart: React.FC<OverviewDualTrendChartProps> = ({
                 <Area
                   type="monotone"
                   dataKey="orders"
-                  stroke="#3B82F6"
+                  stroke="var(--color-info)"
                   strokeWidth={2}
                   fill="url(#trendGradientOrders)"
                   name="الطلبات"
@@ -183,7 +183,7 @@ export const OverviewDualTrendChart: React.FC<OverviewDualTrendChartProps> = ({
                 <Area
                   type="monotone"
                   dataKey="revenue"
-                  stroke="#10B981"
+                  stroke="var(--color-success)"
                   strokeWidth={2}
                   fill="url(#trendGradientRevenue)"
                   name="الإيرادات"

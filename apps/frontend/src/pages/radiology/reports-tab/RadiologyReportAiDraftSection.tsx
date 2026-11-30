@@ -57,7 +57,7 @@ export const RadiologyReportAiDraftSection: React.FC<RadiologyReportAiDraftSecti
       {aiMeta ? (
         <p className="mt-1.5 text-xs text-primary dark:text-primary">
           {t("radiology.aiDraft.disclaimer")}
-          {aiMeta.model ? ` — ${t("radiology.aiDraft.model")}: ${aiMeta.model}` : ""}
+          {aiMeta.model ? ` - ${t("radiology.aiDraft.model")}: ${aiMeta.model}` : ""}
           {aiMeta.provider ? ` (${aiMeta.provider})` : ""}
         </p>
       ) : null}

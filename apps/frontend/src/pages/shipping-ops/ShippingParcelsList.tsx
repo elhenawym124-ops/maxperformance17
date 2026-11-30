@@ -546,7 +546,7 @@ export const ShippingParcelsList: React.FC = () => {
                   const isCancelable = ['PENDING', 'ASSIGNED', 'INCOMPLETE'].includes(s.status);
 
                   return (
-                    <tr key={s.id} className={`hover:bg-slate-50/70 dark:hover:bg-muted transition ${selectedIds.includes(s.id) ? 'bg-primary/40 dark:bg-primary/20' : ''}`}>
+                    <tr key={s.id} className={`hover:bg-muted/30/70 dark:hover:bg-muted transition ${selectedIds.includes(s.id) ? 'bg-primary/40 dark:bg-primary/20' : ''}`}>
                       <td className="w-10 px-3 py-3 text-center">
                         <input
                           type="checkbox"
@@ -639,7 +639,7 @@ export const ShippingParcelsList: React.FC = () => {
                             </span>
                           </div>
                         ) : (
-                          <span className="text-xs text-muted-foreground">—</span>
+                          <span className="text-xs text-muted-foreground">-</span>
                         )}
                       </td>
                       <td className="px-4 py-3 text-xs text-muted-foreground whitespace-nowrap">

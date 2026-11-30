@@ -151,7 +151,7 @@ export const LiveProofSectionEditor: React.FC<SingleSectionEditorProps> = ({ con
             className="font-mono tabular-nums"
           />
         </label>
-        <p className="eo-hint" style={{ fontSize: "0.85rem", color: "#64748b", marginTop: 6 }}>
+        <p className="eo-hint" style={{ fontSize: "0.85rem", color: "var(--color-muted-foreground)", marginTop: 6 }}>
           يتم توليد إشعارات الطلبات الحديثة تلقائياً بناءً على بيانات المنتج والمحافظات لإعطاء مصداقية حية وفورية تزيد من مبيعات الدفع عند الاستلام.
         </p>
       </div>
@@ -206,7 +206,7 @@ export const BeforeAfterSectionEditor: React.FC<SingleSectionEditorProps> = ({ c
             />
           </label>
         </div>
-        <p className="eo-hint" style={{ fontSize: "0.85rem", color: "#64748b", marginTop: 8 }}>
+        <p className="eo-hint" style={{ fontSize: "0.85rem", color: "var(--color-muted-foreground)", marginTop: 8 }}>
           سلايدر قبل وبعد يتيح للعميل سحب المقبض التفاعلي يميناً ويساراً لمقارنة النتائج بصرياً بشكل فوري.
         </p>
         <CommonSectionStylingFields content={content} update={update} />

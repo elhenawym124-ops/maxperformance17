@@ -45,7 +45,7 @@ export const MyDeductionsListAndModal: React.FC<
             <h3 className="text-lg font-medium text-foreground mb-2">
               {t("employee.deductions.noDeductions")}
             </h3>
-            <p className="text-gray-600 dark:text-muted-foreground">
+            <p className="text-muted-foreground dark:text-muted-foreground">
               {t("employee.deductions.noDeductionsDesc")}
             </p>
           </div>
@@ -85,7 +85,7 @@ export const MyDeductionsListAndModal: React.FC<
                         )}
                       </div>
 
-                      <p className="text-gray-600 dark:text-muted-foreground mb-3">
+                      <p className="text-muted-foreground dark:text-muted-foreground mb-3">
                         {deduction.reason}
                       </p>
 
@@ -133,7 +133,7 @@ export const MyDeductionsListAndModal: React.FC<
 
                     <button
                       onClick={() => onOpenDetails(deduction)}
-                      className="text-blue-600 hover:text-primary dark:text-primary text-sm font-medium"
+                      className="text-info hover:text-primary dark:text-primary text-sm font-medium"
                     >
                       {t("employee.deductions.viewDetails")}
                     </button>
@@ -155,7 +155,7 @@ export const MyDeductionsListAndModal: React.FC<
                 </h3>
                 <button
                   onClick={onCloseDetails}
-                  className="text-gray-400 hover:text-foreground dark:hover:text-muted-foreground"
+                  className="text-muted-foreground hover:text-foreground dark:hover:text-muted-foreground"
                   aria-label="إغلاق"
                 >
                   <XCircle className="h-6 w-6" />

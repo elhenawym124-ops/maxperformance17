@@ -234,7 +234,7 @@ export default function CalendarTab(_props: Props) {
     <div key={doc.doctorId} className="min-w-[170px] flex-1 border-l border-border/70">
       <div className="border-b border-border/70 bg-muted/40 px-2.5 py-2">
         <p className="truncate text-xs font-bold text-foreground">{doc.doctorName}</p>
-        <p className="truncate text-[11px] text-muted-foreground">{doc.specialty || doc.branchName || "—"}</p>
+        <p className="truncate text-[11px] text-muted-foreground">{doc.specialty || doc.branchName || "…"}</p>
         {!doc.isAvailable && <span className="text-[10px] text-destructive">أوقات غير محددة</span>}
       </div>
       <div className="relative overflow-hidden" style={{ height: dayHeight }}>

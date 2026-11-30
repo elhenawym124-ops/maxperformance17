@@ -127,7 +127,7 @@ export const STATUS_LABELS_EN: Record<string, string> = {
 
 export const CRITERIA_TYPES = [
   { value: "all", label: "جميع العملاء النشطين", icon: Users, hint: "كل العملاء النشطين" },
-  { value: "purchasedProduct", label: "اشترى منتج معين", icon: ShoppingBag, hint: "عملاء اشتروا منتج أو أكثر — بحالة الأوردر وفترة اختيارية" },
+  { value: "purchasedProduct", label: "اشترى منتج معين", icon: ShoppingBag, hint: "عملاء اشتروا منتج أو أكثر - بحالة الأوردر وفترة اختيارية" },
   { value: "active", label: "نشط خلال فترة", icon: Clock, hint: "عملاء تواصلوا خلال آخر X ساعة" },
   { value: "inactive", label: "غير نشط منذ فترة", icon: Clock, hint: "عملاء لم يتواصلوا منذ X يوم" },
   { value: "tag", label: "يحمل وسم (Tag)", icon: Tag, hint: "عملاء لديهم وسم محدد" },
@@ -152,25 +152,25 @@ export const SMART_PRESETS = [
     value: "champions",
     label: "أفضل العملاء",
     icon: Crown,
-    hint: "نشطون + كثيرو الطلبات + إنفاق مرتفع — عرض ولاء",
+    hint: "نشطون + كثيرو الطلبات + إنفاق مرتفع - عرض ولاء",
   },
   {
     value: "loyal",
     label: "العملاء الأوفياء",
     icon: Heart,
-    hint: "5 طلبات أو أكثر — رشّحهم لبرنامج الولاء",
+    hint: "5 طلبات أو أكثر - رشّحهم لبرنامج الولاء",
   },
   {
     value: "atRisk",
     label: "معرضون للفقدان",
     icon: AlertTriangle,
-    hint: "كانوا مشترين لكن غير نشطين 30 يوم — أعد التنشيط",
+    hint: "كانوا مشترين لكن غير نشطين 30 يوم - أعد التنشيط",
   },
   {
     value: "new",
     label: "عملاء جدد",
     icon: Sparkles,
-    hint: "أحدث 100 عميل — رحّب بهم",
+    hint: "أحدث 100 عميل - رحّب بهم",
   },
 ] as const;
 

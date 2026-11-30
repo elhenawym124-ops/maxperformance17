@@ -306,7 +306,7 @@ export function calculateInstallmentSchedule(
 import type { EducationCustomDiscount } from "./types";
 
 /** تاريخ انتهاء التجديد: يمتد من الأبعد بين "الآن" و"تاريخ الانتهاء الحالي".
- *  التواريخ المحلية (YYYY-MM-DD) تُفسَّر وتُعاد بتوقيت المستخدم — بدون انزياح يوم بسبب UTC. */
+ *  التواريخ المحلية (YYYY-MM-DD) تُفسَّر وتُعاد بتوقيت المستخدم - بدون انزياح يوم بسبب UTC. */
 export function computeRenewalExpiry(
   currentExpiry: string | Date | null | undefined,
   months: number,

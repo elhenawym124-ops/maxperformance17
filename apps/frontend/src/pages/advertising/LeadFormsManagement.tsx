@@ -1,5 +1,5 @@
 /**
- * Lead Forms Management — إدارة نماذج جمع البيانات (Lead Generation)
+ * Lead Forms Management - إدارة نماذج جمع البيانات (Lead Generation)
  */
 
 import React, { useEffect, useState } from "react";

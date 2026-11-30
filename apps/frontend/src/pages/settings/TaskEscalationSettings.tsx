@@ -220,7 +220,7 @@ export const TaskEscalationSettings: React.FC = () => {
           <div className="p-4 rounded-lg border border-warning/30 bg-warning/5 space-y-2">
             <div className="flex items-center gap-2 text-xs font-bold text-warning dark:text-warning">
               <UserCheck className="w-4 h-4" />
-              <span>المستوى 1 — تذكير المكلَّف</span>
+              <span>المستوى 1 - تذكير المكلَّف</span>
             </div>
             <label className="block text-[11px] text-muted-foreground">بعد (أيام)</label>
             <input
@@ -240,7 +240,7 @@ export const TaskEscalationSettings: React.FC = () => {
             <div className="flex items-center justify-between gap-2">
               <span className="flex items-center gap-1.5 text-xs font-bold text-warning dark:text-warning">
                 <Users className="w-4 h-4" />
-                <span>المستوى 2 — مدير المشروع</span>
+                <span>المستوى 2 - مدير المشروع</span>
               </span>
               <input
                 type="checkbox"
@@ -267,7 +267,7 @@ export const TaskEscalationSettings: React.FC = () => {
             <div className="flex items-center justify-between gap-2">
               <span className="flex items-center gap-1.5 text-xs font-bold text-destructive">
                 <ShieldAlert className="w-4 h-4" />
-                <span>المستوى 3 — المالك</span>
+                <span>المستوى 3 - المالك</span>
               </span>
               <input
                 type="checkbox"

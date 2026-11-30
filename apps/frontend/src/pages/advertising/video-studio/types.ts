@@ -1,4 +1,4 @@
-// AI Video Studio — shared types (mirrors backend /api/v1/video-studio contracts)
+// AI Video Studio - shared types (mirrors backend /api/v1/video-studio contracts)
 
 export type VideoJobType = "TEXT_TO_VIDEO" | "IMAGE_TO_VIDEO" | "MOTION_TRANSFER" | "CHARACTER_SHEET" | "TEXT_TO_IMAGE";
 export type VideoJobStatus = "QUEUED" | "PROCESSING" | "COMPLETED" | "FAILED" | "CANCELLED";

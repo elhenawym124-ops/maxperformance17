@@ -110,10 +110,10 @@ export const StudyPaymentCard: React.FC<StudyPaymentCardProps> = ({
                 <div className="min-w-0">
                   <p className="font-medium text-foreground">
                     {methodText(p.method, t)}
-                    {p.paidBy ? ` — ${p.paidBy}` : ""}
+                    {p.paidBy ? ` - ${p.paidBy}` : ""}
                   </p>
                   <p className="text-xs text-muted-foreground truncate">
-                    {p.note ? `${p.note} — ` : ""}
+                    {p.note ? `${p.note} - ` : ""}
                     {fmtDateTime(p.createdAt)}
                   </p>
                 </div>
@@ -134,7 +134,7 @@ export const StudyPaymentCard: React.FC<StudyPaymentCardProps> = ({
                   >
                     <span className="text-muted-foreground truncate">
                       {methodText(sp.method, t)}
-                      {sp.note ? ` — ${sp.note}` : ""}
+                      {sp.note ? ` - ${sp.note}` : ""}
                     </span>
                     <span className="font-bold text-success dark:text-success shrink-0 tabular-nums">
                       {signed(sp.amount)}

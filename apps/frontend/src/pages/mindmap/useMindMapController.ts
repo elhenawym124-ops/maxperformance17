@@ -278,7 +278,7 @@ export const useMindMapController = () => {
       title: "أداة جديدة",
       subtitle: "إعدادات الأداة في النظام",
       badge: "أداة مضافة",
-      color: "border-slate-600 text-slate-300 bg-slate-900",
+      color: "border-slate-600 text-muted-foreground bg-slate-900",
       iconName: "tool",
       category: "ops",
     };

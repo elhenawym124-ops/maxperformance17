@@ -52,7 +52,7 @@ export const StudyImagesInsuranceCard: React.FC<StudyImagesInsuranceCardProps> =
                 </span>
                 <span className="text-xs text-muted-foreground shrink-0 tabular-nums">
                   {img.seriesDescription ? `${img.seriesDescription} ` : ""}
-                  {img.fileSize ? `— ${(Number(img.fileSize) / 1024).toFixed(0)} KB` : ""}
+                  {img.fileSize ? `- ${(Number(img.fileSize) / 1024).toFixed(0)} KB` : ""}
                 </span>
               </div>
             ))}
@@ -70,7 +70,7 @@ export const StudyImagesInsuranceCard: React.FC<StudyImagesInsuranceCardProps> =
             <span dir="ltr">{insuranceInvoice.invoiceNumber || insuranceInvoice.id}</span>
           </Row>
           <Row label={t("radiology.insuranceInvoices.entity")}>
-            {insuranceInvoice.insuranceCompanyName || "—"}
+            {insuranceInvoice.insuranceCompanyName || "…"}
           </Row>
           <Row label={t("radiology.details.total")}>
             <span className="tabular-nums">{fmtMoney(insuranceInvoice.total, t("radiology.currency"))}</span>

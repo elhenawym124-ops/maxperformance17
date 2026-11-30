@@ -100,7 +100,7 @@ export const CatalogToolsPanel: React.FC = () => {
                     </div>
                   </div>
                   <div className="font-mono text-[11px] tabular-nums text-muted-foreground">
-                    Main: {g.mainImage?.fileName || '—'} · Gallery: {g.gallery.length}
+                    Main: {g.mainImage?.fileName || '…'} · Gallery: {g.gallery.length}
                   </div>
                 </div>
               ))}

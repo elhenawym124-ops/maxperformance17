@@ -48,10 +48,10 @@ const transactionIcons: Record<string, typeof ArrowDownCircle> = {
 
 const transactionStyles: Record<string, string> = {
   CASHBACK: "bg-pink-100 text-pink-700 dark:bg-pink-900/30 dark:text-pink-300",
-  REFUND: "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-300",
-  CREDIT: "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-300",
-  BONUS: "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300",
-  DEBIT: "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300",
+  REFUND: "bg-green-100 text-success dark:bg-green-900/30 dark:text-green-300",
+  CREDIT: "bg-green-100 text-success dark:bg-green-900/30 dark:text-green-300",
+  BONUS: "bg-amber-100 text-warning dark:bg-amber-900/30 dark:text-amber-300",
+  DEBIT: "bg-red-100 text-destructive dark:bg-red-900/30 dark:text-red-300",
 };
 
 const positiveTypes = new Set(["CASHBACK", "REFUND", "CREDIT", "BONUS"]);
@@ -109,7 +109,7 @@ export default function CustomerWallet() {
   if (loading) {
     return (
       <div className="min-h-[60vh] flex items-center justify-center">
-        <div className="text-center text-gray-600 dark:text-gray-300">
+        <div className="text-center text-muted-foreground dark:text-gray-300">
           <div className="mx-auto h-10 w-10 animate-spin rounded-full border-b-2 border-indigo-600" />
           <p className="mt-4">جاري تحميل محفظتك...</p>
         </div>
@@ -118,7 +118,7 @@ export default function CustomerWallet() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
+    <div className="min-h-screen bg-muted/30 dark:bg-gray-900">
       <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
         <div className="rounded-3xl bg-gradient-to-r from-indigo-600 via-fuchsia-600 to-pink-600 p-8 text-white shadow-xl">
           <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
@@ -146,87 +146,87 @@ export default function CustomerWallet() {
         </div>
 
         {error ? (
-          <div className="mt-6 flex items-center gap-3 rounded-2xl border border-red-200 bg-red-50 px-4 py-4 text-red-700 dark:border-red-900 dark:bg-red-950/30 dark:text-red-300">
+          <div className="mt-6 flex items-center gap-3 rounded-2xl border border-red-200 bg-red-50 px-4 py-4 text-destructive dark:border-red-900 dark:bg-red-950/30 dark:text-red-300">
             <AlertCircle size={18} />
             <span>{error}</span>
           </div>
         ) : null}
 
         <div className="mt-6 grid gap-4 md:grid-cols-3">
-          <div className="rounded-3xl border border-gray-200 bg-white p-5 text-right shadow-sm dark:border-gray-700 dark:bg-gray-800">
-            <div className="flex items-center justify-end gap-2 text-sm font-semibold text-gray-500 dark:text-gray-400">
+          <div className="rounded-3xl border border-border/70 bg-white p-5 text-right shadow-sm dark:border-gray-700 dark:bg-gray-800">
+            <div className="flex items-center justify-end gap-2 text-sm font-semibold text-muted-foreground dark:text-muted-foreground">
               إجمالي الكاش باك
               <Sparkles size={16} className="text-pink-500" />
             </div>
-            <div className="mt-3 text-2xl font-black text-gray-900 dark:text-white">
+            <div className="mt-3 text-2xl font-black text-foreground dark:text-white">
               {formatMoney(toNumber(wallet?.totalCashback), currency)}
             </div>
           </div>
 
-          <div className="rounded-3xl border border-gray-200 bg-white p-5 text-right shadow-sm dark:border-gray-700 dark:bg-gray-800">
-            <div className="flex items-center justify-end gap-2 text-sm font-semibold text-gray-500 dark:text-gray-400">
+          <div className="rounded-3xl border border-border/70 bg-white p-5 text-right shadow-sm dark:border-gray-700 dark:bg-gray-800">
+            <div className="flex items-center justify-end gap-2 text-sm font-semibold text-muted-foreground dark:text-muted-foreground">
               إجمالي ما كسبته
-              <Gift size={16} className="text-amber-500" />
+              <Gift size={16} className="text-warning" />
             </div>
-            <div className="mt-3 text-2xl font-black text-gray-900 dark:text-white">
+            <div className="mt-3 text-2xl font-black text-foreground dark:text-white">
               {formatMoney(toNumber(wallet?.totalEarned), currency)}
             </div>
           </div>
 
-          <div className="rounded-3xl border border-gray-200 bg-white p-5 text-right shadow-sm dark:border-gray-700 dark:bg-gray-800">
-            <div className="flex items-center justify-end gap-2 text-sm font-semibold text-gray-500 dark:text-gray-400">
+          <div className="rounded-3xl border border-border/70 bg-white p-5 text-right shadow-sm dark:border-gray-700 dark:bg-gray-800">
+            <div className="flex items-center justify-end gap-2 text-sm font-semibold text-muted-foreground dark:text-muted-foreground">
               إجمالي ما أنفقته
-              <CreditCard size={16} className="text-red-500" />
+              <CreditCard size={16} className="text-destructive" />
             </div>
-            <div className="mt-3 text-2xl font-black text-gray-900 dark:text-white">
+            <div className="mt-3 text-2xl font-black text-foreground dark:text-white">
               {formatMoney(toNumber(wallet?.totalSpent), currency)}
             </div>
           </div>
         </div>
 
         <div className="mt-6 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-          <div className="rounded-3xl border border-gray-200 bg-white p-5 text-right shadow-sm dark:border-gray-700 dark:bg-gray-800">
-            <div className="flex items-center justify-end gap-2 text-sm font-semibold text-gray-500 dark:text-gray-400">
+          <div className="rounded-3xl border border-border/70 bg-white p-5 text-right shadow-sm dark:border-gray-700 dark:bg-gray-800">
+            <div className="flex items-center justify-end gap-2 text-sm font-semibold text-muted-foreground dark:text-muted-foreground">
               {t("wallet.availablePoints")}
-              <Gift size={16} className="text-emerald-500" />
+              <Gift size={16} className="text-success" />
             </div>
-            <div className="mt-3 text-2xl font-black text-gray-900 dark:text-white">
+            <div className="mt-3 text-2xl font-black text-foreground dark:text-white">
               {toNumber(wallet?.availablePoints).toLocaleString("ar-EG")}
             </div>
           </div>
 
           <div className="rounded-3xl border border-amber-200 bg-amber-50 p-5 text-right shadow-sm dark:border-amber-900 dark:bg-amber-950/30">
-            <div className="flex items-center justify-end gap-2 text-sm font-semibold text-amber-600 dark:text-amber-300">
+            <div className="flex items-center justify-end gap-2 text-sm font-semibold text-warning dark:text-amber-300">
               {t("wallet.pendingPoints")}
               <Clock3 size={16} />
             </div>
-            <div className="mt-3 text-2xl font-black text-amber-700 dark:text-amber-200">
+            <div className="mt-3 text-2xl font-black text-warning dark:text-amber-200">
               {toNumber(wallet?.pendingPoints).toLocaleString("ar-EG")}
             </div>
-            <div className="mt-2 text-xs leading-5 text-amber-600/80 dark:text-amber-300/80">
+            <div className="mt-2 text-xs leading-5 text-warning/80 dark:text-amber-300/80">
               {t("wallet.pendingHint")}
             </div>
           </div>
 
-          <div className="rounded-3xl border border-gray-200 bg-white p-5 text-right shadow-sm dark:border-gray-700 dark:bg-gray-800">
-            <div className="flex items-center justify-end gap-2 text-sm font-semibold text-gray-500 dark:text-gray-400">
+          <div className="rounded-3xl border border-border/70 bg-white p-5 text-right shadow-sm dark:border-gray-700 dark:bg-gray-800">
+            <div className="flex items-center justify-end gap-2 text-sm font-semibold text-muted-foreground dark:text-muted-foreground">
               {t("wallet.availableCashback")}
               <Sparkles size={16} className="text-pink-500" />
             </div>
-            <div className="mt-3 text-2xl font-black text-gray-900 dark:text-white">
+            <div className="mt-3 text-2xl font-black text-foreground dark:text-white">
               {formatMoney(toNumber(wallet?.availableCashback), currency)}
             </div>
           </div>
 
           <div className="rounded-3xl border border-amber-200 bg-amber-50 p-5 text-right shadow-sm dark:border-amber-900 dark:bg-amber-950/30">
-            <div className="flex items-center justify-end gap-2 text-sm font-semibold text-amber-600 dark:text-amber-300">
+            <div className="flex items-center justify-end gap-2 text-sm font-semibold text-warning dark:text-amber-300">
               {t("wallet.pendingCashback")}
               <Clock3 size={16} />
             </div>
-            <div className="mt-3 text-2xl font-black text-amber-700 dark:text-amber-200">
+            <div className="mt-3 text-2xl font-black text-warning dark:text-amber-200">
               {formatMoney(toNumber(wallet?.pendingCashback), currency)}
             </div>
-            <div className="mt-2 text-xs leading-5 text-amber-600/80 dark:text-amber-300/80">
+            <div className="mt-2 text-xs leading-5 text-warning/80 dark:text-amber-300/80">
               {t("wallet.pendingHint")}
             </div>
           </div>
@@ -236,21 +236,21 @@ export default function CustomerWallet() {
           الكاش باك يظهر هنا تلقائيًا بعد الطلبات المؤهلة. برامج النقاط والامتيازات الأخرى يحددها المتجر، بينما الأرصدة التي تُضاف فعليًا إلى المحفظة ستظهر في هذا السجل مباشرة.
         </div>
 
-        <div className="mt-8 rounded-3xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-700 dark:bg-gray-800">
+        <div className="mt-8 rounded-3xl border border-border/70 bg-white p-6 shadow-sm dark:border-gray-700 dark:bg-gray-800">
           <div className="flex items-center justify-between gap-4">
-            <div className="rounded-full bg-gray-100 px-3 py-1 text-xs font-semibold text-gray-600 dark:bg-gray-900 dark:text-gray-300">
+            <div className="rounded-full bg-muted px-3 py-1 text-xs font-semibold text-muted-foreground dark:bg-gray-900 dark:text-gray-300">
               {transactions.length} حركة
             </div>
             <div className="text-right">
-              <h2 className="text-2xl font-black text-gray-900 dark:text-white">آخر الحركات</h2>
-              <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+              <h2 className="text-2xl font-black text-foreground dark:text-white">آخر الحركات</h2>
+              <p className="mt-1 text-sm text-muted-foreground dark:text-muted-foreground">
                 راجع عمليات الكاش باك، الاسترجاع، واستخدام الرصيد داخل الطلبات.
               </p>
             </div>
           </div>
 
           {transactions.length === 0 ? (
-            <div className="mt-6 rounded-3xl border border-dashed border-gray-200 bg-gray-50 px-6 py-12 text-center text-sm text-gray-500 dark:border-gray-700 dark:bg-gray-900/60 dark:text-gray-400">
+            <div className="mt-6 rounded-3xl border border-dashed border-border/70 bg-muted/30 px-6 py-12 text-center text-sm text-muted-foreground dark:border-gray-700 dark:bg-gray-900/60 dark:text-muted-foreground">
               لا توجد حركات على المحفظة بعد.
             </div>
           ) : (
@@ -259,21 +259,21 @@ export default function CustomerWallet() {
                 const Icon = transactionIcons[transaction.type] || Clock3;
                 const style =
                   transactionStyles[transaction.type] ||
-                  "bg-gray-100 text-gray-700 dark:bg-gray-900 dark:text-gray-200";
+                  "bg-muted text-foreground dark:bg-gray-900 dark:text-gray-200";
                 const isPositive = positiveTypes.has(transaction.type);
 
                 return (
                   <div
                     key={transaction.id}
-                    className="rounded-3xl border border-gray-200 bg-gray-50 p-4 dark:border-gray-700 dark:bg-gray-900/60"
+                    className="rounded-3xl border border-border/70 bg-muted/30 p-4 dark:border-gray-700 dark:bg-gray-900/60"
                   >
                     <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
                       <div className="flex items-start justify-end gap-3 text-right">
                         <div>
-                          <div className="font-bold text-gray-900 dark:text-white">
+                          <div className="font-bold text-foreground dark:text-white">
                             {transaction.description || "حركة على المحفظة"}
                           </div>
-                          <div className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                          <div className="mt-1 text-xs text-muted-foreground dark:text-muted-foreground">
                             {new Intl.DateTimeFormat("ar-EG", {
                               year: "numeric",
                               month: "short",
@@ -283,7 +283,7 @@ export default function CustomerWallet() {
                             }).format(new Date(transaction.createdAt))}
                           </div>
                           {transaction.orderId ? (
-                            <div className="mt-2 text-xs text-gray-500 dark:text-gray-400">
+                            <div className="mt-2 text-xs text-muted-foreground dark:text-muted-foreground">
                               مرجع الطلب: {transaction.orderId}
                             </div>
                           ) : null}
@@ -294,11 +294,11 @@ export default function CustomerWallet() {
                       </div>
 
                       <div className="text-right">
-                        <div className={`text-xl font-black ${isPositive ? "text-green-600" : "text-red-600"}`}>
+                        <div className={`text-xl font-black ${isPositive ? "text-success" : "text-destructive"}`}>
                           {isPositive ? "+" : "-"}
                           {formatMoney(toNumber(transaction.amount), currency)}
                         </div>
-                        <div className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                        <div className="mt-1 text-xs text-muted-foreground dark:text-muted-foreground">
                           الرصيد بعد الحركة: {formatMoney(toNumber(transaction.balanceAfter), currency)}
                         </div>
                       </div>

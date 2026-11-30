@@ -153,10 +153,10 @@ export function listCriteriaText(criteria: any): string {
 }
 
 export function formatListDate(date: string | undefined): string {
-  if (!date) return '—';
+  if (!date) return '…';
   try {
     return new Date(date).toLocaleString('ar-EG');
   } catch {
-    return '—';
+    return '…';
   }
 }

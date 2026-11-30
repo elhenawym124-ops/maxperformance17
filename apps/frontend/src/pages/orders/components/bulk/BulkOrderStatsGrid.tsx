@@ -67,7 +67,7 @@ export const BulkOrderStatsGrid: React.FC<BulkOrderStatsGridProps> = ({
             {t("orders.bulkCreatedBy")}
           </p>
           <p className="text-sm font-semibold text-foreground truncate mt-0.5">
-            {createdByName || "—"}
+            {createdByName || "…"}
           </p>
         </div>
       </div>

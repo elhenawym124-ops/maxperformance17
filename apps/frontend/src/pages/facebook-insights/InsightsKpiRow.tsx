@@ -41,7 +41,7 @@ export function InsightsKpiRow({ items, loading = false }: InsightsKpiRowProps) 
           ) : (
             <div className="text-xl font-semibold leading-tight tabular-nums text-foreground">
               {item.value === null || item.value === undefined
-                ? "—"
+                ? "…"
                 : formatValue(item.value)}
             </div>
           )}

@@ -177,7 +177,7 @@ export const AppointmentsFilterBar: React.FC<AppointmentsFilterBarProps> = ({
                 value={filters.dateFrom}
                 onChange={(e) => onFiltersChange({ ...filters, dateFrom: e.target.value })}
               />
-              <span className="text-muted-foreground">—</span>
+              <span className="text-muted-foreground">-</span>
               <DateInput
                 className={`${MODAL_INPUT_CLS} text-xs sm:text-sm py-1.5 w-full font-mono tabular-nums`}
                 value={filters.dateTo}

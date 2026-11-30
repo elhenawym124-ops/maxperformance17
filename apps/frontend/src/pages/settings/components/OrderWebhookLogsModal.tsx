@@ -116,7 +116,7 @@ export const OrderWebhookLogsModal: React.FC<OrderWebhookLogsModalProps> = ({
                   <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground font-mono tabular-nums">
                     <Clock className="w-3 h-3 text-muted-foreground/70" />
                     <span>
-                      {log.durationMs ? `${log.durationMs}ms` : "—"} ·{" "}
+                      {log.durationMs ? `${log.durationMs}ms` : "…"} ·{" "}
                       {new Date(log.createdAt).toLocaleString("ar-EG")}
                     </span>
                   </div>

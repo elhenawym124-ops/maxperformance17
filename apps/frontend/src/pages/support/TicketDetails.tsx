@@ -77,7 +77,7 @@ const TicketDetails: React.FC = () => {
           <h2 className="text-2xl font-bold text-foreground dark:text-muted-foreground mb-2">
             خطأ
           </h2>
-          <p className="text-gray-600 dark:text-muted-foreground mb-4">{error}</p>
+          <p className="text-muted-foreground dark:text-muted-foreground mb-4">{error}</p>
           <button
             onClick={() =>
               navigate(isAdmin ? "/admin/support" : "/support/tickets")

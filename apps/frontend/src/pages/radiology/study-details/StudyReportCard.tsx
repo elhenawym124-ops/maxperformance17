@@ -143,13 +143,13 @@ export const StudyReportCard: React.FC<StudyReportCardProps> = ({
           <div className="text-xs mt-2 space-y-0.5 opacity-80">
             {report?.criticalFlaggedBy ? (
               <p>
-                {t("radiology.critical.flaggedBy")}: {report.criticalFlaggedBy} —{" "}
+                {t("radiology.critical.flaggedBy")}: {report.criticalFlaggedBy} -{" "}
                 {fmtDateTime(report.criticalFlaggedAt)}
               </p>
             ) : null}
             {report?.criticalAcknowledgedBy ? (
               <p>
-                {t("radiology.critical.acknowledgedBy")}: {report.criticalAcknowledgedBy} —{" "}
+                {t("radiology.critical.acknowledgedBy")}: {report.criticalAcknowledgedBy} -{" "}
                 {fmtDateTime(report.criticalAcknowledgedAt)}
               </p>
             ) : (

@@ -24,7 +24,7 @@ export const UserbotSelectStep: React.FC<UserbotSelectStepProps> = ({
         {!userbots || userbots.length === 0 ? (
           <div className="py-4">
             <PaperAirplaneIcon className="h-16 w-16 text-gray-300 mx-auto mb-4" />
-            <p className="text-gray-500 mb-6">
+            <p className="text-muted-foreground mb-6">
               No Telegram Userbots connected yet.
             </p>
             <a
@@ -36,7 +36,7 @@ export const UserbotSelectStep: React.FC<UserbotSelectStepProps> = ({
           </div>
         ) : (
           <div className="space-y-3">
-            <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">
+            <p className="text-sm text-muted-foreground dark:text-muted-foreground mb-4">
               Select an account to start chatting:
             </p>
             {Array.isArray(userbots) &&
@@ -50,16 +50,16 @@ export const UserbotSelectStep: React.FC<UserbotSelectStepProps> = ({
                   <button
                     key={userbot.id}
                     onClick={() => onSelectUserbot(userbot.id, isConnected)}
-                    className="w-full p-4 border-2 border-gray-200 dark:border-gray-700 rounded-lg hover:border-blue-500 hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors text-left"
+                    className="w-full p-4 border-2 border-border/70 dark:border-gray-700 rounded-lg hover:border-blue-500 hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors text-left"
                   >
                     <div className="font-semibold flex items-center justify-between dark:text-white">
                       <span>{userbot.label || "Unnamed Userbot"}</span>
-                      <span className="text-xs bg-green-100 text-green-700 px-2 py-1 rounded">
+                      <span className="text-xs bg-green-100 text-success px-2 py-1 rounded">
                         Connected
                       </span>
                     </div>
                     {userbot.clientPhone && (
-                      <div className="text-sm text-gray-500 dark:text-gray-400 mt-1 tabular-nums">
+                      <div className="text-sm text-muted-foreground dark:text-muted-foreground mt-1 tabular-nums">
                         {userbot.clientPhone}
                       </div>
                     )}
@@ -69,12 +69,12 @@ export const UserbotSelectStep: React.FC<UserbotSelectStepProps> = ({
 
             {connectedBots.length === 0 && (
               <div className="py-4">
-                <p className="text-amber-600 mb-4">
+                <p className="text-warning mb-4">
                   You have added Userbots but none are connected.
                 </p>
                 <a
                   href="/settings/telegram"
-                  className="text-blue-600 font-medium hover:underline"
+                  className="text-info font-medium hover:underline"
                 >
                   Go to Settings to Complete Setup
                 </a>

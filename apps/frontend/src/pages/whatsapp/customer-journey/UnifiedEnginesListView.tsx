@@ -29,7 +29,7 @@ export const UnifiedEnginesListView: React.FC<UnifiedEnginesListViewProps> = ({
 
   return (
     <div className="space-y-6">
-      {/* Unified Engines Control Table — Single-Surface Chassis */}
+      {/* Unified Engines Control Table - Single-Surface Chassis */}
       <div className="overflow-hidden rounded-xl border border-border/70 bg-card text-card-foreground">
         <div className="border-b border-border/70 px-4 py-3">
           <h2 className="text-sm font-semibold text-foreground">

@@ -198,7 +198,7 @@ export const ShippingWalletPage: React.FC = () => {
             <Wallet className="w-4 h-4 text-success" />
           </div>
           <div className="text-2xl sm:text-3xl font-bold tabular-nums">
-            {loading ? '—' : formatCurrency(wallet?.balance ?? 0, wallet?.currency || 'EGP')}
+            {loading ? '…' : formatCurrency(wallet?.balance ?? 0, wallet?.currency || 'EGP')}
           </div>
           <p className="text-[11px] text-muted-foreground mt-2">{isEn ? 'Actual cash balance' : 'الرصيد الفعلي الحالي في المحفظة'}</p>
         </div>
@@ -209,7 +209,7 @@ export const ShippingWalletPage: React.FC = () => {
             <Banknote className="w-4 h-4 text-primary dark:text-primary" />
           </div>
           <div className="text-2xl sm:text-3xl font-bold tabular-nums text-primary dark:text-primary">
-            {loading ? '—' : formatCurrency(wallet?.availableForRemittance ?? 0, wallet?.currency || 'EGP')}
+            {loading ? '…' : formatCurrency(wallet?.availableForRemittance ?? 0, wallet?.currency || 'EGP')}
           </div>
           <p className="text-[11px] text-muted-foreground mt-2">{isEn ? 'COD − Fees − Payouts' : 'مجموع COD المحصل − الرسوم − المسحوبات'}</p>
         </div>
@@ -220,7 +220,7 @@ export const ShippingWalletPage: React.FC = () => {
             <Scale className="w-4 h-4 text-warning dark:text-warning" />
           </div>
           <div className="text-2xl sm:text-3xl font-bold tabular-nums text-warning dark:text-warning">
-            {loading ? '—' : formatCurrency(wallet?.upcomingRemittance ?? 0, wallet?.currency || 'EGP')}
+            {loading ? '…' : formatCurrency(wallet?.upcomingRemittance ?? 0, wallet?.currency || 'EGP')}
           </div>
           <p className="text-[11px] text-muted-foreground mt-2">{isEn ? 'Pending issued statements' : 'صافي كشوف التسوية المعتمدة ISSUED'}</p>
         </div>
@@ -352,7 +352,7 @@ export const ShippingWalletPage: React.FC = () => {
                         </span>
                       </td>
                       <td className="px-3 py-2.5 font-mono font-medium text-primary dark:text-primary">
-                        {tx.code || '—'}
+                        {tx.code || '…'}
                       </td>
                       <td className={`px-3 py-2.5 text-left font-bold tabular-nums ${isDeposit ? 'text-success dark:text-success' : 'text-destructive dark:text-destructive'}`}>
                         {isDeposit ? '+' : '−'}{formatCurrency(tx.amount)}
@@ -361,7 +361,7 @@ export const ShippingWalletPage: React.FC = () => {
                         {formatCurrency(tx.balanceAfter)}
                       </td>
                       <td className="px-3 py-2.5 text-muted-foreground dark:text-muted-foreground max-w-[200px] truncate" title={tx.notes || ''}>
-                        {tx.notes || '—'}
+                        {tx.notes || '…'}
                       </td>
                       <td className="px-3 py-2.5 text-muted-foreground text-[11px]">
                         {tx.createdBy || 'SYSTEM'}

@@ -59,7 +59,7 @@ const INVOICE_STATUS: Record<string, { label: string; color: string }> = {
 
 const fmtMoney = (n?: number, currency = "") => `${Number(n ?? 0).toFixed(2)} ${currency}`;
 
-const fmtDate = (d?: string) => (d ? new Date(d).toLocaleDateString("ar-EG") : "—");
+const fmtDate = (d?: string) => (d ? new Date(d).toLocaleDateString("ar-EG") : "…");
 
 export default function InsuranceInvoicesTab() {
   const { t } = useTranslation();
@@ -238,8 +238,8 @@ export default function InsuranceInvoicesTab() {
                 const st = INVOICE_STATUS[inv.status] ?? { label: inv.status, color: "bg-muted text-foreground" };
                 return (
                   <tr key={inv.id} className="border-b dark:border-border last:border-0">
-                    <td className="py-3 px-4" dir="ltr">{inv.invoiceNumber || "—"}</td>
-                    <td className="py-3 px-4 font-medium">{inv.insuranceCompanyName || "—"}</td>
+                    <td className="py-3 px-4" dir="ltr">{inv.invoiceNumber || "…"}</td>
+                    <td className="py-3 px-4 font-medium">{inv.insuranceCompanyName || "…"}</td>
                     <td className="py-3 px-4">{fmtMoney(inv.totalAmount, t("radiology.currency"))}</td>
                     <td className="py-3 px-4">{fmtMoney(inv.paidAmount, t("radiology.currency"))}</td>
                     <td className="py-3 px-4">{fmtMoney(inv.remainingAmount, t("radiology.currency"))}</td>
@@ -251,7 +251,7 @@ export default function InsuranceInvoicesTab() {
                           <Banknote className="w-3.5 h-3.5" />{t("radiology.insuranceInvoices.recordPayment")}
                         </button>
                       ) : (
-                        <span className="text-xs text-muted-foreground">—</span>
+                        <span className="text-xs text-muted-foreground">-</span>
                       )}
                     </td>
                   </tr>
@@ -309,7 +309,7 @@ export default function InsuranceInvoicesTab() {
                         />
                         <span>
                           <span className="font-medium">{s.patientName}</span>
-                          {s.examTypeName ? <span className="text-muted-foreground"> — {s.examTypeName}</span> : null}
+                          {s.examTypeName ? <span className="text-muted-foreground"> - {s.examTypeName}</span> : null}
                           {!s.insuranceCompanyId ? <span className="text-xs text-warning dark:text-warning"> ({t("radiology.insuranceInvoices.willBeLinked")})</span> : null}
                         </span>
                       </label>
@@ -342,7 +342,7 @@ export default function InsuranceInvoicesTab() {
               </button>
             </div>
             <p className="text-sm text-muted-foreground mb-4">
-              {t("radiology.insuranceInvoices.invoiceLabel")} <span dir="ltr">{paymentTarget.invoiceNumber || paymentTarget.id}</span> — {t("radiology.insuranceInvoices.remaining")} {fmtMoney(paymentTarget.remainingAmount, t("radiology.currency"))}
+              {t("radiology.insuranceInvoices.invoiceLabel")} <span dir="ltr">{paymentTarget.invoiceNumber || paymentTarget.id}</span> - {t("radiology.insuranceInvoices.remaining")} {fmtMoney(paymentTarget.remainingAmount, t("radiology.currency"))}
             </p>
             <div className="space-y-4">
               <div>

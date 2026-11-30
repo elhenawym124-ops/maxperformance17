@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * Shipping Client — Bulk Upload CSV (SHIP-W2C)
+ * Shipping Client - Bulk Upload CSV (SHIP-W2C)
  * Client-tailored CSV upload with row preview, template download, and sequential processing
  */
 
@@ -196,7 +196,7 @@ export default function ClientBulkUploadPage() {
 
       {/* Upload Box */}
       <div className="bg-white rounded-lg border-2 border-dashed border-border p-6 text-center space-y-3">
-        <div className="text-gray-500 text-xs">
+        <div className="text-muted-foreground text-xs">
           اختر ملف CSV يحتوي على شحناتك وفق النموذج المعتمد
         </div>
         <label className="inline-block px-4 py-2 bg-primary hover:bg-primary text-white text-xs font-semibold rounded cursor-pointer transition-colors shadow-sm">
@@ -217,15 +217,15 @@ export default function ClientBulkUploadPage() {
         <div className="bg-white rounded-lg border border-border p-4 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-4 text-xs">
             <span className="font-semibold text-foreground">إجمالي الصفوف: {rows.length}</span>
-            <span className="text-emerald-600 font-medium">صالح: {validCount}</span>
+            <span className="text-success font-medium">صالح: {validCount}</span>
             {rows.length - validCount > 0 && (
-              <span className="text-rose-600 font-medium">بحاجة للتصحيح: {rows.length - validCount}</span>
+              <span className="text-destructive font-medium">بحاجة للتصحيح: {rows.length - validCount}</span>
             )}
             {successCount > 0 && (
-              <span className="text-blue-600 font-bold">تم إنشاؤها بنجاح: {successCount}</span>
+              <span className="text-info font-bold">تم إنشاؤها بنجاح: {successCount}</span>
             )}
             {errorCount > 0 && (
-              <span className="text-rose-600 font-bold">فشل الإنشاء: {errorCount}</span>
+              <span className="text-destructive font-bold">فشل الإنشاء: {errorCount}</span>
             )}
           </div>
 
@@ -246,7 +246,7 @@ export default function ClientBulkUploadPage() {
         <div className="bg-white rounded-lg border border-border overflow-hidden">
           <div className="overflow-x-auto max-h-[500px]">
             <table className="w-full text-right text-xs">
-              <thead className="bg-gray-50 text-muted-foreground border-b border-border sticky top-0">
+              <thead className="bg-muted/30 text-muted-foreground border-b border-border sticky top-0">
                 <tr>
                   <th className="px-3 py-2 font-medium">#</th>
                   <th className="px-3 py-2 font-medium">المستلم</th>
@@ -264,38 +264,38 @@ export default function ClientBulkUploadPage() {
                   <tr
                     key={r.index}
                     className={`transition-colors ${
-                      !r.isValid ? 'bg-rose-50/50' : r.status === 'SUCCESS' ? 'bg-emerald-50/50' : 'hover:bg-gray-50'
+                      !r.isValid ? 'bg-rose-50/50' : r.status === 'SUCCESS' ? 'bg-emerald-50/50' : 'hover:bg-muted/30'
                     }`}
                   >
                     <td className="px-3 py-2 font-mono text-muted-foreground">{r.index}</td>
-                    <td className="px-3 py-2 font-medium text-foreground">{r.recipientName || '—'}</td>
-                    <td className="px-3 py-2 font-mono text-foreground">{r.recipientPhone || '—'}</td>
+                    <td className="px-3 py-2 font-medium text-foreground">{r.recipientName || '…'}</td>
+                    <td className="px-3 py-2 font-mono text-foreground">{r.recipientPhone || '…'}</td>
                     <td className="px-3 py-2 text-foreground">{r.destinationGovernorate}</td>
-                    <td className="px-3 py-2 text-foreground truncate max-w-[180px]">{r.destinationAddress || '—'}</td>
+                    <td className="px-3 py-2 text-foreground truncate max-w-[180px]">{r.destinationAddress || '…'}</td>
                     <td className="px-3 py-2 tabular-nums font-semibold text-foreground">{r.codAmount}</td>
                     <td className="px-3 py-2 tabular-nums text-muted-foreground">
                       {r.pieces} ق / {r.weight} كجم
                     </td>
                     <td className="px-3 py-2">
                       {!r.isValid ? (
-                        <span className="text-rose-600 font-medium">{r.validationError}</span>
+                        <span className="text-destructive font-medium">{r.validationError}</span>
                       ) : (
-                        <span className="text-emerald-600 font-medium">جاهز</span>
+                        <span className="text-success font-medium">جاهز</span>
                       )}
                     </td>
                     <td className="px-3 py-2">
                       {r.status === 'SUCCESS' && (
-                        <span className="text-blue-600 font-mono font-bold text-[11px]">
+                        <span className="text-info font-mono font-bold text-[11px]">
                           {r.trackingNumber}
                         </span>
                       )}
                       {r.status === 'ERROR' && (
-                        <span className="text-rose-600 text-[11px] font-medium">
+                        <span className="text-destructive text-[11px] font-medium">
                           {r.errorMessage}
                         </span>
                       )}
                       {r.status === 'PENDING' && r.isValid && (
-                        <span className="text-gray-400 text-[11px]">في الانتظار</span>
+                        <span className="text-muted-foreground text-[11px]">في الانتظار</span>
                       )}
                     </td>
                   </tr>

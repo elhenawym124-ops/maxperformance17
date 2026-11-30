@@ -22,7 +22,7 @@ export const useShiftDetailsController = () => {
     startTime: "09:00",
     endTime: "17:00",
     breakDuration: 60,
-    color: "#3B82F6",
+    color: "var(--color-info)",
   });
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
 

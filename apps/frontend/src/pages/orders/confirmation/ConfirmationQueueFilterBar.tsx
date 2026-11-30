@@ -191,8 +191,8 @@ export const ConfirmationQueueFilterBar: React.FC<ConfirmationQueueFilterBarProp
 
     // 7. Date filter
     if (appliedFilters?.startDate || appliedFilters?.endDate || effectiveStartDate || effectiveEndDate) {
-      const from = appliedFilters?.startDate || effectiveStartDate || "—";
-      const to = appliedFilters?.endDate || effectiveEndDate || "—";
+      const from = appliedFilters?.startDate || effectiveStartDate || "…";
+      const to = appliedFilters?.endDate || effectiveEndDate || "…";
       chips.push(`التاريخ: من ${from} إلى ${to}`);
     } else if (appliedFilters?.hasDateFilter) {
       chips.push(t("orders.dateFilterApplied", { defaultValue: "نطاق تاريخ محدد" }));

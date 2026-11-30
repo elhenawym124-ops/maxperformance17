@@ -112,11 +112,11 @@ const AmazonProductsPage: React.FC = () => {
         </div>
         <div className="bg-card border border-border/70 rounded-xl p-3.5 shadow-sm">
           <span className="text-[11px] font-medium text-muted-foreground block">المتوفر بالمخزن</span>
-          <span className="text-xl font-bold font-mono tabular-nums text-emerald-600 dark:text-emerald-400 mt-0.5 block">{inStockCount}</span>
+          <span className="text-xl font-bold font-mono tabular-nums text-success dark:text-emerald-400 mt-0.5 block">{inStockCount}</span>
         </div>
         <div className="bg-card border border-border/70 rounded-xl p-3.5 shadow-sm">
           <span className="text-[11px] font-medium text-muted-foreground block">غير متوفر / نفد</span>
-          <span className="text-xl font-bold font-mono tabular-nums text-rose-600 dark:text-rose-400 mt-0.5 block">{outOfStockCount}</span>
+          <span className="text-xl font-bold font-mono tabular-nums text-destructive dark:text-rose-400 mt-0.5 block">{outOfStockCount}</span>
         </div>
         <div className="bg-card border border-border/70 rounded-xl p-3.5 shadow-sm">
           <span className="text-[11px] font-medium text-muted-foreground block">السوق المعتمد</span>
@@ -198,19 +198,19 @@ const AmazonProductsPage: React.FC = () => {
                       {row.asin}
                     </td>
                     <td className="px-4 py-3 font-mono tabular-nums font-bold text-foreground">
-                      {row.lastPrice != null ? `${row.lastPrice} ${row.lastPriceCurrency}` : "—"}
+                      {row.lastPrice != null ? `${row.lastPrice} ${row.lastPriceCurrency}` : "…"}
                     </td>
                     <td className="px-4 py-3">
                       <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
                         row.inStock 
-                          ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20" 
-                          : "bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20"
+                          ? "bg-emerald-500/10 text-success dark:text-emerald-400 border border-emerald-500/20" 
+                          : "bg-rose-500/10 text-destructive dark:text-rose-400 border border-rose-500/20"
                       }`}>
                         {row.inStock ? <CheckCircle2 className="w-3 h-3" /> : <AlertCircle className="w-3 h-3" />}
                         <span>{row.inStock ? "متوفر بالمخزن" : "نفد من المخزن"}</span>
                       </span>
                       {row.status === "ERROR" && (
-                        <span className="mt-1 block text-[10px] text-rose-500 font-medium">
+                        <span className="mt-1 block text-[10px] text-destructive font-medium">
                           {row.syncError || "خطأ أثناء المزامنة"}
                         </span>
                       )}
@@ -221,7 +221,7 @@ const AmazonProductsPage: React.FC = () => {
                           <Clock className="w-3 h-3 text-muted-foreground/60" />
                           <span>{new Date(row.lastSyncAt).toLocaleString("ar-EG")}</span>
                         </div>
-                      ) : "—"}
+                      ) : "…"}
                     </td>
                     <td className="px-4 py-3 text-left">
                       <button

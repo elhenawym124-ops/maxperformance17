@@ -98,7 +98,7 @@ const asNumber = (value: any): number =>
 
 const asPercent = (value: any): string => {
   const n = typeof value === "number" ? value : parseFloat(String(value ?? ""));
-  return Number.isFinite(n) ? `${n}%` : "—";
+  return Number.isFinite(n) ? `${n}%` : "…";
 };
 
 export default function EducationFunnelPage() {
@@ -296,8 +296,8 @@ export default function EducationFunnelPage() {
         let errMsg = d.error || (isEn ? "Failed to send test notification" : "فشل إرسال الإشعار التجريبي");
         if (errMsg === "no_session" || d.details?.reason === "no_session") {
           errMsg = isEn
-            ? "No active WhatsApp session found for company — please link a WhatsApp account from Company Settings first."
-            : "لا توجد جلسة واتساب متصلة حالياً للشركة — يرجى ربط حساب واتساب (مسح رمز QR أو Meta Cloud) من إعدادات الشركة أولاً.";
+            ? "No active WhatsApp session found for company - please link a WhatsApp account from Company Settings first."
+            : "لا توجد جلسة واتساب متصلة حالياً للشركة - يرجى ربط حساب واتساب (مسح رمز QR أو Meta Cloud) من إعدادات الشركة أولاً.";
         }
         setTestMessage(errMsg);
       }
@@ -482,8 +482,8 @@ export default function EducationFunnelPage() {
                   {t(
                     "education.funnel.templateNotice",
                     isEn
-                      ? "Official WhatsApp Template Center — customize messages for students, guardians, and instructors, bind Meta Cloud templates, and send live tests."
-                      : "نفس مركز قوالب الواتساب المعتمد للحالات — يتيح تخصيص رسائل الطلاب وأولياء الأمور والمعلمين، ربط قوالب Meta Cloud المعتمدة، وتجربة الإرسال المباشر."
+                      ? "Official WhatsApp Template Center - customize messages for students, guardians, and instructors, bind Meta Cloud templates, and send live tests."
+                      : "نفس مركز قوالب الواتساب المعتمد للحالات - يتيح تخصيص رسائل الطلاب وأولياء الأمور والمعلمين، ربط قوالب Meta Cloud المعتمدة، وتجربة الإرسال المباشر."
                   )}
                 </span>
               </div>
@@ -1191,7 +1191,7 @@ export default function EducationFunnelPage() {
                           {eventLabels[log.eventType] || log.eventType}
                         </td>
                         <td className="py-2.5 px-4 font-mono tabular-nums text-muted-foreground" dir="ltr">
-                          {log.recipientPhone || "—"}
+                          {log.recipientPhone || "…"}
                         </td>
                         <td className="py-2.5 px-4">
                           <span
@@ -1215,7 +1215,7 @@ export default function EducationFunnelPage() {
                           </span>
                         </td>
                         <td className="py-2.5 px-4 text-muted-foreground font-mono tabular-nums">
-                          {log.createdAt ? new Date(log.createdAt).toLocaleString(isEn ? "en-US" : "ar-EG") : "—"}
+                          {log.createdAt ? new Date(log.createdAt).toLocaleString(isEn ? "en-US" : "ar-EG") : "…"}
                         </td>
                       </tr>
                     ))

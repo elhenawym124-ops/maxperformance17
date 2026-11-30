@@ -78,7 +78,7 @@ export function MarketplaceAppsGrid({
     );
   }
 
-  /* Grouped layout when viewing all categories — sections = system hubs */
+  /* Grouped layout when viewing all categories - sections = system hubs */
   return (
     <div className="space-y-7 mt-4">
       {groupAppsByHub(displayedApps).map((section: HubAppSection) => {

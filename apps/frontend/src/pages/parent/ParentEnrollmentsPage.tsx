@@ -243,7 +243,7 @@ const ParentEnrollmentsPage: React.FC = () => {
         <div
           className={`p-3.5 rounded-lg border text-xs flex items-center gap-2.5 ${
             message.type === "success"
-              ? "bg-emerald-500/10 text-emerald-700 border-emerald-500/20"
+              ? "bg-emerald-500/10 text-success border-emerald-500/20"
               : "bg-destructive/10 text-destructive border-destructive/20"
           }`}
         >
@@ -271,7 +271,7 @@ const ParentEnrollmentsPage: React.FC = () => {
         <div className="p-4 rounded-xl border border-border/70 bg-card text-card-foreground shadow-sm">
           <div className="flex items-center justify-between">
             <span className="text-xs text-muted-foreground">الباقات الفعالة</span>
-            <GraduationCap className="w-4 h-4 text-emerald-500" />
+            <GraduationCap className="w-4 h-4 text-success" />
           </div>
           <div className="text-2xl font-bold font-mono tabular-nums text-foreground mt-2">
             {allEnrollments.length} باقة
@@ -281,7 +281,7 @@ const ParentEnrollmentsPage: React.FC = () => {
         <div className="p-4 rounded-xl border border-border/70 bg-card text-card-foreground shadow-sm">
           <div className="flex items-center justify-between">
             <span className="text-xs text-muted-foreground">الأبناء المشتركون</span>
-            <User className="w-4 h-4 text-blue-500" />
+            <User className="w-4 h-4 text-info" />
           </div>
           <div className="text-2xl font-bold font-mono tabular-nums text-foreground mt-2">
             {children.length} طلاب
@@ -341,7 +341,7 @@ const ParentEnrollmentsPage: React.FC = () => {
                   <div className="flex items-start gap-4">
                     <div className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 ${
                       isGroup
-                        ? "bg-blue-500/10 border border-blue-500/20 text-blue-600"
+                        ? "bg-blue-500/10 border border-blue-500/20 text-info"
                         : "bg-primary/10 border border-primary/20 text-primary"
                     }`}>
                       {isGroup ? <Users className="w-5 h-5" /> : <GraduationCap className="w-5 h-5" />}
@@ -353,26 +353,26 @@ const ParentEnrollmentsPage: React.FC = () => {
                           {e.groupName || e.package?.name || "اشتراك تعليمي"}
                         </h3>
                         {isGroup ? (
-                          <span className="px-2 py-0.5 rounded text-[11px] font-medium bg-blue-500/10 text-blue-600 border border-blue-500/20">
+                          <span className="px-2 py-0.5 rounded text-[11px] font-medium bg-blue-500/10 text-info border border-blue-500/20">
                             مجموعة دراسية
                           </span>
                         ) : (
-                          <span className="px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-500/10 text-emerald-600 border border-emerald-500/20">
+                          <span className="px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-500/10 text-success border border-emerald-500/20">
                             باقة ساعات خاصة
                           </span>
                         )}
-                        <span className="px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-500/10 text-emerald-600 border border-emerald-500/20">
+                        <span className="px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-500/10 text-success border border-emerald-500/20">
                           {e.status === "ACTIVE" ? "نشط" : "مفعل"}
                         </span>
                         {e.paymentStatus === "PAID" && (
-                          <span className="px-2 py-0.5 rounded text-[11px] font-medium bg-green-500/10 text-green-700 border border-green-500/20">
+                          <span className="px-2 py-0.5 rounded text-[11px] font-medium bg-green-500/10 text-success border border-green-500/20">
                             مسدد بالكامل
                           </span>
                         )}
                       </div>
 
                       <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
-                        <span>المادة: {e.subject?.name || "—"}</span>
+                        <span>المادة: {e.subject?.name || "…"}</span>
                         <span>•</span>
                         <span>المعلم: {e.teacher?.name || "لم يحدد"}</span>
                         {e.student && (
@@ -407,7 +407,7 @@ const ParentEnrollmentsPage: React.FC = () => {
                         </div>
                       ) : isGroup ? (
                         <div className="text-[11px] text-muted-foreground flex items-center gap-1.5 pt-0.5">
-                          <Clock className="w-3.5 h-3.5 text-blue-500" />
+                          <Clock className="w-3.5 h-3.5 text-info" />
                           <span>نظام الرسوم: {e.feeType === "PER_SESSION" ? "رسوم لكل حصة" : "اشتراك دوري منتظم"}</span>
                         </div>
                       ) : null}
@@ -437,7 +437,7 @@ const ParentEnrollmentsPage: React.FC = () => {
                                     {inst.installmentNumber}
                                   </span>
                                   <span className="text-muted-foreground">
-                                    استحقاق: <span dir="ltr">{inst.dueDate || "—"}</span>
+                                    استحقاق: <span dir="ltr">{inst.dueDate || "…"}</span>
                                   </span>
                                 </div>
                                 <div className="flex items-center gap-2 shrink-0">

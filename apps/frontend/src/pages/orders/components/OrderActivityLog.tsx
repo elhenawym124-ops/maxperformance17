@@ -272,7 +272,7 @@ export const OrderActivityLog: React.FC<OrderActivityLogProps> = ({
                         rawLastChecked === "orderDetails.lastCheckedAt"
                           ? `آخر فحص: ${checkTime}`
                           : rawLastChecked;
-                      return `${noEventsMsg} — ${lastCheckedMsg}`;
+                      return `${noEventsMsg} - ${lastCheckedMsg}`;
                     })()
                   : t("orderDetails.noActivitiesInCategory")}
               </p>

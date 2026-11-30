@@ -1,5 +1,5 @@
-// AI Video Studio — unified single-surface cockpit (Higgsfield)
-// Tabs: مشهد مفرد | قصة | شخصيات | المكتبة — each an isolated error boundary.
+// AI Video Studio - unified single-surface cockpit (Higgsfield)
+// Tabs: مشهد مفرد | قصة | شخصيات | المكتبة - each an isolated error boundary.
 import React, { useState } from "react";
 import { Clapperboard, KeyRound, Wallet } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "../../../components/ui/tooltip";
@@ -44,7 +44,7 @@ const VideoStudioPage: React.FC = () => {
                   {isLoading ? "…" : formatEgp(config?.walletBalance ?? 0)}
                 </span>
               </TooltipTrigger>
-              <TooltipContent>رصيد محفظة الشركة — يُخصم تلقائيًا لكل توليد</TooltipContent>
+              <TooltipContent>رصيد محفظة الشركة - يُخصم تلقائيًا لكل توليد</TooltipContent>
             </Tooltip>
           </TooltipProvider>
           <Button variant="outline" size="sm" onClick={() => setSettingsOpen(true)}>

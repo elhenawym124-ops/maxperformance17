@@ -87,7 +87,7 @@ export function PricingModal({ doctor, onClose, onSaved }: PricingModalProps) {
           </button>
         </div>
         <p className="text-sm text-muted-foreground mb-4">
-          {doctor.name} — {t("dentalLab.doctors.pricing.hint")}
+          {doctor.name} - {t("dentalLab.doctors.pricing.hint")}
         </p>
 
         {error && (

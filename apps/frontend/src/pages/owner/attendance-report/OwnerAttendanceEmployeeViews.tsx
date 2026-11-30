@@ -92,10 +92,10 @@ export const OwnerAttendanceEmployeeViews: React.FC<
                     <div
                       className={`text-2xl font-bold font-mono tabular-nums ${
                         attendanceRate >= 90
-                          ? "text-green-600"
+                          ? "text-success"
                           : attendanceRate >= 75
-                            ? "text-yellow-600"
-                            : "text-red-600"
+                            ? "text-warning"
+                            : "text-destructive"
                       }`}
                     >
                       {attendanceRate}%
@@ -111,7 +111,7 @@ export const OwnerAttendanceEmployeeViews: React.FC<
                 <div className="mb-4">
                   <div className="flex justify-between text-xs font-medium text-foreground dark:text-muted-foreground mb-2">
                     <span>الحضور خلال الفترة</span>
-                    <span className="text-gray-500 font-mono tabular-nums">
+                    <span className="text-muted-foreground font-mono tabular-nums">
                       {item.stats.totalRecords} يوم
                     </span>
                   </div>
@@ -188,7 +188,7 @@ export const OwnerAttendanceEmployeeViews: React.FC<
                 {isExpanded && (
                   <div className="mt-4 pt-4 border-t border-border dark:border-border space-y-3 animate-fadeIn">
                     <div className="grid grid-cols-2 gap-3 text-sm">
-                      <div className="bg-gray-50 dark:bg-muted p-3 rounded-lg">
+                      <div className="bg-muted/30 dark:bg-muted p-3 rounded-lg">
                         <div className="text-xs text-muted-foreground mb-1">
                           أيام الحضور الفعلي
                         </div>
@@ -196,7 +196,7 @@ export const OwnerAttendanceEmployeeViews: React.FC<
                           {item.stats.present + item.stats.late} يوم
                         </div>
                       </div>
-                      <div className="bg-gray-50 dark:bg-muted p-3 rounded-lg">
+                      <div className="bg-muted/30 dark:bg-muted p-3 rounded-lg">
                         <div className="text-xs text-muted-foreground mb-1">
                           أيام الغياب الكلي
                         </div>
@@ -237,7 +237,7 @@ export const OwnerAttendanceEmployeeViews: React.FC<
     <div className="bg-card rounded-xl shadow-sm border border-border dark:border-border overflow-hidden">
       <div className="overflow-x-auto">
         <table className="min-w-full divide-y divide-border dark:divide-border">
-          <thead className="bg-gray-50 dark:bg-muted">
+          <thead className="bg-muted/30 dark:bg-muted">
             <tr>
               <th className="px-6 py-4 text-right text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                 الموظف
@@ -269,7 +269,7 @@ export const OwnerAttendanceEmployeeViews: React.FC<
               return (
                 <tr
                   key={`${item.user.id}-${item.company.id}`}
-                  className="hover:bg-gray-50/80 dark:hover:bg-muted transition-colors"
+                  className="hover:bg-muted/30/80 dark:hover:bg-muted transition-colors"
                 >
                   <td className="px-6 py-4 whitespace-nowrap">
                     <div className="flex items-center gap-3">
@@ -317,22 +317,22 @@ export const OwnerAttendanceEmployeeViews: React.FC<
                     </div>
                   </td>
                   <td className="px-6 py-4 text-center">
-                    <span className="text-green-600 font-bold font-mono tabular-nums bg-success/10 dark:bg-success/20 px-2 py-1 rounded-md text-sm">
+                    <span className="text-success font-bold font-mono tabular-nums bg-success/10 dark:bg-success/20 px-2 py-1 rounded-md text-sm">
                       {item.stats.present}
                     </span>
                   </td>
                   <td className="px-6 py-4 text-center">
-                    <span className="text-yellow-600 font-bold font-mono tabular-nums bg-warning/10 dark:bg-warning/20 px-2 py-1 rounded-md text-sm">
+                    <span className="text-warning font-bold font-mono tabular-nums bg-warning/10 dark:bg-warning/20 px-2 py-1 rounded-md text-sm">
                       {item.stats.late}
                     </span>
                   </td>
                   <td className="px-6 py-4 text-center">
-                    <span className="text-red-600 font-bold font-mono tabular-nums bg-destructive/10 dark:bg-destructive/20 px-2 py-1 rounded-md text-sm">
+                    <span className="text-destructive font-bold font-mono tabular-nums bg-destructive/10 dark:bg-destructive/20 px-2 py-1 rounded-md text-sm">
                       {item.stats.absent}
                     </span>
                   </td>
                   <td className="px-6 py-4 text-center">
-                    <span className="text-blue-600 font-bold font-mono tabular-nums bg-primary/10 dark:bg-primary/20 px-2 py-1 rounded-md text-sm">
+                    <span className="text-info font-bold font-mono tabular-nums bg-primary/10 dark:bg-primary/20 px-2 py-1 rounded-md text-sm">
                       {item.stats.onLeave}
                     </span>
                   </td>
@@ -342,15 +342,15 @@ export const OwnerAttendanceEmployeeViews: React.FC<
                         <span
                           className={
                             attendanceRate >= 90
-                              ? "text-green-600"
+                              ? "text-success"
                               : attendanceRate >= 75
-                                ? "text-yellow-600"
-                                : "text-red-600"
+                                ? "text-warning"
+                                : "text-destructive"
                           }
                         >
                           {attendanceRate}%
                         </span>
-                        <span className="text-gray-400">
+                        <span className="text-muted-foreground">
                           {item.stats.totalRecords} أيام
                         </span>
                       </div>

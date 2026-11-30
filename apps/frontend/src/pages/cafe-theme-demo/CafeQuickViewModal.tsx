@@ -27,7 +27,7 @@ export const CafeQuickViewModal: React.FC<CafeQuickViewModalProps> = ({
       <div className="relative bg-white rounded-[32px] overflow-hidden max-w-3xl w-full shadow-2xl flex flex-col md:flex-row animate-in zoom-in-95 duration-300">
         <button
           type="button"
-          className="absolute top-4 right-4 z-10 w-8 h-8 flex items-center justify-center bg-black/10 rounded-full text-gray-600 hover:bg-black/20"
+          className="absolute top-4 right-4 z-10 w-8 h-8 flex items-center justify-center bg-black/10 rounded-full text-muted-foreground hover:bg-black/20"
           onClick={onClose}
           aria-label="Close modal"
         >
@@ -61,20 +61,20 @@ export const CafeQuickViewModal: React.FC<CafeQuickViewModalProps> = ({
             {product.category}
           </p>
           <h3
-            className="text-4xl text-gray-900 mb-2"
+            className="text-4xl text-foreground mb-2"
             style={{ fontFamily: "'Playfair Display', serif" }}
           >
             {product.title}
           </h3>
           <p
-            className="text-3xl text-gray-500 mb-6"
+            className="text-3xl text-muted-foreground mb-6"
             style={{ fontFamily: "'Great Vibes', cursive" }}
           >
             {product.cursive}
           </p>
 
           <div className="mb-8">
-            <p className="text-sm font-bold text-gray-700 mb-3">
+            <p className="text-sm font-bold text-foreground mb-3">
               Choice of Preparation:
             </p>
             <div className="flex flex-wrap gap-2 text-sm">
@@ -86,7 +86,7 @@ export const CafeQuickViewModal: React.FC<CafeQuickViewModalProps> = ({
                   className={`px-4 py-2 border rounded-xl transition-all ${
                     milkOption === opt
                       ? "border-[#947771] bg-[#947771]/5 text-[#947771] font-semibold"
-                      : "border-gray-200 text-gray-500 hover:border-gray-300"
+                      : "border-border/70 text-muted-foreground hover:border-border"
                   }`}
                 >
                   {opt}
@@ -95,8 +95,8 @@ export const CafeQuickViewModal: React.FC<CafeQuickViewModalProps> = ({
             </div>
           </div>
 
-          <div className="flex items-center justify-between pt-6 border-t border-gray-100 mt-auto">
-            <span className="text-2xl font-bold text-gray-900">
+          <div className="flex items-center justify-between pt-6 border-t border-border/60 mt-auto">
+            <span className="text-2xl font-bold text-foreground">
               ${product.price.toFixed(2)}
             </span>
             <button

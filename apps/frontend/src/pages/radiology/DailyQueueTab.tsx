@@ -112,8 +112,8 @@ export default function DailyQueueTab() {
     );
 
   const counts = data?.counts || EMPTY_COUNTS;
-  const fmtTime = (d?: string) => (d ? new Date(d).toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" }) : "—");
-  const fmtDate = (d?: string) => (d ? new Date(d).toLocaleDateString("ar-EG") : "—");
+  const fmtTime = (d?: string) => (d ? new Date(d).toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" }) : "…");
+  const fmtDate = (d?: string) => (d ? new Date(d).toLocaleDateString("ar-EG") : "…");
 
   const kpiCards = [
     { key: "awaitingCheckin", label: t("radiology.queue.awaitingCheckin"), value: counts.pendingCheckIn, color: "text-primary dark:text-primary" },
@@ -222,7 +222,7 @@ export default function DailyQueueTab() {
                 <div key={a.id} className="bg-card rounded-lg border dark:border-border p-3 space-y-2 shadow-sm">
                   <div className="flex items-start justify-between gap-2">
                     <p className="font-medium text-sm truncate">{a.patientName}</p>
-                    <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-primary text-primary dark:bg-primary/40 dark:text-primary" dir="ltr">{a.appointmentTime || "—"}</span>
+                    <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-primary text-primary dark:bg-primary/40 dark:text-primary" dir="ltr">{a.appointmentTime || "…"}</span>
                   </div>
                   {a.emergency ? <span className="text-[11px] font-semibold text-destructive dark:text-destructive">{t("radiology.queue.emergency")}</span> : null}
                   <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-muted-foreground">

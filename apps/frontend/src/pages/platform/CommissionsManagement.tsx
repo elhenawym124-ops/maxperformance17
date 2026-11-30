@@ -33,7 +33,7 @@ export const CommissionsManagement: React.FC = () => {
     return (
       <div
         className={`flex items-center justify-center min-h-screen ${
-          isDark ? "bg-gray-900" : "bg-gray-50"
+          isDark ? "bg-gray-900" : "bg-muted/30"
         }`}
       >
         <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600" />
@@ -43,7 +43,7 @@ export const CommissionsManagement: React.FC = () => {
 
   return (
     <div
-      className={`min-h-screen ${isDark ? "bg-gray-900" : "bg-gray-50"} p-6`}
+      className={`min-h-screen ${isDark ? "bg-gray-900" : "bg-muted/30"} p-6`}
     >
       <input
         ref={proofInputRef}

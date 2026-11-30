@@ -166,7 +166,7 @@ export const buildAffiliateOptionsList = (
 
     return {
       code: affiliateOption.affiliateId || affiliateOption.id,
-      name: code ? `${displayName} — ${code}` : displayName,
+      name: code ? `${displayName} - ${code}` : displayName,
       description: details.join(" · "),
       // صفوف "بانتظار التفعيل" لا تملك affiliateId فلا يمكن الفلترة عليها
       disabled: !affiliateOption.affiliateId && affiliateOption.canFilterOrders === false,

@@ -183,13 +183,13 @@ export const CourierCustodyPage: React.FC = () => {
                   </div>
 
                   <div className="grid grid-cols-2 gap-2 text-xs pt-1 border-t border-border dark:border-border">
-                    <div className="bg-slate-50 dark:bg-muted p-2 rounded-lg">
+                    <div className="bg-muted/30 dark:bg-muted p-2 rounded-lg">
                       <span className="text-[11px] text-muted-foreground block">المبلغ المطلوب (COD):</span>
                       <span className="font-mono font-bold text-foreground dark:text-muted-foreground">
                         {r.totalCODExpected.toLocaleString()} ج.م
                       </span>
                     </div>
-                    <div className="bg-slate-50 dark:bg-muted p-2 rounded-lg">
+                    <div className="bg-muted/30 dark:bg-muted p-2 rounded-lg">
                       <span className="text-[11px] text-muted-foreground block">المبلغ المحصل فعلياً:</span>
                       <span className="font-mono font-bold text-success dark:text-success">
                         {runDiff.toLocaleString()} ج.م

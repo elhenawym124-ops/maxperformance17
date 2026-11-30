@@ -86,7 +86,7 @@ export const ShippingCompanyTableView: React.FC<ShippingCompanyTableViewProps> =
                   </button>
                   {isBuiltInShippingCompany(company) ? (
                     <span className="text-[10px] text-muted-foreground px-1.5 py-0.5 rounded bg-muted/40">
-                      شركة مدمجة — استخدم إيقاف العمل
+                      شركة مدمجة - استخدم إيقاف العمل
                     </span>
                   ) : (
                     <button

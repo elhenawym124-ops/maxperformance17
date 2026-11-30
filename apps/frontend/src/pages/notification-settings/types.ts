@@ -170,12 +170,12 @@ export const getChannelName = (channel: NotificationChannelId | string): string 
 export const getPriorityColor = (priority: string): string => {
   switch (priority) {
     case "high":
-      return "text-red-700 bg-red-50 border-red-100";
+      return "text-destructive bg-red-50 border-red-100";
     case "medium":
-      return "text-amber-700 bg-amber-50 border-amber-100";
+      return "text-warning bg-amber-50 border-amber-100";
     case "low":
-      return "text-green-700 bg-green-50 border-green-100";
+      return "text-success bg-green-50 border-green-100";
     default:
-      return "text-gray-700 bg-gray-50 border-gray-100";
+      return "text-foreground bg-muted/30 border-border/60";
   }
 };

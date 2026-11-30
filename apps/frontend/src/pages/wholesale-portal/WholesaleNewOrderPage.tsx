@@ -181,7 +181,7 @@ export const WholesaleNewOrderPage: React.FC = () => {
 
         <div>
           <h2 className="text-2xl font-bold text-foreground">تم تسجيل طلب الجملة بنجاح!</h2>
-          <p className="text-gray-500 text-sm mt-1">
+          <p className="text-muted-foreground text-sm mt-1">
             الطلب قيد المراجعة في مركز التأكيد برقم{' '}
             <strong className="font-mono text-primary">#{createdOrderResult.orderNumber}</strong>
           </p>
@@ -189,13 +189,13 @@ export const WholesaleNewOrderPage: React.FC = () => {
 
         <div className="p-4 bg-muted rounded-xl text-sm border border-border space-y-2 text-right">
           <div className="flex justify-between">
-            <span className="text-gray-500">حالة الطلب الأولية:</span>
+            <span className="text-muted-foreground">حالة الطلب الأولية:</span>
             <span className="font-semibold text-warning bg-warning/10 px-2.5 py-0.5 rounded-full text-xs">
               قيد المراجعة (PENDING)
             </span>
           </div>
           <div className="flex justify-between">
-            <span className="text-gray-500">إجمالي الفاتورة:</span>
+            <span className="text-muted-foreground">إجمالي الفاتورة:</span>
             <span className="font-bold font-mono text-foreground">
               {createdOrderResult.total.toLocaleString('ar-EG')} ج.م
             </span>
@@ -235,7 +235,7 @@ export const WholesaleNewOrderPage: React.FC = () => {
             <ShoppingCart className="text-indigo-600" size={26} />
             طلب جملة جديد
           </h1>
-          <p className="text-gray-500 text-sm mt-1">
+          <p className="text-muted-foreground text-sm mt-1">
             اختر المنتجات والكميات المطلوبة مع فحص فوري للحد الائتماني المتاح
           </p>
         </div>
@@ -243,15 +243,15 @@ export const WholesaleNewOrderPage: React.FC = () => {
         {/* Credit Limit Badge in Header */}
         <div className="flex items-center gap-4 bg-muted px-4 py-2.5 rounded-xl border border-border text-xs">
           <div>
-            <span className="text-gray-400 block">الحد الائتماني:</span>
+            <span className="text-muted-foreground block">الحد الائتماني:</span>
             <span className="font-bold text-foreground font-mono">
               {creditLimit.toLocaleString('ar-EG')} ج.م
             </span>
           </div>
           <span className="text-gray-300">|</span>
           <div>
-            <span className="text-gray-400 block">المتاح حالياً:</span>
-            <span className={`font-bold font-mono ${availableCredit > 0 ? 'text-emerald-600' : 'text-red-600'}`}>
+            <span className="text-muted-foreground block">المتاح حالياً:</span>
+            <span className={`font-bold font-mono ${availableCredit > 0 ? 'text-success' : 'text-destructive'}`}>
               {availableCredit.toLocaleString('ar-EG')} ج.م
             </span>
           </div>
@@ -268,7 +268,7 @@ export const WholesaleNewOrderPage: React.FC = () => {
       {/* Credit Exceeded Warning Banner */}
       {exceedsCredit && (
         <div className="p-4 bg-destructive/10 border border-destructive rounded-xl flex items-start gap-3 text-destructive text-sm">
-          <ShieldAlert size={22} className="text-red-600 shrink-0 mt-0.5" />
+          <ShieldAlert size={22} className="text-destructive shrink-0 mt-0.5" />
           <div>
             <h4 className="font-bold">تجاوز الحد الائتماني المسموح به</h4>
             <p className="text-xs text-destructive mt-0.5">
@@ -473,11 +473,11 @@ export const WholesaleNewOrderPage: React.FC = () => {
                       <div className="space-y-0.5 overflow-hidden">
                         <div className="font-bold text-foreground truncate">{item.productName}</div>
                         {item.variantName && (
-                          <div className="text-gray-500">{item.variantName}</div>
+                          <div className="text-muted-foreground">{item.variantName}</div>
                         )}
                         <div className="font-mono text-primary font-semibold">
                           {item.wholesalePrice.toLocaleString('ar-EG')} ج.م
-                          <span className="text-gray-400 font-normal me-1">
+                          <span className="text-muted-foreground font-normal me-1">
                             (أقل كمية: {item.minQuantity})
                           </span>
                         </div>

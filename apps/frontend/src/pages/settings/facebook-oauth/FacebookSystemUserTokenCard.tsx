@@ -80,7 +80,7 @@ export const FacebookSystemUserTokenCard: React.FC<FacebookSystemUserTokenCardPr
         if (data.effective?.mode) setMode(data.effective.mode);
       }
     } catch {
-      /* حالة صامتة — الكارت اختياري بالكامل */
+      /* حالة صامتة - الكارت اختياري بالكامل */
     } finally {
       setLoading(false);
     }
@@ -120,7 +120,7 @@ export const FacebookSystemUserTokenCard: React.FC<FacebookSystemUserTokenCardPr
         setPagesResult(null);
         setMessage({ kind: "ok", text: t("facebookSystemUser.saved", "تم الحفظ والتحقق من التوكن") });
       } else {
-        const detail = data?.detail?.message ? ` — ${data.detail.message}` : "";
+        const detail = data?.detail?.message ? ` - ${data.detail.message}` : "";
         setMessage({
           kind: "err",
           text: `${t("facebookSystemUser.saveFailed", "فشل الحفظ")}: ${data?.error || res.status}${detail}`,
@@ -175,7 +175,7 @@ export const FacebookSystemUserTokenCard: React.FC<FacebookSystemUserTokenCardPr
       } else {
         setMessage({
           kind: "err",
-          text: `${t("facebookSystemUser.testFailed", "التوكن غير صالح")}${data?.error?.message ? ` — ${data.error.message}` : ""}`,
+          text: `${t("facebookSystemUser.testFailed", "التوكن غير صالح")}${data?.error?.message ? ` - ${data.error.message}` : ""}`,
         });
       }
     } catch {
@@ -224,8 +224,8 @@ export const FacebookSystemUserTokenCard: React.FC<FacebookSystemUserTokenCardPr
           ) : effective ? (
             <span className="shrink-0 rounded-full bg-success/15 px-2 py-0.5 text-[10px] font-medium text-success dark:text-success">
               {effective.source === "TENANT"
-                ? t("facebookSystemUser.activeTenant", "فعّال — الشركة")
-                : t("facebookSystemUser.activeCentral", "فعّال — مركزي")}
+                ? t("facebookSystemUser.activeTenant", "فعّال - الشركة")
+                : t("facebookSystemUser.activeCentral", "فعّال - مركزي")}
               {" · "}
               {effective.mode === "PRIMARY"
                 ? t("facebookSystemUser.modePrimary", "أساسي")
@@ -275,7 +275,7 @@ export const FacebookSystemUserTokenCard: React.FC<FacebookSystemUserTokenCardPr
                 aria-label={String(t("facebookSystemUser.scopeAria", "النطاق"))}
               >
                 <option value="TENANT">{t("facebookSystemUser.scopeTenant", "هذه الشركة")}</option>
-                <option value="CENTRAL">{t("facebookSystemUser.scopeCentral", "مركزي — كل الشركات")}</option>
+                <option value="CENTRAL">{t("facebookSystemUser.scopeCentral", "مركزي - كل الشركات")}</option>
               </select>
             )}
 
@@ -345,7 +345,7 @@ export const FacebookSystemUserTokenCard: React.FC<FacebookSystemUserTokenCardPr
           {testResult && (
             <div className="rounded-md border bg-background/60 p-2.5">
               <p className="text-xs font-semibold text-foreground">
-                {testResult.identity?.name || testResult.identity?.id || "—"}
+                {testResult.identity?.name || testResult.identity?.id || "…"}
                 {testResult.identity?.id && (
                   <span className="ms-2 font-mono text-[10px] tabular-nums text-muted-foreground">
                     {testResult.identity.id}

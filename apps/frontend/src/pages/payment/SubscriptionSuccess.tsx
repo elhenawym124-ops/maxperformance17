@@ -141,7 +141,7 @@ const SubscriptionSuccess: React.FC = () => {
                 }}
                 className="px-8 py-3 rounded-full bg-teal-600 text-white font-bold text-sm hover:bg-teal-500 transition-colors"
               >
-                {isStoreBundle ? "ابدأ الآن — لوحة تحكم المتجر" : "ابدأ الآن — صندوق الوارد"}
+                {isStoreBundle ? "ابدأ الآن - لوحة تحكم المتجر" : "ابدأ الآن - صندوق الوارد"}
               </button>
               <button
                 onClick={() => navigate("/marketplace/bundles")}
@@ -166,7 +166,7 @@ const SubscriptionSuccess: React.FC = () => {
         ) : isFailure ? (
           <>
             <div className="w-16 h-16 rounded-full bg-red-500/20 flex items-center justify-center mx-auto mb-5">
-              <svg className="w-9 h-9 text-red-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              <svg className="w-9 h-9 text-destructive" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                 <circle cx="12" cy="12" r="10" />
                 <line x1="15" y1="9" x2="9" y2="15" />
                 <line x1="9" y1="9" x2="15" y2="15" />

@@ -177,22 +177,22 @@ export const AccountingTrialBalancePage: React.FC = () => {
                         {row.name}
                       </td>
                       <td className="py-2 px-3 text-left border-l border-border/40 text-muted-foreground">
-                        {row.openingDebit > 0 ? formatEGP(row.openingDebit) : '—'}
+                        {row.openingDebit > 0 ? formatEGP(row.openingDebit) : '…'}
                       </td>
                       <td className="py-2 px-3 text-left border-l border-border/40 text-muted-foreground">
-                        {row.openingCredit > 0 ? formatEGP(row.openingCredit) : '—'}
+                        {row.openingCredit > 0 ? formatEGP(row.openingCredit) : '…'}
                       </td>
                       <td className="py-2 px-3 text-left border-l border-border/40 text-success font-medium">
-                        {row.periodDebit > 0 ? formatEGP(row.periodDebit) : '—'}
+                        {row.periodDebit > 0 ? formatEGP(row.periodDebit) : '…'}
                       </td>
                       <td className="py-2 px-3 text-left border-l border-border/40 text-destructive font-medium">
-                        {row.periodCredit > 0 ? formatEGP(row.periodCredit) : '—'}
+                        {row.periodCredit > 0 ? formatEGP(row.periodCredit) : '…'}
                       </td>
                       <td className="py-2 px-3 text-left border-l border-border/40 font-bold text-foreground">
-                        {row.endingDebit > 0 ? formatEGP(row.endingDebit) : '—'}
+                        {row.endingDebit > 0 ? formatEGP(row.endingDebit) : '…'}
                       </td>
                       <td className="py-2 px-3 text-left font-bold text-foreground">
-                        {row.endingCredit > 0 ? formatEGP(row.endingCredit) : '—'}
+                        {row.endingCredit > 0 ? formatEGP(row.endingCredit) : '…'}
                       </td>
                     </tr>
                   ))

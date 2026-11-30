@@ -53,7 +53,7 @@ export const PreparationOrdersProblemCell: React.FC<PreparationOrdersProblemCell
           )}
         </div>
       ) : (
-        <span className="text-xs text-muted-foreground/60">—</span>
+        <span className="text-xs text-muted-foreground/60">-</span>
       )}
     </td>
   );

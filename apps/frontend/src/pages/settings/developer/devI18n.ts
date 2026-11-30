@@ -163,7 +163,7 @@ const ar: DevStrings = {
     rateLimitLabel: "حد الطلبات",
     expiresLabel: "مدة الصلاحية (أيام، اختياري)",
     expiresNever: "اتركه فارغًا لعدم الانتهاء",
-    empty: "لا توجد مفاتيح بعد — أنشئ أول مفتاح للبدء.",
+    empty: "لا توجد مفاتيح بعد - أنشئ أول مفتاح للبدء.",
     active: "نشط",
     inactive: "معطّل",
     revoke: "تعطيل",
@@ -172,7 +172,7 @@ const ar: DevStrings = {
     neverUsed: "لم يُستخدم بعد",
     createdAt: "تاريخ الإنشاء",
     showOnceTitle: "تم إنشاء المفتاح بنجاح",
-    showOnceNote: "انسخ المفتاح الآن — لن يظهر مرة أخرى لأسباب أمنية.",
+    showOnceNote: "انسخ المفتاح الآن - لن يظهر مرة أخرى لأسباب أمنية.",
     keyValue: "المفتاح",
     prefixColumn: "المفتاح",
     nameColumn: "الاسم",
@@ -182,7 +182,7 @@ const ar: DevStrings = {
   },
   docs: {
     title: "الدوكيومنتيشن",
-    description: "مرجع الـ API العام — أمثلة جاهزة للنسخ وتصدير Postman و OpenAPI.",
+    description: "مرجع الـ API العام - أمثلة جاهزة للنسخ وتصدير Postman و OpenAPI.",
     baseUrl: "الرابط الأساسي",
     searchPlaceholder: "ابحث في المسارات…",
     scope: "الصلاحية المطلوبة",
@@ -208,7 +208,7 @@ const ar: DevStrings = {
     title: "MCP",
     description: "صِل أدوات Cursor و Claude وأي عميل MCP بحساب شركتك.",
     descriptionUnavailable:
-      "إدارة توكنات MCP من هنا جاهزة، لكن سيرفرات MCP نفسها غير منشورة في الإنتاج حاليًا — للتكامل الآن استخدم الـREST API العام.",
+      "إدارة توكنات MCP من هنا جاهزة، لكن سيرفرات MCP نفسها غير منشورة في الإنتاج حاليًا - للتكامل الآن استخدم الـREST API العام.",
     create: "إنشاء توكن MCP",
     typeBadge: "توكن MCP",
     serversTitle: "السيرفرات المتاحة",
@@ -218,7 +218,7 @@ const ar: DevStrings = {
     clientLabel: "العميل",
     configLabel: "الإعداد الجاهز",
     copyConfig: "نسخ الإعداد",
-    empty: "لا يوجد توكن MCP بعد — أنشئ توكنًا لربط أدواتك.",
+    empty: "لا يوجد توكن MCP بعد - أنشئ توكنًا لربط أدواتك.",
     missingHint: "أنشئ توكنًا أولًا وسيظهر في الإعداد تلقائيًا.",
     catalogServer: "كتالوج المنتجات والمخزون",
     videoServer: "توليد فيديو Veo",
@@ -231,11 +231,11 @@ const ar: DevStrings = {
     serversUnavailable:
       "مسارات /mcp/* غير مفعّلة على هذا النطاق، لذلك لا نعرض عناوين قابلة للنسخ.",
     configUnavailable:
-      "الإعداد الجاهز متوقف حتى تُنشر السيرفرات — أي رابط MCP الآن سيكون رابطًا ميتًا.",
+      "الإعداد الجاهز متوقف حتى تُنشر السيرفرات - أي رابط MCP الآن سيكون رابطًا ميتًا.",
     checking: "جارٍ التحقق من حالة سيرفرات MCP…",
     alternativeTitle: "البديل العملي الآن: الـREST API العام",
     alternativeBody:
-      "نفس التوكن/المفتاح يشتغل على /api/v1/public/ext لقراءة المنتجات والمخزون والطلبات والعملاء والكوبونات والتحليلات — راجع تبويب الدوكيومنتيشن.",
+      "نفس التوكن/المفتاح يشتغل على /api/v1/public/ext لقراءة المنتجات والمخزون والطلبات والعملاء والكوبونات والتحليلات - راجع تبويب الدوكيومنتيشن.",
   },
   usage: {
     title: "الاستخدام",
@@ -291,7 +291,7 @@ const en: DevStrings = {
     rateLimitLabel: "Rate limit",
     expiresLabel: "Expiry (days, optional)",
     expiresNever: "Leave empty for no expiry",
-    empty: "No keys yet — create your first key to start.",
+    empty: "No keys yet - create your first key to start.",
     active: "Active",
     inactive: "Disabled",
     revoke: "Disable",
@@ -300,7 +300,7 @@ const en: DevStrings = {
     neverUsed: "Never used",
     createdAt: "Created",
     showOnceTitle: "Key created",
-    showOnceNote: "Copy it now — it will never be shown again for security reasons.",
+    showOnceNote: "Copy it now - it will never be shown again for security reasons.",
     keyValue: "Key",
     prefixColumn: "Key",
     nameColumn: "Name",
@@ -310,7 +310,7 @@ const en: DevStrings = {
   },
   docs: {
     title: "Documentation",
-    description: "Public API reference — copy-ready examples with Postman and OpenAPI exports.",
+    description: "Public API reference - copy-ready examples with Postman and OpenAPI exports.",
     baseUrl: "Base URL",
     searchPlaceholder: "Search endpoints…",
     scope: "Required scope",
@@ -336,7 +336,7 @@ const en: DevStrings = {
     title: "MCP",
     description: "Connect Cursor, Claude and any MCP client to your company account.",
     descriptionUnavailable:
-      "MCP credential management is ready here, but the MCP servers themselves are not deployed in production yet — use the public REST API for integrations today.",
+      "MCP credential management is ready here, but the MCP servers themselves are not deployed in production yet - use the public REST API for integrations today.",
     create: "Create MCP credential",
     typeBadge: "MCP",
     serversTitle: "Available servers",
@@ -346,7 +346,7 @@ const en: DevStrings = {
     clientLabel: "Client",
     configLabel: "Ready-to-paste config",
     copyConfig: "Copy config",
-    empty: "No MCP credential yet — create one to connect your tools.",
+    empty: "No MCP credential yet - create one to connect your tools.",
     missingHint: "Create one first and it will appear in the config automatically.",
     catalogServer: "Products & inventory catalog",
     videoServer: "Veo video generation",
@@ -355,15 +355,15 @@ const en: DevStrings = {
     unavailableTitle: "MCP servers are not available in production right now",
     reasonLabel: "Reason",
     reasonNotDeployed: "The servers are not published on this domain yet, so /mcp/* paths are disabled.",
-    reasonUnknown: "Could not verify server status right now — we do not assume they are up.",
+    reasonUnknown: "Could not verify server status right now - we do not assume they are up.",
     serversUnavailable:
       "/mcp/* paths are disabled on this domain, so no copyable endpoints are shown.",
     configUnavailable:
-      "The ready-to-paste config is disabled until the servers are deployed — any MCP URL right now would be a dead link.",
+      "The ready-to-paste config is disabled until the servers are deployed - any MCP URL right now would be a dead link.",
     checking: "Checking MCP server status…",
     alternativeTitle: "Practical alternative today: the public REST API",
     alternativeBody:
-      "The same credential works against /api/v1/public/ext for products, inventory, orders, customers, coupons and analytics — see the Documentation tab.",
+      "The same credential works against /api/v1/public/ext for products, inventory, orders, customers, coupons and analytics - see the Documentation tab.",
   },
   usage: {
     title: "Usage",

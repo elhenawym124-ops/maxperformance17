@@ -311,7 +311,7 @@ export const MarketplaceCalculatorPage: React.FC = () => {
               >
                 {(metadata?.amazonCategories || []).map((c) => (
                   <option key={c.id} value={c.id}>
-                    {c.nameAr} — {c.nameEn}
+                    {c.nameAr} - {c.nameEn}
                   </option>
                 ))}
               </select>

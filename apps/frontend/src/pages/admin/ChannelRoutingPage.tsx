@@ -499,7 +499,7 @@ export default function ChannelRoutingPage() {
                                   <div className="flex items-center gap-2 flex-wrap">
                                     <span className="font-semibold text-sm">
                                       {isRtl ? "واتساب" : "WhatsApp"}
-                                      {session.name ? ` — ${session.name}` : ""}
+                                      {session.name ? ` - ${session.name}` : ""}
                                     </span>
                                     {session.isDefault && (
                                       <Badge variant="outline" className="text-[10px] py-0 px-1.5 h-4 border-success/40 text-success dark:text-success">
@@ -591,8 +591,8 @@ export default function ChannelRoutingPage() {
                             <span className="inline-flex items-center gap-1.5 text-[11px] text-warning dark:text-warning bg-warning/10 dark:bg-warning/40 border border-warning/60 dark:border-warning/40 rounded px-1.5 py-0.5 mt-1 font-normal w-fit">
                               <AlertCircle className="size-3 shrink-0 text-warning dark:text-warning" />
                               {isRtl
-                                ? "مفيش وكيل متعيّن — الرد الافتراضي: المساعد التنفيذي لإدارة المتجر (كريم)"
-                                : "No agent assigned — Default responder: Executive Store Assistant (Karim)"}
+                                ? "مفيش وكيل متعيّن - الرد الافتراضي: المساعد التنفيذي لإدارة المتجر (كريم)"
+                                : "No agent assigned - Default responder: Executive Store Assistant (Karim)"}
                             </span>
                           )}
                           {config.channel === "WHATSAPP" && whatsappSessions.length === 0 && (

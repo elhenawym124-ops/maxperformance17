@@ -157,7 +157,7 @@ export default function ServicesTab({
                     )}
                     <h3 className="font-bold text-sm text-foreground">{s.name}</h3>
                   </div>
-                  <p className="text-xs text-muted-foreground line-clamp-2">{s.description || "—"}</p>
+                  <p className="text-xs text-muted-foreground line-clamp-2">{s.description || "…"}</p>
                 </div>
                 <span
                   className={`px-2 py-0.5 rounded-full text-[11px] font-medium whitespace-nowrap ${
@@ -222,7 +222,7 @@ export default function ServicesTab({
                 <div key={b.id || b.branchId} className="pt-1">
                   {b.packages!.map((pkg, i) => (
                     <div key={i} className="text-[11px] bg-primary/5 text-primary border border-primary/20 inline-block px-2 py-0.5 rounded ms-1 mb-1 font-mono tabular-nums">
-                      {pkg.count} جلسات — {pkg.price} ج.م ({b.branch?.name || b.branchId})
+                      {pkg.count} جلسات - {pkg.price} ج.م ({b.branch?.name || b.branchId})
                     </div>
                   ))}
                 </div>

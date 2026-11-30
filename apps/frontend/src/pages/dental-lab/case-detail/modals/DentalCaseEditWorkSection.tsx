@@ -63,7 +63,7 @@ export default function DentalCaseEditWorkSection({
             value={workTypeId}
             onChange={(e) => onWorkTypeChange(e.target.value)}
           >
-            <option value="">— اختر نوع الشغل —</option>
+            <option value="">- اختر نوع الشغل -</option>
             {workTypes
               .filter((w) => w.isActive)
               .map((w) => (

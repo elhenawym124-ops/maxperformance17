@@ -43,7 +43,7 @@ interface Session {
 }
 
 const DEFAULT_MESSAGE =
-  'أهلاً {customerName} 💙\nوصلنا للتو {productName} بسعر {price}\n\nالكمية محدودة — اطلبيه دلوقتي: {customer_link}';
+  'أهلاً {customerName} 💙\nوصلنا للتو {productName} بسعر {price}\n\nالكمية محدودة - اطلبيه دلوقتي: {customer_link}';
 
 const ProductOffersRedesign: React.FC = () => {
   /* بيانات */
@@ -124,7 +124,7 @@ const ProductOffersRedesign: React.FC = () => {
     return () => { alive = false; };
   }, [audience, selectedListIds, lists]);
 
-  // الإرسال التلقائي للمنتج الجديد — الحالة الحالية
+  // الإرسال التلقائي للمنتج الجديد - الحالة الحالية
   useEffect(() => {
     apiClient
       .get('/customers/whatsapp-notify/auto-send-settings')
@@ -195,7 +195,7 @@ const ProductOffersRedesign: React.FC = () => {
             عروض المنتجات
           </h1>
           <p className="mt-1 text-sm text-[color:var(--color-muted-foreground)]">
-            اختاري منتج، اكتبي العرض، حددي مين يستلمه — واتساب مباشر أو قالب ميتا معتمد
+            اختاري منتج، اكتبي العرض، حددي مين يستلمه - واتساب مباشر أو قالب ميتا معتمد
           </p>
         </div>
         <div className="flex items-center gap-3 rounded-full border border-[color:var(--color-border)] px-4 py-2">
@@ -325,7 +325,7 @@ const ProductOffersRedesign: React.FC = () => {
                   {audience === 'list' && (
                     <div className="space-y-1.5 rounded-xl border border-dashed border-[color:var(--color-border)] p-3">
                       {lists.length === 0 ? (
-                        <p className="text-center text-xs text-[color:var(--color-muted-foreground)]">مفيش قوائم محفوظة — اعملي قائمة من مركز التقسيم الأول</p>
+                        <p className="text-center text-xs text-[color:var(--color-muted-foreground)]">مفيش قوائم محفوظة - اعملي قائمة من مركز التقسيم الأول</p>
                       ) : (
                         <div className="max-h-40 space-y-1.5 overflow-y-auto">
                           {lists.map((l) => (
@@ -349,7 +349,7 @@ const ProductOffersRedesign: React.FC = () => {
                     <span className="flex items-center gap-1.5 text-[color:var(--color-muted-foreground)]">
                       <Users className="h-4 w-4" /> المستهدفون
                     </span>
-                    <span className="font-bold">{audienceCount != null ? `${audienceCount.toLocaleString('ar-EG')} عميل` : '—'}</span>
+                    <span className="font-bold">{audienceCount != null ? `${audienceCount.toLocaleString('ar-EG')} عميل` : '…'}</span>
                   </div>
                   {estimatedMinutes && (
                     <p className="flex items-center gap-1.5 text-xs text-[color:var(--color-muted-foreground)]">
@@ -384,7 +384,7 @@ const ProductOffersRedesign: React.FC = () => {
                       </Select>
                     ) : (
                       <p className="rounded-xl bg-warning/10 px-3 py-2 text-xs text-warning dark:text-warning">
-                        مفيش جلسة متصلة — الإرسال هيشتغل بقناة Meta لو متاحة
+                        مفيش جلسة متصلة - الإرسال هيشتغل بقناة Meta لو متاحة
                       </p>
                     )}
                   </div>
@@ -404,7 +404,7 @@ const ProductOffersRedesign: React.FC = () => {
         </TabsContent>
 
         <TabsContent value="stats">
-          <TemplateStatsPanel title="تقارير العروض والقوالب" description="أداء كل قالب عرض خلال آخر 90 يوم — الوصول والقراءة والتفاعل والتكلفة" />
+          <TemplateStatsPanel title="تقارير العروض والقوالب" description="أداء كل قالب عرض خلال آخر 90 يوم - الوصول والقراءة والتفاعل والتكلفة" />
         </TabsContent>
       </Tabs>
 

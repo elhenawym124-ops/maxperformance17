@@ -250,7 +250,7 @@ export const SizeChartsPage: React.FC = () => {
                             {sc.techPack.name} ({sc.techPack.code})
                           </span>
                         ) : (
-                          <span className="text-muted-foreground">—</span>
+                          <span className="text-muted-foreground">-</span>
                         )}
                       </td>
                       <td className="p-3 whitespace-nowrap">

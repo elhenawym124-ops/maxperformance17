@@ -67,8 +67,8 @@ export const CloudConnectIntroCard: React.FC<CloudConnectIntroCardProps> = ({ is
             <div className="space-y-0.5">
               <p className="text-xs font-semibold text-success dark:text-success">
                 {isRtl
-                  ? 'معتمد رسمياً من Meta — أمان كامل بدون مخاطر حظر'
-                  : 'Official Meta Partner — 100% Ban-Safe Cloud API'}
+                  ? 'معتمد رسمياً من Meta - أمان كامل بدون مخاطر حظر'
+                  : 'Official Meta Partner - 100% Ban-Safe Cloud API'}
               </p>
               <p className="text-[11px] text-success dark:text-success">
                 {isRtl

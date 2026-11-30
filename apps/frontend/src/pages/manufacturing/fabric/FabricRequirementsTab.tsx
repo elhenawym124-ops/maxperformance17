@@ -337,7 +337,7 @@ export const FabricRequirementsTab: React.FC<FabricRequirementsTabProps> = ({
             <div className="p-3 rounded-lg bg-muted/30 border border-border/60">
               <span className="text-[11px] text-muted-foreground block mb-1">تكلفة القماش الإجمالية</span>
               <div className="text-base sm:text-lg font-bold font-mono tabular-nums text-primary">
-                {result.totalCost !== null ? `${result.totalCost.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : '—'}{' '}
+                {result.totalCost !== null ? `${result.totalCost.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : '…'}{' '}
                 <span className="text-xs font-normal text-muted-foreground">ج.م</span>
               </div>
               <span className="text-[10px] text-muted-foreground">
@@ -349,7 +349,7 @@ export const FabricRequirementsTab: React.FC<FabricRequirementsTabProps> = ({
             <div className="p-3 rounded-lg bg-muted/30 border border-border/60">
               <span className="text-[11px] text-muted-foreground block mb-1">تكلفة القماش / قطعة</span>
               <div className="text-base sm:text-lg font-bold font-mono tabular-nums text-foreground">
-                {result.costPerPiece !== null ? `${result.costPerPiece.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : '—'}{' '}
+                {result.costPerPiece !== null ? `${result.costPerPiece.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : '…'}{' '}
                 <span className="text-xs font-normal text-muted-foreground">ج.م/قطعة</span>
               </div>
               <span className="text-[10px] text-muted-foreground">التكلفة الإجمالية ÷ عدد القطع</span>

@@ -186,7 +186,7 @@ export default function SuperAdminCompaniesReports() {
             <span className="size-1.5 rounded-full bg-emerald-500" />
           </div>
           <div className="mt-1.5">
-            <span className="text-xl font-bold font-mono tabular-nums tracking-tight text-emerald-600 dark:text-emerald-400">
+            <span className="text-xl font-bold font-mono tabular-nums tracking-tight text-success dark:text-emerald-400">
               {totalMembers}
             </span>
           </div>
@@ -212,7 +212,7 @@ export default function SuperAdminCompaniesReports() {
             <span className="size-1.5 rounded-full bg-rose-500" />
           </div>
           <div className="mt-1.5">
-            <span className="text-xl font-bold font-mono tabular-nums tracking-tight text-rose-600 dark:text-rose-400">
+            <span className="text-xl font-bold font-mono tabular-nums tracking-tight text-destructive dark:text-rose-400">
               {totalEscalations}
             </span>
           </div>
@@ -268,7 +268,7 @@ export default function SuperAdminCompaniesReports() {
               <span className="size-1.5 rounded-full bg-emerald-500" />
             </div>
             <div className="mt-1.5">
-              <span className="text-xl font-bold font-mono tabular-nums tracking-tight text-emerald-600 dark:text-emerald-400">
+              <span className="text-xl font-bold font-mono tabular-nums tracking-tight text-success dark:text-emerald-400">
                 {recentActivity?.newCompaniesLast30Days ?? 0}
               </span>
             </div>
@@ -351,12 +351,12 @@ export default function SuperAdminCompaniesReports() {
             </div>
             <div className="grid grid-cols-2 gap-2">
               {[
-                { label: "متوقفة", value: stats.totalCompanies - stats.activeCompanies, color: "text-rose-600 dark:text-rose-400" },
-                { label: "متابعة الآن", value: stats.followUpNow, color: "text-amber-600 dark:text-amber-400" },
+                { label: "متوقفة", value: stats.totalCompanies - stats.activeCompanies, color: "text-destructive dark:text-rose-400" },
+                { label: "متابعة الآن", value: stats.followUpNow, color: "text-warning dark:text-amber-400" },
                 { label: "تصعيد", value: stats.escalationDue, color: "text-orange-600 dark:text-orange-400" },
-                { label: "راكد 72س", value: stats.stale72h, color: "text-slate-600 dark:text-slate-400" },
-                { label: "تسجيل بدون بدء", value: serverStats?.registeredNoStart ?? 0, color: "text-blue-600 dark:text-blue-400" },
-                { label: "تفعيل قيد التنفيذ", value: serverStats?.activationInProgress ?? 0, color: "text-emerald-600 dark:text-emerald-400" },
+                { label: "راكد 72س", value: stats.stale72h, color: "text-muted-foreground dark:text-muted-foreground" },
+                { label: "تسجيل بدون بدء", value: serverStats?.registeredNoStart ?? 0, color: "text-info dark:text-info" },
+                { label: "تفعيل قيد التنفيذ", value: serverStats?.activationInProgress ?? 0, color: "text-success dark:text-emerald-400" },
               ].map((item) => (
                 <div key={item.label} className="rounded-lg border border-border/60 bg-muted/20 p-2 text-center">
                   <p className="text-[10px] font-mono text-muted-foreground">{item.label}</p>

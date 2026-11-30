@@ -280,7 +280,7 @@ export const TurboTicketListPanel: React.FC<TurboTicketListPanelProps> = ({
                 }
                 className={`p-1.5 rounded-lg transition relative ${
                   desktopNotificationPermission === "granted"
-                    ? "text-emerald-600 dark:text-success hover:bg-success/10 dark:hover:bg-success/30"
+                    ? "text-success dark:text-success hover:bg-success/10 dark:hover:bg-success/30"
                     : "text-zinc-400 hover:text-foreground dark:text-muted-foreground dark:hover:text-muted-foreground hover:bg-muted dark:hover:bg-muted"
                 }`}
               >
@@ -583,7 +583,7 @@ export const TurboTicketListPanel: React.FC<TurboTicketListPanelProps> = ({
                       <span>{unreadMsgCount} غير مقروء</span>
                     </span>
                   ) : t.rate ? (
-                    <span className="text-amber-500 font-semibold tabular-nums">
+                    <span className="text-warning font-semibold tabular-nums">
                       ★ {t.rate}/5
                     </span>
                   ) : t.messages && t.messages.length > 0 ? (

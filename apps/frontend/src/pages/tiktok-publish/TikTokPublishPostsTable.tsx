@@ -13,10 +13,10 @@ const STATUS_LABELS: Record<string, string> = {
 };
 
 const STATUS_BADGE_CLASSES: Record<string, string> = {
-  PENDING: "bg-amber-500/10 text-amber-500 border-amber-500/20",
-  PROCESSING: "bg-blue-500/10 text-blue-500 border-blue-500/20",
-  PUBLISHED: "bg-emerald-500/10 text-emerald-500 border-emerald-500/20",
-  FAILED: "bg-red-500/10 text-red-500 border-red-500/20",
+  PENDING: "bg-amber-500/10 text-warning border-amber-500/20",
+  PROCESSING: "bg-blue-500/10 text-info border-blue-500/20",
+  PUBLISHED: "bg-emerald-500/10 text-success border-emerald-500/20",
+  FAILED: "bg-red-500/10 text-destructive border-red-500/20",
 };
 
 interface TikTokPublishPostsTableProps {
@@ -91,7 +91,7 @@ export const TikTokPublishPostsTable: React.FC<TikTokPublishPostsTableProps> = (
                     </span>
                   </td>
                   <td className="max-w-[200px] truncate px-4 py-2.5 text-[11px] text-muted-foreground">
-                    {post.errorMessage || "—"}
+                    {post.errorMessage || "…"}
                   </td>
                   <td className="whitespace-nowrap px-4 py-2.5 text-muted-foreground font-mono tabular-nums">
                     {formatDate(post.createdAt)}

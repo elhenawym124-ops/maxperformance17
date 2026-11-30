@@ -49,25 +49,25 @@ export default function TemplateSwitchMode({
   return (
     <div className="space-y-3">
       <div>
-        <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
+        <label className="mb-1 block text-xs font-medium text-foreground dark:text-muted-foreground">
           نوع الحدث
         </label>
         <input
           type="text"
           value={selectedStatus.code}
           disabled
-          className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400"
+          className="w-full rounded-lg border border-border/70 bg-muted/30 px-3 py-2 text-sm text-muted-foreground dark:border-slate-700 dark:bg-slate-800 dark:text-muted-foreground"
         />
       </div>
 
       <div className="rounded-lg border border-blue-200 p-3 dark:border-blue-800/40">
-        <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
+        <label className="mb-1 block text-xs font-medium text-foreground dark:text-muted-foreground">
           اختر قالب ميتا المعتمد
         </label>
-        <p className="-mt-0.5 mb-2 text-[10px] text-slate-400 dark:text-slate-500">
+        <p className="-mt-0.5 mb-2 text-[10px] text-muted-foreground dark:text-muted-foreground">
           {isMetaBound
-            ? `الربط الحالي: ${originalMetaTemplateName} — اختار قالب تاني عشان تغيّره (مش بيغيّر محتوى الرسالة).`
-            : `اختار قالب معتمد وربطه بال${noun.singular} — الرسالة اللي هتتبعت هي نص قالب ميتا نفسه.`}
+            ? `الربط الحالي: ${originalMetaTemplateName} - اختار قالب تاني عشان تغيّره (مش بيغيّر محتوى الرسالة).`
+            : `اختار قالب معتمد وربطه بال${noun.singular} - الرسالة اللي هتتبعت هي نص قالب ميتا نفسه.`}
         </p>
         <MetaTemplateSelect
           metaSessions={metaSessions}
@@ -88,18 +88,18 @@ export default function TemplateSwitchMode({
 
       {metaVariableMismatch && (
         <p
-          className="rounded-lg border border-red-200 bg-red-50 p-2 text-[11px] leading-relaxed text-red-700 dark:border-red-800/40 dark:bg-red-900/20 dark:text-red-300"
+          className="rounded-lg border border-red-200 bg-red-50 p-2 text-[11px] leading-relaxed text-destructive dark:border-red-800/40 dark:bg-red-900/20 dark:text-red-300"
           role="alert"
         >
           [تنبيه] قالب ميتا محتاج <strong>{metaVariableMismatch.metaCount} متغيرات</strong>، لكن محتوى الرسالة الحالية فيه <strong>{metaVariableMismatch.localCount} فقط</strong>. بدّل من وضع «تعديل» عشان تعدّل الرسالة وتضيف المتغيرات الناقصة.
         </p>
       )}
 
-      <div className="sticky bottom-0 z-10 -mx-1 mt-4 flex flex-wrap items-center justify-end gap-2 border-t border-slate-200/70 bg-white/95 px-1 pt-3 backdrop-blur dark:border-white/10 dark:bg-slate-900/95">
+      <div className="sticky bottom-0 z-10 -mx-1 mt-4 flex flex-wrap items-center justify-end gap-2 border-t border-border/70/70 bg-white/95 px-1 pt-3 backdrop-blur dark:border-white/10 dark:bg-slate-900/95">
         <button
           type="button"
           onClick={onClose}
-          className="rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+          className="rounded-lg border border-border/70 px-3 py-2 text-sm font-medium text-foreground transition hover:bg-muted/30 dark:border-slate-700 dark:text-muted-foreground dark:hover:bg-slate-800"
         >
           إلغاء
         </button>

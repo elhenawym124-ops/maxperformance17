@@ -163,7 +163,7 @@ export const MyAttendanceModals: React.FC<MyAttendanceModalsProps> = ({
           <div className="space-y-4">
             {selectedLocation && (
               <>
-                <div className="bg-gray-50 dark:bg-muted p-3 rounded-lg">
+                <div className="bg-muted/30 dark:bg-muted p-3 rounded-lg">
                   <p className="text-sm text-foreground dark:text-muted-foreground font-mono tabular-nums">
                     <strong>{t("employee.attendance.coordinates")}</strong>{" "}
                     {selectedLocation.latitude.toFixed(6)},{" "}

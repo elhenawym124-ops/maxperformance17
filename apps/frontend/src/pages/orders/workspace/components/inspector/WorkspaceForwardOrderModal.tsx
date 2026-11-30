@@ -63,7 +63,7 @@ export const WorkspaceForwardOrderModal: React.FC<WorkspaceForwardOrderModalProp
     } catch (err: any) {
       setError(
         err?.response?.data?.message ||
-          (isArabic ? 'تعذر إرسال الطلب — راجع إعدادات القنوات' : 'Failed to send order'),
+          (isArabic ? 'تعذر إرسال الطلب - راجع إعدادات القنوات' : 'Failed to send order'),
       );
     } finally {
       setSending(false);

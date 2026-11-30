@@ -213,7 +213,7 @@ export const CredentialsModal: React.FC<CredentialsModalProps> = ({
         <div className="p-3 bg-warning/10 dark:bg-warning/40 border border-warning dark:border-warning/60 rounded-xl text-xs text-warning dark:text-warning space-y-1">
           <div className="font-bold flex items-center gap-1.5">
             <AlertTriangle className="w-4 h-4 flex-shrink-0" />
-            <span>{isEn ? 'Save Now — Visible Once Only' : 'تنبيه أمني: انسخ كلمة المرور الآن!'}</span>
+            <span>{isEn ? 'Save Now - Visible Once Only' : 'تنبيه أمني: انسخ كلمة المرور الآن!'}</span>
           </div>
           <p>
             {isEn

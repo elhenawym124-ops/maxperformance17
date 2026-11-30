@@ -278,7 +278,7 @@ const StockAnalytics: React.FC = () => {
                   />
                   <Bar
                     dataKey="salesVelocity"
-                    fill="#10B981"
+                    fill="var(--color-success)"
                     radius={[0, 4, 4, 0]}
                   />
                 </BarChart>

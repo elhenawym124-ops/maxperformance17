@@ -67,10 +67,10 @@ export const MindMapNodeItem: React.FC<MindMapNodeItemProps> = ({ node, c }) => 
       {/* Top Row: Category badge & step order + App Status */}
       <div className="flex items-center justify-between gap-1 mb-2">
         <div className="flex items-center gap-1.5">
-          <span className="w-5 h-5 rounded-lg bg-slate-800 text-slate-300 text-[11px] font-black flex items-center justify-center border border-slate-700/80">
+          <span className="w-5 h-5 rounded-lg bg-slate-800 text-muted-foreground text-[11px] font-black flex items-center justify-center border border-slate-700/80">
             {node.stepOrder}
           </span>
-          <span className="text-[10px] font-bold text-slate-300 bg-slate-800/80 px-2 py-0.5 rounded-lg border border-slate-700/60">
+          <span className="text-[10px] font-bold text-muted-foreground bg-slate-800/80 px-2 py-0.5 rounded-lg border border-slate-700/60">
             {node.badge}
           </span>
         </div>
@@ -92,7 +92,7 @@ export const MindMapNodeItem: React.FC<MindMapNodeItemProps> = ({ node, c }) => 
       <div className="text-xs font-black text-white leading-snug tracking-tight group-hover:text-violet-200 transition">
         {node.title}
       </div>
-      <div className="text-[11px] text-slate-400 mt-1 leading-relaxed line-clamp-2">
+      <div className="text-[11px] text-muted-foreground mt-1 leading-relaxed line-clamp-2">
         {node.subtitle}
       </div>
 
@@ -101,7 +101,7 @@ export const MindMapNodeItem: React.FC<MindMapNodeItemProps> = ({ node, c }) => 
         <div className="mt-2.5 px-2.5 py-1 rounded-xl bg-slate-950/70 border border-slate-800/80 flex items-center justify-between text-[11px]">
           <div className="flex items-center gap-1.5">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span>
-            <span className="text-slate-400 text-[10px]">{node.liveMetric.label}:</span>
+            <span className="text-muted-foreground text-[10px]">{node.liveMetric.label}:</span>
           </div>
           <span className={`font-black ${node.liveMetric.color}`}>{node.liveMetric.value}</span>
         </div>
@@ -130,14 +130,14 @@ export const MindMapNodeItem: React.FC<MindMapNodeItemProps> = ({ node, c }) => 
                 toast.info(`الأداة بحاجة لتفعيل من المتجر لشركة ${companyName || ""}`);
               }}
               className="flex items-center gap-1 text-amber-300 hover:text-amber-100 bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 px-2.5 py-1 rounded-lg transition font-bold"
-              title="غير مفعّلة — اضغط للانتقال للمتجر"
+              title="غير مفعّلة - اضغط للانتقال للمتجر"
             >
               <Lock className="w-3 h-3 text-amber-400" />
               <span>تفعيل من المتجر</span>
             </button>
           )
         ) : (
-          <span className="text-slate-500 font-medium">مسار عمليات</span>
+          <span className="text-muted-foreground font-medium">مسار عمليات</span>
         )}
 
         {node.hasVideo && (

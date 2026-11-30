@@ -76,7 +76,7 @@ export function DentalInvoiceSettlementVoucherModal({
             <div>
               <span className="text-muted-foreground block text-[11px]">السيد الطبيب / العيادة:</span>
               <p className="font-bold text-sm text-foreground mt-0.5">
-                د. {settlement.doctorName || "—"}
+                د. {settlement.doctorName || "…"}
               </p>
               {settlement.clinicName && <p className="text-xs text-muted-foreground">{settlement.clinicName}</p>}
               {settlement.phone && <p className="text-xs text-muted-foreground font-mono">هاتف: {settlement.phone}</p>}

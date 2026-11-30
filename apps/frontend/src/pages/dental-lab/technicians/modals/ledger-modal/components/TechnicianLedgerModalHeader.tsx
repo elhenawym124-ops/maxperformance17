@@ -22,7 +22,7 @@ export function TechnicianLedgerModalHeader({
           <div>
             <h3 className="text-lg font-bold">كشف حساب وسجل مستحقات الفني</h3>
             <p className="text-xs text-muted-foreground">
-              {tech.name} — {tech.phone || "بدون هاتف"}
+              {tech.name} - {tech.phone || "بدون هاتف"}
             </p>
           </div>
         </div>
@@ -63,7 +63,7 @@ export function TechnicianLedgerModalHeader({
               <span className="font-bold">التخصص:</span> {tech.role}
             </p>
             <p>
-              <span className="font-bold">الهاتف:</span> {tech.phone || "—"}
+              <span className="font-bold">الهاتف:</span> {tech.phone || "…"}
             </p>
           </div>
           <div className="text-left font-mono" dir="ltr">

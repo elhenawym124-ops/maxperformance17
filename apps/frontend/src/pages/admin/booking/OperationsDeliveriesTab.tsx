@@ -38,7 +38,7 @@ const badge = (map: Record<string, { label: string; color: string }>, key?: stri
   const meta = key ? map[key] : undefined;
   return (
     <span className={`px-2 py-0.5 rounded-md text-xs whitespace-nowrap border font-medium ${meta?.color || "bg-muted text-muted-foreground border-border/60"}`}>
-      {meta?.label || key || "—"}
+      {meta?.label || key || "…"}
     </span>
   );
 };
@@ -178,11 +178,11 @@ export default function OperationsDeliveriesTab() {
                   const busy = busyId === (d.id || d.appointmentId);
                   return (
                     <tr key={`${d.id || d.appointmentId || "del"}-${idx}`} className="hover:bg-muted/30 transition-colors">
-                      <td className="py-2.5 px-3 font-medium text-foreground">{d.patientName || "—"}</td>
-                      <td className="py-2.5 px-3 font-mono text-xs text-muted-foreground" dir="ltr">{d.patientPhone || "—"}</td>
-                      <td className="py-2.5 px-3 text-foreground">{d.serviceName || "—"}</td>
+                      <td className="py-2.5 px-3 font-medium text-foreground">{d.patientName || "…"}</td>
+                      <td className="py-2.5 px-3 font-mono text-xs text-muted-foreground" dir="ltr">{d.patientPhone || "…"}</td>
+                      <td className="py-2.5 px-3 text-foreground">{d.serviceName || "…"}</td>
                       <td className="py-2.5 px-3 font-mono text-xs">{d.appointmentDate}</td>
-                      <td className="py-2.5 px-3 font-mono text-xs">{d.startTime || "—"}</td>
+                      <td className="py-2.5 px-3 font-mono text-xs">{d.startTime || "…"}</td>
                       <td className="py-2.5 px-3">{badge(DELIVERY_STATUS_MAP, d.status)}</td>
                       <td className="py-2.5 px-3">{badge(PAID_STATUS_MAP, d.paidStatus)}</td>
                       <td className="py-2.5 px-3 text-left">

@@ -20,7 +20,7 @@ import i18n from '../../../i18n';
 import { DateInput } from '../../../components/ui/DateInput';
 
 /**
- * تقرير أداء المناديب الزمني — تسليمات/مرتجعات/كاش محصّل لكل مندوب داخل نطاق تاريخ.
+ * تقرير أداء المناديب الزمني - تسليمات/مرتجعات/كاش محصّل لكل مندوب داخل نطاق تاريخ.
  * نافذة الحركة = آخر تحويل حالة للشحنة (updatedAt).
  */
 const CourierPerformancePage: React.FC = () => {
@@ -121,7 +121,7 @@ const CourierPerformancePage: React.FC = () => {
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 bg-card border border-border/70 rounded-xl p-3 shadow-xs">
             <div className="p-3 rounded-lg bg-muted/20 border border-border/40">
               <div className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
-                <CheckCircle2 size={13} className="text-emerald-500" />
+                <CheckCircle2 size={13} className="text-success" />
                 <span>تسليمات الفترة</span>
               </div>
               <div className="text-2xl font-bold font-mono tabular-nums text-success dark:text-success mt-1">
@@ -132,7 +132,7 @@ const CourierPerformancePage: React.FC = () => {
 
             <div className="p-3 rounded-lg bg-muted/20 border border-border/40">
               <div className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
-                <XCircle size={13} className="text-rose-500" />
+                <XCircle size={13} className="text-destructive" />
                 <span>مرتجعات الفترة</span>
               </div>
               <div className="text-2xl font-bold font-mono tabular-nums text-destructive dark:text-destructive mt-1">
@@ -158,7 +158,7 @@ const CourierPerformancePage: React.FC = () => {
                 <span>نسبة نجاح الأسطول</span>
               </div>
               <div className="text-2xl font-bold font-mono tabular-nums text-info dark:text-info mt-1">
-                {overallSuccessRate ? `${overallSuccessRate}%` : '—'}
+                {overallSuccessRate ? `${overallSuccessRate}%` : '…'}
               </div>
               <div className="text-[10px] text-muted-foreground mt-0.5">متوسط معدل الإنجاز العام</div>
             </div>
@@ -222,7 +222,7 @@ const CourierPerformancePage: React.FC = () => {
                       </td>
                       <td className="py-3 px-4 text-center">
                         {r.successRate === null ? (
-                          <span className="text-muted-foreground font-mono text-xs">—</span>
+                          <span className="text-muted-foreground font-mono text-xs">-</span>
                         ) : (
                           <span
                             className={`inline-block font-mono tabular-nums font-bold text-xs px-2 py-0.5 rounded-full border ${

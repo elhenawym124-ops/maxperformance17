@@ -148,7 +148,7 @@ export const UnifiedStageMapCanvas: React.FC<UnifiedStageMapCanvasProps> = ({
 
   return (
     <div className="space-y-4">
-      {/* Stage Switcher Tabs — MOB-015 compact horizontal scroll */}
+      {/* Stage Switcher Tabs - MOB-015 compact horizontal scroll */}
       <div
         role="tablist"
         aria-label="مراحل رحلة العميل"

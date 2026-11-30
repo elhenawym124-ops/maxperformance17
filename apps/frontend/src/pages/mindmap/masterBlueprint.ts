@@ -7,7 +7,7 @@ export const WORKFLOW_STAGES: WorkflowStage[] = [
     title: "1. الجدوى والتخطيط وتأهيل الفريق",
     subtitle: "حساب نقطة التعادل، الـ CPA الأقصى، ودليل الـ SOP التدريبي",
     badge: "المرحلة الأولى",
-    color: "text-blue-400",
+    color: "text-info",
     accentBorder: "border-blue-500/25",
     bgGradient: "from-blue-950/20 via-slate-900/40 to-slate-950/60",
     x: 140,
@@ -84,7 +84,7 @@ export const createMasterBlueprint = (companyName?: string): MapNode[] => [
     iconName: "calculator",
     liveRoute: "/break-even",
     requiredAppSlug: "break-even",
-    liveMetric: { label: "CPA المستهدف", value: "85 ج", color: "text-blue-400" },
+    liveMetric: { label: "CPA المستهدف", value: "85 ج", color: "text-info" },
   },
   {
     id: "m-step-2",

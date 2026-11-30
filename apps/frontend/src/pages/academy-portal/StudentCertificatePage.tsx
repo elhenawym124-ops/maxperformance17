@@ -26,7 +26,7 @@ const StudentCertificatePage: React.FC = () => {
       {/* Header */}
       <div className="bg-card rounded-2xl border border-border/70 p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 flex items-center justify-center shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-amber-500/10 text-warning dark:text-amber-400 border border-amber-500/20 flex items-center justify-center shrink-0">
             <Award className="w-5 h-5" />
           </div>
           <div>

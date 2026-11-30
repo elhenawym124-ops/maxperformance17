@@ -184,7 +184,7 @@ export const CustomerOrderHistoryCard: React.FC<CustomerOrderHistoryCardProps> =
             <span className="text-base font-bold font-mono tabular-nums text-foreground">
               {stats?.deliverySuccessRate != null
                 ? `${stats.deliverySuccessRate}%`
-                : "—"}
+                : "…"}
             </span>
           </div>
           <span

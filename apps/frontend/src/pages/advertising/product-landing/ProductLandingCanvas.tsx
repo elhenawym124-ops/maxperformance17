@@ -84,7 +84,7 @@ export const ProductLandingCanvas: React.FC<ProductLandingCanvasProps> = ({
         deleting={deleting}
       />
 
-      {/* فحص الجودة قبل النشر — المانعات بتتقفل هنا وفي بوابة الباكند */}
+      {/* فحص الجودة قبل النشر - المانعات بتتقفل هنا وفي بوابة الباكند */}
       <LandingQualityPanel issues={qualityIssues} />
 
       <LandingStylePanel

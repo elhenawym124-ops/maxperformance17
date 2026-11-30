@@ -70,7 +70,7 @@ export const CustomerHistoryItemCard: React.FC<CustomerHistoryItemCardProps> = (
       <div className="flex items-center justify-between gap-2 mt-2 text-[11px] text-muted-foreground">
         <div className="flex items-center gap-1.5 min-w-0">
           <span className="font-mono tabular-nums">
-            {ord.createdAt ? formatDate(ord.createdAt) : "—"}
+            {ord.createdAt ? formatDate(ord.createdAt) : "…"}
           </span>
           {ord.createdAt && (
             <span className="text-muted-foreground/80 text-[10px]">

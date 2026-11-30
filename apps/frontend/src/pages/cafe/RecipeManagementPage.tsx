@@ -293,7 +293,7 @@ export const RecipeManagementPage: React.FC = () => {
                   <div>
                     <span className="text-muted-foreground text-[10px]">هامش الربح:</span>
                     <p className={`font-mono tabular-nums font-bold mt-0.5 ${
-                      margin >= 60 ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'
+                      margin >= 60 ? 'text-success dark:text-emerald-400' : 'text-warning dark:text-amber-400'
                     }`}>
                       {margin.toFixed(1)}%
                     </p>

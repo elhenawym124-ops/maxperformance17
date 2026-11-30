@@ -198,7 +198,7 @@ export const ApplyStageSetModal: React.FC<ApplyStageSetModalProps> = ({
               >
                 {sets.map((s) => (
                   <option key={s.id} value={s.id}>
-                    {s.name} ({s.code}) — {s.items?.length || 0} مراحل
+                    {s.name} ({s.code}) - {s.items?.length || 0} مراحل
                   </option>
                 ))}
               </select>

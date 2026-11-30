@@ -1,7 +1,7 @@
 import type { AxiosResponse } from "axios";
 
 /**
- * واجهة دنيا للعميل API — مطابقة لـ ApiClient الحقيقي في services/apiClient.
+ * واجهة دنيا للعميل API - مطابقة لـ ApiClient الحقيقي في services/apiClient.
  * استُخدمت بدل ApiLike عشان الـ config يبقى مستقل عن التنفيذ الفعلي.
  */
 export interface ApiLike {
@@ -13,7 +13,7 @@ export interface ApiLike {
 }
 
 /**
- * قالب واتساب — الحقول المشتركة بين كل النطاقات.
+ * قالب واتساب - الحقول المشتركة بين كل النطاقات.
  * الحقول الزائدة (buttons/headerUsesOrderProduct/variables) تظهر حسب النطاق.
  */
 export interface Template {
@@ -37,7 +37,7 @@ export interface Template {
 }
 
 /**
- * صف حدث معرّف لكل النطاقات — بيُنشأ من الـ adapter بتاع كل scope
+ * صف حدث معرّف لكل النطاقات - بيُنشأ من الـ adapter بتاع كل scope
  * (الأوردرز: /order-status/with-templates، العملاء: schedule + templates).
  * أسماء الحقول مطابقة لشكل StatusWithTemplate القديم عشان مكونات العرض تشتغل كما هي.
  */
@@ -56,14 +56,14 @@ export interface EventRow {
   hasMetaTemplate?: boolean;
   isNonNotifiable?: boolean;
   updatedAt?: string;
-  /** فئة قالب المناسبة (OCCASION) — للتمييز في تبويب مناسبات العملاء */
+  /** فئة قالب المناسبة (OCCASION) - للتمييز في تبويب مناسبات العملاء */
   category?: string;
-  /** خاص بالعملاء — قناة الإرسال النشطة */
+  /** خاص بالعملاء - قناة الإرسال النشطة */
   channel?: string;
-  /** خاص بالعملاء — تأخير الجدولة */
+  /** خاص بالعملاء - تأخير الجدولة */
   delayValue?: number;
   delayUnit?: "HOURS" | "DAYS";
-  /** خاص بالعملاء — وصف التفعيل (متى يُرسل) */
+  /** خاص بالعملاء - وصف التفعيل (متى يُرسل) */
   trigger?: string;
 }
 
@@ -186,7 +186,7 @@ export const emptyTemplateForm = (): TemplateFormState => ({
 });
 
 /**
- * الـ config الخاص بكل نطاق — بيحدد كل ما يخص النطاق:
+ * الـ config الخاص بكل نطاق - بيحدد كل ما يخص النطاق:
  * البيانات، التبويبات، المتغيرات، الميزات، ونقاط النهاية.
  */
 export interface TemplateScopeConfig {
@@ -195,25 +195,25 @@ export interface TemplateScopeConfig {
   title: string;
   description: string;
 
-  /** جلب صفوف الأحداث — الـ adapter بيرجّع EventRow[] موحّد */
+  /** جلب صفوف الأحداث - الـ adapter بيرجّع EventRow[] موحّد */
   loadEvents: (api: ApiLike) => Promise<EventRow[]>;
 
   /** تفعيل/إيقاف إشعار حدث */
   toggleNotify: (api: ApiLike, row: EventRow) => Promise<void>;
 
-  /** حفظ تعديلات الجدولة (تبويب الجدول — خاص بالعملاء) */
+  /** حفظ تعديلات الجدولة (تبويب الجدول - خاص بالعملاء) */
   saveSchedule?: (api: ApiLike, row: EventRow, patch: { enabled: boolean; activeChannel: string; delayValue: number; delayUnit: "HOURS" | "DAYS" }) => Promise<void>;
 
-  /** إرسال تجريبي (شريط أعلى الصفحة — خاص بالعملاء) */
+  /** إرسال تجريبي (شريط أعلى الصفحة - خاص بالعملاء) */
   testSend?: (api: ApiLike, phone: string, eventType: string) => Promise<{ success?: boolean; message?: string; error?: string }>;
 
-  /** نقطة CRUD القوالب — تختلف بين النطاقين (نفس الكونترولر) */
+  /** نقطة CRUD القوالب - تختلف بين النطاقين (نفس الكونترولر) */
   templateCrudBase: string;
 
-  /** نقطة عمليات ميتا (publish/bind/resubmit/sync/meta-available) — موحّدة */
+  /** نقطة عمليات ميتا (publish/bind/resubmit/sync/meta-available) - موحّدة */
   metaOpsBase: string;
 
-  /** صيغة المتغيرات المخزنة — لو single بنحوّل double داخل الواجهة والعكس عند الحفظ */
+  /** صيغة المتغيرات المخزنة - لو single بنحوّل double داخل الواجهة والعكس عند الحفظ */
   variableSyntax: "double" | "single";
 
   variables: { var: string; desc: string }[];
@@ -222,7 +222,7 @@ export interface TemplateScopeConfig {
   defaultContent: string;
   eventLabelResolver: (eventType: string) => string;
 
-  /** أزرار افتراضية عند إنشاء قالب جديد — لو اتحددت بتبدّل أزرار تأكيد/إلغاء الأوردر العامة */
+  /** أزرار افتراضية عند إنشاء قالب جديد - لو اتحددت بتبدّل أزرار تأكيد/إلغاء الأوردر العامة */
   defaultCreateButtons?: ReadonlyArray<{ id: string; text: string; action: string; type?: "QUICK_REPLY" | "LINK" }>;
 
   /** تبويبات الصفحة بالترتيب */
@@ -239,7 +239,7 @@ export interface TemplateScopeConfig {
     enableSettings: boolean;
     enableFilterChips: boolean;
     enableInternalToggle: boolean;
-    /** إجراءات الزر السريع (عند الضغط) — لو اتحددت بتبدّل إجراءات تأكيد/إلغاء الأوردر العامة */
+    /** إجراءات الزر السريع (عند الضغط) - لو اتحددت بتبدّل إجراءات تأكيد/إلغاء الأوردر العامة */
     quickReplyActions?: ReadonlyArray<{ value: string; label: string }>;
     sortModes: Array<"statusType" | "alphabetical" | "recent">;
     dialogCategoryOptions?: { value: string; label: string }[];
@@ -253,26 +253,26 @@ export interface TemplateScopeConfig {
 
   /**
    * تسمية الكيان في نصوص الواجهة («حالة» للطلبات، «حدث» للعملاء).
-   * الافتراضي حالة/حالات — النطاقات غير الطلبية بتعيد تعريفه.
+   * الافتراضي حالة/حالات - النطاقات غير الطلبية بتعيد تعريفه.
    */
   entityLabel?: { singular: string; plural: string };
 
   /**
-   * مسار صفحة إعدادات الإشعارات — يُستخدم في رسالة «الإشعارات معطلة» لما
+   * مسار صفحة إعدادات الإشعارات - يُستخدم في رسالة «الإشعارات معطلة» لما
    * النطاق نفسه مش شايل تبويب الإعدادات (enableSettings: false).
    */
   settingsPath?: string;
 
-  /** فئات السجل اللي يعرضها تقرير الرسائل — لو فاضية نستخدم فئات الطلبات الافتراضية */
+  /** فئات السجل اللي يعرضها تقرير الرسائل - لو فاضية نستخدم فئات الطلبات الافتراضية */
   reportCategories?: string[];
 
-  /** أحداث السجل اللي يعرضها التقرير (لو محدد — أولوية على reportCategories) */
+  /** أحداث السجل اللي يعرضها التقرير (لو محدد - أولوية على reportCategories) */
   reportEventTypes?: string[];
 
   /** تعطيل/تفعيل زر إنشاء القالب العادي إذا كان الحدث غير مفعّل */
   gateCreateOnNotify?: boolean;
 
-  /** عناوين الـ endpoints الإضافية (اختياري — لو النطاق شغّل الميزة) */
+  /** عناوين الـ endpoints الإضافية (اختياري - لو النطاق شغّل الميزة) */
   endpoints?: {
     sessions?: string;
     settings?: string;
@@ -283,7 +283,7 @@ export interface TemplateScopeConfig {
     testSend?: string;
   };
 
-  /** جلب جلسات ميتا (اختياري — لو مختلف عن sessions الافتراضي) */
+  /** جلب جلسات ميتا (اختياري - لو مختلف عن sessions الافتراضي) */
   metaSessionsUrl?: string;
 }
 

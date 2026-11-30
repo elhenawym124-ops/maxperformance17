@@ -229,7 +229,7 @@ export const WorkReportRecordsHeaderAndCharts: React.FC<
                     type="monotone"
                     dataKey={primaryMetric.key}
                     name={primaryMetric.label}
-                    stroke="#2563eb"
+                    stroke="var(--color-info)"
                     strokeWidth={2}
                   />
                 ) : null}
@@ -275,7 +275,7 @@ export const WorkReportRecordsHeaderAndCharts: React.FC<
                   <Bar
                     dataKey="metric"
                     name={primaryMetric.label}
-                    fill="#2563eb"
+                    fill="var(--color-info)"
                     radius={[6, 6, 0, 0]}
                   />
                 ) : null}

@@ -159,7 +159,7 @@ export default function AppointmentsTab({
               </span>
             </div>
             <div className="flex flex-wrap gap-1.5 text-xs">
-              <span className="bg-muted text-muted-foreground px-2 py-0.5 rounded-md">{a.branchName || "—"}</span>
+              <span className="bg-muted text-muted-foreground px-2 py-0.5 rounded-md">{a.branchName || "…"}</span>
               <span className="bg-muted text-muted-foreground font-mono tabular-nums px-2 py-0.5 rounded-md">{a.appointmentDate}</span>
               <span className="bg-muted text-muted-foreground font-mono tabular-nums px-2 py-0.5 rounded-md">{a.startTime}</span>
               {a.serviceName && <span className="bg-primary/10 text-primary px-2 py-0.5 rounded-md font-medium">{a.serviceName}</span>}
@@ -247,8 +247,8 @@ export default function AppointmentsTab({
                 </td>
                 <td className="py-2.5 px-3 font-semibold text-foreground">{a.customerName}</td>
                 <td className="py-2.5 px-3 font-mono tabular-nums text-muted-foreground" dir="ltr">{a.customerPhone}</td>
-                <td className="py-2.5 px-3 text-muted-foreground">{a.branchName || "—"}</td>
-                <td className="py-2.5 px-3 font-medium text-foreground">{a.serviceName || "—"}</td>
+                <td className="py-2.5 px-3 text-muted-foreground">{a.branchName || "…"}</td>
+                <td className="py-2.5 px-3 font-medium text-foreground">{a.serviceName || "…"}</td>
                 <td className="py-2.5 px-3 font-mono tabular-nums text-muted-foreground">{a.appointmentDate}</td>
                 <td className="py-2.5 px-3 font-mono tabular-nums text-muted-foreground">{a.startTime}</td>
                 <td className="py-2.5 px-3">
@@ -257,7 +257,7 @@ export default function AppointmentsTab({
                       <span className="text-[9px] opacity-70">{a.createdByType === 'ai_service' ? 'وكيل' : 'موظف'}</span>
                       <span>{a.createdByName}</span>
                     </span>
-                  ) : <span className="text-muted-foreground/60">—</span>}
+                  ) : <span className="text-muted-foreground/60">-</span>}
                 </td>
                 <td className="py-2.5 px-3">
                   <span className={`px-2 py-0.5 rounded-full text-[11px] font-medium whitespace-nowrap ${STATUS_MAP[a.status]?.color || ""}`}>
@@ -293,7 +293,7 @@ export default function AppointmentsTab({
       {/* Pagination */}
       {totalPages > 1 && (
         <div className="flex flex-col sm:flex-row items-center justify-between gap-2 mt-4 text-xs text-muted-foreground">
-          <span>إجمالي <strong className="font-mono tabular-nums text-foreground">{total}</strong> موعد — الصفحة <strong className="font-mono tabular-nums text-foreground">{page}</strong> من <strong className="font-mono tabular-nums text-foreground">{totalPages}</strong></span>
+          <span>إجمالي <strong className="font-mono tabular-nums text-foreground">{total}</strong> موعد - الصفحة <strong className="font-mono tabular-nums text-foreground">{page}</strong> من <strong className="font-mono tabular-nums text-foreground">{totalPages}</strong></span>
           <div className="flex items-center gap-1">
             <button
               disabled={page <= 1}

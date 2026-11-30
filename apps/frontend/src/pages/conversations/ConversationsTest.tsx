@@ -12,7 +12,7 @@ const ConversationsTest: React.FC = () => {
             <h2 className="text-lg font-semibold text-success mb-2">
               ✅ الصفحة تعمل بنجاح!
             </h2>
-            <p className="text-green-700">
+            <p className="text-success">
               إذا كنت ترى هذه الرسالة، فهذا يعني أن التوجيه يعمل بشكل صحيح.
             </p>
           </div>

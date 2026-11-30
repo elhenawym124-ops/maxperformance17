@@ -267,7 +267,7 @@ export const ProductLandingHeader: React.FC<ProductLandingHeaderProps> = ({
           disabled={isBusy || !selectedId}
           title={
             isDirty
-              ? "توجد تغييرات غير محفوظة — اضغط لحفظ الصفحة (الحفظ التلقائي شغال خلال ثواني)"
+              ? "توجد تغييرات غير محفوظة - اضغط لحفظ الصفحة (الحفظ التلقائي شغال خلال ثواني)"
               : "حفظ التعديلات في قاعدة البيانات"
           }
         >

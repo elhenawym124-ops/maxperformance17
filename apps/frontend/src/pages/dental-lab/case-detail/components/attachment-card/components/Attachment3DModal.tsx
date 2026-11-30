@@ -50,7 +50,7 @@ export function Attachment3DModal({
         <div className="flex-1 bg-gradient-to-b from-gray-50 to-gray-100 dark:from-gray-900 dark:to-gray-800 relative min-h-[500px]">
           {fileExt === "dcm" ? (
             <div className="absolute inset-0 flex items-center justify-center text-muted-foreground text-sm p-4 text-center">
-              ملف DICOM (DCM) لا يُعاين هنا — حمّله وافتحه في عارض DICOM المتخصص.
+              ملف DICOM (DCM) لا يُعاين هنا - حمّله وافتحه في عارض DICOM المتخصص.
             </div>
           ) : url ? (
             <DentalModelViewer url={url} ext={fileExt} />

@@ -20,10 +20,10 @@ export function BulkActionsBar({
           <p className="text-xs text-muted-foreground">.</p>
         </div>
         <div className="grid grid-cols-2 gap-2 md:flex">
-          <Button type="button" variant="outline" className="rounded-lg border-emerald-200 text-emerald-700 hover:bg-emerald-50 dark:border-emerald-800/70 dark:hover:bg-emerald-950/30" onClick={onActivate}>
+          <Button type="button" variant="outline" className="rounded-lg border-emerald-200 text-success hover:bg-emerald-50 dark:border-emerald-800/70 dark:hover:bg-emerald-950/30" onClick={onActivate}>
             <CheckCircle2 className="size-4" /> تفعيل
           </Button>
-          <Button type="button" variant="outline" className="rounded-lg border-amber-200 text-amber-700 hover:bg-amber-50 dark:border-amber-800/70 dark:hover:bg-amber-950/30" onClick={onDeactivate}>
+          <Button type="button" variant="outline" className="rounded-lg border-amber-200 text-warning hover:bg-amber-50 dark:border-amber-800/70 dark:hover:bg-amber-950/30" onClick={onDeactivate}>
             <CircleOff className="size-4" /> تعطيل
           </Button>
           <Button type="button" variant="destructive" className="rounded-lg" onClick={onDelete}>

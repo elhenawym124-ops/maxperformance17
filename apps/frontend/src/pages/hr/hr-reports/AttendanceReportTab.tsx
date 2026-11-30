@@ -138,7 +138,7 @@ export const AttendanceReportTab: React.FC<AttendanceReportTabProps> = ({
                         <Tooltip formatter={(value) => `${value}%`} />
                         <Bar
                           dataKey="rate"
-                          fill="#3b82f6"
+                          fill="var(--color-info)"
                           radius={[4, 4, 0, 0]}
                           barSize={30}
                         />
@@ -179,9 +179,9 @@ export const AttendanceReportTab: React.FC<AttendanceReportTabProps> = ({
                           dataKey="value"
                           label={({ name, value }) => `${name}: ${value}`}
                         >
-                          <Cell fill="#10b981" />
-                          <Cell fill="#ef4444" />
-                          <Cell fill="#f59e0b" />
+                          <Cell fill="var(--color-success)" />
+                          <Cell fill="var(--color-destructive)" />
+                          <Cell fill="var(--color-warning)" />
                         </Pie>
                         <Tooltip />
                       </PieChart>

@@ -497,13 +497,13 @@ export const EnrollmentModal: React.FC<EnrollmentModalProps> = ({
             {selectedPackage?.durationMonths ? (
               <p className="text-[11px] text-muted-foreground mt-1">
                 {isEn
-                  ? `Level duration: ${selectedPackage.durationMonths} months — installments default to that.`
-                  : `مدة الليفل: ${selectedPackage.durationMonths} شهور — وعدد الأقساط الافتراضي بيتبعها.`}
+                  ? `Level duration: ${selectedPackage.durationMonths} months - installments default to that.`
+                  : `مدة الليفل: ${selectedPackage.durationMonths} شهور - وعدد الأقساط الافتراضي بيتبعها.`}
               </p>
             ) : null}
           </div>
 
-          {/* Group Selection — the teacher and branch come from the group */}
+          {/* Group Selection - the teacher and branch come from the group */}
           {isGroupPackage && (
             <div className="space-y-1">
               <label className="text-xs font-medium text-foreground">
@@ -527,7 +527,7 @@ export const EnrollmentModal: React.FC<EnrollmentModalProps> = ({
                 {availableGroups.map((g) => (
                   <option key={g.id} value={g.id}>
                     {g.name}
-                    {g.teacherName ? ` — ${g.teacherName}` : ""}
+                    {g.teacherName ? ` - ${g.teacherName}` : ""}
                     {typeof g.activeMembers === "number" && typeof g.capacity === "number"
                       ? ` (${g.activeMembers}/${g.capacity})`
                       : ""}
@@ -813,7 +813,7 @@ export const EnrollmentModal: React.FC<EnrollmentModalProps> = ({
             />
           </div>
 
-          {/* Internal notes — admin only, never shown to the guardian */}
+          {/* Internal notes - admin only, never shown to the guardian */}
           <div className="space-y-1">
             <label className="text-xs font-medium text-foreground">
               {isEn ? "Notes (admin only)" : "ملاحظات (للإدارة فقط)"}

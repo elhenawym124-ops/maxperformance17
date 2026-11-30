@@ -96,7 +96,7 @@ const ReturnManagementPage: React.FC = () => {
             <Clock className="size-3.5 text-warning" />
           </div>
           <p className="text-xl sm:text-2xl font-bold font-mono tabular-nums text-foreground">
-            {reviewTab === "pending" ? total : "—"}
+            {reviewTab === "pending" ? total : "…"}
           </p>
           <p className="text-[11px] text-muted-foreground">
             تحتاج اتخاذ قرار مالي أو إداري
@@ -112,7 +112,7 @@ const ReturnManagementPage: React.FC = () => {
             <Package className="size-3.5 text-success" />
           </div>
           <p className="text-xl sm:text-2xl font-bold font-mono tabular-nums text-foreground">
-            {reviewTab === "reviewed" ? total : "—"}
+            {reviewTab === "reviewed" ? total : "…"}
           </p>
           <p className="text-[11px] text-muted-foreground">
             تم فحصها واعتماد التسوية

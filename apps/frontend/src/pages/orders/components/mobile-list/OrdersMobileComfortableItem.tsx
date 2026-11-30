@@ -80,7 +80,7 @@ export const OrdersMobileComfortableItem: React.FC<OrdersMobileComfortableItemPr
                 className="inline-flex items-center gap-0.5 rounded-full bg-primary/10 px-1.5 py-0.5 text-[10px] font-bold text-primary border border-primary/30 dark:text-primary shrink-0"
                 title={affiliateCompanyName ? `أوردر من شركة مرتبطة: ${affiliateCompanyName}` : "أوردر من شركة مرتبطة"}
               >
-                <span>{affiliateCompanyName ? `مرتبط — ${affiliateCompanyName}` : "مرتبط"}</span>
+                <span>{affiliateCompanyName ? `مرتبط - ${affiliateCompanyName}` : "مرتبط"}</span>
               </span>
             )}
             {(order.status === "DUPLICATE_ORDER" || Boolean(order.metadata?.duplicate)) && (
@@ -190,7 +190,7 @@ export const OrdersMobileComfortableItem: React.FC<OrdersMobileComfortableItemPr
         <div className="flex items-center gap-1 min-w-0 truncate">
           <span className="text-muted-foreground/80 shrink-0">المنشئ:</span>
           <span className="font-medium text-foreground truncate">
-            {order.createdByName || (order.createdBy ? "موظف" : (order.sourceType === "storefront" ? "متجر" : "—"))}
+            {order.createdByName || (order.createdBy ? "موظف" : (order.sourceType === "storefront" ? "متجر" : "…"))}
           </span>
         </div>
         <div className="flex items-center gap-1 shrink-0">

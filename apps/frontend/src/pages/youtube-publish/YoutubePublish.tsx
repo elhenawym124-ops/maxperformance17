@@ -43,9 +43,9 @@ const inputClass =
 const labelClass = "mb-1 block text-xs font-medium text-foreground";
 
 function formatDate(value?: string | null): string {
-  if (!value) return "—";
+  if (!value) return "…";
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "—";
+  if (Number.isNaN(date.getTime())) return "…";
   return date.toLocaleString("ar-EG", {
     day: "numeric",
     month: "short",
@@ -300,7 +300,7 @@ export default function YoutubePublish() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-border/70 pb-4">
         <div>
           <h1 className="text-xl font-bold flex items-center gap-2 text-foreground">
-            <Radio className="w-6 h-6 text-red-600" />
+            <Radio className="w-6 h-6 text-destructive" />
             نشر وجدولة مقاطع YouTube
           </h1>
           <p className="text-xs text-muted-foreground mt-1">
@@ -311,7 +311,7 @@ export default function YoutubePublish() {
         {/* Channel connection badge & action */}
         <div>
           {account?.connected ? (
-            <div className="flex items-center gap-2 bg-emerald-500/10 border border-emerald-500/20 px-3 py-1.5 rounded-md text-emerald-600 text-xs">
+            <div className="flex items-center gap-2 bg-emerald-500/10 border border-emerald-500/20 px-3 py-1.5 rounded-md text-success text-xs">
               <CheckCircle2 className="w-4 h-4" />
               <span>متصل: <strong>{account.channelTitle || account.channelId}</strong></span>
             </div>
@@ -329,7 +329,7 @@ export default function YoutubePublish() {
       </div>
 
       {error && (
-        <div className="bg-red-500/10 border border-red-500/20 text-red-600 p-3 rounded-md text-xs flex items-center gap-2">
+        <div className="bg-red-500/10 border border-red-500/20 text-destructive p-3 rounded-md text-xs flex items-center gap-2">
           <AlertTriangle className="w-4 h-4 shrink-0" />
           <span>{error}</span>
         </div>
@@ -351,7 +351,7 @@ export default function YoutubePublish() {
             <div>
               <div className="flex justify-between items-center mb-1">
                 <label className={labelClass}>عنوان الفيديو *</label>
-                <span className={`text-[10px] font-mono ${title.length > 100 ? "text-red-500" : "text-muted-foreground"}`}>
+                <span className={`text-[10px] font-mono ${title.length > 100 ? "text-destructive" : "text-muted-foreground"}`}>
                   {title.length}/100
                 </span>
               </div>

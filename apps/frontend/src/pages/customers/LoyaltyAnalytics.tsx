@@ -204,7 +204,7 @@ const LoyaltyAnalytics: React.FC = () => {
             <div className="flex items-center gap-2 p-3 rounded-lg bg-warning/10 border border-warning/20 text-warning dark:text-warning text-xs">
               <AlertTriangle className="w-4 h-4 shrink-0" />
               <span>
-                يوجد {systemAnalytics.preActivationCustomers} عميل لديهم طلبات استلمت قبل تفعيل النظام — لا يتاح لهم كوبون خصم تلقائي.
+                يوجد {systemAnalytics.preActivationCustomers} عميل لديهم طلبات استلمت قبل تفعيل النظام - لا يتاح لهم كوبون خصم تلقائي.
               </span>
             </div>
           )}

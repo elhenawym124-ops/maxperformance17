@@ -270,7 +270,7 @@ export default function SupportAdmin() {
                       </td>
                       <td className="py-2.5 px-3.5">
                         <div className="text-foreground text-xs">{t.userId?.name || "تاجر"}</div>
-                        <span className="text-[10px] font-mono text-muted-foreground">{t.userId?.email || "—"}</span>
+                        <span className="text-[10px] font-mono text-muted-foreground">{t.userId?.email || "…"}</span>
                       </td>
                       <td className="py-2.5 px-3 text-center">
                         <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] bg-muted/60 text-muted-foreground border border-border/60">

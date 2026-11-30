@@ -29,16 +29,16 @@ export const CafeCartDrawer: React.FC<CafeCartDrawerProps> = ({
         onClick={onClose}
       />
       <div className="relative w-[380px] max-w-full bg-white h-full shadow-2xl flex flex-col animate-in slide-in-from-right duration-300 overflow-hidden">
-        <div className="flex items-center justify-between p-6 border-b border-gray-100 bg-[#FCFBF8]">
+        <div className="flex items-center justify-between p-6 border-b border-border/60 bg-[#FCFBF8]">
           <h3
-            className="text-2xl text-gray-800"
+            className="text-2xl text-foreground"
             style={{ fontFamily: "'Playfair Display', serif" }}
           >
             Your Order
           </h3>
           <button
             type="button"
-            className="p-2 text-gray-400 hover:text-gray-800 rounded-full hover:bg-gray-100 transition-colors"
+            className="p-2 text-muted-foreground hover:text-foreground rounded-full hover:bg-muted transition-colors"
             onClick={onClose}
             aria-label="Close cart"
           >
@@ -59,7 +59,7 @@ export const CafeCartDrawer: React.FC<CafeCartDrawerProps> = ({
         </div>
         <div className="flex-1 overflow-y-auto p-6 space-y-6">
           {cart.length === 0 ? (
-            <div className="h-full flex flex-col items-center justify-center text-gray-400 space-y-4">
+            <div className="h-full flex flex-col items-center justify-center text-muted-foreground space-y-4">
               <svg
                 className="w-16 h-16 opacity-20"
                 fill="none"
@@ -85,7 +85,7 @@ export const CafeCartDrawer: React.FC<CafeCartDrawerProps> = ({
               >
                 <button
                   type="button"
-                  className="absolute -top-2 -right-2 bg-white text-red-500 rounded-full p-1 shadow-md opacity-0 group-hover:opacity-100 transition-opacity"
+                  className="absolute -top-2 -right-2 bg-white text-destructive rounded-full p-1 shadow-md opacity-0 group-hover:opacity-100 transition-opacity"
                   onClick={() => onRemoveItem(item.id, item.options)}
                   aria-label="Remove item"
                 >
@@ -112,29 +112,29 @@ export const CafeCartDrawer: React.FC<CafeCartDrawerProps> = ({
                 </div>
                 <div className="flex-1">
                   <h4
-                    className="font-bold text-gray-800"
+                    className="font-bold text-foreground"
                     style={{ fontFamily: "'Playfair Display', serif" }}
                   >
                     {item.title}
                   </h4>
                   {item.options && (
-                    <p className="text-[10px] text-gray-400 uppercase tracking-widest">
+                    <p className="text-[10px] text-muted-foreground uppercase tracking-widest">
                       {item.options}
                     </p>
                   )}
                   <p className="text-[#947771] text-sm font-bold mt-1">
                     ${(item.price * item.quantity).toFixed(2)}
                     {item.quantity > 1 && (
-                      <span className="text-xs text-gray-400 font-normal ml-1">
+                      <span className="text-xs text-muted-foreground font-normal ml-1">
                         (${item.price.toFixed(2)} each)
                       </span>
                     )}
                   </p>
                 </div>
-                <div className="flex items-center gap-2 bg-white rounded-full p-1 border border-gray-100 shadow-xs">
+                <div className="flex items-center gap-2 bg-white rounded-full p-1 border border-border/60 shadow-xs">
                   <button
                     type="button"
-                    className="w-6 h-6 flex items-center justify-center bg-gray-50 rounded-full text-gray-500 hover:bg-gray-200 transition-colors"
+                    className="w-6 h-6 flex items-center justify-center bg-muted/30 rounded-full text-muted-foreground hover:bg-muted transition-colors"
                     onClick={() => onUpdateQuantity(item.id, item.options, -1)}
                   >
                     -
@@ -144,7 +144,7 @@ export const CafeCartDrawer: React.FC<CafeCartDrawerProps> = ({
                   </span>
                   <button
                     type="button"
-                    className="w-6 h-6 flex items-center justify-center bg-gray-50 rounded-full text-gray-500 hover:bg-gray-200 transition-colors"
+                    className="w-6 h-6 flex items-center justify-center bg-muted/30 rounded-full text-muted-foreground hover:bg-muted transition-colors"
                     onClick={() => onUpdateQuantity(item.id, item.options, 1)}
                   >
                     +
@@ -155,8 +155,8 @@ export const CafeCartDrawer: React.FC<CafeCartDrawerProps> = ({
           )}
         </div>
         {cart.length > 0 && (
-          <div className="p-6 border-t border-gray-100 bg-[#FCFBF8] space-y-4 shadow-[0_-10px_40px_-15px_rgba(0,0,0,0.05)]">
-            <div className="flex justify-between items-center text-gray-600 mb-2">
+          <div className="p-6 border-t border-border/60 bg-[#FCFBF8] space-y-4 shadow-[0_-10px_40px_-15px_rgba(0,0,0,0.05)]">
+            <div className="flex justify-between items-center text-muted-foreground mb-2">
               <span>Subtotal</span>
               <span className="font-bold">${subTotal.toFixed(2)}</span>
             </div>

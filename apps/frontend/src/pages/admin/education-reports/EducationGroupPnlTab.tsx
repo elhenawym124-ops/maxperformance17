@@ -103,7 +103,7 @@ export const EducationGroupPnlTab: React.FC<{ isEn: boolean }> = ({ isEn }) => {
               { label: isEn ? "Net" : "الصافي", value: money(summary?.net || 0), tone: (summary?.net || 0) < 0 ? "text-destructive" : "text-foreground" },
               {
                 label: isEn ? "Occupancy" : "نسبة الإشغال",
-                value: summary?.occupancy === null || summary?.occupancy === undefined ? "—" : `${summary.occupancy}%`,
+                value: summary?.occupancy === null || summary?.occupancy === undefined ? "…" : `${summary.occupancy}%`,
                 hint: `${summary?.members || 0}/${summary?.capacity || 0}`,
                 tone: "text-primary",
               },
@@ -143,7 +143,7 @@ export const EducationGroupPnlTab: React.FC<{ isEn: boolean }> = ({ isEn }) => {
             </div>
             {alerts.length === 0 ? (
               <p className="p-4 text-[11px] text-success">
-                {isEn ? "No group alerts — portfolio looks healthy" : "لا توجد تنبيهات — المحفظة سليمة"}
+                {isEn ? "No group alerts - portfolio looks healthy" : "لا توجد تنبيهات - المحفظة سليمة"}
               </p>
             ) : (
               <div className="divide-y divide-border/60 max-h-64 overflow-y-auto">
@@ -151,7 +151,7 @@ export const EducationGroupPnlTab: React.FC<{ isEn: boolean }> = ({ isEn }) => {
                   <div key={alert.id} className="px-4 py-2 flex items-start justify-between gap-2 text-[11px]">
                     <div className="min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="font-semibold text-foreground truncate">{alert.groupName || "—"}</span>
+                        <span className="font-semibold text-foreground truncate">{alert.groupName || "…"}</span>
                         <span
                           className={`px-1 py-0.5 rounded border text-[9px] font-mono ${
                             alert.severity === "HIGH"

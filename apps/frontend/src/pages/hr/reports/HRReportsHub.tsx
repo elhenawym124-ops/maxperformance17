@@ -233,7 +233,7 @@ const HRReportsHub: React.FC = () => {
                       تقرير التدريب
                     </h3>
                     <p className="text-sm text-muted-foreground">
-                      قريباً — تقرير البرامج التدريبية وفعاليتها
+                      قريباً - تقرير البرامج التدريبية وفعاليتها
                     </p>
                   </div>
                 </div>
@@ -246,7 +246,7 @@ const HRReportsHub: React.FC = () => {
                       تقرير الإنذارات
                     </h3>
                     <p className="text-sm text-muted-foreground">
-                      قريباً — تقرير الإنذارات والجزاءات التأديبية
+                      قريباً - تقرير الإنذارات والجزاءات التأديبية
                     </p>
                   </div>
                 </div>
@@ -259,7 +259,7 @@ const HRReportsHub: React.FC = () => {
                       مؤشرات الأداء الرئيسية
                     </h3>
                     <p className="text-sm text-muted-foreground">
-                      قريباً — لوحة شاملة لمؤشرات الأداء
+                      قريباً - لوحة شاملة لمؤشرات الأداء
                     </p>
                   </div>
                 </div>

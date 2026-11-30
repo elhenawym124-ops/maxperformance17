@@ -241,7 +241,7 @@ export const QuantityOffersTab: React.FC<QuantityOffersTabProps> = ({
       ) : appStatus === "installed" ? (
         <div className="flex items-center gap-2 rounded-xl border border-success bg-success/60 px-4 py-2.5 text-xs text-success dark:border-success/40 dark:bg-success/20 dark:text-success">
           <CheckCircle2 className="h-4 w-4 shrink-0 text-success dark:text-success" />
-          <span>تطبيق عروض الكميات مفعّل في متجرك — ستظهر العروض للعملاء في صفحة المنتج فور الحفظ.</span>
+          <span>تطبيق عروض الكميات مفعّل في متجرك - ستظهر العروض للعملاء في صفحة المنتج فور الحفظ.</span>
         </div>
       ) : null}
 

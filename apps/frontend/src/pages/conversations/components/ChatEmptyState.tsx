@@ -11,7 +11,7 @@ export const ChatEmptyState: React.FC = () => {
         <h3 className="text-2xl font-bold text-foreground mb-4">
           اختر محادثة للبدء
         </h3>
-        <p className="text-gray-500 text-lg mb-6">
+        <p className="text-muted-foreground text-lg mb-6">
           اختر محادثة من القائمة لبدء المراسلة مع العملاء
         </p>
         <div className="inline-flex items-center px-6 py-3 bg-gradient-to-r from-primary to-primary text-white rounded-xl text-sm font-medium shadow-lg hover:shadow-xl transition-all duration-200 cursor-pointer">

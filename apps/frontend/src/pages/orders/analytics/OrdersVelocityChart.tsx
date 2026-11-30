@@ -100,13 +100,13 @@ export const OrdersVelocityChart: React.FC<OrdersVelocityChartProps> = ({
             <Legend wrapperStyle={{ fontSize: "11px", paddingTop: "6px" }} />
             {trendMetric === "orders" ? (
               <>
-                <Area type="monotone" dataKey="orders" name="إجمالي الطلبات" stroke="#2563eb" strokeWidth={2} fillOpacity={1} fill="url(#chassisOrders)" />
-                <Area type="monotone" dataKey="delivered" name="المسلّم" stroke="#10b981" strokeWidth={1.75} fill="none" />
-                <Area type="monotone" dataKey="cancelled" name="الملغي" stroke="#f43f5e" strokeWidth={1.25} fill="none" />
-                <Area type="monotone" dataKey="returned" name="المرتجع" stroke="#f59e0b" strokeWidth={1.25} fill="none" />
+                <Area type="monotone" dataKey="orders" name="إجمالي الطلبات" stroke="var(--color-info)" strokeWidth={2} fillOpacity={1} fill="url(#chassisOrders)" />
+                <Area type="monotone" dataKey="delivered" name="المسلّم" stroke="var(--color-success)" strokeWidth={1.75} fill="none" />
+                <Area type="monotone" dataKey="cancelled" name="الملغي" stroke="var(--color-destructive)" strokeWidth={1.25} fill="none" />
+                <Area type="monotone" dataKey="returned" name="المرتجع" stroke="var(--color-warning)" strokeWidth={1.25} fill="none" />
               </>
             ) : (
-              <Area type="monotone" dataKey="revenue" name="الإيراد اليومي" stroke="#10b981" strokeWidth={2} fillOpacity={1} fill="url(#chassisRevenue)" />
+              <Area type="monotone" dataKey="revenue" name="الإيراد اليومي" stroke="var(--color-success)" strokeWidth={2} fillOpacity={1} fill="url(#chassisRevenue)" />
             )}
           </AreaChart>
         </DeferredResponsiveContainer>

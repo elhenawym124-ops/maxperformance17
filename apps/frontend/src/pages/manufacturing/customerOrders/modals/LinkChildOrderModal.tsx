@@ -198,7 +198,7 @@ export const LinkChildOrderModal: React.FC<LinkChildOrderModalProps> = ({
                   >
                     {unlinkedOrders.map((o) => (
                       <option key={o.id} value={o.id}>
-                        {o.orderNumber} — {o.bom?.name || 'موديل'} ({o.plannedQuantity} قطعة)
+                        {o.orderNumber} - {o.bom?.name || 'موديل'} ({o.plannedQuantity} قطعة)
                       </option>
                     ))}
                   </select>
@@ -255,7 +255,7 @@ export const LinkChildOrderModal: React.FC<LinkChildOrderModalProps> = ({
                 >
                   {boms.map((b) => (
                     <option key={b.id} value={b.id}>
-                      {b.code} — {b.name} (v{b.version})
+                      {b.code} - {b.name} (v{b.version})
                     </option>
                   ))}
                 </select>

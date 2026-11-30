@@ -75,7 +75,7 @@ export function DentalInvoicePaymentModal({
           <p className="flex justify-between text-muted-foreground">
             <span>الطبيب:</span>{" "}
             <span className="font-semibold text-foreground">
-              {invoice.doctorName || "—"}
+              {invoice.doctorName || "…"}
             </span>
           </p>
           <p className="flex justify-between text-muted-foreground">

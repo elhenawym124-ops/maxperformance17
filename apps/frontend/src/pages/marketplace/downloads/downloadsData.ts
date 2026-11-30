@@ -66,7 +66,7 @@ export const DOWNLOAD_PACKAGES: DownloadPackage[] = [
   {
     id: "courier-android-app",
     slug: "maxp-courier-driver-app",
-    name: "تطبيق كابتن ومندوب الشحن — MaxP Courier",
+    name: "تطبيق كابتن ومندوب الشحن - MaxP Courier",
     nameEn: "MaxP Courier & Delivery Driver App",
     category: "mobile",
     categoryLabel: "مندوب الشحن",
@@ -136,7 +136,7 @@ export const DOWNLOAD_PACKAGES: DownloadPackage[] = [
   {
     id: "customer-android-app",
     slug: "maxp-shipping-customer-app",
-    name: "تطبيق عميل الشحن وتتبع الطرود — MaxP Shipping",
+    name: "تطبيق عميل الشحن وتتبع الطرود - MaxP Shipping",
     nameEn: "MaxP Shipping & Customer Tracking App",
     category: "mobile",
     categoryLabel: "شحن وتتبع",
@@ -212,7 +212,7 @@ export const DOWNLOAD_PACKAGES: DownloadPackage[] = [
   {
     id: "windows-agent-studio",
     slug: "maxp-agent-studio",
-    name: "MaxP Agent Studio — غرفة قيادة الوكلاء الذكية",
+    name: "MaxP Agent Studio - غرفة قيادة الوكلاء الذكية",
     nameEn: "MaxP AI Agent Studio & Media Buyer Cockpit",
     category: "desktop",
     categoryLabel: "سطح المكتب (AI)",
@@ -404,7 +404,7 @@ export const DOWNLOAD_PACKAGES: DownloadPackage[] = [
   {
     id: "parent-portal-android-app",
     slug: "maxp-parent-portal-app",
-    name: "تطبيق بوابات التعليم والأولياء (APK) — MaxP Portals",
+    name: "تطبيق بوابات التعليم والأولياء (APK) - MaxP Portals",
     nameEn: "MaxP Portals Mobile App (Parents, Teachers & Students)",
     category: "mobile",
     categoryLabel: "بوابات التعليم",

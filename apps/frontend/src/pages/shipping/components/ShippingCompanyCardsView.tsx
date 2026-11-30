@@ -99,8 +99,8 @@ export const ShippingCompanyCardsView: React.FC<ShippingCompanyCardsViewProps> =
                 {isLive && (
                   <span className={`inline-flex items-center text-[10px] font-mono px-1.5 py-0.5 rounded ${
                     hasApiKey
-                      ? "text-emerald-600 dark:text-success bg-success/10"
-                      : "text-amber-600 dark:text-warning bg-warning/10"
+                      ? "text-success dark:text-success bg-success/10"
+                      : "text-warning dark:text-warning bg-warning/10"
                   }`}>
                     {hasApiKey ? "API: Configured" : "API: Missing Key"}
                   </span>
@@ -134,7 +134,7 @@ export const ShippingCompanyCardsView: React.FC<ShippingCompanyCardsViewProps> =
 
               {isBuiltInShippingCompany(company) ? (
                 <span className="text-[11px] text-muted-foreground bg-muted/30 border border-border/40 px-2 py-1 rounded-md shrink-0">
-                  شركة مدمجة — استخدم إيقاف العمل
+                  شركة مدمجة - استخدم إيقاف العمل
                 </span>
               ) : (
                 <button

@@ -176,7 +176,7 @@ export const RealtimeSimulatorTerminal: React.FC<RealtimeSimulatorTerminalProps>
             <div className="flex items-center justify-between border-b border-border pb-2 text-[11px] text-muted-foreground">
               <span className="flex items-center gap-1.5 text-success font-semibold">
                 <CheckCircleIcon className="w-3.5 h-3.5" />
-                <span>200 OK — تم استلام الحدث بنجاح في Meta Conversions API</span>
+                <span>200 OK - تم استلام الحدث بنجاح في Meta Conversions API</span>
               </span>
               <span className="tabular-nums">{result.timestamp}</span>
             </div>

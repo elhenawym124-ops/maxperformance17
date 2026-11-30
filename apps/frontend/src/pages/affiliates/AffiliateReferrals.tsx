@@ -269,7 +269,7 @@ export default function AffiliateReferrals() {
                 {filteredReferrals.map((referral) => {
                   const customerName = referral.customer
                     ? `${referral.customer.firstName} ${referral.customer.lastName}`.trim()
-                    : "—";
+                    : "…";
 
                   return (
                     <tr key={referral.id} className="hover:bg-muted/20 transition-colors">
@@ -304,7 +304,7 @@ export default function AffiliateReferrals() {
                             </span>
                           </div>
                         ) : (
-                          <span className="text-muted-foreground text-[11px]">—</span>
+                          <span className="text-muted-foreground text-[11px]">-</span>
                         )}
                       </td>
                       <td className="px-4 py-2.5 text-center">

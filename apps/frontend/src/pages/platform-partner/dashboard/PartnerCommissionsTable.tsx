@@ -26,14 +26,14 @@ export const PartnerCommissionsTable: React.FC<PartnerCommissionsTableProps> = (
     <Card className="border-none shadow-sm bg-white dark:bg-gray-900 overflow-hidden">
       <CardHeader className="border-b dark:border-gray-800">
         <CardTitle className="text-lg flex items-center gap-2">
-          <Clock className="w-5 h-5 text-gray-400" />{" "}
+          <Clock className="w-5 h-5 text-muted-foreground" />{" "}
           {t("platformPartner.dashboard.commissions.title")}
         </CardTitle>
       </CardHeader>
       <CardContent className="p-0">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
-            <thead className="bg-gray-50 dark:bg-gray-800 text-gray-600 dark:text-gray-400 font-medium">
+            <thead className="bg-muted/30 dark:bg-gray-800 text-muted-foreground dark:text-muted-foreground font-medium">
               <tr className="text-left border-b dark:border-gray-800">
                 <th className="px-6 py-4">
                   {t("platformPartner.dashboard.commissions.source")}
@@ -57,13 +57,13 @@ export const PartnerCommissionsTable: React.FC<PartnerCommissionsTableProps> = (
                 commissions.map((comm, idx) => (
                   <tr
                     key={comm.id || idx}
-                    className="hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
+                    className="hover:bg-muted/30 dark:hover:bg-gray-800 transition-colors"
                   >
-                    <td className="px-6 py-4 font-medium text-gray-900 dark:text-white">
+                    <td className="px-6 py-4 font-medium text-foreground dark:text-white">
                       {comm.fromCompany?.name ||
                         t("platformPartner.dashboard.commissions.system")}
                     </td>
-                    <td className="px-6 py-4 text-emerald-600 dark:text-emerald-300 font-bold tabular-nums">
+                    <td className="px-6 py-4 text-success dark:text-emerald-300 font-bold tabular-nums">
                       {formatPrice(comm.amount)}
                     </td>
                     <td className="px-6 py-4">
@@ -80,7 +80,7 @@ export const PartnerCommissionsTable: React.FC<PartnerCommissionsTableProps> = (
                         {getStatusLabel(comm.status, t)}
                       </Badge>
                     </td>
-                    <td className="px-6 py-4 text-gray-500 dark:text-gray-400 tabular-nums">
+                    <td className="px-6 py-4 text-muted-foreground dark:text-muted-foreground tabular-nums">
                       {new Date(comm.createdAt).toLocaleDateString()}
                     </td>
                   </tr>
@@ -89,7 +89,7 @@ export const PartnerCommissionsTable: React.FC<PartnerCommissionsTableProps> = (
                 <tr>
                   <td
                     colSpan={5}
-                    className="px-6 py-12 text-center text-gray-400"
+                    className="px-6 py-12 text-center text-muted-foreground"
                   >
                     {t("platformPartner.dashboard.commissions.noCommissions")}
                   </td>

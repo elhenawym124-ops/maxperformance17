@@ -1,6 +1,6 @@
 /**
  * @module FlowCanvas
- * @description Flow editor — drag-to-reorder step nodes with a live
+ * @description Flow editor - drag-to-reorder step nodes with a live
  * WhatsApp message preview. Uses @dnd-kit. Styled with the platform's
  * unified design tokens (shadcn / Tailwind).
  */
@@ -119,7 +119,7 @@ function validateFlow(steps: FlowStep[]): FlowIssue[] {
       issues.push({
         stepId: step.id,
         severity: "warning",
-        message: `Step ${index + 1} is ${step.content.length} characters — risk of truncation`,
+        message: `Step ${index + 1} is ${step.content.length} characters - risk of truncation`,
       });
     }
 
@@ -127,7 +127,7 @@ function validateFlow(steps: FlowStep[]): FlowIssue[] {
       issues.push({
         stepId: step.id,
         severity: "warning",
-        message: `Step ${index + 1} has a ${step.delayDays}-day delay — consider splitting the flow`,
+        message: `Step ${index + 1} has a ${step.delayDays}-day delay - consider splitting the flow`,
       });
     }
 
@@ -519,7 +519,7 @@ function SortableStep({
               )}
             </div>
 
-            {/* Actions — show on hover */}
+            {/* Actions - show on hover */}
             {isAdmin && (
               <div className="flex shrink-0 items-start gap-0.5 opacity-0 transition-opacity group-hover:opacity-100">
                 <button
@@ -660,7 +660,7 @@ function WhatsAppPreviewPane({ step, totalSteps }: WhatsAppPreviewPaneProps) {
                 current: stepNumber,
                 total: totalSteps,
               })
-            : "—"}
+            : "…"}
         </motion.span>
       </div>
 

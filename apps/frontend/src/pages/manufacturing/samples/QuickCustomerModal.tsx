@@ -127,7 +127,7 @@ export const QuickCustomerModal: React.FC<QuickCustomerModalProps> = ({ isOpen, 
           </button>
         </div>
 
-        {/* Form Body — rendered as a div, NOT a <form>: this modal is mounted inside the
+        {/* Form Body - rendered as a div, NOT a <form>: this modal is mounted inside the
             sample-creation <form>, and nested forms are invalid HTML (the browser drops the
             inner one, so the save button used to submit the outer sample form instead). */}
         <div

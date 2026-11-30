@@ -207,7 +207,7 @@ export const PresentationsTab: React.FC<PresentationsTabProps> = ({
           </h3>
           <p className="text-sm text-muted-foreground max-w-md mx-auto mb-6">
             أنشئ روابط مخصصة لهذا المنتج (بصور وعناوين مختلفة) مناسبة
-            للحملات الإعلانية ومجموعات العملاء المختلفة — دون تكرار المنتج في
+            للحملات الإعلانية ومجموعات العملاء المختلفة - دون تكرار المنتج في
             الكتالوج أو تقسيم المخزون.
           </p>
           <div className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-warning/10 dark:bg-warning/20 border border-warning dark:border-warning/40 text-xs text-warning dark:text-warning font-medium">
@@ -232,7 +232,7 @@ export const PresentationsTab: React.FC<PresentationsTabProps> = ({
                 العروض التقديمية ({presentations.length})
               </h3>
               <p className="text-sm text-muted-foreground">
-                أنشئ عروض تقديمية مختلفة لنفس المنتج — كل عرض له صوره ورابطه المستقل
+                أنشئ عروض تقديمية مختلفة لنفس المنتج - كل عرض له صوره ورابطه المستقل
               </p>
             </div>
           </div>

@@ -132,7 +132,7 @@ export const BannersSectionEditor: React.FC<SingleSectionEditorProps> = ({ conte
             type="text"
             value={content.bannerText || ""}
             onChange={(e) => update({ bannerText: e.target.value })}
-            placeholder="عرض حصري لفترة محدودة — خصم 30% + شحن مجاني"
+            placeholder="عرض حصري لفترة محدودة - خصم 30% + شحن مجاني"
           />
         </label>
       </div>

@@ -271,7 +271,7 @@ export default function WholesaleDebts() {
                 <tr key={c.id} className="hover:bg-muted/20 transition-colors">
                   <td className="px-4 py-2.5 font-medium text-foreground">{c.customerName}</td>
                   <td className="px-4 py-2.5 text-muted-foreground font-mono text-[11px]" dir="ltr">
-                    {c.customerPhone || "—"}
+                    {c.customerPhone || "…"}
                   </td>
                   <td className="px-4 py-2.5 text-muted-foreground font-mono tabular-nums">
                     {Number(c.creditLimit).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ج.م
@@ -293,7 +293,7 @@ export default function WholesaleDebts() {
                     </span>
                   </td>
                   <td className="px-4 py-2.5 text-muted-foreground font-mono text-[11px]">
-                    {c.lastPaymentDate ? new Date(c.lastPaymentDate).toLocaleDateString("ar-EG") : "—"}
+                    {c.lastPaymentDate ? new Date(c.lastPaymentDate).toLocaleDateString("ar-EG") : "…"}
                   </td>
                   <td className="px-4 py-2.5 text-left">
                     <Link

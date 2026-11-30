@@ -31,7 +31,7 @@ interface Props {
 const getStatusMeta = (status: string) =>
   STATUS_META[status] || {
     label: status,
-    color: "#94A3B8",
+    color: "var(--color-muted-foreground)",
     pill: "border-border/70 text-muted-foreground bg-muted",
   };
 
@@ -203,7 +203,7 @@ export const ReturnReasonsDetailsTabs: React.FC<Props> = ({
                 <Area
                   type="monotone"
                   dataKey="count"
-                  stroke="#F43F5E"
+                  stroke="var(--color-destructive)"
                   strokeWidth={2}
                   fill="url(#retGrad)"
                 />

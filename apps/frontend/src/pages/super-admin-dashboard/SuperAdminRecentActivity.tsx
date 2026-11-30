@@ -46,8 +46,8 @@ export const SuperAdminRecentActivity: React.FC<SuperAdminRecentActivityProps> =
               className={cn(
                 "text-[10px] font-mono font-semibold tabular-nums",
                 comparison.companiesGrowth >= 0
-                  ? "text-emerald-600 dark:text-success"
-                  : "text-rose-600 dark:text-destructive",
+                  ? "text-success dark:text-success"
+                  : "text-destructive dark:text-destructive",
               )}
             >
               {comparison.companiesGrowth >= 0 ? "↑" : "↓"}{" "}
@@ -69,8 +69,8 @@ export const SuperAdminRecentActivity: React.FC<SuperAdminRecentActivityProps> =
               className={cn(
                 "text-[10px] font-mono font-semibold tabular-nums",
                 comparison.usersGrowth >= 0
-                  ? "text-emerald-600 dark:text-success"
-                  : "text-rose-600 dark:text-destructive",
+                  ? "text-success dark:text-success"
+                  : "text-destructive dark:text-destructive",
               )}
             >
               {comparison.usersGrowth >= 0 ? "↑" : "↓"}{" "}
@@ -92,8 +92,8 @@ export const SuperAdminRecentActivity: React.FC<SuperAdminRecentActivityProps> =
               className={cn(
                 "text-[10px] font-mono font-semibold tabular-nums",
                 comparison.customersGrowth >= 0
-                  ? "text-emerald-600 dark:text-success"
-                  : "text-rose-600 dark:text-destructive",
+                  ? "text-success dark:text-success"
+                  : "text-destructive dark:text-destructive",
               )}
             >
               {comparison.customersGrowth >= 0 ? "↑" : "↓"}{" "}

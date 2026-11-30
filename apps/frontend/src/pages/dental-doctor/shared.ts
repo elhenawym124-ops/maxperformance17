@@ -549,7 +549,7 @@ export async function uploadAttachment(
   return normalizeAttachment(obj);
 }
 
-// Same infer logic as the admin side — matches backend ATTACHMENT_KINDS.
+// Same infer logic as the admin side - matches backend ATTACHMENT_KINDS.
 export function inferAttachmentKind(
   filename: string,
 ): "SCAN" | "PHOTO" | "PRESCRIPTION" | "OTHER" {
@@ -669,11 +669,11 @@ export const CASE_STATUS_CONFIG: Record<DentalCaseStatus, StatusVisual> = {
   QC: { label: "فحص جودة", pill: "bg-cyan-100 text-cyan-800" },
   READY: { label: "جاهزة للتسليم", pill: "bg-green-100 text-green-800" },
   DELIVERED: { label: "اتسلمت", pill: "bg-blue-100 text-blue-800" },
-  CLOSED: { label: "مقفولة", pill: "bg-gray-100 text-gray-700" },
+  CLOSED: { label: "مقفولة", pill: "bg-muted text-foreground" },
 };
 
 export const PRIORITY_CONFIG: Record<DentalCasePriority, StatusVisual> = {
-  NORMAL: { label: "عادي", pill: "bg-gray-100 text-gray-600" },
+  NORMAL: { label: "عادي", pill: "bg-muted text-muted-foreground" },
   URGENT: { label: "مستعجل", pill: "bg-orange-100 text-orange-800" },
   STAT: { label: "استعجالي جداً", pill: "bg-red-100 text-red-800" },
 };
@@ -681,8 +681,8 @@ export const PRIORITY_CONFIG: Record<DentalCasePriority, StatusVisual> = {
 export function statusVisual(status: string): StatusVisual {
   return (
     CASE_STATUS_CONFIG[status as DentalCaseStatus] ?? {
-      label: status || "—",
-      pill: "bg-gray-100 text-gray-700",
+      label: status || "…",
+      pill: "bg-muted text-foreground",
     }
   );
 }
@@ -690,8 +690,8 @@ export function statusVisual(status: string): StatusVisual {
 export function priorityVisual(priority: string): StatusVisual {
   return (
     PRIORITY_CONFIG[priority as DentalCasePriority] ?? {
-      label: priority || "—",
-      pill: "bg-gray-100 text-gray-600",
+      label: priority || "…",
+      pill: "bg-muted text-muted-foreground",
     }
   );
 }
@@ -702,7 +702,7 @@ export function formatCurrency(value: number): string {
 }
 
 export function formatDate(value?: string | null): string {
-  if (!value) return "—";
+  if (!value) return "…";
   const d = new Date(value);
   if (Number.isNaN(d.getTime())) return value;
   return d.toLocaleDateString("ar-EG", {

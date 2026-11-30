@@ -38,7 +38,7 @@ export const QuickAddBasicFields: React.FC<QuickAddBasicFieldsProps> = ({
             if (fieldErrors.name) setFieldErrors((p) => ({ ...p, name: "" }));
           }}
           placeholder="مثال: تيشرت قطن أوفر سايز"
-          className={`w-full px-3.5 py-2.5 text-sm bg-white dark:bg-muted border rounded-xl text-foreground dark:text-muted-foreground placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all ${
+          className={`w-full px-3.5 py-2.5 text-sm bg-white dark:bg-muted border rounded-xl text-foreground dark:text-muted-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all ${
             fieldErrors.name
               ? "border-destructive dark:border-destructive"
               : "border-border dark:border-border"
@@ -66,7 +66,7 @@ export const QuickAddBasicFields: React.FC<QuickAddBasicFieldsProps> = ({
               if (fieldErrors.price) setFieldErrors((p) => ({ ...p, price: "" }));
             }}
             placeholder="0.00"
-            className={`w-full px-3.5 py-2.5 text-sm tabular-nums bg-white dark:bg-muted border rounded-xl text-foreground dark:text-muted-foreground placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all ${
+            className={`w-full px-3.5 py-2.5 text-sm tabular-nums bg-white dark:bg-muted border rounded-xl text-foreground dark:text-muted-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all ${
               fieldErrors.price
                 ? "border-destructive dark:border-destructive"
                 : "border-border dark:border-border"
@@ -93,7 +93,7 @@ export const QuickAddBasicFields: React.FC<QuickAddBasicFieldsProps> = ({
               if (fieldErrors.comparePrice) setFieldErrors((p) => ({ ...p, comparePrice: "" }));
             }}
             placeholder="0.00"
-            className={`w-full px-3.5 py-2.5 text-sm tabular-nums bg-white dark:bg-muted border rounded-xl text-foreground dark:text-muted-foreground placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all ${
+            className={`w-full px-3.5 py-2.5 text-sm tabular-nums bg-white dark:bg-muted border rounded-xl text-foreground dark:text-muted-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all ${
               fieldErrors.comparePrice
                 ? "border-destructive dark:border-destructive"
                 : "border-border dark:border-border"

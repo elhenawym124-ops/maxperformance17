@@ -202,13 +202,13 @@ export default function DwellTimeTab({ startDate, endDate, mode }: MovementFilte
                 <CartesianGrid strokeDasharray="3 3" stroke="#374151" opacity={0.1} />
                 <XAxis
                   dataKey="name"
-                  stroke="#9CA3AF"
+                  stroke="var(--color-muted-foreground)"
                   fontSize={11}
                   interval={0}
                   angle={-35}
                   textAnchor="end"
                 />
-                <YAxis stroke="#9CA3AF" fontSize={11} />
+                <YAxis stroke="var(--color-muted-foreground)" fontSize={11} />
                 <Tooltip
                   cursor={{ fill: "rgba(99,102,241,0.08)" }}
                   contentStyle={CHART_TOOLTIP_STYLE}

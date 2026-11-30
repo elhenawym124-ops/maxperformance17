@@ -71,7 +71,7 @@ export const ReturnActivityReviewedDetails: React.FC<ReturnActivityReviewedDetai
   if (!hasFields) {
     return (
       <div className="text-xs text-success dark:text-success bg-success/70 dark:bg-success/30 p-2.5 rounded-lg border border-success dark:border-success/40 flex items-center gap-2">
-        <CheckCircle2 size={15} className="text-emerald-600 dark:text-success shrink-0" />
+        <CheckCircle2 size={15} className="text-success dark:text-success shrink-0" />
         <span>تمت مراجعة طلب الإرجاع واعتماده بنجاح.</span>
       </div>
     );
@@ -133,8 +133,8 @@ export const ReturnActivityReviewedDetails: React.FC<ReturnActivityReviewedDetai
             <span
               className={`font-bold tabular-nums font-mono ${
                 Number(settlement) >= 0
-                  ? 'text-emerald-600 dark:text-success'
-                  : 'text-red-600 dark:text-destructive'
+                  ? 'text-success dark:text-success'
+                  : 'text-destructive dark:text-destructive'
               }`}
             >
               {String(settlement)} {currency}
@@ -154,7 +154,7 @@ export const ReturnActivityReviewedDetails: React.FC<ReturnActivityReviewedDetai
 
       {custNotes && (
         <div className="text-xs p-2 rounded bg-muted dark:bg-muted border border-border dark:border-border">
-          <span className="text-gray-600 dark:text-muted-foreground font-semibold block mb-0.5">
+          <span className="text-muted-foreground dark:text-muted-foreground font-semibold block mb-0.5">
             ملاحظات العميل:
           </span>
           <p className="text-foreground">{custNotes}</p>

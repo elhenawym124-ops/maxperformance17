@@ -80,7 +80,7 @@ export const MediaUploadControls: React.FC<{
               <Loader2 size={15} className="eo-spin" /> جاري التحميل…
             </div>
           ) : galleryImages.length === 0 ? (
-            <div className="eo-gallery-empty">مكتبتك فاضية — ارفع أول صورة</div>
+            <div className="eo-gallery-empty">مكتبتك فاضية - ارفع أول صورة</div>
           ) : (
             <div className="eo-gallery-grid">
               {galleryImages.map((img) => (

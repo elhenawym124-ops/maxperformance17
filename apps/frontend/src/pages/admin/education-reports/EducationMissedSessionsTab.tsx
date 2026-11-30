@@ -70,7 +70,7 @@ export const EducationMissedSessionsTab: React.FC<EducationMissedSessionsTabProp
         <div className="rounded-xl border border-border/70 bg-card p-3">
           <p className="text-[11px] text-muted-foreground">{isEn ? "Top offender" : "أعلى تكرار"}</p>
           <p className="text-sm font-bold truncate">
-            {byTeacher[0] ? `${byTeacher[0].name} (${byTeacher[0].count})` : "—"}
+            {byTeacher[0] ? `${byTeacher[0].name} (${byTeacher[0].count})` : "…"}
           </p>
         </div>
       </div>
@@ -84,7 +84,7 @@ export const EducationMissedSessionsTab: React.FC<EducationMissedSessionsTabProp
           <p className="text-xs text-muted-foreground">
             {isEn
               ? "Every scheduled session in this period was executed or cancelled."
-              : "كل الحصص المجدولة في هذه الفترة نُفّذت أو أُلغيت — لا شيء يحتاج متابعة."}
+              : "كل الحصص المجدولة في هذه الفترة نُفّذت أو أُلغيت - لا شيء يحتاج متابعة."}
           </p>
         </div>
       ) : (
@@ -155,9 +155,9 @@ export const EducationMissedSessionsTab: React.FC<EducationMissedSessionsTabProp
                           {new Date(s.scheduledAt).toLocaleTimeString(isEn ? "en-GB" : "ar-EG", { hour: "2-digit", minute: "2-digit" })}
                         </span>
                       </td>
-                      <td className="py-2 truncate max-w-[140px]">{s.studentName || "—"}</td>
-                      <td className="py-2 truncate max-w-[120px]">{s.teacherName || "—"}</td>
-                      <td className="py-2 truncate max-w-[110px]">{s.subjectName || "—"}</td>
+                      <td className="py-2 truncate max-w-[140px]">{s.studentName || "…"}</td>
+                      <td className="py-2 truncate max-w-[120px]">{s.teacherName || "…"}</td>
+                      <td className="py-2 truncate max-w-[110px]">{s.subjectName || "…"}</td>
                       <td className="py-2">
                         <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-warning/10 text-warning border border-warning/20">
                           {statusLabel(s.status, isEn)}

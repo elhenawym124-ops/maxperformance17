@@ -184,7 +184,7 @@ export const UnifiedChatHeader: React.FC<UnifiedChatHeaderProps> = ({
               if (isMasterDisabled) {
                 btnBg = 'color-mix(in srgb, var(--color-destructive, #ef4444) 12%, var(--color-background))';
                 btnColor = 'var(--color-destructive, #ef4444)';
-                btnTitle = t('unifiedInbox.masterAiDisabled', 'الذكاء الاصطناعي معطل من الإعدادات الرئيسية — مطلوب رد يدوي');
+                btnTitle = t('unifiedInbox.masterAiDisabled', 'الذكاء الاصطناعي معطل من الإعدادات الرئيسية - مطلوب رد يدوي');
               } else if (isAiEffectivelyActive) {
                 btnBg = 'color-mix(in srgb, var(--color-primary) 12%, var(--color-background))';
                 btnColor = 'var(--color-primary)';

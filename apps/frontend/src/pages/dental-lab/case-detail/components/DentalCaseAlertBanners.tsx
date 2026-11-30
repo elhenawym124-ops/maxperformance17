@@ -64,7 +64,7 @@ export default function DentalCaseAlertBanners({
                 تنبيه تأخير: هذه الحالة متأخرة بمقدار {daysOverdue} يوم عن موعد التسليم المحدد!
               </h4>
               <p className="text-xs text-destructive dark:text-destructive mt-0.5">
-                تاريخ الاستحقاق كان في: <b className="font-mono tabular-nums">{fmtDate(c.dueDate)}</b> —
+                تاريخ الاستحقاق كان في: <b className="font-mono tabular-nums">{fmtDate(c.dueDate)}</b> -
                 يرجى الإسراع في إنهاء المراحل المتبقية وتجهيز الشغل للتسليم.
               </p>
             </div>
@@ -183,7 +183,7 @@ export default function DentalCaseAlertBanners({
             <span className="p-2 rounded-lg bg-warning text-white font-bold text-sm">بروفة</span>
             <div>
               <h4 className="font-bold text-warning dark:text-warning">
-                الحالة حالياً في مرحلة بروفة (Try-in) لدى العيادة — {c.tryInStage || "بروفة عامة"}
+                الحالة حالياً في مرحلة بروفة (Try-in) لدى العيادة - {c.tryInStage || "بروفة عامة"}
               </h4>
               <p className="text-xs text-warning dark:text-warning mt-0.5">
                 عدد مرات خروج البروفة لهذه الحالة:{" "}

@@ -57,7 +57,7 @@ export const CourierTable: React.FC<CourierTableProps> = ({
     <div className="bg-white dark:bg-muted border border-border dark:border-border rounded-xl overflow-hidden shadow-xs">
       <div className="overflow-x-auto">
         <table className="w-full text-right text-xs sm:text-sm">
-          <thead className="bg-slate-50 dark:bg-muted border-b border-border dark:border-border text-muted-foreground dark:text-muted-foreground">
+          <thead className="bg-muted/30 dark:bg-muted border-b border-border dark:border-border text-muted-foreground dark:text-muted-foreground">
             <tr>
               <th className="py-3 px-4 font-medium">المندوب والتوثيق</th>
               <th className="py-3 px-4 font-medium">وسيلة الانتقال</th>
@@ -77,7 +77,7 @@ export const CourierTable: React.FC<CourierTableProps> = ({
               </tr>
             ) : (
               couriers.map((c) => (
-                <tr key={c.id} className="hover:bg-slate-50/50 dark:hover:bg-muted transition">
+                <tr key={c.id} className="hover:bg-muted/30/50 dark:hover:bg-muted transition">
                   <td className="py-3.5 px-4">
                     <div className="flex items-center gap-2">
                       <div className="font-semibold text-foreground dark:text-muted-foreground">{c.name}</div>
@@ -145,24 +145,24 @@ export const CourierTable: React.FC<CourierTableProps> = ({
                         {c.activeShipmentsCount} طرد
                       </span>
                     ) : (
-                      <span className="text-slate-400">0</span>
+                      <span className="text-muted-foreground">0</span>
                     )}
                   </td>
                   <td className="py-3.5 px-4 tabular-nums font-mono font-medium">
                     {c.pendingSettlementCash > 0 ? (
-                      <span className="text-amber-600 dark:text-warning">
+                      <span className="text-warning dark:text-warning">
                         {formatPrice(c.pendingSettlementCash)}
                       </span>
                     ) : (
-                      <span className="text-slate-400">0</span>
+                      <span className="text-muted-foreground">0</span>
                     )}
                   </td>
                   <td className="py-3.5 px-4 tabular-nums font-mono">
                     <span
                       className={`font-semibold ${
                         c.successRate >= 80
-                          ? 'text-emerald-600 dark:text-success'
-                          : 'text-amber-600 dark:text-warning'
+                          ? 'text-success dark:text-success'
+                          : 'text-warning dark:text-warning'
                       }`}
                     >
                       {c.successRate}%

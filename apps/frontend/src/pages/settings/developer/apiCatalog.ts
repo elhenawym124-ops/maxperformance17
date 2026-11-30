@@ -3,7 +3,7 @@
  *
  * Only endpoints that are deliberately exposed on /api/v1/public/ext are
  * listed here
- * — internal/admin routes are never part of this catalog. The catalog feeds
+ * - internal/admin routes are never part of this catalog. The catalog feeds
  * three outputs: the in-app reference, the cURL samples, and the downloadable
  * Postman / OpenAPI documents.
  */
@@ -57,8 +57,8 @@ export const DEV_API_GROUPS: DevApiGroup[] = [
         scope: "",
         summary_ar: "بيانات المفتاح الحالي",
         summary_en: "Current key info",
-        description_ar: "يعيد اسم المفتاح وصلاحياته وهوية الشركة — للتحقق من صحة الإعداد.",
-        description_en: "Returns the key name, scopes and company identity — a quick setup check.",
+        description_ar: "يعيد اسم المفتاح وصلاحياته وهوية الشركة - للتحقق من صحة الإعداد.",
+        description_en: "Returns the key name, scopes and company identity - a quick setup check.",
         params: [],
         responseExample: {
           success: true,
@@ -382,7 +382,7 @@ export const DEV_API_GROUPS: DevApiGroup[] = [
               {
                 id: "executive-assistant-agent",
                 slug: "executive-assistant-agent",
-                name: "سليم — المساعد التنفيذي",
+                name: "سليم - المساعد التنفيذي",
                 role: "EXECUTIVE_ASSISTANT",
                 title: "المساعد التنفيذي للمنصة وإدارة العمليات",
                 description: "المتابعة التنفيذية الشاملة، مؤشرات الأداء، الأوردرات والمخزون، وتفويض المهام.",
@@ -438,7 +438,7 @@ export const DEV_API_GROUPS: DevApiGroup[] = [
             reply: "إليك ملخص اليوم: إجمالي الطلبات 42 طلب، منها 35 تم تأكيدها و 7 قيد المراجعة. المخزون بحالة جيدة باستثناء منتجين أقل من حد الأمان.",
             agent: {
               id: "executive-assistant-agent",
-              name: "سليم — المساعد التنفيذي",
+              name: "سليم - المساعد التنفيذي",
             },
             sessionId: "ext_sess_1001",
             toolCalls: [],

@@ -116,7 +116,7 @@ export const UploadReportModal: React.FC<UploadReportModalProps> = ({
       >
         <div className="flex items-center justify-between border-b border-border/70 px-5 py-4 bg-muted/50">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+            <div className="w-8 h-8 rounded-lg bg-emerald-50 text-success flex items-center justify-center">
               <Upload className="w-4 h-4" />
             </div>
             <div>
@@ -136,7 +136,7 @@ export const UploadReportModal: React.FC<UploadReportModalProps> = ({
         <form onSubmit={handleSubmit} className="p-5 space-y-4 max-h-[80vh] overflow-y-auto">
           <div>
             <label className="block text-xs font-medium text-foreground mb-1.5">
-              نوع التقرير <span className="text-rose-500">*</span>
+              نوع التقرير <span className="text-destructive">*</span>
             </label>
             <select
               value={typeId || currentType?.id}
@@ -154,7 +154,7 @@ export const UploadReportModal: React.FC<UploadReportModalProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-medium text-foreground mb-1.5">
-                عنوان التقرير <span className="text-rose-500">*</span>
+                عنوان التقرير <span className="text-destructive">*</span>
               </label>
               <input
                 type="text"
@@ -195,7 +195,7 @@ export const UploadReportModal: React.FC<UploadReportModalProps> = ({
           <div>
             <div className="flex items-center justify-between mb-1.5">
               <label className="text-xs font-medium text-foreground">
-                محتوى الـ HTML <span className="text-rose-500">*</span>
+                محتوى الـ HTML <span className="text-destructive">*</span>
               </label>
               <div className="flex items-center gap-1 bg-muted p-0.5 rounded-lg text-[11px]">
                 <button
@@ -235,7 +235,7 @@ export const UploadReportModal: React.FC<UploadReportModalProps> = ({
                   <FileCode className="w-5 h-5" />
                 </div>
                 {fileName ? (
-                  <div className="flex items-center justify-center gap-2 text-emerald-600 font-medium text-sm">
+                  <div className="flex items-center justify-center gap-2 text-success font-medium text-sm">
                     <Check className="w-4 h-4" />
                     <span>{fileName}</span>
                     <span className="text-xs text-muted-foreground/80 tabular-nums">({sizeKb} KB)</span>

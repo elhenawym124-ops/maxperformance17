@@ -90,12 +90,12 @@ export const InboxConversationList: React.FC<InboxConversationListProps> = ({
               </span>
 
               {conversation.assignedUser ? (
-                <span className="inline-flex items-center gap-1 rounded-md border border-emerald-500/20 bg-emerald-500/10 px-1.5 py-0.5 text-[10px] text-emerald-600 dark:text-emerald-400">
+                <span className="inline-flex items-center gap-1 rounded-md border border-emerald-500/20 bg-emerald-500/10 px-1.5 py-0.5 text-[10px] text-success dark:text-emerald-400">
                   <User className="size-2.5" />
                   <span>{`${conversation.assignedUser.firstName} ${conversation.assignedUser.lastName}`.trim()}</span>
                 </span>
               ) : (
-                <span className="inline-flex items-center gap-1 rounded-md border border-amber-500/20 bg-amber-500/10 px-1.5 py-0.5 text-[10px] text-amber-600 dark:text-amber-400">
+                <span className="inline-flex items-center gap-1 rounded-md border border-amber-500/20 bg-amber-500/10 px-1.5 py-0.5 text-[10px] text-warning dark:text-amber-400">
                   <ShieldAlert className="size-2.5" />
                   <span>{unassignedLabel}</span>
                 </span>
@@ -110,12 +110,12 @@ export const InboxConversationList: React.FC<InboxConversationListProps> = ({
 
               {conversation.window && (!conversation.sessionProvider || conversation.sessionProvider === 'META_CLOUD') ? (
                 conversation.window.isOpen ? (
-                  <span className="inline-flex items-center gap-1 rounded-md border border-emerald-500/20 bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-mono tabular-nums text-emerald-600 dark:text-emerald-400">
+                  <span className="inline-flex items-center gap-1 rounded-md border border-emerald-500/20 bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-mono tabular-nums text-success dark:text-emerald-400">
                     <Clock className="size-2.5" />
                     <span>{conversation.window.remainingLabel}</span>
                   </span>
                 ) : (
-                  <span className="inline-flex items-center gap-1 rounded-md border border-rose-500/20 bg-rose-500/10 px-1.5 py-0.5 text-[10px] font-mono tabular-nums text-rose-600 dark:text-rose-400">
+                  <span className="inline-flex items-center gap-1 rounded-md border border-rose-500/20 bg-rose-500/10 px-1.5 py-0.5 text-[10px] font-mono tabular-nums text-destructive dark:text-rose-400">
                     <XCircle className="size-2.5" />
                     <span>{conversation.window.remainingLabel}</span>
                   </span>

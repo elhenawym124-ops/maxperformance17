@@ -71,7 +71,7 @@ export const CompanyOwnershipTab: React.FC<CompanyOwnershipTabProps> = ({
                 : u.name || u.email || u.id;
             return (
               <option key={u.id} value={u.id}>
-                {displayName} ({u.email || "—"}) - {u.role || "MEMBER"}
+                {displayName} ({u.email || "…"}) - {u.role || "MEMBER"}
               </option>
             );
           })}

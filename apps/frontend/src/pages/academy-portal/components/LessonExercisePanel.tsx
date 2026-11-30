@@ -19,22 +19,22 @@ interface Props {
 const VERDICT_STYLES: Record<string, { box: string; icon: React.ReactNode; label: string }> = {
   ACCEPTED: {
     box: "bg-emerald-50 border-emerald-200 text-emerald-800",
-    icon: <CheckCircle2 className="w-5 h-5 text-emerald-600" />,
+    icon: <CheckCircle2 className="w-5 h-5 text-success" />,
     label: "تميز! تطبيقك للتمرين مقبول وتم احتساب الدرس كمكتمل",
   },
   REJECTED: {
     box: "bg-rose-50 border-rose-200 text-rose-800",
-    icon: <XCircle className="w-5 h-5 text-rose-600" />,
-    label: "تطبيقك لم يلبِّ متطلبات التمرين — راجع ملاحظات الكوتش وأعد المحاولة",
+    icon: <XCircle className="w-5 h-5 text-destructive" />,
+    label: "تطبيقك لم يلبِّ متطلبات التمرين - راجع ملاحظات الكوتش وأعد المحاولة",
   },
   NEEDS_MORE: {
     box: "bg-amber-50 border-amber-200 text-amber-800",
-    icon: <Info className="w-5 h-5 text-amber-600" />,
-    label: "التطبيق يحتاج تفاصيل إضافية — أكمل النواقص التالية وأعد التسليم",
+    icon: <Info className="w-5 h-5 text-warning" />,
+    label: "التطبيق يحتاج تفاصيل إضافية - أكمل النواقص التالية وأعد التسليم",
   },
   PENDING: {
-    box: "bg-slate-50 border-slate-200 text-slate-700",
-    icon: <Info className="w-5 h-5 text-slate-500" />,
+    box: "bg-muted/30 border-border/70 text-foreground",
+    icon: <Info className="w-5 h-5 text-muted-foreground" />,
     label: "تم استلام تمرينك وقيد المراجعة",
   },
 };
@@ -106,7 +106,7 @@ export const LessonExercisePanel: React.FC<Props> = ({
           <Dumbbell className="w-4 h-4 text-indigo-600" />
           <h3 className="text-xs font-extrabold text-indigo-900">تمرين تطبيقي على هذا الدرس</h3>
         </div>
-        <p className="text-xs text-slate-700 leading-relaxed whitespace-pre-line">
+        <p className="text-xs text-foreground leading-relaxed whitespace-pre-line">
           {exerciseText || "لا يوجد تمرين عملي مخصص لهذا الدرس."}
         </p>
       </div>
@@ -149,21 +149,21 @@ export const LessonExercisePanel: React.FC<Props> = ({
       {!verdict && (
         <div className="space-y-3">
           <label className="block">
-            <span className="text-xs font-bold text-slate-800 block mb-1.5">
-              اكتب تطبيقك للتمرين (مطلوب — سيصححه الكوتش الذكي)
+            <span className="text-xs font-bold text-foreground block mb-1.5">
+              اكتب تطبيقك للتمرين (مطلوب - سيصححه الكوتش الذكي)
             </span>
             <textarea
               value={submissionText}
               onChange={(e) => setSubmissionText(e.target.value)}
               rows={6}
               placeholder="اكتب هنا إجابتك أو خطوات تطبيقك العملي لهذا الدرس..."
-              className="w-full p-3.5 rounded-2xl border border-slate-200 bg-white text-xs text-slate-800 leading-relaxed placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-200 focus:border-indigo-300 transition-all resize-y"
+              className="w-full p-3.5 rounded-2xl border border-border/70 bg-white text-xs text-foreground leading-relaxed placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-indigo-200 focus:border-indigo-300 transition-all resize-y"
             />
           </label>
 
           <label className="block">
-            <span className="text-xs font-bold text-slate-800 block mb-1.5">
-              رابط إثبات إضافي (اختياري — صورة أو مستند)
+            <span className="text-xs font-bold text-foreground block mb-1.5">
+              رابط إثبات إضافي (اختياري - صورة أو مستند)
             </span>
             <input
               type="url"
@@ -171,19 +171,19 @@ export const LessonExercisePanel: React.FC<Props> = ({
               onChange={(e) => setSubmissionUrl(e.target.value)}
               placeholder="https://..."
               dir="ltr"
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-200 focus:border-indigo-300 transition-all"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-border/70 bg-white text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-indigo-200 focus:border-indigo-300 transition-all"
             />
           </label>
 
           {error && (
-            <p className="text-xs font-bold text-rose-700 bg-rose-50 border border-rose-200 rounded-xl p-3">
+            <p className="text-xs font-bold text-destructive bg-rose-50 border border-rose-200 rounded-xl p-3">
               {error}
             </p>
           )}
 
           {!isAuthenticated && (
-            <p className="text-xs font-bold text-amber-700 bg-amber-50 border border-amber-200 rounded-xl p-3">
-              تسليم التمرين متاح للمشتركين المسجلين — سجّل دخولك أولاً.
+            <p className="text-xs font-bold text-warning bg-amber-50 border border-amber-200 rounded-xl p-3">
+              تسليم التمرين متاح للمشتركين المسجلين - سجّل دخولك أولاً.
             </p>
           )}
 

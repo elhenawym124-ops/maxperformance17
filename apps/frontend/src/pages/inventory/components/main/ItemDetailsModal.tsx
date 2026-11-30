@@ -48,7 +48,7 @@ export const ItemDetailsModal: React.FC<ItemDetailsModalProps> = ({
               <p className="text-foreground">
                 <strong className="text-foreground">SKU:</strong>{" "}
                 <span dir="ltr" className="font-mono tabular-nums">
-                  {item.sku || "—"}
+                  {item.sku || "…"}
                 </span>
               </p>
               <p className="text-foreground">

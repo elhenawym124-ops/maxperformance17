@@ -567,7 +567,7 @@ export const FactoryMediaReviewPage: React.FC = () => {
           >
             <div className="p-3 bg-muted/60 border-b border-border flex items-center justify-between text-xs">
               <span className="font-semibold text-foreground">
-                معاينة المرفق: {previewMedia.order?.orderNumber} — {previewMedia.stage?.name}
+                معاينة المرفق: {previewMedia.order?.orderNumber} - {previewMedia.stage?.name}
               </span>
               <button
                 onClick={() => setPreviewMedia(null)}

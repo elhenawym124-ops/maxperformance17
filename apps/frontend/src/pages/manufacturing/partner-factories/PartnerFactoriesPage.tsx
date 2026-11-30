@@ -410,7 +410,7 @@ export const PartnerFactoriesPage: React.FC = () => {
                               {factory.specialty}
                             </span>
                           ) : (
-                            <span className="text-xs text-muted-foreground">—</span>
+                            <span className="text-xs text-muted-foreground">-</span>
                           )}
                         </td>
 
@@ -428,7 +428,7 @@ export const PartnerFactoriesPage: React.FC = () => {
                               </div>
                             )}
                             {!factory.contactPerson && !factory.phone && (
-                              <span className="text-muted-foreground">—</span>
+                              <span className="text-muted-foreground">-</span>
                             )}
                           </div>
                         </td>

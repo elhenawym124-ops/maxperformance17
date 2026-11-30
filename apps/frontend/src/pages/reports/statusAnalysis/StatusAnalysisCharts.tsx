@@ -65,7 +65,7 @@ export const StatusAnalysisCharts: React.FC<Props> = ({ chartData }) => {
                     type="monotone"
                     dataKey="orders"
                     name="عدد الطلبات"
-                    stroke="#6366f1"
+                    stroke="var(--color-primary)"
                     strokeWidth={2}
                     fill="rgba(99, 102, 241, 0.15)"
                   />
@@ -74,7 +74,7 @@ export const StatusAnalysisCharts: React.FC<Props> = ({ chartData }) => {
                     type="monotone"
                     dataKey="revenue"
                     name="القيمة (ج.م)"
-                    stroke="#10b981"
+                    stroke="var(--color-success)"
                     strokeWidth={2}
                     fill="rgba(16, 185, 129, 0.15)"
                   />

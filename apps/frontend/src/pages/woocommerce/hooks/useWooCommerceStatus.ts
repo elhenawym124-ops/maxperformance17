@@ -23,13 +23,13 @@ export const useWooCommerceStatus = (
   const [localStatuses, setLocalStatuses] = useState<
     { value: string; label: string; color?: string }[]
   >([
-    { value: "PENDING", label: "معلق (Pending)", color: "#F59E0B" },
-    { value: "CONFIRMED", label: "مؤكد (Confirmed)", color: "#3B82F6" },
-    { value: "PROCESSING", label: "قيد التجهيز (Processing)", color: "#8B5CF6" },
-    { value: "SHIPPED", label: "تم الشحن (Shipped)", color: "#06B6D4" },
-    { value: "DELIVERED", label: "تم التوصيل (Delivered)", color: "#10B981" },
-    { value: "CANCELLED", label: "ملغي (Cancelled)", color: "#EF4444" },
-    { value: "REFUNDED", label: "مسترجع (Refunded)", color: "#6B7280" },
+    { value: "PENDING", label: "معلق (Pending)", color: "var(--color-warning)" },
+    { value: "CONFIRMED", label: "مؤكد (Confirmed)", color: "var(--color-info)" },
+    { value: "PROCESSING", label: "قيد التجهيز (Processing)", color: "var(--color-primary)" },
+    { value: "SHIPPED", label: "تم الشحن (Shipped)", color: "var(--color-info)" },
+    { value: "DELIVERED", label: "تم التوصيل (Delivered)", color: "var(--color-success)" },
+    { value: "CANCELLED", label: "ملغي (Cancelled)", color: "var(--color-destructive)" },
+    { value: "REFUNDED", label: "مسترجع (Refunded)", color: "var(--color-muted-foreground)" },
   ]);
 
   const [localStatusesByType, setLocalStatusesByType] = useState<

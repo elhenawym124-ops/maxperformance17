@@ -68,9 +68,9 @@ export const CompanyDeleteModal: React.FC<CompanyDeleteModalProps> = ({
         variant="destructive"
         className="rounded-lg border-rose-200/60 bg-rose-50/50 p-5 shadow-sm"
       >
-        <AlertTriangle className="size-5 text-rose-600" />
-        <AlertTitle className="text-base font-black text-rose-700">تحذير نهائي</AlertTitle>
-        <AlertDescription className="text-sm font-bold text-rose-600/80 leading-relaxed">
+        <AlertTriangle className="size-5 text-destructive" />
+        <AlertTitle className="text-base font-black text-destructive">تحذير نهائي</AlertTitle>
+        <AlertDescription className="text-sm font-bold text-destructive/80 leading-relaxed">
           سيتم حذف الشركة وجميع البيانات المرتبطة (الأعضاء، العملاء، الرسائل، الصفحات) بشكل
           نهائي. هذا الإجراء مدمر ولا يمكن التراجع عنه أبداً.
         </AlertDescription>

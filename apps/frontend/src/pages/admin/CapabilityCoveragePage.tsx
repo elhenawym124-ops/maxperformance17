@@ -175,7 +175,7 @@ export default function CapabilityCoveragePage() {
               ))}
               {domains.length === 0 && (
                 <div className="col-span-full text-xs text-muted-foreground p-4 bg-card rounded-xl border border-border/80">
-                  لا توجد قطاعات مسجلة حالياً — يتم المزامنة التلقائية مع محرك الذكاء الاصطناعي.
+                  لا توجد قطاعات مسجلة حالياً - يتم المزامنة التلقائية مع محرك الذكاء الاصطناعي.
                 </div>
               )}
             </div>

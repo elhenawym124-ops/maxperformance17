@@ -99,7 +99,7 @@ export function DentalInvoicesTable({
                       {fmtDate(inv.createdAt)}
                     </td>
                     <td className="py-3 px-3.5 font-semibold text-foreground whitespace-nowrap">
-                      {inv.doctorName || "—"}
+                      {inv.doctorName || "…"}
                     </td>
                     <td className="py-3 px-3.5">
                       {(() => {
@@ -140,7 +140,7 @@ export function DentalInvoicesTable({
                         return (
                           <div className="flex flex-col">
                             <span className="font-medium text-foreground dark:text-muted-foreground">
-                              {inv.patientName || inv.case?.patientName || "—"}
+                              {inv.patientName || inv.case?.patientName || "…"}
                             </span>
                             {inv.case?.caseNumber && (
                               <span className="text-[11px] text-muted-foreground font-mono">
@@ -166,7 +166,7 @@ export function DentalInvoicesTable({
                           {fmtDate(inv.dueDate)}
                         </span>
                       ) : (
-                        "—"
+                        "…"
                       )}
                     </td>
                     <td className="py-3 px-3 whitespace-nowrap">{invoiceBadge(inv.status)}</td>

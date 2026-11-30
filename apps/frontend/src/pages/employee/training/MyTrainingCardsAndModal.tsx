@@ -99,7 +99,7 @@ export const MyTrainingCardsAndModal: React.FC<
                     ? t("employee.training.noSearchResults")
                     : t("employee.training.noTrainings")}
                 </h3>
-                <p className="text-gray-500 max-w-sm mx-auto">
+                <p className="text-muted-foreground max-w-sm mx-auto">
                   {searchTerm || statusFilter !== "ALL"
                     ? t("employee.training.searchHint")
                     : t("employee.training.noTrainingsHint")}
@@ -130,7 +130,7 @@ export const MyTrainingCardsAndModal: React.FC<
           {filteredTrainings.map((training) => {
             const status = trainingStatusConfig[training.status] ?? {
               labelKey: training.status,
-              color: "bg-gray-100 text-foreground",
+              color: "bg-muted text-foreground",
               icon: null,
             };
 

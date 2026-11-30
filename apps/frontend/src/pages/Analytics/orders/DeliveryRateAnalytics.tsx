@@ -119,7 +119,7 @@ const DeliveryRateAnalytics: React.FC = () => {
                 <XAxis dataKey="date" stroke="currentColor" className="text-muted-foreground" fontSize={11} />
                 <YAxis stroke="currentColor" className="text-muted-foreground" fontSize={11} domain={[0, 100]} />
                 <Tooltip contentStyle={{ backgroundColor: "hsl(var(--card))", borderColor: "hsl(var(--border))", borderRadius: "8px", color: "hsl(var(--foreground))", fontSize: "12px" }} />
-                <Line type="monotone" dataKey="rate" stroke="#10B981" strokeWidth={2.5} dot={{ r: 3 }} name="نسبة التسليم %" />
+                <Line type="monotone" dataKey="rate" stroke="var(--color-success)" strokeWidth={2.5} dot={{ r: 3 }} name="نسبة التسليم %" />
               </LineChart>
             </ResponsiveContainer>
           </div>
@@ -140,7 +140,7 @@ const DeliveryRateAnalytics: React.FC = () => {
                 <XAxis type="number" stroke="currentColor" className="text-muted-foreground" fontSize={11} domain={[0, 100]} />
                 <YAxis dataKey="region" type="category" stroke="currentColor" className="text-muted-foreground" fontSize={11} width={90} />
                 <Tooltip contentStyle={{ backgroundColor: "hsl(var(--card))", borderColor: "hsl(var(--border))", borderRadius: "8px", color: "hsl(var(--foreground))", fontSize: "12px" }} />
-                <Bar dataKey="deliveryRate" fill="#10B981" name="نسبة التسليم %" radius={[0, 4, 4, 0]} />
+                <Bar dataKey="deliveryRate" fill="var(--color-success)" name="نسبة التسليم %" radius={[0, 4, 4, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>

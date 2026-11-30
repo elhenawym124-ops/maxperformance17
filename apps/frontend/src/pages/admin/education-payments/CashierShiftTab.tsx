@@ -96,10 +96,10 @@ const CashierShiftTab: React.FC<Props> = ({ reloadKey, onChanged }) => {
       const diff = Number(result?.difference || 0);
       toast.success(
         Math.abs(diff) < 0.01
-          ? isEn ? "Shift closed — balanced" : "تم إغلاق الشيفت — مطابق"
+          ? isEn ? "Shift closed - balanced" : "تم إغلاق الشيفت - مطابق"
           : isEn
-          ? `Shift closed — difference ${money(diff)} EGP`
-          : `تم إغلاق الشيفت — الفرق ${money(diff)} ج.م`
+          ? `Shift closed - difference ${money(diff)} EGP`
+          : `تم إغلاق الشيفت - الفرق ${money(diff)} ج.م`
       );
       setClosingBalance("");
       setNotes("");
@@ -292,7 +292,7 @@ const CashierShiftTab: React.FC<Props> = ({ reloadKey, onChanged }) => {
                     {isEn ? "Expected" : "متوقع"}: {money(row.expectedCash)}
                   </span>
                   <span className="text-foreground">
-                    {isEn ? "Actual" : "فعلي"}: {row.closingBalance === null || row.closingBalance === undefined ? "—" : money(row.closingBalance)}
+                    {isEn ? "Actual" : "فعلي"}: {row.closingBalance === null || row.closingBalance === undefined ? "…" : money(row.closingBalance)}
                   </span>
                   {row.difference !== null && row.difference !== undefined ? (
                     <span className={Math.abs(row.difference) < 0.01 ? "text-success" : "text-destructive"}>
@@ -328,7 +328,7 @@ const CashierShiftTab: React.FC<Props> = ({ reloadKey, onChanged }) => {
                         <span className="text-foreground">{methodRow.method}</span>
                         <span className="flex items-center gap-4">
                           <span className="text-muted-foreground">{money(methodRow.expected)}</span>
-                          <span>{methodRow.declared === null ? "—" : money(methodRow.declared)}</span>
+                          <span>{methodRow.declared === null ? "…" : money(methodRow.declared)}</span>
                           <span
                             className={
                               methodRow.difference === null
@@ -338,7 +338,7 @@ const CashierShiftTab: React.FC<Props> = ({ reloadKey, onChanged }) => {
                                   : "text-destructive"
                             }
                           >
-                            {methodRow.difference === null ? "—" : money(methodRow.difference)}
+                            {methodRow.difference === null ? "…" : money(methodRow.difference)}
                           </span>
                         </span>
                       </div>

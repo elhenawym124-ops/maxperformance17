@@ -59,7 +59,7 @@ const DentalPortalCatalogPage: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="py-16 text-center text-gray-500">
+      <div className="py-16 text-center text-muted-foreground">
         <div className="mx-auto h-8 w-8 animate-spin rounded-full border-b-2 border-indigo-600" />
         <p className="mt-3 text-sm">{t("dentalPortal.catalog.loading")}</p>
       </div>
@@ -67,12 +67,12 @@ const DentalPortalCatalogPage: React.FC = () => {
   }
 
   if (error) {
-    return <div className="py-16 text-center text-red-600">{error}</div>;
+    return <div className="py-16 text-center text-destructive">{error}</div>;
   }
 
   if (workTypes.length === 0) {
     return (
-      <div className="py-16 text-center text-gray-500">
+      <div className="py-16 text-center text-muted-foreground">
         <PackageSearch size={48} className="mx-auto mb-3 text-gray-300" />
         <p>{t("dentalPortal.catalog.empty")}</p>
       </div>
@@ -91,10 +91,10 @@ const DentalPortalCatalogPage: React.FC = () => {
       ) : null}
 
       <div className="mb-6">
-        <h1 className="text-2xl font-bold text-gray-900">
+        <h1 className="text-2xl font-bold text-foreground">
           {t("dentalPortal.catalog.title")}
         </h1>
-        <p className="mt-1 text-gray-500">
+        <p className="mt-1 text-muted-foreground">
           {t("dentalPortal.catalog.subtitle")}
         </p>
       </div>
@@ -106,7 +106,7 @@ const DentalPortalCatalogPage: React.FC = () => {
             className="flex flex-col rounded-xl border bg-white p-5 shadow-sm"
           >
             <div className="mb-3 flex items-start justify-between gap-2">
-              <h3 className="font-bold text-gray-900">{workType.name}</h3>
+              <h3 className="font-bold text-foreground">{workType.name}</h3>
               {workType.category ? (
                 <span className="rounded-full bg-teal-100 px-2.5 py-0.5 text-xs font-medium text-teal-800">
                   {workType.category}
@@ -114,18 +114,18 @@ const DentalPortalCatalogPage: React.FC = () => {
               ) : null}
             </div>
 
-            <div className="mb-4 space-y-1.5 text-sm text-gray-600">
+            <div className="mb-4 space-y-1.5 text-sm text-muted-foreground">
               <div className="flex items-center gap-2">
-                <ShoppingBag size={16} className="text-gray-400" />
-                <span className="font-semibold text-gray-900">
+                <ShoppingBag size={16} className="text-muted-foreground" />
+                <span className="font-semibold text-foreground">
                   {formatCurrency(workType.price)}
                 </span>
               </div>
               <div className="flex items-center gap-2">
-                <Clock size={16} className="text-gray-400" />
+                <Clock size={16} className="text-muted-foreground" />
                 <span>
                   {workType.leadTimeDays}{" "}
-                  {t("dentalPortal.catalog.days")} —{" "}
+                  {t("dentalPortal.catalog.days")} -{" "}
                   {t("dentalPortal.catalog.leadTime")}
                 </span>
               </div>
@@ -147,7 +147,7 @@ const DentalPortalCatalogPage: React.FC = () => {
               <button
                 onClick={() => handleAddToCart(workType)}
                 title={t("dentalPortal.catalog.addToCart")}
-                className="flex items-center justify-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-semibold text-gray-700 transition-colors hover:bg-gray-50"
+                className="flex items-center justify-center gap-1.5 rounded-lg border border-border bg-white px-3 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-muted/30"
               >
                 <ShoppingCart size={16} />
                 <span className="hidden sm:inline">

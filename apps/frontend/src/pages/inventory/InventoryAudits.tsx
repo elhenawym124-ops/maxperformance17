@@ -219,7 +219,7 @@ const InventoryAudits: React.FC = () => {
                             {approvingId === a.id ? "جاري..." : "اعتماد"}
                           </Button>
                         ) : (
-                          <span className="text-[11px] text-muted-foreground italic truncate max-w-[120px] inline-block" title={a.notes}>{a.notes || "—"}</span>
+                          <span className="text-[11px] text-muted-foreground italic truncate max-w-[120px] inline-block" title={a.notes}>{a.notes || "…"}</span>
                         )}
                       </td>
                     </tr>

@@ -73,8 +73,8 @@ export const ConnectionStatus: React.FC<ConnectionStatusProps> = ({
                 <div
                   className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 border ${
                     site.hasCredentials
-                      ? "bg-emerald-500/10 border-emerald-500/20 text-emerald-600 dark:text-emerald-400"
-                      : "bg-amber-500/10 border-amber-500/20 text-amber-600 dark:text-amber-400"
+                      ? "bg-emerald-500/10 border-emerald-500/20 text-success dark:text-emerald-400"
+                      : "bg-amber-500/10 border-amber-500/20 text-warning dark:text-amber-400"
                   }`}
                 >
                   <Globe className="h-5 w-5" />
@@ -85,9 +85,9 @@ export const ConnectionStatus: React.FC<ConnectionStatusProps> = ({
                       {site.storeUrl}
                     </p>
                     {site.hasCredentials ? (
-                      <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0" />
+                      <CheckCircle2 className="h-4 w-4 text-success shrink-0" />
                     ) : (
-                      <AlertTriangle className="h-4 w-4 text-amber-500 shrink-0" />
+                      <AlertTriangle className="h-4 w-4 text-warning shrink-0" />
                     )}
                   </div>
                   <p className="text-xs text-muted-foreground font-medium mt-0.5">
@@ -114,7 +114,7 @@ export const ConnectionStatus: React.FC<ConnectionStatusProps> = ({
             <div className="mt-4 pt-3 border-t border-border/50 flex items-center justify-between gap-2">
               <div className="flex items-center gap-1.5 flex-wrap">
                 {site.syncEnabled && (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold bg-emerald-500/10 text-success dark:text-emerald-400 border border-emerald-500/20">
                     <Zap className="h-3 w-3" />
                     <span>مزامنة مفعلة</span>
                   </span>

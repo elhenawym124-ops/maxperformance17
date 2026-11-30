@@ -86,14 +86,14 @@ export const RadiologyReportCriticalSection: React.FC<RadiologyReportCriticalSec
               <p>
                 {t("radiology.critical.flaggedBy")}:{" "}
                 <b className="text-foreground">{report.criticalFlaggedBy}</b>
-                {report.criticalFlaggedAt ? ` — ${fmtDateTime(report.criticalFlaggedAt)}` : ""}
+                {report.criticalFlaggedAt ? ` - ${fmtDateTime(report.criticalFlaggedAt)}` : ""}
               </p>
             ) : null}
             {report?.criticalAcknowledgedBy ? (
               <p>
                 {t("radiology.critical.acknowledgedBy")}:{" "}
                 <b className="text-foreground">{report.criticalAcknowledgedBy}</b>
-                {report.criticalAcknowledgedAt ? ` — ${fmtDateTime(report.criticalAcknowledgedAt)}` : ""}
+                {report.criticalAcknowledgedAt ? ` - ${fmtDateTime(report.criticalAcknowledgedAt)}` : ""}
               </p>
             ) : (
               <p>{t("radiology.critical.notAcknowledged")}</p>

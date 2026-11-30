@@ -15,11 +15,11 @@ const STATUS_LABELS: Record<string, string> = {
 };
 
 const STATUS_BADGE_CLASSES: Record<string, string> = {
-  SCHEDULED: "bg-amber-500/10 text-amber-500 border-amber-500/20",
+  SCHEDULED: "bg-amber-500/10 text-warning border-amber-500/20",
   UPLOADING: "bg-sky-500/10 text-sky-500 border-sky-500/20",
-  PROCESSING: "bg-blue-500/10 text-blue-500 border-blue-500/20",
-  PUBLISHED: "bg-emerald-500/10 text-emerald-500 border-emerald-500/20",
-  FAILED: "bg-red-500/10 text-red-500 border-red-500/20",
+  PROCESSING: "bg-blue-500/10 text-info border-blue-500/20",
+  PUBLISHED: "bg-emerald-500/10 text-success border-emerald-500/20",
+  FAILED: "bg-red-500/10 text-destructive border-red-500/20",
   CANCELLED: "bg-muted text-muted-foreground border-border/50",
 };
 
@@ -106,9 +106,9 @@ export const YoutubePublishTable: React.FC<YoutubePublishTableProps> = ({
                           STATUS_BADGE_CLASSES[video.status] || STATUS_BADGE_CLASSES.SCHEDULED
                         }`}
                       >
-                        {video.status === "PUBLISHED" && <CheckCircle className="w-3 h-3 text-emerald-500" />}
-                        {video.status === "SCHEDULED" && <Clock className="w-3 h-3 text-amber-500" />}
-                        {video.status === "FAILED" && <AlertCircle className="w-3 h-3 text-red-500" />}
+                        {video.status === "PUBLISHED" && <CheckCircle className="w-3 h-3 text-success" />}
+                        {video.status === "SCHEDULED" && <Clock className="w-3 h-3 text-warning" />}
+                        {video.status === "FAILED" && <AlertCircle className="w-3 h-3 text-destructive" />}
                         {STATUS_LABELS[video.status] || video.status}
                       </span>
                     </td>
@@ -132,12 +132,12 @@ export const YoutubePublishTable: React.FC<YoutubePublishTableProps> = ({
                           )}
                         </div>
                       ) : (
-                        <span className="text-muted-foreground">—</span>
+                        <span className="text-muted-foreground">-</span>
                       )}
                     </td>
                     <td className="px-4 py-2.5">
                       {video.errorMessage ? (
-                        <span className="text-red-500 text-[11px] max-w-[200px] truncate block" title={video.errorMessage}>
+                        <span className="text-destructive text-[11px] max-w-[200px] truncate block" title={video.errorMessage}>
                           {video.errorMessage}
                         </span>
                       ) : video.attempts > 0 ? (
@@ -145,7 +145,7 @@ export const YoutubePublishTable: React.FC<YoutubePublishTableProps> = ({
                           محاولة {video.attempts}
                         </span>
                       ) : (
-                        <span className="text-muted-foreground">—</span>
+                        <span className="text-muted-foreground">-</span>
                       )}
                     </td>
                     <td className="px-4 py-2.5 whitespace-nowrap">
@@ -166,7 +166,7 @@ export const YoutubePublishTable: React.FC<YoutubePublishTableProps> = ({
                             onClick={() => onRetry(video.id)}
                             disabled={isWorking}
                             title="إعادة المحاولة"
-                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium bg-amber-500/10 text-amber-600 hover:bg-amber-500/20 border border-amber-500/30 transition-colors disabled:opacity-50"
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium bg-amber-500/10 text-warning hover:bg-amber-500/20 border border-amber-500/30 transition-colors disabled:opacity-50"
                           >
                             <RotateCcw className="w-3 h-3" />
                             إعادة محاولة
@@ -179,7 +179,7 @@ export const YoutubePublishTable: React.FC<YoutubePublishTableProps> = ({
                             onClick={() => onCancel(video.id)}
                             disabled={isWorking}
                             title="إلغاء الجدولة"
-                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium bg-red-500/10 text-red-600 hover:bg-red-500/20 border border-red-500/30 transition-colors disabled:opacity-50"
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium bg-red-500/10 text-destructive hover:bg-red-500/20 border border-red-500/30 transition-colors disabled:opacity-50"
                           >
                             <XCircle className="w-3 h-3" />
                             إلغاء

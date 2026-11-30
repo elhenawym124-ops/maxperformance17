@@ -340,8 +340,8 @@ const Categories: React.FC = () => {
             <p className="text-xs font-medium">{t("common.loading")}</p>
           </div>
         ) : error ? (
-          <div className="flex flex-col items-center justify-center py-16 text-rose-500 space-y-2">
-            <AlertTriangle className="h-8 w-8 text-rose-500" />
+          <div className="flex flex-col items-center justify-center py-16 text-destructive space-y-2">
+            <AlertTriangle className="h-8 w-8 text-destructive" />
             <p className="text-sm font-semibold">{error}</p>
             <button
               onClick={fetchCategories}
@@ -466,7 +466,7 @@ const Categories: React.FC = () => {
                       <span
                         className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium border ${
                           cat.isActive
-                            ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/25"
+                            ? "bg-emerald-500/10 text-success dark:text-emerald-400 border-emerald-500/25"
                             : "bg-zinc-100 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400 border-zinc-200 dark:border-zinc-700"
                         }`}
                       >
@@ -505,7 +505,7 @@ const Categories: React.FC = () => {
                           }
                           className={`p-1.5 rounded-md transition-all active:scale-[0.94] ${
                             cat.isActive
-                              ? "text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/30"
+                              ? "text-success hover:bg-emerald-50 dark:hover:bg-emerald-950/30"
                               : "text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800"
                           }`}
                         >
@@ -544,7 +544,7 @@ const Categories: React.FC = () => {
                           onClick={() => handleDelete(cat)}
                           title={t("common.delete") as string}
                           aria-label={t("common.delete") as string}
-                          className="p-1.5 rounded-md text-zinc-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 active:scale-[0.94] transition-all"
+                          className="p-1.5 rounded-md text-zinc-400 hover:text-destructive hover:bg-rose-50 dark:hover:bg-rose-950/40 active:scale-[0.94] transition-all"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>

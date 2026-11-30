@@ -301,7 +301,7 @@ export function TruncatedNotice({ truncated }: { truncated?: boolean }) {
     <div className="flex items-start gap-2 rounded-xl border border-warning/70 dark:border-warning/50 bg-warning/70 dark:bg-warning/20 px-4 py-3 text-xs text-warning dark:text-warning">
       <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
       <span>
-        الفترة كبيرة جداً والنتيجة مبنية على أول 50,000 طلب فقط — صغّر فترة التاريخ للحصول على نتائج كاملة.
+        الفترة كبيرة جداً والنتيجة مبنية على أول 50,000 طلب فقط - صغّر فترة التاريخ للحصول على نتائج كاملة.
       </span>
     </div>
   );

@@ -52,7 +52,7 @@ export const DentalInvoicesDoctorSelector: React.FC<DentalInvoicesDoctorSelector
           {doctors.map((d) => (
             <option key={d.id} value={d.id}>
               {d.name} {d.clinicName ? `(${d.clinicName})` : ""}{" "}
-              {d.outstanding ? `— متبقي: ${fmtMoney(d.outstanding)} ج.م` : ""}
+              {d.outstanding ? `- متبقي: ${fmtMoney(d.outstanding)} ج.م` : ""}
             </option>
           ))}
         </select>

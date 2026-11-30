@@ -96,7 +96,7 @@ export const AppSettingsTelemetryCards: React.FC<AppSettingsTelemetryCardsProps>
         <div className="rounded-xl border border-border bg-white p-6 dark:border-border dark:bg-muted">
           <div className="mb-4 flex items-center gap-2 text-foreground">
             <Package size={18} />
-            <span className="font-semibold">المحاسبة المالية — دفع حسب الاستخدام</span>
+            <span className="font-semibold">المحاسبة المالية - دفع حسب الاستخدام</span>
           </div>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <div className="rounded-xl bg-muted p-4 dark:bg-muted">

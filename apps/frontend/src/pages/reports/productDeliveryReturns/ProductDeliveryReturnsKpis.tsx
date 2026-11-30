@@ -108,7 +108,7 @@ export const ProductDeliveryReturnsKpis: React.FC<Props> = ({ summary, onFilterC
         </div>
         <div className="mt-2.5 pt-2.5 border-t border-border dark:border-border flex items-center justify-between text-xs text-muted-foreground">
           <span>نسبة المرتجع العام: <strong className="font-mono text-foreground dark:text-muted-foreground">{summary.overallReturnRate}%</strong></span>
-          <span className="text-blue-600 dark:text-primary hover:underline">فلترة الحرجة ←</span>
+          <span className="text-info dark:text-primary hover:underline">فلترة الحرجة ←</span>
         </div>
       </div>
     </div>

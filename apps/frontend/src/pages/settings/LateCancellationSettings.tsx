@@ -371,7 +371,7 @@ export const LateCancellationSettings: React.FC = () => {
           {settings.lateCancellationTargetStatuses.length === 0 && (
             <div className="p-2.5 rounded-lg bg-warning/10 border border-warning/20 text-xs text-warning dark:text-warning flex items-center gap-2">
               <AlertCircle className="w-4 h-4 shrink-0" />
-              <span>تحذير: لم تحدد أي حالة مستهدفة — لن يتم اعتراض أي طلب حتى تختار حالة تشغيلية واحدة على الأقل.</span>
+              <span>تحذير: لم تحدد أي حالة مستهدفة - لن يتم اعتراض أي طلب حتى تختار حالة تشغيلية واحدة على الأقل.</span>
             </div>
           )}
         </div>

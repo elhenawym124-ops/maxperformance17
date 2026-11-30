@@ -56,12 +56,12 @@ export const ActivityLogTableView: React.FC<ActivityLogTableViewProps> = ({
                         </a>
                       </div>
                     ) : (
-                      <span className="text-muted-foreground">—</span>
+                      <span className="text-muted-foreground">-</span>
                     )}
                   </td>
 
                   <td className="py-2.5 px-3.5 whitespace-nowrap text-foreground font-medium">
-                    {log.order?.customerName || "—"}
+                    {log.order?.customerName || "…"}
                   </td>
 
                   <td className="py-2.5 px-3.5 whitespace-nowrap font-medium text-foreground">
@@ -126,7 +126,7 @@ export const ActivityLogTableView: React.FC<ActivityLogTableViewProps> = ({
                   </td>
 
                   <td className="py-2.5 px-3.5 max-w-xs truncate font-mono text-[11px] text-muted-foreground">
-                    {log.reason || "—"}
+                    {log.reason || "…"}
                   </td>
                 </tr>
               );

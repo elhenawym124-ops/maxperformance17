@@ -71,4 +71,4 @@ export const ROLES = [
   { key: "signed", labelKey: "radiology.reports.signedBy", field: "signedBy" },
 ] as const;
 
-export const fmtDate = (iso?: string) => (iso ? new Date(iso).toLocaleDateString("ar-EG") : "—");
+export const fmtDate = (iso?: string) => (iso ? new Date(iso).toLocaleDateString("ar-EG") : "…");

@@ -1,13 +1,13 @@
 /**
  * FunnelWizardPage.tsx
  * ====================
- * Phase 3 — Merchant-side wizard for creating a COD Sales Funnel.
+ * Phase 3 - Merchant-side wizard for creating a COD Sales Funnel.
  * Route: /advertising/funnel-wizard
  *
  * 3 steps:
  *   1) Pick a product (from the merchant's catalog)
  *   2) Quick tune (title, accent color, override config)
- *   3) Publish — receive the public URL + preview
+ *   3) Publish - receive the public URL + preview
  *
  * On success the merchant can:
  *   - Copy the public URL
@@ -190,7 +190,7 @@ const FunnelWizardPage: React.FC = () => {
     navigator.clipboard
       .writeText(publishedUrl)
       .then(() => toast.success("تم نسخ الرابط!"))
-      .catch(() => toast.error("ما قدرتش أنسخ — انسخه يدوي"));
+      .catch(() => toast.error("ما قدرتش أنسخ - انسخه يدوي"));
   };
 
   const reset = () => {
@@ -209,7 +209,7 @@ const FunnelWizardPage: React.FC = () => {
         <button className="fw-back" onClick={() => navigate(-1)}>
           ← رجوع
         </button>
-        <h1>🚀 Quick Funnel — أنشئ صفحة هبوط في 30 ثانية</h1>
+        <h1>🚀 Quick Funnel - أنشئ صفحة هبوط في 30 ثانية</h1>
       </header>
 
       {/* Stepper */}
@@ -269,7 +269,7 @@ const FunnelWizardPage: React.FC = () => {
                     <div className="fw-product-info">
                       <h3>{p.name}</h3>
                       <span className="fw-product-price">
-                        {p.price ? `${p.price} ج.م` : "—"}
+                        {p.price ? `${p.price} ج.م` : "…"}
                       </span>
                     </div>
                     {isSelected && <div className="fw-check">✓</div>}

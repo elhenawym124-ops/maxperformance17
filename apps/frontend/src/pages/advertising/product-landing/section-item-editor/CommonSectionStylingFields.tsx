@@ -24,9 +24,9 @@ export const CommonSectionStylingFields: React.FC<CommonStylingProps> = ({ conte
           width: "100%",
         }}
       >
-        <Palette size={14} style={{ color: "#3b82f6" }} />
+        <Palette size={14} style={{ color: "var(--color-info)" }} />
         <span>خيارات التصميم المتقدمة للقسم (ألوان الخلفية، كود CSS، تبديل مكان الصورة)</span>
-        <span style={{ marginInlineStart: "auto", fontSize: "0.75rem", color: "#64748b" }}>
+        <span style={{ marginInlineStart: "auto", fontSize: "0.75rem", color: "var(--color-muted-foreground)" }}>
           {isOpen ? "▲ إخفاء" : "▼ إظهار"}
         </span>
       </button>
@@ -34,7 +34,7 @@ export const CommonSectionStylingFields: React.FC<CommonStylingProps> = ({ conte
         <div className="eo-style-fields-grid" style={{ marginTop: 8, padding: 10, background: "#f8fafc", borderRadius: 8 }}>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
             <label>
-              <span style={{ fontSize: "0.78rem", color: "#64748b" }}>لون خلفية القسم:</span>
+              <span style={{ fontSize: "0.78rem", color: "var(--color-muted-foreground)" }}>لون خلفية القسم:</span>
               <div style={{ display: "flex", gap: 6, alignItems: "center", marginTop: 2 }}>
                 <input
                   type="color"
@@ -53,7 +53,7 @@ export const CommonSectionStylingFields: React.FC<CommonStylingProps> = ({ conte
               </div>
             </label>
             <label>
-              <span style={{ fontSize: "0.78rem", color: "#64748b" }}>رابط صورة خلفية للقسم:</span>
+              <span style={{ fontSize: "0.78rem", color: "var(--color-muted-foreground)" }}>رابط صورة خلفية للقسم:</span>
               <input
                 type="text"
                 value={content.bgImage || ""}
@@ -75,7 +75,7 @@ export const CommonSectionStylingFields: React.FC<CommonStylingProps> = ({ conte
             </label>
           </div>
           <label style={{ marginTop: 8, display: "block" }}>
-            <span style={{ fontSize: "0.78rem", color: "#64748b" }}>كود CSS مخصص لهذا القسم:</span>
+            <span style={{ fontSize: "0.78rem", color: "var(--color-muted-foreground)" }}>كود CSS مخصص لهذا القسم:</span>
             <textarea
               rows={2}
               value={content.customCss || ""}

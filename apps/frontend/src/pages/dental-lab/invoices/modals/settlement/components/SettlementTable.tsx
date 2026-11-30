@@ -100,7 +100,7 @@ export const SettlementTable: React.FC<SettlementTableProps> = ({
                         -<span className="tabular-nums">{fmtMoney(s.totalAdjustments)}</span> ج.م
                       </span>
                     ) : (
-                      "—"
+                      "…"
                     )}
                   </td>
                   <td className="py-2.5 px-3">

@@ -52,7 +52,7 @@ export const StorefrontThemesToolbar: React.FC<StorefrontThemesToolbarProps> = (
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder={t("storefrontThemes.searchPlaceholder")}
-            className="w-full h-9 ps-4 pe-10 bg-muted dark:bg-muted border border-border dark:border-border rounded-lg text-[11px] font-bold text-foreground dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-primary transition-all"
+            className="w-full h-9 ps-4 pe-10 bg-muted dark:bg-muted border border-border dark:border-border rounded-lg text-[11px] font-bold text-foreground dark:text-white placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary transition-all"
           />
         </div>
 
@@ -139,7 +139,7 @@ export const StorefrontThemesToolbar: React.FC<StorefrontThemesToolbarProps> = (
                     if (e.key === "Escape") onCancelAddCategory();
                   }}
                   placeholder={t("storefrontThemes.newCategoryPlaceholder")}
-                  className="h-8 w-36 rounded-lg border border-primary bg-white dark:bg-muted px-2.5 text-[11px] font-bold text-foreground dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-primary"
+                  className="h-8 w-36 rounded-lg border border-primary bg-white dark:bg-muted px-2.5 text-[11px] font-bold text-foreground dark:text-white placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
                 />
                 <button
                   type="button"

@@ -42,13 +42,13 @@ export const StudyPatientExamCard: React.FC<StudyPatientExamCardProps> = ({
           </div>
         }
       >
-        <Row label={t("radiology.patients.name")}>{study.patientName || "—"}</Row>
+        <Row label={t("radiology.patients.name")}>{study.patientName || "…"}</Row>
         <Row label={t("radiology.schedule.phone")}>
-          <span dir="ltr">{study.patientPhone || "—"}</span>
+          <span dir="ltr">{study.patientPhone || "…"}</span>
         </Row>
         <Row label={t("radiology.schedule.gender")}>{genderText(study.patientGender, t)}</Row>
         <Row label={t("radiology.schedule.age")}>
-          {study.patientAge ? <span dir="ltr">{study.patientAge}</span> : "—"}
+          {study.patientAge ? <span dir="ltr">{study.patientAge}</span> : "…"}
         </Row>
         {study.nationalId ? (
           <Row label={t("radiology.studies.nationalId")}>
@@ -84,7 +84,7 @@ export const StudyPatientExamCard: React.FC<StudyPatientExamCardProps> = ({
 
       <Card title={t("radiology.details.exam")} icon={<Stethoscope className="w-5 h-5" />}>
         <Row label={t("radiology.studies.examType")}>
-          {study.examTypeName || study.examType?.name || "—"}
+          {study.examTypeName || study.examType?.name || "…"}
         </Row>
         {modality ? <Row label={t("radiology.settings.modalities")}>{modality}</Row> : null}
         {study.deviceName ? (
@@ -110,7 +110,7 @@ export const StudyPatientExamCard: React.FC<StudyPatientExamCardProps> = ({
               <span className="px-2 py-0.5 rounded-full text-[11px] whitespace-nowrap bg-primary text-primary dark:bg-primary/40 dark:text-primary">
                 {t("radiology.details.externalReferralBadge")}
               </span>
-              {study.externalPartnerName || "—"}
+              {study.externalPartnerName || "…"}
             </span>
           </Row>
         ) : null}

@@ -260,10 +260,10 @@ const CustomerLoyaltyTab: React.FC<{
               {summary?.autoDiscount?.activeVoucher && (
                 <p className="text-[11px] text-muted-foreground mt-1">
                   كوبون {summary.autoDiscount.activeVoucher.percent}% من أوردر #
-                  {summary.autoDiscount.activeVoucher.sourceOrderNumber || "—"} — ينتهي{" "}
+                  {summary.autoDiscount.activeVoucher.sourceOrderNumber || "…"} - ينتهي{" "}
                   {summary.autoDiscount.activeVoucher.expiresAt
                     ? formatDate(summary.autoDiscount.activeVoucher.expiresAt)
-                    : "—"}
+                    : "…"}
                 </p>
               )}
             </div>

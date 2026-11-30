@@ -129,7 +129,7 @@ export const CourierDeliverySheet: React.FC<CourierDeliverySheetProps> = ({
           shipmentId: shipment.id,
           ...payload,
         });
-        toast.info('تم حفظ العملية بدون إنترنت — سيتم المزامنة تلقائياً عند استعادة الاتصال', {
+        toast.info('تم حفظ العملية بدون إنترنت - سيتم المزامنة تلقائياً عند استعادة الاتصال', {
           icon: <CloudArrowUpIcon className="w-5 h-5 text-warning" />,
         });
         onActionComplete({
@@ -207,7 +207,7 @@ export const CourierDeliverySheet: React.FC<CourierDeliverySheetProps> = ({
               تحديث حالة الشحنة
             </h3>
             <p className="text-xs text-muted-foreground dark:text-muted-foreground mt-0.5">
-              طلب <span className="font-mono font-semibold">{orderNum}</span> — {customerName}
+              طلب <span className="font-mono font-semibold">{orderNum}</span> - {customerName}
             </p>
           </div>
           <button
@@ -228,7 +228,7 @@ export const CourierDeliverySheet: React.FC<CourierDeliverySheetProps> = ({
               className={`flex items-center justify-center gap-1.5 py-2 px-1 text-xs font-semibold rounded-lg transition ${
                 actionType === 'DELIVERED'
                   ? 'bg-emerald-600 text-white shadow-sm'
-                  : 'text-slate-600 dark:text-muted-foreground hover:bg-white/50 dark:hover:bg-muted'
+                  : 'text-muted-foreground dark:text-muted-foreground hover:bg-white/50 dark:hover:bg-muted'
               }`}
             >
               <CheckCircleIcon className="w-4 h-4" />
@@ -240,7 +240,7 @@ export const CourierDeliverySheet: React.FC<CourierDeliverySheetProps> = ({
               className={`flex items-center justify-center gap-1.5 py-2 px-1 text-xs font-semibold rounded-lg transition ${
                 actionType === 'DELAYED'
                   ? 'bg-amber-600 text-white shadow-sm'
-                  : 'text-slate-600 dark:text-muted-foreground hover:bg-white/50 dark:hover:bg-muted'
+                  : 'text-muted-foreground dark:text-muted-foreground hover:bg-white/50 dark:hover:bg-muted'
               }`}
             >
               <ClockIcon className="w-4 h-4" />
@@ -252,7 +252,7 @@ export const CourierDeliverySheet: React.FC<CourierDeliverySheetProps> = ({
               className={`flex items-center justify-center gap-1.5 py-2 px-1 text-xs font-semibold rounded-lg transition ${
                 actionType === 'FAILED'
                   ? 'bg-rose-600 text-white shadow-sm'
-                  : 'text-slate-600 dark:text-muted-foreground hover:bg-white/50 dark:hover:bg-muted'
+                  : 'text-muted-foreground dark:text-muted-foreground hover:bg-white/50 dark:hover:bg-muted'
               }`}
             >
               <XCircleIcon className="w-4 h-4" />
@@ -289,7 +289,7 @@ export const CourierDeliverySheet: React.FC<CourierDeliverySheetProps> = ({
               {otpRequired && (
                 <div>
                   <label className="block text-xs font-medium text-foreground dark:text-muted-foreground mb-1">
-                    كود تسليم العميل (OTP) <span className="text-rose-500">*</span>
+                    كود تسليم العميل (OTP) <span className="text-destructive">*</span>
                   </label>
                   <input
                     type="text"
@@ -313,7 +313,7 @@ export const CourierDeliverySheet: React.FC<CourierDeliverySheetProps> = ({
             <div className="space-y-3.5">
               <div>
                 <label className="block text-xs font-medium text-foreground dark:text-muted-foreground mb-1">
-                  سبب تعذر التسليم <span className="text-rose-500">*</span>
+                  سبب تعذر التسليم <span className="text-destructive">*</span>
                 </label>
                 <select
                   value={failureReasonCode}
@@ -346,7 +346,7 @@ export const CourierDeliverySheet: React.FC<CourierDeliverySheetProps> = ({
             <div className="space-y-3.5">
               <div>
                 <label className="block text-xs font-medium text-foreground dark:text-muted-foreground mb-1">
-                  الموعد البديل المتفق عليه <span className="text-rose-500">*</span>
+                  الموعد البديل المتفق عليه <span className="text-destructive">*</span>
                 </label>
                 <DateInput
                   

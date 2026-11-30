@@ -171,7 +171,7 @@ export const AttendanceGeofenceDialog: React.FC<AttendanceGeofenceDialogProps> =
             <h3 className="text-lg font-bold text-foreground">
               {t(
                 "employee.attendance.geofenceExceptionSuccess",
-                "تم إرسال الطلب للمدير — هيظهر في طلبات استثناء البصمة"
+                "تم إرسال الطلب للمدير - هيظهر في طلبات استثناء البصمة"
               )}
             </h3>
             <p className="text-sm text-muted-foreground max-w-sm">

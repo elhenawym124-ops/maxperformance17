@@ -388,7 +388,7 @@ const ProductTableRow: React.FC<ProductTableRowProps> = ({
       <td className="px-4 py-2 whitespace-nowrap text-xs">
         <div className="flex flex-col">
           <span className="font-medium text-foreground dark:text-muted-foreground truncate max-w-[140px]">
-            {product.lastModifiedBy?.userName || "—"}
+            {product.lastModifiedBy?.userName || "…"}
           </span>
           <span className="text-[11px] font-mono tabular-nums text-muted-foreground dark:text-muted-foreground">
             {formatDate(product.lastModifiedBy?.updatedAt ? new Date(product.lastModifiedBy.updatedAt) : product.updatedAt)}

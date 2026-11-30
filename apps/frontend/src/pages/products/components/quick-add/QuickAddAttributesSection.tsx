@@ -120,7 +120,7 @@ export const QuickAddAttributesSection: React.FC<QuickAddAttributesSectionProps>
                   }
                 }}
                 placeholder="أو اكتب اسم خاصية مخصصة (مثال: الخامة، السعة، الوزن)..."
-                className="flex-1 px-3 py-1.5 text-xs bg-white dark:bg-muted border border-border dark:border-border rounded-lg text-foreground dark:text-muted-foreground placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-primary"
+                className="flex-1 px-3 py-1.5 text-xs bg-white dark:bg-muted border border-border dark:border-border rounded-lg text-foreground dark:text-muted-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
               />
               <button
                 type="button"
@@ -238,7 +238,7 @@ export const QuickAddAttributesSection: React.FC<QuickAddAttributesSectionProps>
                           placeholder={`اكتب قيمة لـ ${attr.name} واضغط Enter (مثال: ${
                             attr.name === "اللون" ? "رمادي" : attr.name === "المقاس" ? "XXL" : "قيمة جديدة"
                           })...`}
-                          className="flex-1 px-3 py-1.5 text-xs bg-muted dark:bg-muted border border-border dark:border-border rounded-lg text-foreground dark:text-muted-foreground placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-primary"
+                          className="flex-1 px-3 py-1.5 text-xs bg-muted dark:bg-muted border border-border dark:border-border rounded-lg text-foreground dark:text-muted-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
                         />
                         <button
                           type="button"

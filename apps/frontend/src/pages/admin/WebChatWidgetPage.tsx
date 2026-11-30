@@ -4,7 +4,7 @@ import { Copy, Check, Globe, Palette, Terminal, Shield } from "lucide-react";
 import { useAuth } from "../../hooks/useAuthSimple";
 
 /**
- * WebChatWidgetPage — embed setup for the public website chat widget.
+ * WebChatWidgetPage - embed setup for the public website chat widget.
  * Generates a copy-paste <script> snippet gated by the company's storefront domain.
  */
 export default function WebChatWidgetPage() {

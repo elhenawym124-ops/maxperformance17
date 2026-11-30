@@ -42,7 +42,7 @@ export function useTierForm({ programs, fetchTiers }: UseTierFormParams) {
         benefits: [],
         targetGovernorates: [],
         conditions: { minOrders: undefined, minSpent: undefined },
-        color: "#6366f1",
+        color: "var(--color-primary)",
         icon: "crown",
         programId: programs.length > 0 ? programs[0].id : "",
       });

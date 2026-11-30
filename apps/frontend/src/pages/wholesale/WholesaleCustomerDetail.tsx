@@ -669,7 +669,7 @@ export default function WholesaleCustomerDetail() {
                 <Users className="size-4" />
               </span>
               <h1 className="text-xl font-semibold tracking-tight text-foreground">
-                {isNew ? "تسجيل تاجر جملة جديد" : `ملف التاجر: ${form.customerName || "—"}`}
+                {isNew ? "تسجيل تاجر جملة جديد" : `ملف التاجر: ${form.customerName || "…"}`}
               </h1>
               <Badge variant="outline" className="text-[11px] font-mono border-border/80 bg-muted/30">
                 {isNew ? "حساب جديد" : `ID: ${id?.slice(0, 8)}`}
@@ -943,9 +943,9 @@ export default function WholesaleCustomerDetail() {
               {!isNew && (
                 <div className="text-[11px] font-mono text-muted-foreground">
                   {isEditing ? (
-                    <span className="text-amber-600 font-medium">وضع التعديل مفعل — احفظ لتثبيت التغييرات</span>
+                    <span className="text-warning font-medium">وضع التعديل مفعل - احفظ لتثبيت التغييرات</span>
                   ) : (
-                    <span>وضع العرض — اضغط "تعديل البيانات" للتعديل</span>
+                    <span>وضع العرض - اضغط "تعديل البيانات" للتعديل</span>
                   )}
                 </div>
               )}
@@ -1144,7 +1144,7 @@ export default function WholesaleCustomerDetail() {
 
               {!isNew && !form.isActive && (
                 <span className="text-[11px] text-destructive font-mono font-semibold">
-                  (موقوف — يتطلب سبب إلزامي وسجل تدقيق)
+                  (موقوف - يتطلب سبب إلزامي وسجل تدقيق)
                 </span>
               )}
             </div>
@@ -1305,10 +1305,10 @@ export default function WholesaleCustomerDetail() {
                           {tx.type === "INVOICE" ? "فاتورة طلب" : tx.type === "PAYMENT" ? "سداد دفعة" : tx.type}
                         </Badge>
                       </td>
-                      <td className="p-2.5 text-foreground">{tx.notes || tx.referenceId || "—"}</td>
+                      <td className="p-2.5 text-foreground">{tx.notes || tx.referenceId || "…"}</td>
                       <td
                         className={`p-2.5 text-left font-bold ${
-                          tx.type === "INVOICE" ? "text-red-600" : "text-emerald-600"
+                          tx.type === "INVOICE" ? "text-destructive" : "text-success"
                         }`}
                       >
                         {tx.type === "INVOICE" ? "+" : "-"} {Number(tx.amount).toLocaleString()} ج.م
@@ -1416,7 +1416,7 @@ export default function WholesaleCustomerDetail() {
                               {line.type}
                             </Badge>
                           </td>
-                          <td className="p-2.5 text-foreground">{line.notes || line.reference || "—"}</td>
+                          <td className="p-2.5 text-foreground">{line.notes || line.reference || "…"}</td>
                           <td className="p-2.5 text-left font-bold text-foreground">
                             {Number(line.amount).toLocaleString()} ج.م
                           </td>
@@ -1489,7 +1489,7 @@ export default function WholesaleCustomerDetail() {
                     return (
                       <tr key={idx} className="hover:bg-muted/20">
                         <td className="p-2.5 font-bold text-foreground">{item.productName}</td>
-                        <td className="p-2.5 text-muted-foreground">{item.sku || "—"}</td>
+                        <td className="p-2.5 text-muted-foreground">{item.sku || "…"}</td>
                         <td className="p-2.5 text-left text-muted-foreground line-through">
                           {Number(item.regularPrice).toLocaleString()} ج.م
                         </td>
@@ -1502,7 +1502,7 @@ export default function WholesaleCustomerDetail() {
                               -{discount}%
                             </Badge>
                           ) : (
-                            <span className="text-muted-foreground text-[10px]">—</span>
+                            <span className="text-muted-foreground text-[10px]">-</span>
                           )}
                         </td>
                         <td className="p-2.5 text-muted-foreground text-[11px]">
@@ -1585,7 +1585,7 @@ export default function WholesaleCustomerDetail() {
                             ? "حالة الحساب"
                             : cr.field}
                         </td>
-                        <td className="p-2.5 text-muted-foreground">{cr.oldValue || "—"}</td>
+                        <td className="p-2.5 text-muted-foreground">{cr.oldValue || "…"}</td>
                         <td className="p-2.5 font-bold text-primary">{cr.newValue}</td>
                         <td className="p-2.5 text-foreground max-w-xs break-words">{cr.reason}</td>
                         <td className="p-2.5">
@@ -1627,7 +1627,7 @@ export default function WholesaleCustomerDetail() {
                               </Button>
                             </div>
                           ) : (
-                            <span className="text-muted-foreground text-[10px]">—</span>
+                            <span className="text-muted-foreground text-[10px]">-</span>
                           )}
                         </td>
                       </tr>
@@ -1716,11 +1716,11 @@ export default function WholesaleCustomerDetail() {
                             ? "حد الائتمان"
                             : log.field === "isActive"
                             ? "حالة الحساب"
-                            : log.field || "—"}
+                            : log.field || "…"}
                         </td>
-                        <td className="p-2.5 text-muted-foreground">{log.oldValue || "—"}</td>
-                        <td className="p-2.5 font-bold text-foreground">{log.newValue || "—"}</td>
-                        <td className="p-2.5 text-foreground max-w-xs break-words">{log.reason || "—"}</td>
+                        <td className="p-2.5 text-muted-foreground">{log.oldValue || "…"}</td>
+                        <td className="p-2.5 font-bold text-foreground">{log.newValue || "…"}</td>
+                        <td className="p-2.5 text-foreground max-w-xs break-words">{log.reason || "…"}</td>
                         <td className="p-2.5 text-muted-foreground">{log.performedBy || "SYSTEM"}</td>
                       </tr>
                     ))}

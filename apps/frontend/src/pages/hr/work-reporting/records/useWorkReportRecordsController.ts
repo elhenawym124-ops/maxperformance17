@@ -111,7 +111,7 @@ export const useWorkReportRecordsController = () => {
       ...visibleFields
         .slice(0, 6)
         .map(
-          (field) => record.valuesByFieldKey[field.key]?.displayValue || "—",
+          (field) => record.valuesByFieldKey[field.key]?.displayValue || "…",
         ),
     ]);
 

@@ -192,7 +192,7 @@ export const getEffectivePreparationStatus = (
     String(metadataObject[PREPARATION_STATUS_METADATA_KEY] || ""),
   );
 
-  // EXCHANGED is terminal — the ORIGINAL order only. A replacement is created as
+  // EXCHANGED is terminal - the ORIGINAL order only. A replacement is created as
   // PENDING_PREPARATION and walks the normal preparation cycle (task 69cc5d36).
   if (TERMINAL_NON_PREPARATION_STATUSES.has(normalizedStatus)) {
     return normalizedStatus;

@@ -104,8 +104,8 @@ export default function LabPatientsTab() {
               {filtered.map(p => (
                 <tr key={p.id} className="border-b dark:border-border last:border-0">
                   <td className="py-3 px-4 font-medium">{p.firstName} {p.lastName || ""}</td>
-                  <td className="py-3 px-4" dir="ltr">{p.phone || "—"}</td>
-                  <td className="py-3 px-4">{p.gender || "—"}</td>
+                  <td className="py-3 px-4" dir="ltr">{p.phone || "…"}</td>
+                  <td className="py-3 px-4">{p.gender || "…"}</td>
                   <td className="py-3 px-4">{STATUS_LABEL[p.status || ""] || (p.isActive ? "نشط" : "غير نشط")}</td>
                   <td className="py-3 px-4">
                     <button onClick={() => toggle(p)} className="text-xs px-2 py-1 border rounded-lg hover:bg-muted/50">

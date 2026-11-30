@@ -200,7 +200,7 @@ const Training: React.FC = () => {
             <Award className="h-3.5 w-3.5 text-warning" />
           </div>
           <div className="text-xl font-bold font-mono tabular-nums text-warning">
-            {stats.avgScore > 0 ? `${stats.avgScore}%` : "—"}
+            {stats.avgScore > 0 ? `${stats.avgScore}%` : "…"}
           </div>
         </div>
       </div>

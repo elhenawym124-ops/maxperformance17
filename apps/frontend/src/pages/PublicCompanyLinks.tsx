@@ -97,8 +97,8 @@ const PublicCompanyLinks = () => {
   if (loading) {
     return (
       <div className="flex min-h-[60vh] items-center justify-center">
-        <div className="flex flex-col items-center gap-4 text-slate-500">
-          <div className="h-10 w-10 animate-spin rounded-full border-2 border-slate-200 border-t-slate-700" />
+        <div className="flex flex-col items-center gap-4 text-muted-foreground">
+          <div className="h-10 w-10 animate-spin rounded-full border-2 border-border/70 border-t-slate-700" />
           <p className="text-sm font-medium">جاري تحميل الروابط...</p>
         </div>
       </div>
@@ -107,14 +107,14 @@ const PublicCompanyLinks = () => {
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-8">
-      <h1 className="text-2xl font-semibold text-slate-900">روابط الشركة</h1>
+      <h1 className="text-2xl font-semibold text-foreground">روابط الشركة</h1>
 
       {companyName ? (
-        <p className="mt-2 text-sm text-slate-500">{companyName}</p>
+        <p className="mt-2 text-sm text-muted-foreground">{companyName}</p>
       ) : null}
 
       {error ? (
-        <div className="mt-6 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+        <div className="mt-6 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-destructive">
           {error}
         </div>
       ) : links.length === 0 ? (
@@ -122,8 +122,8 @@ const PublicCompanyLinks = () => {
           لا توجد روابط
         </div>
       ) : (
-        <div className="mt-6 overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
-          <div className="border-b border-slate-200 bg-slate-50 px-5 py-4 text-sm leading-6 text-slate-600">
+        <div className="mt-6 overflow-hidden rounded-3xl border border-border/70 bg-white shadow-sm">
+          <div className="border-b border-border/70 bg-muted/30 px-5 py-4 text-sm leading-6 text-muted-foreground">
             هذه صفحة عامة لفتح الروابط ونسخ اليوزر. كلمة المرور لا تظهر هنا حفاظًا على الأمان.
           </div>
           <div className="divide-y divide-slate-200">
@@ -133,16 +133,16 @@ const PublicCompanyLinks = () => {
                 className="flex flex-col gap-4 px-5 py-4 md:flex-row md:items-center md:justify-between"
               >
                 <div className="min-w-0">
-                  <div className="text-base font-medium text-slate-900">{link.name}</div>
-                  <div className="mt-1 truncate text-sm text-slate-500">{link.url}</div>
+                  <div className="text-base font-medium text-foreground">{link.name}</div>
+                  <div className="mt-1 truncate text-sm text-muted-foreground">{link.url}</div>
                   {link.username ? (
-                    <div className="mt-2 text-xs text-slate-400">Username: {link.username}</div>
+                    <div className="mt-2 text-xs text-muted-foreground">Username: {link.username}</div>
                   ) : null}
                 </div>
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
-                    className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 transition hover:border-slate-300 hover:bg-slate-50"
+                    className="inline-flex items-center gap-2 rounded-xl border border-border/70 px-3 py-2 text-sm font-medium text-foreground transition hover:border-border hover:bg-muted/30"
                     onClick={() => {
                       if (!link.url) return;
                       window.open(link.url, "_blank", "noopener,noreferrer");
@@ -155,7 +155,7 @@ const PublicCompanyLinks = () => {
                   {link.username ? (
                     <button
                       type="button"
-                      className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 transition hover:border-slate-300 hover:bg-slate-50"
+                      className="inline-flex items-center gap-2 rounded-xl border border-border/70 px-3 py-2 text-sm font-medium text-foreground transition hover:border-border hover:bg-muted/30"
                       onClick={() => copyText(link.username || "", "تم نسخ Username")}
                     >
                       <ActionIcon type="copy" />

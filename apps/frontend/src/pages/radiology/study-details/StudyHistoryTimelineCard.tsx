@@ -33,10 +33,10 @@ export const StudyHistoryTimelineCard: React.FC<StudyHistoryTimelineCardProps> =
         <Card title={t("radiology.details.appointment")} icon={<Calendar className="w-5 h-5" />}>
           <Row label={t("radiology.schedule.date")}>{fmtDate(appointment.appointmentDate)}</Row>
           <Row label={t("radiology.schedule.time")}>
-            <span dir="ltr">{appointment.appointmentTime || "—"}</span>
+            <span dir="ltr">{appointment.appointmentTime || "…"}</span>
           </Row>
           <Row label={t("radiology.schedule.referringDoctor")}>
-            {appointment.referringPhysicianId || study.referralDoctor || "—"}
+            {appointment.referringPhysicianId || study.referralDoctor || "…"}
           </Row>
         </Card>
       ) : null}
@@ -70,7 +70,7 @@ export const StudyHistoryTimelineCard: React.FC<StudyHistoryTimelineCardProps> =
                       {sib.studyNumber || sib.id.slice(0, 8)}
                     </span>
                     <span className="text-muted-foreground truncate">
-                      {sib.examTypeName || sib.examType?.name || "—"}
+                      {sib.examTypeName || sib.examType?.name || "…"}
                     </span>
                   </span>
                   {renderBadge(RadiologyStatusMap, sib.status, t)}
@@ -122,7 +122,7 @@ export const StudyHistoryTimelineCard: React.FC<StudyHistoryTimelineCardProps> =
                       <p className="text-xs text-muted-foreground mt-1">{h.reason}</p>
                     ) : null}
                     <p className="text-xs text-muted-foreground/80 mt-1">
-                      {h.userName || h.changedBy ? `${h.userName || h.changedBy} — ` : ""}
+                      {h.userName || h.changedBy ? `${h.userName || h.changedBy} - ` : ""}
                       {fmtDateTime(h.createdAt)}
                     </p>
                   </div>

@@ -44,7 +44,7 @@ export const getNotificationChannelIcon = (channel: NotificationChannelId) => {
     case "browser":
       return <ComputerDesktopIcon className="h-5 w-5" />;
     case "whatsapp":
-      return <ChatBubbleLeftRightIcon className="h-5 w-5 text-emerald-600" />;
+      return <ChatBubbleLeftRightIcon className="h-5 w-5 text-success" />;
     case "inApp":
     default:
       return <BellIcon className="h-5 w-5" />;
@@ -74,7 +74,7 @@ export const NotificationTypesTab: React.FC<NotificationTypesTabProps> = ({
             <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
               <div className="flex-1">
                 <div className="mb-2 flex flex-wrap items-center gap-2">
-                  <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
+                  <h3 className="text-lg font-semibold text-foreground dark:text-white">
                     {type.name}
                   </h3>
                   <span
@@ -89,13 +89,13 @@ export const NotificationTypesTab: React.FC<NotificationTypesTabProps> = ({
                         : "منخفضة"}
                   </span>
                   {!type.canDisable ? (
-                    <span className="rounded-full bg-gray-100 px-2.5 py-1 text-xs font-medium text-gray-700 dark:bg-gray-700 dark:text-gray-200">
+                    <span className="rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-foreground dark:bg-gray-700 dark:text-gray-200">
                       أساسي
                     </span>
                   ) : null}
                 </div>
 
-                <p className="text-sm text-gray-600 dark:text-gray-300">
+                <p className="text-sm text-muted-foreground dark:text-gray-300">
                   {type.description}
                 </p>
               </div>
@@ -104,7 +104,7 @@ export const NotificationTypesTab: React.FC<NotificationTypesTabProps> = ({
                 <button
                   type="button"
                   onClick={() => onTestNotification(type)}
-                  className="rounded-lg border border-blue-200 p-2 text-blue-600 transition hover:bg-blue-50"
+                  className="rounded-lg border border-blue-200 p-2 text-info transition hover:bg-blue-50"
                   title="اختبار الإشعار"
                 >
                   <PlayIcon className="h-5 w-5" />
@@ -119,14 +119,14 @@ export const NotificationTypesTab: React.FC<NotificationTypesTabProps> = ({
             </div>
 
             {channelsVisible ? (
-              <div className="mt-5 border-t border-gray-100 pt-4 dark:border-gray-700">
+              <div className="mt-5 border-t border-border/60 pt-4 dark:border-gray-700">
                 <div className="space-y-3">
                   <div className="flex items-center justify-between gap-3">
-                    <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                    <span className="text-sm font-medium text-foreground dark:text-gray-300">
                       القنوات المفعلة
                     </span>
                     {type.channels.includes("browser") ? (
-                      <span className="text-xs text-blue-600 dark:text-blue-300">
+                      <span className="text-xs text-info dark:text-blue-300">
                         {!settings.channels.browser.enabled
                           ? "فعّل إشعار المتصفح من الإعدادات العامة أولًا"
                           : browserPermission !== "granted"
@@ -154,8 +154,8 @@ export const NotificationTypesTab: React.FC<NotificationTypesTabProps> = ({
                           key={channel}
                           className={`inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-sm transition ${
                             displayChecked
-                              ? "border-blue-200 bg-blue-50 text-blue-700"
-                              : "border-gray-200 bg-white text-gray-700"
+                              ? "border-blue-200 bg-blue-50 text-info"
+                              : "border-border/70 bg-white text-foreground"
                           } ${isBrowserOption ? "opacity-80" : ""}`}
                         >
                           <input
@@ -170,7 +170,7 @@ export const NotificationTypesTab: React.FC<NotificationTypesTabProps> = ({
                               )
                             }
                             disabled={channel === "browser" && !browserGloballyEnabled}
-                            className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                            className="rounded border-border text-info focus:ring-blue-500"
                           />
                           <span className="flex items-center gap-2">
                             {getNotificationChannelIcon(channel)}

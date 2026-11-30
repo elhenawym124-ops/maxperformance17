@@ -366,13 +366,13 @@ export const StockCountSessionPage: React.FC = () => {
             </div>
             <div className="p-2.5 rounded border border-border/60 bg-card text-center">
               <span className="text-[10px] text-muted-foreground block">أصناف بها زيادة</span>
-              <span className="text-sm font-bold text-blue-500 tabular-nums">
+              <span className="text-sm font-bold text-info tabular-nums">
                 {sessionStats.surpluses} صنف
               </span>
             </div>
             <div className="p-2.5 rounded border border-border/60 bg-card text-center">
               <span className="text-[10px] text-muted-foreground block">صافي الفارق المالي</span>
-              <span className={`text-sm font-bold tabular-nums ${sessionStats.totalVarianceCost < 0 ? 'text-destructive' : 'text-emerald-500'}`}>
+              <span className={`text-sm font-bold tabular-nums ${sessionStats.totalVarianceCost < 0 ? 'text-destructive' : 'text-success'}`}>
                 {formatPrice(sessionStats.totalVarianceCost)}
               </span>
             </div>
@@ -433,22 +433,22 @@ export const StockCountSessionPage: React.FC = () => {
                       </td>
                       <td className="p-2.5 text-center font-mono tabular-nums">
                         {diff === null ? (
-                          <span className="text-muted-foreground/40">—</span>
+                          <span className="text-muted-foreground/40">-</span>
                         ) : diff === 0 ? (
-                          <span className="text-emerald-500 font-bold">مطابق (0)</span>
+                          <span className="text-success font-bold">مطابق (0)</span>
                         ) : diff < 0 ? (
                           <span className="text-destructive font-bold">{diff} (عجز)</span>
                         ) : (
-                          <span className="text-blue-500 font-bold">+{diff} (زيادة)</span>
+                          <span className="text-info font-bold">+{diff} (زيادة)</span>
                         )}
                       </td>
                       <td className="p-2.5 text-center font-mono tabular-nums">
                         {diffCost !== null ? (
-                          <span className={diffCost < 0 ? 'text-destructive' : 'text-emerald-500'}>
+                          <span className={diffCost < 0 ? 'text-destructive' : 'text-success'}>
                             {formatPrice(diffCost)}
                           </span>
                         ) : (
-                          '—'
+                          '…'
                         )}
                       </td>
                     </tr>
@@ -485,7 +485,7 @@ export const StockCountSessionPage: React.FC = () => {
                     <td className="p-3 font-mono font-medium text-primary">{s.sessionNumber}</td>
                     <td className="p-3 font-medium">{s.warehouse?.name}</td>
                     <td className="p-3">
-                      <span className={`px-2 py-0.5 rounded text-[10px] font-semibold ${s.status === 'APPROVED' ? 'bg-emerald-500/10 text-emerald-500' : 'bg-amber-500/10 text-amber-500'}`}>
+                      <span className={`px-2 py-0.5 rounded text-[10px] font-semibold ${s.status === 'APPROVED' ? 'bg-emerald-500/10 text-success' : 'bg-amber-500/10 text-warning'}`}>
                         {s.status}
                       </span>
                     </td>

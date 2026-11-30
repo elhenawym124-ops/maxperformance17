@@ -1,5 +1,5 @@
 /**
- * مودال عرض بيانات العملاء المحتملين لنموذج — مكوّن خاص بصفحة LeadFormsManagement
+ * مودال عرض بيانات العملاء المحتملين لنموذج - مكوّن خاص بصفحة LeadFormsManagement
  */
 
 import React, { useEffect, useState } from "react";

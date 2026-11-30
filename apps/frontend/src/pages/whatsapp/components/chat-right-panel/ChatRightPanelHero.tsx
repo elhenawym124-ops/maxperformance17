@@ -17,10 +17,10 @@ import type { Contact } from '../../../../hooks/useWhatsAppQueries';
 import type { RightPanelTab } from './types';
 
 const STATUS_MAP: Record<string, { label: string; color: string }> = {
-  LEAD: { label: 'عميل محتمل', color: '#f59e0b' },
-  ACTIVE: { label: 'عميل نشط', color: '#10b981' },
-  VIP: { label: 'عميل مميز', color: '#8b5cf6' },
-  BLOCKED: { label: 'محظور', color: '#ef4444' },
+  LEAD: { label: 'عميل محتمل', color: 'var(--color-warning)' },
+  ACTIVE: { label: 'عميل نشط', color: 'var(--color-success)' },
+  VIP: { label: 'عميل مميز', color: 'var(--color-primary)' },
+  BLOCKED: { label: 'محظور', color: 'var(--color-destructive)' },
 };
 
 interface ChatRightPanelHeroProps {

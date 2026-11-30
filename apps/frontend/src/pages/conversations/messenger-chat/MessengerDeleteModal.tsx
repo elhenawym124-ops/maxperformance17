@@ -20,7 +20,7 @@ export const MessengerDeleteModal: React.FC<MessengerDeleteModalProps> = ({
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
       <div className="bg-white rounded-lg p-6 max-w-sm w-full mx-4 shadow-xl">
         <h3 className="text-lg font-medium text-foreground mb-4">تأكيد الحذف</h3>
-        <p className="text-gray-600 mb-6 text-sm">
+        <p className="text-muted-foreground mb-6 text-sm">
           هل أنت متأكد من حذف محادثة {conversation.customerName}؟
         </p>
         <div className="flex gap-3 justify-end">

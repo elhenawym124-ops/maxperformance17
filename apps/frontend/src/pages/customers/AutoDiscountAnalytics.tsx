@@ -153,7 +153,7 @@ const AutoDiscountAnalytics: React.FC = () => {
             <p className="mt-3 text-xs text-muted-foreground">
               ⚠️{" "}
               {data.preActivationCustomers} عميل عندهم أوردرات اتسلمت قبل تفعيل
-              النظام — مش بياخدوا كوبون خصم تلقائي ("قبل تفعيل النظام").
+              النظام - مش بياخدوا كوبون خصم تلقائي ("قبل تفعيل النظام").
             </p>
           )}
         </>

@@ -86,11 +86,11 @@ export const CustomerPortalPage: React.FC = () => {
   const getStatusBadge = (status: CustomerOrderStatus) => {
     const config: Record<CustomerOrderStatus, { label: string; class: string }> = {
       DRAFT: { label: 'مسودة عقد', class: 'bg-muted text-muted-foreground border-border' },
-      CONFIRMED: { label: 'مؤكد ومعتمد', class: 'bg-blue-500/10 text-blue-700 dark:text-blue-400 border-blue-500/20' },
-      IN_PRODUCTION: { label: 'قيد الإنتاج والتشغيل', class: 'bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/20' },
+      CONFIRMED: { label: 'مؤكد ومعتمد', class: 'bg-blue-500/10 text-info dark:text-info border-blue-500/20' },
+      IN_PRODUCTION: { label: 'قيد الإنتاج والتشغيل', class: 'bg-amber-500/10 text-warning dark:text-amber-400 border-amber-500/20' },
       READY: { label: 'جاهز للتسليم', class: 'bg-violet-500/10 text-violet-700 dark:text-violet-400 border-violet-500/20' },
-      DELIVERED: { label: 'تم التسليم بالكامل', class: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20' },
-      CANCELLED: { label: 'ملغي', class: 'bg-rose-500/10 text-rose-700 dark:text-rose-400 border-rose-500/20' },
+      DELIVERED: { label: 'تم التسليم بالكامل', class: 'bg-emerald-500/10 text-success dark:text-emerald-400 border-emerald-500/20' },
+      CANCELLED: { label: 'ملغي', class: 'bg-rose-500/10 text-destructive dark:text-rose-400 border-rose-500/20' },
     };
     const c = config[status] || { label: status, class: 'bg-muted text-muted-foreground border-border' };
     return (
@@ -104,14 +104,14 @@ export const CustomerPortalPage: React.FC = () => {
     switch (status) {
       case 'PAID':
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20">
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-500/10 text-success dark:text-emerald-400 border border-emerald-500/20">
             <Check className="w-3 h-3" />
             <span>مدفوع</span>
           </span>
         );
       case 'PENDING':
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-bold bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/20">
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-bold bg-amber-500/10 text-warning dark:text-amber-400 border border-amber-500/20">
             <Clock className="w-3 h-3" />
             <span>مستحق</span>
           </span>
@@ -259,7 +259,7 @@ export const CustomerPortalPage: React.FC = () => {
                       })}
                     </span>
                     {isDelayed && (
-                      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/20">
+                      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-500/10 text-warning dark:text-amber-400 border border-amber-500/20">
                         <AlertTriangle className="w-3 h-3" />
                         <span>تأخير متوقع</span>
                       </span>
@@ -303,9 +303,9 @@ export const CustomerPortalPage: React.FC = () => {
                       <div className="flex items-center justify-between gap-1 mb-1.5">
                         <span className="text-xs font-bold truncate">{stg.name}</span>
                         {isCompleted ? (
-                          <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                          <CheckCircle2 className="w-4 h-4 text-success dark:text-emerald-400 shrink-0" />
                         ) : isInProgress ? (
-                          <Clock className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 animate-pulse" />
+                          <Clock className="w-4 h-4 text-warning dark:text-amber-400 shrink-0 animate-pulse" />
                         ) : (
                           <div className="w-3.5 h-3.5 rounded-full border border-neutral-300 dark:border-neutral-600 shrink-0" />
                         )}
@@ -333,7 +333,7 @@ export const CustomerPortalPage: React.FC = () => {
         {variantMatrix.length > 0 && (
           <section className="p-4 sm:p-6 rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200/80 dark:border-neutral-800 shadow-xs space-y-3">
             <div className="flex items-center gap-2">
-              <div className="p-1.5 rounded-lg bg-blue-500/10 text-blue-600">
+              <div className="p-1.5 rounded-lg bg-blue-500/10 text-info">
                 <Layers className="w-4 h-4" />
               </div>
               <div>
@@ -363,7 +363,7 @@ export const CustomerPortalPage: React.FC = () => {
                         <td className="py-2.5 px-3 text-center font-bold text-foreground tabular-nums">
                           {item.quantity.toLocaleString()}
                         </td>
-                        <td className="py-2.5 px-3 text-center text-emerald-600 dark:text-emerald-400 font-bold tabular-nums">
+                        <td className="py-2.5 px-3 text-center text-success dark:text-emerald-400 font-bold tabular-nums">
                           {item.completedQuantity.toLocaleString()}
                         </td>
                         <td className="py-2.5 px-3 text-left">
@@ -452,7 +452,7 @@ export const CustomerPortalPage: React.FC = () => {
         {(techPack || sizeChart) && (
           <section className="p-4 sm:p-6 rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200/80 dark:border-neutral-800 shadow-xs space-y-3">
             <div className="flex items-center gap-2">
-              <div className="p-1.5 rounded-lg bg-violet-500/10 text-violet-600">
+              <div className="p-1.5 rounded-lg bg-violet-500/10 text-primary">
                 <FileText className="w-4 h-4" />
               </div>
               <div>
@@ -470,7 +470,7 @@ export const CustomerPortalPage: React.FC = () => {
                     className="p-3.5 bg-neutral-50 dark:bg-neutral-800/60 flex items-center justify-between cursor-pointer hover:bg-neutral-100/60 transition"
                   >
                     <div className="flex items-center gap-2.5">
-                      <div className="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-600">
+                      <div className="p-1.5 rounded-lg bg-emerald-500/10 text-success">
                         <CheckCircle2 className="w-4 h-4" />
                       </div>
                       <div>
@@ -533,7 +533,7 @@ export const CustomerPortalPage: React.FC = () => {
                     className="p-3.5 bg-neutral-50 dark:bg-neutral-800/60 flex items-center justify-between cursor-pointer hover:bg-neutral-100/60 transition"
                   >
                     <div className="flex items-center gap-2.5">
-                      <div className="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-600">
+                      <div className="p-1.5 rounded-lg bg-emerald-500/10 text-success">
                         <Ruler className="w-4 h-4" />
                       </div>
                       <div>
@@ -595,7 +595,7 @@ export const CustomerPortalPage: React.FC = () => {
         <section className="p-4 sm:p-6 rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200/80 dark:border-neutral-800 shadow-xs space-y-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <div className="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-600">
+              <div className="p-1.5 rounded-lg bg-emerald-500/10 text-success">
                 <CreditCard className="w-4 h-4" />
               </div>
               <div>
@@ -616,14 +616,14 @@ export const CustomerPortalPage: React.FC = () => {
           <div className="grid grid-cols-3 gap-2.5 p-3 rounded-xl bg-neutral-50 dark:bg-neutral-800/50 border border-neutral-200/70 text-center font-mono">
             <div>
               <span className="text-[10px] text-muted-foreground block">المسدد فعلياً</span>
-              <span className="font-bold text-xs sm:text-sm text-emerald-600 dark:text-emerald-400 tabular-nums">
+              <span className="font-bold text-xs sm:text-sm text-success dark:text-emerald-400 tabular-nums">
                 {payments.paidAmount.toLocaleString()} {currency}
               </span>
             </div>
 
             <div className="border-r border-l border-neutral-200 dark:border-neutral-700 px-2">
               <span className="text-[10px] text-muted-foreground block">المتبقي للتحصيل</span>
-              <span className="font-bold text-xs sm:text-sm text-amber-600 dark:text-amber-400 tabular-nums">
+              <span className="font-bold text-xs sm:text-sm text-warning dark:text-amber-400 tabular-nums">
                 {payments.remainingAmount.toLocaleString()} {currency}
               </span>
             </div>
@@ -660,7 +660,7 @@ export const CustomerPortalPage: React.FC = () => {
                         {payment.label || (payment.kind === 'DEPOSIT' ? 'مقدم التعاقد' : payment.kind === 'FINAL' ? 'الدفعة النهائية' : 'دفعة تشغيل')}
                       </td>
                       <td className="py-3 px-3 text-center text-muted-foreground tabular-nums">
-                        {payment.percent ? `${payment.percent}%` : '—'}
+                        {payment.percent ? `${payment.percent}%` : '…'}
                       </td>
                       <td className="py-3 px-3 font-bold text-foreground tabular-nums">
                         {payment.amount.toLocaleString()} {currency}
@@ -688,8 +688,8 @@ export const CustomerPortalPage: React.FC = () => {
         {/* Footer Security Notice */}
         <footer className="text-center py-6 text-[11px] text-muted-foreground border-t border-neutral-200/60 dark:border-neutral-800 space-y-1">
           <p className="flex items-center justify-center gap-1.5 font-medium text-foreground">
-            <ShieldCheck className="w-4 h-4 text-emerald-600" />
-            <span>بوابة العميل الرقمية المعتمدة — منصة MaxP للتصنيع</span>
+            <ShieldCheck className="w-4 h-4 text-success" />
+            <span>بوابة العميل الرقمية المعتمدة - منصة MaxP للتصنيع</span>
           </p>
           <p>يتم تحديث نسب الإنجاز والمراحل تلقائياً فور اعتمادها من قِبل إدارة الجودة والإنتاج.</p>
         </footer>

@@ -80,7 +80,7 @@ const Opportunities: React.FC = () => {
   });
 
   const stages = {
-    LEAD: { name: "عميل محتمل", color: "bg-gray-100 text-gray-800" },
+    LEAD: { name: "عميل محتمل", color: "bg-muted text-foreground" },
     QUALIFIED: { name: "مؤهل", color: "bg-blue-100 text-blue-800" },
     PROPOSAL: { name: "عرض سعر", color: "bg-yellow-100 text-yellow-800" },
     NEGOTIATION: { name: "تفاوض", color: "bg-orange-100 text-orange-800" },
@@ -186,11 +186,11 @@ const Opportunities: React.FC = () => {
       <div className="mb-8">
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-3xl font-bold text-gray-900 flex items-center">
+            <h1 className="text-3xl font-bold text-foreground flex items-center">
               <ChartBarIcon className="h-8 w-8 text-indigo-600 mr-3" />
               إدارة الفرص التجارية
             </h1>
-            <p className="mt-2 text-gray-600">
+            <p className="mt-2 text-muted-foreground">
               متابعة وإدارة الفرص التجارية ومسار المبيعات
             </p>
           </div>
@@ -208,14 +208,14 @@ const Opportunities: React.FC = () => {
             <div className="p-5">
               <div className="flex items-center">
                 <div className="flex-shrink-0">
-                  <ChartBarIcon className="h-6 w-6 text-gray-400" />
+                  <ChartBarIcon className="h-6 w-6 text-muted-foreground" />
                 </div>
                 <div className="ml-5 w-0 flex-1">
                   <dl>
-                    <dt className="text-sm font-medium text-gray-500 truncate">
+                    <dt className="text-sm font-medium text-muted-foreground truncate">
                       إجمالي الفرص
                     </dt>
-                    <dd className="text-lg font-medium text-gray-900">
+                    <dd className="text-lg font-medium text-foreground">
                       {pipelineStats.totals.count}
                     </dd>
                   </dl>
@@ -228,14 +228,14 @@ const Opportunities: React.FC = () => {
             <div className="p-5">
               <div className="flex items-center">
                 <div className="flex-shrink-0">
-                  <CurrencyDollarIcon className="h-6 w-6 text-gray-400" />
+                  <CurrencyDollarIcon className="h-6 w-6 text-muted-foreground" />
                 </div>
                 <div className="ml-5 w-0 flex-1">
                   <dl>
-                    <dt className="text-sm font-medium text-gray-500 truncate">
+                    <dt className="text-sm font-medium text-muted-foreground truncate">
                       القيمة الإجمالية
                     </dt>
-                    <dd className="text-lg font-medium text-gray-900">
+                    <dd className="text-lg font-medium text-foreground">
                       {formatPrice(pipelineStats.totals.value)}
                     </dd>
                   </dl>
@@ -248,14 +248,14 @@ const Opportunities: React.FC = () => {
             <div className="p-5">
               <div className="flex items-center">
                 <div className="flex-shrink-0">
-                  <ChartBarIcon className="h-6 w-6 text-gray-400" />
+                  <ChartBarIcon className="h-6 w-6 text-muted-foreground" />
                 </div>
                 <div className="ml-5 w-0 flex-1">
                   <dl>
-                    <dt className="text-sm font-medium text-gray-500 truncate">
+                    <dt className="text-sm font-medium text-muted-foreground truncate">
                       القيمة المرجحة
                     </dt>
-                    <dd className="text-lg font-medium text-gray-900">
+                    <dd className="text-lg font-medium text-foreground">
                       {formatPrice(pipelineStats.totals.weightedValue)}
                     </dd>
                   </dl>
@@ -268,14 +268,14 @@ const Opportunities: React.FC = () => {
             <div className="p-5">
               <div className="flex items-center">
                 <div className="flex-shrink-0">
-                  <CurrencyDollarIcon className="h-6 w-6 text-gray-400" />
+                  <CurrencyDollarIcon className="h-6 w-6 text-muted-foreground" />
                 </div>
                 <div className="ml-5 w-0 flex-1">
                   <dl>
-                    <dt className="text-sm font-medium text-gray-500 truncate">
+                    <dt className="text-sm font-medium text-muted-foreground truncate">
                       متوسط قيمة الفرصة
                     </dt>
-                    <dd className="text-lg font-medium text-gray-900">
+                    <dd className="text-lg font-medium text-foreground">
                       {formatPrice(pipelineStats.totals.averageValue)}
                     </dd>
                   </dl>
@@ -290,7 +290,7 @@ const Opportunities: React.FC = () => {
       <div className="bg-white shadow rounded-lg p-6 mb-8">
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+            <label className="block text-sm font-medium text-foreground mb-2">
               المرحلة
             </label>
             <select
@@ -298,7 +298,7 @@ const Opportunities: React.FC = () => {
               onChange={(e) =>
                 setFilters({ ...filters, stage: e.target.value })
               }
-              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              className="w-full px-3 py-2 border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
             >
               <option value="">جميع المراحل</option>
               {Object.entries(stages).map(([key, stage]) => (
@@ -310,7 +310,7 @@ const Opportunities: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+            <label className="block text-sm font-medium text-foreground mb-2">
               المصدر
             </label>
             <select
@@ -318,7 +318,7 @@ const Opportunities: React.FC = () => {
               onChange={(e) =>
                 setFilters({ ...filters, source: e.target.value })
               }
-              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              className="w-full px-3 py-2 border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
             >
               <option value="">جميع المصادر</option>
               <option value="facebook">Facebook</option>
@@ -329,7 +329,7 @@ const Opportunities: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+            <label className="block text-sm font-medium text-foreground mb-2">
               المسؤول
             </label>
             <select
@@ -337,7 +337,7 @@ const Opportunities: React.FC = () => {
               onChange={(e) =>
                 setFilters({ ...filters, assignedTo: e.target.value })
               }
-              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              className="w-full px-3 py-2 border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
             >
               <option value="">جميع المسؤولين</option>
               <option value="1">أحمد المدير</option>
@@ -349,7 +349,7 @@ const Opportunities: React.FC = () => {
               onClick={() =>
                 setFilters({ stage: "", source: "", assignedTo: "" })
               }
-              className="w-full px-4 py-2 bg-gray-100 text-gray-700 rounded-md hover:bg-gray-200 focus:outline-none focus:ring-2 focus:ring-gray-500"
+              className="w-full px-4 py-2 bg-muted text-foreground rounded-md hover:bg-muted focus:outline-none focus:ring-2 focus:ring-gray-500"
             >
               إعادة تعيين
             </button>
@@ -361,55 +361,55 @@ const Opportunities: React.FC = () => {
       <div className="bg-white shadow rounded-lg overflow-hidden">
         <div className="overflow-x-auto">
           <table className="min-w-full divide-y divide-gray-200">
-            <thead className="bg-gray-50">
+            <thead className="bg-muted/30">
               <tr>
-                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                <th className="px-6 py-3 text-right text-xs font-medium text-muted-foreground uppercase tracking-wider">
                   العنوان
                 </th>
-                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                <th className="px-6 py-3 text-right text-xs font-medium text-muted-foreground uppercase tracking-wider">
                   العميل
                 </th>
-                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                <th className="px-6 py-3 text-right text-xs font-medium text-muted-foreground uppercase tracking-wider">
                   القيمة
                 </th>
-                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                <th className="px-6 py-3 text-right text-xs font-medium text-muted-foreground uppercase tracking-wider">
                   المرحلة
                 </th>
-                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                <th className="px-6 py-3 text-right text-xs font-medium text-muted-foreground uppercase tracking-wider">
                   الاحتمالية
                 </th>
-                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                <th className="px-6 py-3 text-right text-xs font-medium text-muted-foreground uppercase tracking-wider">
                   المصدر
                 </th>
-                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                <th className="px-6 py-3 text-right text-xs font-medium text-muted-foreground uppercase tracking-wider">
                   تاريخ الإغلاق المتوقع
                 </th>
-                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                <th className="px-6 py-3 text-right text-xs font-medium text-muted-foreground uppercase tracking-wider">
                   الإجراءات
                 </th>
               </tr>
             </thead>
             <tbody className="bg-white divide-y divide-gray-200">
               {opportunities.map((opportunity) => (
-                <tr key={opportunity.id} className="hover:bg-gray-50">
+                <tr key={opportunity.id} className="hover:bg-muted/30">
                   <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="text-sm font-medium text-gray-900">
+                    <div className="text-sm font-medium text-foreground">
                       {opportunity.title}
                     </div>
-                    <div className="text-sm text-gray-500">
+                    <div className="text-sm text-muted-foreground">
                       {opportunity.description.substring(0, 50)}...
                     </div>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="text-sm font-medium text-gray-900">
+                    <div className="text-sm font-medium text-foreground">
                       {opportunity.customerName}
                     </div>
-                    <div className="text-sm text-gray-500">
+                    <div className="text-sm text-muted-foreground">
                       مسؤول: {opportunity.assignedToName}
                     </div>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="text-sm font-medium text-gray-900">
+                    <div className="text-sm font-medium text-foreground">
                       {opportunity.value.toLocaleString()}{" "}
                       {opportunity.currency}
                     </div>
@@ -423,10 +423,10 @@ const Opportunities: React.FC = () => {
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
                     <div className="flex items-center">
-                      <div className="text-sm font-medium text-gray-900 mr-2">
+                      <div className="text-sm font-medium text-foreground mr-2">
                         {opportunity.probability}%
                       </div>
-                      <div className="w-16 bg-gray-200 rounded-full h-2">
+                      <div className="w-16 bg-muted rounded-full h-2">
                         <div
                           className="bg-indigo-600 h-2 rounded-full"
                           style={{ width: `${opportunity.probability}%` }}
@@ -434,13 +434,13 @@ const Opportunities: React.FC = () => {
                       </div>
                     </div>
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-foreground">
                     <span className="mr-1">
                       {getSourceIcon(opportunity.source)}
                     </span>
                     {opportunity.source}
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-foreground">
                     {opportunity.expectedCloseDate
                       ? formatDate(opportunity.expectedCloseDate)
                       : "غير محدد"}
@@ -456,7 +456,7 @@ const Opportunities: React.FC = () => {
                       >
                         <EyeIcon className="h-5 w-5" />
                       </button>
-                      <button className="text-blue-600 hover:text-blue-900">
+                      <button className="text-info hover:text-blue-900">
                         <PencilIcon className="h-5 w-5" />
                       </button>
                       <select
@@ -464,7 +464,7 @@ const Opportunities: React.FC = () => {
                         onChange={(e) =>
                           updateOpportunityStage(opportunity.id, e.target.value)
                         }
-                        className="text-xs border border-gray-300 rounded px-2 py-1"
+                        className="text-xs border border-border rounded px-2 py-1"
                       >
                         {Object.entries(stages).map(([key, stage]) => (
                           <option key={key} value={key}>
@@ -482,11 +482,11 @@ const Opportunities: React.FC = () => {
 
         {opportunities.length === 0 && (
           <div className="text-center py-12">
-            <ChartBarIcon className="mx-auto h-12 w-12 text-gray-400" />
-            <h3 className="mt-2 text-sm font-medium text-gray-900">
+            <ChartBarIcon className="mx-auto h-12 w-12 text-muted-foreground" />
+            <h3 className="mt-2 text-sm font-medium text-foreground">
               لا توجد فرص تجارية
             </h3>
-            <p className="mt-1 text-sm text-gray-500">
+            <p className="mt-1 text-sm text-muted-foreground">
               لم يتم العثور على فرص تطابق المعايير المحددة.
             </p>
           </div>
@@ -499,12 +499,12 @@ const Opportunities: React.FC = () => {
           <div className="relative top-20 mx-auto p-5 border w-11/12 md:w-3/4 lg:w-1/2 shadow-lg rounded-md bg-white">
             <div className="mt-3">
               <div className="flex items-center justify-between mb-4">
-                <h3 className="text-lg font-medium text-gray-900">
+                <h3 className="text-lg font-medium text-foreground">
                   تفاصيل الفرصة التجارية
                 </h3>
                 <button
                   onClick={() => setShowOpportunityModal(false)}
-                  className="text-gray-400 hover:text-gray-600"
+                  className="text-muted-foreground hover:text-muted-foreground"
                 >
                   ✕
                 </button>
@@ -512,10 +512,10 @@ const Opportunities: React.FC = () => {
 
               <div className="space-y-4">
                 <div>
-                  <h4 className="font-medium text-gray-900 mb-2">
+                  <h4 className="font-medium text-foreground mb-2">
                     معلومات أساسية
                   </h4>
-                  <div className="bg-gray-50 p-3 rounded">
+                  <div className="bg-muted/30 p-3 rounded">
                     <p>
                       <strong>العنوان:</strong> {selectedOpportunity.title}
                     </p>
@@ -546,24 +546,24 @@ const Opportunities: React.FC = () => {
                 </div>
 
                 <div>
-                  <h4 className="font-medium text-gray-900 mb-2">الوصف</h4>
-                  <div className="bg-gray-50 p-3 rounded">
+                  <h4 className="font-medium text-foreground mb-2">الوصف</h4>
+                  <div className="bg-muted/30 p-3 rounded">
                     <p>{selectedOpportunity.description}</p>
                   </div>
                 </div>
 
                 {selectedOpportunity.products.length > 0 && (
                   <div>
-                    <h4 className="font-medium text-gray-900 mb-2">المنتجات</h4>
-                    <div className="bg-gray-50 p-3 rounded">
+                    <h4 className="font-medium text-foreground mb-2">المنتجات</h4>
+                    <div className="bg-muted/30 p-3 rounded">
                       {selectedOpportunity.products.map((product, index) => (
                         <div
                           key={index}
-                          className="flex justify-between items-center py-2 border-b border-gray-200 last:border-b-0"
+                          className="flex justify-between items-center py-2 border-b border-border/70 last:border-b-0"
                         >
                           <div>
                             <p className="font-medium">{product.name}</p>
-                            <p className="text-sm text-gray-600">
+                            <p className="text-sm text-muted-foreground">
                               الكمية: {product.quantity}
                             </p>
                           </div>
@@ -571,7 +571,7 @@ const Opportunities: React.FC = () => {
                             <p className="font-medium">
                               {formatPrice(product.quantity * product.price)}
                             </p>
-                            <p className="text-sm text-gray-600">
+                            <p className="text-sm text-muted-foreground">
                               {formatPrice(product.price)}/قطعة
                             </p>
                           </div>
@@ -583,23 +583,23 @@ const Opportunities: React.FC = () => {
 
                 {selectedOpportunity.activities.length > 0 && (
                   <div>
-                    <h4 className="font-medium text-gray-900 mb-2">الأنشطة</h4>
-                    <div className="bg-gray-50 p-3 rounded max-h-40 overflow-y-auto">
+                    <h4 className="font-medium text-foreground mb-2">الأنشطة</h4>
+                    <div className="bg-muted/30 p-3 rounded max-h-40 overflow-y-auto">
                       {selectedOpportunity.activities.map((activity, index) => (
                         <div
                           key={index}
-                          className="py-2 border-b border-gray-200 last:border-b-0"
+                          className="py-2 border-b border-border/70 last:border-b-0"
                         >
                           <div className="flex justify-between items-start">
                             <div>
                               <p className="font-medium">
                                 {activity.description}
                               </p>
-                              <p className="text-sm text-gray-600">
+                              <p className="text-sm text-muted-foreground">
                                 النوع: {activity.type}
                               </p>
                             </div>
-                            <p className="text-sm text-gray-500">
+                            <p className="text-sm text-muted-foreground">
                               {formatDate(activity.date)}
                             </p>
                           </div>
@@ -613,7 +613,7 @@ const Opportunities: React.FC = () => {
                   Array.isArray(selectedOpportunity.tags) &&
                   selectedOpportunity.tags.length > 0 && (
                     <div>
-                      <h4 className="font-medium text-gray-900 mb-2">
+                      <h4 className="font-medium text-foreground mb-2">
                         العلامات
                       </h4>
                       <div className="flex flex-wrap gap-2">
@@ -633,7 +633,7 @@ const Opportunities: React.FC = () => {
               <div className="flex justify-end mt-6">
                 <button
                   onClick={() => setShowOpportunityModal(false)}
-                  className="px-4 py-2 bg-gray-300 text-gray-700 rounded-md hover:bg-gray-400"
+                  className="px-4 py-2 bg-gray-300 text-foreground rounded-md hover:bg-gray-400"
                 >
                   إغلاق
                 </button>

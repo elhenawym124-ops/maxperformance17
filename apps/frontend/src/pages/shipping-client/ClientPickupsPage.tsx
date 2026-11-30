@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * Shipping Client — Pickup Requests (SHIP-W2C)
+ * Shipping Client - Pickup Requests (SHIP-W2C)
  * Request pickup from merchant warehouse + list of scheduled pickups
  */
 
@@ -19,7 +19,7 @@ const PICKUP_STATUS_STYLES: Record<string, { label: string; className: string }>
   SCHEDULED: { label: 'مجدول', className: 'bg-blue-50 text-primary border-primary' },
   ASSIGNED: { label: 'تم إسناد مندوب', className: 'bg-indigo-50 text-primary border-primary' },
   COMPLETED: { label: 'تم الاستلام', className: 'bg-emerald-50 text-success border-success' },
-  CANCELLED: { label: 'ملغي', className: 'bg-gray-100 text-foreground border-border' },
+  CANCELLED: { label: 'ملغي', className: 'bg-muted text-foreground border-border' },
 };
 
 export default function ClientPickupsPage() {
@@ -124,7 +124,7 @@ export default function ClientPickupsPage() {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-right text-xs">
-              <thead className="bg-gray-50 text-muted-foreground border-b border-border">
+              <thead className="bg-muted/30 text-muted-foreground border-b border-border">
                 <tr>
                   <th className="px-4 py-2.5 font-medium">رقم الطلب</th>
                   <th className="px-4 py-2.5 font-medium">تاريخ الاستلام</th>
@@ -139,10 +139,10 @@ export default function ClientPickupsPage() {
                 {pickups.map((p) => {
                   const statusInfo = PICKUP_STATUS_STYLES[p.status] || {
                     label: p.status,
-                    className: 'bg-gray-50 text-foreground border-border',
+                    className: 'bg-muted/30 text-foreground border-border',
                   };
                   return (
-                    <tr key={p.id} className="hover:bg-gray-50 transition-colors">
+                    <tr key={p.id} className="hover:bg-muted/30 transition-colors">
                       <td className="px-4 py-3 font-mono font-medium text-primary">
                         {p.pickupNumber}
                       </td>
@@ -154,7 +154,7 @@ export default function ClientPickupsPage() {
                         {p.contactName} ({p.contactPhone})
                       </td>
                       <td className="px-4 py-3 text-foreground truncate max-w-[200px]">
-                        {p.governorate} — {p.pickupAddress}
+                        {p.governorate} - {p.pickupAddress}
                       </td>
                       <td className="px-4 py-3 tabular-nums font-semibold text-foreground">
                         {p.expectedParcels} طرد
@@ -183,7 +183,7 @@ export default function ClientPickupsPage() {
               <h2 className="text-sm font-bold text-foreground">طلب بيكاب جديد</h2>
               <button
                 onClick={() => setShowModal(false)}
-                className="text-gray-400 hover:text-foreground text-sm"
+                className="text-muted-foreground hover:text-foreground text-sm"
               >
                 ✕
               </button>

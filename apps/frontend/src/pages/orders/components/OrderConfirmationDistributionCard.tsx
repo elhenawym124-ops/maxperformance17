@@ -50,15 +50,15 @@ export const OrderConfirmationDistributionCard: React.FC<OrderConfirmationDistri
 
   const confirmedByName = order.confirmedByUser
     ? `${order.confirmedByUser.firstName || ""} ${order.confirmedByUser.lastName || ""}`.trim()
-    : order.confirmedBy || "—";
+    : order.confirmedBy || "…";
 
   const assignedToName = order.assignedToUser
     ? `${order.assignedToUser.firstName || ""} ${order.assignedToUser.lastName || ""}`.trim()
-    : order.assignedTo || "—";
+    : order.assignedTo || "…";
 
   const assignedByName = order.assignedByUser
     ? `${order.assignedByUser.firstName || ""} ${order.assignedByUser.lastName || ""}`.trim()
-    : order.assignedBy || "—";
+    : order.assignedBy || "…";
 
   return (
     <div className="rounded-xl border border-border/70 bg-card p-4 sm:p-5 shadow-xs space-y-4">
@@ -88,12 +88,12 @@ export const OrderConfirmationDistributionCard: React.FC<OrderConfirmationDistri
         <div className="flex items-center justify-between">
           <span className="text-muted-foreground">{t("orderDetails.orderCreator", { defaultValue: "منشئ الطلب" })}</span>
           <span className="font-semibold text-foreground">
-            {order.createdByName || (order.createdBy ? "موظف" : (order.sourceType === "storefront" ? "متجر إلكتروني" : "—"))}
+            {order.createdByName || (order.createdBy ? "موظف" : (order.sourceType === "storefront" ? "متجر إلكتروني" : "…"))}
           </span>
         </div>
         <div className="flex items-center justify-between">
           <span className="text-muted-foreground">{t("orderDetails.confirmedBy", { defaultValue: "الموظف المؤكد" })}</span>
-          <span className="font-semibold text-foreground">{confirmedByName || "—"}</span>
+          <span className="font-semibold text-foreground">{confirmedByName || "…"}</span>
         </div>
 
         <div className="border-t border-border/50 pt-2.5" />
@@ -104,11 +104,11 @@ export const OrderConfirmationDistributionCard: React.FC<OrderConfirmationDistri
         </div>
         <div className="flex items-center justify-between">
           <span className="text-muted-foreground">{t("orderDetails.distributedToLabel", { defaultValue: "موزع إلى" })}</span>
-          <span className="font-semibold text-foreground">{assignedToName || "—"}</span>
+          <span className="font-semibold text-foreground">{assignedToName || "…"}</span>
         </div>
         <div className="flex items-center justify-between">
           <span className="text-muted-foreground">{t("orderDetails.distributionMethod", { defaultValue: "طريقة التوزيع" })}</span>
-          <span>{order.assignmentStrategy || "—"}</span>
+          <span>{order.assignmentStrategy || "…"}</span>
         </div>
         <div className="flex items-center justify-between">
           <span className="text-muted-foreground">{t("orderDetails.distributionDate", { defaultValue: "تاريخ التوزيع" })}</span>
@@ -116,7 +116,7 @@ export const OrderConfirmationDistributionCard: React.FC<OrderConfirmationDistri
         </div>
         <div className="flex items-center justify-between">
           <span className="text-muted-foreground">{t("orderDetails.distributedByLabel", { defaultValue: "موزع بواسطة" })}</span>
-          <span>{assignedByName || "—"}</span>
+          <span>{assignedByName || "…"}</span>
         </div>
 
         {order.confirmationNotes && (

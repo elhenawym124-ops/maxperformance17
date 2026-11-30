@@ -281,7 +281,7 @@ export const ShippingEmployeesTab: React.FC = () => {
                       </td>
                       <td className="px-4 py-3 text-foreground dark:text-muted-foreground">{emp.jobTitle}</td>
                       <td className="px-4 py-3 font-mono text-xs text-foreground dark:text-muted-foreground">
-                        {emp.workPhone || emp.personalPhone || '—'}
+                        {emp.workPhone || emp.personalPhone || '…'}
                       </td>
                       <td className="px-4 py-3">
                         {emp.userId ? (

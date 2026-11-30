@@ -102,7 +102,7 @@ export const ProductReturnReasonsDrawer: React.FC<Props> = ({ product, onClose }
             <div className="bg-zinc-50 dark:bg-muted border border-border dark:border-border rounded-lg p-3 text-center">
               <span className="text-[11px] text-muted-foreground block mb-1">نسبة التسليم</span>
               <span className={`text-lg font-bold font-mono tabular-nums ${
-                product.deliveryRate >= 75 ? 'text-emerald-600 dark:text-success' : 'text-rose-600 dark:text-destructive'
+                product.deliveryRate >= 75 ? 'text-success dark:text-success' : 'text-destructive dark:text-destructive'
               }`}>
                 {product.deliveryRate}%
               </span>
@@ -205,7 +205,7 @@ export const ProductReturnReasonsDrawer: React.FC<Props> = ({ product, onClose }
                           التكرار: <strong className="text-zinc-900 dark:text-muted-foreground font-bold">{item.count}</strong> ({item.percentage}%)
                         </span>
                         <span>
-                          الخسارة: <strong className="text-rose-600 dark:text-destructive font-bold">{formatPrice(item.lostValue)}</strong>
+                          الخسارة: <strong className="text-destructive dark:text-destructive font-bold">{formatPrice(item.lostValue)}</strong>
                         </span>
                       </div>
                     </div>

@@ -30,7 +30,7 @@ export const WhatsAppBubblePreview: React.FC<WhatsAppBubblePreviewProps> = ({
   return (
     <div
       data-testid="whatsapp-preview"
-      className="relative ms-auto w-[88%] max-w-[340px] rounded-xl rounded-ee-sm bg-[#dcf8c6] p-2.5 text-[13px] leading-relaxed text-slate-800 shadow-sm dark:bg-[#005c4b] dark:text-slate-100"
+      className="relative ms-auto w-[88%] max-w-[340px] rounded-xl rounded-ee-sm bg-[#dcf8c6] p-2.5 text-[13px] leading-relaxed text-foreground shadow-sm dark:bg-[#005c4b] dark:text-slate-100"
       dir="auto"
     >
       <div className="absolute bottom-1.5 end-1.5 flex items-center gap-0.5 text-[#34b7f1] dark:text-sky-300">
@@ -42,11 +42,11 @@ export const WhatsAppBubblePreview: React.FC<WhatsAppBubblePreviewProps> = ({
 
       <p className="whitespace-pre-wrap break-words ps-5 font-[system-ui]">
         {formatWhatsAppText(resolved) || (
-          <span className="text-slate-400 dark:text-slate-500">معاينة الرسالة ستظهر هنا...</span>
+          <span className="text-muted-foreground dark:text-muted-foreground">معاينة الرسالة ستظهر هنا...</span>
         )}
       </p>
 
-      <p className="mt-1 pe-5 text-end text-[10px] text-slate-500 dark:text-slate-400 font-mono tabular-nums">{time}</p>
+      <p className="mt-1 pe-5 text-end text-[10px] text-muted-foreground dark:text-muted-foreground font-mono tabular-nums">{time}</p>
 
       {visibleButtons.length > 0 && (
         <div className="mt-2 space-y-1 border-t border-black/5 pt-1.5 dark:border-white/10">

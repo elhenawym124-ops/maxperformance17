@@ -127,12 +127,12 @@ export default function TeacherPaymentsPage() {
         <div className="p-3.5 rounded-lg border border-border/70 bg-card/60 flex items-center justify-between">
           <div>
             <p className="text-[11px] text-muted-foreground">إجمالي المصروف</p>
-            <p className="text-xl font-bold tracking-tight text-emerald-500 font-mono tabular-nums mt-0.5">
+            <p className="text-xl font-bold tracking-tight text-success font-mono tabular-nums mt-0.5">
               {totalPaid.toLocaleString("en-US")} ج.م
             </p>
             <p className="text-[10px] text-muted-foreground/70 font-mono mt-0.5">تم تحويلها لحسابك</p>
           </div>
-          <div className="size-7 rounded-md bg-emerald-500/10 flex items-center justify-center text-emerald-500 border border-emerald-500/20">
+          <div className="size-7 rounded-md bg-emerald-500/10 flex items-center justify-center text-success border border-emerald-500/20">
             <CheckCircle2 className="size-3.5" />
           </div>
         </div>
@@ -140,12 +140,12 @@ export default function TeacherPaymentsPage() {
         <div className="p-3.5 rounded-lg border border-border/70 bg-card/60 flex items-center justify-between">
           <div>
             <p className="text-[11px] text-muted-foreground">المستحقات المعلقة</p>
-            <p className="text-xl font-bold tracking-tight text-amber-500 font-mono tabular-nums mt-0.5">
+            <p className="text-xl font-bold tracking-tight text-warning font-mono tabular-nums mt-0.5">
               {totalPending.toLocaleString("en-US")} ج.م
             </p>
             <p className="text-[10px] text-muted-foreground/70 font-mono mt-0.5">قيد الاعتماد بالدورة</p>
           </div>
-          <div className="size-7 rounded-md bg-amber-500/10 flex items-center justify-center text-amber-500 border border-amber-500/20">
+          <div className="size-7 rounded-md bg-amber-500/10 flex items-center justify-center text-warning border border-amber-500/20">
             <Clock className="size-3.5" />
           </div>
         </div>
@@ -153,12 +153,12 @@ export default function TeacherPaymentsPage() {
         <div className="p-3.5 rounded-lg border border-border/70 bg-card/60 flex items-center justify-between">
           <div>
             <p className="text-[11px] text-muted-foreground">ساعات التدريس</p>
-            <p className="text-xl font-bold tracking-tight text-blue-500 font-mono tabular-nums mt-0.5">
+            <p className="text-xl font-bold tracking-tight text-info font-mono tabular-nums mt-0.5">
               {totalTeachingHours} ساعة
             </p>
             <p className="text-[10px] text-muted-foreground/70 font-mono mt-0.5">خلال الفترات المسجلة</p>
           </div>
-          <div className="size-7 rounded-md bg-blue-500/10 flex items-center justify-center text-blue-500 border border-blue-500/20">
+          <div className="size-7 rounded-md bg-blue-500/10 flex items-center justify-center text-info border border-blue-500/20">
             <Clock className="size-3.5" />
           </div>
         </div>
@@ -248,8 +248,8 @@ export default function TeacherPaymentsPage() {
                       <span
                         className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono border ${
                           p.status === "PAID"
-                            ? "bg-emerald-500/10 text-emerald-500 border-emerald-500/20"
-                            : "bg-amber-500/10 text-amber-500 border-amber-500/20"
+                            ? "bg-emerald-500/10 text-success border-emerald-500/20"
+                            : "bg-amber-500/10 text-warning border-amber-500/20"
                         }`}
                       >
                         {p.status === "PAID" ? (
@@ -277,7 +277,7 @@ export default function TeacherPaymentsPage() {
                     {p.paidAt && (
                       <>
                         <span>•</span>
-                        <span className="text-emerald-500">
+                        <span className="text-success">
                           تاريخ التحويل: {new Date(p.paidAt).toLocaleDateString("ar-EG")}
                         </span>
                       </>

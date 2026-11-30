@@ -18,7 +18,7 @@ import type {
 
 export const getSessionTone = (status: string) =>
   String(status || '').toUpperCase() === 'CONNECTED'
-    ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20'
+    ? 'bg-emerald-500/10 text-success dark:text-emerald-400 border border-emerald-500/20'
     : 'bg-muted text-muted-foreground border border-border/40';
 
 export function useWhatsAppInboxController({ companyId, superAdminMode = false }: WhatsAppInboxProps) {

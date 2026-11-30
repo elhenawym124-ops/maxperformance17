@@ -4,7 +4,7 @@ import { manufacturingApi, SampleComponent, ProductOption } from '../../manufact
 
 export interface SampleComponentsTabProps {
   sampleId: string;
-  /** مقفولة لو العينة اتحوّلت لأوردر — الباك إند بيرفض التعديل في الحالة دي */
+  /** مقفولة لو العينة اتحوّلت لأوردر - الباك إند بيرفض التعديل في الحالة دي */
   readOnly?: boolean;
 }
 
@@ -251,7 +251,7 @@ export const SampleComponentsTab: React.FC<SampleComponentsTabProps> = ({ sample
                 <div className="absolute z-30 top-full mt-1 right-0 left-0 bg-popover border border-border rounded-lg shadow-xl max-h-52 overflow-y-auto">
                   {addFilteredProducts.length === 0 ? (
                     <div className="p-2 text-center text-[11px] text-muted-foreground">
-                      لا يوجد منتج مطابق — سيتم الحفظ كخامة حرة
+                      لا يوجد منتج مطابق - سيتم الحفظ كخامة حرة
                     </div>
                   ) : (
                     addFilteredProducts.map((p) => (
@@ -395,7 +395,7 @@ export const SampleComponentsTab: React.FC<SampleComponentsTabProps> = ({ sample
                         <div className="absolute z-30 top-full mt-1 right-0 left-0 bg-popover border border-border rounded-lg shadow-xl max-h-52 overflow-y-auto">
                           {editFilteredProducts.length === 0 ? (
                             <div className="p-2 text-center text-[11px] text-muted-foreground">
-                              لا يوجد منتج مطابق — سيتم الحفظ كخامة حرة
+                              لا يوجد منتج مطابق - سيتم الحفظ كخامة حرة
                             </div>
                           ) : (
                             editFilteredProducts.map((p) => (

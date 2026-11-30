@@ -214,7 +214,7 @@ export const LeadFollowUpMonitoringTab: React.FC<LeadFollowUpMonitoringTabProps>
                         </div>
                       </div>
                     </TableCell>
-                    <TableCell className="text-xs text-muted-foreground">—</TableCell>
+                    <TableCell className="text-xs text-muted-foreground">-</TableCell>
                     <TableCell>
                       <span
                         className={cn(

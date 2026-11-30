@@ -19,10 +19,10 @@ export const ReportsPageHeader: React.FC<ReportsPageHeaderProps> = ({
   return (
     <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
       <div>
-        <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white">
+        <h1 className="text-2xl sm:text-3xl font-bold text-foreground dark:text-white">
           التقارير والتحليلات
         </h1>
-        <p className="text-sm text-gray-600 dark:text-gray-300 mt-1">
+        <p className="text-sm text-muted-foreground dark:text-gray-300 mt-1">
           تقارير مفصلة عن أداء النظام
         </p>
       </div>
@@ -31,12 +31,12 @@ export const ReportsPageHeader: React.FC<ReportsPageHeaderProps> = ({
         <DateInput
           value={selectedDate}
           onChange={(e) => onDateChange(e.target.value)}
-          className="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-blue-500 text-xs sm:text-sm"
+          className="px-3 py-2 border border-border dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-foreground dark:text-white focus:outline-hidden focus:ring-2 focus:ring-blue-500 text-xs sm:text-sm"
         />
         <Button
           onClick={onRefresh}
           variant="outline"
-          className="bg-white dark:bg-gray-800 text-gray-900 dark:text-white border-gray-300 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-700 text-xs sm:text-sm"
+          className="bg-white dark:bg-gray-800 text-foreground dark:text-white border-border dark:border-gray-600 hover:bg-muted dark:hover:bg-gray-700 text-xs sm:text-sm"
         >
           <RefreshCw className="w-4 h-4 ml-2" />
           تحديث

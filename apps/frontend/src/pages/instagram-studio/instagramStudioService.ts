@@ -1,7 +1,7 @@
 /**
  * Instagram Studio Service
  *
- * عميل واجهة واحد لكل نداءات /instagram/* — التوكن يُرفق تلقائياً عبر apiClient
+ * عميل واجهة واحد لكل نداءات /instagram/* - التوكن يُرفق تلقائياً عبر apiClient
  * بنفس سلوك services/facebookAdsService.ts.
  */
 
@@ -84,7 +84,7 @@ export interface PublishResult {
 }
 
 export interface PublishNowPayload extends Partial<PublishPayload> {
-  /** حاوية أُنشئت مسبقاً عبر /publish/container — تُنشر بدون إنشاء حاوية جديدة */
+  /** حاوية أُنشئت مسبقاً عبر /publish/container - تُنشر بدون إنشاء حاوية جديدة */
   containerId?: string;
 }
 

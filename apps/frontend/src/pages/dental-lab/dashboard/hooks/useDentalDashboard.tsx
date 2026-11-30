@@ -58,7 +58,7 @@ export function useDentalDashboard() {
     {
       id: "todayReceived",
       label: "وارد اليوم (مستلم)",
-      value: data?.todayReceived ?? "—",
+      value: data?.todayReceived ?? "…",
       icon: <PackageCheck className="w-5 h-5" />,
       tone: "text-primary dark:text-primary",
       bg: "bg-primary/10 dark:bg-primary/20",
@@ -68,7 +68,7 @@ export function useDentalDashboard() {
     {
       id: "todayDue",
       label: "خارج اليوم (تسليمات اليوم)",
-      value: data?.todayDue ?? "—",
+      value: data?.todayDue ?? "…",
       icon: <Clock className="w-5 h-5" />,
       tone: "text-warning dark:text-warning",
       bg: "bg-warning/10 dark:bg-warning/20",
@@ -88,7 +88,7 @@ export function useDentalDashboard() {
     {
       id: "readyCount",
       label: t("dentalLab.dashboard.readyCount"),
-      value: data?.readyCount ?? "—",
+      value: data?.readyCount ?? "…",
       icon: <CheckCircle2 className="w-5 h-5" />,
       tone: "text-success dark:text-success",
       bg: "bg-success/10 dark:bg-success/20",
@@ -98,7 +98,7 @@ export function useDentalDashboard() {
     {
       id: "overdueCount",
       label: t("dentalLab.dashboard.overdueCount"),
-      value: data?.overdueCount ?? "—",
+      value: data?.overdueCount ?? "…",
       icon: <AlertTriangle className="w-5 h-5" />,
       tone: "text-destructive dark:text-destructive",
       bg: "bg-destructive/10 dark:bg-destructive/20",
@@ -108,7 +108,7 @@ export function useDentalDashboard() {
     {
       id: "revenue",
       label: t("dentalLab.dashboard.collected"),
-      value: data?.revenue != null ? `${fmtMoney(data.revenue)} ج.م` : "—",
+      value: data?.revenue != null ? `${fmtMoney(data.revenue)} ج.م` : "…",
       icon: <Coins className="w-5 h-5" />,
       tone: "text-success dark:text-success",
       bg: "bg-success/10 dark:bg-success/20",
@@ -119,7 +119,7 @@ export function useDentalDashboard() {
       id: "outstanding",
       label: t("dentalLab.dashboard.outstanding"),
       value:
-        data?.outstanding != null ? `${fmtMoney(data.outstanding)} ج.م` : "—",
+        data?.outstanding != null ? `${fmtMoney(data.outstanding)} ج.م` : "…",
       icon: <Wallet className="w-5 h-5" />,
       tone: "text-destructive dark:text-destructive",
       bg: "bg-destructive/10 dark:bg-destructive/20",

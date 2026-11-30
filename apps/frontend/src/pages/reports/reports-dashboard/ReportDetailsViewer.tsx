@@ -24,7 +24,7 @@ export const ReportDetailsViewer: React.FC<ReportDetailsViewerProps> = ({
         return (
           <div className="overflow-x-auto">
             <table className="min-w-full divide-y divide-border dark:divide-border">
-              <thead className="bg-gray-50 dark:bg-muted">
+              <thead className="bg-muted/30 dark:bg-muted">
                 <tr>
                   <th className="px-6 py-3 text-right text-xs font-medium text-muted-foreground uppercase">
                     التاريخ
@@ -42,7 +42,7 @@ export const ReportDetailsViewer: React.FC<ReportDetailsViewerProps> = ({
               </thead>
               <tbody className="bg-card divide-y divide-border dark:divide-border">
                 {report.data.map((row, index) => (
-                  <tr key={index} className="hover:bg-gray-50/50 dark:hover:bg-muted">
+                  <tr key={index} className="hover:bg-muted/30/50 dark:hover:bg-muted">
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-foreground tabular-nums">
                       {formatDate(row.date)}
                     </td>
@@ -68,7 +68,7 @@ export const ReportDetailsViewer: React.FC<ReportDetailsViewerProps> = ({
             {report.data.map((item, index) => (
               <div
                 key={index}
-                className="bg-gray-50 dark:bg-muted rounded-lg p-4 border border-border dark:border-border"
+                className="bg-muted/30 dark:bg-muted rounded-lg p-4 border border-border dark:border-border"
               >
                 <h4 className="font-medium text-foreground mb-2">
                   {item.week}
@@ -108,7 +108,7 @@ export const ReportDetailsViewer: React.FC<ReportDetailsViewerProps> = ({
         return (
           <div className="overflow-x-auto">
             <table className="min-w-full divide-y divide-border dark:divide-border">
-              <thead className="bg-gray-50 dark:bg-muted">
+              <thead className="bg-muted/30 dark:bg-muted">
                 <tr>
                   <th className="px-6 py-3 text-right text-xs font-medium text-muted-foreground uppercase">
                     الموظف
@@ -123,7 +123,7 @@ export const ReportDetailsViewer: React.FC<ReportDetailsViewerProps> = ({
               </thead>
               <tbody className="bg-card divide-y divide-border dark:divide-border">
                 {report.data.map((row, index) => (
-                  <tr key={index} className="hover:bg-gray-50/50 dark:hover:bg-muted">
+                  <tr key={index} className="hover:bg-muted/30/50 dark:hover:bg-muted">
                     <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-foreground">
                       {row.name}
                     </td>

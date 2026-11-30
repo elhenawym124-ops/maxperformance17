@@ -316,14 +316,14 @@ export default function TeacherSchedulePage() {
     switch (status) {
       case "CONFIRMED":
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono border bg-emerald-500/10 text-emerald-500 border-emerald-500/20">
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono border bg-emerald-500/10 text-success border-emerald-500/20">
             <CheckCircle className="size-3" />
             مؤكدة
           </span>
         );
       case "SCHEDULED":
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono border bg-blue-500/10 text-blue-500 border-blue-500/20">
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono border bg-blue-500/10 text-info border-blue-500/20">
             <Clock className="size-3" />
             مجدولة
           </span>
@@ -454,11 +454,11 @@ export default function TeacherSchedulePage() {
                           {session.student?.firstName || ""} {session.student?.lastName || ""}
                         </h3>
                         {session.sessionType === "GROUP" ? (
-                          <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-mono border bg-purple-500/10 text-purple-600 border-purple-500/20">
+                          <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-mono border bg-purple-500/10 text-primary border-purple-500/20">
                             مجموعة: {session.groupName}
                           </span>
                         ) : (
-                          <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-mono border bg-blue-500/10 text-blue-600 border-blue-500/20">
+                          <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-mono border bg-blue-500/10 text-info border-blue-500/20">
                             حصة فردية
                           </span>
                         )}
@@ -466,7 +466,7 @@ export default function TeacherSchedulePage() {
                       </div>
 
                       <p className="text-[11px] text-muted-foreground font-mono">
-                        {session.subject?.name || "—"}
+                        {session.subject?.name || "…"}
                       </p>
 
                       <div className="flex flex-wrap items-center gap-2.5 text-[11px] text-muted-foreground pt-0.5 font-mono">
@@ -517,13 +517,13 @@ export default function TeacherSchedulePage() {
                             </div>
                           )}
                           {session.homework && (
-                            <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-500/10 border border-amber-500/20 text-amber-700 dark:text-amber-400 text-[11px]">
+                            <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-500/10 border border-amber-500/20 text-warning dark:text-amber-400 text-[11px]">
                               <Sparkles className="size-3 shrink-0" />
                               <span>الواجب: {session.homework}</span>
                             </div>
                           )}
                           {session.evaluationGrade && (
-                            <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/20 text-emerald-700 dark:text-emerald-400 text-[11px] font-mono mr-2">
+                            <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/20 text-success dark:text-emerald-400 text-[11px] font-mono mr-2">
                               <CheckCircle2 className="size-3 shrink-0" />
                               <span>التقييم: {session.evaluationGrade}</span>
                             </div>
@@ -535,7 +535,7 @@ export default function TeacherSchedulePage() {
                       {session.isRescheduleRequested && (
                         <div className="mt-2 p-2 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-900 dark:text-amber-200 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                           <div className="flex items-center gap-1.5">
-                            <AlertCircle className="size-4 text-amber-600 shrink-0" />
+                            <AlertCircle className="size-4 text-warning shrink-0" />
                             <div>
                               <span className="font-bold">طلب اعتذار / تأجيل من ولي الأمر: </span>
                               <span>{session.rescheduleRequestDetails || "يرجى تحديد موعد بديل"}</span>
@@ -613,7 +613,7 @@ export default function TeacherSchedulePage() {
 
             {/* Notification Messages */}
             {actionSuccessMsg && (
-              <div className="p-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 text-xs flex items-center gap-2 font-medium">
+              <div className="p-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-success text-xs flex items-center gap-2 font-medium">
                 <CheckCircle2 className="size-4 shrink-0" />
                 <span>{actionSuccessMsg}</span>
               </div>
@@ -644,7 +644,7 @@ export default function TeacherSchedulePage() {
               {/* Homework Assignment */}
               <div className="space-y-1">
                 <label className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-                  <Sparkles className="size-3 text-amber-500" />
+                  <Sparkles className="size-3 text-warning" />
                   <span>الواجب والتكليفات المنزلية لولي الأمر والطالب</span>
                 </label>
                 <Input
@@ -687,7 +687,7 @@ export default function TeacherSchedulePage() {
                 <div className="space-y-2 border-t border-border/60 pt-3">
                   <div className="flex items-center justify-between">
                     <label className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-                      <Users className="size-3.5 text-purple-600" />
+                      <Users className="size-3.5 text-primary" />
                       <span>رصد حضور وغياب طلاب المجموعة ({groupStudents.length})</span>
                     </label>
                     <span className="text-[10px] text-muted-foreground">
@@ -754,7 +754,7 @@ export default function TeacherSchedulePage() {
               {/* Academic Evaluation Grade */}
               <div className="space-y-1">
                 <label className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-                  <Sparkles className="size-3 text-emerald-500" />
+                  <Sparkles className="size-3 text-success" />
                   <span>درجة التقييم أو الاختبار السريع (اختياري)</span>
                 </label>
                 <Input
@@ -839,7 +839,7 @@ export default function TeacherSchedulePage() {
 
             {/* Reschedule Notification Messages */}
             {rescheduleSuccessMsg && (
-              <div className="p-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 text-xs flex items-center gap-2 font-medium">
+              <div className="p-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-success text-xs flex items-center gap-2 font-medium">
                 <CheckCircle2 className="size-4 shrink-0" />
                 <span>{rescheduleSuccessMsg}</span>
               </div>
@@ -854,7 +854,7 @@ export default function TeacherSchedulePage() {
             {rescheduleSession.isRescheduleRequested && (
               <div className="p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-900 dark:text-amber-200 text-xs space-y-1">
                 <span className="font-bold flex items-center gap-1">
-                  <AlertCircle className="size-3.5 text-amber-600" />
+                  <AlertCircle className="size-3.5 text-warning" />
                   طلب ولي الأمر الأصلي:
                 </span>
                 <p className="text-[11px] font-mono pr-4.5">{rescheduleSession.rescheduleRequestDetails}</p>

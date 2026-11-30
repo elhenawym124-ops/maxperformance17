@@ -33,7 +33,7 @@ interface PatientDetail extends BookingPatient {
 }
 
 const GENDER_LABEL: Record<string, string> = { male: "ذكر", female: "أنثى" };
-const fmtMoney = (n?: number) => (n != null ? `${Number(n).toFixed(2)} ج.م` : "—");
+const fmtMoney = (n?: number) => (n != null ? `${Number(n).toFixed(2)} ج.م` : "…");
 
 const renderVitals = (v: unknown): string => {
   const parsed = tryParseJSON<Record<string, unknown>>(v);
@@ -281,7 +281,7 @@ export default function PatientDetailPage({ patientId }: { patientId?: string })
                               </span>
                             </td>
                             <td className="py-2.5 px-3 font-mono text-[11px] text-muted-foreground">
-                              {inv.payments?.length ? inv.payments.map((p, i) => <div key={i} dir="ltr">{fmtMoney(p.amount)} · {PAYMENT_METHOD_LABEL[p.method] || p.method}</div>) : "—"}
+                              {inv.payments?.length ? inv.payments.map((p, i) => <div key={i} dir="ltr">{fmtMoney(p.amount)} · {PAYMENT_METHOD_LABEL[p.method] || p.method}</div>) : "…"}
                             </td>
                           </tr>
                         ))}
@@ -337,11 +337,11 @@ export default function PatientDetailPage({ patientId }: { patientId?: string })
                         <tr key={a.id} className="hover:bg-muted/30 transition-colors">
                           <td className="py-2.5 px-3 font-mono font-medium">{String(a.appointmentDate).split("T")[0]}</td>
                           <td className="py-2.5 px-3 font-mono text-muted-foreground">{a.startTime}</td>
-                          <td className="py-2.5 px-3 text-foreground">{a.branch?.name || "—"}</td>
-                          <td className="py-2.5 px-3 text-foreground">{(a.doctor ? `${a.doctor.title || ""} ${a.doctor.name || ""}` : a.doctorName || "—").trim()}</td>
-                          <td className="py-2.5 px-3 text-foreground">{a.serviceName || "—"}</td>
-                          <td className="py-2.5 px-3 font-mono text-muted-foreground">{renderVitals(a.vitals) || "—"}</td>
-                          <td className="py-2.5 px-3 max-w-[200px] truncate text-foreground" title={a.diagnosis || ""}>{a.diagnosis || "—"}</td>
+                          <td className="py-2.5 px-3 text-foreground">{a.branch?.name || "…"}</td>
+                          <td className="py-2.5 px-3 text-foreground">{(a.doctor ? `${a.doctor.title || ""} ${a.doctor.name || ""}` : a.doctorName || "…").trim()}</td>
+                          <td className="py-2.5 px-3 text-foreground">{a.serviceName || "…"}</td>
+                          <td className="py-2.5 px-3 font-mono text-muted-foreground">{renderVitals(a.vitals) || "…"}</td>
+                          <td className="py-2.5 px-3 max-w-[200px] truncate text-foreground" title={a.diagnosis || ""}>{a.diagnosis || "…"}</td>
                           <td className="py-2.5 px-3">
                             <span className={`px-2 py-0.5 rounded-md text-[11px] font-medium border ${STATUS_MAP[a.status]?.color || "bg-muted text-muted-foreground border-border/60"}`}>
                               {STATUS_MAP[a.status]?.label || a.status}

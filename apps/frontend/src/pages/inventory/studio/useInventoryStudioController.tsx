@@ -99,7 +99,7 @@ export function useInventoryStudioController() {
         if (res.agentId && (!activeAgent || activeAgent.id !== res.agentId)) {
           setActiveAgent((prev) => ({
             id: res.agentId!,
-            name: prev?.name || "أكرم — اختصاصي إدارة وإدراج المنتجات",
+            name: prev?.name || "أكرم - اختصاصي إدارة وإدراج المنتجات",
             role: prev?.role || "PRODUCT_CREATOR",
             isRouted: true,
           }));

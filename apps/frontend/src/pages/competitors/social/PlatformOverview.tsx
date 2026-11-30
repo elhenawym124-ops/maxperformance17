@@ -110,7 +110,7 @@ export default function PlatformOverview() {
             {platformIcons.google}
           </div>
           <div className="text-xl sm:text-2xl font-bold font-mono tabular-nums text-foreground mt-1">
-            {summary.googleBusiness?.rating || '—'}
+            {summary.googleBusiness?.rating || '…'}
           </div>
         </div>
 
@@ -205,12 +205,12 @@ export default function PlatformOverview() {
                             <span className="truncate">{row.productTitle}</span>
                           </div>
                         </TableCell>
-                        <TableCell className="font-mono tabular-nums">{row.currency} {row.price ? Number(row.price).toFixed(2) : '—'}</TableCell>
-                        <TableCell className="font-mono tabular-nums">{row.bsrRank ? `#${row.bsrRank.toLocaleString()}` : '—'}</TableCell>
+                        <TableCell className="font-mono tabular-nums">{row.currency} {row.price ? Number(row.price).toFixed(2) : '…'}</TableCell>
+                        <TableCell className="font-mono tabular-nums">{row.bsrRank ? `#${row.bsrRank.toLocaleString()}` : '…'}</TableCell>
                         <TableCell className="font-mono tabular-nums">{row.reviewCount?.toLocaleString() || '0'}</TableCell>
                         <TableCell className="font-mono tabular-nums flex items-center gap-1">
                           <Star className="size-3 text-warning fill-warning" />
-                          <span>{row.reviewRating ? Number(row.reviewRating).toFixed(1) : '—'}</span>
+                          <span>{row.reviewRating ? Number(row.reviewRating).toFixed(1) : '…'}</span>
                         </TableCell>
                         <TableCell>
                           <span className={`px-2 py-0.5 rounded-md text-[10px] font-semibold border ${
@@ -316,7 +316,7 @@ export default function PlatformOverview() {
                         <TableRow key={row.id || row.name} className="hover:bg-muted/15 transition-colors">
                           <TableCell><Badge variant="outline" className="border-border/70 text-[10px] rounded-md">{row.category}</Badge></TableCell>
                           <TableCell className="font-bold text-foreground">{row.name}</TableCell>
-                          <TableCell className="font-mono tabular-nums text-muted-foreground">{row.version || '—'}</TableCell>
+                          <TableCell className="font-mono tabular-nums text-muted-foreground">{row.version || '…'}</TableCell>
                           <TableCell>
                             <span className={`px-2 py-0.5 rounded-md text-[10px] font-semibold border ${
                               row.confidence === 'high' ? 'bg-success/10 text-success border-success/20' : 'bg-muted text-muted-foreground border-border/60'

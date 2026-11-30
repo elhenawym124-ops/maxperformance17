@@ -20,10 +20,10 @@ export default function AppPricingSheet() {
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-black font-cairo tracking-tight text-slate-900 dark:text-slate-100">
+          <h1 className="text-2xl sm:text-3xl font-black font-cairo tracking-tight text-foreground dark:text-slate-100">
             {t("subscription.appPricingTitle")}
           </h1>
-          <p className="text-slate-500 dark:text-slate-400 mt-1 font-cairo text-sm">
+          <p className="text-muted-foreground dark:text-muted-foreground mt-1 font-cairo text-sm">
             {t("subscription.appPricingSubtitle")}
           </p>
         </div>
@@ -67,14 +67,14 @@ export default function AppPricingSheet() {
           </div>
         </Card>
       ) : processedApps.length === 0 ? (
-        <Card className="border-none shadow-sm bg-white/50 dark:bg-slate-900/50 backdrop-blur-sm py-20 text-center border border-slate-200 dark:border-slate-800 border-dashed">
-          <div className="w-20 h-20 bg-slate-100 dark:bg-slate-800 rounded-full flex items-center justify-center mx-auto mb-6 shadow-inner">
-            <Search className="text-slate-400 dark:text-slate-500" size={32} />
+        <Card className="border-none shadow-sm bg-white/50 dark:bg-slate-900/50 backdrop-blur-sm py-20 text-center border border-border/70 dark:border-slate-800 border-dashed">
+          <div className="w-20 h-20 bg-muted dark:bg-slate-800 rounded-full flex items-center justify-center mx-auto mb-6 shadow-inner">
+            <Search className="text-muted-foreground dark:text-muted-foreground" size={32} />
           </div>
-          <CardTitle className="text-2xl font-bold font-cairo mb-3 text-slate-800 dark:text-slate-200">
+          <CardTitle className="text-2xl font-bold font-cairo mb-3 text-foreground dark:text-slate-200">
             {t("subscription.noResultsFound", "لا توجد نتائج")}
           </CardTitle>
-          <CardDescription className="font-cairo text-base max-w-md mx-auto text-slate-500">
+          <CardDescription className="font-cairo text-base max-w-md mx-auto text-muted-foreground">
             {t(
               "subscription.noResultsHint",
               "جرب تغيير كلمات البحث أو تعديل الفلاتر للوصول إلى التطبيق المطلوب.",
@@ -96,9 +96,9 @@ export default function AppPricingSheet() {
 
       {/* Pagination Controls */}
       {!loading && processedApps.length > 0 && (
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mt-6 bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-slate-200/60 dark:border-slate-800 px-6 py-3">
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mt-6 bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-border/70/60 dark:border-slate-800 px-6 py-3">
           <div className="flex items-center gap-3">
-            <span className="text-sm text-slate-500 dark:text-slate-400 font-cairo">
+            <span className="text-sm text-muted-foreground dark:text-muted-foreground font-cairo">
               {t("subscription.showingResults", "Showing {{start}}-{{end}} of {{total}}", {
                 start: (page - 1) * pageSize + 1,
                 end: Math.min(page * pageSize, processedApps.length),
@@ -106,7 +106,7 @@ export default function AppPricingSheet() {
               })}
             </span>
             <select
-              className="text-sm border border-slate-200 dark:border-slate-800 rounded-lg px-2 py-1 bg-white dark:bg-slate-950 font-cairo"
+              className="text-sm border border-border/70 dark:border-slate-800 rounded-lg px-2 py-1 bg-white dark:bg-slate-950 font-cairo"
               value={pageSize}
               onChange={(e) => {
                 c.setPageSize(Number(e.target.value));

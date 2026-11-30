@@ -32,7 +32,7 @@ export const UserReplyForm: React.FC<UserReplyFormProps> = ({
       {error && (
         <div className="bg-red-50 dark:bg-destructive/40 border border-destructive dark:border-destructive rounded-lg p-3 mb-3 flex items-center">
           <AlertCircle className="w-5 h-5 text-destructive ms-3" />
-          <span className="text-red-700 dark:text-destructive text-sm">{error}</span>
+          <span className="text-destructive dark:text-destructive text-sm">{error}</span>
         </div>
       )}
 
@@ -91,7 +91,7 @@ export const UserReplyForm: React.FC<UserReplyFormProps> = ({
                 <button
                   type="button"
                   onClick={() => removeAttachment(index)}
-                  className="text-red-500 hover:text-destructive p-1"
+                  className="text-destructive hover:text-destructive p-1"
                 >
                   <X className="w-4 h-4" />
                 </button>

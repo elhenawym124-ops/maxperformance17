@@ -79,7 +79,7 @@ export const AOV_TOOLS_CATALOG: AovToolDefinition[] = [
   },
   {
     id: "bought-together",
-    name: "اشترِ معًا — الباقات المجمعة (Frequently Bought)",
+    name: "اشترِ معًا - الباقات المجمعة (Frequently Bought)",
     subtitle: "اقتراح باقة متكاملة بضغطة زر واحدة لزيادة متوسط القطع في الطلب",
     lane: "pre-purchase",
     appSlug: "conversion-suite",
@@ -195,7 +195,7 @@ export const AOV_TOOLS_CATALOG: AovToolDefinition[] = [
   // ==================== 2. IN-PURCHASE (8 tools) ====================
   {
     id: "cart-drawer-upsell",
-    name: "سلة المشتريات الذكية — مقترحات جوّه السلة",
+    name: "سلة المشتريات الذكية - مقترحات جوّه السلة",
     subtitle: "عرض منتجات مكملة وإضافات سريعة (Quick Add) داخل درج السلة مباشرة",
     lane: "in-purchase",
     appSlug: "conversion-suite",

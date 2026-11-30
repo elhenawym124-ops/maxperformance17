@@ -93,7 +93,7 @@ export const CollectionRateTab: React.FC<{ isEn: boolean; reloadKey?: number }> 
               { label: isEn ? "Collected" : "المحصّل", value: `${money(summary?.collected || 0)}`, tone: "text-success" },
               {
                 label: isEn ? "Collection rate" : "نسبة التحصيل",
-                value: summary?.rate === null || summary?.rate === undefined ? "—" : `${summary.rate}%`,
+                value: summary?.rate === null || summary?.rate === undefined ? "…" : `${summary.rate}%`,
                 tone: rateTone(summary?.rate ?? null),
               },
               {
@@ -138,7 +138,7 @@ export const CollectionRateTab: React.FC<{ isEn: boolean; reloadKey?: number }> 
                         <td className="px-3 py-2 font-mono tabular-nums">{money(row.billed)}</td>
                         <td className="px-3 py-2 font-mono tabular-nums text-success">{money(row.collected)}</td>
                         <td className={`px-3 py-2 font-mono tabular-nums font-semibold ${rateTone(row.rate)}`}>
-                          {row.rate === null ? "—" : `${row.rate}%`}
+                          {row.rate === null ? "…" : `${row.rate}%`}
                         </td>
                       </tr>
                     ))}
@@ -163,7 +163,7 @@ export const CollectionRateTab: React.FC<{ isEn: boolean; reloadKey?: number }> 
                       <span className="text-muted-foreground">{money(row.billed)}</span>
                       <span className="text-success">{money(row.collected)}</span>
                       <span className={`font-semibold ${rateTone(row.rate)}`}>
-                        {row.rate === null ? "—" : `${row.rate}%`}
+                        {row.rate === null ? "…" : `${row.rate}%`}
                       </span>
                     </div>
                   </div>

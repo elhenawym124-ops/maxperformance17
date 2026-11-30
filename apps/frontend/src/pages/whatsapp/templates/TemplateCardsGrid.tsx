@@ -248,7 +248,7 @@ export const TemplateCardsGrid: React.FC<TemplateCardsGridProps> = ({
                 value={
                   template.sentCount != null && template.sentCount > 0
                     ? template.sentCount
-                    : "—"
+                    : "…"
                 }
                 colorClass="text-muted-foreground"
               />
@@ -259,7 +259,7 @@ export const TemplateCardsGrid: React.FC<TemplateCardsGridProps> = ({
                 value={
                   template.deliveredCount != null && template.deliveredCount > 0
                     ? template.deliveredCount
-                    : "—"
+                    : "…"
                 }
                 colorClass="text-success dark:text-success"
               />
@@ -270,7 +270,7 @@ export const TemplateCardsGrid: React.FC<TemplateCardsGridProps> = ({
                 value={
                   template.readCount != null && template.readCount > 0
                     ? template.readCount
-                    : "—"
+                    : "…"
                 }
                 colorClass="text-info dark:text-info"
               />

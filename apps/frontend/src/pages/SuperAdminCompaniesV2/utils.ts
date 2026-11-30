@@ -158,12 +158,12 @@ export function getSubscriptionBadge(company: Company): { label: string; tone: s
       const remainingMs = new Date(trialEnd).getTime() - Date.now();
       const remainingDays = Math.ceil(remainingMs / (1000 * 60 * 60 * 24));
       if (remainingDays <= 0) {
-        return { label: "تجربة منتهية", tone: "border-rose-300 bg-rose-50 text-rose-700 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-300", sub: "يحتاج اشتراك" };
+        return { label: "تجربة منتهية", tone: "border-rose-300 bg-rose-50 text-destructive dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-300", sub: "يحتاج اشتراك" };
       }
       return {
         label: `تجريبي (${remainingDays} يوم)`,
         tone: remainingDays <= 2
-          ? "border-amber-300 bg-amber-50 text-amber-700 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300"
+          ? "border-amber-300 bg-amber-50 text-warning dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300"
           : "border-purple-200 bg-purple-50 text-purple-700 dark:border-purple-800/50 dark:bg-purple-950/30 dark:text-purple-300",
         sub: "فترة تجريبية",
       };
@@ -175,21 +175,21 @@ export function getSubscriptionBadge(company: Company): { label: string; tone: s
   if (sub?.status === "ACTIVE" || sub?.status === "active") {
     return {
       label: sub.plan || "اشتراك نشط",
-      tone: "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-400",
+      tone: "border-emerald-200 bg-emerald-50 text-success dark:border-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-400",
       sub: "مدفوع",
     };
   }
 
   // Has subscription record but not active
   if (sub) {
-    return { label: sub.status || "غير نشط", tone: "border-slate-200 bg-slate-50 text-slate-600 dark:border-slate-700 dark:bg-slate-900/40 dark:text-slate-400" };
+    return { label: sub.status || "غير نشط", tone: "border-border/70 bg-muted/30 text-muted-foreground dark:border-slate-700 dark:bg-slate-900/40 dark:text-muted-foreground" };
   }
 
-  return { label: "غير مشترك", tone: "border-slate-200 bg-slate-50 text-slate-600 dark:border-slate-700 dark:bg-slate-900/40 dark:text-slate-400" };
+  return { label: "غير مشترك", tone: "border-border/70 bg-muted/30 text-muted-foreground dark:border-slate-700 dark:bg-slate-900/40 dark:text-muted-foreground" };
 }
 
 export function computeQuickStats(companies: Company[], serverStats?: QuickStats | null): QuickStats {
-  // Prefer server-provided stats when available — the API already counts against
+  // Prefer server-provided stats when available - the API already counts against
   // the full database, not just the currently paginated slice.
   if (serverStats) {
     return {

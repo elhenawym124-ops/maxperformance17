@@ -60,7 +60,7 @@ export const CourierMobileTopBar: React.FC<CourierMobileTopBarProps> = ({
           className={`py-1.5 rounded-md transition ${
             activeTab === 'pending'
               ? 'bg-white dark:bg-muted shadow-xs font-bold text-foreground dark:text-muted-foreground'
-              : 'text-slate-500'
+              : 'text-muted-foreground'
           }`}
         >
           المتبقي <span className="tabular-nums font-mono">({pendingShipments.length})</span>
@@ -70,7 +70,7 @@ export const CourierMobileTopBar: React.FC<CourierMobileTopBarProps> = ({
           className={`py-1.5 rounded-md transition ${
             activeTab === 'delivered'
               ? 'bg-white dark:bg-muted shadow-xs font-bold text-success dark:text-success'
-              : 'text-slate-500'
+              : 'text-muted-foreground'
           }`}
         >
           تم <span className="tabular-nums font-mono">({deliveredShipments.length})</span>
@@ -80,7 +80,7 @@ export const CourierMobileTopBar: React.FC<CourierMobileTopBarProps> = ({
           className={`py-1.5 rounded-md transition ${
             activeTab === 'returned'
               ? 'bg-white dark:bg-muted shadow-xs font-bold text-destructive dark:text-destructive'
-              : 'text-slate-500'
+              : 'text-muted-foreground'
           }`}
         >
           مرتجع <span className="tabular-nums font-mono">({returnedShipments.length})</span>

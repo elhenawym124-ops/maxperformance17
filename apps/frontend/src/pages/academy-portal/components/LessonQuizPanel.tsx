@@ -91,15 +91,15 @@ export const LessonQuizPanel: React.FC<Props> = ({
           }`}
         >
           {result.passed ? (
-            <Trophy className="w-8 h-8 text-emerald-600 mx-auto" />
+            <Trophy className="w-8 h-8 text-success mx-auto" />
           ) : (
-            <RotateCcw className="w-8 h-8 text-amber-600 mx-auto" />
+            <RotateCcw className="w-8 h-8 text-warning mx-auto" />
           )}
           <p className={`text-sm font-extrabold ${result.passed ? "text-emerald-800" : "text-amber-800"}`}>
             {result.passed ? "مبروك! اجتزت اختبار هذا الدرس" : "لم تجتز الاختبار هذه المرة"}
           </p>
-          <p className="text-xs font-bold tabular-nums text-slate-700">
-            نتيجتك: {result.scorePercent}% ({result.correctCount} من {result.totalCount}) — النجاح من {result.passScorePercent}%
+          <p className="text-xs font-bold tabular-nums text-foreground">
+            نتيجتك: {result.scorePercent}% ({result.correctCount} من {result.totalCount}) - النجاح من {result.passScorePercent}%
           </p>
           {!result.passed && (
             <button
@@ -122,21 +122,21 @@ export const LessonQuizPanel: React.FC<Props> = ({
                   fb?.isCorrect ? "border-emerald-200 bg-emerald-50/50" : "border-rose-200 bg-rose-50/50"
                 }`}
               >
-                <div className="flex items-start gap-2 font-bold text-slate-800">
+                <div className="flex items-start gap-2 font-bold text-foreground">
                   {fb?.isCorrect ? (
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                    <CheckCircle2 className="w-4 h-4 text-success shrink-0 mt-0.5" />
                   ) : (
-                    <XCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                    <XCircle className="w-4 h-4 text-destructive shrink-0 mt-0.5" />
                   )}
                   <span>
                     {qIdx + 1}. {question.q}
                   </span>
                 </div>
                 {!fb?.isCorrect && (
-                  <div className="pr-6 space-y-1 text-slate-600">
+                  <div className="pr-6 space-y-1 text-muted-foreground">
                     {typeof fb?.correctIndex === "number" && question.options[fb.correctIndex] && (
                       <p>
-                        <span className="font-bold text-emerald-700">الإجابة الصحيحة:</span>{" "}
+                        <span className="font-bold text-success">الإجابة الصحيحة:</span>{" "}
                         {question.options[fb.correctIndex]}
                       </p>
                     )}
@@ -156,7 +156,7 @@ export const LessonQuizPanel: React.FC<Props> = ({
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <div className="flex items-center gap-2">
           <HelpCircle className="w-4 h-4 text-indigo-600" />
-          <h3 className="text-xs font-extrabold text-slate-900">
+          <h3 className="text-xs font-extrabold text-foreground">
             {quiz.title || "اختبار الدرس"}
           </h3>
         </div>
@@ -164,11 +164,11 @@ export const LessonQuizPanel: React.FC<Props> = ({
           <span className="px-2 py-1 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-100 tabular-nums">
             {quiz.questions.length} سؤال
           </span>
-          <span className="px-2 py-1 rounded-lg bg-slate-100 text-slate-700 border border-slate-200 tabular-nums">
+          <span className="px-2 py-1 rounded-lg bg-muted text-foreground border border-border/70 tabular-nums">
             النجاح من {quiz.passScorePercent}%
           </span>
           {typeof previousScore === "number" && (
-            <span className="px-2 py-1 rounded-lg bg-amber-50 text-amber-700 border border-amber-200 tabular-nums">
+            <span className="px-2 py-1 rounded-lg bg-amber-50 text-warning border border-amber-200 tabular-nums">
               آخر نتيجة: {previousScore}%
             </span>
           )}
@@ -176,8 +176,8 @@ export const LessonQuizPanel: React.FC<Props> = ({
       </div>
 
       {quiz.questions.map((question, qIdx) => (
-        <fieldset key={question.id || qIdx} className="p-4 rounded-2xl border border-slate-200 bg-slate-50/50 space-y-2.5">
-          <legend className="px-2 text-xs font-bold text-slate-800">
+        <fieldset key={question.id || qIdx} className="p-4 rounded-2xl border border-border/70 bg-muted/30/50 space-y-2.5">
+          <legend className="px-2 text-xs font-bold text-foreground">
             {qIdx + 1}. {question.q}
           </legend>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -189,7 +189,7 @@ export const LessonQuizPanel: React.FC<Props> = ({
                   className={`flex items-center gap-2 p-2.5 rounded-xl border text-xs cursor-pointer transition-all active:scale-[0.99] ${
                     selected
                       ? "bg-indigo-50 border-indigo-300 text-indigo-900 font-bold"
-                      : "bg-white border-slate-200 text-slate-700 hover:border-indigo-200"
+                      : "bg-white border-border/70 text-foreground hover:border-indigo-200"
                   }`}
                 >
                   <input
@@ -212,7 +212,7 @@ export const LessonQuizPanel: React.FC<Props> = ({
       ))}
 
       {error && (
-        <p className="text-xs font-bold text-rose-700 bg-rose-50 border border-rose-200 rounded-xl p-3">
+        <p className="text-xs font-bold text-destructive bg-rose-50 border border-rose-200 rounded-xl p-3">
           {error}
         </p>
       )}

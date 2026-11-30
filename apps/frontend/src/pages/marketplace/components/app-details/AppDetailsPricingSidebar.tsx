@@ -230,7 +230,7 @@ export const AppDetailsPricingSidebar: React.FC<AppDetailsPricingSidebarProps> =
         </div>
       )}
 
-      {/* Action Buttons — one primary action, the rest quiet */}
+      {/* Action Buttons - one primary action, the rest quiet */}
       <div className="pt-1 space-y-2">
         {isInstalled ? (
           <>
@@ -285,7 +285,7 @@ export const AppDetailsPricingSidebar: React.FC<AppDetailsPricingSidebarProps> =
               <div className="rounded-xl border border-warning/30 bg-warning/10 p-3 text-xs text-warning dark:text-warning">
                 <div className="flex items-center gap-1.5 font-bold mb-1">
                   <AlertCircle className="size-4 shrink-0 text-warning dark:text-warning" />
-                  <span>اشتراكك منتهي — جدّدي للوصول</span>
+                  <span>اشتراكك منتهي - جدّدي للوصول</span>
                 </div>
                 <p className="text-[11px] text-warning/90 dark:text-warning/90 leading-relaxed">
                   يتطلب هذا التطبيق اشتراكاً سارياً للوصول واستخدام جميع المميزات التشغيلية.

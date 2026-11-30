@@ -48,7 +48,7 @@ export const AgencyExtraServiceDialog: React.FC<AgencyExtraServiceDialogProps> =
       >
         <DialogHeader className="p-4 sm:p-5 border-b border-border/60 bg-muted/20 shrink-0">
           <DialogTitle className="font-black text-base sm:text-lg flex items-center gap-2 text-foreground">
-            <Plus className="size-5 text-emerald-600" />
+            <Plus className="size-5 text-success" />
             إضافة بند إضافي / نفقة - {selectedClient?.name}
           </DialogTitle>
         </DialogHeader>

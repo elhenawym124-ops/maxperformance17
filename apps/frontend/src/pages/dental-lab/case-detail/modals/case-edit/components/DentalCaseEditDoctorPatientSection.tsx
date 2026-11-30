@@ -43,7 +43,7 @@ export const DentalCaseEditDoctorPatientSection: React.FC<DentalCaseEditDoctorPa
             value={doctorId}
             onChange={(e) => setDoctorId(e.target.value)}
           >
-            <option value="">— اختر الطبيب —</option>
+            <option value="">- اختر الطبيب -</option>
             {doctors
               .filter((d) => d.isActive)
               .map((d) => (

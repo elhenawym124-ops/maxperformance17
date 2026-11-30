@@ -212,11 +212,11 @@ export const NewCustomerOrderModal: React.FC<NewCustomerOrderModalProps> = ({
                 onChange={(e) => setCurrency(e.target.value)}
                 className="w-full p-2 text-xs rounded-lg border border-border bg-background focus:outline-none focus:ring-1 focus:ring-primary font-mono font-medium"
               >
-                <option value="EGP">EGP — جنيه مصري</option>
-                <option value="USD">USD — دولار أمريكي</option>
-                <option value="EUR">EUR — يورو</option>
-                <option value="SAR">SAR — ريال سعودي</option>
-                <option value="AED">AED — درهم إماراتي</option>
+                <option value="EGP">EGP - جنيه مصري</option>
+                <option value="USD">USD - دولار أمريكي</option>
+                <option value="EUR">EUR - يورو</option>
+                <option value="SAR">SAR - ريال سعودي</option>
+                <option value="AED">AED - درهم إماراتي</option>
               </select>
             </div>
           </div>

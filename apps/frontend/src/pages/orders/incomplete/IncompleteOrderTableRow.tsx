@@ -108,7 +108,7 @@ export const IncompleteOrderTableRow: React.FC<IncompleteOrderTableRowProps> = (
           )}
         </div>
         <div className="text-[11px] text-muted-foreground mt-0.5 truncate max-w-[140px]">
-          {contact.email || "—"}
+          {contact.email || "…"}
         </div>
         {(order.whatsappSummary || order.contactSummary) && (
           <div className="mt-1 flex flex-wrap items-center gap-1">
@@ -178,7 +178,7 @@ export const IncompleteOrderTableRow: React.FC<IncompleteOrderTableRowProps> = (
           {lastUpdated
             ? getRelativeTime(lastUpdated, t) ||
               formatDateTimeCompact(lastUpdated, lang)
-            : "—"}
+            : "…"}
         </div>
         {lastUpdated && (
           <div className="text-[10px] text-muted-foreground mt-0.5 font-mono tabular-nums">
@@ -199,7 +199,7 @@ export const IncompleteOrderTableRow: React.FC<IncompleteOrderTableRowProps> = (
             </span>
           </span>
         ) : (
-          <span className="text-xs text-muted-foreground/60">—</span>
+          <span className="text-xs text-muted-foreground/60">-</span>
         )}
       </td>
 

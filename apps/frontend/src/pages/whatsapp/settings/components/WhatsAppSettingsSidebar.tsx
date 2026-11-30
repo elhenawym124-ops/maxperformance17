@@ -54,7 +54,7 @@ export const WhatsAppSettingsNav: React.FC<WhatsAppSettingsNavProps> = ({
     : undefined;
 
   // Roving focus: ArrowLeft/ArrowRight walk the tabs (direction aware),
-  // Home/End jump to the ends — the behaviour a tablist is expected to have.
+  // Home/End jump to the ends - the behaviour a tablist is expected to have.
   const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
     const currentIndex = tabs.findIndex((tab) => tab.id === activeTab);
     if (currentIndex < 0) return;

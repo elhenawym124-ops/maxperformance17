@@ -129,7 +129,7 @@ export const StudioSettingsDrawer: React.FC<StudioSettingsDrawerProps> = ({ open
             <div className="flex items-center justify-between rounded-lg border border-border bg-card px-3 py-2.5">
               <div>
                 <p className="text-lg font-bold tabular-nums">{formatEgp(config?.walletBalance ?? 0)}</p>
-                <p className="text-[11px] text-muted-foreground">محفظة الشركة — الخصم تلقائي لكل توليد</p>
+                <p className="text-[11px] text-muted-foreground">محفظة الشركة - الخصم تلقائي لكل توليد</p>
               </div>
               <Link to="/payments" target="_blank" rel="noreferrer" className={buttonVariants({ size: "sm", variant: "outline" })}>
                 <ExternalLink className="size-3.5" />
@@ -164,7 +164,7 @@ export const StudioSettingsDrawer: React.FC<StudioSettingsDrawerProps> = ({ open
                   </Button>
                   {keyChip && <span className={cn("text-[11px] font-medium", keyChip.cls)}>{keyChip.label}</span>}
                 </div>
-                <p className="text-[11px] text-muted-foreground">كل التوليد على حسابك لدى Higgsfield — بدون خصم من المحفظة</p>
+                <p className="text-[11px] text-muted-foreground">كل التوليد على حسابك لدى Higgsfield - بدون خصم من المحفظة</p>
               </div>
             ) : (
               <div className="space-y-3 rounded-lg border border-dashed border-border p-3">
@@ -233,15 +233,15 @@ export const StudioSettingsDrawer: React.FC<StudioSettingsDrawerProps> = ({ open
           <section className="space-y-2">
             <h3 className="text-xs font-semibold text-muted-foreground">استخدامي</h3>
             <div className="space-y-1.5 rounded-lg border border-border bg-card px-3 py-2.5 text-xs tabular-nums">
-              <div className="flex justify-between"><span className="text-muted-foreground">إجمالي توليداتك</span><span className="font-semibold">{usage?.totalJobs ?? "—"}</span></div>
-              <div className="flex justify-between"><span className="text-muted-foreground">آخر 30 يوم (مكتملة)</span><span className="font-semibold">{usage ? `${usage.completed30} من ${usage.jobs30}` : "—"}</span></div>
-              <div className="flex justify-between"><span className="text-muted-foreground">مصروفك على التوليد</span><span className="font-semibold">{usage ? `${usage.revenueEgp.toLocaleString("en-US")} ج.م` : "—"}</span></div>
+              <div className="flex justify-between"><span className="text-muted-foreground">إجمالي توليداتك</span><span className="font-semibold">{usage?.totalJobs ?? "…"}</span></div>
+              <div className="flex justify-between"><span className="text-muted-foreground">آخر 30 يوم (مكتملة)</span><span className="font-semibold">{usage ? `${usage.completed30} من ${usage.jobs30}` : "…"}</span></div>
+              <div className="flex justify-between"><span className="text-muted-foreground">مصروفك على التوليد</span><span className="font-semibold">{usage ? `${usage.revenueEgp.toLocaleString("en-US")} ج.م` : "…"}</span></div>
             </div>
           </section>
 
           {config?.simulation && (
             <p className="rounded-md bg-warning/10 px-3 py-2 text-[11px] text-warning dark:text-warning">
-              وضع المحاكاة شغال (مفيش مفتاح) — المخرجات تجريبية بلا أي تكلفة.
+              وضع المحاكاة شغال (مفيش مفتاح) - المخرجات تجريبية بلا أي تكلفة.
             </p>
           )}
         </div>

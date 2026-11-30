@@ -42,7 +42,7 @@ function priceText(app: MPA) {
 
 /**
  * App page hero: one title, one value line, then a numeric strip.
- * Deliberately borderless — the page reads as one surface, not a stack of boxes.
+ * Deliberately borderless - the page reads as one surface, not a stack of boxes.
  */
 export const AppDetailsHeader: React.FC<AppDetailsHeaderProps> = ({ app, onBack }) => {
   const category = CATEGORY_AR[(app.category || "").toUpperCase()] || "";

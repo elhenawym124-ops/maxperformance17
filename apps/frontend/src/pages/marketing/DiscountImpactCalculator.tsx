@@ -55,11 +55,11 @@ interface SavedScenario {
 }
 
 const STORAGE_KEY = "maxp_discount_impact_saved";
-const fmt = (n: number) => (Number.isFinite(n) ? Math.round(n).toLocaleString() : "—");
+const fmt = (n: number) => (Number.isFinite(n) ? Math.round(n).toLocaleString() : "…");
 const fmt1 = (n: number) =>
   Number.isFinite(n)
     ? n.toLocaleString(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 })
-    : "—";
+    : "…";
 
 const TABS: { key: DiscountTab; labelKey: string; icon: any }[] = [
   { key: "product", labelKey: "tabProduct", icon: Tag },

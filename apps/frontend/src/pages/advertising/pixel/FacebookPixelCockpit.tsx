@@ -260,7 +260,7 @@ export const FacebookPixelCockpit: React.FC = () => {
       !settings.facebookConvApiToken.includes("...") &&
       settings.facebookConvApiToken.trim().length < 100
     ) {
-      toast.error("رمز الوصول (Conversions API Token) غير صالح — يجب أن يكون الرمز الكامل من ميتا (أكثر من 100 حرف)");
+      toast.error("رمز الوصول (Conversions API Token) غير صالح - يجب أن يكون الرمز الكامل من ميتا (أكثر من 100 حرف)");
       return;
     }
 

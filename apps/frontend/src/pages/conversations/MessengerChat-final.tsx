@@ -103,7 +103,7 @@ const MessengerChat: React.FC = () => {
           <div className="flex-1 flex items-center justify-center bg-muted">
             <div className="text-center">
               <ChatBubbleLeftRightIcon className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-              <p className="text-gray-500">اختر محادثة للبدء</p>
+              <p className="text-muted-foreground">اختر محادثة للبدء</p>
             </div>
           </div>
         )}

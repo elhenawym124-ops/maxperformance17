@@ -20,7 +20,7 @@ export function InvoiceDoctorPatientCard({
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3.5 bg-muted dark:bg-muted rounded-xl border dark:border-border">
       <div>
         <span className="text-muted-foreground block mb-0.5">بيانات الطبيب</span>
-        <p className="text-sm font-bold text-foreground">{invoice.doctorName || "—"}</p>
+        <p className="text-sm font-bold text-foreground">{invoice.doctorName || "…"}</p>
         {invoice.doctor?.clinicName && <p className="text-muted-foreground mt-0.5">{invoice.doctor.clinicName}</p>}
         {invoice.doctor?.phone && <p className="text-muted-foreground mt-0.5 font-mono">{invoice.doctor.phone}</p>}
       </div>
@@ -42,7 +42,7 @@ export function InvoiceDoctorPatientCard({
         ) : (
           <>
             <p className="text-sm font-bold text-foreground">
-              {invoice.patientName || invoice.case?.patientName || "—"}
+              {invoice.patientName || invoice.case?.patientName || "…"}
             </p>
             {invoice.case?.caseNumber && (
               <p className="text-primary dark:text-primary font-semibold mt-0.5 font-mono">

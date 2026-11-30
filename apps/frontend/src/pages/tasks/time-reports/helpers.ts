@@ -7,9 +7,9 @@ export const formatDuration = (minutes: number): string => {
 };
 
 export const formatDate = (dateString: string): string => {
-  if (!dateString) return "—";
+  if (!dateString) return "…";
   const d = new Date(dateString);
-  if (Number.isNaN(d.getTime())) return "—";
+  if (Number.isNaN(d.getTime())) return "…";
   return d.toLocaleDateString("ar-EG", {
     year: "numeric",
     month: "short",
@@ -18,9 +18,9 @@ export const formatDate = (dateString: string): string => {
 };
 
 export const formatTime = (dateString: string): string => {
-  if (!dateString) return "—";
+  if (!dateString) return "…";
   const d = new Date(dateString);
-  if (Number.isNaN(d.getTime())) return "—";
+  if (Number.isNaN(d.getTime())) return "…";
   return d.toLocaleTimeString("ar-EG", {
     hour: "2-digit",
     minute: "2-digit",

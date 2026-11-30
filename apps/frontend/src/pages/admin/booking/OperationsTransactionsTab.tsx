@@ -24,14 +24,14 @@ const ACTION_LABEL: Record<string, string> = {
 };
 
 const formatDateTime = (iso?: string | null) => {
-  if (!iso) return "—";
+  if (!iso) return "…";
   const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "—";
+  if (Number.isNaN(d.getTime())) return "…";
   return `${d.toLocaleDateString("ar-EG")} ${d.toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" })}`;
 };
 
 const formatAmount = (v?: number | null) =>
-  v === null || v === undefined ? "—" : `${v.toFixed(2)} ج.م`;
+  v === null || v === undefined ? "…" : `${v.toFixed(2)} ج.م`;
 
 export default function OperationsTransactionsTab() {
   const [search, setSearch] = useState("");
@@ -161,10 +161,10 @@ export default function OperationsTransactionsTab() {
                         {ACTION_LABEL[t.action] || t.action}
                       </span>
                     </td>
-                    <td className="py-2.5 px-3 text-foreground">{t.description || "—"}</td>
+                    <td className="py-2.5 px-3 text-foreground">{t.description || "…"}</td>
                     <td className="py-2.5 px-3 font-mono tabular-nums text-xs font-semibold whitespace-nowrap">{formatAmount(t.amount)}</td>
-                    <td className="py-2.5 px-3 text-muted-foreground text-xs">{t.payer || "—"}</td>
-                    <td className="py-2.5 px-3 text-muted-foreground text-xs">{t.userName || "—"}</td>
+                    <td className="py-2.5 px-3 text-muted-foreground text-xs">{t.payer || "…"}</td>
+                    <td className="py-2.5 px-3 text-muted-foreground text-xs">{t.userName || "…"}</td>
                   </tr>
                 ))}
               </tbody>
@@ -174,7 +174,7 @@ export default function OperationsTransactionsTab() {
 
         {total > limit && (
           <div className="flex flex-col sm:flex-row items-center justify-between gap-2 p-2 bg-card border border-border/70 rounded-xl text-xs text-muted-foreground">
-            <span>إجمالي <strong className="font-mono text-foreground">{total}</strong> حركة — الصفحة <strong className="font-mono text-foreground">{page}</strong> من <strong className="font-mono text-foreground">{totalPages}</strong></span>
+            <span>إجمالي <strong className="font-mono text-foreground">{total}</strong> حركة - الصفحة <strong className="font-mono text-foreground">{page}</strong> من <strong className="font-mono text-foreground">{totalPages}</strong></span>
             <div className="flex gap-1.5">
               <button
                 disabled={page <= 1}

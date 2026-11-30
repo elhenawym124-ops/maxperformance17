@@ -136,7 +136,7 @@ export const WizardRequirementsPreviewStep: React.FC<WizardRequirementsPreviewSt
         <div className="flex items-center gap-3">
           <div className="text-left font-mono text-xs">
             <span className="text-muted-foreground text-[10px] block">كود الـ BOM:</span>
-            <span className="font-bold text-primary">{resolved?.bomCode || selectedBom?.code || '—'}</span>
+            <span className="font-bold text-primary">{resolved?.bomCode || selectedBom?.code || '…'}</span>
           </div>
           <button
             type="button"
@@ -210,7 +210,7 @@ export const WizardRequirementsPreviewStep: React.FC<WizardRequirementsPreviewSt
                     ))
                   ) : (
                     <div className="p-2 text-center text-muted-foreground text-[11px]">
-                      مفيش تطابق في المنتجات — هيتم تسجيلها كـ «اسم حر»
+                      مفيش تطابق في المنتجات - هيتم تسجيلها كـ «اسم حر»
                     </div>
                   )}
                 </div>

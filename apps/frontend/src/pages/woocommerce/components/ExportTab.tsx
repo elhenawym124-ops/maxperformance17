@@ -135,7 +135,7 @@ export const ExportTab: React.FC<ExportTabProps> = ({ settings }) => {
                       </td>
                       <td className="px-3.5 py-2.5">
                         {order.syncedToWoo ? (
-                          <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-medium">
+                          <span className="inline-flex items-center gap-1 text-success dark:text-emerald-400 font-medium">
                             <CheckCircle2 className="h-3.5 w-3.5" />
                             <span>متزامن</span>
                           </span>

@@ -262,7 +262,7 @@ const BroadcastSettings: React.FC = () => {
                     className={`w-full flex items-center px-3 py-2 text-sm font-medium rounded-md ${
                       activeSection === section.id
                         ? "bg-indigo-100 text-primary dark:bg-primary dark:text-primary"
-                        : "text-gray-600 hover:bg-muted dark:text-muted-foreground dark:hover:bg-muted"
+                        : "text-muted-foreground hover:bg-muted dark:text-muted-foreground dark:hover:bg-muted"
                     }`}
                   >
                     <Icon className="h-5 w-5 ms-3" />

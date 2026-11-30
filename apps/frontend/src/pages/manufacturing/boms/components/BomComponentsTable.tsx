@@ -173,7 +173,7 @@ export const BomComponentsTable: React.FC<BomComponentsTableProps> = ({
                               <datalist id={`products-datalist-${idx}`}>
                                 {products.map((p) => (
                                   <option key={p.id} value={p.name}>
-                                    {p.sku ? `(${p.sku})` : ''} {p.cost ? `— ${p.cost} ج.م` : ''}
+                                    {p.sku ? `(${p.sku})` : ''} {p.cost ? `- ${p.cost} ج.م` : ''}
                                   </option>
                                 ))}
                               </datalist>
@@ -217,7 +217,7 @@ export const BomComponentsTable: React.FC<BomComponentsTableProps> = ({
                                 title="هذه الخامة غير مرتبطة بمنتج في الكتالوج ولن يتم خصمها من المخزن عند التشغيل"
                               >
                                 <span className="w-1.5 h-1.5 rounded-full bg-warning" />
-                                غير مرتبط — مش هيتخصم من المخزن
+                                غير مرتبط - مش هيتخصم من المخزن
                               </span>
                             )}
                           </div>

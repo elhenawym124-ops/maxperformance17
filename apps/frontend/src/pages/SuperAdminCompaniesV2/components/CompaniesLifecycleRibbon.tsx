@@ -47,7 +47,7 @@ export const CompaniesLifecycleRibbon: React.FC<CompaniesLifecycleRibbonProps> =
             {quickStats.totalCompanies}
           </span>
         </div>
-        <p className="mt-0.5 text-[11px] font-mono text-emerald-600 dark:text-emerald-400">
+        <p className="mt-0.5 text-[11px] font-mono text-success dark:text-emerald-400">
           {quickStats.activeCompanies} نشطة
         </p>
       </button>
@@ -74,7 +74,7 @@ export const CompaniesLifecycleRibbon: React.FC<CompaniesLifecycleRibbonProps> =
             {quickStats.trialCompanies ?? 0}
           </span>
         </div>
-        <p className="mt-0.5 text-[11px] font-mono text-purple-600 dark:text-purple-400">
+        <p className="mt-0.5 text-[11px] font-mono text-primary dark:text-purple-400">
           تجربة مجانية
         </p>
       </button>
@@ -101,7 +101,7 @@ export const CompaniesLifecycleRibbon: React.FC<CompaniesLifecycleRibbonProps> =
             {quickStats.activeStores ?? 0}
           </span>
         </div>
-        <p className="mt-0.5 text-[11px] font-mono text-emerald-600 dark:text-emerald-400">
+        <p className="mt-0.5 text-[11px] font-mono text-success dark:text-emerald-400">
           لديها مبيعات
         </p>
       </button>
@@ -155,7 +155,7 @@ export const CompaniesLifecycleRibbon: React.FC<CompaniesLifecycleRibbonProps> =
             {quickStats.followUpNow + quickStats.escalationDue + quickStats.urgentEscalationDue}
           </span>
         </div>
-        <p className="mt-0.5 text-[11px] font-mono text-amber-600 dark:text-amber-400">
+        <p className="mt-0.5 text-[11px] font-mono text-warning dark:text-amber-400">
           تدخل فوري
         </p>
       </button>

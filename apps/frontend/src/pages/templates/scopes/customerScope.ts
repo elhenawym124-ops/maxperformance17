@@ -2,7 +2,7 @@ import type { ApiLike } from "../types";
 import type { TemplateScopeConfig, EventRow, Template } from "../types";
 
 /**
- * نطاق العملاء — /customers/customer-notifications
+ * نطاق العملاء - /customers/customer-notifications
  * إشعارات الولاء/الكاش باك/التقسيم مع جدولة الإرسال وقنواته.
  */
 
@@ -83,7 +83,7 @@ const CUSTOMER_META_ORDER: string[] = [
   "price",
 ];
 
-// خريطة أسماء الأحداث — تُستخدم لعرض التسمية الصحيحة بدل ما بيجي من الـ backend
+// خريطة أسماء الأحداث - تُستخدم لعرض التسمية الصحيحة بدل ما بيجي من الـ backend
 // (الـ backend بيرجّع النص مُتَشَوِّه بسبب مشكلة ترميز على السيرفر)
 const EVENT_LABELS: Record<string, string> = {
   LOYALTY_POINTS_AWARDED: "كسب نقاط ولاء",
@@ -139,10 +139,10 @@ const EVENT_TRIGGERS: Record<string, string> = {
   ORDER_OUT_FOR_DELIVERY: "عند خروج الطلب للتوصيل",
   BIRTHDAY_WISH: "أتمتة يومية 12:00 (عيد ميلاد العميل)",
   REVIEW_REQUEST: "بعد 7 أيام من التسليم (رحلة ما بعد الاستلام)",
-  CADENCE_PRODUCT: "كل 10 أيام — رسالة دورية",
-  CADENCE_BALANCE: "كل 15 يوم — رسالة دورية",
-  CADENCE_REFERRAL: "كل 30 يوم — رسالة دورية",
-  CADENCE_TIER: "كل 30 يوم — رسالة دورية",
+  CADENCE_PRODUCT: "كل 10 أيام - رسالة دورية",
+  CADENCE_BALANCE: "كل 15 يوم - رسالة دورية",
+  CADENCE_REFERRAL: "كل 30 يوم - رسالة دورية",
+  CADENCE_TIER: "كل 30 يوم - رسالة دورية",
 };
 
 const DEFAULT_CONTENT = `مرحباً {customerName} 👋\n\n{reason}\n\nشكراً لتعاملك معنا! ✨`;
@@ -186,10 +186,10 @@ export const customerScopeConfig: TemplateScopeConfig = {
   scope: "customers",
   documentTitle: "إشعارات العملاء",
   title: "إشعارات العملاء",
-  description: "إدارة إشعارات الولاء والكاش باك والخصم التلقائي وتقسيم العملاء — القوالب ومواعيد الإرسال",
-  // الصفحة أحداث ولاء/كاش باك مش حالات طلبات — التسمية بتظهر في البحث والعدادات والتحذيرات
+  description: "إدارة إشعارات الولاء والكاش باك والخصم التلقائي وتقسيم العملاء - القوالب ومواعيد الإرسال",
+  // الصفحة أحداث ولاء/كاش باك مش حالات طلبات - التسمية بتظهر في البحث والعدادات والتحذيرات
   entityLabel: { singular: "حدث", plural: "أحداث" },
-  // تبويب الإعدادات معطّل في النطاق ده — الإعدادات شركة-عامة بتتدار من صفحة قوالب الطلبات
+  // تبويب الإعدادات معطّل في النطاق ده - الإعدادات شركة-عامة بتتدار من صفحة قوالب الطلبات
   settingsPath: "/orders/status-templates",
   variableSyntax: "single",
   variables: CUSTOMER_VARIABLES,
@@ -228,7 +228,7 @@ export const customerScopeConfig: TemplateScopeConfig = {
 
     const rows: ScheduleRow[] = scheduleRes.data?.data || [];
     const all: Array<TemplateItem & { category?: string }> = templatesRes.data?.templates || [];
-    // استثناء قوالب OCCASION/PRODUCTS من صفوف الجدولة — ليهم تجميع خاص تحت.
+    // استثناء قوالب OCCASION/PRODUCTS من صفوف الجدولة - ليهم تجميع خاص تحت.
     const scheduleTemplates = all.filter(
       (t) =>
         !!t.eventType &&
@@ -265,7 +265,7 @@ export const customerScopeConfig: TemplateScopeConfig = {
         id: row.id || row.eventType,
         code: row.eventType,
         name: EVENT_LABELS[row.eventType] || row.label || row.eventType,
-        color: "#6B7280",
+        color: "var(--color-muted-foreground)",
         sortOrder: idx,
         statusType: row.category,
         notifyCustomer: row.enabled,
@@ -282,7 +282,7 @@ export const customerScopeConfig: TemplateScopeConfig = {
       };
     });
 
-    // ⚡ قوالب مناسبات العملاء (category = OCCASION) — مجموعة حسب eventType
+    // ⚡ قوالب مناسبات العملاء (category = OCCASION) - مجموعة حسب eventType
     // كل مناسبة ليها سلوة عادية (واتساب) + سلوة واتساب بيزنس (ميتا) زي باقي الأحداث
     const occasionTemplates = all.filter((t) => String(t.category || "").toUpperCase() === "OCCASION");
     const occasionGroups = new Map<string, TemplateItem[]>();
@@ -321,7 +321,7 @@ export const customerScopeConfig: TemplateScopeConfig = {
         id: regular?.id || meta?.id || eventType,
         code: eventType,
         name: regular?.name || meta?.name || "قالب مناسبة",
-        color: "#8B5CF6",
+        color: "var(--color-primary)",
         sortOrder: 1000 + idx,
         statusType: "occasion",
         notifyCustomer: regular?.isActive ?? meta?.isActive ?? true,
@@ -335,7 +335,7 @@ export const customerScopeConfig: TemplateScopeConfig = {
       };
     });
 
-    // 📦 قوالب المنتجات والعروض (category = PRODUCTS) — مجموعة حسب eventType
+    // 📦 قوالب المنتجات والعروض (category = PRODUCTS) - مجموعة حسب eventType
     // (منتج جديد / عرض ترويجي / عودة للتوفر / انخفاض السعر / تنبيه مخزون)
     const productTemplates = all.filter((t) => String(t.category || "").toUpperCase() === "PRODUCTS");
     const productGroups = new Map<string, TemplateItem[]>();
@@ -374,7 +374,7 @@ export const customerScopeConfig: TemplateScopeConfig = {
         id: regular?.id || meta?.id || eventType,
         code: eventType,
         name: EVENT_LABELS[eventType] || regular?.name || meta?.name || "قالب منتج",
-        color: "#0EA5E9",
+        color: "var(--color-info)",
         sortOrder: 2000 + idx,
         statusType: "products",
         notifyCustomer: regular?.isActive ?? meta?.isActive ?? true,
@@ -429,7 +429,7 @@ export const customerScopeConfig: TemplateScopeConfig = {
         id: regular?.id || meta?.id || eventType,
         code: eventType,
         name: EVENT_LABELS[eventType] || regular?.name || meta?.name || "رسالة دورية",
-        color: "#F59E0B",
+        color: "var(--color-warning)",
         sortOrder: 3000 + idx,
         statusType: "cadence",
         notifyCustomer: regular?.isActive ?? meta?.isActive ?? true,
@@ -444,7 +444,7 @@ export const customerScopeConfig: TemplateScopeConfig = {
       };
     });
 
-    // 🎂 قوالب الميلاد والتقييم — من قوالب category=CUSTOMER بـ eventType المخصص
+    // 🎂 قوالب الميلاد والتقييم - من قوالب category=CUSTOMER بـ eventType المخصص
     // (جربت من نفس مصدر occasionTemplates لكن بفئتها)
     const specialTemplates = all.filter((t) => {
       const ev = String(t.eventType || "").toUpperCase();
@@ -586,7 +586,7 @@ export const customerScopeConfig: TemplateScopeConfig = {
   gateCreateOnNotify: false,
 
   // إشعارات العملاء كلها (ولاء/كاش باك/تقسيم/خصم تلقائي) بتتخزن بـ category MARKETING في
-  // whatsAppNotificationLog — فلترة الفئة بتغطي الـ 13 حدث بشكل آمن
+  // whatsAppNotificationLog - فلترة الفئة بتغطي الـ 13 حدث بشكل آمن
   // (أحداث AUTO_DISCOUNT_* مش في enum السجل، فمينفعش نفلترهم بالـ eventType).
   reportCategories: ["MARKETING"],
 

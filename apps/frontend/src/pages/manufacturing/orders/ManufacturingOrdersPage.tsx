@@ -372,7 +372,7 @@ export const ManufacturingOrdersPage: React.FC = () => {
                           )}
                         </td>
                         <td className="p-3">
-                          <div className="font-semibold text-foreground">{ord.bom?.name || '—'}</div>
+                          <div className="font-semibold text-foreground">{ord.bom?.name || '…'}</div>
                           <div className="text-[11px] text-muted-foreground font-mono">{ord.bom?.code}</div>
                         </td>
                         <td className="p-3">
@@ -445,7 +445,7 @@ export const ManufacturingOrdersPage: React.FC = () => {
                               </span>
                             </div>
                           ) : (
-                            <span className="text-muted-foreground text-[11px]">—</span>
+                            <span className="text-muted-foreground text-[11px]">-</span>
                           )}
                         </td>
                         <td className="p-3 font-mono font-bold tabular-nums text-foreground">
@@ -453,7 +453,7 @@ export const ManufacturingOrdersPage: React.FC = () => {
                           <span className="text-[10px] font-sans font-normal text-muted-foreground">ج.م</span>
                         </td>
                         <td className="p-3 font-mono tabular-nums text-foreground">
-                          {produced > 0 ? `${Number(ord.unitCost).toFixed(2)} ج.م` : '—'}
+                          {produced > 0 ? `${Number(ord.unitCost).toFixed(2)} ج.م` : '…'}
                         </td>
                         <td className="p-3 font-mono text-[11px] text-muted-foreground">
                           {new Date(ord.createdAt).toLocaleDateString('ar-EG', { dateStyle: 'short' })}

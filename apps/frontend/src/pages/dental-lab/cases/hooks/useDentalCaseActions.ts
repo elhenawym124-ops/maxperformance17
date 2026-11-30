@@ -55,14 +55,14 @@ export function useDentalCaseActions({
       { key: "paymentStatusLabel", label: "حالة السداد" },
     ];
     const data = cases.map((c) => ({
-      caseNumber: c.caseNumber || "—",
+      caseNumber: c.caseNumber || "…",
       receivedDate: fmtDate(c.receivedDate),
       dueDate: fmtDate(c.dueDate),
-      doctorName: c.doctorName || "—",
-      patientName: c.patientName || "—",
-      workTypeName: c.workTypeName || "—",
-      shade: c.shade || "—",
-      teeth: c.teeth || "—",
+      doctorName: c.doctorName || "…",
+      patientName: c.patientName || "…",
+      workTypeName: c.workTypeName || "…",
+      shade: c.shade || "…",
+      teeth: c.teeth || "…",
       unitsCount: c.unitsCount || 1,
       statusLabel: CASE_STATUSES.find((s) => s.id === c.status)?.label || c.status,
       priorityLabel:

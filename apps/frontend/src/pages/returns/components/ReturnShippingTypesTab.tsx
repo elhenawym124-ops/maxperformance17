@@ -110,7 +110,7 @@ export const ReturnShippingTypesTab: React.FC<ReturnShippingTypesTabProps> = ({
                 </div>
                 <button
                   onClick={() => openTypeModal(undefined, company.id)}
-                  className="text-blue-600 hover:text-primary dark:text-primary text-sm font-medium flex items-center gap-1"
+                  className="text-info hover:text-primary dark:text-primary text-sm font-medium flex items-center gap-1"
                 >
                   <Plus size={14} /> {t('returns.k_234')}
                 </button>
@@ -161,14 +161,14 @@ export const ReturnShippingTypesTab: React.FC<ReturnShippingTypesTabProps> = ({
                       <div className="flex gap-3 opacity-0 group-hover:opacity-100 transition-opacity">
                         <button
                           onClick={() => openTypeModal(type)}
-                          className="text-blue-600 hover:text-primary dark:text-primary"
+                          className="text-info hover:text-primary dark:text-primary"
                           title={t('returns.k_235')}
                         >
                           <Edit2 size={16} />
                         </button>
                         <button
                           onClick={() => deleteType(type.id)}
-                          className="text-red-400 hover:text-destructive"
+                          className="text-destructive hover:text-destructive"
                           title={t('returns.k_250')}
                         >
                           <Trash2 size={16} />

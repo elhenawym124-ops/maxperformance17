@@ -197,7 +197,7 @@ export function EducationSettingsTab({ onSaved, onDirtyChange }: EducationSettin
                     <p className="text-[11px] text-muted-foreground truncate">
                       {isEn
                         ? "Open days & trial sessions captured as CRM leads"
-                        : "أيام مفتوحة وحصص تجربة — الحاضرون يتحولون Leads في CRM"}
+                        : "أيام مفتوحة وحصص تجربة - الحاضرون يتحولون Leads في CRM"}
                     </p>
                   </div>
                 </div>
@@ -329,12 +329,12 @@ export function EducationSettingsTab({ onSaved, onDirtyChange }: EducationSettin
 
       </div>
 
-      {/* Sticky save bar — appears only with unsaved changes */}
+      {/* Sticky save bar - appears only with unsaved changes */}
       {c.isDirty && (
         <div className="sticky bottom-3 z-20">
           <div className="flex items-center justify-between gap-3 rounded-xl border border-border bg-card/95 backdrop-blur px-3.5 py-2 shadow-lg">
             <span className="text-xs font-semibold text-warning dark:text-warning">
-              {isEn ? "Unsaved changes — Ctrl+S to save" : "تعديلات غير محفوظة — Ctrl+S للحفظ"}
+              {isEn ? "Unsaved changes - Ctrl+S to save" : "تعديلات غير محفوظة - Ctrl+S للحفظ"}
             </span>
             <div className="flex items-center gap-2">
               <button
@@ -368,7 +368,7 @@ export function EducationSettingsTab({ onSaved, onDirtyChange }: EducationSettin
         content={
           isEn
             ? "You have unsaved label edits. Switching the mode saves them together with the mode change."
-            : "لديك تعديلات مسميات غير محفوظة — سيتم حفظها معًا مع تغيير النمط."
+            : "لديك تعديلات مسميات غير محفوظة - سيتم حفظها معًا مع تغيير النمط."
         }
         confirmLabel={isEn ? "Save & Switch" : "حفظ وتغيير"}
         cancelLabel={isEn ? "Cancel" : "إلغاء"}

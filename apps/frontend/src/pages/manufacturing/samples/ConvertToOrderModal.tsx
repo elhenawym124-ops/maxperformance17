@@ -82,7 +82,7 @@ export const ConvertToOrderModal: React.FC<ConvertToOrderModalProps> = ({
     }
 
     if (factoryMode === 'SAME' && !sampleFactoryId) {
-      setError('العينة مش مربوطة بمصنع — اختار «مصنع مختلف» وحدد المصنع');
+      setError('العينة مش مربوطة بمصنع - اختار «مصنع مختلف» وحدد المصنع');
       return;
     }
     if (factoryMode === 'DIFFERENT' && !partnerFactoryId) {
@@ -168,7 +168,7 @@ export const ConvertToOrderModal: React.FC<ConvertToOrderModalProps> = ({
             <div className="flex justify-between">
               <span className="text-muted-foreground">مصنع العينة:</span>
               <span className={`font-medium ${sampleFactoryName ? '' : 'text-warning dark:text-warning'}`}>
-                {sampleFactoryName || 'غير محدد — لازم تختار مصنع'}
+                {sampleFactoryName || 'غير محدد - لازم تختار مصنع'}
               </span>
             </div>
           </div>

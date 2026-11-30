@@ -84,7 +84,7 @@ export const EducationAttendanceTab: React.FC<{ isEn: boolean }> = ({ isEn }) =>
             {[
               {
                 label: isEn ? "Attendance rate" : "نسبة الحضور",
-                value: summary?.attendanceRate === null || summary?.attendanceRate === undefined ? "—" : `${summary.attendanceRate}%`,
+                value: summary?.attendanceRate === null || summary?.attendanceRate === undefined ? "…" : `${summary.attendanceRate}%`,
                 tone: rateTone(summary?.attendanceRate ?? null),
               },
               { label: isEn ? "Records" : "سجلات", value: String(summary?.records || 0), tone: "text-foreground" },
@@ -133,7 +133,7 @@ export const EducationAttendanceTab: React.FC<{ isEn: boolean }> = ({ isEn }) =>
                       <span className="text-muted-foreground">{row.students} {isEn ? "std" : "طالب"}</span>
                       <span className="text-muted-foreground">{row.present}/{row.total}</span>
                       <span className={`font-semibold ${rateTone(row.rate)}`}>
-                        {row.rate === null ? "—" : `${row.rate}%`}
+                        {row.rate === null ? "…" : `${row.rate}%`}
                       </span>
                     </div>
                   </div>
@@ -155,7 +155,7 @@ export const EducationAttendanceTab: React.FC<{ isEn: boolean }> = ({ isEn }) =>
               <div className="divide-y divide-border/60">
                 {data?.atRisk.map((row) => (
                   <div key={row.studentId} className="px-4 py-2 flex items-center justify-between gap-3 text-[11px]">
-                    <span className="font-semibold text-foreground truncate">{row.studentName || row.firstName || "—"}</span>
+                    <span className="font-semibold text-foreground truncate">{row.studentName || row.firstName || "…"}</span>
                     <div className="flex items-center gap-4 shrink-0 font-mono tabular-nums">
                       <span className="text-muted-foreground">
                         {row.absent} {isEn ? "absent" : "غياب"} / {row.total}

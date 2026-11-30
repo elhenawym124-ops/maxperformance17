@@ -248,7 +248,7 @@ export const FacebookInboxModalsContainer: React.FC<FacebookInboxModalsContainer
 
       {/* Offline Alert */}
       {typeof navigator !== 'undefined' && !navigator.onLine && (
-        <div className="fixed bottom-4 right-4 z-50 px-3.5 py-1.5 rounded-lg border border-amber-500/30 bg-amber-500/15 text-amber-700 dark:text-amber-300 shadow-lg text-xs font-medium flex items-center gap-2 backdrop-blur-sm">
+        <div className="fixed bottom-4 right-4 z-50 px-3.5 py-1.5 rounded-lg border border-amber-500/30 bg-amber-500/15 text-warning dark:text-amber-300 shadow-lg text-xs font-medium flex items-center gap-2 backdrop-blur-sm">
           <WifiOff className="h-3.5 w-3.5 stroke-[2]" />
           <span>{t('facebookInbox.disconnected', 'لا يوجد اتصال بالإنترنت')}</span>
         </div>

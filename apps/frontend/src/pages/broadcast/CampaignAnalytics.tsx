@@ -124,9 +124,9 @@ const CampaignAnalytics: React.FC = () => {
     };
 
     const threshold = thresholds[type];
-    if (rate >= threshold.excellent) return "text-green-600 bg-success";
-    if (rate >= threshold.good) return "text-yellow-600 bg-warning";
-    return "text-red-600 bg-destructive";
+    if (rate >= threshold.excellent) return "text-success bg-success";
+    if (rate >= threshold.good) return "text-warning bg-warning";
+    return "text-destructive bg-destructive";
   };
 
   const formatCurrency = (amount: number) => {
@@ -172,7 +172,7 @@ const CampaignAnalytics: React.FC = () => {
             onChange={(e) =>
               setSelectedPeriod(e.target.value as "7d" | "30d" | "90d")
             }
-            className="border-gray-300 rounded-md shadow-sm focus:ring-primary focus:border-primary text-sm"
+            className="border-border rounded-md shadow-sm focus:ring-primary focus:border-primary text-sm"
           >
             <option value="7d">آخر 7 أيام</option>
             <option value="30d">آخر 30 يوم</option>
@@ -308,7 +308,7 @@ const CampaignAnalytics: React.FC = () => {
         </div>
         <div className="overflow-x-auto">
           <table className="min-w-full divide-y divide-border dark:divide-border">
-            <thead className="bg-gray-50 dark:bg-muted">
+            <thead className="bg-muted/30 dark:bg-muted">
               <tr>
                 <th className="px-6 py-3 text-right text-xs font-medium text-muted-foreground dark:text-muted-foreground uppercase tracking-wider">
                   الحملة

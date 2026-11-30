@@ -24,7 +24,7 @@ export const CompaniesTablePagination: React.FC<CompaniesTablePaginationProps> =
           <span className="tabular-nums">{totalPages}</span>
         </span>
         <span className="hidden md:inline">
-          — إجمالي <span className="tabular-nums">{totalItems}</span> شركة
+          - إجمالي <span className="tabular-nums">{totalItems}</span> شركة
         </span>
       </div>
       <div className="flex items-center justify-between gap-2 md:justify-end">

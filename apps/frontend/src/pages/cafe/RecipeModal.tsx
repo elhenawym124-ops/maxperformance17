@@ -96,7 +96,7 @@ export const RecipeModal: React.FC<RecipeModalProps> = ({
                 <option value="">اختر المنتج / المشروب من القائمة</option>
                 {(products || []).map((p) => (
                   <option key={p.id} value={p.id}>
-                    {p.name} — سعر البيع: {p.price} ج.م
+                    {p.name} - سعر البيع: {p.price} ج.م
                   </option>
                 ))}
               </select>

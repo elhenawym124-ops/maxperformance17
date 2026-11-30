@@ -301,7 +301,7 @@ export const MarketingMarkdownMessage: React.FC<MarketingMarkdownMessageProps> =
                     {block.rows.map((row, rIdx) => (
                       <tr
                         key={rIdx}
-                        className="even:bg-slate-50/60 dark:even:bg-slate-800/30 hover:bg-primary/50 dark:hover:bg-muted transition-colors"
+                        className="even:bg-muted/30/60 dark:even:bg-slate-800/30 hover:bg-primary/50 dark:hover:bg-muted transition-colors"
                       >
                         {row.map((cell, cIdx) => (
                           <td

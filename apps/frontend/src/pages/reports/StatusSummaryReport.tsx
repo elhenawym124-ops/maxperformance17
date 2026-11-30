@@ -391,7 +391,7 @@ const StatusSummaryReport: React.FC = () => {
                     onChange={(e) => setDateRange((prev) => ({ ...prev, start: e.target.value }))}
                     className="block w-40 rounded-xl border border-border bg-muted px-3 py-2 text-sm transition-colors focus:border-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 dark:border-border dark:bg-muted dark:text-white dark:focus:border-primary dark:focus:bg-muted"
                   />
-                  <span className="text-gray-400">{'—'}</span>
+                  <span className="text-muted-foreground">{'…'}</span>
                   <DateInput
                     value={dateRange.end}
                     onChange={(e) => setDateRange((prev) => ({ ...prev, end: e.target.value }))}
@@ -514,7 +514,7 @@ const StatusSummaryReport: React.FC = () => {
                     </td>
                   </tr>
                   {inlineExpanded && (
-                    <tr className="bg-gray-50/50 dark:bg-muted">
+                    <tr className="bg-muted/30/50 dark:bg-muted">
                       <td colSpan={4} className="p-0 border-b border-border dark:border-border">
                         <div className="border-t-2 border-primary bg-white/50 p-6 dark:border-primary/30 dark:bg-muted">
                           <div className="mb-4 flex items-center justify-between">
@@ -565,10 +565,10 @@ const StatusSummaryReport: React.FC = () => {
                                               </span>
                                             </td>
                                             <td className="px-4 py-3 text-foreground dark:text-muted-foreground">
-                                              {o.customer ? `${o.customer.firstName} ${o.customer.lastName}`.trim() || "—" : "—"}
+                                              {o.customer ? `${o.customer.firstName} ${o.customer.lastName}`.trim() || "…" : "…"}
                                             </td>
                                             <td className="px-4 py-3 font-mono text-xs text-muted-foreground">
-                                              {o.customer?.phone || "—"}
+                                              {o.customer?.phone || "…"}
                                             </td>
                                             <td className="px-4 py-3">
                                               <span className="inline-flex rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-foreground dark:bg-muted dark:text-muted-foreground">
@@ -576,7 +576,7 @@ const StatusSummaryReport: React.FC = () => {
                                               </span>
                                             </td>
                                             <td className="px-4 py-3 font-medium text-foreground">{formatEGP(o.total)}</td>
-                                            <td className="px-4 py-3 text-foreground dark:text-muted-foreground">{o.governorate || o.city || "—"}</td>
+                                            <td className="px-4 py-3 text-foreground dark:text-muted-foreground">{o.governorate || o.city || "…"}</td>
                                             <td className="px-4 py-3 text-muted-foreground">{formatDate(o.createdAt)}</td>
                                             <td className="px-4 py-3">
                                               <div className="flex items-center gap-2">
@@ -628,24 +628,24 @@ const StatusSummaryReport: React.FC = () => {
                                                             className="border-t border-border dark:border-border"
                                                           >
                                                             <td className="px-3 py-2 font-semibold text-foreground">
-                                                              {item.productName || item.product?.name || "—"}
+                                                              {item.productName || item.product?.name || "…"}
                                                             </td>
                                                             <td className="px-3 py-2 font-mono text-muted-foreground">
-                                                              {item.productSku || item.product?.sku || "—"}
+                                                              {item.productSku || item.product?.sku || "…"}
                                                             </td>
                                                             <td className="px-3 py-2">
                                                               {item.productColor ? (
                                                                 <span className="inline-flex rounded-md bg-muted px-2 py-0.5 text-foreground dark:bg-muted dark:text-muted-foreground">
                                                                   {item.productColor}
                                                                 </span>
-                                                              ) : "—"}
+                                                              ) : "…"}
                                                             </td>
                                                             <td className="px-3 py-2">
                                                               {item.productSize ? (
                                                                 <span className="inline-flex rounded-md bg-primary/10 px-2 py-0.5 text-primary dark:bg-primary/30 dark:text-primary">
                                                                   {item.productSize}
                                                                 </span>
-                                                              ) : "—"}
+                                                              ) : "…"}
                                                             </td>
                                                             <td className="px-3 py-2 font-bold text-foreground">{item.quantity}</td>
                                                             <td className="px-3 py-2 text-foreground dark:text-muted-foreground">{formatEGP(item.price)}</td>
@@ -694,7 +694,7 @@ const StatusSummaryReport: React.FC = () => {
                                             <td className="px-4 py-3 font-medium text-foreground">
                                               <span className="inline-flex items-center gap-1">
                                                 {isExpanded ? <ChevronUpIcon className="h-3 w-3" /> : <ChevronDownIcon className="h-3 w-3" />}
-                                                {group.productName || "—"}
+                                                {group.productName || "…"}
                                               </span>
                                             </td>
                                             <td className="px-4 py-3 text-foreground dark:text-muted-foreground">{formatNumber(group.variations.length)}</td>
@@ -714,7 +714,7 @@ const StatusSummaryReport: React.FC = () => {
                                             </td>
                                           </tr>
                                           {isExpanded && (
-                                            <tr className="bg-gray-50/50 dark:bg-muted">
+                                            <tr className="bg-muted/30/50 dark:bg-muted">
                                               <td colSpan={5} className="p-0">
                                                 <div className="border-b border-border bg-muted px-6 py-3 dark:border-border dark:bg-muted">
                                                   <table className="w-full text-right text-xs">
@@ -738,17 +738,17 @@ const StatusSummaryReport: React.FC = () => {
                                                               <span className="inline-flex rounded-md bg-muted px-2 py-0.5 text-foreground dark:bg-muted dark:text-muted-foreground">
                                                                 {v.productColor}
                                                               </span>
-                                                            ) : "—"}
+                                                            ) : "…"}
                                                           </td>
                                                           <td className="px-3 py-2">
                                                             {v.productSize ? (
                                                               <span className="inline-flex rounded-md bg-primary/10 px-2 py-0.5 text-primary dark:bg-primary/30 dark:text-primary">
                                                                 {v.productSize}
                                                               </span>
-                                                            ) : "—"}
+                                                            ) : "…"}
                                                           </td>
                                                           <td className="px-3 py-2 font-mono text-muted-foreground">
-                                                            {v.productSku || "—"}
+                                                            {v.productSku || "…"}
                                                           </td>
                                                           <td className="px-3 py-2 font-bold text-foreground">{v.quantity}</td>
                                                           <td className="px-3 py-2 font-semibold text-foreground">{formatEGP(v.total)}</td>

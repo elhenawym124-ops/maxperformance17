@@ -103,7 +103,7 @@ const ApiDocsTab: React.FC = () => {
       });
       const body = await response.json().catch(() => null);
       if (!response.ok) {
-        setTryError(`HTTP ${response.status} — ${body ? JSON.stringify(body) : response.statusText}`);
+        setTryError(`HTTP ${response.status} - ${body ? JSON.stringify(body) : response.statusText}`);
       } else {
         setTryResult(JSON.stringify(body, null, 2));
       }

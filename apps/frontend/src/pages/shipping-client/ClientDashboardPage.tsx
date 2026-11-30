@@ -34,7 +34,7 @@ const STATUS_LABELS: Record<string, { label: string; className: string }> = {
   OUT_FOR_DELIVERY: { label: 'خرج للتوصيل', className: 'bg-indigo-50 text-primary border-primary' },
   DELIVERED: { label: 'تم التسليم', className: 'bg-emerald-50 text-success border-success' },
   RETURNED: { label: 'مرتجع', className: 'bg-rose-50 text-destructive border-destructive' },
-  CANCELLED: { label: 'ملغي', className: 'bg-gray-100 text-foreground border-border' },
+  CANCELLED: { label: 'ملغي', className: 'bg-muted text-foreground border-border' },
 };
 
 export default function ClientDashboardPage() {
@@ -166,7 +166,7 @@ export default function ClientDashboardPage() {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-right text-xs">
-              <thead className="bg-gray-50 text-muted-foreground border-b border-border">
+              <thead className="bg-muted/30 text-muted-foreground border-b border-border">
                 <tr>
                   <th className="px-4 py-2.5 font-medium">رقم التتبع</th>
                   <th className="px-4 py-2.5 font-medium">المستلم</th>
@@ -180,13 +180,13 @@ export default function ClientDashboardPage() {
                 {data.recentShipments.map((s) => {
                   const statusInfo = STATUS_LABELS[s.status] || {
                     label: s.status,
-                    className: 'bg-gray-50 text-foreground border-border',
+                    className: 'bg-muted/30 text-foreground border-border',
                   };
                   return (
                     <tr
                       key={s.id}
                       onClick={() => navigate(`/client-portal/shipping/shipments/${s.id}`)}
-                      className="hover:bg-gray-50 cursor-pointer transition-colors"
+                      className="hover:bg-muted/30 cursor-pointer transition-colors"
                     >
                       <td className="px-4 py-3 font-mono font-medium text-primary">
                         {s.trackingNumber}

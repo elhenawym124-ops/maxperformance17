@@ -156,9 +156,9 @@ export const PayrollReportTab: React.FC<PayrollReportTabProps> = ({
                             `${name} ${(percent * 100).toFixed(0)}%`
                           }
                         >
-                          <Cell fill="#3b82f6" />
-                          <Cell fill="#10b981" />
-                          <Cell fill="#f59e0b" />
+                          <Cell fill="var(--color-info)" />
+                          <Cell fill="var(--color-success)" />
+                          <Cell fill="var(--color-warning)" />
                         </Pie>
                         <Tooltip
                           formatter={(value) =>
@@ -204,7 +204,7 @@ export const PayrollReportTab: React.FC<PayrollReportTabProps> = ({
                         />
                         <Bar
                           dataKey="total"
-                          fill="#6366f1"
+                          fill="var(--color-primary)"
                           radius={[0, 4, 4, 0]}
                           barSize={20}
                         />

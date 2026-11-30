@@ -575,7 +575,7 @@ export function useWhatsAppTemplateBroadcastController({
           setWaHeaderMedia(data.mediaId);
           setWaHeaderMediaUrl(data.url || '');
           setHeaderMediaName(data.fileName || file.name);
-          toast.success('تم رفع صورة الرأس — سترسل في هيدر القالب لكل عميل');
+          toast.success('تم رفع صورة الرأس - سترسل في هيدر القالب لكل عميل');
         } else {
           toast.error(data?.error || 'فشل رفع الصورة');
         }

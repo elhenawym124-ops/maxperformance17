@@ -52,7 +52,7 @@ export const MindMapHeader: React.FC<{ c: MindMapController }> = ({ c }) => {
                 </span>
               )}
             </div>
-            <p className="text-[10px] text-slate-400 hidden sm:block">دورة التجارة المتكاملة (12 مرحلة تنفيذية • 17 أداة حية)</p>
+            <p className="text-[10px] text-muted-foreground hidden sm:block">دورة التجارة المتكاملة (12 مرحلة تنفيذية • 17 أداة حية)</p>
           </div>
         </div>
 
@@ -63,7 +63,7 @@ export const MindMapHeader: React.FC<{ c: MindMapController }> = ({ c }) => {
             className={`flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold transition-all duration-200 ${
               mode === "plan"
                 ? "bg-violet-600 text-white shadow-lg shadow-violet-600/30 scale-[1.02]"
-                : "text-slate-400 hover:text-white"
+                : "text-muted-foreground hover:text-white"
             }`}
           >
             <GitBranch className="w-3.5 h-3.5" />
@@ -74,7 +74,7 @@ export const MindMapHeader: React.FC<{ c: MindMapController }> = ({ c }) => {
             className={`flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold transition-all duration-200 ${
               mode === "train"
                 ? "bg-amber-500 text-slate-950 shadow-lg shadow-amber-500/30 scale-[1.02]"
-                : "text-slate-400 hover:text-white"
+                : "text-muted-foreground hover:text-white"
             }`}
           >
             <GraduationCap className="w-3.5 h-3.5" />
@@ -85,7 +85,7 @@ export const MindMapHeader: React.FC<{ c: MindMapController }> = ({ c }) => {
             className={`flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold transition-all duration-200 ${
               mode === "exec"
                 ? "bg-emerald-500 text-slate-950 shadow-lg shadow-emerald-500/30 scale-[1.02]"
-                : "text-slate-400 hover:text-white"
+                : "text-muted-foreground hover:text-white"
             }`}
           >
             <PlayCircle className="w-3.5 h-3.5" />

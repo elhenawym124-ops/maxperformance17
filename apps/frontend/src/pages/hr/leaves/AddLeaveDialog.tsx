@@ -207,7 +207,7 @@ export const AddLeaveDialog: React.FC<AddLeaveDialogProps> = ({
                 onChange={(e) =>
                   setFormData({ ...formData, startDate: e.target.value })
                 }
-                className={`bg-gray-50 dark:bg-muted border-border dark:border-border ${
+                className={`bg-muted/30 dark:bg-muted border-border dark:border-border ${
                   fieldErrors["startDate"] ? "border-destructive" : ""
                 }`}
               />
@@ -228,7 +228,7 @@ export const AddLeaveDialog: React.FC<AddLeaveDialogProps> = ({
                 onChange={(e) =>
                   setFormData({ ...formData, endDate: e.target.value })
                 }
-                className={`bg-gray-50 dark:bg-muted border-border dark:border-border ${
+                className={`bg-muted/30 dark:bg-muted border-border dark:border-border ${
                   fieldErrors["endDate"] ? "border-destructive" : ""
                 }`}
               />
@@ -342,7 +342,7 @@ export const AddLeaveDialog: React.FC<AddLeaveDialogProps> = ({
               }
               placeholder={t("employee.leaves.reasonPlaceholder")}
               rows={3}
-              className={`bg-gray-50 dark:bg-muted border-border dark:border-border text-right ${
+              className={`bg-muted/30 dark:bg-muted border-border dark:border-border text-right ${
                 fieldErrors["reason"] ? "border-destructive" : ""
               }`}
             />

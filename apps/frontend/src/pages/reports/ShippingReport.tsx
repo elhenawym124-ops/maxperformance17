@@ -213,7 +213,7 @@ const ShippingReport: React.FC = () => {
 
   const getStatusColor = (status?: string) => {
     if (!status)
-      return "bg-gray-100 text-foreground dark:bg-muted dark:text-muted-foreground";
+      return "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground";
     const statusLower = status.toLowerCase();
     if (statusLower === "delivered")
       return "bg-green-100 text-success dark:bg-success/30 dark:text-success";
@@ -221,7 +221,7 @@ const ShippingReport: React.FC = () => {
       return "bg-red-100 text-destructive dark:bg-destructive/30 dark:text-destructive";
     if (statusLower === "in_transit" || statusLower === "out_for_delivery")
       return "bg-blue-100 text-primary dark:bg-primary/30 dark:text-primary";
-    return "bg-gray-100 text-foreground dark:bg-muted dark:text-muted-foreground";
+    return "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground";
   };
 
   const getStatusText = (status?: string) => {
@@ -371,7 +371,7 @@ const ShippingReport: React.FC = () => {
                       ? "bg-red-50 border-destructive dark:bg-destructive/30"
                       : statistics.totalDifference < 0
                         ? "bg-green-50 border-success dark:bg-success/30"
-                        : "bg-gray-50 border-border dark:bg-muted"
+                        : "bg-muted/30 border-border dark:bg-muted"
                   }`}
                 >
                   <div className="text-sm font-medium text-foreground">
@@ -380,10 +380,10 @@ const ShippingReport: React.FC = () => {
                   <div
                     className={`text-2xl font-bold mt-1 ${
                       statistics.totalDifference > 0
-                        ? "text-red-600"
+                        ? "text-destructive"
                         : statistics.totalDifference < 0
-                          ? "text-green-600"
-                          : "text-gray-600 dark:text-muted-foreground"
+                          ? "text-success"
+                          : "text-muted-foreground dark:text-muted-foreground"
                     }`}
                   >
                     {statistics.totalDifference > 0 ? "+" : ""}
@@ -421,10 +421,10 @@ const ShippingReport: React.FC = () => {
                   <div
                     className={`text-2xl font-bold mt-1 ${
                       statistics.totalDifference > 0
-                        ? "text-red-600"
+                        ? "text-destructive"
                         : statistics.totalDifference < 0
-                          ? "text-green-600"
-                          : "text-gray-600 dark:text-muted-foreground"
+                          ? "text-success"
+                          : "text-muted-foreground dark:text-muted-foreground"
                     }`}
                   >
                     {statistics.totalDifference > 0 ? "+" : ""}
@@ -610,12 +610,12 @@ const ShippingReport: React.FC = () => {
             </div>
           ) : reportData.length === 0 ? (
             <div className="text-center py-12">
-              <p className="text-gray-600">لا توجد طلبات مع كود Turbo.</p>
+              <p className="text-muted-foreground">لا توجد طلبات مع كود Turbo.</p>
             </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="min-w-full divide-y divide-border dark:divide-border">
-                <thead className="bg-gray-50 dark:bg-muted">
+                <thead className="bg-muted/30 dark:bg-muted">
                   <tr>
                     <th className="px-6 py-3 text-right text-xs font-medium uppercase tracking-wider text-muted-foreground dark:text-muted-foreground">
                       رقم الطلب
@@ -647,14 +647,14 @@ const ShippingReport: React.FC = () => {
                   {reportData.map((row) => (
                     <tr
                       key={row.orderId}
-                      className="hover:bg-gray-50 dark:hover:bg-muted"
+                      className="hover:bg-muted/30 dark:hover:bg-muted"
                     >
                       <td className="px-6 py-4 whitespace-nowrap">
                         <button
                           onClick={() =>
                             navigate(`/orders/${row.orderNumber}`)
                           }
-                          className="text-blue-600 hover:text-primary font-medium"
+                          className="text-info hover:text-primary font-medium"
                         >
                           #{row.orderNumber}
                         </button>
@@ -686,7 +686,7 @@ const ShippingReport: React.FC = () => {
                                 newCost: row.actualCost > 0 ? String(row.actualCost) : "",
                               })
                             }
-                            className="text-gray-400 hover:text-primary transition-colors"
+                            className="text-muted-foreground hover:text-primary transition-colors"
                             title="تعديل التكلفة الفعلية"
                           >
                             <PencilIcon className="w-4 h-4" />
@@ -701,10 +701,10 @@ const ShippingReport: React.FC = () => {
                           <span
                             className={`font-bold ${
                               row.difference > 0
-                                ? "text-red-600"
+                                ? "text-destructive"
                                 : row.difference < 0
-                                  ? "text-green-600"
-                                  : "text-gray-600 dark:text-muted-foreground"
+                                  ? "text-success"
+                                  : "text-muted-foreground dark:text-muted-foreground"
                             }`}
                           >
                             {row.difference > 0 ? "+" : ""}

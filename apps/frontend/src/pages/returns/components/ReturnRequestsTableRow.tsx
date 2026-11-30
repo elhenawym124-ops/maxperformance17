@@ -69,7 +69,7 @@ export const ReturnRequestsTableRow: React.FC<ReturnRequestsTableRowProps> = ({
               ? `${request.refundAmount} ${
                   request.order?.currency || t("returns.k_22")
                 }`
-              : "—"}
+              : "…"}
           </div>
         </td>
       )}
@@ -106,7 +106,7 @@ export const ReturnRequestsTableRow: React.FC<ReturnRequestsTableRowProps> = ({
               </div>
             </>
           ) : (
-            <span className="text-muted-foreground">—</span>
+            <span className="text-muted-foreground">-</span>
           )}
         </td>
       )}
@@ -126,7 +126,7 @@ export const ReturnRequestsTableRow: React.FC<ReturnRequestsTableRowProps> = ({
               {responsiblePartyLabel(request.responsibleParty)}
             </span>
           ) : (
-            <span className="text-muted-foreground">—</span>
+            <span className="text-muted-foreground">-</span>
           )}
         </td>
       )}
@@ -151,7 +151,7 @@ export const ReturnRequestsTableRow: React.FC<ReturnRequestsTableRowProps> = ({
               </button>
             </div>
           ) : (
-            <span className="text-muted-foreground">—</span>
+            <span className="text-muted-foreground">-</span>
           )}
         </td>
       )}
@@ -177,7 +177,7 @@ export const ReturnRequestsTableRow: React.FC<ReturnRequestsTableRowProps> = ({
             <div className="font-mono text-[11px] tabular-nums space-y-0.5">
               {request.shippingReturnCost !== undefined &&
                 request.shippingReturnCost !== null && (
-                  <div className="text-rose-600 dark:text-destructive">
+                  <div className="text-destructive dark:text-destructive">
                     {t("returns.k_228")}: {request.shippingReturnCost}{" "}
                     {request.order?.currency || t("returns.k_22")}
                   </div>
@@ -187,8 +187,8 @@ export const ReturnRequestsTableRow: React.FC<ReturnRequestsTableRowProps> = ({
                   <div
                     className={
                       request.settlementAmount >= 0
-                        ? "text-emerald-600 dark:text-success font-bold"
-                        : "text-rose-600 dark:text-destructive font-bold"
+                        ? "text-success dark:text-success font-bold"
+                        : "text-destructive dark:text-destructive font-bold"
                     }
                   >
                     {t("returns.k_229")}: {request.settlementAmount}{" "}
@@ -197,7 +197,7 @@ export const ReturnRequestsTableRow: React.FC<ReturnRequestsTableRowProps> = ({
                 )}
             </div>
           ) : (
-            <span className="text-muted-foreground">—</span>
+            <span className="text-muted-foreground">-</span>
           )}
         </td>
       )}

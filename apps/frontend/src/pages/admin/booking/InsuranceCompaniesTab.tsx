@@ -173,14 +173,14 @@ export default function InsuranceCompaniesTab() {
                       {c.priceList ? (
                         <span className="text-primary font-medium">{c.priceList.name}</span>
                       ) : (
-                        <span className="text-muted-foreground/60">—</span>
+                        <span className="text-muted-foreground/60">-</span>
                       )}
                     </td>
                     <td className="py-2.5 px-3 whitespace-nowrap font-mono tabular-nums text-muted-foreground" dir="ltr">
-                      {c.phone1 || "—"}
+                      {c.phone1 || "…"}
                     </td>
                     <td className="py-2.5 px-3 font-mono tabular-nums text-muted-foreground" dir="ltr">
-                      {c.fax || "—"}
+                      {c.fax || "…"}
                     </td>
                     <td className="py-2.5 px-3">
                       {c.contactName ? (
@@ -193,7 +193,7 @@ export default function InsuranceCompaniesTab() {
                           )}
                         </div>
                       ) : (
-                        <span className="text-muted-foreground/60">—</span>
+                        <span className="text-muted-foreground/60">-</span>
                       )}
                     </td>
                     <td className="py-2.5 px-3">

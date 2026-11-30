@@ -36,7 +36,7 @@ export const MessageContentSection: React.FC<MessageContentSectionProps> = ({
   if (fields.items) {
     previewLines.push(`📦 ${SAMPLE_ITEMS.length} أصناف:`);
     for (const item of SAMPLE_ITEMS) {
-      previewLines.push(`• ${item.name} (${item.variant}) ×${item.quantity} — ${item.total}`);
+      previewLines.push(`• ${item.name} (${item.variant}) ×${item.quantity} - ${item.total}`);
     }
   }
   if (fields.address) previewLines.push("📍 القاهرة – مدينة نصر · 12 شارع الجلاء");

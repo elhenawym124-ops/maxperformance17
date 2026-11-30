@@ -79,7 +79,7 @@ export function BulkPaymentModal({
           <span className="font-semibold text-foreground dark:text-muted-foreground">
             {doctor.name}
           </span>{" "}
-          — المتبقي الحالي:{" "}
+          - المتبقي الحالي:{" "}
           <span className="font-semibold text-destructive font-mono tabular-nums">
             {fmtMoney(doctor.outstanding ?? 0)}
           </span>

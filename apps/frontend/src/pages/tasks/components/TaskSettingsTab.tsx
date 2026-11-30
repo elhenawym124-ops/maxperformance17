@@ -276,7 +276,7 @@ export const TaskSettingsTab: React.FC<TaskSettingsTabProps> = ({
         <div className="rounded-[28px] border border-border/70 bg-card/65 p-5">
           <h3 className="text-base font-semibold text-foreground">إشعارات واتساب</h3>
           <p className="mt-2 text-sm text-muted-foreground">
-            تحكم في إشعارات المهام المرسلة عبر واتساب — شغّل أو أوقف كل حدث على حدة.
+            تحكم في إشعارات المهام المرسلة عبر واتساب - شغّل أو أوقف كل حدث على حدة.
           </p>
           <a
             href="/whatsapp/settings?tab=notification-modules"

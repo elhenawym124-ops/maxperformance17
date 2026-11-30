@@ -133,7 +133,7 @@ export const LoyaltyCustomersTab: React.FC<LoyaltyCustomersTabProps> = ({
                         </span>
                       </div>
                     ) : (
-                      <span className="text-xs text-muted-foreground">—</span>
+                      <span className="text-xs text-muted-foreground">-</span>
                     )}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">

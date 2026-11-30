@@ -11,7 +11,7 @@ export const FieldHint: React.FC<FieldHintProps> = ({ text }) => {
       aria-label={text}
       title={text}
       tabIndex={0}
-      className="inline-flex size-3.5 shrink-0 cursor-help items-center justify-center rounded-full bg-slate-200 align-middle text-[9px] font-bold leading-none text-slate-500 dark:bg-slate-700 dark:text-slate-400"
+      className="inline-flex size-3.5 shrink-0 cursor-help items-center justify-center rounded-full bg-muted align-middle text-[9px] font-bold leading-none text-muted-foreground dark:bg-slate-700 dark:text-muted-foreground"
     >
       i
     </span>

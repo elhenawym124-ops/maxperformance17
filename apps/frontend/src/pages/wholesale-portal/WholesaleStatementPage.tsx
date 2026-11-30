@@ -71,7 +71,7 @@ export const WholesaleStatementPage: React.FC = () => {
             <FileText className="text-indigo-600" size={26} />
             رصيدي وكشف الحساب
           </h1>
-          <p className="text-gray-500 text-sm mt-1">
+          <p className="text-muted-foreground text-sm mt-1">
             متابعة الرصيد المالي الحالي والحد الائتماني المتاح وسجل الحركات المالية
           </p>
         </div>
@@ -132,11 +132,11 @@ export const WholesaleStatementPage: React.FC = () => {
             <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block">
               المتاح للطلب فوراً
             </span>
-            <div className={`text-2xl font-bold mt-2 font-mono ${availableCredit > 0 ? 'text-emerald-600' : 'text-red-600'}`}>
+            <div className={`text-2xl font-bold mt-2 font-mono ${availableCredit > 0 ? 'text-success' : 'text-destructive'}`}>
               {availableCredit.toLocaleString('ar-EG')} <span className="text-sm font-normal text-muted-foreground">ج.م</span>
             </div>
             <span className="text-xs text-muted-foreground mt-1 block">
-              {availableCredit > 0 ? 'رصيدك يسمح بطلب شحنات جديدة' : 'تجاوزت الحد — يلزم سداد دفعة'}
+              {availableCredit > 0 ? 'رصيدك يسمح بطلب شحنات جديدة' : 'تجاوزت الحد - يلزم سداد دفعة'}
             </span>
           </div>
           <div className={`w-12 h-12 rounded-xl flex items-center justify-center ${availableCredit > 0 ? 'bg-emerald-50 text-success' : 'bg-red-50 text-destructive'}`}>
@@ -150,7 +150,7 @@ export const WholesaleStatementPage: React.FC = () => {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3 flex-wrap">
             <span className="text-xs font-bold text-foreground flex items-center gap-1.5">
-              <Filter size={14} className="text-gray-400" />
+              <Filter size={14} className="text-muted-foreground" />
               فترة الكشف:
             </span>
             <div className="flex items-center gap-2">
@@ -171,14 +171,14 @@ export const WholesaleStatementPage: React.FC = () => {
           {statement && (
             <div className="flex items-center gap-4 text-xs">
               <div className="flex items-center gap-1 text-foreground">
-                <span className="text-gray-400">إجمالي الفواتير:</span>
+                <span className="text-muted-foreground">إجمالي الفواتير:</span>
                 <span className="font-bold font-mono text-foreground">
                   {Number(statement.totalInvoiced || 0).toLocaleString('ar-EG')} ج.م
                 </span>
               </div>
               <span>•</span>
               <div className="flex items-center gap-1 text-foreground">
-                <span className="text-gray-400">إجمالي المسدد:</span>
+                <span className="text-muted-foreground">إجمالي المسدد:</span>
                 <span className="font-bold font-mono text-success">
                   {Number(statement.totalPaid || 0).toLocaleString('ar-EG')} ج.م
                 </span>
@@ -217,7 +217,7 @@ export const WholesaleStatementPage: React.FC = () => {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm text-right">
-              <thead className="bg-gray-50 border-b border-border text-xs text-foreground">
+              <thead className="bg-muted/30 border-b border-border text-xs text-foreground">
                 <tr>
                   <th className="p-3.5">التاريخ</th>
                   <th className="p-3.5">نوع الحركة</th>
@@ -230,7 +230,7 @@ export const WholesaleStatementPage: React.FC = () => {
               </thead>
               <tbody className="divide-y divide-border">
                 {statement.lines.map((line, idx) => (
-                  <tr key={idx} className="hover:bg-gray-50/60 transition-colors">
+                  <tr key={idx} className="hover:bg-muted/30/60 transition-colors">
                     <td className="p-3.5 text-xs text-foreground font-mono whitespace-nowrap">
                       {new Date(line.date).toLocaleDateString('ar-EG', {
                         year: 'numeric',
@@ -261,14 +261,14 @@ export const WholesaleStatementPage: React.FC = () => {
                       )}
                     </td>
                     <td className="p-3.5 text-xs font-mono text-muted-foreground whitespace-nowrap">
-                      {line.reference ? `#${line.reference}` : '—'}
+                      {line.reference ? `#${line.reference}` : '…'}
                     </td>
                     <td className="p-3.5 text-xs text-foreground">{line.description}</td>
                     <td className="p-3.5 text-left font-mono font-medium text-warning whitespace-nowrap">
-                      {line.debit > 0 ? `${line.debit.toLocaleString('ar-EG')} ج.م` : '—'}
+                      {line.debit > 0 ? `${line.debit.toLocaleString('ar-EG')} ج.م` : '…'}
                     </td>
                     <td className="p-3.5 text-left font-mono font-medium text-success whitespace-nowrap">
-                      {line.credit > 0 ? `${line.credit.toLocaleString('ar-EG')} ج.م` : '—'}
+                      {line.credit > 0 ? `${line.credit.toLocaleString('ar-EG')} ج.م` : '…'}
                     </td>
                     <td className="p-3.5 text-left font-mono font-bold text-foreground whitespace-nowrap">
                       {line.balance.toLocaleString('ar-EG')} ج.م

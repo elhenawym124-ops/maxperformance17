@@ -79,7 +79,7 @@ export const OrderCockpitHeader: React.FC<OrderCockpitHeaderProps> = ({
             <p className="text-xs text-muted-foreground">
               كود الـ BOM:{' '}
               <span className="font-mono font-semibold text-foreground">{order.bom?.code}</span>{' '}
-              — تاريخ البدء: {order.startDate ? new Date(order.startDate).toLocaleDateString('ar-EG') : 'غير محدد'}
+              - تاريخ البدء: {order.startDate ? new Date(order.startDate).toLocaleDateString('ar-EG') : 'غير محدد'}
             </p>
           </div>
 

@@ -76,14 +76,14 @@ const RecordPaymentModal: React.FC<Props> = ({ preset, onClose, onSaved }) => {
       enrollmentId: item.enrollmentId,
       studentId: item.studentId,
       packageId: item.packageId,
-      label: `${item.studentName}${item.packageName ? ` — ${item.packageName}` : ""}`,
+      label: `${item.studentName}${item.packageName ? ` - ${item.packageName}` : ""}`,
       remaining: item.remaining,
     }));
     const groupTargets = dues.groupRenewals.map((item) => ({
       groupMemberId: item.groupMemberId,
       studentId: item.studentId,
       groupId: item.groupId,
-      label: `${item.studentName} — ${item.groupName}`,
+      label: `${item.studentName} - ${item.groupName}`,
       remaining: Math.max(0, item.remaining),
     }));
     return [...enrollmentTargets, ...groupTargets];
@@ -243,7 +243,7 @@ const RecordPaymentModal: React.FC<Props> = ({ preset, onClose, onSaved }) => {
                       key={target.enrollmentId ? `E:${target.enrollmentId}` : `G:${target.groupMemberId}`}
                       value={target.enrollmentId ? `E:${target.enrollmentId}` : `G:${target.groupMemberId}`}
                     >
-                      {`${target.label} — ${money(target.remaining)} ${isEn ? "EGP" : "ج.م"}`}
+                      {`${target.label} - ${money(target.remaining)} ${isEn ? "EGP" : "ج.م"}`}
                     </option>
                   ))
                 )}

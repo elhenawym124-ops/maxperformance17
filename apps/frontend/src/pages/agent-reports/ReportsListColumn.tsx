@@ -172,7 +172,7 @@ export const ReportsListColumn: React.FC<ReportsListColumnProps> = ({
                         e.stopPropagation();
                         onDeleteReport(report);
                       }}
-                      className="p-1 text-muted-foreground/80 hover:text-rose-600 hover:bg-rose-50 rounded-md transition-colors"
+                      className="p-1 text-muted-foreground/80 hover:text-destructive hover:bg-rose-50 rounded-md transition-colors"
                       title="حذف التقرير"
                     >
                       <Trash2 className="w-3.5 h-3.5" />

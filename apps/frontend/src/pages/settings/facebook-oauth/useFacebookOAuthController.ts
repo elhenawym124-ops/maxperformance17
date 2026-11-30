@@ -231,11 +231,11 @@ export function useFacebookOAuthController() {
           }
         } else if (data?.success) {
           // مفيش progress في الـ instance ده (ممكن الـ job شغّال على worker تاني
-          // في وضع PM2 cluster) — نعتمد على الداتابيز ونحدّث قائمة الصفحات.
+          // في وضع PM2 cluster) - نعتمد على الداتابيز ونحدّث قائمة الصفحات.
           setOauthStatus(data);
         }
       } catch {
-        // شبكة متعثرة لحظيًا — نكمل polling
+        // شبكة متعثرة لحظيًا - نكمل polling
       }
 
       if (cancelled) return;

@@ -201,7 +201,7 @@ export const CustomerAddressSection: React.FC<CustomerAddressSectionProps> = ({
   const handleCopyAddress = () => {
     const full = [resolvedGov, resolvedCity, resolvedDetailedAddress]
       .filter(Boolean)
-      .join(" — ");
+      .join(" - ");
     if (!full) return;
     navigator.clipboard?.writeText(full);
     setCopiedAddr(true);
@@ -309,7 +309,7 @@ export const CustomerAddressSection: React.FC<CustomerAddressSectionProps> = ({
             title={`${customerLocation.lat.toFixed(5)}, ${customerLocation.lng.toFixed(5)}`}
           >
             <MapPinIcon className="w-3.5 h-3.5 shrink-0" />
-            <span>تم التفعيل — فتح موقع العميل (Google Maps)</span>
+            <span>تم التفعيل - فتح موقع العميل (Google Maps)</span>
             <ArrowTopRightOnSquareIcon className="w-3 h-3 shrink-0" />
           </a>
           <button
@@ -353,7 +353,7 @@ export const CustomerAddressSection: React.FC<CustomerAddressSectionProps> = ({
               title={aiOverride?.message || turboAreaMeta?.message || "العنوان غير واضح أو غير مطابق لمنطقة تربو"}
             >
               <ExclamationTriangleIcon className="w-3.5 h-3.5 shrink-0" />
-              <span>العنوان غير واضح — يحتاج تفاصيل أكثر</span>
+              <span>العنوان غير واضح - يحتاج تفاصيل أكثر</span>
             </span>
           )}
           {showAiResolveButton && (

@@ -116,7 +116,7 @@ export const OrderChangeRequestsTab: React.FC<OrderChangeRequestsTabProps> = ({
   };
 
   const formatValueSnippet = (val?: string | null) => {
-    if (!val) return '—';
+    if (!val) return '…';
     try {
       const parsed = JSON.parse(val);
       if (typeof parsed === 'object' && parsed !== null) {
@@ -279,7 +279,7 @@ export const OrderChangeRequestsTab: React.FC<OrderChangeRequestsTabProps> = ({
                           </button>
                         </div>
                       ) : (
-                        <span className="text-muted-foreground text-[11px]">—</span>
+                        <span className="text-muted-foreground text-[11px]">-</span>
                       )}
                     </td>
                   </tr>

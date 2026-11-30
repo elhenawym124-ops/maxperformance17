@@ -59,7 +59,7 @@ export const TechPackModal: React.FC<TechPackModalProps> = ({
       setFiles(initialTechPack.files || []);
     } else if (isOpen) {
       setCode(`TP-${new Date().getFullYear()}-${Date.now().toString().slice(-4)}`);
-      setName('هودي كاجوال أوفر سايز — شتوي');
+      setName('هودي كاجوال أوفر سايز - شتوي');
       setProductId('');
       setBrand('HUINZO');
       setFabricSummary('ميلتون قطن 100% مبطن - وزن 340 GSM - عرض 185 سم');

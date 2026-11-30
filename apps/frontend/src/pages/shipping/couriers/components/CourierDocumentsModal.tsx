@@ -187,7 +187,7 @@ export const CourierDocumentsModal: React.FC<CourierDocumentsModalProps> = ({
         {/* Content */}
         <div className="p-6 overflow-y-auto space-y-6 text-xs sm:text-sm">
           {/* Upload Form */}
-          <form onSubmit={handleUpload} className="bg-slate-50 dark:bg-muted p-4 rounded-xl border border-border dark:border-border space-y-3">
+          <form onSubmit={handleUpload} className="bg-muted/30 dark:bg-muted p-4 rounded-xl border border-border dark:border-border space-y-3">
             <div className="font-semibold text-foreground dark:text-muted-foreground flex items-center gap-1.5">
               <ArrowUpTrayIcon className="w-4 h-4 text-primary" />
               رفع مستند أو إقرار رسمي جديد
@@ -291,10 +291,10 @@ export const CourierDocumentsModal: React.FC<CourierDocumentsModalProps> = ({
                               <span
                                 className={`font-medium ${
                                   expired
-                                    ? 'text-rose-600 font-bold'
+                                    ? 'text-destructive font-bold'
                                     : expiringSoon
-                                    ? 'text-amber-600 font-bold'
-                                    : 'text-slate-500'
+                                    ? 'text-warning font-bold'
+                                    : 'text-muted-foreground'
                                 }`}
                               >
                                 ينتهي: {new Date(doc.expiryDate).toLocaleDateString('ar-EG')}
