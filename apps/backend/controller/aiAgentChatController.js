@@ -566,7 +566,7 @@ async function sendMessage(req, res) {
               customerId: userId,
               errorType: 'TOOL_EXECUTION_FAILURE',
               errorMessage: tc.error || tc.output?.error || tc.output?.message || 'فشل استدعاء الأداة من قِبل الوكيل',
-              toolName: tc.name,
+              toolName: tc.name || tc.tool || tc.tool_name,
               toolArguments: tc.arguments,
               agentId: targetAgentId,
               model: result.modelSelection?.model || 'DeepSeek-V3',

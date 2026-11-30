@@ -18,6 +18,7 @@ import {
 import type { LucideIcon } from "lucide-react";
 import type { StudioEntity, StudioMessage, StudioSession, StudioQuickPrompt } from "./types";
 import { AgentStudioMarkdownMessage } from "./AgentStudioMarkdownMessage";
+import { groupToolCalls } from "./toolChips";
 import uploadService from "../../services/uploadService";
 
 export interface AgentStudioChatFeedProps {
@@ -254,13 +255,14 @@ export const AgentStudioChatFeed: React.FC<AgentStudioChatFeedProps> = ({
                   {/* Tool execution indicators */}
                   {!isUser && msg.toolCalls && msg.toolCalls.length > 0 && (
                     <div className="mb-2.5 pb-2 border-b border-slate-200 dark:border-slate-800 space-y-1">
-                      {msg.toolCalls.map((t: any, idx: number) => (
+                      {groupToolCalls(msg.toolCalls).map((chip, idx: number) => (
                         <div
                           key={idx}
                           className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/80 text-[10px] font-mono font-bold text-emerald-800 dark:text-emerald-300 ml-1.5"
                         >
                           <CheckCircle2 className="w-3 h-3 text-emerald-500" />
-                          <span>{t.name || "أداة ذكية"}</span>
+                          <span>{chip.name}</span>
+                          {chip.count > 1 && <span className="opacity-70">×{chip.count}</span>}
                         </div>
                       ))}
                     </div>
