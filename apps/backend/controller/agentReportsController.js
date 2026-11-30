@@ -1,7 +1,48 @@
 const { getSharedPrismaClient } = require('../services/sharedDatabase');
 const crypto = require('crypto');
+const { normalizeRole } = require('../middleware/rbacMiddleware');
+const { validateMetrics, validateTags } = require('../services/agentReports/metricsSchema');
+const {
+  CSV_HEADER,
+  resolveCreatedBy,
+  sanitizeCreatedBy,
+  parseDateBoundary,
+  parseTagsFilter,
+  formatReportCsv,
+  formatReportCsvRow,
+  formatReportMarkdown,
+  collectReportChanges,
+} = require('../services/agentReports/reportHelpers');
 
 const getPrisma = () => getSharedPrismaClient();
+
+// 🛡️ ARC-1 P6 — report type governance is company-admin only
+const ADMIN_ROLES = new Set(['SUPER_ADMIN', 'COMPANY_ADMIN']);
+
+function isCompanyAdmin(user) {
+  return ADMIN_ROLES.has(normalizeRole(user?.role));
+}
+
+function isSuperAdmin(user) {
+  return normalizeRole(user?.role) === 'SUPER_ADMIN';
+}
+
+function denyNonAdmin(req, res) {
+  if (isCompanyAdmin(req.user)) return false;
+  res.status(403).json({
+    success: false,
+    message: 'إدارة أنواع التقارير متاحة لمدير الشركة فقط',
+  });
+  return true;
+}
+
+function summarizeMetrics(metrics) {
+  if (!metrics || typeof metrics !== 'object' || Array.isArray(metrics)) return null;
+  return {
+    period: metrics.period ?? null,
+    kpis: Array.isArray(metrics.kpis) ? metrics.kpis : [],
+  };
+}
 
 // Default types to lazily seed per company (AR-1)
 const DEFAULT_TYPES = [
@@ -122,6 +163,7 @@ async function getTypes(req, res) {
  */
 async function createType(req, res) {
   try {
+    if (denyNonAdmin(req, res)) return;
     const companyId = resolveCompanyId(req);
     if (!companyId) {
       return res.status(403).json({ success: false, message: 'معرف الشركة غير متوفر' });
@@ -181,6 +223,7 @@ async function createType(req, res) {
  */
 async function updateType(req, res) {
   try {
+    if (denyNonAdmin(req, res)) return;
     const companyId = resolveCompanyId(req);
     if (!companyId) {
       return res.status(403).json({ success: false, message: 'معرف الشركة غير متوفر' });
@@ -232,6 +275,7 @@ async function updateType(req, res) {
  */
 async function deleteType(req, res) {
   try {
+    if (denyNonAdmin(req, res)) return;
     const companyId = resolveCompanyId(req);
     if (!companyId) {
       return res.status(403).json({ success: false, message: 'معرف الشركة غير متوفر' });
@@ -280,25 +324,43 @@ async function getReports(req, res) {
       return res.status(403).json({ success: false, message: 'معرف الشركة غير متوفر' });
     }
 
-    const { typeId, q, limit = 50, offset = 0 } = req.query || {};
+    const { typeId, q, limit = 50, offset = 0, page, from, to } = req.query || {};
 
     const where = { companyId };
     if (typeId && String(typeId).trim()) {
       where.typeId = String(typeId).trim();
     }
+
+    const fromDate = parseDateBoundary(from, false);
+    const toDate = parseDateBoundary(to, true);
+    if (fromDate || toDate) {
+      where.createdAt = {};
+      if (fromDate) where.createdAt.gte = fromDate;
+      if (toDate) where.createdAt.lte = toDate;
+    }
+
+    const tagList = parseTagsFilter(req.query?.tag);
+    if (tagList.length > 0) {
+      where.tags = { hasSome: tagList };
+    }
+
     if (q && String(q).trim()) {
       const search = String(q).trim();
       where.OR = [
         { title: { contains: search, mode: 'insensitive' } },
         { summary: { contains: search, mode: 'insensitive' } },
         { periodLabel: { contains: search, mode: 'insensitive' } },
+        { tags: { has: search } },
       ];
     }
 
     const take = Math.min(Math.max(Number(limit) || 50, 1), 200);
-    const skip = Math.max(Number(offset) || 0, 0);
+    const requestedPage = Math.max(Number(page) || 0, 0);
+    const requestedOffset = Math.max(Number(offset) || 0, 0);
+    const skip = requestedPage > 0 ? (requestedPage - 1) * take : requestedOffset;
+    const currentPage = requestedPage > 0 ? requestedPage : Math.floor(skip / take) + 1;
 
-    const [items, total] = await Promise.all([
+    const [rows, total] = await Promise.all([
       getPrisma().agentReport.findMany({
         where,
         select: {
@@ -310,6 +372,8 @@ async function getReports(req, res) {
           periodLabel: true,
           summary: true,
           sizeBytes: true,
+          metrics: true,
+          tags: true,
           status: true,
           createdBy: true,
           createdAt: true,
@@ -323,12 +387,22 @@ async function getReports(req, res) {
             },
           },
         },
-        orderBy: { createdAt: 'desc' },
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
         take,
         skip,
       }),
       getPrisma().agentReport.count({ where }),
     ]);
+
+    const items = rows.map((row) => ({
+      ...row,
+      createdBy: sanitizeCreatedBy(row.createdBy),
+      tags: Array.isArray(row.tags) ? row.tags : [],
+      // List payload keeps only the KPI summary — full items/sources stay on the detail endpoint.
+      metrics: summarizeMetrics(row.metrics),
+    }));
+
+    const totalPages = total > 0 ? Math.ceil(total / take) : 0;
 
     return res.json({
       success: true,
@@ -337,6 +411,15 @@ async function getReports(req, res) {
         total,
         limit: take,
         offset: skip,
+        page: currentPage,
+        pagination: {
+          page: currentPage,
+          pageSize: take,
+          total,
+          totalPages,
+          limit: take,
+          offset: skip,
+        },
       },
     });
   } catch (error) {
@@ -379,7 +462,15 @@ async function getReportById(req, res) {
       return res.status(404).json({ success: false, message: 'التقرير غير موجود' });
     }
 
-    return res.json({ success: true, data: report });
+    return res.json({
+      success: true,
+      data: {
+        ...report,
+        createdBy: sanitizeCreatedBy(report.createdBy),
+        tags: Array.isArray(report.tags) ? report.tags : [],
+        metrics: report.metrics ?? null,
+      },
+    });
   } catch (error) {
     console.error('❌ [AgentReports] Error getting report:', error);
     return res.status(500).json({
@@ -439,7 +530,8 @@ async function createReport(req, res) {
       return res.status(403).json({ success: false, message: 'معرف الشركة غير متوفر' });
     }
 
-    const { typeId, typeSlug, title, periodLabel, summary, html, status } = req.body || {};
+    const { typeId, typeSlug, title, periodLabel, summary, html, status, metrics, tags } =
+      req.body || {};
 
     if (!title || typeof title !== 'string' || !title.trim()) {
       return res.status(400).json({ success: false, message: 'عنوان التقرير مطلوب' });
@@ -458,6 +550,25 @@ async function createReport(req, res) {
       return res.status(400).json({
         success: false,
         message: 'حجم ملف التقرير يتجاوز الحد الأقصى المسموح به (12 ميجابايت)',
+      });
+    }
+
+    // 📊 ARC-1 P1 — structured metrics are mandatory; html is display-only
+    const metricsCheck = validateMetrics(metrics);
+    if (!metricsCheck.ok) {
+      return res.status(422).json({
+        success: false,
+        message: 'metrics مطلوب بصيغة صحيحة',
+        errors: metricsCheck.errors,
+      });
+    }
+
+    const tagsCheck = validateTags(tags);
+    if (!tagsCheck.ok) {
+      return res.status(422).json({
+        success: false,
+        message: 'وسوم التقرير غير صالحة',
+        errors: tagsCheck.errors,
       });
     }
 
@@ -497,8 +608,10 @@ async function createReport(req, res) {
         summary: summary?.trim() || null,
         html,
         sizeBytes,
+        metrics,
+        tags: tagsCheck.tags,
         status: status || 'PUBLISHED',
-        createdBy: req.user?.name || req.user?.email || req.user?.id || 'Agent',
+        createdBy: resolveCreatedBy(req.user),
       },
       include: {
         type: {
@@ -514,7 +627,11 @@ async function createReport(req, res) {
 
     return res.status(201).json({
       success: true,
-      data: created,
+      data: {
+        ...created,
+        createdBy: sanitizeCreatedBy(created.createdBy),
+        tags: Array.isArray(created.tags) ? created.tags : [],
+      },
       message: 'تم رفع التقرير بنجاح',
     });
   } catch (error) {
@@ -547,12 +664,48 @@ async function updateReport(req, res) {
       return res.status(404).json({ success: false, message: 'التقرير غير موجود' });
     }
 
-    const { title, summary, periodLabel, typeId, status } = req.body || {};
+    const { title, summary, periodLabel, typeId, status, metrics, tags } = req.body || {};
+
+    // 🛡️ ARC-1 P6 — a published report is immutable until it is moved back to DRAFT
+    // (SUPER_ADMIN may edit in place).
+    const currentStatus = String(existing.status || 'PUBLISHED').toUpperCase();
+    const requestedStatus = status !== undefined ? String(status).trim().toUpperCase() : null;
+    if (currentStatus === 'PUBLISHED' && !isSuperAdmin(req.user) && requestedStatus !== 'DRAFT') {
+      return res.status(409).json({
+        success: false,
+        message: 'التقرير منشور — حوّله إلى مسودة (DRAFT) قبل التعديل',
+      });
+    }
+
     const dataToUpdate = {};
     if (title !== undefined) dataToUpdate.title = String(title).trim();
     if (summary !== undefined) dataToUpdate.summary = summary ? String(summary).trim() : null;
     if (periodLabel !== undefined) dataToUpdate.periodLabel = periodLabel ? String(periodLabel).trim() : null;
     if (status !== undefined) dataToUpdate.status = String(status).trim();
+
+    if (metrics !== undefined) {
+      const metricsCheck = validateMetrics(metrics);
+      if (!metricsCheck.ok) {
+        return res.status(422).json({
+          success: false,
+          message: 'metrics مطلوب بصيغة صحيحة',
+          errors: metricsCheck.errors,
+        });
+      }
+      dataToUpdate.metrics = metrics;
+    }
+
+    if (tags !== undefined) {
+      const tagsCheck = validateTags(tags);
+      if (!tagsCheck.ok) {
+        return res.status(422).json({
+          success: false,
+          message: 'وسوم التقرير غير صالحة',
+          errors: tagsCheck.errors,
+        });
+      }
+      dataToUpdate.tags = tagsCheck.tags;
+    }
 
     if (typeId && typeId !== existing.typeId) {
       const reportType = await getPrisma().agentReportType.findFirst({
@@ -581,7 +734,11 @@ async function updateReport(req, res) {
 
     return res.json({
       success: true,
-      data: updated,
+      data: {
+        ...updated,
+        createdBy: sanitizeCreatedBy(updated?.createdBy),
+        tags: Array.isArray(updated?.tags) ? updated.tags : [],
+      },
       message: 'تم تحديث التقرير بنجاح',
     });
   } catch (error) {
@@ -629,6 +786,172 @@ async function deleteReport(req, res) {
   }
 }
 
+/**
+ * GET /api/v1/agent-reports/changes?from=..&to=..&limit=..
+ * Cross-type change feed: structured metrics.items when present, one legacy
+ * fallback entry per report that has no metrics yet.
+ */
+async function getChanges(req, res) {
+  try {
+    const companyId = resolveCompanyId(req);
+    if (!companyId) {
+      return res.status(403).json({ success: false, message: 'معرف الشركة غير متوفر' });
+    }
+
+    const toDate = parseDateBoundary(req.query?.to, true) || new Date();
+    const fromDate =
+      parseDateBoundary(req.query?.from, false) ||
+      new Date(toDate.getTime() - 7 * 24 * 60 * 60 * 1000);
+    const limit = Math.min(Math.max(Number(req.query?.limit) || 50, 1), 200);
+
+    const where = { companyId, createdAt: { gte: fromDate, lte: toDate } };
+    const typeId = req.query?.typeId;
+    if (typeId && String(typeId).trim()) {
+      where.typeId = String(typeId).trim();
+    }
+
+    const reports = await getPrisma().agentReport.findMany({
+      where,
+      select: {
+        id: true,
+        title: true,
+        summary: true,
+        metrics: true,
+        createdAt: true,
+        type: { select: { slug: true, name: true } },
+      },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      take: 500,
+    });
+
+    const result = collectReportChanges(reports || [], { fromDate, toDate, limit });
+
+    return res.json({
+      success: true,
+      data: result,
+      items: result.items,
+      totals: result.totals,
+      range: result.range,
+    });
+  } catch (error) {
+    console.error('❌ [AgentReports] Error building changes feed:', error);
+    return res.status(500).json({
+      success: false,
+      message: 'فشل في جلب أهم التغييرات',
+      error: error.message,
+    });
+  }
+}
+
+const EXPORT_SELECT = {
+  id: true,
+  title: true,
+  slug: true,
+  summary: true,
+  periodLabel: true,
+  status: true,
+  metrics: true,
+  tags: true,
+  createdBy: true,
+  createdAt: true,
+  type: { select: { id: true, slug: true, name: true } },
+};
+
+function safeFilenamePart(value, fallback = 'report') {
+  const cleaned = String(value || '')
+    .replace(/[^a-zA-Z0-9._-]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+  return cleaned || fallback;
+}
+
+/**
+ * GET /api/v1/agent-reports/reports/:id/export?format=csv|md
+ * `:id = all` exports every report matching the same list filters.
+ */
+async function exportReport(req, res) {
+  try {
+    const companyId = resolveCompanyId(req);
+    if (!companyId) {
+      return res.status(403).json({ success: false, message: 'معرف الشركة غير متوفر' });
+    }
+
+    const format = String(req.query?.format || 'csv')
+      .trim()
+      .toLowerCase();
+    if (format !== 'csv' && format !== 'md') {
+      return res.status(400).json({
+        success: false,
+        message: 'صيغة التصدير غير مدعومة — استخدم csv أو md',
+      });
+    }
+
+    const { id } = req.params;
+    const isCollection = id === 'all';
+    let reports;
+    let filenameBase;
+
+    if (isCollection) {
+      const where = { companyId };
+      const fromDate = parseDateBoundary(req.query?.from, false);
+      const toDate = parseDateBoundary(req.query?.to, true);
+      if (fromDate || toDate) {
+        where.createdAt = {};
+        if (fromDate) where.createdAt.gte = fromDate;
+        if (toDate) where.createdAt.lte = toDate;
+      }
+      const typeId = req.query?.typeId;
+      if (typeId && String(typeId).trim()) where.typeId = String(typeId).trim();
+      const tagList = parseTagsFilter(req.query?.tag);
+      if (tagList.length > 0) where.tags = { hasSome: tagList };
+
+      reports = await getPrisma().agentReport.findMany({
+        where,
+        select: EXPORT_SELECT,
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        take: 500,
+      });
+      filenameBase = 'agent-reports';
+    } else {
+      const report = await getPrisma().agentReport.findFirst({
+        where: { id, companyId },
+        select: EXPORT_SELECT,
+      });
+      if (!report) {
+        return res.status(404).json({ success: false, message: 'التقرير غير موجود' });
+      }
+      reports = [report];
+      filenameBase = `agent-report-${safeFilenamePart(report.slug, report.id)}`;
+    }
+
+    const safeReports = (reports || []).map((report) => ({
+      ...report,
+      createdBy: sanitizeCreatedBy(report.createdBy),
+    }));
+
+    const body =
+      format === 'csv'
+        ? [CSV_HEADER, ...safeReports.map((report) => formatReportCsvRow(report))].join('\n')
+        : safeReports.map((report) => formatReportMarkdown(report)).join('\n\n---\n\n');
+
+    res.setHeader(
+      'Content-Type',
+      format === 'csv' ? 'text/csv; charset=utf-8' : 'text/markdown; charset=utf-8',
+    );
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="${filenameBase}.${format}"`,
+    );
+    return res.send(body);
+  } catch (error) {
+    console.error('❌ [AgentReports] Error exporting report:', error);
+    return res.status(500).json({
+      success: false,
+      message: 'فشل في تصدير التقرير',
+      error: error.message,
+    });
+  }
+}
+
 module.exports = {
   getTypes,
   createType,
@@ -640,6 +963,8 @@ module.exports = {
   createReport,
   updateReport,
   deleteReport,
+  getChanges,
+  exportReport,
   resolveCompanyId,
   ensureDefaultTypes,
 };

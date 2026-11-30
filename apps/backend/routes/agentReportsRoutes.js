@@ -18,11 +18,13 @@ router.post('/types', agentReportsController.createType);
 router.patch('/types/:id', agentReportsController.updateType);
 router.delete('/types/:id', agentReportsController.deleteType);
 
-// 📄 Reports
+// 📄 Reports & Changes
+router.get('/changes', agentReportsController.getChanges);
 router.get('/reports', agentReportsController.getReports);
 router.post('/reports', agentReportsController.createReport);
 router.get('/reports/:id', agentReportsController.getReportById);
 router.get('/reports/:id/html', agentReportsController.getReportHtml);
+router.get('/reports/:id/export', agentReportsController.exportReport);
 router.patch('/reports/:id', agentReportsController.updateReport);
 router.delete('/reports/:id', agentReportsController.deleteReport);
 

@@ -28,6 +28,8 @@ model AgentReport {
   summary     String?         // سطرين تظهر في العمود التاني
   html        String          @db.Text
   sizeBytes   Int             @default(0)
+  metrics     Json?           // مصدر البيانات المُهيكل — html للعرض فقط
+  tags        String[]        @default([])
   status      String          @default("PUBLISHED") // PUBLISHED | DRAFT
   createdBy   String?
   createdAt   DateTime        @default(now())

@@ -77,9 +77,50 @@ jest.mock('../../middleware/checkAppAccess', () => {
 const express = require('express');
 const request = require('supertest');
 const agentReportsRoutes = require('../../routes/agentReportsRoutes');
+const { CSV_HEADER } = require('../../services/agentReports/reportHelpers');
 
 const app = express();
 app.use('/api/v1/agent-reports', agentReportsRoutes);
+
+const validMetrics = () => ({
+  period: '2026-11-29',
+  kpis: [
+    { key: 'items_new', label: 'عناصر جديدة', value: 12, unit: 'عنصر', delta: '+3' },
+    { key: 'sources_ok', label: 'مصادر ناجحة', value: 5 },
+  ],
+  items: [
+    {
+      id: 'item-1',
+      title: 'إطلاق نموذج جديد',
+      url: 'https://openai.com/news/model',
+      severity: 'high',
+      tags: ['llm'],
+    },
+  ],
+  sources: [
+    { name: 'openai.com', url: 'https://openai.com', status: 'ok', fetchedAt: '2026-11-29T06:00:00Z' },
+  ],
+  coverage: { sourcesOk: 1, sourcesTotal: 1, itemsNew: 1, windowHours: 24 },
+});
+
+const validReportRow = (overrides = {}) => ({
+  id: 'rep-1',
+  companyId: 'company-1',
+  typeId: 'type-1',
+  title: 'تقرير اختبار',
+  slug: 'ai-update-2026-11-29-abcdef',
+  periodLabel: '2026-11-29',
+  summary: 'ملخص التقرير',
+  sizeBytes: 120,
+  status: 'PUBLISHED',
+  createdBy: 'Merchant Admin',
+  createdAt: new Date('2026-11-29T06:00:00Z'),
+  updatedAt: new Date('2026-11-29T06:00:00Z'),
+  tags: ['ai', 'competitors'],
+  metrics: validMetrics(),
+  type: { id: 'type-1', slug: 'ai-update', name: 'إبديت الذكاء الاصطناعي', icon: 'sparkles' },
+  ...overrides,
+});
 
 describe('Ticket AR-1 — Agent Reports Acceptance Gates', () => {
   beforeEach(() => {
@@ -206,6 +247,7 @@ describe('Ticket AR-1 — Agent Reports Acceptance Gates', () => {
           periodLabel: '2026-11-03',
           summary: 'تقرير يضم أكثر من 20,000 سجل تم تحليله بالكامل.',
           html: largeHtml,
+          metrics: validMetrics(),
         });
 
       expect(uploadRes.status).toBe(201);
@@ -242,6 +284,7 @@ describe('Ticket AR-1 — Agent Reports Acceptance Gates', () => {
           typeSlug: 'ai-update',
           title: 'تقرير متضخم جدا',
           html: oversizedHtml,
+          metrics: validMetrics(),
         });
 
       expect(res.status).toBe(400);
@@ -271,9 +314,9 @@ describe('Ticket AR-1 — Agent Reports Acceptance Gates', () => {
       const d3 = new Date('2026-11-03T10:00:00Z');
 
       const mockItems = [
-        { id: 'rep-3', title: 'تقرير 3 الأحدث', createdAt: d3, typeId: 'type-1' },
-        { id: 'rep-2', title: 'تقرير 2 الأوسط', createdAt: d2, typeId: 'type-1' },
-        { id: 'rep-1', title: 'تقرير 1 الأقدم', createdAt: d1, typeId: 'type-1' },
+        validReportRow({ id: 'rep-3', title: 'تقرير 3 الأحدث', createdAt: d3, typeId: 'type-1' }),
+        validReportRow({ id: 'rep-2', title: 'تقرير 2 الأوسط', createdAt: d2, typeId: 'type-1' }),
+        validReportRow({ id: 'rep-1', title: 'تقرير 1 الأقدم', createdAt: d1, typeId: 'type-1' }),
       ];
 
       mockPrisma.agentReport.findMany.mockResolvedValue(mockItems);
@@ -288,10 +331,10 @@ describe('Ticket AR-1 — Agent Reports Acceptance Gates', () => {
       expect(res.body.data.items[0].id).toBe('rep-3');
       expect(res.body.data.items[1].id).toBe('rep-2');
       expect(res.body.data.items[2].id).toBe('rep-1');
-      // Ordered by createdAt: 'desc'
+      // Stable ordering: createdAt desc, then id desc
       expect(mockPrisma.agentReport.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          orderBy: { createdAt: 'desc' },
+          orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
         }),
       );
     });
@@ -328,6 +371,456 @@ describe('Ticket AR-1 — Agent Reports Acceptance Gates', () => {
       expect(mockPrisma.agentReportType.delete).toHaveBeenCalledWith({
         where: { id: 'type-empty' },
       });
+    });
+  });
+
+  describe('ARC-1 P1: metrics are mandatory and round-trip intact', () => {
+    const typeMock = {
+      id: 'type-ai-1',
+      companyId: 'company-1',
+      slug: 'ai-update',
+      name: 'إبديت الذكاء الاصطناعي',
+    };
+
+    test('POST /reports without metrics -> 422', async () => {
+      const res = await request(app).post('/api/v1/agent-reports/reports').send({
+        typeSlug: 'ai-update',
+        title: 'تقرير بدون مؤشرات',
+        html: '<p>محتوى</p>',
+      });
+
+      expect(res.status).toBe(422);
+      expect(res.body.success).toBe(false);
+      expect(res.body.message).toBe('metrics مطلوب بصيغة صحيحة');
+      expect(Array.isArray(res.body.errors)).toBe(true);
+      expect(res.body.errors.length).toBeGreaterThan(0);
+      expect(mockPrisma.agentReport.create).not.toHaveBeenCalled();
+    });
+
+    test('POST /reports with metrics missing coverage -> 422', async () => {
+      const broken = validMetrics();
+      delete broken.coverage;
+
+      const res = await request(app).post('/api/v1/agent-reports/reports').send({
+        typeSlug: 'ai-update',
+        title: 'تقرير تغطية ناقصة',
+        html: '<p>محتوى</p>',
+        metrics: broken,
+      });
+
+      expect(res.status).toBe(422);
+      expect(res.body.errors.some((e) => e.includes('coverage'))).toBe(true);
+    });
+
+    test('POST /reports with invalid tags -> 422', async () => {
+      const res = await request(app).post('/api/v1/agent-reports/reports').send({
+        typeSlug: 'ai-update',
+        title: 'تقرير وسوم غلط',
+        html: '<p>محتوى</p>',
+        metrics: validMetrics(),
+        tags: ['x'.repeat(41)],
+      });
+
+      expect(res.status).toBe(422);
+      expect(res.body.message).toBe('وسوم التقرير غير صالحة');
+    });
+
+    test('POST /reports with valid metrics -> 201 and GET /reports/:id returns the same metrics and tags', async () => {
+      mockPrisma.agentReportType.findFirst.mockResolvedValue(typeMock);
+      const metrics = validMetrics();
+      const tags = ['ai', 'competitors'];
+
+      mockPrisma.agentReport.create.mockImplementation(async ({ data }) => ({
+        id: 'rep-metrics-1',
+        ...data,
+        createdAt: new Date('2026-11-29T06:00:00Z'),
+        updatedAt: new Date('2026-11-29T06:00:00Z'),
+        type: { id: typeMock.id, slug: typeMock.slug, name: typeMock.name, icon: 'sparkles' },
+      }));
+
+      const createRes = await request(app).post('/api/v1/agent-reports/reports').send({
+        typeSlug: 'ai-update',
+        title: 'تقرير بمؤشرات',
+        html: '<p>محتوى</p>',
+        metrics,
+        tags,
+      });
+
+      expect(createRes.status).toBe(201);
+      expect(createRes.body.data.metrics).toEqual(metrics);
+      expect(createRes.body.data.tags).toEqual(tags);
+      expect(mockPrisma.agentReport.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ metrics, tags, createdBy: 'Merchant Admin' }),
+        }),
+      );
+
+      mockPrisma.agentReport.findFirst.mockResolvedValue(
+        validReportRow({ id: 'rep-metrics-1', metrics, tags }),
+      );
+
+      const readRes = await request(app).get('/api/v1/agent-reports/reports/rep-metrics-1');
+      expect(readRes.status).toBe(200);
+      expect(readRes.body.data.metrics).toEqual(metrics);
+      expect(Array.isArray(readRes.body.data.tags)).toBe(true);
+      expect(readRes.body.data.tags).toEqual(tags);
+    });
+
+    test('GET /reports list keeps tags and only the KPI summary', async () => {
+      mockPrisma.agentReport.findMany.mockResolvedValue([validReportRow()]);
+      mockPrisma.agentReport.count.mockResolvedValue(1);
+
+      const res = await request(app).get('/api/v1/agent-reports/reports');
+      expect(res.status).toBe(200);
+      const item = res.body.data.items[0];
+      expect(item.tags).toEqual(['ai', 'competitors']);
+      expect(item.metrics).toEqual({ period: '2026-11-29', kpis: validMetrics().kpis });
+      expect(item.metrics.items).toBeUndefined();
+      expect(item.metrics.sources).toBeUndefined();
+    });
+  });
+
+  describe('ARC-1 P2: search filters, deterministic paging, export, changes', () => {
+    test('from/to/tag/page filters are applied and repeat identically', async () => {
+      mockPrisma.agentReport.findMany.mockResolvedValue([validReportRow()]);
+      mockPrisma.agentReport.count.mockResolvedValue(3);
+
+      const url =
+        '/api/v1/agent-reports/reports?from=2026-11-01&to=2026-11-29&tag=ai,competitors&page=2&limit=2';
+
+      const first = await request(app).get(url);
+      const second = await request(app).get(url);
+
+      expect(first.status).toBe(200);
+      expect(JSON.stringify(first.body)).toBe(JSON.stringify(second.body));
+
+      const call = mockPrisma.agentReport.findMany.mock.calls[0][0];
+      expect(call.where.companyId).toBe('company-1');
+      expect(call.where.createdAt.gte).toEqual(new Date('2026-11-01T00:00:00.000Z'));
+      expect(call.where.createdAt.lte).toEqual(new Date('2026-11-29T23:59:59.999Z'));
+      expect(call.where.tags).toEqual({ hasSome: ['ai', 'competitors'] });
+      expect(call.orderBy).toEqual([{ createdAt: 'desc' }, { id: 'desc' }]);
+      expect(call.take).toBe(2);
+      expect(call.skip).toBe(2);
+
+      expect(first.body.data.pagination).toEqual({
+        page: 2,
+        pageSize: 2,
+        total: 3,
+        totalPages: 2,
+        limit: 2,
+        offset: 2,
+      });
+    });
+
+    test('q searches tags as well as title/summary/period', async () => {
+      mockPrisma.agentReport.findMany.mockResolvedValue([]);
+      mockPrisma.agentReport.count.mockResolvedValue(0);
+
+      const res = await request(app).get('/api/v1/agent-reports/reports?q=competitors');
+      expect(res.status).toBe(200);
+      const call = mockPrisma.agentReport.findMany.mock.calls[0][0];
+      expect(call.where.OR).toEqual(
+        expect.arrayContaining([{ tags: { has: 'competitors' } }]),
+      );
+    });
+
+    test('export csv -> header + one row, text/csv attachment', async () => {
+      mockPrisma.agentReport.findFirst.mockResolvedValue(validReportRow());
+
+      const res = await request(app).get('/api/v1/agent-reports/reports/rep-1/export?format=csv');
+
+      expect(res.status).toBe(200);
+      expect(res.headers['content-type']).toContain('text/csv');
+      expect(res.headers['content-disposition']).toContain('attachment');
+      expect(res.headers['content-disposition']).toContain('.csv');
+
+      const lines = res.text.split('\n');
+      expect(lines[0]).toBe(CSV_HEADER);
+      expect(lines.length).toBe(2);
+      expect(lines[1]).toContain('rep-1');
+      expect(lines[1]).toContain('ai-update');
+    });
+
+    test('export csv collection -> header + N rows', async () => {
+      mockPrisma.agentReport.findMany.mockResolvedValue([
+        validReportRow({ id: 'rep-1' }),
+        validReportRow({ id: 'rep-2' }),
+        validReportRow({ id: 'rep-3' }),
+      ]);
+
+      const res = await request(app).get('/api/v1/agent-reports/reports/all/export?format=csv');
+
+      expect(res.status).toBe(200);
+      const lines = res.text.split('\n');
+      expect(lines[0]).toBe(CSV_HEADER);
+      expect(lines.length).toBe(4); // header + 3 reports
+    });
+
+    test('export md -> text/markdown with KPI and item sections', async () => {
+      mockPrisma.agentReport.findFirst.mockResolvedValue(validReportRow());
+
+      const res = await request(app).get('/api/v1/agent-reports/reports/rep-1/export?format=md');
+
+      expect(res.status).toBe(200);
+      expect(res.headers['content-type']).toContain('text/markdown');
+      expect(res.text).toContain('## مؤشرات الأداء (KPIs)');
+      expect(res.text).toContain('## المصادر');
+      expect(res.text).toContain('https://openai.com/news/model');
+    });
+
+    test('export with unknown format -> 400', async () => {
+      const res = await request(app).get('/api/v1/agent-reports/reports/rep-1/export?format=pdf');
+      expect(res.status).toBe(400);
+      expect(res.body.success).toBe(false);
+    });
+
+    test('export unknown report -> 404', async () => {
+      mockPrisma.agentReport.findFirst.mockResolvedValue(null);
+      const res = await request(app).get('/api/v1/agent-reports/reports/missing/export?format=csv');
+      expect(res.status).toBe(404);
+    });
+
+    test('changes falls back to one entry per legacy report -> >= 3 entries across >= 2 types', async () => {
+      mockPrisma.agentReport.findMany.mockResolvedValue([
+        {
+          id: 'rep-a',
+          title: 'تقرير المنافسين اليومي',
+          summary: 'ملخص المنافسين',
+          metrics: null,
+          createdAt: new Date('2026-11-28T06:00:00Z'),
+          type: { slug: 'competitor-daily', name: 'المنافسين يومي' },
+        },
+        {
+          id: 'rep-b',
+          title: 'تقرير الذكاء الاصطناعي',
+          summary: 'ملخص AI',
+          metrics: null,
+          createdAt: new Date('2026-11-20T06:00:00Z'),
+          type: { slug: 'ai-update', name: 'إبديت الذكاء الاصطناعي' },
+        },
+        {
+          id: 'rep-c',
+          title: 'تقرير GitHub',
+          summary: 'ملخص GitHub',
+          metrics: null,
+          createdAt: new Date('2026-11-10T06:00:00Z'),
+          type: { slug: 'github-daily', name: 'إبديت GitHub' },
+        },
+      ]);
+
+      const res = await request(app).get(
+        '/api/v1/agent-reports/changes?from=2026-11-01&to=2026-11-29',
+      );
+
+      expect(res.status).toBe(200);
+      expect(res.body.data.items.length).toBeGreaterThanOrEqual(3);
+      expect(Object.keys(res.body.data.totals.byType).length).toBeGreaterThanOrEqual(2);
+      expect(res.body.data.totals.changes).toBe(res.body.data.items.length);
+      // Newest first
+      expect(res.body.data.items[0].reportId).toBe('rep-a');
+      // Legacy entries carry reportId + type
+      expect(res.body.data.items[0]).toEqual(
+        expect.objectContaining({
+          reportId: 'rep-a',
+          typeSlug: 'competitor-daily',
+          severity: 'info',
+        }),
+      );
+    });
+
+    test('changes expands structured metrics items and dedupes them', async () => {
+      mockPrisma.agentReport.findMany.mockResolvedValue([
+        {
+          id: 'rep-metrics',
+          title: 'تقرير بمؤشرات',
+          summary: null,
+          metrics: {
+            period: '2026-11-29',
+            kpis: [],
+            items: [
+              { id: 'x1', title: 'عنصر أول', url: 'https://a.com/1', severity: 'high' },
+              { id: 'x1', title: 'عنصر مكرر', url: 'https://a.com/1', severity: 'medium' },
+            ],
+            sources: [],
+            coverage: { sourcesOk: 0, sourcesTotal: 0, itemsNew: 2, windowHours: 24 },
+          },
+          createdAt: new Date('2026-11-29T06:00:00Z'),
+          type: { slug: 'competitor-daily', name: 'المنافسين يومي' },
+        },
+      ]);
+
+      const res = await request(app).get(
+        '/api/v1/agent-reports/changes?from=2026-11-01&to=2026-11-29',
+      );
+
+      expect(res.status).toBe(200);
+      expect(res.body.data.items.length).toBe(1); // deduped by item.id
+      expect(res.body.data.items[0].severity).toBe('high');
+      expect(res.body.data.items[0].typeSlug).toBe('competitor-daily');
+    });
+  });
+
+  describe('ARC-1 P6: governance', () => {
+    test('POST /types as STAFF -> 403', async () => {
+      mockUser = { id: 'staff-1', companyId: 'company-1', role: 'STAFF', name: 'موظف' };
+
+      const res = await request(app)
+        .post('/api/v1/agent-reports/types')
+        .send({ name: 'نوع جديد', slug: 'new-type' });
+
+      expect(res.status).toBe(403);
+      expect(res.body.success).toBe(false);
+      expect(res.body.message).toContain('مدير الشركة');
+      expect(mockPrisma.agentReportType.create).not.toHaveBeenCalled();
+    });
+
+    test('POST /types as COMPANY_ADMIN -> 201', async () => {
+      mockPrisma.agentReportType.findFirst.mockResolvedValue(null);
+      mockPrisma.agentReportType.create.mockImplementation(async ({ data }) => ({
+        id: 'type-new',
+        ...data,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      }));
+
+      const res = await request(app)
+        .post('/api/v1/agent-reports/types')
+        .send({ name: 'نوع جديد', slug: 'new-type' });
+
+      expect(res.status).toBe(201);
+      expect(res.body.success).toBe(true);
+    });
+
+    test('PATCH /types/:id and DELETE /types/:id as TEAM_LEADER -> 403', async () => {
+      mockUser = { id: 'lead-1', companyId: 'company-1', role: 'TEAM_LEADER', name: 'قائد' };
+
+      const patchRes = await request(app)
+        .patch('/api/v1/agent-reports/types/type-1')
+        .send({ name: 'تغيير' });
+      expect(patchRes.status).toBe(403);
+
+      const deleteRes = await request(app).delete('/api/v1/agent-reports/types/type-1');
+      expect(deleteRes.status).toBe(403);
+    });
+
+    test('PATCH a PUBLISHED report as COMPANY_ADMIN -> 409 and no update', async () => {
+      mockPrisma.agentReport.findFirst.mockResolvedValue(
+        validReportRow({ status: 'PUBLISHED' }),
+      );
+
+      const res = await request(app)
+        .patch('/api/v1/agent-reports/reports/rep-1')
+        .send({ title: 'عنوان معدل' });
+
+      expect(res.status).toBe(409);
+      expect(res.body.message).toContain('منشور');
+      expect(mockPrisma.agentReport.update).not.toHaveBeenCalled();
+    });
+
+    test('PATCH a PUBLISHED report with status DRAFT -> 200', async () => {
+      mockPrisma.agentReport.findFirst.mockResolvedValue(
+        validReportRow({ status: 'PUBLISHED' }),
+      );
+      mockPrisma.agentReport.update.mockResolvedValue(
+        validReportRow({ status: 'DRAFT', title: 'عنوان معدل' }),
+      );
+
+      const res = await request(app)
+        .patch('/api/v1/agent-reports/reports/rep-1')
+        .send({ status: 'DRAFT', title: 'عنوان معدل' });
+
+      expect(res.status).toBe(200);
+      expect(res.body.success).toBe(true);
+      expect(mockPrisma.agentReport.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 'rep-1' },
+          data: expect.objectContaining({ status: 'DRAFT', title: 'عنوان معدل' }),
+        }),
+      );
+    });
+
+    test('SUPER_ADMIN may PATCH a PUBLISHED report in place -> 200', async () => {
+      mockUser = { id: 'sa-1', role: 'SUPER_ADMIN', name: 'Super Admin' };
+      mockPrisma.agentReport.findFirst.mockResolvedValue(
+        validReportRow({ status: 'PUBLISHED', companyId: 'company-1' }),
+      );
+      mockPrisma.agentReport.update.mockResolvedValue(
+        validReportRow({ title: 'عنوان معدل' }),
+      );
+
+      const res = await request(app)
+        .patch('/api/v1/agent-reports/reports/rep-1?companyId=company-1')
+        .send({ title: 'عنوان معدل' });
+
+      expect(res.status).toBe(200);
+      expect(mockPrisma.agentReport.update).toHaveBeenCalled();
+    });
+
+    test('PATCH a DRAFT report -> 200', async () => {
+      mockPrisma.agentReport.findFirst.mockResolvedValue(
+        validReportRow({ status: 'DRAFT' }),
+      );
+      mockPrisma.agentReport.update.mockResolvedValue(validReportRow({ status: 'DRAFT' }));
+
+      const res = await request(app)
+        .patch('/api/v1/agent-reports/reports/rep-1')
+        .send({ summary: 'ملخص جديد' });
+
+      expect(res.status).toBe(200);
+    });
+
+    test('createdBy never stores or returns an email', async () => {
+      // 1. Write path: user with only an email -> stored as «وكيل»
+      mockUser = {
+        id: 'user-2',
+        companyId: 'company-1',
+        role: 'COMPANY_ADMIN',
+        email: 'agent@maxp.online',
+      };
+      mockPrisma.agentReportType.findFirst.mockResolvedValue({
+        id: 'type-1',
+        companyId: 'company-1',
+        slug: 'ai-update',
+        name: 'إبديت الذكاء الاصطناعي',
+      });
+      mockPrisma.agentReport.create.mockImplementation(async ({ data }) => ({
+        id: 'rep-email',
+        ...data,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+        type: { id: 'type-1', slug: 'ai-update', name: 'إبديت الذكاء الاصطناعي' },
+      }));
+
+      const createRes = await request(app)
+        .post('/api/v1/agent-reports/reports')
+        .send({
+          typeSlug: 'ai-update',
+          title: 'تقرير بلا اسم',
+          html: '<p>محتوى</p>',
+          metrics: validMetrics(),
+        });
+
+      expect(createRes.status).toBe(201);
+      expect(mockPrisma.agentReport.create.mock.calls[0][0].data.createdBy).toBe('وكيل');
+      expect(createRes.body.data.createdBy).toBe('وكيل');
+
+      // 2. Read path: legacy row with an email -> sanitized to «وكيل»
+      mockPrisma.agentReport.findMany.mockResolvedValue([
+        validReportRow({ id: 'legacy-1', createdBy: 'old.agent@maxp.online' }),
+      ]);
+      mockPrisma.agentReport.count.mockResolvedValue(1);
+
+      const listRes = await request(app).get('/api/v1/agent-reports/reports');
+      expect(listRes.body.data.items[0].createdBy).toBe('وكيل');
+
+      mockPrisma.agentReport.findFirst.mockResolvedValue(
+        validReportRow({ id: 'legacy-1', createdBy: 'old.agent@maxp.online' }),
+      );
+
+      const detailRes = await request(app).get('/api/v1/agent-reports/reports/legacy-1');
+      expect(detailRes.body.data.createdBy).toBe('وكيل');
+      expect(JSON.stringify(detailRes.body)).not.toContain('@maxp.online');
     });
   });
 });
