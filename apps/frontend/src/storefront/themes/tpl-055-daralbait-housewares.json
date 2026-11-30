@@ -81,6 +81,76 @@
         "label": "كلمنا",
         "to": "/contact"
       }
+    ],
+    "dropdowns": [
+      {
+        "label": "أواني وحلل الطهي",
+        "to": "/shop?category=cookware",
+        "items": [
+          {
+            "label": "أطقم حلل جرانيت وسيراميك تركي",
+            "to": "/shop?category=granite-sets"
+          },
+          {
+            "label": "أطقم ستانلس ستيل 18/10 صب",
+            "to": "/shop?category=stainless-sets"
+          },
+          {
+            "label": "طواجن وصواني فرن بيركس وتيفال",
+            "to": "/shop?category=baking-pans"
+          }
+        ]
+      },
+      {
+        "label": "أطقم المائدة والضيافة",
+        "to": "/shop?category=tableware",
+        "items": [
+          {
+            "label": "أطقم صيني وبورسلين عشاء كاملة",
+            "to": "/shop?category=dinnerware-sets"
+          },
+          {
+            "label": "أطقم ملاعق وشوك ستانلس ذهبي وفضي",
+            "to": "/shop?category=cutlery"
+          },
+          {
+            "label": "كاسات كريستال وأطقم شاي وقهوة",
+            "to": "/shop?category=glassware"
+          }
+        ]
+      },
+      {
+        "label": "أجهزة المطبخ الكهربائية",
+        "to": "/shop?category=kitchen-electrics",
+        "items": [
+          {
+            "label": "قلايات إيرفراير تاتش",
+            "to": "/shop?category=fryers"
+          },
+          {
+            "label": "خلاطات ومطاحن قوية",
+            "to": "/shop?category=blenders"
+          },
+          {
+            "label": "أجهزة ميكروويف وأفران كهربائية",
+            "to": "/shop?category=microwaves"
+          }
+        ]
+      },
+      {
+        "label": "عروض وباقات جهاز العروسة",
+        "to": "/collections",
+        "items": [
+          {
+            "label": "باقة جهاز العروسة المتكاملة",
+            "to": "/collections/bridal-package"
+          },
+          {
+            "label": "عروض التوفير الأسبوعية",
+            "to": "/sale"
+          }
+        ]
+      }
     ]
   },
   "footer": {
@@ -271,6 +341,17 @@
                 "rating": 4
               }
             ]
+          }
+        },
+        {
+          "id": "quick-whatsapp-order",
+          "type": "whatsapp-cta",
+          "variant": "green",
+          "settings": {
+            "label": "طلب سريع ومباشر عبر واتساب",
+            "subtitle": "تواصل مباشر مع المتجر لتأكيد الطلب والتوصيل السريع",
+            "phone": "+201000000000",
+            "message": "مرحباً، أود الاستفسار والطلب من متجركم"
           }
         },
         {

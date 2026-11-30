@@ -81,6 +81,76 @@
         "label": "كلمنا",
         "to": "/contact"
       }
+    ],
+    "dropdowns": [
+      {
+        "label": "شاشات الألعاب التنافسية",
+        "to": "/shop?category=gaming-monitors",
+        "items": [
+          {
+            "label": "شاشات 144Hz - 240Hz Fast IPS",
+            "to": "/shop?category=high-refresh-monitors"
+          },
+          {
+            "label": "شاشات منحنية 2K و 4K",
+            "to": "/shop?category=curved-monitors"
+          }
+        ]
+      },
+      {
+        "label": "تجميعات وهاردوير PC",
+        "to": "/shop?category=pc-hardware",
+        "items": [
+          {
+            "label": "كروت الشاشة RTX 40 Series",
+            "to": "/shop?category=gpus"
+          },
+          {
+            "label": "معالجات ورامات DDR5",
+            "to": "/shop?category=cpus-ram"
+          },
+          {
+            "label": "تبريد مائي وكيسات RGB",
+            "to": "/shop?category=cooling-cases"
+          }
+        ]
+      },
+      {
+        "label": "طرفيات احترافية للجيمنج",
+        "to": "/shop?category=peripherals",
+        "items": [
+          {
+            "label": "كيبوردات ميكانيكية سريعة",
+            "to": "/shop?category=mechanical-keyboards"
+          },
+          {
+            "label": "ماوسات ألعاب لاسلكية فائقة الخفة",
+            "to": "/shop?category=gaming-mice"
+          },
+          {
+            "label": "سماعات محيطية 7.1 مع مايك",
+            "to": "/shop?category=gaming-headsets"
+          }
+        ]
+      },
+      {
+        "label": "كراسي ومكاتب ومعدات البث",
+        "to": "/shop?category=setup",
+        "items": [
+          {
+            "label": "كراسي جيمنج مريحة للظهر",
+            "to": "/shop?category=gaming-chairs"
+          },
+          {
+            "label": "مكاتب ألعاب بإضاءة RGB",
+            "to": "/shop?category=gaming-desks"
+          },
+          {
+            "label": "ميكروفونات وكاميرات ستريمنج",
+            "to": "/shop?category=streaming-gear"
+          }
+        ]
+      }
     ]
   },
   "footer": {
@@ -232,6 +302,17 @@
           "variant": "standard",
           "settings": {
             "title": "تقييمات المجمّعين"
+          }
+        },
+        {
+          "id": "quick-whatsapp-order",
+          "type": "whatsapp-cta",
+          "variant": "green",
+          "settings": {
+            "label": "طلب سريع ومباشر عبر واتساب",
+            "subtitle": "تواصل مباشر مع المتجر لتأكيد الطلب والتوصيل السريع",
+            "phone": "+201000000000",
+            "message": "مرحباً، أود الاستفسار والطلب من متجركم"
           }
         },
         {

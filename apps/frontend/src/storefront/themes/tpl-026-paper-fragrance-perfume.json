@@ -81,6 +81,76 @@
         "label": "كلمنا",
         "to": "/contact"
       }
+    ],
+    "dropdowns": [
+      {
+        "label": "عطور رجالية فاخرة",
+        "to": "/shop?category=mens-perfumes",
+        "items": [
+          {
+            "label": "عطور نيش خشبية وحارة",
+            "to": "/shop?category=woody-perfumes"
+          },
+          {
+            "label": "عطور صيفية منعشة",
+            "to": "/shop?category=fresh-perfumes"
+          },
+          {
+            "label": "عطور ثبات 24 ساعة",
+            "to": "/shop?category=intense-perfumes"
+          }
+        ]
+      },
+      {
+        "label": "عطور نسائية راقية",
+        "to": "/shop?category=womens-perfumes",
+        "items": [
+          {
+            "label": "عطور زهرية وبودرية",
+            "to": "/shop?category=floral-perfumes"
+          },
+          {
+            "label": "عطور فانيليا ومسك",
+            "to": "/shop?category=sweet-perfumes"
+          },
+          {
+            "label": "عطور مسائية فخمة",
+            "to": "/shop?category=luxury-perfumes"
+          }
+        ]
+      },
+      {
+        "label": "دهن عود وبخور ملكي",
+        "to": "/shop?category=oud-incense",
+        "items": [
+          {
+            "label": "دهن عود كمبودي ومعتق",
+            "to": "/shop?category=oud-oil"
+          },
+          {
+            "label": "بخور دوسري ومبثوث",
+            "to": "/shop?category=incense-bukhoor"
+          },
+          {
+            "label": "مباخر ذكية وفاخرة",
+            "to": "/shop?category=burners"
+          }
+        ]
+      },
+      {
+        "label": "باقات وهدايا العطور",
+        "to": "/collections",
+        "items": [
+          {
+            "label": "بوكس التستر والاستكشاف",
+            "to": "/collections/discovery-set"
+          },
+          {
+            "label": "باقات العرائس والهدايا",
+            "to": "/collections/gift-sets"
+          }
+        ]
+      }
     ]
   },
   "footer": {
@@ -199,6 +269,17 @@
         {
           "type": "features-bar",
           "variant": "system-assurance"
+        },
+        {
+          "id": "quick-whatsapp-order",
+          "type": "whatsapp-cta",
+          "variant": "green",
+          "settings": {
+            "label": "طلب سريع ومباشر عبر واتساب",
+            "subtitle": "تواصل مباشر مع المتجر لتأكيد الطلب والتوصيل السريع",
+            "phone": "+201000000000",
+            "message": "مرحباً، أود الاستفسار والطلب من متجركم"
+          }
         },
         {
           "type": "newsletter",

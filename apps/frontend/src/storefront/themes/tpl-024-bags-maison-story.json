@@ -81,6 +81,62 @@
         "label": "كلمنا",
         "to": "/contact"
       }
+    ],
+    "dropdowns": [
+      {
+        "label": "حقائب يد وكتف",
+        "to": "/shop?category=handbags",
+        "items": [
+          {
+            "label": "شنط توت واسعة للعمل",
+            "to": "/shop?category=tote-bags"
+          },
+          {
+            "label": "شنط كروس خفيفة",
+            "to": "/shop?category=crossbody-bags"
+          },
+          {
+            "label": "شنط سواريه ومناسبات",
+            "to": "/shop?category=evening-clutches"
+          }
+        ]
+      },
+      {
+        "label": "حقائب ظهر ولابتوب",
+        "to": "/shop?category=backpacks",
+        "items": [
+          {
+            "label": "شنط لابتوب ضد الماء",
+            "to": "/shop?category=laptop-bags"
+          },
+          {
+            "label": "باك باك كاجوال للجامعة",
+            "to": "/shop?category=college-backpacks"
+          },
+          {
+            "label": "شنط سفر متعددة الجيوب",
+            "to": "/shop?category=travel-backpacks"
+          }
+        ]
+      },
+      {
+        "label": "محافظ وإكسسوارات جلدية",
+        "to": "/shop?category=wallets",
+        "items": [
+          {
+            "label": "محافظ جلد طبيعي حريمي",
+            "to": "/shop?category=women-wallets"
+          },
+          {
+            "label": "حوامل كروت RFID",
+            "to": "/shop?category=card-holders"
+          },
+          {
+            "label": "أحزمة جلد طبيعي",
+            "to": "/shop?category=belts"
+          }
+        ]
+      }
     ]
   },
   "footer": {
@@ -198,6 +254,17 @@
         {
           "type": "features-bar",
           "variant": "system-assurance"
+        },
+        {
+          "id": "quick-whatsapp-order",
+          "type": "whatsapp-cta",
+          "variant": "green",
+          "settings": {
+            "label": "طلب سريع ومباشر عبر واتساب",
+            "subtitle": "تواصل مباشر مع المتجر لتأكيد الطلب والتوصيل السريع",
+            "phone": "+201000000000",
+            "message": "مرحباً، أود الاستفسار والطلب من متجركم"
+          }
         },
         {
           "type": "newsletter",

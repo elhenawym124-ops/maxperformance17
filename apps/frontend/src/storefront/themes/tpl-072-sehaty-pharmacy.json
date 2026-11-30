@@ -81,6 +81,84 @@
         "label": "كلمنا",
         "to": "/contact"
       }
+    ],
+    "dropdowns": [
+      {
+        "label": "فيتامينات ومكملات غذائية",
+        "to": "/shop?category=vitamins",
+        "items": [
+          {
+            "label": "أوميجا 3 وزيت كبد الحوت",
+            "to": "/shop?category=omega3"
+          },
+          {
+            "label": "فيتامين د وكالسيوم للعظام",
+            "to": "/shop?category=vitamin-d"
+          },
+          {
+            "label": "مكملات زنك ومغنيسيوم للمناعة",
+            "to": "/shop?category=minerals"
+          },
+          {
+            "label": "كولاجين للبشرة والشعر",
+            "to": "/shop?category=collagen"
+          }
+        ]
+      },
+      {
+        "label": "أجهزة طبية وقياس",
+        "to": "/shop?category=medical-devices",
+        "items": [
+          {
+            "label": "أجهزة قياس الضغط ديجيتال",
+            "to": "/shop?category=blood-pressure"
+          },
+          {
+            "label": "أجهزة قياس السكر والشرائط",
+            "to": "/shop?category=glucose-meters"
+          },
+          {
+            "label": "ترمومترات وموازين ذكية",
+            "to": "/shop?category=thermometers"
+          }
+        ]
+      },
+      {
+        "label": "عناية شخصية وصيدلانية",
+        "to": "/shop?category=pharma-care",
+        "items": [
+          {
+            "label": "غسول فم ومعجون أسنان طبي",
+            "to": "/shop?category=oral-care"
+          },
+          {
+            "label": "شامبوهات طبية لتساقط الشعر والقشرة",
+            "to": "/shop?category=medicated-shampoo"
+          },
+          {
+            "label": "مرطبات طبية للبشرة الحساسة",
+            "to": "/shop?category=medical-lotions"
+          }
+        ]
+      },
+      {
+        "label": "إسعافات أولية ورعاية كبار السن",
+        "to": "/shop?category=first-aid",
+        "items": [
+          {
+            "label": "حقائب إسعافات أولية متكاملة",
+            "to": "/shop?category=first-aid-kits"
+          },
+          {
+            "label": "شاش ولاصق طبي ومطهرات جروح",
+            "to": "/shop?category=bandages-antiseptic"
+          },
+          {
+            "label": "مستلزمات رعاية كبار السن وحفاظات طبية",
+            "to": "/shop?category=elderly-care"
+          }
+        ]
+      }
     ]
   },
   "footer": {
@@ -416,6 +494,17 @@
             "subtitle": "رسالة واحدة في الشهر: نصيحة للمرض المزمن وتنبيهات الأدوية.",
             "buttonText": "اشترك",
             "placeholder": "بريدك الإلكتروني"
+          }
+        },
+        {
+          "id": "quick-whatsapp-order",
+          "type": "whatsapp-cta",
+          "variant": "green",
+          "settings": {
+            "label": "طلب سريع ومباشر عبر واتساب",
+            "subtitle": "تواصل مباشر مع المتجر لتأكيد الطلب والتوصيل السريع",
+            "phone": "+201000000000",
+            "message": "مرحباً، أود الاستفسار والطلب من متجركم"
           }
         },
         {

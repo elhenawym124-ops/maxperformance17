@@ -81,6 +81,80 @@
         "label": "كلمنا",
         "to": "/contact"
       }
+    ],
+    "dropdowns": [
+      {
+        "label": "معلبات وزيوت وسمن",
+        "to": "/shop?category=oils-canned",
+        "items": [
+          {
+            "label": "زيوت طعام وزيت زيتون بكر",
+            "to": "/shop?category=cooking-oils"
+          },
+          {
+            "label": "سمن بلدي وزبدة طبيعية",
+            "to": "/shop?category=ghee-butter"
+          },
+          {
+            "label": "تونة وصلصة ومعلبات متنوعة",
+            "to": "/shop?category=canned-food"
+          }
+        ]
+      },
+      {
+        "label": "بقوليات وأرز ومكرونة",
+        "to": "/shop?category=grains-pasta",
+        "items": [
+          {
+            "label": "أرز مصري وبسمتي درجة أولى",
+            "to": "/shop?category=rice"
+          },
+          {
+            "label": "مكرونة بجميع أشكالها",
+            "to": "/shop?category=pasta"
+          },
+          {
+            "label": "عدس وفول وفاصوليا حب",
+            "to": "/shop?category=pulses"
+          }
+        ]
+      },
+      {
+        "label": "ألبان وأجبان ومخبوزات",
+        "to": "/shop?category=dairy-bakery",
+        "items": [
+          {
+            "label": "لبن طازج ومعبأ",
+            "to": "/shop?category=milk"
+          },
+          {
+            "label": "أجبان بيضاء ورومي وشيدر",
+            "to": "/shop?category=cheese"
+          },
+          {
+            "label": "توست وعيش طازج يومياً",
+            "to": "/shop?category=bread"
+          }
+        ]
+      },
+      {
+        "label": "منظفات وعناية منزلية",
+        "to": "/shop?category=household-cleaning",
+        "items": [
+          {
+            "label": "مسحوق غسيل أوتوماتيك وعادي",
+            "to": "/shop?category=detergents"
+          },
+          {
+            "label": "منظفات أطباق ومطهرات أرضيات",
+            "to": "/shop?category=dish-floor-cleaners"
+          },
+          {
+            "label": "مناديل ومستلزمات ورق",
+            "to": "/shop?category=tissues"
+          }
+        ]
+      }
     ]
   },
   "footer": {

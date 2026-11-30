@@ -77,6 +77,76 @@
         "label": "المساعدة",
         "to": "/contact"
       }
+    ],
+    "dropdowns": [
+      {
+        "label": "شاشات وتلفزيونات",
+        "to": "/shop?category=televisions",
+        "items": [
+          {
+            "label": "شاشات 4K سمارت 50-75 بوصة",
+            "to": "/shop?category=4k-tvs"
+          },
+          {
+            "label": "شاشات OLED و QLED",
+            "to": "/shop?category=oled-tvs"
+          },
+          {
+            "label": "حوامل شاشات وساوند بار",
+            "to": "/shop?category=tv-accessories"
+          }
+        ]
+      },
+      {
+        "label": "أجهزة منزلية كبيرة",
+        "to": "/shop?category=major-appliances",
+        "items": [
+          {
+            "label": "ثلاجات وديب فريزر إنفرتر",
+            "to": "/shop?category=refrigerators"
+          },
+          {
+            "label": "غسالات ملابس أوتوماتيك",
+            "to": "/shop?category=washing-machines"
+          },
+          {
+            "label": "تكييفات موفرة للطاقة",
+            "to": "/shop?category=air-conditioners"
+          }
+        ]
+      },
+      {
+        "label": "أجهزة مطبخ صغيرة",
+        "to": "/shop?category=kitchen-appliances",
+        "items": [
+          {
+            "label": "قلايات هوائية إيرفراير",
+            "to": "/shop?category=air-fryers"
+          },
+          {
+            "label": "خلاطات وكيتشن ماشين",
+            "to": "/shop?category=food-processors"
+          },
+          {
+            "label": "ماكينات قهوة إسبريسو",
+            "to": "/shop?category=coffee-machines"
+          }
+        ]
+      },
+      {
+        "label": "أجهزة صوت وسماعات",
+        "to": "/shop?category=audio",
+        "items": [
+          {
+            "label": "سماعات بلوتوث محمولة",
+            "to": "/shop?category=speakers"
+          },
+          {
+            "label": "سماعات رأس عازلة للضوضاء",
+            "to": "/shop?category=headphones"
+          }
+        ]
+      }
     ]
   },
   "footer": {
@@ -238,6 +308,17 @@
               "https://images.unsplash.com/photo-1498049794561-7780e7231661?auto=format&fit=crop&q=80&w=800",
               "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&q=80&w=800"
             ]
+          }
+        },
+        {
+          "id": "quick-whatsapp-order",
+          "type": "whatsapp-cta",
+          "variant": "green",
+          "settings": {
+            "label": "طلب سريع ومباشر عبر واتساب",
+            "subtitle": "تواصل مباشر مع المتجر لتأكيد الطلب والتوصيل السريع",
+            "phone": "+201000000000",
+            "message": "مرحباً، أود الاستفسار والطلب من متجركم"
           }
         },
         {

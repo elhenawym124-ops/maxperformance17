@@ -81,6 +81,72 @@
         "label": "كلمنا",
         "to": "/contact"
       }
+    ],
+    "dropdowns": [
+      {
+        "label": "سنيكرز كاجوال ورياضي",
+        "to": "/shop?category=sneakers",
+        "items": [
+          {
+            "label": "أحذية جري وتمارين",
+            "to": "/shop?category=running-shoes"
+          },
+          {
+            "label": "سنيكرز أبيض كلاسيك",
+            "to": "/shop?category=white-sneakers"
+          },
+          {
+            "label": "سنيكرز خفيف للجامعة",
+            "to": "/shop?category=lifestyle-sneakers"
+          }
+        ]
+      },
+      {
+        "label": "أحذية كلاسيك جلد طبيعي",
+        "to": "/shop?category=classic-shoes",
+        "items": [
+          {
+            "label": "أكسفورد وديربي للبدل",
+            "to": "/shop?category=oxford-shoes"
+          },
+          {
+            "label": "لوفرز وبينيز هاند ميد",
+            "to": "/shop?category=loafers"
+          },
+          {
+            "label": "أحذية طبية بنعل مريح",
+            "to": "/shop?category=comfort-shoes"
+          }
+        ]
+      },
+      {
+        "label": "صنادل وسليبرز",
+        "to": "/shop?category=sandals",
+        "items": [
+          {
+            "label": "سليبرز جلد طبيعي",
+            "to": "/shop?category=leather-slippers"
+          },
+          {
+            "label": "صنادل كاجوال صيفية",
+            "to": "/shop?category=casual-sandals"
+          }
+        ]
+      },
+      {
+        "label": "العناية بالحذاء وإكسسوارات",
+        "to": "/shop?category=shoe-care",
+        "items": [
+          {
+            "label": "فرش ونعل سيليكون ممتص للصدمات",
+            "to": "/shop?category=insoles"
+          },
+          {
+            "label": "ورنيش وملمع جلود طبيعية",
+            "to": "/shop?category=polish"
+          }
+        ]
+      }
     ]
   },
   "footer": {
@@ -191,6 +257,17 @@
         {
           "type": "features-bar",
           "variant": "trust-strip"
+        },
+        {
+          "id": "quick-whatsapp-order",
+          "type": "whatsapp-cta",
+          "variant": "green",
+          "settings": {
+            "label": "طلب سريع ومباشر عبر واتساب",
+            "subtitle": "تواصل مباشر مع المتجر لتأكيد الطلب والتوصيل السريع",
+            "phone": "+201000000000",
+            "message": "مرحباً، أود الاستفسار والطلب من متجركم"
+          }
         },
         {
           "type": "journal-strip",

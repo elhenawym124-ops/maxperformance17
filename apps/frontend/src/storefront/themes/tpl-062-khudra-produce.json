@@ -81,6 +81,80 @@
         "label": "كلمنا",
         "to": "/contact"
       }
+    ],
+    "dropdowns": [
+      {
+        "label": "خضار الطهي والسلطة",
+        "to": "/shop?category=cooking-veggies",
+        "items": [
+          {
+            "label": "طماطم، خيار، وجزر طازة",
+            "to": "/shop?category=salad-greens"
+          },
+          {
+            "label": "بطاطس، بصل، وتوم بلدي",
+            "to": "/shop?category=potatoes-onions"
+          },
+          {
+            "label": "كوسة، باذنجان، وفلفل ألوان",
+            "to": "/shop?category=stew-veggies"
+          }
+        ]
+      },
+      {
+        "label": "خضروات ورقية طازة قطف اليوم",
+        "to": "/shop?category=leafy-greens",
+        "items": [
+          {
+            "label": "جرجير، بقدونس، وشبت بلدي",
+            "to": "/shop?category=fresh-herbs"
+          },
+          {
+            "label": "خس كابوتشا وسبانخ فريش",
+            "to": "/shop?category=spinach-lettuce"
+          },
+          {
+            "label": "ملوخية خضراء فريش",
+            "to": "/shop?category=molokhia"
+          }
+        ]
+      },
+      {
+        "label": "فواكه طازجة وموسمية",
+        "to": "/shop?category=seasonal-fruits",
+        "items": [
+          {
+            "label": "موز وبرتقال ويوسفي سكري",
+            "to": "/shop?category=citrus-banana"
+          },
+          {
+            "label": "تفاح أحمر وأصفر مستورد",
+            "to": "/shop?category=apples"
+          },
+          {
+            "label": "فراولة وعنب ومانجو حسب الموسم",
+            "to": "/shop?category=berries-mango"
+          }
+        ]
+      },
+      {
+        "label": "بوكسات وسلات التوفير",
+        "to": "/collections",
+        "items": [
+          {
+            "label": "سلة خضار الأسبوع العائلية",
+            "to": "/collections/weekly-veggie-box"
+          },
+          {
+            "label": "بوكس مشكل فواكه طازجة",
+            "to": "/collections/fruit-box"
+          },
+          {
+            "label": "سلة التوفير الشهرية",
+            "to": "/collections/monthly-basket"
+          }
+        ]
+      }
     ]
   },
   "footer": {
@@ -353,6 +427,17 @@
                 "link": "/collections"
               }
             ]
+          }
+        },
+        {
+          "id": "quick-whatsapp-order",
+          "type": "whatsapp-cta",
+          "variant": "green",
+          "settings": {
+            "label": "طلب سريع ومباشر عبر واتساب",
+            "subtitle": "تواصل مباشر مع المتجر لتأكيد الطلب والتوصيل السريع",
+            "phone": "+201000000000",
+            "message": "مرحباً، أود الاستفسار والطلب من متجركم"
           }
         },
         {

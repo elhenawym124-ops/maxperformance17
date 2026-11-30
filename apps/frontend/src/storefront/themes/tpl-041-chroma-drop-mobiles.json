@@ -81,6 +81,72 @@
         "label": "كلمنا",
         "to": "/contact"
       }
+    ],
+    "dropdowns": [
+      {
+        "label": "هواتف ذكية Flagship",
+        "to": "/shop?category=flagship-phones",
+        "items": [
+          {
+            "label": "أحدث هواتف آبل وسامسونج",
+            "to": "/shop?category=top-smartphones"
+          },
+          {
+            "label": "هواتف قابلة للطي Fold & Flip",
+            "to": "/shop?category=foldable"
+          }
+        ]
+      },
+      {
+        "label": "هواتف الفئة المتوسطة والتوفير",
+        "to": "/shop?category=budget-phones",
+        "items": [
+          {
+            "label": "هواتف ببطاريات ضخمة 5000mAh",
+            "to": "/shop?category=big-battery"
+          },
+          {
+            "label": "أفضل هواتف للألعاب بسعر اقتصادي",
+            "to": "/shop?category=budget-gaming"
+          }
+        ]
+      },
+      {
+        "label": "شواحن وكابلات وبنوك طاقة",
+        "to": "/shop?category=chargers",
+        "items": [
+          {
+            "label": "شواحن سريعة 65W GaN",
+            "to": "/shop?category=fast-chargers"
+          },
+          {
+            "label": "باور بانك شحن سريع وسلكي",
+            "to": "/shop?category=power-banks"
+          },
+          {
+            "label": "كابلات شحن معتمدة Type-C و Lightning",
+            "to": "/shop?category=cables"
+          }
+        ]
+      },
+      {
+        "label": "حماية وإكسسوارات وساعات",
+        "to": "/shop?category=accessories",
+        "items": [
+          {
+            "label": "سكرينات حماية زجاجية ضد الكسر",
+            "to": "/shop?category=screen-protectors"
+          },
+          {
+            "label": "جرابات حماية أصلية ضد الصدمات",
+            "to": "/shop?category=cases"
+          },
+          {
+            "label": "ساعات ذكية وسماعات TWS",
+            "to": "/shop?category=smart-wearables"
+          }
+        ]
+      }
     ]
   },
   "footer": {
@@ -224,6 +290,17 @@
           "settings": {
             "title": "ليه مننا",
             "subtitle": "شحن · ضمان · استبدال — مكتوبين قبل ما تشتري"
+          }
+        },
+        {
+          "id": "quick-whatsapp-order",
+          "type": "whatsapp-cta",
+          "variant": "green",
+          "settings": {
+            "label": "طلب سريع ومباشر عبر واتساب",
+            "subtitle": "تواصل مباشر مع المتجر لتأكيد الطلب والتوصيل السريع",
+            "phone": "+201000000000",
+            "message": "مرحباً، أود الاستفسار والطلب من متجركم"
           }
         },
         {

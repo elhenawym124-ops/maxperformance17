@@ -81,6 +81,80 @@
         "label": "كلمنا",
         "to": "/contact"
       }
+    ],
+    "dropdowns": [
+      {
+        "label": "غرف المعيشة والأنتريهات",
+        "to": "/shop?category=living-room",
+        "items": [
+          {
+            "label": "كنب مودرن وركنيات",
+            "to": "/shop?category=sofas"
+          },
+          {
+            "label": "كراسي فوتيه وشيزلونج",
+            "to": "/shop?category=armchairs"
+          },
+          {
+            "label": "ترابيزات قهوة وتلفزيون",
+            "to": "/shop?category=coffee-tables"
+          }
+        ]
+      },
+      {
+        "label": "غرف النوم والدواليب",
+        "to": "/shop?category=bedroom",
+        "items": [
+          {
+            "label": "سراير خشب زان متينة",
+            "to": "/shop?category=beds"
+          },
+          {
+            "label": "دواليب ملابس جرار ودريسنج",
+            "to": "/shop?category=wardrobes"
+          },
+          {
+            "label": "كمود وتسريحات مودرن",
+            "to": "/shop?category=dressers"
+          }
+        ]
+      },
+      {
+        "label": "سفرة وطاولات طعام",
+        "to": "/shop?category=dining-room",
+        "items": [
+          {
+            "label": "طاولات سفرة خشبية 6-8 أفراد",
+            "to": "/shop?category=dining-tables"
+          },
+          {
+            "label": "كراسي سفرة مبطنة مريحة",
+            "to": "/shop?category=dining-chairs"
+          },
+          {
+            "label": "بوفيهات ونيش مودرن",
+            "to": "/shop?category=sideboards"
+          }
+        ]
+      },
+      {
+        "label": "ديكور وإضاءة ومفروشات",
+        "to": "/shop?category=decor",
+        "items": [
+          {
+            "label": "تحف ومرايا ديكورية كبيرة",
+            "to": "/shop?category=mirrors-decor"
+          },
+          {
+            "label": "أباجورات وإضاءات ليد دافئة",
+            "to": "/shop?category=lighting"
+          },
+          {
+            "label": "سجاد وستائر عصرية",
+            "to": "/shop?category=rugs-curtains"
+          }
+        ]
+      }
     ]
   },
   "footer": {
@@ -302,6 +376,17 @@
             "overlayOpacity": 0.35,
             "objectFit": "cover",
             "objectPosition": "center"
+          }
+        },
+        {
+          "id": "quick-whatsapp-order",
+          "type": "whatsapp-cta",
+          "variant": "green",
+          "settings": {
+            "label": "طلب سريع ومباشر عبر واتساب",
+            "subtitle": "تواصل مباشر مع المتجر لتأكيد الطلب والتوصيل السريع",
+            "phone": "+201000000000",
+            "message": "مرحباً، أود الاستفسار والطلب من متجركم"
           }
         },
         {

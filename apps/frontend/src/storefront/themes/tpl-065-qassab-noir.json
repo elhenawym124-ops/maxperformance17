@@ -99,10 +99,118 @@
         "label": "عروض الشوي",
         "to": "/collections"
       }
+    ],
+    "dropdowns": [
+      {
+        "label": "لحوم بقري بلدي",
+        "to": "/shop?category=beef",
+        "items": [
+          {
+            "label": "ستيك ريب آي فاخر",
+            "to": "/shop?category=ribeye"
+          },
+          {
+            "label": "مكعبات كباب حلة بلدي",
+            "to": "/shop?category=kebab-cubes"
+          },
+          {
+            "label": "موزة بقري بلدي",
+            "to": "/shop?category=shank"
+          },
+          {
+            "label": "إنتركوت وسيرلوين",
+            "to": "/shop?category=sirloin"
+          },
+          {
+            "label": "لحم مفروم بلدي طازج",
+            "to": "/shop?category=minced-meat"
+          }
+        ]
+      },
+      {
+        "label": "لحوم ضأن وبرقي",
+        "to": "/shop?category=lamb",
+        "items": [
+          {
+            "label": "ريش ضاني بلدي للشواء",
+            "to": "/shop?category=lamb-chops"
+          },
+          {
+            "label": "فخذة ضأن بلدي",
+            "to": "/shop?category=lamb-leg"
+          },
+          {
+            "label": "كتف ضاني متبل",
+            "to": "/shop?category=lamb-shoulder"
+          },
+          {
+            "label": "كباب وكفتة ضأن",
+            "to": "/shop?category=lamb-kebab"
+          }
+        ]
+      },
+      {
+        "label": "بتلو وعجالي",
+        "to": "/shop?category=veal",
+        "items": [
+          {
+            "label": "عرق فلتو بيف تندرلوين",
+            "to": "/shop?category=tenderloin"
+          },
+          {
+            "label": "إسكالوب بانيه بتلو",
+            "to": "/shop?category=veal-escalope"
+          },
+          {
+            "label": "عرق تريبيانكو روستو",
+            "to": "/shop?category=roast-beef"
+          }
+        ]
+      },
+      {
+        "label": "سجق ومصنعات بلدي",
+        "to": "/shop?category=butchery-specials",
+        "items": [
+          {
+            "label": "سجق بلدي إسكندراني مخصوص",
+            "to": "/shop?category=oriental-sausage"
+          },
+          {
+            "label": "كفتة حاتي بلدي جاهزة للشوي",
+            "to": "/shop?category=kofta"
+          },
+          {
+            "label": "برجر لحم بلدي صافي",
+            "to": "/shop?category=beef-burger"
+          },
+          {
+            "label": "حواوشي بلدي متبل بالخلطة",
+            "to": "/shop?category=hawawshi"
+          }
+        ]
+      },
+      {
+        "label": "بوكسات العزومات والتوفير",
+        "to": "/collections",
+        "items": [
+          {
+            "label": "بوكس الشواء العائلي (5 كجم)",
+            "to": "/collections/grill-box"
+          },
+          {
+            "label": "بوكس توفير البيت الشهري",
+            "to": "/collections/monthly-box"
+          },
+          {
+            "label": "بوكس طواجن وخضار الأسبوع",
+            "to": "/collections/stew-box"
+          }
+        ]
+      }
     ]
   },
   "footer": {
-    "variant": "default",
+    "variant": "butcher-atelier",
     "description": "قصابة — تقطيعات مختارة بوزن مكتوب وتغليف مبرد يوصلك طازة.",
     "copyrightText": "© 2026 قصابة",
     "socialLinks": {
@@ -161,157 +269,117 @@
     "home": {
       "sections": [
         {
+          "id": "promo-proof",
           "type": "promo-strip",
           "variant": "butcher-proof-marquee",
           "settings": {
-            "badge": "تحضير يومي",
-            "message": "كل قطعة تتقطع بعد تأكيد الوزن — تشوف السكين والوزن والتغليف قبل ما الطلب يخرج من المعمل.",
-            "saleLabel": "تقطيع مجاني",
-            "shippingLabel": "توصيل مبرد",
-            "returnLabel": "وزن مضمون",
-            "ctaText": "اعرف الطريقة",
-            "ctaLink": "/collections"
+            "text": "ذبح يومي حلال تحت إشراف بيطري · تقطيع بالطلب أمامك · تغليف مفرغ مبرد · توصيل سريع في حافظة تبريد",
+            "speed": "medium"
           }
         },
         {
+          "id": "hero-atelier",
           "type": "hero-banner",
           "variant": "butcher-atelier",
           "settings": {
-            "eyebrow": "منذ 1983 · تقطيع أمام العميل",
             "title": "لحمة تتقطع قدامك وتتوزن قبل السكين",
-            "subtitle": "اختر القطعية والسُمك والتتبيل، وشوف الوزن النهائي قبل التحضير — تغليف مبرد يوصلك طازة في نفس اليوم.",
-            "ctaText": "ادخل غرفة التقطيع",
-            "ctaLink": "/shop",
-            "secondaryCtaText": "خريطة التقطيعات",
-            "secondaryCtaLink": "/collections",
+            "subtitle": "منذ 1983 · تقطيع بلدي على أصوله",
+            "description": "اختر القطعية والسُمك والتتبيل، وشوف الوزن النهائي قبل التحضير — تغليف مبرد يوصلك طازة في نفس اليوم.",
+            "primaryButtonText": "ادخل غرفة التقطيع",
+            "primaryButtonLink": "/shop",
+            "secondaryButtonText": "خريطة التقطيعات",
+            "secondaryButtonLink": "/collections",
             "backgroundImage": "/assets/themes/tpl-065-qassab-noir/hero.jpg",
-            "panelImage": "/assets/themes/tpl-065-qassab-noir/aisle-1.jpg",
-            "panelEyebrow": "معمل التقطيع",
-            "panelTitle": "قطعيات مختارة النهاردة",
-            "panelSubtitle": "كل صنف بدرجة جودته وطريقة الطهي المناسبة — والوزن مؤكد قبل التحضير.",
-            "panelMetricValue": "وزن مؤكد",
-            "panelMetricLabel": "قبل ما السكين تلمس اللحمة",
-            "highlights": [
-              {
-                "label": "التحضير",
-                "value": "أمام العميل"
-              },
-              {
-                "label": "الوزن",
-                "value": "مكتوب"
-              },
-              {
-                "label": "التغليف",
-                "value": "مبرد أو فاكيوم"
-              },
-              {
-                "label": "المصدر",
-                "value": "مزارع موثوقة"
-              }
-            ]
+            "panelImage": "/assets/themes/tpl-065-qassab-noir/aisle-1.jpg"
           }
         },
         {
-          "type": "featured-collections",
-          "variant": "butcher-cut-map",
-          "settings": {
-            "title": "خريطة التقطيعات",
-            "subtitle": "اختار حسب طريقة الطبخ أو نوع القطعية اللي محتاجها — كل قسم بمقاس بانر.",
-            "limit": 4,
-            "ctaText": "ادخل القسم",
-            "collections": [
-              {
-                "title": "قطعيات بقري بلدي",
-                "description": "مكعبات كباب حلة، إسكالوب، إنتركوت واستيك بلدي فاخر.",
-                "image": "https://images.unsplash.com/photo-1607623814075-e51df1bdc82f?auto=format&fit=crop&w=600&q=80",
-                "link": "/shop?category=beef-cuts"
-              },
-              {
-                "title": "مفروم بلدي طازج",
-                "description": "مفروم كندوز طازج بنسب دهن مخصصة للكفتة والبرجر.",
-                "image": "https://images.unsplash.com/photo-1588347818036-558601350947?auto=format&fit=crop&w=600&q=80",
-                "link": "/shop?category=minced"
-              },
-              {
-                "title": "ريش ولحم ضأن",
-                "description": "ريش ضأن بلدي، فخدة، ورقبة طرية مناسبة للشواء والفرن.",
-                "image": "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=600&q=80",
-                "link": "/shop?category=lamb"
-              },
-              {
-                "title": "سجق وتتبيلات مخصوصة",
-                "description": "سجق إسكندراني بلدي، برجر متبل، وكفتة حاتي جاهزة للشوي.",
-                "image": "https://images.unsplash.com/photo-1529692236671-f1f6cf9683ba?auto=format&fit=crop&w=600&q=80",
-                "link": "/shop?category=specialties"
-              }
-            ],
-            "preferRuntimeCategories": false
-          }
-        },
-        {
-          "type": "product-grid",
-          "variant": "butcher-atelier-grid",
-          "settings": {
-            "title": "قطعيات النهاردة",
-            "subtitle": "كل صنف بالصورة والوزن والسعر — اختار واطلب قبل ما الكمية تخلص.",
-            "limit": 8,
-            "productsFoundLabel": "قطعية",
-            "emptyTitle": "مفيش قطعيات بالمقاس ده",
-            "emptyText": "جرّب قسم تاني أو امسح الفلاتر وارجع لقائمة التقطيعات."
-          }
-        },
-        {
+          "id": "cold-chain-proof",
           "type": "features-bar",
           "variant": "butcher-proof-board",
           "settings": {
-            "title": "ضمانات التقطيع والتبريد",
-            "subtitle": "أربع خطوات ثابتة من اختيار القطعية لحد باب بيتك — كل خطوة ليها إثبات.",
-            "image": "/assets/themes/tpl-065-qassab-noir/aisle-2.jpg",
-            "imageAlt": "قطعية لحم على لوح تقطيع",
+            "title": "ضمانات سلسلة التبريد والذبح",
             "items": [
               {
-                "icon": "shield",
-                "title": "درجة جودة واضحة",
-                "description": "كل قطعة معاها درجة الجودة واقتراح طريقة الطهي."
+                "icon": "ShieldCheck",
+                "title": "إشراف بيطري كامل",
+                "description": "ذبائح بلدية مختارة بعناية يومياً"
               },
               {
-                "icon": "target",
-                "title": "وزن قبل السكين",
-                "description": "بنأكد الوزن النهائي معاك قبل بدء التحضير."
+                "icon": "Scale",
+                "title": "ميزان معتمد دقيق",
+                "description": "الوزن الصافي مكتوب على العبوة بالجرام"
               },
               {
-                "icon": "clipboard",
-                "title": "ملاحظات التحضير",
-                "description": "اكتب السُمك والتقطيع والتنضيف والتتبيل اللي تحبه."
+                "icon": "ThermometerSnowflake",
+                "title": "سلسلة تبريد 4° مئوية",
+                "description": "سيارات مجهزة لضمان قمة الطزاجة"
               },
               {
-                "icon": "grid",
-                "title": "تسليم مبرد",
-                "description": "تغليف مبرد أو فاكيوم وتوصيل سريع يحافظ على الطزاجة."
+                "icon": "Truck",
+                "title": "توصيل نفس اليوم",
+                "description": "طلبك يوصلك مغلف ومفرغ من الهواء"
               }
             ]
           }
         },
         {
-          "type": "reviews",
-          "variant": "editorial",
+          "id": "cut-map",
+          "type": "featured-collections",
+          "variant": "butcher-cut-map",
           "settings": {
-            "title": "كلام العملاء",
-            "listTitle": "تقييمات من طلبات حقيقية",
-            "verifiedLabel": "عميل موثق",
-            "reviewsLabel": "تقييم",
-            "writeReviewText": "اكتب تقييمك",
-            "reviewLimit": 4
+            "title": "خريطة التقطيعات البلدي",
+            "subtitle": "اختر حسب نوع اللحم وطريقة الطهي المفضلة",
+            "limit": 4
           }
         },
         {
+          "id": "fresh-cuts-grid",
+          "type": "product-grid",
+          "variant": "butcher-atelier-grid",
+          "settings": {
+            "title": "قطعيات النهاردة الطازجة",
+            "subtitle": "Black Label · مجهزة ومقطعة طازة صباح اليوم",
+            "limit": 8
+          }
+        },
+        {
+          "id": "family-bundles-bento",
+          "type": "offer-bento",
+          "variant": "daily-picks",
+          "settings": {
+            "title": "بوكسات وتجهيزات العزومة والشواء",
+            "subtitle": "باقات متكاملة متبلة ومجهزة بأوزان وفيرة وتوفير حقيقي",
+            "badge": "عروض الأسبوع"
+          }
+        },
+        {
+          "id": "customer-verdicts",
+          "type": "reviews",
+          "variant": "editorial",
+          "settings": {
+            "title": "ثقة أهل البيت وتجارب العملاء",
+            "subtitle": "شهادات حقيقية من عشاق اللحوم البلدية الفاخرة"
+          }
+        },
+        {
+          "id": "whatsapp-butcher-cta",
+          "type": "whatsapp-cta",
+          "variant": "green",
+          "settings": {
+            "label": "اطلب ذبيحتك أو تقطيعك المخصوص عبر واتساب",
+            "subtitle": "شات مباشر مع المعلم الجزار لتحديد القطعية والوزن والتتبيلة",
+            "phone": "+201000000000",
+            "message": "مرحباً، أود طلب تقطيعة مخصوصة من قصابة نوار"
+          }
+        },
+        {
+          "id": "newsletter-butcher",
           "type": "newsletter",
           "variant": "minimal",
           "settings": {
-            "title": "عروض الشوي أول بأول",
-            "subtitle": "سيبلنا إيميلك ونبعتلك قطعيات الأسبوع وعروض العزومة قبل الكل.",
-            "placeholder": "الإيميل بتاعك",
-            "buttonText": "اشترك"
+            "title": "عروض الذبائح ومواسم الشواء أول بأول",
+            "description": "اشترك لتصلك عروض التوفير والذبائح الطازجة أسبوعياً"
           }
         }
       ],

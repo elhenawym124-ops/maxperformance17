@@ -81,6 +81,80 @@
         "label": "كلمنا",
         "to": "/contact"
       }
+    ],
+    "dropdowns": [
+      {
+        "label": "غسول وتونر يومي",
+        "to": "/shop?category=cleansers",
+        "items": [
+          {
+            "label": "غسول رغوي للبشرة الدهنية",
+            "to": "/shop?category=foaming-cleanser"
+          },
+          {
+            "label": "غسول مرطب للبشرة الجافة",
+            "to": "/shop?category=hydrating-cleanser"
+          },
+          {
+            "label": "تونر لتقليص المسام",
+            "to": "/shop?category=toner"
+          }
+        ]
+      },
+      {
+        "label": "سيرومات العناية الفعالة",
+        "to": "/shop?category=serums",
+        "items": [
+          {
+            "label": "سيروم هيالورونيك للترطيب العميق",
+            "to": "/shop?category=hyaluronic"
+          },
+          {
+            "label": "سيروم فيتامين C للنضارة",
+            "to": "/shop?category=vitamin-c"
+          },
+          {
+            "label": "سيروم ريتينول لمقاومة التجاعيد",
+            "to": "/shop?category=retinol"
+          },
+          {
+            "label": "نياسيناميد للتحكم في الدهون",
+            "to": "/shop?category=niacinamide"
+          }
+        ]
+      },
+      {
+        "label": "مرطبات وواقيات شمس",
+        "to": "/shop?category=moisturizers",
+        "items": [
+          {
+            "label": "كريمات ترطيب وحاجز البشرة",
+            "to": "/shop?category=barrier-cream"
+          },
+          {
+            "label": "صن بلوك SPF 50+ خفيف",
+            "to": "/shop?category=sunscreen"
+          },
+          {
+            "label": "كريم تحت العين للهالات",
+            "to": "/shop?category=eye-cream"
+          }
+        ]
+      },
+      {
+        "label": "روتين متكامل حسب نوع البشرة",
+        "to": "/collections",
+        "items": [
+          {
+            "label": "روتين البشرة المعرضة للحبوب",
+            "to": "/collections/acne-routine"
+          },
+          {
+            "label": "روتين النضارة والإشراقة",
+            "to": "/collections/glow-routine"
+          }
+        ]
+      }
     ]
   },
   "footer": {
@@ -194,6 +268,17 @@
         {
           "type": "features-bar",
           "variant": "system-assurance"
+        },
+        {
+          "id": "quick-whatsapp-order",
+          "type": "whatsapp-cta",
+          "variant": "green",
+          "settings": {
+            "label": "طلب سريع ومباشر عبر واتساب",
+            "subtitle": "تواصل مباشر مع المتجر لتأكيد الطلب والتوصيل السريع",
+            "phone": "+201000000000",
+            "message": "مرحباً، أود الاستفسار والطلب من متجركم"
+          }
         },
         {
           "type": "newsletter",

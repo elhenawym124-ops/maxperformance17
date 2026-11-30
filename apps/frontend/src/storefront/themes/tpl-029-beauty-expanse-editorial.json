@@ -81,6 +81,76 @@
         "label": "كلمنا",
         "to": "/contact"
       }
+    ],
+    "dropdowns": [
+      {
+        "label": "مكياج الوجه والأساس",
+        "to": "/shop?category=face-makeup",
+        "items": [
+          {
+            "label": "فاونديشن بدرجات البشرة",
+            "to": "/shop?category=foundation"
+          },
+          {
+            "label": "كونسيلر وخافي عيوب",
+            "to": "/shop?category=concealer"
+          },
+          {
+            "label": "بودرة تثبيت وهايلايتر",
+            "to": "/shop?category=powder"
+          }
+        ]
+      },
+      {
+        "label": "مكياج العيون والحواجب",
+        "to": "/shop?category=eye-makeup",
+        "items": [
+          {
+            "label": "باليتات ظلال العيون",
+            "to": "/shop?category=eyeshadow"
+          },
+          {
+            "label": "ماسكارا تكثيف وإطالة",
+            "to": "/shop?category=mascara"
+          },
+          {
+            "label": "آيلاينر وجل حواجب",
+            "to": "/shop?category=eyeliner"
+          }
+        ]
+      },
+      {
+        "label": "أحمر الشفاه والجلوس",
+        "to": "/shop?category=lips",
+        "items": [
+          {
+            "label": "روج مط غير جاف",
+            "to": "/shop?category=matte-lipstick"
+          },
+          {
+            "label": "ليب جلوس وتنت مرطب",
+            "to": "/shop?category=lip-gloss"
+          },
+          {
+            "label": "محددات شفاه تدوم طويلاً",
+            "to": "/shop?category=lip-liner"
+          }
+        ]
+      },
+      {
+        "label": "أدوات وفرش المكياج",
+        "to": "/shop?category=tools",
+        "items": [
+          {
+            "label": "أطقم فرش مكياج احترافية",
+            "to": "/shop?category=brushes"
+          },
+          {
+            "label": "بيوتي بلندر وإسفنجات دمج",
+            "to": "/shop?category=sponges"
+          }
+        ]
+      }
     ]
   },
   "footer": {
@@ -191,6 +261,17 @@
         {
           "type": "features-bar",
           "variant": "trust-strip"
+        },
+        {
+          "id": "quick-whatsapp-order",
+          "type": "whatsapp-cta",
+          "variant": "green",
+          "settings": {
+            "label": "طلب سريع ومباشر عبر واتساب",
+            "subtitle": "تواصل مباشر مع المتجر لتأكيد الطلب والتوصيل السريع",
+            "phone": "+201000000000",
+            "message": "مرحباً، أود الاستفسار والطلب من متجركم"
+          }
         },
         {
           "type": "newsletter",

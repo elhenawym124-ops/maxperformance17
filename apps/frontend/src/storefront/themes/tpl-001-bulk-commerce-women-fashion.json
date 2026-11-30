@@ -81,6 +81,86 @@
         "label": "العروض",
         "to": "/sale"
       }
+    ],
+    "dropdowns": [
+      {
+        "label": "فساتين ودريسات",
+        "to": "/shop?category=dresses",
+        "items": [
+          {
+            "label": "فساتين خروج كاجوال",
+            "to": "/shop?category=casual-dresses"
+          },
+          {
+            "label": "دريسات صيفي",
+            "to": "/shop?category=summer-dresses"
+          },
+          {
+            "label": "فساتين مناسبات",
+            "to": "/shop?category=evening-dresses"
+          }
+        ]
+      },
+      {
+        "label": "كاجوال وتوب",
+        "to": "/shop?category=casual",
+        "items": [
+          {
+            "label": "بلوزات وقمصان",
+            "to": "/shop?category=blouses"
+          },
+          {
+            "label": "تيشيرتات قطن",
+            "to": "/shop?category=tshirts"
+          },
+          {
+            "label": "كارديجان وجواكت",
+            "to": "/shop?category=cardigans"
+          }
+        ]
+      },
+      {
+        "label": "بناطيل وجيبات",
+        "to": "/shop?category=bottoms",
+        "items": [
+          {
+            "label": "بناطيل جينز وقماش",
+            "to": "/shop?category=pants"
+          },
+          {
+            "label": "جيبات بليسيه وماكسي",
+            "to": "/shop?category=skirts"
+          }
+        ]
+      },
+      {
+        "label": "ملابس بيت وبيجامات",
+        "to": "/shop?category=loungewear",
+        "items": [
+          {
+            "label": "بيجامات قطن مريحة",
+            "to": "/shop?category=pajamas"
+          },
+          {
+            "label": "أرواب وترنجات بيت",
+            "to": "/shop?category=robes"
+          }
+        ]
+      },
+      {
+        "label": "عروض الباقات والخصم",
+        "to": "/collections",
+        "items": [
+          {
+            "label": "اشتري 2 واحصلي على خصم",
+            "to": "/collections/bundle-offer"
+          },
+          {
+            "label": "تصفيات الموسم",
+            "to": "/sale"
+          }
+        ]
+      }
     ]
   },
   "footer": {
@@ -196,6 +276,17 @@
           "variant": "standard",
           "settings": {
             "title": "آراء أصحاب المحلات"
+          }
+        },
+        {
+          "id": "quick-whatsapp-order",
+          "type": "whatsapp-cta",
+          "variant": "green",
+          "settings": {
+            "label": "طلب سريع ومباشر عبر واتساب",
+            "subtitle": "تواصل مباشر مع المتجر لتأكيد الطلب والتوصيل السريع",
+            "phone": "+201000000000",
+            "message": "مرحباً، أود الاستفسار والطلب من متجركم"
           }
         },
         {

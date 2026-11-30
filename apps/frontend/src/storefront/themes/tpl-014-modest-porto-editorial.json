@@ -81,6 +81,76 @@
         "label": "كلمنا",
         "to": "/contact"
       }
+    ],
+    "dropdowns": [
+      {
+        "label": "عبايات كاجوال للدوام",
+        "to": "/shop?category=casual-abayas",
+        "items": [
+          {
+            "label": "عبايات كتان وباربي",
+            "to": "/shop?category=linen-abayas"
+          },
+          {
+            "label": "عبايات بأزرار وجيوب",
+            "to": "/shop?category=button-abayas"
+          },
+          {
+            "label": "عبايات سادة يومية",
+            "to": "/shop?category=plain-abayas"
+          }
+        ]
+      },
+      {
+        "label": "عبايات مناسبات وسواريه",
+        "to": "/shop?category=occasion-abayas",
+        "items": [
+          {
+            "label": "عبايات كريب ملكي مطرزة",
+            "to": "/shop?category=crepe-abayas"
+          },
+          {
+            "label": "عبايات شك يدوي وفصوص",
+            "to": "/shop?category=embroidered-abayas"
+          },
+          {
+            "label": "بشت وبشتات فاخرة",
+            "to": "/shop?category=bisht"
+          }
+        ]
+      },
+      {
+        "label": "دريسات محجبات",
+        "to": "/shop?category=modest-dresses",
+        "items": [
+          {
+            "label": "دريسات واسعة وفضفاضة",
+            "to": "/shop?category=loose-dresses"
+          },
+          {
+            "label": "دريسات خروج شيك",
+            "to": "/shop?category=chic-dresses"
+          }
+        ]
+      },
+      {
+        "label": "طرح ونقابات وإكسسوارات",
+        "to": "/shop?category=scarves",
+        "items": [
+          {
+            "label": "طرح شيفون ليزر وكريب",
+            "to": "/shop?category=chiffon-scarves"
+          },
+          {
+            "label": "بندانة وتربون قطني",
+            "to": "/shop?category=turbans"
+          },
+          {
+            "label": "نقابات كورية مطاطية",
+            "to": "/shop?category=niqab"
+          }
+        ]
+      }
     ]
   },
   "footer": {
@@ -199,6 +269,17 @@
         {
           "type": "features-bar",
           "variant": "trust-strip"
+        },
+        {
+          "id": "quick-whatsapp-order",
+          "type": "whatsapp-cta",
+          "variant": "green",
+          "settings": {
+            "label": "طلب سريع ومباشر عبر واتساب",
+            "subtitle": "تواصل مباشر مع المتجر لتأكيد الطلب والتوصيل السريع",
+            "phone": "+201000000000",
+            "message": "مرحباً، أود الاستفسار والطلب من متجركم"
+          }
         },
         {
           "type": "journal-strip",

@@ -81,6 +81,72 @@
         "label": "كلمنا",
         "to": "/contact"
       }
+    ],
+    "dropdowns": [
+      {
+        "label": "مشويات وطواجن",
+        "to": "/shop?category=grills-casseroles",
+        "items": [
+          {
+            "label": "وجبات كباب وكفتة حاتي",
+            "to": "/shop?category=kebab-kofta"
+          },
+          {
+            "label": "شيش طاووق وفراخ مشوية على الفحم",
+            "to": "/shop?category=grilled-chicken"
+          },
+          {
+            "label": "طواجن لحمة بلدي بالبصل والبطاطس",
+            "to": "/shop?category=casseroles"
+          }
+        ]
+      },
+      {
+        "label": "صواني وعزومات عائلية",
+        "to": "/collections",
+        "items": [
+          {
+            "label": "صينية المشويات المشكلة (3-4 أفراد)",
+            "to": "/collections/mixed-grill-tray"
+          },
+          {
+            "label": "صينية الملوك والأرز البسمتي",
+            "to": "/collections/royal-tray"
+          }
+        ]
+      },
+      {
+        "label": "ساندوتشات ووجبات سريعة",
+        "to": "/shop?category=sandwiches",
+        "items": [
+          {
+            "label": "ساندوتشات كفتة وطرب",
+            "to": "/shop?category=kofta-sandwiches"
+          },
+          {
+            "label": "ساندوتشات حواوشي بلدي مخصوص",
+            "to": "/shop?category=hawawshi-sandwiches"
+          }
+        ]
+      },
+      {
+        "label": "سلطات ومقبلات ومشروبات",
+        "to": "/shop?category=sides",
+        "items": [
+          {
+            "label": "طحينة، تومية، وسلطة بلدي خضراء",
+            "to": "/shop?category=salads-sauces"
+          },
+          {
+            "label": "مخللات وأرز بسمتي أصفر",
+            "to": "/shop?category=rice-pickles"
+          },
+          {
+            "label": "مشروبات غازية وعصائر طبيعية",
+            "to": "/shop?category=beverages"
+          }
+        ]
+      }
     ]
   },
   "footer": {
@@ -309,6 +375,17 @@
                 "link": "/shop?category=desserts"
               }
             ]
+          }
+        },
+        {
+          "id": "quick-whatsapp-order",
+          "type": "whatsapp-cta",
+          "variant": "green",
+          "settings": {
+            "label": "طلب سريع ومباشر عبر واتساب",
+            "subtitle": "تواصل مباشر مع المتجر لتأكيد الطلب والتوصيل السريع",
+            "phone": "+201000000000",
+            "message": "مرحباً، أود الاستفسار والطلب من متجركم"
           }
         },
         {

@@ -84,10 +84,118 @@
         "label": "عروض الأسبوع",
         "to": "/collections"
       }
+    ],
+    "dropdowns": [
+      {
+        "label": "لحوم بقري بلدي",
+        "to": "/shop?category=beef",
+        "items": [
+          {
+            "label": "ستيك ريب آي فاخر",
+            "to": "/shop?category=ribeye"
+          },
+          {
+            "label": "مكعبات كباب حلة بلدي",
+            "to": "/shop?category=kebab-cubes"
+          },
+          {
+            "label": "موزة بقري بلدي",
+            "to": "/shop?category=shank"
+          },
+          {
+            "label": "إنتركوت وسيرلوين",
+            "to": "/shop?category=sirloin"
+          },
+          {
+            "label": "لحم مفروم بلدي طازج",
+            "to": "/shop?category=minced-meat"
+          }
+        ]
+      },
+      {
+        "label": "لحوم ضأن وبرقي",
+        "to": "/shop?category=lamb",
+        "items": [
+          {
+            "label": "ريش ضاني بلدي للشواء",
+            "to": "/shop?category=lamb-chops"
+          },
+          {
+            "label": "فخذة ضأن بلدي",
+            "to": "/shop?category=lamb-leg"
+          },
+          {
+            "label": "كتف ضاني متبل",
+            "to": "/shop?category=lamb-shoulder"
+          },
+          {
+            "label": "كباب وكفتة ضأن",
+            "to": "/shop?category=lamb-kebab"
+          }
+        ]
+      },
+      {
+        "label": "بتلو وعجالي",
+        "to": "/shop?category=veal",
+        "items": [
+          {
+            "label": "عرق فلتو بيف تندرلوين",
+            "to": "/shop?category=tenderloin"
+          },
+          {
+            "label": "إسكالوب بانيه بتلو",
+            "to": "/shop?category=veal-escalope"
+          },
+          {
+            "label": "عرق تريبيانكو روستو",
+            "to": "/shop?category=roast-beef"
+          }
+        ]
+      },
+      {
+        "label": "سجق ومصنعات بلدي",
+        "to": "/shop?category=butchery-specials",
+        "items": [
+          {
+            "label": "سجق بلدي إسكندراني مخصوص",
+            "to": "/shop?category=oriental-sausage"
+          },
+          {
+            "label": "كفتة حاتي بلدي جاهزة للشوي",
+            "to": "/shop?category=kofta"
+          },
+          {
+            "label": "برجر لحم بلدي صافي",
+            "to": "/shop?category=beef-burger"
+          },
+          {
+            "label": "حواوشي بلدي متبل بالخلطة",
+            "to": "/shop?category=hawawshi"
+          }
+        ]
+      },
+      {
+        "label": "بوكسات العزومات والتوفير",
+        "to": "/collections",
+        "items": [
+          {
+            "label": "بوكس الشواء العائلي (5 كجم)",
+            "to": "/collections/grill-box"
+          },
+          {
+            "label": "بوكس توفير البيت الشهري",
+            "to": "/collections/monthly-box"
+          },
+          {
+            "label": "بوكس طواجن وخضار الأسبوع",
+            "to": "/collections/stew-box"
+          }
+        ]
+      }
     ]
   },
   "footer": {
-    "variant": "default",
+    "variant": "butcher-atelier",
     "description": "لحمة — جزارة يومية بتقطيع مجاني ووزن مظبوط وتوصيل مبرد.",
     "copyrightText": "© 2026 لحمة",
     "socialLinks": {

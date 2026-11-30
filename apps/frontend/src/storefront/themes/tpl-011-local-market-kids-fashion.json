@@ -77,6 +77,76 @@
         "label": "العروض",
         "to": "/sale"
       }
+    ],
+    "dropdowns": [
+      {
+        "label": "أولادي (1-12 سنة)",
+        "to": "/shop?category=boys",
+        "items": [
+          {
+            "label": "تيشيرتات وبناطيل أولادي",
+            "to": "/shop?category=boys-sets"
+          },
+          {
+            "label": "قمصان وجينز",
+            "to": "/shop?category=boys-shirts"
+          },
+          {
+            "label": "ترنجات ألعاب",
+            "to": "/shop?category=boys-sport"
+          }
+        ]
+      },
+      {
+        "label": "بناتي (1-12 سنة)",
+        "to": "/shop?category=girls",
+        "items": [
+          {
+            "label": "فساتين بناتي كيوت",
+            "to": "/shop?category=girls-dresses"
+          },
+          {
+            "label": "سلوبيتات وأطقم قطن",
+            "to": "/shop?category=girls-sets"
+          },
+          {
+            "label": "تنورات وتوبات",
+            "to": "/shop?category=girls-skirts"
+          }
+        ]
+      },
+      {
+        "label": "مواليد وبيبي (0-24 شهر)",
+        "to": "/shop?category=baby",
+        "items": [
+          {
+            "label": "سالوبيتات قطن ناعم",
+            "to": "/shop?category=onesies"
+          },
+          {
+            "label": "بطانيات ولفات بيبي",
+            "to": "/shop?category=swaddles"
+          },
+          {
+            "label": "أطقم سبوع وهدايا",
+            "to": "/shop?category=newborn-sets"
+          }
+        ]
+      },
+      {
+        "label": "ملابس نوم وبيجامات",
+        "to": "/shop?category=sleepwear",
+        "items": [
+          {
+            "label": "بيجامات شتوي دافية",
+            "to": "/shop?category=winter-pajamas"
+          },
+          {
+            "label": "بيجامات صيفي خفيفة",
+            "to": "/shop?category=summer-pajamas"
+          }
+        ]
+      }
     ]
   },
   "footer": {
@@ -191,6 +261,17 @@
           "variant": "compact",
           "settings": {
             "title": "تقييمات العملاء"
+          }
+        },
+        {
+          "id": "quick-whatsapp-order",
+          "type": "whatsapp-cta",
+          "variant": "green",
+          "settings": {
+            "label": "طلب سريع ومباشر عبر واتساب",
+            "subtitle": "تواصل مباشر مع المتجر لتأكيد الطلب والتوصيل السريع",
+            "phone": "+201000000000",
+            "message": "مرحباً، أود الاستفسار والطلب من متجركم"
           }
         },
         {
