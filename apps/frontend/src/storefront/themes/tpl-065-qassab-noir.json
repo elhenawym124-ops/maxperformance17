@@ -512,7 +512,7 @@
         }
       ],
       "pageGoal": "conversion",
-      "layoutHint": "vertical-stack"
+      "layoutHint": "stack"
     },
     "shop": {
       "sections": [
@@ -573,7 +573,7 @@
         }
       ],
       "pageGoal": "conversion",
-      "layoutHint": "split-decision"
+      "layoutHint": "product-detail"
     },
     "cart": {
       "sections": [
@@ -583,7 +583,7 @@
         }
       ],
       "pageGoal": "conversion",
-      "layoutHint": "cart-split"
+      "layoutHint": "sidebar-right"
     },
     "checkout": {
       "sections": [
@@ -593,7 +593,7 @@
         }
       ],
       "pageGoal": "conversion",
-      "layoutHint": "single-column"
+      "layoutHint": "stack"
     }
   }
 }
