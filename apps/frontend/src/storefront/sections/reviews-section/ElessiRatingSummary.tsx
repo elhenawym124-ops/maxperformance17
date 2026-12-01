@@ -1,5 +1,6 @@
 import React from 'react';
 import { StarRating, type RatingDistributionRow } from './types';
+import { useStorefrontTheme } from '../../engine/ThemeProvider';
 
 interface ReviewMediaItem {
   url: string;
@@ -27,10 +28,17 @@ export const ElessiRatingSummary: React.FC<ElessiRatingSummaryProps> = ({
   writeReviewText,
   setIsReviewDialogOpen,
 }) => {
+  const { theme } = useStorefrontTheme();
+  const isOrganicButcherTheme = theme?.id === 'tpl-065-qassab-noir';
+
   return (
     <div
       dir={prefersArabicCopy ? 'rtl' : 'ltr'}
-      className="mb-8 rounded-[1rem] border border-[#ece2d9] bg-[#fbf9f6] p-4 sm:p-6"
+      className={`mb-8 border p-4 sm:p-6 ${
+        isOrganicButcherTheme
+          ? 'rounded-none border-[#e6e1d6] bg-[#faf8f4]'
+          : 'rounded-[1rem] border-[#ece2d9] bg-[#fbf9f6]'
+      }`}
     >
       <div className="grid gap-6 lg:grid-cols-[13rem_minmax(0,1fr)_minmax(0,1fr)_auto] lg:items-center">
         <div className="flex flex-col gap-2">
@@ -142,7 +150,11 @@ export const ElessiRatingSummary: React.FC<ElessiRatingSummaryProps> = ({
           <button
             type="button"
             onClick={() => setIsReviewDialogOpen(true)}
-            className="inline-flex min-h-[2.65rem] w-full items-center justify-center rounded-[0.5rem] bg-[#fb6a6d] px-5 text-sm font-black text-white transition-colors hover:bg-[#f85d61] lg:w-auto lg:min-w-[11rem]"
+            className={`inline-flex min-h-[2.65rem] w-full items-center justify-center px-5 text-sm font-black text-white transition-colors lg:w-auto lg:min-w-[11rem] ${
+              isOrganicButcherTheme
+                ? 'rounded-none bg-[#464e32] hover:bg-[#56603d]'
+                : 'rounded-[0.5rem] bg-[#fb6a6d] hover:bg-[#f85d61]'
+            }`}
           >
             {writeReviewText}
           </button>

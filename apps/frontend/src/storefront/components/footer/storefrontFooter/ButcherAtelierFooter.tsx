@@ -36,19 +36,29 @@ export const ButcherAtelierFooter: React.FC<{ controller: StorefrontFooterContro
         "قصابة نوار — تقطيعات مختارة بوزن مكتوب وتغليف مبرد يوصلك طازة حتى باب بيتك تحت إشراف بيطري كامل.";
 
   const safeCopyright =
-    footerCopyrightText && !footerCopyrightText.includes("عروض كايرو")
+    footerCopyrightText &&
+    !footerCopyrightText.includes("عروض كايرو") &&
+    !(isLight && footerCopyrightText.includes("Swan"))
       ? footerCopyrightText
-      : `© ${new Date().getFullYear()} ${displayStoreName || "قصابة"}. جميع الحقوق محفوظة — ذبح بلدي حلال.`;
+      : theme.footer?.copyrightText ||
+        `© ${new Date().getFullYear()} ${displayStoreName || "قصابة"}. جميع الحقوق محفوظة — ذبح بلدي حلال.`;
 
   return (
     <footer
       dir={theme.direction}
       className={
         isLight
-          ? "border-t border-[#434e37] bg-[#2c3523] text-[#f5f2eb]"
+          ? "border-t border-[#1e1b16] bg-[#191511] text-[#f5f2eb]"
           : "border-t border-[#37312c] bg-[#080706] text-[#f4ead8]"
       }
     >
+      {isLight && (
+        <div className="w-full bg-black px-4 py-2 text-center text-[11px] text-[#c7bfb5]">
+          {theme.direction === 'rtl'
+            ? '*لا يمكن الجمع بين العروض والخصومات الترويجية. تطبق الشروط والأحكام على التوصيل المبرد.'
+            : '*Offers and promotions cannot be combined. Terms and exclusions apply.'}
+        </div>
+      )}
       <div className="container px-4 py-10 md:px-6 md:py-14">
         <div
           className={`grid gap-8 border-y py-8 ${
@@ -162,6 +172,18 @@ export const ButcherAtelierFooter: React.FC<{ controller: StorefrontFooterContro
               </Link>
             ))}
           </div>
+          {isLight && (
+            <div className="flex flex-wrap items-center justify-center gap-1.5">
+              {['AMEX', 'Apple Pay', 'Google Pay', 'Klarna', 'Mastercard', 'PayPal', 'Meeza', 'VISA'].map((pm) => (
+                <span
+                  key={pm}
+                  className="inline-flex h-6 items-center justify-center rounded-[2px] border border-white/15 bg-white/90 px-2 text-[9px] font-black text-[#1c1c1c]"
+                >
+                  {pm}
+                </span>
+              ))}
+            </div>
+          )}
           <div className="flex flex-wrap gap-2">
             {Object.entries(socialIcons).map(([social, url]) =>
               url ? (

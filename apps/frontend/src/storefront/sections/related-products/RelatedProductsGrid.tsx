@@ -10,6 +10,7 @@ import type { RelatedProductsVariant } from './relatedProductsTypes';
 export interface RelatedProductsGridProps {
   shouldShowLoading: boolean;
   isElessiCompleteSet: boolean;
+  isOrganicButcherTheme?: boolean;
   elessiCompleteSetGridClass: string;
   effectiveRelatedGridClass: string;
   limit: number;
@@ -30,6 +31,7 @@ export interface RelatedProductsGridProps {
 export const RelatedProductsGrid: React.FC<RelatedProductsGridProps> = ({
   shouldShowLoading,
   isElessiCompleteSet,
+  isOrganicButcherTheme = false,
   elessiCompleteSetGridClass,
   effectiveRelatedGridClass,
   limit,
@@ -74,7 +76,7 @@ export const RelatedProductsGrid: React.FC<RelatedProductsGridProps> = ({
     );
   }
 
-  if (isElessiCompleteSet) {
+  if (isElessiCompleteSet && !isOrganicButcherTheme) {
     return (
       <div className={elessiCompleteSetGridClass}>
         {relatedProducts.map((relatedProduct, index) => (

@@ -3,6 +3,10 @@ import { Link, useLocation } from 'react-router-dom';
 import { useStorefrontTheme } from '../engine/ThemeProvider';
 import { buildStorefrontPath } from '../utils/paths';
 import { resolveSectionContentAlign } from '../utils/contentAlignment';
+import {
+  OrganicPdpLowerStory,
+  OrganicCategorizedFaqSection,
+} from './product-info/buyboxes/ButcherOrganicPdpExtras';
 import { MarketplaceContactSplit } from './info-content/MarketplaceContactSplit';
 import { GlazierBranchesSection } from './glazier/GlazierBranchesSection';
 
@@ -163,6 +167,26 @@ const InfoContentSection: React.FC<InfoContentSectionProps> = ({ section, settin
   const isSmartBazaar = theme.id === 'smart-bazaar';
 
   const rawVariant = String(section?.variant || settings?.variant || '').trim().toLowerCase();
+  const preset = typeof settings?.['preset'] === 'string' ? settings['preset'].trim() : '';
+
+  if (preset === 'organic-butchery-pdp-story') {
+    return (
+      <OrganicPdpLowerStory
+        prefersArabicCopy={theme.direction === 'rtl'}
+        shopPath={buildStorefrontPath(location.pathname, '/shop', location.search)}
+      />
+    );
+  }
+
+  if (preset === 'organic-butchery-home-faq') {
+    return (
+      <OrganicCategorizedFaqSection
+        prefersArabicCopy={theme.direction === 'rtl'}
+        showCategoryPills={true}
+        showHeading={true}
+      />
+    );
+  }
 
   if (rawVariant === 'glazier-branches') {
     return <GlazierBranchesSection section={section} settings={settings} />;

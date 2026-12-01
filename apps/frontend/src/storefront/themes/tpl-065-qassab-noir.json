@@ -512,6 +512,13 @@
           }
         },
         {
+          "id": "organic-home-faq",
+          "type": "info-content",
+          "settings": {
+            "preset": "organic-butchery-home-faq"
+          }
+        },
+        {
           "id": "customer-verdicts",
           "type": "review-circle",
           "variant": "cards",
@@ -626,16 +633,48 @@
             "verifiedLabel": "شراء موثق",
             "reviewsLabel": "تقييمات",
             "reviewLimit": 4,
-            "showMediaFeed": true
+            "showMediaFeed": false,
+            "reviews": [
+              {
+                "id": "rev-org-1",
+                "customerName": "كريم العزب",
+                "rating": 5,
+                "comment": "القطعية ممتازة جداً وطازجة لأقصى درجة، التغليف الفاكيوم محكم والتوصيل وصل مبرداً في الموعد المحدد.",
+                "createdAt": "2026-11-14",
+                "verifiedPurchase": true
+              },
+              {
+                "id": "rev-org-2",
+                "customerName": "هدى المنشاوي",
+                "rating": 5,
+                "comment": "طعم اللحم البلدي الأصلي الذي نفتقده منذ سنوات. التقطيع دقيق بالوزن وطهيها سهل وطري جداً.",
+                "createdAt": "2026-11-08",
+                "verifiedPurchase": true
+              },
+              {
+                "id": "rev-org-3",
+                "customerName": "م. طارق سعد",
+                "rating": 5,
+                "comment": "ثالث طلب لي ولعائلتي من الجزار العضوي — الجودة ثابتة والوزن بالجرام مثل الفاتورة تماماً.",
+                "createdAt": "2026-10-29",
+                "verifiedPurchase": true
+              }
+            ]
           }
         },
         {
           "type": "related-products",
-          "variant": "elessi-complete-set",
           "settings": {
-            "title": "قطعيات مقترحة يطلبها عملاؤنا مع هذا الصنف",
-            "subtitle": "تقطيعات مكملة مجهزة طازة اليوم في نفس مسار التوصيل المبرد",
+            "title": "يناسبك أيضاً مع هذا الصنف",
+            "subtitle": "تُقطع طازجة بالطلب وتصلك مبردة في نفس البوكس.",
             "limit": 4
+          }
+        },
+        {
+          "id": "organic-pdp-lower-story",
+          "type": "info-content",
+          "settings": {
+            "preset": "organic-butchery-pdp-story"
           }
         }
       ],

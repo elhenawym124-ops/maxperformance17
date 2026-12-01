@@ -90,6 +90,22 @@ export const useRelatedProductsController = ({ section, settings }: RelatedProdu
     },
   );
 
+  const shouldLoadStorewideFallback =
+    isActive &&
+    !isLoading &&
+    recommendedProducts.length === 0 &&
+    products.filter((item) => item.id !== product?.id && item.slug !== product?.slug).length < limit;
+
+  const { products: storewideProducts, isLoading: storewideLoading } = useProducts(
+    {
+      limit: limit + 4,
+    },
+    undefined,
+    {
+      enabled: shouldLoadStorewideFallback,
+    },
+  );
+
   const prefersArabicCopy = theme.direction === 'rtl';
   const isWomenFashionTheme = theme.id === 'women-fashion-eg';
   const isContentCentered = resolveSectionContentAlign(settings?.contentAlign) === 'center';
@@ -185,13 +201,19 @@ export const useRelatedProductsController = ({ section, settings }: RelatedProdu
     product?.id,
   ]);
 
-  const fallbackProducts = useMemo(
-    () =>
-      products
-        .filter((item) => item.id !== product?.id && item.slug !== product?.slug)
-        .slice(0, limit),
-    [limit, product?.id, product?.slug, products],
-  );
+  const fallbackProducts = useMemo(() => {
+    const categoryMatches = products.filter(
+      (item) => item.id !== product?.id && item.slug !== product?.slug,
+    );
+    const seen = new Set(categoryMatches.map((item) => item.id));
+    const storeMatches = storewideProducts.filter(
+      (item) =>
+        item.id !== product?.id &&
+        item.slug !== product?.slug &&
+        !seen.has(item.id),
+    );
+    return [...categoryMatches, ...storeMatches].slice(0, limit);
+  }, [limit, product?.id, product?.slug, products, storewideProducts]);
 
   const apiRecommendations = useMemo(
     () =>
@@ -227,7 +249,7 @@ export const useRelatedProductsController = ({ section, settings }: RelatedProdu
     !isActive ||
     productLoading ||
     recommendationsLoading ||
-    (relatedProducts.length === 0 && isLoading);
+    (relatedProducts.length === 0 && (isLoading || storewideLoading));
 
   const relatedGridClass = getRelatedGridClassName(
     cardVariant,
@@ -245,7 +267,12 @@ export const useRelatedProductsController = ({ section, settings }: RelatedProdu
   const isCommandAlternatives = sectionVariant === 'command-alternatives';
   const isFastlyOfferWallRelated = sectionVariant === 'fastly-offer-wall';
   const isWomenFashionClosetPairings = isWomenFashionTheme && isClosetPairings;
-  const effectiveCardVariant = isWomenFashionClosetPairings ? 'compact' : cardVariant;
+  const isOrganicButcherTheme = theme.id === 'tpl-065-qassab-noir';
+  const effectiveCardVariant = isOrganicButcherTheme
+    ? 'butcher'
+    : isWomenFashionClosetPairings
+      ? 'compact'
+      : cardVariant;
   const isGracefulRelated = section?.variant === 'graceful-related';
   const effectiveRelatedGridClass = isWomenFashionClosetPairings
     ? relatedGridClass.replaceAll('gap-5', 'gap-3')
@@ -368,6 +395,7 @@ export const useRelatedProductsController = ({ section, settings }: RelatedProdu
     prefersArabicCopy,
     isWomenFashionClosetPairings,
     isElessiCompleteSet,
+    isOrganicButcherTheme,
     isElessiOrganicRelated,
     isElessiPlantRelated,
     isElessiBikeRelated,

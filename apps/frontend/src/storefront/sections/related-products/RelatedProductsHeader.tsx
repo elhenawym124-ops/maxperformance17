@@ -14,6 +14,7 @@ export interface RelatedProductsHeaderProps {
   isElessiPlantRelated: boolean;
   isElessiBikeRelated: boolean;
   isElessiCompleteSet: boolean;
+  isOrganicButcherTheme?: boolean;
   isElessiMerchRail: boolean;
   isElessiDiscoveryStrip: boolean;
   isScentCircle: boolean;
@@ -38,6 +39,7 @@ export const RelatedProductsHeader: React.FC<RelatedProductsHeaderProps> = ({
   isElessiPlantRelated,
   isElessiBikeRelated,
   isElessiCompleteSet,
+  isOrganicButcherTheme = false,
   isElessiMerchRail,
   isElessiDiscoveryStrip,
   isScentCircle,
@@ -96,7 +98,11 @@ export const RelatedProductsHeader: React.FC<RelatedProductsHeaderProps> = ({
           : ''
       }`}
     >
-      {isElessiOrganicRelated ? (
+      {isOrganicButcherTheme ? (
+        <span className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#8d683b]">
+          {prefersArabicCopy ? 'مختارات الجزار' : 'RECOMMENDED BY OUR BUTCHERS'}
+        </span>
+      ) : isElessiOrganicRelated ? (
         <span
           className={`inline-flex w-fit items-center gap-2 rounded-full border border-[#eadfcd] bg-white px-3 py-1 text-[11px] font-black tracking-[0.2em] text-[#8a6546] ${
             isContentCentered ? 'mx-auto' : ''

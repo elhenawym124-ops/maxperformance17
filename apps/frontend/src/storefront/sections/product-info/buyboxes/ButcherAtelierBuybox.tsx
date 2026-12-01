@@ -11,11 +11,15 @@ import {
   Plus,
   Minus,
   Check,
-  Star,
+  Gift,
 } from 'lucide-react';
 import type { ProductInfoController } from '../productInfoTypes';
 import ProductDescription from '../components/ProductDescription';
 import { buildOptimizedStorefrontImageUrl } from '../../../utils/productImages';
+import {
+  OrganicProofMosaic,
+  OrganicPdpStoryMiddle,
+} from './ButcherOrganicPdpExtras';
 
 export interface ButcherAtelierBuyboxProps {
   ctrl: ProductInfoController;
@@ -55,29 +59,70 @@ export const ButcherAtelierBuybox: React.FC<ButcherAtelierBuyboxProps> = ({ ctrl
         bgToken.includes('0 0% 0%'),
     );
 
+  const resolveDefaultCutForProduct = (productName: string, arabic: boolean) => {
+    const lower = productName.toLowerCase();
+    if (lower.includes('مفروم') || lower.includes('mince')) {
+      return arabic ? 'مفروم ناعم وشين للكفتة والبرجر' : 'Fine Mince (Double Ground)';
+    }
+    if (lower.includes('ريش') || lower.includes('rib') || lower.includes('ستيك')) {
+      return arabic ? 'شرائح ستيك سميكة للشواء (3 سم)' : 'Thick Grill Cuts (3cm)';
+    }
+    if (lower.includes('سجق') || lower.includes('sausage')) {
+      return arabic ? 'قطعة كاملة بدون تقطيع' : 'Whole Prepared Link';
+    }
+    return arabic ? 'مكعبات كباب حلة (وسط 3 سم)' : 'Cubes (3cm)';
+  };
+
   const [butcherWeight, setButcherWeight] = useState<number>(1);
   const [packQuantity, setPackQuantity] = useState<number>(1);
-  const [butcherPrep, setButcherPrep] = useState<Record<string, string>>({
-    cut: prefersArabicCopy ? 'مكعبات كباب حلة (وسط 3 سم)' : 'Cubes (3cm)',
+  const [buyingOption, setBuyingOption] = useState<'one-time' | 'subscribe'>('one-time');
+  const [deliveryCadence, setDeliveryCadence] = useState<string>(
+    prefersArabicCopy ? 'كل 4 أسابيع' : 'Every 4 Weeks',
+  );
+  const [showCustomPrep, setShowCustomPrep] = useState<boolean>(false);
+  const [butcherPrep, setButcherPrep] = useState<Record<string, string>>(() => ({
+    cut: resolveDefaultCutForProduct(product?.name || '', prefersArabicCopy),
     fat: prefersArabicCopy ? 'وسط متوازن (النسبة المثالية للطعم)' : 'Regular (Balanced)',
     bone: prefersArabicCopy ? 'مشفى صافي خالي من العظم' : 'Boneless',
     packaging: prefersArabicCopy ? 'تغليف فاكيوم مفرغ من الهواء (معقم)' : 'Vacuum Sealed',
     marination: prefersArabicCopy ? 'طازة بلدي سادة بدون أي إضافات' : 'Fresh Plain',
-  });
+  }));
   const [customNotes, setCustomNotes] = useState<string>('');
   const [openAccordion, setOpenAccordion] = useState<string | null>('ingredients');
-
-  if (!product) return null;
+  const [openLightAccordions, setOpenLightAccordions] = useState<Record<string, boolean>>({});
 
   const numericPrice =
-    typeof product.price === 'number' && !isNaN(product.price) && product.price > 0
+    typeof product?.price === 'number' && !isNaN(product.price) && product.price > 0
       ? product.price
       : parseFloat(String(displayPrice).replace(/[^\d.]/g, '')) || 385;
 
   const calculatedTotal = useMemo(() => {
-    const raw = numericPrice * butcherWeight * packQuantity;
-    return Math.round(raw);
-  }, [numericPrice, butcherWeight, packQuantity]);
+    const baseRaw = numericPrice * butcherWeight * packQuantity;
+    const discounted = buyingOption === 'subscribe' ? baseRaw * 0.9 : baseRaw;
+    return Math.round(discounted);
+  }, [numericPrice, butcherWeight, packQuantity, buyingOption]);
+
+  const oneTimeTotal = useMemo(() => Math.round(numericPrice * butcherWeight * packQuantity), [
+    numericPrice,
+    butcherWeight,
+    packQuantity,
+  ]);
+  const subscribeTotal = useMemo(() => Math.round(oneTimeTotal * 0.9), [oneTimeTotal]);
+
+  if (!product) return null;
+
+  const compareAtBasePrice =
+    typeof product.comparePrice === 'number' && product.comparePrice > numericPrice
+      ? Math.round(product.comparePrice * butcherWeight * packQuantity)
+      : Math.round(oneTimeTotal * 1.15);
+  const oneTimeSavePct =
+    compareAtBasePrice > oneTimeTotal
+      ? Math.round(((compareAtBasePrice - oneTimeTotal) / compareAtBasePrice) * 100)
+      : 15;
+  const subscribeSavePct =
+    compareAtBasePrice > subscribeTotal
+      ? Math.round(((compareAtBasePrice - subscribeTotal) / compareAtBasePrice) * 100)
+      : 25;
 
   const butcherBadge = prefersArabicCopy ? 'بلدي فاخر • ذبح يومي معتمد' : 'PRIME GRADE • DAILY FRESH';
   const weightSelectorLabel = prefersArabicCopy ? 'اختر الوزن المطلوب للقطعية' : 'Select Desired Weight';
@@ -163,6 +208,605 @@ export const ButcherAtelierBuybox: React.FC<ButcherAtelierBuyboxProps> = ({ ctrl
         : 'Cut to order and vacuum sealed on dispatch day. Delivered chilled at 4°C with full inspection guarantee on arrival.',
     },
   ];
+
+  const currencyLabel = prefersArabicCopy ? 'ج.م' : 'EGP';
+
+  const scrollToReviews = () => {
+    const el = document.getElementById('storefront-reviews-section');
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
+
+  if (isLight) {
+    const lightAccordions = [
+      {
+        id: 'ingredients',
+        title: prefersArabicCopy ? 'المكونات والمصدر العضوي' : 'Ingredients',
+        body: prefersArabicCopy
+          ? '100% لحم بلدي عضوي صافي متغذٍ على الأعشاب الطبيعية طوال فترة تربيته، بدون أي هرمونات أو مضادات حيوية أو إضافات صناعية.'
+          : '100% Certified Organic and Pasture-Fed for Life Meat. Raised outdoors on natural herbs and grasses.',
+      },
+      {
+        id: 'nutrition',
+        title: prefersArabicCopy ? 'القيمة الغذائية (لكل 100 جرام)' : 'Nutritional Content',
+        body: prefersArabicCopy
+          ? 'السعرات الحرارية: 280 سعرة (1170 كيلوجول) · الدهون: 22 جم (منها دهون مشبعة 9 جم) · الكربوهيدرات: 0 جم · الألياف: 0 جم · البروتين: 19 جم · الملح: 0.1 جم.'
+          : 'Calories: 280 kcal / 1170 kJ · Fat: 22g (of which Saturates 9g) · Carbohydrates: 0g (of which Sugars 0g) · Fibre: 0g · Protein: 19g · Salt: 0.1g.',
+      },
+    ];
+
+    const lightSizeCards = weightOptions.slice(0, 4);
+
+    return (
+      <section className="w-full scroll-mt-20 bg-white text-[#1c1c1c]">
+        <div className="mx-auto max-w-[1440px] px-6 py-6 md:px-10 md:py-10">
+          <div className="grid gap-10 lg:grid-cols-12 lg:items-start lg:gap-12">
+            {/* Gallery & 3-Tile Editorial Proof Column (6 cols matching Organic Butchery) */}
+            <div className="space-y-4 lg:col-span-6">
+              <div className="overflow-hidden border border-[#e6e1d6] bg-[#faf8f5]">
+                <div className="aspect-[4/3] overflow-hidden bg-[#f4f1ea]">
+                  <img
+                    src={buildOptimizedStorefrontImageUrl(primaryImage, { width: 960, quality: 86 })}
+                    loading="eager"
+                    decoding="async"
+                    alt={product.name}
+                    className="h-full w-full object-cover transition-transform duration-700 hover:scale-[1.03]"
+                  />
+                </div>
+              </div>
+
+              <OrganicProofMosaic prefersArabicCopy={prefersArabicCopy} />
+            </div>
+
+            {/* Buybox Column (6 cols matching Organic Butchery) */}
+            <div className="space-y-5 lg:col-span-6">
+              {/* H1 Serif Title */}
+              <h1 className="font-heading text-3xl font-bold leading-tight text-[#1a1714] md:text-[42px]">
+                {product.name}
+              </h1>
+
+              {/* Boxed Gold Trustpilot Rating Row */}
+              <button
+                type="button"
+                onClick={scrollToReviews}
+                className="flex flex-wrap items-center gap-2 text-xs text-[#524e48] transition-colors hover:text-[#1a1714]"
+              >
+                <span className="inline-flex items-center gap-[2px]" aria-label="4.6 out of 5 stars">
+                  {[0, 1, 2, 3, 4].map((idx) => (
+                    <span
+                      key={idx}
+                      className="inline-flex h-[17px] w-[17px] items-center justify-center rounded-[1px] bg-[#b5a25b] text-[11px] leading-none text-white"
+                    >
+                      ★
+                    </span>
+                  ))}
+                </span>
+                <span className="font-semibold text-[#1a1714]">
+                  {prefersArabicCopy ? '4.6 / 5 · 61 تقييم ▾' : '4.6 / 5 · 61 reviews ▾'}
+                </span>
+              </button>
+
+              {/* Hairline Editorial Customer Quote Block */}
+              <div className="border-y border-[#e6e1d6] py-3.5 text-start">
+                <div className="flex items-start gap-2.5">
+                  <span className="font-heading text-2xl font-bold leading-none text-[#d4a843]">“</span>
+                  <div className="space-y-1">
+                    <p className="font-heading text-sm font-medium italic leading-relaxed text-[#2b2a27] md:text-[15px]">
+                      {prefersArabicCopy
+                        ? 'لحم بطعم زمان الأصلي... ممتاز وطازج لدرجة لن تشتري لحوماً من السوبر ماركت بعد الآن.'
+                        : 'Meat that tastes like meat used to taste years ago.. superb... I never buy from supermarkets now.'}
+                    </p>
+                    <p className="text-[11px] font-medium text-[#6e6a64]">
+                      {prefersArabicCopy ? 'سارة م. · عميلة موثقة' : 'Zoe M · Verified buyer'}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Olive Seasonal Banner Card with White Button */}
+              <div className="flex flex-wrap items-center justify-between gap-3 bg-[#464e32] px-5 py-3.5 text-white">
+                <div className="flex items-center gap-3 text-start">
+                  <Gift size={22} strokeWidth={1.6} className="shrink-0 text-[#f3ead8]" />
+                  <div>
+                    <p className="font-heading text-sm font-bold leading-tight text-white">
+                      {prefersArabicCopy ? 'لا تفوت عروض الموسم' : 'Don’t forget seasonal offers'}
+                    </p>
+                    <p className="mt-0.5 text-[11px] text-[#e5e9dc]">
+                      {prefersArabicCopy
+                        ? 'تسوق الآن للتوصيل المبرد قبل العزومات والمناسبات.'
+                        : 'Shop now for fresh chilled delivery before the holidays.'}
+                    </p>
+                  </div>
+                </div>
+                <Link
+                  to={shopPath}
+                  className="inline-flex h-9 shrink-0 items-center justify-center bg-white px-4 text-[10px] font-bold uppercase tracking-[0.14em] text-[#1a1714] transition-colors hover:bg-[#f5f1e8]"
+                >
+                  {prefersArabicCopy ? 'تسوق العروض' : 'SHOP OFFERS'}
+                </Link>
+              </div>
+
+              {/* 3 Clean Checkmarks */}
+              <div className="space-y-1.5 text-xs font-medium text-[#2b2a27]">
+                {[
+                  prefersArabicCopy
+                    ? 'عضوي معتمد وتغذية عشبية طبيعية 100%'
+                    : 'Soil Association certified organic',
+                  prefersArabicCopy
+                    ? 'موثق المصدر بالكامل من مزارع بلدية نعرفها بالاسم'
+                    : 'Fully traceable to partner family organic farms',
+                  prefersArabicCopy
+                    ? 'يُقطع طازجاً بالطلب بأيدي أمهر الجزارين لدينا'
+                    : 'Cut fresh to order by our butchers',
+                ].map((item) => (
+                  <div key={item} className="flex items-center gap-2">
+                    <Check size={14} strokeWidth={2.5} className="shrink-0 text-[#464e32]" />
+                    <span>{item}</span>
+                  </div>
+                ))}
+              </div>
+
+              {/* Crimson Urgency Sale Strip */}
+              <div className="bg-[#8b151e] px-4 py-2 text-start text-xs font-semibold text-white">
+                {prefersArabicCopy
+                  ? `عرض الموسم · خصم حتى ${oneTimeSavePct}% — سارع بالطلب، العرض ينتهي قريباً`
+                  : `Season Sale · Save ${oneTimeSavePct}% — hurry, ends soon`}
+              </div>
+
+              {/* 1. CHOOSE YOUR SIZE */}
+              <div className="space-y-3 pt-1">
+                <div className="flex items-center justify-between">
+                  <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#1a1714]">
+                    1. {prefersArabicCopy ? 'اختر الحجم / الوزن المطلوب' : 'CHOOSE YOUR SIZE'}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setShowCustomPrep((prev) => !prev)}
+                    className="text-[11px] font-bold text-[#464e32] underline underline-offset-4 hover:text-[#1a1714]"
+                  >
+                    {showCustomPrep
+                      ? prefersArabicCopy
+                        ? 'إخفاء خيارات الجزار'
+                        : 'Hide prep options'
+                      : prefersArabicCopy
+                        ? '+ تخصيص التقطيع للجزار'
+                        : '+ Butcher prep options'}
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                  {lightSizeCards.map((opt) => {
+                    const isSelected = butcherWeight === opt.value;
+                    const activeSavePct =
+                      buyingOption === 'subscribe' ? subscribeSavePct : oneTimeSavePct;
+                    return (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        onClick={() => setButcherWeight(opt.value)}
+                        className={`relative mt-2 flex flex-col items-center justify-center border px-3 py-4 text-center transition-all ${
+                          isSelected
+                            ? 'border-2 border-[#1a1714] bg-[#f4efe6]'
+                            : 'border-[#d8d2c6] bg-white hover:border-[#8c8577]'
+                        }`}
+                      >
+                        <span
+                          className={`absolute -top-2.5 px-2 py-0.5 text-[9px] font-bold text-white ${
+                            buyingOption === 'subscribe' ? 'bg-[#4e6b48]' : 'bg-[#8b151e]'
+                          }`}
+                        >
+                          {prefersArabicCopy ? `وفر ${activeSavePct}%` : `Save ${activeSavePct}%`}
+                        </span>
+
+                        <span className="font-heading text-base font-bold text-[#1a1714]">
+                          {opt.label}
+                        </span>
+                        <span className="mt-0.5 text-[10px] text-[#6e6a64]">
+                          {opt.serves.split('•')[0]!.trim()}
+                        </span>
+
+                        {opt.recommended ? (
+                          <span className="mt-2 bg-[#e6b83b] px-2 py-0.5 text-[8px] font-black uppercase tracking-wider text-[#1a1714]">
+                            {prefersArabicCopy ? 'اختيار الجزار' : "BUTCHER'S PICK"}
+                          </span>
+                        ) : null}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Optional Collapsible Butcher Prep Controls */}
+                {showCustomPrep ? (
+                  <div className="space-y-4 border border-[#e5e1d8] bg-[#faf8f4] p-4">
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <div className="space-y-1">
+                        <label className={fieldLabelClassName}>
+                          {prefersArabicCopy ? 'طريقة التقطيع المخصصة:' : 'Cutting Style:'}
+                        </label>
+                        <select
+                          value={butcherPrep['cut']}
+                          onChange={(e) => setButcherPrep((prev) => ({ ...prev, cut: e.target.value }))}
+                          className={selectClassName}
+                        >
+                          {[
+                            'مكعبات كباب حلة (وسط 3 سم)',
+                            'شرائح بفتيك / إسكالوب رفيعة',
+                            'شرائح ستيك سميكة للشواء (3 سم)',
+                            'شاورما بلدي رفيعة بالسكين',
+                            'مفروم خشن وش واحد',
+                            'مفروم ناعم وشين للكفتة والبرجر',
+                            'قطع كبيرة للسلق والشوربة',
+                            'قطعة كاملة بدون تقطيع',
+                          ].map((c) => (
+                            <option key={c} value={c} className={optionClassName}>
+                              {c}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div className="space-y-1">
+                        <label className={fieldLabelClassName}>
+                          {prefersArabicCopy ? 'نسبة الدهن والدسم:' : 'Fat Level:'}
+                        </label>
+                        <select
+                          value={butcherPrep['fat']}
+                          onChange={(e) => setButcherPrep((prev) => ({ ...prev, fat: e.target.value }))}
+                          className={selectClassName}
+                        >
+                          {[
+                            'أحمر صافي (خالي من الدهن تماماً)',
+                            'وسط متوازن (النسبة المثالية للطعم)',
+                            'بلدي دسم (دسم للمشويات والطواجن)',
+                          ].map((f) => (
+                            <option key={f} value={f} className={optionClassName}>
+                              {f}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div className="space-y-1">
+                        <label className={fieldLabelClassName}>
+                          {prefersArabicCopy ? 'طريقة التغليف والحفظ:' : 'Packaging:'}
+                        </label>
+                        <select
+                          value={butcherPrep['packaging']}
+                          onChange={(e) =>
+                            setButcherPrep((prev) => ({ ...prev, packaging: e.target.value }))
+                          }
+                          className={selectClassName}
+                        >
+                          {[
+                            'تغليف فاكيوم مفرغ من الهواء (معقم)',
+                            'تقسيم وجبات (كل 500 جم بكيس منفصل)',
+                            'أطباق فوم استرتش مبردة',
+                          ].map((p) => (
+                            <option key={p} value={p} className={optionClassName}>
+                              {p}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div className="space-y-1">
+                        <label className={fieldLabelClassName}>
+                          {prefersArabicCopy ? 'التتبيل المسبق:' : 'Marination:'}
+                        </label>
+                        <select
+                          value={butcherPrep['marination']}
+                          onChange={(e) =>
+                            setButcherPrep((prev) => ({ ...prev, marination: e.target.value }))
+                          }
+                          className={selectClassName}
+                        >
+                          {[
+                            'طازة بلدي سادة بدون أي إضافات',
+                            'متبل بخلطة الشواء والباربيكيو الفاخرة',
+                            'متبل بماء البصل والفلفل الأسود والبهارات السبعة',
+                          ].map((m) => (
+                            <option key={m} value={m} className={optionClassName}>
+                              {m}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+
+                    <textarea
+                      rows={2}
+                      value={customNotes}
+                      onChange={(e) => setCustomNotes(e.target.value)}
+                      placeholder={
+                        prefersArabicCopy
+                          ? 'ملاحظات خاصة للمعلم الجزار (اختياري)...'
+                          : 'Optional notes for our master butchers...'
+                      }
+                      className="w-full border border-[#d5d1c7] bg-white p-2.5 text-xs text-[#1c1c1c] placeholder-[#8c867c] outline-none focus:border-[#464e32]"
+                    />
+                  </div>
+                ) : null}
+              </div>
+
+              {/* 2. BUYING OPTIONS (One-time purchase vs Subscribe & save) */}
+              <div className="space-y-2.5">
+                <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#1a1714]">
+                  2. {prefersArabicCopy ? 'خيارات الشراء' : 'BUYING OPTIONS'}
+                </p>
+
+                {/* One-time purchase radio card */}
+                <button
+                  type="button"
+                  onClick={() => setBuyingOption('one-time')}
+                  className={`flex w-full items-center justify-between gap-3 border p-4 text-start transition-colors ${
+                    buyingOption === 'one-time'
+                      ? 'border-2 border-[#1a1714] bg-[#f4efe6]/50'
+                      : 'border-[#d8d2c6] bg-white hover:border-[#8c8577]'
+                  }`}
+                >
+                  <div className="flex items-start gap-3">
+                    <span
+                      className={`mt-1 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border ${
+                        buyingOption === 'one-time' ? 'border-[#1a1714]' : 'border-[#8c8577]'
+                      }`}
+                    >
+                      {buyingOption === 'one-time' ? (
+                        <span className="h-2.5 w-2.5 rounded-full bg-[#1a1714]" />
+                      ) : null}
+                    </span>
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-sm font-bold text-[#1a1714]">
+                          {prefersArabicCopy ? 'شراء لمرة واحدة' : 'One-time purchase'}
+                        </span>
+                        <span className="bg-[#8b151e] px-2 py-0.5 text-[9px] font-bold uppercase text-white">
+                          {prefersArabicCopy
+                            ? `عرض الموسم | خصم ${oneTimeSavePct}%`
+                            : `SEASON SALE | SAVE ${oneTimeSavePct}%`}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-[11px] text-[#6e6a64]">
+                        {prefersArabicCopy
+                          ? 'البطاقة البنكية، ميزة، Apple Pay أو الدفع عند الاستلام'
+                          : 'Card, PayPal, Apple Pay & Cash on Delivery'}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="shrink-0 text-end">
+                    <p className="text-[11px] text-[#8c8577] line-through tabular-nums">
+                      {compareAtBasePrice} {currencyLabel}
+                    </p>
+                    <p className="font-heading text-lg font-bold text-[#1a1714] tabular-nums">
+                      {oneTimeTotal} {currencyLabel}
+                    </p>
+                  </div>
+                </button>
+
+                {/* Subscribe & save radio card */}
+                <div
+                  className={`border transition-colors ${
+                    buyingOption === 'subscribe'
+                      ? 'border-2 border-[#1a1714] bg-[#f4efe6]'
+                      : 'border-[#d8d2c6] bg-white hover:border-[#8c8577]'
+                  }`}
+                >
+                  <button
+                    type="button"
+                    onClick={() => setBuyingOption('subscribe')}
+                    className="flex w-full items-center justify-between gap-3 p-4 text-start"
+                  >
+                    <div className="flex items-start gap-3">
+                      <span
+                        className={`mt-1 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border ${
+                          buyingOption === 'subscribe' ? 'border-[#1a1714]' : 'border-[#8c8577]'
+                        }`}
+                      >
+                        {buyingOption === 'subscribe' ? (
+                          <span className="h-2.5 w-2.5 rounded-full bg-[#1a1714]" />
+                        ) : null}
+                      </span>
+                      <div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="text-sm font-bold text-[#1a1714]">
+                            {prefersArabicCopy ? 'اشترك ووفّر' : 'Subscribe & save'}
+                          </span>
+                          <span className="bg-[#56744e] px-2 py-0.5 text-[9px] font-bold text-white">
+                            {prefersArabicCopy ? `وفر ${subscribeSavePct}%` : `Save ${subscribeSavePct}%`}
+                          </span>
+                        </div>
+                        <p className="mt-1 text-[11px] text-[#6e6a64]">
+                          {prefersArabicCopy
+                            ? 'تخطي أو إيقاف مؤقت أو إلغاء في أي وقت'
+                            : 'Skip, pause or cancel anytime'}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="shrink-0 text-end">
+                      <p className="text-[11px] text-[#8c8577] line-through tabular-nums">
+                        {compareAtBasePrice} {currencyLabel}
+                      </p>
+                      <p className="font-heading text-lg font-bold text-[#1a1714] tabular-nums">
+                        {subscribeTotal} {currencyLabel}
+                      </p>
+                    </div>
+                  </button>
+
+                  {buyingOption === 'subscribe' ? (
+                    <div className="space-y-3 border-t border-[#dfd9cc] px-4 pb-4 pt-3 text-start">
+                      <ul className="space-y-1 text-[11px] font-medium text-[#2b2a27]">
+                        {(prefersArabicCopy
+                          ? [
+                              'وفر تلقائياً على كل شحنة دورية',
+                              'بدّل ونسّق بين مختلف القطعيات بحرية',
+                              'سهولة الإيقاف المؤقت أو الإلغاء بأي وقت',
+                            ]
+                          : [
+                              'Save on every order, automatically',
+                              'Mix and match products across the range',
+                              'Easy to swap, pause, skip or cancel',
+                            ]
+                        ).map((perk) => (
+                          <li key={perk} className="flex items-center gap-2">
+                            <span className="font-bold text-[#4e6b48]">+</span>
+                            <span>{perk}</span>
+                          </li>
+                        ))}
+                      </ul>
+                      <div className="space-y-1">
+                        <label className="block text-[10px] font-bold uppercase tracking-[0.16em] text-[#524e48]">
+                          {prefersArabicCopy ? 'التوصيل' : 'DELIVERY'}
+                        </label>
+                        <select
+                          value={deliveryCadence}
+                          onChange={(e) => setDeliveryCadence(e.target.value)}
+                          className="h-10 w-full border border-[#cfc9bc] bg-white px-3 text-xs font-bold text-[#1a1714] outline-none focus:border-[#464e32]"
+                        >
+                          {(prefersArabicCopy
+                            ? ['كل أسبوع', 'كل أسبوعين', 'كل 3 أسابيع', 'كل 4 أسابيع', 'كل 8 أسابيع']
+                            : ['Every 1 Week', 'Every 2 Weeks', 'Every 3 Weeks', 'Every 4 Weeks', 'Every 8 Weeks']
+                          ).map((cadence) => (
+                            <option key={cadence} value={cadence}>
+                              {cadence}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+                  ) : null}
+                </div>
+              </div>
+
+              {/* Total Row */}
+              <div className="flex items-baseline justify-between pt-2">
+                <span className="text-xs font-medium text-[#524e48]">
+                  {prefersArabicCopy ? 'الإجمالي' : 'Total'}
+                </span>
+                <div className="flex items-baseline gap-2.5">
+                  <span className="text-sm text-[#8c8577] line-through tabular-nums">
+                    {compareAtBasePrice} {currencyLabel}
+                  </span>
+                  <span className="font-heading text-2xl font-bold text-[#1a1714] tabular-nums md:text-[26px]">
+                    {calculatedTotal} {currencyLabel}
+                  </span>
+                </div>
+              </div>
+
+              {/* Quantity Stepper + Full-Width Olive CTA */}
+              <div className="flex items-stretch gap-3">
+                <div className="flex h-12 w-28 shrink-0 items-center justify-between border border-[#d5d1c7] bg-white px-1">
+                  <button
+                    type="button"
+                    onClick={() => setPackQuantity((q) => Math.max(1, q - 1))}
+                    disabled={packQuantity <= 1}
+                    aria-label={prefersArabicCopy ? 'تقليل الكمية' : 'Decrease quantity'}
+                    className="inline-flex h-10 w-8 items-center justify-center text-[#1c1c1c] transition-colors hover:bg-[#f4efe6] disabled:opacity-30"
+                  >
+                    <Minus size={14} />
+                  </button>
+                  <span className="text-sm font-bold text-[#1c1c1c] tabular-nums">{packQuantity}</span>
+                  <button
+                    type="button"
+                    onClick={() => setPackQuantity((q) => q + 1)}
+                    aria-label={prefersArabicCopy ? 'زيادة الكمية' : 'Increase quantity'}
+                    className="inline-flex h-10 w-8 items-center justify-center text-[#1c1c1c] transition-colors hover:bg-[#f4efe6]"
+                  >
+                    <Plus size={14} />
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleAddToCart}
+                  className="flex h-12 flex-1 items-center justify-center bg-[#464e32] px-6 text-xs font-bold uppercase tracking-[0.14em] text-white transition-colors hover:bg-[#56603d]"
+                >
+                  {calculatedTotal} {currencyLabel} | {prefersArabicCopy ? 'أضف للسلة' : 'ADD TO CART'}
+                </button>
+              </div>
+
+              {/* Flexible Payment Logos Row */}
+              <div className="space-y-2 pt-1 text-center">
+                <p className="text-[11px] font-medium text-[#524e48]">
+                  {prefersArabicCopy ? 'طرق دفع مرنة ومتعددة الآن:' : 'Now with more flexible ways to pay:'}
+                </p>
+                <div className="flex flex-wrap items-center justify-center gap-1.5">
+                  {[
+                    { name: 'Klarna', bg: 'bg-[#ffb3c7] text-[#111]' },
+                    { name: 'PayPal', bg: 'bg-[#f4f7fb] text-[#003087] border border-[#dce3ee]' },
+                    { name: 'VISA', bg: 'bg-[#1a1f71] text-white' },
+                    { name: 'Mastercard', bg: 'bg-[#222] text-[#ff5f00]' },
+                    { name: 'Apple Pay', bg: 'bg-white text-[#111] border border-[#d4d0c7]' },
+                    { name: 'G Pay', bg: 'bg-white text-[#3c4043] border border-[#d4d0c7]' },
+                    { name: 'AMEX', bg: 'bg-[#006fcf] text-white' },
+                    { name: prefersArabicCopy ? 'ميزة' : 'Meeza', bg: 'bg-[#5c2d91] text-white' },
+                  ].map((badge) => (
+                    <span
+                      key={badge.name}
+                      className={`inline-flex h-6 items-center justify-center rounded-[2px] px-2 text-[9px] font-black tracking-tight shadow-[0_1px_1px_rgba(0,0,0,0.06)] ${badge.bg}`}
+                    >
+                      {badge.name}
+                    </span>
+                  ))}
+                </div>
+              </div>
+
+              {/* 2 Warm Beige Delivery Tiles */}
+              <div className="grid grid-cols-2 gap-3 pt-1">
+                <div className="flex flex-col items-center justify-center gap-1.5 bg-[#e9e4d8] px-4 py-4 text-center">
+                  <Truck size={18} strokeWidth={1.6} className="text-[#2b2a27]" />
+                  <p className="text-xs font-bold text-[#1a1714]">
+                    {prefersArabicCopy ? 'توصيل مجاني فوق 1500 ج.م' : 'Free over £125'}
+                  </p>
+                </div>
+                <div className="flex flex-col items-center justify-center gap-1.5 bg-[#e9e4d8] px-4 py-4 text-center">
+                  <ThermometerSnowflake size={18} strokeWidth={1.6} className="text-[#2b2a27]" />
+                  <p className="text-xs font-bold text-[#1a1714]">
+                    {prefersArabicCopy ? 'يصل مبرداً (4° م)' : 'Arrives chilled'}
+                  </p>
+                </div>
+              </div>
+
+              {/* 2 Independent Multi-Open Buybox Accordions */}
+              <div className="divide-y divide-[#e6e1d6] border-y border-[#e6e1d6]">
+                {lightAccordions.map((item) => {
+                  const isOpen = Boolean(openLightAccordions[item.id]);
+                  return (
+                    <div key={item.id}>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setOpenLightAccordions((prev) => ({ ...prev, [item.id]: !prev[item.id] }))
+                        }
+                        aria-expanded={isOpen}
+                        className="flex w-full items-center justify-between py-4 text-start transition-colors hover:text-[#464e32]"
+                      >
+                        <span className="font-heading text-sm font-bold text-[#1a1714]">
+                          {item.title}
+                        </span>
+                        <span className="text-[#4f4b45]">
+                          {isOpen ? <Minus size={15} /> : <Plus size={15} />}
+                        </span>
+                      </button>
+                      {isOpen ? (
+                        <p className="pb-4 text-start text-xs leading-relaxed text-[#524e48]">
+                          {item.body}
+                        </p>
+                      ) : null}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Section 1 (Product Description + Good To Know) & Section 2 (Dark "Perfection" Carousel) */}
+        <OrganicPdpStoryMiddle product={product} prefersArabicCopy={prefersArabicCopy} />
+      </section>
+    );
+  }
 
   return (
     <section

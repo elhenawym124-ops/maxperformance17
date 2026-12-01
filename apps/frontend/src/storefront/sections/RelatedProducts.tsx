@@ -19,10 +19,12 @@ export const RelatedProducts: React.FC<RelatedProductsProps> = ({ section, setti
         }
         ctrl.viewElementRef.current = node;
       }}
-      className={`w-full border-t ${ctrl.isElessiCompleteSet ? 'min-h-[44rem] md:min-h-[45rem]' : ''} ${
+      className={`w-full border-t ${ctrl.isElessiCompleteSet && !ctrl.isOrganicButcherTheme ? 'min-h-[44rem] md:min-h-[45rem]' : ''} ${
         ctrl.isWomenFashionClosetPairings ? 'py-8 md:py-12' : 'py-12 md:py-16'
       } ${
-        ctrl.isElessiOrganicRelated
+        ctrl.isOrganicButcherTheme
+          ? 'border-[#e6e1d6] bg-white'
+          : ctrl.isElessiOrganicRelated
           ? 'border-[#eadfcd] bg-[linear-gradient(180deg,#fffefb_0%,#f8f1e8_42%,#ffffff_100%)]'
           : ctrl.isElessiCompleteSet
           ? 'border-[#ead8ca] bg-[#fffdfa]'
@@ -56,7 +58,8 @@ export const RelatedProducts: React.FC<RelatedProductsProps> = ({ section, setti
           isElessiDigitalRelated={ctrl.isElessiDigitalRelated}
           isElessiPlantRelated={ctrl.isElessiPlantRelated}
           isElessiBikeRelated={ctrl.isElessiBikeRelated}
-          isElessiCompleteSet={ctrl.isElessiCompleteSet}
+          isElessiCompleteSet={ctrl.isElessiCompleteSet && !ctrl.isOrganicButcherTheme}
+          isOrganicButcherTheme={ctrl.isOrganicButcherTheme}
           isElessiMerchRail={ctrl.isElessiMerchRail}
           isElessiDiscoveryStrip={ctrl.isElessiDiscoveryStrip}
           isScentCircle={ctrl.isScentCircle}
@@ -70,7 +73,8 @@ export const RelatedProducts: React.FC<RelatedProductsProps> = ({ section, setti
 
         <RelatedProductsGrid
           shouldShowLoading={ctrl.shouldShowLoading}
-          isElessiCompleteSet={ctrl.isElessiCompleteSet}
+          isElessiCompleteSet={ctrl.isElessiCompleteSet && !ctrl.isOrganicButcherTheme}
+          isOrganicButcherTheme={ctrl.isOrganicButcherTheme}
           elessiCompleteSetGridClass={ctrl.elessiCompleteSetGridClass}
           effectiveRelatedGridClass={ctrl.effectiveRelatedGridClass}
           limit={ctrl.limit}
