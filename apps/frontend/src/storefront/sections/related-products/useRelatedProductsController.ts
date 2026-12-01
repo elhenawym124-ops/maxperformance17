@@ -45,10 +45,21 @@ export const useRelatedProductsController = ({ section, settings }: RelatedProdu
   const sectionVariant = normalizeRelatedProductsVariant(section?.variant);
   const cardVariant = resolveRelatedProductsVariant(sectionVariant) ?? 'standard';
   const isElessiCompleteSet = sectionVariant === 'elessi-complete-set';
+  const isFarmisonRecommendedEarly =
+    sectionVariant === 'farmison-recommended' ||
+    theme.id === 'tpl-066-lahma-fresh';
 
   const { isActive, sectionRef } = useDeferredSectionActivation({
-    idleTimeout: isElessiCompleteSet ? 3500 : 10000,
-    rootMargin: isElessiCompleteSet ? '1800px 0px' : '420px 0px',
+    idleTimeout: isFarmisonRecommendedEarly
+      ? 300
+      : isElessiCompleteSet
+        ? 3500
+        : 10000,
+    rootMargin: isFarmisonRecommendedEarly
+      ? '2400px 0px'
+      : isElessiCompleteSet
+        ? '1800px 0px'
+        : '420px 0px',
   });
 
   const { product, isLoading: productLoading } = useProduct(id);
@@ -251,8 +262,18 @@ export const useRelatedProductsController = ({ section, settings }: RelatedProdu
     recommendationsLoading ||
     (relatedProducts.length === 0 && (isLoading || storewideLoading));
 
+  const isFarmisonRecommended =
+    sectionVariant === 'farmison-recommended' ||
+    theme.id === 'tpl-066-lahma-fresh';
+
+  const resolvedSubtitle = isFarmisonRecommended
+    ? typeof settings?.subtitle === 'string'
+      ? settings.subtitle.trim()
+      : ''
+    : subtitle;
+
   const relatedGridClass = getRelatedGridClassName(
-    cardVariant,
+    isFarmisonRecommended ? 'farmison-recommended' : cardVariant,
     shouldShowLoading ? limit : relatedProducts.length,
   );
 
@@ -267,9 +288,6 @@ export const useRelatedProductsController = ({ section, settings }: RelatedProdu
   const isCommandAlternatives = sectionVariant === 'command-alternatives';
   const isFastlyOfferWallRelated = sectionVariant === 'fastly-offer-wall';
   const isWomenFashionClosetPairings = isWomenFashionTheme && isClosetPairings;
-  const isFarmisonRecommended =
-    sectionVariant === 'farmison-recommended' ||
-    theme.id === 'tpl-066-lahma-fresh';
   const isOrganicButcherTheme = theme.id === 'tpl-065-qassab-noir';
   const effectiveCardVariant = isFarmisonRecommended
     ? 'farmison-minimal'
@@ -390,7 +408,7 @@ export const useRelatedProductsController = ({ section, settings }: RelatedProdu
     limit,
     mobileLimit,
     title,
-    subtitle,
+    subtitle: resolvedSubtitle,
     ctaText,
     fastlyCtaPath,
     currency,

@@ -186,10 +186,14 @@ export const getRelatedGridClassName = (
       : 'grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4';
   }
 
-  if (variant === 'farmison-recommended') {
-    return cardCount <= 4
-      ? 'grid grid-cols-2 gap-4 sm:gap-5 lg:grid-cols-4'
-      : 'grid grid-cols-2 gap-4 sm:gap-5 md:grid-cols-3 lg:grid-cols-5';
+  if (variant === 'farmison-recommended' || variant === 'farmison-minimal') {
+    if (cardCount >= 5) {
+      return 'grid grid-cols-2 gap-4 sm:gap-5 md:grid-cols-5';
+    }
+    if (cardCount === 4) {
+      return 'grid grid-cols-2 gap-4 sm:gap-5 md:grid-cols-4';
+    }
+    return 'grid grid-cols-2 gap-4 sm:gap-5 md:grid-cols-3';
   }
 
   if (cardCount <= 1) {

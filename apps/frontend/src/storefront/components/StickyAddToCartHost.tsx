@@ -163,7 +163,13 @@ const StickyAddToCartHost: React.FC = () => {
     asRecord(commerceAdvancedSettings["modules"]);
   const commerceCopy =
     asRecord(commerceAdvancedSettings["copy"]);
-  const stickyEnabled = conversionEnabled && Boolean(modules["stickyAddToCart"]);
+  const isFarmisonTheme =
+    theme.id === "tpl-066-lahma-fresh" ||
+    searchParams.get("previewTheme") === "tpl-066-lahma-fresh";
+  const stickyEnabled =
+    !isFarmisonTheme &&
+    conversionEnabled &&
+    Boolean(modules["stickyAddToCart"]);
   const stickyStyle = normalizeStickyStyle(ui["stickyStyle"]);
   const hasVariants = Boolean(product?.productVariants?.length || product?.variants?.length);
   const isBiteRushPreview = searchParams.get("previewTheme") === "restaurant-demo";

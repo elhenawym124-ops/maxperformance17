@@ -432,6 +432,26 @@ export const BUTCHERY_CATALOG: ArchetypeCatalog = {
       categoryId: 'specialties',
       tags: ['سجق', 'بلدي'],
     },
+    {
+      id: 'prime-ribeye-steak-kg',
+      slug: 'prime-ribeye-steak-kg',
+      name: 'ستيك ريب آي معتق فاخر (500 جم)',
+      description: 'قطعية ريب آي غنية بالتعريق الداخلي ومعتقة بعناية لشواء مثالي وطراوة استثنائية.',
+      price: 520,
+      images: ['/assets/themes/tpl-066-lahma-fresh/aisle-1.jpg'],
+      categoryId: 'beef-cuts',
+      tags: ['ستيك', 'ريب آي'],
+    },
+    {
+      id: 'baladi-beef-fillet-kg',
+      slug: 'baladi-beef-fillet-kg',
+      name: 'عرق فلتو بقري بلدي صافي (1 كجم)',
+      description: 'أطرى قطعة في الذبيحة خالية من الدهون والألياف، مثالية للميداليون والروستو الفاخر.',
+      price: 590,
+      images: ['/assets/themes/tpl-066-lahma-fresh/aisle-2.jpg'],
+      categoryId: 'beef-cuts',
+      tags: ['فلتو', 'بلدي'],
+    },
   ],
 };
 

@@ -1060,6 +1060,41 @@ export const PageComposer: React.FC<PageComposerProps> = ({
           ? 'grid grid-cols-1 gap-2.5 sm:gap-3 md:gap-7 lg:grid-cols-2 lg:gap-10'
           : 'grid grid-cols-1 gap-4 sm:gap-6 md:gap-8 lg:grid-cols-2 lg:gap-10 xl:gap-12';
 
+      const isFarmisonPdp =
+        activeThemeId === 'tpl-066-lahma-fresh' ||
+        getSectionVariant(infoSection) === 'farmison-buybox';
+
+      if (isFarmisonPdp) {
+        return (
+          <div className="storefront-page-composer w-full bg-[#F9F9F8]">
+            <div className="container px-4 py-8 md:px-6 md:py-12">
+              <div
+                className="grid grid-cols-1 gap-8 lg:grid-cols-2 lg:gap-12"
+                dir={detailColumnsDirection}
+              >
+                <div
+                  dir={contentDirection}
+                  className="lg:sticky lg:top-24 lg:self-start"
+                >
+                  {renderSection(gallerySection, galleryIndex)}
+                </div>
+                <div
+                  dir={contentDirection}
+                  className="flex min-w-0 flex-col"
+                >
+                  {renderSection(infoSection, infoIndex)}
+                </div>
+              </div>
+            </div>
+            {extraSections.length > 0 ? (
+              <div className="flex w-full flex-col gap-0">
+                {extraSections.map(({ sectionEntry, index }) => renderSection(sectionEntry, index))}
+              </div>
+            ) : null}
+          </div>
+        );
+      }
+
       return (
         <div className={productDetailComposerClassName}>
           <div
