@@ -34,7 +34,16 @@ export const ButcherCutConsoleVariant: React.FC<{ ctrl: ShopCommandBarController
     visibleCategories,
     searchParams,
     setSearchParams,
+    theme,
   } = ctrl;
+
+  const bgToken = theme?.tokens?.colors?.background || '';
+  const isLight = Boolean(
+    bgToken.includes('100%') ||
+      bgToken.includes('98%') ||
+      bgToken.includes('95%') ||
+      bgToken === '0 0% 100%',
+  );
 
   const handleQuickTagClick = (keyword: string) => {
     if (searchValue === keyword) {
@@ -53,6 +62,146 @@ export const ButcherCutConsoleVariant: React.FC<{ ctrl: ShopCommandBarController
       );
     }
   };
+
+  if (isLight) {
+    return (
+      <section className="mx-auto max-w-[1440px] px-6 py-6 md:px-10">
+        <div className="border border-[#e2ddd2] bg-[#f8f5ef] text-[#1c1c1c]">
+          <div className="grid gap-0 lg:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)]">
+            {!hideHeader ? (
+              <div className="border-b border-[#e2ddd2] px-5 py-6 md:px-6 lg:border-b-0 lg:border-e">
+                <span className="inline-flex border border-[#4a5338]/30 bg-white px-3 py-1 text-[10px] font-bold uppercase tracking-[0.22em] text-[#4a5338]">
+                  {stickyLabel}
+                </span>
+                <h2 className="mt-4 font-heading text-2xl font-bold leading-tight text-[#1c1c1c] md:text-[34px]">
+                  {title}
+                </h2>
+                <p className="mt-2.5 max-w-xl text-sm leading-relaxed text-[#524e48]">
+                  {subtitle}
+                </p>
+                <div className="mt-4 flex flex-wrap gap-2">
+                  <span className="bg-[#4a5338] px-3 py-1.5 text-xs font-bold text-white tabular-nums">
+                    {isLoading ? '...' : pagination.total} {resultsLabel}
+                  </span>
+                  <span className="border border-[#d8d2c6] bg-white px-3 py-1.5 text-xs font-semibold text-[#1c1c1c]">
+                    {activeCategoryLabel}
+                  </span>
+                  {selectedSortLabel ? (
+                    <span className="border border-[#d8d2c6] bg-white px-3 py-1.5 text-xs font-semibold text-[#6e6a64]">
+                      {selectedSortLabel}
+                    </span>
+                  ) : null}
+                </div>
+              </div>
+            ) : null}
+
+            <div className="px-5 py-6 md:px-6">
+              {!hideSearch ? (
+                <form onSubmit={handleSearchSubmit} className="grid gap-2.5 md:grid-cols-[minmax(0,1fr)_13rem_auto]">
+                  <label htmlFor={searchInputId} className="sr-only">
+                    {searchPlaceholder}
+                  </label>
+                  <input
+                    id={searchInputId}
+                    type="search"
+                    value={searchValue}
+                    onChange={(event) => setSearchValue(event.target.value)}
+                    placeholder={searchPlaceholder}
+                    className="h-11 border border-[#d6d0c4] bg-white px-4 text-sm font-medium text-[#1c1c1c] outline-none transition-colors placeholder:text-[#8c867c] focus:border-[#4a5338]"
+                  />
+                  <select
+                    id={sortSelectId}
+                    value={selectedSort}
+                    onChange={(event) => handleSortChange(event.target.value as CatalogSortValue)}
+                    className="h-11 border border-[#d6d0c4] bg-white px-4 text-sm font-semibold text-[#1c1c1c] outline-none transition-colors focus:border-[#4a5338]"
+                  >
+                    {sortOptions.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </select>
+                  {hasActiveControls ? (
+                    <button
+                      type="button"
+                      onClick={handleClearFilters}
+                      className="inline-flex h-11 items-center justify-center border border-[#d6d0c4] bg-white px-5 text-xs font-bold uppercase tracking-wider text-[#524e48] transition-colors hover:border-[#4a5338] hover:text-[#1c1c1c]"
+                    >
+                      {clearButtonText}
+                    </button>
+                  ) : (
+                    <button
+                      type="submit"
+                      className="inline-flex h-11 items-center justify-center bg-[#4a5338] px-6 text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-[#586344]"
+                    >
+                      {prefersArabicCopy ? 'طبّق' : 'Apply'}
+                    </button>
+                  )}
+                </form>
+              ) : null}
+
+              {!hideDesktopCategoryChips ? (
+                <div className="mt-4 flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => handleCategorySelect(null)}
+                    className={`border px-3.5 py-2 text-xs font-bold transition-colors ${
+                      selectedCategory === 'all'
+                        ? 'border-[#4a5338] bg-[#4a5338] text-white'
+                        : 'border-[#d8d2c6] bg-white text-[#3d3a35] hover:border-[#4a5338]'
+                    }`}
+                  >
+                    {allCategoriesLabel}
+                  </button>
+                  {visibleCategories.map((category) => (
+                    <button
+                      key={category.id}
+                      type="button"
+                      onClick={() => handleCategorySelect(category.id)}
+                      className={`border px-3.5 py-2 text-xs font-bold transition-colors ${
+                        selectedCategory === category.id
+                          ? 'border-[#4a5338] bg-[#4a5338] text-white'
+                          : 'border-[#d8d2c6] bg-white text-[#3d3a35] hover:border-[#4a5338]'
+                      }`}
+                    >
+                      {category.name}
+                    </button>
+                  ))}
+                </div>
+              ) : null}
+
+              <div className="mt-4 flex flex-wrap items-center gap-1.5 border-t border-[#e2ddd2] pt-3 text-xs">
+                <span className="me-1 text-[11px] font-bold text-[#7c766c]">
+                  {prefersArabicCopy ? 'طريقة الطبخ والتحضير:' : 'Prep Style:'}
+                </span>
+                {[
+                  { label: prefersArabicCopy ? '🔥 ريش ومشويات' : '🔥 Grill & BBQ', keyword: prefersArabicCopy ? 'شواء' : 'Grill' },
+                  { label: prefersArabicCopy ? '🥘 كباب حلة وطواجن' : '🥘 Stew & Cubes', keyword: prefersArabicCopy ? 'مكعبات' : 'Cubes' },
+                  { label: prefersArabicCopy ? '🔪 مفروم وكفتة' : '🔪 Minced & Kofta', keyword: prefersArabicCopy ? 'مفروم' : 'Minced' },
+                  { label: prefersArabicCopy ? '🌭 سجق بلدي' : '🌭 Baladi Sausage', keyword: prefersArabicCopy ? 'سجق' : 'Sausage' },
+                  { label: prefersArabicCopy ? '🥩 قطعيات بقري بلدي' : '🥩 Prime Beef', keyword: prefersArabicCopy ? 'بقري' : 'Beef' },
+                  { label: prefersArabicCopy ? '🐑 ضأن ولحم غنم' : '🐑 Lamb & Chops', keyword: prefersArabicCopy ? 'ضأن' : 'Lamb' },
+                ].map((tag) => (
+                  <button
+                    key={tag.keyword}
+                    type="button"
+                    onClick={() => handleQuickTagClick(tag.keyword)}
+                    className={`rounded-none border px-2.5 py-1 text-[11px] font-semibold transition-all ${
+                      searchValue === tag.keyword
+                        ? 'border-[#4a5338] bg-[#4a5338] text-white'
+                        : 'border-[#ddd7ca] bg-white text-[#4f4b45] hover:border-[#4a5338] hover:text-[#1c1c1c]'
+                    }`}
+                  >
+                    {tag.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section className="mb-8 overflow-hidden border border-[#37312c] bg-[#0b0908] text-[#f4ead8] shadow-[0_28px_80px_-64px_rgba(0,0,0,0.84)]">

@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import ProductCard from '../../components/ProductCard';
 import { clearCatalogFilters } from '../../utils/catalogFilters';
 import { buildStorefrontPath } from '../../utils/paths';
@@ -57,11 +58,22 @@ export const ButcherAtelierProductGrid: React.FC<ButcherAtelierProductGridProps>
     activeFilterCount > 0 ? `${activeFilterCount} فلاتر` : isLight ? 'تقطيع طازج بالطلب' : 'Black label cuts',
   ].filter(Boolean);
 
+  const [carouselOffset, setCarouselOffset] = useState(0);
+
   if (isLight) {
     const eyebrow =
       typeof settings?.['eyebrow'] === 'string' && settings['eyebrow'].trim()
         ? settings['eyebrow'].trim()
         : '';
+    const shouldReverse = settings?.['reverseOrder'] === true;
+    const baseProducts = shouldReverse ? [...filteredProducts].reverse() : filteredProducts;
+    const displayedProducts =
+      baseProducts.length > 1 && carouselOffset !== 0
+        ? baseProducts.map(
+            (_, idx) =>
+              baseProducts[((idx + carouselOffset) % baseProducts.length + baseProducts.length) % baseProducts.length]!,
+          )
+        : baseProducts;
     return (
       <section className="relative w-full border-y border-[#e7e2d7] bg-[#f3efe7] py-10 text-[#1c1c1c] md:py-14">
         <div className="mx-auto max-w-[1440px] px-6 md:px-10">
@@ -105,20 +117,42 @@ export const ButcherAtelierProductGrid: React.FC<ButcherAtelierProductGridProps>
             </div>
           ) : null}
 
-          {filteredProducts.length > 0 ? (
-            <div className={gridClass}>
-              {filteredProducts.map((product, index) => (
-                <ProductCard
-                  key={product.id}
-                  product={product}
-                  variant={resolvedCardVariant}
-                  styleOverrides={shopProductCardStyleOverrides}
-                  quickViewLabel={settings?.['quickViewLabel'] as string}
-                  addToWishlistLabel={settings?.['addToWishlistLabel'] as string}
-                  imageLoading={resolveGridCardImageLoading(index)}
-                  imageFetchPriority={resolveGridCardImageFetchPriority(index)}
-                />
-              ))}
+          {displayedProducts.length > 0 ? (
+            <div className="relative">
+              {!isShopPage && displayedProducts.length > 1 ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setCarouselOffset((prev) => prev - 1)}
+                    aria-label="المنتجات السابقة"
+                    className="hidden xl:flex absolute -end-5 top-1/2 z-10 h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-[#dfd9cc] bg-white text-[#524e48] shadow-sm transition-colors hover:border-[#4a5338] hover:text-[#1c1c1c]"
+                  >
+                    <ChevronLeft className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setCarouselOffset((prev) => prev + 1)}
+                    aria-label="المنتجات التالية"
+                    className="hidden xl:flex absolute -start-5 top-1/2 z-10 h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-[#dfd9cc] bg-white text-[#524e48] shadow-sm transition-colors hover:border-[#4a5338] hover:text-[#1c1c1c]"
+                  >
+                    <ChevronRight className="h-4 w-4" />
+                  </button>
+                </>
+              ) : null}
+              <div className={gridClass}>
+                {displayedProducts.map((product, index) => (
+                  <ProductCard
+                    key={product.id}
+                    product={product}
+                    variant={resolvedCardVariant}
+                    styleOverrides={shopProductCardStyleOverrides}
+                    quickViewLabel={settings?.['quickViewLabel'] as string}
+                    addToWishlistLabel={settings?.['addToWishlistLabel'] as string}
+                    imageLoading={resolveGridCardImageLoading(index)}
+                    imageFetchPriority={resolveGridCardImageFetchPriority(index)}
+                  />
+                ))}
+              </div>
             </div>
           ) : (
             <div className="rounded-[2px] border border-[#e5e1d8] bg-white px-6 py-16 text-center">

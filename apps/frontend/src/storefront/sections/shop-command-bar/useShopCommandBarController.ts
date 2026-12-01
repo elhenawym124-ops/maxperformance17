@@ -4,6 +4,7 @@ import { useCategories } from '../../hooks/useCategories';
 import { useProducts } from '../../hooks/useProducts';
 import { useStorefrontTheme } from '../../engine/ThemeProvider';
 import { isKhemetLuxeTheme } from '../../utils/navigationGuards';
+import { resolveCatalogCategoryByToken } from '../../utils/catalogCategories';
 import {
   CatalogSortValue,
   applyCatalogFilters,
@@ -269,10 +270,16 @@ export const useShopCommandBarController = (
   const isFragranceConsole = variant === 'fragrance-console';
   const selectedSortLabel =
     sortOptions.find((option) => option.value === selectedSort)?.label || '';
+  const resolvedSelectedCategory =
+    selectedCategory === 'all'
+      ? null
+      : resolveCatalogCategoryByToken(categories, selectedCategory);
+  const resolvedSelectedCategoryId = resolvedSelectedCategory?.id || selectedCategory;
   const activeCategoryLabel =
     selectedCategory === 'all'
       ? allCategoriesLabel
-      : categories.find((category) => category.id === selectedCategory)?.name ||
+      : resolvedSelectedCategory?.name ||
+        categories.find((category) => category.id === selectedCategory)?.name ||
         allCategoriesLabel;
   const shouldShowMobileCategoryChips =
     (isMenShoes || isDecisionDeck || isElessiFilterDeck || isElessiCategoryRibbon || isFitFinder || isButcherCutConsole) &&
@@ -324,7 +331,7 @@ export const useShopCommandBarController = (
     prefersArabicCopy,
     categories,
     selectedSort,
-    selectedCategory,
+    selectedCategory: resolvedSelectedCategoryId,
     activeSearch,
     searchValue,
     setSearchValue,

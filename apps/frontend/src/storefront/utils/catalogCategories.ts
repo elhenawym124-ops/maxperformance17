@@ -80,6 +80,36 @@ const SANDAL_CATEGORY_TOKENS = uniqueTokens([
   ...WOMENS_FOOTWEAR_CATEGORY_TOKENS,
 ]);
 
+const BEEF_BUTCHER_CATEGORY_TOKENS = [
+  'قطعيات-لحم-بقري-بلدي',
+  'لحم-بقري',
+  'beef',
+  'meat',
+];
+
+const MINCED_BUTCHER_CATEGORY_TOKENS = [
+  'لحوم-مفرومة-طازجة',
+  'لحم-مفروم',
+  'minced-beef',
+  ...BEEF_BUTCHER_CATEGORY_TOKENS,
+];
+
+const LAMB_BUTCHER_CATEGORY_TOKENS = [
+  'لحم-ضأن-وريش',
+  'ضأن-وريش',
+  'لحم-ضاني',
+  'lamb',
+];
+
+const SPECIALS_BUTCHER_CATEGORY_TOKENS = [
+  'تجهيزات-وسجق-بلدي',
+  'بوكسات-العزومات',
+  'عروض-الجزارة',
+  'سجق-بلدي',
+  ...LAMB_BUTCHER_CATEGORY_TOKENS,
+  ...BEEF_BUTCHER_CATEGORY_TOKENS,
+];
+
 const CATALOG_CATEGORY_ALIASES: Record<string, string[]> = {
   sneaker: WOMENS_FOOTWEAR_CATEGORY_TOKENS,
   sneakers: WOMENS_FOOTWEAR_CATEGORY_TOKENS,
@@ -90,6 +120,26 @@ const CATALOG_CATEGORY_ALIASES: Record<string, string[]> = {
   flat: GENERAL_FOOTWEAR_CATEGORY_TOKENS,
   sandals: SANDAL_CATEGORY_TOKENS,
   sandal: SANDAL_CATEGORY_TOKENS,
+  'butchery-specials': SPECIALS_BUTCHER_CATEGORY_TOKENS,
+  specials: SPECIALS_BUTCHER_CATEGORY_TOKENS,
+  offers: SPECIALS_BUTCHER_CATEGORY_TOKENS,
+  'shish-tawook': SPECIALS_BUTCHER_CATEGORY_TOKENS,
+  poultry: SPECIALS_BUTCHER_CATEGORY_TOKENS,
+  veal: MINCED_BUTCHER_CATEGORY_TOKENS,
+  'free-range-chicken': SPECIALS_BUTCHER_CATEGORY_TOKENS,
+  'chicken-breast': SPECIALS_BUTCHER_CATEGORY_TOKENS,
+  beef: BEEF_BUTCHER_CATEGORY_TOKENS,
+  ribeye: BEEF_BUTCHER_CATEGORY_TOKENS,
+  'beef-cubes': BEEF_BUTCHER_CATEGORY_TOKENS,
+  escalope: BEEF_BUTCHER_CATEGORY_TOKENS,
+  broth: BEEF_BUTCHER_CATEGORY_TOKENS,
+  'bone-broth': BEEF_BUTCHER_CATEGORY_TOKENS,
+  'marrow-bones': BEEF_BUTCHER_CATEGORY_TOKENS,
+  'minced-beef': MINCED_BUTCHER_CATEGORY_TOKENS,
+  lamb: LAMB_BUTCHER_CATEGORY_TOKENS,
+  'lamb-chops': LAMB_BUTCHER_CATEGORY_TOKENS,
+  'lamb-shank': LAMB_BUTCHER_CATEGORY_TOKENS,
+  'lamb-shoulder': LAMB_BUTCHER_CATEGORY_TOKENS,
 };
 
 export const resolveCatalogCategoryBySlug = (
