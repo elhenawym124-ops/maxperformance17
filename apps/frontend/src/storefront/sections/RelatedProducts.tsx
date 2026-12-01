@@ -47,7 +47,7 @@ export const RelatedProducts: React.FC<RelatedProductsProps> = ({ section, setti
           : 'border-border bg-background'
       }`}
     >
-      <div className="container px-4 md:px-6">
+      <div className={ctrl.isFarmisonRecommended ? 'mx-auto max-w-[1360px] px-5 md:px-10' : 'container px-4 md:px-6'}>
         <RelatedProductsHeader
           isFastlyOfferWallRelated={ctrl.isFastlyOfferWallRelated}
           fastlyCtaPath={ctrl.fastlyCtaPath}

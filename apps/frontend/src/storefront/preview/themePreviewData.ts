@@ -335,7 +335,18 @@ export const getThemePreviewProductRecommendations = (
       !preferredProducts.some((candidate) => candidate.id === product.id),
   );
 
-  return [...preferredProducts, ...fallbackProducts].slice(0, Math.max(1, limit));
+  const crossCategoryFallback = dataset.products.filter(
+    (product) =>
+      product.id !== seedProduct.id &&
+      product.categoryId !== seedProduct.categoryId &&
+      !preferredProducts.some((candidate) => candidate.id === product.id) &&
+      !fallbackProducts.some((candidate) => candidate.id === product.id),
+  );
+
+  return [...preferredProducts, ...fallbackProducts, ...crossCategoryFallback].slice(
+    0,
+    Math.max(1, limit),
+  );
 };
 
 export const applyThemePreviewSettingsPatch = <
