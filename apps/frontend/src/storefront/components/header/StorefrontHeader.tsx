@@ -5,6 +5,7 @@ import { MensGroomingHeader } from "./subheaders/MensGroomingHeader";
 import { RedlineAutoHeader } from "./subheaders/RedlineAutoHeader";
 import { KhemetLuxeHeader } from "./subheaders/KhemetLuxeHeader";
 import { ButcherAtelierHeader } from "./subheaders/ButcherAtelierHeader";
+import { FarmisonButcherHeader } from "./subheaders/FarmisonButcherHeader";
 import { LegacyDefaultOldHeader } from "./subheaders/LegacyDefaultOldHeader";
 import { PcHubHeader } from "./subheaders/PcHubHeader";
 import { DigitalCommandHeader } from "./subheaders/DigitalCommandHeader";
@@ -30,7 +31,7 @@ import type { StorefrontHeaderProps } from "./storefrontHeaderTypes";
  */
 export const StorefrontHeader: React.FC<StorefrontHeaderProps> = (props) => {
   const controller = useStorefrontHeaderController(props);
-  const { isMinimal, isAcademyStageHeader, isGracefulTheme, isMensGroomingPro, isRedlineAutoHeader, isKhemetLuxe, isKhemetUnifiedHeaderPath, isButcherAtelierHeader, isLegacyDefaultOldHeader, isPcHub, isDigitalCommandHeader, isVelaFashionHeader, isMarketplaceBazaarHeader, isWarehouseMegaHeader, isPharmacyHeader, isGroceryHeader } = controller as any;
+  const { isMinimal, isAcademyStageHeader, isGracefulTheme, isMensGroomingPro, isRedlineAutoHeader, isKhemetLuxe, isKhemetUnifiedHeaderPath, isButcherAtelierHeader, isFarmisonButcherHeader, isLegacyDefaultOldHeader, isPcHub, isDigitalCommandHeader, isVelaFashionHeader, isMarketplaceBazaarHeader, isWarehouseMegaHeader, isPharmacyHeader, isGroceryHeader } = controller as any;
 
   // 0. Pharmacy clinical high-trust header (medical search + Rx consultation)
   if (isPharmacyHeader && !isMinimal) {
@@ -76,7 +77,10 @@ export const StorefrontHeader: React.FC<StorefrontHeaderProps> = (props) => {
     return <KhemetLuxeHeader controller={controller} />;
   }
 
-  // 5. Butcher Atelier black label cold-chain header
+  // 5. Butcher Atelier & Farmison Butcher headers
+  if (isFarmisonButcherHeader && !isMinimal) {
+    return <FarmisonButcherHeader controller={controller} />;
+  }
   if (isButcherAtelierHeader && !isMinimal) {
     return <ButcherAtelierHeader controller={controller} />;
   }

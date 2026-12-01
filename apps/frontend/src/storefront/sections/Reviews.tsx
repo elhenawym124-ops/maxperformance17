@@ -19,7 +19,7 @@ interface ReviewsProps {
   };
 }
 
-const REVIEW_VARIANTS = new Set(['standard', 'circle', 'cards']);
+const REVIEW_VARIANTS = new Set(['standard', 'circle', 'cards', 'farmison-reviews']);
 
 const normalizeVariant = (value: unknown): string => {
   const normalizedValue = String(value || '').trim().toLowerCase();
@@ -93,9 +93,116 @@ const Reviews: React.FC<ReviewsProps> = ({ section, settings }) => {
   const reviews = parseReviews(settings?.reviews);
   const resolvedReviews = reviews.length > 0 ? reviews : DEFAULT_REVIEWS;
   const [active, setActive] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const trackRef = React.useRef<HTMLDivElement | null>(null);
   const activeReview =
     resolvedReviews[Math.min(active, resolvedReviews.length - 1)] ??
     resolvedReviews[0] ?? { name: '', role: '', quote: '' };
+
+  if (variant === 'farmison-reviews') {
+    const isRtl = theme?.direction === 'rtl';
+    const scrollByStep = (direction: number) => {
+      const track = trackRef.current;
+      if (!track) return;
+      const step = Math.max(track.clientWidth * 0.5, 280);
+      track.scrollBy({ left: direction * step, behavior: 'smooth' });
+    };
+
+    return (
+      <section
+        dir={theme?.direction}
+        className="w-full bg-[#F1EFE9] py-12 text-[#1C2B45]"
+        aria-label={title}
+      >
+        <div className="mx-auto max-w-[1360px] px-5 md:px-10">
+          <div className="grid grid-cols-1 items-stretch gap-5 lg:grid-cols-[220px_1fr]">
+            <div className="flex flex-col items-center justify-center gap-2.5 bg-[#1C2B45] px-5 py-7 text-center text-[#F9F9F8]">
+              <span className="font-heading text-xl font-bold">
+                {isRtl ? 'ممتاز' : 'Excellent'}
+              </span>
+              <div className="flex gap-1 text-[#F9F9F8]" aria-hidden="true">
+                {[1, 2, 3, 4, 5].map((star) => (
+                  <svg key={star} viewBox="0 0 24 24" className="h-4 w-4 fill-current">
+                    <path d="M12 2l2.9 6.26 6.6.63-5 4.4 1.5 6.5L12 16.9 5.99 19.79 7.5 13.29 2.5 8.89l6.6-.63L12 2z" />
+                  </svg>
+                ))}
+              </div>
+              <span className="font-sans text-xs text-[#F9F9F8]/85">
+                {intro || (isRtl ? 'متوسط ٤.٨ · ٣,٤٢٠ تقييم' : '4.8 average · 3,420 reviews')}
+              </span>
+            </div>
+
+            <div className="flex min-w-0 flex-col justify-between">
+              <div
+                ref={trackRef}
+                className="grid auto-cols-[85%] grid-flow-col gap-4 overflow-x-auto scroll-smooth sm:auto-cols-[calc(50%-8px)] xl:auto-cols-[calc(25%-12px)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+              >
+                {resolvedReviews.map((review, index) => (
+                  <article
+                    key={`${review.name}-${index}`}
+                    className="flex min-h-[200px] flex-col justify-between rounded-none bg-white p-5 text-[#1C2B45]"
+                  >
+                    <div className="space-y-2.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-heading text-sm font-bold text-[#1C2B45]">
+                          {review.name}
+                        </span>
+                        <span className="font-sans text-[11px] text-[#465368]">
+                          ✓ {isRtl ? 'عميل موثق' : 'Verified'}
+                        </span>
+                      </div>
+                      <div className="flex gap-1 text-[#945D5E]" aria-hidden="true">
+                        {[1, 2, 3, 4, 5].map((star) => (
+                          <svg key={star} viewBox="0 0 24 24" className="h-3.5 w-3.5 fill-current">
+                            <path d="M12 2l2.9 6.26 6.6.63-5 4.4 1.5 6.5L12 16.9 5.99 19.79 7.5 13.29 2.5 8.89l6.6-.63L12 2z" />
+                          </svg>
+                        ))}
+                      </div>
+                      <p className="text-[15px] leading-relaxed text-[#1C2B45]">
+                        “{review.quote}”
+                      </p>
+                    </div>
+                    {review.role ? (
+                      <span className="pt-3 font-sans text-xs text-[#465368]">{review.role}</span>
+                    ) : null}
+                  </article>
+                ))}
+              </div>
+
+              <div className="mt-3.5 flex items-center justify-between">
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => scrollByStep(isRtl ? 1 : -1)}
+                    aria-label={isRtl ? 'التقييم السابق' : 'Previous reviews'}
+                    className="inline-flex h-8 w-8 items-center justify-center border border-[#E6E2D8] bg-white text-sm text-[#1C2B45] transition-colors hover:bg-[#1C2B45] hover:text-white"
+                  >
+                    {isRtl ? '›' : '‹'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => scrollByStep(isRtl ? -1 : 1)}
+                    aria-label={isRtl ? 'التقييم التالي' : 'Next reviews'}
+                    className="inline-flex h-8 w-8 items-center justify-center border border-[#E6E2D8] bg-white text-sm text-[#1C2B45] transition-colors hover:bg-[#1C2B45] hover:text-white"
+                  >
+                    {isRtl ? '‹' : '›'}
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setPaused((p) => !p)}
+                  className="border border-[#E6E2D8] bg-white px-3.5 py-1.5 font-sans text-xs text-[#1C2B45] transition-colors hover:border-[#1C2B45]"
+                >
+                  {paused ? (isRtl ? '▶ تشغيل' : '▶ Play') : isRtl ? '❚❚ إيقاف مؤقت' : '❚❚ Pause'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   const isCards = variant === 'cards';
 

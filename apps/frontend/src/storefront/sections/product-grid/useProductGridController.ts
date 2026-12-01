@@ -198,6 +198,7 @@ export const useProductGridController = ({ section, settings }: ProductGridProps
   const isElessiBikeShopGrid = variant === 'elessi-bike-shop-grid';
   const isButcherCutGrid = variant === 'butcher-cut-grid';
   const isButcherAtelierGrid = variant === 'butcher-atelier-grid';
+  const isFarmisonGrid = variant === 'farmison-grid';
 
   const isAnyElessiBagGrid = isElessiBagGrid || isElessiBagShopGrid;
   const isAnyElessiBikeGrid = isElessiBikeGrid || isElessiBikeShopGrid;
@@ -308,7 +309,9 @@ export const useProductGridController = ({ section, settings }: ProductGridProps
       ? 'pharmacy-clinical'
       : isGroceryTheme && cardVariant === 'standard'
       ? 'grocery-stepper'
-      : (theme.id.includes("butcher") || theme.id.includes("meat") || theme.id.includes("qassab") || theme.id.startsWith("tpl-065") || theme.id.startsWith("tpl-066") || theme.id.startsWith("tpl-067") || theme.id.startsWith("tpl-068")) && cardVariant === 'standard'
+      : theme.id.startsWith("tpl-066") && cardVariant === 'standard'
+      ? 'farmison-minimal'
+      : (theme.id.includes("butcher") || theme.id.includes("meat") || theme.id.includes("qassab") || theme.id.startsWith("tpl-065") || theme.id.startsWith("tpl-067") || theme.id.startsWith("tpl-068")) && cardVariant === 'standard'
       ? 'butcher-black-label'
       : (theme.id.includes("perfume") || theme.id.includes("fragrance") || theme.id.includes("attar") || (theme.id.startsWith("tpl-02") && parseInt(theme.id.slice(4, 7) || "0") >= 25)) && cardVariant === 'standard'
       ? 'luxury'
@@ -606,6 +609,7 @@ export const useProductGridController = ({ section, settings }: ProductGridProps
     isFastlyTheme,
     isGracefulTheme,
     isButcherAtelierGrid,
+    isFarmisonGrid,
     isButcherCutGrid,
     isElessiBagShopGrid,
     isAnyElessiBagGrid,

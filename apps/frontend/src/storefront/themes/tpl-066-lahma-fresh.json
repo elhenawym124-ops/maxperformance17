@@ -1,41 +1,41 @@
 {
   "id": "tpl-066-lahma-fresh",
-  "name": "لحمة فريش — جزارة يومية",
-  "description": "قالب جزارة يومي بمنطق السوبر ماركت: شريط مزايا، هيرو عدّاد جزارة، شبكة أقسام سريعة، شبكة تقطيعات خفيفة، وشريط توصيل ووضوح وزن. أحمر جزارة وأخضر حبق على أبيض دافئ — مبني لجزارة بتخدم طلبات البيت اليومية بالسعر بالكيلو.",
+  "name": "لحمة فريش — جزارة أونلاين كلاسيكية",
+  "description": "قالب جزارة كلاسيكي فاخر مستوحى من Farmison & Co: شريط إعلان كحلي، هيدر كريمي مثبت بشعار متوسط، هيرو عرضي، مزايا التوصيل المبرد، شبكات تقطيعات نظيفة من ٥ أعمدة، قصة البراند، مراجعات العملاء، ووصفات طهي — وردي ترابي وكحلي على أبيض دافئ.",
   "direction": "rtl",
   "tokens": {
     "colors": {
       "primary": "359 23% 47%",
-      "primaryForeground": "0 0% 100%",
-      "secondary": "36 30% 94%",
-      "secondaryForeground": "20 15% 18%",
-      "accent": "176 13% 45%",
-      "accentForeground": "0 0% 100%",
+      "primaryForeground": "60 8% 97%",
+      "secondary": "45 22% 93%",
+      "secondaryForeground": "218 42% 19%",
+      "accent": "359 23% 47%",
+      "accentForeground": "60 8% 97%",
       "background": "60 8% 97%",
       "foreground": "218 42% 19%",
-      "muted": "36 22% 93%",
-      "mutedForeground": "20 8% 42%",
-      "border": "36 18% 86%",
+      "muted": "45 22% 93%",
+      "mutedForeground": "218 20% 42%",
+      "border": "40 16% 88%",
       "card": "0 0% 100%",
-      "cardForeground": "20 14% 14%",
+      "cardForeground": "218 42% 19%",
       "ring": "359 23% 47%"
     },
     "typography": {
-      "headingFont": "Alexandria, Cairo, sans-serif",
-      "bodyFont": "Cairo, Alexandria, sans-serif",
+      "headingFont": "Cairo, Alexandria, sans-serif",
+      "bodyFont": "Amiri, \"IBM Plex Sans Arabic\", Georgia, serif",
       "baseSize": "16px",
       "direction": "rtl"
     },
     "shape": {
-      "borderRadius": "0.75rem",
-      "buttonRadius": "0.75rem"
+      "borderRadius": "0px",
+      "buttonRadius": "0px"
     },
     "productCard": {
-      "borderRadius": "0.75rem",
-      "boxShadow": "0 10px 30px -24px rgba(20, 12, 8, .38)",
-      "hoverShadow": "0 20px 44px -26px rgba(20, 12, 8, .46)",
-      "badgeRadius": "999px",
-      "buttonRadius": "0.75rem",
+      "borderRadius": "0px",
+      "boxShadow": "none",
+      "hoverShadow": "0 8px 24px -16px rgba(28, 43, 69, 0.22)",
+      "badgeRadius": "0px",
+      "buttonRadius": "0px",
       "surfaceOpacity": "1"
     },
     "layout": {
@@ -43,181 +43,166 @@
     }
   },
   "seo": {
-    "titleTemplate": "%s | لحمة",
-    "description": "قالب جزارة يومي: أقسام سريعة، شبكة تقطيعات بالسعر بالكيلو، توصيل مبرد ووضوح وزن — أحمر جزارة وأخضر على أبيض دافئ."
+    "titleTemplate": "%s | لحمة & كو",
+    "description": "أجود جزارة بلدي أونلاين تصلك طازجة لباب البيت — تقطيع حسب الطلب، عبوات عازلة مبردة، ووزن مضمون."
   },
   "preview": {
     "colors": [
       "359 23% 47%",
-      "176 13% 45%",
+      "218 42% 19%",
       "60 8% 97%"
     ],
     "imageUrl": "/assets/themes/tpl-066-lahma-fresh/preview.png"
   },
   "header": {
-    "variant": "butcher-atelier",
-    "brandName": "لحمة",
+    "variant": "farmison-butcher",
+    "brandName": "لحمة & كو",
     "transparentOnHome": false,
     "showSearch": true,
     "showCart": true,
-    "announcementText": "تقطيع مجاني ووزن مظبوط · توصيل مبرد في نفس اليوم",
-    "announcementLinkText": "اطلب",
+    "announcementText": "اطلب قبل الساعة ٣ عصرًا للتوصيل المبرد في اليوم التالي قبل ١ ظهرًا*",
+    "announcementLinkText": "تسوق الآن",
     "announcementLinkTo": "/shop",
+    "railItems": [],
     "navigation": [
       {
-        "label": "لحوم بقري",
+        "label": "بوكسات العزومات",
+        "to": "/collections"
+      },
+      {
+        "label": "اللحوم الطازجة",
         "to": "/shop?category=beef"
       },
       {
-        "label": "ضاني",
-        "to": "/shop?category=lamb"
-      },
-      {
-        "label": "مفروم وسجق",
-        "to": "/shop?category=minced"
-      },
-      {
-        "label": "دواجن",
+        "label": "الدواجن والطيور",
         "to": "/shop?category=poultry"
       },
       {
-        "label": "عروض الأسبوع",
-        "to": "/collections"
+        "label": "تجهيزات الشيف",
+        "to": "/shop?category=specialties"
+      },
+      {
+        "label": "تسوق الكل",
+        "to": "/shop"
+      },
+      {
+        "label": "تواصل معنا",
+        "to": "/contact"
       }
     ],
     "dropdowns": [
       {
-        "label": "لحوم بقري بلدي",
-        "to": "/shop?category=beef",
-        "items": [
-          {
-            "label": "ستيك ريب آي فاخر",
-            "to": "/shop?category=ribeye"
-          },
-          {
-            "label": "مكعبات كباب حلة بلدي",
-            "to": "/shop?category=kebab-cubes"
-          },
-          {
-            "label": "موزة بقري بلدي",
-            "to": "/shop?category=shank"
-          },
-          {
-            "label": "إنتركوت وسيرلوين",
-            "to": "/shop?category=sirloin"
-          },
-          {
-            "label": "لحم مفروم بلدي طازج",
-            "to": "/shop?category=minced-meat"
-          }
-        ]
-      },
-      {
-        "label": "لحوم ضأن وبرقي",
-        "to": "/shop?category=lamb",
-        "items": [
-          {
-            "label": "ريش ضاني بلدي للشواء",
-            "to": "/shop?category=lamb-chops"
-          },
-          {
-            "label": "فخذة ضأن بلدي",
-            "to": "/shop?category=lamb-leg"
-          },
-          {
-            "label": "كتف ضاني متبل",
-            "to": "/shop?category=lamb-shoulder"
-          },
-          {
-            "label": "كباب وكفتة ضأن",
-            "to": "/shop?category=lamb-kebab"
-          }
-        ]
-      },
-      {
-        "label": "بتلو وعجالي",
-        "to": "/shop?category=veal",
-        "items": [
-          {
-            "label": "عرق فلتو بيف تندرلوين",
-            "to": "/shop?category=tenderloin"
-          },
-          {
-            "label": "إسكالوب بانيه بتلو",
-            "to": "/shop?category=veal-escalope"
-          },
-          {
-            "label": "عرق تريبيانكو روستو",
-            "to": "/shop?category=roast-beef"
-          }
-        ]
-      },
-      {
-        "label": "سجق ومصنعات بلدي",
-        "to": "/shop?category=butchery-specials",
-        "items": [
-          {
-            "label": "سجق بلدي إسكندراني مخصوص",
-            "to": "/shop?category=oriental-sausage"
-          },
-          {
-            "label": "كفتة حاتي بلدي جاهزة للشوي",
-            "to": "/shop?category=kofta"
-          },
-          {
-            "label": "برجر لحم بلدي صافي",
-            "to": "/shop?category=beef-burger"
-          },
-          {
-            "label": "حواوشي بلدي متبل بالخلطة",
-            "to": "/shop?category=hawawshi"
-          }
-        ]
-      },
-      {
-        "label": "بوكسات العزومات والتوفير",
+        "label": "بوكسات العزومات",
         "to": "/collections",
         "items": [
           {
-            "label": "بوكس الشواء العائلي (5 كجم)",
-            "to": "/collections/grill-box"
+            "label": "بوكس الشواء العائلي (٥ كجم)",
+            "to": "/collections"
           },
           {
             "label": "بوكس توفير البيت الشهري",
-            "to": "/collections/monthly-box"
+            "to": "/collections"
           },
           {
-            "label": "بوكس طواجن وخضار الأسبوع",
-            "to": "/collections/stew-box"
+            "label": "بوكس طواجن الأسبوع",
+            "to": "/collections"
           }
         ]
+      },
+      {
+        "label": "اللحوم الطازجة",
+        "to": "/shop?category=beef",
+        "items": [
+          {
+            "label": "لحم بقري بلدي",
+            "to": "/shop?category=beef"
+          },
+          {
+            "label": "ستيك ريب آي معتّق",
+            "to": "/shop?category=ribeye"
+          },
+          {
+            "label": "ريش وموزة ضاني",
+            "to": "/shop?category=lamb"
+          },
+          {
+            "label": "بتلو وعجالي",
+            "to": "/shop?category=veal"
+          },
+          {
+            "label": "مفروم بلدي طازج",
+            "to": "/shop?category=minced"
+          },
+          {
+            "label": "سجق ومصنعات بلدي",
+            "to": "/shop?category=butchery-specials"
+          }
+        ]
+      },
+      {
+        "label": "الدواجن والطيور",
+        "to": "/shop?category=poultry",
+        "items": []
+      },
+      {
+        "label": "تجهيزات الشيف",
+        "to": "/shop?category=specialties",
+        "items": []
+      },
+      {
+        "label": "تتبيلات ومنتجات مساعدة",
+        "to": "/shop?category=pantry",
+        "items": [
+          {
+            "label": "تتبيلات شواء طبيعية",
+            "to": "/shop?category=pantry"
+          },
+          {
+            "label": "سمن بلدي ومخزون الطهي",
+            "to": "/shop?category=pantry"
+          },
+          {
+            "label": "بهارات جزارة خاصة",
+            "to": "/shop?category=pantry"
+          }
+        ]
+      },
+      {
+        "label": "تسوق الكل",
+        "to": "/shop",
+        "items": []
+      },
+      {
+        "label": "تواصل معنا",
+        "to": "/contact",
+        "items": []
       }
     ]
   },
   "footer": {
-    "variant": "butcher-atelier",
-    "description": "لحمة — جزارة يومية بتقطيع مجاني ووزن مظبوط وتوصيل مبرد.",
-    "copyrightText": "© 2026 لحمة",
+    "variant": "farmison-butcher",
+    "description": "لحمة & كو — جزارة بلدي حلال أونلاين بتقطيع حسب الطلب وتوصيل مبرد.",
+    "copyrightText": "© 2026 لحمة & كو — جزارة بلدي حلال",
     "socialLinks": {
-      "instagram": "https://instagram.com",
       "facebook": "https://facebook.com",
-      "whatsapp": "https://wa.me/201000000000"
+      "instagram": "https://instagram.com",
+      "youtube": "https://youtube.com"
     },
     "navigation": [
       {
         "title": "المتجر",
         "links": [
           {
-            "label": "لحوم بقري",
+            "label": "اللحوم الطازجة",
             "to": "/shop?category=beef"
           },
           {
-            "label": "ضاني",
+            "label": "ضاني وبرقي",
             "to": "/shop?category=lamb"
           },
           {
-            "label": "مفروم وسجق",
-            "to": "/shop?category=minced"
+            "label": "بوكسات العزومات",
+            "to": "/collections"
           }
         ]
       },
@@ -229,11 +214,7 @@
             "to": "/contact"
           },
           {
-            "label": "الوزن والاستبدال",
-            "to": "/contact"
-          },
-          {
-            "label": "كلمنا",
+            "label": "تواصل معنا",
             "to": "/contact"
           }
         ]
@@ -241,11 +222,15 @@
     ],
     "legalLinks": [
       {
-        "label": "الخصوصية",
-        "to": "/contact"
+        "label": "سياسة الخصوصية",
+        "to": "/privacy-policy"
       },
       {
-        "label": "الشروط",
+        "label": "شروط الخدمة",
+        "to": "/terms"
+      },
+      {
+        "label": "تواصل معنا",
         "to": "/contact"
       }
     ]
@@ -254,149 +239,147 @@
     "home": {
       "sections": [
         {
-          "type": "promo-strip",
-          "variant": "benefit-ribbon",
-          "settings": {
-            "badge": "توصيل مبرد",
-            "message": "على أي طلب فوق 500 ج.م — الوزن بالظبط زي ما طلبت ومفيش زيادة على الفاتورة.",
-            "saleLabel": "عروض اليوم",
-            "shippingLabel": "توصيل نفس اليوم",
-            "returnLabel": "وزن مضمون",
-            "ctaText": "اطلب دلوقتي",
-            "ctaLink": "/shop"
-          }
-        },
-        {
           "type": "hero-banner",
-          "variant": "butcher-counter",
+          "variant": "farmison-banner",
           "settings": {
-            "eyebrow": "جزارة كل يوم · من 7 الصبح",
-            "title": "لحمة طازة تتقطع على طلبك",
-            "subtitle": "اختار القطعية والوزن، والسعر بالكيلو مكتوب قدامك — توصيل مبرد لحد باب البيت.",
-            "ctaText": "اطلب من الكتالوج",
+            "title": "أجود جزارة بلدي أونلاين تصلك طازجة لباب البيت",
+            "subtitle": "نختار أفضل سلالات البقر والضأن البلدي من مزارعنا المعتمدة، مقطعة حسب طلبك ومعبأة بتبريد يحفظ الطراوة والنكهة.",
+            "ctaText": "تسوق الكل",
             "ctaLink": "/shop",
-            "secondaryCtaText": "الأقسام",
-            "secondaryCtaLink": "/collections",
-            "backgroundImage": "/assets/themes/tpl-066-lahma-fresh/hero.jpg",
-            "panelImage": "/assets/themes/tpl-066-lahma-fresh/aisle-2.jpg",
-            "highlights": [
-              {
-                "label": "التقطيع",
-                "value": "مجاني"
-              },
-              {
-                "label": "السعر",
-                "value": "بالكيلو"
-              },
-              {
-                "label": "التوصيل",
-                "value": "نفس اليوم"
-              }
-            ]
-          }
-        },
-        {
-          "type": "featured-collections",
-          "variant": "fast-nav-grid",
-          "settings": {
-            "title": "أقسام الجزارة",
-            "subtitle": "بقري · ضاني · مفروم · دواجن · عروض",
-            "ctaText": "شوف الكل",
-            "ctaLink": "/collections",
-            "limit": 5,
-            "collections": [
-              {
-                "title": "قطعيات بقري بلدي",
-                "description": "مكعبات كباب حلة، إسكالوب، إنتركوت واستيك بلدي فاخر.",
-                "image": "https://images.unsplash.com/photo-1607623814075-e51df1bdc82f?auto=format&fit=crop&w=600&q=80",
-                "link": "/shop?category=beef-cuts"
-              },
-              {
-                "title": "مفروم بلدي طازج",
-                "description": "مفروم كندوز طازج بنسب دهن مخصصة للكفتة والبرجر.",
-                "image": "https://images.unsplash.com/photo-1588347818036-558601350947?auto=format&fit=crop&w=600&q=80",
-                "link": "/shop?category=minced"
-              },
-              {
-                "title": "ريش ولحم ضأن",
-                "description": "ريش ضأن بلدي، فخدة، ورقبة طرية مناسبة للشواء والفرن.",
-                "image": "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=600&q=80",
-                "link": "/shop?category=lamb"
-              },
-              {
-                "title": "سجق وتتبيلات مخصوصة",
-                "description": "سجق إسكندراني بلدي، برجر متبل، وكفتة حاتي جاهزة للشوي.",
-                "image": "https://images.unsplash.com/photo-1607623814075-e51df1bdc82f?auto=format&fit=crop&w=600&q=80",
-                "link": "/shop?category=specialties"
-              }
-            ],
-            "preferRuntimeCategories": false
-          }
-        },
-        {
-          "type": "shopping-intents"
-        },
-        {
-          "type": "product-grid",
-          "variant": "butcher-atelier-grid",
-          "settings": {
-            "title": "الأكثر طلبًا",
-            "subtitle": "القطعيات اللي بيطلبها البيت كل يوم — بالكيلو والسعر مكتوب.",
-            "limit": 12,
-            "productsFoundLabel": "قطعية",
-            "emptyTitle": "مفيش نتايج",
-            "emptyText": "جرّب قسم تاني أو امسح الفلاتر."
+            "backgroundImage": "/assets/themes/tpl-066-lahma-fresh/hero.jpg"
           }
         },
         {
           "type": "features-bar",
-          "variant": "delivery-clarity",
+          "variant": "farmison-usp",
           "settings": {
-            "title": "التوصيل والوزن",
-            "subtitle": "من غير مفاجآت: السعر بالكيلو، الوزن مكتوب، والتوصيل مبرد.",
+            "ratingSummary": "٤.٨ بناءً على ٣,٤٢٠ تقييم موثق",
             "items": [
               {
+                "icon": "calendar",
+                "title": "توصيل مبرد في اليوم التالي",
+                "description": "توصيل مبرد في اليوم التالي* بسعر ثابت ٤٥ ج.م (حسب التغطية)، والحد الأدنى للطلب ٥٠٠ ج.م."
+              },
+              {
+                "icon": "snowflake",
+                "title": "عبوات عازلة للحرارة",
+                "description": "تصلك اللحوم الطازجة في عبوات عازلة مخصصة تحفظ البرودة التامة حتى ٢٤ ساعة."
+              },
+              {
                 "icon": "truck",
-                "title": "توصيل مبرد",
-                "description": "شنطة مبردة لكل طلب — القاهرة والجيزة في نفس اليوم."
-              },
-              {
-                "icon": "clock",
-                "title": "تقطيع في نفس اليوم",
-                "description": "طلبات قبل 2 الضهر تتقطع وتخرج في نفس اليوم."
-              },
-              {
-                "icon": "target",
-                "title": "وزن مظبوط",
-                "description": "الوزن النهائي مكتوب على الفاتورة قبل الخروج."
-              },
-              {
-                "icon": "headset",
-                "title": "تعديل قبل التحضير",
-                "description": "تقدر تغيّر التقطيع أو السُمك قبل بدء التحضير."
+                "title": "لحوم طازجة صالحة للتجميد",
+                "description": "جميع قطعياتنا طازجة ١٠٠٪ ويمكن تجميدها مباشرة إذا لم ترغب في طهيها فورًا."
               }
             ]
           }
         },
         {
-          "type": "reviews",
-          "variant": "standard",
+          "type": "product-grid",
+          "variant": "farmison-grid",
+          "settings": {
+            "title": "مختارات العزومات",
+            "ctaText": "عرض الكل",
+            "ctaLink": "/collections",
+            "limit": 5
+          }
+        },
+        {
+          "type": "story-parallax",
+          "variant": "farmison-editorial",
+          "settings": {
+            "title": "لماذا لحمة & كو؟",
+            "image": "/assets/themes/tpl-066-lahma-fresh/editorial-box.jpg",
+            "imageAlt": "بوكس توصيل لحمة وكو المبرد مع قطعيات طازجة",
+            "content": "لأننا نؤمن أن جودة الطبق تبدأ من جودة القطعية. في لحمة & كو نعمل مباشرة مع مزارع تربية بلدي موثوقة وتحت إشراف بيطري كامل وذبح حلال يومي.\n\nكل طلب يُقطّع خصيصًا على يد جزارين محترفين فور تأكيده، ثم يُغلّف بتفريغ الهواء (فاكيوم) للحفاظ على العصارة والطراوة دون أي مواد حافظة.\n\nهدفنا بسيط: لحم بلدي حقيقي بمذاق واضح، وزن دقيق، وتجربة شراء مريحة تصلك مبردة حتى باب مطبخك."
+          }
+        },
+        {
+          "type": "product-grid",
+          "variant": "farmison-grid",
+          "settings": {
+            "title": "توصيات الجزار",
+            "ctaText": "عرض الكل",
+            "ctaLink": "/shop",
+            "limit": 5,
+            "reverseOrder": true
+          }
+        },
+        {
+          "type": "review-circle",
+          "variant": "farmison-reviews",
           "settings": {
             "title": "تقييمات العملاء",
-            "listTitle": "آخر التقييمات",
-            "verifiedLabel": "عميل موثق",
-            "reviewsLabel": "تقييم",
-            "writeReviewText": "اكتب تقييمك",
-            "reviewLimit": 4
+            "intro": "متوسط ٤.٨ · ٣,٤٢٠ تقييم",
+            "reviews": [
+              {
+                "name": "أحمد المنشاوي",
+                "role": "القاهرة · منذ يومين",
+                "quote": "التغليف المبرد ممتاز جدًا واللحمة وصلت طازجة ووزنها مظبوط بالمللي. تجربة راقية جدًا.",
+                "rating": 5
+              },
+              {
+                "name": "سارة عبد الرحمن",
+                "role": "الجيزة · منذ ٥ أيام",
+                "quote": "عرق الفلتو والريش الضاني كانوا أكثر من رائعين في عزومة العائلة، والتقطيع نظيف ومرتب.",
+                "rating": 5
+              },
+              {
+                "name": "كريم الشهاوي",
+                "role": "الشيخ زايد · منذ أسبوع",
+                "quote": "أول مرة أطلب ستيك معتّق أونلاين وتطلع النتيجة زي المطاعم المتخصصة بالضبط.",
+                "rating": 5
+              },
+              {
+                "name": "منى الديب",
+                "role": "التجمع الخامس · منذ أسبوعين",
+                "quote": "المفروم قليل الدهن نضيف جدًا ومفيهوش أي زفارة، والالتزام بموعد التوصيل يستحق التقدير.",
+                "rating": 5
+              },
+              {
+                "name": "طارق جلال",
+                "role": "الإسكندرية · منذ ٣ أسابيع",
+                "quote": "بوكس العزومة وفر عليّ وقت كبير جدًا وكل قطعة مكتوب عليها اسمها وتاريخ الذبح.",
+                "rating": 5
+              }
+            ]
+          }
+        },
+        {
+          "type": "journal-strip",
+          "variant": "farmison-recipes",
+          "settings": {
+            "title": "هل تبحث عن إلهام للطهي؟",
+            "items": [
+              {
+                "title": "طريقة تحضير ستيك الريب آي بالزبدة والأعشاب",
+                "image": "/assets/themes/tpl-066-lahma-fresh/recipe-1.jpg",
+                "link": "/shop?category=ribeye"
+              },
+              {
+                "title": "أسرار طاجن الموزة البقري بالبصل المكرمل",
+                "image": "/assets/themes/tpl-066-lahma-fresh/recipe-2.jpg",
+                "link": "/shop?category=beef"
+              },
+              {
+                "title": "طريقة شوي ريش الضأن بتتبيلة الروزماري والثوم",
+                "image": "/assets/themes/tpl-066-lahma-fresh/recipe-3.jpg",
+                "link": "/shop?category=lamb"
+              },
+              {
+                "title": "كيف تتحكم في درجة تسوية اللحم في الفرن",
+                "image": "/assets/themes/tpl-066-lahma-fresh/hero.jpg",
+                "link": "/shop"
+              }
+            ]
           }
         },
         {
           "type": "newsletter",
-          "variant": "minimal",
+          "variant": "farmison-newsletter",
           "settings": {
-            "title": "عروض الجزارة كل أسبوع",
-            "subtitle": "قطعية الأسبوع وعروض البوكسات على إيميلك.",
-            "placeholder": "الإيميل بتاعك",
+            "title": "انضم إلى قائمتنا البريدية",
+            "subtitle": "احصل على عروض حصرية وأولوية الوصول لأجود القطعيات الأسبوعية.",
+            "placeholder": "أدخل بريدك الإلكتروني",
             "buttonText": "اشترك"
           }
         }
@@ -409,8 +392,8 @@
         {
           "type": "shop-hero",
           "settings": {
-            "title": "جزارة لحمة فريش اليومية",
-            "subtitle": "لحوم بلدية طازجة ذبح اليوم · فحص بيطري دقيق وتقطيع مخصص للطبخ والشوي وتغليف مفرغ من الهواء",
+            "title": "كتالوج الجزارة الطازجة — لحمة & كو",
+            "subtitle": "لحوم بلدية طازجة ذبح اليوم · فحص بيطري دقيق وتقطيع مخصص وتغليف مفرغ من الهواء",
             "ctaText": "الأحدث",
             "ctaLink": "/shop?sort=new"
           }
@@ -424,10 +407,6 @@
         },
         {
           "type": "shop-product-grid"
-        },
-        {
-          "type": "shop-promo-rail",
-          "variant": "trust-rail"
         }
       ],
       "pageGoal": "discovery",
@@ -453,19 +432,19 @@
             "addToCartText": "أضف لسلة اللحوم",
             "buyNowText": "اطلب لحوم اليوم الآن",
             "descriptionTitle": "تفاصيل القطعية ومواصفات الذبح البلدي",
-            "shippingTitle": "التوصيل المبرد في سيارات مجهزة",
-            "shippingText": "توصيل سريع ومبرد في بوكسات معزولة لحفظ درجة الحرارة وطزاجة اللحوم حتى باب بيتك.",
-            "guaranteesTitle": "بلدي مضمون 100% تحت إشراف بيطري",
-            "guaranteesSubtitle": "ذبح يومي من المجزر بإشراف طبي بيطري كامل وأوزان صافية بدون دهن زائد.",
-            "guaranteeItems": "[{\"title\": \"ذبح يومي طازج\", \"description\": \"مواشي مزارعنا البلدية مذبوحة يومياً تحت إشراف بيطري كامل.\"}, {\"title\": \"وزن صافي بدون هالك\", \"description\": \"تقطيع وتشفية بحرفية وأمانة تامة ووزن صافي تماماً.\"}, {\"title\": \"سلسلة تبريد مجهزة\", \"description\": \"نقل وتغليف مبرد معقم يحفظ سلامة اللحم حتى الاستلام.\"}]"
+            "shippingTitle": "التوصيل المبرد في عبوات عازلة",
+            "shippingText": "توصيل مبرد في عبوات عازلة تحفظ درجة الحرارة وطراوة اللحوم حتى ٢٤ ساعة.",
+            "guaranteesTitle": "بلدي مضمون ١٠٠٪ تحت إشراف بيطري",
+            "guaranteesSubtitle": "ذبح يومي بإشراف بيطري كامل وأوزان صافية دقيقة.",
+            "guaranteeItems": "[{\"title\": \"ذبح يومي طازج\", \"description\": \"مواشي مزارعنا البلدية مذبوحة يوميًا تحت إشراف بيطري كامل.\"}, {\"title\": \"وزن صافي دقيق\", \"description\": \"تقطيع وتشفية بحرفية وأمانة تامة ووزن صافي مكتوب.\"}, {\"title\": \"سلسلة تبريد متكاملة\", \"description\": \"تغليف فاكيوم مفرغ من الهواء يحفظ الطراوة حتى الاستلام.\"}]"
           }
         },
         {
           "type": "quantity-offers",
           "variant": "selection-rail",
           "settings": {
-            "title": "عروض بوكسات اللحمة وباقات العزومة",
-            "subtitle": "اختر الكمية أو باقة العزومة المشكلة ووفر مع كل كيلو إضافي وشحن مجاني.",
+            "title": "اختيارات الأوزان وبوكسات التوفير",
+            "subtitle": "اختر الوزن المناسب أو باقة العزومة المشكلة.",
             "decisionMode": "primary",
             "continueToFormLabel": "أكمل بيانات التوصيل",
             "placement": "inline-buybox"
@@ -475,8 +454,8 @@
           "type": "pdp-checkout",
           "settings": {
             "title": "بيانات استلام أوردر الجزارة",
-            "subtitle": "اكتب بياناتك وسنبدأ تقطيع وتجهيز لحمتك طازة فوراً — الدفع عند الاستلام بعد المعاينة.",
-            "emptyStateText": "اختار العرض أولاً.",
+            "subtitle": "اكتب بياناتك وسنبدأ تقطيع وتجهيز لحمتك طازة فورًا.",
+            "emptyStateText": "اختر العرض أولًا.",
             "scrollToBuyBoxText": "اختيار العرض",
             "submitButtonText": "تأكيد طلب اللحمة البلدي الآن",
             "formVariant": "khemet-luxe-eg",
@@ -497,10 +476,10 @@
           "type": "reviews",
           "variant": "elessi-story-grid",
           "settings": {
-            "title": "آراء وتقييمات زبائن الجزارة بعد الطبخ",
+            "title": "آراء وتقييمات العملاء",
             "listTitle": "كل التقييمات",
             "writeReviewText": "شارك رأيك",
-            "emptyText": "لسه ما فيش تقييمات على المنتج ده. كن أول من يشارك رأيه.",
+            "emptyText": "لا توجد مراجعات بعد. كن أول من يشارك رأيه.",
             "verifiedLabel": "شراء موثق",
             "reviewsLabel": "تقييمات",
             "reviewLimit": 4,
@@ -511,8 +490,8 @@
           "type": "related-products",
           "variant": "elessi-complete-set",
           "settings": {
-            "title": "قطبيات ولحوم بلدية مميزة",
-            "subtitle": "كفتة بلدي، سجق متبل، وبرجر صافي مجهز للشوي والطبخ السريع.",
+            "title": "قطعيات ومختارات ذات صلة",
+            "subtitle": "استكمل طلبك بقطعيات طازجة أخرى من الجزار.",
             "limit": 4
           }
         }
@@ -524,10 +503,10 @@
           "type": "cart-items",
           "variant": "market-basket",
           "settings": {
-            "title": "سلة اللحمة",
-            "subtitle": "راجع الكيلو والسعر قبل الدفع — التوصيل في نفس اليوم.",
-            "emptyText": "السلة فاضية لسه.",
-            "continueLabel": "كمّل تسوّق"
+            "title": "سلة اللحوم",
+            "subtitle": "راجع الوزن والسعر قبل إتمام الطلب — التوصيل مبرد في اليوم التالي.",
+            "emptyText": "سلة التسوق فارغة حاليًا.",
+            "continueLabel": "واصل التسوق"
           }
         },
         {
@@ -543,50 +522,48 @@
           "type": "featured-collections",
           "variant": "standard-showcase",
           "settings": {
-            "title": "أقسام المتجر",
+            "title": "أقسام الجزارة",
             "subtitle": "بقري · ضاني · مفروم · دواجن",
-            "ctaText": "شوف الكل",
+            "ctaText": "عرض الكل",
             "ctaLink": "/shop",
             "limit": 4,
             "collections": [
               {
-                "title": "لحوم بقري",
-                "subtitle": "ستيك ومكعبات وموزة.",
-                "image": "/assets/themes/tpl-066-lahma-fresh/aisle-2.jpg",
+                "title": "لحوم بقري بلدي",
+                "subtitle": "فلتو، ريب آي، ومكعبات طواجن.",
+                "image": "/assets/themes/tpl-066-lahma-fresh/aisle-1.jpg",
                 "link": "/shop?category=beef"
               },
               {
-                "title": "ضاني",
-                "subtitle": "ريش وكتف للشوي.",
-                "image": "/assets/themes/tpl-066-lahma-fresh/hero.jpg",
+                "title": "ضاني وبرقي",
+                "subtitle": "ريش وفخذ للشواء والفرن.",
+                "image": "/assets/themes/tpl-066-lahma-fresh/recipe-3.jpg",
                 "link": "/shop?category=lamb"
               },
               {
-                "title": "مفروم",
-                "subtitle": "فرم يومي.",
-                "image": "/assets/themes/tpl-066-lahma-fresh/aisle-1.jpg",
-                "link": "/shop?category=minced"
+                "title": "ستيك معتّق",
+                "subtitle": "تعتيق احترافي وطراوة مثالية.",
+                "image": "/assets/themes/tpl-066-lahma-fresh/aisle-2.jpg",
+                "link": "/shop?category=ribeye"
               },
               {
-                "title": "دواجن",
-                "subtitle": "دجاج بلدي وصدور.",
-                "image": "/assets/themes/tpl-066-lahma-fresh/aisle-2.jpg",
-                "link": "/shop?category=poultry"
+                "title": "بوكسات العزومات",
+                "subtitle": "تشكيلات متكاملة للعائلة.",
+                "image": "/assets/themes/tpl-066-lahma-fresh/editorial-box.jpg",
+                "link": "/shop"
               }
             ]
           }
         },
         {
           "type": "product-grid",
+          "variant": "farmison-grid",
           "settings": {
-            "title": "كل الأقسام",
-            "ctaText": "شوف الكل",
-            "ctaLink": "/shop"
+            "title": "كل القطعيات",
+            "ctaText": "عرض الكل",
+            "ctaLink": "/shop",
+            "limit": 10
           }
-        },
-        {
-          "type": "shop-promo-rail",
-          "variant": "campaign-rail"
         }
       ]
     },
@@ -595,8 +572,8 @@
         {
           "type": "contact-form",
           "settings": {
-            "title": "كلمنا",
-            "subtitle": "اسأل عن قطعة أو ميعاد توصيل أو تعديل طلب — بنرد في نفس اليوم."
+            "title": "تواصل معنا",
+            "subtitle": "اسأل عن قطعية أو موعد توصيل أو تعديل طلب — نرد عليك في نفس اليوم."
           }
         },
         {

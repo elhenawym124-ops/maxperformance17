@@ -48,6 +48,7 @@ import {
 import {
   ButcherCounterHero,
   ButcherAtelierHero,
+  FarmisonButcherHero,
 } from './hero-banner/ButcherHeroes';
 import { DentalPrecisionHero } from './hero-banner/DentalPrecisionHero';
 import { SkillLabAcademyHero } from './hero-banner/SkillLabAcademyHero';
@@ -91,6 +92,7 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({ section, settings }) => 
   if (variant === 'elessi-organic-harvest') return <ElessiOrganicHarvestHero {...props} />;
   if (variant === 'butcher-counter') return <ButcherCounterHero {...props} />;
   if (variant === 'butcher-atelier') return <ButcherAtelierHero {...props} />;
+  if (variant === 'farmison-banner') return <FarmisonButcherHero {...props} />;
   if (variant === 'elessi-plant-slider') return <ElessiPlantSliderHero {...props} />;
   if (variant === 'elessi-bike-hero') return <ElessiBikeHero {...props} />;
   if (variant === 'elessi-digital-launch' || variant === 'neon-dark' || variant === 'cyber-glitch') return <ElessiDigitalLaunchHero {...props} />;

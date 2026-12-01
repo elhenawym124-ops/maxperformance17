@@ -21,6 +21,7 @@ export type ProductCardVariant =
   | 'plant-bare'
   | 'harvest-crate'
   | 'butcher-black-label'
+  | 'farmison-minimal'
   | 'carry-frame'
   | 'pedal-frame'
   | 'signal-rack'

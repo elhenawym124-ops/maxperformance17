@@ -89,6 +89,7 @@ export const useStorefrontHeaderController = (
   const isDigitalCommandHeader = headerVariant === "digital-command";
   const isFashionRetailHeader = headerVariant === "fashion-retail";
   const isButcherAtelierHeader = headerVariant === "butcher-atelier";
+  const isFarmisonButcherHeader = headerVariant === "farmison-butcher";
   const isRedlineAutoHeader =
     theme.id === "redline-auto" || headerVariant === "automotive-chassis";
   const isLegacyDefaultOldHeader = headerVariant === "legacy-default-old";
@@ -493,6 +494,7 @@ export const useStorefrontHeaderController = (
     isKhemetLuxe,
     isKhemetUnifiedHeaderPath,
     isButcherAtelierHeader,
+    isFarmisonButcherHeader,
     isLegacyDefaultOldHeader,
     isPcHub,
     isDigitalCommandHeader,

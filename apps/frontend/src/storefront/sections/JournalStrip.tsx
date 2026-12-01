@@ -142,7 +142,8 @@ const JournalStrip: React.FC<JournalStripProps> = ({ section, settings }) => {
     settings?.variant || section?.variant,
     "editorial-cards",
   );
-  const items = parseItems(settings?.items, isRtl).slice(0, 3);
+  const rawItems = parseItems(settings?.items, isRtl);
+  const items = variant === "farmison-recipes" ? rawItems.slice(0, 4) : rawItems.slice(0, 3);
   const title =
     settings?.title || (isRtl ? "من يوميات البوتيك" : "From the Journal");
   const subtitle =
@@ -151,6 +152,47 @@ const JournalStrip: React.FC<JournalStripProps> = ({ section, settings }) => {
       ? "محتوى خفيف يضيف نفسًا تحريريًا ناعمًا بين رفوف المنتجات والنشرة البريدية."
       : "A lighter editorial lane that keeps the storefront airy between product shelves and newsletter signup.");
   const hideSubtitle = settings?.hideSubtitle === true;
+
+  if (variant === "farmison-recipes") {
+    return (
+      <section dir={theme.direction} className="w-full bg-[#F9F9F8] py-12 text-[#1C2B45] md:py-16">
+        <div className="mx-auto max-w-[1360px] px-5 md:px-10">
+          <div className="mb-6 flex items-baseline justify-between gap-4">
+            <h2 className="font-heading text-xl font-bold text-[#1C2B45] md:text-2xl">
+              {title}
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            {items.map((item, index) => {
+              const href = buildStorefrontPath(
+                location.pathname,
+                item.link.startsWith("/") ? item.link : `/${item.link}`,
+                location.search,
+              );
+              return (
+                <Link key={`${item.title}-${index}`} to={href} className="group block">
+                  <article>
+                    <div className="aspect-[16/10] overflow-hidden rounded-none bg-[#F1EFE9]">
+                      <img
+                        src={item.image}
+                        alt={item.title}
+                        loading="lazy"
+                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                      />
+                    </div>
+                    <h3 className="mt-3 font-heading text-[15px] font-bold leading-snug text-[#1C2B45] transition-colors group-hover:text-[#945D5E]">
+                      {item.title}
+                    </h3>
+                  </article>
+                </Link>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   if (variant === "vela-customer-testimonials") {
     return (

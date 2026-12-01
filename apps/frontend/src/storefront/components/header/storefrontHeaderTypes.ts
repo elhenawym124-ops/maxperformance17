@@ -67,6 +67,7 @@ export interface StorefrontHeaderController {
   isKhemetLuxe: boolean;
   isKhemetUnifiedHeaderPath: boolean;
   isButcherAtelierHeader: boolean;
+  isFarmisonButcherHeader: boolean;
   isLegacyDefaultOldHeader: boolean;
   isPcHub: boolean;
   isDigitalCommandHeader: boolean;

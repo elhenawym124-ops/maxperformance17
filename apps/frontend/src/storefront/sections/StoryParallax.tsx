@@ -25,14 +25,14 @@ interface StoryParallaxProps {
   };
 }
 
-const STORY_VARIANTS = new Set(['standard', 'split-editorial']);
+const STORY_VARIANTS = new Set(['standard', 'split-editorial', 'farmison-editorial']);
 
 const isExternalHref = (href: string) => /^(https?:\/\/|mailto:|tel:)/i.test(href);
 
-const normalizeStoryVariant = (value: unknown): 'standard' | 'split-editorial' => {
+const normalizeStoryVariant = (value: unknown): 'standard' | 'split-editorial' | 'farmison-editorial' => {
   const normalizedValue = String(value || '').trim().toLowerCase();
   return STORY_VARIANTS.has(normalizedValue)
-    ? (normalizedValue as 'standard' | 'split-editorial')
+    ? (normalizedValue as 'standard' | 'split-editorial' | 'farmison-editorial')
     : 'standard';
 };
 
@@ -95,6 +95,44 @@ const StoryParallax: React.FC<StoryParallaxProps> = ({ section, settings }) => {
       </Link>
     );
   };
+
+  if (variant === 'farmison-editorial') {
+    const paragraphs = content
+      .split(/\r?\n\s*\r?\n/)
+      .map((p) => p.trim())
+      .filter(Boolean);
+
+    return (
+      <section className="w-full bg-[#1C2B45] py-14 text-[#F9F9F8] md:py-16">
+        <div className="mx-auto max-w-[1360px] px-6 md:px-10">
+          <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-2 lg:gap-14">
+            <div className="aspect-[4/3] overflow-hidden rounded-none bg-[#142034]">
+              <img
+                src={responsiveImage.src}
+                srcSet={responsiveImage.srcSet}
+                sizes={responsiveImage.sizes}
+                alt={imageAlt}
+                loading="lazy"
+                className="h-full w-full object-cover"
+                style={imageMediaStyle}
+              />
+            </div>
+
+            <div className="mx-auto max-w-lg space-y-4 text-center">
+              <h2 className="font-heading text-2xl font-bold text-[#F9F9F8] md:text-3xl">
+                {title}
+              </h2>
+              {paragraphs.map((paragraph, idx) => (
+                <p key={idx} className="text-base leading-8 text-[#F9F9F8]/90 md:text-[17px]">
+                  {paragraph}
+                </p>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   if (variant === 'split-editorial') {
     return (

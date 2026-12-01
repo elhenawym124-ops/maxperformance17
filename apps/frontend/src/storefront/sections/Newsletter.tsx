@@ -204,7 +204,80 @@ const EditorialStripNewsletter = ({ title, subtitle, emailInputId, buttonText, p
   </section>
 );
 
-const normalizeNewsletterVariant = (rawVariant: unknown): 'standard' | 'minimal' | 'split-panel' | 'dark' | 'editorial-strip' =>
+const FarmisonNewsletter = ({ title, subtitle, emailInputId, placeholder, direction }: any) => {
+  const [email, setEmail] = React.useState('');
+  const [submitted, setSubmitted] = React.useState(false);
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!email.trim()) return;
+    setSubmitted(true);
+    setEmail('');
+  };
+
+  return (
+    <section className="w-full bg-[#945D5E] py-10 text-[#F9F9F8]" dir={direction}>
+      <div className="mx-auto grid max-w-[1360px] grid-cols-1 items-center gap-6 px-6 md:grid-cols-2 md:px-10">
+        <div className="text-start">
+          <h2 className="font-heading text-xl font-bold text-[#F9F9F8] md:text-2xl">
+            {title}
+          </h2>
+          {subtitle ? (
+            <p className="mt-1.5 text-sm text-[#F9F9F8]/90 md:text-base">{subtitle}</p>
+          ) : null}
+        </div>
+
+        <div>
+          <form
+            onSubmit={handleSubmit}
+            className="flex items-center gap-2 rounded-full bg-[#DFD3BF] py-1.5 pe-2 ps-5"
+          >
+            <label htmlFor={emailInputId} className="sr-only">
+              {placeholder}
+            </label>
+            <input
+              id={emailInputId}
+              name="email"
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder={placeholder}
+              required
+              autoComplete="email"
+              className="min-w-0 flex-1 border-none bg-transparent font-sans text-sm text-[#1C2B45] outline-none placeholder:text-[#515865]"
+            />
+            <button
+              type="submit"
+              aria-label={direction === 'rtl' ? 'اشترك' : 'Sign up'}
+              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#1C2B45] text-[#F9F9F8] transition-opacity hover:opacity-90"
+            >
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                {direction === 'rtl' ? (
+                  <>
+                    <line x1="19" y1="12" x2="5" y2="12" />
+                    <polyline points="12 19 5 12 12 5" />
+                  </>
+                ) : (
+                  <>
+                    <line x1="5" y1="12" x2="19" y2="12" />
+                    <polyline points="12 5 19 12 12 19" />
+                  </>
+                )}
+              </svg>
+            </button>
+          </form>
+          {submitted ? (
+            <p className="mt-2 px-4 font-sans text-xs text-[#F9F9F8]" aria-live="polite">
+              {direction === 'rtl' ? 'تم اشتراكك في القائمة البريدية بنجاح.' : 'Subscribed successfully.'}
+            </p>
+          ) : null}
+        </div>
+      </div>
+    </section>
+  );
+};
+
+const normalizeNewsletterVariant = (rawVariant: unknown): 'standard' | 'minimal' | 'split-panel' | 'dark' | 'editorial-strip' | 'farmison-newsletter' =>
   resolveSectionVariant('Newsletter', rawVariant, 'standard');
 
 const Newsletter: React.FC<NewsletterProps> = ({ section, settings }) => {
@@ -261,6 +334,16 @@ const Newsletter: React.FC<NewsletterProps> = ({ section, settings }) => {
           weeklyUpdatesText={weeklyUpdatesText}
           unsubscribeText={unsubscribeText}
           contentAlign={contentAlign}
+        />
+      );
+    case 'farmison-newsletter':
+      return (
+        <FarmisonNewsletter
+          title={title}
+          direction={theme.direction}
+          subtitle={subtitle}
+          emailInputId={emailInputId}
+          placeholder={placeholder}
         />
       );
     case 'editorial-strip':

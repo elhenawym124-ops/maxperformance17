@@ -59,6 +59,7 @@ export const STOREFRONT_PRODUCT_GRID_VARIANTS = [
   { value: "elessi-organic-shop-grid", label: "شبكة متجر العضوي Elessi" },
   { value: "butcher-cut-grid", label: "شبكة تقطيعات الجزارة" },
   { value: "butcher-atelier-grid", label: "شبكة جزارة Premium داكنة" },
+  { value: "farmison-grid", label: "شبكة Farmison نظيفة (٥ أعمدة)" },
   { value: "elessi-digital-launch-grid", label: "شبكة إطلاق رقمية Elessi" },
   { value: "elessi-digital-catalog-grid", label: "كتالوج رقمي Elessi" },
   { value: "elessi-bike-grid", label: "شبكة الدراجات Elessi" },
@@ -868,6 +869,7 @@ export const STOREFRONT_SECTION_MANIFEST = {
       { value: "elessi-organic-harvest", label: "Elessi Organic Harvest" },
       { value: "butcher-counter", label: "عداد جزارة طازة" },
       { value: "butcher-atelier", label: "جزارة Premium سينمائية" },
+      { value: "farmison-banner", label: "بانر Farmison كلاسيكي (صورة كاملة)" },
       { value: "elessi-digital-launch", label: "Elessi Digital Launch" },
       { value: "elessi-bike-hero", label: "Elessi Bike Hero" },
       { value: "elessi-plant-slider", label: "Elessi Plant Slider" },
@@ -1255,6 +1257,7 @@ export const STOREFRONT_SECTION_MANIFEST = {
       { value: "split-panel", label: "تقسيم جانبي" },
       { value: "minimal", label: "مبسط" },
       { value: "editorial-strip", label: "شريط تحريري هادئ" },
+      { value: "farmison-newsletter", label: "شريط Farmison وردي ترابي" },
     ],
     fields: [
       {
@@ -1326,6 +1329,7 @@ export const STOREFRONT_SECTION_MANIFEST = {
     variants: [
       { value: "standard", label: "غلاف بارالاكس" },
       { value: "split-editorial", label: "تقسيم تحريري" },
+      { value: "farmison-editorial", label: "تقسيم Farmison كحلي داكن" },
     ],
     fields: [
       {
@@ -3482,6 +3486,7 @@ export const STOREFRONT_SECTION_MANIFEST = {
       { value: "delivery-clarity", label: "وضوح التوصيل" },
       { value: "system-assurance", label: "لوحة ثقة احترافية" },
       { value: "butcher-proof-board", label: "لوحة ضمانات جزارة Premium" },
+      { value: "farmison-usp", label: "شريط مزايا Farmison (تقييم + ٣ أعمدة)" },
       { value: "kids-guarantee", label: "ضمان الأطفال (مرح)" },
       { value: "store-advantages-pastel", label: "مزايا المتجر الباستيل" },
       { value: "vela-store-advantages", label: "مزايا متجر Vela" },
@@ -3648,7 +3653,8 @@ export const STOREFRONT_SECTION_MANIFEST = {
     pages: ["home", "lookbook", "collections", "blogs", "journal"],
     variants: [
       { value: "editorial-cards", label: "بطاقات تحريرية" },
-      { value: "vela-customer-testimonials", label: "شهادات عملاء Vela" }
+      { value: "vela-customer-testimonials", label: "شهادات عملاء Vela" },
+      { value: "farmison-recipes", label: "شبكة وصفات Farmison (٤ أعمدة)" }
     ],
     fields: [
       {
@@ -4115,6 +4121,7 @@ export const STOREFRONT_SECTION_MANIFEST = {
       { value: "circle", label: "دائرة" },
       { value: "cards", label: "بطاقات" },
       { value: "standard", label: "قياسي" },
+      { value: "farmison-reviews", label: "شريط مراجعات Farmison الكريمي" },
     ],
     fields: [
       { key: "title", label: "العنوان", type: "text", placeholder: "The Best Reviews From Clients" },

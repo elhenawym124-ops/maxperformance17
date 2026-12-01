@@ -119,6 +119,7 @@ export const useStorefrontFooterController = ({
   const isDigitalCommandFooter = footerVariant === 'digital-command';
   const isFashionRetailFooter = footerVariant === 'fashion-retail';
   const isButcherAtelierFooter = footerVariant === 'butcher-atelier';
+  const isFarmisonButcherFooter = footerVariant === 'farmison-butcher';
   const isLegacyDefaultOldFooter = footerVariant === 'legacy-default-old';
   const isVelaFashionFooter = footerVariant === 'vela-fashion';
   const isAutomotiveChassis = theme.id === 'redline-auto' || footerVariant === 'automotive-chassis';
@@ -394,6 +395,7 @@ export const useStorefrontFooterController = ({
     isDigitalCommandFooter,
     isFashionRetailFooter,
     isButcherAtelierFooter,
+    isFarmisonButcherFooter,
     isLegacyDefaultOldFooter,
     isVelaFashionFooter,
     isAutomotiveChassis,

@@ -3,6 +3,7 @@ export * from './FooterSocialIcons';
 export * from './useStorefrontFooterController';
 export * from './MensGroomingFooter';
 export * from './ButcherAtelierFooter';
+export * from './FarmisonButcherFooter';
 export * from './LegacyDefaultFooter';
 export * from './AtelierNovaCommerceFooter';
 export * from './VelaFashionFooter';

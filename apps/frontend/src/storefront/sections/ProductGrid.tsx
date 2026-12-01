@@ -7,6 +7,7 @@ import {
   ProductGridLoadingSection,
   ProductGridErrorSection,
   ButcherAtelierProductGrid,
+  FarmisonProductGrid,
   ProductGridHeader,
   ProductGridCards,
   ProductGridPagination,
@@ -29,6 +30,10 @@ export const ProductGrid: React.FC<ProductGridProps> = (props) => {
 
   if (controller.isButcherAtelierGrid) {
     return <ButcherAtelierProductGrid controller={controller} />;
+  }
+
+  if (controller.isFarmisonGrid) {
+    return <FarmisonProductGrid controller={controller} />;
   }
 
   if (controller.variant === 'marketplace-tabs') {

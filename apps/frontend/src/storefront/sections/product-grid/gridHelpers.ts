@@ -116,6 +116,10 @@ export const resolveDefaultGridClass = (variant: ProductGridVariant): string => 
     return 'grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4';
   }
 
+  if (variant === 'farmison-grid') {
+    return 'grid grid-cols-2 gap-x-4 gap-y-7 md:grid-cols-3 lg:grid-cols-5';
+  }
+
   if (variant === 'elessi-organic-shop-grid') {
     return 'grid grid-cols-2 gap-x-5 gap-y-8 md:grid-cols-3 xl:grid-cols-4';
   }
@@ -185,6 +189,7 @@ export const resolveCardVariant = (
   if (variant === 'elessi-editorial-stack') return 'editorial';
   if (variant === 'butcher-cut-grid') return 'harvest-crate';
   if (variant === 'butcher-atelier-grid') return 'butcher-black-label';
+  if (variant === 'farmison-grid') return 'farmison-minimal';
   if (variant === 'elessi-organic-market-grid' || variant === 'elessi-organic-shop-grid') return 'harvest-crate';
   if (variant === 'elessi-digital-launch-grid' || variant === 'elessi-digital-catalog-grid') return 'signal-rack';
   if (variant === 'elessi-plant-favorites' || variant === 'elessi-plant-nursery-grid') return 'plant-bare';
