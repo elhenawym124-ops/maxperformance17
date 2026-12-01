@@ -50,7 +50,75 @@ export const ButcherProductCard: React.FC<{ ctrl: ProductCardController }> = ({ 
       : prefersArabicCopy
       ? 'بلدي طازج يومياً'
       : 'DAILY FRESH';
-  const butcherFreshBadge = prefersArabicCopy ? 'ذبح اليوم طازج' : 'DAILY FRESH';
+  const butcherFreshBadge = prefersArabicCopy ? 'عرض الموسم' : 'GREEN FRIDAY SALE';
+
+  if (isLight) {
+    return (
+      <CardShell
+        className="group flex h-full flex-col overflow-hidden rounded-[2px] border border-[#e8e5de] bg-white text-[#1c1c1c] transition-shadow duration-300 hover:shadow-md"
+        style={{ borderRadius: '2px' }}
+      >
+        {/* Clean Unobstructed Product Photo — NO floating price box, NO sparkle icon */}
+        <div className="relative aspect-[4/3] overflow-hidden bg-[#f4f1ea]">
+          <StorefrontProductImage
+            candidates={imageCandidates}
+            alt={name}
+            loading={resolvedImageLoading}
+            fetchpriority={resolvedImageFetchPriority}
+            requestedWidth={560}
+            responsiveWidths={[240, 320, 480, 640]}
+            responsiveSizes="(max-width: 767px) 50vw, (max-width: 1279px) 33vw, 25vw"
+            imageQuality={85}
+            width="400"
+            height="300"
+            className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+            fallback={renderImageFallback('bg-[#f4f1ea]')}
+          />
+
+          <span className="absolute start-2.5 top-2.5 rounded-[2px] bg-[#4a5338] px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.1em] text-white">
+            {butcherFreshBadge}
+          </span>
+        </div>
+
+        {/* Minimal Editorial Info — matching The Organic Butchery */}
+        <div className="flex flex-1 flex-col justify-between gap-3 p-4 text-start">
+          <div className="space-y-1.5">
+            <div className="flex items-center gap-1.5 text-[11px] text-[#6e6a64]">
+              <span className="tracking-tight text-[#d4a853]" aria-hidden="true">★★★★★</span>
+              <span>(48)</span>
+            </div>
+
+            <h3 className="font-heading text-base font-bold leading-snug text-[#1c1c1c] transition-colors group-hover:text-[#4a5338] line-clamp-2 sm:text-[17px]">
+              {name}
+            </h3>
+
+            <p className="text-xs text-[#6e6a64]">{butcherCutType}</p>
+
+            <div className="flex items-baseline gap-2 pt-1">
+              <span className="text-base font-bold text-[#1c1c1c] tabular-nums">
+                {formattedPrice}
+              </span>
+              {formattedComparePrice ? (
+                <span className="text-xs text-[#9a948a] line-through tabular-nums">
+                  {formattedComparePrice}
+                </span>
+              ) : null}
+              <span className="text-[11px] text-[#6e6a64]">
+                {prefersArabicCopy ? '/ كجم' : '/ kg'}
+              </span>
+            </div>
+          </div>
+
+          <button
+            onClick={handleAddToCart}
+            className="mt-1 flex h-10 w-full items-center justify-center rounded-[2px] bg-[#4a5338] px-4 text-xs font-bold uppercase tracking-[0.1em] text-white transition-colors hover:bg-[#586344]"
+          >
+            {prefersArabicCopy ? 'أضف للسلة' : 'ADD TO CART'}
+          </button>
+        </div>
+      </CardShell>
+    );
+  }
 
   return (
     <CardShell
