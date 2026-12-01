@@ -251,7 +251,24 @@ exports.testConnection = async (req, res) => {
 exports.handleWebhook = async (req, res) => {
   try {
     const prisma = getSharedPrismaClient();
-    const payload = req.body || {};
+
+    // Optional shared-secret gate: A2X sends the integration token, we compare it
+    // only when LG_WEBHOOK_TOKEN is configured (keeps existing setups working).
+    const expectedToken = process.env.LG_WEBHOOK_TOKEN;
+    if (expectedToken) {
+      const provided =
+        req.headers['x-webhook-token'] ||
+        req.headers['x-integration-token'] ||
+        req.query?.token ||
+        req.body?.token;
+      if (String(provided || '') !== expectedToken) {
+        console.warn('⚠️ [LG_EXPRESS] Webhook rejected: invalid token');
+        return res.status(401).json({ success: false, error: 'Invalid webhook token' });
+      }
+    }
+
+    // A2X may wrap the callback body under `data` / `shipment`
+    const payload = req.body?.data || req.body?.shipment || req.body || {};
     const code = payload.shipmentCode || payload.code || payload.trackingNumber;
     const externalId = payload.shipmentId ? String(payload.shipmentId) : null;
     const statusCode = payload.shipmentStatusCode || payload.statusCode || '';
@@ -278,24 +295,30 @@ exports.handleWebhook = async (req, res) => {
       return res.status(200).json({ success: true, message: 'Shipment not found locally, ignored' });
     }
 
-    // Map LG status codes to MaxP statuses
+    // Map A2X ShipmentStatusCode -> MaxP statuses.
+    // Live enum (verified on the A2X schema): PKR PKM PKH PKD RJCT BMR BMT PRP
+    // PRPD RITS STD OTD DTR DEX HTR RTS RCV OTR RTRN — note there is NO "O4D"
+    // and no "CAN", so the old checks never matched real delivered/returned pushes.
     let mappedStatus = 'SHIPPED';
     let mappedOrderStatus = null;
 
-    const normCode = String(statusCode).toUpperCase();
-    if (normCode === 'DTR' || normCode.includes('DELIVER') || statusName.includes('تسليم')) {
+    const normCode = String(statusCode || '').toUpperCase();
+    const nameText = String(statusName || '');
+    const nameMatches = (re) => re.test(nameText);
+
+    if (normCode === 'DTR' || normCode.includes('DELIVER') || nameMatches(/تم التوصيل|تم التسليم|تم الاستلام من العميل/)) {
       mappedStatus = 'DELIVERED';
       mappedOrderStatus = 'DELIVERED';
-    } else if (normCode === 'RTS' || normCode.includes('RETURN') || statusName.includes('مرتجع')) {
+    } else if (['RTS', 'RTRN', 'HTR', 'BMR', 'BMT', 'OTR'].includes(normCode) || normCode.includes('RETURN') || nameMatches(/مرتجع|ارتجاع|رجوع/)) {
       mappedStatus = 'RETURNED';
       mappedOrderStatus = 'RETURNED';
-    } else if (normCode === 'CAN' || normCode.includes('CANCEL') || statusName.includes('إلغاء') || statusName.includes('الغاء')) {
+    } else if (normCode === 'RJCT' || normCode.includes('CANCEL') || nameMatches(/مرفوض|رفض|إلغاء|الغاء/)) {
       mappedStatus = 'CANCELLED';
       mappedOrderStatus = 'CANCELLED';
-    } else if (normCode === 'O4D' || normCode.includes('OUT') || statusName.includes('توزيع') || statusName.includes('مندوب')) {
+    } else if (normCode === 'OTD' || normCode.includes('OUT') || nameMatches(/قيد التوصيل|خارج للتوصيل|مع المندوب|جاري التوصيل/)) {
       mappedStatus = 'OUT_FOR_DELIVERY';
     } else {
-      mappedStatus = statusName || normCode || 'SHIPPED';
+      mappedStatus = nameText || normCode || 'SHIPPED';
     }
 
     await prisma.shipment.update({

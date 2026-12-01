@@ -443,6 +443,13 @@ const PUBLIC_ROUTES = [
   'POST /api/v1/whatsapp-meta/*',
   'POST /api/v1/telegram/webhook/*',
 
+  // LG Express (Accurate Logistics / A2X) shipment status callbacks.
+  // Mounted at /api/v1/lg AFTER globalSecurity, so without these two entries
+  // every A2X SHP_STATUS_UPDATE push was answered 401 and silently dropped.
+  // The handler itself validates the per-integration token when configured.
+  'POST /api/v1/lg/webhook',
+  'GET /api/v1/lg/webhook',
+
   // Facebook OAuth callback routes (NO AUTHENTICATION - Facebook redirects here directly)
   'GET /api/v1/facebook-oauth/callback',
   'GET /api/v1/facebook-oauth/pixel-callback',
