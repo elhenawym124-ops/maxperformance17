@@ -69,13 +69,22 @@ const renderStars = (rating: number | string | undefined, isDark = false) => {
 
 const Reviews: React.FC<ReviewsProps> = ({ section, settings }) => {
   const { theme } = useStorefrontTheme();
-  const isDark = Boolean(
-    theme?.id?.startsWith('tpl-06') ||
-    theme?.id?.includes('noir') ||
-    theme?.id?.includes('butcher') ||
-    theme?.tokens?.colors?.background?.includes('24 10%') ||
-    theme?.tokens?.colors?.background?.includes('0 0% 0%')
+  const bgToken = theme?.tokens?.colors?.background || '';
+  const isLight = Boolean(
+    bgToken.includes('100%') ||
+      bgToken.includes('98%') ||
+      bgToken.includes('95%') ||
+      bgToken === '0 0% 100%',
   );
+  const isDark =
+    !isLight &&
+    Boolean(
+      theme?.id?.startsWith('tpl-06') ||
+        theme?.id?.includes('noir') ||
+        theme?.id?.includes('butcher') ||
+        bgToken.includes('24 10%') ||
+        bgToken.includes('0 0% 0%'),
+    );
   const variant = normalizeVariant(section?.variant);
   const title = settings?.title || 'The Best Reviews From Clients';
   const intro =
@@ -92,25 +101,45 @@ const Reviews: React.FC<ReviewsProps> = ({ section, settings }) => {
 
   if (isCards) {
     return (
-      <section className={`w-full py-14 md:py-20 ${isDark ? 'bg-[#0b0908] border-t border-[#37312c] text-[#f4ead8]' : 'bg-white text-[#171717]'}`}>
-        <div className="container mx-auto max-w-[176rem] px-5 md:px-10">
+      <section className={`w-full py-14 md:py-16 ${isDark ? 'bg-[#0b0908] border-t border-[#37312c] text-[#f4ead8]' : 'bg-white border-t border-[#e5e1d8] text-[#1c1c1c]'}`}>
+        <div className="mx-auto max-w-[1440px] px-6 md:px-10">
           <div className="mb-10 text-center">
-            <span className={`inline-block border-b pb-2 text-[11px] font-semibold uppercase tracking-[0.3em] ${isDark ? 'border-[#8b6b3e] text-[#d7b674]' : 'border-[#e16244] text-[#e16244]'}`}>
-              Reviews
+            <span className={`inline-block border-b pb-2 text-[11px] font-bold uppercase tracking-[0.26em] ${isDark ? 'border-[#8b6b3e] text-[#d7b674]' : 'border-[#4a5338] text-[#8d683b]'}`}>
+              {theme?.direction === 'rtl' ? 'آراء العملاء · Trustpilot 4.6/5' : 'TRUSTED REVIEWS'}
             </span>
-            <h2 className={`mt-3 font-heading text-3xl font-semibold md:text-4xl ${isDark ? 'text-[#fff7e8]' : 'text-[#171717]'}`}>{title}</h2>
-            {intro && <p className={`mx-auto mt-3 max-w-2xl text-sm leading-7 md:text-base ${isDark ? 'text-[#b7ab9c]' : 'text-[#575757]'}`}>{intro}</p>}
+            <h2 className={`mt-3 font-heading text-3xl font-bold md:text-4xl ${isDark ? 'text-[#fff7e8]' : 'text-[#1c1c1c]'}`}>{title}</h2>
+            {intro && <p className={`mx-auto mt-3 max-w-2xl text-sm leading-7 md:text-base ${isDark ? 'text-[#b7ab9c]' : 'text-[#524e48]'}`}>{intro}</p>}
           </div>
           <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
             {resolvedReviews.map((review, index) => (
-              <div key={`${review.name}-${index}`} className={`rounded-[15px] border p-6 transition-all duration-300 hover:border-[#8b6b3e] ${isDark ? 'border-[#37312c] bg-[#15110f] shadow-lg' : 'border-black/5 bg-[#f7f7f7]'}`}>
-                {renderStars(review.rating, isDark)}
-                <p className={`mt-4 text-sm leading-7 ${isDark ? 'text-[#e8decb]' : 'text-[#3a3a3a]'}`}>“{review.quote}”</p>
+              <div
+                key={`${review.name}-${index}`}
+                className={`border p-6 transition-shadow duration-300 ${
+                  isDark
+                    ? 'rounded-[15px] border-[#37312c] bg-[#15110f] shadow-lg hover:border-[#8b6b3e]'
+                    : 'rounded-none border-[#e6e1d6] bg-[#faf8f5] hover:shadow-sm'
+                }`}
+              >
+                {isDark ? (
+                  renderStars(review.rating, isDark)
+                ) : (
+                  <div className="flex items-center justify-center gap-[2px]" aria-label="5 stars">
+                    {[1, 2, 3, 4, 5].map((star) => (
+                      <span
+                        key={star}
+                        className="inline-flex h-[18px] w-[18px] items-center justify-center rounded-[1px] bg-[#b5a25b] text-[11px] leading-none text-white"
+                      >
+                        ★
+                      </span>
+                    ))}
+                  </div>
+                )}
+                <p className={`mt-4 text-sm leading-7 ${isDark ? 'text-[#e8decb]' : 'text-[#2b2a27]'}`}>“{review.quote}”</p>
                 <div className="mt-5 flex items-center gap-3">
-                  {review.avatar && <img src={review.avatar} alt={review.name || 'reviewer'} loading="lazy" className="h-11 w-11 rounded-full object-cover border border-[#8b6b3e]/40" />}
-                  <div>
-                    <p className={`text-sm font-semibold ${isDark ? 'text-[#fff7e8]' : 'text-[#171717]'}`}>{review.name}</p>
-                    <p className={`text-xs ${isDark ? 'text-[#d7b674]' : 'text-[#8a8a8a]'}`}>{review.role}</p>
+                  {review.avatar && <img src={review.avatar} alt={review.name || 'reviewer'} loading="lazy" className={`h-11 w-11 rounded-full object-cover border ${isDark ? 'border-[#8b6b3e]/40' : 'border-[#d5d1c7]'}`} />}
+                  <div className="text-start">
+                    <p className={`text-sm font-bold ${isDark ? 'text-[#fff7e8]' : 'text-[#1c1c1c]'}`}>{review.name}</p>
+                    <p className={`text-xs ${isDark ? 'text-[#d7b674]' : 'text-[#6e6a64]'}`}>{review.role}</p>
                   </div>
                 </div>
               </div>

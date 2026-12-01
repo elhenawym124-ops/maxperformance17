@@ -102,7 +102,10 @@ export const ButcherProductCard: React.FC<{ ctrl: ProductCardController }> = ({ 
         </div>
 
         {/* Exact 7-line Organic Butchery Card Anatomy */}
-        <div className="flex flex-1 flex-col justify-between gap-3 p-4 text-start">
+        <div
+          dir={prefersArabicCopy ? 'rtl' : 'ltr'}
+          className="flex flex-1 flex-col justify-between gap-3 p-4 text-start"
+        >
           <div className="space-y-2">
             {/* 1. In stock + Delivery status */}
             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] font-semibold">
