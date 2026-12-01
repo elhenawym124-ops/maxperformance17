@@ -494,7 +494,7 @@ async function runMigration(arg1, arg2) {
              o."turboShipmentStatus",
              o."deliveredAt",
              o."metadata"::jsonb AS "metadata"
-           FROM "order_status_history" osh
+           FROM "OrderStatusHistory" osh
            JOIN "orders" o ON o."id" = osh."orderId"
            WHERE osh."changedBy" = $1
              ${companyFilter}

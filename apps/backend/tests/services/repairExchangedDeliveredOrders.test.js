@@ -238,7 +238,7 @@ describe('Repair Exchanged Delivered Orders Migration', () => {
             // Post-check returns 0 remaining conflicting orders
             return Promise.resolve([{ count: 0 }]);
           }
-          if (sql.includes('FROM "order_status_history"')) {
+          if (sql.includes('FROM "OrderStatusHistory"')) {
             return Promise.resolve([]);
           }
           if (sql.includes('"metadata"::jsonb->>\'originalOrderId\'')) {
