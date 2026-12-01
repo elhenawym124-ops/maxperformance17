@@ -2,6 +2,7 @@ import React from "react";
 import { ClipboardDocumentIcon } from "@heroicons/react/24/outline";
 import { envConfig } from "../../../config/environment";
 import type { ShippingCompanyFormData } from "../types";
+import { getCarrierWebhookPath } from "../utils/carrierWebhookPaths";
 
 export interface ShippingAdvancedSettingsProps {
   showAdvanced: boolean;
@@ -113,32 +114,43 @@ export const ShippingAdvancedSettings: React.FC<ShippingAdvancedSettingsProps> =
             </div>
           )}
 
-          {/* Webhook URL */}
-          <div className="p-2.5 bg-muted dark:bg-muted rounded-lg border border-border dark:border-border space-y-1">
-            <p className="text-[11px] font-semibold text-foreground">
-              رابط الـ Webhook الخاص بنظامك لاستقبال التحديثات:
-            </p>
-            <div className="flex items-center gap-2">
-              <input
-                type="text"
-                readOnly
-                value={`${envConfig.backendUrl}${
-                  formData.providerKey === 'TURBO'
-                    ? '/api/v1/turbo-webhook/webhook'
-                    : '/api/v1/shipments/webhook'
-                }`}
-                className="flex-1 px-2 py-1 text-[11px] bg-card border border-border rounded font-mono text-muted-foreground"
-              />
-              <button
-                type="button"
-                onClick={() => copyWebhookUrl(formData.providerKey)}
-                className="p-1.5 bg-muted hover:bg-muted rounded text-foreground"
-                title="نسخ"
-              >
-                <ClipboardDocumentIcon className="h-3.5 w-3.5" />
-              </button>
-            </div>
-          </div>
+          {/* Webhook URL — المسار يختلف لكل شركة، ولا يوجد ويب هوك للشركات التي تعمل بالسحب الدوري */}
+          {(() => {
+            const webhookPath = getCarrierWebhookPath(formData.providerKey);
+            if (!webhookPath) {
+              return (
+                <div className="p-2.5 bg-muted dark:bg-muted rounded-lg border border-border dark:border-border">
+                  <p className="text-[11px] font-semibold text-foreground">تحديثات الحالة</p>
+                  <p className="text-[11px] text-muted-foreground mt-0.5">
+                    هذه الشركة تُزامن الحالات تلقائياً من الخادم كل 30 دقيقة — لا تحتاج ويب هوك.
+                  </p>
+                </div>
+              );
+            }
+            return (
+              <div className="p-2.5 bg-muted dark:bg-muted rounded-lg border border-border dark:border-border space-y-1">
+                <p className="text-[11px] font-semibold text-foreground">
+                  رابط الـ Webhook الخاص بنظامك لاستقبال التحديثات:
+                </p>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    readOnly
+                    value={`${envConfig.backendUrl}${webhookPath}`}
+                    className="flex-1 px-2 py-1 text-[11px] bg-card border border-border rounded font-mono text-muted-foreground"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => copyWebhookUrl(formData.providerKey)}
+                    className="p-1.5 bg-muted hover:bg-muted rounded text-foreground"
+                    title="نسخ"
+                  >
+                    <ClipboardDocumentIcon className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </div>
+            );
+          })()}
         </div>
       )}
     </div>

@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const { getSharedPrismaClient, safeQuery } = require('../services/sharedDatabase');
 const BostaService = require('../services/bostaService');
+const { applyCarrierStatus } = require('../services/shipping/carrierStatusSync');
 
 router.post('/webhook', async (req, res) => {
   try {
@@ -34,7 +35,7 @@ router.post('/webhook', async (req, res) => {
     }
 
     const bostaService = new BostaService(null, companyId);
-    const mappedStatus = bostaService.mapStatus(status);
+    const mappedStatus = String(bostaService.mapStatus(status) || '').toUpperCase();
 
     const where = { trackingNumber };
     if (companyId) where['companyId'] = companyId;
@@ -48,21 +49,19 @@ router.post('/webhook', async (req, res) => {
       return;
     }
 
-    await safeQuery(() =>
-      prisma.shipment.update({
-        where: { id: shipment.id },
-        data: {
-          status: mappedStatus.toUpperCase(),
-          metadata: JSON.stringify({
-            ...JSON.parse(shipment.metadata || '{}'),
-            bostaStatus: status,
-            bostaUpdatedAt: new Date().toISOString(),
-          }),
-        },
-      })
-    , 2);
+    // نفس الفانل الموحّد: تحديث الشحنة + سجل الشحنة + مزامنة الطلب (كان البوستا
+    // يحدّث الشحنة فقط فلا يُقفل الأوردر أبداً ولا يصل إشعار للعميل).
+    const result = await applyCarrierStatus({
+      providerKey: 'BOSTA',
+      shipment,
+      status: mappedStatus,
+      source: 'webhook',
+      notes: `تحديث آلي من بوسطة (${status})`,
+      payload: { bostaStatus: status, raw: webhookData },
+      companyId: shipment.companyId || companyId,
+    }, prisma);
 
-    console.log(`[BOSTA-WEBHOOK] Updated shipment ${shipment.id} to ${mappedStatus}`);
+    console.log(`[BOSTA-WEBHOOK] ${result.changed ? 'Updated' : 'Ignored'} shipment ${shipment.id} (${result.reason || mappedStatus})`);
   } catch (error) {
     console.error('[BOSTA-WEBHOOK] Error:', error);
   }

@@ -4,6 +4,7 @@ import { apiClient } from '../../../services/apiClient';
 import { envConfig } from '../../../config/environment';
 import { isBuiltInShippingCompany, type ShippingCompany } from '../types';
 import { useShippingCompanyForm } from './useShippingCompanyForm';
+import { getCarrierWebhookPath } from '../utils/carrierWebhookPaths';
 
 export const useShippingCompaniesData = () => {
   const [companies, setCompanies] = useState<ShippingCompany[]>([]);
@@ -115,9 +116,11 @@ export const useShippingCompaniesData = () => {
   }, [companies]);
 
   const copyWebhookUrl = (providerKey?: string) => {
-    const path = String(providerKey || '').toUpperCase() === 'TURBO'
-      ? '/api/v1/turbo-webhook/webhook'
-      : '/api/v1/shipments/webhook';
+    const path = getCarrierWebhookPath(providerKey);
+    if (!path) {
+      toast.error('هذه الشركة تعمل بالسحب الدوري ولا تدعم الويب هوك');
+      return;
+    }
     const webhookUrl = `${envConfig.backendUrl}${path}`;
     navigator.clipboard.writeText(webhookUrl);
     toast.success('تم نسخ رابط الـ Webhook');

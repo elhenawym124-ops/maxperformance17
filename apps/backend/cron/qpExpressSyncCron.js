@@ -6,7 +6,7 @@
 const cron = require('node-cron');
 const { getSharedPrismaClient, safeQuery } = require('../services/sharedDatabase');
 const QpExpressService = require('../services/qpExpressService');
-const shippingProviderService = require('../services/shippingProviderService');
+const { applyCarrierStatus } = require('../services/shipping/carrierStatusSync');
 
 let isRunning = false;
 
@@ -58,48 +58,21 @@ async function runQpExpressStatusSync() {
         const tracking = await qpService.trackShipment(shipment.trackingNumber);
 
         if (tracking && tracking.found) {
-          const oldStatus = shipment.status;
           const newStatus = tracking.status;
 
-          // Update Shipment in DB
-          await safeQuery(() =>
-            prisma.shipment.update({
-              where: { id: shipment.id },
-              data: {
-                status: newStatus,
-                metadata: JSON.stringify({
-                  ...shippingProviderService.safeJsonParse(shipment.metadata, {}),
-                  lastLiveSync: new Date().toISOString(),
-                  liveStatus: tracking,
-                }),
-              },
-            })
-          , 2);
+          // الفانل الموحّد: تحديث الشحنة + سجل الشحنة + مزامنة الطلب.
+          // (كان بيحدّث حالة الطلب مباشرة بدون deliveredAt ولا statusHistory ولا إشعار،
+          // وحتى بدون أقفال ضد الرجوع للخلف.)
+          const result = await applyCarrierStatus({
+            providerKey: 'QP_EXPRESS',
+            shipment,
+            status: newStatus,
+            source: 'poll',
+            notes: `مزامنة دورية من QP Express (${tracking.status})`,
+            payload: tracking,
+          }, prisma);
 
-          // If final or changed, sync with Order status as well
-          if (shipment.orderId && newStatus !== oldStatus) {
-            let orderStatusToSet = null;
-            if (newStatus === 'DELIVERED') {
-              orderStatusToSet = 'DELIVERED';
-            } else if (newStatus === 'RETURNED') {
-              orderStatusToSet = 'RETURNED';
-            } else if (newStatus === 'OUT_FOR_DELIVERY') {
-              orderStatusToSet = 'SHIPPED';
-            }
-
-            if (orderStatusToSet) {
-              await safeQuery(() =>
-                prisma.order.update({
-                  where: { id: shipment.orderId },
-                  data: {
-                    status: orderStatusToSet,
-                  },
-                })
-              , 2).catch(() => {});
-            }
-          }
-
-          updatedCount++;
+          if (result.changed) updatedCount++;
         }
       } catch (itemErr) {
         console.warn(`⚠️ [QP-EXPRESS-CRON] Error syncing shipment ${shipment.trackingNumber}:`, itemErr.message);

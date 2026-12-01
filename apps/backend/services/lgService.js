@@ -483,7 +483,7 @@ class LgService {
       status: 'CREATED',
       externalShipmentId: String(shipment.id || trackingNumber),
       trackingNumber,
-      labelUrl: shipment.trackingUrl || `https://lg.accuratess.com/tracking?code=${trackingNumber}`,
+      labelUrl: shipment.trackingUrl || `https://a2x.lg.accuratess.com/track/${trackingNumber}`,
       serviceLevel: 'LG Express Standard',
       cost: null,
       data: shipment,
@@ -502,7 +502,7 @@ class LgService {
       success: Boolean(s),
       trackingNumber: code,
       status: s?.status?.name || null,
-      trackingUrl: s?.trackingUrl || `https://lg.accuratess.com/tracking?code=${code}`,
+      trackingUrl: s?.trackingUrl || `https://a2x.lg.accuratess.com/track/${code}`,
       carrier: 'LG_EXPRESS',
       raw: s || null,
     };

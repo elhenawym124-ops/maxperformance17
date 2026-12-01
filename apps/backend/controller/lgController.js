@@ -6,6 +6,8 @@
 const LgService = require('../services/lgService');
 const { getSharedPrismaClient, safeQuery } = require('../services/sharedDatabase');
 const { calculateCollectableCodAmount } = require('../utils/shippingFinancialUtils');
+const { applyCarrierStatus } = require('../services/shipping/carrierStatusSync');
+const { mapLgStatus } = require('../services/shipping/lgStatusMapping');
 
 const getService = (req) => {
   const companyId = req.user?.companyId || null;
@@ -252,19 +254,17 @@ exports.handleWebhook = async (req, res) => {
   try {
     const prisma = getSharedPrismaClient();
 
-    // Optional shared-secret gate: A2X sends the integration token, we compare it
-    // only when LG_WEBHOOK_TOKEN is configured (keeps existing setups working).
+    const providedToken =
+      req.headers['x-webhook-token'] ||
+      req.headers['x-integration-token'] ||
+      req.query?.token ||
+      req.body?.token;
+
+    // Global gate: only enforced when LG_WEBHOOK_TOKEN is configured.
     const expectedToken = process.env.LG_WEBHOOK_TOKEN;
-    if (expectedToken) {
-      const provided =
-        req.headers['x-webhook-token'] ||
-        req.headers['x-integration-token'] ||
-        req.query?.token ||
-        req.body?.token;
-      if (String(provided || '') !== expectedToken) {
-        console.warn('⚠️ [LG_EXPRESS] Webhook rejected: invalid token');
-        return res.status(401).json({ success: false, error: 'Invalid webhook token' });
-      }
+    if (expectedToken && String(providedToken || '') !== expectedToken) {
+      console.warn('⚠️ [LG_EXPRESS] Webhook rejected: invalid token');
+      return res.status(401).json({ success: false, error: 'Invalid webhook token' });
     }
 
     // A2X may wrap the callback body under `data` / `shipment`
@@ -295,66 +295,51 @@ exports.handleWebhook = async (req, res) => {
       return res.status(200).json({ success: true, message: 'Shipment not found locally, ignored' });
     }
 
-    // Map A2X ShipmentStatusCode -> MaxP statuses.
-    // Live enum (verified on the A2X schema): PKR PKM PKH PKD RJCT BMR BMT PRP
-    // PRPD RITS STD OTD DTR DEX HTR RTS RCV OTR RTRN — note there is NO "O4D"
-    // and no "CAN", so the old checks never matched real delivered/returned pushes.
-    let mappedStatus = 'SHIPPED';
-    let mappedOrderStatus = null;
-
-    const normCode = String(statusCode || '').toUpperCase();
-    const nameText = String(statusName || '');
-    const nameMatches = (re) => re.test(nameText);
-
-    if (normCode === 'DTR' || normCode.includes('DELIVER') || nameMatches(/تم التوصيل|تم التسليم|تم الاستلام من العميل/)) {
-      mappedStatus = 'DELIVERED';
-      mappedOrderStatus = 'DELIVERED';
-    } else if (['RTS', 'RTRN', 'HTR', 'BMR', 'BMT', 'OTR'].includes(normCode) || normCode.includes('RETURN') || nameMatches(/مرتجع|ارتجاع|رجوع/)) {
-      mappedStatus = 'RETURNED';
-      mappedOrderStatus = 'RETURNED';
-    } else if (normCode === 'RJCT' || normCode.includes('CANCEL') || nameMatches(/مرفوض|رفض|إلغاء|الغاء/)) {
-      mappedStatus = 'CANCELLED';
-      mappedOrderStatus = 'CANCELLED';
-    } else if (normCode === 'OTD' || normCode.includes('OUT') || nameMatches(/قيد التوصيل|خارج للتوصيل|مع المندوب|جاري التوصيل/)) {
-      mappedStatus = 'OUT_FOR_DELIVERY';
-    } else {
-      mappedStatus = nameText || normCode || 'SHIPPED';
+    // Per-tenant token: يُخزَّن token التكامل الخاص بتاجر معيّن في settings الحاملة
+    // (بدون migration). يُفعَّل فقط إذا وُجد، ويحمي من انتحال حالة شحنة تاجر آخر.
+    if (shipment.shippingCompanyId) {
+      try {
+        const carrier = await safeQuery(
+          () => prisma.shippingCompany.findFirst({
+            where: { id: shipment.shippingCompanyId },
+            select: { settings: true },
+          }),
+          1,
+        );
+        let carrierSettings = carrier?.settings || {};
+        if (typeof carrierSettings === 'string') {
+          try { carrierSettings = JSON.parse(carrierSettings) || {}; } catch { carrierSettings = {}; }
+        }
+        const tenantToken = carrierSettings?.webhookToken;
+        if (tenantToken && String(providedToken || '') !== String(tenantToken)) {
+          console.warn('⚠️ [LG_EXPRESS] Webhook rejected: tenant token mismatch');
+          return res.status(401).json({ success: false, error: 'Invalid webhook token' });
+        }
+      } catch (tokenErr) {
+        console.warn('⚠️ [LG_EXPRESS] Tenant token check warning:', tokenErr.message);
+      }
     }
 
-    await prisma.shipment.update({
-      where: { id: shipment.id },
-      data: {
-        status: mappedStatus,
-        metadata: JSON.stringify({
-          ...(typeof shipment.metadata === 'string' ? JSON.parse(shipment.metadata || '{}') : (shipment.metadata || {})),
-          lastWebhook: new Date().toISOString(),
-          webhookPayload: payload,
-        }),
-      },
+    // Map A2X status -> MaxP statuses through the shared mapping (single source
+    // of truth with the polling cron in cron/lgExpressSyncCron.js).
+    const mapped = mapLgStatus({ code: statusCode, name: statusName });
+
+    const syncResult = await applyCarrierStatus({
+      providerKey: 'LG_EXPRESS',
+      shipment,
+      status: mapped.status,
+      orderStatus: mapped.orderStatus,
+      source: 'webhook',
+      notes: `تحديث آلي من LG Express عبر Webhook (${statusName || statusCode || mapped.reason})`,
+      payload,
+      companyId: shipment.companyId,
     });
 
-    if (mappedOrderStatus && shipment.orderId) {
-      await prisma.order.update({
-        where: { id: shipment.orderId },
-        data: {
-          status: mappedOrderStatus,
-          // keep delivered reporting in sync (same rule as enhancedOrders/orderService)
-          ...(mappedOrderStatus === 'DELIVERED' && !shipment.order?.deliveredAt
-            ? { deliveredAt: new Date() }
-            : {}),
-          statusHistory: {
-            create: {
-              status: mappedOrderStatus,
-              oldStatus: shipment.order?.status || 'SHIPPED',
-              reason: `تحديث آلي من LG Express عبر Webhook (${statusName})`,
-              changedBy: 'SYSTEM',
-            },
-          },
-        },
-      }).catch(() => null);
-    }
-
-    return res.status(200).json({ success: true, message: 'Webhook processed successfully' });
+    return res.status(200).json({
+      success: true,
+      message: syncResult.changed ? 'Webhook processed successfully' : `Webhook ignored (${syncResult.reason})`,
+      status: mapped.status,
+    });
   } catch (error) {
     console.error('⚠️ [LG_EXPRESS] Webhook processing error:', error.message);
     return res.status(200).json({ success: false, error: error.message });

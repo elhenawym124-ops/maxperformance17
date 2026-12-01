@@ -836,6 +836,9 @@ app.use("/api/v1/turbo-webhook", turboWebhookRoutes);
 app.use("/api/v1/turbo", turboWebhookRoutes);
 app.use("/api/v1/shipments", turboWebhookRoutes);
 app.use("/api/v1/bosta-webhook", bostaWebhookRoutes);
+// هاشتاج: الويب هوك كان مكتوب بالكامل لكن غير مربوط في أي مكان (dead code)
+// فلم تكن أي حالة شحن تصل من الشركة. نربطه هنا قبل globalSecurity (مصادقة التوكن داخله).
+app.use("/api/v1/hashtag-webhook", require("./routes/hashtagWebhook"));
 app.use("/health", healthRoute);
 app.use("/api/v1/health", healthRoute);
 app.use("/api/health", healthRoute);
@@ -1181,6 +1184,8 @@ app.use("/api/v1/turbo", turboRoutes);
 app.use("/api/v1/bosta", bostaRoutes);
 app.use("/api/v1/qp-express", qpExpressRoutes);
 app.use("/api/v1/lg", lgRoutes);
+// مسارات هاشتاج الإدارية (كلها محمية بـ verifyToken داخل الملف)
+app.use("/api/v1/hashtag", require("./routes/hashtagRoutes"));
 
 // Professional Tools
 app.use("/api/v1/appointments", appointmentsRoutes);
@@ -2002,13 +2007,15 @@ try {
   console.error("❌ [AOV-DAILY-REPORT-CRON] Failed to start AOV daily report cron:", error);
 }
 
-// Start QP Express automated background status sync cron
+// QP Express cron is started once earlier in this file — the duplicate
+// registration here created two `*/30` schedules and two initial runs per boot.
+// Start the LG Express pull sync instead (LG had no pull fallback at all).
 try {
-  const { startQpExpressSyncCron } = require("./cron/qpExpressSyncCron");
-  startQpExpressSyncCron();
-  console.log("✅ [QP-EXPRESS-CRON] QP Express background sync cron started (runs every 30 min)");
+  const { startLgExpressSyncCron } = require("./cron/lgExpressSyncCron");
+  startLgExpressSyncCron();
+  console.log("✅ [LG-EXPRESS-CRON] LG Express background sync cron started (runs every 30 min)");
 } catch (error) {
-  console.error("❌ [QP-EXPRESS-CRON] Failed to start QP Express sync cron:", error);
+  console.error("❌ [LG-EXPRESS-CRON] Failed to start LG Express sync cron:", error);
 }
 
 // Start Auto-Discount voucher expiry conversion cron
