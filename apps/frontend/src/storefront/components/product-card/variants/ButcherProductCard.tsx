@@ -71,10 +71,10 @@ export const ButcherProductCard: React.FC<{ ctrl: ProductCardController }> = ({ 
 
     return (
       <CardShell
-        className="group flex h-full flex-col overflow-hidden rounded-none border border-[#eae7e0] bg-white text-[#1c1c1c] transition-shadow duration-300 hover:shadow-md"
+        className="group flex h-full flex-col overflow-hidden rounded-none border border-[#e6e1d6] bg-white text-[#1c1c1c] shadow-[0_2px_10px_rgba(0,0,0,0.04)] transition-shadow duration-300 hover:shadow-md"
         style={{ borderRadius: '0px' }}
       >
-        {/* Square Sharp Photo with Burgundy Sale Tag matching The Organic Butchery */}
+        {/* Square Sharp Photo with Cream Exclusive Ribbon + Burgundy Sale Tag matching The Organic Butchery */}
         <div className="relative aspect-square overflow-hidden bg-[#f4f1ea]">
           <StorefrontProductImage
             candidates={imageCandidates}
@@ -91,9 +91,14 @@ export const ButcherProductCard: React.FC<{ ctrl: ProductCardController }> = ({ 
             fallback={renderImageFallback('bg-[#f4f1ea]')}
           />
 
-          <span className="absolute end-2.5 top-2.5 bg-[#7c222a] px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-white shadow-sm">
-            {butcherFreshBadge}
-          </span>
+          <div className="absolute inset-x-2.5 top-2.5 flex items-center justify-between gap-1.5">
+            <span className="border-s-[3px] border-[#6c1e26] bg-[#f8f5ef]/95 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-[#5e2328] shadow-sm">
+              {prefersArabicCopy ? 'ذبح اليوم حصري' : 'SEASON EXCLUSIVE'}
+            </span>
+            <span className="bg-[#7c222a] px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-white shadow-sm">
+              {butcherFreshBadge}
+            </span>
+          </div>
         </div>
 
         {/* Exact 7-line Organic Butchery Card Anatomy */}
@@ -142,8 +147,8 @@ export const ButcherProductCard: React.FC<{ ctrl: ProductCardController }> = ({ 
             </p>
           </div>
 
-          {/* 6. Price Row + 7. Full-Width Olive Button */}
-          <div className="space-y-3 pt-2">
+          {/* 6. Hairline Divider + Price Row + 7. Full-Width Olive Button */}
+          <div className="space-y-3 border-t border-[#ece8df] pt-3">
             <div className="flex flex-wrap items-baseline gap-2">
               <span className="font-heading text-[17px] font-bold text-[#1c1c1c] tabular-nums">
                 {prefersArabicCopy ? `تبدأ من ${formattedPrice}` : `From ${formattedPrice}`}

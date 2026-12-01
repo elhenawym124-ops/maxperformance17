@@ -56,28 +56,28 @@ export const ButcherAtelierProductGrid: React.FC<ButcherAtelierProductGridProps>
 
   if (isLight) {
     return (
-      <section className="relative w-full bg-white py-10 text-[#1c1c1c] md:py-12">
+      <section className="relative w-full border-y border-[#e7e2d7] bg-[#f3efe7] py-10 text-[#1c1c1c] md:py-14">
         <div className="mx-auto max-w-[1440px] px-6 md:px-10">
           {!hideHeader ? (
-            <div className="mb-7 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-              <div className="space-y-1 text-start">
-                <h2 className="font-heading text-2xl font-bold leading-tight text-[#1c1c1c] md:text-[34px]">
+            <div className="mb-8 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+              <div className="space-y-1.5 text-start">
+                <h2 className="font-heading text-2xl font-bold leading-tight text-[#1c1c1c] md:text-[36px]">
                   {heading}
                 </h2>
-                <p className="max-w-2xl text-sm text-[#6e6a64]">
+                <p className="max-w-3xl text-sm text-[#524e48]">
                   {butcherSubtitle}
                 </p>
               </div>
               {!isShopPage ? (
                 <a
                   href="/shop"
-                  className="inline-flex h-10 shrink-0 items-center justify-center rounded-[2px] bg-[#4a5338] px-6 text-xs font-bold uppercase tracking-[0.1em] text-white transition-colors hover:bg-[#586344]"
+                  className="inline-flex h-11 shrink-0 items-center justify-center rounded-none bg-[#4a5338] px-7 text-xs font-bold uppercase tracking-[0.12em] text-white transition-colors hover:bg-[#586344]"
                 >
-                  عرض الكل ←
+                  تسوق الكل ←
                 </a>
               ) : (
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="rounded-[2px] bg-[#4a5338] px-3.5 py-2 text-xs font-bold text-white">
+                  <span className="rounded-none bg-[#4a5338] px-4 py-2 text-xs font-bold text-white">
                     {resultsCount} {productsFoundLabel}
                   </span>
                 </div>
