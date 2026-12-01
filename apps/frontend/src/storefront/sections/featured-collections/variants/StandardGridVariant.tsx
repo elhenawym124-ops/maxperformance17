@@ -48,18 +48,27 @@ export const StandardGridVariant: React.FC<{
               {theme?.direction === 'rtl' ? 'عروض الجمعة الخضراء' : 'GREEN FRIDAY SALE'}
             </span>
 
-            <div className="absolute inset-x-0 bottom-0 p-4 text-start text-white">
-              <h3 className="font-heading text-xl font-bold leading-snug text-white">
+            <div className="absolute inset-x-0 bottom-0 p-5 text-start text-white">
+              <h3 className="font-heading text-2xl font-bold leading-snug text-white drop-shadow-sm sm:text-[26px]">
                 {collection.name}
               </h3>
-              <div className="mt-1.5 flex items-center justify-between gap-2 text-xs text-white/90">
-                <div className="flex items-center gap-1.5">
-                  <span className="tracking-tight text-[#d4a853]" aria-hidden="true">★★★★★</span>
-                  <span className="text-[11px] font-medium text-white/85">
+              <div className="mt-2 flex items-center justify-between gap-2 text-xs text-white/95">
+                <div className="flex items-center gap-2">
+                  <span className="inline-flex items-center gap-[2px]" aria-label="5 out of 5 stars">
+                    {[0, 1, 2, 3, 4].map((starIdx) => (
+                      <span
+                        key={starIdx}
+                        className="inline-flex h-[18px] w-[18px] items-center justify-center rounded-[1px] bg-[#b5a25b] text-[11px] leading-none text-white"
+                      >
+                        ★
+                      </span>
+                    ))}
+                  </span>
+                  <span className="text-xs font-semibold text-white/95">
                     {collection.description || `${180 + index * 45} تقييم`}
                   </span>
                 </div>
-                <span className="text-sm font-bold text-white transition-transform group-hover:-translate-x-1">
+                <span className="text-base font-bold text-white transition-transform group-hover:-translate-x-1">
                   {theme?.direction === 'rtl' ? '←' : '→'}
                 </span>
               </div>
