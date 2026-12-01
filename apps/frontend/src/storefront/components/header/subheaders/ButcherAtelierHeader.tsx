@@ -1,6 +1,7 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import { StorefrontSearchResults as SearchResults } from "../../StorefrontSearchResults";
+import { LanguageSwitcher } from "../../LanguageSwitcher";
 import { StorefrontHomeLink } from "../storefrontHeaderHelpers";
 import type { StorefrontHeaderController } from "../storefrontHeaderTypes";
 
@@ -229,6 +230,10 @@ export const ButcherAtelierHeader: React.FC<ButcherAtelierHeaderProps> = ({ cont
                 </div>
               ) : null}
 
+              <div className="hidden sm:flex items-center">
+                <LanguageSwitcher className="text-[#1c1c1c]" />
+              </div>
+
               {showSearch ? (
                 <button
                   onClick={() => setSearchOpen(true)}
@@ -364,6 +369,12 @@ export const ButcherAtelierHeader: React.FC<ButcherAtelierHeaderProps> = ({ cont
                   </Link>
                 ))
               )}
+              <div className="mt-3 flex items-center justify-between border-t border-border pt-3 sm:hidden">
+                <span className="text-xs font-semibold text-muted-foreground">
+                  {theme.direction === "rtl" ? "اللغة" : "Language"}
+                </span>
+                <LanguageSwitcher className="text-foreground" />
+              </div>
             </nav>
           </div>
         ) : null}
