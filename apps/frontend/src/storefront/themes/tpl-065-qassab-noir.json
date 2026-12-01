@@ -359,6 +359,14 @@
           }
         },
         {
+          "id": "organic-top-category-pills",
+          "type": "info-content",
+          "settings": {
+            "preset": "organic-butchery-category-pills",
+            "eyebrow": "تسوق عروض الموسم حسب التصنيف"
+          }
+        },
+        {
           "id": "award-winning-collections",
           "type": "featured-collections",
           "variant": "fast-nav-grid",
@@ -512,10 +520,10 @@
           }
         },
         {
-          "id": "organic-home-faq",
+          "id": "organic-home-recipes",
           "type": "info-content",
           "settings": {
-            "preset": "organic-butchery-home-faq"
+            "preset": "organic-butchery-recipes"
           }
         },
         {
@@ -548,6 +556,13 @@
                 "rating": 5
               }
             ]
+          }
+        },
+        {
+          "id": "organic-home-faq",
+          "type": "info-content",
+          "settings": {
+            "preset": "organic-butchery-home-faq"
           }
         },
         {

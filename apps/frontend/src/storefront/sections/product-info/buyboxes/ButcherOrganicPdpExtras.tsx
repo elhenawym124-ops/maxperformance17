@@ -95,6 +95,151 @@ export const OrganicCategoryPillsRail: React.FC<{
   );
 };
 
+export const OrganicCategoryPillsBand: React.FC<{
+  prefersArabicCopy: boolean;
+  eyebrow?: string;
+}> = ({ prefersArabicCopy, eyebrow }) => (
+  <section className="w-full border-b border-[#e5dfd2] bg-[#f4f1ea] pt-4">
+    <OrganicCategoryPillsRail prefersArabicCopy={prefersArabicCopy} eyebrow={eyebrow} />
+  </section>
+);
+
+export const OrganicRecipesSection: React.FC<{
+  prefersArabicCopy: boolean;
+  shopPath?: string;
+}> = ({ prefersArabicCopy, shopPath = '/shop' }) => {
+  const recipesList = [
+    {
+      title: prefersArabicCopy ? 'هوت دوج السجق البلدي المشوي بالبصل المكرمل' : 'Bacon-Wrapped Cumberland Hot Dogs',
+      serves: prefersArabicCopy ? 'يكفي 6–8 أفراد' : 'Serves 6 to 8',
+      time: prefersArabicCopy ? 'ساعة واحدة' : '1 hour total',
+      image: 'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=300&q=80',
+    },
+    {
+      title: prefersArabicCopy ? 'طاجن البريسكت المدخن بالصوص الغني والبهارات' : 'Smoked Brisket Chilli',
+      serves: prefersArabicCopy ? 'يكفي 8 أفراد' : 'Serves 8',
+      time: prefersArabicCopy ? '3 ساعات ونصف' : '3½ hours total',
+      image: 'https://images.unsplash.com/photo-1544025162-d76694265947?w=300&q=80',
+    },
+    {
+      title: prefersArabicCopy ? 'كتف ضاني مطهو ببطء مع أعشاب الروزماري' : 'Slow-Roast Pulled Lamb Shoulder',
+      serves: prefersArabicCopy ? 'يكفي 6 أفراد' : 'Serves 6',
+      time: prefersArabicCopy ? '4 ساعات ونصف' : '4½ hours total',
+      image: 'https://images.unsplash.com/photo-1558030006-450675393462?auto=format&fit=crop&w=300&q=80',
+    },
+    {
+      title: prefersArabicCopy ? 'كفتة الحاتي البلدي المتبلة بالفلفل الأسود والشمر' : 'Herb & Pepper Kofta Skewers',
+      serves: prefersArabicCopy ? 'يكفي 12 فرداً' : 'Serves 12',
+      time: prefersArabicCopy ? 'ساعة و15 دقيقة' : '1 hr 15 mins total',
+      image: 'https://images.unsplash.com/photo-1588347818036-558601350947?w=300&q=80',
+    },
+  ];
+
+  return (
+    <section className="w-full bg-white py-14 text-[#1c1c1c]">
+      <div className="mx-auto max-w-[1440px] px-6 md:px-10">
+        <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+          <div className="text-start">
+            <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#8d683b]">
+              {prefersArabicCopy ? 'اطبخها باحتراف' : 'COOK IT WELL'}
+            </p>
+            <h2 className="mt-1.5 font-heading text-3xl font-bold text-[#1a1714] md:text-[36px]">
+              {prefersArabicCopy ? 'وصفات ستحب تحضيرها' : 'Recipes you’ll love creating'}
+            </h2>
+            <p className="mt-1.5 text-xs text-[#524e48] md:text-sm">
+              {prefersArabicCopy
+                ? 'وصفات سهلة ومتقنة لأجود قطعيات اللحم البلدي العضوي من مطبخنا لسفرتك.'
+                : 'Simple, elegant recipes for the finest organic meat, from gatherings to every day.'}
+            </p>
+          </div>
+
+          <Link
+            to={shopPath}
+            className="inline-flex h-10 items-center justify-center border border-[#d5d1c7] px-5 text-[11px] font-bold uppercase tracking-[0.14em] text-[#1a1714] transition-colors hover:border-[#464e32] hover:bg-[#464e32] hover:text-white"
+          >
+            {prefersArabicCopy ? 'كل الوصفات ←' : 'ALL RECIPES >'}
+          </Link>
+        </div>
+
+        <div className="grid gap-8 lg:grid-cols-12">
+          <div className="relative overflow-hidden bg-[#1e1b17] lg:col-span-6">
+            <img
+              src="https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=1000&q=85"
+              alt={prefersArabicCopy ? 'وصفة كتف ضاني مطهو ببطء' : 'Slow-roast lamb shoulder'}
+              loading="lazy"
+              className="h-full min-h-[380px] w-full object-cover opacity-85"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent" />
+            <div className="absolute inset-x-0 bottom-0 p-6 text-start text-white md:p-8">
+              <span className="inline-block bg-black/50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.18em] text-[#f3ead8]">
+                {prefersArabicCopy ? 'وصفة الجزار' : 'RECIPE'}
+              </span>
+              <h3 className="mt-3 font-heading text-2xl font-bold leading-snug text-white md:text-[28px]">
+                {prefersArabicCopy
+                  ? 'طاجن فخذة وريش ضاني مطهو ببطء بالأعشاب والتوابل'
+                  : 'Kashmiri Slow-Roast Lamb Shoulder'}
+              </h3>
+              <div className="mt-3 flex flex-wrap items-center gap-4 text-xs text-white/85">
+                <span className="inline-flex items-center gap-1.5">
+                  <Utensils size={13} />
+                  {prefersArabicCopy ? 'يكفي 6 أفراد' : 'Serves 6'}
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <Clock size={13} />
+                  {prefersArabicCopy ? '5 ساعات طهي هادئ وتتبيل' : '5 hrs, plus marinating total'}
+                </span>
+              </div>
+              <Link
+                to={shopPath}
+                className="mt-5 inline-flex h-10 items-center justify-center bg-[#464e32] px-6 text-xs font-bold uppercase tracking-[0.12em] text-white transition-colors hover:bg-[#586344]"
+              >
+                {prefersArabicCopy ? 'عرض الوصفة والمكونات ←' : 'VIEW RECIPE →'}
+              </Link>
+            </div>
+          </div>
+
+          <div className="flex flex-col justify-between divide-y divide-[#ece8df] border-y border-[#ece8df] lg:col-span-6">
+            {recipesList.map((recipe) => (
+              <Link
+                key={recipe.title}
+                to={shopPath}
+                className="group flex items-center justify-between gap-4 py-4 text-start transition-colors hover:bg-[#faf8f5] sm:px-3"
+              >
+                <div className="flex items-center gap-4">
+                  <img
+                    src={recipe.image}
+                    alt={recipe.title}
+                    loading="lazy"
+                    className="h-16 w-24 shrink-0 object-cover"
+                  />
+                  <div>
+                    <h4 className="font-heading text-sm font-bold text-[#1a1714] transition-colors group-hover:text-[#464e32] md:text-base">
+                      {recipe.title}
+                    </h4>
+                    <div className="mt-1 flex items-center gap-4 text-[11px] text-[#6e6a64]">
+                      <span className="inline-flex items-center gap-1">
+                        <Utensils size={11} />
+                        {recipe.serves}
+                      </span>
+                      <span className="inline-flex items-center gap-1">
+                        <Clock size={11} />
+                        {recipe.time}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+                <span className="shrink-0 text-[#6e6a64] transition-transform group-hover:translate-x-[-4px] group-hover:text-[#1a1714]">
+                  {prefersArabicCopy ? <ArrowLeft size={16} /> : <ArrowRight size={16} />}
+                </span>
+              </Link>
+            ))}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+};
+
 /**
  * Categorized Organic Butchery FAQ Block matching the beige/cream grouped table
  * (ORDERING, DELIVERY, STORING & FREEZING, OUR MEAT, SUBSCRIPTIONS) + Category Pills strip.
@@ -831,112 +976,12 @@ export const OrganicPdpLowerStory: React.FC<{
       </section>
 
       {/* 8. Recipes You'll Love Creating (1 Featured + 4 List Rows) */}
-      <section className="w-full bg-white py-14 text-[#1c1c1c]">
-        <div className="mx-auto max-w-[1440px] px-6 md:px-10">
-          <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-            <div className="text-start">
-              <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#8d683b]">
-                {prefersArabicCopy ? 'اطبخها باحتراف' : 'COOK IT WELL'}
-              </p>
-              <h2 className="mt-1.5 font-heading text-3xl font-bold text-[#1a1714] md:text-[36px]">
-                {prefersArabicCopy ? 'وصفات ستحب تحضيرها' : 'Recipes you’ll love creating'}
-              </h2>
-              <p className="mt-1.5 text-xs text-[#524e48] md:text-sm">
-                {prefersArabicCopy
-                  ? 'وصفات سهلة ومتقنة لأجود قطعيات اللحم البلدي العضوي من مطبخنا لسفرتك.'
-                  : 'Simple, elegant recipes for the finest organic meat, from gatherings to every day.'}
-              </p>
-            </div>
+      <OrganicRecipesSection prefersArabicCopy={prefersArabicCopy} shopPath={shopPath} />
 
-            <Link
-              to={shopPath}
-              className="inline-flex h-10 items-center justify-center border border-[#d5d1c7] px-5 text-[11px] font-bold uppercase tracking-[0.14em] text-[#1a1714] transition-colors hover:border-[#464e32] hover:bg-[#464e32] hover:text-white"
-            >
-              {prefersArabicCopy ? 'كل الوصفات ←' : 'ALL RECIPES >'}
-            </Link>
-          </div>
-
-          <div className="grid gap-8 lg:grid-cols-12">
-            <div className="relative overflow-hidden bg-[#1e1b17] lg:col-span-6">
-              <img
-                src="https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=1000&q=85"
-                alt={prefersArabicCopy ? 'وصفة كتف ضاني مطهو ببطء' : 'Slow-roast lamb shoulder'}
-                loading="lazy"
-                className="h-full min-h-[380px] w-full object-cover opacity-85"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent" />
-              <div className="absolute inset-x-0 bottom-0 p-6 text-start text-white md:p-8">
-                <span className="inline-block bg-black/50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.18em] text-[#f3ead8]">
-                  {prefersArabicCopy ? 'وصفة الجزار' : 'RECIPE'}
-                </span>
-                <h3 className="mt-3 font-heading text-2xl font-bold leading-snug text-white md:text-[28px]">
-                  {prefersArabicCopy
-                    ? 'طاجن فخذة وريش ضاني مطهو ببطء بالأعشاب والتوابل'
-                    : 'Kashmiri Slow-Roast Lamb Shoulder'}
-                </h3>
-                <div className="mt-3 flex flex-wrap items-center gap-4 text-xs text-white/85">
-                  <span className="inline-flex items-center gap-1.5">
-                    <Utensils size={13} />
-                    {prefersArabicCopy ? 'يكفي 6 أفراد' : 'Serves 6'}
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <Clock size={13} />
-                    {prefersArabicCopy ? '5 ساعات طهي هادئ وتتبيل' : '5 hrs, plus marinating total'}
-                  </span>
-                </div>
-                <Link
-                  to={shopPath}
-                  className="mt-5 inline-flex h-10 items-center justify-center bg-[#464e32] px-6 text-xs font-bold uppercase tracking-[0.12em] text-white transition-colors hover:bg-[#586344]"
-                >
-                  {prefersArabicCopy ? 'عرض الوصفة والمكونات ←' : 'VIEW RECIPE →'}
-                </Link>
-              </div>
-            </div>
-
-            <div className="flex flex-col justify-between divide-y divide-[#ece8df] border-y border-[#ece8df] lg:col-span-6">
-              {recipesList.map((recipe) => (
-                <Link
-                  key={recipe.title}
-                  to={shopPath}
-                  className="group flex items-center justify-between gap-4 py-4 text-start transition-colors hover:bg-[#faf8f5] sm:px-3"
-                >
-                  <div className="flex items-center gap-4">
-                    <img
-                      src={recipe.image}
-                      alt={recipe.title}
-                      loading="lazy"
-                      className="h-16 w-24 shrink-0 object-cover"
-                    />
-                    <div>
-                      <h4 className="font-heading text-sm font-bold text-[#1a1714] transition-colors group-hover:text-[#464e32] md:text-base">
-                        {recipe.title}
-                      </h4>
-                      <div className="mt-1 flex items-center gap-4 text-[11px] text-[#6e6a64]">
-                        <span className="inline-flex items-center gap-1">
-                          <Utensils size={11} />
-                          {recipe.serves}
-                        </span>
-                        <span className="inline-flex items-center gap-1">
-                          <Clock size={11} />
-                          {recipe.time}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                  <span className="shrink-0 text-[#6e6a64] transition-transform group-hover:translate-x-[-4px] group-hover:text-[#1a1714]">
-                    {prefersArabicCopy ? <ArrowLeft size={16} /> : <ArrowRight size={16} />}
-                  </span>
-                </Link>
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* 9. Category Pills Rail + Categorized FAQs Section */}
+      {/* 9. Categorized FAQs Section (Category pills stay at the top) */}
       <OrganicCategorizedFaqSection
         prefersArabicCopy={prefersArabicCopy}
-        showCategoryPills={true}
+        showCategoryPills={false}
         showHeading={true}
       />
     </div>

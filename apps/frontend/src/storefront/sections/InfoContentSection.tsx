@@ -6,6 +6,8 @@ import { resolveSectionContentAlign } from '../utils/contentAlignment';
 import {
   OrganicPdpLowerStory,
   OrganicCategorizedFaqSection,
+  OrganicCategoryPillsBand,
+  OrganicRecipesSection,
 } from './product-info/buyboxes/ButcherOrganicPdpExtras';
 import { MarketplaceContactSplit } from './info-content/MarketplaceContactSplit';
 import { GlazierBranchesSection } from './glazier/GlazierBranchesSection';
@@ -178,11 +180,29 @@ const InfoContentSection: React.FC<InfoContentSectionProps> = ({ section, settin
     );
   }
 
+  if (preset === 'organic-butchery-category-pills') {
+    return (
+      <OrganicCategoryPillsBand
+        prefersArabicCopy={theme.direction === 'rtl'}
+        eyebrow={typeof settings?.['eyebrow'] === 'string' ? settings['eyebrow'] : undefined}
+      />
+    );
+  }
+
+  if (preset === 'organic-butchery-recipes') {
+    return (
+      <OrganicRecipesSection
+        prefersArabicCopy={theme.direction === 'rtl'}
+        shopPath={buildStorefrontPath(location.pathname, '/shop', location.search)}
+      />
+    );
+  }
+
   if (preset === 'organic-butchery-home-faq') {
     return (
       <OrganicCategorizedFaqSection
         prefersArabicCopy={theme.direction === 'rtl'}
-        showCategoryPills={true}
+        showCategoryPills={false}
         showHeading={true}
       />
     );
