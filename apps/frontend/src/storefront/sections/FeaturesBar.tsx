@@ -379,7 +379,9 @@ const FeaturesBar: React.FC<FeaturesBarProps> = ({ section, settings }) => {
     );
 
     if (isLight) {
-      if (title && title.trim()) {
+      const hasExplicitTitle =
+        typeof settings?.title === 'string' && settings.title.trim().length > 0;
+      if (hasExplicitTitle || items.length === 3) {
         const eyebrow =
           typeof settings?.['eyebrow'] === 'string' && settings['eyebrow'].trim()
             ? settings['eyebrow'].trim()
@@ -395,7 +397,7 @@ const FeaturesBar: React.FC<FeaturesBarProps> = ({ section, settings }) => {
                   {eyebrow}
                 </p>
                 <h2 className="font-heading text-3xl font-bold tracking-tight text-[#1c1c1c] md:text-[42px]">
-                  {title}
+                  {settings?.title}
                 </h2>
                 {subtitle ? (
                   <p className="text-sm leading-relaxed text-[#524e48] md:text-base">

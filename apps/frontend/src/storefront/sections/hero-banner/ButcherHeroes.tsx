@@ -75,7 +75,7 @@ export function ButcherAtelierHero(props: HeroVariantProps) {
             fetchPriority="high"
           />
         ) : null}
-        <div className="absolute inset-0 bg-gradient-to-l from-black/70 via-black/35 to-black/15" />
+        <div className="absolute inset-0 bg-gradient-to-l from-black/80 via-black/45 to-black/15" />
       </div>
 
       <div className="mx-auto w-full max-w-[1440px] px-6 md:px-10">
@@ -100,7 +100,7 @@ export function ButcherAtelierHero(props: HeroVariantProps) {
               ? renderHeroAction(
                   props.secondaryHref,
                   props.secondaryCtaText,
-                  "inline-flex min-h-[46px] items-center justify-center rounded-[2px] border border-white/85 bg-black/30 px-8 py-3 text-xs font-bold uppercase tracking-[0.1em] text-white backdrop-blur-[2px] transition-colors hover:bg-white hover:text-[#1c1c1c]"
+                  "inline-flex min-h-[46px] items-center justify-center rounded-[2px] border border-white/90 bg-black/45 px-8 py-3 text-xs font-bold uppercase tracking-[0.1em] text-white backdrop-blur-[2px] transition-colors hover:bg-white hover:text-[#1c1c1c]"
                 )
               : null}
           </div>
