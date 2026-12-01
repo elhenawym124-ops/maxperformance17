@@ -411,19 +411,25 @@ const FeaturesBar: React.FC<FeaturesBarProps> = ({ section, settings }) => {
                   <div key={`${item.title}-${idx}`} className="space-y-3 text-start">
                     <div className="text-[#1c1c1c]">
                       {idx === 0 ? (
-                        <svg className="h-9 w-9" viewBox="0 0 36 36" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                          <path d="M18 4a5 5 0 0 1 5 5v2l-3 18h-4l-3-18V9a5 5 0 0 1 5-5Z" />
-                          <circle cx="18" cy="10" r="1.5" />
+                        <svg className="h-10 w-10" viewBox="0 0 40 40" fill="none" stroke="currentColor" strokeWidth="1.35" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                          <path d="M20 5c2.2 0 4 1.8 4 4v2l3 21H13l3-21V9c0-2.2 1.8-4 4-4Z" />
+                          <circle cx="20" cy="10" r="1.4" />
+                          <path d="M17 18h6M16.5 23h7" />
                         </svg>
                       ) : idx === 1 ? (
-                        <svg className="h-9 w-9" viewBox="0 0 40 32" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                          <path d="M6 19v-5c0-2 2-4 5-4h15c3 0 5 1.5 6 4l3 1.5-1 3h-3v7h-3v-5H14v5h-3v-6H6Z" />
-                          <path d="M4 26h32" />
+                        <svg className="h-10 w-12" viewBox="0 0 48 36" fill="none" stroke="currentColor" strokeWidth="1.35" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                          <path d="M10 14c1.5-2.2 4.5-3 9-3h12c3.5 0 6.5 1 8.5 3.2l2.8.8c.9.3 1.2 1.2.7 2l-2 2.4c-.6.7-1.4 1-2.3.8l-1.7-.4v8.2h-2.5v-5.5c-1.8.6-4.2.9-7.5.9s-6.2-.5-8.5-1.2V28h-2.5v-6.5l-2.2-.8-.8 7.3h-2.5l.6-9.2c-1-1.2-1.5-2.8-1-4.8Z" />
+                          <path d="M39.5 13c1.2-.8 2.2-1.8 2.8-3" />
+                          <path d="M7 15c-1.5 2-2 5-1.5 8" />
+                          <path d="M4 31h40" strokeOpacity="0.45" />
                         </svg>
                       ) : (
-                        <svg className="h-9 w-9" viewBox="0 0 36 32" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                          <rect x="5" y="11" width="26" height="9" rx="1.5" />
-                          <path d="M9 20v6M27 20v6M11 11V7c0-1.5 1.5-3 4-3h6c2.5 0 4 1.5 4 3v4" />
+                        <svg className="h-10 w-11" viewBox="0 0 44 40" fill="none" stroke="currentColor" strokeWidth="1.35" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                          <ellipse cx="22" cy="15" rx="14" ry="7.5" />
+                          <path d="M8 15v5.5c0 4.1 6.3 7.5 14 7.5s14-3.4 14-7.5V15" />
+                          <ellipse cx="22" cy="14" rx="7" ry="3.8" />
+                          <path d="M18 11.2v5.8M22 10.2v7.6M26 11.2v5.8" />
+                          <path d="M13 25.5V31M31 25.5V31" />
                         </svg>
                       )}
                     </div>
@@ -448,7 +454,7 @@ const FeaturesBar: React.FC<FeaturesBarProps> = ({ section, settings }) => {
           return (
             <div className="flex shrink-0 flex-col items-center justify-center leading-none text-[#1c1c1c]">
               <span className="font-heading text-[26px] font-bold tracking-tight">4.6</span>
-              <span className="mt-0.5 text-[9px] tracking-[0.1em] text-[#4a5338]" aria-hidden="true">
+              <span className="mt-0.5 text-[8px] tracking-[0.14em] text-[#6e6a64]" aria-hidden="true">
                 ★★★★★
               </span>
             </div>
@@ -456,28 +462,32 @@ const FeaturesBar: React.FC<FeaturesBarProps> = ({ section, settings }) => {
         }
         if (idx === 1) {
           return (
-            <svg className="h-10 w-10 shrink-0 text-[#1c1c1c]" viewBox="0 0 40 40" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
-              <circle cx="20" cy="20" r="16" strokeDasharray="2 2" />
-              <circle cx="20" cy="20" r="11" />
-              <path d="M15 24c0-5 4-9 10-10-1 6-5 10-10 10Z" />
-              <path d="M15 24l6-6" />
+            <svg className="h-11 w-11 shrink-0 text-[#1c1c1c]" viewBox="0 0 44 44" fill="none" stroke="currentColor" strokeWidth="1.25" aria-hidden="true">
+              <circle cx="22" cy="22" r="18.5" />
+              <circle cx="22" cy="22" r="13.5" strokeDasharray="1.8 2.2" />
+              <path d="M22 11.5c3.2 0 5.5 2.4 5.5 5.4 0 3.2-2.5 5.6-5.5 5.6" strokeLinecap="round" />
+              <path d="M31 27.5c-1.6 2.8-4.8 3.6-7.4 2.1-2.8-1.6-3.6-5-2.1-7.6" strokeLinecap="round" />
+              <path d="M13 27.5c-1.6-2.8-.8-6.2 1.8-7.7 2.8-1.6 6-.7 7.5 1.9" strokeLinecap="round" />
             </svg>
           );
         }
         if (idx === 2) {
           return (
-            <svg className="h-10 w-10 shrink-0 text-[#1c1c1c]" viewBox="0 0 44 36" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M7 22v-6c0-2 2-4 5-4h16c3 0 6 1.5 7 4l3 1.5-1 3.5h-3v7h-3v-5H15v5h-3v-6H8l-1 0Z" />
-              <path d="M5 29h34" />
-              <path d="M35 16l2-2" />
+            <svg className="h-10 w-12 shrink-0 text-[#1c1c1c]" viewBox="0 0 48 36" fill="none" stroke="currentColor" strokeWidth="1.35" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M10 14c1.5-2.2 4.5-3 9-3h12c3.5 0 6.5 1 8.5 3.2l2.8.8c.9.3 1.2 1.2.7 2l-2 2.4c-.6.7-1.4 1-2.3.8l-1.7-.4v8.2h-2.5v-5.5c-1.8.6-4.2.9-7.5.9s-6.2-.5-8.5-1.2V28h-2.5v-6.5l-2.2-.8-.8 7.3h-2.5l.6-9.2c-1-1.2-1.5-2.8-1-4.8Z" />
+              <path d="M39.5 13c1.2-.8 2.2-1.8 2.8-3" />
+              <path d="M7 15c-1.5 2-2 5-1.5 8" />
+              <path d="M4 31h40" strokeOpacity="0.45" />
             </svg>
           );
         }
         return (
-          <svg className="h-10 w-10 shrink-0 text-[#1c1c1c]" viewBox="0 0 40 36" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <rect x="6" y="13" width="28" height="10" rx="2" />
-            <path d="M10 23v6M30 23v6M12 13V9c0-1.5 1.5-3 4-3h8c2.5 0 4 1.5 4 3v4" />
-            <path d="M14 18h12" />
+          <svg className="h-10 w-11 shrink-0 text-[#1c1c1c]" viewBox="0 0 44 40" fill="none" stroke="currentColor" strokeWidth="1.35" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <ellipse cx="22" cy="15" rx="14" ry="7.5" />
+            <path d="M8 15v5.5c0 4.1 6.3 7.5 14 7.5s14-3.4 14-7.5V15" />
+            <ellipse cx="22" cy="14" rx="7" ry="3.8" />
+            <path d="M18 11.2v5.8M22 10.2v7.6M26 11.2v5.8" />
+            <path d="M13 25.5V31M31 25.5V31" />
           </svg>
         );
       };
