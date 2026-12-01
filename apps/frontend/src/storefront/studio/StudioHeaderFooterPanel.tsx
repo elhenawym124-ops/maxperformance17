@@ -16,6 +16,7 @@ export interface StorefrontGlobalHeaderConfig {
   tagline?: string;
   sticky?: boolean;
   showSearch?: boolean;
+  ctaLabel?: string;
   announcement?: {
     text: string;
     bg?: string;

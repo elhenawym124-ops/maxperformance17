@@ -137,7 +137,7 @@ export const KhemetLuxeHeader: React.FC<KhemetLuxeHeaderProps> = ({ controller }
             reloadDocument={shouldForceDocumentNavigation}
             className="hidden sm:inline-flex shrink-0 items-center rounded-full bg-white px-3.5 py-1 text-[11px] font-bold text-black transition-all hover:bg-neutral-200 active:scale-[0.97]"
           >
-            ابدئي الطلب
+            {effectiveGlobalHeader?.ctaLabel?.trim() || 'ابدئي الطلب'}
           </Link>
         </div>
       </div>

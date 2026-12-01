@@ -22,7 +22,7 @@ export const SimpleToolbarVariant: React.FC<{ ctrl: ShopCommandBarController }> 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
           <span className="text-xs font-bold text-[#6f5e52] tabular-nums font-mono">
-            {isLoading ? '...' : pagination.total} {prefersArabicCopy ? 'حذاء متوفر' : 'items'}
+            {isLoading ? '...' : pagination.total} {prefersArabicCopy ? 'منتج متوفر' : 'items'}
           </span>
           {hasActiveControls ? (
             <button

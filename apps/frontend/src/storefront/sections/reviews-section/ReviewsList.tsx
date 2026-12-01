@@ -231,9 +231,9 @@ export const ReviewsList: React.FC<ReviewsListProps> = ({
           {shouldUseCompactEmptyReviews ? (
             <div className="mt-4 flex flex-wrap justify-center gap-2">
               {[
-                prefersArabicCopy ? 'تبديل مقاس' : 'Size exchange',
-                prefersArabicCopy ? 'شحن داخل مصر' : 'Egypt shipping',
-                prefersArabicCopy ? 'دعم بعد الشراء' : 'After-sale support',
+                prefersArabicCopy ? 'شحن لكل المحافظات' : 'Nationwide shipping',
+                prefersArabicCopy ? 'الدفع عند الاستلام' : 'Cash on delivery',
+                prefersArabicCopy ? 'استبدال خلال 14 يوم' : '14-day exchange',
               ].map((item) => (
                 <span
                   key={item}

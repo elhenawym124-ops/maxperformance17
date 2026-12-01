@@ -105,9 +105,10 @@ export const useQuickOrderThemeStyles = ({
           ? 'بيانات الشحن وتأكيد الطلب'
           : 'Shipping & Order Confirmation')
       : isKhemetMergedBuyboxQuickOrder
-      ? prefersArabicCopy
-        ? 'أكملي بياناتك وسنأكد طلبك'
-        : "Add your details & we'll confirm"
+      ? configuredTitle ||
+        (prefersArabicCopy
+          ? 'أكملي بياناتك وسنأكد طلبك'
+          : "Add your details & we'll confirm")
       : configuredTitle ||
     (isSoleaFemmeQuickOrder
       ? prefersArabicCopy
