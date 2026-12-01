@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { useParams, Link, useLocation } from 'react-router-dom';
+import { useParams, useLocation } from 'react-router-dom';
 import { toast } from 'sonner';
 import { apiClient } from '../../../services/apiClient';
 import VariantSelector from '../../components/VariantSelector';
@@ -992,15 +992,6 @@ export const useProductInfoController = ({
   // Common UI blocks
   const commonHeader = (
     <div className="space-y-2">
-      <nav className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
-        <Link to={homePath} className="transition-colors hover:text-foreground">
-          {breadcrumbHomeLabel}
-        </Link>
-        <span>/</span>
-        <Link to={shopPath} className="transition-colors hover:text-foreground">
-          {breadcrumbShopLabel}
-        </Link>
-      </nav>
       <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black text-foreground tracking-tight">
         {product?.name}
       </h1>

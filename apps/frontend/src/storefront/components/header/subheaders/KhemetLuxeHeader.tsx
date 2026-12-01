@@ -31,6 +31,7 @@ export const KhemetLuxeHeader: React.FC<KhemetLuxeHeaderProps> = ({ controller }
     showKhemetFreeShippingSignal,
     khemetFreeShippingThresholdText,
     khemetUtilityShopPath,
+    effectiveGlobalHeader,
     legacyMenuLinks,
     searchOpen,
     query,
@@ -107,6 +108,11 @@ export const KhemetLuxeHeader: React.FC<KhemetLuxeHeaderProps> = ({ controller }
   }
 
   // Full / Unified Khemet Luxe Header
+  const announcementOverride = effectiveGlobalHeader?.announcement;
+  const khemetAnnouncementText =
+    announcementOverride && announcementOverride.enabled === false
+      ? ''
+      : announcementOverride?.text?.trim() || 'معاينة واستبدال المقاس عند الاستلام';
   const khemetUtilityBar = !hideUtilityBar ? (
     <div className="border-t border-white/10 bg-[#090b0e] text-white" dir="rtl">
       <div className="container px-3 sm:px-6">
@@ -117,8 +123,12 @@ export const KhemetLuxeHeader: React.FC<KhemetLuxeHeaderProps> = ({ controller }
                 شحن مجاني فوق <span className="tabular-nums font-medium text-white">{khemetFreeShippingThresholdText}</span>
               </span>
             ) : null}
-            <span className="text-white/40 shrink-0">·</span>
-            <span className="shrink-0 text-white/80">معاينة واستبدال المقاس عند الاستلام</span>
+            {khemetAnnouncementText ? (
+              <>
+                <span className="text-white/40 shrink-0">·</span>
+                <span className="shrink-0 text-white/80">{khemetAnnouncementText}</span>
+              </>
+            ) : null}
             <span className="hidden md:inline text-white/30 shrink-0">·</span>
             <span className="hidden md:inline text-white/70">تأكيد الطلب قبل التجهيز</span>
           </div>

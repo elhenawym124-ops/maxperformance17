@@ -6,7 +6,7 @@ import { resolvePreviewThemeId } from '../preview/previewContext';
 import { resolveActiveThemePreviewDataset } from '../preview/themePreviewData';
 
 /** Map of route segments to human-readable page names */
-const PAGE_NAME_MAP: Record<string, string> = {
+export const PAGE_NAME_MAP: Record<string, string> = {
   '': 'الرئيسية',
   shop: 'المتجر',
   cart: 'السلة',

@@ -375,52 +375,52 @@ const StableEmptyCheckoutState: React.FC<{
   const eyebrow = getStringSetting(
     pageSettings,
     'emptyCheckoutEyebrow',
-    'Checkout step',
+    'خطوة الدفع',
   );
   const title = getStringSetting(
     pageSettings,
     'emptyCheckoutTitle',
-    'Your cart is still empty',
+    'سلتك فاضية',
   );
   const description = getStringSetting(
     pageSettings,
     'emptyCheckoutDescription',
-    'Choose a size and color from the shop, then come back here to confirm the order.',
+    'اختر المنتجات من المتجر وارجع هنا لتأكيد الطلب.',
   );
   const primaryText = getStringSetting(
     pageSettings,
     'emptyCheckoutPrimaryText',
-    'Shop shoes',
+    'تسوّق الآن',
   );
   const secondaryText = getStringSetting(
     pageSettings,
     'emptyCheckoutSecondaryText',
-    'View offers',
+    'العروض',
   );
   const asideTitle = getStringSetting(
     pageSettings,
     'emptyCheckoutAsideTitle',
-    'Before confirmation',
+    'قبل التأكيد',
   );
   const supportText = getStringSetting(
     pageSettings,
     'emptyCheckoutSupportText',
-    'Size and color stay visible in the cart before order confirmation.',
+    'تفاصيل المنتج والسعر تتأكد قبل إرسال الطلب.',
   );
   const sizeCue = getStringSetting(
     pageSettings,
     'emptyCheckoutSizeCue',
-    'Clear size',
+    'اختيار واضح',
   );
   const shippingCue = getStringSetting(
     pageSettings,
     'emptyCheckoutShippingCue',
-    'Shipping quote',
+    'الشحن محسوب',
   );
   const confirmCue = getStringSetting(
     pageSettings,
     'emptyCheckoutConfirmCue',
-    'Fast confirm',
+    'تأكيد سريع',
   );
   const primaryHref = buildStorefrontPath(
     pathname,

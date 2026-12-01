@@ -50,48 +50,52 @@ export const ReviewsSection: React.FC<ReviewsSectionProps> = (props) => {
         />
 
         <div className={ctrl.isZenOrganic && ctrl.activeTab !== 'reviews' ? 'hidden' : ''}>
-          <ReviewsRatingSummary
-            isZenOrganic={ctrl.isZenOrganic}
-            shouldShowLoading={ctrl.shouldShowLoading}
-            totalCount={ctrl.totalCount}
-            averageRating={ctrl.averageRating}
-            outOfText={ctrl.outOfText}
-            reviewsLabel={ctrl.reviewsLabel}
-            prefersArabicCopy={ctrl.prefersArabicCopy}
-            distributionRows={ctrl.distributionRows}
-            sectionVariant={ctrl.sectionVariant}
-            isContentCentered={ctrl.isContentCentered}
-            title={ctrl.title}
-            showWriteReviewButton={ctrl.showWriteReviewButton}
-            writeReviewText={ctrl.writeReviewText}
-            setIsReviewDialogOpen={ctrl.setIsReviewDialogOpen}
-            isElessiStoryGrid={ctrl.isElessiStoryGrid}
-            elessiPreviewMedia={ctrl.elessiPreviewMedia}
-            isElessiPlantReviews={ctrl.isElessiPlantReviews}
-            isElessiProofWall={ctrl.isElessiProofWall}
-            isElessiTrustPile={ctrl.isElessiTrustPile}
-            isScentNotesVariant={ctrl.isScentNotesVariant}
-            isVoiceNotesVariant={ctrl.isVoiceNotesVariant}
-            isCommandProofVariant={ctrl.isCommandProofVariant}
-            isStoryNotesVariant={ctrl.isStoryNotesVariant}
-            isCompactVariant={ctrl.isCompactVariant}
-            ratedByCustomersText={ctrl.ratedByCustomersText}
-            trustedBadgeSubtitle={ctrl.trustedBadgeSubtitle}
-            trustedBadgeItems={ctrl.trustedBadgeItems}
-            trustedBadgeTitle={ctrl.trustedBadgeTitle}
-            ratingBreakdownTitle={ctrl.ratingBreakdownTitle}
-          />
+          {(ctrl.shouldShowLoading || ctrl.totalCount > 0) && (
+            <ReviewsRatingSummary
+              isZenOrganic={ctrl.isZenOrganic}
+              shouldShowLoading={ctrl.shouldShowLoading}
+              totalCount={ctrl.totalCount}
+              averageRating={ctrl.averageRating}
+              outOfText={ctrl.outOfText}
+              reviewsLabel={ctrl.reviewsLabel}
+              prefersArabicCopy={ctrl.prefersArabicCopy}
+              distributionRows={ctrl.distributionRows}
+              sectionVariant={ctrl.sectionVariant}
+              isContentCentered={ctrl.isContentCentered}
+              title={ctrl.title}
+              showWriteReviewButton={ctrl.showWriteReviewButton}
+              writeReviewText={ctrl.writeReviewText}
+              setIsReviewDialogOpen={ctrl.setIsReviewDialogOpen}
+              isElessiStoryGrid={ctrl.isElessiStoryGrid}
+              elessiPreviewMedia={ctrl.elessiPreviewMedia}
+              isElessiPlantReviews={ctrl.isElessiPlantReviews}
+              isElessiProofWall={ctrl.isElessiProofWall}
+              isElessiTrustPile={ctrl.isElessiTrustPile}
+              isScentNotesVariant={ctrl.isScentNotesVariant}
+              isVoiceNotesVariant={ctrl.isVoiceNotesVariant}
+              isCommandProofVariant={ctrl.isCommandProofVariant}
+              isStoryNotesVariant={ctrl.isStoryNotesVariant}
+              isCompactVariant={ctrl.isCompactVariant}
+              ratedByCustomersText={ctrl.ratedByCustomersText}
+              trustedBadgeSubtitle={ctrl.trustedBadgeSubtitle}
+              trustedBadgeItems={ctrl.trustedBadgeItems}
+              trustedBadgeTitle={ctrl.trustedBadgeTitle}
+              ratingBreakdownTitle={ctrl.ratingBreakdownTitle}
+            />
+          )}
 
-          <ReviewsMediaFeed
-            showMediaFeed={ctrl.showMediaFeed}
-            shouldShowLoading={ctrl.shouldShowLoading}
-            mediaFeed={ctrl.mediaFeed}
-            isContentCentered={ctrl.isContentCentered}
-            mediaTitle={ctrl.mediaTitle}
-            mediaDescription={ctrl.mediaDescription}
-            prefersArabicCopy={ctrl.prefersArabicCopy}
-            galleryStyle={ctrl.galleryStyle}
-          />
+          {(ctrl.shouldShowLoading || ctrl.totalCount > 0) && (
+            <ReviewsMediaFeed
+              showMediaFeed={ctrl.showMediaFeed}
+              shouldShowLoading={ctrl.shouldShowLoading}
+              mediaFeed={ctrl.mediaFeed}
+              isContentCentered={ctrl.isContentCentered}
+              mediaTitle={ctrl.mediaTitle}
+              mediaDescription={ctrl.mediaDescription}
+              prefersArabicCopy={ctrl.prefersArabicCopy}
+              galleryStyle={ctrl.galleryStyle}
+            />
+          )}
 
           <ReviewsList
             isZenOrganic={ctrl.isZenOrganic}

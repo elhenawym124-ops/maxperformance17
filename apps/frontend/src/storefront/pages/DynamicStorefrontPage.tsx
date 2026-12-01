@@ -10,6 +10,7 @@ import { resolveStorefrontPageLayout, StorefrontSectionFrame } from "../layout/S
 import { sanitizeStorefrontHtml } from "../utils/html";
 import { getStorefrontLocale, getLocaleDirection, localizePageConfig } from "../i18n";
 import { resolveThemeBuilderTemplate } from "../studio/utils/themeBuilder";
+import { PAGE_NAME_MAP } from "../engine/StorefrontHead";
 
 const DynamicStorefrontPage: React.FC = () => {
   const { theme } = useStorefrontTheme();
@@ -148,6 +149,7 @@ const DynamicStorefrontPage: React.FC = () => {
       const pageTitle =
         (localizedPageConfig as any).title?.trim() ||
         (localizedPageConfig as any).label?.trim() ||
+        PAGE_NAME_MAP[pageSlug] ||
         pageSlug ||
         "";
       document.title = pageTitle ? `${pageTitle} | ${storeName}` : storeName;
