@@ -43,6 +43,7 @@ async function runLgExpressStatusSync() {
 
     const servicesByCompany = new Map();
     let updatedCount = 0;
+    let inaccessibleCount = 0;
 
     for (const shipment of activeShipments) {
       try {
@@ -50,7 +51,19 @@ async function runLgExpressStatusSync() {
           servicesByCompany.set(shipment.companyId, new LgService({}, shipment.companyId));
         }
         const lgService = servicesByCompany.get(shipment.companyId);
-        const tracking = await lgService.trackShipment(shipment.trackingNumber);
+
+        let tracking;
+        try {
+          tracking = await lgService.trackShipment(shipment.trackingNumber);
+        } catch (trackErr) {
+          // صفوف قديمة بأكواد لا تخص حساب A2X الحالي (أو حُذفت عنده) ترمي
+          // "This action is unauthorized" — نتخطاها بهدوء بدل لوج كل دورة.
+          if (/unauthorized|not found/i.test(trackErr.message || '')) {
+            inaccessibleCount++;
+            continue;
+          }
+          throw trackErr;
+        }
 
         if (!tracking?.success) continue;
 
@@ -73,6 +86,9 @@ async function runLgExpressStatusSync() {
 
     if (updatedCount > 0) {
       console.log(`✅ [LG-EXPRESS-CRON] Updated ${updatedCount}/${activeShipments.length} shipment(s).`);
+    }
+    if (inaccessibleCount > 0) {
+      console.log(`⏭️ [LG-EXPRESS-CRON] Skipped ${inaccessibleCount} shipment(s) not accessible on this A2X account.`);
     }
   } catch (error) {
     console.error('❌ [LG-EXPRESS-CRON] Background sync job failed:', error.message);
