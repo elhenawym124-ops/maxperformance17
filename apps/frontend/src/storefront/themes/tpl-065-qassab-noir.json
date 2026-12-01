@@ -363,42 +363,42 @@
           "type": "featured-collections",
           "variant": "fast-nav-grid",
           "settings": {
-            "eyebrow": "OUR RANGE",
-            "title": "Shop Award-winning Collections",
+            "eyebrow": "تشكيلاتنا العضوية",
+            "title": "تسوق المجموعات الحائزة على أعلى التقييمات",
             "subtitle": "تشكيلة مختارة من اللحوم العضوية والطيور الحرة والبوكسات العائلية المجهزة",
             "ctaText": "استكشف كل التشكيلات",
             "collections": [
               {
                 "id": "christmas-feast",
-                "name": "Christmas",
-                "description": "18 reviews",
+                "name": "بوكسات العزومات والمناسبات",
+                "description": "180+ تقييم موثق",
                 "image": "https://images.unsplash.com/photo-1544025162-d76694265947?w=800&q=80",
                 "link": "/shop?category=butchery-specials",
-                "badge": "GREEN FRIDAY SALE"
+                "badge": "عروض الجمعة الخضراء"
               },
               {
                 "id": "poultry-chicken",
-                "name": "Chicken",
-                "description": "299 reviews",
-                "image": "https://images.unsplash.com/photo-1607623814075-e51df1bdc82f?w=800&q=80",
+                "name": "دواجن بلدية حرة",
+                "description": "299 تقييم موثق",
+                "image": "https://images.unsplash.com/photo-1587593810167-a84920ea0781?w=800&q=80",
                 "link": "/shop?category=veal",
-                "badge": "GREEN FRIDAY SALE"
+                "badge": "عروض الجمعة الخضراء"
               },
               {
                 "id": "organic-beef",
-                "name": "Beef",
-                "description": "382 reviews",
+                "name": "لحوم بقري عضوي",
+                "description": "382 تقييم موثق",
                 "image": "https://images.unsplash.com/photo-1558030006-450675393462?auto=format&fit=crop&w=800&q=80",
                 "link": "/shop?category=beef",
-                "badge": "GREEN FRIDAY SALE"
+                "badge": "عروض الجمعة الخضراء"
               },
               {
                 "id": "organic-lamb",
-                "name": "Turkey",
-                "description": "18 reviews",
+                "name": "ضأن وبرقي ومشويات",
+                "description": "145 تقييم موثق",
                 "image": "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=800&q=80",
                 "link": "/shop?category=lamb",
-                "badge": "GREEN FRIDAY SALE"
+                "badge": "عروض الجمعة الخضراء"
               }
             ]
           }

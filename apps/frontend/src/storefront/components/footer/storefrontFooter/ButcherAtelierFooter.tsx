@@ -51,7 +51,11 @@ export const ButcherAtelierFooter: React.FC<{ controller: StorefrontFooterContro
     >
       <div className="container px-4 py-10 md:px-6 md:py-14">
         <div
-          className={`grid gap-8 border-y py-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)_minmax(0,0.85fr)] ${
+          className={`grid gap-8 border-y py-8 ${
+            !isMinimal && footerLinksData.length >= 3
+              ? "lg:grid-cols-[minmax(0,1.35fr)_repeat(3,minmax(0,0.75fr))]"
+              : "lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)_minmax(0,0.85fr)]"
+          } ${
             isLight ? "border-white/15" : "border-[#37312c]"
           }`}
         >

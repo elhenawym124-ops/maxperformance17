@@ -121,7 +121,7 @@ export const ButcherAtelierBuybox: React.FC<ButcherAtelierBuyboxProps> = ({ ctrl
   ];
 
   const selectClassName = isLight
-    ? 'min-h-[44px] w-full rounded-[2px] border border-[#d5d1c7] bg-[#faf8f5] px-3 py-2 text-xs font-bold text-[#1c1c1c] outline-none transition-colors focus:border-[#4a5338] focus:bg-white'
+    ? 'h-[44px] w-full rounded-[2px] border border-[#c9c3b8] bg-white px-3 py-2 text-xs font-bold text-[#1c1c1c] shadow-[inset_0_1px_2px_rgba(0,0,0,0.03)] outline-none transition-colors focus:border-[#3a462f]'
     : isDark
       ? 'min-h-[44px] w-full rounded-xl border border-[#37312c] bg-[#181311] px-3 py-2 text-xs font-bold text-[#f4ead8] outline-none transition-colors focus:border-[#d7b674]'
       : 'min-h-[44px] w-full rounded-xl border border-white/15 bg-white/10 px-3 py-2 text-xs font-bold text-white outline-none transition-colors focus:border-[#d7b674]';

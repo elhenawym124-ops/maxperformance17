@@ -62,7 +62,7 @@ export function ButcherCounterHero(props: HeroVariantProps) {
  */
 export function ButcherAtelierHero(props: HeroVariantProps) {
   const heroImage = props.backgroundImage || props.panel.image;
-  const isRtl = props.direction === "rtl";
+  const isRtl = props.direction === "rtl" || /[\u0600-\u06FF]/.test(props.title || "");
 
   return (
     <section className="relative isolate overflow-hidden bg-[#1d1812] py-10 text-neutral-50 md:py-14">
