@@ -194,8 +194,17 @@ function normalizeMetaMessage(msg) {
   } else if (type === 'reaction') {
     content = msg.reaction?.emoji || null;
     quotedMessageId = msg.reaction?.message_id || null;
+  } else if (type === 'system') {
+    content = msg.system?.body || null;
+  } else if (type === 'unsupported') {
+    // Meta Cloud API بيغلّف الأنواع اللي مابيدعمهاش (زي ألبوم الصور) في رسالة
+    // type="unsupported" مع error 131051. ممنوع نحفظ الـ payload الخام كنص رسالة
+    // (كان بيظهر JSON في المحادثة) — التفاصيل الكاملة بتتحفظ في metadata للتدقيق.
+    content = null;
   } else {
-    content = JSON.stringify(msg);
+    // أي نوع جديد/غير معروف: metadata هي اللي بتحتفظ بالتفاصيل، مش content.
+    // (حفظ JSON خام هنا بيكسر عرض المحادثة وبيتلخبط معاه الذكاء الاصطناعي).
+    content = null;
   }
 
   return {

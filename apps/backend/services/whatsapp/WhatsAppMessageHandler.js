@@ -1270,6 +1270,9 @@ async function getMessages(sessionId, remoteJid, options = {}) {
 
         const enriched = withReactions.map(m => ({
             ...m,
+            // رسايل UNSUPPORTED القديمة ممكن يكون اتخزن فيها الـ payload الخام من
+            // ميتا كنص (JSON). مانرجّعوش لأي واجهة — التفاصيل موجودة في metadata.
+            content: String(m.messageType || '').toUpperCase() === 'UNSUPPORTED' ? null : m.content,
             senderName: m.fromMe && m.senderId ? (senderMap[m.senderId] || null) : null,
             participantName: (!m.fromMe && m.participant) ? (participantNameMap[m.participant] || null) : null
         }));

@@ -466,12 +466,14 @@ const WhatsAppSyncService = {
       location: 'LOCATION',
       sticker: 'IMAGE',
       template: 'TEMPLATE',
-      interactive: 'INTERACTIVE'
+      interactive: 'INTERACTIVE',
+      unsupported: 'UNSUPPORTED'
     };
     return typeMap[String(whatsAppType || '').toLowerCase()] || 'TEXT';
   },
 
   truncatePreview(content, type) {
+    if (String(type || '').toLowerCase() === 'unsupported') return 'رسالة غير مدعومة';
     if (!content && type !== 'text') return `[${String(type || 'message').toUpperCase()}]`;
     return safePreviewText(content, 80);
   }

@@ -12,6 +12,18 @@ const tryParseJSON = (val) => {
   try { return JSON.parse(val); } catch { return null; }
 };
 
+/**
+ * بعض معاينات واتساب القديمة اتخزنت كـ payload خام من ميتا (رسايل unsupported
+ * زي ألبوم الصور). بنستبدلها بنص مفهوم بدل ما JSON يظهر في قائمة المحادثات.
+ */
+const sanitizeWhatsAppPreview = (preview) => {
+  const text = String(preview || '');
+  if (text.startsWith('{"from"') && text.includes('"unsupported"')) {
+    return 'رسالة غير مدعومة';
+  }
+  return text;
+};
+
 // ═══════════════════════════════════════════════════════════════════════════════
 // 📋 جلب جميع المحادثات الموحدة
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -309,7 +321,7 @@ const getUnifiedConversations = async (req, res) => {
                 contactId: conv.customerId,
                 contactEmail: conv.customer?.email || null,
                 contactPhone: conv.customer?.phone || null,
-                lastMessage: lastMsg?.content || conv.lastMessagePreview || '',
+                lastMessage: sanitizeWhatsAppPreview(lastMsg?.content || conv.lastMessagePreview || ''),
                 lastMessageType: lastMsg?.type || 'TEXT',
                 lastMessageTime: conv.lastMessageAt || conv.updatedAt,
                 lastMessageIsFromCustomer: lastMsg?.isFromCustomer ?? conv.lastMessageIsFromCustomer,
@@ -347,7 +359,7 @@ const getUnifiedConversations = async (req, res) => {
             contactId: contact.customer?.id || contact.id,
             contactEmail: null,
             contactPhone: contact.phoneNumber,
-            lastMessage: contact.lastMessagePreview || '',
+            lastMessage: sanitizeWhatsAppPreview(contact.lastMessagePreview),
             lastMessageType: 'TEXT',
             lastMessageTime: contact.lastMessageAt,
             lastMessageIsFromCustomer: contact.lastMessageIsFromMe !== undefined ? !contact.lastMessageIsFromMe : true,

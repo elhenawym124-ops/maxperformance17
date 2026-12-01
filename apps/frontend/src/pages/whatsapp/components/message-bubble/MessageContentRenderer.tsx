@@ -7,6 +7,7 @@ import { sanitizeInteractiveUrl } from "./messageBubbleUtils";
 import { TemplateMessageContent } from "./TemplateMessageContent";
 import { MediaMessageContent } from "./MediaMessageContent";
 import { InteractivePollContent } from "./InteractivePollContent";
+import { UnsupportedMessageContent } from "./UnsupportedMessageContent";
 
 export interface MessageContentRendererProps {
   message: Message;
@@ -129,6 +130,10 @@ export const MessageContentRenderer: React.FC<MessageContentRendererProps> = ({
         renderButtonsBlock={renderButtonsBlock}
       />
     );
+  }
+
+  if (normalizedMessageType === "UNSUPPORTED") {
+    return <UnsupportedMessageContent message={message} />;
   }
 
   if (message.mediaUrl) {

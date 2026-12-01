@@ -136,6 +136,59 @@ describe('whatsappMetaWebhookController', () => {
     expect(res.sendStatus).toHaveBeenCalledWith(200);
   });
 
+  test('stores unsupported Meta messages (album) without dumping the raw payload into content', async () => {
+    process.env.META_WA_APP_SECRET = 'test-app-secret';
+    verifyMetaWebhookSignature.mockReturnValue({ ok: true, reason: 'valid' });
+    const unsupportedMessage = {
+      id: 'wamid.test.unsupported.album',
+      from: '201016753006',
+      timestamp: '1796142118',
+      errors: [{
+        code: 131051,
+        title: 'Message type unknown',
+        message: 'Message type is currently not supported.',
+        error_data: { details: 'Message type is currently not supported.' }
+      }],
+      type: 'unsupported',
+      unsupported: { type: 'album', raw_type: 'album' }
+    };
+    const req = {
+      body: {
+        object: 'whatsapp_business_account',
+        entry: [{
+          changes: [{
+            field: 'messages',
+            value: {
+              metadata: {
+                phone_number_id: '1165821659950962',
+                display_phone_number: '+201033316739'
+              },
+              contacts: [{ profile: { name: 'Ghada Osman' } }],
+              messages: [unsupportedMessage]
+            }
+          }]
+        }]
+      }
+    };
+    const res = {
+      sendStatus: jest.fn(),
+      status: jest.fn(function status() { return this; }),
+      json: jest.fn()
+    };
+
+    await postWebhook(req, res);
+
+    expect(saveIncomingMessage).toHaveBeenCalledWith(expect.objectContaining({
+      messageType: 'UNSUPPORTED',
+      content: null,
+      metadata: expect.objectContaining({
+        type: 'unsupported',
+        unsupported: expect.objectContaining({ raw_type: 'album' })
+      })
+    }));
+    expect(res.sendStatus).toHaveBeenCalledWith(200);
+  });
+
   test('rejects unverified webhook with 403 when strict signature enforcement is enabled', async () => {
     process.env.META_WA_APP_SECRET = 'test-app-secret';
     verifyMetaWebhookSignature.mockReturnValue({ ok: false, reason: 'invalid_signature' });
