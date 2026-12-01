@@ -1,6 +1,8 @@
 import React from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import ProductCard from '../../components/ProductCard';
 import { clearCatalogFilters } from '../../utils/catalogFilters';
+import { buildStorefrontPath } from '../../utils/paths';
 import type { ProductGridController } from './useProductGridController';
 
 export interface ButcherAtelierProductGridProps {
@@ -8,6 +10,7 @@ export interface ButcherAtelierProductGridProps {
 }
 
 export const ButcherAtelierProductGrid: React.FC<ButcherAtelierProductGridProps> = ({ controller }) => {
+  const location = useLocation();
   const {
     theme,
     settings,
@@ -78,12 +81,20 @@ export const ButcherAtelierProductGrid: React.FC<ButcherAtelierProductGridProps>
                 </p>
               </div>
               {!isShopPage ? (
-                <a
-                  href="/shop"
+                <Link
+                  to={buildStorefrontPath(
+                    location.pathname,
+                    typeof settings?.['ctaLink'] === 'string' && settings['ctaLink'].trim()
+                      ? settings['ctaLink'].trim()
+                      : '/shop',
+                    location.search,
+                  )}
                   className="inline-flex h-11 shrink-0 items-center justify-center rounded-none bg-[#4a5338] px-7 text-xs font-bold uppercase tracking-[0.12em] text-white transition-colors hover:bg-[#586344]"
                 >
-                  تسوق الكل ←
-                </a>
+                  {typeof settings?.['ctaText'] === 'string' && settings['ctaText'].trim()
+                    ? settings['ctaText'].trim()
+                    : 'تسوق الكل ←'}
+                </Link>
               ) : (
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="rounded-none bg-[#4a5338] px-4 py-2 text-xs font-bold text-white">

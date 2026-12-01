@@ -404,6 +404,18 @@
           }
         },
         {
+          "id": "seasonal-featured-cuts",
+          "type": "product-grid",
+          "variant": "butcher-atelier-grid",
+          "settings": {
+            "title": "تشكيلة هذا الموسم ومختارات الذبائح",
+            "subtitle": "قطعيات بلدية عضوية ربيت على الأعشاب الطبيعية ومجهزة يدوياً بأعلى معايير الجزارة — الكميات محدودة يومياً.",
+            "ctaText": "تصفح كل التشكيلة ←",
+            "ctaLink": "/shop",
+            "limit": 4
+          }
+        },
+        {
           "id": "family-bundles-bento",
           "type": "offer-bento",
           "variant": "daily-picks",
@@ -469,7 +481,9 @@
             "eyebrow": "لا تفوت العروض",
             "title": "عروض موسمية مختارة بعناية",
             "subtitle": "اختار معلمو الجزارة لدينا أجود القطعيات لأحدث العروض الموسمية والكلاسيكية التي تستحق مكاناً في مطبخك.",
-            "limit": 8
+            "ctaText": "تسوق كل العروض ←",
+            "ctaLink": "/shop",
+            "limit": 4
           }
         },
         {
