@@ -54,6 +54,37 @@ export const FeaturedCollectionsLayout: React.FC<{
     limit,
   } = ctrl;
 
+  const isOrganicButchery = theme?.id === 'tpl-065-qassab-noir';
+
+  if (isOrganicButchery) {
+    return (
+      <section className="w-full bg-white py-10 md:py-12">
+        <div className="mx-auto max-w-[1440px] px-6 md:px-10">
+          <div className="mb-8 text-center">
+            <p className="text-[11px] font-bold uppercase tracking-[0.24em] text-[#a67c52]">
+              {theme?.direction === 'rtl' ? 'تشكيلاتنا العضوية' : 'OUR RANGE'}
+            </p>
+            <h2 className="mt-2 font-heading text-3xl font-bold tracking-tight text-[#1c1c1c] md:text-[40px]">
+              {title}
+            </h2>
+          </div>
+          {isLoading && categories.length === 0 ? (
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+              {Array.from({ length: Math.min(limit, 4) }).map((_, index) => (
+                <div
+                  key={index}
+                  className="aspect-[4/4.4] animate-pulse rounded-[2px] bg-[#f4f1ea]"
+                />
+              ))}
+            </div>
+          ) : (
+            <StandardGridVariant ctrl={ctrl} />
+          )}
+        </div>
+      </section>
+    );
+  }
+
   return (
     <section
       className={`w-full ${compactCatalogPills ? 'py-5 md:py-6' : 'py-10 md:py-14'} ${

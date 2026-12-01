@@ -148,11 +148,11 @@ export const ButcherAtelierHeader: React.FC<ButcherAtelierHeaderProps> = ({ cont
           </div>
         ) : null}
 
-        {/* 3. Main bar — logo + wide search + utility icons */}
-        <div className="border-b border-border bg-background">
-          <div className="container mx-auto flex h-[68px] items-center gap-4 px-4 md:h-[84px] md:gap-9 md:px-6">
+        {/* 3. Main bar — logo + wide search + minimal borderless icons */}
+        <div className="border-b border-[#e8e5de] bg-white">
+          <div className="mx-auto flex h-[68px] max-w-[1440px] items-center gap-4 px-4 md:h-[78px] md:gap-10 md:px-10">
             <button
-              className="-ms-2 inline-flex h-10 w-10 shrink-0 items-center justify-center border border-border text-foreground transition-colors hover:border-primary hover:text-primary md:hidden"
+              className="-ms-2 inline-flex h-10 w-10 shrink-0 items-center justify-center text-[#1c1c1c] transition-colors hover:text-[#4a5338] md:hidden"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               aria-label={
                 theme.direction === "rtl"
@@ -169,28 +169,19 @@ export const ButcherAtelierHeader: React.FC<ButcherAtelierHeaderProps> = ({ cont
                 <img
                   src={theme.header.logoUrl}
                   alt={displayStoreName}
-                  className="h-10 w-auto object-contain md:h-[52px]"
+                  className="h-10 w-auto object-contain md:h-[50px]"
                 />
               ) : (
-                <>
-                  <span className="grid h-10 w-10 place-items-center border border-border text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground md:h-11 md:w-11">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                      <path d="M3 4h12c1.1 0 2 .9 2 2v6c0 2.8-2.2 5-5 5H3V4z" fill="currentColor" fillOpacity="0.16" />
-                      <circle cx="11.5" cy="7.5" r="1.2" fill="currentColor" />
-                      <path d="M12 17l7 6a2 2 0 0 0 2.8-2.8l-6-7" />
-                    </svg>
+                <span className="flex min-w-0 flex-col text-start leading-none">
+                  <span className="truncate font-heading text-lg font-bold uppercase tracking-[0.14em] text-[#1c1c1c] sm:text-xl">
+                    {displayStoreName}
                   </span>
-                  <span className="flex min-w-0 flex-col text-start leading-none">
-                    <span className="max-w-[132px] truncate font-heading text-xs font-semibold uppercase tracking-[0.14em] text-foreground sm:max-w-none sm:text-[13px] sm:tracking-[0.22em] md:text-sm">
-                      {displayStoreName}
+                  {headerTagline ? (
+                    <span className="mt-1 hidden text-[11px] font-medium tracking-[0.08em] text-[#6e6a64] sm:block">
+                      {headerTagline}
                     </span>
-                    {headerTagline ? (
-                      <span className="mt-1 hidden text-xs font-medium tracking-[0.12em] text-muted-foreground sm:block">
-                        {headerTagline}
-                      </span>
-                    ) : null}
-                  </span>
-                </>
+                  ) : null}
+                </span>
               )}
             </StorefrontHomeLink>
 
@@ -199,7 +190,7 @@ export const ButcherAtelierHeader: React.FC<ButcherAtelierHeaderProps> = ({ cont
                 e.preventDefault();
                 if (query.trim()) setSearchOpen(true);
               }}
-              className="mx-auto hidden w-full max-w-[560px] flex-1 md:flex"
+              className="mx-auto hidden w-full max-w-[640px] flex-1 md:flex"
               role="search"
             >
               <input
@@ -208,17 +199,17 @@ export const ButcherAtelierHeader: React.FC<ButcherAtelierHeaderProps> = ({ cont
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 onFocus={() => setSearchOpen(true)}
-                className="h-11 min-w-0 flex-1 rounded-s-[2px] border border-e-0 border-[#d5d1c7] bg-[#f4f1ea] px-4 text-sm text-[#1c1c1c] outline-none transition-colors placeholder:text-[#6e6a64] focus:border-[#3a462f] focus:bg-white"
+                className="h-11 min-w-0 flex-1 rounded-s-[2px] border border-e-0 border-[#d5d1c7] bg-[#f4f1ea] px-4 text-sm text-[#1c1c1c] outline-none transition-colors placeholder:text-[#6e6a64] focus:border-[#4a5338] focus:bg-white"
               />
               <button
                 type="submit"
-                className="h-11 shrink-0 rounded-e-[2px] border border-[#3a462f] bg-[#3a462f] px-6 text-xs font-semibold uppercase tracking-[0.09em] text-white transition-colors hover:bg-[#4a583b]"
+                className="h-11 shrink-0 rounded-e-[2px] border border-[#4a5338] bg-[#4a5338] px-7 text-xs font-bold uppercase tracking-[0.1em] text-white transition-colors hover:bg-[#586344]"
               >
                 {theme.direction === "rtl" ? "بحث" : "Search"}
               </button>
             </form>
 
-            <div className="ms-auto flex shrink-0 items-center gap-2 md:ms-0">
+            <div className="ms-auto flex shrink-0 items-center gap-3 md:ms-0">
               {headerActions.length > 0 ? (
                 <div className="hidden items-center gap-2 lg:flex">
                   {headerActions.map((action) => (
@@ -228,8 +219,8 @@ export const ButcherAtelierHeader: React.FC<ButcherAtelierHeaderProps> = ({ cont
                       reloadDocument={shouldForceDocumentNavigation}
                       className={`inline-flex h-10 items-center justify-center rounded-[2px] border px-4 text-xs font-semibold uppercase tracking-[0.09em] transition-colors ${
                         action.style === "primary"
-                          ? "border-primary bg-primary text-primary-foreground hover:bg-primary/90"
-                          : "border-border text-foreground hover:border-primary hover:text-primary"
+                          ? "border-[#4a5338] bg-[#4a5338] text-white hover:bg-[#586344]"
+                          : "border-[#d5d1c7] text-[#1c1c1c] hover:border-[#4a5338] hover:text-[#4a5338]"
                       }`}
                     >
                       {action.label}
@@ -241,7 +232,7 @@ export const ButcherAtelierHeader: React.FC<ButcherAtelierHeaderProps> = ({ cont
               {showSearch ? (
                 <button
                   onClick={() => setSearchOpen(true)}
-                  className="inline-flex h-10 w-10 items-center justify-center border border-border text-foreground transition-colors hover:border-primary hover:text-primary md:hidden"
+                  className="inline-flex h-10 w-10 items-center justify-center text-[#1c1c1c] transition-colors hover:text-[#4a5338] md:hidden"
                   aria-label={theme.direction === "rtl" ? "بحث" : "Search products"}
                 >
                   <IconSearch />
@@ -251,7 +242,7 @@ export const ButcherAtelierHeader: React.FC<ButcherAtelierHeaderProps> = ({ cont
               {showCart ? (
                 <button
                   onClick={() => setIsOpen(true)}
-                  className="relative inline-flex h-10 w-10 items-center justify-center border border-border text-foreground transition-colors hover:border-primary hover:text-primary"
+                  className="relative inline-flex h-10 w-10 items-center justify-center text-[#1c1c1c] transition-colors hover:text-[#4a5338]"
                   aria-label={
                     theme.direction === "rtl"
                       ? `سلة التسوق (${totalItems} منتجات)`

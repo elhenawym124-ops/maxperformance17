@@ -76,48 +76,19 @@ const PromoStrip: React.FC<PromoStripProps> = ({ section, settings }) => {
   if (isButcherProofMarquee) {
     if (isLight) {
       return (
-        <section className="w-full bg-background py-5 md:py-7">
-          <div className="container mx-auto px-4 md:px-6">
-            <div className="relative overflow-hidden rounded-[2px] bg-[#364129] px-6 py-6 text-white shadow-sm md:px-10 md:py-7">
-              <div className="grid items-center gap-6 md:grid-cols-[minmax(0,1.25fr)_minmax(0,0.75fr)]">
-                <div className="space-y-2 text-start">
-                  <span className="inline-flex rounded-[2px] bg-white px-2.5 py-0.5 text-[10px] font-black uppercase tracking-[0.14em] text-[#2c3521]">
-                    {badge}
-                  </span>
-                  <h2 className="font-heading text-2xl font-bold leading-snug text-white md:text-3xl">
-                    {message}
-                  </h2>
-                </div>
-
-                <div className="space-y-2 border-t border-white/15 pt-4 text-start text-xs font-medium text-white/90 md:border-s md:border-t-0 md:ps-6 md:pt-0 sm:text-sm">
-                  {chips.map((chip, index) => (
-                    <p key={`${chip}-${index}`} className="flex items-center gap-2">
-                      <span className="inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-[#d4a853]" aria-hidden="true" />
-                      <span>{chip}</span>
-                    </p>
-                  ))}
-                  {ctaHref ? (
-                    isExternalHref(ctaHref) ? (
-                      <a
-                        href={ctaHref}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="mt-1 inline-flex items-center text-xs font-bold text-[#f3ead8] underline decoration-white/60 hover:decoration-white"
-                      >
-                        {ctaText} &rarr;
-                      </a>
-                    ) : (
-                      <Link
-                        to={ctaHref}
-                        className="mt-1 inline-flex items-center text-xs font-bold text-[#f3ead8] underline decoration-white/60 hover:decoration-white"
-                      >
-                        {ctaText} &rarr;
-                      </Link>
-                    )
-                  ) : null}
-                </div>
-              </div>
-            </div>
+        <section className="w-full bg-[#434c33] py-3 text-white">
+          <div className="mx-auto max-w-[1440px] px-4 text-center md:px-8">
+            <p className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs font-bold tracking-[0.06em] sm:text-sm">
+              <span className="uppercase text-[#f3ead8]">{badge}</span>
+              <span className="text-white/45" aria-hidden="true">·</span>
+              <span className="text-white">{message}</span>
+              {chips[0] ? (
+                <>
+                  <span className="hidden text-white/45 sm:inline" aria-hidden="true">·</span>
+                  <span className="hidden text-white/90 sm:inline">{chips[0]}</span>
+                </>
+              ) : null}
+            </p>
           </div>
         </section>
       );
