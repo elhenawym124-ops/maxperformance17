@@ -35,6 +35,76 @@ const findOrder = async (prisma, orderId, companyId) => {
 const INVALID_STATUSES = ['DUPLICATE_ORDER', 'CANCELLED', 'RETURNED', 'REFUNDED', 'TRASH', 'LOST'];
 
 // ---------------------------------------------------------------------------
+// Persist a created LG Express shipment (idempotent per order).
+// NOTE: prisma.shipment has NO (orderId, shippingCompanyId) compound unique,
+// so an upsert on that key always threw and was silently swallowed — the LG
+// policy number was never stored. Look up then update/create instead.
+// ---------------------------------------------------------------------------
+const persistLgShipment = async ({ prisma, companyId, order, orderData, result }) => {
+  const lgCompany = await safeQuery(
+    () =>
+      prisma.shippingCompany.findFirst({
+        where: { companyId, OR: [{ providerKey: 'LG_EXPRESS' }, { slug: 'lg-express' }] },
+        select: { id: true },
+      }),
+    1,
+  ).catch(() => null);
+
+  const existing = await safeQuery(
+    () =>
+      prisma.shipment.findFirst({
+        where: { orderId: order.id, companyId, carrierType: 'LG_EXPRESS' },
+        select: { id: true },
+      }),
+    1,
+  ).catch(() => null);
+
+  const carrierData = {
+    shippingCompanyId: lgCompany?.id || null,
+    carrierType: 'LG_EXPRESS',
+    status: 'CREATED',
+    trackingNumber: result.trackingNumber,
+    externalShipmentId: result.externalShipmentId,
+    labelUrl: result.labelUrl,
+  };
+
+  const shipmentRecord = existing
+    ? await prisma.shipment.update({ where: { id: existing.id }, data: carrierData })
+    : await prisma.shipment.create({
+        data: {
+          ...carrierData,
+          orderId: order.id,
+          companyId,
+          codAmount: orderData?.codAmount ?? null,
+          destinationGovernorate: orderData?.governorate || null,
+          destinationCity: orderData?.city || orderData?.governorate || null,
+        },
+      });
+
+  await prisma.order
+    .update({
+      where: { id: order.id },
+      data: {
+        status: 'SHIPPED',
+        trackingNumber: result.trackingNumber,
+        providerKey: 'LG_EXPRESS',
+        shippingCompanyId: lgCompany?.id || undefined,
+        statusHistory: {
+          create: {
+            status: 'SHIPPED',
+            oldStatus: order.status || 'PENDING',
+            reason: `تم إنشاء البوليصة لدى LG Express (رقم التتبع: ${result.trackingNumber})`,
+            changedBy: 'SYSTEM',
+          },
+        },
+      },
+    })
+    .catch((e) => console.warn('⚠️ [LG_EXPRESS] Order status update warning:', e.message));
+
+  return shipmentRecord;
+};
+
+// ---------------------------------------------------------------------------
 // POST /lg/orders/:orderId/shipment
 // ---------------------------------------------------------------------------
 exports.createShipment = async (req, res) => {
@@ -66,59 +136,9 @@ exports.createShipment = async (req, res) => {
     // Persist to DB
     if (!isGuest && result.success && result.trackingNumber) {
       try {
-        const lgCompany = await safeQuery(() =>
-          prisma.shippingCompany.findFirst({
-            where: {
-              companyId,
-              OR: [{ providerKey: 'LG_EXPRESS' }, { slug: 'lg-express' }],
-            },
-          }), 1);
-
-        const shipmentRecord = await prisma.shipment.upsert({
-          where: {
-            orderId_shippingCompanyId: {
-              orderId: order.id,
-              shippingCompanyId: lgCompany?.id || '',
-            },
-          },
-          update: {
-            trackingNumber: result.trackingNumber,
-            externalShipmentId: result.externalShipmentId,
-            labelUrl: result.labelUrl,
-            status: 'CREATED',
-            carrierType: 'LG_EXPRESS',
-          },
-          create: {
-            orderId: order.id,
-            companyId,
-            shippingCompanyId: lgCompany?.id || null,
-            trackingNumber: result.trackingNumber,
-            externalShipmentId: result.externalShipmentId,
-            labelUrl: result.labelUrl,
-            status: 'CREATED',
-            carrierType: 'LG_EXPRESS',
-            codAmount: orderData.codAmount,
-            destinationCity: orderData.governorate,
-          },
-        }).catch(() => null);
-
-        // Update order status
-        await prisma.order.update({
-          where: { id: order.id },
-          data: {
-            status: 'SHIPPED',
-            statusHistory: {
-              create: {
-                status: 'SHIPPED',
-                oldStatus: order.status || 'PENDING',
-                reason: `تم إنشاء البوليصة لدى LG Express (رقم التتبع: ${result.trackingNumber})`,
-                changedBy: 'SYSTEM',
-              },
-            },
-          },
-        }).catch(() => null);
+        await persistLgShipment({ prisma, companyId, order, orderData, result });
       } catch (dbErr) {
-        console.warn('⚠️ [LG_EXPRESS] DB persist warning:', dbErr.message);
+        console.error('❌ [LG_EXPRESS] DB persist error:', dbErr.message);
       }
     }
 
@@ -163,29 +183,17 @@ exports.bulkCreateShipments = async (req, res) => {
         const result = await service.createShipment(orderData);
 
         if (result.success) {
-          successCount++;
-          // Async DB persist (non-blocking)
+          // DB persist (await so failures are reported instead of silently lost)
           if (order.id) {
-            const lgCompany = await safeQuery(() =>
-              prisma.shippingCompany.findFirst({
-                where: { companyId, OR: [{ providerKey: 'LG_EXPRESS' }, { slug: 'lg-express' }] },
-              }), 1).catch(() => null);
-
-            prisma.shipment.upsert({
-              where: { orderId_shippingCompanyId: { orderId: order.id, shippingCompanyId: lgCompany?.id || '' } },
-              update: { trackingNumber: result.trackingNumber, externalShipmentId: result.externalShipmentId, status: 'CREATED', carrierType: 'LG_EXPRESS' },
-              create: {
-                orderId: order.id, companyId, shippingCompanyId: lgCompany?.id || null,
-                trackingNumber: result.trackingNumber, externalShipmentId: result.externalShipmentId,
-                labelUrl: result.labelUrl, status: 'CREATED', carrierType: 'LG_EXPRESS',
-                codAmount: orderData.codAmount, destinationCity: orderData.governorate,
-              },
-            }).catch(() => null);
-
-            prisma.order.update({
-              where: { id: order.id },
-              data: { status: 'SHIPPED' },
-            }).catch(() => null);
+            try {
+              await persistLgShipment({ prisma, companyId, order, orderData, result });
+              successCount++;
+            } catch (persistErr) {
+              console.error('❌ [LG_EXPRESS] bulk persist error:', persistErr.message);
+              failed.push({ orderNumber: order.orderNumber || orderId, error: persistErr.message });
+            }
+          } else {
+            successCount++;
           }
         } else {
           failed.push({ orderNumber: order.orderNumber || orderId, error: result.reason || 'فشل الإنشاء' });
