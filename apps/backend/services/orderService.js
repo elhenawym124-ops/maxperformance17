@@ -98,9 +98,10 @@ const parsePreparationMetadata = (rawValue) => {
 
 const normalizeOrderStatusCode = (status) => String(status || '').trim().toUpperCase();
 
-const createOrderStatusError = (message, statusCode = 400) => {
+const createOrderStatusError = (message, statusCode = 400, code = null) => {
   const error = new Error(message);
   error.statusCode = statusCode;
+  if (code) error.code = code;
   return error;
 };
 
@@ -2371,6 +2372,19 @@ class OrderService {
       }
       status = storedStatus;
 
+      // 🛡️ حارس الاستبدال: ممنوع تحويل طلب غير متسلّم إلى EXCHANGED دون تسليم فعلي أو تجاوز مسجل السبب
+      if (status === 'EXCHANGED') {
+        const exchangeService = require('./exchangeService');
+        const eligibility = exchangeService.validateExchangeEligibility({
+          originalOrder: order,
+          allowUndeliveredOverride: Boolean(isOverride || options?.allowUndeliveredExchange),
+          exchangeReason: notes || null
+        });
+        if (!eligibility.allowed) {
+          throw createOrderStatusError(eligibility.message, 400, eligibility.code);
+        }
+      }
+
       // 🚫 Block Scanner / Shipping Progression for PENDING_CANCELLATION
       if (currentStatus === 'PENDING_CANCELLATION' && ['PREPARING', 'QUALITY_CHECK', 'PACKAGED', 'READY_TO_SHIP', 'SHIPPED', 'DELIVERED'].includes(status)) {
         if (!isOverride) {
@@ -2559,22 +2573,34 @@ class OrderService {
         await this.logWorkflowAuditIfNeeded(companyId, order.id, workflowAuditLog, userId, notes || null);
       }
 
+      const statusDidChange = status !== currentStatus;
       const hasNonStatusChange =
         status === currentStatus ||
         Boolean(options?.updatedFields) ||
         Boolean(options?.overwriteNotes && finalOrderNotes !== order.notes);
-      if (hasNonStatusChange) {
+      if (statusDidChange || hasNonStatusChange) {
         await logOrderEvent({
           prisma: this.getPrisma(),
           companyId: order.companyId,
           orderId: order.id,
           orderNumber: order.orderNumber,
-          action: ORDER_EVENT_ACTIONS.ORDER_UPDATED,
+          action: statusDidChange ? 'order.status.changed' : ORDER_EVENT_ACTIONS.ORDER_UPDATED,
           userId: userId || null,
           userName: userName || null,
-          description: `تحديث بيانات الطلب ${order.orderNumber}`,
-          before: { notes: order.notes, customStatusCode: order.customStatusCode },
-          after: { notes: finalOrderNotes ?? order.notes, customStatusCode: updatedOrder.customStatusCode, ...(options?.updatedFields || {}) },
+          description: statusDidChange
+            ? `تغيير حالة الطلب ${order.orderNumber} من ${order.status} إلى ${updatedOrder.status}`
+            : `تحديث بيانات الطلب ${order.orderNumber}`,
+          before: { status: order.status, notes: order.notes, customStatusCode: order.customStatusCode },
+          after: {
+            status: updatedOrder.status,
+            notes: finalOrderNotes ?? order.notes,
+            customStatusCode: updatedOrder.customStatusCode,
+            ...(options?.updatedFields || {})
+          },
+          metadata: {
+            ...(source ? { source } : {}),
+            ...(notes ? { changeReason: notes } : {})
+          }
         });
       }
 

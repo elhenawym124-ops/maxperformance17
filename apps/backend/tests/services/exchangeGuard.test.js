@@ -132,6 +132,11 @@ describe('exchange recording — recordExchangeEntity', () => {
         create: jest.fn().mockResolvedValue({ id: 'ret-req-1' }),
         update: jest.fn()
       },
+      returnType: {
+        findFirst: jest.fn().mockResolvedValue(null),
+        create: jest.fn().mockResolvedValue({ id: 'rtype-exchange-1', name: 'استبدال', code: 'EXCHANGE' }),
+        update: jest.fn()
+      },
       returnActivityLog: {
         create: jest.fn().mockResolvedValue({ id: 'act-log-1' })
       },
@@ -155,17 +160,29 @@ describe('exchange recording — recordExchangeEntity', () => {
     expect(result.success).toBe(true);
     expect(result.returnRequestId).toBe('ret-req-1');
 
-    // 1. returnRequest created with original order ID & customer ID
+    // 1. returnRequest created with original order ID, customer ID, and EXCHANGE returnTypeId
+    expect(mockPrisma.returnType.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          companyId: 'comp-swan',
+          name: 'استبدال',
+          code: 'EXCHANGE',
+          costModel: 'NONE'
+        })
+      })
+    );
     expect(mockPrisma.returnRequest.create).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({
           companyId: 'comp-swan',
           orderId: 'orig-100',
           customerId: 'cust-100',
+          returnTypeId: 'rtype-exchange-1',
           status: 'APPROVED'
         })
       })
     );
+    expect(mockPrisma.activityLog.create).toHaveBeenCalledTimes(2);
 
     // 2. returnActivityLog created
     expect(mockPrisma.returnActivityLog.create).toHaveBeenCalledWith(

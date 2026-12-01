@@ -17022,7 +17022,8 @@
     "k_262": "Category deleted successfully",
     "k_263": "Failed to delete category",
     "k_264": "-- Choose shipping company --",
-    "k_265": "-- Choose return type --"
+    "k_265": "-- Choose return type --",
+    "k_266": "Exchange"
   },
   "returnsAnalytics": {
     "title": "Returns Analytics",

@@ -9746,7 +9746,13 @@ const { getSharedPrismaClient } = require('../services/sharedDatabase');
       notes,
       governorate,
       address,
-      status
+      status,
+      requestType,
+      isExchange,
+      originalOrderId,
+      originalOrderNumber,
+      exchangeReason,
+      allowUndeliveredExchange
     } = req.body;
 
     if (!companyId) {
@@ -9851,8 +9857,14 @@ const { getSharedPrismaClient } = require('../services/sharedDatabase');
       // ملاحظات
       notes: notes || '',
 
-      // الحالة
+      // الحالة ونوع الطلب ورابط الاستبدال
       status: status || undefined,
+      ...(requestType !== undefined ? { requestType } : {}),
+      ...(isExchange !== undefined ? { isExchange: Boolean(isExchange) } : {}),
+      ...(originalOrderId ? { originalOrderId } : {}),
+      ...(originalOrderNumber ? { originalOrderNumber } : {}),
+      ...(exchangeReason ? { exchangeReason } : {}),
+      ...(allowUndeliveredExchange === true ? { allowUndeliveredExchange: true } : {}),
 
       // الوضع السهل: استيراد المنتجات تلقائيًا
       easyWarehouseMode,
@@ -9904,7 +9916,7 @@ const { getSharedPrismaClient } = require('../services/sharedDatabase');
         data: result.order
       });
     } else {
-      res.status(400).json(result);
+      res.status(result.statusCode || 400).json(result);
     }
 
   } catch (error) {

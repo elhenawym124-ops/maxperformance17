@@ -79,6 +79,69 @@ function validateExchangeEligibility({
 }
 
 /**
+ * ضمان وجود تصنيف نوع الاستبدال ("استبدال") في جدول return_types للشركة
+ * وإرجاع كائن ReturnType لربطه بكل طلب استبدال في return_requests
+ */
+async function ensureExchangeReturnType(prisma, companyId) {
+  if (!prisma?.returnType || !companyId) return null;
+
+  try {
+    const existing = await prisma.returnType.findFirst({
+      where: {
+        companyId,
+        OR: [
+          { code: 'EXCHANGE' },
+          { name: 'استبدال' }
+        ]
+      }
+    });
+
+    if (existing) {
+      if (!existing.isActive) {
+        return await prisma.returnType.update({
+          where: { id: existing.id },
+          data: { isActive: true, updatedAt: new Date() }
+        }).catch(() => existing);
+      }
+      return existing;
+    }
+
+    try {
+      return await prisma.returnType.create({
+        data: {
+          companyId,
+          shippingCompanyId: null,
+          name: 'استبدال',
+          code: 'EXCHANGE',
+          costModel: 'NONE',
+          isActive: true
+        }
+      });
+    } catch (createErr) {
+      if (createErr?.code === 'P2002') {
+        return await prisma.returnType.findFirst({
+          where: { companyId, OR: [{ code: 'EXCHANGE' }, { name: 'استبدال' }] }
+        });
+      }
+      // Fallback to CUSTOM if DB enum hasn't been migrated yet
+      return await prisma.returnType.create({
+        data: {
+          companyId,
+          shippingCompanyId: null,
+          name: 'استبدال',
+          code: 'CUSTOM',
+          costModel: 'NONE',
+          isActive: true
+        }
+      }).catch(() => null);
+    }
+  } catch (err) {
+    console.warn('⚠️ [EXCHANGE-SERVICE] Failed to ensure EXCHANGE returnType:', err.message);
+    return null;
+  }
+}
+
+/**
  * تسجيل كيان الاستبدال في return_requests و activityLog
  * مع الإبقاء على حالة الطلب الأصلي (DELIVERED) دون تحويلها لـ EXCHANGED
  *
@@ -145,7 +208,9 @@ async function recordExchangeEntity({
     ? (`${user.firstName || ''} ${user.lastName || ''}`.trim() || user.name || user.email || 'System')
     : 'System';
 
-  // 2. البحث عن أو إنشاء صف في return_requests
+  // 2. ضمان وجود تصنيف "استبدال" في return_types وربطه بصف return_requests
+  const exchangeReturnType = await ensureExchangeReturnType(prisma, companyId);
+
   let returnRequest = await prisma.returnRequest.findFirst({
     where: {
       companyId,
@@ -173,6 +238,7 @@ async function recordExchangeEntity({
     returnRequest = await prisma.returnRequest.update({
       where: { id: returnRequest.id },
       data: {
+        ...(exchangeReturnType?.id ? { returnTypeId: exchangeReturnType.id } : {}),
         adminNotes: JSON.stringify({
           ...existingAdminNotes,
           ...exchangeNotesPayload
@@ -187,6 +253,7 @@ async function recordExchangeEntity({
         companyId,
         orderId: targetOrder.id,
         customerId: targetOrder.customerId,
+        ...(exchangeReturnType?.id ? { returnTypeId: exchangeReturnType.id } : {}),
         status: 'APPROVED',
         adminNotes: JSON.stringify(exchangeNotesPayload),
         customerNotes: `طلب استبدال بالطلب #${newOrder.orderNumber}`
@@ -308,6 +375,7 @@ async function recordExchangeEntity({
 
 module.exports = {
   validateExchangeEligibility,
+  ensureExchangeReturnType,
   recordExchangeEntity,
   // Re-export chain guard methods for consolidated usage
   ...exchangeChainGuard

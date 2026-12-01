@@ -79,7 +79,7 @@ export interface ReturnRequest {
   };
 }
 
-export type ReturnTypeCode = "SENDER_PAYS" | "RECIPIENT_PAYS" | "CANCELLED" | "CUSTOM";
+export type ReturnTypeCode = "SENDER_PAYS" | "RECIPIENT_PAYS" | "CANCELLED" | "CUSTOM" | "EXCHANGE";
 export type ReturnTypeCostModel = "FULL" | "NONE" | "FIXED";
 
 export interface ReturnType {

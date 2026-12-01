@@ -99,6 +99,7 @@ export const ReturnShippingTypeModal: React.FC<ReturnShippingTypeModalProps> = (
                 <option value="SENDER_PAYS">{t('returns.k_241')}</option>
                 <option value="RECIPIENT_PAYS">{t('returns.k_242')}</option>
                 <option value="CANCELLED">{t('returns.k_243')}</option>
+                <option value="EXCHANGE">{t('returns.k_266')}</option>
                 <option value="CUSTOM">{t('returns.k_244')}</option>
               </select>
             </div>

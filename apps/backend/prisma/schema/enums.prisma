@@ -1909,6 +1909,7 @@ enum ReturnTypeCode {
   RECIPIENT_PAYS
   CANCELLED
   CUSTOM
+  EXCHANGE
 
   @@map("return_type_code")
 }

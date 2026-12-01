@@ -197,6 +197,18 @@ describe('Repair Exchanged Delivered Orders Migration', () => {
             createdReturnRequests.push(args);
             return Promise.resolve({ id: 'ret-req-1', ...args.data });
           }),
+          update: jest.fn().mockResolvedValue({ id: 'ret-req-1' }),
+        },
+        returnType: {
+          findFirst: jest.fn().mockResolvedValue(null),
+          create: jest.fn().mockResolvedValue({
+            id: 'rtype-exchange-1',
+            companyId: 'swan-comp-id',
+            name: 'استبدال',
+            code: 'EXCHANGE',
+            costModel: 'NONE',
+          }),
+          update: jest.fn(),
         },
         returnActivityLog: {
           create: jest.fn().mockResolvedValue({ id: 'ret-act-1' }),
@@ -208,6 +220,7 @@ describe('Repair Exchanged Delivered Orders Migration', () => {
           }),
         },
         activityLog: {
+          findFirst: jest.fn().mockResolvedValue({ id: 'existing-act-1' }),
           create: jest.fn().mockImplementation((args) => {
             createdActivityLogs.push(args);
             return Promise.resolve({ id: 'act-1', ...args.data });
@@ -219,10 +232,22 @@ describe('Repair Exchanged Delivered Orders Migration', () => {
           }
           return callback;
         }),
+        $executeRawUnsafe: jest.fn().mockResolvedValue(1),
         $queryRawUnsafe: jest.fn().mockImplementation((sql, ...params) => {
           if (sql.includes('SELECT count(*)::int AS count')) {
             // Post-check returns 0 remaining conflicting orders
             return Promise.resolve([{ count: 0 }]);
+          }
+          if (sql.includes('FROM "order_status_history"')) {
+            return Promise.resolve([]);
+          }
+          if (sql.includes('"metadata"::jsonb->>\'originalOrderId\'')) {
+            return Promise.resolve([{
+              id: 'cmwxp9999000108l0h7q99999',
+              orderNumber: 'ORD-019497-940',
+              status: 'PENDING_PREPARATION',
+              total: 70,
+            }]);
           }
           return Promise.resolve(mockCandidateOrders);
         }),
@@ -262,17 +287,20 @@ describe('Repair Exchanged Delivered Orders Migration', () => {
       expect(createdStatusHistories[0].data.changedBy).toBe(CHANGED_BY);
       expect(createdStatusHistories[0].data.reason).toBe(AUDIT_REASON);
 
-      // 3. ReturnRequest insertion
+      // 3. ReturnRequest insertion linked to EXCHANGE returnType and replacementOrder
       expect(createdReturnRequests.length).toBe(1);
       expect(createdReturnRequests[0].data.orderId).toBe('cmwxp6yd6000108l0h7q12345');
+      expect(createdReturnRequests[0].data.returnTypeId).toBe('rtype-exchange-1');
       expect(createdReturnRequests[0].data.status).toBe('APPROVED');
       const adminNotes = JSON.parse(createdReturnRequests[0].data.adminNotes);
       expect(adminNotes.type).toBe('exchange');
       expect(adminNotes.originalOrderId).toBe('cmwxp6yd6000108l0h7q12345');
+      expect(adminNotes.replacementOrderNumber).toBe('ORD-019497-940');
 
       // 4. ActivityLogs insertion
       expect(createdActivityLogs.length).toBe(1);
       expect(createdActivityLogs[0].data.action).toBe('order.updated');
+      expect(createdActivityLogs[0].data.targetId).toBe('cmwxp6yd6000108l0h7q12345');
     });
   });
 

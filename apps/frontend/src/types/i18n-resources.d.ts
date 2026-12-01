@@ -16875,6 +16875,7 @@ declare module 'react-i18next' {
         k_263: string;
         k_264: string;
         k_265: string;
+        k_266: string;
       };
       returnsAnalytics: {
         title: string;

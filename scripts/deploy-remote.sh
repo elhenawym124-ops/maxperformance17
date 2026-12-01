@@ -841,6 +841,10 @@ if [ "$NEED_DB_PUSH" = "true" ]; then
     echo "📦 Ensuring LG Express shipping company exists for all companies before db push..."
     "$PRISMA_BIN" db execute --file prisma/migrations/20261121_add_lg_shipping_all_companies.sql --schema=prisma/schema || echo "⚠️ LG Express pre-push migration warning (continuing...)"
   fi
+  if [ -f "prisma/migrations/20261201_add_exchange_return_type/migration.sql" ]; then
+    echo "🔄 Ensuring EXCHANGE value exists in return_type_code enum before db push..."
+    "$PRISMA_BIN" db execute --file prisma/migrations/20261201_add_exchange_return_type/migration.sql --schema=prisma/schema || echo "⚠️ Exchange return_type_code pre-push migration warning (continuing...)"
+  fi
   echo "🚀 Pushing schema to PostgreSQL..."
   timeout 600 "$PRISMA_BIN" db push --schema=prisma/schema --skip-generate --accept-data-loss || {
       echo "❌ Database synchronization failed"

@@ -8,6 +8,8 @@ export const typeCodeKey = (code: string): string => {
       return '242';
     case 'CANCELLED':
       return '243';
+    case 'EXCHANGE':
+      return '266';
     default:
       return '244';
   }

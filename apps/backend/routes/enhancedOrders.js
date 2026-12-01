@@ -724,7 +724,7 @@ router.post('/', manualOrderAccess, async (req, res) => {
           validatedOriginalOrder = eligibleOrders.find(
             o => o.id === requestedOriginalId || o.orderNumber === requestedOriginalId
           );
-          if (!validatedOriginalOrder && policy.requireExplicitOrderLink) {
+          if (!validatedOriginalOrder && policy.requireExplicitOrderLink && !isExchangeRequest) {
             return res.status(400).json({
               success: false,
               code: 'INVALID_PREVIOUS_ORDER',
@@ -733,7 +733,7 @@ router.post('/', manualOrderAccess, async (req, res) => {
           }
         }
 
-        if (!validatedOriginalOrder) {
+        if (!validatedOriginalOrder && !requestedOriginalId) {
           validatedOriginalOrder = eligibleOrders[0];
         }
       }
@@ -1112,29 +1112,6 @@ router.post('/', manualOrderAccess, async (req, res) => {
     const result = await enhancedOrderService.createEnhancedOrder(orderData);
 
     if (result.success) {
-      // 🔄 تسجيل الاستبدال ككيان مرتبط في return_requests و activityLog مع الإبقاء على حالة الأصل (DELIVERED)
-      if (isExchangeRequest) {
-        const targetOrigId = originalOrderRecord?.id || validatedOriginalOrder?.id || req.body?.originalOrderId || null;
-        const targetOrigNum = originalOrderRecord?.orderNumber || validatedOriginalOrder?.orderNumber || req.body?.originalOrderNumber || null;
-        if (targetOrigId || targetOrigNum || originalOrderRecord) {
-          try {
-            await exchangeService.recordExchangeEntity({
-              prisma: getSharedPrismaClient(),
-              companyId: req.user.companyId,
-              originalOrderId: targetOrigId,
-              originalOrderNumber: targetOrigNum,
-              originalOrder: originalOrderRecord,
-              newOrder: result.order,
-              user: req.user,
-              exchangeReason: req.body?.exchangeReason || req.body?.notes || null,
-              allowUndeliveredOverride: req.body?.allowUndeliveredExchange === true
-            });
-            console.log(`✅ [EXCHANGE] Exchange entity recorded in return_requests for #${targetOrigNum || targetOrigId} -> #${result.order.orderNumber}`);
-          } catch (origUpdateErr) {
-            console.warn(`⚠️ [EXCHANGE] Failed to record exchange entity:`, origUpdateErr.message);
-          }
-        }
-      }
       // 🚧 تعليق الطلب اليدوي (مخفي + ماسك) فقط عندما:
       // اشتراك الطلبات اليدوية منتهي + المحفظة بدون رصيد (مفيش فلوس للتجديد).
       // الطلب مش بيتحاسب بفلوس (مجاني) — بيتحرر تلقائيًا لما الاشتراك يتفعّل.
@@ -1280,10 +1257,27 @@ router.patch('/:id/status', async (req, res) => {
       });
     }
 
+    const upperTargetStatus = String(status || '').trim().toUpperCase();
+    if (upperTargetStatus === 'EXCHANGED') {
+      const eligibility = exchangeService.validateExchangeEligibility({
+        originalOrder: order,
+        allowUndeliveredOverride: req.body?.allowUndeliveredExchange === true,
+        exchangeReason: req.body?.exchangeReason || notes || null
+      });
+      if (!eligibility.allowed) {
+        return res.status(400).json({
+          success: false,
+          code: eligibility.code,
+          message: eligibility.message
+        });
+      }
+    }
+
     const updatedOrder = await enhancedOrderService.getPrisma().order.update({
       where: { id },
       data: {
         status,
+        ...((upperTargetStatus === 'DELIVERED' && !order.deliveredAt) ? { deliveredAt: new Date() } : {}),
         notes: notes ? `${notes}\n---\nتحديث الحالة: ${new Date().toLocaleString('ar-EG')}` : undefined,
         updatedAt: new Date()
       },
@@ -1293,6 +1287,37 @@ router.patch('/:id/status', async (req, res) => {
         orderItems: true
       }
     });
+
+    if (upperTargetStatus && upperTargetStatus !== String(order.status || '').trim().toUpperCase()) {
+      const prismaClient = enhancedOrderService.getPrisma();
+      const actorName = req.user
+        ? (`${req.user.firstName || ''} ${req.user.lastName || ''}`.trim() || req.user.email || 'User')
+        : 'System';
+      await prismaClient.orderStatusHistory.create({
+        data: {
+          orderId: order.id,
+          status: upperTargetStatus,
+          oldStatus: order.status,
+          changedBy: req.user?.id || null,
+          userName: actorName,
+          reason: notes || `تغيير الحالة من ${order.status} إلى ${upperTargetStatus}`
+        }
+      }).catch(() => null);
+
+      await logOrderEvent({
+        prisma: prismaClient,
+        companyId,
+        orderId: order.id,
+        orderNumber: order.orderNumber,
+        action: 'order.status.changed',
+        userId: req.user?.id || null,
+        userName: actorName,
+        description: `تغيير حالة الطلب ${order.orderNumber} من ${order.status} إلى ${upperTargetStatus}`,
+        before: { status: order.status },
+        after: { status: upperTargetStatus },
+        metadata: { source: 'enhanced-orders-patch-status', reason: notes || null }
+      });
+    }
 
     // 🔄 إنشاء طلب إرجاع تلقائياً إذا كانت الحالة الجديدة تشير إلى مرتجع
     if (['REFUNDED', 'RETURNED', 'PARTIALLY_REFUNDED'].includes(status)) {
