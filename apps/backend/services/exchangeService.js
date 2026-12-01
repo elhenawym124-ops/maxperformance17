@@ -78,14 +78,41 @@ function validateExchangeEligibility({
   };
 }
 
+async function resolveDefaultShippingCompanyId(prisma, companyId) {
+  if (!prisma?.shippingCompany?.findFirst || !companyId) return null;
+  try {
+    const turbo = await prisma.shippingCompany.findFirst({
+      where: {
+        companyId,
+        isActive: true,
+        OR: [{ providerKey: 'TURBO' }, { slug: 'turbo' }]
+      },
+      select: { id: true }
+    });
+    if (turbo?.id) return turbo.id;
+
+    const anyActive = await prisma.shippingCompany.findFirst({
+      where: { companyId, isActive: true },
+      orderBy: { createdAt: 'asc' },
+      select: { id: true }
+    });
+    return anyActive?.id || null;
+  } catch (_) {
+    return null;
+  }
+}
+
 /**
  * ضمان وجود تصنيف نوع الاستبدال ("استبدال") في جدول return_types للشركة
+ * مرتبطاً بشركة الشحن (ليظهر في إعدادات المرتجع وقوائم التفاصيل)
  * وإرجاع كائن ReturnType لربطه بكل طلب استبدال في return_requests
  */
 async function ensureExchangeReturnType(prisma, companyId) {
   if (!prisma?.returnType || !companyId) return null;
 
   try {
+    const targetShippingCompanyId = await resolveDefaultShippingCompanyId(prisma, companyId);
+
     const existing = await prisma.returnType.findFirst({
       where: {
         companyId,
@@ -93,14 +120,21 @@ async function ensureExchangeReturnType(prisma, companyId) {
           { code: 'EXCHANGE' },
           { name: 'استبدال' }
         ]
-      }
+      },
+      orderBy: { shippingCompanyId: 'asc' }
     });
 
     if (existing) {
-      if (!existing.isActive) {
+      if (!existing.isActive || (!existing.shippingCompanyId && targetShippingCompanyId)) {
         return await prisma.returnType.update({
           where: { id: existing.id },
-          data: { isActive: true, updatedAt: new Date() }
+          data: {
+            isActive: true,
+            ...(!existing.shippingCompanyId && targetShippingCompanyId
+              ? { shippingCompanyId: targetShippingCompanyId }
+              : {}),
+            updatedAt: new Date()
+          }
         }).catch(() => existing);
       }
       return existing;
@@ -110,7 +144,7 @@ async function ensureExchangeReturnType(prisma, companyId) {
       return await prisma.returnType.create({
         data: {
           companyId,
-          shippingCompanyId: null,
+          shippingCompanyId: targetShippingCompanyId,
           name: 'استبدال',
           code: 'EXCHANGE',
           costModel: 'NONE',
@@ -127,7 +161,7 @@ async function ensureExchangeReturnType(prisma, companyId) {
       return await prisma.returnType.create({
         data: {
           companyId,
-          shippingCompanyId: null,
+          shippingCompanyId: targetShippingCompanyId,
           name: 'استبدال',
           code: 'CUSTOM',
           costModel: 'NONE',
@@ -239,6 +273,9 @@ async function recordExchangeEntity({
       where: { id: returnRequest.id },
       data: {
         ...(exchangeReturnType?.id ? { returnTypeId: exchangeReturnType.id } : {}),
+        ...(exchangeReturnType?.shippingCompanyId && !returnRequest.shippingCompanyId
+          ? { shippingCompanyId: exchangeReturnType.shippingCompanyId }
+          : {}),
         adminNotes: JSON.stringify({
           ...existingAdminNotes,
           ...exchangeNotesPayload
@@ -254,6 +291,7 @@ async function recordExchangeEntity({
         orderId: targetOrder.id,
         customerId: targetOrder.customerId,
         ...(exchangeReturnType?.id ? { returnTypeId: exchangeReturnType.id } : {}),
+        ...(exchangeReturnType?.shippingCompanyId ? { shippingCompanyId: exchangeReturnType.shippingCompanyId } : {}),
         status: 'APPROVED',
         adminNotes: JSON.stringify(exchangeNotesPayload),
         customerNotes: `طلب استبدال بالطلب #${newOrder.orderNumber}`

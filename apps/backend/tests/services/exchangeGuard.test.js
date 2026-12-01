@@ -134,8 +134,11 @@ describe('exchange recording — recordExchangeEntity', () => {
       },
       returnType: {
         findFirst: jest.fn().mockResolvedValue(null),
-        create: jest.fn().mockResolvedValue({ id: 'rtype-exchange-1', name: 'استبدال', code: 'EXCHANGE' }),
+        create: jest.fn().mockResolvedValue({ id: 'rtype-exchange-1', shippingCompanyId: 'ship-turbo-1', name: 'استبدال', code: 'EXCHANGE' }),
         update: jest.fn()
+      },
+      shippingCompany: {
+        findFirst: jest.fn().mockResolvedValue({ id: 'ship-turbo-1' })
       },
       returnActivityLog: {
         create: jest.fn().mockResolvedValue({ id: 'act-log-1' })

@@ -85,29 +85,63 @@ function parseJsonSafe(raw) {
   }
 }
 
+async function resolveDefaultShippingCompanyId(prisma, companyId) {
+  if (!prisma?.shippingCompany?.findFirst || !companyId) return null;
+  try {
+    const turbo = await prisma.shippingCompany.findFirst({
+      where: {
+        companyId,
+        isActive: true,
+        OR: [{ providerKey: 'TURBO' }, { slug: 'turbo' }]
+      },
+      select: { id: true }
+    });
+    if (turbo?.id) return turbo.id;
+    const anyActive = await prisma.shippingCompany.findFirst({
+      where: { companyId, isActive: true },
+      orderBy: { createdAt: 'asc' },
+      select: { id: true }
+    });
+    return anyActive?.id || null;
+  } catch (_) {
+    return null;
+  }
+}
+
 async function ensureExchangeReturnType(prisma, companyId, dryRun, logger) {
   if (!companyId || !prisma?.returnType?.findFirst) return null;
 
   try {
+    const targetShippingCompanyId = await resolveDefaultShippingCompanyId(prisma, companyId);
+
     const existing = await prisma.returnType.findFirst({
       where: {
         companyId,
         OR: [{ code: 'EXCHANGE' }, { name: 'استبدال' }]
-      }
+      },
+      orderBy: { shippingCompanyId: 'asc' }
     });
 
     if (existing) {
-      if (!existing.isActive && !dryRun && prisma.returnType.update) {
-        return await prisma.returnType.update({
+      const needsActivate = !existing.isActive;
+      const needsShippingLink = !existing.shippingCompanyId && Boolean(targetShippingCompanyId);
+      if ((needsActivate || needsShippingLink) && !dryRun && prisma.returnType.update) {
+        const updated = await prisma.returnType.update({
           where: { id: existing.id },
-          data: { isActive: true, updatedAt: new Date() }
+          data: {
+            isActive: true,
+            ...(needsShippingLink ? { shippingCompanyId: targetShippingCompanyId } : {}),
+            updatedAt: new Date()
+          }
         });
+        logger.log(`🏷️ Linked ReturnType "استبدال" (id=${updated.id}) to shippingCompanyId=${updated.shippingCompanyId}`);
+        return updated;
       }
       return existing;
     }
 
     if (dryRun) {
-      return { id: 'dry-run-exchange-type', name: 'استبدال', code: 'EXCHANGE', costModel: 'NONE' };
+      return { id: 'dry-run-exchange-type', shippingCompanyId: targetShippingCompanyId, name: 'استبدال', code: 'EXCHANGE', costModel: 'NONE' };
     }
 
     // Ensure PostgreSQL enum has EXCHANGE if needed
@@ -121,14 +155,14 @@ async function ensureExchangeReturnType(prisma, companyId, dryRun, logger) {
       const created = await prisma.returnType.create({
         data: {
           companyId,
-          shippingCompanyId: null,
+          shippingCompanyId: targetShippingCompanyId,
           name: 'استبدال',
           code: 'EXCHANGE',
           costModel: 'NONE',
           isActive: true
         }
       });
-      logger.log(`🏷️ Created ReturnType "استبدال" (code=EXCHANGE, id=${created.id}) for company ${companyId}`);
+      logger.log(`🏷️ Created ReturnType "استبدال" (code=EXCHANGE, id=${created.id}, shippingCompanyId=${created.shippingCompanyId}) for company ${companyId}`);
       return created;
     } catch (createErr) {
       if (createErr?.code === 'P2002') {
@@ -140,7 +174,7 @@ async function ensureExchangeReturnType(prisma, companyId, dryRun, logger) {
       return await prisma.returnType.create({
         data: {
           companyId,
-          shippingCompanyId: null,
+          shippingCompanyId: targetShippingCompanyId,
           name: 'استبدال',
           code: 'CUSTOM',
           costModel: 'NONE',
@@ -580,18 +614,21 @@ async function runMigration(arg1, arg2) {
       }
     }
 
-    // 3️⃣ ربط أي طلبات استبدال أخرى في return_requests بدون returnTypeId (الاستبدالات السابقة من الواجهة)
+    // 3️⃣ ربط أي طلبات استبدال أخرى في return_requests بدون returnTypeId أو shippingCompanyId
     if (targetCompanyId) {
       const exchangeType = await getExchangeTypeForCompany(targetCompanyId);
       if (exchangeType?.id && exchangeType.id !== 'dry-run-exchange-type' && prisma.$executeRawUnsafe && !dryRun) {
         try {
           await prisma.$executeRawUnsafe(
             `UPDATE "return_requests"
-             SET "returnTypeId" = $1, "updatedAt" = NOW()
-             WHERE "companyId" = $2
-               AND "returnTypeId" IS NULL
+             SET "returnTypeId" = COALESCE("returnTypeId", $1),
+                 "shippingCompanyId" = COALESCE("shippingCompanyId", $2),
+                 "updatedAt" = NOW()
+             WHERE "companyId" = $3
+               AND ("returnTypeId" IS NULL OR ("returnTypeId" = $1 AND "shippingCompanyId" IS NULL AND $2::text IS NOT NULL))
                AND "adminNotes" LIKE '%"type":"exchange"%'`,
             exchangeType.id,
+            exchangeType.shippingCompanyId || null,
             targetCompanyId
           );
         } catch (linkErr) {
