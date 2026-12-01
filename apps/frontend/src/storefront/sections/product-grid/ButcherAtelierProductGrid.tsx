@@ -55,12 +55,21 @@ export const ButcherAtelierProductGrid: React.FC<ButcherAtelierProductGridProps>
   ].filter(Boolean);
 
   if (isLight) {
+    const eyebrow =
+      typeof settings?.['eyebrow'] === 'string' && settings['eyebrow'].trim()
+        ? settings['eyebrow'].trim()
+        : '';
     return (
       <section className="relative w-full border-y border-[#e7e2d7] bg-[#f3efe7] py-10 text-[#1c1c1c] md:py-14">
         <div className="mx-auto max-w-[1440px] px-6 md:px-10">
           {!hideHeader ? (
             <div className="mb-8 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
               <div className="space-y-1.5 text-start">
+                {eyebrow ? (
+                  <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#a67c52]">
+                    {eyebrow}
+                  </p>
+                ) : null}
                 <h2 className="font-heading text-2xl font-bold leading-tight text-[#1c1c1c] md:text-[36px]">
                   {heading}
                 </h2>

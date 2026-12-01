@@ -1,4 +1,7 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
+import { buildStorefrontPath } from '../utils/paths';
+import StorefrontProductImage from '../components/StorefrontProductImage';
 import {
   BoutiqueDuoView,
   BundleMatrixView,
@@ -15,10 +18,155 @@ export type { OfferBentoProps };
 
 export const OfferBento: React.FC<OfferBentoProps> = (props) => {
   const ctrl = useOfferBentoController(props);
-  const isDarkButcher = Boolean(
-    ctrl.theme.id?.startsWith('tpl-06') ||
-    ctrl.theme.header?.variant === 'butcher-atelier'
+  const bgToken = ctrl.theme.tokens?.colors?.background || '';
+  const isLight = Boolean(
+    bgToken.includes('100%') ||
+      bgToken.includes('98%') ||
+      bgToken.includes('95%') ||
+      bgToken === '0 0% 100%',
   );
+  const isOrganicButchery = isLight && ctrl.theme.id === 'tpl-065-qassab-noir';
+  const isDarkButcher =
+    !isLight &&
+    Boolean(
+      ctrl.theme.id?.startsWith('tpl-06') ||
+        ctrl.theme.header?.variant === 'butcher-atelier',
+    );
+
+  if (isOrganicButchery) {
+    const isRtl = ctrl.theme.direction === 'rtl';
+    return (
+      <section className="relative w-full bg-white py-12 text-[#1c1c1c] md:py-16">
+        <div className="mx-auto max-w-[1440px] px-6 md:px-10">
+          <div className="mx-auto mb-10 max-w-2xl space-y-2 text-center">
+            {ctrl.title ? (
+              <h2 className="font-heading text-3xl font-bold tracking-tight text-[#1c1c1c] md:text-[38px]">
+                {ctrl.title}
+              </h2>
+            ) : null}
+            {ctrl.subtitle && !ctrl.hideSubtitle ? (
+              <p className="text-sm text-[#524e48] md:text-base">{ctrl.subtitle}</p>
+            ) : null}
+          </div>
+
+          <div className="mx-auto grid max-w-[1160px] grid-cols-1 gap-6 md:grid-cols-3">
+            {ctrl.cards.map((card, index) => {
+              const href = buildStorefrontPath(
+                ctrl.location.pathname,
+                card.link.startsWith('/') ? card.link : `/${card.link}`,
+                ctrl.location.search,
+              );
+              const boxPrice = card.price || ['645 ج.م', '1,290 ج.م', '1,850 ج.م'][index % 3];
+              const boxCompare = card.comparePrice || ['795 ج.م', '1,580 ج.م', '2,250 ج.م'][index % 3];
+              const boxSave = card.saveBadge || card.stat || ['وفر 150 ج.م', 'وفر 290 ج.م', 'وفر 400 ج.م'][index % 3];
+
+              return (
+                <article
+                  key={`${card.title}-${index}`}
+                  className="group flex flex-col overflow-hidden rounded-none border border-[#e6e1d6] bg-white shadow-[0_2px_10px_rgba(0,0,0,0.03)] transition-shadow duration-300 hover:shadow-md"
+                >
+                  <Link to={href} className="relative aspect-[16/11] w-full overflow-hidden bg-[#f4f1ea]">
+                    {card.image ? (
+                      <StorefrontProductImage
+                        candidates={[card.image]}
+                        alt={card.title}
+                        loading="lazy"
+                        requestedWidth={560}
+                        imageQuality={82}
+                        className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+                      />
+                    ) : null}
+                  </Link>
+
+                  <div className="flex flex-1 flex-col justify-between gap-4 p-5 text-start">
+                    <div className="space-y-2.5">
+                      {/* Title + Optional Black Save Pill matching The Organic Butchery */}
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <h3 className="font-heading text-lg font-bold leading-snug text-[#1c1c1c] sm:text-xl">
+                          {card.title}
+                        </h3>
+                        {card.topSaveBadge ? (
+                          <span className="rounded-[2px] bg-[#1c1c1c] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
+                            {card.topSaveBadge}
+                          </span>
+                        ) : null}
+                      </div>
+
+                      {/* Boxed Gold Trustpilot Stars */}
+                      <div className="flex items-center gap-2">
+                        <span className="inline-flex items-center gap-[2px]" aria-label="5 out of 5 stars">
+                          {[0, 1, 2, 3, 4].map((starIdx) => (
+                            <span
+                              key={starIdx}
+                              className="inline-flex h-[15px] w-[15px] items-center justify-center rounded-[1px] bg-[#b5a25b] text-[10px] leading-none text-white"
+                            >
+                              ★
+                            </span>
+                          ))}
+                        </span>
+                        <span className="text-[11px] font-medium text-[#524e48]">
+                          {card.reviewsCount || (isRtl ? `${18 + index * 14} تقييم ▾` : `${18 + index * 14} reviews ▾`)}
+                        </span>
+                      </div>
+
+                      {/* Box Description */}
+                      <p className="text-xs leading-relaxed text-[#524e48] line-clamp-3">
+                        {card.subtitle}
+                      </p>
+
+                      {/* Underlined Contents Link */}
+                      {card.includesText ? (
+                        <p className="text-xs font-semibold text-[#1c1c1c] underline decoration-[#b5a25b] underline-offset-4">
+                          + {card.includesText}
+                        </p>
+                      ) : null}
+                    </div>
+
+                    <div className="space-y-2.5 border-t border-[#ece8df] pt-3">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-heading text-lg font-bold text-[#1c1c1c] tabular-nums">
+                          {boxPrice}
+                        </span>
+                        <span className="text-xs text-[#9a948a] line-through tabular-nums">
+                          {boxCompare}
+                        </span>
+                        <span className="rounded-[2px] bg-[#7c222a] px-2 py-0.5 text-[10px] font-bold text-white">
+                          {boxSave}
+                        </span>
+                      </div>
+
+                      {card.servingNote ? (
+                        <p className="text-[11px] font-medium text-[#6e6a64]">
+                          {card.servingNote}
+                        </p>
+                      ) : null}
+
+                      <Link
+                        to={href}
+                        className="mt-1 flex h-10 w-full items-center justify-center rounded-none bg-[#4a5338] px-4 text-xs font-bold uppercase tracking-[0.12em] text-white transition-colors hover:bg-[#586344]"
+                      >
+                        {card.ctaText || (isRtl ? 'أضف البوكس للسلة' : 'ADD TO CART')}
+                      </Link>
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+
+          <div className="mt-8 text-center text-xs font-medium text-[#524e48]">
+            {isRtl ? 'تفضل اختيار قطعياتك بنفسك؟ ' : 'Prefer to pick your own cuts? '}
+            <Link
+              to={buildStorefrontPath(ctrl.location.pathname, '/shop', ctrl.location.search)}
+              className="font-bold text-[#1c1c1c] underline underline-offset-4 hover:text-[#4a5338]"
+            >
+              {isRtl ? 'تصفح كل القطعيات' : 'Shop the full range'}
+            </Link>
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section

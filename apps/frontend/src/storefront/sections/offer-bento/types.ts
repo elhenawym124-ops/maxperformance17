@@ -11,6 +11,13 @@ export interface OfferCard {
   tone?: string;
   stat?: string;
   image?: string;
+  price?: string;
+  comparePrice?: string;
+  saveBadge?: string;
+  topSaveBadge?: string;
+  includesText?: string;
+  servingNote?: string;
+  reviewsCount?: string;
 }
 
 export const isFeminineTheme = (themeId?: string) =>
@@ -92,6 +99,13 @@ export const parseCards = (value: unknown): OfferCard[] => {
       tone: card.tone?.trim(),
       stat: card.stat?.trim(),
       image: card.image?.trim(),
+      price: typeof card.price === 'string' ? card.price.trim() : undefined,
+      comparePrice: typeof card.comparePrice === 'string' ? card.comparePrice.trim() : undefined,
+      saveBadge: typeof card.saveBadge === 'string' ? card.saveBadge.trim() : undefined,
+      topSaveBadge: typeof card.topSaveBadge === 'string' ? card.topSaveBadge.trim() : undefined,
+      includesText: typeof card.includesText === 'string' ? card.includesText.trim() : undefined,
+      servingNote: typeof card.servingNote === 'string' ? card.servingNote.trim() : undefined,
+      reviewsCount: typeof card.reviewsCount === 'string' ? card.reviewsCount.trim() : undefined,
     }));
     if (parsed.length > 0) {
       return parsed;

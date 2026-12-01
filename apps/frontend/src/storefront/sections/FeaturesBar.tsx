@@ -379,6 +379,68 @@ const FeaturesBar: React.FC<FeaturesBarProps> = ({ section, settings }) => {
     );
 
     if (isLight) {
+      if (title && title.trim()) {
+        const eyebrow =
+          typeof settings?.['eyebrow'] === 'string' && settings['eyebrow'].trim()
+            ? settings['eyebrow'].trim()
+            : theme.direction === 'rtl'
+              ? 'الفرق العضوي الحقيقي'
+              : 'The Organic Difference';
+
+        return (
+          <section className="relative w-full bg-[#e6e1d5] py-14 text-[#1c1c1c] md:py-16">
+            <div className="mx-auto max-w-[1200px] px-6 md:px-10">
+              <div className="mx-auto mb-12 max-w-2xl space-y-2.5 text-center">
+                <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#6e6a64]">
+                  {eyebrow}
+                </p>
+                <h2 className="font-heading text-3xl font-bold tracking-tight text-[#1c1c1c] md:text-[42px]">
+                  {title}
+                </h2>
+                {subtitle ? (
+                  <p className="text-sm leading-relaxed text-[#524e48] md:text-base">
+                    {subtitle}
+                  </p>
+                ) : null}
+              </div>
+
+              <div className="grid grid-cols-1 gap-10 md:grid-cols-3 md:gap-12">
+                {items.slice(0, 3).map((item, idx) => (
+                  <div key={`${item.title}-${idx}`} className="space-y-3 text-start">
+                    <div className="text-[#1c1c1c]">
+                      {idx === 0 ? (
+                        <svg className="h-9 w-9" viewBox="0 0 36 36" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                          <path d="M18 4a5 5 0 0 1 5 5v2l-3 18h-4l-3-18V9a5 5 0 0 1 5-5Z" />
+                          <circle cx="18" cy="10" r="1.5" />
+                        </svg>
+                      ) : idx === 1 ? (
+                        <svg className="h-9 w-9" viewBox="0 0 40 32" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                          <path d="M6 19v-5c0-2 2-4 5-4h15c3 0 5 1.5 6 4l3 1.5-1 3h-3v7h-3v-5H14v5h-3v-6H6Z" />
+                          <path d="M4 26h32" />
+                        </svg>
+                      ) : (
+                        <svg className="h-9 w-9" viewBox="0 0 36 32" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                          <rect x="5" y="11" width="26" height="9" rx="1.5" />
+                          <path d="M9 20v6M27 20v6M11 11V7c0-1.5 1.5-3 4-3h6c2.5 0 4 1.5 4 3v4" />
+                        </svg>
+                      )}
+                    </div>
+                    <h3 className="font-heading text-lg font-bold text-[#1c1c1c]">
+                      {item.title}
+                    </h3>
+                    {item.description ? (
+                      <p className="text-xs leading-relaxed text-[#524e48] sm:text-sm">
+                        {item.description}
+                      </p>
+                    ) : null}
+                  </div>
+                ))}
+              </div>
+            </div>
+          </section>
+        );
+      }
+
       const renderOrganicEmblem = (idx: number) => {
         if (idx === 0) {
           return (
