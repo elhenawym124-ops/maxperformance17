@@ -338,6 +338,10 @@ exports.handleWebhook = async (req, res) => {
         where: { id: shipment.orderId },
         data: {
           status: mappedOrderStatus,
+          // keep delivered reporting in sync (same rule as enhancedOrders/orderService)
+          ...(mappedOrderStatus === 'DELIVERED' && !shipment.order?.deliveredAt
+            ? { deliveredAt: new Date() }
+            : {}),
           statusHistory: {
             create: {
               status: mappedOrderStatus,
