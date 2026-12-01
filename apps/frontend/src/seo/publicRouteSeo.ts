@@ -217,8 +217,102 @@ export function buildCanonicalUrl(pathname: string): string {
   if (entry?.canonicalUrl) {
     return entry.canonicalUrl;
   }
-  const canonicalPath = entry?.canonicalPath ?? path;
-  return `${SITE_ORIGIN}${canonicalPath === "/" ? "/" : canonicalPath}`;
+  if (entry?.canonicalPath) {
+    return `${SITE_ORIGIN}${entry.canonicalPath === "/" ? "/" : entry.canonicalPath}`;
+  }
+  const appsAliasMatch = path.match(/^\/marketplace\/apps\/([^/]+)$/);
+  if (appsAliasMatch) {
+    return `${SITE_ORIGIN}/marketplace/${appsAliasMatch[1]}`;
+  }
+  return `${SITE_ORIGIN}${path === "/" ? "/" : path}`;
+}
+
+export interface DynamicPublicSeoOptions {
+  title?: string;
+  description?: string;
+  canonicalPath?: string;
+  image?: string;
+  ogType?: string;
+  twitterCard?: string;
+  robots?: string;
+  noindex?: boolean;
+}
+
+const applySeoMetadata = (canonicalUrl: string, entry: Partial<RouteSeo>): void => {
+  if (entry.title) {
+    document.title = entry.title;
+    upsertMeta("property", "og:title", entry.title);
+    upsertMeta("name", "twitter:title", entry.title);
+  }
+  if (entry.description) {
+    upsertMeta("name", "description", entry.description);
+    upsertMeta("property", "og:description", entry.description);
+    upsertMeta("name", "twitter:description", entry.description);
+  }
+  upsertMeta("property", "og:url", canonicalUrl);
+
+  if (entry.image) {
+    const imageUrl = entry.image.startsWith("http")
+      ? entry.image
+      : `${SITE_ORIGIN}${entry.image.startsWith("/") ? "" : "/"}${entry.image}`;
+    upsertMeta("property", "og:image", imageUrl);
+    upsertMeta("name", "twitter:image", imageUrl);
+  }
+  if (entry.ogType) {
+    upsertMeta("property", "og:type", entry.ogType);
+  }
+  if (entry.twitterCard) {
+    upsertMeta("name", "twitter:card", entry.twitterCard);
+  }
+  if (entry.robots) {
+    upsertMeta("name", "robots", entry.robots);
+  }
+};
+
+const ensureIndexableRobots = (): void => {
+  const robotsMeta = document.head.querySelector<HTMLMetaElement>('meta[name="robots"]');
+  if (robotsMeta && robotsMeta.getAttribute("content")?.includes("noindex")) {
+    robotsMeta.setAttribute("content", "index, follow");
+  }
+};
+
+/**
+ * Applies SEO tags for dynamically loaded public pages (e.g. marketplace app/bundle details).
+ * Enforces the same apex-domain host guard so tenant storefronts remain untouched.
+ */
+export function applyDynamicPublicSeo(options: DynamicPublicSeoOptions): void {
+  if (typeof document === "undefined" || typeof window === "undefined") return;
+
+  const host = (window.location.hostname || "").toLowerCase();
+  if (!APEX_HOSTS.includes(host)) return;
+
+  if (options.noindex) {
+    if (options.title) {
+      document.title = options.title;
+    }
+    removeCanonical();
+    upsertMeta("name", "robots", "noindex, nofollow");
+    return;
+  }
+
+  const targetPath = options.canonicalPath
+    ? normalizePath(options.canonicalPath)
+    : normalizePath(window.location.pathname || "/");
+  const canonicalUrl = `${SITE_ORIGIN}${targetPath === "/" ? "/" : targetPath}`;
+
+  upsertCanonical(canonicalUrl);
+  applySeoMetadata(canonicalUrl, {
+    title: options.title,
+    description: options.description,
+    image: options.image,
+    ogType: options.ogType,
+    twitterCard: options.twitterCard,
+    robots: options.robots,
+  });
+
+  if (!options.robots) {
+    ensureIndexableRobots();
+  }
 }
 
 /**
@@ -247,30 +341,7 @@ export function applyPublicRouteSeo(pathname: string): void {
   upsertCanonical(canonicalUrl);
 
   if (entry) {
-    document.title = entry.title;
-    upsertMeta("name", "description", entry.description);
-    upsertMeta("property", "og:title", entry.title);
-    upsertMeta("property", "og:description", entry.description);
-    upsertMeta("name", "twitter:title", entry.title);
-    upsertMeta("name", "twitter:description", entry.description);
-    upsertMeta("property", "og:url", canonicalUrl);
-
-    if (entry.image) {
-      const imageUrl = entry.image.startsWith("http")
-        ? entry.image
-        : `${SITE_ORIGIN}${entry.image.startsWith("/") ? "" : "/"}${entry.image}`;
-      upsertMeta("property", "og:image", imageUrl);
-      upsertMeta("name", "twitter:image", imageUrl);
-    }
-    if (entry.ogType) {
-      upsertMeta("property", "og:type", entry.ogType);
-    }
-    if (entry.twitterCard) {
-      upsertMeta("name", "twitter:card", entry.twitterCard);
-    }
-    if (entry.robots) {
-      upsertMeta("name", "robots", entry.robots);
-    }
+    applySeoMetadata(canonicalUrl, entry);
   }
 
   const shouldNoindex =
@@ -280,10 +351,6 @@ export function applyPublicRouteSeo(pathname: string): void {
   if (shouldNoindex) {
     upsertMeta("name", "robots", "noindex, follow");
   } else if (!entry?.robots) {
-    // If route is public and no custom robots, ensure any stale noindex tag is normalized
-    const robotsMeta = document.head.querySelector<HTMLMetaElement>('meta[name="robots"]');
-    if (robotsMeta && robotsMeta.getAttribute("content")?.includes("noindex")) {
-      robotsMeta.setAttribute("content", "index, follow");
-    }
+    ensureIndexableRobots();
   }
 }

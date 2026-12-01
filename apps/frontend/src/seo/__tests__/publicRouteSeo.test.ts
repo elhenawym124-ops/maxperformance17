@@ -3,6 +3,7 @@
  */
 import { describe, expect, it, beforeEach } from "vitest";
 import {
+  applyDynamicPublicSeo,
   applyPublicRouteSeo,
   buildCanonicalUrl,
   getPrivateAppTitle,
@@ -162,6 +163,59 @@ describe("publicRouteSeo & Dashboard Hardening", () => {
       // Should not touch title or head
       expect(document.title).toBe(originalTitle);
       expect(document.head.querySelector('meta[name="robots"]')?.getAttribute("content")).toBe("index, follow");
+
+      applyDynamicPublicSeo({
+        title: "النظام الطبي | متجر تطبيقات MaxP",
+        canonicalPath: "/marketplace/medical-system",
+      });
+      expect(document.title).toBe(originalTitle);
+      expect(document.head.querySelector('link[rel="canonical"]')?.getAttribute("href")).toBe("https://maxp.online/");
+    });
+  });
+
+  describe("Marketplace Detail Dynamic SEO", () => {
+    it("canonicalizes /marketplace/apps/:slug alias to /marketplace/:slug", () => {
+      expect(buildCanonicalUrl("/marketplace/apps/medical-system")).toBe(
+        "https://maxp.online/marketplace/medical-system",
+      );
+      expect(buildCanonicalUrl("/marketplace/medical-system")).toBe(
+        "https://maxp.online/marketplace/medical-system",
+      );
+    });
+
+    it("applies self-canonical, title, description, and OG tags for dynamic marketplace items", () => {
+      applyDynamicPublicSeo({
+        title: "النظام الطبي | متجر تطبيقات MaxP",
+        description: "نظام متكامل لإدارة المنشآت الطبية والعيادات.",
+        canonicalPath: "/marketplace/medical-system",
+        ogType: "product",
+      });
+
+      expect(document.title).toBe("النظام الطبي | متجر تطبيقات MaxP");
+      expect(document.head.querySelector('link[rel="canonical"]')?.getAttribute("href")).toBe(
+        "https://maxp.online/marketplace/medical-system",
+      );
+      expect(document.head.querySelector('meta[name="description"]')?.getAttribute("content")).toBe(
+        "نظام متكامل لإدارة المنشآت الطبية والعيادات.",
+      );
+      expect(document.head.querySelector('meta[property="og:url"]')?.getAttribute("content")).toBe(
+        "https://maxp.online/marketplace/medical-system",
+      );
+      expect(document.head.querySelector('meta[property="og:title"]')?.getAttribute("content")).toBe(
+        "النظام الطبي | متجر تطبيقات MaxP",
+      );
+      expect(document.head.querySelector('meta[property="og:type"]')?.getAttribute("content")).toBe("product");
+    });
+
+    it("marks missing dynamic items as noindex, nofollow and removes canonical", () => {
+      applyDynamicPublicSeo({
+        title: "التطبيق غير موجود | MaxP",
+        noindex: true,
+      });
+
+      expect(document.title).toBe("التطبيق غير موجود | MaxP");
+      expect(document.head.querySelector('link[rel="canonical"]')).toBeNull();
+      expect(document.head.querySelector('meta[name="robots"]')?.getAttribute("content")).toBe("noindex, nofollow");
     });
   });
 });

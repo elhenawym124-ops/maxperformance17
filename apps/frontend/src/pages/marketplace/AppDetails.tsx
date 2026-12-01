@@ -1,4 +1,5 @@
-import { Link } from "react-router-dom";
+import { useEffect } from "react";
+import { Link, useParams } from "react-router-dom";
 import { AlertCircle, ChevronRight, Loader2 } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAppDetailsData } from "./hooks/useAppDetailsData";
@@ -23,6 +24,7 @@ const sectionTitle = "text-[19px] font-extrabold tracking-tight text-foreground"
 const sectionSub = "mt-1 mb-5 text-[13px] text-muted-foreground";
 
 export default function AppDetails() {
+  const { slug } = useParams<{ slug: string }>();
   const {
     app,
     loading,
@@ -46,6 +48,40 @@ export default function AppDetails() {
     handleSubmitReview,
     navigate,
   } = useAppDetailsData();
+
+  useEffect(() => {
+    if (loading) return;
+    let cancelled = false;
+    void import("@/seo/publicRouteSeo").then(({ applyDynamicPublicSeo }) => {
+      if (cancelled) return;
+      if (!app) {
+        applyDynamicPublicSeo({
+          title: "التطبيق غير موجود | MaxP",
+          noindex: true,
+        });
+        return;
+      }
+      const canonicalSlug = app.slug || slug;
+      const rawCover = typeof app.coverImage === "string" ? app.coverImage.trim() : "";
+      const rawLogo = typeof app.logo === "string" ? app.logo.trim() : "";
+      const seoImage =
+        rawCover && !rawCover.startsWith("data:") && isLikelyImageUrl(rawCover)
+          ? rawCover
+          : rawLogo && !rawLogo.startsWith("data:") && isLikelyImageUrl(rawLogo)
+            ? rawLogo
+            : undefined;
+      applyDynamicPublicSeo({
+        title: `${app.name} | متجر تطبيقات MaxP`,
+        description: app.description?.trim() || `${app.name} — متجر تطبيقات MaxP`,
+        canonicalPath: canonicalSlug ? `/marketplace/${canonicalSlug}` : undefined,
+        image: seoImage,
+        ogType: "product",
+      });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [loading, app, slug]);
 
   if (loading) {
     return (

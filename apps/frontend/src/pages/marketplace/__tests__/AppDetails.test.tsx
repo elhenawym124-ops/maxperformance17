@@ -196,4 +196,39 @@ describe("AppDetails Component", () => {
 
     expect(screen.getByText("كيف يعمل التطبيق؟")).toBeInTheDocument();
   });
+
+  it("sets self-canonical and app title/description on maxp.online apex domain", async () => {
+    const prevHostname = window.location.hostname;
+    Object.defineProperty(window, "location", {
+      value: { hostname: "maxp.online", pathname: "/marketplace/apps/upsell-booster" },
+      writable: true,
+    });
+    document.head.innerHTML = `<link rel="canonical" href="https://maxp.online" /><meta name="robots" content="index, follow" />`;
+
+    try {
+      render(
+        <MemoryRouter initialEntries={["/marketplace/apps/upsell-booster"]}>
+          <Routes>
+            <Route path="/marketplace/apps/:slug" element={<AppDetails />} />
+          </Routes>
+        </MemoryRouter>
+      );
+
+      await waitFor(() => {
+        expect(document.title).toContain("معزز المبيعات الذكي");
+      });
+
+      expect(document.head.querySelector('link[rel="canonical"]')?.getAttribute("href")).toBe(
+        "https://maxp.online/marketplace/upsell-booster"
+      );
+      expect(document.head.querySelector('meta[name="description"]')?.getAttribute("content")).toBe(
+        mockAppData.description
+      );
+    } finally {
+      Object.defineProperty(window, "location", {
+        value: { hostname: prevHostname || "localhost", pathname: "/" },
+        writable: true,
+      });
+    }
+  });
 });

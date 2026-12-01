@@ -73,6 +73,31 @@ export default function BundleDetails() {
     }
   }, [location.search]);
 
+  useEffect(() => {
+    if (loading) return;
+    let cancelled = false;
+    void import("../../seo/publicRouteSeo").then(({ applyDynamicPublicSeo }) => {
+      if (cancelled) return;
+      if (!bundle) {
+        applyDynamicPublicSeo({
+          title: "الباقة غير موجودة | MaxP",
+          noindex: true,
+        });
+        return;
+      }
+      const canonicalSlug = bundle.slug || slug;
+      applyDynamicPublicSeo({
+        title: `${bundle.name} | باقات MaxP`,
+        description: bundle.description?.trim() || `${bundle.name} — باقات MaxP`,
+        canonicalPath: canonicalSlug ? `/marketplace/bundle/${canonicalSlug}` : undefined,
+        ogType: "product",
+      });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [loading, bundle, slug]);
+
   const fetchBundleDetails = async () => {
     try {
       setLoading(true);

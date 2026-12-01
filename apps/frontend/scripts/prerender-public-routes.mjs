@@ -28,11 +28,85 @@ import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
-const DIST = process.argv[2]
+const DEFAULT_DIST = process.argv[2]
   ? path.resolve(process.argv[2])
   : path.join(ROOT, "dist");
-const DATA_FILE = path.join(ROOT, "src", "seo", "public-routes.json");
+const DEFAULT_DATA_FILE = path.join(ROOT, "src", "seo", "public-routes.json");
+const DEFAULT_CATALOG_DIR = path.resolve(ROOT, "..", "backend", "catalog", "marketplace");
 const SUFFIX = ".seo.html";
+
+const readJsonIfExists = (filePath) => {
+  if (!fs.existsSync(filePath)) return null;
+  return JSON.parse(fs.readFileSync(filePath, "utf8"));
+};
+
+/**
+ * Builds SEO route descriptors for active public marketplace apps and bundles
+ * directly from the catalog JSON so detail pages get self-canonical shells.
+ */
+export const loadCatalogMarketplaceRoutes = (catalogDir = DEFAULT_CATALOG_DIR) => {
+  const routes = [];
+  const appsRaw = readJsonIfExists(path.join(catalogDir, "apps.json"));
+  const apps = Array.isArray(appsRaw) ? appsRaw : Array.isArray(appsRaw?.apps) ? appsRaw.apps : [];
+
+  for (const app of apps) {
+    if (!app || app.isActive === false || app.isPublic === false) continue;
+    const slug = typeof app.slug === "string" ? app.slug.trim() : "";
+    const name = typeof app.name === "string" ? app.name.trim() : "";
+    if (!slug || !name) continue;
+    const description =
+      (typeof app.description === "string" ? app.description.trim() : "") ||
+      `${name} — متجر تطبيقات MaxP`;
+    const title = `${name} | متجر تطبيقات MaxP`;
+
+    routes.push({
+      path: `/marketplace/${slug}`,
+      title,
+      description,
+      canonicalPath: `/marketplace/${slug}`,
+      ogType: "product",
+      sitemap: { include: true, changefreq: "weekly", priority: "0.8" },
+    });
+
+    // Legacy alias /marketplace/apps/:slug points canonical to /marketplace/:slug.
+    routes.push({
+      path: `/marketplace/apps/${slug}`,
+      title,
+      description,
+      canonicalPath: `/marketplace/${slug}`,
+      ogType: "product",
+      sitemap: { include: false },
+    });
+  }
+
+  const bundlesRaw = readJsonIfExists(path.join(catalogDir, "bundles.json"));
+  const bundles = Array.isArray(bundlesRaw)
+    ? bundlesRaw
+    : Array.isArray(bundlesRaw?.bundles)
+      ? bundlesRaw.bundles
+      : [];
+
+  for (const bundle of bundles) {
+    if (!bundle || bundle.isActive === false) continue;
+    const slug = typeof bundle.slug === "string" ? bundle.slug.trim() : "";
+    const name = typeof bundle.name === "string" ? bundle.name.trim() : "";
+    if (!slug || !name) continue;
+    const description =
+      (typeof bundle.description === "string" ? bundle.description.trim() : "") ||
+      `${name} — باقات MaxP`;
+
+    routes.push({
+      path: `/marketplace/bundle/${slug}`,
+      title: `${name} | باقات MaxP`,
+      description,
+      canonicalPath: `/marketplace/bundle/${slug}`,
+      ogType: "product",
+      sitemap: { include: true, changefreq: "weekly", priority: "0.8" },
+    });
+  }
+
+  return routes;
+};
 
 const escapeHtml = (value) =>
   String(value ?? "")
@@ -103,13 +177,17 @@ const injectSemanticSnippet = (html, title, description) => {
   return html;
 };
 
-const main = () => {
-  if (!fs.existsSync(DATA_FILE)) {
-    console.error(`[prerender] ✗ route data missing: ${DATA_FILE}`);
+export const prerenderPublicRoutes = ({
+  distDir = DEFAULT_DIST,
+  dataFile = DEFAULT_DATA_FILE,
+  catalogDir = DEFAULT_CATALOG_DIR,
+} = {}) => {
+  if (!fs.existsSync(dataFile)) {
+    console.error(`[prerender] ✗ route data missing: ${dataFile}`);
     process.exit(1);
   }
 
-  const indexHtmlPath = path.join(DIST, "index.html");
+  const indexHtmlPath = path.join(distDir, "index.html");
   if (!fs.existsSync(indexHtmlPath)) {
     console.error(
       `[prerender] ✗ ${indexHtmlPath} not found — run the vite build first`,
@@ -117,9 +195,14 @@ const main = () => {
     process.exit(1);
   }
 
-  const data = JSON.parse(fs.readFileSync(DATA_FILE, "utf8"));
+  const data = JSON.parse(fs.readFileSync(dataFile, "utf8"));
   const origin = String(data._origin || "").replace(/\/+$/, "");
-  const routes = Array.isArray(data.routes) ? data.routes : [];
+  const staticRoutes = Array.isArray(data.routes) ? data.routes : [];
+  const seenPaths = new Set(staticRoutes.map((route) => route.path));
+  const catalogRoutes = loadCatalogMarketplaceRoutes(catalogDir).filter(
+    (route) => !seenPaths.has(route.path),
+  );
+  const routes = [...staticRoutes, ...catalogRoutes];
   const shell = fs.readFileSync(indexHtmlPath, "utf8");
 
   if (!hasInjectableRoot(shell)) {
@@ -175,7 +258,7 @@ const main = () => {
     html = injectSemanticSnippet(html, route.title, route.description);
 
     const outFile = path.join(
-      DIST,
+      distDir,
       `${String(route.path).replace(/^\/+/, "")}${SUFFIX}`,
     );
     fs.mkdirSync(path.dirname(outFile), { recursive: true });
@@ -216,15 +299,23 @@ const main = () => {
     xml += "  </url>\n";
   }
   xml += "</urlset>\n";
-  const sitemapPath = path.join(DIST, "sitemap.xml");
+  const sitemapPath = path.join(distDir, "sitemap.xml");
   fs.writeFileSync(sitemapPath, xml, "utf8");
 
   console.log(
-    `[prerender] ✓ ${written} SEO shell(s) + sitemap.xml (${sitemapRoutes.length} urls) written to ${DIST}`,
+    `[prerender] ✓ ${written} SEO shell(s) + sitemap.xml (${sitemapRoutes.length} urls) written to ${distDir}`,
   );
   for (const file of writtenPaths) {
-    console.log(`[prerender]   · ${path.relative(DIST, file)}`);
+    console.log(`[prerender]   · ${path.relative(distDir, file)}`);
   }
+
+  return { written, writtenPaths, sitemapCount: sitemapRoutes.length };
 };
 
-main();
+const isDirectExecution =
+  Boolean(process.argv[1]) &&
+  path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+
+if (isDirectExecution) {
+  prerenderPublicRoutes();
+}
