@@ -12,6 +12,7 @@ import {
   Minus,
   Check,
   Gift,
+  Star,
 } from 'lucide-react';
 import type { ProductInfoController } from '../productInfoTypes';
 import ProductDescription from '../components/ProductDescription';
