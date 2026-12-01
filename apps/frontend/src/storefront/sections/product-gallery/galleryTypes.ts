@@ -26,7 +26,8 @@ export type ProductGalleryVariant =
   | 'elessi-detail-column'
   | 'elessi-digital-gallery'
   | 'elessi-plant-gallery'
-  | 'elessi-bike-gallery';
+  | 'elessi-bike-gallery'
+  | 'farmison-carousel';
 
 export interface OptimizedGalleryImageProps
   extends Omit<React.ImgHTMLAttributes<HTMLImageElement>, 'src'> {

@@ -186,6 +186,12 @@ export const getRelatedGridClassName = (
       : 'grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4';
   }
 
+  if (variant === 'farmison-recommended') {
+    return cardCount <= 4
+      ? 'grid grid-cols-2 gap-4 sm:gap-5 lg:grid-cols-4'
+      : 'grid grid-cols-2 gap-4 sm:gap-5 md:grid-cols-3 lg:grid-cols-5';
+  }
+
   if (cardCount <= 1) {
     return 'mx-auto grid max-w-sm grid-cols-1 gap-6';
   }
@@ -253,6 +259,10 @@ export const resolveRelatedProductsVariant = (
 
   if (variant === 'elessi-bike-related') {
     return 'pedal-frame';
+  }
+
+  if (variant === 'farmison-recommended') {
+    return 'farmison-minimal';
   }
 
   return variant;

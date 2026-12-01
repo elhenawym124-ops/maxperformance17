@@ -1644,6 +1644,7 @@ export const STOREFRONT_SECTION_MANIFEST = {
       { value: "elessi-detail-column", label: "عمود التفاصيل Elessi" },
       { value: "elessi-bike-gallery", label: "معرض الدراجات Elessi" },
       { value: "elessi-plant-gallery", label: "معرض النباتات Elessi" },
+      { value: "farmison-carousel", label: "معرض Farmison نظيف" },
     ],
   },
   "product-info": {
@@ -1678,6 +1679,7 @@ export const STOREFRONT_SECTION_MANIFEST = {
       { value: "elessi-plant-buybox", label: "شراء النباتات Elessi" },
       { value: "marketplace-bazaar", label: "Marketplace Bazaar" },
       { value: "butcher-atelier", label: "كاونتر الجزارة والأتيليه" },
+      { value: "farmison-buybox", label: "صندوق شراء Farmison الفاتح" },
     ],
     fields: [
       {
@@ -2778,6 +2780,7 @@ export const STOREFRONT_SECTION_MANIFEST = {
       { value: "elessi-digital-related", label: "منتجات رقمية مكملة Elessi" },
       { value: "elessi-bike-related", label: "منتجات دراجات مكملة Elessi" },
       { value: "elessi-plant-related", label: "منتجات نباتات مكملة Elessi" },
+      { value: "farmison-recommended", label: "مقترحات Farmison (٥ أعمدة)" },
     ],
     fields: [
       {
@@ -3708,6 +3711,7 @@ export const STOREFRONT_SECTION_MANIFEST = {
       { value: "marketplace-simple", label: "نص بعمود واحد + اقرأ المزيد" },
       { value: "split-form-cards", label: "اتصل بنا — نموذج مقسّم وبطاقات معلومات" },
       { value: "glazier-branches", label: "شبكة الفروع والتواصل (Glazier)" },
+      { value: "farmison-specs", label: "مواصفات Farmison المفتوحة (عمودان)" },
     ],
     fields: [
       {

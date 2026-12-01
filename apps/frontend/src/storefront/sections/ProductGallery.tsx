@@ -21,6 +21,7 @@ import {
   PcHubCommandGallery,
   ZenGallery,
 } from './product-gallery/TechAndNicheGalleries';
+import { FarmisonGallery } from './product-gallery/FarmisonGallery';
 import { formatStorefrontCurrency } from '../utils/currency';
 
 export * from './product-gallery';
@@ -312,6 +313,17 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({ section }) => {
             compactMobile
           />
         </ElessiGalleryFrame>
+      ) : ctrl.variant === 'farmison-carousel' ? (
+        <FarmisonGallery
+          images={ctrl.images}
+          product={ctrl.product}
+          isLoading={ctrl.isLoading}
+          activeIndex={ctrl.activeIndex}
+          setActiveIndex={ctrl.setActiveIndex}
+          swipeHandlers={ctrl.swipeHandlers}
+          prefersArabicCopy={ctrl.prefersArabicCopy}
+          onOpenZoom={() => ctrl.setIsZoomOpen(true)}
+        />
       ) : ctrl.variant === 'grid' ? (
         <GridGallery images={ctrl.images} product={ctrl.product} />
       ) : ctrl.variant === 'masonry' ? (
@@ -343,7 +355,8 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({ section }) => {
       ctrl.variant === 'elessi-mosaic-stage' ||
       ctrl.variant === 'elessi-bike-gallery' ||
       ctrl.variant === 'elessi-detail-column' ||
-      ctrl.variant === 'elessi-plant-gallery' ? (
+      ctrl.variant === 'elessi-plant-gallery' ||
+      ctrl.variant === 'farmison-carousel' ? (
         <GalleryZoomDialog
           open={ctrl.isZoomOpen}
           onOpenChange={ctrl.setIsZoomOpen}

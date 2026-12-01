@@ -10,6 +10,7 @@ import { AtelierBuybox } from './product-info/buyboxes/AtelierBuybox';
 import { BoutiqueLedgerBuybox } from './product-info/buyboxes/BoutiqueLedgerBuybox';
 import { GearLoadoutBuybox } from './product-info/buyboxes/GearLoadoutBuybox';
 import { ButcherAtelierBuybox } from './product-info/buyboxes/ButcherAtelierBuybox';
+import { FarmisonBuybox } from './product-info/buyboxes/FarmisonBuybox';
 import { ZenOrganicBuybox } from './product-info/buyboxes/ZenOrganicBuybox';
 import { PlayfulStoryBuybox } from './product-info/buyboxes/PlayfulStoryBuybox';
 import { IntruderNftBuybox } from './product-info/buyboxes/IntruderNftBuybox';
@@ -66,6 +67,10 @@ export const ProductInfo: React.FC<ProductInfoProps> = (props) => {
 
   if (ctrl.variant === 'gear-loadout') {
     return <GearLoadoutBuybox ctrl={ctrl} />;
+  }
+
+  if (ctrl.isFarmisonBuybox) {
+    return <FarmisonBuybox ctrl={ctrl} />;
   }
 
   if (ctrl.isButcherAtelier) {

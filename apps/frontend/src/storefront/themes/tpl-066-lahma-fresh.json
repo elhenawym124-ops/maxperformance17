@@ -414,85 +414,54 @@
     },
     "pdp": {
       "layoutHint": "product-detail",
-      "pageGoal": "trust",
+      "pageGoal": "conversion",
+      "settings": {
+        "productPageShowCheckoutForm": false
+      },
       "compositionPolicy": {
-        "pageGoal": "trust",
+        "pageGoal": "conversion",
         "preserveManualOrder": true,
-        "enforceTrustSignals": true
+        "enforceTrustSignals": false
       },
       "sections": [
         {
           "type": "product-gallery",
-          "variant": "elessi-showroom"
+          "variant": "farmison-carousel"
         },
         {
           "type": "product-info",
-          "variant": "butcher-atelier",
+          "variant": "farmison-buybox",
           "settings": {
-            "addToCartText": "أضف لسلة اللحوم",
-            "buyNowText": "اطلب لحوم اليوم الآن",
-            "descriptionTitle": "تفاصيل القطعية ومواصفات الذبح البلدي",
-            "shippingTitle": "التوصيل المبرد في عبوات عازلة",
-            "shippingText": "توصيل مبرد في عبوات عازلة تحفظ درجة الحرارة وطراوة اللحوم حتى ٢٤ ساعة.",
-            "guaranteesTitle": "بلدي مضمون ١٠٠٪ تحت إشراف بيطري",
-            "guaranteesSubtitle": "ذبح يومي بإشراف بيطري كامل وأوزان صافية دقيقة.",
-            "guaranteeItems": "[{\"title\": \"ذبح يومي طازج\", \"description\": \"مواشي مزارعنا البلدية مذبوحة يوميًا تحت إشراف بيطري كامل.\"}, {\"title\": \"وزن صافي دقيق\", \"description\": \"تقطيع وتشفية بحرفية وأمانة تامة ووزن صافي مكتوب.\"}, {\"title\": \"سلسلة تبريد متكاملة\", \"description\": \"تغليف فاكيوم مفرغ من الهواء يحفظ الطراوة حتى الاستلام.\"}]"
+            "addToCartText": "أضف إلى السلة"
           }
         },
         {
-          "type": "quantity-offers",
-          "variant": "selection-rail",
+          "type": "info-content",
+          "variant": "farmison-specs",
           "settings": {
-            "title": "اختيارات الأوزان وبوكسات التوفير",
-            "subtitle": "اختر الوزن المناسب أو باقة العزومة المشكلة.",
-            "decisionMode": "primary",
-            "continueToFormLabel": "أكمل بيانات التوصيل",
-            "placement": "inline-buybox"
-          }
-        },
-        {
-          "type": "pdp-checkout",
-          "settings": {
-            "title": "بيانات استلام أوردر الجزارة",
-            "subtitle": "اكتب بياناتك وسنبدأ تقطيع وتجهيز لحمتك طازة فورًا.",
-            "emptyStateText": "اختر العرض أولًا.",
-            "scrollToBuyBoxText": "اختيار العرض",
-            "submitButtonText": "تأكيد طلب اللحمة البلدي الآن",
-            "formVariant": "khemet-luxe-eg",
-            "placement": "before-description",
-            "surfaceMode": "merged-buybox",
-            "showQuantity": false,
-            "showAddToCartButton": false,
-            "showOrderSummary": true,
-            "fields": {
-              "alternatePhone": {
-                "enabled": false,
-                "required": false
-              }
-            }
-          }
-        },
-        {
-          "type": "reviews",
-          "variant": "elessi-story-grid",
-          "settings": {
-            "title": "آراء وتقييمات العملاء",
-            "listTitle": "كل التقييمات",
-            "writeReviewText": "شارك رأيك",
-            "emptyText": "لا توجد مراجعات بعد. كن أول من يشارك رأيه.",
-            "verifiedLabel": "شراء موثق",
-            "reviewsLabel": "تقييمات",
-            "reviewLimit": 4,
-            "showMediaFeed": true
+            "leftTitle": "طريقة التحضير والطهي",
+            "leftBody": "تُخرج اللحوم من الثلاجة قبل الطهي بحوالي ٢٠–٣٠ دقيقة لتصل إلى درجة حرارة الغرفة. للطواجن والسلق البطيء، تُشوح القطع في سمن أو زيت ساخن حتى تكتسب لونًا ذهبيًا قبل إضافة المرق والخضروات وتُترك على نار هادئة حتى تمام النضج.",
+            "rightTitle": "المكونات ومسببات الحساسية",
+            "rightBody": "١٠٠٪ لحم بقري بلدي صافي ومجزر بعناية، بدون أي إضافات صناعية أو مواد حافظة. لا يحتوي على أي من مسببات الحساسية الشائعة."
           }
         },
         {
           "type": "related-products",
-          "variant": "elessi-complete-set",
+          "variant": "farmison-recommended",
           "settings": {
-            "title": "قطعيات ومختارات ذات صلة",
-            "subtitle": "استكمل طلبك بقطعيات طازجة أخرى من الجزار.",
-            "limit": 4
+            "title": "قد يعجبك أيضًا",
+            "subtitle": "",
+            "limit": 5
+          }
+        },
+        {
+          "type": "newsletter",
+          "variant": "farmison-newsletter",
+          "settings": {
+            "title": "كن على تواصل",
+            "subtitle": "اشترك لتصلك أجدد العروض والقطعيات الموسمية الحصرية عبر البريد الإلكتروني.",
+            "placeholder": "البريد الإلكتروني",
+            "ctaText": "اشترك الآن"
           }
         }
       ]

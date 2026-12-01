@@ -277,6 +277,65 @@ const InfoContentSection: React.FC<InfoContentSectionProps> = ({ section, settin
   const [expanded, setExpanded] = useState(false);
   const isRtl = typeof document !== 'undefined' ? document.documentElement.dir === 'rtl' : false;
 
+  if (rawVariant === 'farmison-specs') {
+    const customColumns = Array.isArray((settings as any)?.columns)
+      ? (settings as any).columns
+      : [];
+    const leftTitle =
+      String((settings as any)?.leftTitle || customColumns[0]?.title || '').trim() ||
+      (isRtl ? 'طريقة التحضير والطهي' : 'Cooking instructions');
+    const leftBody =
+      String(
+        (settings as any)?.leftBody ||
+          customColumns[0]?.body ||
+          paragraphs[0] ||
+          details[0]?.value ||
+          '',
+      ).trim() ||
+      (isRtl
+        ? 'تُخرج اللحوم من الثلاجة قبل الطهي بحوالي ٢٠–٣٠ دقيقة لتصل إلى درجة حرارة الغرفة. للطواجن والسلق البطيء، تُشوح القطع في سمن أو زيت ساخن حتى تكتسب لونًا ذهبيًا قبل إضافة المرق والخضروات وتُترك على نار هادئة حتى تمام النضج.'
+        : 'Remove from the refrigerator 20–30 minutes before cooking. Sear over high heat to seal in juices before roasting or slow braising.');
+    const rightTitle =
+      String((settings as any)?.rightTitle || customColumns[1]?.title || '').trim() ||
+      (isRtl ? 'المكونات ومسببات الحساسية' : 'Ingredients and allergens');
+    const rightBody =
+      String(
+        (settings as any)?.rightBody ||
+          customColumns[1]?.body ||
+          paragraphs[1] ||
+          details[1]?.value ||
+          '',
+      ).trim() ||
+      (isRtl
+        ? '١٠٠٪ لحم بقري بلدي طازج مختار بعناية، بدون أي إضافات صناعية أو مواد حافظة. لا يحتوي على أي من مسببات الحساسية الشائعة.'
+        : '100% fresh heritage grass-fed beef. No preservatives or additives. Contains no declared allergens.');
+
+    return (
+      <section className="w-full border-t border-[#EAE5DC] bg-white py-14 text-[#1C2B45] md:py-20">
+        <div className="mx-auto max-w-[1040px] px-4 md:px-8">
+          <div className="grid grid-cols-1 gap-10 text-center md:grid-cols-2 md:gap-16">
+            <div className="mx-auto max-w-md space-y-4">
+              <h2 className="font-heading text-[24px] font-bold leading-[1.3] text-[#1C2B45] md:text-[28px]">
+                {leftTitle}
+              </h2>
+              <p className="text-[15px] leading-[1.85] text-[#1C2B45]/90">
+                {leftBody}
+              </p>
+            </div>
+            <div className="mx-auto max-w-md space-y-4">
+              <h2 className="font-heading text-[24px] font-bold leading-[1.3] text-[#1C2B45] md:text-[28px]">
+                {rightTitle}
+              </h2>
+              <p className="text-[15px] leading-[1.85] text-[#1C2B45]/90">
+                {rightBody}
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+    );
+  }
+
   if (isMarketplaceSimple) {
     return (
       <section className="w-full bg-[#f6f5f8] py-12">

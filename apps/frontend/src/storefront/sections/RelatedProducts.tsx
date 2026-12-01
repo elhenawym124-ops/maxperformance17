@@ -22,7 +22,9 @@ export const RelatedProducts: React.FC<RelatedProductsProps> = ({ section, setti
       className={`w-full border-t ${ctrl.isElessiCompleteSet && !ctrl.isOrganicButcherTheme ? 'min-h-[44rem] md:min-h-[45rem]' : ''} ${
         ctrl.isWomenFashionClosetPairings ? 'py-8 md:py-12' : 'py-12 md:py-16'
       } ${
-        ctrl.isOrganicButcherTheme
+        ctrl.isFarmisonRecommended
+          ? 'border-[#EAE5DC] bg-[#F9F9F8]'
+          : ctrl.isOrganicButcherTheme
           ? 'border-[#e6e1d6] bg-white'
           : ctrl.isElessiOrganicRelated
           ? 'border-[#eadfcd] bg-[linear-gradient(180deg,#fffefb_0%,#f8f1e8_42%,#ffffff_100%)]'
@@ -60,6 +62,7 @@ export const RelatedProducts: React.FC<RelatedProductsProps> = ({ section, setti
           isElessiBikeRelated={ctrl.isElessiBikeRelated}
           isElessiCompleteSet={ctrl.isElessiCompleteSet && !ctrl.isOrganicButcherTheme}
           isOrganicButcherTheme={ctrl.isOrganicButcherTheme}
+          isFarmisonRecommended={ctrl.isFarmisonRecommended}
           isElessiMerchRail={ctrl.isElessiMerchRail}
           isElessiDiscoveryStrip={ctrl.isElessiDiscoveryStrip}
           isScentCircle={ctrl.isScentCircle}

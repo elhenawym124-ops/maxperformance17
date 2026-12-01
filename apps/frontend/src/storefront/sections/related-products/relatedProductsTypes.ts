@@ -43,6 +43,7 @@ export type RelatedProductsVariant =
   | 'closet-pairings'
   | 'scent-circle'
   | 'command-alternatives'
-  | 'fastly-offer-wall';
+  | 'fastly-offer-wall'
+  | 'farmison-recommended';
 
 export type RelatedProductsController = ReturnType<typeof useRelatedProductsController>;

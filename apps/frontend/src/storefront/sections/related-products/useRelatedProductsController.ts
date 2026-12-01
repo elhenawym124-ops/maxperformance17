@@ -267,12 +267,17 @@ export const useRelatedProductsController = ({ section, settings }: RelatedProdu
   const isCommandAlternatives = sectionVariant === 'command-alternatives';
   const isFastlyOfferWallRelated = sectionVariant === 'fastly-offer-wall';
   const isWomenFashionClosetPairings = isWomenFashionTheme && isClosetPairings;
+  const isFarmisonRecommended =
+    sectionVariant === 'farmison-recommended' ||
+    theme.id === 'tpl-066-lahma-fresh';
   const isOrganicButcherTheme = theme.id === 'tpl-065-qassab-noir';
-  const effectiveCardVariant = isOrganicButcherTheme
-    ? 'butcher'
-    : isWomenFashionClosetPairings
-      ? 'compact'
-      : cardVariant;
+  const effectiveCardVariant = isFarmisonRecommended
+    ? 'farmison-minimal'
+    : isOrganicButcherTheme
+      ? 'butcher'
+      : isWomenFashionClosetPairings
+        ? 'compact'
+        : cardVariant;
   const isGracefulRelated = section?.variant === 'graceful-related';
   const effectiveRelatedGridClass = isWomenFashionClosetPairings
     ? relatedGridClass.replaceAll('gap-5', 'gap-3')
@@ -396,6 +401,7 @@ export const useRelatedProductsController = ({ section, settings }: RelatedProdu
     isWomenFashionClosetPairings,
     isElessiCompleteSet,
     isOrganicButcherTheme,
+    isFarmisonRecommended,
     isElessiOrganicRelated,
     isElessiPlantRelated,
     isElessiBikeRelated,

@@ -15,6 +15,7 @@ export interface RelatedProductsHeaderProps {
   isElessiBikeRelated: boolean;
   isElessiCompleteSet: boolean;
   isOrganicButcherTheme?: boolean;
+  isFarmisonRecommended?: boolean;
   isElessiMerchRail: boolean;
   isElessiDiscoveryStrip: boolean;
   isScentCircle: boolean;
@@ -40,6 +41,7 @@ export const RelatedProductsHeader: React.FC<RelatedProductsHeaderProps> = ({
   isElessiBikeRelated,
   isElessiCompleteSet,
   isOrganicButcherTheme = false,
+  isFarmisonRecommended = false,
   isElessiMerchRail,
   isElessiDiscoveryStrip,
   isScentCircle,
@@ -50,6 +52,19 @@ export const RelatedProductsHeader: React.FC<RelatedProductsHeaderProps> = ({
   commandHeaderSubtitle,
   currentProductFacts,
 }) => {
+  if (isFarmisonRecommended) {
+    return (
+      <div className="mb-7 text-start">
+        <h2 className="font-heading text-[24px] font-bold tracking-tight text-[#1C2B45] sm:text-[28px]">
+          {title || (prefersArabicCopy ? 'قد يعجبك أيضًا' : 'You may also like')}
+        </h2>
+        {subtitle ? (
+          <p className="mt-1.5 text-sm text-[#5E6775]">{subtitle}</p>
+        ) : null}
+      </div>
+    );
+  }
+
   if (isFastlyOfferWallRelated) {
     return (
       <div className="mb-6 border-b border-[#111111] pb-4">

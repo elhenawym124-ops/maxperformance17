@@ -99,12 +99,15 @@ export const useProductInfoController = ({
   const isAtelierBuybox =
     (theme.id === 'rose-boutique-eg' || theme.id === 'baladi-market-eg') &&
     variant === 'atelier-buybox';
+  const isFarmisonBuybox =
+    variant === 'farmison-buybox' ||
+    theme.id === 'tpl-066-lahma-fresh';
+
   const isButcherAtelier =
     theme.id === 'butcher-counter-eg' ||
     variant === 'butcher-atelier' ||
     variant === 'butcher-atelier-buybox' ||
     theme.id === 'tpl-065-qassab-noir' ||
-    theme.id === 'tpl-066-lahma-fresh' ||
     theme.id === 'tpl-067-dahab-meat' ||
     theme.id === 'tpl-068-baladi-butchery' ||
     theme.id === 'butcher-shop-eg' ||
@@ -1250,6 +1253,7 @@ export const useProductInfoController = ({
     isVelaFashionDirectBuybox,
     isAtelierBuybox,
     isButcherAtelier,
+    isFarmisonBuybox,
     isWomenProductInfoVariant,
     isPerfumeScentBrief,
     isElessiBagBuybox,

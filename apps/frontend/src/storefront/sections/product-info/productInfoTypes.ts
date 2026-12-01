@@ -143,6 +143,7 @@ export interface ProductInfoController {
   isVelaFashionDirectBuybox: boolean;
   isAtelierBuybox: boolean;
   isButcherAtelier: boolean;
+  isFarmisonBuybox: boolean;
   isWomenProductInfoVariant: boolean;
   isPerfumeScentBrief: boolean;
   isElessiBagBuybox: boolean;
