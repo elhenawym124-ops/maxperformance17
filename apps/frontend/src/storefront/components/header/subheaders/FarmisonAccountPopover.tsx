@@ -267,8 +267,8 @@ export const FarmisonAccountPopover: React.FC<FarmisonAccountPopoverProps> = ({
                   setPhone(e.target.value);
                   setNeedsPassword(false);
                 }}
-                placeholder={isRtl ? 'رقم الهاتف للدخول' : 'Phone number'}
-                className="h-11 w-full rounded-lg border border-[#D8D1C4] bg-white pe-11 ps-3.5 text-sm text-[#1C2B45] outline-none placeholder:text-[#7E8898] focus:border-[#1C2B45]"
+                placeholder={isRtl ? 'رقم الهاتف' : 'Phone number'}
+                className="h-11 w-full rounded-lg border border-[#D8D1C4] bg-white pe-12 ps-3.5 text-sm text-[#1C2B45] outline-none placeholder:text-[#7E8898] focus:border-[#1C2B45]"
               />
               <button
                 type="submit"

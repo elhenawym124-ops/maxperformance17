@@ -175,6 +175,12 @@ body {
   padding: 0;
 }
 
+/* Preserve connected Arabic cursive glyphs across tracking utility classes */
+[dir="rtl"],
+[dir="rtl"] * {
+  letter-spacing: normal !important;
+}
+
 #root {
   min-height: 100vh;
   overflow-x: hidden;

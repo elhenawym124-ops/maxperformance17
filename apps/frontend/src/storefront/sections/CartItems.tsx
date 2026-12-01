@@ -54,11 +54,11 @@ export const CartItems: React.FC<CartItemsProps> = ({ section, settings }) => {
         isCommandCart={ctrl.isCommandCart}
         isWomenFashionCart={ctrl.isWomenFashionCart}
         variant={ctrl.variant}
-        headerBadge={ctrl.headerBadge}
+        headerBadge={ctrl.isFarmisonCart ? undefined : ctrl.headerBadge}
         pharmacyBrandName={ctrl.pharmacyBrandName}
         title={ctrl.title}
         subtitle={ctrl.subtitle}
-        hasServiceCartTone={ctrl.hasServiceCartTone}
+        hasServiceCartTone={ctrl.hasServiceCartTone && !ctrl.isFarmisonCart}
         serviceHighlights={ctrl.serviceHighlights}
         countBadgeClassName={ctrl.countBadgeClassName}
         displayEntriesCount={ctrl.displayEntries.length}
@@ -94,7 +94,7 @@ export const CartItems: React.FC<CartItemsProps> = ({ section, settings }) => {
         isNatureCart={ctrl.isNatureCart}
         isWomenFashionCart={ctrl.isWomenFashionCart}
         isWardrobeKhemet={ctrl.isWardrobeKhemet}
-        hasServiceCartTone={ctrl.hasServiceCartTone}
+        hasServiceCartTone={ctrl.hasServiceCartTone && !ctrl.isFarmisonCart}
         isButcherCart={ctrl.isButcherCart}
         themeDirection={ctrl.theme.direction}
         productLabel={ctrl.productLabel}
@@ -112,7 +112,7 @@ export const CartItems: React.FC<CartItemsProps> = ({ section, settings }) => {
         updateQuantity={ctrl.updateQuantity}
         removeItem={ctrl.removeItem}
         removeQuantityOfferGroup={ctrl.removeQuantityOfferGroup}
-        cartTotal={ctrl.cartTotal}
+        cartTotal={ctrl.isFarmisonCart ? undefined : ctrl.cartTotal}
         shopPath={ctrl.shopPath}
         couponPlaceholder={ctrl.couponPlaceholder}
         couponButtonText={ctrl.couponButtonText}

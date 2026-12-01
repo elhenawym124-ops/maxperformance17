@@ -215,8 +215,8 @@ export const FarmisonButcherHeader: React.FC<FarmisonButcherHeaderProps> = ({ co
           className="relative hidden border-b border-[#F1EFE9] bg-white md:block"
           aria-label={isRtl ? 'التنقل الرئيسي' : 'Primary'}
         >
-          <div className="mx-auto max-w-[1440px] px-6">
-            <ul className="flex min-h-[50px] flex-wrap items-center justify-center gap-7">
+          <div className="mx-auto max-w-[1440px] px-4 lg:px-6">
+            <ul className="flex min-h-[48px] flex-wrap items-center justify-center gap-4 lg:gap-6">
               {hasDropdowns
                 ? theme.header!.dropdowns!.map((dropdown, idx) => {
                     const items = (dropdown.items || []).filter(
@@ -230,7 +230,7 @@ export const FarmisonButcherHeader: React.FC<FarmisonButcherHeaderProps> = ({ co
                         <Link
                           to={target}
                           reloadDocument={shouldForceDocumentNavigation}
-                          className={`inline-flex items-center gap-1.5 py-3 text-[15px] transition-colors ${
+                          className={`inline-flex items-center gap-1.5 whitespace-nowrap py-3 text-[14px] transition-colors ${
                             isActive(rawTarget)
                               ? 'border-b-2 border-[#945D5E] text-[#945D5E]'
                               : 'border-b-2 border-transparent text-[#1C2B45] hover:border-[#945D5E] hover:text-[#945D5E]'

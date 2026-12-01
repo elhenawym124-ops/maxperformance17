@@ -53,6 +53,7 @@ export const FreeShippingBar: React.FC = () => {
   const isCafeDemo = theme.id === "cafe-demo";
   const isPharmacy = isPharmacyThemeId(theme.id);
   const isRedlineAuto = theme.id === "redline-auto";
+  const isFarmisonTheme = theme.id === "tpl-066-lahma-fresh";
   const isKhemetLuxe = theme.id === "khemet-luxe-eg" || theme.id === "khemet-luxe-v2";
   const isMarketplaceAvenue =
     theme.id === "marketplace-avenue" ||
@@ -201,7 +202,9 @@ export const FreeShippingBar: React.FC = () => {
           ? "border-b border-[#c5a470]/30 bg-[#183f31] text-[#fff8ee]"
           : isRedlineAuto
             ? "border-b border-red-500/20 bg-[#0a0d10] text-white"
-            : "border-b border-primary/10 bg-primary text-primary-foreground";
+            : isFarmisonTheme
+              ? "border-b border-[#142034] bg-[#1C2B45] text-[#F9F9F8]"
+              : "border-b border-primary/10 bg-primary text-primary-foreground";
 
   const progressTrackBg = isBiteRush || isCafeDemo
     ? "bg-white/10"
@@ -223,7 +226,9 @@ export const FreeShippingBar: React.FC = () => {
           ? "bg-[linear-gradient(90deg,#c5a470_0%,#f0dfc4_100%)]"
           : isRedlineAuto
             ? "bg-[linear-gradient(90deg,#e11d48_0%,#ef4444_100%)]"
-            : "bg-white";
+            : isFarmisonTheme
+              ? "bg-[#945D5E]"
+              : "bg-white";
 
   const badgeClasses = isBiteRush
     ? "bg-white/10 text-white"
@@ -235,7 +240,9 @@ export const FreeShippingBar: React.FC = () => {
           ? "bg-[#c5a470]/20 text-[#fff8ee] border border-[#c5a470]/30"
           : isRedlineAuto
             ? "bg-red-500/20 text-red-400 border border-red-500/30"
-            : "bg-white/15 text-white";
+            : isFarmisonTheme
+              ? "bg-[#945D5E] text-white"
+              : "bg-white/15 text-white";
 
   const ctaClasses = isBiteRush
     ? "bg-[linear-gradient(135deg,#f97316_0%,#ef4444_100%)] text-white shadow-sm hover:brightness-110"
@@ -247,7 +254,9 @@ export const FreeShippingBar: React.FC = () => {
           ? "bg-[#c5a470] text-[#183f31] font-black hover:bg-[#d6b785] transition-colors"
           : isRedlineAuto
             ? "bg-red-600 text-white font-bold hover:bg-red-500 transition-colors shadow-[0_0_15px_rgba(225,29,72,0.4)]"
-            : "bg-white/20 text-white hover:bg-white/30";
+            : isFarmisonTheme
+              ? "bg-[#945D5E] text-white hover:bg-[#A1696A] rounded-none"
+              : "bg-white/20 text-white hover:bg-white/30";
 
   return (
     <div

@@ -123,8 +123,8 @@ export const OrderSummaryTotalsCard: React.FC<OrderSummaryTotalsCardProps> = ({
                 (checkoutFreeShippingActive || loyaltyFreeShipping) &&
                 trimmedGovernorate &&
                 !isShippingLoading
-                  ? "text-emerald-600 font-mono tabular-nums"
-                  : "text-[#6f6455] font-mono tabular-nums"
+                  ? "text-emerald-600 font-semibold tabular-nums"
+                  : "text-[#6f6455] tabular-nums"
               }
             >
               {loyaltyFreeShipping && Number(shippingCost) > 0

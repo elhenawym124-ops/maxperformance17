@@ -73,6 +73,7 @@ const CartDrawer: React.FC = () => {
   const isPharmacy = isPharmacyThemeId(theme.id);
   const isKhemetLuxe = isKhemetLuxeTheme(theme.id);
   const isRedlineAuto = theme.id === 'redline-auto';
+  const isFarmisonTheme = theme.id === 'tpl-066-lahma-fresh';
   const scrollRegionRef = React.useRef<HTMLDivElement | null>(null);
   const drawerPanelRef = React.useRef<HTMLDivElement | null>(null);
   const previouslyFocusedElementRef = React.useRef<HTMLElement | null>(null);
@@ -276,6 +277,8 @@ const CartDrawer: React.FC = () => {
       ? 'bg-[linear-gradient(180deg,#f8fffd_0%,#eefcf8_100%)] shadow-[0_40px_120px_-46px_rgba(15,118,110,0.28)]'
       : isKhemetLuxe
         ? 'bg-[linear-gradient(180deg,#fffdfa_0%,#f8f1e8_48%,#f4ebe0_100%)] shadow-[0_40px_120px_-56px_rgba(65,41,17,0.22)]'
+      : isFarmisonTheme
+        ? 'bg-[#F9F9F8] text-[#1C2B45] shadow-2xl'
       : 'bg-background shadow-2xl';
   const drawerPanelSizeClassName = isKhemetLuxe ? 'max-w-[44rem]' : 'max-w-md';
   const itemCardClassName = isBiteRush
@@ -286,6 +289,8 @@ const CartDrawer: React.FC = () => {
       ? 'flex gap-4 rounded-[1.5rem] border border-[#99f6e4] bg-white/92 p-3 shadow-[0_18px_44px_-36px_rgba(20,184,166,0.18)]'
       : isKhemetLuxe
         ? 'relative flex gap-3.5 sm:gap-4 rounded-2xl border border-[#e7ddd0] bg-white/98 p-3.5 shadow-[0_8px_24px_-16px_rgba(109,85,39,0.12)]'
+      : isFarmisonTheme
+        ? 'flex gap-4 rounded-none border border-[#E6E2D8] bg-white p-3.5'
       : 'flex gap-4 rounded-[var(--radius)] border border-border bg-card p-3';
   const footerClassName = isBiteRush
     ? 'shrink-0 border-t border-[#f8c08c] p-5 space-y-4 bg-[linear-gradient(180deg,#fff8f1_0%,#fff0e1_100%)]'
@@ -295,6 +300,8 @@ const CartDrawer: React.FC = () => {
       ? 'shrink-0 border-t border-[#99f6e4] p-5 space-y-4 bg-[linear-gradient(180deg,#f8fffd_0%,#effbf7_100%)]'
       : isKhemetLuxe
         ? 'shrink-0 border-t border-[#e7ddd0] px-4 py-3 space-y-3 bg-[linear-gradient(180deg,#fbf6ef_0%,#f5ecdf_100%)]'
+      : isFarmisonTheme
+        ? 'shrink-0 border-t border-[#E6E2D8] p-5 space-y-4 bg-white'
       : 'shrink-0 border-t border-border p-5 space-y-4 bg-card';
   const checkoutButtonClassName = isBiteRush
     ? 'h-12 rounded-full border-none bg-[linear-gradient(135deg,#f97316_0%,#ef4444_100%)] font-black text-white shadow-[0_24px_70px_-34px_rgba(239,68,68,0.6)]'
@@ -304,6 +311,8 @@ const CartDrawer: React.FC = () => {
       ? 'h-12 rounded-full border-none bg-[linear-gradient(135deg,#14b8a6_0%,#0f766e_100%)] font-black text-white shadow-[0_24px_70px_-34px_rgba(15,118,110,0.42)]'
       : isKhemetLuxe
         ? 'h-14 rounded-[0.95rem] border border-[#173f31] bg-[#173f31] text-base font-black text-[#fff7eb] shadow-[0_28px_74px_-42px_rgba(23,63,49,0.34)] transition-all hover:bg-[#204d3d]'
+      : isFarmisonTheme
+        ? 'h-12 rounded-none border-none bg-[#945D5E] font-bold text-white transition-colors hover:bg-[#A1696A]'
       : undefined;
   const drawerBorderClassName = isBiteRush
     ? 'border-[#f8c08c]'
@@ -313,6 +322,8 @@ const CartDrawer: React.FC = () => {
         ? 'border-[#99f6e4]'
         : isKhemetLuxe
           ? 'border-[#e7ddd0]'
+          : isFarmisonTheme
+            ? 'border-[#E6E2D8]'
           : 'border-border';
   const closeButtonClassName = isKhemetLuxe
     ? 'p-2 rounded-full border border-[#e7ddd0] bg-white/92 text-[#725523] transition-colors hover:border-[#cdb286] hover:text-[#5e4719]'
@@ -412,11 +423,20 @@ const CartDrawer: React.FC = () => {
       <div
         ref={drawerPanelRef}
         dir={theme.direction}
-        className={`fixed top-0 z-[70] h-full w-full ${drawerPanelSizeClassName} ${drawerPanelClassName} transform transition-[transform,visibility] duration-300 ease-out flex flex-col ${
+        style={
+          isOpen
+            ? {
+                backgroundColor: isFarmisonTheme ? '#F9F9F8' : 'var(--color-background, #ffffff)',
+                color: isFarmisonTheme ? '#1C2B45' : undefined,
+                opacity: 1,
+              }
+            : undefined
+        }
+        className={`fixed top-0 z-[70] h-full w-full ${drawerPanelSizeClassName} ${drawerPanelClassName} transform transition-[transform,visibility,opacity] duration-300 ease-out flex flex-col ${
           theme.direction === 'rtl' 
             ? `left-0 border-r ${drawerBorderClassName} ${isOpen ? 'translate-x-0' : '-translate-x-full'}`
             : `right-0 border-l ${drawerBorderClassName} ${isOpen ? 'translate-x-0' : 'translate-x-full'}`
-        } ${isOpen ? 'visible pointer-events-auto' : 'invisible pointer-events-none'}`}
+        } ${isOpen ? 'visible pointer-events-auto opacity-100' : 'invisible pointer-events-none opacity-0'}`}
         role="dialog"
         aria-modal="true"
         aria-label={cartDialogLabel}
