@@ -76,39 +76,47 @@ const PromoStrip: React.FC<PromoStripProps> = ({ section, settings }) => {
   if (isButcherProofMarquee) {
     if (isLight) {
       return (
-        <section className="w-full bg-[#3e4f3a] text-white py-3 md:py-3.5 tracking-wide shadow-sm">
-          <div className="container mx-auto px-4 text-center">
-            <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-4 text-xs sm:text-sm font-bold tracking-wider uppercase">
-              <span className="inline-flex items-center gap-1.5 font-black text-[#e8f0e6]">
-                {badge}
-              </span>
-              <span className="hidden sm:inline text-white/40">·</span>
-              <span className="text-white/95">{message}</span>
-              {chips.map((chip, index) => (
-                <React.Fragment key={`${chip}-${index}`}>
-                  <span className="text-white/40">·</span>
-                  <span className="text-[#f4f6f3]">{chip}</span>
-                </React.Fragment>
-              ))}
-              {ctaHref ? (
-                isExternalHref(ctaHref) ? (
-                  <a
-                    href={ctaHref}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="ms-2 inline-flex items-center underline decoration-white/60 hover:decoration-white font-black text-xs text-white"
-                  >
-                    {ctaText} &rarr;
-                  </a>
-                ) : (
-                  <Link
-                    to={ctaHref}
-                    className="ms-2 inline-flex items-center underline decoration-white/60 hover:decoration-white font-black text-xs text-white"
-                  >
-                    {ctaText} &rarr;
-                  </Link>
-                )
-              ) : null}
+        <section className="w-full bg-background py-5 md:py-7">
+          <div className="container mx-auto px-4 md:px-6">
+            <div className="relative overflow-hidden rounded-[2px] bg-[#364129] px-6 py-6 text-white shadow-sm md:px-10 md:py-7">
+              <div className="grid items-center gap-6 md:grid-cols-[minmax(0,1.25fr)_minmax(0,0.75fr)]">
+                <div className="space-y-2 text-start">
+                  <span className="inline-flex rounded-[2px] bg-white px-2.5 py-0.5 text-[10px] font-black uppercase tracking-[0.14em] text-[#2c3521]">
+                    {badge}
+                  </span>
+                  <h2 className="font-heading text-2xl font-bold leading-snug text-white md:text-3xl">
+                    {message}
+                  </h2>
+                </div>
+
+                <div className="space-y-2 border-t border-white/15 pt-4 text-start text-xs font-medium text-white/90 md:border-s md:border-t-0 md:ps-6 md:pt-0 sm:text-sm">
+                  {chips.map((chip, index) => (
+                    <p key={`${chip}-${index}`} className="flex items-center gap-2">
+                      <span className="inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-[#d4a853]" aria-hidden="true" />
+                      <span>{chip}</span>
+                    </p>
+                  ))}
+                  {ctaHref ? (
+                    isExternalHref(ctaHref) ? (
+                      <a
+                        href={ctaHref}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="mt-1 inline-flex items-center text-xs font-bold text-[#f3ead8] underline decoration-white/60 hover:decoration-white"
+                      >
+                        {ctaText} &rarr;
+                      </a>
+                    ) : (
+                      <Link
+                        to={ctaHref}
+                        className="mt-1 inline-flex items-center text-xs font-bold text-[#f3ead8] underline decoration-white/60 hover:decoration-white"
+                      >
+                        {ctaText} &rarr;
+                      </Link>
+                    )
+                  ) : null}
+                </div>
+              </div>
             </div>
           </div>
         </section>

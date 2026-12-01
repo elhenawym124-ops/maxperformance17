@@ -1,7 +1,6 @@
 ﻿import React from "react";
 import type { HeroVariantProps } from "./heroTypes";
 import { renderHeroAction } from "./heroActions";
-import { useStorefrontTheme } from "../../engine/ThemeProvider";
 
 export function ButcherCounterHero(props: HeroVariantProps) {
   const leadImage = props.backgroundImage || props.panel.image;
@@ -55,117 +54,83 @@ export function ButcherCounterHero(props: HeroVariantProps) {
   );
 }
 
+/**
+ * Reference layout: The Organic Butchery `phero--full phero--size-compact`.
+ * Full-bleed photograph, 0.6 ink scrim, serif display headline, uppercase
+ * 2px-radius buttons and a Trustpilot proof line. Kept token-driven so other
+ * butcher presets that share this variant inherit their own palette.
+ */
 export function ButcherAtelierHero(props: HeroVariantProps) {
-  const { theme } = useStorefrontTheme();
-  const isLight = Boolean(
-    theme.tokens?.colors?.background &&
-    (theme.tokens.colors.background.includes('100%') ||
-     theme.tokens.colors.background.includes('98%') ||
-     theme.tokens.colors.background.includes('97%'))
-  );
   const heroImage = props.backgroundImage || props.panel.image;
+  const isRtl = props.direction === "rtl";
 
-  if (isLight) {
-    return (
-      <section className="relative min-h-[65vh] md:min-h-[75vh] overflow-hidden bg-[#242b22]">
-        <div className="absolute inset-0 z-0">
-          {heroImage && (
-            <img
-              src={heroImage}
-              className="h-full w-full object-cover opacity-80 transition-transform duration-[10s] hover:scale-105"
-              alt={props.title}
-            />
-          )}
-          <div className="absolute inset-0 bg-gradient-to-r from-black/85 via-black/45 to-transparent" />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
-        </div>
-
-        <div className="container mx-auto relative z-10 flex min-h-[65vh] md:min-h-[75vh] flex-col justify-center px-4 py-12 md:px-6 md:py-16">
-          <div className="max-w-2xl space-y-5">
-            <div className="flex items-center gap-3">
-              <span className="inline-flex rounded-sm bg-[#3e4f3a] px-3 py-1 text-[10px] font-black uppercase tracking-[0.2em] text-white shadow-md">
-                {props.eyebrow || "CERTIFIED ORGANIC MEAT"}
-              </span>
-            </div>
-
-            <h1 className="font-heading text-4xl sm:text-5xl md:text-6xl font-black leading-[1.12] tracking-tight text-white">
+  return (
+    <section className="relative isolate overflow-hidden bg-[#1d1812] py-10 text-neutral-50 md:py-14">
+      <div className="container relative z-10 mx-auto px-4 md:px-6">
+        <div className="grid items-center gap-8 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-12">
+          {/* Text & Dual CTA Column */}
+          <div className="space-y-5 text-start">
+            <h1 className="font-heading text-[34px] font-bold leading-[1.12] tracking-[0.01em] text-white sm:text-[44px] md:text-[52px]">
               {props.title}
             </h1>
 
-            <p className="max-w-lg text-sm sm:text-base leading-relaxed text-white/85">
-              {props.subtitle}
-            </p>
+            {props.subtitle ? (
+              <p className="max-w-[500px] text-base leading-7 text-neutral-200/90 md:text-[17px]">
+                {props.subtitle}
+              </p>
+            ) : null}
 
-            <div className="flex flex-wrap gap-3.5 pt-3">
+            <div className="flex flex-wrap items-center gap-3.5 pt-2">
               {renderHeroAction(
                 props.primaryHref,
                 props.ctaText,
-                "group relative overflow-hidden rounded-sm bg-[#3e4f3a] px-8 py-3.5 text-xs font-black uppercase tracking-wider text-white transition-all hover:bg-[#4a5b44] shadow-lg"
+                "inline-flex min-h-[46px] items-center justify-center rounded-[2px] border border-primary bg-primary px-7 py-3 text-xs font-bold uppercase tracking-[0.09em] text-primary-foreground transition-colors hover:bg-primary/90"
               )}
-              {props.secondaryCtaText &&
-                renderHeroAction(
-                  props.secondaryHref,
-                  props.secondaryCtaText,
-                  "group relative overflow-hidden rounded-sm border-2 border-white bg-transparent px-8 py-3.5 text-xs font-black uppercase tracking-wider text-white transition-all hover:bg-white hover:text-[#1c1c1c]"
-                )}
+              {props.secondaryCtaText
+                ? renderHeroAction(
+                    props.secondaryHref,
+                    props.secondaryCtaText,
+                    "inline-flex min-h-[46px] items-center justify-center rounded-[2px] border border-[#f5f2eb] bg-[#f5f2eb] px-7 py-3 text-xs font-bold uppercase tracking-[0.09em] text-[#1c1c1c] transition-colors hover:bg-white"
+                  )
+                : null}
+            </div>
+
+            {props.eyebrow ? (
+              <p className="flex flex-wrap items-center gap-2 pt-1 text-xs font-medium text-neutral-200/90 sm:text-sm">
+                <span className="tracking-[0.14em] text-[#d4a853]" aria-hidden="true">★★★★★</span>
+                <span>{props.eyebrow}</span>
+              </p>
+            ) : null}
+          </div>
+
+          {/* Framed Culinary Image + Circular Sale Seal */}
+          <div className="relative">
+            <div className="relative aspect-[16/10] w-full overflow-hidden rounded-[2px] border border-white/10 bg-[#2a2219] shadow-2xl">
+              {heroImage ? (
+                <img
+                  src={heroImage}
+                  className="h-full w-full object-cover object-center"
+                  alt={props.title}
+                  fetchPriority="high"
+                />
+              ) : null}
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/25 via-transparent to-transparent" />
+            </div>
+
+            {/* Circular Offer Badge matching The Organic Butchery */}
+            <div className="absolute end-4 top-4 flex h-24 w-24 flex-col items-center justify-center rounded-full border border-white/25 bg-primary/95 p-2 text-center text-white shadow-xl backdrop-blur-sm sm:h-28 sm:w-28">
+              <span className="text-[9px] font-bold uppercase tracking-[0.14em] text-secondary/90">
+                {isRtl ? "عروض الموسم" : "SEASON SALE"}
+              </span>
+              <span className="font-heading text-xl font-black leading-tight sm:text-2xl">
+                {isRtl ? "خصم ٣٠٪" : "30% OFF"}
+              </span>
+              <span className="mt-0.5 text-[9px] font-semibold text-white/85">
+                {isRtl ? "لفترة محدودة" : "SALE NOW ON"}
+              </span>
             </div>
           </div>
         </div>
-      </section>
-    );
-  }
-
-  return (
-    <section className="relative min-h-[75vh] md:min-h-[82vh] overflow-hidden bg-[#121212]">
-      <div className="absolute inset-0 z-0">
-        {heroImage && (
-          <img
-            src={heroImage}
-            className="h-full w-full object-cover opacity-60 transition-transform duration-[10s] hover:scale-110"
-            alt={props.title}
-          />
-        )}
-        <div className="absolute inset-0 bg-gradient-to-r from-[#000] via-black/50 to-transparent" />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#000] via-transparent to-[#000]/40" />
-      </div>
-
-      <div className="container relative z-10 flex min-h-[75vh] md:min-h-[82vh] flex-col justify-center px-4 py-14 md:px-6 md:py-20">
-        <div className="max-w-3xl space-y-6">
-          <div className="flex items-center gap-4">
-            <div className="h-px w-12 bg-[#c5a059]" />
-            <span className="text-[11px] font-black uppercase tracking-[0.4em] text-[#c5a059]">
-              {props.eyebrow || "ARTISAN ATELIER"}
-            </span>
-          </div>
-
-          <h1 className="font-heading text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-black leading-[1.08] tracking-tight text-white">
-            {props.title}
-          </h1>
-
-          <p className="max-w-xl text-base leading-relaxed text-white/70 md:text-lg">
-            {props.subtitle}
-          </p>
-
-          <div className="flex flex-wrap gap-4 pt-4">
-            {renderHeroAction(
-              props.primaryHref,
-              props.ctaText,
-              "group relative overflow-hidden rounded-full bg-[#c5a059] px-10 py-4 text-xs font-black uppercase tracking-[0.2em] text-black transition-all hover:bg-[#d4b57e] hover:shadow-[0_0_40px_rgba(197,160,89,0.3)]"
-            )}
-            {props.secondaryCtaText &&
-              renderHeroAction(
-                props.secondaryHref,
-                props.secondaryCtaText,
-                "group relative overflow-hidden rounded-full border border-white/20 bg-white/5 px-10 py-4 text-xs font-black uppercase tracking-[0.2em] text-white backdrop-blur-xl transition-all hover:bg-white/10"
-              )}
-          </div>
-        </div>
-      </div>
-
-      <div className="pointer-events-none select-none absolute bottom-20 end-0 hidden translate-x-1/2 rotate-90 md:block">
-        <span className="text-[10px] font-black uppercase tracking-[1em] text-[#c5a059]/40">
-          PREMIUM SELECTION
-        </span>
       </div>
     </section>
   );

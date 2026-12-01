@@ -380,9 +380,9 @@ const FeaturesBar: React.FC<FeaturesBarProps> = ({ section, settings }) => {
 
     if (isLight) {
       return (
-        <section className="relative overflow-hidden bg-white border-y border-[#e5e3dc] py-6 text-[#1c1c1c]">
+        <section className="relative overflow-hidden border-b border-border bg-background py-5 text-foreground">
           <div className="container mx-auto px-4 md:px-6">
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x sm:rtl:divide-x-reverse divide-[#e5e3dc]">
+            <div className="grid grid-cols-2 gap-y-5 lg:grid-cols-4">
               {items.slice(0, 4).map((item, idx) => {
                 const rawIcon = String(item.icon || '').toLowerCase().replace(/[^a-z0-9]/g, '');
                 const IconComponent =
@@ -397,17 +397,19 @@ const FeaturesBar: React.FC<FeaturesBarProps> = ({ section, settings }) => {
                 return (
                   <div
                     key={`${item.title}-${idx}`}
-                    className="flex items-center gap-3.5 px-4 py-3.5 lg:justify-center"
+                    className={`flex items-center gap-3 px-2 lg:justify-center ${
+                      idx > 0 ? 'lg:border-s lg:border-border' : ''
+                    }`}
                   >
-                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#f4f6f2] text-[#3e4f3a]">
-                      <IconComponent className="h-6 w-6 stroke-[1.75]" />
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-border bg-secondary text-primary">
+                      <IconComponent className="h-[22px] w-[22px] stroke-[1.6]" />
                     </div>
                     <div className="min-w-0 text-start">
-                      <h4 className="text-sm font-black text-[#1c1c1c] leading-tight">
+                      <h4 className="text-sm font-bold leading-tight text-foreground">
                         {item.title}
                       </h4>
                       {item.description ? (
-                        <p className="mt-0.5 text-xs text-[#666] leading-snug">
+                        <p className="mt-1 text-xs leading-[18px] text-muted-foreground">
                           {item.description}
                         </p>
                       ) : null}

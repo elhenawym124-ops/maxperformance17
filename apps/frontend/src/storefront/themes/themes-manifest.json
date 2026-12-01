@@ -5286,7 +5286,7 @@
     },
     "direction": "rtl",
     "previewColors": [
-      "352 58% 39%",
+      "80 19% 27%",
       "39 39% 93%",
       "47 41% 53%"
     ],
@@ -5295,9 +5295,9 @@
       "homeSections": 9,
       "shopSections": 3,
       "checkoutSections": 1,
-      "pdpSections": 2,
+      "pdpSections": 3,
       "cartSections": 1,
-      "totalSections": 16
+      "totalSections": 17
     }
   },
   {
