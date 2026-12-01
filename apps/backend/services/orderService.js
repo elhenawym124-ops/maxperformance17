@@ -2372,12 +2372,12 @@ class OrderService {
       }
       status = storedStatus;
 
-      // 🛡️ حارس الاستبدال: ممنوع تحويل طلب غير متسلّم إلى EXCHANGED دون تسليم فعلي أو تجاوز مسجل السبب
+      // 🛡️ حارس الاستبدال: ممنوع تحويل طلب غير متسلّم إلى EXCHANGED دون تسليم فعلي أو تجاوز صريح مسجل السبب
       if (status === 'EXCHANGED') {
         const exchangeService = require('./exchangeService');
         const eligibility = exchangeService.validateExchangeEligibility({
           originalOrder: order,
-          allowUndeliveredOverride: Boolean(isOverride || options?.allowUndeliveredExchange),
+          allowUndeliveredOverride: Boolean(options?.allowUndeliveredExchange === true),
           exchangeReason: notes || null
         });
         if (!eligibility.allowed) {

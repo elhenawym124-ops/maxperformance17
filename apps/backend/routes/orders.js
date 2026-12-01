@@ -6370,6 +6370,7 @@ router.post('/simple/:orderNumber/status', verifyToken.authenticateToken, requir
     console.error('❌ Error updating simple order status:', error);
     res.status(error.statusCode || 500).json({
       success: false,
+      ...(error.code ? { code: error.code } : {}),
       message: error.statusCode && error.statusCode < 500 ? error.message : 'خطأ في تحديث حالة الطلب',
       error: error.message
     });
@@ -9471,7 +9472,7 @@ router.patch('/:orderNumber/status', verifyToken.authenticateToken, async (req, 
 
   try {
     const { orderNumber } = req.params;
-    const { status, notes, isOverride = false } = req.body;
+    const { status, notes, isOverride = false, allowUndeliveredExchange = false } = req.body;
 
     if (!status) {
       console.log(`❌ [ORDERS-ROUTE-DEBUG] Missing status`);
@@ -9529,7 +9530,17 @@ router.patch('/:orderNumber/status', verifyToken.authenticateToken, async (req, 
     console.log(`📞 [ORDERS-ROUTE-DEBUG] Calling orderService.updateOrderStatus...`);
     const userId = req.user?.id;
     const userName = `${req.user?.firstName || ''} ${req.user?.lastName || ''}`.trim() || 'System';
-    const order = await orderService.updateOrderStatus(orderNumber, companyId, normalizedStatus, statusNotes, userId, userName, null, isOverride);
+    const order = await orderService.updateOrderStatus(
+      orderNumber,
+      companyId,
+      normalizedStatus,
+      statusNotes,
+      userId,
+      userName,
+      null,
+      isOverride,
+      { allowUndeliveredExchange: allowUndeliveredExchange === true }
+    );
 
     if (order?.workflowStatus === 'pending') {
       return res.json({
@@ -9552,6 +9563,7 @@ router.patch('/:orderNumber/status', verifyToken.authenticateToken, async (req, 
     console.error('❌ Error updating order status:', error);
     res.status(error.statusCode || 500).json({
       success: false,
+      ...(error.code ? { code: error.code } : {}),
       message: error.statusCode && error.statusCode < 500 ? error.message : 'خطأ في تحديث حالة الطلب',
       error: error.message
     });
