@@ -1,8 +1,9 @@
 import React from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { StorefrontSearchResults as SearchResults } from "../../StorefrontSearchResults";
 import { LanguageSwitcher } from "../../LanguageSwitcher";
 import { StorefrontHomeLink } from "../storefrontHeaderHelpers";
+import { buildStorefrontPath } from "../../../utils/paths";
 import type { StorefrontHeaderController } from "../storefrontHeaderTypes";
 
 interface ButcherAtelierHeaderProps {
@@ -75,9 +76,14 @@ export const ButcherAtelierHeader: React.FC<ButcherAtelierHeaderProps> = ({ cont
     announcementBarElement,
   } = controller;
 
+  const location = useLocation();
   const themeAnnouncement = theme.header?.announcementText?.trim() || "";
   const announcementLinkText = theme.header?.announcementLinkText?.trim() || "";
-  const announcementLinkTo = theme.header?.announcementLinkTo?.trim() || "/shop";
+  const announcementLinkTo = buildStorefrontPath(
+    location.pathname,
+    theme.header?.announcementLinkTo?.trim() || "/shop",
+    location.search,
+  );
   const trustItems = utilityHeaderRail.length > 0 ? utilityHeaderRail : (theme.header?.railItems || []);
   const hasDropdowns = Array.isArray(theme.header?.dropdowns) && theme.header!.dropdowns!.length > 0;
 
@@ -274,7 +280,8 @@ export const ButcherAtelierHeader: React.FC<ButcherAtelierHeaderProps> = ({ cont
                     const items = (dropdown.items || []).filter(
                       (it: { label?: string; to?: string }) => Boolean(it?.label && it?.to)
                     );
-                    const target = dropdown.to || items[0]?.to || "/shop";
+                    const rawTarget = dropdown.to || items[0]?.to || "/shop";
+                    const target = buildStorefrontPath(location.pathname, rawTarget, location.search);
                     return (
                       <li key={`${target}-${dropdown.label}-${idx}`} className="group relative">
                         <Link
@@ -299,7 +306,11 @@ export const ButcherAtelierHeader: React.FC<ButcherAtelierHeaderProps> = ({ cont
                               {items.map((subItem: { label?: string; to?: string }) => (
                                 <li key={`${subItem.to}-${subItem.label}`}>
                                   <Link
-                                    to={subItem.to || target}
+                                    to={buildStorefrontPath(
+                                      location.pathname,
+                                      subItem.to || rawTarget,
+                                      location.search,
+                                    )}
                                     reloadDocument={shouldForceDocumentNavigation}
                                     className="block px-2.5 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
                                   >
@@ -345,7 +356,11 @@ export const ButcherAtelierHeader: React.FC<ButcherAtelierHeaderProps> = ({ cont
                       {(dropdown.items || []).map((subItem: { label?: string; to?: string }) => (
                         <Link
                           key={`${subItem.to}-${subItem.label}`}
-                          to={subItem.to || "/shop"}
+                          to={buildStorefrontPath(
+                            location.pathname,
+                            subItem.to || "/shop",
+                            location.search,
+                          )}
                           reloadDocument={shouldForceDocumentNavigation}
                           onClick={() => setMobileMenuOpen(false)}
                           className="block py-1.5 text-sm font-medium text-muted-foreground hover:text-foreground"

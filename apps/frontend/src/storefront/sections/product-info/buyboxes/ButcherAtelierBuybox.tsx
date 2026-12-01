@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Truck,
@@ -69,9 +69,9 @@ export const ButcherAtelierBuybox: React.FC<ButcherAtelierBuyboxProps> = ({ ctrl
       return arabic ? 'شرائح ستيك سميكة للشواء (3 سم)' : 'Thick Grill Cuts (3cm)';
     }
     if (lower.includes('سجق') || lower.includes('sausage')) {
-      return arabic ? 'قطعة كاملة بدون تقطيع' : 'Whole Prepared Link';
+      return arabic ? 'قطعة كاملة بدون تقطيع' : 'Whole Uncut Joint';
     }
-    return arabic ? 'مكعبات كباب حلة (وسط 3 سم)' : 'Cubes (3cm)';
+    return arabic ? 'مكعبات كباب حلة (وسط 3 سم)' : 'Cubes (3cm) for Stew & Kebabs';
   };
 
   const [butcherWeight, setButcherWeight] = useState<number>(1);
@@ -85,9 +85,20 @@ export const ButcherAtelierBuybox: React.FC<ButcherAtelierBuyboxProps> = ({ ctrl
     cut: resolveDefaultCutForProduct(product?.name || '', prefersArabicCopy),
     fat: prefersArabicCopy ? 'وسط متوازن (النسبة المثالية للطعم)' : 'Regular (Balanced)',
     bone: prefersArabicCopy ? 'مشفى صافي خالي من العظم' : 'Boneless',
-    packaging: prefersArabicCopy ? 'تغليف فاكيوم مفرغ من الهواء (معقم)' : 'Vacuum Sealed',
-    marination: prefersArabicCopy ? 'طازة بلدي سادة بدون أي إضافات' : 'Fresh Plain',
+    packaging: prefersArabicCopy ? 'تغليف فاكيوم مفرغ من الهواء (معقم)' : 'Vacuum Sealed Pack',
+    marination: prefersArabicCopy ? 'طازة بلدي سادة بدون أي إضافات' : 'Fresh Plain (No Seasoning)',
   }));
+
+  useEffect(() => {
+    setDeliveryCadence(prefersArabicCopy ? 'كل 4 أسابيع' : 'Every 4 Weeks');
+    setButcherPrep({
+      cut: resolveDefaultCutForProduct(product?.name || '', prefersArabicCopy),
+      fat: prefersArabicCopy ? 'وسط متوازن (النسبة المثالية للطعم)' : 'Regular (Balanced)',
+      bone: prefersArabicCopy ? 'مشفى صافي خالي من العظم' : 'Boneless',
+      packaging: prefersArabicCopy ? 'تغليف فاكيوم مفرغ من الهواء (معقم)' : 'Vacuum Sealed Pack',
+      marination: prefersArabicCopy ? 'طازة بلدي سادة بدون أي إضافات' : 'Fresh Plain (No Seasoning)',
+    });
+  }, [prefersArabicCopy, product?.name]);
   const [customNotes, setCustomNotes] = useState<string>('');
   const [openAccordion, setOpenAccordion] = useState<string | null>('ingredients');
   const [openLightAccordions, setOpenLightAccordions] = useState<Record<string, boolean>>({});
@@ -791,7 +802,7 @@ export const ButcherAtelierBuybox: React.FC<ButcherAtelierBuyboxProps> = ({ ctrl
                 <div className="flex flex-col items-center justify-center gap-1.5 bg-[#e9e4d8] px-4 py-4 text-center">
                   <Truck size={18} strokeWidth={1.6} className="text-[#2b2a27]" />
                   <p className="text-xs font-bold text-[#1a1714]">
-                    {prefersArabicCopy ? 'توصيل مجاني فوق 1500 ج.م' : 'Free over £125'}
+                    {prefersArabicCopy ? 'توصيل مجاني فوق 1500 ج.م' : 'Free over 1500 EGP'}
                   </p>
                 </div>
                 <div className="flex flex-col items-center justify-center gap-1.5 bg-[#e9e4d8] px-4 py-4 text-center">
@@ -1101,7 +1112,7 @@ export const ButcherAtelierBuybox: React.FC<ButcherAtelierBuyboxProps> = ({ ctrl
                   <span className="font-bold">
                     {prefersArabicCopy
                       ? 'عروض الجمعة الخضراء · توصيل مبرد مجاني للطلبات فوق 1500 ج.م'
-                      : 'Season Sale · Free chilled delivery on orders over £125'}
+                      : 'Season Sale · Free chilled delivery on orders over 1500 EGP'}
                   </span>
                   <span className="rounded-[2px] bg-white/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#f3ead8]">
                     {prefersArabicCopy ? 'يُطبق تلقائياً' : 'Applied automatically'}
@@ -1478,7 +1489,7 @@ export const ButcherAtelierBuybox: React.FC<ButcherAtelierBuyboxProps> = ({ ctrl
                 </div>
                 <div className="text-xs">
                   <p className={`font-black ${isLight ? 'text-[#1c1c1c]' : isDark ? 'text-[#fff7e8]' : 'text-[#3f0c0d]'}`}>
-                    {prefersArabicCopy ? 'توصيل مجاني فوق 1500 ج.م' : 'Free Delivery Over £125'}
+                    {prefersArabicCopy ? 'توصيل مجاني فوق 1500 ج.م' : 'Free Delivery Over 1500 EGP'}
                   </p>
                   <p className={`mt-0.5 ${isLight ? 'text-[#524e48]' : isDark ? 'text-[#b7ab9c]' : 'text-[#6d5f55]'}`}>
                     {prefersArabicCopy ? 'يُطبق تلقائياً عند إتمام الطلب' : 'Applied automatically at checkout'}

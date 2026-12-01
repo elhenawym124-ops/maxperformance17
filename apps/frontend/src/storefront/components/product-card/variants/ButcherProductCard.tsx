@@ -42,7 +42,9 @@ export const ButcherProductCard: React.FC<{ ctrl: ProductCardController }> = ({ 
   const butcherWeightOptions =
     rawWeightOptions.length > 0
       ? rawWeightOptions
-      : ['0.5 كجم', '1 كجم', '1.5 كجم', '2 كجم'];
+      : prefersArabicCopy
+        ? ['0.5 كجم', '1 كجم', '1.5 كجم', '2 كجم']
+        : ['0.5 KG', '1 KG', '1.5 KG', '2 KG'];
 
   const butcherCutType =
     typeof product.category?.name === 'string' && product.category.name.trim()
