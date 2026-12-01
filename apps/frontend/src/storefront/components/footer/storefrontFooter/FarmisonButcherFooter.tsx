@@ -20,10 +20,14 @@ export const FarmisonButcherFooter: React.FC<{ controller: StorefrontFooterContr
   const [policiesOpen, setPoliciesOpen] = useState(false);
   const isRtl = theme.direction === 'rtl';
 
+  const isThemePreview = new URLSearchParams(location.search).has('previewTheme');
   const safeCopyright =
-    footerCopyrightText ||
-    theme.footer?.copyrightText ||
-    (isRtl ? '© 2026 لحمة & كو — جزارة بلدي حلال' : '© 2026 Lahma & Co');
+    isThemePreview ||
+    !footerCopyrightText ||
+    footerCopyrightText.includes('عروض كايرو')
+      ? theme.footer?.copyrightText ||
+        (isRtl ? '© 2026 لحمة & كو — جزارة بلدي حلال' : '© 2026 Lahma & Co')
+      : footerCopyrightText;
 
   const resolvedLegalLinks =
     legalLinks.length > 0

@@ -256,79 +256,6 @@ const FeaturesBar: React.FC<FeaturesBarProps> = ({ section, settings }) => {
     return <AutomotiveBento section={section} settings={settings as any} />;
   }
 
-  if (variant === 'farmison-usp') {
-    const ratingSummary =
-      typeof settings?.['ratingSummary'] === 'string' && settings['ratingSummary'].trim()
-        ? settings['ratingSummary'].trim()
-        : theme.direction === 'rtl'
-          ? '٤.٨ بناءً على ٣,٤٢٠ تقييم موثق'
-          : '4.8 based on 3,420 reviews';
-
-    const renderFarmisonStamp = (iconKey: string | undefined, idx: number) => {
-      const normalized = String(iconKey || '').toLowerCase();
-      if (normalized === 'calendar' || idx === 0) {
-        return (
-          <svg className="h-14 w-14 text-[#1C2B45]" viewBox="0 0 64 64" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
-            <rect x="10" y="14" width="44" height="40" />
-            <line x1="10" y1="24" x2="54" y2="24" />
-            <line x1="20" y1="8" x2="20" y2="18" />
-            <line x1="44" y1="8" x2="44" y2="18" />
-            <text x="32" y="42" textAnchor="middle" fill="currentColor" stroke="none" fontSize="11" fontWeight="700">
-              {theme.direction === 'rtl' ? 'غدًا ١ ظ' : 'NEXT DAY'}
-            </text>
-          </svg>
-        );
-      }
-      if (normalized === 'snowflake' || normalized === 'box' || idx === 1) {
-        return (
-          <svg className="h-14 w-14 text-[#1C2B45]" viewBox="0 0 64 64" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
-            <rect x="12" y="18" width="40" height="32" />
-            <line x1="12" y1="26" x2="52" y2="26" />
-            <path d="M32 31v14M26 34.5l12 7M38 34.5l-12 7" />
-          </svg>
-        );
-      }
-      return (
-        <svg className="h-14 w-14 text-[#1C2B45]" viewBox="0 0 64 64" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
-          <rect x="8" y="20" width="32" height="22" />
-          <path d="M40 26h10l6 8v8H40V26z" />
-          <circle cx="18" cy="46" r="4" />
-          <circle cx="48" cy="46" r="4" />
-        </svg>
-      );
-    };
-
-    const farmisonItems = (configuredItems.length > 0 ? configuredItems : DEFAULT_ITEMS).slice(0, 3);
-
-    return (
-      <section dir={theme.direction} className="w-full bg-[#F9F9F8] py-9 text-[#1C2B45] md:py-12">
-        <div className="mx-auto max-w-[1360px] px-6 md:px-10">
-          <div className="mb-9 flex flex-wrap items-center justify-center gap-2.5 text-center text-sm md:text-base">
-            <span className="inline-flex items-center gap-1 text-[#945D5E]" aria-hidden="true">
-              {[0, 1, 2, 3, 4].map((star) => (
-                <svg key={star} width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
-                  <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
-                </svg>
-              ))}
-            </span>
-            <span className="text-[#1C2B45]">{ratingSummary}</span>
-          </div>
-
-          <div className="grid grid-cols-1 gap-8 text-center md:grid-cols-3 md:gap-10">
-            {farmisonItems.map((item, idx) => (
-              <div key={`${item.title}-${idx}`} className="flex flex-col items-center gap-4">
-                {renderFarmisonStamp(item.icon, idx)}
-                <p className="max-w-[280px] text-base leading-7 text-[#1C2B45]">
-                  {item.description || item.title}
-                </p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-    );
-  }
-
   const title = settings?.title || (isZenOrganic ? 'لماذا تختارنا' : isSmartBazaar ? 'Smart Bazaar System' : 'مميزاتنا');
   const subtitle = settings?.subtitle || '';
   const imageCandidate =
@@ -349,6 +276,92 @@ const FeaturesBar: React.FC<FeaturesBarProps> = ({ section, settings }) => {
   const items    = configuredItems.length > 0
     ? configuredItems
     : DEFAULT_ITEMS;
+
+  if (variant === 'farmison-usp') {
+    const ratingSummary =
+      typeof settings?.['ratingSummary'] === 'string' && settings['ratingSummary'].trim()
+        ? settings['ratingSummary'].trim()
+        : theme.direction === 'rtl'
+          ? '٤.٨ بناءً على ٣,٤٢٠ تقييم موثق'
+          : '4.8 based on 3,420 reviews';
+
+    const renderFarmisonStamp = (iconKey: string | undefined, idx: number) => {
+      const normalized = String(iconKey || '').toLowerCase();
+      if (normalized === 'calendar' || idx === 0) {
+        return (
+          <svg className="h-16 w-16 text-[#1C2B45]" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+            <rect x="17" y="10" width="4" height="7" fill="currentColor" />
+            <rect x="30" y="10" width="4" height="7" fill="currentColor" />
+            <rect x="43" y="10" width="4" height="7" fill="currentColor" />
+            <path d="M12 15h40v35c0 2-7 4-20 4s-20-2-20-4V15Z" fill="currentColor" />
+            <path d="M44 43c3 0 6 1.5 8 5.5-2.5 1-5 1.5-8 1.5v-7Z" fill="#0F1A2E" />
+            <text x="32" y="32" textAnchor="middle" fill="#F9F9F8" fontSize="10" fontWeight="700">
+              {theme.direction === 'rtl' ? 'اليوم' : 'next'}
+            </text>
+            <text x="32" y="44" textAnchor="middle" fill="#F9F9F8" fontSize="10" fontWeight="700">
+              {theme.direction === 'rtl' ? 'التالي' : 'day'}
+            </text>
+          </svg>
+        );
+      }
+      if (normalized === 'snowflake' || normalized === 'box' || idx === 1) {
+        return (
+          <svg className="h-16 w-16 text-[#1C2B45]" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+            <polygon points="10,22 32,14 54,22 32,30" fill="#293C5E" />
+            <polygon points="10,22 32,30 32,50 10,42" fill="currentColor" />
+            <polygon points="54,22 32,30 32,50 54,42" fill="#142034" />
+            <g stroke="#F9F9F8" strokeWidth="1.8" strokeLinecap="round">
+              <line x1="21" y1="30" x2="21" y2="42" />
+              <line x1="15.8" y1="33" x2="26.2" y2="39" />
+              <line x1="26.2" y1="33" x2="15.8" y2="39" />
+            </g>
+          </svg>
+        );
+      }
+      return (
+        <svg className="h-16 w-16 text-[#1C2B45]" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+          <path d="M8 18h28v22H8V18Z" fill="currentColor" />
+          <path d="M36 22h11l7 9v9H36V22Z" fill="#233452" />
+          <polygon points="39,25 46,25 50,31 39,31" fill="#F9F9F8" />
+          <circle cx="17" cy="42" r="5" fill="#1C2B45" stroke="#F9F9F8" strokeWidth="2" />
+          <circle cx="46" cy="42" r="5" fill="#1C2B45" stroke="#F9F9F8" strokeWidth="2" />
+          <text x="22" y="32" textAnchor="middle" fill="#F9F9F8" fontSize="9" fontWeight="700">
+            L&amp;CO
+          </text>
+        </svg>
+      );
+    };
+
+    const farmisonItems = items.slice(0, 3);
+
+    return (
+      <section dir={theme.direction} className="w-full border-b border-[#F1EFE9] bg-[#FFFFFF] py-10 text-[#1C2B45] md:py-12">
+        <div className="mx-auto max-w-[1360px] px-6 md:px-10">
+          <div className="mb-9 flex flex-wrap items-center justify-center gap-2.5 text-center text-sm md:text-base">
+            <span className="inline-flex items-center gap-1 text-[#945D5E]" aria-hidden="true">
+              {[0, 1, 2, 3, 4].map((star) => (
+                <svg key={star} width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
+                </svg>
+              ))}
+            </span>
+            <span className="text-[#1C2B45]">{ratingSummary}</span>
+          </div>
+
+          <div className="grid grid-cols-1 gap-8 text-center md:grid-cols-3 md:gap-10">
+            {farmisonItems.map((item, idx) => (
+              <div key={`${item.title}-${idx}`} className="flex flex-col items-center gap-4">
+                {renderFarmisonStamp(item.icon, idx)}
+                <p className="max-w-[280px] text-[15px] leading-7 text-[#1C2B45]">
+                  {item.description || item.title}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   if (variant === 'marketplace-utility-strip') {
     return (

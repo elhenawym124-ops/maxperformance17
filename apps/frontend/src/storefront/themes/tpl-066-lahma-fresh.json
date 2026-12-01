@@ -246,7 +246,7 @@
             "subtitle": "نختار أفضل سلالات البقر والضأن البلدي من مزارعنا المعتمدة، مقطعة حسب طلبك ومعبأة بتبريد يحفظ الطراوة والنكهة.",
             "ctaText": "تسوق الكل",
             "ctaLink": "/shop",
-            "backgroundImage": "/assets/themes/tpl-066-lahma-fresh/hero.jpg"
+            "backgroundImage": "/assets/themes/tpl-066-lahma-fresh/hero-roast.jpg"
           }
         },
         {
@@ -367,7 +367,7 @@
               },
               {
                 "title": "كيف تتحكم في درجة تسوية اللحم في الفرن",
-                "image": "/assets/themes/tpl-066-lahma-fresh/hero.jpg",
+                "image": "/assets/themes/tpl-066-lahma-fresh/hero-roast.jpg",
                 "link": "/shop"
               }
             ]

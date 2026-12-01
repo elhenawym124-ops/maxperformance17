@@ -64,7 +64,11 @@ export const FarmisonProductGrid: React.FC<FarmisonProductGridProps> = ({ contro
         ) : null}
 
         {displayProducts.length > 0 ? (
-          <div className="grid grid-cols-2 gap-x-4 gap-y-7 md:grid-cols-3 lg:grid-cols-5">
+          <div
+            className={`grid grid-cols-2 gap-x-4 gap-y-7 md:grid-cols-3 ${
+              displayProducts.length <= 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-5'
+            }`}
+          >
             {displayProducts.map((product, index) => (
               <ProductCard
                 key={product.id}
