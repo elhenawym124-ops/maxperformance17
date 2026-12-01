@@ -50,16 +50,32 @@ export const ButcherProductCard: React.FC<{ ctrl: ProductCardController }> = ({ 
       : prefersArabicCopy
       ? 'بلدي طازج يومياً'
       : 'DAILY FRESH';
-  const butcherFreshBadge = prefersArabicCopy ? 'عرض الموسم' : 'GREEN FRIDAY SALE';
+  const butcherFreshBadge = prefersArabicCopy ? 'عرض الموسم' : 'SEASON SALE';
 
   if (isLight) {
+    const rawDesc =
+      typeof (product as any).shortDescription === 'string' && (product as any).shortDescription.trim()
+        ? (product as any).shortDescription.trim()
+        : typeof product.description === 'string' && product.description.trim()
+          ? product.description.replace(/<[^>]+>/g, '').trim()
+          : prefersArabicCopy
+            ? 'لحم بلدي عضوي طازج من مزارع مفتوحة، يُقطع بالطلب ويُغلف فاكيوم مبرد.'
+            : 'Tender, organic pasture-fed meat, cut fresh to order by our master butchers.';
+
+    const discountPercent =
+      product.comparePrice && product.price && product.comparePrice > product.price
+        ? Math.round(((product.comparePrice - product.price) / product.comparePrice) * 100)
+        : 15;
+
+    const sizesCount = butcherWeightOptions.length || 4;
+
     return (
       <CardShell
-        className="group flex h-full flex-col overflow-hidden rounded-[2px] border border-[#e8e5de] bg-white text-[#1c1c1c] transition-shadow duration-300 hover:shadow-md"
-        style={{ borderRadius: '2px' }}
+        className="group flex h-full flex-col overflow-hidden rounded-none border border-[#eae7e0] bg-white text-[#1c1c1c] transition-shadow duration-300 hover:shadow-md"
+        style={{ borderRadius: '0px' }}
       >
-        {/* Clean Unobstructed Product Photo — NO floating price box, NO sparkle icon */}
-        <div className="relative aspect-[4/3] overflow-hidden bg-[#f4f1ea]">
+        {/* Square Sharp Photo with Burgundy Sale Tag matching The Organic Butchery */}
+        <div className="relative aspect-square overflow-hidden bg-[#f4f1ea]">
           <StorefrontProductImage
             candidates={imageCandidates}
             alt={name}
@@ -70,51 +86,85 @@ export const ButcherProductCard: React.FC<{ ctrl: ProductCardController }> = ({ 
             responsiveSizes="(max-width: 767px) 50vw, (max-width: 1279px) 33vw, 25vw"
             imageQuality={85}
             width="400"
-            height="300"
+            height="400"
             className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
             fallback={renderImageFallback('bg-[#f4f1ea]')}
           />
 
-          <span className="absolute start-2.5 top-2.5 rounded-[2px] bg-[#4a5338] px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.1em] text-white">
+          <span className="absolute end-2.5 top-2.5 bg-[#7c222a] px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-white shadow-sm">
             {butcherFreshBadge}
           </span>
         </div>
 
-        {/* Minimal Editorial Info — matching The Organic Butchery */}
+        {/* Exact 7-line Organic Butchery Card Anatomy */}
         <div className="flex flex-1 flex-col justify-between gap-3 p-4 text-start">
-          <div className="space-y-1.5">
-            <div className="flex items-center gap-1.5 text-[11px] text-[#6e6a64]">
-              <span className="tracking-tight text-[#d4a853]" aria-hidden="true">★★★★★</span>
-              <span>(48)</span>
+          <div className="space-y-2">
+            {/* 1. In stock + Delivery status */}
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] font-semibold">
+              <span className="text-[#4a5338]">
+                ✓ {prefersArabicCopy ? 'متوفر طازج' : 'In stock'}
+              </span>
+              <span className="text-[#9c7244]">
+                {prefersArabicCopy ? 'توصيل مبرد يومياً' : 'Chilled delivery'}
+              </span>
             </div>
 
+            {/* 2. Serif Bold Title */}
             <h3 className="font-heading text-base font-bold leading-snug text-[#1c1c1c] transition-colors group-hover:text-[#4a5338] line-clamp-2 sm:text-[17px]">
               {name}
             </h3>
 
-            <p className="text-xs text-[#6e6a64]">{butcherCutType}</p>
+            {/* 3. 2-Line Muted Description */}
+            <p className="text-xs leading-relaxed text-[#6e6a64] line-clamp-2">
+              {rawDesc}
+            </p>
 
-            <div className="flex items-baseline gap-2 pt-1">
-              <span className="text-base font-bold text-[#1c1c1c] tabular-nums">
-                {formattedPrice}
+            {/* 4. Boxed Gold Trustpilot Stars + Review Count */}
+            <div className="flex items-center gap-2 pt-0.5">
+              <span className="inline-flex items-center gap-[2px]" aria-label="5 out of 5 stars">
+                {[0, 1, 2, 3, 4].map((starIdx) => (
+                  <span
+                    key={starIdx}
+                    className="inline-flex h-[15px] w-[15px] items-center justify-center rounded-[1px] bg-[#b5a25b] text-[10px] leading-none text-white"
+                  >
+                    ★
+                  </span>
+                ))}
+              </span>
+              <span className="text-[11px] font-medium text-[#524e48]">
+                {prefersArabicCopy ? '61 تقييم ▾' : '61 reviews ▾'}
+              </span>
+            </div>
+
+            {/* 5. Sizes Kicker */}
+            <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#6e6a64]">
+              {prefersArabicCopy ? `${sizesCount} أوزان متاحة` : `${sizesCount} SIZES`}
+            </p>
+          </div>
+
+          {/* 6. Price Row + 7. Full-Width Olive Button */}
+          <div className="space-y-3 pt-2">
+            <div className="flex flex-wrap items-baseline gap-2">
+              <span className="font-heading text-[17px] font-bold text-[#1c1c1c] tabular-nums">
+                {prefersArabicCopy ? `تبدأ من ${formattedPrice}` : `From ${formattedPrice}`}
               </span>
               {formattedComparePrice ? (
                 <span className="text-xs text-[#9a948a] line-through tabular-nums">
                   {formattedComparePrice}
                 </span>
               ) : null}
-              <span className="text-[11px] text-[#6e6a64]">
-                {prefersArabicCopy ? '/ كجم' : '/ kg'}
+              <span className="text-[11px] font-semibold text-[#524e48]">
+                -{discountPercent}%
               </span>
             </div>
-          </div>
 
-          <button
-            onClick={handleAddToCart}
-            className="mt-1 flex h-10 w-full items-center justify-center rounded-[2px] bg-[#4a5338] px-4 text-xs font-bold uppercase tracking-[0.1em] text-white transition-colors hover:bg-[#586344]"
-          >
-            {prefersArabicCopy ? 'أضف للسلة' : 'ADD TO CART'}
-          </button>
+            <button
+              onClick={handleAddToCart}
+              className="flex h-10 w-full items-center justify-center rounded-none bg-[#4a5338] px-4 text-xs font-bold uppercase tracking-[0.12em] text-white transition-colors hover:bg-[#586344]"
+            >
+              {prefersArabicCopy ? 'اختر الوزن' : 'CHOOSE'}
+            </button>
+          </div>
         </div>
       </CardShell>
     );
