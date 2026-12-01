@@ -93,10 +93,10 @@ export const ButcherAtelierHeader: React.FC<ButcherAtelierHeaderProps> = ({ cont
         dir={theme.direction}
         className="sticky top-0 z-50 w-full bg-background text-foreground"
       >
-        {/* 1. Offer bar — reference: green #4A5338, white copy, gold accent */}
+        {/* 1. Offer bar — reference: green #3a462f, white copy, gold accent */}
         {announcementBarElement ?? (
           themeAnnouncement ? (
-            <div className="bg-primary text-primary-foreground">
+            <div className="bg-[#3a462f] text-white">
               <div className="container mx-auto flex h-9 items-center justify-center px-4 text-center md:h-10 md:px-6">
                 <p className="text-xs font-medium leading-none tracking-[0.06em]">
                   <Link to={announcementLinkTo} className="hover:underline hover:underline-offset-2">
@@ -107,7 +107,7 @@ export const ButcherAtelierHeader: React.FC<ButcherAtelierHeaderProps> = ({ cont
                       <span className="mx-2 opacity-60" aria-hidden="true">·</span>
                       <Link
                         to={announcementLinkTo}
-                        className="font-semibold uppercase tracking-[0.1em] text-secondary hover:underline hover:underline-offset-2"
+                        className="font-semibold uppercase tracking-[0.1em] text-[#f3ead8] hover:underline hover:underline-offset-2"
                       >
                         {announcementLinkText}
                       </Link>
@@ -121,7 +121,7 @@ export const ButcherAtelierHeader: React.FC<ButcherAtelierHeaderProps> = ({ cont
 
         {/* 2. Trust bar — reference: bone rail with round gold icons */}
         {trustItems.length > 0 ? (
-          <div className="border-b border-border bg-secondary text-secondary-foreground">
+          <div className="border-b border-[#e5e1d8] bg-[#f5f1e8] text-[#1c1c1c]">
             <div className="container mx-auto hidden items-center justify-center py-2 md:flex">
               {trustItems.map((item, index) => (
                 <React.Fragment key={`${item}-${index}`}>
@@ -208,11 +208,11 @@ export const ButcherAtelierHeader: React.FC<ButcherAtelierHeaderProps> = ({ cont
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 onFocus={() => setSearchOpen(true)}
-                className="h-11 min-w-0 flex-1 rounded-s-[2px] border border-e-0 border-border bg-secondary px-4 text-sm text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:border-primary focus:bg-background"
+                className="h-11 min-w-0 flex-1 rounded-s-[2px] border border-e-0 border-[#d5d1c7] bg-[#f4f1ea] px-4 text-sm text-[#1c1c1c] outline-none transition-colors placeholder:text-[#6e6a64] focus:border-[#3a462f] focus:bg-white"
               />
               <button
                 type="submit"
-                className="h-11 shrink-0 rounded-e-[2px] border border-primary bg-primary px-6 text-xs font-semibold uppercase tracking-[0.09em] text-primary-foreground transition-colors hover:bg-primary/90"
+                className="h-11 shrink-0 rounded-e-[2px] border border-[#3a462f] bg-[#3a462f] px-6 text-xs font-semibold uppercase tracking-[0.09em] text-white transition-colors hover:bg-[#4a583b]"
               >
                 {theme.direction === "rtl" ? "بحث" : "Search"}
               </button>

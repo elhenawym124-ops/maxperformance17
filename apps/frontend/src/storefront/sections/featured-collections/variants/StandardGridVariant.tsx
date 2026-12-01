@@ -23,6 +23,53 @@ export const StandardGridVariant: React.FC<{
     isAtelierNova,
   } = ctrl;
 
+  const isOrganicButchery = theme?.id === 'tpl-065-qassab-noir';
+
+  if (isOrganicButchery) {
+    return (
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {collectionCards.map((collection, index) => (
+          <Link
+            key={collection.id}
+            to={collection.href}
+            className="group relative aspect-[4/4.4] overflow-hidden rounded-[2px] bg-[#2a2219] shadow-sm transition-transform duration-300 hover:-translate-y-1 hover:shadow-xl"
+          >
+            <img
+              src={collection.image}
+              alt={collection.name}
+              loading="lazy"
+              width="400"
+              height="440"
+              className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+            />
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-black/10" />
+
+            <span className="absolute start-3 top-3 rounded-[2px] bg-[#3a462f]/95 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-white shadow-sm">
+              {theme?.direction === 'rtl' ? 'عروض الجمعة الخضراء' : 'GREEN FRIDAY SALE'}
+            </span>
+
+            <div className="absolute inset-x-0 bottom-0 p-4 text-start text-white">
+              <h3 className="font-heading text-xl font-bold leading-snug text-white">
+                {collection.name}
+              </h3>
+              <div className="mt-1.5 flex items-center justify-between gap-2 text-xs text-white/90">
+                <div className="flex items-center gap-1.5">
+                  <span className="tracking-tight text-[#d4a853]" aria-hidden="true">★★★★★</span>
+                  <span className="text-[11px] font-medium text-white/85">
+                    {collection.description || `${180 + index * 45} تقييم`}
+                  </span>
+                </div>
+                <span className="text-sm font-bold text-white transition-transform group-hover:-translate-x-1">
+                  {theme?.direction === 'rtl' ? '←' : '→'}
+                </span>
+              </div>
+            </div>
+          </Link>
+        ))}
+      </div>
+    );
+  }
+
   return (
     <div
       className={`grid grid-cols-1 ${
