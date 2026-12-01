@@ -379,44 +379,69 @@ const FeaturesBar: React.FC<FeaturesBarProps> = ({ section, settings }) => {
     );
 
     if (isLight) {
-      return (
-        <section className="relative w-full overflow-hidden border-b border-[#e8e5de] bg-white py-4 text-[#1c1c1c]">
-          <div className="mx-auto max-w-[1440px] px-6 md:px-10">
-            <div className="grid grid-cols-2 gap-y-4 lg:grid-cols-4">
-              {items.slice(0, 4).map((item, idx) => {
-                const rawIcon = String(item.icon || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-                const IconComponent =
-                  ICONS[item.icon || ''] ||
-                  ICONS[rawIcon] ||
-                  (rawIcon.includes('shield') ? ICONS['shield-check'] : null) ||
-                  (rawIcon.includes('scale') ? ICONS['scale'] : null) ||
-                  (rawIcon.includes('thermo') || rawIcon.includes('snow') ? ICONS['thermometersnowflake'] || ICONS['snowflake'] : null) ||
-                  (rawIcon.includes('truck') ? ICONS['truck'] : null) ||
-                  ICONS[ICON_KEYS[idx % ICON_KEYS.length]!]!;
+      const renderOrganicEmblem = (idx: number) => {
+        if (idx === 0) {
+          return (
+            <div className="flex shrink-0 flex-col items-center justify-center leading-none text-[#1c1c1c]">
+              <span className="font-heading text-[26px] font-bold tracking-tight">4.6</span>
+              <span className="mt-0.5 text-[9px] tracking-[0.1em] text-[#4a5338]" aria-hidden="true">
+                ★★★★★
+              </span>
+            </div>
+          );
+        }
+        if (idx === 1) {
+          return (
+            <svg className="h-10 w-10 shrink-0 text-[#1c1c1c]" viewBox="0 0 40 40" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
+              <circle cx="20" cy="20" r="16" strokeDasharray="2 2" />
+              <circle cx="20" cy="20" r="11" />
+              <path d="M15 24c0-5 4-9 10-10-1 6-5 10-10 10Z" />
+              <path d="M15 24l6-6" />
+            </svg>
+          );
+        }
+        if (idx === 2) {
+          return (
+            <svg className="h-10 w-10 shrink-0 text-[#1c1c1c]" viewBox="0 0 44 36" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M7 22v-6c0-2 2-4 5-4h16c3 0 6 1.5 7 4l3 1.5-1 3.5h-3v7h-3v-5H15v5h-3v-6H8l-1 0Z" />
+              <path d="M5 29h34" />
+              <path d="M35 16l2-2" />
+            </svg>
+          );
+        }
+        return (
+          <svg className="h-10 w-10 shrink-0 text-[#1c1c1c]" viewBox="0 0 40 36" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <rect x="6" y="13" width="28" height="10" rx="2" />
+            <path d="M10 23v6M30 23v6M12 13V9c0-1.5 1.5-3 4-3h8c2.5 0 4 1.5 4 3v4" />
+            <path d="M14 18h12" />
+          </svg>
+        );
+      };
 
-                return (
-                  <div
-                    key={`${item.title}-${idx}`}
-                    className={`flex items-center gap-3.5 px-3 lg:justify-center ${
-                      idx > 0 ? 'lg:border-s lg:border-[#e5e1d8]' : ''
-                    }`}
-                  >
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center text-[#2b2a27]">
-                      <IconComponent className="h-7 w-7 stroke-[1.4]" />
-                    </div>
-                    <div className="min-w-0 text-start">
-                      <h4 className="text-sm font-bold leading-tight text-[#1c1c1c]">
-                        {item.title}
-                      </h4>
-                      {item.description ? (
-                        <p className="mt-0.5 text-xs leading-[17px] text-[#6e6a64]">
-                          {item.description}
-                        </p>
-                      ) : null}
-                    </div>
+      return (
+        <section className="relative w-full overflow-hidden border-b border-[#e5e1d8] bg-white py-5 text-[#1c1c1c]">
+          <div className="mx-auto max-w-[1440px] px-6 md:px-10">
+            <div className="grid grid-cols-1 gap-y-5 sm:grid-cols-2 lg:grid-cols-4">
+              {items.slice(0, 4).map((item, idx) => (
+                <div
+                  key={`${item.title}-${idx}`}
+                  className={`flex items-center gap-4 px-5 lg:justify-center ${
+                    idx > 0 ? 'lg:border-s lg:border-[#d5d1c7]' : ''
+                  }`}
+                >
+                  {renderOrganicEmblem(idx)}
+                  <div className="min-w-0 text-start">
+                    <h4 className="text-sm font-bold leading-snug text-[#1c1c1c]">
+                      {item.title}
+                    </h4>
+                    {item.description ? (
+                      <p className="mt-0.5 text-xs leading-[18px] text-[#6e6a64]">
+                        {item.description}
+                      </p>
+                    ) : null}
                   </div>
-                );
-              })}
+                </div>
+              ))}
             </div>
           </div>
         </section>
