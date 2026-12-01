@@ -225,7 +225,86 @@
         "label": "قصتنا ومزارعنا",
         "to": "/about"
       }
-    ]
+    ],
+    "i18n": {
+      "en": {
+        "tagline": "Organic Meat Specialists · Grass-Fed Since 2012",
+        "railItems": [
+          "UK's No.1 Organic Butchery",
+          "Farms We Know by Name",
+          "100% Grass-Fed Pasture Raised",
+          "Chilled Nationwide Delivery"
+        ],
+        "announcementText": "SEASON SALE | Save up to 20% on Seasonal Cuts · Shop Now",
+        "announcementLinkText": "Shop Now",
+        "dropdowns": [
+          {
+            "label": "Seasonal Offers",
+            "items": [
+              { "label": "Best Selling Sale Cuts" },
+              { "label": "Family Roast Boxes" },
+              { "label": "Weekend Savers" }
+            ]
+          },
+          {
+            "label": "Organic Beef",
+            "items": [
+              { "label": "Thick Ribeye Steak (3cm)" },
+              { "label": "Diced Braising Beef Cubes" },
+              { "label": "Thin Escalope Steaks" },
+              { "label": "Organic Beef Steak Mince" }
+            ]
+          },
+          {
+            "label": "Organic Lamb",
+            "items": [
+              { "label": "Herb Marinated Lamb Chops" },
+              { "label": "Slow-Cook Lamb Shanks" },
+              { "label": "Whole Shoulder & Leg Joints" }
+            ]
+          },
+          {
+            "label": "Butcher's Boxes",
+            "items": [
+              { "label": "The Ultimate Grill Box (5kg)" },
+              { "label": "Monthly Family Freezer Box (8kg)" },
+              { "label": "Weekly Supper Box (4kg)" }
+            ]
+          },
+          {
+            "label": "Free-Range Poultry",
+            "items": [
+              { "label": "Organic Whole Chicken" },
+              { "label": "Chicken Breast Fillets" },
+              { "label": "Marinated Thigh Skewers" }
+            ]
+          },
+          {
+            "label": "Bone Broth & Offal",
+            "items": [
+              { "label": "Slow-Simmered Beef Bone Broth" },
+              { "label": "Grass-Fed Beef Marrow Bones" }
+            ]
+          },
+          {
+            "label": "Our Story",
+            "items": [
+              { "label": "Pasture for Life Philosophy" },
+              { "label": "Soil Association Certified" },
+              { "label": "Cold-Chain Delivery Guarantee" }
+            ]
+          }
+        ],
+        "navigation": [
+          { "label": "Seasonal Offers" },
+          { "label": "Beef" },
+          { "label": "Lamb" },
+          { "label": "Butcher's Boxes" },
+          { "label": "Poultry" },
+          { "label": "Our Story" }
+        ]
+      }
+    }
   },
   "footer": {
     "variant": "butcher-atelier",
@@ -296,7 +375,41 @@
           }
         ]
       }
-    ]
+    ],
+    "i18n": {
+      "en": {
+        "description": "Certified organic meat from British and local partner farms we know by name, hand-cut fresh to order by master butchers and delivered chilled to your door.",
+        "copyrightText": "© 2026 The Organic Butchery — All rights reserved.",
+        "navigation": [
+          {
+            "title": "SHOP",
+            "links": [
+              { "label": "Organic Beef" },
+              { "label": "Organic Lamb" },
+              { "label": "Free-Range Poultry" },
+              { "label": "Butcher's Boxes" }
+            ]
+          },
+          {
+            "title": "ABOUT",
+            "links": [
+              { "label": "Organic Certification" },
+              { "label": "4°C Cold-Chain Delivery" },
+              { "label": "Weight & Packaging" },
+              { "label": "Pasture Sustainability" }
+            ]
+          },
+          {
+            "title": "HELP",
+            "links": [
+              { "label": "Track My Order" },
+              { "label": "FAQs" },
+              { "label": "Chat with a Master Butcher" }
+            ]
+          }
+        ]
+      }
+    }
   },
   "pages": {
     "home": {
@@ -313,7 +426,16 @@
             "primaryButtonLink": "/shop",
             "secondaryButtonText": "الأكثر مبيعاً",
             "secondaryButtonLink": "/shop?sort=popular",
-            "backgroundImage": "https://images.unsplash.com/photo-1544025162-d76694265947?w=1600&q=85"
+            "backgroundImage": "https://images.unsplash.com/photo-1544025162-d76694265947?w=1600&q=85",
+            "i18n": {
+              "en": {
+                "eyebrow": "Rated Excellent · 4.6/5 on Trustpilot",
+                "title": "20% Season Sale Now On.",
+                "subtitle": "100% certified organic grass-fed meat · Cut fresh to order · Chilled delivery to your door.",
+                "primaryButtonText": "SHOP SEASON SALE",
+                "secondaryButtonText": "BEST SELLERS"
+              }
+            }
           }
         },
         {
@@ -343,7 +465,30 @@
                 "title": "تقطيع بالطلب وتوصيل مبرد",
                 "description": "يصلك مفرغ فاكيوم ومبرد، لم يُجمد أبداً"
               }
-            ]
+            ],
+            "i18n": {
+              "en": {
+                "title": "",
+                "items": [
+                  {
+                    "title": "4.6 Rated Excellent",
+                    "description": "4.6 out of 5 across verified customer reviews"
+                  },
+                  {
+                    "title": "Certified organic",
+                    "description": "Soil Association certified pasture-fed quality"
+                  },
+                  {
+                    "title": "Farms we know by name",
+                    "description": "100% grass-fed outdoors on native pastures"
+                  },
+                  {
+                    "title": "Cut fresh to order",
+                    "description": "Arrives chilled & vacuum sealed, never frozen"
+                  }
+                ]
+              }
+            }
           }
         },
         {
@@ -355,7 +500,16 @@
             "message": "توصيل مبرد مجاني للطلبات فوق 1500 ج.م",
             "saleLabel": "توصيل مبرد لجميع المحافظات",
             "shippingLabel": "اختر موعد التوصيل المناسب عند إتمام الطلب",
-            "returnLabel": "يُطبق الخصم والتوصيل المجاني تلقائياً عند الدفع"
+            "returnLabel": "يُطبق الخصم والتوصيل المجاني تلقائياً عند الدفع",
+            "i18n": {
+              "en": {
+                "badge": "SEASONAL OFFERS",
+                "message": "FREE CHILLED DELIVERY ON ORDERS OVER £125",
+                "saleLabel": "Nationwide chilled vans",
+                "shippingLabel": "Choose your delivery date at checkout",
+                "returnLabel": "Applied automatically at checkout"
+              }
+            }
           }
         },
         {
@@ -363,7 +517,12 @@
           "type": "info-content",
           "settings": {
             "preset": "organic-butchery-category-pills",
-            "eyebrow": "تسوق عروض الموسم حسب التصنيف"
+            "eyebrow": "تسوق عروض الموسم حسب التصنيف",
+            "i18n": {
+              "en": {
+                "eyebrow": "SHOP SEASONAL CUTS BY CATEGORY"
+              }
+            }
           }
         },
         {
@@ -408,7 +567,37 @@
                 "link": "/shop?category=lamb",
                 "badge": "عروض الجمعة الخضراء"
               }
-            ]
+            ],
+            "i18n": {
+              "en": {
+                "eyebrow": "OUR RANGE",
+                "title": "Shop Award-winning Collections",
+                "subtitle": "Hand-selected organic meats, free-range poultry, and seasonal butcher boxes.",
+                "ctaText": "Explore All Collections",
+                "collections": [
+                  {
+                    "name": "Seasonal Feast Boxes",
+                    "description": "180+ reviews",
+                    "badge": "SEASON SALE"
+                  },
+                  {
+                    "name": "Free-Range Poultry",
+                    "description": "299 reviews",
+                    "badge": "SEASON SALE"
+                  },
+                  {
+                    "name": "Organic Beef",
+                    "description": "382 reviews",
+                    "badge": "SEASON SALE"
+                  },
+                  {
+                    "name": "Organic Lamb & Grill",
+                    "description": "145 reviews",
+                    "badge": "SEASON SALE"
+                  }
+                ]
+              }
+            }
           }
         },
         {
@@ -420,7 +609,14 @@
             "subtitle": "قطعيات بلدية عضوية ربيت على الأعشاب الطبيعية ومجهزة يدوياً بأعلى معايير الجزارة — الكميات محدودة يومياً.",
             "ctaText": "تصفح كل التشكيلة ←",
             "ctaLink": "/shop",
-            "limit": 4
+            "limit": 4,
+            "i18n": {
+              "en": {
+                "title": "Our best sellers",
+                "subtitle": "The cuts our customers come back for, week after week.",
+                "ctaText": "SHOP BEST SELLERS >"
+              }
+            }
           }
         },
         {
@@ -478,7 +674,52 @@
                 "tone": "muted",
                 "image": "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=800&q=80"
               }
-            ]
+            ],
+            "i18n": {
+              "en": {
+                "title": "Boxes our butchers built",
+                "subtitle": "The easiest way to try us. Every box is cut fresh the morning it ships.",
+                "cards": [
+                  {
+                    "label": "Steak Box",
+                    "title": "The Organic Steak Box",
+                    "subtitle": "Steaks from different parts of the carcass, each with its own character: buttery, tender and rich.",
+                    "includesText": "Sirloin, Rump & Ribeye",
+                    "price": "645 EGP",
+                    "comparePrice": "795 EGP",
+                    "saveBadge": "Save 150 EGP",
+                    "servingNote": "Feeds 3-4 for a week",
+                    "reviewsCount": "18 reviews ▾",
+                    "ctaText": "ADD TO CART"
+                  },
+                  {
+                    "label": "Family Box",
+                    "title": "Organic Family Butcher Box",
+                    "topSaveBadge": "SAVE 290 EGP",
+                    "subtitle": "Our signature all-round family favourites box bringing best-selling organic cuts together with great savings.",
+                    "includesText": "Includes family favourites",
+                    "price": "1,490 EGP",
+                    "comparePrice": "1,780 EGP",
+                    "saveBadge": "Save 290 EGP",
+                    "servingNote": "Limited time offer",
+                    "reviewsCount": "42 reviews ▾",
+                    "ctaText": "ADD TO CART"
+                  },
+                  {
+                    "label": "Half Cow Box",
+                    "title": "The Organic Half a Cow Box",
+                    "subtitle": "A curated selection of cuts from half an organically reared cow: exceptional value for families.",
+                    "includesText": "Bespoke vacuum-packed portions",
+                    "price": "3,850 EGP",
+                    "comparePrice": "4,350 EGP",
+                    "saveBadge": "Save 500 EGP",
+                    "servingNote": "Approx. 25–30 family meals",
+                    "reviewsCount": "31 reviews ▾",
+                    "ctaText": "ADD TO CART"
+                  }
+                ]
+              }
+            }
           }
         },
         {
@@ -492,7 +733,15 @@
             "ctaText": "تسوق كل العروض ←",
             "ctaLink": "/shop",
             "limit": 4,
-            "reverseOrder": true
+            "reverseOrder": true,
+            "i18n": {
+              "en": {
+                "eyebrow": "DON'T MISS",
+                "title": "Seriously good seasonal offers",
+                "subtitle": "Our butchers have hand-selected the finest cuts of the season for our latest offers and classics.",
+                "ctaText": "SHOP ALL OFFERS >"
+              }
+            }
           }
         },
         {
@@ -516,7 +765,28 @@
                 "title": "تقطيع طازج بأيدي الجزارين",
                 "description": "كل طلب يتم تقطيعه وتشفية وتجهيزه يدوياً في معملنا يوم التوصيل، ثم يُغلف فاكيوم ليصلك مبرداً لباب بيتك."
               }
-            ]
+            ],
+            "i18n": {
+              "en": {
+                "eyebrow": "The Organic Difference",
+                "title": "Know what you're eating.",
+                "subtitle": "Three things we won't compromise on, whatever the season.",
+                "items": [
+                  {
+                    "title": "Farms we know and trust",
+                    "description": "Certified organic and fully traceable from partner family farms chosen for their high standards of animal welfare."
+                  },
+                  {
+                    "title": "Certified Ethical & Veterinary Standard",
+                    "description": "Clear, straightforward veterinary standards and full traceability with zero compromises."
+                  },
+                  {
+                    "title": "Cut fresh by real butchers",
+                    "description": "Every order is cut and prepared by hand each morning, then packed fresh for chilled delivery to your door."
+                  }
+                ]
+              }
+            }
           }
         },
         {
@@ -555,7 +825,30 @@
                 "avatar": "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150&q=80",
                 "rating": 5
               }
-            ]
+            ],
+            "i18n": {
+              "en": {
+                "title": "Customer reviews",
+                "intro": "Verified reviews from customers on accurate weights, master butchery, and cold-chain freshness.",
+                "reviews": [
+                  {
+                    "name": "Ahmed El-Shenawy",
+                    "role": "Fifth Settlement",
+                    "quote": "Arrives ice-cold and vacuum packed cleanly. Exact weight down to the gram and the ribeye was melt-in-the-mouth."
+                  },
+                  {
+                    "name": "Dr. Nevine Abdel-Moneim",
+                    "role": "Sheikh Zayed",
+                    "quote": "First time ordering organic cuts online and I couldn't be happier. Tender slow-cook cuts with rich authentic flavour."
+                  },
+                  {
+                    "name": "Sherif El-Menshawy",
+                    "role": "Maadi",
+                    "quote": "The BBQ box was trimmed impeccably and arrived in refrigerated transport right on schedule."
+                  }
+                ]
+              }
+            }
           }
         },
         {
@@ -573,7 +866,14 @@
             "label": "اطلب ذبيحتك أو تقطيعك المخصوص عبر واتساب",
             "subtitle": "شات مباشر مع المعلم الجزار لتحديد القطعية والوزن والتتبيلة",
             "phone": "+201000000000",
-            "message": "مرحباً، أود طلب تقطيعة مخصوصة من الجزار العضوي"
+            "message": "مرحباً، أود طلب تقطيعة مخصوصة من الجزار العضوي",
+            "i18n": {
+              "en": {
+                "label": "Order Custom Cuts on WhatsApp",
+                "subtitle": "Chat directly with our master butchers for bespoke cuts & box builds",
+                "message": "Hello, I would like to order custom organic butcher cuts"
+              }
+            }
           }
         },
         {
@@ -582,7 +882,13 @@
           "variant": "minimal",
           "settings": {
             "title": "عروض الذبائح ومواسم الشواء أول بأول",
-            "description": "اشترك لتصلك عروض التوفير والذبائح الطازجة أسبوعياً"
+            "description": "اشترك لتصلك عروض التوفير والذبائح الطازجة أسبوعياً",
+            "i18n": {
+              "en": {
+                "title": "Seasonal Cuts & Butcher Offers First",
+                "description": "Subscribe for weekly seasonal savings and fresh farm dispatches."
+              }
+            }
           }
         }
       ],
@@ -597,7 +903,14 @@
             "title": "معمل التقطيع والجزارة العضوية الفاخرة",
             "subtitle": "لحوم بلدية عضوية 100% · تقطيع حسب طلبك وتغليف فاكيوم مفرغ من الهواء",
             "ctaText": "الأحدث",
-            "ctaLink": "/shop?sort=new"
+            "ctaLink": "/shop?sort=new",
+            "i18n": {
+              "en": {
+                "title": "Organic Butchery & Prime Cuts",
+                "subtitle": "100% certified pasture-fed meats · Cut fresh to order and vacuum sealed",
+                "ctaText": "Latest Arrivals"
+              }
+            }
           }
         },
         {
@@ -611,7 +924,17 @@
             "resultsLabel": "قطعية",
             "clearButtonText": "مسح الفلاتر",
             "stickyLabel": "PRIME CUTS",
-            "chipLimit": 8
+            "chipLimit": 8,
+            "i18n": {
+              "en": {
+                "title": "Filter & Explore Cuts",
+                "subtitle": "Search by cut, cooking method, or select a category and sort.",
+                "searchPlaceholder": "Search ribeye, mince, lamb chops, boxes",
+                "allCategoriesLabel": "All Cuts",
+                "resultsLabel": "cuts",
+                "clearButtonText": "Clear Filters"
+              }
+            }
           }
         },
         {
@@ -623,7 +946,16 @@
             "limit": 12,
             "productsFoundLabel": "قطعية",
             "emptyTitle": "لا توجد تقطيعات بهذه الفلاتر",
-            "emptyText": "جرّب قسم مختلف أو امسح الفلاتر للرجوع لقائمة التقطيعات."
+            "emptyText": "جرّب قسم مختلف أو امسح الفلاتر للرجوع لقائمة التقطيعات.",
+            "i18n": {
+              "en": {
+                "title": "Prime Cuts",
+                "subtitle": "Hand-butchered fresh every morning with transparent weights and chilled delivery.",
+                "productsFoundLabel": "cuts",
+                "emptyTitle": "No cuts match these filters",
+                "emptyText": "Try another category or clear your filters to browse all organic cuts."
+              }
+            }
           }
         }
       ],
@@ -674,7 +1006,31 @@
                 "createdAt": "2026-10-29",
                 "verifiedPurchase": true
               }
-            ]
+            ],
+            "i18n": {
+              "en": {
+                "title": "Verified Customer Reviews",
+                "listTitle": "All Verified Reviews",
+                "writeReviewText": "Write a Review",
+                "emptyText": "Be the first to review this cut.",
+                "verifiedLabel": "Verified Buyer",
+                "reviewsLabel": "reviews",
+                "reviews": [
+                  {
+                    "customerName": "Kareem El-Azab",
+                    "comment": "Exceptional organic quality — vacuum sealed spotless and delivered ice-cold right on schedule."
+                  },
+                  {
+                    "customerName": "Hoda El-Menshawy",
+                    "comment": "Tastes like traditional pasture-fed meat from years ago. Accurate weight and melts tenderly when cooked."
+                  },
+                  {
+                    "customerName": "Eng. Tarek Saad",
+                    "comment": "My third family order — consistent butcher craftsmanship and exact gram-for-gram weighing every time."
+                  }
+                ]
+              }
+            }
           }
         },
         {
@@ -682,7 +1038,13 @@
           "settings": {
             "title": "يناسبك أيضاً مع هذا الصنف",
             "subtitle": "تُقطع طازجة بالطلب وتصلك مبردة في نفس البوكس.",
-            "limit": 4
+            "limit": 4,
+            "i18n": {
+              "en": {
+                "title": "Goes well with",
+                "subtitle": "Cut fresh to order and delivered in the same chilled box."
+              }
+            }
           }
         },
         {

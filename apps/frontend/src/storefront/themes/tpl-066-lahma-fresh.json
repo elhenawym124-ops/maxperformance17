@@ -3,6 +3,11 @@
   "name": "لحمة فريش — جزارة أونلاين كلاسيكية",
   "description": "قالب جزارة كلاسيكي فاخر مستوحى من Farmison & Co: شريط إعلان كحلي، هيدر كريمي مثبت بشعار متوسط، هيرو عرضي، مزايا التوصيل المبرد، شبكات تقطيعات نظيفة من ٥ أعمدة، قصة البراند، مراجعات العملاء، ووصفات طهي — وردي ترابي وكحلي على أبيض دافئ.",
   "direction": "rtl",
+  "defaultLocale": "ar",
+  "supportedLocales": [
+    "ar",
+    "en"
+  ],
   "tokens": {
     "colors": {
       "primary": "359 23% 47%",
@@ -177,7 +182,128 @@
         "to": "/contact",
         "items": []
       }
-    ]
+    ],
+    "i18n": {
+      "en": {
+        "brandName": "Lahma & Co",
+        "announcementText": "Order before 3pm for Next Day 1pm Chilled Delivery*",
+        "announcementLinkText": "Shop Now",
+        "navigation": [
+          {
+            "label": "Meat Boxes",
+            "to": "/collections"
+          },
+          {
+            "label": "Fresh Cuts",
+            "to": "/shop?category=beef"
+          },
+          {
+            "label": "Poultry & Birds",
+            "to": "/shop?category=poultry"
+          },
+          {
+            "label": "Butcher's Pantry",
+            "to": "/shop?category=specialties"
+          },
+          {
+            "label": "Shop All",
+            "to": "/shop"
+          },
+          {
+            "label": "Contact Us",
+            "to": "/contact"
+          }
+        ],
+        "dropdowns": [
+          {
+            "label": "Meat Boxes",
+            "to": "/collections",
+            "items": [
+              {
+                "label": "Family Grill Box (5 kg)",
+                "to": "/collections"
+              },
+              {
+                "label": "Monthly Household Box",
+                "to": "/collections"
+              },
+              {
+                "label": "Weekday Slow-Cook Box",
+                "to": "/collections"
+              }
+            ]
+          },
+          {
+            "label": "Fresh Cuts",
+            "to": "/shop?category=beef",
+            "items": [
+              {
+                "label": "Heritage Baladi Beef",
+                "to": "/shop?category=beef"
+              },
+              {
+                "label": "Dry-Aged Ribeye Steaks",
+                "to": "/shop?category=ribeye"
+              },
+              {
+                "label": "Lamb Chops & Shanks",
+                "to": "/shop?category=lamb"
+              },
+              {
+                "label": "Prime Veal Cuts",
+                "to": "/shop?category=veal"
+              },
+              {
+                "label": "Fresh Ground Beef",
+                "to": "/shop?category=minced"
+              },
+              {
+                "label": "Artisan Sausages",
+                "to": "/shop?category=butchery-specials"
+              }
+            ]
+          },
+          {
+            "label": "Poultry & Birds",
+            "to": "/shop?category=poultry",
+            "items": []
+          },
+          {
+            "label": "Chef Specialties",
+            "to": "/shop?category=specialties",
+            "items": []
+          },
+          {
+            "label": "Marinades & Pantry",
+            "to": "/shop?category=pantry",
+            "items": [
+              {
+                "label": "Natural Grill Rubs",
+                "to": "/shop?category=pantry"
+              },
+              {
+                "label": "Clarified Butter & Stocks",
+                "to": "/shop?category=pantry"
+              },
+              {
+                "label": "Butcher's Spice Blends",
+                "to": "/shop?category=pantry"
+              }
+            ]
+          },
+          {
+            "label": "Shop All",
+            "to": "/shop",
+            "items": []
+          },
+          {
+            "label": "Contact Us",
+            "to": "/contact",
+            "items": []
+          }
+        ]
+      }
+    }
   },
   "footer": {
     "variant": "farmison-butcher",
@@ -233,7 +359,59 @@
         "label": "تواصل معنا",
         "to": "/contact"
       }
-    ]
+    ],
+    "i18n": {
+      "en": {
+        "description": "Lahma & Co — artisan halal online butcher with custom-trimmed cuts and chilled next-day delivery.",
+        "copyrightText": "© 2026 Lahma & Co — Fine Halal Butchery",
+        "navigation": [
+          {
+            "title": "Shop",
+            "links": [
+              {
+                "label": "Fresh Beef Cuts",
+                "to": "/shop?category=beef"
+              },
+              {
+                "label": "Heritage Lamb",
+                "to": "/shop?category=lamb"
+              },
+              {
+                "label": "Feast Meat Boxes",
+                "to": "/collections"
+              }
+            ]
+          },
+          {
+            "title": "Support",
+            "links": [
+              {
+                "label": "Shipping & Delivery",
+                "to": "/contact"
+              },
+              {
+                "label": "Contact Us",
+                "to": "/contact"
+              }
+            ]
+          }
+        ],
+        "legalLinks": [
+          {
+            "label": "Privacy Policy",
+            "to": "/privacy-policy"
+          },
+          {
+            "label": "Terms of Service",
+            "to": "/terms"
+          },
+          {
+            "label": "Contact Us",
+            "to": "/contact"
+          }
+        ]
+      }
+    }
   },
   "pages": {
     "home": {
@@ -246,7 +424,14 @@
             "subtitle": "نختار أفضل سلالات البقر والضأن البلدي من مزارعنا المعتمدة، مقطعة حسب طلبك ومعبأة بتبريد يحفظ الطراوة والنكهة.",
             "ctaText": "تسوق الكل",
             "ctaLink": "/shop",
-            "backgroundImage": "/assets/themes/tpl-066-lahma-fresh/hero-roast.jpg"
+            "backgroundImage": "/assets/themes/tpl-066-lahma-fresh/hero-roast.jpg",
+            "i18n": {
+              "en": {
+                "title": "The Best Online Butcher For Fine Heritage Meat",
+                "subtitle": "Hand-selected Baladi beef and lamb from trusted family farms, custom trimmed to order and delivered chilled in insulated boxes.",
+                "ctaText": "Shop all"
+              }
+            }
           }
         },
         {
@@ -270,7 +455,29 @@
                 "title": "لحوم طازجة صالحة للتجميد",
                 "description": "جميع قطعياتنا طازجة ١٠٠٪ ويمكن تجميدها مباشرة إذا لم ترغب في طهيها فورًا."
               }
-            ]
+            ],
+            "i18n": {
+              "en": {
+                "ratingSummary": "4.8 based on 3,420 verified reviews",
+                "items": [
+                  {
+                    "icon": "calendar",
+                    "title": "Next Day Delivery",
+                    "description": "EGP 45 Next Day 1pm Chilled Delivery* (*subject to area availability). Minimum order EGP 500."
+                  },
+                  {
+                    "icon": "snowflake",
+                    "title": "Stay-Chilled Insulated Box",
+                    "description": "Your fresh meat delivery will arrive in a special stay-chilled insulated box, cold for up to 24 hours."
+                  },
+                  {
+                    "icon": "truck",
+                    "title": "Fresh & Freezer Ready",
+                    "description": "All our meat is prepared fresh so it can go straight into your freezer if you do not need it right away."
+                  }
+                ]
+              }
+            }
           }
         },
         {
@@ -280,7 +487,13 @@
             "title": "مختارات العزومات",
             "ctaText": "عرض الكل",
             "ctaLink": "/collections",
-            "limit": 5
+            "limit": 5,
+            "i18n": {
+              "en": {
+                "title": "Curated Feast Cuts",
+                "ctaText": "View all"
+              }
+            }
           }
         },
         {
@@ -290,7 +503,14 @@
             "title": "لماذا لحمة & كو؟",
             "image": "/assets/themes/tpl-066-lahma-fresh/editorial-box.jpg",
             "imageAlt": "بوكس توصيل لحمة وكو المبرد مع قطعيات طازجة",
-            "content": "لأننا نؤمن أن جودة الطبق تبدأ من جودة القطعية. في لحمة & كو نعمل مباشرة مع مزارع تربية بلدي موثوقة وتحت إشراف بيطري كامل وذبح حلال يومي.\n\nكل طلب يُقطّع خصيصًا على يد جزارين محترفين فور تأكيده، ثم يُغلّف بتفريغ الهواء (فاكيوم) للحفاظ على العصارة والطراوة دون أي مواد حافظة.\n\nهدفنا بسيط: لحم بلدي حقيقي بمذاق واضح، وزن دقيق، وتجربة شراء مريحة تصلك مبردة حتى باب مطبخك."
+            "content": "لأننا نؤمن أن جودة الطبق تبدأ من جودة القطعية. في لحمة & كو نعمل مباشرة مع مزارع تربية بلدي موثوقة وتحت إشراف بيطري كامل وذبح حلال يومي.\n\nكل طلب يُقطّع خصيصًا على يد جزارين محترفين فور تأكيده، ثم يُغلّف بتفريغ الهواء (فاكيوم) للحفاظ على العصارة والطراوة دون أي مواد حافظة.\n\nهدفنا بسيط: لحم بلدي حقيقي بمذاق واضح، وزن دقيق، وتجربة شراء مريحة تصلك مبردة حتى باب مطبخك.",
+            "i18n": {
+              "en": {
+                "title": "Why Lahma & Co?",
+                "imageAlt": "Lahma & Co insulated chilled meat delivery box with fresh heritage cuts",
+                "content": "We believe unforgettable cooking begins with extraordinary provenance. At Lahma & Co, we partner directly with pasture-fed heritage farms under full veterinary inspection and daily halal preparation.\n\nEvery order is hand-trimmed to specification by master butchers, then vacuum-sealed in stay-chilled insulated packaging to preserve tenderness and rich flavour without additives.\n\nOur promise is straightforward: honest weight, peerless Baladi marbling, and chilled craft butchery delivered right to your kitchen door."
+              }
+            }
           }
         },
         {
@@ -301,7 +521,13 @@
             "ctaText": "عرض الكل",
             "ctaLink": "/shop",
             "limit": 5,
-            "reverseOrder": true
+            "reverseOrder": true,
+            "i18n": {
+              "en": {
+                "title": "Recommended By Our Butchers",
+                "ctaText": "View all"
+              }
+            }
           }
         },
         {
@@ -341,7 +567,45 @@
                 "quote": "بوكس العزومة وفر عليّ وقت كبير جدًا وكل قطعة مكتوب عليها اسمها وتاريخ الذبح.",
                 "rating": 5
               }
-            ]
+            ],
+            "i18n": {
+              "en": {
+                "title": "Customer Reviews",
+                "intro": "4.8 average · 3,420 reviews",
+                "reviews": [
+                  {
+                    "name": "Ahmed El-Menshawy",
+                    "role": "Cairo · 2 days ago",
+                    "quote": "The chilled packaging was spotless and the cuts arrived fresh with exact butchered weight.",
+                    "rating": 5
+                  },
+                  {
+                    "name": "Sara Abdelrahman",
+                    "role": "Giza · 5 days ago",
+                    "quote": "The tenderloin roast and lamb chops were the star of our family dinner — impeccably trimmed.",
+                    "rating": 5
+                  },
+                  {
+                    "name": "Karim El-Shahawy",
+                    "role": "Sheikh Zayed · 1 week ago",
+                    "quote": "First time ordering dry-aged steaks online and the sear turned out like a fine dining steakhouse.",
+                    "rating": 5
+                  },
+                  {
+                    "name": "Mona El-Deeb",
+                    "role": "New Cairo · 2 weeks ago",
+                    "quote": "Ultra-clean lean ground beef and punctual refrigerated delivery right on schedule.",
+                    "rating": 5
+                  },
+                  {
+                    "name": "Tarek Galal",
+                    "role": "Alexandria · 3 weeks ago",
+                    "quote": "The feast meat box saved us hours of prep — every cut clearly labelled and vacuum-packed.",
+                    "rating": 5
+                  }
+                ]
+              }
+            }
           }
         },
         {
@@ -370,7 +634,30 @@
                 "image": "/assets/themes/tpl-066-lahma-fresh/hero-roast.jpg",
                 "link": "/shop"
               }
-            ]
+            ],
+            "i18n": {
+              "en": {
+                "title": "Looking for culinary inspiration?",
+                "items": [
+                  {
+                    "title": "Pan-Seared Herb Butter Ribeye Steak",
+                    "link": "/shop?category=ribeye"
+                  },
+                  {
+                    "title": "Slow-Braised Beef Shank & Caramelized Shallots",
+                    "link": "/shop?category=beef"
+                  },
+                  {
+                    "title": "Chargrilled Lamb Cutlets with Rosemary & Garlic",
+                    "link": "/shop?category=lamb"
+                  },
+                  {
+                    "title": "Master Butcher's Guide to Resting Sunday Roasts",
+                    "link": "/shop"
+                  }
+                ]
+              }
+            }
           }
         },
         {
@@ -380,7 +667,15 @@
             "title": "انضم إلى قائمتنا البريدية",
             "subtitle": "احصل على عروض حصرية وأولوية الوصول لأجود القطعيات الأسبوعية.",
             "placeholder": "أدخل بريدك الإلكتروني",
-            "buttonText": "اشترك"
+            "buttonText": "اشترك",
+            "i18n": {
+              "en": {
+                "title": "Keep in touch",
+                "subtitle": "Receive exclusive seasonal cuts, recipes and priority butcher offers straight to your inbox.",
+                "placeholder": "Email address",
+                "buttonText": "Sign up"
+              }
+            }
           }
         }
       ],
@@ -395,7 +690,14 @@
             "title": "كتالوج الجزارة الطازجة — لحمة & كو",
             "subtitle": "لحوم بلدية طازجة ذبح اليوم · فحص بيطري دقيق وتقطيع مخصص وتغليف مفرغ من الهواء",
             "ctaText": "الأحدث",
-            "ctaLink": "/shop?sort=new"
+            "ctaLink": "/shop?sort=new",
+            "i18n": {
+              "en": {
+                "title": "Fresh Heritage Butcher Catalog — Lahma & Co",
+                "subtitle": "Daily fresh Baladi beef & lamb · Custom butcher trim and vacuum-chilled delivery",
+                "ctaText": "Newest"
+              }
+            }
           }
         },
         {
@@ -432,7 +734,12 @@
           "type": "product-info",
           "variant": "farmison-buybox",
           "settings": {
-            "addToCartText": "أضف إلى السلة"
+            "addToCartText": "أضف إلى السلة",
+            "i18n": {
+              "en": {
+                "addToCartText": "Add to basket"
+              }
+            }
           }
         },
         {
@@ -442,7 +749,15 @@
             "leftTitle": "طريقة التحضير والطهي",
             "leftBody": "تُخرج اللحوم من الثلاجة قبل الطهي بحوالي ٢٠–٣٠ دقيقة لتصل إلى درجة حرارة الغرفة. للطواجن والسلق البطيء، تُشوح القطع في سمن أو زيت ساخن حتى تكتسب لونًا ذهبيًا قبل إضافة المرق والخضروات وتُترك على نار هادئة حتى تمام النضج.",
             "rightTitle": "المكونات ومسببات الحساسية",
-            "rightBody": "١٠٠٪ لحم بقري بلدي صافي ومجزر بعناية، بدون أي إضافات صناعية أو مواد حافظة. لا يحتوي على أي من مسببات الحساسية الشائعة."
+            "rightBody": "١٠٠٪ لحم بقري بلدي صافي ومجزر بعناية، بدون أي إضافات صناعية أو مواد حافظة. لا يحتوي على أي من مسببات الحساسية الشائعة.",
+            "i18n": {
+              "en": {
+                "leftTitle": "Cooking instructions",
+                "leftBody": "Remove the meat from the refrigerator 20–30 minutes before cooking so it reaches room temperature. Sear in hot butter or olive oil until richly browned before slow-braising or roasting until tender.",
+                "rightTitle": "Ingredients and allergens",
+                "rightBody": "100% pure heritage pasture-raised Baladi beef, hand-trimmed with zero preservatives or artificial additives. Contains no declared allergens."
+              }
+            }
           }
         },
         {
@@ -451,7 +766,13 @@
           "settings": {
             "title": "قد يعجبك أيضًا",
             "subtitle": "",
-            "limit": 5
+            "limit": 5,
+            "i18n": {
+              "en": {
+                "title": "Recommended for you",
+                "subtitle": ""
+              }
+            }
           }
         },
         {
@@ -461,7 +782,15 @@
             "title": "كن على تواصل",
             "subtitle": "اشترك لتصلك أجدد العروض والقطعيات الموسمية الحصرية عبر البريد الإلكتروني.",
             "placeholder": "البريد الإلكتروني",
-            "ctaText": "اشترك الآن"
+            "ctaText": "اشترك الآن",
+            "i18n": {
+              "en": {
+                "title": "Keep in touch",
+                "subtitle": "Subscribe for our latest butcher offers and seasonal heritage cuts.",
+                "placeholder": "Email address",
+                "ctaText": "Sign up"
+              }
+            }
           }
         }
       ]
@@ -475,7 +804,15 @@
             "title": "سلة اللحوم",
             "subtitle": "راجع الوزن والسعر قبل إتمام الطلب — التوصيل مبرد في اليوم التالي.",
             "emptyText": "سلة التسوق فارغة حاليًا.",
-            "continueLabel": "واصل التسوق"
+            "continueLabel": "واصل التسوق",
+            "i18n": {
+              "en": {
+                "title": "Your Butcher Basket",
+                "subtitle": "Review your cuts and weights before checkout — next day chilled delivery.",
+                "emptyText": "Your basket is currently empty.",
+                "continueLabel": "Continue shopping"
+              }
+            }
           }
         },
         {
@@ -521,7 +858,32 @@
                 "image": "/assets/themes/tpl-066-lahma-fresh/editorial-box.jpg",
                 "link": "/shop"
               }
-            ]
+            ],
+            "i18n": {
+              "en": {
+                "title": "Butcher Counters",
+                "subtitle": "Beef · Lamb · Minced · Poultry",
+                "ctaText": "View all",
+                "collections": [
+                  {
+                    "title": "Heritage Baladi Beef",
+                    "subtitle": "Fillet, ribeye & stewing cuts."
+                  },
+                  {
+                    "title": "Pasture-Fed Lamb",
+                    "subtitle": "Chops & legs for grilling or roasting."
+                  },
+                  {
+                    "title": "Dry-Aged Steaks",
+                    "subtitle": "Expertly matured for tenderness."
+                  },
+                  {
+                    "title": "Feast Meat Boxes",
+                    "subtitle": "Complete family selections."
+                  }
+                ]
+              }
+            }
           }
         },
         {
@@ -531,7 +893,13 @@
             "title": "كل القطعيات",
             "ctaText": "عرض الكل",
             "ctaLink": "/shop",
-            "limit": 10
+            "limit": 10,
+            "i18n": {
+              "en": {
+                "title": "All Heritage Cuts",
+                "ctaText": "View all"
+              }
+            }
           }
         }
       ]
@@ -542,7 +910,13 @@
           "type": "contact-form",
           "settings": {
             "title": "تواصل معنا",
-            "subtitle": "اسأل عن قطعية أو موعد توصيل أو تعديل طلب — نرد عليك في نفس اليوم."
+            "subtitle": "اسأل عن قطعية أو موعد توصيل أو تعديل طلب — نرد عليك في نفس اليوم.",
+            "i18n": {
+              "en": {
+                "title": "Contact Our Butchers",
+                "subtitle": "Ask about any cut, delivery slot, or order adjustment — we reply the same day."
+              }
+            }
           }
         },
         {

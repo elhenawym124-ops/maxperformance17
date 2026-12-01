@@ -27,7 +27,10 @@ export const ButcherAtelierFooter: React.FC<{ controller: StorefrontFooterContro
     bgToken === '0 0% 100%'
   );
 
+  const isEnglish = theme.direction === 'ltr';
+
   const safeDescription =
+    !isEnglish &&
     footerDescriptionText &&
     !footerDescriptionText.includes("أفضل المنتجات والخدمات") &&
     !footerDescriptionText.includes("عروض كايرو")
@@ -36,6 +39,7 @@ export const ButcherAtelierFooter: React.FC<{ controller: StorefrontFooterContro
         "قصابة نوار — تقطيعات مختارة بوزن مكتوب وتغليف مبرد يوصلك طازة حتى باب بيتك تحت إشراف بيطري كامل.";
 
   const safeCopyright =
+    !isEnglish &&
     footerCopyrightText &&
     !footerCopyrightText.includes("عروض كايرو") &&
     !(isLight && footerCopyrightText.includes("Swan"))

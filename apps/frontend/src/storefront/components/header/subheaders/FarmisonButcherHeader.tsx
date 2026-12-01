@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { StorefrontSearchResults as SearchResults } from '../../StorefrontSearchResults';
+import { LanguageSwitcher } from '../../LanguageSwitcher';
 import { StorefrontHomeLink } from '../storefrontHeaderHelpers';
 import { buildStorefrontPath } from '../../../utils/paths';
 import type { StorefrontHeaderController } from '../storefrontHeaderTypes';
@@ -133,8 +134,9 @@ export const FarmisonButcherHeader: React.FC<FarmisonButcherHeaderProps> = ({ co
               )}
             </StorefrontHomeLink>
 
-            {/* End: Account + Cart */}
-            <div className="flex items-center gap-3 justify-self-end">
+            {/* End: Language + Account + Cart */}
+            <div className="flex items-center gap-2.5 justify-self-end sm:gap-3">
+              <LanguageSwitcher className="hidden sm:inline-flex [&_button]:rounded-none [&_button]:border-[#D8D1C4] [&_button]:bg-white/80 [&_button]:px-2 [&_button]:py-1 [&_button]:text-[#1C2B45] [&_button]:hover:bg-white" />
               <Link
                 to={accountPath}
                 reloadDocument={shouldForceDocumentNavigation}
@@ -306,6 +308,12 @@ export const FarmisonButcherHeader: React.FC<FarmisonButcherHeaderProps> = ({ co
                     </Link>
                   ))}
             </nav>
+            <div className="mt-4 flex items-center justify-between border-t border-[#E6E2D8] pt-3">
+              <span className="font-sans text-xs font-semibold text-[#5E6775]">
+                {isRtl ? 'اللغة' : 'Language'}
+              </span>
+              <LanguageSwitcher className="[&_button]:rounded-none [&_button]:border-[#D8D1C4] [&_button]:bg-[#F9F9F8]" />
+            </div>
           </div>
         ) : null}
       </header>

@@ -430,16 +430,28 @@ export const ButcherAtelierBuybox: React.FC<ButcherAtelierBuyboxProps> = ({ ctrl
                           onChange={(e) => setButcherPrep((prev) => ({ ...prev, cut: e.target.value }))}
                           className={selectClassName}
                         >
-                          {[
-                            'مكعبات كباب حلة (وسط 3 سم)',
-                            'شرائح بفتيك / إسكالوب رفيعة',
-                            'شرائح ستيك سميكة للشواء (3 سم)',
-                            'شاورما بلدي رفيعة بالسكين',
-                            'مفروم خشن وش واحد',
-                            'مفروم ناعم وشين للكفتة والبرجر',
-                            'قطع كبيرة للسلق والشوربة',
-                            'قطعة كاملة بدون تقطيع',
-                          ].map((c) => (
+                          {(prefersArabicCopy
+                            ? [
+                                'مكعبات كباب حلة (وسط 3 سم)',
+                                'شرائح بفتيك / إسكالوب رفيعة',
+                                'شرائح ستيك سميكة للشواء (3 سم)',
+                                'شاورما بلدي رفيعة بالسكين',
+                                'مفروم خشن وش واحد',
+                                'مفروم ناعم وشين للكفتة والبرجر',
+                                'قطع كبيرة للسلق والشوربة',
+                                'قطعة كاملة بدون تقطيع',
+                              ]
+                            : [
+                                'Cubes (3cm) for Stew & Kebabs',
+                                'Thin Escalope Slices',
+                                'Thick Grill Cuts (3cm)',
+                                'Fine Shawarma Strips',
+                                'Coarse Ground (Single Pass)',
+                                'Fine Mince (Double Ground)',
+                                'Large Broth & Braising Chunks',
+                                'Whole Uncut Joint',
+                              ]
+                          ).map((c) => (
                             <option key={c} value={c} className={optionClassName}>
                               {c}
                             </option>
@@ -456,11 +468,18 @@ export const ButcherAtelierBuybox: React.FC<ButcherAtelierBuyboxProps> = ({ ctrl
                           onChange={(e) => setButcherPrep((prev) => ({ ...prev, fat: e.target.value }))}
                           className={selectClassName}
                         >
-                          {[
-                            'أحمر صافي (خالي من الدهن تماماً)',
-                            'وسط متوازن (النسبة المثالية للطعم)',
-                            'بلدي دسم (دسم للمشويات والطواجن)',
-                          ].map((f) => (
+                          {(prefersArabicCopy
+                            ? [
+                                'أحمر صافي (خالي من الدهن تماماً)',
+                                'وسط متوازن (النسبة المثالية للطعم)',
+                                'بلدي دسم (دسم للمشويات والطواجن)',
+                              ]
+                            : [
+                                'Extra Lean (Trimmed)',
+                                'Regular (Balanced)',
+                                'Rich Marbling (Best for Grill)',
+                              ]
+                          ).map((f) => (
                             <option key={f} value={f} className={optionClassName}>
                               {f}
                             </option>
@@ -479,11 +498,18 @@ export const ButcherAtelierBuybox: React.FC<ButcherAtelierBuyboxProps> = ({ ctrl
                           }
                           className={selectClassName}
                         >
-                          {[
-                            'تغليف فاكيوم مفرغ من الهواء (معقم)',
-                            'تقسيم وجبات (كل 500 جم بكيس منفصل)',
-                            'أطباق فوم استرتش مبردة',
-                          ].map((p) => (
+                          {(prefersArabicCopy
+                            ? [
+                                'تغليف فاكيوم مفرغ من الهواء (معقم)',
+                                'تقسيم وجبات (كل 500 جم بكيس منفصل)',
+                                'أطباق فوم استرتش مبردة',
+                              ]
+                            : [
+                                'Vacuum Sealed Pack',
+                                'Portioned (500g per bag)',
+                                'Chilled Butcher Tray',
+                              ]
+                          ).map((p) => (
                             <option key={p} value={p} className={optionClassName}>
                               {p}
                             </option>
@@ -502,11 +528,18 @@ export const ButcherAtelierBuybox: React.FC<ButcherAtelierBuyboxProps> = ({ ctrl
                           }
                           className={selectClassName}
                         >
-                          {[
-                            'طازة بلدي سادة بدون أي إضافات',
-                            'متبل بخلطة الشواء والباربيكيو الفاخرة',
-                            'متبل بماء البصل والفلفل الأسود والبهارات السبعة',
-                          ].map((m) => (
+                          {(prefersArabicCopy
+                            ? [
+                                'طازة بلدي سادة بدون أي إضافات',
+                                'متبل بخلطة الشواء والباربيكيو الفاخرة',
+                                'متبل بماء البصل والفلفل الأسود والبهارات السبعة',
+                              ]
+                            : [
+                                'Fresh Plain (No Seasoning)',
+                                'BBQ & Grill Signature Marinade',
+                                'Classic Onion & Peppercorns',
+                              ]
+                          ).map((m) => (
                             <option key={m} value={m} className={optionClassName}>
                               {m}
                             </option>

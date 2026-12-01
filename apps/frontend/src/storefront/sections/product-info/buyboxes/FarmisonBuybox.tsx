@@ -118,7 +118,11 @@ export const FarmisonBuybox: React.FC<FarmisonBuyboxProps> = ({ ctrl }) => {
   const safeQuoteIdx = quotes.length > 0 ? quoteIdx % quotes.length : 0;
   const activeQuote = quotes[safeQuoteIdx];
 
-  const singleVariantWeight = useMemoFallbackWeight(product, selectedVariant);
+  const singleVariantWeight = useMemoFallbackWeight(
+    product,
+    selectedVariant,
+    prefersArabicCopy,
+  );
 
   return (
     <div
@@ -309,7 +313,11 @@ export const FarmisonBuybox: React.FC<FarmisonBuyboxProps> = ({ ctrl }) => {
   );
 };
 
-function useMemoFallbackWeight(product: any, selectedVariant: any): string {
+function useMemoFallbackWeight(
+  product: any,
+  selectedVariant: any,
+  prefersArabicCopy?: boolean,
+): string {
   const variantTitle = String(selectedVariant?.title || selectedVariant?.name || '').trim();
   if (variantTitle && variantTitle.toLowerCase() !== 'default title') {
     return variantTitle;
@@ -319,7 +327,7 @@ function useMemoFallbackWeight(product: any, selectedVariant: any): string {
     return weightRaw.trim();
   }
   if (typeof weightRaw === 'number' && Number.isFinite(weightRaw) && weightRaw > 0) {
-    return `${weightRaw} كجم`;
+    return prefersArabicCopy ? `${weightRaw} كجم` : `${weightRaw} kg`;
   }
   return '';
 }

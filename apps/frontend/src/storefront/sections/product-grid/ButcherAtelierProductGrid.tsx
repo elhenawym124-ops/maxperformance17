@@ -43,19 +43,33 @@ export const ButcherAtelierProductGrid: React.FC<ButcherAtelierProductGridProps>
       bgToken === '0 0% 100%',
   );
 
+  const isRtl = theme?.direction === 'rtl';
+
   const butcherSubtitle =
     typeof settings?.['subtitle'] === 'string' && settings['subtitle'].trim()
       ? settings['subtitle'].trim()
       : isShopPage
-        ? 'كتالوج تقطيعات طازجة مصمم لسهولة الاختيار: صورة واضحة، وزن دقيق، وتجهيز بالطلب.'
+        ? isRtl
+          ? 'كتالوج تقطيعات طازجة مصمم لسهولة الاختيار: صورة واضحة، وزن دقيق، وتجهيز بالطلب.'
+          : 'Fresh pasture-fed cuts prepared to order with transparent weight and vacuum packaging.'
         : isLight
-          ? 'لحوم بلدية عضوية 100% من مزارع مفتوحة، مقطعة طازجة يومياً ومغلفة فاكيوم.'
+          ? isRtl
+            ? 'لحوم بلدية عضوية 100% من مزارع مفتوحة، مقطعة طازجة يومياً ومغلفة فاكيوم.'
+            : '100% certified organic grass-fed meat, cut fresh to order every day.'
           : 'اختيارات سوداء الهوية تبرز القطعية والجودة بدل شبكة كروت متجر عادية.';
 
   const atelierStats = [
     activeCategoryLabel,
-    activeSearchTerm ? `بحث: ${activeSearchTerm}` : '',
-    activeFilterCount > 0 ? `${activeFilterCount} فلاتر` : isLight ? 'تقطيع طازج بالطلب' : 'Black label cuts',
+    activeSearchTerm ? (isRtl ? `بحث: ${activeSearchTerm}` : `Search: ${activeSearchTerm}`) : '',
+    activeFilterCount > 0
+      ? isRtl
+        ? `${activeFilterCount} فلاتر`
+        : `${activeFilterCount} filters`
+      : isLight
+        ? isRtl
+          ? 'تقطيع طازج بالطلب'
+          : 'Cut fresh to order'
+        : 'Black label cuts',
   ].filter(Boolean);
 
   const [carouselOffset, setCarouselOffset] = useState(0);
@@ -105,7 +119,9 @@ export const ButcherAtelierProductGrid: React.FC<ButcherAtelierProductGridProps>
                 >
                   {typeof settings?.['ctaText'] === 'string' && settings['ctaText'].trim()
                     ? settings['ctaText'].trim()
-                    : 'تسوق الكل ←'}
+                    : isRtl
+                      ? 'تسوق الكل ←'
+                      : 'SHOP ALL >'}
                 </Link>
               ) : (
                 <div className="flex flex-wrap items-center gap-2">
@@ -124,7 +140,7 @@ export const ButcherAtelierProductGrid: React.FC<ButcherAtelierProductGridProps>
                   <button
                     type="button"
                     onClick={() => setCarouselOffset((prev) => prev - 1)}
-                    aria-label="المنتجات السابقة"
+                    aria-label={isRtl ? 'المنتجات السابقة' : 'Previous products'}
                     className="hidden xl:flex absolute -end-5 top-1/2 z-10 h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-[#dfd9cc] bg-white text-[#524e48] shadow-sm transition-colors hover:border-[#4a5338] hover:text-[#1c1c1c]"
                   >
                     <ChevronLeft className="h-4 w-4" />
@@ -132,7 +148,7 @@ export const ButcherAtelierProductGrid: React.FC<ButcherAtelierProductGridProps>
                   <button
                     type="button"
                     onClick={() => setCarouselOffset((prev) => prev + 1)}
-                    aria-label="المنتجات التالية"
+                    aria-label={isRtl ? 'المنتجات التالية' : 'Next products'}
                     className="hidden xl:flex absolute -start-5 top-1/2 z-10 h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-[#dfd9cc] bg-white text-[#524e48] shadow-sm transition-colors hover:border-[#4a5338] hover:text-[#1c1c1c]"
                   >
                     <ChevronRight className="h-4 w-4" />
