@@ -1,7 +1,8 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { StorefrontSearchResults as SearchResults } from '../../StorefrontSearchResults';
 import { LanguageSwitcher } from '../../LanguageSwitcher';
+import { FarmisonAccountPopover } from './FarmisonAccountPopover';
 import { StorefrontHomeLink } from '../storefrontHeaderHelpers';
 import { buildStorefrontPath } from '../../../utils/paths';
 import type { StorefrontHeaderController } from '../storefrontHeaderTypes';
@@ -37,14 +38,39 @@ export const FarmisonButcherHeader: React.FC<FarmisonButcherHeaderProps> = ({ co
     announcementBarElement,
   } = controller;
 
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+  const accountPopoverRef = useRef<HTMLDivElement | null>(null);
   const isRtl = theme.direction === 'rtl';
+
+  useEffect(() => {
+    if (!accountMenuOpen) return;
+    const handlePointerDown = (event: MouseEvent) => {
+      if (
+        accountPopoverRef.current &&
+        !accountPopoverRef.current.contains(event.target as Node)
+      ) {
+        setAccountMenuOpen(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setAccountMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [accountMenuOpen]);
+
   const themeAnnouncement = theme.header?.announcementText?.trim() || '';
   const announcementLinkTo = buildStorefrontPath(
     location.pathname,
     theme.header?.announcementLinkTo?.trim() || '/shop',
     location.search,
   );
-  const accountPath = buildStorefrontPath(location.pathname, '/account', location.search);
   const hasDropdowns = Array.isArray(theme.header?.dropdowns) && theme.header!.dropdowns!.length > 0;
 
   return (
@@ -137,17 +163,30 @@ export const FarmisonButcherHeader: React.FC<FarmisonButcherHeaderProps> = ({ co
             {/* End: Language + Account + Cart */}
             <div className="flex items-center gap-2.5 justify-self-end sm:gap-3">
               <LanguageSwitcher className="hidden sm:inline-flex [&_button]:rounded-none [&_button]:border-[#D8D1C4] [&_button]:bg-white/80 [&_button]:px-2 [&_button]:py-1 [&_button]:text-[#1C2B45] [&_button]:hover:bg-white" />
-              <Link
-                to={accountPath}
-                reloadDocument={shouldForceDocumentNavigation}
-                className="inline-flex h-9 w-9 items-center justify-center text-[#1C2B45] transition-opacity hover:opacity-75"
-                aria-label={isRtl ? 'حسابي' : 'Account'}
-              >
-                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
-                  <circle cx="12" cy="8" r="4" />
-                  <path d="M4.5 20a7.5 7.5 0 0 1 15 0" />
-                </svg>
-              </Link>
+              <div ref={accountPopoverRef} className="relative">
+                <button
+                  type="button"
+                  onClick={() => setAccountMenuOpen((prev) => !prev)}
+                  aria-expanded={accountMenuOpen}
+                  aria-haspopup="dialog"
+                  data-testid="farmison-account-btn"
+                  className="inline-flex h-9 w-9 items-center justify-center text-[#1C2B45] transition-opacity hover:opacity-75"
+                  aria-label={isRtl ? 'حسابي' : 'Account'}
+                >
+                  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
+                    <circle cx="12" cy="8" r="4" />
+                    <path d="M4.5 20a7.5 7.5 0 0 1 15 0" />
+                  </svg>
+                </button>
+                <FarmisonAccountPopover
+                  open={accountMenuOpen}
+                  onClose={() => setAccountMenuOpen(false)}
+                  isRtl={isRtl}
+                  locationPathname={location.pathname}
+                  locationSearch={location.search}
+                  shouldForceDocumentNavigation={shouldForceDocumentNavigation}
+                />
+              </div>
 
               {showCart ? (
                 <button
