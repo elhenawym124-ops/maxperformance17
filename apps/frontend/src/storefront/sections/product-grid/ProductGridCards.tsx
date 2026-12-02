@@ -1,7 +1,82 @@
 import React from 'react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import ProductCard from '../../components/ProductCard';
 import GracefulSmartCard from '../../components/GracefulSmartCard';
 import type { ProductGridController } from './useProductGridController';
+
+interface HorizontalProductRailProps {
+  products: ProductGridController['filteredProducts'];
+  variant: ProductGridController['variant'];
+  carouselCardClass: string;
+  resolvedCardVariant: ProductGridController['resolvedCardVariant'];
+  shopProductCardStyleOverrides: ProductGridController['shopProductCardStyleOverrides'];
+  settings: ProductGridController['settings'];
+  resolveImageLoading: ProductGridController['resolveGridCardImageLoading'];
+  resolveImageFetchPriority: ProductGridController['resolveGridCardImageFetchPriority'];
+}
+
+const HorizontalProductRail: React.FC<HorizontalProductRailProps> = ({
+  products,
+  variant,
+  carouselCardClass,
+  resolvedCardVariant,
+  shopProductCardStyleOverrides,
+  settings,
+  resolveImageLoading,
+  resolveImageFetchPriority,
+}) => {
+  const railRef = React.useRef<HTMLDivElement>(null);
+
+  const scrollRail = (direction: -1 | 1) => {
+    railRef.current?.scrollBy({ left: direction * 280, behavior: 'smooth' });
+  };
+
+  return (
+    <div className="relative">
+      <div
+        ref={railRef}
+        className={`flex snap-x snap-mandatory overflow-x-auto pb-4 [scrollbar-width:thin] [scrollbar-color:hsl(var(--primary))_transparent] ${
+          products.length === 1 ? 'justify-center' : ''
+        } ${variant === 'boutique-rail' ? 'gap-5 md:gap-6' : 'gap-4'}`}
+      >
+        {products.map((product, index) => (
+          <div key={product.id} className={`shrink-0 snap-start ${carouselCardClass}`}>
+            <ProductCard
+              product={product}
+              variant={resolvedCardVariant}
+              styleOverrides={shopProductCardStyleOverrides}
+              quickViewLabel={settings?.['quickViewLabel'] as string}
+              addToWishlistLabel={settings?.['addToWishlistLabel'] as string}
+              imageLoading={resolveImageLoading(index)}
+              imageFetchPriority={resolveImageFetchPriority(index)}
+            />
+          </div>
+        ))}
+      </div>
+
+      {products.length > 1 ? (
+        <>
+          <button
+            type="button"
+            onClick={() => scrollRail(-1)}
+            aria-label="السابق"
+            className="absolute end-1 top-1/2 z-10 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-background/90 text-foreground shadow-md backdrop-blur transition-colors hover:bg-background md:flex"
+          >
+            <ChevronRight className="h-4 w-4" aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            onClick={() => scrollRail(1)}
+            aria-label="التالي"
+            className="absolute start-1 top-1/2 z-10 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-background/90 text-foreground shadow-md backdrop-blur transition-colors hover:bg-background md:flex"
+          >
+            <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </>
+      ) : null}
+    </div>
+  );
+};
 
 export interface ProductGridCardsProps {
   controller: ProductGridController;
@@ -33,24 +108,16 @@ export const ProductGridCards: React.FC<ProductGridCardsProps> = ({ controller }
 
   if (isHorizontalRail) {
     return (
-      <div className={`flex snap-x snap-mandatory overflow-x-auto pb-4 [scrollbar-width:thin] ${filteredProducts.length === 1 ? 'justify-center' : ''} ${variant === 'boutique-rail' ? 'gap-5 md:gap-6' : 'gap-4'}`}>
-        {filteredProducts.map((product, index) => (
-          <div
-            key={product.id}
-            className={`shrink-0 snap-start ${carouselCardClass}`}
-          >
-            <ProductCard
-              product={product}
-              variant={resolvedCardVariant}
-              styleOverrides={shopProductCardStyleOverrides}
-              quickViewLabel={settings?.['quickViewLabel'] as string}
-              addToWishlistLabel={settings?.['addToWishlistLabel'] as string}
-              imageLoading={resolveGridCardImageLoading(index)}
-              imageFetchPriority={resolveGridCardImageFetchPriority(index)}
-            />
-          </div>
-        ))}
-      </div>
+      <HorizontalProductRail
+        products={filteredProducts}
+        variant={variant}
+        carouselCardClass={carouselCardClass}
+        resolvedCardVariant={resolvedCardVariant}
+        shopProductCardStyleOverrides={shopProductCardStyleOverrides}
+        settings={settings}
+        resolveImageLoading={resolveGridCardImageLoading}
+        resolveImageFetchPriority={resolveGridCardImageFetchPriority}
+      />
     );
   }
 
