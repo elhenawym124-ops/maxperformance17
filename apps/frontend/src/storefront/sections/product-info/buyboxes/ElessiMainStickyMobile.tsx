@@ -214,7 +214,7 @@ export const ElessiMainStickyMobile: React.FC<ElessiMainStickyMobileProps> = ({ 
                   setMobileVariantSheetMode('checkout');
                   setIsMobileVariantSheetOpen(true);
                 }}
-                className={`${isKhemetLuxeTheme ? 'h-14 text-sm tracking-normal' : 'h-12 text-[11px] uppercase tracking-[0.18em]'} border-s border-white/10 bg-[#78aa00] px-4 font-black text-white transition-colors hover:bg-[#6d9a01]`}
+                className={`${isKhemetLuxeTheme ? 'h-14 text-sm tracking-normal' : 'h-12 text-[11px] uppercase tracking-[0.18em]'} border-s border-white/10 bg-[#1f4c3b] px-4 font-black text-white transition-colors hover:bg-[#193d30]`}
               >
                 {buyNowText}
               </button>
@@ -239,7 +239,7 @@ export const ElessiMainStickyMobile: React.FC<ElessiMainStickyMobileProps> = ({ 
               <button
                 type="button"
                 onClick={handleBuyNow}
-                className={`${isKhemetLuxeTheme ? 'h-14 tracking-normal' : 'h-12 uppercase tracking-[0.18em]'} border-s border-white/10 bg-[#78aa00] px-4 text-sm font-black text-white transition-colors hover:bg-[#6d9a01]`}
+                className={`${isKhemetLuxeTheme ? 'h-14 tracking-normal' : 'h-12 uppercase tracking-[0.18em]'} border-s border-white/10 bg-[#1f4c3b] px-4 text-sm font-black text-white transition-colors hover:bg-[#193d30]`}
               >
                 {buyNowText}
               </button>

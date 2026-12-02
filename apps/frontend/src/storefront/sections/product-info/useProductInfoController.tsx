@@ -987,7 +987,7 @@ export const useProductInfoController = ({
   const addToCartButtonClassName =
     'h-14 rounded-[0.95rem] bg-primary text-primary-foreground font-black uppercase tracking-wider text-sm transition-opacity hover:opacity-95';
   const buyNowButtonClassName =
-    'h-14 rounded-[0.95rem] bg-[#78aa00] text-white font-black uppercase tracking-wider text-sm transition-colors hover:bg-[#6e9b00]';
+    'h-14 rounded-[0.95rem] bg-[#1f4c3b] text-white font-black uppercase tracking-wider text-sm transition-colors hover:bg-[#193d30]';
 
   // Common UI blocks
   const commonHeader = (
