@@ -1,9 +1,10 @@
 import React from "react";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import PlatformLandingHost from "../PlatformLandingHost";
 import PlatformLandingPreviewPage from "../PlatformLandingPreviewPage";
 import { platformSiteHomepageService } from "../../../services/platformSiteHomepageService";
+import { ROUTE_SEO } from "../../../seo/publicRouteSeo";
 
 jest.mock("../../LandingPage", () => ({
   __esModule: true,
@@ -37,6 +38,7 @@ const mockedHomepageService =
 describe("PlatformLandingHost", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    document.title = "";
   });
 
   it("renders the configured public landing variant from the public settings endpoint", async () => {
@@ -94,5 +96,32 @@ describe("PlatformLandingHost", () => {
 
     expect(await screen.findByText("business-os mock")).toBeInTheDocument();
     expect(mockedHomepageService.getPublicSettings).not.toHaveBeenCalled();
+  });
+
+  it("keeps the official SEO document.title instead of internal variant labels on the public homepage", async () => {
+    const officialTitle = ROUTE_SEO["/"]?.title;
+    expect(officialTitle).toBe("MaxP — منصة إدارة التواصل والتجارة الإلكترونية");
+
+    mockedHomepageService.getPublicSettings.mockResolvedValue({
+      activeLandingId: "operix-luxury",
+      availableLandingIds: ["operix-luxury"],
+      updatedAt: null,
+    });
+
+    render(
+      <MemoryRouter
+        future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
+      >
+        <PlatformLandingHost />
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => {
+      expect(mockedHomepageService.getPublicSettings).toHaveBeenCalledTimes(1);
+    });
+
+    expect(document.title).toBe(officialTitle);
+    expect(document.title).not.toContain("Operix Caliber");
+    expect(document.title).not.toContain("النسخة النهارية");
   });
 });

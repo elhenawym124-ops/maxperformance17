@@ -3,12 +3,15 @@ import { useLocation } from "react-router-dom";
 // Operix Luxury Landing is synchronously imported to eliminate legacy variant flash
 import { OperixLuxuryLanding } from "./operix-luxury/OperixLuxuryLanding";
 import { platformSiteHomepageService } from "../../services/platformSiteHomepageService";
+import { ROUTE_SEO } from "../../seo/publicRouteSeo";
 import {
   DEFAULT_PLATFORM_LANDING_VARIANT_ID,
   type PlatformLandingVariantId,
-  getPlatformLandingVariant,
   isPlatformLandingVariantId,
 } from "./platformLandingRegistry";
+
+const OFFICIAL_HOME_TITLE =
+  ROUTE_SEO["/"]?.title || "MaxP — منصة إدارة التواصل والتجارة الإلكترونية";
 
 // Lazy-load alternate legacy/preview variants to keep the initial landing bundle clean
 const LandingPage = React.lazy(() => import("../LandingPage"));
@@ -100,10 +103,7 @@ export const PlatformLandingRenderer: React.FC<
   }, [resolvedOverride, activeVariantId]);
 
   useEffect(() => {
-    const variant = getPlatformLandingVariant(activeVariantId);
-    if (variant?.label) {
-      document.title = `${variant.label} | Max P`;
-    }
+    document.title = OFFICIAL_HOME_TITLE;
   }, [activeVariantId]);
 
   const ActiveComponent = variantComponents[activeVariantId] || OperixLuxuryLanding;
