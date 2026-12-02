@@ -1649,6 +1649,7 @@ export const STOREFRONT_SECTION_MANIFEST = {
       { value: "elessi-bike-gallery", label: "معرض الدراجات Elessi" },
       { value: "elessi-plant-gallery", label: "معرض النباتات Elessi" },
       { value: "farmison-carousel", label: "معرض Farmison نظيف" },
+      { value: "woodmart-organic-gallery", label: "معرض WoodMart Organic المربع" },
     ],
   },
   "product-info": {
@@ -1684,6 +1685,7 @@ export const STOREFRONT_SECTION_MANIFEST = {
       { value: "marketplace-bazaar", label: "Marketplace Bazaar" },
       { value: "butcher-atelier", label: "كاونتر الجزارة والأتيليه" },
       { value: "farmison-buybox", label: "صندوق شراء Farmison الفاتح" },
+      { value: "woodmart-organic-buybox", label: "صندوق شراء WoodMart Organic" },
     ],
     fields: [
       {
@@ -2785,6 +2787,7 @@ export const STOREFRONT_SECTION_MANIFEST = {
       { value: "elessi-bike-related", label: "منتجات دراجات مكملة Elessi" },
       { value: "elessi-plant-related", label: "منتجات نباتات مكملة Elessi" },
       { value: "farmison-recommended", label: "مقترحات Farmison (٥ أعمدة)" },
+      { value: "woodmart-organic-related", label: "منتجات ذات صلة WoodMart Organic" },
     ],
     fields: [
       {
@@ -3720,6 +3723,7 @@ export const STOREFRONT_SECTION_MANIFEST = {
       { value: "split-form-cards", label: "اتصل بنا — نموذج مقسّم وبطاقات معلومات" },
       { value: "glazier-branches", label: "شبكة الفروع والتواصل (Glazier)" },
       { value: "farmison-specs", label: "مواصفات Farmison المفتوحة (عمودان)" },
+      { value: "woodmart-organic-pdp-tabs", label: "تبويبات صفحة المنتج WoodMart Organic" },
     ],
     fields: [
       {

@@ -104,6 +104,7 @@ export const WoodMartOrganicHeader: React.FC<WoodMartOrganicHeaderProps> = ({
     Array.isArray(theme.header?.dropdowns) && theme.header!.dropdowns!.length > 0;
 
   const isOverlayMode = isHomePath && !isScrolled;
+  const isLightInnerHeader = !isHomePath && !isScrolled;
   const formattedSubtotal = formatStorefrontCurrency(subtotal, currency);
 
   const scopedHref = (target: string) =>
@@ -122,7 +123,7 @@ export const WoodMartOrganicHeader: React.FC<WoodMartOrganicHeaderProps> = ({
           ? 'fixed inset-x-0 top-0 z-50 h-[62px] bg-[#333333] text-white shadow-[0_4px_18px_rgba(0,0,0,0.22)]'
           : isOverlayMode
             ? 'relative z-50 h-[85px] bg-transparent text-white'
-            : 'relative z-50 h-[72px] bg-[#333333] text-white shadow-sm'
+            : 'relative z-50 h-[76px] border-b border-[#EFEFEF] bg-white text-[#333333]'
       }`}
     >
       <div className="mx-auto grid h-full max-w-[1222px] grid-cols-[1fr_auto_1fr] items-center gap-3 px-4 md:px-6">
@@ -130,7 +131,9 @@ export const WoodMartOrganicHeader: React.FC<WoodMartOrganicHeaderProps> = ({
         <div className="flex items-center gap-1 justify-self-start">
           <button
             type="button"
-            className="inline-flex h-10 w-10 items-center justify-center text-white transition-opacity hover:opacity-80 lg:hidden"
+            className={`inline-flex h-10 w-10 items-center justify-center transition-opacity hover:opacity-80 lg:hidden ${
+              isLightInnerHeader ? 'text-[#333333]' : 'text-white'
+            }`}
             onClick={() => setMobileMenuOpen((prev) => !prev)}
             aria-label={isRtl ? (mobileMenuOpen ? 'إغلاق القائمة' : 'فتح القائمة') : 'Toggle menu'}
             aria-expanded={mobileMenuOpen}
@@ -170,7 +173,9 @@ export const WoodMartOrganicHeader: React.FC<WoodMartOrganicHeaderProps> = ({
                           className={`inline-flex items-center gap-1 whitespace-nowrap py-2 text-[13px] font-bold transition-colors ${
                             active
                               ? 'text-[#83AC2B]'
-                              : 'text-white hover:text-white/80'
+                              : isLightInnerHeader
+                                ? 'text-[#333333] hover:text-[#83AC2B]'
+                                : 'text-white hover:text-white/80'
                           }`}
                         >
                           <span>{dropdown.label}</span>
@@ -215,7 +220,9 @@ export const WoodMartOrganicHeader: React.FC<WoodMartOrganicHeaderProps> = ({
                         className={`inline-flex items-center whitespace-nowrap py-2 text-[13px] font-bold transition-colors ${
                           isActive(link.to)
                             ? 'text-[#83AC2B]'
-                            : 'text-white hover:text-white/80'
+                            : isLightInnerHeader
+                              ? 'text-[#333333] hover:text-[#83AC2B]'
+                              : 'text-white hover:text-white/80'
                         }`}
                       >
                         {link.label}
@@ -229,7 +236,9 @@ export const WoodMartOrganicHeader: React.FC<WoodMartOrganicHeaderProps> = ({
         {/* Center Zone: WoodMart-Style Organic Leaf Logo + Wordmark */}
         <StorefrontHomeLink
           {...brandHomeLinkProps}
-          className="flex items-center justify-center gap-2 justify-self-center text-white transition-opacity hover:opacity-90"
+          className={`flex items-center justify-center gap-2 justify-self-center transition-opacity hover:opacity-90 ${
+            isLightInnerHeader ? 'text-[#242424]' : 'text-white'
+          }`}
         >
           {shouldRenderLogoImage ? (
             <img
@@ -246,7 +255,7 @@ export const WoodMartOrganicHeader: React.FC<WoodMartOrganicHeaderProps> = ({
                 viewBox="0 0 28 28"
                 fill="none"
                 aria-hidden="true"
-                className="shrink-0 text-white"
+                className={`shrink-0 ${isLightInnerHeader ? 'text-[#83AC2B]' : 'text-white'}`}
               >
                 <path
                   d="M14 24V12"
@@ -264,7 +273,11 @@ export const WoodMartOrganicHeader: React.FC<WoodMartOrganicHeaderProps> = ({
                   fillOpacity="0.82"
                 />
               </svg>
-              <span className="font-heading text-2xl font-extrabold leading-none text-white sm:text-[27px]">
+              <span
+                className={`font-heading text-2xl font-extrabold leading-none sm:text-[27px] ${
+                  isLightInnerHeader ? 'text-[#242424]' : 'text-white'
+                }`}
+              >
                 {displayStoreName}
                 <span className="text-[#83AC2B]">.</span>
               </span>
@@ -273,7 +286,11 @@ export const WoodMartOrganicHeader: React.FC<WoodMartOrganicHeaderProps> = ({
         </StorefrontHomeLink>
 
         {/* End Zone (Left in RTL): Account + Search + Wishlist + Cart & Subtotal */}
-        <div className="flex items-center gap-2 justify-self-end sm:gap-3.5">
+        <div
+          className={`flex items-center gap-2 justify-self-end sm:gap-3.5 ${
+            isLightInnerHeader ? 'text-[#333333]' : 'text-white'
+          }`}
+        >
           {/* Login / Register Popover Trigger */}
           <div ref={accountRef} className="relative hidden sm:block">
             <button
@@ -283,7 +300,9 @@ export const WoodMartOrganicHeader: React.FC<WoodMartOrganicHeaderProps> = ({
                 setWishlistOpen(false);
               }}
               aria-expanded={accountOpen}
-              className="inline-flex items-center gap-1.5 whitespace-nowrap py-1 text-[12px] font-bold text-white transition-opacity hover:opacity-80"
+              className={`inline-flex items-center gap-1.5 whitespace-nowrap py-1 text-[12px] font-bold transition-opacity hover:opacity-80 ${
+                isLightInnerHeader ? 'text-[#333333]' : 'text-white'
+              }`}
             >
               <span>{isRtl ? 'دخول / تسجيل' : 'LOGIN / REGISTER'}</span>
             </button>
@@ -323,7 +342,9 @@ export const WoodMartOrganicHeader: React.FC<WoodMartOrganicHeaderProps> = ({
             <button
               type="button"
               onClick={() => setSearchOpen(true)}
-              className="inline-flex h-9 w-9 items-center justify-center text-white transition-opacity hover:opacity-80"
+              className={`inline-flex h-9 w-9 items-center justify-center transition-opacity hover:opacity-80 ${
+                isLightInnerHeader ? 'text-[#333333]' : 'text-white'
+              }`}
               aria-label={isRtl ? 'بحث عن المنتجات' : 'Search products'}
             >
               <svg
@@ -356,7 +377,9 @@ export const WoodMartOrganicHeader: React.FC<WoodMartOrganicHeaderProps> = ({
                   ? `المفضلة (${wishlistItems.length})`
                   : `Wishlist (${wishlistItems.length})`
               }
-              className="relative inline-flex h-9 w-9 items-center justify-center text-white transition-opacity hover:opacity-80"
+              className={`relative inline-flex h-9 w-9 items-center justify-center transition-opacity hover:opacity-80 ${
+                isLightInnerHeader ? 'text-[#333333]' : 'text-white'
+              }`}
             >
               <svg
                 width="19"
@@ -430,7 +453,9 @@ export const WoodMartOrganicHeader: React.FC<WoodMartOrganicHeaderProps> = ({
             <button
               type="button"
               onClick={() => setIsOpen(true)}
-              className="inline-flex items-center gap-2 text-white transition-opacity hover:opacity-85"
+              className={`inline-flex items-center gap-2 transition-opacity hover:opacity-85 ${
+                isLightInnerHeader ? 'text-[#333333]' : 'text-white'
+              }`}
               aria-label={
                 isRtl
                   ? `سلة التسوق (${totalItems})`

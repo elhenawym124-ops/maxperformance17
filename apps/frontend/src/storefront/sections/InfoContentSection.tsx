@@ -11,6 +11,7 @@ import {
 } from './product-info/buyboxes/ButcherOrganicPdpExtras';
 import { MarketplaceContactSplit } from './info-content/MarketplaceContactSplit';
 import { GlazierBranchesSection } from './glazier/GlazierBranchesSection';
+import { WoodMartOrganicPdpTabs } from './info-content/WoodMartOrganicPdpTabs';
 
 type DetailItem = {
   label?: string;
@@ -170,6 +171,10 @@ const InfoContentSection: React.FC<InfoContentSectionProps> = ({ section, settin
 
   const rawVariant = String(section?.variant || settings?.variant || '').trim().toLowerCase();
   const preset = typeof settings?.['preset'] === 'string' ? settings['preset'].trim() : '';
+
+  if (rawVariant === 'woodmart-organic-pdp-tabs') {
+    return <WoodMartOrganicPdpTabs isRtl={theme.direction === 'rtl'} />;
+  }
 
   if (preset === 'organic-butchery-pdp-story') {
     return (

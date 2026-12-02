@@ -272,8 +272,13 @@ export const useRelatedProductsController = ({ section, settings }: RelatedProdu
       : ''
     : subtitle;
 
+  const isWoodMartOrganicRelated = sectionVariant === 'woodmart-organic-related';
   const relatedGridClass = getRelatedGridClassName(
-    isFarmisonRecommended ? 'farmison-recommended' : cardVariant,
+    isWoodMartOrganicRelated
+      ? 'woodmart-organic-related'
+      : isFarmisonRecommended
+        ? 'farmison-recommended'
+        : cardVariant,
     shouldShowLoading ? limit : relatedProducts.length,
   );
 
@@ -420,6 +425,7 @@ export const useRelatedProductsController = ({ section, settings }: RelatedProdu
     isElessiCompleteSet,
     isOrganicButcherTheme,
     isFarmisonRecommended,
+    isWoodMartOrganicRelated,
     isElessiOrganicRelated,
     isElessiPlantRelated,
     isElessiBikeRelated,

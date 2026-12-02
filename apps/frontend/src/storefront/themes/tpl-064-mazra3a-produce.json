@@ -655,75 +655,24 @@
       "sections": [
         {
           "type": "product-gallery",
-          "variant": "elessi-showroom"
+          "variant": "woodmart-organic-gallery"
         },
         {
           "type": "product-info",
-          "variant": "elessi-organic-buybox",
+          "variant": "woodmart-organic-buybox",
           "settings": {
-            "addToCartText": "أضف للسلة",
-            "buyNowText": "اطلب الآن",
-            "descriptionTitle": "المكونات ومواصفات التحضير العضوي",
-            "shippingTitle": "التوصيل المبرد من المزرعة لبيتك",
-            "shippingText": "نقل في سيارات وصناديق حفظ مبردة لضمان وصول المنتجات العضوية والعصائر طازجة تماماً.",
-            "guaranteesTitle": "منتجات عضوية طبيعية 100%",
-            "guaranteesSubtitle": "خالٍ تماماً من المواد الحافظة والألوان الصناعية مع فحص جودة لكل دفعة.",
-            "guaranteeItems": "[{\"title\": \"طبيعي 100%\", \"description\": \"مكونات عضوية صافية بدون أي إضافات صناعية.\"}, {\"title\": \"توصيل مبرد آمن\", \"description\": \"حفظ حراري مثالي طوال رحلة التوصيل لباب البيت.\"}, {\"title\": \"ضمان الرضا\", \"description\": \"استبدال فوري في حال وجود أي ملاحظة على الطلب.\"}]"
+            "addToCartText": "أضف للسلة"
           }
         },
         {
-          "type": "quantity-offers",
-          "variant": "selection-rail",
-          "settings": {
-            "title": "باقات التوفير العضوية",
-            "subtitle": "وفّر أكثر عند طلب باقة العائلة من العصائر والمنتجات العضوية.",
-            "decisionMode": "primary",
-            "continueToFormLabel": "أكمل بيانات التوصيل السريع",
-            "placement": "inline-buybox"
-          }
-        },
-        {
-          "type": "pdp-checkout",
-          "settings": {
-            "title": "بيانات التوصيل السريع",
-            "subtitle": "اكتب بياناتك وسنجهّز طلبك طازجاً اليوم — الدفع عند الاستلام أو إلكترونياً.",
-            "emptyStateText": "اختر العرض أولاً.",
-            "scrollToBuyBoxText": "اختيار العرض",
-            "submitButtonText": "تأكيد الطلب الآن",
-            "formVariant": "khemet-luxe-eg",
-            "placement": "before-description",
-            "surfaceMode": "merged-buybox",
-            "showQuantity": false,
-            "showAddToCartButton": false,
-            "showOrderSummary": true,
-            "fields": {
-              "alternatePhone": {
-                "enabled": false,
-                "required": false
-              }
-            }
-          }
-        },
-        {
-          "type": "reviews",
-          "variant": "elessi-story-grid",
-          "settings": {
-            "title": "تقييمات العملاء الموثقة",
-            "listTitle": "كل التقييمات",
-            "writeReviewText": "شارك رأيك",
-            "emptyText": "لا توجد تقييمات على هذا المنتج بعد. كن أول من يشارك رأيه.",
-            "verifiedLabel": "شراء موثق",
-            "reviewsLabel": "تقييمات",
-            "reviewLimit": 4,
-            "showMediaFeed": true
-          }
+          "type": "info-content",
+          "variant": "woodmart-organic-pdp-tabs"
         },
         {
           "type": "related-products",
-          "variant": "elessi-complete-set",
+          "variant": "woodmart-organic-related",
           "settings": {
-            "title": "منتجات عضوية قد تعجبك",
-            "subtitle": "تشكيلة متناسقة من العصائر الطبيعية وشاي الفواكه والمربى العضوية.",
+            "title": "منتجات ذات صلة",
             "limit": 4
           }
         }

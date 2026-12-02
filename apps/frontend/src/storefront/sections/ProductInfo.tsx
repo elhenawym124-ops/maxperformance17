@@ -11,6 +11,7 @@ import { BoutiqueLedgerBuybox } from './product-info/buyboxes/BoutiqueLedgerBuyb
 import { GearLoadoutBuybox } from './product-info/buyboxes/GearLoadoutBuybox';
 import { ButcherAtelierBuybox } from './product-info/buyboxes/ButcherAtelierBuybox';
 import { FarmisonBuybox } from './product-info/buyboxes/FarmisonBuybox';
+import { WoodMartOrganicBuybox } from './product-info/buyboxes/WoodMartOrganicBuybox';
 import { ZenOrganicBuybox } from './product-info/buyboxes/ZenOrganicBuybox';
 import { PlayfulStoryBuybox } from './product-info/buyboxes/PlayfulStoryBuybox';
 import { IntruderNftBuybox } from './product-info/buyboxes/IntruderNftBuybox';
@@ -67,6 +68,10 @@ export const ProductInfo: React.FC<ProductInfoProps> = (props) => {
 
   if (ctrl.variant === 'gear-loadout') {
     return <GearLoadoutBuybox ctrl={ctrl} />;
+  }
+
+  if (ctrl.variant === 'woodmart-organic-buybox') {
+    return <WoodMartOrganicBuybox ctrl={ctrl} />;
   }
 
   if (ctrl.isFarmisonBuybox) {
