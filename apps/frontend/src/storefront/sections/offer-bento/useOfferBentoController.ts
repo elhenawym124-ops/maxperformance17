@@ -47,7 +47,16 @@ export const useOfferBentoController = ({ section, settings }: OfferBentoProps) 
   const hideSubtitle = settings?.hideSubtitle === true;
 
   const cards = useMemo(() => parseCards(settings?.cards), [settings?.cards])
-    .slice(0, variant === 'vela-fashion-mosaic' ? 5 : variant === 'boutique-duo' ? 2 : 3)
+    .slice(
+      0,
+      variant === 'vela-fashion-mosaic'
+        ? 5
+        : variant === 'woodmart-organic-mosaic'
+          ? 4
+          : variant === 'boutique-duo'
+            ? 2
+            : 3,
+    )
     .map((card, index) => {
       const resolvedImg =
         card.image ||

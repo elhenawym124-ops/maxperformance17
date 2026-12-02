@@ -7,3 +7,4 @@ export * from './BundleMatrixView';
 export * from './BoutiqueDuoView';
 export * from './CampaignStackView';
 export * from './StandardBentoView';
+export * from './WoodMartOrganicMosaicView';

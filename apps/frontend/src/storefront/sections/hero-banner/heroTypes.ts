@@ -31,6 +31,7 @@ export interface HeroSlide {
   secondaryCtaLink?: string;
   countdownEndAt?: string;
   badge?: string;
+  bgColor?: string;
 }
 
 export interface HeroOfferCard {

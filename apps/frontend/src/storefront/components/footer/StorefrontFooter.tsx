@@ -6,6 +6,7 @@ import { useStorefrontFooterController } from './storefrontFooter/useStorefrontF
 import { MensGroomingFooter } from './storefrontFooter/MensGroomingFooter';
 import { ButcherAtelierFooter } from './storefrontFooter/ButcherAtelierFooter';
 import { FarmisonButcherFooter } from './storefrontFooter/FarmisonButcherFooter';
+import { WoodMartOrganicFooter } from './storefrontFooter/WoodMartOrganicFooter';
 import { LegacyDefaultFooter } from './storefrontFooter/LegacyDefaultFooter';
 import { AtelierNovaCommerceFooter } from './storefrontFooter/AtelierNovaCommerceFooter';
 import { VelaFashionFooter } from './storefrontFooter/VelaFashionFooter';
@@ -22,6 +23,7 @@ const StorefrontFooter: React.FC<StorefrontFooterProps> = (props) => {
     isMensGroomingPro,
     isButcherAtelierFooter,
     isFarmisonButcherFooter,
+    isWoodMartOrganicFooter,
     isLegacyDefaultOldFooter,
     isFashionRetailFooter,
     isAtelierNovaCommercePath,
@@ -65,6 +67,10 @@ const StorefrontFooter: React.FC<StorefrontFooterProps> = (props) => {
 
   if (isFarmisonButcherFooter) {
     return <FarmisonButcherFooter controller={controller} />;
+  }
+
+  if (isWoodMartOrganicFooter) {
+    return <WoodMartOrganicFooter controller={controller} />;
   }
 
   if (isButcherAtelierFooter) {

@@ -78,6 +78,7 @@ export const useHeroBannerController = (
           ctaLink: resolveScopedHref(slide?.ctaLink),
           secondaryCtaText: slide?.secondaryCtaText,
           secondaryCtaLink: resolveScopedHref(slide?.secondaryCtaLink),
+          bgColor: slide?.bgColor,
         }))
       : [],
     compact: settings?.compact === true,

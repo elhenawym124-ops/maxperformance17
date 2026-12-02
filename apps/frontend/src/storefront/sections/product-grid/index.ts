@@ -4,6 +4,7 @@ export * from './ProductGridSkeleton';
 export * from './useProductGridController';
 export * from './ButcherAtelierProductGrid';
 export * from './FarmisonProductGrid';
+export * from './WoodMartOrganicGrid';
 export * from './ProductGridHeader';
 export * from './ProductGridCards';
 export * from './ProductGridPagination';

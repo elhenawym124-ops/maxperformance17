@@ -8,6 +8,8 @@ import {
   ProductGridErrorSection,
   ButcherAtelierProductGrid,
   FarmisonProductGrid,
+  WoodMartOrganicGrid,
+  WoodMartOrganicTabsCarousel,
   ProductGridHeader,
   ProductGridCards,
   ProductGridPagination,
@@ -34,6 +36,14 @@ export const ProductGrid: React.FC<ProductGridProps> = (props) => {
 
   if (controller.isFarmisonGrid) {
     return <FarmisonProductGrid controller={controller} />;
+  }
+
+  if (controller.variant === 'woodmart-organic-grid') {
+    return <WoodMartOrganicGrid controller={controller} />;
+  }
+
+  if (controller.variant === 'woodmart-organic-tabs') {
+    return <WoodMartOrganicTabsCarousel controller={controller} />;
   }
 
   if (controller.variant === 'marketplace-tabs') {

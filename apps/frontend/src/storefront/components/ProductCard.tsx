@@ -14,6 +14,7 @@ import { LuxuryProductCard } from './product-card/variants/LuxuryProductCard';
 import { EditorialProductCard } from './product-card/variants/EditorialProductCard';
 import { ButcherProductCard } from './product-card/variants/ButcherProductCard';
 import { FarmisonProductCard } from './product-card/variants/FarmisonProductCard';
+import { WoodMartOrganicProductCard } from './product-card/variants/WoodMartOrganicProductCard';
 import { RetailProductCard } from './product-card/variants/RetailProductCard';
 import { FastlyProductCard } from './product-card/variants/FastlyProductCard';
 import { FashionProductCard } from './product-card/variants/FashionProductCard';
@@ -45,6 +46,8 @@ const renderVariant = (ctrl: ProductCardController): React.ReactNode => {
       return <ButcherProductCard ctrl={ctrl} />;
     case 'farmison-minimal':
       return <FarmisonProductCard ctrl={ctrl} />;
+    case 'woodmart-organic':
+      return <WoodMartOrganicProductCard ctrl={ctrl} />;
     case 'retail-air':
     case 'retail-direct':
       return <RetailProductCard ctrl={ctrl} />;

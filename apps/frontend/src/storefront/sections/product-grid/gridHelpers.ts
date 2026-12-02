@@ -120,6 +120,10 @@ export const resolveDefaultGridClass = (variant: ProductGridVariant): string => 
     return 'grid grid-cols-2 gap-x-4 gap-y-7 md:grid-cols-3 lg:grid-cols-5';
   }
 
+  if (variant === 'woodmart-organic-grid' || variant === 'woodmart-organic-tabs') {
+    return 'grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 lg:grid-cols-4 lg:gap-x-6';
+  }
+
   if (variant === 'elessi-organic-shop-grid') {
     return 'grid grid-cols-2 gap-x-5 gap-y-8 md:grid-cols-3 xl:grid-cols-4';
   }
@@ -190,6 +194,9 @@ export const resolveCardVariant = (
   if (variant === 'butcher-cut-grid') return 'harvest-crate';
   if (variant === 'butcher-atelier-grid') return 'butcher-black-label';
   if (variant === 'farmison-grid') return 'farmison-minimal';
+  if (variant === 'woodmart-organic-grid' || variant === 'woodmart-organic-tabs') {
+    return 'woodmart-organic';
+  }
   if (variant === 'elessi-organic-market-grid' || variant === 'elessi-organic-shop-grid') return 'harvest-crate';
   if (variant === 'elessi-digital-launch-grid' || variant === 'elessi-digital-catalog-grid') return 'signal-rack';
   if (variant === 'elessi-plant-favorites' || variant === 'elessi-plant-nursery-grid') return 'plant-bare';

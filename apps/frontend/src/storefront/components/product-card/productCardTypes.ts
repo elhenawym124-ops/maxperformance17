@@ -22,6 +22,7 @@ export type ProductCardVariant =
   | 'harvest-crate'
   | 'butcher-black-label'
   | 'farmison-minimal'
+  | 'woodmart-organic'
   | 'carry-frame'
   | 'pedal-frame'
   | 'signal-rack'

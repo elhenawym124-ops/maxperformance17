@@ -90,6 +90,9 @@ export const useStorefrontHeaderController = (
   const isFashionRetailHeader = headerVariant === "fashion-retail";
   const isButcherAtelierHeader = headerVariant === "butcher-atelier";
   const isFarmisonButcherHeader = headerVariant === "farmison-butcher";
+  const isWoodMartOrganicHeader =
+    headerVariant === "woodmart-organic" ||
+    theme.id === "tpl-064-mazra3a-produce";
   const isRedlineAutoHeader =
     theme.id === "redline-auto" || headerVariant === "automotive-chassis";
   const isLegacyDefaultOldHeader = headerVariant === "legacy-default-old";
@@ -101,11 +104,12 @@ export const useStorefrontHeaderController = (
     isRuntimePharmacyThemeId(theme.id) ||
     theme.id.includes("pharmacy");
   const isGroceryHeader =
-    headerVariant === "grocery" ||
-    headerVariant === "grocery-supermarket" ||
-    isRuntimeGroceryThemeId(theme.id) ||
-    theme.id.includes("grocery") ||
-    theme.id.includes("produce");
+    !isWoodMartOrganicHeader &&
+    (headerVariant === "grocery" ||
+      headerVariant === "grocery-supermarket" ||
+      isRuntimeGroceryThemeId(theme.id) ||
+      theme.id.includes("grocery") ||
+      theme.id.includes("produce"));
   const isElessiPackTheme = theme.id?.startsWith("elessi-") === true;
   const isThemePreview = new URLSearchParams(location.search).has(
     "previewTheme",
@@ -495,6 +499,7 @@ export const useStorefrontHeaderController = (
     isKhemetUnifiedHeaderPath,
     isButcherAtelierHeader,
     isFarmisonButcherHeader,
+    isWoodMartOrganicHeader,
     isLegacyDefaultOldHeader,
     isPcHub,
     isDigitalCommandHeader,

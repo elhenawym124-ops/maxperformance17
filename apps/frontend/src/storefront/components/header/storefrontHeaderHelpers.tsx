@@ -30,11 +30,16 @@ export const STOREFRONT_RUNTIME_GROCERY_THEME_IDS = new Set([
   'tpl-061-bustan-produce',
   'tpl-062-khudra-produce',
   'tpl-063-rawda-produce',
-  'tpl-064-mazra3a-produce',
 ]);
 
 export const isRuntimeGroceryThemeId = (themeId?: string | null): boolean =>
-  Boolean(themeId && (STOREFRONT_RUNTIME_GROCERY_THEME_IDS.has(themeId) || themeId.includes('grocery') || themeId.includes('produce')));
+  Boolean(
+    themeId &&
+      themeId !== 'tpl-064-mazra3a-produce' &&
+      (STOREFRONT_RUNTIME_GROCERY_THEME_IDS.has(themeId) ||
+        themeId.includes('grocery') ||
+        themeId.includes('produce')),
+  );
 
 export const parsePositiveNumber = (value: unknown, fallback: number) => {
   const numericValue =

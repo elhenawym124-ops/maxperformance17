@@ -74,6 +74,7 @@ const CartDrawer: React.FC = () => {
   const isKhemetLuxe = isKhemetLuxeTheme(theme.id);
   const isRedlineAuto = theme.id === 'redline-auto';
   const isFarmisonTheme = theme.id === 'tpl-066-lahma-fresh';
+  const isWoodMartOrganic = theme.id === 'tpl-064-mazra3a-produce';
   const scrollRegionRef = React.useRef<HTMLDivElement | null>(null);
   const drawerPanelRef = React.useRef<HTMLDivElement | null>(null);
   const previouslyFocusedElementRef = React.useRef<HTMLElement | null>(null);
@@ -279,6 +280,8 @@ const CartDrawer: React.FC = () => {
         ? 'bg-[linear-gradient(180deg,#fffdfa_0%,#f8f1e8_48%,#f4ebe0_100%)] shadow-[0_40px_120px_-56px_rgba(65,41,17,0.22)]'
       : isFarmisonTheme
         ? 'bg-[#F9F9F8] text-[#1C2B45] shadow-2xl'
+      : isWoodMartOrganic
+        ? 'bg-white text-[#242424] shadow-2xl'
       : 'bg-background shadow-2xl';
   const drawerPanelSizeClassName = isKhemetLuxe ? 'max-w-[44rem]' : 'max-w-md';
   const itemCardClassName = isBiteRush
@@ -291,6 +294,8 @@ const CartDrawer: React.FC = () => {
         ? 'relative flex gap-3.5 sm:gap-4 rounded-2xl border border-[#e7ddd0] bg-white/98 p-3.5 shadow-[0_8px_24px_-16px_rgba(109,85,39,0.12)]'
       : isFarmisonTheme
         ? 'flex gap-4 rounded-none border border-[#E6E2D8] bg-white p-3.5'
+      : isWoodMartOrganic
+        ? 'flex gap-4 rounded-none border border-[#EFEFEF] bg-[#FAFAFA] p-3.5'
       : 'flex gap-4 rounded-[var(--radius)] border border-border bg-card p-3';
   const footerClassName = isBiteRush
     ? 'shrink-0 border-t border-[#f8c08c] p-5 space-y-4 bg-[linear-gradient(180deg,#fff8f1_0%,#fff0e1_100%)]'
@@ -302,6 +307,8 @@ const CartDrawer: React.FC = () => {
         ? 'shrink-0 border-t border-[#e7ddd0] px-4 py-3 space-y-3 bg-[linear-gradient(180deg,#fbf6ef_0%,#f5ecdf_100%)]'
       : isFarmisonTheme
         ? 'shrink-0 border-t border-[#E6E2D8] p-5 space-y-4 bg-white'
+      : isWoodMartOrganic
+        ? 'shrink-0 border-t border-[#E6E6E6] p-5 space-y-4 bg-white'
       : 'shrink-0 border-t border-border p-5 space-y-4 bg-card';
   const checkoutButtonClassName = isBiteRush
     ? 'h-12 rounded-full border-none bg-[linear-gradient(135deg,#f97316_0%,#ef4444_100%)] font-black text-white shadow-[0_24px_70px_-34px_rgba(239,68,68,0.6)]'
@@ -313,6 +320,8 @@ const CartDrawer: React.FC = () => {
         ? 'h-14 rounded-[0.95rem] border border-[#173f31] bg-[#173f31] text-base font-black text-[#fff7eb] shadow-[0_28px_74px_-42px_rgba(23,63,49,0.34)] transition-all hover:bg-[#204d3d]'
       : isFarmisonTheme
         ? 'h-12 rounded-none border-none bg-[#945D5E] font-bold text-white transition-colors hover:bg-[#A1696A]'
+      : isWoodMartOrganic
+        ? 'h-11 rounded-[35px] border-none bg-[#83AC2B] font-bold text-white transition-colors hover:bg-[#779C27]'
       : undefined;
   const drawerBorderClassName = isBiteRush
     ? 'border-[#f8c08c]'
@@ -324,6 +333,8 @@ const CartDrawer: React.FC = () => {
           ? 'border-[#e7ddd0]'
           : isFarmisonTheme
             ? 'border-[#E6E2D8]'
+          : isWoodMartOrganic
+            ? 'border-[#E6E6E6]'
           : 'border-border';
   const closeButtonClassName = isKhemetLuxe
     ? 'p-2 rounded-full border border-[#e7ddd0] bg-white/92 text-[#725523] transition-colors hover:border-[#cdb286] hover:text-[#5e4719]'

@@ -1,213 +1,264 @@
 {
   "id": "tpl-064-mazra3a-produce",
-  "name": "Mazra3a — سلة المزرعة",
-  "description": "قالب خضار أصلي بمنطق «سلة المزرعة الأسبوعية»: هيرو لوحة حصاد، مخطّط سلة حسب عدد الأفراد، موزايك من المزرعة، فئات تحريرية، بوكسات أسبوعية، دفتر موسم ووصفات، وشريط خدمات وضمان. تيراكوتا وأخضر وكريمي — مبني لمزرعة أو متجر بيبيع اشتراك خضار أسبوعي.",
+  "name": "مزرعة أورجانيك — WoodMart Organic",
+  "description": "قالب عضوي نظيف مطابق لـ WoodMart Organic باللغة العربية (RTL): هيدر شفاف يتحول لشريط داكن ثابت، سلايدر هيرو حيوي بـ ٣ شرائح، موزاييك باستيل ٤ بطاقات، شبكة منتجات مميزة ببطاقات Hover تفاعلية، قسم إبراز منتج بمواصفات ٢×٢، تبويبات ٥ فئات، مدونة، بانر إحصائيات، كيف نعمل، آراء العملاء، قوائم منتجات مع إنستغرام، وشريط ٤ خطوات ملون.",
   "direction": "rtl",
+  "defaultLocale": "ar",
+  "supportedLocales": [
+    "ar",
+    "en"
+  ],
   "tokens": {
     "colors": {
-      "primary": "22 48% 32%",
+      "primary": "79 60% 42%",
       "primaryForeground": "0 0% 100%",
-      "secondary": "96 26% 90%",
-      "secondaryForeground": "22 40% 16%",
-      "accent": "152 36% 34%",
-      "accentForeground": "0 0% 100%",
-      "background": "44 36% 97%",
-      "foreground": "22 16% 12%",
-      "muted": "44 22% 93%",
-      "mutedForeground": "22 10% 38%",
-      "border": "42 18% 85%",
+      "secondary": "0 0% 97%",
+      "secondaryForeground": "0 0% 20%",
+      "accent": "41 96% 59%",
+      "accentForeground": "0 0% 14%",
+      "background": "0 0% 100%",
+      "foreground": "0 0% 14%",
+      "muted": "0 0% 98%",
+      "mutedForeground": "0 0% 46%",
+      "border": "0 0% 90%",
       "card": "0 0% 100%",
-      "cardForeground": "22 16% 12%",
-      "ring": "152 36% 34%"
+      "cardForeground": "0 0% 20%",
+      "ring": "79 60% 42%"
     },
     "typography": {
-      "headingFont": "Readex Pro, Almarai, sans-serif",
-      "bodyFont": "Readex Pro, sans-serif",
-      "baseSize": "16px",
+      "headingFont": "Cairo, \"Readex Pro\", sans-serif",
+      "bodyFont": "\"IBM Plex Sans Arabic\", Cairo, sans-serif",
+      "baseSize": "15px",
       "direction": "rtl"
     },
     "shape": {
-      "borderRadius": "1rem",
-      "buttonRadius": "0.5rem"
+      "borderRadius": "0px",
+      "buttonRadius": "35px"
     },
     "productCard": {
-      "borderRadius": "1rem",
-      "boxShadow": "0 6px 22px hsl(150 18% 13% / .07)",
-      "hoverShadow": "0 22px 40px -24px hsl(150 18% 13% / .26)"
+      "borderRadius": "0px",
+      "boxShadow": "none",
+      "hoverShadow": "0 0 20px rgba(0, 0, 0, 0.12)",
+      "badgeRadius": "0px",
+      "buttonRadius": "35px",
+      "surfaceOpacity": "1"
     },
     "layout": {
       "contentAlign": "center"
     }
   },
   "seo": {
-    "titleTemplate": "%s | MAZRA3A",
-    "description": "قالب خضار أصلي بمنطق «سلة المزرعة الأسبوعية»: هيرو لوحة حصاد، مخطّط سلة حسب عدد الأفراد، موزايك من المزرعة، فئات تحريرية، بوكسات أسبوعية، دفتر موسم ووصفات، وشريط خدمات وضمان. تيراكوتا وأخضر وكريمي — مبني لمزرعة أو متجر بيبيع اشتراك خضار أسبوعي."
+    "titleTemplate": "%s | مزرعة أورجانيك",
+    "description": "متجر مزرعة أورجانيك للمنتجات العضوية الطبيعية 100% — عصائر معصورة على البارد، آيس كريم فواكه طبيعي، شاي فواكه وأعشاب، ومربى وبودرة سوبرفود طازجة يومياً."
   },
   "preview": {
     "colors": [
-      "22 48% 32%",
-      "152 36% 34%",
-      "44 36% 97%"
+      "79 60% 42%",
+      "41 96% 59%",
+      "0 0% 100%"
     ],
     "imageUrl": "/assets/themes/tpl-064-mazra3a-produce/preview.png"
   },
   "header": {
-    "variant": "marketplace-bazaar",
-    "brandName": "MAZRA3A",
+    "variant": "woodmart-organic",
+    "brandName": "مزرعة",
     "transparentOnHome": true,
     "showSearch": true,
     "showCart": true,
-    "announcementText": "اشتراك أسبوعي · وقف أو غيّر السلة في أي وقت",
-    "announcementLinkText": "اعرف أكتر",
-    "announcementLinkTo": "/collections",
     "navigation": [
       {
-        "label": "سلات الأسبوع",
+        "label": "الرئيسية",
+        "to": "/"
+      },
+      {
+        "label": "المتجر",
+        "to": "/shop"
+      },
+      {
+        "label": "الأقسام",
         "to": "/collections"
       },
       {
-        "label": "الخضار",
-        "to": "/shop?category=vegetables"
-      },
-      {
-        "label": "الفاكهة",
-        "to": "/shop?category=fruits"
-      },
-      {
-        "label": "دفتر الموسم",
+        "label": "المدونة",
         "to": "/collections"
       },
       {
-        "label": "كلمنا",
+        "label": "العروض",
+        "to": "/shop"
+      },
+      {
+        "label": "تواصل معنا",
         "to": "/contact"
       }
     ],
     "dropdowns": [
       {
-        "label": "خضار الطهي والسلطة",
-        "to": "/shop?category=cooking-veggies",
+        "label": "الرئيسية",
+        "to": "/",
+        "items": []
+      },
+      {
+        "label": "المتجر",
+        "to": "/shop",
         "items": [
           {
-            "label": "طماطم، خيار، وجزر طازة",
-            "to": "/shop?category=salad-greens"
+            "label": "آيس كريم الفواكه العضوي",
+            "to": "/shop?category=ice-cream"
           },
           {
-            "label": "بطاطس، بصل، وتوم بلدي",
-            "to": "/shop?category=potatoes-onions"
+            "label": "عصائر طازجة معصورة على البارد",
+            "to": "/shop?category=juice"
           },
           {
-            "label": "كوسة، باذنجان، وفلفل ألوان",
-            "to": "/shop?category=stew-veggies"
+            "label": "شاي الفواكه والأعشاب",
+            "to": "/shop?category=fruit-tea"
+          },
+          {
+            "label": "مربى طبيعية بدون سكر مضاف",
+            "to": "/shop?category=fruit-jam"
+          },
+          {
+            "label": "بودرة سوبرفود ومكملات طبيعية",
+            "to": "/shop?category=powder"
           }
         ]
       },
       {
-        "label": "خضروات ورقية طازة قطف اليوم",
-        "to": "/shop?category=leafy-greens",
-        "items": [
-          {
-            "label": "جرجير، بقدونس، وشبت بلدي",
-            "to": "/shop?category=fresh-herbs"
-          },
-          {
-            "label": "خس كابوتشا وسبانخ فريش",
-            "to": "/shop?category=spinach-lettuce"
-          },
-          {
-            "label": "ملوخية خضراء فريش",
-            "to": "/shop?category=molokhia"
-          }
-        ]
-      },
-      {
-        "label": "فواكه طازجة وموسمية",
-        "to": "/shop?category=seasonal-fruits",
-        "items": [
-          {
-            "label": "موز وبرتقال ويوسفي سكري",
-            "to": "/shop?category=citrus-banana"
-          },
-          {
-            "label": "تفاح أحمر وأصفر مستورد",
-            "to": "/shop?category=apples"
-          },
-          {
-            "label": "فراولة وعنب ومانجو حسب الموسم",
-            "to": "/shop?category=berries-mango"
-          }
-        ]
-      },
-      {
-        "label": "بوكسات وسلات التوفير",
+        "label": "الأقسام",
         "to": "/collections",
         "items": [
           {
-            "label": "سلة خضار الأسبوع العائلية",
-            "to": "/collections/weekly-veggie-box"
+            "label": "كل المجموعات العضوية",
+            "to": "/collections"
           },
           {
-            "label": "بوكس مشكل فواكه طازجة",
-            "to": "/collections/fruit-box"
+            "label": "باقات التوت والفراولة",
+            "to": "/shop?category=fruit-jam"
           },
           {
-            "label": "سلة التوفير الشهرية",
-            "to": "/collections/monthly-basket"
+            "label": "مشروبات الديتوكس الطبيعية",
+            "to": "/shop?category=juice"
           }
         ]
+      },
+      {
+        "label": "المدونة",
+        "to": "/collections",
+        "items": [
+          {
+            "label": "مقالات التغذية العضوية",
+            "to": "/collections"
+          },
+          {
+            "label": "وصفات العصائر والسموذي",
+            "to": "/collections"
+          }
+        ]
+      },
+      {
+        "label": "العروض",
+        "to": "/shop",
+        "items": []
+      },
+      {
+        "label": "تواصل معنا",
+        "to": "/contact",
+        "items": []
       }
     ]
   },
   "footer": {
-    "variant": "editorial-soft",
-    "description": "MAZRA3A — قالب خضار أصلي بمنطق «سلة المزرعة الأسبوعية».",
-    "copyrightText": "© 2026 MAZRA3A",
+    "variant": "woodmart-organic",
+    "description": "متجر مزرعة أورجانيك للمنتجات العضوية الطبيعية 100% — عصائر معصورة على البارد، آيس كريم فواكه طبيعي، وشاي أعشاب وفواكه طازجة يومياً من المزرعة لباب البيت.",
+    "copyrightText": "© 2026 مزرعة أورجانيك — جميع الحقوق محفوظة.",
     "socialLinks": {
+      "facebook": "https://facebook.com",
       "instagram": "https://instagram.com",
-      "facebook": "https://facebook.com"
+      "youtube": "https://youtube.com"
     },
+    "contactRows": [
+      {
+        "label": "العنوان",
+        "value": "التجمع الخامس، القاهرة الجديدة، مصر"
+      },
+      {
+        "label": "الهاتف",
+        "value": "19842",
+        "href": "tel:19842"
+      },
+      {
+        "label": "البريد",
+        "value": "hello@mazra3a-organic.com",
+        "href": "mailto:hello@mazra3a-organic.com"
+      }
+    ],
     "navigation": [
       {
-        "title": "المتجر",
+        "title": "روابط مفيدة",
         "links": [
           {
-            "label": "سلات الأسبوع",
+            "label": "سياسة الخصوصية",
+            "to": "/contact"
+          },
+          {
+            "label": "الاستبدال والاسترجاع",
+            "to": "/contact"
+          },
+          {
+            "label": "الشروط والأحكام",
+            "to": "/contact"
+          },
+          {
+            "label": "تواصل معنا",
+            "to": "/contact"
+          },
+          {
+            "label": "مدونة التغذية",
             "to": "/collections"
           },
           {
-            "label": "الخضار",
-            "to": "/shop?category=vegetables"
-          },
-          {
-            "label": "الفاكهة",
-            "to": "/shop?category=fruits"
+            "label": "جميع الأقسام",
+            "to": "/collections"
           }
         ]
       },
       {
-        "title": "المساعدة",
+        "title": "أقسام المتجر",
         "links": [
           {
-            "label": "الشحن",
-            "to": "/contact"
+            "label": "آيس كريم فواكه",
+            "to": "/shop?category=ice-cream"
           },
           {
-            "label": "الاستبدال",
-            "to": "/contact"
+            "label": "شاي الفواكه",
+            "to": "/shop?category=fruit-tea"
           },
           {
-            "label": "كلمنا",
-            "to": "/contact"
+            "label": "عصائر طازجة",
+            "to": "/shop?category=juice"
+          },
+          {
+            "label": "مربى طبيعية",
+            "to": "/shop?category=fruit-jam"
+          },
+          {
+            "label": "بودرة سوبرفود",
+            "to": "/shop?category=powder"
+          },
+          {
+            "label": "تسوق الكل",
+            "to": "/shop"
           }
         ]
       }
     ],
     "legalLinks": [
       {
-        "label": "الخصوصية",
+        "label": "سياسة الخصوصية",
         "to": "/contact"
       },
       {
-        "label": "الشروط",
+        "label": "الشروط والأحكام",
         "to": "/contact"
       }
     ]
@@ -218,324 +269,347 @@
       "sections": [
         {
           "type": "hero-banner",
-          "variant": "drop-board",
+          "variant": "woodmart-organic-slider",
           "settings": {
-            "eyebrow": "سلة المزرعة",
-            "title": "سلة أسبوع من المزرعة لباب البيت",
-            "subtitle": "اختار حجم السلة وعدد أفراد البيت، وإحنا نجهّز خضار وفاكهة الموسم كل أسبوع — بسعر ثابت ومن غير مفاجآت.",
-            "ctaText": "جهّز سلتك",
-            "ctaLink": "/collections",
-            "secondaryCtaText": "كل الأقسام",
-            "secondaryCtaLink": "/shop",
-            "backgroundImage": "/assets/themes/tpl-064-mazra3a-produce/hero.jpg",
-            "panelImage": "/assets/themes/tpl-064-mazra3a-produce/hero.jpg",
-            "highlights": [
+            "title": "آيس كريم التفاح الأخضر العضوي",
+            "subtitle": "طعم الفاكهة الطبيعية النقية 100% بدون سكر مضاف أو ألوان صناعية — انتعاش صحي لكل أفراد الأسرة.",
+            "ctaText": "تسوّق الآن",
+            "ctaLink": "/shop",
+            "secondaryCtaText": "اعرف المزيد",
+            "secondaryCtaLink": "/collections",
+            "backgroundImage": "/assets/themes/tpl-064-mazra3a-produce/hero-apple-icecream.jpg",
+            "slides": [
               {
-                "label": "سلة",
-                "value": "أسبوعية"
+                "bgColor": "#97BC78",
+                "image": "/assets/themes/tpl-064-mazra3a-produce/hero-apple-icecream.jpg",
+                "alt": "آيس كريم التفاح الأخضر العضوي",
+                "eyebrow": "منتجات عضوية طبيعية 100%",
+                "title": "آيس كريم التفاح الأخضر العضوي",
+                "subtitle": "مذاق التفاح الأخضر والكمثرى الطازجة في سوربيه طبيعي خالٍ تماماً من السكر المضاف والمواد الحافظة.",
+                "ctaText": "تسوّق الآن",
+                "ctaLink": "/shop?category=ice-cream",
+                "secondaryCtaText": "اعرف المزيد",
+                "secondaryCtaLink": "/collections"
               },
               {
-                "label": "مصدر",
-                "value": "مزارع مصر"
+                "bgColor": "#FCBC54",
+                "image": "/assets/themes/tpl-064-mazra3a-produce/hero-orange-juice.jpg",
+                "alt": "عصير البرتقال الطبيعي المعصور على البارد",
+                "eyebrow": "معصور على البارد يومياً",
+                "title": "عصير البرتقال الطبيعي أفضل مشروب ليومك",
+                "subtitle": "مليء بفيتامين سي الطبيعي ومقطوف فجراً من مزارعنا ليصلك بارداً وطازجاً في عبوات زجاجية محكمة.",
+                "ctaText": "تسوّق الآن",
+                "ctaLink": "/shop?category=juice",
+                "secondaryCtaText": "اعرف المزيد",
+                "secondaryCtaLink": "/collections"
               },
               {
-                "label": "توصيل",
-                "value": "كل أسبوع"
-              }
-            ],
-            "panelEyebrow": "سلة المزرعة",
-            "panelTitle": "سلة أسبوع من المزرعة لباب البيت",
-            "panelSubtitle": "اختار حجم السلة وعدد أفراد البيت، وإحنا نجهّز خضار وفاكهة الموسم كل أسبوع — بسعر ثابت ومن غير مفاجآت.",
-            "panelMetricValue": ""
-          }
-        },
-        {
-          "type": "look-planner",
-          "variant": "chips",
-          "settings": {
-            "title": "جهّز سلة الأسبوع في دقيقة",
-            "subtitle": "عدد الأفراد ← حجم السلة",
-            "ctaText": "شوف السلة",
-            "ctaLink": "/collections",
-            "occasions": [
-              {
-                "label": "فرد"
-              },
-              {
-                "label": "فردين"
-              },
-              {
-                "label": "عائلة 4"
-              },
-              {
-                "label": "عائلة 6"
-              }
-            ],
-            "moods": [
-              {
-                "label": "أساسية"
-              },
-              {
-                "label": "متوسطة"
-              },
-              {
-                "label": "كاملة"
-              }
-            ],
-            "looks": [
-              {
-                "title": "سلة الفرد",
-                "subtitle": "4 كيلو خضار + 2 كيلو فاكهة",
-                "price": "420 ج.م / أسبوع",
-                "image": "/assets/themes/tpl-064-mazra3a-produce/aisle-1.jpg",
-                "link": "/collections"
-              },
-              {
-                "title": "سلة العائلة",
-                "subtitle": "10 كيلو خضار + 5 كيلو فاكهة",
-                "price": "860 ج.م / أسبوع",
-                "image": "/assets/themes/tpl-064-mazra3a-produce/hero.jpg",
-                "link": "/collections"
-              },
-              {
-                "title": "سلة العيلة الكبيرة",
-                "subtitle": "15 كيلو خضار + 8 كيلو فاكهة",
-                "price": "1,240 ج.م / أسبوع",
-                "image": "/assets/themes/tpl-064-mazra3a-produce/aisle-2.jpg",
-                "link": "/collections"
+                "bgColor": "#F16A78",
+                "image": "/assets/themes/tpl-064-mazra3a-produce/hero-exotic-fruits.jpg",
+                "alt": "فواكه استوائية مجففة بالشمس طبيعياً",
+                "eyebrow": "حصاد الموسم العضوي",
+                "title": "فواكه استوائية مجففة بالشمس طبيعياً",
+                "subtitle": "شرائح المانجو والتين والتوت والدراجون العضوي بدون كبريت أو سكريات — وجبة خفيفة مثالية في أي وقت.",
+                "ctaText": "تسوّق الآن",
+                "ctaLink": "/shop?category=powder",
+                "secondaryCtaText": "اعرف المزيد",
+                "secondaryCtaLink": "/collections"
               }
             ]
           }
         },
         {
-          "type": "look-mosaic",
-          "variant": "masonry",
+          "type": "offer-bento",
+          "variant": "woodmart-organic-mosaic",
           "settings": {
-            "title": "سلات جاهزة زي ما هي",
-            "subtitle": "من طلبات عملاء — مش استوديو",
-            "ctaText": "شوف السلات",
-            "ctaLink": "/collections",
-            "looks": [
+            "title": "",
+            "subtitle": "",
+            "cards": [
               {
-                "image": "/assets/themes/tpl-064-mazra3a-produce/aisle-1.jpg",
-                "title": "من الأرض للبيت",
-                "subtitle": "بنجهّز السلة بعد الحصاد على طول",
-                "priceLabel": "420 ج.م",
-                "link": "/collections"
+                "title": "شاي الفواكه الطبيعي",
+                "subtitle": "خلطات فواكه وأعشاب مجففة بالشمس",
+                "image": "/assets/themes/tpl-064-mazra3a-produce/mosaic-fruit-tea.jpg",
+                "link": "/shop?category=fruit-tea"
               },
               {
-                "image": "/assets/themes/tpl-064-mazra3a-produce/hero.jpg",
-                "title": "حصاد الأسبوع",
-                "subtitle": "خضار الموسم من 3 مزارع",
-                "priceLabel": "860 ج.م",
-                "link": "/collections"
+                "title": "عصائر فواكه طازجة",
+                "subtitle": "معصورة على البارد يومياً 100%",
+                "image": "/assets/themes/tpl-064-mazra3a-produce/mosaic-fruit-juice.jpg",
+                "link": "/shop?category=juice"
               },
               {
-                "image": "/assets/themes/tpl-064-mazra3a-produce/aisle-2.jpg",
-                "title": "سلة الفاكهة",
-                "subtitle": "فاكهة الموسم كاملة",
-                "priceLabel": "520 ج.م",
-                "link": "/collections"
+                "title": "توت وفراولة عضوية",
+                "subtitle": "قطف الفجر الطازج من المزرعة",
+                "image": "/assets/themes/tpl-064-mazra3a-produce/mosaic-berries.jpg",
+                "link": "/shop?category=fruit-jam"
+              },
+              {
+                "title": "شاي الحمضيات والأعشاب",
+                "subtitle": "انتعاش الليمون والبابونج الطبيعي",
+                "image": "/assets/themes/tpl-064-mazra3a-produce/mosaic-citrus-tea.jpg",
+                "link": "/shop?category=fruit-tea"
               }
             ]
-          }
-        },
-        {
-          "type": "featured-collections",
-          "variant": "editorial-categories",
-          "settings": {
-            "title": "سلات المزرعة",
-            "subtitle": "فرد · فردين · عائلة 4 · عائلة 6",
-            "ctaText": "شوف الكل",
-            "ctaLink": "/collections",
-            "collections": [
-              {
-                "title": "ألبان وجبن",
-                "description": "حليب طازج، أجبان طبيعية، وزبادي يومي عالي الجودة.",
-                "image": "https://images.unsplash.com/photo-1550583724-b2692b85b150?auto=format&fit=crop&w=600&q=80",
-                "link": "/shop?category=dairy"
-              },
-              {
-                "title": "خضروات وفواكه طازجة",
-                "description": "طماطم، خيار، تفاح وموز طازج مقطوف يومياً من المزارع.",
-                "image": "https://images.unsplash.com/photo-1592924357228-91a4daadcfea?auto=format&fit=crop&w=600&q=80",
-                "link": "/shop?category=produce"
-              },
-              {
-                "title": "زيوت ومؤن المطبخ",
-                "description": "أرز مصري، مكرونة، زيت عباد وشمس، وسكر نقي.",
-                "image": "https://images.unsplash.com/photo-1474979266404-7eaacbcd87c5?auto=format&fit=crop&w=600&q=80",
-                "link": "/shop?category=pantry"
-              },
-              {
-                "title": "مخبوزات وفطور",
-                "description": "خبز توست طازج، كرواسون، بيض مزارع وعسل نحل.",
-                "image": "https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=600&q=80",
-                "link": "/shop?category=bakery"
-              },
-              {
-                "title": "شاي وقهوة ومشروبات",
-                "description": "بن تركي، نسكافيه، شاي كيني وعصائر طبيعية منعشة.",
-                "image": "https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?auto=format&fit=crop&w=600&q=80",
-                "link": "/shop?category=beverages"
-              },
-              {
-                "title": "مجمدات سريعة",
-                "description": "بطاطس نصف مقلية، خضروات مجمدة، ووجبات سريعة التحضير.",
-                "image": "https://images.unsplash.com/photo-1573080496219-bb080dd4f877?auto=format&fit=crop&w=600&q=80",
-                "link": "/shop?category=frozen"
-              }
-            ],
-            "preferRuntimeCategories": false
           }
         },
         {
           "type": "product-grid",
+          "variant": "woodmart-organic-grid",
           "settings": {
-            "eyebrow": "مختارة لك",
-            "title": "أصناف بتتباع كل يوم",
-            "ctaText": "شوف كل الأصناف",
-            "ctaLink": "/shop"
-          },
-          "variant": "grocery-stepper-grid"
+            "title": "المنتجات المميزة",
+            "subtitle": "مختارات عضوية طازجة يومياً من مزارع معتمدة بدون أي مواد حافظة أو ألوان صناعية",
+            "limit": 8
+          }
         },
         {
-          "type": "offer-bento",
-          "variant": "daily-picks",
+          "type": "featured-product",
+          "variant": "woodmart-organic-spotlight",
           "settings": {
-            "badge": "باقات",
-            "title": "بوكسات وعروض مختارة",
-            "subtitle": "السعر النهائي مكتوب — من غير شروط مخفية",
-            "cards": [
+            "title": "مشروب الفواكه الطبيعي الفاخر",
+            "description": "تركيبة متوازنة من عصارة المشمش الناضج والأناناس الاستوائي والتفاح الأخضر المعصور على البارد للحفاظ على كافة الفيتامينات والإنزيمات الطبيعية بدون أي إضافات صناعية.",
+            "image": "/assets/themes/tpl-064-mazra3a-produce/spotlight-blend-drink.jpg",
+            "ctaText": "اعرف المزيد",
+            "ctaLink": "/product/wm-organic-blend-apricot",
+            "secondaryCtaText": "تصفح المتجر",
+            "secondaryCtaLink": "/shop",
+            "specs": [
               {
-                "label": "بوكس 1",
-                "title": "بوكس الأسبوع",
-                "subtitle": "خضار + فاكهة لكل البيت",
-                "link": "/collections",
-                "ctaText": "اعرف أكتر",
-                "stat": "860 ج.م"
+                "label": "الفواكه",
+                "value": "مشمش، أناناس، تفاح أخضر"
               },
               {
-                "label": "بوكس 2",
-                "title": "بوكس السلطة",
-                "subtitle": "خس · طماطم · خيار · جرجير",
-                "link": "/collections",
-                "ctaText": "اعرف أكتر",
-                "stat": "180 ج.م"
+                "label": "التعبئة",
+                "value": "عبوة زجاجية محكمة"
               },
               {
-                "label": "بوكس 3",
-                "title": "بوكس العصير",
-                "subtitle": "برتقان · ليمون · جزر · بنجر",
-                "link": "/collections",
-                "ctaText": "اعرف أكتر",
-                "stat": "240 ج.م"
+                "label": "الصلاحية",
+                "value": "شهر كامل بالتبريد"
+              },
+              {
+                "label": "حجم العبوة",
+                "value": "300 مل"
               }
             ]
           }
         },
         {
-          "type": "reviews",
-          "variant": "standard",
+          "type": "product-grid",
+          "variant": "woodmart-organic-tabs",
           "settings": {
-            "title": "بيوت بتستلم كل أسبوع",
-            "intro": "تقييمات موثقة من طلبات حقيقية بعد التوصيل.",
-            "reviews": [
+            "title": "منتجاتنا",
+            "subtitle": "تصفح تشكيلتنا العضوية الكاملة حسب الفئة واستمتع بجودة طازجة كل يوم",
+            "limit": 12
+          }
+        },
+        {
+          "type": "journal-strip",
+          "variant": "woodmart-organic-blog",
+          "settings": {
+            "title": "مدونتنا الصحية",
+            "subtitle": "أحدث المقالات والنصائح الغذائية ووصفات العصائر والسموذي الطبيعي من خبراء مزرعة",
+            "items": [
               {
-                "author": "هالة م.",
-                "text": "السلة بتوصل كل خميس وكل حاجة طازة — وفّرت عليّ مشوار السوق.",
-                "rating": 5
+                "tag": "تغذية عضوية",
+                "day": "23",
+                "month": "يوليو",
+                "author": "د. سلمى كريم",
+                "comments": 4,
+                "title": "فوائد العصائر المعصورة على البارد لتعزيز المناعة والطاقة",
+                "excerpt": "لماذا يحافظ العصر البارد على نسبة أعلى من الفيتامينات ومضادات الأكسدة مقارنة بالعصر التقليدي السريع؟",
+                "image": "/assets/themes/tpl-064-mazra3a-produce/mosaic-fruit-juice.jpg",
+                "link": "/collections"
               },
               {
-                "author": "كريم ع.",
-                "text": "السعر ثابت والأسبوع اللي مش محتاج بوقّف من غير مشاكل.",
-                "rating": 4
+                "tag": "وصفات طبيعية",
+                "day": "18",
+                "month": "يوليو",
+                "author": "شيف كريم عادل",
+                "comments": 6,
+                "title": "5 وصفات سموذي صيفية بالتوت والفراولة بدون سكر مضاف",
+                "excerpt": "اكتشف أسرع خلطات السموذي المنعشة بقطع التوت العضوي وبودرة السوبرفود لبداية صباحية خفيفة ومغذية.",
+                "image": "/assets/themes/tpl-064-mazra3a-produce/mosaic-berries.jpg",
+                "link": "/collections"
               },
               {
-                "author": "سماح ر.",
-                "text": "دفتر الموسم خلاني أعرف أطبخ إيه باللي وصل.",
-                "rating": 5
+                "tag": "أعشاب وشاي",
+                "day": "12",
+                "month": "يوليو",
+                "author": "نور المنصوري",
+                "comments": 3,
+                "title": "دليل اختيار شاي الفواكه والبابونج لراحة الهضم والاسترخاء",
+                "excerpt": "الفرق بين شاي الفواكه المجففة بالشمس والمنكهات الصناعية وكيف تحصل على أفضل نكهة في كل كوب.",
+                "image": "/assets/themes/tpl-064-mazra3a-produce/mosaic-citrus-tea.jpg",
+                "link": "/collections"
+              },
+              {
+                "tag": "سوبرفود",
+                "day": "05",
+                "month": "يوليو",
+                "author": "د. سلمى كريم",
+                "comments": 5,
+                "title": "كيف تضيف بودرة المورينجا والسبيرولينا إلى روتينك اليومي؟",
+                "excerpt": "ملعقة واحدة يومياً من مساحيق السوبرفود العضوية تمنحك دفعة قوية من الحديد والكلوروفيل الطبيعي.",
+                "image": "/assets/themes/tpl-064-mazra3a-produce/how-it-works-superfood.jpg",
+                "link": "/collections"
+              }
+            ]
+          }
+        },
+        {
+          "type": "story-parallax",
+          "variant": "woodmart-organic-stats-banner",
+          "settings": {
+            "bgColor": "#F16A78",
+            "title": "آيس كريم الفواكه الطبيعي الفاخر بنسبة 100%",
+            "content": "محضّر من أجود ثمار التوت والفراولة العضوية المهروسة بالكامل دون أي سكريات مكررة أو مواد حافظة — تجربة غنية ومنعشة بقيمة غذائية عالية وسعرات حرارية منخفضة.",
+            "image": "/assets/themes/tpl-064-mazra3a-produce/banner-berry-icecream.jpg",
+            "imageAlt": "آيس كريم الفواكه الطبيعي بالتوت والفراولة",
+            "stats": [
+              {
+                "value": "20",
+                "label": "مكوّن طبيعي",
+                "caption": "مستخلصات فواكه وتوت عضوي نقي 100%"
+              },
+              {
+                "value": "460",
+                "label": "وزن العبوة (جم)",
+                "caption": "عبوة عائلية محكمة الحفظ والتبريد"
+              },
+              {
+                "value": "135",
+                "label": "سعرة حرارية فقط",
+                "caption": "حلاوة طبيعية خفيفة من عصارة الفاكهة"
               }
             ]
           }
         },
         {
           "type": "features-bar",
-          "variant": "system-assurance",
+          "variant": "woodmart-organic-how-it-works",
           "settings": {
-            "title": "ليه تشتري مننا",
-            "subtitle": "كل شرط مكتوب قبل الدفع",
+            "title": "كيف نضمن الجودة العضوية",
+            "subtitle": "من البذرة والتربة النقية حتى وصول المنتج مبرداً إلى باب بيتك وفق أعلى معايير السلامة الغذائية",
+            "image": "/assets/themes/tpl-064-mazra3a-produce/how-it-works-superfood.jpg",
+            "imageAlt": "بودرة السوبرفود العضوية الطبيعية",
             "items": [
               {
-                "title": "سعر ثابت",
-                "description": "السعر الأسبوعي متعروف قبل الشحن — مفيش مفاجآت"
+                "title": "صحة شاملة يومية",
+                "description": "مكونات غذائية كاملة غنية بالفيتامينات والألياف الطبيعية لدعم طاقة الجسم كل يوم."
               },
               {
-                "title": "حصاد الأسبوع",
-                "description": "بنجهّز السلة بعد الحصاد على طول"
+                "title": "خالي تماماً من المبيدات",
+                "description": "محاصيل عضوية مزروعة في مزارع معتمدة بدون أي مبيدات كيميائية أو أسمدة صناعية."
               },
               {
-                "title": "توصيل بموعد",
-                "description": "بنحدد يوم وموعد التوصيل معاك"
+                "title": "نقاء طبيعي معتمد",
+                "description": "فحص مخبري دوري لكل دفعة إنتاج للتأكد من خلوها من المواد الحافظة والملونات."
               },
               {
-                "title": "وقف في أي وقت",
-                "description": "جمّد أو غيّر حجم السلة من حسابك"
+                "title": "غني بمضادات الأكسدة",
+                "description": "التحضير على البارد والتجفيف الطبيعي يحافظان على أعلى تركيز من مضادات الأكسدة."
+              },
+              {
+                "title": "تعبئة صديقة للبيئة",
+                "description": "عبوات زجاجية وورقية قابلة لإعادة التدوير تحمي النكهة الطبيعية وتقلل البلاستيك."
+              },
+              {
+                "title": "تعزيز المناعة الطبيعية",
+                "description": "توليفات مدروسة من الحمضيات والتوت والسوبرفود لتقوية مناعة الأسرة بشكل طبيعي."
               }
             ]
           }
         },
         {
-          "type": "journal-strip",
-          "variant": "editorial-cards",
+          "type": "review-circle",
+          "variant": "woodmart-organic-testimonials",
           "settings": {
-            "badge": "دفتر الموسم",
-            "title": "دفتر الموسم ووصفات السلة",
-            "subtitle": "كل وصفة مكوّناتها موجودة في السلة",
-            "items": [
+            "title": "آراء عملائنا",
+            "intro": "تجارب حقيقية لعملائنا مع العصائر الطازجة وآيس كريم الفواكه والمنتجات العضوية",
+            "ctaText": "أضف تقييمك",
+            "reviews": [
               {
-                "tag": "دفتر الموسم",
-                "title": "إيه اللي طالع من الأرض دلوقتي",
-                "excerpt": "خضار الشتاء بدأت: سبانخ، كرنب، فجل — والسعر أقل في أول الموسم.",
-                "image": "/assets/themes/tpl-064-mazra3a-produce/hero.jpg",
-                "link": "/collections"
+                "name": "سارة محمود",
+                "role": "القاهرة الجديدة",
+                "quote": "عصير البرتقال ومشروب المشمش والأناناس طعمهم طبيعي جداً وفرق واضح عن أي عصير في السوق، والتوصيل المبرد ممتاز.",
+                "rating": 5
               },
               {
-                "tag": "وصفة",
-                "title": "شوربة خضار السلة",
-                "excerpt": "كوسة · جزر · بطاطس · كرفس — كلها في سلة العائلة.",
-                "image": "/assets/themes/tpl-064-mazra3a-produce/aisle-1.jpg",
-                "link": "/collections"
+                "name": "أحمد المنشاوي",
+                "role": "الشيخ زايد",
+                "quote": "آيس كريم التفاح الأخضر والتوت بقى أساسي في البيت، ولادي بيحبوه جداً ومطمن إنه بدون سكر مضاف أو ألوان صناعية.",
+                "rating": 5
               },
               {
-                "tag": "نصيحة",
-                "title": "إزاي تحافظ على الخضار أسبوع",
-                "excerpt": "الورقيات في بلاستيك مثقوب، والجذور في مكان جاف وبارد.",
-                "image": "/assets/themes/tpl-064-mazra3a-produce/aisle-2.jpg",
-                "link": "/collections"
+                "name": "نادية حسن",
+                "role": "المعادي",
+                "quote": "شاي الفواكه والكركديه وبودرة السوبرفود جودتهم فوق الممتازة والتغليف الزجاجي شيك جداً ويحافظ على النكهة.",
+                "rating": 5
+              },
+              {
+                "name": "كريم طارق",
+                "role": "الإسكندرية",
+                "quote": "الطلب سهل وسريع والمنتجات وصلت طازجة وبنفس الجودة الموجودة في الصور بالظبط — تجربة رائعة ومتكررة.",
+                "rating": 5
               }
             ]
           }
         },
         {
-          "id": "quick-whatsapp-order",
-          "type": "whatsapp-cta",
-          "variant": "green",
+          "type": "social-gallery",
+          "variant": "woodmart-organic-lists-instagram",
           "settings": {
-            "label": "طلب سريع ومباشر عبر واتساب",
-            "subtitle": "تواصل مباشر مع المتجر لتأكيد الطلب والتوصيل السريع",
-            "phone": "+201000000000",
-            "message": "مرحباً، أود الاستفسار والطلب من متجركم"
+            "newTitle": "وصل حديثاً",
+            "featuredTitle": "المنتجات المميزة",
+            "saleTitle": "عروض وتخفيضات",
+            "instagramTitle": "إنستغرام",
+            "handle": "@mazra3a_organic",
+            "images": [
+              "/assets/themes/tpl-064-mazra3a-produce/hero-apple-icecream.jpg",
+              "/assets/themes/tpl-064-mazra3a-produce/hero-orange-juice.jpg",
+              "/assets/themes/tpl-064-mazra3a-produce/hero-exotic-fruits.jpg",
+              "/assets/themes/tpl-064-mazra3a-produce/mosaic-fruit-tea.jpg",
+              "/assets/themes/tpl-064-mazra3a-produce/mosaic-fruit-juice.jpg",
+              "/assets/themes/tpl-064-mazra3a-produce/mosaic-berries.jpg",
+              "/assets/themes/tpl-064-mazra3a-produce/mosaic-citrus-tea.jpg",
+              "/assets/themes/tpl-064-mazra3a-produce/spotlight-blend-drink.jpg",
+              "/assets/themes/tpl-064-mazra3a-produce/prod-berry-jam.jpg"
+            ]
           }
         },
         {
-          "type": "newsletter",
-          "variant": "editorial-strip",
+          "type": "features-bar",
+          "variant": "woodmart-organic-steps",
           "settings": {
-            "title": "دفتر الموسم في بريدك",
-            "subtitle": "إيه اللي طالع من الأرض الشهر ده — مرة واحدة في الشهر.",
-            "buttonText": "اشترك",
-            "placeholder": "بريدك الإلكتروني"
+            "items": [
+              {
+                "bgColor": "#7C4D9B",
+                "title": "قطف بعناية فائقة",
+                "description": "ننتقي كل ثمرة يدوياً في ذروة نضجها الطبيعي من مزارع عضوية معتمدة لضمان أعلى جودة وطعم.",
+                "ctaText": "اعرف المزيد",
+                "link": "/collections"
+              },
+              {
+                "bgColor": "#F39C38",
+                "title": "عصر وتحضير طازج",
+                "description": "نعصر الفواكه على البارد ونحضّر منتجاتنا في دفعات يومية صغيرة للحفاظ على النكهة الطازجة.",
+                "ctaText": "اعرف المزيد",
+                "link": "/shop?category=juice"
+              },
+              {
+                "bgColor": "#F16A78",
+                "title": "تغليف مبرد وآمن",
+                "description": "عبوات زجاجية محكمة وصناديق حفظ مبردة تضمن وصول طلبك طازجاً وبأمان حتى باب البيت.",
+                "ctaText": "اعرف المزيد",
+                "link": "/contact"
+              },
+              {
+                "bgColor": "#8DB654",
+                "title": "فيتامينات ومعادن كاملة",
+                "description": "بدون تسخين مفرط أو مواد حافظة — لتستمتع بكل الفيتامينات والمعادن الطبيعية في كل وجبة.",
+                "ctaText": "اعرف المزيد",
+                "link": "/shop"
+              }
+            ]
           }
         }
       ]
@@ -547,8 +621,8 @@
         {
           "type": "shop-hero",
           "settings": {
-            "title": "سوق الخضار والفاكهة الطازجة يومياً",
-            "subtitle": "فرز أول قطفة الفجر من المزرعة مباشرة · منقية حبة حبة ومغسولة بعناية",
+            "title": "متجر المنتجات العضوية الطازجة",
+            "subtitle": "عصائر معصورة على البارد، آيس كريم فواكه طبيعي، شاي فواكه، ومربى وسوبرفود عضوي 100%",
             "ctaText": "الأحدث",
             "ctaLink": "/shop?sort=new"
           }
@@ -561,7 +635,8 @@
           "type": "filters-sidebar"
         },
         {
-          "type": "shop-product-grid"
+          "type": "product-grid",
+          "variant": "woodmart-organic-grid"
         },
         {
           "type": "shop-promo-rail",
@@ -586,22 +661,22 @@
           "type": "product-info",
           "variant": "elessi-organic-buybox",
           "settings": {
-            "addToCartText": "أضف للسلة الخضراء",
-            "buyNowText": "اطلب الخضار الفريش الآن",
-            "descriptionTitle": "المنشأ ومواصفات الفرز والتعبئة",
+            "addToCartText": "أضف للسلة",
+            "buyNowText": "اطلب الآن",
+            "descriptionTitle": "المكونات ومواصفات التحضير العضوي",
             "shippingTitle": "التوصيل المبرد من المزرعة لبيتك",
-            "shippingText": "نقل في سيارات وصناديق حفظ طازجة لضمان وصول الخضار والفاكهة طازجة وندية كما لو قطفتها بنفسك.",
-            "guaranteesTitle": "خضار وفاكهة أورجانيك فرز أول",
-            "guaranteesSubtitle": "منتقاة بعناية حبة بحبة بدون أي ثمار تالفة أو ذابلة مع وزن دقيق على موازين إلكترونية.",
-            "guaranteeItems": "[{\"title\": \"فرز أول بالواحدة\", \"description\": \"خضار وفاكهة نضرة ومفرزة بعناية تامة بدون هالك.\"}, {\"title\": \"أوزان إلكترونية دقيقة\", \"description\": \"كل صنف موزون بدقة ومكتوب عليه وزنه الصافي.\"}, {\"title\": \"حق الفحص عند الاستلام\", \"description\": \"افحص السلة براحتك وارفض أي ثمرة لا تعجبك.\"}]"
+            "shippingText": "نقل في سيارات وصناديق حفظ مبردة لضمان وصول المنتجات العضوية والعصائر طازجة تماماً.",
+            "guaranteesTitle": "منتجات عضوية طبيعية 100%",
+            "guaranteesSubtitle": "خالٍ تماماً من المواد الحافظة والألوان الصناعية مع فحص جودة لكل دفعة.",
+            "guaranteeItems": "[{\"title\": \"طبيعي 100%\", \"description\": \"مكونات عضوية صافية بدون أي إضافات صناعية.\"}, {\"title\": \"توصيل مبرد آمن\", \"description\": \"حفظ حراري مثالي طوال رحلة التوصيل لباب البيت.\"}, {\"title\": \"ضمان الرضا\", \"description\": \"استبدال فوري في حال وجود أي ملاحظة على الطلب.\"}]"
           }
         },
         {
           "type": "quantity-offers",
           "variant": "selection-rail",
           "settings": {
-            "title": "عروض بوكسات الخضار والفاكهة الأسبوعية",
-            "subtitle": "وفر مع بوكس العائلة الأسبوعي المشكل من أفضل خضار وفاكهة الموسم.",
+            "title": "باقات التوفير العضوية",
+            "subtitle": "وفّر أكثر عند طلب باقة العائلة من العصائر والمنتجات العضوية.",
             "decisionMode": "primary",
             "continueToFormLabel": "أكمل بيانات التوصيل السريع",
             "placement": "inline-buybox"
@@ -610,11 +685,11 @@
         {
           "type": "pdp-checkout",
           "settings": {
-            "title": "بيانات توصيل الخضار والفاكهة",
-            "subtitle": "اكتب بياناتك وسنجهز بوكسك طازة اليوم — الدفع عند الاستلام بعد المعاينة.",
-            "emptyStateText": "اختار العرض أولاً.",
+            "title": "بيانات التوصيل السريع",
+            "subtitle": "اكتب بياناتك وسنجهّز طلبك طازجاً اليوم — الدفع عند الاستلام أو إلكترونياً.",
+            "emptyStateText": "اختر العرض أولاً.",
             "scrollToBuyBoxText": "اختيار العرض",
-            "submitButtonText": "تأكيد طلب الخضار الفريش الآن",
+            "submitButtonText": "تأكيد الطلب الآن",
             "formVariant": "khemet-luxe-eg",
             "placement": "before-description",
             "surfaceMode": "merged-buybox",
@@ -633,10 +708,10 @@
           "type": "reviews",
           "variant": "elessi-story-grid",
           "settings": {
-            "title": "آراء وتجارب العملاء مع الخضار والفاكهة",
+            "title": "تقييمات العملاء الموثقة",
             "listTitle": "كل التقييمات",
             "writeReviewText": "شارك رأيك",
-            "emptyText": "لسه ما فيش تقييمات على المنتج ده. كن أول من يشارك رأيه.",
+            "emptyText": "لا توجد تقييمات على هذا المنتج بعد. كن أول من يشارك رأيه.",
             "verifiedLabel": "شراء موثق",
             "reviewsLabel": "تقييمات",
             "reviewLimit": 4,
@@ -647,8 +722,8 @@
           "type": "related-products",
           "variant": "elessi-complete-set",
           "settings": {
-            "title": "أصناف فواكه وخضار موسمية طازجة",
-            "subtitle": "تشكيلة خضار ورقي وفاكهة سكرية طازة تكمل مائدتك الصحية.",
+            "title": "منتجات عضوية قد تعجبك",
+            "subtitle": "تشكيلة متناسقة من العصائر الطبيعية وشاي الفواكه والمربى العضوية.",
             "limit": 4
           }
         }
@@ -656,15 +731,26 @@
     },
     "cart": {
       "layoutHint": "sidebar-right",
+      "settings": {
+        "title": "سلة التسوق",
+        "emptyText": "لا توجد منتجات في السلة حالياً.",
+        "subtotalLabel": "المجموع الفرعي",
+        "checkoutLabel": "إتمام الطلب",
+        "continueLabel": "العودة للمتجر",
+        "removeLabel": "حذف",
+        "closeCartLabel": "إغلاق السلة",
+        "dialogLabel": "سلة التسوق",
+        "saveLabel": "وفّرت "
+      },
       "sections": [
         {
           "type": "cart-items",
           "variant": "editorial",
           "settings": {
-            "title": "سلة الأسبوع",
-            "subtitle": "راجع حجم السلة وميعاد التوصيل قبل الدفع.",
-            "emptyText": "السلة فاضية لسه.",
-            "continueLabel": "كمّل تسوّق"
+            "title": "سلة التسوق",
+            "subtitle": "راجع منتجاتك العضوية وميعاد التوصيل قبل إتمام الطلب.",
+            "emptyText": "سلة التسوق فارغة حالياً.",
+            "continueLabel": "العودة للمتجر"
           }
         },
         {
@@ -677,26 +763,46 @@
       "pageGoal": "discovery",
       "sections": [
         {
-          "type": "featured-collections",
-          "variant": "standard-showcase",
+          "type": "offer-bento",
+          "variant": "woodmart-organic-mosaic",
           "settings": {
-            "title": "سلات المزرعة",
-            "subtitle": "فرد · فردين · عائلة 4 · عائلة 6",
-            "ctaText": "شوف الكل",
-            "ctaLink": "/collections"
+            "title": "الأقسام العضوية",
+            "cards": [
+              {
+                "title": "شاي الفواكه الطبيعي",
+                "subtitle": "خلطات فواكه وأعشاب مجففة بالشمس",
+                "image": "/assets/themes/tpl-064-mazra3a-produce/mosaic-fruit-tea.jpg",
+                "link": "/shop?category=fruit-tea"
+              },
+              {
+                "title": "عصائر فواكه طازجة",
+                "subtitle": "معصورة على البارد يومياً 100%",
+                "image": "/assets/themes/tpl-064-mazra3a-produce/mosaic-fruit-juice.jpg",
+                "link": "/shop?category=juice"
+              },
+              {
+                "title": "توت وفراولة عضوية",
+                "subtitle": "قطف الفجر الطازج من المزرعة",
+                "image": "/assets/themes/tpl-064-mazra3a-produce/mosaic-berries.jpg",
+                "link": "/shop?category=fruit-jam"
+              },
+              {
+                "title": "شاي الحمضيات والأعشاب",
+                "subtitle": "انتعاش الليمون والبابونج الطبيعي",
+                "image": "/assets/themes/tpl-064-mazra3a-produce/mosaic-citrus-tea.jpg",
+                "link": "/shop?category=fruit-tea"
+              }
+            ]
           }
         },
         {
           "type": "product-grid",
+          "variant": "woodmart-organic-grid",
           "settings": {
-            "title": "كل الأقسام",
-            "ctaText": "شوف الكل",
-            "ctaLink": "/shop"
+            "title": "كل المنتجات العضوية",
+            "subtitle": "تشكيلة مختارة من أفضل المنتجات الطبيعية والصحية",
+            "limit": 12
           }
-        },
-        {
-          "type": "shop-promo-rail",
-          "variant": "campaign-rail"
         }
       ]
     },
@@ -706,13 +812,9 @@
         {
           "type": "contact-form",
           "settings": {
-            "title": "كلمنا",
-            "subtitle": "اسأل عن صنف أو ميعاد توصيل أو فاتورة — بنرد في نفس اليوم."
+            "title": "تواصل معنا",
+            "subtitle": "نسعد بالإجابة عن استفساراتك حول المنتجات العضوية ومواعيد التوصيل المبرد في نفس اليوم."
           }
-        },
-        {
-          "type": "whatsapp-cta",
-          "variant": "green"
         }
       ]
     }

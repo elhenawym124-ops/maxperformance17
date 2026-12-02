@@ -60,6 +60,8 @@ export const STOREFRONT_PRODUCT_GRID_VARIANTS = [
   { value: "butcher-cut-grid", label: "شبكة تقطيعات الجزارة" },
   { value: "butcher-atelier-grid", label: "شبكة جزارة Premium داكنة" },
   { value: "farmison-grid", label: "شبكة Farmison نظيفة (٥ أعمدة)" },
+  { value: "woodmart-organic-grid", label: "شبكة WoodMart Organic المميزة (٤ أعمدة)" },
+  { value: "woodmart-organic-tabs", label: "تبويبات WoodMart Organic التفاعلية (٥ أعمدة)" },
   { value: "elessi-digital-launch-grid", label: "شبكة إطلاق رقمية Elessi" },
   { value: "elessi-digital-catalog-grid", label: "كتالوج رقمي Elessi" },
   { value: "elessi-bike-grid", label: "شبكة الدراجات Elessi" },
@@ -870,6 +872,7 @@ export const STOREFRONT_SECTION_MANIFEST = {
       { value: "butcher-counter", label: "عداد جزارة طازة" },
       { value: "butcher-atelier", label: "جزارة Premium سينمائية" },
       { value: "farmison-banner", label: "بانر Farmison كلاسيكي (صورة كاملة)" },
+      { value: "woodmart-organic-slider", label: "سلايدر WoodMart Organic بعرض كامل (٣ شرائح)" },
       { value: "elessi-digital-launch", label: "Elessi Digital Launch" },
       { value: "elessi-bike-hero", label: "Elessi Bike Hero" },
       { value: "elessi-plant-slider", label: "Elessi Plant Slider" },
@@ -1330,6 +1333,7 @@ export const STOREFRONT_SECTION_MANIFEST = {
       { value: "standard", label: "غلاف بارالاكس" },
       { value: "split-editorial", label: "تقسيم تحريري" },
       { value: "farmison-editorial", label: "تقسيم Farmison كحلي داكن" },
+      { value: "woodmart-organic-stats-banner", label: "بانر WoodMart Organic الوردي بالإحصائيات" },
     ],
     fields: [
       {
@@ -3490,6 +3494,8 @@ export const STOREFRONT_SECTION_MANIFEST = {
       { value: "system-assurance", label: "لوحة ثقة احترافية" },
       { value: "butcher-proof-board", label: "لوحة ضمانات جزارة Premium" },
       { value: "farmison-usp", label: "شريط مزايا Farmison (تقييم + ٣ أعمدة)" },
+      { value: "woodmart-organic-how-it-works", label: "كيف نعمل WoodMart Organic (شعاعي)" },
+      { value: "woodmart-organic-steps", label: "شريط ٤ خطوات ملون WoodMart Organic" },
       { value: "kids-guarantee", label: "ضمان الأطفال (مرح)" },
       { value: "store-advantages-pastel", label: "مزايا المتجر الباستيل" },
       { value: "vela-store-advantages", label: "مزايا متجر Vela" },
@@ -3567,7 +3573,7 @@ export const STOREFRONT_SECTION_MANIFEST = {
   "offer-bento": {
     label: "بنتو العروض التجارية",
     component: "offer-bento",
-    pages: ["home", "shop", "sale"],
+    pages: ["home", "shop", "sale", "collections"],
     variants: [
       { value: "category-promo", label: "ترويج تصنيفي" },
       { value: "daily-picks", label: "اختيارات يومية" },
@@ -3577,6 +3583,7 @@ export const STOREFRONT_SECTION_MANIFEST = {
       { value: "bundle-matrix", label: "مصفوفة باقات تقنية" },
       { value: "boutique-duo", label: "ثنائي بوتيك تحريري" },
       { value: "vela-fashion-mosaic", label: "موزاييك Vela Fashion" },
+      { value: "woodmart-organic-mosaic", label: "موزاييك WoodMart Organic الباستيل (٤ بطاقات)" },
     ],
     fields: [
       {
@@ -3657,7 +3664,8 @@ export const STOREFRONT_SECTION_MANIFEST = {
     variants: [
       { value: "editorial-cards", label: "بطاقات تحريرية" },
       { value: "vela-customer-testimonials", label: "شهادات عملاء Vela" },
-      { value: "farmison-recipes", label: "شبكة وصفات Farmison (٤ أعمدة)" }
+      { value: "farmison-recipes", label: "شبكة وصفات Farmison (٤ أعمدة)" },
+      { value: "woodmart-organic-blog", label: "كاروسيل مدونة WoodMart Organic (٣ أعمدة)" },
     ],
     fields: [
       {
@@ -4061,6 +4069,7 @@ export const STOREFRONT_SECTION_MANIFEST = {
       { value: "standard", label: "شريط" },
       { value: "grid", label: "شبكة" },
       { value: "marquee", label: "متحرك" },
+      { value: "woodmart-organic-lists-instagram", label: "قوائم منتجات WoodMart + إنستغرام 3×3" },
     ],
     fields: [
       { key: "badge", label: "الشارة", type: "text", placeholder: "Styled By Our Community" },
@@ -4098,6 +4107,7 @@ export const STOREFRONT_SECTION_MANIFEST = {
       { value: "standard", label: "قياسي" },
       { value: "split", label: "مقسّم" },
       { value: "spotlight", label: "متفرّد" },
+      { value: "woodmart-organic-spotlight", label: "إبراز منتج WoodMart Organic بمواصفات 2×2" },
     ],
     fields: [
       { key: "badge", label: "الشارة", type: "text", placeholder: "Featured Piece" },
@@ -4126,6 +4136,7 @@ export const STOREFRONT_SECTION_MANIFEST = {
       { value: "cards", label: "بطاقات" },
       { value: "standard", label: "قياسي" },
       { value: "farmison-reviews", label: "شريط مراجعات Farmison الكريمي" },
+      { value: "woodmart-organic-testimonials", label: "كاروسيل آراء العملاء WoodMart Organic" },
     ],
     fields: [
       { key: "title", label: "العنوان", type: "text", placeholder: "The Best Reviews From Clients" },

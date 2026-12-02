@@ -1,5 +1,11 @@
 import React from 'react';
-import { buildOptimizedStorefrontImageUrl } from '../utils/productImages';
+import { Link, useLocation } from 'react-router-dom';
+import { useStorefrontTheme } from '../engine/ThemeProvider';
+import { useProducts } from '../hooks/useProducts';
+import { useStorefrontSettings } from '../hooks/useStorefrontSettings';
+import { formatStorefrontCurrency } from '../utils/currency';
+import { buildStorefrontPath } from '../utils/paths';
+import { buildOptimizedStorefrontImageUrl, getPrimaryProductImage } from '../utils/productImages';
 
 interface SocialGalleryProps {
   section?: { variant?: string };
@@ -9,10 +15,19 @@ interface SocialGalleryProps {
     subtitle?: string;
     handle?: string;
     images?: string[] | string;
+    newTitle?: string;
+    featuredTitle?: string;
+    saleTitle?: string;
+    instagramTitle?: string;
   };
 }
 
-const SOCIAL_VARIANTS = new Set(['standard', 'grid', 'marquee']);
+const SOCIAL_VARIANTS = new Set([
+  'standard',
+  'grid',
+  'marquee',
+  'woodmart-organic-lists-instagram',
+]);
 
 const normalizeVariant = (value: unknown): string => {
   const normalizedValue = String(value || '').trim().toLowerCase();
@@ -41,6 +56,154 @@ const parseImages = (value: SocialGalleryProps['settings'] extends undefined ? n
     .filter(Boolean);
 };
 
+const WoodMartOrganicListsAndInstagram: React.FC<{
+  settings?: SocialGalleryProps['settings'];
+  resolvedImages: string[];
+  socialHandleHref: string;
+}> = ({ settings, resolvedImages, socialHandleHref }) => {
+  const { theme } = useStorefrontTheme();
+  const location = useLocation();
+  const { settings: storefrontSettings } = useStorefrontSettings();
+  const { products: liveProducts } = useProducts({ limit: 12 });
+
+  const isRtl = theme.direction === 'rtl';
+  const currency =
+    storefrontSettings?.storefront?.settings?.currency ||
+    storefrontSettings?.company?.currency ||
+    'EGP';
+
+  const listAll = liveProducts || [];
+  const newList = listAll.slice(0, 3);
+  const featuredList = listAll.slice(3, 6).length > 0 ? listAll.slice(3, 6) : listAll.slice(0, 3);
+  const onSalePool = listAll.filter((p) => Number(p.comparePrice || 0) > Number(p.price || 0));
+  const saleList = (onSalePool.length >= 3 ? onSalePool.slice(6, 9).length > 0 ? onSalePool.slice(6, 9) : onSalePool : listAll).slice(0, 3);
+
+  const igTiles = resolvedImages.slice(0, 9);
+
+  const productColumns = [
+    {
+      heading: settings?.newTitle || (isRtl ? 'وصل حديثاً' : 'NEW PRODUCTS'),
+      items: newList,
+    },
+    {
+      heading: settings?.featuredTitle || (isRtl ? 'المنتجات المميزة' : 'FEATURED'),
+      items: featuredList,
+    },
+    {
+      heading: settings?.saleTitle || (isRtl ? 'عروض وتخفيضات' : 'ON SALE'),
+      items: saleList,
+    },
+  ];
+
+  return (
+    <section
+      dir={theme.direction}
+      data-testid="woodmart-organic-lists-instagram"
+      className="w-full bg-white py-14 md:py-16"
+    >
+      <div className="mx-auto max-w-[1222px] px-4 md:px-6">
+        <div className="grid grid-cols-1 gap-9 sm:grid-cols-2 lg:grid-cols-4 lg:gap-7">
+          {productColumns.map((col, colIdx) => (
+            <div key={`${col.heading}-${colIdx}`} className="text-start">
+              <h3 className="font-heading text-[16px] font-bold text-[#333333]">
+                {col.heading}
+              </h3>
+              <div className="mt-2 mb-5 h-[2px] w-9 bg-[#83AC2B]" />
+
+              <div className="divide-y divide-[#878787]/15">
+                {col.items.map((prod) => {
+                  const href = buildStorefrontPath(
+                    location.pathname,
+                    `/product/${prod.slug || prod.id}`,
+                    location.search,
+                  );
+                  const imgSrc = getPrimaryProductImage(prod);
+                  const price = Number(prod.price) || 0;
+                  const compare = Number(prod.comparePrice) || 0;
+
+                  return (
+                    <Link
+                      key={`${colIdx}-${prod.id}`}
+                      to={href}
+                      className="group flex items-center gap-3.5 py-3.5 first:pt-0 last:pb-0"
+                    >
+                      <div className="h-[68px] w-[68px] shrink-0 overflow-hidden bg-[#F8F8F8]">
+                        {imgSrc ? (
+                          <img
+                            src={imgSrc}
+                            alt={prod.name}
+                            loading="lazy"
+                            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                          />
+                        ) : null}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="line-clamp-2 font-heading text-[13px] font-semibold leading-5 text-[#333333] transition-colors group-hover:text-[#83AC2B]">
+                          {prod.name}
+                        </p>
+                        <div className="mt-1 flex flex-wrap items-baseline gap-1.5 text-[13px] font-bold tabular-nums">
+                          <span className="text-[#83AC2B]">
+                            {formatStorefrontCurrency(price, currency)}
+                          </span>
+                          {compare > price ? (
+                            <span className="text-[11px] font-normal text-[#A5A5A5] line-through">
+                              {formatStorefrontCurrency(compare, currency)}
+                            </span>
+                          ) : null}
+                        </div>
+                      </div>
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+
+          <div className="text-start">
+            <h3 className="font-heading text-[16px] font-bold text-[#333333]">
+              {settings?.instagramTitle || (isRtl ? 'إنستغرام' : 'INSTAGRAM')}
+            </h3>
+            <div className="mt-2 mb-5 h-[2px] w-9 bg-[#83AC2B]" />
+
+            <div className="grid grid-cols-3 gap-1.5">
+              {igTiles.map((src, index) => (
+                <a
+                  key={`${src}-${index}`}
+                  href={socialHandleHref}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label={`Instagram ${index + 1}`}
+                  className="group relative aspect-square overflow-hidden bg-[#F8F8F8]"
+                >
+                  <img
+                    src={src}
+                    alt={isRtl ? `صورة مزرعة ${index + 1}` : `Instagram photo ${index + 1}`}
+                    loading="lazy"
+                    className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-110"
+                  />
+                  <div className="absolute inset-0 flex items-center justify-center bg-black/0 opacity-0 transition-all duration-200 group-hover:bg-black/35 group-hover:opacity-100">
+                    <svg
+                      viewBox="0 0 24 24"
+                      className="h-5 w-5 text-white"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                    >
+                      <rect x="3" y="3" width="18" height="18" rx="5" />
+                      <circle cx="12" cy="12" r="4" />
+                      <circle cx="17.5" cy="6.5" r="1" fill="currentColor" />
+                    </svg>
+                  </div>
+                </a>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+};
+
 const SocialGallery: React.FC<SocialGalleryProps> = ({ section, settings }) => {
   const variant = normalizeVariant(section?.variant);
   const badge = settings?.badge || 'Styled By Our Community';
@@ -55,6 +218,16 @@ const SocialGallery: React.FC<SocialGalleryProps> = ({ section, settings }) => {
     : handle.startsWith('http')
       ? handle
       : `https://instagram.com/${handle}`;
+
+  if (variant === 'woodmart-organic-lists-instagram') {
+    return (
+      <WoodMartOrganicListsAndInstagram
+        settings={settings}
+        resolvedImages={resolvedImages}
+        socialHandleHref={socialHandleHref}
+      />
+    );
+  }
 
   const renderTile = (src: string, index: number) => (
     <div key={`${src}-${index}`} className="group relative aspect-square shrink-0 overflow-hidden">

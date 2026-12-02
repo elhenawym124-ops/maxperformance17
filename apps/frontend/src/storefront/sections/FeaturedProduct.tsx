@@ -1,7 +1,13 @@
 import React, { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import { useStorefrontTheme } from '../engine/ThemeProvider';
 import { buildStorefrontPath } from '../utils/paths';
 import { buildResponsiveStorefrontImage } from '../utils/productImages';
+
+interface SpotlightSpec {
+  label: string;
+  value: string;
+}
 
 interface FeaturedProductProps {
   section?: { variant?: string };
@@ -15,6 +21,9 @@ interface FeaturedProductProps {
     comparePrice?: string;
     ctaText?: string;
     ctaLink?: string;
+    secondaryCtaText?: string;
+    secondaryCtaLink?: string;
+    specs?: SpotlightSpec[];
     description?: string;
     colors?: string[] | string;
     sizes?: string[] | string;
@@ -23,7 +32,12 @@ interface FeaturedProductProps {
   };
 }
 
-const FEATURED_VARIANTS = new Set(['standard', 'split', 'spotlight']);
+const FEATURED_VARIANTS = new Set([
+  'standard',
+  'split',
+  'spotlight',
+  'woodmart-organic-spotlight',
+]);
 
 const normalizeVariant = (value: unknown): string => {
   const normalizedValue = String(value || '').trim().toLowerCase();
@@ -72,6 +86,8 @@ const SWATCH_COLOR_MAP: Record<string, string> = {
 
 const FeaturedProduct: React.FC<FeaturedProductProps> = ({ section, settings }) => {
   const location = useLocation();
+  const { theme } = useStorefrontTheme();
+  const isRtl = theme.direction === 'rtl';
   const variant = normalizeVariant(section?.variant);
   const badge = settings?.badge || 'Featured Piece';
   const title = settings?.title || 'Classic White Belted Shirt Dress';
@@ -124,6 +140,100 @@ const FeaturedProduct: React.FC<FeaturedProductProps> = ({ section, settings }) 
       </div>
     );
   };
+
+  if (variant === 'woodmart-organic-spotlight') {
+    const specs: SpotlightSpec[] =
+      Array.isArray(settings?.specs) && settings.specs.length > 0
+        ? settings.specs
+        : isRtl
+          ? [
+              { label: 'الفواكه', value: 'مشمش، أناناس، تفاح أخضر' },
+              { label: 'التعبئة', value: 'عبوة زجاجية محكمة' },
+              { label: 'الصلاحية', value: 'شهر كامل بالتبريد' },
+              { label: 'حجم العبوة', value: '300 مل' },
+            ]
+          : [
+              { label: 'FRUITS', value: 'Apricot, Pineapple, Apple' },
+              { label: 'PACKAGING', value: 'Glass Bottle' },
+              { label: 'SHELF LIFE', value: 'One Month' },
+              { label: 'BOTTLE SIZE', value: '300ml' },
+            ];
+
+    const secondaryText =
+      settings?.secondaryCtaText || (isRtl ? 'تصفح المتجر' : 'GO TO SHOP');
+    const secondaryHref = buildStorefrontPath(
+      location.pathname,
+      (settings?.secondaryCtaLink || '/shop').startsWith('/')
+        ? settings?.secondaryCtaLink || '/shop'
+        : `/${settings?.secondaryCtaLink}`,
+      location.search,
+    );
+
+    return (
+      <section
+        dir={theme.direction}
+        data-testid="woodmart-organic-spotlight"
+        className="w-full bg-white py-12 md:py-16"
+      >
+        <div className="mx-auto max-w-[1222px] px-4 md:px-6">
+          <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-2 lg:gap-14">
+            {/* Studio Product Composition Photo */}
+            <div className="overflow-hidden rounded-none bg-white">
+              <img
+                src={image}
+                alt={title}
+                loading="lazy"
+                className="aspect-[4/3] w-full object-cover"
+              />
+            </div>
+
+            {/* Content + 2x2 Spec Grid + Dual Pill Buttons */}
+            <div className="space-y-6 text-start">
+              <div className="space-y-3">
+                <h2 className="font-heading text-3xl font-bold leading-tight text-[#242424] md:text-[36px]">
+                  {title}
+                </h2>
+                <p className="text-[15px] leading-7 text-[#767676]">
+                  {description}
+                </p>
+              </div>
+
+              <div className="grid grid-cols-2 gap-x-8 gap-y-5 pt-2">
+                {specs.slice(0, 4).map((spec, idx) => (
+                  <div
+                    key={`${spec.label}-${idx}`}
+                    className="border-b border-[#878787]/20 pb-3.5"
+                  >
+                    <p className="font-heading text-[13px] font-bold text-[#333333]">
+                      {spec.label}
+                    </p>
+                    <p className="mt-1 text-[14px] text-[#767676]">
+                      {spec.value}
+                    </p>
+                  </div>
+                ))}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3.5 pt-2">
+                <Link
+                  to={isExternalHref(ctaLink) ? ctaLink : ctaResolved}
+                  className="inline-flex h-11 items-center justify-center rounded-[35px] bg-[#83AC2B] px-7 text-[13px] font-bold text-white transition-colors hover:bg-[#779C27]"
+                >
+                  {ctaText}
+                </Link>
+                <Link
+                  to={secondaryHref}
+                  className="inline-flex h-11 items-center justify-center rounded-[35px] bg-[#F7F7F7] px-7 text-[13px] font-bold text-[#333333] transition-colors hover:bg-[#EFEFEF]"
+                >
+                  {secondaryText}
+                </Link>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section className="w-full bg-white py-14 md:py-20">

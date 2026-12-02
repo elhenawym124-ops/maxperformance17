@@ -9,6 +9,7 @@ import {
   DistrictMarketView,
   EditorialColumnsView,
   StandardBentoView,
+  WoodMartOrganicMosaicView,
   useOfferBentoController,
   VelaFashionMosaicView,
   type OfferBentoProps,
@@ -18,6 +19,17 @@ export type { OfferBentoProps };
 
 export const OfferBento: React.FC<OfferBentoProps> = (props) => {
   const ctrl = useOfferBentoController(props);
+
+  if (ctrl.variant === 'woodmart-organic-mosaic') {
+    return (
+      <WoodMartOrganicMosaicView
+        cards={ctrl.cards}
+        location={ctrl.location}
+        isRtl={ctrl.theme.direction === 'rtl'}
+      />
+    );
+  }
+
   const bgToken = ctrl.theme.tokens?.colors?.background || '';
   const isLight = Boolean(
     bgToken.includes('100%') ||

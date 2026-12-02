@@ -1,7 +1,10 @@
 import React from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import { useStorefrontTheme } from '../engine/ThemeProvider';
+import { buildStorefrontPath } from '../utils/paths';
 import { getDefaultRegisteredVariantId, hasRegisteredVariant } from '../variants';
 import AutomotiveBento from './AutomotiveBento';
+import { WoodMartOrganicSectionHeader } from './product-grid/WoodMartOrganicGrid';
 /* ────────────── types ────────────── */
 
 interface FeatureItem {
@@ -10,6 +13,9 @@ interface FeatureItem {
   description: string;
   image?: string;
   imageAlt?: string;
+  link?: string;
+  ctaText?: string;
+  bgColor?: string;
 }
 
 interface FeaturesBarProps {
@@ -200,6 +206,8 @@ type FeaturesBarVariant =
   | 'system-assurance'
   | 'butcher-proof-board'
   | 'farmison-usp'
+  | 'woodmart-organic-how-it-works'
+  | 'woodmart-organic-steps'
   | 'vela-store-advantages'
   | 'marketplace-utility-strip'
   | 'automotive-bento';
@@ -221,6 +229,8 @@ const normalizeFeaturesBarVariant = (rawVariant: unknown): FeaturesBarVariant =>
       value === 'system-assurance' ||
       value === 'butcher-proof-board' ||
       value === 'farmison-usp' ||
+      value === 'woodmart-organic-how-it-works' ||
+      value === 'woodmart-organic-steps' ||
       value === 'vela-store-advantages' ||
       value === 'marketplace-utility-strip' ||
       value === 'automotive-bento'
@@ -233,6 +243,80 @@ const normalizeFeaturesBarVariant = (rawVariant: unknown): FeaturesBarVariant =>
     return 'automotive-bento';
   }
   return FEATURES_BAR_DEFAULT;
+};
+
+const WoodMartOrganicStepsBar: React.FC<{
+  items: FeatureItem[];
+  direction?: 'rtl' | 'ltr';
+}> = ({ items, direction }) => {
+  const location = useLocation();
+  const isRtl = direction === 'rtl';
+  const stepColors = ['#7C4D9B', '#F39C38', '#F16A78', '#8DB654'];
+  const stepItems = items.slice(0, 4);
+
+  return (
+    <section
+      dir={direction}
+      data-testid="woodmart-organic-steps"
+      className="w-full overflow-hidden"
+    >
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
+        {stepItems.map((item, idx) => {
+          const bg = item.bgColor || stepColors[idx % stepColors.length]!;
+          const targetHref = buildStorefrontPath(
+            location.pathname,
+            (item.link || '/shop').startsWith('/')
+              ? item.link || '/shop'
+              : `/${item.link}`,
+            location.search,
+          );
+          return (
+            <div
+              key={`${item.title}-${idx}`}
+              style={{ backgroundColor: bg }}
+              className="relative flex min-h-[285px] flex-col justify-between overflow-hidden px-8 py-11 text-start text-white"
+            >
+              <svg
+                viewBox="0 0 120 120"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                aria-hidden="true"
+                className="pointer-events-none absolute -bottom-4 -end-4 h-36 w-36 text-white/15"
+              >
+                <circle cx="60" cy="60" r="46" />
+                <path d="M60 22v76M22 60h76M33 33l54 54M87 33 33 87" />
+              </svg>
+
+              <div className="relative z-10 space-y-3">
+                <div className="flex items-baseline gap-2.5">
+                  <span className="font-heading text-4xl font-extrabold leading-none text-white/95">
+                    {idx + 1}.
+                  </span>
+                  <h3 className="font-heading text-xl font-bold leading-snug text-white">
+                    {item.title}
+                  </h3>
+                </div>
+
+                <p className="text-[14px] leading-6 text-white/90">
+                  {item.description}
+                </p>
+              </div>
+
+              <div className="relative z-10 mt-6">
+                <Link
+                  to={targetHref}
+                  className="inline-block border-b-2 border-white/75 pb-0.5 text-[12px] font-bold text-white transition-opacity hover:border-white hover:opacity-85"
+                >
+                  {item.ctaText || (isRtl ? 'اعرف المزيد' : 'READ MORE')}
+                </Link>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
 };
 
 const FeaturesBar: React.FC<FeaturesBarProps> = ({ section, settings }) => {
@@ -276,6 +360,136 @@ const FeaturesBar: React.FC<FeaturesBarProps> = ({ section, settings }) => {
   const items    = configuredItems.length > 0
     ? configuredItems
     : DEFAULT_ITEMS;
+
+  if (variant === 'woodmart-organic-how-it-works') {
+    const isRtl = theme.direction === 'rtl';
+    const centerImg =
+      sideImage || '/assets/themes/tpl-064-mazra3a-produce/how-it-works-superfood.jpg';
+    const howItems = items.slice(0, 6);
+    const startColItems = howItems.slice(0, 3);
+    const endColItems = howItems.slice(3, 6);
+
+    const renderOrganicIcon = (idx: number) => {
+      switch (idx % 6) {
+        case 0:
+          return (
+            <svg className="h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
+            </svg>
+          );
+        case 1:
+          return (
+            <svg className="h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+              <path d="m9 12 2 2 4-4" />
+            </svg>
+          );
+        case 2:
+          return (
+            <svg className="h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z" />
+              <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12" />
+            </svg>
+          );
+        case 3:
+          return (
+            <svg className="h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+            </svg>
+          );
+        case 4:
+          return (
+            <svg className="h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="12" cy="12" r="10" />
+              <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
+              <path d="M2 12h20" />
+            </svg>
+          );
+        default:
+          return (
+            <svg className="h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+              <path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z" />
+            </svg>
+          );
+      }
+    };
+
+    return (
+      <section
+        dir={theme.direction}
+        data-testid="woodmart-organic-how-it-works"
+        className="w-full bg-[#FAFAFA] py-14 text-[#242424] md:py-20"
+      >
+        <div className="mx-auto max-w-[1222px] px-4 md:px-6">
+          <WoodMartOrganicSectionHeader
+            title={title || (isRtl ? 'كيف نضمن الجودة العضوية' : 'How It Works')}
+            subtitle={subtitle}
+          />
+
+          <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-[1fr_1.05fr_1fr] lg:gap-8">
+            {/* Start Column (3 radial items aligned toward center on desktop) */}
+            <div className="space-y-9">
+              {startColItems.map((item, idx) => (
+                <div
+                  key={`${item.title}-${idx}`}
+                  className="flex items-start gap-4 text-start lg:flex-row-reverse lg:text-end"
+                >
+                  <div className="inline-flex h-14 w-14 shrink-0 items-center justify-center rounded-full border border-[#83AC2B]/30 bg-white text-[#83AC2B] shadow-xs">
+                    {renderOrganicIcon(idx)}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <h3 className="font-heading text-[16px] font-bold text-[#333333]">
+                      {item.title}
+                    </h3>
+                    <p className="mt-1.5 text-[13px] leading-6 text-[#767676]">
+                      {item.description}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Center Superfood Product Stage */}
+            <div className="mx-auto w-full max-w-[380px] overflow-hidden bg-[#FAFAFA]">
+              <img
+                src={centerImg}
+                alt={imageAlt}
+                loading="lazy"
+                className="aspect-[3/4] w-full object-cover"
+              />
+            </div>
+
+            {/* End Column (3 radial items aligned away from center) */}
+            <div className="space-y-9">
+              {endColItems.map((item, idx) => (
+                <div
+                  key={`${item.title}-${idx}`}
+                  className="flex items-start gap-4 text-start"
+                >
+                  <div className="inline-flex h-14 w-14 shrink-0 items-center justify-center rounded-full border border-[#83AC2B]/30 bg-white text-[#83AC2B] shadow-xs">
+                    {renderOrganicIcon(idx + 3)}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <h3 className="font-heading text-[16px] font-bold text-[#333333]">
+                      {item.title}
+                    </h3>
+                    <p className="mt-1.5 text-[13px] leading-6 text-[#767676]">
+                      {item.description}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+    );
+  }
+
+  if (variant === 'woodmart-organic-steps') {
+    return <WoodMartOrganicStepsBar items={items} direction={theme.direction} />;
+  }
 
   if (variant === 'farmison-usp') {
     const ratingSummary =

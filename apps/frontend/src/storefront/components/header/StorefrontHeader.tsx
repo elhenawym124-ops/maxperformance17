@@ -6,6 +6,7 @@ import { RedlineAutoHeader } from "./subheaders/RedlineAutoHeader";
 import { KhemetLuxeHeader } from "./subheaders/KhemetLuxeHeader";
 import { ButcherAtelierHeader } from "./subheaders/ButcherAtelierHeader";
 import { FarmisonButcherHeader } from "./subheaders/FarmisonButcherHeader";
+import { WoodMartOrganicHeader } from "./subheaders/WoodMartOrganicHeader";
 import { LegacyDefaultOldHeader } from "./subheaders/LegacyDefaultOldHeader";
 import { PcHubHeader } from "./subheaders/PcHubHeader";
 import { DigitalCommandHeader } from "./subheaders/DigitalCommandHeader";
@@ -31,7 +32,12 @@ import type { StorefrontHeaderProps } from "./storefrontHeaderTypes";
  */
 export const StorefrontHeader: React.FC<StorefrontHeaderProps> = (props) => {
   const controller = useStorefrontHeaderController(props);
-  const { isMinimal, isAcademyStageHeader, isGracefulTheme, isMensGroomingPro, isRedlineAutoHeader, isKhemetLuxe, isKhemetUnifiedHeaderPath, isButcherAtelierHeader, isFarmisonButcherHeader, isLegacyDefaultOldHeader, isPcHub, isDigitalCommandHeader, isVelaFashionHeader, isMarketplaceBazaarHeader, isWarehouseMegaHeader, isPharmacyHeader, isGroceryHeader } = controller as any;
+  const { isMinimal, isAcademyStageHeader, isGracefulTheme, isMensGroomingPro, isRedlineAutoHeader, isKhemetLuxe, isKhemetUnifiedHeaderPath, isButcherAtelierHeader, isFarmisonButcherHeader, isWoodMartOrganicHeader, isLegacyDefaultOldHeader, isPcHub, isDigitalCommandHeader, isVelaFashionHeader, isMarketplaceBazaarHeader, isWarehouseMegaHeader, isPharmacyHeader, isGroceryHeader } = controller as any;
+
+  // 0. WoodMart Organic transparent-overlay-to-dark-sticky header
+  if (isWoodMartOrganicHeader && !isMinimal) {
+    return <WoodMartOrganicHeader controller={controller} />;
+  }
 
   // 0. Pharmacy clinical high-trust header (medical search + Rx consultation)
   if (isPharmacyHeader && !isMinimal) {

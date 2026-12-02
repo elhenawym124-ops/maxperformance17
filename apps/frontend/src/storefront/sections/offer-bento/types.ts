@@ -424,7 +424,8 @@ export type OfferBentoVariant =
   | 'combo-deals'
   | 'bundle-matrix'
   | 'boutique-duo'
-  | 'vela-fashion-mosaic';
+  | 'vela-fashion-mosaic'
+  | 'woodmart-organic-mosaic';
 
 export const OFFER_BENTO_FAMILY = 'OfferBento';
 export const OFFER_BENTO_DEFAULT =
@@ -442,7 +443,8 @@ export const normalizeOfferBentoVariant = (rawVariant: unknown): OfferBentoVaria
       value === 'combo-deals' ||
       value === 'bundle-matrix' ||
       value === 'boutique-duo' ||
-      value === 'vela-fashion-mosaic'
+      value === 'vela-fashion-mosaic' ||
+      value === 'woodmart-organic-mosaic'
     ) &&
     hasRegisteredVariant(OFFER_BENTO_FAMILY, value)
   ) {

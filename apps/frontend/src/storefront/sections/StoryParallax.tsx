@@ -1,8 +1,15 @@
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import { useStorefrontTheme } from '../engine/ThemeProvider';
 import { buildStorefrontPath } from '../utils/paths';
 import { buildOptimizedStorefrontImageUrl, buildResponsiveStorefrontImage } from '../utils/productImages';
 import { buildBackgroundMediaStyle, buildMediaObjectStyle } from './elements/mediaObjectFit';
+
+interface OrganicStatItem {
+  value: string;
+  label: string;
+  caption?: string;
+}
 
 interface StoryParallaxProps {
   section?: {
@@ -12,12 +19,17 @@ interface StoryParallaxProps {
     title?: string;
     content?: string;
     badge?: string;
+    eyebrow?: string;
+    subtitle?: string;
+    description?: string;
     image?: string;
     imageAlt?: string;
     video?: string;
     overlayOpacity?: number;
     ctaText?: string;
     ctaLink?: string;
+    bgColor?: string;
+    stats?: OrganicStatItem[];
     /** Ticket FIT-1: object-fit for the background image (mapped to background-size). */
     objectFit?: string;
     /** Ticket FIT-1: focal point for the background image (mapped to background-position). */
@@ -25,19 +37,32 @@ interface StoryParallaxProps {
   };
 }
 
-const STORY_VARIANTS = new Set(['standard', 'split-editorial', 'farmison-editorial']);
+const STORY_VARIANTS = new Set([
+  'standard',
+  'split-editorial',
+  'farmison-editorial',
+  'woodmart-organic-stats-banner',
+]);
 
 const isExternalHref = (href: string) => /^(https?:\/\/|mailto:|tel:)/i.test(href);
 
-const normalizeStoryVariant = (value: unknown): 'standard' | 'split-editorial' | 'farmison-editorial' => {
+const normalizeStoryVariant = (
+  value: unknown,
+): 'standard' | 'split-editorial' | 'farmison-editorial' | 'woodmart-organic-stats-banner' => {
   const normalizedValue = String(value || '').trim().toLowerCase();
   return STORY_VARIANTS.has(normalizedValue)
-    ? (normalizedValue as 'standard' | 'split-editorial' | 'farmison-editorial')
+    ? (normalizedValue as
+        | 'standard'
+        | 'split-editorial'
+        | 'farmison-editorial'
+        | 'woodmart-organic-stats-banner')
     : 'standard';
 };
 
 const StoryParallax: React.FC<StoryParallaxProps> = ({ section, settings }) => {
   const location = useLocation();
+  const { theme } = useStorefrontTheme();
+  const isRtl = theme.direction === 'rtl';
   const variant = normalizeStoryVariant(section?.variant);
   const title =
     (typeof settings?.title === 'string' && settings.title.trim()) || 'قصتنا واهتمامنا بالتفاصيل';
@@ -95,6 +120,89 @@ const StoryParallax: React.FC<StoryParallaxProps> = ({ section, settings }) => {
       </Link>
     );
   };
+
+  if (variant === 'woodmart-organic-stats-banner') {
+    const bgColor = settings?.bgColor || '#F16A78';
+    const stats: OrganicStatItem[] =
+      Array.isArray(settings?.stats) && settings.stats.length > 0
+        ? settings.stats
+        : isRtl
+          ? [
+              {
+                value: '20',
+                label: 'مكوّن طبيعي',
+                caption: 'فواكه وتوت عضوي نقي بدون ألوان صناعية',
+              },
+              {
+                value: '460',
+                label: 'وزن العبوة (جم)',
+                caption: 'حجم عائلي مثالي للتقديم والانتعاش',
+              },
+              {
+                value: '135',
+                label: 'سعرة حرارية فقط',
+                caption: 'تحلية طبيعية خفيفة من عصارة الفاكهة',
+              },
+            ]
+          : [
+              { value: '20', label: 'INGREDIENTS', caption: 'Pure organic fruit extracts' },
+              { value: '460', label: 'PACKAGE WEIGHT', caption: 'Generous family-size tub' },
+              { value: '135', label: 'CALORIES ONLY', caption: 'Naturally sweetened fruit sorbet' },
+            ];
+
+    return (
+      <section
+        dir={theme.direction}
+        data-testid="woodmart-organic-stats-banner"
+        style={{ backgroundColor: bgColor }}
+        className="w-full overflow-hidden py-14 text-white md:py-20"
+      >
+        <div className="mx-auto max-w-[1222px] px-4 md:px-6">
+          <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-2 lg:gap-14">
+            {/* Coral Berry Ice Cream Visual */}
+            <div className="overflow-hidden rounded-none">
+              <img
+                src={image}
+                alt={imageAlt}
+                loading="lazy"
+                className="aspect-[4/3] w-full object-cover"
+              />
+            </div>
+
+            {/* White Heading + Copy + 3 Oversized Numeric Stats */}
+            <div className="space-y-6 text-start">
+              <h2 className="font-heading text-3xl font-extrabold leading-tight text-white md:text-[38px]">
+                {title}
+              </h2>
+
+              <p className="text-[15px] leading-7 text-white/90">{content}</p>
+
+              <div className="grid grid-cols-1 gap-6 pt-3 sm:grid-cols-3">
+                {stats.slice(0, 3).map((stat, idx) => (
+                  <div
+                    key={`${stat.label}-${idx}`}
+                    className="border-t border-white/25 pt-4"
+                  >
+                    <p className="font-heading text-4xl font-extrabold leading-none text-white tabular-nums md:text-[46px]">
+                      {stat.value}
+                    </p>
+                    <p className="mt-2 font-heading text-[13px] font-bold text-white">
+                      {stat.label}
+                    </p>
+                    {stat.caption ? (
+                      <p className="mt-1.5 text-[12px] leading-5 text-white/85">
+                        {stat.caption}
+                      </p>
+                    ) : null}
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   if (variant === 'farmison-editorial') {
     const paragraphs = content

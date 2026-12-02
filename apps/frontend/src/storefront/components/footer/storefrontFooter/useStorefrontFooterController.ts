@@ -120,6 +120,9 @@ export const useStorefrontFooterController = ({
   const isFashionRetailFooter = footerVariant === 'fashion-retail';
   const isButcherAtelierFooter = footerVariant === 'butcher-atelier';
   const isFarmisonButcherFooter = footerVariant === 'farmison-butcher';
+  const isWoodMartOrganicFooter =
+    footerVariant === 'woodmart-organic' ||
+    theme.id === 'tpl-064-mazra3a-produce';
   const isLegacyDefaultOldFooter = footerVariant === 'legacy-default-old';
   const isVelaFashionFooter = footerVariant === 'vela-fashion';
   const isAutomotiveChassis = theme.id === 'redline-auto' || footerVariant === 'automotive-chassis';
@@ -396,6 +399,7 @@ export const useStorefrontFooterController = ({
     isFashionRetailFooter,
     isButcherAtelierFooter,
     isFarmisonButcherFooter,
+    isWoodMartOrganicFooter,
     isLegacyDefaultOldFooter,
     isVelaFashionFooter,
     isAutomotiveChassis,

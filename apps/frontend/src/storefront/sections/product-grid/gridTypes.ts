@@ -44,6 +44,8 @@ export type ProductGridVariant =
   | 'butcher-cut-grid'
   | 'butcher-atelier-grid'
   | 'farmison-grid'
+  | 'woodmart-organic-grid'
+  | 'woodmart-organic-tabs'
   | 'elessi-digital-launch-grid'
   | 'elessi-digital-catalog-grid'
   | 'elessi-plant-favorites'

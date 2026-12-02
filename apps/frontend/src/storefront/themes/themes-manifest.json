@@ -5240,8 +5240,8 @@
   },
   {
     "id": "tpl-064-mazra3a-produce",
-    "name": "Mazra3a — سلة المزرعة",
-    "description": "قالب خضار أصلي بمنطق «سلة المزرعة الأسبوعية»: هيرو لوحة حصاد، مخطّط سلة حسب عدد الأفراد، موزايك من المزرعة، فئات تحريرية، بوكسات أسبوعية، دفتر موسم ووصفات، وشريط خدمات وضمان. تيراكوتا وأخضر وكريمي — مبني لمزرعة أو متجر بيبيع اشتراك خضار أسبوعي.",
+    "name": "مزرعة أورجانيك — WoodMart Organic",
+    "description": "قالب عضوي نظيف مطابق لـ WoodMart Organic باللغة العربية (RTL): هيدر شفاف يتحول لشريط داكن ثابت، سلايدر هيرو حيوي بـ ٣ شرائح، موزاييك باستيل ٤ بطاقات، شبكة منتجات مميزة ببطاقات Hover تفاعلية، قسم إبراز منتج بمواصفات ٢×٢، تبويبات ٥ فئات، مدونة، بانر إحصائيات، كيف نعمل، آراء العملاء، قوائم منتجات مع إنستغرام، وشريط ٤ خطوات ملون.",
     "category": "food",
     "categoryMeta": {
       "primary": {
@@ -5255,9 +5255,9 @@
     },
     "direction": "rtl",
     "previewColors": [
-      "22 48% 32%",
-      "96 26% 90%",
-      "152 36% 34%"
+      "79 60% 42%",
+      "0 0% 97%",
+      "41 96% 59%"
     ],
     "previewImage": "/assets/themes/tpl-064-mazra3a-produce/preview.png",
     "pageStats": {
@@ -5292,12 +5292,12 @@
     ],
     "previewImage": "/assets/themes/tpl-065-qassab-noir/preview.png",
     "pageStats": {
-      "homeSections": 11,
+      "homeSections": 14,
       "shopSections": 3,
       "checkoutSections": 1,
-      "pdpSections": 3,
+      "pdpSections": 4,
       "cartSections": 1,
-      "totalSections": 19
+      "totalSections": 23
     }
   },
   {

@@ -4,6 +4,7 @@ export * from './useStorefrontFooterController';
 export * from './MensGroomingFooter';
 export * from './ButcherAtelierFooter';
 export * from './FarmisonButcherFooter';
+export * from './WoodMartOrganicFooter';
 export * from './LegacyDefaultFooter';
 export * from './AtelierNovaCommerceFooter';
 export * from './VelaFashionFooter';

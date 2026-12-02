@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
+import { toast } from 'sonner';
 import { useStorefrontTheme } from '../engine/ThemeProvider';
+import { WoodMartOrganicSectionHeader } from './product-grid/WoodMartOrganicGrid';
 
 interface ReviewItem {
   name?: string;
@@ -15,11 +17,18 @@ interface ReviewsProps {
     title?: string;
     subtitle?: string;
     intro?: string;
+    ctaText?: string;
     reviews?: ReviewItem[] | string;
   };
 }
 
-const REVIEW_VARIANTS = new Set(['standard', 'circle', 'cards', 'farmison-reviews']);
+const REVIEW_VARIANTS = new Set([
+  'standard',
+  'circle',
+  'cards',
+  'farmison-reviews',
+  'woodmart-organic-testimonials',
+]);
 
 const normalizeVariant = (value: unknown): string => {
   const normalizedValue = String(value || '').trim().toLowerCase();
@@ -94,10 +103,238 @@ const Reviews: React.FC<ReviewsProps> = ({ section, settings }) => {
   const resolvedReviews = reviews.length > 0 ? reviews : DEFAULT_REVIEWS;
   const [active, setActive] = useState(0);
   const [paused, setPaused] = useState(false);
+  const [reviewModalOpen, setReviewModalOpen] = useState(false);
+  const [reviewAuthor, setReviewAuthor] = useState('');
+  const [reviewRole, setReviewRole] = useState('');
+  const [reviewComment, setReviewComment] = useState('');
+  const [localAddedReviews, setLocalAddedReviews] = useState<ReviewItem[]>([]);
   const trackRef = React.useRef<HTMLDivElement | null>(null);
+
+  React.useEffect(() => {
+    if (!reviewModalOpen) return undefined;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setReviewModalOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [reviewModalOpen]);
   const activeReview =
     resolvedReviews[Math.min(active, resolvedReviews.length - 1)] ??
     resolvedReviews[0] ?? { name: '', role: '', quote: '' };
+
+  if (variant === 'woodmart-organic-testimonials') {
+    const isRtl = theme?.direction === 'rtl';
+    const allTestimonials = [...localAddedReviews, ...resolvedReviews];
+    const ctaText =
+      settings?.ctaText || (isRtl ? 'أضف تقييمك' : 'LEAVE A REVIEW');
+
+    const scrollTestimonials = (direction: number) => {
+      const track = trackRef.current;
+      if (!track) return;
+      const step = Math.max(track.clientWidth * 0.6, 300);
+      track.scrollBy({ left: direction * step, behavior: 'smooth' });
+    };
+
+    const handleSubmitReview = (event: React.FormEvent) => {
+      event.preventDefault();
+      if (!reviewAuthor.trim() || !reviewComment.trim()) {
+        toast.error(
+          isRtl ? 'يرجى كتابة الاسم والتقييم أولاً.' : 'Please enter your name and review.',
+        );
+        return;
+      }
+      setLocalAddedReviews((prev) => [
+        {
+          name: reviewAuthor.trim(),
+          role: reviewRole.trim() || (isRtl ? 'عميل موثق' : 'Verified Customer'),
+          quote: reviewComment.trim(),
+          rating: 5,
+        },
+        ...prev,
+      ]);
+      setReviewAuthor('');
+      setReviewRole('');
+      setReviewComment('');
+      setReviewModalOpen(false);
+      toast.success(
+        isRtl ? 'شكراً لك! تم إضافة تقييمك بنجاح.' : 'Thank you! Your review has been added.',
+      );
+    };
+
+    return (
+      <section
+        dir={theme?.direction}
+        data-testid="woodmart-organic-testimonials"
+        className="w-full bg-[#FAFAFA] py-14 text-[#242424] md:py-20"
+        aria-label={title}
+      >
+        <div className="mx-auto max-w-[1222px] px-4 md:px-6">
+          <WoodMartOrganicSectionHeader title={title} subtitle={intro} />
+
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => scrollTestimonials(isRtl ? 1 : -1)}
+              aria-label={isRtl ? 'التقييم السابق' : 'Previous testimonials'}
+              className="absolute -start-4 top-1/2 z-20 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-[#E6E6E6] bg-white text-[#333333] shadow-sm transition-colors hover:border-[#83AC2B] hover:bg-[#83AC2B] hover:text-white md:inline-flex"
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d={isRtl ? 'm9 18 6-6-6-6' : 'm15 18-6-6 6-6'} />
+              </svg>
+            </button>
+
+            <div
+              ref={trackRef}
+              className="grid auto-cols-[88%] grid-flow-col gap-6 overflow-x-auto pb-3 scroll-smooth sm:auto-cols-[calc(50%-12px)] lg:auto-cols-[calc(33.333%-16px)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            >
+              {allTestimonials.map((review, index) => {
+                const initial = (review.name || 'ع').trim().charAt(0);
+                return (
+                  <article
+                    key={`${review.name}-${index}`}
+                    className="flex flex-col items-center rounded-none border border-[#EFEFEF] bg-white px-7 py-9 text-center shadow-[0_3px_14px_rgba(0,0,0,0.03)] transition-shadow duration-300 hover:shadow-[0_8px_24px_rgba(0,0,0,0.07)]"
+                  >
+                    {/* Circular Portrait Avatar */}
+                    <div className="h-[78px] w-[78px] overflow-hidden rounded-full border-2 border-[#F0F0F0] bg-[#EEF5DF]">
+                      {review.avatar ? (
+                        <img
+                          src={review.avatar}
+                          alt={review.name || 'reviewer'}
+                          loading="lazy"
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        <div className="flex h-full w-full items-center justify-center font-heading text-2xl font-bold text-[#83AC2B]">
+                          {initial}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Centered Quote */}
+                    <p className="mt-6 flex-1 text-[14px] leading-7 text-[#767676]">
+                      “{review.quote}”
+                    </p>
+
+                    {/* Bold Author + Company / City */}
+                    <p className="mt-5 font-heading text-[14px] font-bold text-[#333333]">
+                      {review.name}
+                      {review.role ? (
+                        <span className="font-normal text-[#767676]">
+                          {' '}
+                          - {review.role}
+                        </span>
+                      ) : null}
+                    </p>
+                  </article>
+                );
+              })}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => scrollTestimonials(isRtl ? -1 : 1)}
+              aria-label={isRtl ? 'التقييم التالي' : 'Next testimonials'}
+              className="absolute -end-4 top-1/2 z-20 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-[#E6E6E6] bg-white text-[#333333] shadow-sm transition-colors hover:border-[#83AC2B] hover:bg-[#83AC2B] hover:text-white md:inline-flex"
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d={isRtl ? 'm15 18-6-6 6-6' : 'm9 18 6-6-6-6'} />
+              </svg>
+            </button>
+          </div>
+
+          {/* Centered WoodMart Green Pill "LEAVE A REVIEW" Button */}
+          <div className="mt-10 text-center">
+            <button
+              type="button"
+              onClick={() => setReviewModalOpen(true)}
+              className="inline-flex h-11 items-center justify-center rounded-[35px] bg-[#83AC2B] px-8 text-[13px] font-bold text-white transition-colors hover:bg-[#779C27]"
+            >
+              {ctaText}
+            </button>
+          </div>
+        </div>
+
+        {/* Interactive Arabic Review Modal */}
+        {reviewModalOpen ? (
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={isRtl ? 'شاركنا تجربتك مع منتجاتنا' : 'Leave a Review'}
+            className="fixed inset-0 z-[80] flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setReviewModalOpen(false);
+            }}
+          >
+            <div className="relative w-full max-w-md bg-white p-6 text-start shadow-2xl md:p-7">
+              <button
+                type="button"
+                onClick={() => setReviewModalOpen(false)}
+                aria-label={isRtl ? 'إغلاق' : 'Close'}
+                className="absolute end-4 top-4 text-xl text-[#767676] hover:text-[#242424]"
+              >
+                ×
+              </button>
+              <h3 className="font-heading text-xl font-bold text-[#242424]">
+                {isRtl ? 'شاركنا تجربتك مع منتجاتنا' : 'Leave a Review'}
+              </h3>
+              <p className="mt-1 text-xs text-[#767676]">
+                {isRtl
+                  ? 'رأيك يساعدنا على تقديم أفضل جودة عضوية كل يوم.'
+                  : 'Share your experience with our organic products.'}
+              </p>
+
+              <form onSubmit={handleSubmitReview} className="mt-5 space-y-4">
+                <div>
+                  <label className="mb-1 block text-xs font-bold text-[#333333]">
+                    {isRtl ? 'الاسم' : 'Your Name'}
+                  </label>
+                  <input
+                    type="text"
+                    value={reviewAuthor}
+                    onChange={(e) => setReviewAuthor(e.target.value)}
+                    placeholder={isRtl ? 'مثال: سارة محمود' : 'e.g. Sarah M.'}
+                    className="h-10 w-full rounded-[30px] border-2 border-[#E6E6E6] px-4 text-sm text-[#242424] outline-none focus:border-[#83AC2B]"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-bold text-[#333333]">
+                    {isRtl ? 'المدينة / الصفة (اختياري)' : 'City / Role (optional)'}
+                  </label>
+                  <input
+                    type="text"
+                    value={reviewRole}
+                    onChange={(e) => setReviewRole(e.target.value)}
+                    placeholder={isRtl ? 'مثال: القاهرة الجديدة' : 'e.g. Cairo'}
+                    className="h-10 w-full rounded-[30px] border-2 border-[#E6E6E6] px-4 text-sm text-[#242424] outline-none focus:border-[#83AC2B]"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-bold text-[#333333]">
+                    {isRtl ? 'تقييمك' : 'Your Review'}
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={reviewComment}
+                    onChange={(e) => setReviewComment(e.target.value)}
+                    placeholder={isRtl ? 'اكتب تجربتك مع الطعم والتوصيل...' : 'Write your review...'}
+                    className="w-full rounded-2xl border-2 border-[#E6E6E6] p-3 text-sm text-[#242424] outline-none focus:border-[#83AC2B]"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  className="inline-flex h-11 w-full items-center justify-center rounded-[35px] bg-[#83AC2B] px-6 text-xs font-bold text-white transition-colors hover:bg-[#779C27]"
+                >
+                  {isRtl ? 'إرسال التقييم' : 'Submit Review'}
+                </button>
+              </form>
+            </div>
+          </div>
+        ) : null}
+      </section>
+    );
+  }
 
   if (variant === 'farmison-reviews') {
     const isRtl = theme?.direction === 'rtl';
