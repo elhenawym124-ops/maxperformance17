@@ -1054,6 +1054,28 @@ export const STOREFRONT_SECTION_MANIFEST = {
     variants: [{ value: "standard", label: "قياسي" }],
     fields: [],
   },
+  "pharmacy-branches": {
+    label: "فروع الصيدلية",
+    component: "pharmacy-branches",
+    note: "بطاقات فروع الصيدلية بالعنوان والمواعيد والهاتف ورابط الاتجاهات على الخريطة.",
+    category: "content",
+    pages: ["home", "contact", "about"],
+    variants: [{ value: "standard", label: "قياسي" }],
+    fields: [
+      { key: "badge", label: "الشارة", type: "text", placeholder: "فروعنا" },
+      { key: "title", label: "العنوان", type: "text", placeholder: "أقرب فرع ليك" },
+      { key: "subtitle", label: "الوصف", type: "textarea" },
+      {
+        key: "branches",
+        label: "الفروع",
+        type: "textarea",
+        placeholder: "فرع مدينة نصر|القاهرة|شارع عباس العقاد|السبت – الخميس ١٠ ص – ١٠ م|01000000000|https://maps.google.com/...",
+        helperText: "كل سطر: الاسم|المنطقة|العنوان|المواعيد|الهاتف|رابط الخريطة",
+      },
+      { key: "ctaText", label: "نص الزر", type: "text", placeholder: "احجز استشارة" },
+      { key: "ctaLink", label: "رابط الزر", type: "url", placeholder: "/contact" },
+    ],
+  },
   "warehouse-searched-collections": {
     label: "الأقسام الأكثر بحثاً (Most Searched Collections)",
     component: "warehouse-searched-collections",

@@ -50,6 +50,7 @@ export const STOREFRONT_SECTION_COMPONENT_MAP: Readonly<Record<string, string>> 
   'warehouse-top-rated': 'warehouse-top-rated',
   'warehouse-blog-posts': 'warehouse-blog-posts',
   'warehouse-our-stores': 'warehouse-our-stores',
+  'pharmacy-branches': 'pharmacy-branches',
   'warehouse-searched-collections': 'warehouse-searched-collections',
   'warehouse-about': 'warehouse-about',
   'warehouse-static-trust': 'warehouse-static-trust',
