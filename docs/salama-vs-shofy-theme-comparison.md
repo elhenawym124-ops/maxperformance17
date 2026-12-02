@@ -41,13 +41,14 @@
 
 | # | التغيير | مصدره من شوفاي | القيمة المتوقعة | الحالة |
 |---|---|---|---|---|
-| 1 | قسم «باقات توفر أكتر» (`offer-bento` — category-promo) | أقسام العروض والـ bundles | رفع متوسط قيمة الطلب | تم |
-| 2 | قسم «نصائح الصيدلي» (`journal-strip` — editorial-cards) | المدونة/القصص | سلطة محتوى + SEO + ربط الأصناف | تم |
-| 3 | قسم «الأسئلة الشائعة» (`affiliate-faq`) | FAQ | تقليل أسئلة الدعم + FAQPage schema | تم |
-| 4 | قسم «فروع الصيدلية» (`pharmacy-branches`) | الفروع/الخريطة | ثقة محلية + Directions link | تم |
-| 5 | عدم تكرار العدّاد التنازلي | Countdown | العدّاد موجود أصلًا في `GlobalConversionHost` مع شريط الشحن | لم نكرره |
-| 6 | عدم نسخ زحمة الكروت | Product cards | كارت سلامة الحالي أوضح للصيدلية | لم نطبقه |
-| 7 | عدم إضافة تقسيط/لغة إنجليزية | BNPL / EN | غير مناسبين لسوق الصيدلية المصري الحالي | لم نطبقه |
+| 1 | صف «تسوق حسب القسم» (`shofy-quick-links`) | Quick links | تنقل أسرع للأقسام بشكل شوفاي | تم |
+| 2 | بانر «خصومات تصل إلى 70%» بعدّاد (`shofy-offers-banner`) | Offers banner | إبراز العرض الرئيسي فورًا | تم |
+| 3 | كاروسيل منتجات أفقي (`product-grid` — pharmacy-carousel) | Product carousel | كثافة منتجات أعلى بنفس الشاشة | تم |
+| 4 | قسم «نصائح الصيدلي» (`journal-strip`) | المدونة/القصص | سلطة محتوى + SEO + ربط الأصناف | تم |
+| 5 | قسم «الأسئلة الشائعة» (`affiliate-faq`) | FAQ | تقليل أسئلة الدعم + FAQPage schema | تم |
+| 6 | قسم «فروع الصيدلية» (`pharmacy-branches`) | الفروع/الخريطة | ثقة محلية + Directions link | تم |
+| 7 | عدم نسخ زحمة الكروت الزائدة | Product cards | كثافة مناسبة للصيدلية | جزئيًا |
+| 8 | عدم إضافة تقسيط/لغة إنجليزية | BNPL / EN | غير مناسبين للسوق المصري الحالي | لم نطبقه |
 
 ## طبقة الهوية البصرية (Shofy-inspired)
 
@@ -59,8 +60,10 @@
 | الخط | Tajawal + IBM Plex Sans Arabic | Cairo (بديل قريب من Ping AR LT) |
 | الهيدر | أخضر طبي ثابت | عنابي/أبيض عبر tokens القالب |
 | الهيرو | بانر تقسيمي ثابت | `shofy-banner`: صورة كاملة + overlay + CTA أصفر + سلايدر |
-| كروت المنتجات | أخضر زمردي | عنابي/أبيض + badge وردي + زر عنابي |
+| كروت المنتجات | شبكة 4 أعمدة | كاروسيل أفقي + عنابي/أبيض + badge وردي + زر عنابي |
 | شريط المزايا | تدرج برتقالي | باستيل وردي/أبيض |
+| الأقسام | شبكة صور مربعة | كروت أقسام سريعة مضغوطة |
+| العروض | باقات نصية | بانر عنابي كبير بعدّاد وCTA أصفر |
 
 ## تفاصيل التنفيذ
 
@@ -76,15 +79,20 @@
   - `apps/frontend/src/storefront/sections/hero-banner/ShofyBannerHero.tsx`
   - `apps/frontend/src/storefront/sections/HeroBanner.tsx`
   - `apps/frontend/src/storefront/variants/registry.ts`
+  - `apps/frontend/src/storefront/sections/ShofyQuickLinks.tsx`
+  - `apps/frontend/src/storefront/sections/ShofyOffersBanner.tsx`
+  - `apps/frontend/src/storefront/sections/product-grid/gridTypes.ts`
+  - `apps/frontend/src/storefront/sections/product-grid/gridHelpers.ts`
+  - `apps/frontend/src/storefront/sections/product-grid/useProductGridController.ts`
 - ترتيب الرئيسية بعد التعديل:
   1. promo-strip
-  2. hero-banner
-  3. featured-collections
-  4. **offer-bento**
-  5. product-grid
+  2. hero-banner (shofy-banner)
+  3. **shofy-quick-links**
+  4. **shofy-offers-banner**
+  5. product-grid (pharmacy-carousel)
   6. story-parallax (oceanwp-banner)
   7. story-parallax (oceanwp-split)
-  8. features-bar
+  8. features-bar (store-advantages-pastel)
   9. social-gallery
   10. **journal-strip**
   11. whatsapp-cta

@@ -51,6 +51,8 @@ export const STOREFRONT_SECTION_COMPONENT_MAP: Readonly<Record<string, string>> 
   'warehouse-blog-posts': 'warehouse-blog-posts',
   'warehouse-our-stores': 'warehouse-our-stores',
   'pharmacy-branches': 'pharmacy-branches',
+  'shofy-quick-links': 'shofy-quick-links',
+  'shofy-offers-banner': 'shofy-offers-banner',
   'warehouse-searched-collections': 'warehouse-searched-collections',
   'warehouse-about': 'warehouse-about',
   'warehouse-static-trust': 'warehouse-static-trust',

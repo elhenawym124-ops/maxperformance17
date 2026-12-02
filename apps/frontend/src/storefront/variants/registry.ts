@@ -588,6 +588,17 @@ export const storefrontVariantRegistry = {
   ],
   ProductGrid: [
     {
+      id: 'pharmacy-carousel',
+      section: 'ProductGrid',
+      purpose: 'Shofy-style horizontal pharmacy product rail with clinical cards and maroon add-to-cart actions',
+      bestPages: ['home'],
+      bestArchetypes: ['pharmacy', 'health', 'quick-order'],
+      rtlSuitability: 'high',
+      density: 'medium-high',
+      tone: 'retail-direct',
+      status: 'implemented-now',
+    },
+    {
       id: 'marketplace-rail',
       section: 'ProductGrid',
       purpose: 'Dense six-up rail of compact horizontal product row cards, matching the marketplace demo latest/top/recommended rails',

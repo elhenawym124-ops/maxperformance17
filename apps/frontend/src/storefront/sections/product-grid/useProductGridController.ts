@@ -324,7 +324,7 @@ export const useProductGridController = ({ section, settings }: ProductGridProps
         ? 'editorial-bare'
         : cardVariant);
 
-  const isHorizontalRail = variant === 'carousel' || variant === 'boutique-rail';
+  const isHorizontalRail = variant === 'carousel' || variant === 'boutique-rail' || variant === 'pharmacy-carousel';
 
   const shopProductCardTokens = hasCustomShopStudio
     ? resolveShopProductCardTokens(shopStudioConfig)
@@ -413,7 +413,9 @@ export const useProductGridController = ({ section, settings }: ProductGridProps
       : gridClass;
 
   const carouselCardClass =
-    variant === 'compact'
+    variant === 'pharmacy-carousel'
+      ? 'w-[230px] md:w-[250px]'
+      : variant === 'compact'
       ? 'w-[250px] md:w-[270px]'
       : variant === 'curated-rack'
         ? 'w-[280px] md:w-[320px]'

@@ -15,6 +15,8 @@ const WarehouseTopRated = React.lazy(() => import('../sections/WarehouseTopRated
 const WarehouseBlogPosts = React.lazy(() => import('../sections/WarehouseBlogPosts'));
 const WarehouseOurStores = React.lazy(() => import('../sections/WarehouseOurStores'));
 const PharmacyBranches = React.lazy(() => import('../sections/PharmacyBranches'));
+const ShofyQuickLinks = React.lazy(() => import('../sections/ShofyQuickLinks'));
+const ShofyOffersBanner = React.lazy(() => import('../sections/ShofyOffersBanner'));
 const WarehouseSearchedCollections = React.lazy(() => import('../sections/WarehouseSearchedCollections'));
 const WarehouseAbout = React.lazy(() => import('../sections/WarehouseAbout'));
 const WarehouseStaticTrust = React.lazy(() => import('../sections/WarehouseStaticTrust'));
@@ -176,6 +178,8 @@ const baseComponentRegistry: Record<
   'warehouse-blog-posts': WarehouseBlogPosts,
   'warehouse-our-stores': WarehouseOurStores,
   'pharmacy-branches': PharmacyBranches,
+  'shofy-quick-links': ShofyQuickLinks,
+  'shofy-offers-banner': ShofyOffersBanner,
   'warehouse-searched-collections': WarehouseSearchedCollections,
   'warehouse-about': WarehouseAbout,
   'warehouse-static-trust': WarehouseStaticTrust,

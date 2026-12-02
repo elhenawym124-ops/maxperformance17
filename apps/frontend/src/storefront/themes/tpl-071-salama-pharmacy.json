@@ -280,90 +280,57 @@
           }
         },
         {
-          "type": "featured-collections",
-          "variant": "easyorders-circles",
+          "type": "shofy-quick-links",
+          "variant": "standard",
           "settings": {
-            "title": "أقسام الصيدلية",
-            "subtitle": "أدوية · فيتامينات · عناية · أم وطفل",
-            "ctaText": "شوف الكل",
+            "title": "تسوق حسب القسم",
+            "subtitle": "اختار القسم ووصل للصنف المناسب أسرع.",
+            "ctaText": "كل الأقسام",
             "ctaLink": "/collections",
-            "collections": [
+            "items": [
               {
                 "title": "أدوية بدون روشتة",
-                "description": "مسكنات الصداع والحرارة وعلاجات البرد والمعدة.",
-                "image": "https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?auto=format&fit=crop&w=600&q=80",
+                "image": "https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?auto=format&fit=crop&w=240&q=80",
                 "link": "/shop?category=medicine"
               },
               {
                 "title": "فيتامينات ومكملات",
-                "description": "أوميجا 3، كالسيوم، حديد وفيتامينات لدعم المناعة والنشاط.",
-                "image": "https://images.unsplash.com/photo-1584362917165-526a968579e8?auto=format&fit=crop&w=600&q=80",
+                "image": "https://images.unsplash.com/photo-1584362917165-526a968579e8?auto=format&fit=crop&w=240&q=80",
                 "link": "/shop?category=vitamins"
               },
               {
                 "title": "عناية طبية بالبشرة",
-                "description": "غسول مرطب، واقي شمس علاجي وترميم حاجز البشرة.",
-                "image": "https://images.unsplash.com/photo-1556228720-195a672e8a03?auto=format&fit=crop&w=600&q=80",
+                "image": "https://images.unsplash.com/photo-1556228720-195a672e8a03?auto=format&fit=crop&w=240&q=80",
                 "link": "/shop?category=skincare"
               },
               {
                 "title": "صحة الأم والطفل",
-                "description": "حفاضات، كريمات ترطيب، ومستلزمات رعاية الرضع.",
-                "image": "https://images.unsplash.com/photo-1515488042361-ee00e0ddd4e4?auto=format&fit=crop&w=600&q=80",
+                "image": "https://images.unsplash.com/photo-1515488042361-ee00e0ddd4e4?auto=format&fit=crop&w=240&q=80",
                 "link": "/shop?category=baby"
               },
               {
                 "title": "أجهزة وإسعافات",
-                "description": "أجهزة قياس السكر والضغط والحرارة ومستلزمات الجروح.",
-                "image": "https://images.unsplash.com/photo-1631549916768-4119b2e5f926?auto=format&fit=crop&w=600&q=80",
+                "image": "https://images.unsplash.com/photo-1631549916768-4119b2e5f926?auto=format&fit=crop&w=240&q=80",
                 "link": "/shop?category=first-aid"
               },
               {
                 "title": "عناية الفم والأسنان",
-                "description": "معاجين الأسنان الحساسة وفرش طبية ومطهرات الفم.",
-                "image": "https://images.unsplash.com/photo-1559599101-f09722fb4948?auto=format&fit=crop&w=600&q=80",
+                "image": "https://images.unsplash.com/photo-1559599101-f09722fb4948?auto=format&fit=crop&w=240&q=80",
                 "link": "/shop?category=oral-care"
               }
-            ],
-            "preferRuntimeCategories": false
+            ]
           }
         },
         {
-          "type": "offer-bento",
-          "variant": "category-promo",
+          "type": "shofy-offers-banner",
+          "variant": "standard",
           "settings": {
             "badge": "عروض الأسبوع",
-            "title": "باقات توفر أكتر من الشراء الفردي",
-            "subtitle": "باقات مختارة بعناية — السعر النهائي واضح قبل الدفع.",
-            "cards": [
-              {
-                "label": "باقة المناعة",
-                "title": "مناعة البيت كاملة",
-                "subtitle": "فيتامين سي + زنك + أوميجا 3 لمدة شهر.",
-                "ctaText": "اطلب الباقة",
-                "link": "/shop?category=vitamins",
-                "tone": "primary",
-                "stat": "توفير 120 ج.م"
-              },
-              {
-                "label": "روتين العناية",
-                "title": "بشرة حساسة في ٣ خطوات",
-                "subtitle": "غسول لطيف + مرطب طبي + واقي شمس.",
-                "ctaText": "اطلب الروتين",
-                "link": "/shop?category=skincare",
-                "tone": "accent",
-                "stat": "توفير 75 ج.م"
-              },
-              {
-                "label": "شنطة الإسعافات",
-                "title": "أساسيات الإسعاف في البيت",
-                "subtitle": "شاش + مطهر + لاصق + ترمومتر.",
-                "ctaText": "جهز الشنطة",
-                "link": "/shop?category=first-aid",
-                "tone": "slate",
-                "stat": "توفير 50 ج.م"
-              }
-            ]
+            "title": "خصومات تصل إلى 70%",
+            "subtitle": "منتجات مميزة، أسعار أقل، ووقت محدود للاستفادة من العرض.",
+            "ctaText": "عرض الكل",
+            "ctaLink": "/sale",
+            "endAt": "2026-12-10T23:59:00"
           }
         },
         {
@@ -374,7 +341,7 @@
             "ctaText": "شوف كل الأصناف",
             "ctaLink": "/shop"
           },
-          "variant": "pharmacy-clinical-grid"
+          "variant": "pharmacy-carousel"
         },
         {
           "type": "story-parallax",
