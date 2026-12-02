@@ -436,6 +436,7 @@ model Order {
   @@index([companyId, createdAt])
   @@index([companyId, isViewed])
   @@index([companyId, paymentStatus])
+  @@index([companyId, customerPhone])
   @@index([companyId, status, createdAt])
   @@index([companyId, sourceType, createdAt])
   @@index([companyId, confirmationNotifiedAt])
