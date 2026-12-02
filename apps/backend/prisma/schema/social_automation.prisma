@@ -1,0 +1,70 @@
+// Social interactions automation (comment -> public reply / private DM) and post signatures.
+// companyId is a scalar (no FK) to stay decoupled, same as the other social_* schemas.
+
+model SocialAutomation {
+  id              String   @id @default(cuid())
+  companyId       String
+  name            String
+  platform        String   @default("FACEBOOK")
+  pageId          String? // null = all connected pages of the company
+  matchType       String   @default("contains") // any | contains | word | exact
+  keywords        String   @default("") @db.Text
+  excludeKeywords String   @default("") @db.Text
+  replyTemplate   String?  @db.Text
+  dmTemplate      String?  @db.Text
+  isActive        Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  runs SocialAutomationRun[]
+
+  @@index([companyId, isActive])
+  @@index([companyId, platform])
+  @@map("social_automations")
+}
+
+model SocialAutomationRun {
+  id             String   @id @default(cuid())
+  automationId   String
+  companyId      String
+  commentId      String
+  senderId       String
+  matchedKeyword String?
+  action         String   @default("reply") // reply | dm | both
+  status         String   @default("SENT") // SENT | SKIPPED | FAILED
+  reason         String?  @db.Text
+  replyId        String?
+  messageId      String?
+  createdAt      DateTime @default(now())
+
+  automation SocialAutomation @relation(fields: [automationId], references: [id], onDelete: Cascade)
+
+  @@unique([automationId, commentId])
+  @@index([companyId, createdAt])
+  @@index([senderId, createdAt])
+  @@map("social_automation_runs")
+}
+
+model SocialAutomationOptOut {
+  id        String   @id @default(cuid())
+  companyId String
+  platform  String   @default("FACEBOOK")
+  senderId  String
+  reason    String?
+  createdAt DateTime @default(now())
+
+  @@unique([companyId, platform, senderId])
+  @@map("social_automation_opt_outs")
+}
+
+model SocialSignature {
+  id        String   @id @default(cuid())
+  companyId String
+  text      String   @db.Text
+  isDefault Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([companyId])
+  @@map("social_signatures")
+}

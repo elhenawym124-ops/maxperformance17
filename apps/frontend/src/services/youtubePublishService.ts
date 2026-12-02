@@ -75,6 +75,9 @@ export interface YouTubeListParams {
 }
 
 export interface YouTubeSettings {
+  appMode: "platform" | "own";
+  platformConfigured: boolean;
+  ownConfigured: boolean;
   isEnabled: boolean;
   defaultPrivacy: YouTubePrivacyStatus | string;
   defaultCategoryId: string;
@@ -87,6 +90,7 @@ export interface YouTubeSettings {
 }
 
 export interface YouTubeSettingsUpdate {
+  appMode?: "platform" | "own";
   isEnabled?: boolean;
   defaultPrivacy?: YouTubePrivacyStatus;
   defaultCategoryId?: string;

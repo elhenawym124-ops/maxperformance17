@@ -112,6 +112,9 @@ const CommentSettings = React.lazy(
 const PostsManagement = React.lazy(
   () => import("./pages/comments/PostsManagement"),
 );
+const CommentsHub = React.lazy(
+  () => import("./pages/comments/CommentsHub"),
+);
 const PostSettings = React.lazy(() => import("./pages/comments/PostSettings"));
 const PostComments = React.lazy(() => import("./pages/comments/PostComments"));
 
@@ -401,15 +404,6 @@ const PageEngagementStats = React.lazy(
 );
 const PageInsights = React.lazy(
   () => import("./pages/facebook-insights/PageInsights"),
-);
-const InstagramMedia = React.lazy(
-  () => import("./pages/instagram-studio/InstagramMedia"),
-);
-const InstagramComments = React.lazy(
-  () => import("./pages/instagram-studio/InstagramComments"),
-);
-const InstagramPublish = React.lazy(
-  () => import("./pages/instagram-studio/InstagramPublish"),
 );
 const TelegramSettings = React.lazy(
   () => import("./pages/settings/TelegramSettings"),
@@ -1067,14 +1061,29 @@ const PosPage = React.lazy(() => import("./pages/pos/PosPage"));
 const PlatformIntegrations = React.lazy(
   () => import("./pages/platform-integrations/PlatformIntegrations"),
 );
-const TikTokPublish = React.lazy(
-  () => import("./pages/tiktok-publish/TikTokPublish"),
-);
 const YoutubePublish = React.lazy(
   () => import("./pages/youtube-publish/YoutubePublish"),
 );
 const PublishingHub = React.lazy(
   () => import("./pages/publishing/PublishingHub"),
+);
+const ContentCalendar = React.lazy(
+  () => import("./pages/publishing/ContentCalendar"),
+);
+const MediaLibrary = React.lazy(
+  () => import("./pages/publishing/MediaLibrary"),
+);
+const ContentAnalytics = React.lazy(
+  () => import("./pages/publishing/ContentAnalytics"),
+);
+const SocialInteractions = React.lazy(
+  () => import("./pages/publishing/SocialInteractions"),
+);
+const PostTemplates = React.lazy(
+  () => import("./pages/publishing/PostTemplates"),
+);
+const PlatformSetup = React.lazy(
+  () => import("./pages/publishing/PlatformSetup"),
 );
 const TikTokShop = React.lazy(() => import("./pages/tiktok-shop/TikTokShop"));
 const TikTokSettings = React.lazy(() => import("./pages/tiktok-settings/TikTokSettings"));
@@ -1572,6 +1581,9 @@ const PublicFormPage = React.lazy(
 );
 const SuperAdminFacebookOAuth = React.lazy(
   () => import("./pages/SuperAdminFacebookOAuth"),
+);
+const SocialPlatformAppsPage = React.lazy(
+  () => import("./pages/super-admin/social-platform-apps/SocialPlatformAppsPage"),
 );
 const PlatformSiteMetaPixel = React.lazy(
   () => import("./pages/super-admin/PlatformSiteMetaPixel"),
@@ -3310,6 +3322,14 @@ const AppContent = () => {
               }
             />
             <Route
+              path="/super-admin/social-platform-apps"
+              element={
+                <Layout>
+                  <SocialPlatformAppsPage />
+                </Layout>
+              }
+            />
+            <Route
               path="/super-admin/wallet-management"
               element={
                 <Layout>
@@ -4299,27 +4319,15 @@ const AppContent = () => {
                 />
                 <Route
                   path="/instagram-studio/media"
-                  element={
-                    <Layout>
-                      <InstagramMedia />
-                    </Layout>
-                  }
+                  element={<Navigate to="/publishing/library?platform=instagram" replace />}
                 />
                 <Route
                   path="/instagram-studio/comments"
-                  element={
-                    <Layout>
-                      <InstagramComments />
-                    </Layout>
-                  }
+                  element={<Navigate to="/unified-comments?platform=instagram" replace />}
                 />
                 <Route
                   path="/instagram-studio/publish"
-                  element={
-                    <Layout>
-                      <InstagramPublish />
-                    </Layout>
-                  }
+                  element={<Navigate to="/publishing?platform=instagram" replace />}
                 />
                 <Route
                   path="/tiktok-inbox"
@@ -5117,7 +5125,7 @@ const AppContent = () => {
                   path="/unified-comments"
                   element={
                     <Layout>
-                      <PostsManagement />
+                      <CommentsHub />
                     </Layout>
                   }
                 />
@@ -5293,12 +5301,7 @@ const AppContent = () => {
                 />
                 <Route
                   path="/tiktok/publish"
-                  element={
-                    <Layout>
-                      {/* /tiktok/publish was never gated; keep it open (task only fixes dead slug gates) */}
-                      <TikTokPublish />
-                    </Layout>
-                  }
+                  element={<Navigate to="/publishing?platform=tiktok" replace />}
                 />
                 <Route
                   path="/youtube/publish"
@@ -5315,6 +5318,54 @@ const AppContent = () => {
                   element={
                     <Layout>
                       <PublishingHub />
+                    </Layout>
+                  }
+                />
+                <Route
+                  path="/publishing/calendar"
+                  element={
+                    <Layout>
+                      <ContentCalendar />
+                    </Layout>
+                  }
+                />
+                <Route
+                  path="/publishing/library"
+                  element={
+                    <Layout>
+                      <MediaLibrary />
+                    </Layout>
+                  }
+                />
+                <Route
+                  path="/publishing/analytics"
+                  element={
+                    <Layout>
+                      <ContentAnalytics />
+                    </Layout>
+                  }
+                />
+                <Route
+                  path="/publishing/interactions"
+                  element={
+                    <Layout>
+                      <SocialInteractions />
+                    </Layout>
+                  }
+                />
+                <Route
+                  path="/publishing/templates"
+                  element={
+                    <Layout>
+                      <PostTemplates />
+                    </Layout>
+                  }
+                />
+                <Route
+                  path="/publishing/channels"
+                  element={
+                    <Layout>
+                      <PlatformSetup />
                     </Layout>
                   }
                 />

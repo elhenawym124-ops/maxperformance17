@@ -7,6 +7,7 @@
 const { getSharedPrismaClient } = require('../sharedDatabase');
 const youtubeTransport = require('./youtubeTransport');
 const { encryptField, decryptField } = require('../../utils/fieldEncryption');
+const socialPlatformAppService = require('../social/socialPlatformAppService');
 
 const GOOGLE_AUTH_BASE = 'https://accounts.google.com/o/oauth2/v2/auth';
 const GOOGLE_TOKEN_URL = 'https://oauth2.googleapis.com/token';
@@ -41,12 +42,35 @@ function resolveRedirectUri(settings, req = null) {
   return getRedirectUri(req);
 }
 
+function getAppMode(settings) {
+  return String(settings?.appMode || 'platform').toLowerCase() === 'own' ? 'own' : 'platform';
+}
+
+async function getResolvedCredentials(settings = null) {
+  return socialPlatformAppService.resolveCredentials('YOUTUBE', settings);
+}
+
+async function getResolvedRedirectUri(settings = null, req = null) {
+  const resolved = await getResolvedCredentials(settings);
+  if (resolved.redirectUri) return resolved.redirectUri;
+  return getRedirectUri(req);
+}
+
 function getAppCredentials(settings) {
-  const clientId = settings?.clientId || process.env.YOUTUBE_CLIENT_ID || (youtubeTransport.isMock() ? 'mock_client_id' : '');
-  const clientSecret = settings?.clientSecret || process.env.YOUTUBE_CLIENT_SECRET || (youtubeTransport.isMock() ? 'mock_client_secret' : '');
+  const mode = getAppMode(settings);
+  if (mode === 'own') {
+    return {
+      clientId: String(settings?.clientId || '').trim(),
+      clientSecret: String(settings?.clientSecret || '').trim(),
+      mode,
+    };
+  }
+  const clientId = process.env.YOUTUBE_CLIENT_ID || settings?.clientId || (youtubeTransport.isMock() ? 'mock_client_id' : '');
+  const clientSecret = process.env.YOUTUBE_CLIENT_SECRET || settings?.clientSecret || (youtubeTransport.isMock() ? 'mock_client_secret' : '');
   return {
     clientId: String(clientId).trim(),
     clientSecret: String(clientSecret).trim(),
+    mode,
   };
 }
 
@@ -246,6 +270,9 @@ module.exports = {
   getRedirectUri,
   resolveRedirectUri,
   getAppCredentials,
+  getAppMode,
+  getResolvedCredentials,
+  getResolvedRedirectUri,
   getSettings,
   getAccount,
   upsertAccount,

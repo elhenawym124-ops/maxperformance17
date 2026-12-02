@@ -1,5 +1,6 @@
 const socialPublishService = require('../services/social/socialPublishService');
 const socialTargetsService = require('../services/social/socialTargetsService');
+const socialPlatformReadiness = require('../services/social/socialPlatformReadiness');
 
 function companyIdOf(req) {
   return req.user?.companyId || null;
@@ -33,7 +34,7 @@ const createPost = async (req, res) => {
   if (!companyId) return res.status(401).json({ success: false, error: 'غير مصرح' });
 
   try {
-    const { body, linkUrl, mediaUrls, scheduledAt, targets } = req.body || {};
+    const { body, linkUrl, mediaUrls, scheduledAt, targets, status } = req.body || {};
     const post = await socialPublishService.createPost({
       companyId,
       userId: req.user?.id || null,
@@ -42,6 +43,7 @@ const createPost = async (req, res) => {
       mediaUrls,
       scheduledAt,
       targets,
+      status,
     });
     return res.json({ success: true, data: post });
   } catch (error) {
@@ -71,6 +73,63 @@ const getPost = async (req, res) => {
     return res.json({ success: true, data: post });
   } catch (error) {
     return fail(res, error, 'تعذر تحميل المنشور');
+  }
+};
+
+const updatePost = async (req, res) => {
+  const companyId = companyIdOf(req);
+  if (!companyId) return res.status(401).json({ success: false, error: 'غير مصرح' });
+
+  try {
+    const { body, linkUrl, mediaUrls, scheduledAt } = req.body || {};
+    const post = await socialPublishService.updatePost({
+      companyId,
+      id: req.params.id,
+      body,
+      linkUrl,
+      mediaUrls,
+      scheduledAt,
+    });
+    return res.json({ success: true, data: post });
+  } catch (error) {
+    return fail(res, error, 'تعذر تحديث المنشور');
+  }
+};
+
+const getCalendar = async (req, res) => {
+  const companyId = companyIdOf(req);
+  if (!companyId) return res.status(401).json({ success: false, error: 'غير مصرح' });
+
+  try {
+    const { from, to } = req.query;
+    const data = await socialPublishService.listCalendar({ companyId, from, to });
+    return res.json({ success: true, data });
+  } catch (error) {
+    return fail(res, error, 'تعذر تحميل التقويم');
+  }
+};
+
+const getAnalytics = async (req, res) => {
+  const companyId = companyIdOf(req);
+  if (!companyId) return res.status(401).json({ success: false, error: 'غير مصرح' });
+
+  try {
+    const data = await socialPublishService.analytics({ companyId, days: req.query.days });
+    return res.json({ success: true, data });
+  } catch (error) {
+    return fail(res, error, 'تعذر تحميل التحليلات');
+  }
+};
+
+const getReadiness = async (req, res) => {
+  const companyId = companyIdOf(req);
+  if (!companyId) return res.status(401).json({ success: false, error: 'غير مصرح' });
+
+  try {
+    const data = await socialPlatformReadiness.getReadiness(companyId);
+    return res.json({ success: true, data });
+  } catch (error) {
+    return fail(res, error, 'تعذر تحميل جاهزية المنصات');
   }
 };
 
@@ -137,8 +196,12 @@ const getStats = async (req, res) => {
 module.exports = {
   getTargets,
   createPost,
+  updatePost,
   listPosts,
   getPost,
+  getCalendar,
+  getAnalytics,
+  getReadiness,
   publishNow,
   cancelPost,
   retryPost,

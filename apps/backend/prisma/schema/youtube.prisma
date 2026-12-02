@@ -25,6 +25,7 @@ model YouTubeAccount {
 model YouTubeSettings {
   id                String   @id @default(cuid())
   companyId         String   @unique
+  appMode           String   @default("platform") // platform = MaxP app | own = company app
   clientId          String?
   clientSecret      String?  @db.Text
   redirectUri       String?

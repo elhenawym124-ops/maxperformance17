@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { CalendarClock, Send } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -24,6 +24,9 @@ interface SelectedTarget {
 interface ComposerCardProps {
   blocks: PlatformBlock[];
   targetsLoading: boolean;
+  initialPlatform?: PlatformKey | null;
+  initialMedia?: string[];
+  initialBody?: string;
   onCreated: () => void;
 }
 
@@ -33,9 +36,12 @@ const fieldClass =
 export default function ComposerCard({
   blocks,
   targetsLoading,
+  initialPlatform = null,
+  initialMedia = [],
+  initialBody = "",
   onCreated,
 }: ComposerCardProps) {
-  const [body, setBody] = useState("");
+  const [body, setBody] = useState(initialBody);
   const [linkUrl, setLinkUrl] = useState("");
   const [mediaUrls, setMediaUrls] = useState<string[]>([]);
   const [selected, setSelected] = useState<SelectedTarget[]>([]);
@@ -44,6 +50,36 @@ export default function ComposerCard({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [attempted, setAttempted] = useState(false);
+
+  const initialMediaKey = initialMedia.join("|");
+
+  useEffect(() => {
+    if (!initialMediaKey) return;
+    const urls = initialMediaKey.split("|").filter(Boolean);
+    setMediaUrls((prev) => (prev.length ? prev : urls));
+  }, [initialMediaKey]);
+
+  useEffect(() => {
+    if (initialBody) setBody(initialBody);
+  }, [initialBody]);
+
+  useEffect(() => {
+    if (!initialPlatform || targetsLoading) return;
+    const block = blocks.find(
+      (item) =>
+        item.platform === initialPlatform &&
+        item.available &&
+        item.targets.length > 0,
+    );
+    if (!block) return;
+    const first = block.targets[0];
+    if (!first) return;
+    setSelected((prev) =>
+      prev.length
+        ? prev
+        : [{ platform: block.platform, ref: first.ref, name: first.name }],
+    );
+  }, [blocks, initialPlatform, targetsLoading]);
 
   const hasContent = body.trim().length > 0 || mediaUrls.length > 0;
 
@@ -87,7 +123,7 @@ export default function ComposerCard({
     setAttempted(false);
   };
 
-  const submit = async (mode: "now" | "schedule") => {
+  const submit = async (mode: "now" | "schedule" | "draft") => {
     setAttempted(true);
     if (mode === "schedule" && !scheduleEnabled) {
       setScheduleEnabled(true);
@@ -121,6 +157,7 @@ export default function ComposerCard({
         linkUrl: linkUrl.trim() ? linkUrl.trim() : null,
         mediaUrls,
         scheduledAt: scheduledIso,
+        status: mode === "draft" ? "DRAFT" : undefined,
         targets: selected.map((item) => ({
           platform: item.platform,
           ref: item.ref,
@@ -130,6 +167,8 @@ export default function ComposerCard({
 
       if (mode === "now") {
         toast.success("تم إرسال المنشور للنشر");
+      } else if (mode === "draft") {
+        toast.success("تم حفظ المسودة");
       } else {
         toast.success("تم جدولة المنشور");
       }
@@ -222,6 +261,14 @@ export default function ComposerCard({
           </p>
         )}
         <div className="flex items-center gap-2 overflow-x-auto scrollbar-none">
+          <button
+            type="button"
+            onClick={() => void submit("draft")}
+            disabled={submitting}
+            className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-md border border-border/70 bg-card px-4 text-xs font-medium text-foreground transition-colors active:scale-[0.97] hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            حفظ كمسودة
+          </button>
           <button
             type="button"
             onClick={() => void submit("now")}

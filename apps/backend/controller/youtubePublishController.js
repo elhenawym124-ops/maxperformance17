@@ -22,17 +22,24 @@ function maskClientId(clientId) {
 async function serializeSettings(companyId, req = null) {
   const settings = await youtubeOAuthService.getSettings(companyId);
   const quota = await youtubePublishService.getUploadQuota(prisma(), companyId);
+  const appMode = youtubeOAuthService.getAppMode(settings);
+  const credentials = await youtubeOAuthService.getResolvedCredentials(settings);
 
   return {
+    appMode,
+    source: credentials.source,
+    platformConfigured: credentials.source === 'db' || credentials.source === 'env',
+    ownConfigured: Boolean(settings?.clientId && settings?.clientSecret),
     isEnabled: quota.isEnabled,
     defaultPrivacy: settings?.defaultPrivacy || 'private',
     defaultCategoryId: settings?.defaultCategoryId || '22',
     maxUploadsPerDay: quota.max,
     usedToday: quota.used,
     remainingToday: quota.remaining,
-    hasCredentials: Boolean(settings?.clientId && settings?.clientSecret),
-    clientIdHint: maskClientId(settings?.clientId),
-    redirectUri: youtubeOAuthService.resolveRedirectUri(settings, req),
+    hasCredentials: Boolean(credentials.clientId && credentials.clientSecret),
+    clientIdHint: appMode === 'own' ? maskClientId(settings?.clientId) : '',
+    redirectUri:
+      credentials.redirectUri || youtubeOAuthService.resolveRedirectUri(settings, req),
   };
 }
 
@@ -330,10 +337,29 @@ exports.updateSettings = async (req, res) => {
       return res.status(401).json({ success: false, error: 'غير مصرح' });
     }
 
-    const { isEnabled, defaultPrivacy, defaultCategoryId, maxUploadsPerDay, clientId, clientSecret, redirectUri } =
+    const { isEnabled, defaultPrivacy, defaultCategoryId, maxUploadsPerDay, appMode, clientId, clientSecret, redirectUri } =
       req.body || {};
 
     const data = {};
+    const existingSettings = await youtubeOAuthService.getSettings(companyId);
+    const effectiveMode =
+      appMode === undefined
+        ? youtubeOAuthService.getAppMode(existingSettings)
+        : appMode === 'own' || appMode === 'platform'
+          ? appMode
+          : null;
+
+    if (!effectiveMode) {
+      return res.status(400).json({ success: false, error: 'وضع التطبيق غير صالح' });
+    }
+
+    if (appMode !== undefined) {
+      data.appMode = effectiveMode;
+      if (effectiveMode === 'platform') {
+        data.clientId = null;
+        data.clientSecret = null;
+      }
+    }
 
     if (isEnabled !== undefined) {
       if (typeof isEnabled !== 'boolean') {
@@ -369,6 +395,9 @@ exports.updateSettings = async (req, res) => {
     }
 
     if (clientId !== undefined) {
+      if (effectiveMode !== 'own') {
+        return res.status(400).json({ success: false, error: 'اختر "تطبيقك الخاص" أولاً قبل إدخال Client ID' });
+      }
       const value = String(clientId).trim();
       if (!value) {
         return res.status(400).json({ success: false, error: 'Client ID غير صالح' });
@@ -377,6 +406,9 @@ exports.updateSettings = async (req, res) => {
     }
 
     if (clientSecret !== undefined) {
+      if (effectiveMode !== 'own') {
+        return res.status(400).json({ success: false, error: 'اختر "تطبيقك الخاص" أولاً قبل إدخال Client Secret' });
+      }
       const value = String(clientSecret).trim();
       if (!value) {
         return res.status(400).json({ success: false, error: 'Client Secret غير صالح' });

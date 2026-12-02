@@ -383,6 +383,11 @@ export const getSuperAdminMenuGroups = (
         path: "/super-admin/facebook-oauth", // path="/super-admin/facebook-oauth"
       },
       {
+        text: t("superAdmin.sidebar.socialPlatformApps") || "تطبيقات المنصات (TikTok/YouTube)",
+        icon: ic(Key, "h-4 w-4"),
+        path: "/super-admin/social-platform-apps",
+      },
+      {
         text: t("superAdmin.sidebar.metaApps") || "تطبيقات فيسبوك المزدوجة (Primary + Growth)",
         icon: ic(Layers, "h-4 w-4"),
         path: "/super-admin/facebook-integrations",

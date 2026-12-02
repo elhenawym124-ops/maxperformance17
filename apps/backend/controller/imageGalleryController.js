@@ -5,8 +5,19 @@ const path = require('path');
 // const prisma = getSharedPrismaClient(); // ❌ Removed to prevent early loading issues
 
 /**
+ * Classify a stored gallery file for the media library tabs.
+ * Pure helper (exported for tests).
+ */
+function mediaKind(fileType) {
+  const value = String(fileType || '').toLowerCase();
+  if (value.startsWith('video/')) return 'video';
+  if (value.startsWith('image/')) return 'image';
+  return 'other';
+}
+
+/**
  * 📥 الحصول على جميع الصور المحفوظة للمستخدم
- * GET /user/image-gallery
+ * GET /user/image-gallery?mediaType=all|image|video
  */
 const getImageGallery = async (req, res) => {
   try {
@@ -28,10 +39,21 @@ const getImageGallery = async (req, res) => {
       });
     }
 
+    const requestedType = String(req.query.mediaType || 'image').toLowerCase();
+    const mediaType = ['all', 'image', 'video'].includes(requestedType) ? requestedType : 'image';
+
     const images = await getSharedPrismaClient().imageGallery.findMany({
       where: {
         userId: userId,
-        companyId: companyId
+        companyId: companyId,
+        ...(mediaType === 'all'
+          ? {}
+          : {
+              fileType:
+                mediaType === 'video'
+                  ? { startsWith: 'video/' }
+                  : { startsWith: 'image/' },
+            }),
       },
       orderBy: {
         createdAt: 'desc'
@@ -51,6 +73,9 @@ const getImageGallery = async (req, res) => {
       id: img.id,
       url: img.fileUrl,
       filename: img.filename,
+      fileType: img.fileType,
+      kind: mediaKind(img.fileType),
+      fileSize: img.fileSize,
       uploadedAt: img.createdAt
     }));
 
@@ -307,6 +332,7 @@ module.exports = {
   getImageGallery,
   saveImageToGallery,
   deleteImageFromGallery,
-  uploadAndSaveImage
+  uploadAndSaveImage,
+  mediaKind,
 };
 

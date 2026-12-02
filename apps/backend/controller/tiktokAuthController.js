@@ -1,6 +1,7 @@
 const jwt = require('jsonwebtoken');
 const { getSharedPrismaClient } = require('../services/sharedDatabase');
 const { getJwtSecret } = require('../utils/jwtSecret');
+const envConfig = require('../config/environment');
 const tiktokOAuthService = require('../services/tiktok/tiktokOAuthService');
 
 const TIKTOK_LOGIN_SCOPE = 'user.info.basic';
@@ -38,13 +39,18 @@ exports.login = async (req, res) => {
     const state = encodeState({ companyId, redirect });
 
     const settings = await tiktokOAuthService.getSettings(companyId);
-    const { clientKey, clientSecret } = tiktokOAuthService.getAppCredentials(settings);
-    if (!clientKey || !clientSecret) {
+    const credentials = await tiktokOAuthService.getResolvedCredentials(settings);
+    if (!credentials.clientId || !credentials.clientSecret) {
       return res.redirect(`${redirect}?tiktokAuth=error`);
     }
 
-    const redirectUri = tiktokOAuthService.getRedirectUri();
-    const authUrl = tiktokOAuthService.buildAuthUrl(clientKey, redirectUri, TIKTOK_LOGIN_SCOPE, state);
+    const redirectUri = await tiktokOAuthService.getResolvedRedirectUri(settings);
+    const authUrl = tiktokOAuthService.buildAuthUrl(
+      credentials.clientId,
+      redirectUri,
+      TIKTOK_LOGIN_SCOPE,
+      state,
+    );
     return res.redirect(authUrl);
   } catch (error) {
     console.error('❌ [TIKTOK-AUTH] login error:', error);
@@ -62,19 +68,27 @@ exports.callback = async (req, res) => {
     const companyId = decoded?.companyId;
     const fallbackRedirect = companyId ? `/${companyId}` : '/';
     const redirect = safeRedirectPath(decoded?.redirect, fallbackRedirect);
+    const frontendBase = String(envConfig.frontendUrl || '').replace(/\/+$/, '');
+    const redirectTarget =
+      decoded?.mode === 'publish' && frontendBase ? `${frontendBase}${redirect}` : redirect;
 
     if (error || !code || !companyId) {
-      return res.redirect(`${redirect}?tiktokAuth=error`);
+      return res.redirect(`${redirectTarget}?tiktokAuth=error`);
     }
 
     const settings = await tiktokOAuthService.getSettings(companyId);
-    const { clientKey, clientSecret } = tiktokOAuthService.getAppCredentials(settings);
-    if (!clientKey || !clientSecret) {
-      return res.redirect(`${redirect}?tiktokAuth=error`);
+    const credentials = await tiktokOAuthService.getResolvedCredentials(settings);
+    if (!credentials.clientId || !credentials.clientSecret) {
+      return res.redirect(`${redirectTarget}?tiktokAuth=error`);
     }
 
-    const redirectUri = tiktokOAuthService.getRedirectUri();
-    const rawToken = await tiktokOAuthService.exchangeCodeForToken(code, redirectUri, clientKey, clientSecret);
+    const redirectUri = await tiktokOAuthService.getResolvedRedirectUri(settings);
+    const rawToken = await tiktokOAuthService.exchangeCodeForToken(
+      code,
+      redirectUri,
+      credentials.clientId,
+      credentials.clientSecret,
+    );
 
     const tokenData = {
       open_id: rawToken?.open_id ?? rawToken?.data?.open_id,
@@ -85,15 +99,41 @@ exports.callback = async (req, res) => {
     };
 
     if (!tokenData.access_token) {
-      return res.redirect(`${redirect}?tiktokAuth=error`);
+      return res.redirect(`${redirectTarget}?tiktokAuth=error`);
     }
 
     await tiktokOAuthService.saveToken(companyId, tokenData);
 
+    if (decoded?.mode === 'publish') {
+      const userInfo = await tiktokOAuthService.fetchUserInfo(tokenData.access_token);
+      const openId = userInfo?.open_id || tokenData.open_id;
+      if (!openId) {
+        return res.redirect(`${redirectTarget}?tiktokAuth=error`);
+      }
+      await tiktokOAuthService.upsertAccount(companyId, {
+        openId,
+        displayName: userInfo?.display_name || null,
+        avatarUrl: userInfo?.avatar_url || null,
+        accessToken: tokenData.access_token,
+        refreshToken: tokenData.refresh_token || null,
+        tokenExpiresAt: tokenData.expires_in
+          ? new Date(Date.now() + Number(tokenData.expires_in) * 1000)
+          : null,
+        scopes: Array.isArray(tokenData.scope) ? tokenData.scope.join(',') : tokenData.scope || null,
+        source: 'oauth',
+        status: 'connected',
+        lastSyncedAt: new Date(),
+      });
+      const frontendBase = String(envConfig.frontendUrl || '').replace(/\/+$/, '');
+      const target = frontendBase ? `${frontendBase}${redirect}` : redirect;
+      const separator = target.includes('?') ? '&' : '?';
+      return res.redirect(`${target}${separator}tiktokAuth=publish_success`);
+    }
+
     const userInfo = await tiktokOAuthService.fetchUserInfo(tokenData.access_token);
     const openId = userInfo?.open_id;
     if (!openId) {
-      return res.redirect(`${redirect}?tiktokAuth=error`);
+      return res.redirect(`${redirectTarget}?tiktokAuth=error`);
     }
 
     const prisma = getPrisma();
@@ -131,7 +171,10 @@ exports.callback = async (req, res) => {
     const decoded = decodeState(req.query.state);
     const companyId = decoded?.companyId;
     const redirect = safeRedirectPath(decoded?.redirect, companyId ? `/${companyId}` : '/');
-    return res.redirect(`${redirect}?tiktokAuth=error`);
+    const frontendBase = String(envConfig.frontendUrl || '').replace(/\/+$/, '');
+    const redirectTarget =
+      decoded?.mode === 'publish' && frontendBase ? `${frontendBase}${redirect}` : redirect;
+    return res.redirect(`${redirectTarget}?tiktokAuth=error`);
   }
 };
 
@@ -168,5 +211,125 @@ exports.me = async (req, res) => {
   } catch (error) {
     console.error('❌ [TIKTOK-AUTH] me error:', error);
     return res.status(500).json({ success: false, message: 'حدث خطأ أثناء تحميل بيانات العميل' });
+  }
+};
+
+/**
+ * Returns a TikTok authorize URL that asks for content-publishing scopes.
+ * Called by the dashboard with the JWT (not a browser redirect), so the
+ * company context cannot be forged.
+ */
+exports.getPublishUrl = async (req, res) => {
+  try {
+    const companyId = String(req.user?.companyId || '').trim();
+    if (!companyId) {
+      return res.status(401).json({ success: false, message: 'غير مصرح' });
+    }
+
+    const settings = await tiktokOAuthService.getSettings(companyId);
+    const credentials = await tiktokOAuthService.getResolvedCredentials(settings);
+    const redirectUri = await tiktokOAuthService.getResolvedRedirectUri(settings);
+
+    const missing = [];
+    if (!credentials.clientId) {
+      missing.push(credentials.source === 'own' ? 'TikTok Client Key' : 'TIKTOK_CLIENT_KEY');
+    }
+    if (!credentials.clientSecret) {
+      missing.push(
+        credentials.source === 'own' ? 'TikTok Client Secret' : 'TIKTOK_CLIENT_SECRET',
+      );
+    }
+    if (!redirectUri) missing.push('TIKTOK_REDIRECT_URI');
+    if (missing.length) {
+      return res.status(400).json({
+        success: false,
+        error: `ناقص إعدادات TikTok: ${missing.join(', ')}`,
+        missing,
+      });
+    }
+
+    const state = encodeState({
+      companyId,
+      redirect: '/publishing/channels',
+      mode: 'publish',
+    });
+    const url = tiktokOAuthService.buildAuthUrl(
+      credentials.clientId,
+      redirectUri,
+      tiktokOAuthService.TIKTOK_PUBLISH_SCOPES,
+      state,
+    );
+
+    return res.json({ success: true, data: { url, scopes: tiktokOAuthService.TIKTOK_PUBLISH_SCOPES } });
+  } catch (error) {
+    console.error('❌ [TIKTOK-AUTH] publish url error:', error);
+    return res.status(500).json({ success: false, message: 'تعذر تجهيز رابط ربط TikTok' });
+  }
+};
+
+exports.getPublishingSettings = async (req, res) => {
+  try {
+    const companyId = String(req.user?.companyId || '').trim();
+    if (!companyId) {
+      return res.status(401).json({ success: false, message: 'غير مصرح' });
+    }
+
+    const [settings, account] = await Promise.all([
+      tiktokOAuthService.getSettings(companyId),
+      tiktokOAuthService.getAccount(companyId),
+    ]);
+    const resolved = await tiktokOAuthService.getResolvedCredentials(settings);
+    const redirectUri = await tiktokOAuthService.getResolvedRedirectUri(settings);
+    const appMode = tiktokOAuthService.getAppMode(settings);
+
+    return res.json({
+      success: true,
+      data: {
+        appMode,
+        source: resolved.source,
+        clientKey: appMode === 'own' ? settings?.clientKey || '' : '',
+        hasClientSecret:
+          appMode === 'own'
+            ? Boolean(settings?.clientSecret)
+            : resolved.source === 'db' || resolved.source === 'env',
+        platformConfigured: resolved.source === 'db' || resolved.source === 'env',
+        ownConfigured: Boolean(settings?.clientKey && settings?.clientSecret),
+        redirectUri: redirectUri || '',
+        publishScopes: tiktokOAuthService.TIKTOK_PUBLISH_SCOPES,
+        account: account
+          ? {
+              openId: account.openId,
+              displayName: account.displayName,
+              scopes: account.scopes,
+              hasPublishScope: tiktokOAuthService.hasPublishScope(account.scopes),
+              status: account.status,
+            }
+          : null,
+      },
+    });
+  } catch (error) {
+    console.error('❌ [TIKTOK-AUTH] get settings error:', error);
+    return res.status(500).json({ success: false, message: 'تعذر تحميل إعدادات TikTok' });
+  }
+};
+
+exports.savePublishingSettings = async (req, res) => {
+  try {
+    const companyId = String(req.user?.companyId || '').trim();
+    if (!companyId) {
+      return res.status(401).json({ success: false, message: 'غير مصرح' });
+    }
+
+    const { appMode, clientKey, clientSecret } = req.body || {};
+    await tiktokOAuthService.saveAppSettings(companyId, {
+      appMode: appMode === 'own' || appMode === 'platform' ? appMode : undefined,
+      clientKey: clientKey === undefined ? undefined : String(clientKey),
+      clientSecret: clientSecret === undefined ? undefined : String(clientSecret),
+    });
+
+    return res.json({ success: true });
+  } catch (error) {
+    console.error('❌ [TIKTOK-AUTH] save settings error:', error);
+    return res.status(500).json({ success: false, message: 'تعذر حفظ إعدادات TikTok' });
   }
 };
