@@ -83,6 +83,7 @@ export const PreparationOrdersTableRow: React.FC<PreparationOrdersTableRowProps>
           selectedSet={selectedSet}
           onToggleSelection={onToggleSelection}
           visibleColumns={visibleColumns}
+          statusLabelMap={statusLabelMap}
           shortageFollowUpVisual={shortageFollowUpVisual}
           isProblemHeld={isProblemHeld}
           problemHoldDetails={problemHoldDetails}

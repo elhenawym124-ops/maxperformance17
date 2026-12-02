@@ -147,6 +147,13 @@ export const normalizeSimpleOrder = (order: ApiOrderResponse): SimpleOrder => {
       Boolean(metadata.originalOrderId)
         ? "exchange"
         : "normal"),
+    previousStage: toOptionalString(order.previousStage)?.toUpperCase() || null,
+    previousStageAt: toOptionalString(order.previousStageAt),
+    previousStageBy: toOptionalString(order.previousStageBy),
+    stageAnomaly:
+      order.stageAnomaly === "SHIPPED_BACK_TO_PREP" || order.stageAnomaly === "MOVED_BACK"
+        ? order.stageAnomaly
+        : null,
   };
 };
 
