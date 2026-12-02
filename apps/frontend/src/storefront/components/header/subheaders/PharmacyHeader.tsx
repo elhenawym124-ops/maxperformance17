@@ -52,7 +52,7 @@ export const PharmacyHeader: React.FC<{ controller: StorefrontHeaderController }
   return (
     <header className="sticky top-0 z-50 w-full bg-white shadow-xs" dir="rtl">
       {/* 1. Top Medical Utility Bar */}
-      <div className="bg-primary text-white text-[12px] py-1.5 px-4 font-medium transition-colors">
+      <div className="flex min-h-[40px] items-center bg-primary px-4 text-[12px] font-medium text-white transition-colors">
         <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
           <div className="flex items-center gap-2">
             <span className="inline-flex items-center gap-1 bg-white/15 px-2 py-0.5 rounded-full text-[11px] font-bold text-primary-foreground/80">
@@ -82,7 +82,7 @@ export const PharmacyHeader: React.FC<{ controller: StorefrontHeaderController }
       </div>
 
       {/* 2. Main Brand & Search Band */}
-      <div className="border-b border-border bg-white py-3.5 px-4">
+      <div className="border-b border-border bg-white px-4 py-4">
         <div className="max-w-7xl mx-auto flex items-center justify-between gap-4 md:gap-8">
           {/* Brand / Logo */}
           <StorefrontHomeLink pathname={pathname} search={search} className="flex items-center gap-2.5 shrink-0">
@@ -180,7 +180,7 @@ export const PharmacyHeader: React.FC<{ controller: StorefrontHeaderController }
 
       {/* 3. Category Navigation Strip */}
       <nav className="bg-secondary/50 border-b border-border px-4 overflow-x-auto [scrollbar-width:none]">
-        <div className="max-w-7xl mx-auto flex items-center gap-1 md:gap-3 py-1.5">
+        <div className="max-w-7xl mx-auto flex items-center gap-1 py-2 md:gap-3">
           {effectiveNav.map((link, idx) => {
             const isSale = link.to?.includes("sale") || link.label?.includes("عروض");
             return (

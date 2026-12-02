@@ -414,7 +414,7 @@ export const useProductGridController = ({ section, settings }: ProductGridProps
 
   const carouselCardClass =
     variant === 'pharmacy-carousel'
-      ? 'w-[230px] md:w-[250px]'
+      ? 'w-[196px] md:w-[218px]'
       : variant === 'compact'
       ? 'w-[250px] md:w-[270px]'
       : variant === 'curated-rack'

@@ -31,7 +31,7 @@
       "buttonRadius": "0.5rem"
     },
     "productCard": {
-      "borderRadius": "0.75rem",
+      "borderRadius": "0.5rem",
       "boxShadow": "0 8px 24px -18px hsl(350 54% 37% / .18)",
       "hoverShadow": "0 22px 40px -24px hsl(350 54% 37% / .28)"
     },
@@ -221,19 +221,6 @@
       "pageGoal": "discovery",
       "sections": [
         {
-          "type": "promo-strip",
-          "variant": "benefit-ribbon",
-          "settings": {
-            "badge": "توصيل ٢٤ ساعة",
-            "message": "الطلب قبل ٦ المغرب يوصل بكرة — والدفع عند الاستلام",
-            "saleLabel": "عروض الأسبوع",
-            "shippingLabel": "توصيل سريع",
-            "returnLabel": "استبدال فوري",
-            "ctaText": "اعرف أكتر",
-            "ctaLink": "/collections"
-          }
-        },
-        {
           "type": "hero-banner",
           "variant": "shofy-banner",
           "settings": {
@@ -283,10 +270,6 @@
           "type": "shofy-quick-links",
           "variant": "standard",
           "settings": {
-            "title": "تسوق حسب القسم",
-            "subtitle": "اختار القسم ووصل للصنف المناسب أسرع.",
-            "ctaText": "كل الأقسام",
-            "ctaLink": "/collections",
             "items": [
               {
                 "title": "أدوية بدون روشتة",
@@ -299,7 +282,7 @@
                 "link": "/shop?category=vitamins"
               },
               {
-                "title": "عناية طبية بالبشرة",
+                "title": "عناية بالبشرة",
                 "image": "https://images.unsplash.com/photo-1556228720-195a672e8a03?auto=format&fit=crop&w=240&q=80",
                 "link": "/shop?category=skincare"
               },
@@ -317,6 +300,36 @@
                 "title": "عناية الفم والأسنان",
                 "image": "https://images.unsplash.com/photo-1559599101-f09722fb4948?auto=format&fit=crop&w=240&q=80",
                 "link": "/shop?category=oral-care"
+              },
+              {
+                "title": "أدوية الحساسية",
+                "image": "https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?auto=format&fit=crop&w=240&q=80",
+                "link": "/shop?category=medicine"
+              },
+              {
+                "title": "العناية بالشعر",
+                "image": "https://images.unsplash.com/photo-1556228720-195a672e8a03?auto=format&fit=crop&w=240&q=80",
+                "link": "/shop?category=care"
+              },
+              {
+                "title": "واقي الشمس",
+                "image": "https://images.unsplash.com/photo-1556228720-195a672e8a03?auto=format&fit=crop&w=240&q=80",
+                "link": "/shop?category=skincare"
+              },
+              {
+                "title": "الإسعافات الأولية",
+                "image": "https://images.unsplash.com/photo-1631549916768-4119b2e5f926?auto=format&fit=crop&w=240&q=80",
+                "link": "/shop?category=first-aid"
+              },
+              {
+                "title": "صحة العظام",
+                "image": "https://images.unsplash.com/photo-1584362917165-526a968579e8?auto=format&fit=crop&w=240&q=80",
+                "link": "/shop?category=vitamins"
+              },
+              {
+                "title": "الأعشاب والمكملات",
+                "image": "https://images.unsplash.com/photo-1584362917165-526a968579e8?auto=format&fit=crop&w=240&q=80",
+                "link": "/shop?category=vitamins"
               }
             ]
           }

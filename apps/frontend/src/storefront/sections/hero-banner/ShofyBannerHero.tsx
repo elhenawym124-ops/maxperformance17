@@ -53,7 +53,7 @@ export const ShofyBannerHero: React.FC<HeroVariantProps> = (props) => {
   return (
     <section className="w-full bg-background py-4 md:py-6">
       <div className="container px-4 md:px-6">
-        <div className="relative overflow-hidden rounded-[0.9rem] bg-foreground">
+        <div className="relative overflow-hidden rounded-lg bg-foreground">
           <div className="relative min-h-[340px] md:min-h-[430px]">
             {slide.image ? (
               <img

@@ -1,5 +1,5 @@
 import React from 'react';
-import { ShoppingCart, Plus, Minus, Heart, Eye } from 'lucide-react';
+import { ShoppingCart, Heart, Eye, ShieldCheck, Truck } from 'lucide-react';
 import StorefrontProductImage from '../../StorefrontProductImage';
 import { ProductCardController } from '../productCardTypes';
 
@@ -37,17 +37,22 @@ export const PharmacyProductCard: React.FC<{ ctrl: ProductCardController }> = ({
   const rating = Number.isFinite(ratingValue) && ratingValue > 0 ? Math.min(5, ratingValue) : 0;
   const brandName = (rawProduct?.['brand'] || rawProduct?.['vendor'] || '') as string;
   const dosage = (rawProduct?.['dosage'] || rawProduct?.['subtitle'] || '') as string;
+  const rawDescription = String(rawProduct?.['description'] || '')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  const description = rawDescription || 'متوفر للطلب — الدفع عند الاستلام.';
 
   return (
-    <CardShell className="group flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-white p-3.5 shadow-sm transition-all duration-300 hover:border-primary/40 hover:shadow-[0_12px_30px_-15px_hsl(var(--primary)/0.18)]">
+    <CardShell className="group flex h-full flex-col overflow-hidden rounded-lg border border-border bg-white p-0 shadow-sm transition-all duration-300 hover:border-primary/40 hover:shadow-[0_12px_30px_-15px_hsl(var(--primary)/0.18)]">
       {/* Image & Badges Container */}
-      <div className="relative mb-3 overflow-hidden rounded-xl bg-muted/40 p-2">
-        <div className="aspect-square w-full">
+      <div className="relative overflow-hidden bg-muted/30">
+        <div className="aspect-[220/286] w-full">
           <StorefrontProductImage
             candidates={imageCandidates}
             alt={name}
             loading="lazy"
-            className="h-full w-full object-contain transition-transform duration-500 group-hover:scale-105"
+            className="h-full w-full object-contain p-2 transition-transform duration-500 group-hover:scale-105"
             fallback={renderImageFallback()}
           />
         </div>
@@ -92,17 +97,19 @@ export const PharmacyProductCard: React.FC<{ ctrl: ProductCardController }> = ({
       </div>
 
       {/* Info Container */}
-      <div className="flex min-w-0 flex-1 flex-col text-start">
-        {brandName || dosage ? (
-          <div className="mb-1 flex items-center justify-between text-[11px] font-medium text-primary">
-            <span>{brandName || 'صيدلية معتمدة'}</span>
-            {dosage ? <span className="text-muted-foreground">{dosage}</span> : null}
-          </div>
-        ) : null}
+      <div className="flex min-w-0 flex-1 flex-col p-3 text-start">
+        <div className="mb-1 flex items-center justify-between gap-2 text-[11px] font-medium text-primary">
+          <span className="truncate">{brandName || 'صيدلية معتمدة'}</span>
+          {dosage ? <span className="shrink-0 text-muted-foreground">{dosage}</span> : null}
+        </div>
 
-        <h3 className="line-clamp-2 text-[14px] font-bold leading-snug text-foreground transition-colors group-hover:text-secondary-foreground">
+        <h3 className="line-clamp-2 text-[14px] font-bold leading-snug text-foreground transition-colors group-hover:text-primary">
           {name}
         </h3>
+
+        <p className="mt-1 line-clamp-2 text-[10.5px] leading-5 text-muted-foreground">
+          {description}
+        </p>
 
         {rating > 0 ? (
           <div className="mt-1 flex items-center gap-0.5">
@@ -116,6 +123,17 @@ export const PharmacyProductCard: React.FC<{ ctrl: ProductCardController }> = ({
             ))}
           </div>
         ) : null}
+
+        <div className="mt-2 flex items-center gap-2 text-[10px] font-medium text-muted-foreground">
+          <span className="inline-flex items-center gap-1">
+            <Truck size={12} className="text-primary" aria-hidden="true" />
+            توصيل ٢٤ ساعة
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <ShieldCheck size={12} className="text-primary" aria-hidden="true" />
+            دفع عند الاستلام
+          </span>
+        </div>
 
         {/* Price & CTA Row */}
         <div className="mt-auto pt-3 border-t border-border flex items-center justify-between gap-2">
@@ -135,7 +153,7 @@ export const PharmacyProductCard: React.FC<{ ctrl: ProductCardController }> = ({
             onClick={handleAddToCart}
             aria-label={actionLabel}
             title={actionLabel}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-3 py-1.5 text-xs font-bold text-white shadow-sm transition-all hover:bg-primary/90 active:scale-95"
+            className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-xs font-bold text-white shadow-sm transition-all hover:bg-primary/90 active:scale-95"
           >
             <ShoppingCart size={13} />
             <span>{hasVariantChoices ? 'اختيار' : 'أضف للسلة'}</span>

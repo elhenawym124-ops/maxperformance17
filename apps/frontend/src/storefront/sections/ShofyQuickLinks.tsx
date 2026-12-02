@@ -62,7 +62,7 @@ const ShofyQuickLinks: React.FC<ShofyQuickLinksProps> = ({ settings }) => {
     : '';
 
   return (
-    <section className="w-full bg-background py-5 md:py-7">
+    <section className="w-full bg-background py-4 md:py-5">
       <div className="container px-4 md:px-6">
         {(title || ctaText) && (
           <div className="mb-4 flex items-end justify-between gap-4">
@@ -87,7 +87,7 @@ const ShofyQuickLinks: React.FC<ShofyQuickLinksProps> = ({ settings }) => {
           </div>
         )}
 
-        <div className="flex snap-x gap-2.5 overflow-x-auto pb-1 [scrollbar-width:none] md:grid md:grid-cols-6 md:gap-3 md:overflow-visible">
+        <div className="flex snap-x gap-2.5 overflow-x-auto pb-1 [scrollbar-width:none] md:grid md:grid-cols-12 md:gap-2 md:overflow-visible">
           {items.map((item, index) => {
             const href = item.link
               ? buildStorefrontPath(
@@ -101,19 +101,19 @@ const ShofyQuickLinks: React.FC<ShofyQuickLinksProps> = ({ settings }) => {
               <Link
                 key={`${item.title}-${index}`}
                 to={href}
-                className="group flex w-[112px] shrink-0 snap-start flex-col items-center gap-1.5 rounded-xl border border-border bg-card px-2 pb-2.5 pt-2 text-center transition-all hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-sm md:w-auto"
+                className="group flex w-[97px] shrink-0 snap-start flex-col items-center gap-1.5 rounded-lg border border-border/70 bg-card px-1.5 pb-2 pt-1.5 text-center transition-all hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-sm md:w-auto"
               >
-                <div className="flex h-[74px] w-full items-center justify-center overflow-hidden rounded-lg bg-muted/40 md:h-[84px]">
+                <div className="flex h-[96px] w-full items-center justify-center overflow-hidden rounded-md bg-muted/40 md:h-[100px]">
                   {item.image ? (
                     <img
                       src={item.image}
                       alt={item.title}
                       loading="lazy"
-                      className="h-full w-full object-contain p-1 transition-transform duration-300 group-hover:scale-105"
+                      className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                     />
                   ) : null}
                 </div>
-                <span className="line-clamp-2 text-[10.5px] font-bold leading-4 text-foreground md:text-[11px]">
+                <span className="line-clamp-2 min-h-[32px] text-[10px] font-bold leading-4 text-foreground">
                   {item.title}
                 </span>
               </Link>

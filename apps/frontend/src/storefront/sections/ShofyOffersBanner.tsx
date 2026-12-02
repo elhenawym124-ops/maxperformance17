@@ -58,9 +58,9 @@ const ShofyOffersBanner: React.FC<ShofyOffersBannerProps> = ({ settings }) => {
   ];
 
   return (
-    <section className="w-full bg-background py-4 md:py-5">
+    <section className="w-full bg-background py-3">
       <div className="container px-4 md:px-6">
-        <div className="relative overflow-hidden rounded-2xl bg-primary px-5 py-6 text-primary-foreground md:px-10 md:py-7">
+        <div className="relative overflow-hidden rounded-lg bg-primary px-5 py-5 text-primary-foreground md:px-10 md:py-6">
           <div className="pointer-events-none absolute -top-16 start-1/3 h-48 w-48 rounded-full bg-accent/20 blur-3xl" />
           <div className="pointer-events-none absolute -bottom-20 end-10 h-44 w-44 rounded-full bg-white/10 blur-3xl" />
 
