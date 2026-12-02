@@ -3,6 +3,8 @@ import { useTranslation } from "react-i18next";
 import { ShieldAlert, Sliders, DollarSign, TrendingDown, RotateCcw, Sparkles, Bookmark, Trash2, ArrowUp, ArrowDown } from "lucide-react";
 import SliderInput from "@/components/common/SliderInput";
 import { MarketingTelemetryRibbon, MarketingChassisCard, MarketingPresetBar, MarketingMetricTile, MarketingAlertBanner, TelemetryItem } from "./MarketingCalculatorComponents";
+import CalculatorPlansPanel from "./plans/CalculatorPlansPanel";
+import CalculatorPlanSwitch, { type PlanTab } from "./plans/CalculatorPlanSwitch";
 
 const CURRENCIES = ["EGP", "SAR", "USD"] as const;
 const CURRENCY_RATES: Record<string, number> = { EGP: 1, SAR: 0.12, USD: 0.02 };
@@ -62,6 +64,7 @@ export default function RefundRateCalculator() {
   const [preset, setPreset] = useState<Preset>("average");
   const [currency, setCurrency] = useState("EGP");
   const [saved, setSaved] = useState<SavedScenario[]>([]);
+  const [tab, setTab] = useState<PlanTab>("calculator");
   const [scenarioName, setScenarioName] = useState("");
   const [activeAction, setActiveAction] = useState<WhatIfAction | null>(null);
 
@@ -175,15 +178,41 @@ export default function RefundRateCalculator() {
             <p className="text-xs text-muted-foreground mt-0.5">{T("subtitle")}</p>
           </div>
           <div className="flex items-center gap-2 w-full sm:w-auto">
-            <select
-              value={currency}
-              onChange={(e) => setCurrency(e.target.value)}
-              className="w-full sm:w-auto border border-border/70 bg-background rounded-lg px-3 py-1.5 text-xs font-medium text-foreground focus:outline-hidden focus:ring-1 focus:ring-primary"
-            >
-              {CURRENCIES.map((c) => <option key={c} value={c}>{c} ({sym(c)})</option>)}
-            </select>
+            <CalculatorPlanSwitch tab={tab} onChange={setTab} />
+            {tab === "calculator" && (
+              <select
+                value={currency}
+                onChange={(e) => setCurrency(e.target.value)}
+                className="w-full sm:w-auto border border-border/70 bg-background rounded-lg px-3 py-1.5 text-xs font-medium text-foreground focus:outline-hidden focus:ring-1 focus:ring-primary"
+              >
+                {CURRENCIES.map((c) => <option key={c} value={c}>{c} ({sym(c)})</option>)}
+              </select>
+            )}
           </div>
         </div>
+
+        {tab === "plan" ? (
+          <CalculatorPlansPanel
+            calculatorKey="refund-rate"
+            draft={{
+              inputs: { ...inputs },
+              results: Object.fromEntries(
+                Object.entries(r).map(([key, value]) => [
+                  key,
+                  typeof value === "number" && Number.isFinite(value) ? value : 0,
+                ]),
+              ),
+              currency,
+              fxRate: 1,
+              suggestedTargets: {
+                aov: inputs.orders > 0 ? Math.round((inputs.revenue / inputs.orders) * 100) / 100 : 0,
+                returnRate: inputs.refundRate,
+                ordersPerDay: Math.round((inputs.orders / 30) * 10) / 10,
+              },
+            }}
+          />
+        ) : (
+          <>
 
         {/* Telemetry Ribbon & Presets */}
         <div className="bg-card border border-border/70 rounded-xl overflow-hidden shadow-xs">
@@ -354,6 +383,8 @@ export default function RefundRateCalculator() {
             </div>
           </div>
         </div>
+          </>
+        )}
       </div>
     </div>
   );

@@ -15,11 +15,14 @@ import {
   CampaignChartsSection,
   CampaignRecommendations,
 } from "./campaign-calculator";
+import CalculatorPlansPanel from "../marketing/plans/CalculatorPlansPanel";
+import CalculatorPlanSwitch, { type PlanTab } from "../marketing/plans/CalculatorPlanSwitch";
 
 export * from "./campaign-calculator";
 
 export const CampaignPredictionCalculator: React.FC = () => {
   const [activeTab, setActiveTab] = useState<CampaignTab>("input");
+  const [planTab, setPlanTab] = useState<PlanTab>("calculator");
   const {
     inputs,
     setInputs,
@@ -40,6 +43,32 @@ export const CampaignPredictionCalculator: React.FC = () => {
       <div className="max-w-6xl mx-auto">
         {/* Header */}
         <CampaignHeader defaults={defaults} />
+
+        <div className="flex justify-end mb-4">
+          <CalculatorPlanSwitch tab={planTab} onChange={setPlanTab} />
+        </div>
+
+        {planTab === "plan" ? (
+          <CalculatorPlansPanel
+            calculatorKey="campaign-calculator"
+            draft={{
+              inputs: { ...inputs },
+              results: Object.fromEntries(
+                Object.entries(currentResults || {}).map(([key, value]) => [
+                  key,
+                  typeof value === "number" && Number.isFinite(value) ? value : 0,
+                ]),
+              ),
+              currency: "EGP",
+              fxRate: 1,
+              suggestedTargets: {
+                aov: inputs.averageOrderValue,
+                ordersPerDay: inputs.orderTarget,
+              },
+            }}
+          />
+        ) : (
+          <>
 
         {/* Tab Navigation */}
         <CampaignTabsNav activeTab={activeTab} onTabChange={setActiveTab} />
@@ -136,6 +165,8 @@ export const CampaignPredictionCalculator: React.FC = () => {
               </>
             )}
           </div>
+        )}
+        </>
         )}
       </div>
     </div>

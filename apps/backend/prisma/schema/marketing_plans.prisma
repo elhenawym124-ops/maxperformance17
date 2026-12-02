@@ -1,0 +1,23 @@
+// حاسبات الربحية والتسعير → خطط مجمّدة (snapshot) + أهداف
+// كل صف = خطة اتحفظت من حاسبة: نفس مدخلاتها ونتائجها وقت الحفظ + أهداف قابلة للقياس.
+// التقرير (خطة مقابل فعلي) بيقرأ الصف ده ويقارنه بأرقام الطلبات الفعلية — مفيش حساب مخزّن للفعلي.
+model MarketingPlan {
+  id            String   @id @default(cuid())
+  companyId     String
+  calculatorKey String   @db.VarChar(64)
+  name          String   @db.VarChar(120)
+  currency      String   @default("EGP") @db.VarChar(8)
+  fxRate        Float    @default(1)
+  periodStart   DateTime @db.Date
+  periodEnd     DateTime @db.Date
+  inputs        Json
+  results       Json
+  targets       Json?
+  createdById   String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([companyId, calculatorKey, createdAt])
+  @@index([companyId, periodEnd])
+  @@map("marketing_plans")
+}

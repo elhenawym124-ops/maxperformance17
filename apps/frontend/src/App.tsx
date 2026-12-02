@@ -132,6 +132,9 @@ const CampaignPredictionCalculator = React.lazy(
 const ProjectBreakEvenCalculator = React.lazy(
   () => import("./pages/marketing/ProjectBreakEvenCalculator"),
 );
+const MarketingPlansPage = React.lazy(
+  () => import("./pages/marketing/plans/MarketingPlansPage"),
+);
 const ProductBreakEvenCalculator = React.lazy(
   () => import("./pages/marketing/ProductBreakEvenCalculator"),
 );
@@ -6616,6 +6619,24 @@ const AppContent = () => {
                   element={
                     <Layout>
                       <ProfitAnalytics />
+                    </Layout>
+                  }
+                />
+                <Route
+                  path="/analytics/orders/plans"
+                  element={
+                    <Layout>
+                      <AppAccessRoute
+                        requiredAppSlugs={[
+                          "break-even",
+                          "store-pro",
+                          "analytics-advanced",
+                          "analytics-basic",
+                          "orders-analytics",
+                        ]}
+                      >
+                        <MarketingPlansPage />
+                      </AppAccessRoute>
                     </Layout>
                   }
                 />

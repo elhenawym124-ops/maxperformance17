@@ -34,6 +34,8 @@ import {
   MKT_CURRENCY_RATES,
   mktSym,
 } from "./marketingMath";
+import CalculatorPlansPanel from "./plans/CalculatorPlansPanel";
+import CalculatorPlanSwitch, { type PlanTab } from "./plans/CalculatorPlanSwitch";
 
 export { compute };
 export type { Inputs, Results };
@@ -62,6 +64,7 @@ export default function AdBudgetPlanner() {
   const [preset, setPreset] = useState<Preset>("growth");
   const [inputMode, setInputMode] = useState<InputMode>("cpp");
   const [saved, setSaved] = useState<SavedScenario[]>([]);
+  const [tab, setTab] = useState<PlanTab>("calculator");
   const [scenarioName, setScenarioName] = useState("");
   const [activeAction, setActiveAction] = useState<WhatIfAction | null>(null);
 
@@ -159,18 +162,45 @@ export default function AdBudgetPlanner() {
           </div>
         </div>
 
-        <select
-          value={currency}
-          onChange={(e) => setCurrency(e.target.value)}
-          className="border border-border/70 bg-card rounded-lg px-3 py-1.5 text-xs font-mono font-medium text-foreground focus:outline-hidden focus:ring-1 focus:ring-primary"
-        >
-          {MKT_CURRENCIES.map((c) => (
-            <option key={c} value={c}>
-              {c} ({mktSym(c)})
-            </option>
-          ))}
-        </select>
+        <div className="flex items-center gap-2">
+          <CalculatorPlanSwitch tab={tab} onChange={setTab} />
+          {tab === "calculator" && (
+            <select
+              value={currency}
+              onChange={(e) => setCurrency(e.target.value)}
+              className="border border-border/70 bg-card rounded-lg px-3 py-1.5 text-xs font-mono font-medium text-foreground focus:outline-hidden focus:ring-1 focus:ring-primary"
+            >
+              {MKT_CURRENCIES.map((c) => (
+                <option key={c} value={c}>
+                  {c} ({mktSym(c)})
+                </option>
+              ))}
+            </select>
+          )}
+        </div>
       </div>
+
+      {tab === "plan" ? (
+        <CalculatorPlansPanel
+          calculatorKey="ad-budget-planner"
+          draft={{
+            inputs: { ...inputs },
+            results: Object.fromEntries(
+              Object.entries(r).map(([key, value]) => [
+                key,
+                typeof value === "number" && Number.isFinite(value) ? value : 0,
+              ]),
+            ),
+            currency,
+            fxRate: 1,
+            suggestedTargets: {
+              aov: inputs.aov,
+              ordersPerDay: Math.round((r.expectedOrders / 30) * 10) / 10,
+            },
+          }}
+        />
+      ) : (
+        <>
 
       {/* Control bar: Presets & Scenarios */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 p-3 bg-card border border-border/70 rounded-xl">
@@ -354,6 +384,8 @@ export default function AdBudgetPlanner() {
           </div>
         </div>
       </div>
+        </>
+      )}
     </div>
   );
 }
