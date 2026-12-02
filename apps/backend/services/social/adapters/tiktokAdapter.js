@@ -33,7 +33,9 @@ async function publish({ companyId, target, post }) {
     account,
     videoUrl,
     caption: post.body || '',
-    privacyLevel: 'PUBLIC_TO_EVERYONE',
+    // TikTok requires SELF_ONLY for apps that have not passed the Content Posting API audit.
+    // After approval, set TIKTOK_PRIVACY_LEVEL=PUBLIC_TO_EVERYONE on the server.
+    privacyLevel: process.env.TIKTOK_PRIVACY_LEVEL || 'SELF_ONLY',
   });
 
   return {
