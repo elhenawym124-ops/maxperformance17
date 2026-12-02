@@ -10,7 +10,7 @@ import {
 } from "@heroicons/react/24/outline";
 import { Cpu } from "lucide-react";
 import { MerchantCopilotHost, toggleMerchantCopilot } from "../merchant-copilot";
-import { getRoleLabel } from "../../pages/super-admin/company-details/helpers";
+import { getRoleLabel } from "../../utils/roleLabel";
 import { useTranslation } from "react-i18next";
 import i18n from "../../i18n";
 import { useAuth } from "../../hooks/useAuthSimple";

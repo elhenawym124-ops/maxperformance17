@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 
 import { useAuth } from "../../hooks/useAuthSimple";
-import { getRoleLabel } from "../../pages/super-admin/company-details/helpers";
+import { getRoleLabel } from "../../utils/roleLabel";
 import {
   Sheet,
   SheetContent,
