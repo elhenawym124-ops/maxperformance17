@@ -161,14 +161,6 @@ export const ElessiMainStickyMobile: React.FC<ElessiMainStickyMobileProps> = ({ 
       <div
         className={
           isKhemetLuxeTheme
-            ? 'h-[calc(3.5rem+env(safe-area-inset-bottom))] lg:hidden'
-            : 'h-28 lg:hidden'
-        }
-        aria-hidden="true"
-      />
-      <div
-        className={
-          isKhemetLuxeTheme
             ? 'fixed inset-x-0 bottom-0 z-40 border-t border-[#ead8ca] bg-[rgba(255,251,247,0.96)] pb-[env(safe-area-inset-bottom)] shadow-[0_-18px_46px_-36px_rgba(91,57,40,0.28)] backdrop-blur lg:hidden'
             : 'fixed inset-x-0 bottom-0 z-40 border-t border-[#ead8ca] bg-[rgba(255,251,247,0.96)] px-3 pt-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] shadow-[0_-24px_60px_-40px_rgba(91,57,40,0.32)] backdrop-blur lg:hidden'
         }

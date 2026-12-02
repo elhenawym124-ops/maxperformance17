@@ -291,6 +291,7 @@ export const useProductGridController = ({ section, settings }: ProductGridProps
     });
 
   const resultsCount = filteredProducts.length;
+  const singleProductResult = resultsCount === 1;
 
   const cardVariant =
     hasCustomShopStudio && shopStudioConfig?.layout.type === 'list' && variant === 'standard'
@@ -399,7 +400,9 @@ export const useProductGridController = ({ section, settings }: ProductGridProps
           : isZenOrganic && isShopPage
             ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-y-12 gap-x-8'
             : isKhemetLuxe && variant === 'boutique-shelf' && isShopPage
-              ? 'grid grid-cols-2 gap-5 md:grid-cols-3 xl:grid-cols-3 2xl:grid-cols-4'
+              ? (singleProductResult
+                ? 'mx-auto grid w-full max-w-sm grid-cols-1 gap-5'
+                : 'grid grid-cols-2 gap-5 md:grid-cols-3 xl:grid-cols-3 2xl:grid-cols-4')
               : isMarketplaceAvenue && isShopPage
                 ? 'grid grid-cols-2 gap-4 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 md:gap-5'
                 : resolveDefaultGridClass(variant);
@@ -415,7 +418,7 @@ export const useProductGridController = ({ section, settings }: ProductGridProps
       : variant === 'curated-rack'
         ? 'w-[280px] md:w-[320px]'
       : variant === 'boutique-rail'
-        ? 'w-[280px] md:w-[320px]'
+        ? (singleProductResult ? 'w-[280px] md:w-[420px]' : 'w-[280px] md:w-[320px]')
       : variant === 'perfume-cabinet'
         ? 'w-[300px] md:w-[340px]'
       : variant === 'perfume-shelf'

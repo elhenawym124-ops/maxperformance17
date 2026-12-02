@@ -33,7 +33,7 @@ export const ProductGridCards: React.FC<ProductGridCardsProps> = ({ controller }
 
   if (isHorizontalRail) {
     return (
-      <div className={`flex snap-x snap-mandatory overflow-x-auto pb-4 [scrollbar-width:thin] ${variant === 'boutique-rail' ? 'gap-5 md:gap-6' : 'gap-4'}`}>
+      <div className={`flex snap-x snap-mandatory overflow-x-auto pb-4 [scrollbar-width:thin] ${filteredProducts.length === 1 ? 'justify-center' : ''} ${variant === 'boutique-rail' ? 'gap-5 md:gap-6' : 'gap-4'}`}>
         {filteredProducts.map((product, index) => (
           <div
             key={product.id}
