@@ -11,7 +11,7 @@ export const DawnImageBanner: React.FC<HeroVariantProps> = (props) => {
 
   if (props.heroStyle === "oceanwp") {
     return (
-      <section className="relative flex min-h-[700px] items-center justify-center overflow-hidden bg-neutral-900 text-white md:min-h-[700px]">
+      <section className="relative flex h-screen min-h-[600px] items-center justify-center overflow-hidden bg-neutral-900 text-white">
         {image ? (
           <img
             src={image}
