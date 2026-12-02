@@ -52,7 +52,7 @@
     "imageUrl": "/assets/themes/tpl-074-sabah-cafe/preview.png"
   },
   "header": {
-    "variant": "editorial-soft",
+    "variant": "default",
     "brandName": "SABAH",
     "transparentOnHome": false,
     "showSearch": true,
@@ -138,7 +138,7 @@
       "sections": [
         {
           "type": "hero-banner",
-          "variant": "centered",
+          "variant": "full-bleed",
           "settings": {
             "eyebrow": "اتصل، احجز، واستمتع بتجربة طعام لا تُنسى",
             "title": "احجز طاولتك",
@@ -280,7 +280,7 @@
         {
           "id": "find-us",
           "type": "info-content",
-          "variant": "farmison-specs",
+          "variant": "standard",
           "settings": {
             "badge": "تفضل بزيارتنا",
             "title": "كيف تصل إلينا",
@@ -438,7 +438,7 @@
         },
         {
           "type": "info-content",
-          "variant": "farmison-specs",
+          "variant": "standard",
           "settings": {
             "badge": "معلومات التواصل",
             "title": "كيف تصل إلينا",
