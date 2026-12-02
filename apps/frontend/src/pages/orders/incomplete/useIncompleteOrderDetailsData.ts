@@ -37,6 +37,11 @@ export function useIncompleteOrderDetailsData(decodedCartId: string) {
   const [sendingWhatsApp, setSendingWhatsApp] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
   const [cancelModalOpen, setCancelModalOpen] = useState(false);
+  const [contactModalOpen, setContactModalOpen] = useState(false);
+  const [contactMethod, setContactMethod] = useState("call");
+  const [contactResult, setContactResult] = useState("");
+  const [contactNote, setContactNote] = useState("");
+  const [savingContact, setSavingContact] = useState(false);
   const [retryKey, setRetryKey] = useState(0);
 
   const lang = i18n.language;
@@ -153,32 +158,82 @@ export function useIncompleteOrderDetailsData(decodedCartId: string) {
 
   const handleConvertToOrder = async () => {
     if (!decodedCartId) return;
+    const cartId = encodeURIComponent(decodedCartId);
     setConverting(true);
     try {
       const response = await apiClient.post<IncompleteConvertResponse>(
-        `/orders-new/incomplete/${encodeURIComponent(decodedCartId)}/convert`
+        `/orders-new/incomplete/${cartId}/convert`
       );
       const data = response.data;
       if (data?.success) {
-        toast.success(
-          t("orders.incompleteConvertSuccess") || "Converted successfully"
-        );
+        if (data?.conversionLogFailed) {
+          toast.warning(
+            t("orders.incompleteConvertLogFailed") || "تم إنشاء الطلب لكن تسجيل تقرير التحويل فشل",
+            { duration: 8000 }
+          );
+        } else {
+          toast.success(
+            t("orders.incompleteConvertSuccess") || "Converted successfully"
+          );
+        }
         const orderNumber = data.data?.orderNumber || data.data?.id;
         if (orderNumber) {
           navigate(`/orders/${encodeURIComponent(String(orderNumber))}`);
         } else {
           navigate("/orders/incomplete");
         }
-      } else {
-        toast.error(
-          data?.message ||
-            t("orders.incompleteConvertFailed") ||
-            "Conversion failed"
-        );
+        return;
       }
-    } catch (err: any) {
       toast.error(
-        err?.response?.data?.message ||
+        data?.message ||
+          t("orders.incompleteConvertFailed") ||
+          "Conversion failed"
+      );
+    } catch (err: any) {
+      const respData = err?.response?.data;
+      // عميل عنده طلب سابق: الباك إند بيرفض الافتراضي، والموظف يقرر إنشاء طلب إضافي
+      if (respData?.code === "EXISTING_CUSTOMER_ORDER") {
+        const proceed = window.confirm(
+          `${respData.message || ""}\n\nهل تريد بالتأكيد إنشاء طلب إضافي لهذا العميل؟`
+        );
+        if (proceed) {
+          try {
+            const forced = await apiClient.post<IncompleteConvertResponse>(
+              `/orders-new/incomplete/${cartId}/convert`,
+              { force: true }
+            );
+            if (forced.data?.success) {
+              toast.success(
+                t("orders.incompleteConvertSuccess") || "Converted successfully"
+              );
+              const orderNumber =
+                forced.data.data?.orderNumber || forced.data.data?.id;
+              if (orderNumber) {
+                navigate(`/orders/${encodeURIComponent(String(orderNumber))}`);
+              } else {
+                navigate("/orders/incomplete");
+              }
+              return;
+            }
+            toast.error(
+              forced.data?.message ||
+                t("orders.incompleteConvertFailed") ||
+                "Conversion failed"
+            );
+          } catch (forceErr: any) {
+            toast.error(
+              forceErr?.response?.data?.message ||
+                forceErr?.message ||
+                t("orders.incompleteConvertFailed") ||
+                "Conversion failed"
+            );
+          }
+          return;
+        }
+        return;
+      }
+      toast.error(
+        respData?.message ||
           err?.message ||
           t("orders.incompleteConvertFailed") ||
           "Conversion failed"
@@ -186,6 +241,41 @@ export function useIncompleteOrderDetailsData(decodedCartId: string) {
     } finally {
       setConverting(false);
       setShowConfirm(false);
+    }
+  };
+
+  const handleLogContact = async () => {
+    if (!decodedCartId) return;
+    setSavingContact(true);
+    try {
+      const response = await apiClient.post<{ success: boolean; message?: string }>(
+        `/orders-new/incomplete/${encodeURIComponent(decodedCartId)}/contact`,
+        { method: contactMethod, result: contactResult, note: contactNote }
+      );
+      if (response.data?.success) {
+        toast.success(
+          t("orders.incompleteContactLogged") || "تم تسجيل محاولة التواصل"
+        );
+        setContactModalOpen(false);
+        setContactResult("");
+        setContactNote("");
+        setRetryKey((prev) => prev + 1);
+      } else {
+        toast.error(
+          response.data?.message ||
+            t("orders.incompleteContactFailed") ||
+            "تعذر تسجيل محاولة التواصل"
+        );
+      }
+    } catch (err: any) {
+      toast.error(
+        err?.response?.data?.message ||
+          err?.message ||
+          t("orders.incompleteContactFailed") ||
+          "تعذر تسجيل محاولة التواصل"
+      );
+    } finally {
+      setSavingContact(false);
     }
   };
 
@@ -201,6 +291,16 @@ export function useIncompleteOrderDetailsData(decodedCartId: string) {
     setShowConfirm,
     cancelModalOpen,
     setCancelModalOpen,
+    contactModalOpen,
+    setContactModalOpen,
+    contactMethod,
+    setContactMethod,
+    contactResult,
+    setContactResult,
+    contactNote,
+    setContactNote,
+    savingContact,
+    handleLogContact,
     canShowAttribution,
     customerInfo,
     checkoutMetadata,
