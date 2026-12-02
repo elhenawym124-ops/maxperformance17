@@ -94,6 +94,20 @@ export const PharmacyProductCard: React.FC<{ ctrl: ProductCardController }> = ({
             </button>
           ) : null}
         </div>
+
+        {/* Shofy-style hover add-to-cart */}
+        <div className="pointer-events-none absolute inset-x-2 bottom-2 z-20 hidden translate-y-2 opacity-0 transition-all duration-200 group-hover:pointer-events-auto group-hover:translate-y-0 group-hover:opacity-100 md:block">
+          <button
+            type="button"
+            onClick={handleAddToCart}
+            aria-label={actionLabel}
+            title={actionLabel}
+            className="flex w-full items-center justify-center gap-2 rounded-md bg-primary px-4 py-2.5 text-xs font-black text-white shadow-lg transition-colors hover:bg-primary/90 active:scale-[0.99]"
+          >
+            <ShoppingCart size={15} />
+            <span>{hasVariantChoices ? 'اختيار' : 'إضافة للسلة'}</span>
+          </button>
+        </div>
       </div>
 
       {/* Info Container */}
@@ -153,7 +167,7 @@ export const PharmacyProductCard: React.FC<{ ctrl: ProductCardController }> = ({
             onClick={handleAddToCart}
             aria-label={actionLabel}
             title={actionLabel}
-            className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-xs font-bold text-white shadow-sm transition-all hover:bg-primary/90 active:scale-95"
+            className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-xs font-bold text-white shadow-sm transition-all hover:bg-primary/90 active:scale-95 md:hidden"
           >
             <ShoppingCart size={13} />
             <span>{hasVariantChoices ? 'اختيار' : 'أضف للسلة'}</span>
