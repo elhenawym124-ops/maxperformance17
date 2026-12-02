@@ -5550,8 +5550,8 @@
   },
   {
     "id": "tpl-074-sabah-cafe",
-    "name": "Sabah — فطار وقهوة",
-    "description": "قالب كافيه بمنطق الفطار الصبح: شريط عرض، هيرو نصين بعرض الشهر، فئات كتالوج، باقات فطار، شبكة أصناف، شريط خدمات، صور عملاء ومجلة قهوة. أخضر مريمية وتراكوتا على كريمي — مبني لكافيه بيبيع فطار وقهوة مختصة أكتر من الوجبات.",
+    "name": "Sabah — مطعم وكافيه",
+    "description": "قالب مطعم وكافيه مستوحى من تصميم OceanWP Restaurant: هيرو داكن بعرض كامل، أقسام قصة وبارالاكس متناوبة مع الخلفية البيضاء، أبرز الأطباق المميزة، آراء العملاء، قسم معلومات الوصول وساعات العمل، وألوان عنابي وزيتوني أنيقة.",
     "category": "food",
     "categoryMeta": {
       "primary": {
@@ -5565,18 +5565,18 @@
     },
     "direction": "rtl",
     "previewColors": [
-      "152 26% 28%",
-      "34 56% 92%",
-      "20 62% 50%"
+      "348 58% 34%",
+      "86 40% 38%",
+      "0 0% 100%"
     ],
     "previewImage": "/assets/themes/tpl-074-sabah-cafe/preview.png",
     "pageStats": {
-      "homeSections": 10,
+      "homeSections": 12,
       "shopSections": 5,
       "checkoutSections": 0,
       "pdpSections": 8,
       "cartSections": 2,
-      "totalSections": 25
+      "totalSections": 27
     }
   },
   {

@@ -1,39 +1,39 @@
 {
   "id": "tpl-074-sabah-cafe",
-  "name": "Sabah — فطار وقهوة",
-  "description": "قالب كافيه بمنطق الفطار الصبح: شريط عرض، هيرو نصين بعرض الشهر، فئات كتالوج، باقات فطار، شبكة أصناف، شريط خدمات، صور عملاء ومجلة قهوة. أخضر مريمية وتراكوتا على كريمي — مبني لكافيه بيبيع فطار وقهوة مختصة أكتر من الوجبات.",
+  "name": "Sabah — مطعم وكافيه",
+  "description": "قالب مطعم وكافيه مستوحى من تصميم OceanWP Restaurant: هيرو داكن بعرض كامل، أقسام قصة وبارالاكس متناوبة مع الخلفية البيضاء، أبرز الأطباق المميزة، آراء العملاء، قسم معلومات الوصول وساعات العمل، وألوان عنابي وزيتوني أنيقة.",
   "direction": "rtl",
   "tokens": {
     "colors": {
-      "primary": "152 26% 28%",
+      "primary": "348 58% 34%",
       "primaryForeground": "0 0% 100%",
-      "secondary": "34 56% 92%",
-      "secondaryForeground": "22 30% 18%",
-      "accent": "20 62% 50%",
+      "secondary": "86 24% 94%",
+      "secondaryForeground": "24 14% 18%",
+      "accent": "86 40% 38%",
       "accentForeground": "0 0% 100%",
-      "background": "40 46% 97%",
-      "foreground": "24 22% 14%",
-      "muted": "38 34% 93%",
-      "mutedForeground": "24 12% 40%",
-      "border": "36 22% 86%",
+      "background": "0 0% 100%",
+      "foreground": "24 14% 16%",
+      "muted": "30 16% 96%",
+      "mutedForeground": "24 10% 42%",
+      "border": "30 14% 88%",
       "card": "0 0% 100%",
-      "cardForeground": "24 22% 14%",
-      "ring": "20 62% 50%"
+      "cardForeground": "24 14% 16%",
+      "ring": "86 40% 38%"
     },
     "typography": {
-      "headingFont": "Almarai, Cairo, sans-serif",
-      "bodyFont": "Almarai, sans-serif",
+      "headingFont": "Amiri, Cairo, serif",
+      "bodyFont": "Cairo, Almarai, sans-serif",
       "baseSize": "16px",
       "direction": "rtl"
     },
     "shape": {
-      "borderRadius": "1.25rem",
-      "buttonRadius": "999px"
+      "borderRadius": "0.75rem",
+      "buttonRadius": "0.25rem"
     },
     "productCard": {
-      "borderRadius": "1.25rem",
-      "boxShadow": "0 6px 22px hsl(20 18% 13% / .07)",
-      "hoverShadow": "0 22px 40px -24px hsl(20 18% 13% / .26)"
+      "borderRadius": "0.75rem",
+      "boxShadow": "0 10px 28px hsl(24 14% 16% / .08)",
+      "hoverShadow": "0 20px 42px -18px hsl(24 14% 16% / .22)"
     },
     "layout": {
       "contentAlign": "center"
@@ -41,149 +41,77 @@
   },
   "seo": {
     "titleTemplate": "%s | SABAH",
-    "description": "قالب كافيه بمنطق الفطار الصبح: شريط عرض، هيرو نصين بعرض الشهر، فئات كتالوج، باقات فطار، شبكة أصناف، شريط خدمات، صور عملاء ومجلة قهوة. أخضر مريمية وتراكوتا على كريمي — مبني لكافيه بيبيع فطار وقهوة مختصة أكتر من الوجبات."
+    "description": "قالب مطعم وكافيه بتصميم تحريري أنيق: هيرو حجز الطاولة، أقسام عن المطعم، أطباق مميزة، بانرات بارالاكس، آراء العملاء، وساعات العمل."
   },
   "preview": {
     "colors": [
-      "152 26% 28%",
-      "20 62% 50%",
-      "40 46% 97%"
+      "348 58% 34%",
+      "86 40% 38%",
+      "0 0% 100%"
     ],
     "imageUrl": "/assets/themes/tpl-074-sabah-cafe/preview.png"
   },
   "header": {
-    "variant": "marketplace-bazaar",
+    "variant": "editorial-soft",
     "brandName": "SABAH",
-    "transparentOnHome": true,
+    "transparentOnHome": false,
     "showSearch": true,
     "showCart": true,
-    "announcementText": "فطار لحد ١٢ · قهوة مختصة · توصيل قبل ١٠",
-    "announcementLinkText": "اعرف أكتر",
-    "announcementLinkTo": "/collections",
     "navigation": [
       {
-        "label": "المنيو",
+        "label": "عن المطعم",
+        "to": "/collections"
+      },
+      {
+        "label": "الأطباق المميزة",
         "to": "/shop"
       },
       {
-        "label": "الفطار",
-        "to": "/shop?category=breakfast"
+        "label": "آراء العملاء",
+        "to": "/#testimonials"
       },
       {
-        "label": "القهوة",
-        "to": "/shop?category=coffee"
-      },
-      {
-        "label": "الباقات",
-        "to": "/collections"
-      },
-      {
-        "label": "المجلة",
-        "to": "/collections"
-      }
-    ],
-    "dropdowns": [
-      {
-        "label": "مشويات وطواجن",
-        "to": "/shop?category=grills-casseroles",
-        "items": [
-          {
-            "label": "وجبات كباب وكفتة حاتي",
-            "to": "/shop?category=kebab-kofta"
-          },
-          {
-            "label": "شيش طاووق وفراخ مشوية على الفحم",
-            "to": "/shop?category=grilled-chicken"
-          },
-          {
-            "label": "طواجن لحمة بلدي بالبصل والبطاطس",
-            "to": "/shop?category=casseroles"
-          }
-        ]
-      },
-      {
-        "label": "صواني وعزومات عائلية",
-        "to": "/collections",
-        "items": [
-          {
-            "label": "صينية المشويات المشكلة (3-4 أفراد)",
-            "to": "/collections/mixed-grill-tray"
-          },
-          {
-            "label": "صينية الملوك والأرز البسمتي",
-            "to": "/collections/royal-tray"
-          }
-        ]
-      },
-      {
-        "label": "ساندوتشات ووجبات سريعة",
-        "to": "/shop?category=sandwiches",
-        "items": [
-          {
-            "label": "ساندوتشات كفتة وطرب",
-            "to": "/shop?category=kofta-sandwiches"
-          },
-          {
-            "label": "ساندوتشات حواوشي بلدي مخصوص",
-            "to": "/shop?category=hawawshi-sandwiches"
-          }
-        ]
-      },
-      {
-        "label": "سلطات ومقبلات ومشروبات",
-        "to": "/shop?category=sides",
-        "items": [
-          {
-            "label": "طحينة، تومية، وسلطة بلدي خضراء",
-            "to": "/shop?category=salads-sauces"
-          },
-          {
-            "label": "مخللات وأرز بسمتي أصفر",
-            "to": "/shop?category=rice-pickles"
-          },
-          {
-            "label": "مشروبات غازية وعصائر طبيعية",
-            "to": "/shop?category=beverages"
-          }
-        ]
+        "label": "موقعنا",
+        "to": "/contact"
       }
     ]
   },
   "footer": {
     "variant": "editorial-soft",
-    "description": "SABAH — قالب كافيه بمنطق الفطار الصبح.",
-    "copyrightText": "© 2026 SABAH",
+    "description": "SABAH — تجربة طعام وقهوة أصيلة بأجواء عائلية دافئة ومكونات طازجة يومياً.",
+    "copyrightText": "Copyright © 2026 SABAH",
     "socialLinks": {
-      "instagram": "https://instagram.com",
-      "facebook": "https://facebook.com"
+      "facebook": "https://facebook.com",
+      "twitter": "https://x.com",
+      "instagram": "https://instagram.com"
     },
     "navigation": [
       {
-        "title": "المتجر",
+        "title": "المطعم",
         "links": [
           {
-            "label": "المنيو",
+            "label": "عن المطعم",
+            "to": "/collections"
+          },
+          {
+            "label": "الأطباق المميزة",
             "to": "/shop"
           },
           {
-            "label": "الفطار",
+            "label": "الفطار والقهوة",
             "to": "/shop?category=breakfast"
-          },
-          {
-            "label": "القهوة",
-            "to": "/shop?category=coffee"
           }
         ]
       },
       {
-        "title": "المساعدة",
+        "title": "التواصل والحجز",
         "links": [
           {
-            "label": "الشحن",
+            "label": "احجز طاولتك",
             "to": "/contact"
           },
           {
-            "label": "الاستبدال",
+            "label": "ساعات العمل والعنوان",
             "to": "/contact"
           },
           {
@@ -209,204 +137,160 @@
       "pageGoal": "discovery",
       "sections": [
         {
-          "type": "promo-strip",
-          "variant": "sale-signal",
-          "settings": {
-            "badge": "خصم ٢٥%",
-            "message": "على باقات الفطار لحد آخر الشهر — قهوة مختصة مع كل باقة",
-            "saleLabel": "عروض الأسبوع",
-            "shippingLabel": "توصيل سريع",
-            "returnLabel": "استبدال فوري",
-            "ctaText": "اعرف أكتر",
-            "ctaLink": "/collections"
-          }
-        },
-        {
           "type": "hero-banner",
-          "variant": "split-panel",
+          "variant": "centered",
           "settings": {
-            "eyebrow": "عرض الشهر",
-            "title": "فطار البيت مع قهوة مختصة",
-            "subtitle": "باقات فطار لكل الصبح — بن محمّص عندنا واللبن بلدي، وتوصيل قبل ١٠ الصبح.",
-            "ctaText": "شوف الباقات",
-            "ctaLink": "/collections",
-            "secondaryCtaText": "كل الأقسام",
+            "eyebrow": "اتصل، احجز، واستمتع بتجربة طعام لا تُنسى",
+            "title": "احجز طاولتك",
+            "subtitle": "أطباق طازجة محضّرة يومياً بأجود المكونات الطبيعية مع قهوة مختصة في أجواء عائلية هادئة.",
+            "ctaText": "احجز الآن",
+            "ctaLink": "/contact",
+            "secondaryCtaText": "تصفح المنيو",
             "secondaryCtaLink": "/shop",
-            "backgroundImage": "/assets/themes/tpl-074-sabah-cafe/hero.jpg",
-            "panelImage": "/assets/themes/tpl-074-sabah-cafe/hero.jpg",
-            "highlights": [
-              {
-                "label": "الفطار",
-                "value": "لحد ١٢"
-              },
-              {
-                "label": "القهوة",
-                "value": "مختصة"
-              },
-              {
-                "label": "التوصيل",
-                "value": "قبل ١٠"
-              }
-            ],
-            "panelEyebrow": "عرض الشهر",
-            "panelTitle": "فطار البيت مع قهوة مختصة",
-            "panelSubtitle": "باقات فطار لكل الصبح — بن محمّص عندنا واللبن بلدي، وتوصيل قبل ١٠ الصبح.",
-            "panelMetricValue": "بن محمّص عندنا"
+            "backgroundImage": "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=1800&q=80",
+            "overlayOpacity": 0.58
           }
         },
         {
           "type": "featured-collections",
           "variant": "editorial-categories",
           "settings": {
-            "title": "فئات الفطار",
-            "subtitle": "فطار · سندوتشات · قهوة · حلويات",
-            "ctaText": "شوف الكل",
+            "title": "عن مطعمنا",
+            "subtitle": "تصميم عصري · مكونات طازجة · قائمة متنوعة",
+            "ctaText": "اكتشف الأقسام",
             "ctaLink": "/collections",
             "collections": [
               {
-                "title": "مشويات على الفحم",
-                "description": "كباب وكفتة وشيش طاووق طازج مشوي بتتبيلة سرية وخبز بلدي.",
-                "image": "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=600&q=80",
-                "link": "/shop?category=grill"
+                "title": "تصميم عصري ومريح",
+                "description": "أجواء دافئة وتفاصيل أنيقة تناسب لقاءات العائلة والأصدقاء في كل وقت.",
+                "image": "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=800&q=80",
+                "link": "/collections"
               },
               {
-                "title": "برجر وساندوتشات",
-                "description": "برجر لحم بقري مدخن مع صوصات خاصة وبطاطس كريسبي.",
-                "image": "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=600&q=80",
-                "link": "/shop?category=burgers"
+                "title": "خضروات ومكونات طازجة",
+                "description": "نختار يومياً أفضل المحاصيل الطازجة والخضروات الموسمية لضمان مذاق أصيل.",
+                "image": "https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=800&q=80",
+                "link": "/shop?category=breakfast"
               },
               {
-                "title": "وجبات وسرايا كومبو",
-                "description": "وجبات عائلية مشبعة مع أرز بسمتي وسلطات طازجة.",
-                "image": "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=600&q=80",
-                "link": "/shop?category=meals"
-              },
-              {
-                "title": "مشروبات وحلويات",
-                "description": "موهيتو مثلج، عصائر طبيعية، وافل ومولتن كيك ساخن.",
-                "image": "https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?auto=format&fit=crop&w=600&q=80",
-                "link": "/shop?category=beverages"
+                "title": "قائمة عالمية ومحلية",
+                "description": "تشكيلة متوازنة تجمع بين الفطار الشرقي، الأطباق المشوية، والقهوة المختصة.",
+                "image": "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=800&q=80",
+                "link": "/shop"
               }
             ],
             "preferRuntimeCategories": false
           }
         },
         {
-          "type": "offer-bento",
-          "variant": "category-promo",
+          "type": "story-parallax",
+          "variant": "standard",
           "settings": {
-            "badge": "عروض",
-            "title": "بوكسات وعروض مختارة",
-            "subtitle": "السعر النهائي مكتوب — من غير شروط مخفية",
-            "cards": [
-              {
-                "label": "باقة ١",
-                "title": "فطار كامل + قهوة",
-                "subtitle": "بيض وجبن وعيش بلدي مع كوب قهوة مختصة",
-                "link": "/collections",
-                "ctaText": "اعرف أكتر",
-                "stat": "١٢٠ ج.م"
-              },
-              {
-                "label": "باقة ٢",
-                "title": "فطار الشريكين",
-                "subtitle": "باقتين فطار + ٢ قهوة — بسعر أوفر",
-                "link": "/collections",
-                "ctaText": "اعرف أكتر",
-                "stat": "٢١٠ ج.م"
-              },
-              {
-                "label": "باقة ٣",
-                "title": "فطار المكتب",
-                "subtitle": "٤ باقات فطار مع ٤ قهوة — تغليف منفصل",
-                "link": "/collections",
-                "ctaText": "اعرف أكتر",
-                "stat": "٣٩٠ ج.م"
-              }
-            ]
+            "badge": "أجواء دافئة",
+            "title": "مطعم العائلة",
+            "content": "لا يوجد مشهد أدفأ على المائدة من طبق محضّر بحب ليجمع العائلة والأصدقاء حول نكهات أصيلة لا تُنسى.",
+            "image": "https://images.unsplash.com/photo-1414235077428-338989a2e8c0?auto=format&fit=crop&w=1800&q=80",
+            "overlayOpacity": 0.62,
+            "ctaText": "احجز طاولتك",
+            "ctaLink": "/contact"
           }
         },
         {
           "type": "product-grid",
           "settings": {
-            "eyebrow": "من الكافيه",
-            "title": "أصناف بتتباع كل صبح",
-            "ctaText": "شوف كل الأصناف",
+            "eyebrow": "اختيارات الشيف",
+            "title": "أطباقنا المميزة",
+            "ctaText": "تصفح المنيو الكامل",
             "ctaLink": "/shop"
           },
           "variant": "grocery-stepper-grid"
         },
         {
-          "type": "features-bar",
-          "variant": "service-clarity",
+          "type": "story-parallax",
+          "variant": "standard",
           "settings": {
-            "title": "ليه تفطر عندنا",
-            "subtitle": "كل شرط مكتوب قبل الدفع",
-            "items": [
-              {
-                "title": "فطار لحد ١٢",
-                "description": "بنقدّم الفطار طول الصبح — مش بيفوتك"
-              },
-              {
-                "title": "بن محمّص عندنا",
-                "description": "تحميص أسبوعي — تاريخ التحميص على الكيس"
-              },
-              {
-                "title": "تغليف يحافظ",
-                "description": "أكياس حافظة للحرارة وعلب مقاومة للتسريب"
-              },
-              {
-                "title": "دفع عند الاستلام",
-                "description": "كاش أو إنستاباي — والفاتورة مع الطلب"
-              }
-            ]
+            "badge": "الفعاليات والحفلات",
+            "title": "المناسبات الخاصة",
+            "content": "السر الحقيقي في الطهي الناجح هو الشغف بالتفاصيل والقدرة على تحويل كل مناسبة خاصة إلى ذكرى استثنائية.",
+            "image": "https://images.unsplash.com/photo-1519708227418-c8fd9a32b7a2?auto=format&fit=crop&w=1800&q=80",
+            "overlayOpacity": 0.62,
+            "ctaText": "احجز لمناسبتك",
+            "ctaLink": "/contact"
           }
         },
         {
-          "type": "social-gallery",
-          "variant": "grid",
+          "type": "story-parallax",
+          "variant": "split-editorial",
           "settings": {
-            "badge": "من عملائنا",
-            "title": "صبح عند الناس",
-            "subtitle": "صور من أوردرات الصبح — من غير فلتر",
-            "handle": "@sabah.cafe",
-            "images": [
-              "/assets/themes/tpl-074-sabah-cafe/aisle-1.jpg",
-              "/assets/themes/tpl-074-sabah-cafe/aisle-2.jpg",
-              "/assets/themes/tpl-074-sabah-cafe/hero.jpg"
-            ]
+            "badge": "تجربة التذوق",
+            "title": "متعة الطهي الراقي",
+            "content": "نجمع بين التقنيات الكلاسيكية والمكونات المحلية المختارة بعناية لنقدم لك أطباقاً متوازنة في النكهة والتقديم.",
+            "image": "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=1000&q=80",
+            "ctaText": "احجز طاولة",
+            "ctaLink": "/contact"
           }
         },
         {
-          "type": "journal-strip",
-          "variant": "editorial-cards",
+          "id": "testimonials",
+          "type": "review-circle",
+          "variant": "cards",
           "settings": {
-            "badge": "المجلة",
-            "title": "من دفتر الكافيه",
-            "subtitle": "كل نصيحة مربوطة بصنف في المنيو",
-            "items": [
-              {
-                "tag": "وصفة",
-                "title": "فطار مصري في ١٠ دقايق",
-                "excerpt": "بيض بالطماطم مع عيش بلدي — نفس الطريقة اللي بنعملها.",
-                "image": "/assets/themes/tpl-074-sabah-cafe/aisle-1.jpg",
-                "link": "/shop?category=breakfast"
-              },
-              {
-                "tag": "قهوة",
-                "title": "إزاي تختار تحميصك",
-                "excerpt": "فاتح ولا غامق؟ الفرق في الحموضة والجسم.",
-                "image": "/assets/themes/tpl-074-sabah-cafe/aisle-2.jpg",
-                "link": "/shop?category=coffee"
-              },
-              {
-                "tag": "نصيحة",
-                "title": "بنحفظ الفطار سخن",
-                "excerpt": "٣ حيل بسيطة تخلي الأوردر يوصل زي ما طلع من المطبخ.",
-                "image": "/assets/themes/tpl-074-sabah-cafe/hero.jpg",
-                "link": "/shop"
-              }
-            ]
+            "title": "آراء عملائنا",
+            "intro": "تجارب حقيقية لضيوفنا مع أطباقنا المميزة وخدمة الضيافة.",
+            "reviews": "سارة محمود|ضيفة دائمة|أجواء هادئة وطعام طازج دائماً، خاصة الفطار الصباحي والقهوة المختصة.|https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=300&q=80|5\nكريم عادل|محب للقهوة|الخدمة سريعة والاهتمام بأدق تفاصيل الطبق واضح من أول زيارة.|https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=300&q=80|5\nنورهان طارق|منظمة فعاليات|مكان مثالي لتجمعات العائلة والمناسبات الخاصة بجودة ثابتة وممتازة.|https://images.unsplash.com/photo-1438761681033-6461ffad8d80?auto=format&fit=crop&w=300&q=80|5"
+          }
+        },
+        {
+          "type": "story-parallax",
+          "variant": "split-editorial",
+          "settings": {
+            "badge": "حصاد يومي",
+            "title": "فواكه ومكونات طازجة",
+            "content": "نعتمد على الفواكه الموسمية والمكونات الطازجة في تحضير العصائر الطبيعية والحلويات اليومية دون إضافات صناعية.",
+            "image": "https://images.unsplash.com/photo-1610832958506-aa56368176cf?auto=format&fit=crop&w=1000&q=80",
+            "ctaText": "احجز طاولة",
+            "ctaLink": "/contact"
+          }
+        },
+        {
+          "type": "story-parallax",
+          "variant": "standard",
+          "settings": {
+            "badge": "حرفة المطبخ",
+            "title": "فن الطهي والتحضير",
+            "content": "الطهي يتطلب خبرة وشغفاً وتجريباً مستمراً لتحويل أبسط المكونات اليومية إلى أطباق غنية بالنكهة.",
+            "image": "https://images.unsplash.com/photo-1551218808-94e220e084d2?auto=format&fit=crop&w=1800&q=80",
+            "overlayOpacity": 0.64,
+            "ctaText": "اكتشف المنيو",
+            "ctaLink": "/shop"
+          }
+        },
+        {
+          "type": "story-parallax",
+          "variant": "split-editorial",
+          "settings": {
+            "badge": "من المطبخ إلى مائدتك",
+            "title": "لذة الطعام في كل لقمة",
+            "content": "كل طبق يخرج من مطبخنا ساخناً ومحضّراً عند الطلب ليحافظ على قوامه ونكهته الأصلية حتى لحظة التقديم.",
+            "image": "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=1000&q=80",
+            "ctaText": "احجز طاولة",
+            "ctaLink": "/contact"
+          }
+        },
+        {
+          "id": "find-us",
+          "type": "info-content",
+          "variant": "farmison-specs",
+          "settings": {
+            "badge": "تفضل بزيارتنا",
+            "title": "كيف تصل إلينا",
+            "subtitle": "يسعدنا استقبالكم يومياً في مطعمنا أو الرد على استفسارات الحجز.",
+            "contentAlign": "center",
+            "body": "نستقبلكم طوال أيام الأسبوع لتقديم وجبات الفطار والغداء والعشاء مع القهوة المختصة في أجواء مريحة.",
+            "detailsTitle": "معلومات المكان وساعات العمل",
+            "details": "العنوان|١٠ شارع التحرير، وسط البلد، القاهرة\nساعات العمل (السبت - الخميس)|٨:٣٠ صباحاً – ١٠:٣٠ مساءً\nساعات العمل (الجمعة)|١٢:٠٠ ظهراً – ١١:٣٠ مساءً\nرقم الهاتف|+20 100 000 0000",
+            "ctaText": "احجز أو تواصل معنا",
+            "ctaLink": "/contact"
           }
         },
         {
@@ -414,20 +298,10 @@
           "type": "whatsapp-cta",
           "variant": "green",
           "settings": {
-            "label": "طلب سريع ومباشر عبر واتساب",
-            "subtitle": "تواصل مباشر مع المتجر لتأكيد الطلب والتوصيل السريع",
+            "label": "حجز طاولة أو طلب سريع عبر واتساب",
+            "subtitle": "تواصل مباشر لتأكيد الحجز أو طلب التوصيل السريع",
             "phone": "+201000000000",
-            "message": "مرحباً، أود الاستفسار والطلب من متجركم"
-          }
-        },
-        {
-          "type": "newsletter",
-          "variant": "minimal",
-          "settings": {
-            "title": "وصفة الشهر في بريدك",
-            "subtitle": "رسالة واحدة كل شهر: وصفة فطار وقهوة جديدة.",
-            "buttonText": "اشترك",
-            "placeholder": "بريدك الإلكتروني"
+            "message": "مرحباً، أود حجز طاولة أو الاستفسار عن المنيو"
           }
         }
       ]
@@ -439,8 +313,8 @@
         {
           "type": "shop-hero",
           "settings": {
-            "title": "منيو المشويات والوجبات الساخنة",
-            "subtitle": "طهي وشواء مباشر على الفحم عند الطلب · نقل في بوكسات حرارية لضمان وصولها ساخنة",
+            "title": "منيو المطعم والأطباق المميزة",
+            "subtitle": "أطباق طازجة محضّرة يومياً · فطار، مشويات، سلطات، وقهوة مختصة",
             "ctaText": "الأحدث",
             "ctaLink": "/shop?sort=new"
           }
@@ -473,14 +347,14 @@
           "type": "product-info",
           "variant": "marketplace-bazaar",
           "settings": {
-            "addToCartText": "أضف للوجبة / الطلب",
-            "buyNowText": "اطلب الوجبة ساخنة الآن",
-            "descriptionTitle": "مكونات الوجبة وطريقة التحضير",
-            "shippingTitle": "توصيل ساخن وسريع في حقائب حرارية",
-            "shippingText": "تحضير فوري فور استلام الطلب داخل مطابخ معقمة، ونقل في حقائب حرارية معزولة لضمان وصول الوجبة ساخنة وطازجة لباب بيتك خلال 30-45 دقيقة.",
-            "guaranteesTitle": "طازج وساخن بأعلى معايير سلامة الغذاء",
-            "guaranteesSubtitle": "مكونات طازجة يومياً، لحوم ودواجن بلدية بدون أي مواد حافظة أو مجمدات.",
-            "guaranteeItems": "[{\"title\": \"تحضير فوري عند الطلب\", \"description\": \"طهي وشواء مباشر فور تأكيد الطلب، بدون تسخين مسبق أو إعادة تدوير.\"}, {\"title\": \"تغليف حراري محكم\", \"description\": \"عبوات محكمة مخصصة للأطعمة الساخنة تحفظ النكهة والقرمشة.\"}, {\"title\": \"ضمان وصول الوجبة ساخنة\", \"description\": \"توصيل مباشر بواسطة طياري المطعم داخل بوكسات حرارية معزولة.\"}]"
+            "addToCartText": "أضف إلى الطلب",
+            "buyNowText": "اطلب الطبق الآن",
+            "descriptionTitle": "مكونات الطبق وطريقة التحضير",
+            "shippingTitle": "تحضير فوري وتوصيل ساخن",
+            "shippingText": "يُحضّر الطبق فور تأكيد الطلب بمكونات طازجة، ويُغلف في عبوات حافظة للحرارة لضمان وصوله بأعلى جودة.",
+            "guaranteesTitle": "طازج يومياً بأعلى معايير الجودة",
+            "guaranteesSubtitle": "مكونات طبيعية مختارة بعناية دون أي مواد حافظة.",
+            "guaranteeItems": "[{\"title\": \"تحضير فوري عند الطلب\", \"description\": \"طهي مباشر فور تأكيد الطلب لضمان الطزاجة.\"}, {\"title\": \"تغليف حراري محكم\", \"description\": \"عبوات مخصصة تحفظ النكهة ودرجة الحرارة.\"}, {\"title\": \"مكونات موسمية طازجة\", \"description\": \"اختيار يومي لأجود الخضروات واللحوم والبن.\"}]"
           }
         },
         {
@@ -513,10 +387,10 @@
           "type": "cart-items",
           "variant": "editorial",
           "settings": {
-            "title": "سلة الفطار",
-            "subtitle": "راجع الأصناف والباقات — التوصيل قبل ١٠.",
-            "emptyText": "السلة فاضية لسه.",
-            "continueLabel": "كمّل تسوّق"
+            "title": "سلة الطلبات",
+            "subtitle": "راجع أطباقك المختارة قبل إتمام الطلب.",
+            "emptyText": "السلة فارغة حالياً.",
+            "continueLabel": "العودة للمنيو"
           }
         },
         {
@@ -532,16 +406,16 @@
           "type": "featured-collections",
           "variant": "standard-showcase",
           "settings": {
-            "title": "فئات الفطار",
-            "subtitle": "فطار · سندوتشات · قهوة · حلويات",
-            "ctaText": "شوف الكل",
-            "ctaLink": "/collections"
+            "title": "أقسام المطعم",
+            "subtitle": "فطار · أطباق رئيسية · فواكه وحلويات · قهوة مختصة",
+            "ctaText": "تصفح الكل",
+            "ctaLink": "/shop"
           }
         },
         {
           "type": "product-grid",
           "settings": {
-            "title": "كل الأقسام",
+            "title": "أبرز الأطباق",
             "ctaText": "شوف الكل",
             "ctaLink": "/shop"
           }
@@ -558,8 +432,18 @@
         {
           "type": "contact-form",
           "settings": {
-            "title": "كلمنا",
-            "subtitle": "اسأل عن طبق أو حجز أو ميعاد توصيل — بنرد في نفس اليوم."
+            "title": "احجز طاولتك أو تواصل معنا",
+            "subtitle": "اسأل عن حجز طاولة، مناسبة خاصة، أو مواعيد التوصيل."
+          }
+        },
+        {
+          "type": "info-content",
+          "variant": "farmison-specs",
+          "settings": {
+            "badge": "معلومات التواصل",
+            "title": "كيف تصل إلينا",
+            "detailsTitle": "العنوان وساعات العمل",
+            "details": "العنوان|١٠ شارع التحرير، وسط البلد، القاهرة\nساعات العمل (السبت - الخميس)|٨:٣٠ صباحاً – ١٠:٣٠ مساءً\nساعات العمل (الجمعة)|١٢:٠٠ ظهراً – ١١:٣٠ مساءً\nرقم الهاتف|+20 100 000 0000"
           }
         },
         {
