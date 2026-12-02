@@ -43,7 +43,8 @@
       "path": "/lp/mg",
       "title": "Max P للوكالات الإعلانية — إدارة المحادثات والحملات لعملاء الميديا باينج",
       "description": "النظام المخصص لوكالات التسويق والميديا بايرز: بوابات مخصصة لكل عميل، تتبع دقيق للمبيعات، وتأكيد فوري للطلبات المحققة من الإعلانات.",
-      "sitemap": { "include": true, "changefreq": "monthly", "priority": "0.7" }
+      "canonicalPath": "/lp/mg-agency",
+      "sitemap": { "include": false }
     },
     {
       "path": "/lp/mg-agency",

@@ -262,4 +262,54 @@ describe("publicRouteSeo & Dashboard Hardening", () => {
       }
     }, 30_000);
   });
+
+  describe("Canonicalized /lp/mg alias to /lp/mg-agency (DUP-LP-MG-1)", () => {
+    it("marks /lp/mg with canonicalPath=/lp/mg-agency and sitemap.include=false while keeping /lp/mg-agency canonical", () => {
+      const routes = (routeSeoData.routes || []) as Array<{
+        path: string;
+        canonicalPath?: string;
+        sitemap?: { include?: boolean };
+      }>;
+      const mg = routes.find((r) => r.path === "/lp/mg");
+      const mgAgency = routes.find((r) => r.path === "/lp/mg-agency");
+
+      expect(mg).toBeDefined();
+      expect(mg?.canonicalPath).toBe("/lp/mg-agency");
+      expect(mg?.sitemap?.include).toBe(false);
+
+      expect(mgAgency).toBeDefined();
+      expect(mgAgency?.canonicalPath).toBeUndefined();
+      expect(mgAgency?.sitemap?.include).not.toBe(false);
+    });
+
+    it("excludes /lp/mg from generated sitemap.xml and points lp/mg.seo.html canonical to /lp/mg-agency", () => {
+      const frontendRoot = path.resolve(__dirname, "../../..");
+      const indexTemplatePath = path.join(frontendRoot, "index.html");
+      const scriptPath = path.join(frontendRoot, "scripts/prerender-public-routes.mjs");
+      const tmpDist = fs.mkdtempSync(path.join(os.tmpdir(), "maxp-dup-lp-mg-seo-"));
+
+      try {
+        fs.writeFileSync(
+          path.join(tmpDist, "index.html"),
+          fs.readFileSync(indexTemplatePath, "utf8"),
+          "utf8",
+        );
+
+        execFileSync(process.execPath, [scriptPath, tmpDist], {
+          cwd: frontendRoot,
+          encoding: "utf8",
+        });
+
+        const sitemap = fs.readFileSync(path.join(tmpDist, "sitemap.xml"), "utf8");
+        expect(sitemap).not.toContain("<loc>https://maxp.online/lp/mg</loc>");
+        const agencyMatches = sitemap.match(/<loc>https:\/\/maxp\.online\/lp\/mg-agency<\/loc>/g) || [];
+        expect(agencyMatches).toHaveLength(1);
+
+        const mgHtml = fs.readFileSync(path.join(tmpDist, "lp", "mg.seo.html"), "utf8");
+        expect(mgHtml).toContain('<link rel="canonical" href="https://maxp.online/lp/mg-agency" />');
+      } finally {
+        fs.rmSync(tmpDist, { recursive: true, force: true });
+      }
+    }, 30_000);
+  });
 });
