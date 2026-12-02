@@ -10,6 +10,7 @@ import IncompleteCancelModal from "./components/IncompleteCancelModal";
 import OrderAttributionCard from "./components/OrderAttributionCard";
 import OrderSessionDetailsCard from "./components/OrderSessionDetailsCard";
 import { IncompleteActionBar } from "./incomplete/IncompleteActionBar";
+import { IncompleteOrdersContactModal } from "./incomplete/IncompleteOrdersContactModal";
 import { IncompleteCustomerCard } from "./incomplete/IncompleteCustomerCard";
 import { IncompleteCartItemsCard } from "./incomplete/IncompleteCartItemsCard";
 import { IncompleteReasonCard } from "./incomplete/IncompleteReasonCard";
@@ -35,6 +36,16 @@ export const IncompleteOrderDetails: React.FC = () => {
     setShowConfirm,
     cancelModalOpen,
     setCancelModalOpen,
+    contactModalOpen,
+    setContactModalOpen,
+    contactMethod,
+    setContactMethod,
+    contactResult,
+    setContactResult,
+    contactNote,
+    setContactNote,
+    savingContact,
+    handleLogContact,
     canShowAttribution,
     customerInfo,
     checkoutMetadata,
@@ -63,6 +74,7 @@ export const IncompleteOrderDetails: React.FC = () => {
         formatDate={formatDate}
         onBack={() => navigate("/orders/incomplete")}
         onConvertToOrder={() => setShowConfirm(true)}
+        onLogContact={() => setContactModalOpen(true)}
         onOpenCancelModal={() => setCancelModalOpen(true)}
       />
 
@@ -156,6 +168,19 @@ export const IncompleteOrderDetails: React.FC = () => {
         confirmColor="success"
         onConfirm={handleConvertToOrder}
         onCancel={() => setShowConfirm(false)}
+      />
+
+      <IncompleteOrdersContactModal
+        open={contactModalOpen}
+        onClose={() => setContactModalOpen(false)}
+        contactMethod={contactMethod}
+        onMethodChange={setContactMethod}
+        contactResult={contactResult}
+        onResultChange={setContactResult}
+        contactNote={contactNote}
+        onNoteChange={setContactNote}
+        savingContact={savingContact}
+        onSave={handleLogContact}
       />
 
       <IncompleteCancelModal

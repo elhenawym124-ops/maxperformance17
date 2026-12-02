@@ -1,6 +1,6 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { ArrowLeft, ArrowRight, Ban, RotateCw, ShoppingBag } from "lucide-react";
+import { ArrowLeft, ArrowRight, Ban, FileText, RotateCw, ShoppingBag } from "lucide-react";
 import { getStatusBadgeClasses, getStatusLabel } from "../incompleteUtils";
 
 interface IncompleteActionBarProps {
@@ -14,6 +14,7 @@ interface IncompleteActionBarProps {
   formatDate: (value: string) => string;
   onBack: () => void;
   onConvertToOrder: () => void;
+  onLogContact: () => void;
   onOpenCancelModal: () => void;
 }
 
@@ -29,6 +30,7 @@ export const IncompleteActionBar: React.FC<IncompleteActionBarProps> = ({
   formatDate,
   onBack,
   onConvertToOrder,
+  onLogContact,
   onOpenCancelModal,
 }) => {
   const { t } = useTranslation();
@@ -118,6 +120,21 @@ export const IncompleteActionBar: React.FC<IncompleteActionBarProps> = ({
                     : t("orders.incompleteQuickConvert", {
                         defaultValue: "تحويل لطلب",
                       })}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={onLogContact}
+                className="inline-flex items-center justify-center gap-1.5 h-9 w-9 sm:h-auto sm:w-auto sm:px-3 sm:py-2 border border-border/70 text-xs sm:text-sm font-semibold rounded-xl text-foreground bg-card hover:bg-muted whitespace-nowrap shrink-0 transition active:scale-97 shadow-xs"
+                title={t("orders.incompleteLogContact", { defaultValue: "تسجيل تواصل" })}
+                aria-label={String(
+                  t("orders.incompleteLogContact", { defaultValue: "تسجيل تواصل" })
+                )}
+              >
+                <FileText className="h-4 w-4 shrink-0" />
+                <span className="sr-only sm:not-sr-only">
+                  {t("orders.incompleteLogContact", { defaultValue: "تسجيل تواصل" })}
                 </span>
               </button>
 
