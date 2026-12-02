@@ -4732,7 +4732,7 @@ router.get('/simple', verifyToken.authenticateToken, async (req, res) => {
     if (guestTwinNumbers.length > 0) {
       const twinRows = await getSharedPrismaClient().order.findMany({
         where: {
-          companyId,
+          ...companyWhere,
           orderNumber: { in: guestTwinNumbers, mode: 'insensitive' },
         },
         select: {
@@ -4812,6 +4812,39 @@ router.get('/simple', verifyToken.authenticateToken, async (req, res) => {
     };
 
     if (totalGuest > 0) {
+      const scopeCompanyIds = targetCompanyIds.length > 0 ? targetCompanyIds : [companyId];
+      const hasGuestSideFilters =
+        hasActiveStatusFilter ||
+        Boolean(search) ||
+        Boolean(startDate) ||
+        Boolean(endDate) ||
+        Boolean(onlyUnseen) ||
+        Boolean(affiliateWhere) ||
+        sourceTypes.length > 0 ||
+        merchantOrderFilterConditions.length > 0 ||
+        settlementFilterConditions.length > 0 ||
+        Boolean(merchant) ||
+        req.query.onlyPostPurchaseOffer === 'true';
+
+      if (!hasGuestSideFilters) {
+        // Fast path (the default orders list): no guest-side filters, so the
+        // only things we need are the page-level twin set for display dedupe
+        // and one global count of guest rows that have a regular twin.
+        // This avoids loading every guest order for the company.
+        shadowedGuestOrderNumberSet = new Set(regularTwinsByNumber.keys());
+        const shadowedRows = await runWithCompanyScope(targetCompanyIds, () => getSharedPrismaClient().$queryRawUnsafe(
+          `SELECT COUNT(*)::int AS count
+             FROM "guest_orders" g
+             JOIN (
+               SELECT DISTINCT LOWER("orderNumber") AS num
+                 FROM "orders"
+                WHERE "companyId" = ANY($1::text[])
+             ) o ON o.num = LOWER(g."orderNumber")
+            WHERE g."companyId" = ANY($1::text[])`,
+          scopeCompanyIds
+        ));
+        shadowedGuestTotal = Number(shadowedRows?.[0]?.count || 0);
+      } else {
       const filteredGuestOrderNumberRows = await runWithCompanyScope(targetCompanyIds, () => getSharedPrismaClient().guestOrder.findMany({
         where: guestWhereClause,
         distinct: ['orderNumber'],
@@ -4835,20 +4868,18 @@ router.get('/simple', verifyToken.authenticateToken, async (req, res) => {
       }
 
       if (filteredGuestOrderNumbers.length > 0) {
-        const matchingRegularOrderNumbers = await runWithCompanyScope(targetCompanyIds, () => getSharedPrismaClient().order.findMany({
-          where: {
-            ...companyWhere,
-            // mode insensitive عشان يمسك نفس الرقم بصيغ مختلفة (حروف كبيرة/صغيرة)
-            orderNumber: { in: filteredGuestOrderNumbers, mode: 'insensitive' }
-          },
-          distinct: ['orderNumber'],
-          select: {
-            orderNumber: true,
-            status: true,
-            customStatusCode: true,
-            metadata: true
-          }
-        }));
+        // Performance: a Prisma `in` list with thousands of guest order numbers
+        // (plus `mode: 'insensitive'`) turns into a huge query and a full scan.
+        // One raw query with a text[] parameter is dramatically cheaper.
+        const normalizedGuestNumbers = filteredGuestOrderNumbers.map((n) => normalizeOrderKey(n));
+        const matchingRegularOrderNumbers = await runWithCompanyScope(targetCompanyIds, () => getSharedPrismaClient().$queryRawUnsafe(
+          `SELECT DISTINCT "orderNumber", "status", "customStatusCode", "metadata"
+             FROM "orders"
+            WHERE "companyId" = ANY($1::text[])
+              AND LOWER("orderNumber") = ANY($2::text[])`,
+          scopeCompanyIds,
+          normalizedGuestNumbers
+        ));
 
         const regularNormalizedKeys = new Set(
           matchingRegularOrderNumbers.map((order) => normalizeOrderKey(order.orderNumber))
@@ -4885,20 +4916,20 @@ router.get('/simple', verifyToken.authenticateToken, async (req, res) => {
         reconciledSurvivorGuestCount = survivorGuestNumbers;
 
         if (shadowedGuestOrderNumberSet.size > 0) {
-          shadowedGuestTotal = await runWithCompanyScope(targetCompanyIds, () => getSharedPrismaClient().guestOrder.count({
-            where: {
-              AND: [
-                guestWhereClause,
-                {
-                  orderNumber: {
-                    in: Array.from(shadowedGuestOrderNumberSet),
-                    mode: 'insensitive'
-                  }
-                }
-              ]
-            }
-          }));
+          // Same count as before, but without a second huge `IN (...)` query.
+          // One raw count over the company scope is enough; the shadowed
+          // numbers are already normalized (lowercased + trimmed).
+          const shadowedRows = await runWithCompanyScope(targetCompanyIds, () => getSharedPrismaClient().$queryRawUnsafe(
+            `SELECT COUNT(*)::int AS count
+               FROM "guest_orders"
+              WHERE "companyId" = ANY($1::text[])
+                AND LOWER("orderNumber") = ANY($2::text[])`,
+            scopeCompanyIds,
+            Array.from(shadowedGuestOrderNumberSet)
+          ));
+          shadowedGuestTotal = Number(shadowedRows?.[0]?.count || 0);
         }
+      }
       }
     }
 
