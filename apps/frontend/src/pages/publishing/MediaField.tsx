@@ -37,6 +37,7 @@ export default function MediaField({ urls, onChange }: MediaFieldProps) {
         }
         const formData = new FormData();
         formData.append("media", file);
+        // Backend media endpoint is mounted at /api/v1/upload/media.
         const res = await apiClient.post<UploadResponse>(
           "/upload/media",
           formData,
