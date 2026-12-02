@@ -55,6 +55,7 @@ import { SkillLabAcademyHero } from './hero-banner/SkillLabAcademyHero';
 import Academy3DWaveHero from './hero-banner/Academy3DWaveHero';
 import { EasyOrdersMasonryHero } from './hero-banner/EasyOrdersMasonryHero';
 import { DawnImageBanner } from './hero-banner/DawnImageBanner';
+import { ShofyBannerHero } from './hero-banner/ShofyBannerHero';
 import { MarketplaceSliderHero } from './hero-banner/MarketplaceSliderHero';
 import { WoodMartOrganicHero } from './hero-banner/WoodMartOrganicHero';
 
@@ -72,6 +73,7 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({ section, settings }) => 
   if (variant === 'fashion-billboard') return <FashionBillboardHero {...props} />;
   if (variant === 'easyorders-masonry') return <EasyOrdersMasonryHero {...props} />;
   if (variant === 'dawn-image-banner' || variant === 'full-bleed') return <DawnImageBanner {...props} />;
+  if (variant === 'shofy-banner') return <ShofyBannerHero {...props} />;
   if (variant === 'marketplace-slider') return <MarketplaceSliderHero {...props} />;
   if (variant === 'woodmart-organic-slider') return <WoodMartOrganicHero {...props} />;
   if (variant === 'style-ledger') return <StyleLedgerHero {...props} />;

@@ -58,6 +58,17 @@ export const storefrontVariantRegistry = {
       status: 'implemented-now',
     },
     {
+      id: 'shofy-banner',
+      section: 'HeroBanner',
+      purpose: 'Shofy-style visual banner: rounded full-bleed photo slide, maroon overlay, large heading, yellow primary CTA and dot navigation',
+      bestPages: ['home'],
+      bestArchetypes: ['pharmacy', 'general-store', 'mass-market-retail'],
+      rtlSuitability: 'high',
+      density: 'medium',
+      tone: 'retail-direct',
+      status: 'implemented-now',
+    },
+    {
       id: 'easyorders-circles',
       section: 'FeaturedCollections',
       purpose: 'EasyOrders/EMY category row: five circular category images with the name underneath, centered title and subtitle',

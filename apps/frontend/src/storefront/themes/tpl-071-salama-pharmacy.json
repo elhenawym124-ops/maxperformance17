@@ -5,35 +5,35 @@
   "direction": "rtl",
   "tokens": {
     "colors": {
-      "primary": "158 44% 26%",
+      "primary": "350 54% 37%",
       "primaryForeground": "0 0% 100%",
-      "secondary": "42 52% 92%",
-      "secondaryForeground": "158 40% 16%",
-      "accent": "42 70% 50%",
-      "accentForeground": "36 60% 12%",
-      "background": "44 42% 98%",
-      "foreground": "158 20% 11%",
-      "muted": "44 30% 94%",
-      "mutedForeground": "158 10% 38%",
-      "border": "42 22% 86%",
+      "secondary": "0 75% 95%",
+      "secondaryForeground": "350 54% 22%",
+      "accent": "47 100% 62%",
+      "accentForeground": "350 40% 15%",
+      "background": "0 0% 100%",
+      "foreground": "209 93% 6%",
+      "muted": "0 20% 97%",
+      "mutedForeground": "0 0% 42%",
+      "border": "0 0% 93%",
       "card": "0 0% 100%",
-      "cardForeground": "158 20% 11%",
-      "ring": "42 70% 50%"
+      "cardForeground": "209 93% 6%",
+      "ring": "350 54% 37%"
     },
     "typography": {
-      "headingFont": "\"Tajawal\", \"IBM Plex Sans Arabic\", sans-serif",
-      "bodyFont": "\"IBM Plex Sans Arabic\", \"Tajawal\", sans-serif",
+      "headingFont": "\"Cairo\", \"IBM Plex Sans Arabic\", sans-serif",
+      "bodyFont": "\"Cairo\", \"IBM Plex Sans Arabic\", sans-serif",
       "baseSize": "16px",
       "direction": "rtl"
     },
     "shape": {
-      "borderRadius": "1.25rem",
-      "buttonRadius": "999px"
+      "borderRadius": "0.75rem",
+      "buttonRadius": "0.5rem"
     },
     "productCard": {
-      "borderRadius": "1.25rem",
-      "boxShadow": "0 6px 22px hsl(210 18% 13% / .07)",
-      "hoverShadow": "0 22px 40px -24px hsl(210 18% 13% / .26)"
+      "borderRadius": "0.75rem",
+      "boxShadow": "0 8px 24px -18px hsl(350 54% 37% / .18)",
+      "hoverShadow": "0 22px 40px -24px hsl(350 54% 37% / .28)"
     },
     "layout": {
       "contentAlign": "center"
@@ -45,9 +45,9 @@
   },
   "preview": {
     "colors": [
-      "158 44% 26%",
-      "42 70% 50%",
-      "44 42% 98%"
+      "350 54% 37%",
+      "47 100% 62%",
+      "0 0% 100%"
     ],
     "imageUrl": "/assets/themes/tpl-071-salama-pharmacy/preview.png"
   },
@@ -235,7 +235,7 @@
         },
         {
           "type": "hero-banner",
-          "variant": "elessi-organic-harvest",
+          "variant": "shofy-banner",
           "settings": {
             "eyebrow": "من الصيدلية",
             "title": "روشتتك على واتساب وتوصلك لباب البيت",
@@ -245,25 +245,38 @@
             "secondaryCtaText": "كل الأقسام",
             "secondaryCtaLink": "/shop",
             "backgroundImage": "/assets/themes/tpl-071-salama-pharmacy/hero.jpg",
-            "panelImage": "/assets/themes/tpl-071-salama-pharmacy/hero.jpg",
-            "highlights": [
+            "slides": [
               {
-                "label": "دفع",
-                "value": "عند الاستلام"
+                "image": "/assets/themes/tpl-071-salama-pharmacy/hero.jpg",
+                "eyebrow": "عروض الأسبوع",
+                "title": "خصومات على الفيتامينات والعناية",
+                "subtitle": "وفّر على احتياجات البيت — أسعار واضحة ودفع عند الاستلام.",
+                "ctaText": "تسوق العروض",
+                "ctaLink": "/sale",
+                "secondaryCtaText": "كل الأقسام",
+                "secondaryCtaLink": "/shop"
               },
               {
-                "label": "توصيل",
-                "value": "٢٤ ساعة"
+                "image": "/assets/themes/tpl-071-salama-pharmacy/pharmacist.jpg",
+                "eyebrow": "استشارة قبل الطلب",
+                "title": "روشتتك على واتساب وتوصلك لباب البيت",
+                "subtitle": "ابعت صورة الروشتة، الصيدلي يراجعها ويأكد السعر، وإنت تدفع عند الاستلام.",
+                "ctaText": "ابعت الروشتة",
+                "ctaLink": "/contact",
+                "secondaryCtaText": "كل الأقسام",
+                "secondaryCtaLink": "/shop"
               },
               {
-                "label": "روشتة",
-                "value": "واتساب"
+                "image": "/assets/themes/tpl-071-salama-pharmacy/aisle-1.jpg",
+                "eyebrow": "أجهزة طبية",
+                "title": "قياس السكر والضغط في البيت",
+                "subtitle": "أجهزة أصلية بضمان، مع شرح من الصيدلي قبل الاستخدام.",
+                "ctaText": "تسوق الأجهزة",
+                "ctaLink": "/shop?category=devices",
+                "secondaryCtaText": "اعرف أكتر",
+                "secondaryCtaLink": "/contact"
               }
-            ],
-            "panelEyebrow": "من الصيدلية",
-            "panelTitle": "روشتتك على واتساب وتوصلك لباب البيت",
-            "panelSubtitle": "ابعت صورة الروشتة، الصيدلي يراجعها ويأكد السعر، وإنت تدفع عند الاستلام.",
-            "panelMetricValue": ""
+            ]
           }
         },
         {
@@ -389,7 +402,7 @@
         },
         {
           "type": "features-bar",
-          "variant": "delivery-clarity",
+          "variant": "store-advantages-pastel",
           "settings": {
             "title": "ليه تشتري مننا",
             "subtitle": "كل شرط مكتوب قبل الدفع",

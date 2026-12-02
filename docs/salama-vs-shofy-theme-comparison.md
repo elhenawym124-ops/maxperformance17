@@ -49,6 +49,19 @@
 | 6 | عدم نسخ زحمة الكروت | Product cards | كارت سلامة الحالي أوضح للصيدلية | لم نطبقه |
 | 7 | عدم إضافة تقسيط/لغة إنجليزية | BNPL / EN | غير مناسبين لسوق الصيدلية المصري الحالي | لم نطبقه |
 
+## طبقة الهوية البصرية (Shofy-inspired)
+
+| العنصر | قبل | بعد |
+|---|---|---|
+| اللون الأساسي | أخضر `158 44% 26%` | عنابي `350 54% 37%` |
+| الخلفية | كريمي `44 42% 98%` | أبيض `0 0% 100%` |
+| اللمسة الثانية | ذهبي/كريمي | وردي فاتح `0 75% 95%` + أصفر CTA `47 100% 62%` |
+| الخط | Tajawal + IBM Plex Sans Arabic | Cairo (بديل قريب من Ping AR LT) |
+| الهيدر | أخضر طبي ثابت | عنابي/أبيض عبر tokens القالب |
+| الهيرو | بانر تقسيمي ثابت | `shofy-banner`: صورة كاملة + overlay + CTA أصفر + سلايدر |
+| كروت المنتجات | أخضر زمردي | عنابي/أبيض + badge وردي + زر عنابي |
+| شريط المزايا | تدرج برتقالي | باستيل وردي/أبيض |
+
 ## تفاصيل التنفيذ
 
 - الملفات المعدلة:
@@ -58,6 +71,11 @@
   - `apps/frontend/src/storefront/engine/sectionComponentMap.ts`
   - `apps/frontend/src/storefront/engine/ComponentRegistry.ts`
   - `apps/frontend/src/storefront/sections/JournalStrip.tsx` (تحسين شبكة 3 أعمدة عند 1024px)
+  - `apps/frontend/src/storefront/components/header/subheaders/PharmacyHeader.tsx`
+  - `apps/frontend/src/storefront/components/product-card/variants/PharmacyProductCard.tsx`
+  - `apps/frontend/src/storefront/sections/hero-banner/ShofyBannerHero.tsx`
+  - `apps/frontend/src/storefront/sections/HeroBanner.tsx`
+  - `apps/frontend/src/storefront/variants/registry.ts`
 - ترتيب الرئيسية بعد التعديل:
   1. promo-strip
   2. hero-banner

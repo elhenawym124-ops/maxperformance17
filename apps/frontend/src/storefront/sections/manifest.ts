@@ -883,6 +883,7 @@ export const STOREFRONT_SECTION_MANIFEST = {
       { value: "skill-lab-motion", label: "أكاديمية Skill Lab بحركات 3D وساندبوكس" },
       { value: "academy-3d-wave", label: "مسرح الأكاديمية ثلاثي الأبعاد 3D Wave" },
       { value: "marketplace-slider", label: "سلايدر ماركت بليس + عرض جانبي + أقسام ساخنة" },
+      { value: "shofy-banner", label: "بانر بصري بأسلوب شوفاي (سلايدر + CTA أصفر)" },
     ],
     fields: [
       {

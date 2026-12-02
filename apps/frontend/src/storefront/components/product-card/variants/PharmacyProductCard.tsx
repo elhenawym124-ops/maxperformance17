@@ -39,9 +39,9 @@ export const PharmacyProductCard: React.FC<{ ctrl: ProductCardController }> = ({
   const dosage = (rawProduct?.['dosage'] || rawProduct?.['subtitle'] || '') as string;
 
   return (
-    <CardShell className="group flex h-full flex-col overflow-hidden rounded-2xl border border-emerald-100/80 bg-white p-3.5 shadow-sm transition-all duration-300 hover:border-emerald-300 hover:shadow-[0_12px_30px_-15px_rgba(5,150,105,0.18)]">
+    <CardShell className="group flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-white p-3.5 shadow-sm transition-all duration-300 hover:border-primary/40 hover:shadow-[0_12px_30px_-15px_hsl(var(--primary)/0.18)]">
       {/* Image & Badges Container */}
-      <div className="relative mb-3 overflow-hidden rounded-xl bg-slate-50/60 p-2">
+      <div className="relative mb-3 overflow-hidden rounded-xl bg-muted/40 p-2">
         <div className="aspect-square w-full">
           <StorefrontProductImage
             candidates={imageCandidates}
@@ -55,11 +55,11 @@ export const PharmacyProductCard: React.FC<{ ctrl: ProductCardController }> = ({
         {/* Badges */}
         <div className="absolute start-2 top-2 flex flex-col gap-1 items-start">
           {discountPercentage ? (
-            <span className="rounded-full bg-rose-600 px-2 py-0.5 text-[10.5px] font-bold text-white shadow-sm">
+            <span className="rounded-full bg-primary px-2 py-0.5 text-[10.5px] font-bold text-white shadow-sm">
               -{discountPercentage}%
             </span>
           ) : null}
-          <span className="rounded-full bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 text-[9.5px] font-semibold text-emerald-800">
+          <span className="rounded-full bg-secondary border border-secondary px-1.5 py-0.5 text-[9.5px] font-semibold text-secondary-foreground">
             أصلي ومضمون
           </span>
         </div>
@@ -71,7 +71,7 @@ export const PharmacyProductCard: React.FC<{ ctrl: ProductCardController }> = ({
             onClick={handleQuickView}
             aria-label={detailLabel}
             title={detailLabel}
-            className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-white text-slate-700 shadow-md hover:bg-emerald-600 hover:text-white transition-colors"
+            className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-white text-muted-foreground shadow-md hover:bg-primary hover:text-white transition-colors"
           >
             <Eye size={13} />
           </button>
@@ -81,8 +81,8 @@ export const PharmacyProductCard: React.FC<{ ctrl: ProductCardController }> = ({
               onClick={handleWishlist}
               aria-label={finalWishlistLabel}
               title={finalWishlistLabel}
-              className={`inline-flex h-7 w-7 items-center justify-center rounded-full bg-white shadow-md hover:bg-emerald-600 hover:text-white transition-colors ${
-                isWishlisted ? 'text-rose-600' : 'text-slate-700'
+              className={`inline-flex h-7 w-7 items-center justify-center rounded-full bg-white shadow-md hover:bg-primary hover:text-white transition-colors ${
+                isWishlisted ? 'text-primary' : 'text-muted-foreground'
               }`}
             >
               <Heart size={13} className={isWishlisted ? 'fill-current' : ''} />
@@ -94,13 +94,13 @@ export const PharmacyProductCard: React.FC<{ ctrl: ProductCardController }> = ({
       {/* Info Container */}
       <div className="flex min-w-0 flex-1 flex-col text-start">
         {brandName || dosage ? (
-          <div className="mb-1 flex items-center justify-between text-[11px] font-medium text-emerald-700">
+          <div className="mb-1 flex items-center justify-between text-[11px] font-medium text-primary">
             <span>{brandName || 'صيدلية معتمدة'}</span>
-            {dosage ? <span className="text-slate-400">{dosage}</span> : null}
+            {dosage ? <span className="text-muted-foreground">{dosage}</span> : null}
           </div>
         ) : null}
 
-        <h3 className="line-clamp-2 text-[14px] font-bold leading-snug text-slate-900 transition-colors group-hover:text-emerald-800">
+        <h3 className="line-clamp-2 text-[14px] font-bold leading-snug text-foreground transition-colors group-hover:text-secondary-foreground">
           {name}
         </h3>
 
@@ -109,7 +109,7 @@ export const PharmacyProductCard: React.FC<{ ctrl: ProductCardController }> = ({
             {Array.from({ length: 5 }).map((_, index) => (
               <span
                 key={index}
-                className={`text-[11px] leading-none ${index < Math.round(rating) ? 'text-amber-400' : 'text-slate-200'}`}
+                className={`text-[11px] leading-none ${index < Math.round(rating) ? 'text-amber-400' : 'text-border'}`}
               >
                 ★
               </span>
@@ -118,14 +118,14 @@ export const PharmacyProductCard: React.FC<{ ctrl: ProductCardController }> = ({
         ) : null}
 
         {/* Price & CTA Row */}
-        <div className="mt-auto pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+        <div className="mt-auto pt-3 border-t border-border flex items-center justify-between gap-2">
           <div>
             {formattedComparePrice ? (
-              <span className="block text-[11.5px] font-medium text-slate-400 line-through">
+              <span className="block text-[11.5px] font-medium text-muted-foreground line-through">
                 {formattedComparePrice}
               </span>
             ) : null}
-            <span className="text-[15px] font-extrabold text-emerald-700">
+            <span className="text-[15px] font-extrabold text-primary">
               {formattedPrice}
             </span>
           </div>
@@ -135,7 +135,7 @@ export const PharmacyProductCard: React.FC<{ ctrl: ProductCardController }> = ({
             onClick={handleAddToCart}
             aria-label={actionLabel}
             title={actionLabel}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white shadow-sm transition-all hover:bg-emerald-700 active:scale-95"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-3 py-1.5 text-xs font-bold text-white shadow-sm transition-all hover:bg-primary/90 active:scale-95"
           >
             <ShoppingCart size={13} />
             <span>{hasVariantChoices ? 'اختيار' : 'أضف للسلة'}</span>
