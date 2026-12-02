@@ -363,7 +363,7 @@ const StoryParallax: React.FC<StoryParallaxProps> = ({ section, settings }) => {
                 {content}
               </p>
               {renderCta(
-                'inline-flex items-center border-b border-foreground pb-1 text-xs font-bold uppercase tracking-[0.2em] text-foreground transition-colors hover:border-accent hover:text-accent',
+                'inline-flex min-h-6 items-center border-b border-foreground pb-1 text-xs font-bold uppercase tracking-[0.2em] text-foreground transition-colors hover:border-accent hover:text-accent',
               )}
             </div>
           </div>

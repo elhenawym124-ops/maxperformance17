@@ -326,6 +326,30 @@
           "variant": "pharmacy-clinical-grid"
         },
         {
+          "type": "story-parallax",
+          "variant": "oceanwp-banner",
+          "settings": {
+            "badge": "أصلي ومضمون",
+            "title": "الدوا الأصلي... مش أي دوا",
+            "content": "كل صنف بنورده من مصدر مرخص، وبنراجع الصلاحية والتغليف قبل ما يوصلك — لأن اللي بتدفعه في صحة عيلتك.",
+            "image": "/assets/themes/tpl-071-salama-pharmacy/aisle-2.jpg",
+            "overlayOpacity": 0.62
+          }
+        },
+        {
+          "type": "story-parallax",
+          "variant": "oceanwp-split",
+          "settings": {
+            "badge": "استشارة قبل الطلب",
+            "title": "روشتتك في إيد صيدلي",
+            "content": "ابعت صورة الروشتة على واتساب، ونراجع المادة الفعالة والجرعة والبدائل قبل ما نأكد السعر والطلب.",
+            "image": "/assets/themes/tpl-071-salama-pharmacy/pharmacist.jpg",
+            "imagePosition": "left",
+            "ctaText": "ابعت الروشتة",
+            "ctaLink": "/contact"
+          }
+        },
+        {
           "type": "features-bar",
           "variant": "delivery-clarity",
           "settings": {
