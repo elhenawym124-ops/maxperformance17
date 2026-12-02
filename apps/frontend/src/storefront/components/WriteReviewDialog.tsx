@@ -50,17 +50,17 @@ const WriteReviewDialog: React.FC<WriteReviewDialogProps> = ({
   const dialogBadge = prefersArabicCopy ? "مراجعة" : "Review";
   const dialogTitle = prefersArabicCopy
     ? isKhemetEgyptianCopy
-      ? "شاركي رأيك"
+      ? "رأيك في المنتج"
       : "اكتب مراجعتك"
     : "Write a review";
   const dialogDescription = prefersArabicCopy
     ? isKhemetEgyptianCopy
-      ? "احكي لنا رأيك في المنتج، ولو حابة ضيفي صور أو فيديو عشان التجربة تبقى أوضح."
+      ? "رأيك في المنتج بيساعد غيرك — وتقدر تضيف صور أو فيديو عشان تجربتك تبقى أوضح."
       : "شارك تجربتك مع المنتج، ويمكنك إضافة صور أو فيديو لتكون المراجعة أوضح وأكثر إقناعًا."
     : "Share your experience, and add photos or video if you want your review to stand out on the product page.";
   const dialogDescriptionMobile = prefersArabicCopy
     ? isKhemetEgyptianCopy
-      ? "ضيفي تقييمك بسرعة، والصور أو الفيديو اختيارية."
+      ? "تقييمك بسرعة، والصور أو الفيديو اختيارية."
       : "\u0623\u0636\u0641 \u062a\u0642\u064a\u064a\u0645\u0643 \u0648\u0645\u0644\u0627\u062d\u0638\u0627\u062a\u0643 \u0628\u0633\u0631\u0639\u0629\u060c \u0648\u0627\u0644\u0635\u0648\u0631 \u0623\u0648 \u0627\u0644\u0641\u064a\u062f\u064a\u0648 \u0627\u062e\u062a\u064a\u0627\u0631\u064a\u0629."
     : "Share a quick rating and optional media.";
   const closeLabel = prefersArabicCopy ? "إغلاق" : "Close";
@@ -97,7 +97,7 @@ const WriteReviewDialog: React.FC<WriteReviewDialogProps> = ({
   const removeMediaLabel = prefersArabicCopy ? "إزالة" : "Remove";
   const emptyMediaText = prefersArabicCopy
     ? isKhemetEgyptianCopy
-      ? "ضيفي صور للمنتج أو فيديو قصير لو حابة توضحي التجربة أكتر."
+      ? "تقدر تضيف صور للمنتج أو فيديو قصير لو حابب توضّح التجربة أكتر."
       : "أضف صور المنتج أو فيديو فتح الصندوق أو مقطع قصير يساعد العملاء على اتخاذ القرار."
     : "Add product photos, unboxing clips, or short fit videos to increase trust.";
   const moderationText = prefersArabicCopy

@@ -338,25 +338,7 @@ export function getReceiptReferenceLabel(receipt: any): string {
   return details.join(" • ");
 }
 
-export function getRoleLabel(role: string): string {
-  switch (String(role || "").trim().toUpperCase().replace(/[\s-]+/g, "_")) {
-    case "OWNER": return "مالك الشركة";
-    case "SUPER_ADMIN": return "مسؤول عام";
-    case "SYSTEM": return "حساب نظام";
-    case "BOT": return "حساب آلي";
-    case "API": return "حساب ربط برمجي";
-    case "SERVICE": return "حساب خدمة";
-    case "PROJECT_MANAGER": return "مدير مشروع";
-    case "TEAM_LEAD": return "قائد فريق";
-    case "DEVELOPER": return "مطوّر";
-    case "TESTER": return "مختبر جودة";
-    case "COMPANY_ADMIN": return "مدير شركة";
-    case "MANAGER": return "مدير";
-    case "AGENT": return "موظف";
-    case "AFFILIATE": return "مسوّق بالعمولة";
-    default: return "عضو";
-  }
-}
+export { getRoleLabel } from "../../../utils/roleLabel";
 
 const SYSTEM_ROLE_SET = new Set([
   "SUPER_ADMIN",
