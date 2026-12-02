@@ -1830,6 +1830,16 @@ if (process.env.SOCIAL_PUBLISH_CRON !== "off") {
   }
 }
 
+// Start Social Interactions automation cron (comment -> reply / DM)
+if (process.env.SOCIAL_AUTOMATION_CRON !== "off") {
+  try {
+    const { startSocialAutomationCron } = require("./cron/socialAutomationCron");
+    startSocialAutomationCron();
+  } catch (error) {
+    console.error("❌ [SOCIAL-AUTOMATION-CRON] Failed to start:", error);
+  }
+}
+
 // 🧹 Activity log retention — يُقلّم نبضات النشاط (PULSE) القديمة ليمنع تضخم الجدول
 try {
   const { startActivityLogRetentionCron } = require("./cron/activityLogRetentionCron");
@@ -2234,6 +2244,8 @@ app.use("/api/v1/youtube/publish", require("./routes/youtubePublishRoutes"));
 
 // Unified Social Publishing — one post fanned out to every connected destination
 app.use("/api/v1/social-publishing", require("./routes/socialPublishRoutes"));
+app.use("/api/v1/social-automations", require("./routes/socialAutomationRoutes"));
+app.use("/api/v1/social-signatures", require("./routes/socialSignatureRoutes"));
 
 // Amazon Affiliate (Amazon Associates product import / buy-on-Amazon)
 app.use("/api/v1/amazon-affiliate", require("./routes/amazonAffiliateRoutes"));

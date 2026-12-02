@@ -278,7 +278,7 @@ async function scenarioImmediatePublish() {
     userId: 'usr_1',
     body: 'منشور تجريبي',
     linkUrl: 'https://maxp.online/p/1',
-    mediaUrls: ['/uploads/media/a.jpg'],
+    mediaUrls: ['/uploads/media/a.mp4'],
     targets: seedTargets,
   });
 

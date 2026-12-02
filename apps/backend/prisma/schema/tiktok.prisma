@@ -29,6 +29,7 @@ model TikTokAccount {
 model TikTokSettings {
   id                 String   @id @default(cuid())
   companyId          String   @unique
+  appMode            String   @default("platform") // platform = MaxP app | own = company app
   clientKey          String?
   clientSecret       String?  @db.Text
   eventsApiEndpoint  String?

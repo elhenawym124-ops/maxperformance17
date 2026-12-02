@@ -5,6 +5,7 @@ const path = require("path");
 const superAdminController = require("../controller/superAdminController");
 const devTaskIntegrationController = require("../controller/devTaskIntegrationController");
 const superAdminExternalApiController = require("../controller/superAdminExternalApiController");
+const socialPlatformAppController = require("../controller/socialPlatformAppController");
 const storePagesController = require("../controller/storePagesController");
 const superAdminCompanyOrdersController = require("../controller/superAdminCompanyOrdersController");
 const { getSharedPrismaClient } = require("../services/sharedDatabase");
@@ -28,6 +29,15 @@ router.use(requireSuperAdmin);
 
 // 📊 Signup Funnel (P2)
 router.get("/signup-funnel", superAdminController.getSignupFunnelReport);
+
+// Platform OAuth apps (DB-first for SaaS)
+router.get("/social-platform-apps", socialPlatformAppController.listApps);
+router.get(
+  "/social-platform-apps/:platform/status",
+  socialPlatformAppController.getSourceStatus
+);
+router.put("/social-platform-apps/:platform", socialPlatformAppController.upsertApp);
+router.delete("/social-platform-apps/:id", socialPlatformAppController.deleteApp);
 
 // 📊 System Stats
 router.get(

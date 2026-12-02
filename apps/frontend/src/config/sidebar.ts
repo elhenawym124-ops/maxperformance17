@@ -1160,6 +1160,31 @@ export const getSidebarConfig = (
             hidden: user?.role === 'AFFILIATE' || !isAppInstalled('unified-inbox')
         },
 
+        // 1.5.1 المحتوى والنشر (قسم تنظيمي — مرحلة انتقالية)
+        {
+            id: 'content-publishing',
+            title: isEn ? 'Content & Publishing' : 'المحتوى والنشر',
+            icon: Send,
+            items: [
+                { to: '/publishing', icon: Send, label: isEn ? 'Publishing Hub' : 'لوحة النشر' },
+                { to: '/publishing/calendar', icon: CalendarDays, label: isEn ? 'Content Calendar' : 'تقويم المحتوى' },
+                { to: '/publishing/library', icon: Image, label: isEn ? 'Media Library' : 'مكتبة الوسائط' },
+                { to: '/publishing/analytics', icon: BarChart3, label: isEn ? 'Content Analytics' : 'تحليلات المحتوى' },
+                { to: '/publishing/interactions', icon: MessageSquare, label: isEn ? 'Interaction Automation' : 'أتمتة التفاعل' },
+                { to: '/publishing/templates', icon: FileText, label: isEn ? 'Templates & Signatures' : 'القوالب والتوقيعات' },
+                { to: '/publishing/channels', icon: Key, label: isEn ? 'Channels & Readiness' : 'ربط القنوات والجاهزية' },
+                { to: '/youtube/publish', icon: Clapperboard, label: isEn ? 'YouTube Publish (Advanced)' : 'نشر يوتيوب (متقدم)', hidden: !isAppActive('youtube-publish') },
+                { to: '/facebook/create-post', icon: FacebookIcon, label: isEn ? 'Facebook Publish (Advanced)' : 'نشر فيسبوك (متقدم)', hidden: !isAnyAppActive(['facebook-pages-connect', 'crm-basic']) },
+            ],
+            hidden: user?.role === 'AFFILIATE' || !isAnyAppActive([
+                'facebook-pages-connect',
+                'instagram-business',
+                'tiktok-integrations',
+                'youtube-publish',
+                'crm-basic',
+            ])
+        },
+
         // 1️⃣.6 العميل الذكي AI (للأدمن والمالك - عند تفعيل ai-chat-basic)
         ...((user?.role === 'SUPER_ADMIN' || user?.role === 'COMPANY_ADMIN' || user?.role === 'OWNER') && isAppActive('ai-chat-basic') ? [{
             id: 'ai-operator',
@@ -1207,9 +1232,6 @@ export const getSidebarConfig = (
           icon: InstagramIcon,
             items: [
                 { to: '/instagram-inbox', icon: MessageSquare, label: t('sidebar.instagramInbox') },
-                { to: '/instagram-studio/media', icon: InstagramIcon, label: t('sidebar.instagramMediaLibrary') },
-                { to: '/instagram-studio/comments', icon: MessageSquare, label: t('sidebar.instagramCommentManager') },
-                { to: '/instagram-studio/publish', icon: InstagramIcon, label: t('sidebar.instagramPublisher') },
                 { to: '/settings/instagram', icon: Cog, label: t('sidebar.instagramSettings') },
             ],
             // 🔒 إخفاء القسم للمسوقين أو إذا كان غير مفعل
@@ -1246,6 +1268,7 @@ export const getSidebarConfig = (
           icon: Send,
             items: [
                 { to: '/automation/bot-studio', icon: Send, label: t('sidebar.botStudio') },
+                { to: '/broadcast', icon: Megaphone, label: isEn ? 'Messenger Broadcast' : 'برودكاست ماسنجر', hidden: !isAppActive('crm-basic') },
             ],
             hidden: user?.role === 'AFFILIATE' || (!isAnyAppInstalled(['bot-automation', 'whatsapp-business']) && !isAnyAppActive(['facebook-pages-connect', 'crm-basic']))
         },
@@ -1606,21 +1629,10 @@ export const getSidebarConfig = (
                         { to: '/advertising/funnel-wizard', label: isEn ? 'Quick Funnel' : (t('sidebar.quickFunnel') || 'مسار تحويل سريع') },
                     ],
                 },
-                // 5. النشر والقنوات
-                {
-                    to: '/facebook/create-post',
-                    icon: Send,
-                    label: isEn ? 'Publishing & Channels' : 'النشر والقنوات',
-                    children: [
-                        { to: '/broadcast', label: isEn ? 'Facebook Broadcast (Messenger)' : 'برودكاست فيسبوك (ماسنجر)', hidden: !isAppActive('crm-basic') },
-                        { to: '/publishing', label: isEn ? 'Publishing Hub' : 'إدارة النشر' },
-                        { to: '/tiktok/publish', label: isEn ? 'TikTok Publish' : t('sidebar.tiktokPublish'), hidden: !isAppActive('tiktok-integrations') },
-                        { to: '/youtube/publish', label: isEn ? 'YouTube Publish' : (t('sidebar.youtubePublish') || 'نشر يوتيوب'), hidden: !isAppActive('youtube-publish') },
-                        { to: '/tiktok/shop', label: isEn ? 'TikTok Shop' : t('sidebar.tiktokShop'), hidden: !isAppActive('tiktok-integrations') },
-                        { to: '/tiktok-inbox', label: isEn ? 'TikTok Inbox' : t('sidebar.tiktokInbox'), hidden: !isAppActive('tiktok-integrations') },
-                        { to: '/tiktok/settings', label: isEn ? 'TikTok Settings' : t('sidebar.tiktokSettings'), hidden: !isAppActive('tiktok-integrations') },
-                    ],
-                },
+                // 5. تيك توك (متقدم)
+                { to: '/tiktok/shop', icon: ShoppingBag, label: isEn ? 'TikTok Shop' : t('sidebar.tiktokShop'), hidden: !isAppActive('tiktok-integrations') },
+                { to: '/tiktok-inbox', icon: MessageSquare, label: isEn ? 'TikTok Inbox' : t('sidebar.tiktokInbox'), hidden: !isAppActive('tiktok-integrations') },
+                { to: '/tiktok/settings', icon: Cog, label: isEn ? 'TikTok Settings' : t('sidebar.tiktokSettings'), hidden: !isAppActive('tiktok-integrations') },
                 // 6. حاسبات الربحية والتسعير
                 {
                     to: '/tools/profitability-engine',

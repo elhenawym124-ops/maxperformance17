@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from "react";
+import { useCallback, useState } from "react";
 import { ChevronDown, Loader2, Settings2 } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -47,6 +47,7 @@ export default function YoutubeSettingsPanel() {
   const [settings, setSettings] = useState<YouTubeSettings | null>(null);
 
   const [isEnabled, setIsEnabled] = useState(true);
+  const [appMode, setAppMode] = useState<"platform" | "own">("platform");
   const [maxUploadsPerDay, setMaxUploadsPerDay] = useState("10");
   const [defaultPrivacy, setDefaultPrivacy] = useState<YouTubePrivacyStatus>("private");
   const [clientId, setClientId] = useState("");
@@ -59,6 +60,7 @@ export default function YoutubeSettingsPanel() {
       const data = await getSettings();
       setSettings(data);
       setIsEnabled(data.isEnabled);
+      setAppMode(data.appMode === "own" ? "own" : "platform");
       setMaxUploadsPerDay(String(data.maxUploadsPerDay));
       setDefaultPrivacy((data.defaultPrivacy as YouTubePrivacyStatus) || "private");
       setRedirectUri(resolveRedirectUri(data.redirectUri));
@@ -85,12 +87,13 @@ export default function YoutubeSettingsPanel() {
     setSaving(true);
     try {
       const data = await updateSettings({
+        appMode,
         isEnabled,
         maxUploadsPerDay: max,
         defaultPrivacy,
-        ...(clientId.trim() ? { clientId: clientId.trim() } : {}),
-        ...(clientSecret.trim() ? { clientSecret: clientSecret.trim() } : {}),
-        ...(redirectUri.trim() ? { redirectUri: redirectUri.trim() } : {}),
+        ...(appMode === "own" && clientId.trim() ? { clientId: clientId.trim() } : {}),
+        ...(appMode === "own" && clientSecret.trim() ? { clientSecret: clientSecret.trim() } : {}),
+        ...(appMode === "own" && redirectUri.trim() ? { redirectUri: redirectUri.trim() } : {}),
       });
       setSettings(data);
       setClientId("");
@@ -183,41 +186,84 @@ export default function YoutubeSettingsPanel() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div>
-                  <label className={labelClass}>Client ID</label>
-                  <input
-                    type="text"
-                    value={clientId}
-                    onChange={(e) => setClientId(e.target.value)}
-                    placeholder={settings?.clientIdHint || "xxxxxxxx.apps.googleusercontent.com"}
-                    className={`${inputClass} font-mono`}
-                    dir="ltr"
-                  />
-                </div>
-
-                <div>
-                  <label className={labelClass}>Client Secret</label>
-                  <input
-                    type="password"
-                    value={clientSecret}
-                    onChange={(e) => setClientSecret(e.target.value)}
-                    placeholder={settings?.hasCredentials ? "••••••••" : "Client Secret"}
-                    className={`${inputClass} font-mono`}
-                    dir="ltr"
-                  />
-                </div>
-              </div>
-
               <div>
-                <label className={labelClass}>Redirect URI</label>
-                <input
-                  type="text"
-                  value={redirectUri}
-                  onChange={(e) => setRedirectUri(e.target.value)}
-                  className={`${inputClass} font-mono`}
-                  dir="ltr"
-                />
+                <label className={labelClass}>تطبيق OAuth</label>
+                <div className="grid grid-cols-2 gap-1">
+                  <button
+                    type="button"
+                    onClick={() => setAppMode("platform")}
+                    className={`rounded-md border px-1 py-1.5 text-[11px] font-medium transition-colors ${
+                      appMode === "platform"
+                        ? "border-primary bg-primary/10 text-primary"
+                        : "border-border/70 bg-background text-muted-foreground hover:bg-muted/50"
+                    }`}
+                  >
+                    تطبيق MaxP
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setAppMode("own")}
+                    className={`rounded-md border px-1 py-1.5 text-[11px] font-medium transition-colors ${
+                      appMode === "own"
+                        ? "border-primary bg-primary/10 text-primary"
+                        : "border-border/70 bg-background text-muted-foreground hover:bg-muted/50"
+                    }`}
+                  >
+                    تطبيقي الخاص
+                  </button>
+                </div>
+                {appMode === "platform" ? (
+                  <p
+                    className={`mt-2 rounded-md border px-2 py-1.5 text-[11px] ${
+                      settings?.platformConfigured
+                        ? "border-success/30 bg-success/10 text-success"
+                        : "border-warning/30 bg-warning/10 text-warning"
+                    }`}
+                  >
+                    {settings?.platformConfigured
+                      ? "تطبيق MaxP مهيأ على السيرفر. Quota مشترك — للعملاء الكبار استخدم تطبيقك الخاص."
+                      : "تطبيق MaxP غير مهيأ على السيرفر. تواصل مع إدارة MaxP."}
+                  </p>
+                ) : (
+                  <>
+                    <div className="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      <div>
+                        <label className={labelClass}>Client ID</label>
+                        <input
+                          type="text"
+                          value={clientId}
+                          onChange={(e) => setClientId(e.target.value)}
+                          placeholder={settings?.clientIdHint || "xxxxxxxx.apps.googleusercontent.com"}
+                          className={`${inputClass} font-mono`}
+                          dir="ltr"
+                        />
+                      </div>
+
+                      <div>
+                        <label className={labelClass}>Client Secret</label>
+                        <input
+                          type="password"
+                          value={clientSecret}
+                          onChange={(e) => setClientSecret(e.target.value)}
+                          placeholder={settings?.hasCredentials ? "••••••••" : "Client Secret"}
+                          className={`${inputClass} font-mono`}
+                          dir="ltr"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="mt-2">
+                      <label className={labelClass}>Redirect URI</label>
+                      <input
+                        type="text"
+                        value={redirectUri}
+                        onChange={(e) => setRedirectUri(e.target.value)}
+                        className={`${inputClass} font-mono`}
+                        dir="ltr"
+                      />
+                    </div>
+                  </>
+                )}
               </div>
 
               <div className="flex flex-col items-stretch gap-2 border-t border-border/70 pt-3 sm:flex-row sm:items-center sm:justify-between">

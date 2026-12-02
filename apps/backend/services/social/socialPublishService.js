@@ -7,6 +7,7 @@
 const { getSharedPrismaClient } = require('../sharedDatabase');
 const { getAdapter } = require('./adapters');
 const { extractError } = require('./utils');
+const { validatePost } = require('./socialValidation');
 
 const MAX_TARGETS = 30;
 const MAX_MEDIA = 10;
@@ -71,7 +72,7 @@ function describeError(error) {
   return { message, permanent: PERMANENT_ERROR_PATTERN.test(message) };
 }
 
-async function createPost({ companyId, userId, body, linkUrl, mediaUrls, scheduledAt, targets }) {
+async function createPost({ companyId, userId, body, linkUrl, mediaUrls, scheduledAt, targets, status }) {
   const db = getSharedPrismaClient();
   const text = typeof body === 'string' ? body.trim() : '';
   const media = parseMedia(mediaUrls);
@@ -86,6 +87,14 @@ async function createPost({ companyId, userId, body, linkUrl, mediaUrls, schedul
 
   const when = toDate(scheduledAt);
   const isFuture = Boolean(when && when.getTime() > Date.now() + 30 * 1000);
+  const isDraft = String(status || '').toUpperCase() === 'DRAFT';
+
+  if (!isDraft) {
+    const errors = validatePost({ body: text, mediaUrls: media, targets: normalized });
+    if (errors.length) {
+      throw validationError(errors.join(' — '));
+    }
+  }
 
   const post = await db.socialPost.create({
     data: {
@@ -93,7 +102,7 @@ async function createPost({ companyId, userId, body, linkUrl, mediaUrls, schedul
       body: text,
       linkUrl: linkUrl ? String(linkUrl).trim() || null : null,
       mediaUrls: media,
-      status: isFuture ? 'SCHEDULED' : 'PUBLISHING',
+      status: isDraft ? 'DRAFT' : isFuture ? 'SCHEDULED' : 'PUBLISHING',
       scheduledAt: when,
       createdBy: userId || null,
       targets: {
@@ -108,13 +117,225 @@ async function createPost({ companyId, userId, body, linkUrl, mediaUrls, schedul
     include: { targets: true },
   });
 
-  if (!isFuture) {
+  if (!isDraft && !isFuture) {
     dispatchPost(post.id).catch((error) =>
       console.error('[SOCIAL-PUBLISH] dispatch failed:', error?.message || error)
     );
   }
 
   return post;
+}
+
+const EDITABLE_STATUSES = ['DRAFT', 'SCHEDULED', 'FAILED', 'CANCELLED'];
+
+async function updatePost({ companyId, id, body, linkUrl, mediaUrls, scheduledAt }) {
+  const db = getSharedPrismaClient();
+  const post = await db.socialPost.findFirst({
+    where: { id, companyId },
+    include: { targets: true },
+  });
+  if (!post) {
+    const error = new Error('المنشور غير موجود');
+    error.code = 'NOT_FOUND';
+    throw error;
+  }
+  if (!EDITABLE_STATUSES.includes(post.status)) {
+    throw validationError('لا يمكن تعديل منشور بدأ النشر بالفعل');
+  }
+
+  const text = typeof body === 'string' ? body.trim() : post.body;
+  const media = mediaUrls === undefined ? (Array.isArray(post.mediaUrls) ? post.mediaUrls : []) : parseMedia(mediaUrls);
+  if (!text && !media.length) {
+    throw validationError('اكتب نص المنشور أو أضف صورة/فيديو');
+  }
+
+  let when = post.scheduledAt;
+  if (scheduledAt !== undefined) {
+    if (scheduledAt === null || scheduledAt === '') {
+      when = null;
+    } else {
+      when = toDate(scheduledAt);
+      if (!when) {
+        throw validationError('موعد الجدولة غير صالح');
+      }
+      if (when.getTime() <= Date.now()) {
+        throw validationError('اختر موعداً في المستقبل');
+      }
+    }
+  } else if (when && when.getTime() <= Date.now()) {
+    // A missed schedule must not publish on the next cron tick just because
+    // the body was edited: send it back to drafts until a new date is chosen.
+    when = null;
+  }
+
+  const nextStatus = when ? 'SCHEDULED' : 'DRAFT';
+
+  if (nextStatus === 'SCHEDULED') {
+    const errors = validatePost({
+      body: text,
+      mediaUrls: media,
+      targets: post.targets || [],
+    });
+    if (errors.length) {
+      throw validationError(errors.join(' — '));
+    }
+  }
+
+  return db.socialPost.update({
+    where: { id },
+    data: {
+      body: text,
+      linkUrl: linkUrl === undefined ? post.linkUrl : linkUrl ? String(linkUrl).trim() || null : null,
+      mediaUrls: media,
+      scheduledAt: when,
+      status: nextStatus,
+    },
+    include: { targets: { orderBy: { createdAt: 'asc' } } },
+  });
+}
+
+async function listCalendar({ companyId, from, to }) {
+  const db = getSharedPrismaClient();
+  const fromDate = toDate(from);
+  const toDateValue = toDate(to);
+  if (!fromDate || !toDateValue) {
+    throw validationError('نطاق التقويم غير صالح');
+  }
+  if (fromDate.getTime() > toDateValue.getTime()) {
+    throw validationError('تاريخ البداية بعد تاريخ النهاية');
+  }
+
+  return db.socialPost.findMany({
+    where: {
+      companyId,
+      OR: [
+        { scheduledAt: { gte: fromDate, lte: toDateValue } },
+        { publishedAt: { gte: fromDate, lte: toDateValue } },
+      ],
+    },
+    include: { targets: { orderBy: { createdAt: 'asc' } } },
+    orderBy: [{ scheduledAt: 'asc' }, { publishedAt: 'asc' }],
+    take: 500,
+  });
+}
+
+function dayKey(value) {
+  const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) return null;
+  return date.toISOString().slice(0, 10);
+}
+
+/** Pure helper for tests: buckets posts into one row per day. */
+function bucketDaily(posts = [], days = 30, now = new Date()) {
+  const rows = [];
+  const index = new Map();
+  for (let offset = days - 1; offset >= 0; offset -= 1) {
+    const date = new Date(now.getTime() - offset * 24 * 60 * 60 * 1000);
+    const key = dayKey(date);
+    const row = { date: key, published: 0, scheduled: 0, failed: 0 };
+    rows.push(row);
+    index.set(key, row);
+  }
+
+  for (const post of posts) {
+    const publishedKey = post.publishedAt ? dayKey(post.publishedAt) : null;
+    const scheduledKey = post.scheduledAt ? dayKey(post.scheduledAt) : null;
+    if (publishedKey && index.has(publishedKey)) {
+      if (post.status === 'PUBLISHED' || post.status === 'PARTIAL') index.get(publishedKey).published += 1;
+    }
+    if (scheduledKey && index.has(scheduledKey)) {
+      if (post.status === 'SCHEDULED') index.get(scheduledKey).scheduled += 1;
+      if (post.status === 'FAILED') index.get(scheduledKey).failed += 1;
+    }
+  }
+
+  return rows;
+}
+
+async function analytics({ companyId, days = 30 }) {
+  const db = getSharedPrismaClient();
+  const safeDays = Math.min(Math.max(Number(days) || 30, 1), 365);
+  const now = new Date();
+  const since = new Date(now.getTime() - safeDays * 24 * 60 * 60 * 1000);
+
+  const posts = await db.socialPost.findMany({
+    where: {
+      companyId,
+      OR: [
+        { createdAt: { gte: since } },
+        { scheduledAt: { gte: since } },
+        { publishedAt: { gte: since } },
+      ],
+    },
+    include: { targets: true },
+    orderBy: { createdAt: 'desc' },
+    take: 2000,
+  });
+
+  const totals = {
+    total: posts.length,
+    draft: 0,
+    scheduled: 0,
+    publishing: 0,
+    published: 0,
+    partial: 0,
+    failed: 0,
+    cancelled: 0,
+  };
+  const platformMap = new Map();
+  const ensurePlatform = (platform) => {
+    if (!platformMap.has(platform)) {
+      platformMap.set(platform, {
+        platform,
+        count: 0,
+        published: 0,
+        failed: 0,
+        pending: 0,
+      });
+    }
+    return platformMap.get(platform);
+  };
+
+  for (const post of posts) {
+    const key = String(post.status || '').toLowerCase();
+    if (key in totals) totals[key] += 1;
+    for (const target of post.targets || []) {
+      const row = ensurePlatform(target.platform);
+      row.count += 1;
+      if (target.status === 'PUBLISHED') row.published += 1;
+      else if (target.status === 'FAILED') row.failed += 1;
+      else row.pending += 1;
+    }
+  }
+
+  const topPosts = posts
+    .filter((post) => post.status === 'PUBLISHED' || post.status === 'PARTIAL')
+    .sort((a, b) => {
+      const aTime = a.publishedAt ? new Date(a.publishedAt).getTime() : 0;
+      const bTime = b.publishedAt ? new Date(b.publishedAt).getTime() : 0;
+      return bTime - aTime;
+    })
+    .slice(0, 10)
+    .map((post) => ({
+      id: post.id,
+      body: post.body,
+      status: post.status,
+      publishedAt: post.publishedAt,
+      scheduledAt: post.scheduledAt,
+      targets: (post.targets || []).map((target) => ({
+        platform: target.platform,
+        status: target.status,
+        permalink: target.permalink,
+      })),
+    }));
+
+  return {
+    range: { from: since.toISOString(), to: now.toISOString(), days: safeDays },
+    totals,
+    byPlatform: Array.from(platformMap.values()).sort((a, b) => b.count - a.count),
+    daily: bucketDaily(posts, safeDays, now),
+    topPosts,
+  };
 }
 
 async function rollup(postId) {
@@ -199,6 +420,15 @@ async function publishNow({ companyId, id }) {
   }
   if (post.status === 'PUBLISHED' || post.status === 'CANCELLED') {
     throw validationError('لا يمكن نشر هذا المنشور في حالته الحالية');
+  }
+
+  const errors = validatePost({
+    body: post.body,
+    mediaUrls: Array.isArray(post.mediaUrls) ? post.mediaUrls : [],
+    targets: post.targets || [],
+  });
+  if (errors.length) {
+    throw validationError(errors.join(' — '));
   }
 
   await db.socialPostTarget.updateMany({
@@ -420,6 +650,7 @@ async function reconcile({ limit = 20 } = {}) {
 
 module.exports = {
   createPost,
+  updatePost,
   dispatchPost,
   publishNow,
   cancel,
@@ -427,6 +658,9 @@ module.exports = {
   remove,
   getPost,
   listPosts,
+  listCalendar,
+  bucketDaily,
+  analytics,
   stats,
   dispatchDue,
   reconcile,

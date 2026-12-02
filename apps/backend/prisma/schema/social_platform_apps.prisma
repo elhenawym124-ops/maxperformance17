@@ -1,0 +1,25 @@
+// Platform-level OAuth apps managed by MaxP Super Admin (DB-first for SaaS).
+// One row per platform/key; clientSecret is stored encrypted (enc:v1:...).
+// Company-level "own app" overrides stay in tiktok_settings / youtube_settings.
+
+model SocialPlatformApp {
+  id           String   @id @default(cuid())
+  platform     String // TIKTOK | YOUTUBE | FACEBOOK
+  key          String   @default("default")
+  name         String?
+  clientId     String? // TikTok Client Key / Google Client ID / Meta App ID
+  clientSecret String?  @db.Text
+  redirectUri  String?
+  scopes       String?  @db.Text
+  config       Json?
+  isActive     Boolean  @default(true)
+  isDefault    Boolean  @default(true)
+  createdBy    String?
+  updatedBy    String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@unique([platform, key])
+  @@index([platform, isActive])
+  @@map("social_platform_apps")
+}

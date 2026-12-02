@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { RefreshCcw } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -10,6 +11,7 @@ import {
   publishPost,
   retryPost,
   type PlatformBlock,
+  type PlatformKey,
   type SocialPagination,
   type SocialPost,
   type SocialPostStatusFilter,
@@ -18,6 +20,7 @@ import {
 import ComposerCard from "./ComposerCard";
 import PostDetailDrawer from "./PostDetailDrawer";
 import PostsTable, { type PostAction } from "./PostsTable";
+import PublishingTabs from "./PublishingTabs";
 import StatsRow from "./StatsRow";
 import { extractErrorMessage, isPostLive } from "./publishingUtils";
 
@@ -25,6 +28,16 @@ const POLL_INTERVAL_MS = 15000;
 const PAGE_SIZE = 20;
 
 export default function PublishingHub() {
+  const [searchParams] = useSearchParams();
+  const requestedPlatform = (searchParams.get("platform") || "").toUpperCase();
+  const initialPlatform = (
+    ["FACEBOOK", "INSTAGRAM", "TIKTOK", "YOUTUBE", "TELEGRAM", "WHATSAPP"] as const
+  ).includes(requestedPlatform as PlatformKey)
+    ? (requestedPlatform as PlatformKey)
+    : null;
+  const requestedMedia = searchParams.get("media");
+  const initialMedia = requestedMedia ? [requestedMedia] : [];
+  const requestedBody = searchParams.get("body") || "";
   const [blocks, setBlocks] = useState<PlatformBlock[]>([]);
   const [targetsLoading, setTargetsLoading] = useState(true);
   const [stats, setStats] = useState<SocialStats | null>(null);
@@ -167,9 +180,14 @@ export default function PublishingHub() {
 
           <StatsRow stats={stats} />
 
+          <PublishingTabs />
+
           <ComposerCard
             blocks={blocks}
             targetsLoading={targetsLoading}
+            initialPlatform={initialPlatform}
+            initialMedia={initialMedia}
+            initialBody={requestedBody}
             onCreated={handleCreated}
           />
 
@@ -194,6 +212,11 @@ export default function PublishingHub() {
         <PostDetailDrawer
           post={openPost}
           onClose={() => setOpenPostId(null)}
+          onUpdated={(updated) =>
+            setPosts((prev) =>
+              prev.map((item) => (item.id === updated.id ? updated : item)),
+            )
+          }
         />
       )}
     </div>

@@ -94,6 +94,59 @@ export interface CreateSocialPostPayload {
   mediaUrls: string[];
   scheduledAt?: string | null;
   targets: SocialPostTargetInput[];
+  status?: "DRAFT" | "SCHEDULED";
+}
+
+export interface UpdateSocialPostPayload {
+  body?: string;
+  linkUrl?: string | null;
+  mediaUrls?: string[];
+  scheduledAt?: string | null;
+}
+
+export interface SocialAnalyticsPlatformRow {
+  platform: PlatformKey;
+  count: number;
+  published: number;
+  failed: number;
+  pending: number;
+}
+
+export interface SocialAnalyticsDay {
+  date: string;
+  published: number;
+  scheduled: number;
+  failed: number;
+}
+
+export interface SocialAnalyticsTopPost {
+  id: string;
+  body: string;
+  status: PostStatus;
+  publishedAt: string | null;
+  scheduledAt: string | null;
+  targets: {
+    platform: PlatformKey;
+    status: TargetStatus;
+    permalink: string | null;
+  }[];
+}
+
+export interface SocialAnalytics {
+  range: { from: string; to: string; days: number };
+  totals: {
+    total: number;
+    draft: number;
+    scheduled: number;
+    publishing: number;
+    published: number;
+    partial: number;
+    failed: number;
+    cancelled: number;
+  };
+  byPlatform: SocialAnalyticsPlatformRow[];
+  daily: SocialAnalyticsDay[];
+  topPosts: SocialAnalyticsTopPost[];
 }
 
 export type SocialPostStatusFilter = "ALL" | PostStatus;
@@ -160,6 +213,35 @@ export const listPosts = async (
 export const getPost = async (id: string): Promise<SocialPost> => {
   const res = await apiClient.get<ApiEnvelope<SocialPost>>(
     `${BASE}/posts/${id}`,
+  );
+  return res.data.data;
+};
+
+export const updatePost = async (
+  id: string,
+  payload: UpdateSocialPostPayload,
+): Promise<SocialPost> => {
+  const res = await apiClient.patch<ApiEnvelope<SocialPost>>(
+    `${BASE}/posts/${id}`,
+    payload,
+  );
+  return res.data.data;
+};
+
+export const getCalendar = async (
+  from: string,
+  to: string,
+): Promise<SocialPost[]> => {
+  const res = await apiClient.get<ApiEnvelope<SocialPost[]>>(`${BASE}/calendar`, {
+    params: { from, to },
+  });
+  return res.data.data || [];
+};
+
+export const getAnalytics = async (days = 30): Promise<SocialAnalytics> => {
+  const res = await apiClient.get<ApiEnvelope<SocialAnalytics>>(
+    `${BASE}/analytics`,
+    { params: { days } },
   );
   return res.data.data;
 };

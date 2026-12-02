@@ -6,24 +6,92 @@
 
 const axios = require('axios');
 const { getSharedPrismaClient } = require('../sharedDatabase');
+const socialPlatformAppService = require('../social/socialPlatformAppService');
 
 const TIKTOK_API_BASE = 'https://open.tiktokapis.com';
 const TIKTOK_AUTH_BASE = 'https://www.tiktok.com/v2/auth/authorize';
+const TIKTOK_PUBLISH_SCOPES = 'user.info.basic,video.publish,video.upload';
 
 const prisma = () => getSharedPrismaClient();
 
 function getRedirectUri() {
-  return (process.env.TIKTOK_REDIRECT_URI || '').trim();
+  const explicit = String(process.env.TIKTOK_REDIRECT_URI || '').trim();
+  if (explicit) return explicit;
+
+  const base = String(process.env.PUBLIC_APP_URL || process.env.BASE_URL || '')
+    .trim()
+    .replace(/\/+$/, '');
+  if (base) return `${base}/api/v1/tiktok/auth/callback`;
+  return '';
+}
+
+async function getResolvedRedirectUri(settings = null) {
+  return socialPlatformAppService.resolveRedirectUri('TIKTOK', settings);
+}
+
+async function getResolvedCredentials(settings = null) {
+  return socialPlatformAppService.resolveCredentials('TIKTOK', settings);
+}
+
+function getAppMode(settings) {
+  return String(settings?.appMode || 'platform').toLowerCase() === 'own' ? 'own' : 'platform';
 }
 
 function getAppCredentials(settings) {
-  const clientKey = settings?.clientKey || process.env.TIKTOK_CLIENT_KEY || '';
-  const clientSecret = settings?.clientSecret || process.env.TIKTOK_CLIENT_SECRET || '';
-  return { clientKey: clientKey.trim(), clientSecret: clientSecret.trim() };
+  const mode = getAppMode(settings);
+  if (mode === 'own') {
+    return {
+      clientKey: String(settings?.clientKey || '').trim(),
+      clientSecret: String(settings?.clientSecret || '').trim(),
+      mode,
+    };
+  }
+  // Platform mode: the MaxP app from env. Fall back to legacy company keys so
+  // companies created before the appMode field keep publishing.
+  const clientKey = process.env.TIKTOK_CLIENT_KEY || settings?.clientKey || '';
+  const clientSecret = process.env.TIKTOK_CLIENT_SECRET || settings?.clientSecret || '';
+  return {
+    clientKey: String(clientKey).trim(),
+    clientSecret: String(clientSecret).trim(),
+    mode,
+  };
 }
 
 async function getSettings(companyId) {
   return prisma().tikTokSettings.findUnique({ where: { companyId } });
+}
+
+async function saveAppSettings(companyId, input = {}) {
+  const data = {};
+  if (input.appMode === 'platform') {
+    data.appMode = 'platform';
+    data.clientKey = null;
+    data.clientSecret = null;
+  } else if (input.appMode === 'own') {
+    data.appMode = 'own';
+  }
+  if (input.appMode !== 'platform') {
+    if (input.clientKey !== undefined) {
+      data.clientKey = String(input.clientKey || '').trim() || null;
+    }
+    if (input.clientSecret !== undefined && String(input.clientSecret || '').trim()) {
+      data.clientSecret = String(input.clientSecret).trim();
+    }
+  }
+  return prisma().tikTokSettings.upsert({
+    where: { companyId },
+    update: data,
+    create: { companyId, ...data },
+  });
+}
+
+function hasPublishScope(scopes) {
+  const value = Array.isArray(scopes) ? scopes.join(',') : String(scopes || '');
+  return value
+    .split(',')
+    .map((item) => item.trim())
+    .filter(Boolean)
+    .includes('video.publish');
 }
 
 async function getAccount(companyId) {
@@ -162,9 +230,15 @@ function extractApiError(res, fallback) {
 module.exports = {
   TIKTOK_API_BASE,
   TIKTOK_AUTH_BASE,
+  TIKTOK_PUBLISH_SCOPES,
   getRedirectUri,
+  getResolvedRedirectUri,
+  getResolvedCredentials,
   getAppCredentials,
+  getAppMode,
   getSettings,
+  saveAppSettings,
+  hasPublishScope,
   getAccount,
   upsertAccount,
   saveToken,
