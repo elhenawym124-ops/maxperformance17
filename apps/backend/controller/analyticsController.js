@@ -5521,40 +5521,46 @@ const getStatusSummaryReport = async (req, res) => {
     // 🛡️ PRODUCTION-FIX (analytics-unify): نفس تعبير الحالة الفعلية الموحّد بتاع
     // صفحة الطلبات (كود مخصص ← تجهيز محوّلة ← enum) — كان COALESCE خام غير محوّل
     // فنفس الطلب كان بيتحسب بشكل مختلف في التحليلات عن صفحة الطلبات.
-    const orders = await prisma.$queryRawUnsafe(`
-      SELECT o.id, o.status, o."customStatusCode", o.metadata, o.shipping, o."createdAt",
-             ${effectiveOrderStatusSql('o')} AS effective_status,
-             oi.oi_quantity, oi.oi_total
-      FROM "orders" o
-      LEFT JOIN LATERAL (
-        SELECT COALESCE(SUM(oi_inner.quantity), 0)::int AS oi_quantity,
-               COALESCE(SUM(oi_inner.total), 0)::numeric AS oi_total
-        FROM "order_items" oi_inner
-        WHERE oi_inner."orderId" = o.id
-      ) oi ON true
-      WHERE o."companyId" = $1
-        AND ${dateClause}
-        AND ${effectiveOrderStatusSql('o')} IN (${statusPlaceholders})
+    // Performance: aggregate in SQL instead of streaming every matching order
+    // (with its metadata JSON) back to Node and grouping in JS. Item totals are
+    // summed once per order (instead of a LATERAL subquery per order row).
+    const grouped = await prisma.$queryRawUnsafe(`
+      WITH filtered_orders AS (
+        SELECT o.id, o.shipping, ${effectiveOrderStatusSql('o')} AS effective_status
+        FROM "orders" o
+        WHERE o."companyId" = $1
+          AND ${dateClause}
+          AND ${effectiveOrderStatusSql('o')} IN (${statusPlaceholders})
+      ),
+      item_sums AS (
+        SELECT oi."orderId",
+               SUM(oi.quantity)::int AS qty,
+               SUM(oi.total)::numeric AS total
+        FROM "order_items" oi
+        JOIN filtered_orders fo ON fo.id = oi."orderId"
+        GROUP BY oi."orderId"
+      )
+      SELECT fo.effective_status,
+             COUNT(*)::int AS orders_count,
+             COALESCE(SUM(its.qty), 0)::int AS items_count,
+             COALESCE(SUM(its.total), 0)::numeric AS products_value,
+             COALESCE(SUM(fo.shipping), 0)::numeric AS shipping_value
+      FROM filtered_orders fo
+      LEFT JOIN item_sums its ON its."orderId" = fo.id
+      GROUP BY fo.effective_status
     `, ...queryParams);
 
     // Group by effective status (computed in SQL — same source as the filter)
     const statusMap = {};
-    for (const order of orders) {
-      const effectiveStatus = String(order.effective_status || '').toUpperCase() || 'PENDING';
-      
-      if (!statusMap[effectiveStatus]) {
-        statusMap[effectiveStatus] = {
-          status: effectiveStatus,
-          ordersCount: 0,
-          itemsCount: 0,
-          productsValue: 0,
-          shippingValue: 0
-        };
-      }
-      statusMap[effectiveStatus].ordersCount += 1;
-      statusMap[effectiveStatus].shippingValue += Number(order.shipping) || 0;
-      statusMap[effectiveStatus].itemsCount += Number(order.oi_quantity) || 0;
-      statusMap[effectiveStatus].productsValue += Number(order.oi_total) || 0;
+    for (const row of grouped) {
+      const effectiveStatus = String(row.effective_status || '').toUpperCase() || 'PENDING';
+      statusMap[effectiveStatus] = {
+        status: effectiveStatus,
+        ordersCount: Number(row.orders_count) || 0,
+        itemsCount: Number(row.items_count) || 0,
+        productsValue: Number(row.products_value) || 0,
+        shippingValue: Number(row.shipping_value) || 0
+      };
     }
 
     // Build per-status rows (include all selected statuses, even with 0 orders)

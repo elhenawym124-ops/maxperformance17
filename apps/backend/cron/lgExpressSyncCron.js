@@ -100,8 +100,9 @@ async function runLgExpressStatusSync() {
 function startLgExpressSyncCron() {
   console.log('🚀 [LG-EXPRESS-CRON] Starting LG Express automated status sync scheduler...');
 
-  // كل 30 دقيقة (نفس نمط QP Express / Turbo)
-  cron.schedule('*/30 * * * *', runLgExpressStatusSync);
+  // كل 10 دقائق: A2X لا توفّر ويب هوك خارجي للتاجر (تحقّقنا من السكيما والواجهة)،
+  // فالسحب هو القناة الفعلية لتحديث الحالات — فخفّضنا الدورة من 30 دقيقة.
+  cron.schedule('*/10 * * * *', runLgExpressStatusSync);
 
   // تشغيل أولي بعد 3 دقائق من إقلاع السيرفر
   setTimeout(() => {

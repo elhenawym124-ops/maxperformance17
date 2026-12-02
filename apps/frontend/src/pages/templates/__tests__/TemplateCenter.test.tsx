@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import React from "react";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, fireEvent } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { MemoryRouter } from "react-router-dom";
 import TemplateCenter, {
@@ -11,9 +11,10 @@ import TemplateCenter, {
 import { orderScopeConfig } from "../scopes/orderScope";
 import type { TemplateScopeConfig, EventRow } from "../types";
 
-const { mockApiGet, mockApiPost } = vi.hoisted(() => ({
+const { mockApiGet, mockApiPost, mockApiDelete } = vi.hoisted(() => ({
   mockApiGet: vi.fn(),
   mockApiPost: vi.fn(),
+  mockApiDelete: vi.fn(),
 }));
 
 vi.mock("../../../services/apiClient", () => ({
@@ -22,7 +23,7 @@ vi.mock("../../../services/apiClient", () => ({
     post: (...args: unknown[]) => mockApiPost(...args),
     put: vi.fn(),
     patch: vi.fn(),
-    delete: vi.fn(),
+    delete: (...args: unknown[]) => mockApiDelete(...args),
   },
 }));
 
@@ -89,6 +90,7 @@ const mockConfig: TemplateScopeConfig = {
     enableSettings: false,
     enableFilterChips: true,
     enableInternalToggle: false,
+    enableDeleteTemplate: true,
     sortModes: ["statusType", "alphabetical"],
     categoryMode: "auto",
   },
@@ -97,6 +99,7 @@ const mockConfig: TemplateScopeConfig = {
 describe("TemplateCenter Domain Suite", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockApiDelete.mockResolvedValue({ data: { success: true } });
     mockApiGet.mockImplementation((url: string) => {
       if (typeof url === "string" && url.includes("/whatsapp/sessions")) {
         return Promise.resolve({ data: { sessions: [] } });
@@ -149,6 +152,27 @@ describe("TemplateCenter Domain Suite", () => {
 
     await waitFor(() => {
       expect(screen.getByText("تم التأكيد")).toBeTruthy();
+    });
+  });
+
+  it("deletes a template after confirmation and calls the scope crud endpoint", async () => {
+    render(
+      <MemoryRouter>
+        <TemplateCenter config={mockConfig} />
+      </MemoryRouter>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText("تم التأكيد")).toBeTruthy();
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "حذف القالب" }));
+    expect(screen.getByText("حذف القالب")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "نعم، حذف" }));
+
+    await waitFor(() => {
+      expect(mockApiDelete).toHaveBeenCalledWith("/order-status-templates/tpl_1");
     });
   });
 
