@@ -18,6 +18,8 @@ export interface StatusRowProps {
   onOpenCreate: (status: EventRow, slot: TemplateSlot) => void;
   onOpenSwitch: (status: EventRow) => void;
   onUnbindMeta: (status: EventRow) => void;
+  onDeleteTemplate?: (status: EventRow, slot: TemplateSlot) => void;
+  enableDeleteTemplate?: boolean;
   sampleVariables?: Record<string, string>;
   enableMetaSwitch?: boolean;
   incompleteTimingHint?: string | null;
@@ -64,6 +66,8 @@ export const StatusRow: React.FC<StatusRowProps> = ({
   onOpenCreate,
   onOpenSwitch,
   onUnbindMeta,
+  onDeleteTemplate,
+  enableDeleteTemplate = false,
   sampleVariables,
   enableMetaSwitch = true,
   incompleteTimingHint,
@@ -178,6 +182,7 @@ export const StatusRow: React.FC<StatusRowProps> = ({
           onTogglePreview={() => onTogglePreview("regular")}
           onEdit={() => onOpenEdit(status, "regular")}
           onCreate={() => onOpenCreate(status, "regular")}
+          onDelete={enableDeleteTemplate && onDeleteTemplate ? () => onDeleteTemplate(status, "regular") : undefined}
           sampleVariables={sampleVariables}
         />
         {enableMetaSwitch && (
@@ -192,6 +197,11 @@ export const StatusRow: React.FC<StatusRowProps> = ({
             onCreate={() => onOpenCreate(status, "meta")}
             onSwitch={() => onOpenSwitch(status)}
             onUnbind={meta ? () => onUnbindMeta(status) : undefined}
+            onDelete={
+              enableDeleteTemplate && onDeleteTemplate && !metaSlotIsLegacy(status)
+                ? () => onDeleteTemplate(status, "meta")
+                : undefined
+            }
             sampleVariables={sampleVariables}
           />
         )}

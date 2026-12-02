@@ -6,6 +6,7 @@ import {
   PencilSquareIcon,
   PlusIcon,
   XCircleIcon,
+  TrashIcon,
 } from "@heroicons/react/24/outline";
 import type { Template, EventRow, TemplateSlot } from "../types";
 import { parseTemplateButtons, resolveVariablesCustom, resolveVariablesForPreview } from "../utils";
@@ -21,6 +22,7 @@ export interface StatusTemplateSlotProps {
   onCreate: () => void;
   onSwitch?: () => void;
   onUnbind?: () => void;
+  onDelete?: () => void;
   sampleVariables?: Record<string, string>;
 }
 
@@ -35,6 +37,7 @@ export const StatusTemplateSlot: React.FC<StatusTemplateSlotProps> = ({
   onCreate,
   onSwitch,
   onUnbind,
+  onDelete,
   sampleVariables,
 }) => {
   const isMeta = slot === "meta";
@@ -184,6 +187,17 @@ export const StatusTemplateSlot: React.FC<StatusTemplateSlotProps> = ({
           >
             <XCircleIcon className="h-3 w-3" />
             فك الربط
+          </button>
+        )}
+        {template && onDelete && (
+          <button
+            onClick={onDelete}
+            title="حذف القالب"
+            aria-label="حذف القالب"
+            className="flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-medium text-destructive transition hover:bg-red-50 dark:text-destructive dark:hover:bg-red-900/20"
+          >
+            <TrashIcon className="h-3 w-3" />
+            حذف
           </button>
         )}
       </div>

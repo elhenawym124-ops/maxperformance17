@@ -239,6 +239,8 @@ export interface TemplateScopeConfig {
     enableSettings: boolean;
     enableFilterChips: boolean;
     enableInternalToggle: boolean;
+    /** إظهار زر حذف القالب في كروت القوالب (اختياري - افتراضيًا مخفي) */
+    enableDeleteTemplate?: boolean;
     /** إجراءات الزر السريع (عند الضغط) - لو اتحددت بتبدّل إجراءات تأكيد/إلغاء الأوردر العامة */
     quickReplyActions?: ReadonlyArray<{ value: string; label: string }>;
     sortModes: Array<"statusType" | "alphabetical" | "recent">;

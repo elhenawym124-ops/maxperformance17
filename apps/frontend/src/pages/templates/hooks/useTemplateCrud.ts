@@ -52,6 +52,12 @@ export function useTemplateCrud({
   const [selectedTemplate, setSelectedTemplate] = useState<Template | null>(null);
   const [templateForm, setTemplateForm] = useState<TemplateFormState>(emptyTemplateForm());
   const [originalMetaTemplateName, setOriginalMetaTemplateName] = useState<string>("");
+  const [deleteTarget, setDeleteTarget] = useState<{
+    status: StatusWithTemplate;
+    slot: TemplateSlot;
+    template: Template;
+  } | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   const initialFormRef = useRef<string | null>(null);
   const isFormDirty = () =>
@@ -376,6 +382,36 @@ export function useTemplateCrud({
     });
   };
 
+  const requestDeleteTemplate = (status: StatusWithTemplate, slot: TemplateSlot = "regular") => {
+    const target = slot === "meta" ? getMetaSlotTemplate(status) : status.template;
+    if (!target?.id) {
+      toast.error("لا يوجد قالب محفوظ لحذفه");
+      return;
+    }
+    setDeleteTarget({ status, slot, template: target });
+  };
+
+  const cancelDeleteTemplate = () => {
+    if (deleting) return;
+    setDeleteTarget(null);
+  };
+
+  const confirmDeleteTemplate = async () => {
+    if (!deleteTarget || deleting) return;
+    setDeleting(true);
+    try {
+      await apiClient.delete(`${config.templateCrudBase}/${deleteTarget.template.id}`);
+      toast.success("تم حذف القالب بنجاح");
+      setDeleteTarget(null);
+      onDirtyDialog();
+      await fetchData();
+    } catch (err: any) {
+      toast.error(err?.response?.data?.error || err?.response?.data?.message || "حدث خطأ أثناء حذف القالب");
+    } finally {
+      setDeleting(false);
+    }
+  };
+
   return {
     saving,
     selectedStatus,
@@ -404,5 +440,10 @@ export function useTemplateCrud({
     metaVariableMismatch,
     metaDialogTitle,
     handleMetaTemplateSelect,
+    deleteTarget,
+    deleting,
+    requestDeleteTemplate,
+    cancelDeleteTemplate,
+    confirmDeleteTemplate,
   };
 }

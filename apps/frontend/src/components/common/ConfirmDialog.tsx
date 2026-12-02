@@ -18,6 +18,8 @@ interface ConfirmDialogProps {
   onCancel: () => void;
   confirmLabel?: string;
   cancelLabel?: string;
+  confirmDisabled?: boolean;
+  autoFocusConfirm?: boolean;
   confirmColor?:
     | "primary"
     | "secondary"
@@ -44,6 +46,8 @@ const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
   onCancel,
   confirmLabel = "تأكيد",
   cancelLabel = "إلغاء",
+  confirmDisabled = false,
+  autoFocusConfirm = true,
   confirmColor = "primary",
 }) => {
   const isDestructive = confirmColor === "error";
@@ -103,8 +107,9 @@ const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
             onClick={onConfirm}
             variant={confirmVariantMap[confirmColor]}
             size="sm"
+            disabled={confirmDisabled}
             className="h-8 text-xs font-semibold"
-            autoFocus
+            autoFocus={autoFocusConfirm}
           >
             {confirmLabel}
           </Button>

@@ -564,6 +564,8 @@ export const customerScopeConfig: TemplateScopeConfig = {
     enableSettings: false,
     enableFilterChips: false,
     enableInternalToggle: false,
+    // حذف قوالب إشعارات العملاء من الكارت مباشرة (مع تأكيد)
+    enableDeleteTemplate: true,
     // إجراءات سريعة مناسبة لإشعارات العملاء (مش انتقال حالة طلب)
     quickReplyActions: [
       { value: "OPEN_STORE", label: "فتح صفحة المتجر" },

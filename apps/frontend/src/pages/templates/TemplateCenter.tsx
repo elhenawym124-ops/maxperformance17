@@ -56,6 +56,14 @@ function getIncompleteTimingHint(code: string, settings: {
 
 export default function TemplateCenter({ config }: { config: TemplateScopeConfig }) {
   const d = useTemplateCenterData(config);
+  const deleteTarget = d.crud.deleteTarget;
+  const deleteContent = deleteTarget
+    ? deleteTarget.slot === "meta"
+      ? `سيتم حذف قالب ميتا «${deleteTarget.template.name || deleteTarget.status.name}» من المنصة وفك ربطه بهذا الحدث. قالب ميتا نفسه على Meta لن يُحذف، ويمكنك اختياره وربطه مرة أخرى لاحقًا.`
+      : deleteTarget.template.metaTemplateName
+        ? `سيتم حذف القالب «${deleteTarget.template.name || deleteTarget.status.name}» وفك ربطه بقالب ميتا. قالب ميتا نفسه على Meta لن يُحذف. لن يتم إرسال هذا الإشعار حتى تنشئ قالبًا جديدًا.`
+        : `سيتم حذف القالب «${deleteTarget.template.name || deleteTarget.status.name}» نهائيًا. لن يتم إرسال هذا الإشعار حتى تنشئ قالبًا جديدًا. لا يمكن التراجع عن الحذف.`
+    : "";
 
   return (
     <div className="mx-auto w-full min-w-0 max-w-6xl overflow-x-hidden px-3 py-4 sm:px-4">
@@ -306,6 +314,8 @@ export default function TemplateCenter({ config }: { config: TemplateScopeConfig
                       onOpenCreate={d.crud.openCreateDialog}
                       onOpenSwitch={d.crud.openSwitchDialog}
                       onUnbindMeta={d.metaOps.requestUnbindMeta}
+                      onDeleteTemplate={d.crud.requestDeleteTemplate}
+                      enableDeleteTemplate={config.features.enableDeleteTemplate === true}
                       sampleVariables={d.sampleVariables}
                       enableMetaSwitch={config.features.enableMetaSwitch}
                       incompleteTimingHint={config.scope === "orders" ? getIncompleteTimingHint(status.code, d.settings) : null}
@@ -376,6 +386,20 @@ export default function TemplateCenter({ config }: { config: TemplateScopeConfig
         confirmColor="error"
         onConfirm={() => d.metaOps.unbindTarget && d.metaOps.unbindMeta(d.metaOps.unbindTarget)}
         onCancel={() => d.metaOps.setUnbindTarget(null)}
+      />
+
+      {/* Delete template confirmation dialog */}
+      <ConfirmDialog
+        open={!!deleteTarget}
+        title={deleteTarget?.slot === "meta" ? "حذف قالب ميتا" : "حذف القالب"}
+        content={deleteContent}
+        confirmLabel={d.crud.deleting ? "جارٍ الحذف..." : "نعم، حذف"}
+        cancelLabel="إلغاء"
+        confirmColor="error"
+        confirmDisabled={d.crud.deleting}
+        autoFocusConfirm={false}
+        onConfirm={d.crud.confirmDeleteTemplate}
+        onCancel={d.crud.cancelDeleteTemplate}
       />
 
       {/* Linking occasion modal */}
