@@ -809,7 +809,7 @@ export default defineConfig(({ mode }) => {
             // them into a route chunk, which makes the shell download the whole
             // route (super-admin, admin, dashboard, profile) on every page.
             if (
-              /\/src\/(?:utils\/roleLabel|contexts\/SidebarSettingsContext|hooks\/useRoutePrefetch|components\/common\/(?:CompanySwitcher|LanguageSwitcher|PageExplanations|explanations\/VideoBlock))\.tsx?$/.test(normalizedId)
+              /\/src\/(?:utils\/roleLabel|contexts\/SidebarSettingsContext|hooks\/useRoutePrefetch|services\/companyAwareApi|components\/(?:common\/(?:CompanySwitcher|LanguageSwitcher|PageExplanations|explanations\/VideoBlock)|agent-studio\/AgentStudioMarkdownMessage))\.tsx?$/.test(normalizedId)
             ) {
               return 'app-shared-core';
             }
