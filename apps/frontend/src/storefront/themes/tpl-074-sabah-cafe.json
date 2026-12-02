@@ -1,136 +1,96 @@
 {
   "id": "tpl-074-sabah-cafe",
-  "name": "Sabah — مطعم وكافيه",
-  "description": "قالب مطعم وكافيه مستوحى من تصميم OceanWP Restaurant: هيرو داكن بعرض كامل، أقسام قصة وبارالاكس متناوبة مع الخلفية البيضاء، أبرز الأطباق المميزة، آراء العملاء، قسم معلومات الوصول وساعات العمل، وألوان عنابي وزيتوني أنيقة.",
-  "direction": "rtl",
+  "name": "Sabah — Restaurant & Café",
+  "description": "A 1:1 visual recreation of the OceanWP Restaurant demo: full-bleed hero, circular about grid, parallax story banners, signature specialties, testimonials, split editorial sections, and a clean find-us block.",
+  "direction": "ltr",
+  "defaultLocale": "en",
+  "supportedLocales": ["en"],
   "tokens": {
     "colors": {
-      "primary": "348 58% 34%",
+      "primary": "0 100% 19%",
       "primaryForeground": "0 0% 100%",
-      "secondary": "86 24% 94%",
-      "secondaryForeground": "24 14% 18%",
-      "accent": "86 40% 38%",
+      "secondary": "0 0% 98%",
+      "secondaryForeground": "0 0% 29%",
+      "accent": "0 100% 19%",
       "accentForeground": "0 0% 100%",
       "background": "0 0% 100%",
-      "foreground": "24 14% 16%",
-      "muted": "30 16% 96%",
-      "mutedForeground": "24 10% 42%",
-      "border": "30 14% 88%",
+      "foreground": "0 0% 29%",
+      "muted": "0 0% 96%",
+      "mutedForeground": "0 0% 42%",
+      "border": "0 0% 90%",
       "card": "0 0% 100%",
-      "cardForeground": "24 14% 16%",
-      "ring": "86 40% 38%"
+      "cardForeground": "0 0% 29%",
+      "ring": "0 100% 19%"
     },
     "typography": {
-      "headingFont": "Amiri, Cairo, serif",
-      "bodyFont": "Cairo, Almarai, sans-serif",
+      "headingFont": "Cookie, cursive",
+      "bodyFont": "Asar, serif",
       "baseSize": "16px",
-      "direction": "rtl"
+      "direction": "ltr"
     },
     "shape": {
-      "borderRadius": "0.75rem",
-      "buttonRadius": "0.25rem"
+      "borderRadius": "0px",
+      "buttonRadius": "0px"
     },
     "productCard": {
-      "borderRadius": "0.75rem",
-      "boxShadow": "0 10px 28px hsl(24 14% 16% / .08)",
-      "hoverShadow": "0 20px 42px -18px hsl(24 14% 16% / .22)"
+      "borderRadius": "0px",
+      "boxShadow": "none",
+      "hoverShadow": "none"
     },
     "layout": {
       "contentAlign": "center"
     }
   },
   "seo": {
-    "titleTemplate": "%s | SABAH",
-    "description": "قالب مطعم وكافيه بتصميم تحريري أنيق: هيرو حجز الطاولة، أقسام عن المطعم، أطباق مميزة، بانرات بارالاكس، آراء العملاء، وساعات العمل."
+    "titleTemplate": "%s | Restaurant",
+    "description": "Book your table, explore our specialties, and find us in Washington. A classic fine-dining restaurant template."
   },
   "preview": {
     "colors": [
-      "348 58% 34%",
-      "86 40% 38%",
-      "0 0% 100%"
+      "0 100% 19%",
+      "0 0% 100%",
+      "0 0% 29%"
     ],
     "imageUrl": "/assets/themes/tpl-074-sabah-cafe/preview.png"
   },
   "header": {
-    "variant": "default",
-    "brandName": "SABAH",
+    "variant": "oceanwp",
+    "brandName": "Restaurant",
+    "logoUrl": "/assets/themes/tpl-074-sabah-cafe/oceanwp/logo.png",
     "transparentOnHome": false,
-    "showSearch": true,
-    "showCart": true,
+    "showSearch": false,
+    "showCart": false,
     "navigation": [
       {
-        "label": "عن المطعم",
-        "to": "/collections"
+        "label": "Restaurant",
+        "to": "/"
       },
       {
-        "label": "الأطباق المميزة",
-        "to": "/shop"
+        "label": "Specialities",
+        "to": "/#specialties"
       },
       {
-        "label": "آراء العملاء",
+        "label": "Testimonials",
         "to": "/#testimonials"
       },
       {
-        "label": "موقعنا",
-        "to": "/contact"
+        "label": "Find Us",
+        "to": "/#find-us"
       }
     ]
   },
   "footer": {
-    "variant": "editorial-soft",
-    "description": "SABAH — تجربة طعام وقهوة أصيلة بأجواء عائلية دافئة ومكونات طازجة يومياً.",
-    "copyrightText": "Copyright © 2026 SABAH",
+    "variant": "oceanwp",
+    "description": "",
+    "copyrightText": "Copyright © 2026 Restaurant",
     "socialLinks": {
       "facebook": "https://facebook.com",
       "twitter": "https://x.com",
-      "instagram": "https://instagram.com"
+      "instagram": "https://instagram.com",
+      "pinterest": "https://pinterest.com"
     },
-    "navigation": [
-      {
-        "title": "المطعم",
-        "links": [
-          {
-            "label": "عن المطعم",
-            "to": "/collections"
-          },
-          {
-            "label": "الأطباق المميزة",
-            "to": "/shop"
-          },
-          {
-            "label": "الفطار والقهوة",
-            "to": "/shop?category=breakfast"
-          }
-        ]
-      },
-      {
-        "title": "التواصل والحجز",
-        "links": [
-          {
-            "label": "احجز طاولتك",
-            "to": "/contact"
-          },
-          {
-            "label": "ساعات العمل والعنوان",
-            "to": "/contact"
-          },
-          {
-            "label": "كلمنا",
-            "to": "/contact"
-          }
-        ]
-      }
-    ],
-    "legalLinks": [
-      {
-        "label": "الخصوصية",
-        "to": "/contact"
-      },
-      {
-        "label": "الشروط",
-        "to": "/contact"
-      }
-    ]
+    "navigation": [],
+    "legalLinks": []
   },
   "pages": {
     "home": {
@@ -140,42 +100,39 @@
           "type": "hero-banner",
           "variant": "full-bleed",
           "settings": {
-            "eyebrow": "اتصل، احجز، واستمتع بتجربة طعام لا تُنسى",
-            "title": "احجز طاولتك",
-            "subtitle": "أطباق طازجة محضّرة يومياً بأجود المكونات الطبيعية مع قهوة مختصة في أجواء عائلية هادئة.",
-            "ctaText": "احجز الآن",
+            "heroStyle": "oceanwp",
+            "title": "Book Your Table",
+            "subtitle": "Call, Book & Dine in our Restaurant",
+            "description": "Curabitur sodales ligula in libero. Sed dignissim lacinia nunc. Curabitur tortor. Pellentesque nibh. Aenean quam. In scelerisque sem at dolor. Maecenas mattis. Sed convallis tristique sem. Proin ut ligula vel nunc egestas porttitor. Morbi lectus risus, iaculis vel, suscipit quis, luctus non, massa fusce.",
+            "ctaText": "MAKE A RESERVATION",
             "ctaLink": "/contact",
-            "secondaryCtaText": "تصفح المنيو",
-            "secondaryCtaLink": "/shop",
-            "backgroundImage": "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=1800&q=80",
-            "overlayOpacity": 0.58
+            "backgroundImage": "/assets/themes/tpl-074-sabah-cafe/oceanwp/hero.jpg",
+            "overlayOpacity": 0.5
           }
         },
         {
+          "id": "about-restaurant",
           "type": "featured-collections",
           "variant": "oceanwp-about-circles",
           "settings": {
-            "title": "عن مطعمنا",
-            "subtitle": "تصميم عصري · مكونات طازجة · قائمة متنوعة",
-            "ctaText": "اكتشف الأقسام",
-            "ctaLink": "/collections",
+            "title": "About Our Restaurant",
             "collections": [
               {
-                "title": "تصميم عصري ومريح",
-                "description": "أجواء دافئة وتفاصيل أنيقة تناسب لقاءات العائلة والأصدقاء في كل وقت.",
-                "image": "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=800&q=80",
-                "link": "/collections"
+                "title": "Modern Design",
+                "description": "Sed lacinia urna non tincidunt mattis tortor neque adipiscing diam a cursus ipsum ante quis turpis facilisi fringilla potenti feugiat mi consequat imperdiet vestibulum sapien.",
+                "image": "/assets/themes/tpl-074-sabah-cafe/oceanwp/about-1.jpg",
+                "link": "/shop"
               },
               {
-                "title": "خضروات ومكونات طازجة",
-                "description": "نختار يومياً أفضل المحاصيل الطازجة والخضروات الموسمية لضمان مذاق أصيل.",
-                "image": "https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=800&q=80",
-                "link": "/shop?category=breakfast"
+                "title": "Fresh Vegetables",
+                "description": "Etiam ultrices suspendisse in justo eu magna luctus suscipit lectus euismod lacus luctus magna quisque cursus metus vitae auctorsem massa mattis sem at interdum magna augue.",
+                "image": "/assets/themes/tpl-074-sabah-cafe/oceanwp/about-2.jpg",
+                "link": "/shop"
               },
               {
-                "title": "قائمة عالمية ومحلية",
-                "description": "تشكيلة متوازنة تجمع بين الفطار الشرقي، الأطباق المشوية، والقهوة المختصة.",
-                "image": "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=800&q=80",
+                "title": "Internationals Menu",
+                "description": "Ut ultrices ultrices enim sit amet mauris in dui quis est pulvinar ullamcorper facilisi lacinia sollicitudin massa. Cras metus aliquet risus a tortor id quam. Morbi mi nisl felis.",
+                "image": "/assets/themes/tpl-074-sabah-cafe/oceanwp/about-3.jpg",
                 "link": "/shop"
               }
             ],
@@ -186,125 +143,125 @@
           "type": "story-parallax",
           "variant": "oceanwp-banner",
           "settings": {
-            "badge": "أجواء دافئة",
-            "title": "مطعم العائلة",
-            "content": "لا يوجد مشهد أدفأ على المائدة من طبق محضّر بحب ليجمع العائلة والأصدقاء حول نكهات أصيلة لا تُنسى.",
-            "image": "https://images.unsplash.com/photo-1414235077428-338989a2e8c0?auto=format&fit=crop&w=1800&q=80",
-            "overlayOpacity": 0.62,
-            "ctaText": "احجز طاولتك",
-            "ctaLink": "/contact"
+            "title": "A Family Restaurant",
+            "content": "There is no spectacle on earth more appealing than that of a beautiful woman in the act of cooking dinner for someone she loves.",
+            "image": "/assets/themes/tpl-074-sabah-cafe/oceanwp/family.jpg",
+            "overlayOpacity": 0.58,
+            "titleSize": "oceanwp"
           }
         },
         {
-          "type": "product-grid",
+          "id": "specialties",
+          "type": "featured-collections",
+          "variant": "oceanwp-specialties",
           "settings": {
-            "eyebrow": "اختيارات الشيف",
-            "title": "أطباقنا المميزة",
-            "ctaText": "تصفح المنيو الكامل",
-            "ctaLink": "/shop"
-          },
-          "variant": "grocery-stepper-grid"
+            "title": "House Specialties",
+            "ctaText": "Check out our menu",
+            "ctaLink": "/shop",
+            "collections": [
+              {
+                "title": "Grilled Meat",
+                "description": "Aliquam imperdiet maecenas aliquet mollis vivamus consectetuer risus et tortor lorem ipsum dolor sit amei.",
+                "price": "$7.96",
+                "image": "/assets/themes/tpl-074-sabah-cafe/oceanwp/specialty-1.jpg",
+                "link": "/shop"
+              },
+              {
+                "title": "Salmon Steak",
+                "description": "Torquent per conubia nostra per inceptos himenaeos nec ante lacinia urna non tincidunt mattis tortor neque.",
+                "price": "$8.89",
+                "image": "/assets/themes/tpl-074-sabah-cafe/oceanwp/specialty-2.jpg",
+                "link": "/shop"
+              },
+              {
+                "title": "Chicken Breast",
+                "description": "Morbi lectus risus iaculis vel suscipit quis luctus non massa. Fusce ac turpis quis ligula lacinia aliquet ipsum.",
+                "price": "$9.53",
+                "image": "/assets/themes/tpl-074-sabah-cafe/oceanwp/specialty-3.jpg",
+                "link": "/shop"
+              }
+            ],
+            "preferRuntimeCategories": false
+          }
         },
         {
           "type": "story-parallax",
           "variant": "oceanwp-banner",
           "settings": {
-            "badge": "الفعاليات والحفلات",
-            "title": "المناسبات الخاصة",
-            "content": "السر الحقيقي في الطهي الناجح هو الشغف بالتفاصيل والقدرة على تحويل كل مناسبة خاصة إلى ذكرى استثنائية.",
-            "image": "https://images.unsplash.com/photo-1519708227418-c8fd9a32b7a2?auto=format&fit=crop&w=1800&q=80",
-            "overlayOpacity": 0.62,
-            "ctaText": "احجز لمناسبتك",
-            "ctaLink": "/contact"
+            "title": "The Events",
+            "content": "The only real stumbling block is fear of failure. In cooking you’ve got to have a what-the-hell attitude.",
+            "image": "/assets/themes/tpl-074-sabah-cafe/oceanwp/events.jpg",
+            "overlayOpacity": 0.58,
+            "titleSize": "oceanwp"
           }
         },
         {
           "type": "story-parallax",
           "variant": "oceanwp-split",
           "settings": {
-            "badge": "تجربة التذوق",
-            "title": "متعة الطهي الراقي",
+            "title": "Culinary Delight",
+            "content": "Nulla quam laoreet nisi lectus commodo ac facilisis ac ultricies eu pede orci risus accumsan porttitor cursus quis aliquet eget justo pretium blandit orci eu diam at pede nulla quis sem at nibh elementum imperdiet duis sagittis ipsum praesent mauris fusce nec tellus sed augue semper porta.",
+            "image": "/assets/themes/tpl-074-sabah-cafe/oceanwp/culinary.jpg",
             "imagePosition": "left",
-            "content": "نجمع بين التقنيات الكلاسيكية والمكونات المحلية المختارة بعناية لنقدم لك أطباقاً متوازنة في النكهة والتقديم.",
-            "image": "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=1000&q=80",
-            "ctaText": "احجز طاولة",
-            "ctaLink": "/contact"
+            "ctaText": "Make a Reservation",
+            "ctaLink": "/contact",
+            "titleSize": "oceanwp"
           }
         },
         {
           "id": "testimonials",
           "type": "review-circle",
-          "variant": "cards",
+          "variant": "oceanwp-testimonials",
           "settings": {
-            "title": "آراء عملائنا",
-            "intro": "تجارب حقيقية لضيوفنا مع أطباقنا المميزة وخدمة الضيافة.",
-            "reviews": "سارة محمود|ضيفة دائمة|أجواء هادئة وطعام طازج دائماً، خاصة الفطار الصباحي والقهوة المختصة.|https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=300&q=80|5\nكريم عادل|محب للقهوة|الخدمة سريعة والاهتمام بأدق تفاصيل الطبق واضح من أول زيارة.|https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=300&q=80|5\nنورهان طارق|منظمة فعاليات|مكان مثالي لتجمعات العائلة والمناسبات الخاصة بجودة ثابتة وممتازة.|https://images.unsplash.com/photo-1438761681033-6461ffad8d80?auto=format&fit=crop&w=300&q=80|5"
+            "title": "Testimonials",
+            "backgroundImage": "/assets/themes/tpl-074-sabah-cafe/oceanwp/testimonials-bg.jpg",
+            "reviews": "Melissa Jones||Ad qui facete melius dolores. Elitr invidunt vix ex, agam convenire democritum an mel. Ad per autem dicta consul, te corpora nostrum consulatu quo. An doming quodsi usu, id vis unum facilisi, nemore vivendo nam ex nonumes.|/assets/themes/tpl-074-sabah-cafe/oceanwp/avatar-1.jpg|5\nJoe Kendra||Saperet periculis principes in vis, est ne minim admodum. Ignota perpetua id ius, ut consul probatus conceptam est, ea sit graecis singulis. Maiorum pertinacia ea per, has quis euripidis at. Persius civibus eligendi no per.|/assets/themes/tpl-074-sabah-cafe/oceanwp/avatar-2.jpg|5\nAnnie Rhodes||Sed tale aeterno saperet ex. Placerat quaestio ea ius, eos vocent euismod ex, alia pro no. Qui repudiandae definitiones et, at mel dictas erroribus. Eros ullum no est, ei nisl wisi ius. Bonorum dolor inimicus.|/assets/themes/tpl-074-sabah-cafe/oceanwp/avatar-3.jpg|5"
           }
         },
         {
           "type": "story-parallax",
           "variant": "oceanwp-split",
           "settings": {
-            "badge": "حصاد يومي",
-            "title": "فواكه ومكونات طازجة",
+            "title": "Fresh Fruit",
+            "content": "Pellentesque nibh quam scelerisque sem at dolor mattis convallis tristique sem ut ligula vel nunc egestas porttitor lectus risus iaculis vel suscipit quis luctus non massa ac turpis quis ligula lacinia aliquet ipsum metus metus ullamcorper vel tincidunt sed euismod in nibh volutpat condimentum.",
+            "image": "/assets/themes/tpl-074-sabah-cafe/oceanwp/fresh-fruit.jpg",
             "imagePosition": "right",
-            "content": "نعتمد على الفواكه الموسمية والمكونات الطازجة في تحضير العصائر الطبيعية والحلويات اليومية دون إضافات صناعية.",
-            "image": "https://images.unsplash.com/photo-1610832958506-aa56368176cf?auto=format&fit=crop&w=1000&q=80",
-            "ctaText": "احجز طاولة",
-            "ctaLink": "/contact"
+            "ctaText": "Make a Reservation",
+            "ctaLink": "/contact",
+            "titleSize": "oceanwp"
           }
         },
         {
           "type": "story-parallax",
           "variant": "oceanwp-banner",
           "settings": {
-            "badge": "حرفة المطبخ",
-            "title": "فن الطهي والتحضير",
-            "content": "الطهي يتطلب خبرة وشغفاً وتجريباً مستمراً لتحويل أبسط المكونات اليومية إلى أطباق غنية بالنكهة.",
-            "image": "https://images.unsplash.com/photo-1551218808-94e220e084d2?auto=format&fit=crop&w=1800&q=80",
-            "overlayOpacity": 0.64,
-            "ctaText": "اكتشف المنيو",
-            "ctaLink": "/shop"
+            "title": "The art of cooking",
+            "content": "Cooking requires confident guesswork and improvisation, experimentation and substitution, dealing with failure and uncertainty in a creative way.",
+            "image": "/assets/themes/tpl-074-sabah-cafe/oceanwp/art-cooking.jpg",
+            "overlayOpacity": 0.58,
+            "titleSize": "oceanwp"
           }
         },
         {
           "type": "story-parallax",
           "variant": "oceanwp-split",
           "settings": {
-            "badge": "من المطبخ إلى مائدتك",
-            "title": "لذة الطعام في كل لقمة",
+            "title": "The pleasure of eating",
+            "content": "Fusce nec tellus sed augue semper porta massa lacinia arcu eget nulla aptent taciti sociosqu ad litora torquent per conubia nostra inceptos himenaeos sodales ligula in libero dignissim lacinia nunc lacinia arcu eget nulla tortor nibh quam. In scelerisque.",
+            "image": "/assets/themes/tpl-074-sabah-cafe/oceanwp/pleasure.jpg",
             "imagePosition": "left",
-            "content": "كل طبق يخرج من مطبخنا ساخناً ومحضّراً عند الطلب ليحافظ على قوامه ونكهته الأصلية حتى لحظة التقديم.",
-            "image": "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=1000&q=80",
-            "ctaText": "احجز طاولة",
-            "ctaLink": "/contact"
+            "ctaText": "Make a Reservation",
+            "ctaLink": "/contact",
+            "titleSize": "oceanwp"
           }
         },
         {
           "id": "find-us",
           "type": "info-content",
-          "variant": "standard",
+          "variant": "oceanwp-find-us",
           "settings": {
-            "badge": "تفضل بزيارتنا",
-            "title": "كيف تصل إلينا",
-            "subtitle": "يسعدنا استقبالكم يومياً في مطعمنا أو الرد على استفسارات الحجز.",
-            "contentAlign": "center",
-            "body": "نستقبلكم طوال أيام الأسبوع لتقديم وجبات الفطار والغداء والعشاء مع القهوة المختصة في أجواء مريحة.",
-            "detailsTitle": "معلومات المكان وساعات العمل",
-            "details": "العنوان|١٠ شارع التحرير، وسط البلد، القاهرة\nساعات العمل (السبت - الخميس)|٨:٣٠ صباحاً – ١٠:٣٠ مساءً\nساعات العمل (الجمعة)|١٢:٠٠ ظهراً – ١١:٣٠ مساءً\nرقم الهاتف|+20 100 000 0000",
-            "ctaText": "احجز أو تواصل معنا",
-            "ctaLink": "/contact"
-          }
-        },
-        {
-          "id": "quick-whatsapp-order",
-          "type": "whatsapp-cta",
-          "variant": "green",
-          "settings": {
-            "label": "حجز طاولة أو طلب سريع عبر واتساب",
-            "subtitle": "تواصل مباشر لتأكيد الحجز أو طلب التوصيل السريع",
-            "phone": "+201000000000",
-            "message": "مرحباً، أود حجز طاولة أو الاستفسار عن المنيو"
+            "title": "Find Us",
+            "details": "Address|The Restaurant, 10 Your Street, Washington, USA\nOpening hours|Monday – Friday 8.30am – 10.30pm · Saturday – Sunday 12am – 11.30pm\nPhone number|Integer quam morbi mi quisque nisl felis venenatis · +6524214874"
           }
         }
       ]
@@ -316,10 +273,10 @@
         {
           "type": "shop-hero",
           "settings": {
-            "title": "منيو المطعم والأطباق المميزة",
-            "subtitle": "أطباق طازجة محضّرة يومياً · فطار، مشويات، سلطات، وقهوة مختصة",
-            "ctaText": "الأحدث",
-            "ctaLink": "/shop?sort=new"
+            "title": "Our Menu",
+            "subtitle": "Freshly prepared dishes, grilled specialties, salads, and fine coffee.",
+            "ctaText": "View all",
+            "ctaLink": "/shop"
           }
         },
         {
@@ -350,14 +307,14 @@
           "type": "product-info",
           "variant": "marketplace-bazaar",
           "settings": {
-            "addToCartText": "أضف إلى الطلب",
-            "buyNowText": "اطلب الطبق الآن",
-            "descriptionTitle": "مكونات الطبق وطريقة التحضير",
-            "shippingTitle": "تحضير فوري وتوصيل ساخن",
-            "shippingText": "يُحضّر الطبق فور تأكيد الطلب بمكونات طازجة، ويُغلف في عبوات حافظة للحرارة لضمان وصوله بأعلى جودة.",
-            "guaranteesTitle": "طازج يومياً بأعلى معايير الجودة",
-            "guaranteesSubtitle": "مكونات طبيعية مختارة بعناية دون أي مواد حافظة.",
-            "guaranteeItems": "[{\"title\": \"تحضير فوري عند الطلب\", \"description\": \"طهي مباشر فور تأكيد الطلب لضمان الطزاجة.\"}, {\"title\": \"تغليف حراري محكم\", \"description\": \"عبوات مخصصة تحفظ النكهة ودرجة الحرارة.\"}, {\"title\": \"مكونات موسمية طازجة\", \"description\": \"اختيار يومي لأجود الخضروات واللحوم والبن.\"}]"
+            "addToCartText": "Add to order",
+            "buyNowText": "Order this dish now",
+            "descriptionTitle": "Ingredients & preparation",
+            "shippingTitle": "Fresh preparation & warm delivery",
+            "shippingText": "Prepared to order with fresh ingredients and packed to preserve temperature and flavor.",
+            "guaranteesTitle": "Fresh daily, held to the highest standard",
+            "guaranteesSubtitle": "Natural ingredients selected with care, with no preservatives.",
+            "guaranteeItems": "[{\"title\": \"Prepared to order\", \"description\": \"Cooked immediately after confirmation for peak freshness.\"}, {\"title\": \"Insulated packaging\", \"description\": \"Temperature-controlled packaging protects flavor and heat.\"}, {\"title\": \"Seasonal ingredients\", \"description\": \"Daily selection of the best vegetables, meats, and coffee.\"}]"
           }
         },
         {
@@ -390,10 +347,10 @@
           "type": "cart-items",
           "variant": "editorial",
           "settings": {
-            "title": "سلة الطلبات",
-            "subtitle": "راجع أطباقك المختارة قبل إتمام الطلب.",
-            "emptyText": "السلة فارغة حالياً.",
-            "continueLabel": "العودة للمنيو"
+            "title": "Your order",
+            "subtitle": "Review your selected dishes before checkout.",
+            "emptyText": "Your cart is empty.",
+            "continueLabel": "Back to the menu"
           }
         },
         {
@@ -409,17 +366,17 @@
           "type": "featured-collections",
           "variant": "standard-showcase",
           "settings": {
-            "title": "أقسام المطعم",
-            "subtitle": "فطار · أطباق رئيسية · فواكه وحلويات · قهوة مختصة",
-            "ctaText": "تصفح الكل",
+            "title": "Restaurant Collections",
+            "subtitle": "Breakfast · Main dishes · Fruits & desserts · Specialty coffee",
+            "ctaText": "View all",
             "ctaLink": "/shop"
           }
         },
         {
           "type": "product-grid",
           "settings": {
-            "title": "أبرز الأطباق",
-            "ctaText": "شوف الكل",
+            "title": "Featured dishes",
+            "ctaText": "View all",
             "ctaLink": "/shop"
           }
         },
@@ -435,23 +392,17 @@
         {
           "type": "contact-form",
           "settings": {
-            "title": "احجز طاولتك أو تواصل معنا",
-            "subtitle": "اسأل عن حجز طاولة، مناسبة خاصة، أو مواعيد التوصيل."
+            "title": "Book your table or contact us",
+            "subtitle": "Ask about a table reservation, a private event, or delivery times."
           }
         },
         {
           "type": "info-content",
-          "variant": "standard",
+          "variant": "oceanwp-find-us",
           "settings": {
-            "badge": "معلومات التواصل",
-            "title": "كيف تصل إلينا",
-            "detailsTitle": "العنوان وساعات العمل",
-            "details": "العنوان|١٠ شارع التحرير، وسط البلد، القاهرة\nساعات العمل (السبت - الخميس)|٨:٣٠ صباحاً – ١٠:٣٠ مساءً\nساعات العمل (الجمعة)|١٢:٠٠ ظهراً – ١١:٣٠ مساءً\nرقم الهاتف|+20 100 000 0000"
+            "title": "Find Us",
+            "details": "Address|The Restaurant, 10 Your Street, Washington, USA\nOpening hours|Monday – Friday 8.30am – 10.30pm · Saturday – Sunday 12am – 11.30pm\nPhone number|Integer quam morbi mi quisque nisl felis venenatis · +6524214874"
           }
-        },
-        {
-          "type": "whatsapp-cta",
-          "variant": "green"
         }
       ]
     }

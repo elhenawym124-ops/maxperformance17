@@ -1112,6 +1112,7 @@ export const STOREFRONT_SECTION_MANIFEST = {
       { value: "pastel-category-lane", label: "مسار أقسام باستيل" },
       { value: "easyorders-circles", label: "دوائر الفئات (EasyOrders)" },
       { value: "oceanwp-about-circles", label: "دوائر عن المطعم (OceanWP)" },
+      { value: "oceanwp-specialties", label: "OceanWP House Specialties" },
       { value: "fragrance-ledger", label: "دفتر العائلات العطرية" },
       { value: "butcher-cut-map", label: "خريطة تقطيعات جزارة Premium" },
       { value: "elessi-merch-panels", label: "ألواح Elessi البيعية" },
@@ -3748,6 +3749,7 @@ export const STOREFRONT_SECTION_MANIFEST = {
       { value: "marketplace-simple", label: "نص بعمود واحد + اقرأ المزيد" },
       { value: "split-form-cards", label: "اتصل بنا — نموذج مقسّم وبطاقات معلومات" },
       { value: "glazier-branches", label: "شبكة الفروع والتواصل (Glazier)" },
+      { value: "oceanwp-find-us", label: "OceanWP Find Us" },
       { value: "farmison-specs", label: "مواصفات Farmison المفتوحة (عمودان)" },
       { value: "woodmart-organic-pdp-tabs", label: "تبويبات صفحة المنتج WoodMart Organic" },
     ],
@@ -4167,6 +4169,7 @@ export const STOREFRONT_SECTION_MANIFEST = {
       { value: "standard", label: "قياسي" },
       { value: "farmison-reviews", label: "شريط مراجعات Farmison الكريمي" },
       { value: "woodmart-organic-testimonials", label: "كاروسيل آراء العملاء WoodMart Organic" },
+      { value: "oceanwp-testimonials", label: "OceanWP Testimonials" },
     ],
     fields: [
       { key: "title", label: "العنوان", type: "text", placeholder: "The Best Reviews From Clients" },

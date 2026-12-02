@@ -13,6 +13,7 @@ import { VelaFashionFooter } from './storefrontFooter/VelaFashionFooter';
 import { PcHubFooter } from './storefrontFooter/PcHubFooter';
 import { AcademyStageFooter } from './storefrontFooter/AcademyStageFooter';
 import { StandardStorefrontFooter } from './storefrontFooter/StandardStorefrontFooter';
+import { OceanwpFooter } from './OceanwpFooter';
 
 const StorefrontFooter: React.FC<StorefrontFooterProps> = (props) => {
   const controller = useStorefrontFooterController(props);
@@ -43,6 +44,10 @@ const StorefrontFooter: React.FC<StorefrontFooterProps> = (props) => {
   // Soft Graceful — dedicated Texture-style dark footer
   if (theme.id === 'soft-graceful') {
     return <GracefulFooter />;
+  }
+
+  if (theme.footer?.variant === 'oceanwp') {
+    return <OceanwpFooter controller={controller} />;
   }
 
   if (isAutomotiveChassis && !isMinimal) {

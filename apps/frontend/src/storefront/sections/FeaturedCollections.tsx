@@ -4,6 +4,7 @@ import { useFeaturedCollectionsController } from './featured-collections/useFeat
 import { ButcherCutMapVariant } from './featured-collections/variants/ButcherCutMapVariant';
 import { EasyOrdersCirclesVariant } from './featured-collections/variants/EasyOrdersCirclesVariant';
 import { OceanWpAboutCirclesVariant } from './featured-collections/variants/OceanWpAboutCirclesVariant';
+import { OceanwpSpecialtiesVariant } from './featured-collections/variants/OceanwpSpecialtiesVariant';
 import { FeaturedCollectionsLayout } from './featured-collections/variants/FeaturedCollectionsLayout';
 import { MarketplaceCategoryTiles } from './featured-collections/variants/MarketplaceCategoryTiles';
 import { GlazierTracksSection } from './glazier/GlazierTracksSection';
@@ -26,6 +27,10 @@ const StandardFeaturedCollections: React.FC<FeaturedCollectionsProps> = ({
 
   if (ctrl.variant === 'oceanwp-about-circles') {
     return <OceanWpAboutCirclesVariant ctrl={ctrl} />;
+  }
+
+  if (ctrl.variant === 'oceanwp-specialties') {
+    return <OceanwpSpecialtiesVariant ctrl={ctrl} />;
   }
 
   if (ctrl.variant === 'marketplace-tiles') {

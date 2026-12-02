@@ -17,6 +17,7 @@ import { MarketplaceHeader } from "./subheaders/MarketplaceHeader";
 import { WarehouseMegaHeader } from "./subheaders/WarehouseMegaHeader";
 import { PharmacyHeader } from "./subheaders/PharmacyHeader";
 import { GroceryHeader } from "./subheaders/GroceryHeader";
+import { OceanwpHeader } from "./OceanwpHeader";
 import {
   StorefrontHomeLink,
   resolveStorefrontDocumentLanguage,
@@ -33,6 +34,10 @@ import type { StorefrontHeaderProps } from "./storefrontHeaderTypes";
 export const StorefrontHeader: React.FC<StorefrontHeaderProps> = (props) => {
   const controller = useStorefrontHeaderController(props);
   const { isMinimal, isAcademyStageHeader, isGracefulTheme, isMensGroomingPro, isRedlineAutoHeader, isKhemetLuxe, isKhemetUnifiedHeaderPath, isButcherAtelierHeader, isFarmisonButcherHeader, isWoodMartOrganicHeader, isLegacyDefaultOldHeader, isPcHub, isDigitalCommandHeader, isVelaFashionHeader, isMarketplaceBazaarHeader, isWarehouseMegaHeader, isPharmacyHeader, isGroceryHeader } = controller as any;
+
+  if (controller.theme?.header?.variant === "oceanwp") {
+    return <OceanwpHeader controller={controller} />;
+  }
 
   // 0. WoodMart Organic transparent-overlay-to-dark-sticky header
   if (isWoodMartOrganicHeader && !isMinimal) {

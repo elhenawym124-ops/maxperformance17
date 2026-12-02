@@ -218,6 +218,7 @@ export const useFeaturedCollectionsController = (
             collection.description?.trim() ||
             fallbackCollections[index % fallbackCollections.length]!
               .description,
+          price: collection.price?.trim() || undefined,
           image: collection.image?.trim() || undefined,
           href: buildStorefrontPath(
             location.pathname,

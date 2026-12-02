@@ -63,6 +63,9 @@ export const useHeroBannerController = (
     backgroundImage:
       settings?.backgroundImage || settings?.imageUrl || settings?.image || '',
     eyebrow: settings?.eyebrow,
+    description:
+      typeof settings?.description === 'string' ? settings.description : undefined,
+    heroStyle: typeof settings?.heroStyle === 'string' ? settings.heroStyle : undefined,
     highlights: settings?.highlights || [],
     floatingCards: settings?.floatingCards || [],
     stickers: settings?.stickers || [],

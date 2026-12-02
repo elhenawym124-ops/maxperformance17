@@ -33,6 +33,7 @@ export type ManualCollectionInput = {
   description?: string;
   image?: string;
   link?: string;
+  price?: string;
 };
 
 export type CollectionCard = {
@@ -42,6 +43,7 @@ export type CollectionCard = {
   description: string;
   image: string;
   href: string;
+  price?: string;
 };
 
 export type CollectionCardSeed = Omit<CollectionCard, 'image'> & {
@@ -106,6 +108,7 @@ export type FeaturedCollectionsVariant =
   | 'travel-postcards'
   | 'easyorders-circles'
   | 'oceanwp-about-circles'
+  | 'oceanwp-specialties'
   | 'legacy-circle-categories'
   | 'glazier-tracks';
 
@@ -149,6 +152,7 @@ export const normalizeFeaturedCollectionsVariant = (
       value === 'travel-postcards' ||
       value === 'easyorders-circles' ||
       value === 'oceanwp-about-circles' ||
+      value === 'oceanwp-specialties' ||
       value === 'legacy-circle-categories' ||
       value === 'glazier-tracks') &&
     hasRegisteredVariant(FEATURED_COLLECTIONS_FAMILY, value)

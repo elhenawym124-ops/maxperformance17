@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import { Clock, MapPin, Phone } from 'lucide-react';
 import { useStorefrontTheme } from '../engine/ThemeProvider';
 import { buildStorefrontPath } from '../utils/paths';
 import { resolveSectionContentAlign } from '../utils/contentAlignment';
@@ -171,6 +172,42 @@ const InfoContentSection: React.FC<InfoContentSectionProps> = ({ section, settin
 
   const rawVariant = String(section?.variant || settings?.variant || '').trim().toLowerCase();
   const preset = typeof settings?.['preset'] === 'string' ? settings['preset'].trim() : '';
+
+  if (rawVariant === 'oceanwp-find-us') {
+    const items = parseDetailItems(settings?.details);
+    const icons = [MapPin, Clock, Phone];
+    return (
+      <section id="find-us" className="w-full bg-[#fbfbfb] py-20 text-center md:py-24">
+        <div className="mx-auto w-full max-w-5xl px-4 md:px-6">
+          <h2 className="font-heading text-[46px] font-normal tracking-tight text-primary md:text-[70px]">
+            {typeof settings?.title === 'string' && settings.title.trim()
+              ? settings.title
+              : 'Find Us'}
+          </h2>
+          <div className="mx-auto mt-4 h-px w-20 bg-border" />
+          <div className="mt-14 grid grid-cols-1 gap-12 md:grid-cols-3">
+            {items.slice(0, 3).map((item, index) => {
+              const Icon = icons[index % icons.length];
+              const lines = item.value.split('·').map((line) => line.trim()).filter(Boolean);
+              return (
+                <div key={`${item.label}-${index}`} className="flex flex-col items-center">
+                  <Icon className="h-9 w-9 text-primary" strokeWidth={1.4} />
+                  <h3 className="mt-5 font-body text-lg font-bold text-foreground">
+                    {item.label || 'Contact'}
+                  </h3>
+                  <div className="mt-3 space-y-1 text-sm leading-7 text-muted-foreground">
+                    {lines.map((line) => (
+                      <p key={line}>{line}</p>
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   if (rawVariant === 'woodmart-organic-pdp-tabs') {
     return <WoodMartOrganicPdpTabs isRtl={theme.direction === 'rtl'} />;
