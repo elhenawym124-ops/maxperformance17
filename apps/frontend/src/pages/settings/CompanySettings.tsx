@@ -77,6 +77,12 @@ const CompanySettings: React.FC = () => {
           sidebarLayout={ctrl.sidebarLayout}
           savingLayout={ctrl.savingLayout}
           handleLayoutChange={ctrl.handleLayoutChange}
+          dashboardFont={ctrl.dashboardFont}
+          savingFont={ctrl.savingFont}
+          canManageFont={["OWNER", "COMPANY_ADMIN", "SUPER_ADMIN"].includes(
+            ctrl.user?.role ?? "",
+          )}
+          handleFontChange={ctrl.handleFontChange}
         />
       )}
 

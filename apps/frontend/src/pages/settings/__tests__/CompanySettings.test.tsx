@@ -153,6 +153,20 @@ describe("CompanySettings Page (Batch 462)", () => {
     expect(document.documentElement.getAttribute("data-dashboard-font")).toBe("cairo");
     expect(document.documentElement.style.getPropertyValue("--dashboard-font-sans")).toContain("Cairo");
     expect(document.getElementById("gf-dashboard-cairo")).toBeTruthy();
+    expect(localStorage.getItem("maxp-dashboard-font")).toBe("cairo");
+
+    await waitFor(() => {
+      const putCall = (global.fetch as any).mock.calls.find(
+        ([url, init]: [string, RequestInit]) =>
+          String(url).includes("/companies/comp-123") &&
+          init?.method === "PUT" &&
+          String(init.body).includes("dashboardFont"),
+      );
+      expect(putCall).toBeTruthy();
+      expect(JSON.parse(String(putCall[1].body))).toEqual({
+        settings: { dashboardFont: "cairo" },
+      });
+    });
 
     fireEvent.change(fontSelect, { target: { value: "inter" } });
     expect(document.documentElement.getAttribute("data-dashboard-font")).toBe("inter");
@@ -162,6 +176,56 @@ describe("CompanySettings Page (Batch 462)", () => {
     fireEvent.change(fontSelect, { target: { value: "ibm-plex-sans-arabic" } });
     expect(document.documentElement.getAttribute("data-dashboard-font")).toBeNull();
     expect(document.documentElement.style.getPropertyValue("--dashboard-font-sans")).toBe("");
+  });
+
+  it("applies the company-wide font from company settings on load", async () => {
+    (global.fetch as any).mockImplementation((url: string) => {
+      if (url.includes("/usage")) {
+        return Promise.resolve({
+          ok: true,
+          json: async () => ({ success: true, data: mockUsageData }),
+        });
+      }
+      if (url.includes("/users")) {
+        return Promise.resolve({
+          ok: true,
+          json: async () => ({ success: true, data: mockUsersData }),
+        });
+      }
+      if (url.includes("/companies/comp-123")) {
+        return Promise.resolve({
+          ok: true,
+          json: async () => ({
+            success: true,
+            data: {
+              ...mockCompanyData,
+              settings: {
+                ...mockCompanyData.settings,
+                dashboardFont: "tajawal",
+              },
+            },
+          }),
+        });
+      }
+      return Promise.resolve({
+        ok: true,
+        json: async () => ({ success: true }),
+      });
+    });
+
+    render(<CompanySettings />);
+
+    await waitFor(() => {
+      expect(document.documentElement.getAttribute("data-dashboard-font")).toBe("tajawal");
+    });
+
+    fireEvent.click(screen.getByText("المظهر"));
+    const fontSelect = screen.getByLabelText("خط الواجهة") as HTMLSelectElement;
+    expect(fontSelect.value).toBe("tajawal");
+
+    // Reset the root so following tests start from the default font.
+    fireEvent.change(fontSelect, { target: { value: "ibm-plex-sans-arabic" } });
+    expect(document.documentElement.getAttribute("data-dashboard-font")).toBeNull();
   });
 
   it("switches to usage tab and shows resource consumption cards", async () => {
