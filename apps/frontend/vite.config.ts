@@ -804,6 +804,16 @@ export default defineConfig(({ mode }) => {
               return 'app-bootstrap-core';
             }
 
+            // Shared modules that the persistent shell (Layout/Header) imports
+            // but page modules import too. Without an explicit home Rollup merges
+            // them into a route chunk, which makes the shell download the whole
+            // route (super-admin, admin, dashboard, profile) on every page.
+            if (
+              /\/src\/(?:utils\/roleLabel|contexts\/SidebarSettingsContext|hooks\/useRoutePrefetch|components\/common\/(?:CompanySwitcher|LanguageSwitcher|PageExplanations|explanations\/VideoBlock))\.tsx?$/.test(normalizedId)
+            ) {
+              return 'app-shared-core';
+            }
+
             // Chart wrappers import recharts (vendor-viz, 195KB brotli) but
             // are only used by analytics pages. Leaving them matched by the
             // ui-primitives pattern below made EVERY page — storefront
