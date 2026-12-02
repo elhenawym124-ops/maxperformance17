@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { StorefrontSearchResults as SearchResults } from '../../StorefrontSearchResults';
+import LanguageSwitcher from '../../LanguageSwitcher';
 import { StorefrontHomeLink } from '../storefrontHeaderHelpers';
 import { buildStorefrontPath } from '../../../utils/paths';
 import { useCartStore } from '../../../store/useCartStore';
@@ -285,12 +286,19 @@ export const WoodMartOrganicHeader: React.FC<WoodMartOrganicHeaderProps> = ({
           )}
         </StorefrontHomeLink>
 
-        {/* End Zone (Left in RTL): Account + Search + Wishlist + Cart & Subtotal */}
+        {/* End Zone (Left in RTL): Language + Account + Search + Wishlist + Cart & Subtotal */}
         <div
           className={`flex items-center gap-2 justify-self-end sm:gap-3.5 ${
             isLightInnerHeader ? 'text-[#333333]' : 'text-white'
           }`}
         >
+          <LanguageSwitcher
+            className={
+              isLightInnerHeader
+                ? '[&_button]:border-[#E6E6E6] [&_button]:bg-white [&_button]:text-[#333333] [&_button:hover]:bg-[#F5F5F5]'
+                : '[&_button]:border-white/25 [&_button]:bg-white/10 [&_button]:text-white [&_button:hover]:bg-white/20'
+            }
+          />
           {/* Login / Register Popover Trigger */}
           <div ref={accountRef} className="relative hidden sm:block">
             <button
