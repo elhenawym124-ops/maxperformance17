@@ -32,7 +32,7 @@ import { getCartItemQuantityRange } from '../utils/quantityTierVariants';
 import { isPharmacyThemeId } from '../utils/pharmacyThemes';
 import { createStorefrontThemeTextReplacer } from '../utils/runtimeBrandText';
 import { isKhemetLuxeTheme } from '../utils/navigationGuards';
-import { useStorefrontLocale } from '../i18n';
+import { localizeSectionSettings, useStorefrontLocale } from '../i18n';
 
 const LazyCartUpsellHost = React.lazy(() => import('./CartUpsellHost'));
 
@@ -220,7 +220,7 @@ const CartDrawer: React.FC = () => {
     isThemePreview,
   });
   
-  const { isRTL } = useStorefrontLocale();
+  const { isRTL, locale } = useStorefrontLocale();
   const isWomenFashion = Boolean(
     theme.id?.includes('women-fashion') ||
     theme.id?.includes('atelier') ||
@@ -228,7 +228,7 @@ const CartDrawer: React.FC = () => {
     theme.id?.includes('femme')
   );
 
-  const cartSettings = theme.pages.cart?.settings;
+  const cartSettings = localizeSectionSettings(theme.pages.cart?.settings, locale);
   const getCartText = (...values: Array<string | undefined>): string =>
     replaceThemeBrandText(values.find((value) => value?.trim()) || '');
   const cartTitle = getCartText(

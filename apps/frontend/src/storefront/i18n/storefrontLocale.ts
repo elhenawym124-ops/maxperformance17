@@ -213,6 +213,7 @@ export function localizePageConfig(
 
   return {
     ...pageConfig,
+    settings: localizeSectionSettings(pageSettings, locale),
     sections: localizedSections,
   };
 }

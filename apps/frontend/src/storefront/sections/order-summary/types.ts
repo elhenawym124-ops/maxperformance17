@@ -143,11 +143,12 @@ export const replaceCurrencyToken = (
   template: string,
   remainingAmount: number,
   currency: string,
-): string =>
-  template.replace(
-    "{{remaining}}",
-    formatStorefrontCurrency(remainingAmount, currency),
-  );
+): string => {
+  const formattedAmount = formatStorefrontCurrency(remainingAmount, currency);
+  return template
+    .replace("{{remaining}}", formattedAmount)
+    .replace(/\[\[remaining\]\]/g, formattedAmount);
+};
 
 export const DEFAULT_FREE_SHIPPING_MESSAGE_VARIANTS = [
   "Add {{remaining}} to unlock free shipping",

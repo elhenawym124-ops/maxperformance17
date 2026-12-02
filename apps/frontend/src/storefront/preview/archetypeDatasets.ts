@@ -1454,6 +1454,133 @@ export const WOODMART_ORGANIC_CATALOG: ArchetypeCatalog = {
   ],
 };
 
+/**
+ * English product/category copy for the WoodMart Organic preview.
+ * Kept as an overlay so the Arabic catalog remains the single source of
+ * truth for ids, prices, imagery, and links.
+ */
+const WOODMART_ORGANIC_EN_CATEGORIES: Record<string, { name: string; description: string }> = {
+  'ice-cream': {
+    name: 'Fruit Ice Cream',
+    description: '100% natural fruit ice cream with no added sugar or artificial colors.',
+  },
+  'fruit-tea': {
+    name: 'Fruit Tea',
+    description: 'Sun-dried fruit and herbal tea blends rich in natural antioxidants.',
+  },
+  'fruit-jam': {
+    name: 'Natural Jam',
+    description: 'Organic fruit jam slow-cooked with a high natural fruit ratio.',
+  },
+  juice: {
+    name: 'Fresh Juices',
+    description: 'Cold-pressed natural juices bottled fresh every day in sealed glass.',
+  },
+  powder: {
+    name: 'Superfood Powder',
+    description: 'Pure organic fruit and leaf powders for daily immunity and energy.',
+  },
+};
+
+const WOODMART_ORGANIC_EN_PRODUCTS: Record<
+  string,
+  { name: string; description: string; tags: string[] }
+> = {
+  'wm-organic-apple-sorbet': {
+    name: 'Green Apple Organic Ice Cream (460 g)',
+    description:
+      '100% natural fruit sorbet made from organic green apples and pears with no added sugar or preservatives.',
+    tags: ['Fruit Ice Cream', 'Organic', 'Sugar-Free'],
+  },
+  'wm-organic-berry-sorbet': {
+    name: 'Berry & Strawberry Natural Ice Cream (460 g)',
+    description:
+      'A rich blend of organic strawberries, raspberries, and blueberries with only 135 calories.',
+    tags: ['Fruit Ice Cream', 'Berries', 'Organic'],
+  },
+  'wm-organic-blend-apricot': {
+    name: 'Natural Fruit Blend Drink — Apricot & Pineapple (300 ml)',
+    description:
+      'Cold-pressed natural juice of apricot, pineapple, and green apple in a glass bottle.',
+    tags: ['Fresh Juices', 'Cold-Pressed', 'Organic'],
+  },
+  'wm-organic-orange-juice': {
+    name: 'Cold-Pressed Fresh Orange Juice (500 ml)',
+    description:
+      '100% fresh natural orange juice rich in vitamin C with no additives or added sugar.',
+    tags: ['Fresh Juices', 'Orange', 'Vitamin C'],
+  },
+  'wm-organic-hibiscus-tea': {
+    name: 'Hibiscus & Dried Apple Fruit Tea (150 g)',
+    description:
+      'An aromatic blend of hibiscus petals, apple pieces, and natural cinnamon for a refreshing hot or iced drink.',
+    tags: ['Fruit Tea', 'Herbal', 'Organic'],
+  },
+  'wm-organic-citrus-chamomile-tea': {
+    name: 'Citrus & Chamomile Tea with Natural Honey (120 g)',
+    description:
+      'Organic chamomile flowers with natural lemon peel to soothe and support digestion.',
+    tags: ['Fruit Tea', 'Citrus', 'Chamomile'],
+  },
+  'wm-organic-raspberry-jam': {
+    name: 'Organic Red Berry Jam with Fruit Pieces (350 g)',
+    description:
+      'Organic berry and strawberry jam with 75% natural fruit, sweetened with natural grape juice.',
+    tags: ['Natural Jam', 'Berries', 'Breakfast'],
+  },
+  'wm-organic-superfood-greens': {
+    name: 'Organic Green Superfood Powder — Moringa & Spirulina (250 g)',
+    description:
+      'Pure organic powder rich in antioxidants and chlorophyll for smoothies and daily juices.',
+    tags: ['Superfood Powder', 'Immunity', 'Organic'],
+  },
+  'wm-organic-kiwi-green-juice': {
+    name: 'Kiwi, Green Apple & Mint Juice (500 ml)',
+    description:
+      'A refreshing natural detox blend of fresh kiwi, green apple, and fresh mint leaves.',
+    tags: ['Fresh Juices', 'Detox', 'Kiwi'],
+  },
+  'wm-organic-mixed-berries-pack': {
+    name: 'Fresh Organic Berry & Strawberry Pack (500 g)',
+    description:
+      'A fresh daily selection of strawberries, blueberries, and raspberries picked at dawn.',
+    tags: ['Berries', 'Fresh Fruit', 'Organic'],
+  },
+  'wm-organic-exotic-dried-fruits': {
+    name: 'Sun-Dried Exotic Fruits — Mango, Fig & Dragon Fruit (300 g)',
+    description:
+      'Naturally sun-dried tropical fruit slices with no sulfur or added sugar for a healthy snack.',
+    tags: ['Dried Fruit', 'Superfood Powder', 'Healthy Snack'],
+  },
+  'wm-organic-red-apples-crate': {
+    name: 'Organic Red Apples, Premium Grade (1 kg)',
+    description:
+      'Crisp organic apples with natural sweetness, completely free of chemical pesticides.',
+    tags: ['Apples', 'Fresh Fruit', 'Organic'],
+  },
+};
+
+export const localizeArchetypeCatalog = (
+  catalog: ArchetypeCatalog,
+  themeId: string,
+  locale: 'ar' | 'en',
+): ArchetypeCatalog => {
+  if (locale !== 'en' || themeId.toLowerCase() !== 'tpl-064-mazra3a-produce') {
+    return catalog;
+  }
+
+  return {
+    categories: catalog.categories.map((category) => {
+      const translated = WOODMART_ORGANIC_EN_CATEGORIES[category.id];
+      return translated ? { ...category, ...translated } : category;
+    }),
+    products: catalog.products.map((product) => {
+      const translated = WOODMART_ORGANIC_EN_PRODUCTS[product.id];
+      return translated ? { ...product, ...translated } : product;
+    }),
+  };
+};
+
 export const resolveArchetypeCatalog = (themeId: string): ArchetypeCatalog => {
   const tid = themeId.toLowerCase();
 

@@ -1,4 +1,5 @@
 import React from "react";
+import { useStorefrontLocale } from "../../i18n/useStorefrontLocale";
 import {
   OrderSummaryVariant,
   getProgressBarClassName,
@@ -46,6 +47,7 @@ export const OrderSummaryFreeShippingBar: React.FC<
   isBoutiqueSummary,
   isCommandSummary,
 }) => {
+  const { locale } = useStorefrontLocale();
   if (!showFreeShippingProgress || !freeShippingEnabled) return null;
 
   const progressCardClassName = isWomenFashionSummary
@@ -73,7 +75,7 @@ export const OrderSummaryFreeShippingBar: React.FC<
       <div className="flex items-start justify-between gap-3">
         <div className="space-y-1">
           <p className="text-xs font-bold uppercase tracking-[0.18em] text-primary">
-            ميزة الشحن
+            {locale === "en" ? "Shipping benefit" : "ميزة الشحن"}
           </p>
           <p className="text-sm text-foreground">
             {freeShippingRemaining > 0

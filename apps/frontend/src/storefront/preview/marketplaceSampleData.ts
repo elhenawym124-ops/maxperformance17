@@ -1,6 +1,7 @@
 import type { Category } from "../hooks/useCategories";
 import type { Product, ProductsParams } from "../hooks/useProducts";
-import { resolveArchetypeCatalog } from "./archetypeDatasets";
+import { localizeArchetypeCatalog, resolveArchetypeCatalog } from "./archetypeDatasets";
+import { getStorefrontLocale } from "../i18n/storefrontLocale";
 import {
   ELESSI_PACK_MARKETPLACE_THEME_IDS,
   ELESSI_PACK_PRODUCTS,
@@ -7274,6 +7275,16 @@ export const getMarketplacePreviewThemeDisplayName = (
     ? getMarketplacePreviewThemeDisplayNameInternal(previewThemeId)
     : "المتجر";
 
+const resolvePreviewArchetypeCatalog = (previewThemeId: string) =>
+  localizeArchetypeCatalog(
+    resolveArchetypeCatalog(previewThemeId),
+    previewThemeId,
+    getStorefrontLocale(
+      typeof window !== "undefined" ? window.location.search : "",
+      "ar",
+    ),
+  );
+
 export const getMarketplacePreviewProducts = (
   params: ProductsParams = {},
   previewThemeId = resolveMarketplacePreviewThemeId(),
@@ -7285,7 +7296,7 @@ export const getMarketplacePreviewProducts = (
     return null;
   }
 
-  const archetype = resolveArchetypeCatalog(previewThemeId);
+  const archetype = resolvePreviewArchetypeCatalog(previewThemeId);
   const baseProducts =
     previewProductsByTheme[previewThemeId] &&
     previewProductsByTheme[previewThemeId].length > 0
@@ -7367,7 +7378,7 @@ export const getMarketplacePreviewProduct = (
   );
   if (found) return found;
 
-  const archetype = resolveArchetypeCatalog(previewThemeId);
+  const archetype = resolvePreviewArchetypeCatalog(previewThemeId);
   return (
     (archetype.products as unknown as Product[]).find(
       (product) =>
@@ -7384,7 +7395,7 @@ export const getMarketplacePreviewCategories = (
     return null;
   }
 
-  const archetype = resolveArchetypeCatalog(previewThemeId);
+  const archetype = resolvePreviewArchetypeCatalog(previewThemeId);
   const products =
     previewProductsByTheme[previewThemeId] &&
     previewProductsByTheme[previewThemeId].length > 0
@@ -7431,7 +7442,7 @@ export const getMarketplacePreviewRecommendations = (
     return null;
   }
 
-  const archetype = resolveArchetypeCatalog(previewThemeId);
+  const archetype = resolvePreviewArchetypeCatalog(previewThemeId);
   const products =
     previewProductsByTheme[previewThemeId] &&
     previewProductsByTheme[previewThemeId].length > 0

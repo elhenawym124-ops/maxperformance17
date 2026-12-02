@@ -4,6 +4,7 @@ import { useStorefrontTheme } from './ThemeProvider';
 import { useStorefrontSettings } from '../hooks/useStorefrontSettings';
 import { resolvePreviewThemeId } from '../preview/previewContext';
 import { resolveActiveThemePreviewDataset } from '../preview/themePreviewData';
+import { getStorefrontLocale } from '../i18n/storefrontLocale';
 
 /** Map of route segments to human-readable page names */
 export const PAGE_NAME_MAP: Record<string, string> = {
@@ -23,6 +24,25 @@ export const PAGE_NAME_MAP: Record<string, string> = {
   lookbook: 'اللوك بوك',
   'size-guide': 'دليل المقاسات',
   'thank-you': 'تم الطلب بنجاح',
+};
+
+export const PAGE_NAME_MAP_EN: Record<string, string> = {
+  '': 'Home',
+  shop: 'Shop',
+  cart: 'Cart',
+  checkout: 'Checkout',
+  product: 'Product',
+  category: 'Category',
+  collections: 'Collections',
+  contact: 'Contact Us',
+  registration: 'Registration',
+  articles: 'Blog',
+  article: 'Article',
+  blog: 'Blog',
+  sale: 'Sale',
+  lookbook: 'Lookbook',
+  'size-guide': 'Size Guide',
+  'thank-you': 'Order Confirmed',
 };
 
 /**
@@ -229,7 +249,14 @@ export const StorefrontHead: React.FC<StorefrontHeadProps> = ({
       (storefrontSettings as any)?.designTokens?.seo ||
       (storefrontSettings as any)?.seo ||
       {};
-    const themeSeo = theme?.seo || {};
+    const themeSeoBase = theme?.seo || {};
+    const themeSeoEn = (themeSeoBase as Record<string, any>)?.i18n?.en;
+    const themeSeo =
+      getStorefrontLocale(location.search, theme?.defaultLocale) === 'en' &&
+      themeSeoEn &&
+      typeof themeSeoEn === 'object'
+        ? { ...themeSeoBase, ...themeSeoEn }
+        : themeSeoBase;
     const seo = {
       ...themeSeo,
       ...(typeof runtimeSeo === 'object' && runtimeSeo !== null ? runtimeSeo : {}),
@@ -291,8 +318,12 @@ export const StorefrontHead: React.FC<StorefrontHeadProps> = ({
       routeSegments[0] === 'product'
         ? 'product'
         : routeSegments[0] || '';
+    const pageNameMap =
+      getStorefrontLocale(location.search, theme?.defaultLocale) === 'en'
+        ? PAGE_NAME_MAP_EN
+        : PAGE_NAME_MAP;
     const pageTitle =
-      PAGE_NAME_MAP[pageSegment] ||
+      pageNameMap[pageSegment] ||
       pageSegment.charAt(0).toUpperCase() + pageSegment.slice(1);
 
     // PAGE-1.2 & PAGE-1.3: Resolve active page configuration across theme & designTokens

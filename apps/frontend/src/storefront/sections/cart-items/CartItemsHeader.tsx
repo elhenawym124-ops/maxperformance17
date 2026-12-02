@@ -1,4 +1,5 @@
 import React from 'react';
+import { useStorefrontLocale } from '../../i18n/useStorefrontLocale';
 
 export interface CartItemsHeaderProps {
   headerWrapperClassName: string;
@@ -43,6 +44,9 @@ export const CartItemsHeader: React.FC<CartItemsHeaderProps> = ({
   serviceNoteLabel,
   serviceNote,
 }) => {
+  const { locale } = useStorefrontLocale();
+  const isEnglish = locale === 'en';
+
   return (
     <div className={headerWrapperClassName}>
       <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
@@ -127,7 +131,9 @@ export const CartItemsHeader: React.FC<CartItemsHeaderProps> = ({
                 ? 'اختيارات جاهزة'
                 : isCommandCart
                   ? 'وحدات للمراجعة'
-                  : 'منتجات'}
+                  : isEnglish
+                    ? 'items'
+                    : 'منتجات'}
         </span>
       </div>
 

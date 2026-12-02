@@ -49,7 +49,13 @@
   },
   "seo": {
     "titleTemplate": "%s | مزرعة أورجانيك",
-    "description": "متجر مزرعة أورجانيك للمنتجات العضوية الطبيعية 100% — عصائر معصورة على البارد، آيس كريم فواكه طبيعي، شاي فواكه وأعشاب، ومربى وبودرة سوبرفود طازجة يومياً."
+    "description": "متجر مزرعة أورجانيك للمنتجات العضوية الطبيعية 100% — عصائر معصورة على البارد، آيس كريم فواكه طبيعي، شاي فواكه وأعشاب، ومربى وبودرة سوبرفود طازجة يومياً.",
+    "i18n": {
+      "en": {
+        "titleTemplate": "%s | Mazra3a",
+        "description": "Mazra3a Organic — 100% natural organic produce, cold-pressed juices, fruit ice cream, herbal teas, jams, and superfood powders delivered fresh daily."
+      }
+    }
   },
   "preview": {
     "colors": [
@@ -971,7 +977,20 @@
         "removeLabel": "حذف",
         "closeCartLabel": "إغلاق السلة",
         "dialogLabel": "سلة التسوق",
-        "saveLabel": "وفّرت "
+        "saveLabel": "وفّرت ",
+        "i18n": {
+          "en": {
+            "title": "Shopping Cart",
+            "emptyText": "Your shopping cart is currently empty.",
+            "subtotalLabel": "Subtotal",
+            "checkoutLabel": "Checkout",
+            "continueLabel": "Continue Shopping",
+            "removeLabel": "Remove",
+            "closeCartLabel": "Close cart",
+            "dialogLabel": "Shopping Cart",
+            "saveLabel": "Save "
+          }
+        }
       },
       "sections": [
         {
@@ -994,7 +1013,39 @@
         },
         {
           "type": "order-summary",
-          "variant": "highlighted"
+          "variant": "highlighted",
+          "settings": {
+            "title": "ملخص السلة",
+            "subtitle": "ملخص مرتب يجمع السعر والشحن والكوبون في مكان واحد.",
+            "couponPlaceholder": "كود الخصم",
+            "couponButtonText": "تطبيق",
+            "checkoutButtonText": "إتمام الطلب",
+            "subtotalLabel": "المجموع الفرعي",
+            "shippingLabel": "الشحن",
+            "shippingValueText": "يحسب عند الدفع",
+            "totalLabel": "الإجمالي المتوقع",
+            "shippingHelpText": "سيظهر الشحن بعد اختيار المحافظة داخل صفحة الدفع.",
+            "secureCheckoutText": "بياناتك محمية",
+            "returnsText": "دعم سريع بعد الطلب",
+            "i18n": {
+              "en": {
+                "title": "Order Summary",
+                "subtitle": "A tidy summary of your items, shipping, and coupon in one place.",
+                "couponPlaceholder": "Coupon code",
+                "couponButtonText": "Apply",
+                "checkoutButtonText": "Checkout",
+                "subtotalLabel": "Subtotal",
+                "shippingLabel": "Shipping",
+                "shippingValueText": "Calculated at checkout",
+                "totalLabel": "Estimated Total",
+                "shippingHelpText": "Shipping will appear after you select your governorate at checkout.",
+                "freeShippingTitle": "Add [[remaining]] to unlock free shipping",
+                "freeShippingReachedText": "You unlocked free shipping",
+                "secureCheckoutText": "Secure checkout",
+                "returnsText": "Easy returns"
+              }
+            }
+          }
         }
       ]
     },
@@ -1031,7 +1082,18 @@
                 "image": "/assets/themes/tpl-064-mazra3a-produce/mosaic-citrus-tea.jpg",
                 "link": "/shop?category=fruit-tea"
               }
-            ]
+            ],
+            "i18n": {
+              "en": {
+                "title": "Organic Collections",
+                "cards": [
+                  { "title": "Fruit Tea", "subtitle": "Sun-dried fruit & herbal blends" },
+                  { "title": "Fruit Juice", "subtitle": "100% cold-pressed daily" },
+                  { "title": "Berries", "subtitle": "Fresh dawn harvest from our farms" },
+                  { "title": "Citrus Tea", "subtitle": "Refreshing natural lemon & chamomile" }
+                ]
+              }
+            }
           }
         },
         {
@@ -1040,7 +1102,13 @@
           "settings": {
             "title": "كل المنتجات العضوية",
             "subtitle": "تشكيلة مختارة من أفضل المنتجات الطبيعية والصحية",
-            "limit": 12
+            "limit": 12,
+            "i18n": {
+              "en": {
+                "title": "All Organic Products",
+                "subtitle": "A curated selection of the best natural and healthy products"
+              }
+            }
           }
         }
       ]
@@ -1053,10 +1121,61 @@
           "settings": {
             "title": "تواصل معنا",
             "subtitle": "نسعد بالإجابة عن استفساراتك حول المنتجات العضوية ومواعيد التوصيل المبرد في نفس اليوم.",
+            "nameLabel": "الاسم",
+            "phoneLabel": "رقم الموبايل",
+            "emailLabel": "البريد الإلكتروني",
+            "messageLabel": "رسالتك",
+            "submitText": "إرسال الرسالة",
+            "successText": "تم تجهيز رسالتك — كمّل الإرسال من البريد.",
+            "email": "hello@mazra3a-organic.com",
+            "infoItems": [
+              {
+                "icon": "pin",
+                "title": "العنوان",
+                "value": "التجمع الخامس، القاهرة الجديدة، مصر"
+              },
+              {
+                "icon": "phone",
+                "title": "الهاتف",
+                "value": "19842",
+                "href": "tel:19842"
+              },
+              {
+                "icon": "mail",
+                "title": "البريد",
+                "value": "hello@mazra3a-organic.com",
+                "href": "mailto:hello@mazra3a-organic.com"
+              }
+            ],
             "i18n": {
               "en": {
                 "title": "Contact Us",
-                "subtitle": "We are happy to answer any questions about our organic products and same-day chilled delivery."
+                "subtitle": "We are happy to answer any questions about our organic products and same-day chilled delivery.",
+                "nameLabel": "Your Name",
+                "phoneLabel": "Phone Number",
+                "emailLabel": "Your Email",
+                "messageLabel": "Your Message",
+                "submitText": "Send Message",
+                "successText": "Your message is ready — complete sending from your email app.",
+                "infoItems": [
+                  {
+                    "icon": "pin",
+                    "title": "Address",
+                    "value": "Fifth Settlement, New Cairo, Egypt"
+                  },
+                  {
+                    "icon": "phone",
+                    "title": "Phone",
+                    "value": "19842",
+                    "href": "tel:19842"
+                  },
+                  {
+                    "icon": "mail",
+                    "title": "Email",
+                    "value": "hello@mazra3a-organic.com",
+                    "href": "mailto:hello@mazra3a-organic.com"
+                  }
+                ]
               }
             }
           }
