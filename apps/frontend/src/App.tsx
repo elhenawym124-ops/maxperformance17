@@ -10166,6 +10166,8 @@ const AppContent = () => {
                   path="/admin/support"
                   element={<RedirectToLogin />}
                 />
+                <Route path="/pricing" element={<Navigate to="/for-merchants" replace />} />
+                <Route path="/plans" element={<Navigate to="/for-merchants" replace />} />
                 <Route path="*" element={<RedirectToLogin />} />
               </>
             )}

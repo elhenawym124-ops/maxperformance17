@@ -2,6 +2,11 @@
  * @vitest-environment jsdom
  */
 import { describe, expect, it, beforeEach } from "vitest";
+import { execFileSync } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import routeSeoData from "../public-routes.json";
 import {
   applyDynamicPublicSeo,
   applyPublicRouteSeo,
@@ -9,6 +14,7 @@ import {
   getPrivateAppTitle,
   isPrivateAppRoute,
   PRIVATE_APP_PREFIXES,
+  ROUTE_SEO,
 } from "../publicRouteSeo";
 
 describe("publicRouteSeo & Dashboard Hardening", () => {
@@ -217,5 +223,43 @@ describe("publicRouteSeo & Dashboard Hardening", () => {
       expect(document.head.querySelector('link[rel="canonical"]')).toBeNull();
       expect(document.head.querySelector('meta[name="robots"]')?.getAttribute("content")).toBe("noindex, nofollow");
     });
+  });
+
+  describe("Removed /pricing and /plans public SEO routes (PRICING-PUBLIC-URL-1)", () => {
+    it("excludes /pricing and /plans from public-routes.json and ROUTE_SEO", () => {
+      const paths = (routeSeoData.routes || []).map((r: { path: string }) => r.path);
+      expect(paths).not.toContain("/pricing");
+      expect(paths).not.toContain("/plans");
+      expect(ROUTE_SEO["/pricing"]).toBeUndefined();
+      expect(ROUTE_SEO["/plans"]).toBeUndefined();
+    });
+
+    it("excludes /pricing and /plans from generated sitemap.xml and .seo.html shells", () => {
+      const frontendRoot = path.resolve(__dirname, "../../..");
+      const indexTemplatePath = path.join(frontendRoot, "index.html");
+      const scriptPath = path.join(frontendRoot, "scripts/prerender-public-routes.mjs");
+      const tmpDist = fs.mkdtempSync(path.join(os.tmpdir(), "maxp-pricing-seo-"));
+
+      try {
+        fs.writeFileSync(
+          path.join(tmpDist, "index.html"),
+          fs.readFileSync(indexTemplatePath, "utf8"),
+          "utf8",
+        );
+
+        execFileSync(process.execPath, [scriptPath, tmpDist], {
+          cwd: frontendRoot,
+          encoding: "utf8",
+        });
+
+        const sitemap = fs.readFileSync(path.join(tmpDist, "sitemap.xml"), "utf8");
+        expect(sitemap).not.toContain("https://maxp.online/pricing");
+        expect(sitemap).not.toContain("https://maxp.online/plans");
+        expect(fs.existsSync(path.join(tmpDist, "pricing.seo.html"))).toBe(false);
+        expect(fs.existsSync(path.join(tmpDist, "plans.seo.html"))).toBe(false);
+      } finally {
+        fs.rmSync(tmpDist, { recursive: true, force: true });
+      }
+    }, 30_000);
   });
 });
