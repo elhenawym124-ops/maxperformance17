@@ -1,83 +1,145 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router-dom";
-import { ArrowRight, ArrowLeft, RotateCw, Ban } from "lucide-react";
+import { ArrowLeft, ArrowRight, Ban, RotateCw, ShoppingBag } from "lucide-react";
+import { getStatusBadgeClasses, getStatusLabel } from "../incompleteUtils";
 
 interface IncompleteActionBarProps {
+  cartId: string;
+  status?: string;
+  lastActivity?: string;
+  totalLabel?: string;
   hasOrder: boolean;
   converting: boolean;
   hasCustomerPhone: boolean;
-  isRTL: boolean;
+  formatDate: (value: string) => string;
+  onBack: () => void;
   onConvertToOrder: () => void;
   onOpenCancelModal: () => void;
 }
 
+// نفس هيكل OrderHeader في صفحة تفاصيل الطلب — السلة المتروكة تظهر كحالة داخل نفس الشاشة
 export const IncompleteActionBar: React.FC<IncompleteActionBarProps> = ({
+  cartId,
+  status,
+  lastActivity,
+  totalLabel,
   hasOrder,
   converting,
   hasCustomerPhone,
-  isRTL,
+  formatDate,
+  onBack,
   onConvertToOrder,
   onOpenCancelModal,
 }) => {
   const { t } = useTranslation();
-  const BackIcon = isRTL ? ArrowRight : ArrowLeft;
-  const ConvertIcon = isRTL ? ArrowLeft : ArrowRight;
+  const displayId = String(cartId || "")
+    .replace(/^cart_/, "")
+    .slice(0, 8)
+    .toUpperCase();
 
   return (
-    <div className="flex items-center justify-between flex-wrap gap-3 pb-2 border-b border-border/70">
-      <div>
-        <h1 className="text-xl font-black text-foreground">
-          {t("orders.incompleteDetailsTitle") || "تفاصيل السلة المتروكة"}
-        </h1>
-        <p className="text-xs text-muted-foreground mt-0.5">
-          {t("orders.incompleteDetailsSubtitle") || "متابعة بيانات العميل والمنتجات المتروكة واسترداد الطلب"}
-        </p>
+    <div className="mb-3 sm:mb-6 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 sm:gap-4">
+      <div className="flex items-start sm:items-center min-w-0">
+        <button
+          type="button"
+          onClick={onBack}
+          className="me-1.5 sm:me-3 p-1.5 sm:p-2 text-muted-foreground hover:text-foreground rounded-xl hover:bg-muted transition shrink-0"
+          aria-label={String(t("common.back", { defaultValue: "رجوع" }))}
+        >
+          <ArrowLeft className="h-5 w-5 rtl:rotate-180" />
+        </button>
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+            <h1 className="text-base sm:text-xl font-bold text-foreground flex flex-wrap items-center gap-1.5 sm:gap-2 leading-tight min-w-0">
+              <ShoppingBag className="hidden sm:inline h-6 w-6 text-primary shrink-0" />
+              <span className="hidden sm:inline">
+                {t("orders.incompleteDetailsTitle", {
+                  defaultValue: "تفاصيل الطلب غير المكتمل",
+                })}
+              </span>
+              <span dir="ltr" className="font-mono tabular-nums text-foreground">
+                #{displayId ? `INC-${displayId}` : cartId}
+              </span>
+            </h1>
+            {totalLabel && (
+              <span
+                dir="ltr"
+                className="sm:hidden inline-flex items-center px-2 py-0.5 rounded-md bg-primary/10 text-primary border border-primary/20 text-xs font-bold font-mono tabular-nums shrink-0"
+              >
+                {totalLabel}
+              </span>
+            )}
+          </div>
+
+          <div className="mt-1 sm:mt-1.5 flex flex-wrap items-center gap-2 text-xs sm:text-sm">
+            {lastActivity && (
+              <p className="text-muted-foreground whitespace-nowrap tabular-nums text-xs">
+                {t("orders.incompleteLastActivity", { defaultValue: "آخر نشاط" })}
+                {": "}
+                {formatDate(lastActivity)}
+              </p>
+            )}
+            <span
+              className={`inline-flex items-center rounded-full border px-2.5 py-0.5 sm:px-3 sm:py-1 text-xs sm:text-sm font-medium ${getStatusBadgeClasses(status)}`}
+            >
+              {getStatusLabel(status, t)}
+            </span>
+          </div>
+        </div>
       </div>
 
-      <div className="flex items-center gap-2">
-        {hasOrder && (
-          <>
-            <button
-              type="button"
-              onClick={onConvertToOrder}
-              disabled={converting || !hasCustomerPhone}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-success/30 bg-success/10 px-3.5 py-2 text-xs font-semibold text-success dark:text-success hover:bg-success/20 disabled:opacity-50 disabled:cursor-not-allowed transition-colors shadow-xs"
-              title={!hasCustomerPhone ? t("orders.incompleteConvertNoPhone") || "لا يمكن التحويل لعدم وجود هاتف" : ""}
-            >
-              {converting ? (
-                <RotateCw className="h-3.5 w-3.5 animate-spin" />
-              ) : (
-                <ConvertIcon className="h-3.5 w-3.5" />
-              )}
-              <span>
-                {converting
-                  ? t("orders.incompleteConverting") || "جاري التحويل..."
-                  : "تحويل لطلب قيد الانتظار"}
-              </span>
-            </button>
+      <div className="w-full lg:w-auto mt-0.5 lg:mt-0">
+        <div className="no-scrollbar flex items-center gap-1.5 sm:gap-2 overflow-x-auto py-0.5 sm:flex-wrap">
+          {hasOrder && (
+            <>
+              <button
+                type="button"
+                onClick={onConvertToOrder}
+                disabled={converting || !hasCustomerPhone}
+                className="inline-flex items-center justify-center gap-1.5 h-9 sm:h-auto px-3 sm:py-2 border border-primary/30 text-xs sm:text-sm font-semibold rounded-xl text-primary bg-primary/10 hover:bg-primary/20 whitespace-nowrap shrink-0 transition active:scale-97 shadow-xs disabled:opacity-50 disabled:cursor-not-allowed"
+                title={
+                  !hasCustomerPhone
+                    ? t("orders.incompleteConvertNoPhone", {
+                        defaultValue: "لا يمكن التحويل لعدم وجود هاتف",
+                      })
+                    : undefined
+                }
+              >
+                {converting ? (
+                  <RotateCw className="h-4 w-4 shrink-0 animate-spin" />
+                ) : (
+                  <ArrowRight className="h-4 w-4 shrink-0 rtl:rotate-180" />
+                )}
+                <span>
+                  {converting
+                    ? t("orders.incompleteConverting", {
+                        defaultValue: "جاري التحويل...",
+                      })
+                    : t("orders.incompleteQuickConvert", {
+                        defaultValue: "تحويل لطلب",
+                      })}
+                </span>
+              </button>
 
-            <button
-              type="button"
-              onClick={onOpenCancelModal}
-              disabled={converting}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-destructive/30 bg-destructive/10 px-3.5 py-2 text-xs font-semibold text-destructive hover:bg-destructive/20 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-              title={t("orders.incompleteCancelOrder") || "إلغاء السلة"}
-            >
-              <Ban className="h-3.5 w-3.5" />
-              <span>{t("orders.incompleteCancelOrder") || "إلغاء"}</span>
-            </button>
-          </>
-        )}
-
-        <Link
-          to="/orders/incomplete"
-          className="inline-flex items-center gap-1.5 rounded-xl border border-border/70 bg-card px-3 py-2 text-xs font-medium text-foreground hover:bg-muted transition-colors"
-        >
-          <BackIcon className="h-3.5 w-3.5" />
-          <span>{t("orders.incompleteBack") || "رجوع"}</span>
-        </Link>
+              <button
+                type="button"
+                onClick={onOpenCancelModal}
+                disabled={converting}
+                className="inline-flex items-center justify-center gap-1.5 h-9 w-9 sm:h-auto sm:w-auto sm:px-3 sm:py-2 border border-destructive/30 text-xs sm:text-sm font-semibold rounded-xl text-destructive bg-destructive/10 hover:bg-destructive/20 whitespace-nowrap shrink-0 transition active:scale-97 shadow-xs disabled:opacity-50 disabled:cursor-not-allowed"
+                title={t("orders.incompleteCancelOrder", { defaultValue: "إلغاء السلة" })}
+                aria-label={String(
+                  t("orders.incompleteCancelOrder", { defaultValue: "إلغاء السلة" })
+                )}
+              >
+                <Ban className="h-4 w-4 shrink-0" />
+                <span className="sr-only sm:not-sr-only">{t("orders.incompleteCancel", { defaultValue: "إلغاء" })}</span>
+              </button>
+            </>
+          )}
+        </div>
       </div>
     </div>
   );
 };
+
+export default IncompleteActionBar;

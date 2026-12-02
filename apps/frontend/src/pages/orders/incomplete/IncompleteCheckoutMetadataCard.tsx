@@ -17,7 +17,7 @@ export const IncompleteCheckoutMetadataCard: React.FC<
   const { t } = useTranslation();
 
   return (
-    <div className="rounded-xl border border-border/70 bg-card p-5 shadow-xs">
+    <div className="rounded-xl border border-border/70 bg-card p-4 sm:p-5 shadow-xs">
       <h2 className="text-sm font-bold text-foreground">
         {t("orders.incompleteCheckoutData") || "بيانات جلسة الدفع الإضافية"}
       </h2>

@@ -10,7 +10,6 @@ import IncompleteCancelModal from "./components/IncompleteCancelModal";
 import OrderAttributionCard from "./components/OrderAttributionCard";
 import OrderSessionDetailsCard from "./components/OrderSessionDetailsCard";
 import { IncompleteActionBar } from "./incomplete/IncompleteActionBar";
-import { IncompleteKpisGrid } from "./incomplete/IncompleteKpisGrid";
 import { IncompleteCustomerCard } from "./incomplete/IncompleteCustomerCard";
 import { IncompleteCartItemsCard } from "./incomplete/IncompleteCartItemsCard";
 import { IncompleteReasonCard } from "./incomplete/IncompleteReasonCard";
@@ -48,26 +47,28 @@ export const IncompleteOrderDetails: React.FC = () => {
     lang,
   } = useIncompleteOrderDetailsData(decodedCartId);
 
-  const isRTL = getDirection() === "rtl";
-
   return (
-    <div className="space-y-5 p-4 sm:p-6 max-w-6xl mx-auto" dir={getDirection()}>
-      {/* Top Action Bar */}
+    <div
+      className="w-full px-0 sm:px-6 lg:px-8 py-2 sm:py-6 pb-8"
+      dir={getDirection()}
+    >
       <IncompleteActionBar
+        cartId={order?.cartId || decodedCartId}
+        status={order?.status}
+        lastActivity={lastActivity}
+        totalLabel={order ? formatPrice(order.total || 0) : undefined}
         hasOrder={Boolean(order)}
         converting={converting}
         hasCustomerPhone={Boolean(customerInfo.phone)}
-        isRTL={isRTL}
+        formatDate={formatDate}
+        onBack={() => navigate("/orders/incomplete")}
         onConvertToOrder={() => setShowConfirm(true)}
         onOpenCancelModal={() => setCancelModalOpen(true)}
       />
 
       {loading ? (
-        <div className="rounded-xl border border-border/70 bg-card p-8 shadow-xs text-center">
-          <RotateCw className="w-6 h-6 animate-spin text-primary mx-auto mb-2" />
-          <p className="text-xs text-muted-foreground font-mono">
-            جاري تحميل تفاصيل السلة المتروكة...
-          </p>
+        <div className="flex items-center justify-center min-h-[50dvh]">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary" />
         </div>
       ) : error ? (
         <div className="rounded-xl border border-destructive/30 bg-destructive/5 p-8 text-center shadow-xs">
@@ -79,29 +80,35 @@ export const IncompleteOrderDetails: React.FC = () => {
             className="mt-3 inline-flex items-center gap-1.5 rounded-xl border border-border/70 bg-card px-3.5 py-1.5 text-xs font-medium text-foreground hover:bg-muted transition-colors"
           >
             <RotateCw className="h-3.5 w-3.5" />
-            <span>{t("orders.incompleteRetry") || "إعادة المحاولة"}</span>
+            <span>{t("orders.incompleteRetry", { defaultValue: "إعادة المحاولة" })}</span>
           </button>
         </div>
       ) : order ? (
-        <>
-          {/* KPI Summary Grid */}
-          <IncompleteKpisGrid
-            status={order.status}
-            itemsCount={order.itemsCount}
-            total={order.total || 0}
-            lastActivity={lastActivity}
-            formatPrice={formatPrice}
-            formatDate={formatDate}
-            lang={lang}
-          />
+        <div className="mt-4 sm:mt-8 grid grid-cols-1 gap-4 sm:gap-6 lg:grid-flow-col-dense lg:grid-cols-3">
+          {/* العمود الرئيسي: المنتجات + سبب الترك + بيانات الشيك آوت */}
+          <div className="order-2 lg:order-none space-y-4 sm:space-y-6 lg:col-span-2">
+            <IncompleteCartItemsCard
+              items={order.items}
+              itemsCount={order.itemsCount}
+              cartId={order.cartId}
+              total={order.total || 0}
+              formatPrice={formatPrice}
+            />
 
-          {/* Reason Card */}
-          {order.abandonReason?.code && (
-            <IncompleteReasonCard reason={order.abandonReason} t={t} />
-          )}
+            {order.abandonReason?.code && (
+              <IncompleteReasonCard reason={order.abandonReason} t={t} />
+            )}
 
-          {/* Customer & Items Grid */}
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+            <IncompleteCheckoutMetadataCard
+              order={order}
+              checkoutMetadata={checkoutMetadata}
+              expiry={expiry}
+              formatDate={formatDate}
+            />
+          </div>
+
+          {/* العمود الجانبي: العميل + المتابعة + الجلسة + المصدر */}
+          <div className="contents lg:block lg:col-span-1 lg:space-y-6">
             <IncompleteCustomerCard
               customerInfo={customerInfo}
               cartId={order.cartId}
@@ -110,69 +117,42 @@ export const IncompleteOrderDetails: React.FC = () => {
               onSendStoreWhatsApp={handleSendStoreWhatsApp}
             />
 
-            <IncompleteCartItemsCard
-              items={order.items}
-              cartId={order.cartId}
-              total={order.total || 0}
-              formatPrice={formatPrice}
-            />
-          </div>
-
-          {/* Communication & WhatsApp Timeline */}
-          <div className="lg:max-w-3xl">
             <IncompleteCommunicationTimeline
               contactLogs={order.contactLogs}
               whatsappLogs={order.whatsappLogs}
               lang={lang}
             />
-          </div>
 
-          {/* Session Details */}
-          <div className="lg:max-w-3xl">
             <OrderSessionDetailsCard
-              sessionDetails={
-                order.sessionDetails || order.checkoutData?.sessionDetails
-              }
+              sessionDetails={order.sessionDetails || order.checkoutData?.sessionDetails}
               firstOrderInfo={order.firstOrderInfo}
               customerPhone={customerInfo.phone}
               createdAt={order.checkoutStartedAt || order.updatedAt}
               orderGovernorate={order.checkoutData?.governorate}
               orderCity={order.checkoutData?.city}
             />
-          </div>
 
-          {/* Attribution Card */}
-          {canShowAttribution && order.attribution && (
-            <div className="lg:max-w-3xl">
+            {canShowAttribution && order.attribution && (
               <OrderAttributionCard
                 order={{ metadata: { attribution: order.attribution } }}
               />
-            </div>
-          )}
-
-          {/* Checkout Metadata */}
-          <IncompleteCheckoutMetadataCard
-            order={order}
-            checkoutMetadata={checkoutMetadata}
-            expiry={expiry}
-            formatDate={formatDate}
-          />
-        </>
+            )}
+          </div>
+        </div>
       ) : (
         <div className="rounded-xl border border-border/70 bg-card p-8 text-center text-xs text-muted-foreground shadow-xs">
-          {t("orders.incompleteNoDetails") || "لا توجد تفاصيل متاحة"}
+          {t("orders.incompleteNoDetails", { defaultValue: "لا توجد تفاصيل متاحة" })}
         </div>
       )}
 
       <ConfirmDialog
         open={showConfirm}
-        title={t("orders.incompleteConfirmTitle") || "تحويل السلة لطلب"}
-        content={
-          t("orders.incompleteConfirmContent") ||
-          "هل أنت متأكد من رغبتك في تحويل هذه السلة إلى طلب حقيقي ومؤكد؟"
-        }
-        confirmLabel={t("orders.incompleteQuickConvert") || "تحويل الآن"}
-        cancelLabel={t("orders.incompleteCancel") || "إلغاء"}
+        title={t("orders.incompleteConfirmTitle", { defaultValue: "تحويل السلة لطلب" })}
+        content={t("orders.incompleteConfirmContent", {
+          defaultValue: "هل أنت متأكد من رغبتك في تحويل هذه السلة إلى طلب حقيقي ومؤكد؟",
+        })}
+        confirmLabel={t("orders.incompleteQuickConvert", { defaultValue: "تحويل الآن" })}
+        cancelLabel={t("orders.incompleteCancel", { defaultValue: "إلغاء" })}
         confirmColor="success"
         onConfirm={handleConvertToOrder}
         onCancel={() => setShowConfirm(false)}

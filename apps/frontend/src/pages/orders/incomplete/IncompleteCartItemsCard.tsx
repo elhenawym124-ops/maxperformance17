@@ -13,6 +13,7 @@ export interface CartItem {
 
 interface IncompleteCartItemsCardProps {
   items?: CartItem[];
+  itemsCount?: number;
   cartId: string;
   total?: number;
   formatPrice: (price: number) => string;
@@ -20,19 +21,24 @@ interface IncompleteCartItemsCardProps {
 
 export const IncompleteCartItemsCard: React.FC<IncompleteCartItemsCardProps> = ({
   items,
+  itemsCount,
   cartId,
   total,
   formatPrice,
 }) => {
   const { t } = useTranslation();
+  const count = itemsCount ?? items?.length ?? 0;
 
   return (
-    <div className="rounded-xl border border-border/70 bg-card p-5 shadow-xs lg:col-span-2">
+    <div className="rounded-xl border border-border/70 bg-card p-4 sm:p-5 shadow-xs">
       <div className="flex items-center gap-2 mb-3.5">
         <ShoppingBag className="h-4 w-4 text-primary" />
         <h2 className="text-sm font-bold text-foreground">
           {t("orders.incompleteItems") || "منتجات السلة المتروكة"}
         </h2>
+        <span className="rounded-md border border-border/70 bg-muted/40 px-1.5 py-0.5 text-[11px] font-mono tabular-nums text-muted-foreground">
+          {count}
+        </span>
       </div>
 
       <div className="space-y-2.5">
