@@ -123,7 +123,13 @@
     "warehouse": "المخزن",
     "readiness": "التجهيز",
     "printStatus": "الطباعة",
-    "shippingCode": "كود الشحن"
+    "shippingCode": "كود الشحن",
+    "previousStage": "الحالة السابقة"
+  },
+  "previousStage": {
+    "previous": "السابق: {{stage}}",
+    "shippedBack": "اتشحن قبل كده ورجع للتجهيز — راجعه",
+    "movedBack": "رجعت لورا بعد مرحلة متقدمة"
   },
   "filterSections": {
     "tabs": "شريط التبويبات",

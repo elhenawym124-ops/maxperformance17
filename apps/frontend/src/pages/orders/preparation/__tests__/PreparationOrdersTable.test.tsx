@@ -159,4 +159,34 @@ describe("PreparationOrdersTable Component", () => {
 
     expect(screen.getByText(/T-Shirt/i)).toBeInTheDocument();
   });
+
+  it("shows the previous stage with a warning when the order was shipped and moved back", () => {
+    const flaggedOrder: PreparationOrder = {
+      ...mockOrder,
+      previousStage: "SHIPPED",
+      previousStageAt: "2026-10-17T12:00:00Z",
+      previousStageBy: "Mona",
+      stageAnomaly: "SHIPPED_BACK_TO_PREP",
+    };
+
+    render(
+      <BrowserRouter>
+        <PreparationOrdersTable
+          {...defaultProps}
+          orders={[flaggedOrder]}
+          visibleColumns={["status", "previousStage"] as PreparationTableColumn[]}
+          statusLabelMap={new Map([
+            ["PREPARING", "قيد التجهيز"],
+            ["SHIPPED", "تم الشحن"],
+          ])}
+        />
+      </BrowserRouter>
+    );
+
+    const previousCell = screen.getByText("تم الشحن");
+    expect(previousCell).toBeInTheDocument();
+    expect(previousCell.closest("[title]")?.getAttribute("title")).toContain(
+      "preparation.previousStage.shippedBack",
+    );
+  });
 });

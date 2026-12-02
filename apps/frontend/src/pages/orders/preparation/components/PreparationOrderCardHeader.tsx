@@ -80,6 +80,37 @@ const PreparationOrderCardHeader = ({
               );
             })()}
 
+            {(() => {
+              if (!order.previousStage) return null;
+              const previousDisplay = getStatusDisplay(order.previousStage);
+              const previousLabel =
+                statusLabelMap.get(order.previousStage) ||
+                t(previousDisplay.labelKey) ||
+                previousDisplay.label;
+              const anomalyHint =
+                order.stageAnomaly === "SHIPPED_BACK_TO_PREP"
+                  ? t("preparation.previousStage.shippedBack")
+                  : order.stageAnomaly === "MOVED_BACK"
+                    ? t("preparation.previousStage.movedBack")
+                    : "";
+
+              return (
+                <span
+                  className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-medium ${
+                    order.stageAnomaly
+                      ? "border-destructive/30 bg-destructive/10 text-destructive"
+                      : "border-border/60 bg-muted/50 text-muted-foreground"
+                  }`}
+                  title={[anomalyHint, previousLabel].filter(Boolean).join(" — ")}
+                >
+                  {order.stageAnomaly ? (
+                    <AlertTriangle className="h-3 w-3 shrink-0" aria-hidden="true" />
+                  ) : null}
+                  {t("preparation.previousStage.previous", { stage: previousLabel })}
+                </span>
+              );
+            })()}
+
             <span className="rounded-md border border-border/60 bg-muted/50 px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
               {t(SOURCE_LABEL_KEYS[(order.sourceType || "unknown").toLowerCase()]) ||
                 order.sourceType}

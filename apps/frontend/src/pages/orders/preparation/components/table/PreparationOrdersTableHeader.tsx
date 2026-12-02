@@ -33,6 +33,9 @@ export const PreparationOrdersTableHeader: React.FC<PreparationOrdersTableHeader
         {visibleColumns.includes("status") && (
           <th className="px-3 py-2.5">{t(PREPARATION_COLUMN_LABEL_KEYS.status)}</th>
         )}
+        {visibleColumns.includes("previousStage") && (
+          <th className="px-3 py-2.5">{t(PREPARATION_COLUMN_LABEL_KEYS.previousStage)}</th>
+        )}
         {visibleColumns.includes("problem") && (
           <th className="px-3 py-2.5">{t(PREPARATION_COLUMN_LABEL_KEYS.problem)}</th>
         )}

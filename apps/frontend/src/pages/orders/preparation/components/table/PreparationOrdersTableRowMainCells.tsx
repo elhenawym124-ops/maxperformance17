@@ -2,6 +2,7 @@ import React, { Fragment } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { ChevronDownIcon } from "@heroicons/react/24/outline";
+import { AlertTriangle } from "lucide-react";
 import { getStatusDisplay } from "../../../../../utils/statusRegistry";
 import { SOURCE_LABEL_KEYS, type PreparationTableColumn } from "../../constants";
 import { getAgeLabel } from "../../helpers";
@@ -18,6 +19,7 @@ export interface PreparationOrdersTableRowMainCellsProps {
   selectedSet: Set<string>;
   onToggleSelection: (orderNumber: string) => void;
   visibleColumns: PreparationTableColumn[];
+  statusLabelMap: Map<string, string>;
   shortageFollowUpVisual: ShortageFollowUpVisual | null;
   isProblemHeld: boolean;
   problemHoldDetails: ProblemHoldDetails;
@@ -35,6 +37,7 @@ export const PreparationOrdersTableRowMainCells: React.FC<PreparationOrdersTable
   selectedSet,
   onToggleSelection,
   visibleColumns,
+  statusLabelMap,
   shortageFollowUpVisual,
   isProblemHeld,
   problemHoldDetails,
@@ -153,6 +156,51 @@ export const PreparationOrdersTableRowMainCells: React.FC<PreparationOrdersTable
               >
                 <span className="h-1.5 w-1.5 rounded-full bg-current opacity-80" />
                 {t(statusInfo.labelKey) || statusInfo.label}
+              </span>
+            );
+          })()}
+        </td>
+      )}
+
+      {/* Previous stage (regression indicator) */}
+      {visibleColumns.includes("previousStage") && (
+        <td className="px-3 py-2.5">
+          {(() => {
+            const previousStage = order.previousStage || null;
+            if (!previousStage) {
+              return (
+                <span className="text-[11px] text-muted-foreground/60">-</span>
+              );
+            }
+            const display = getStatusDisplay(previousStage);
+            const label = statusLabelMap.get(previousStage) || t(display.labelKey) || display.label;
+            const anomalyHint =
+              order.stageAnomaly === "SHIPPED_BACK_TO_PREP"
+                ? t("preparation.previousStage.shippedBack")
+                : order.stageAnomaly === "MOVED_BACK"
+                  ? t("preparation.previousStage.movedBack")
+                  : "";
+            const meta = [
+              order.previousStageBy,
+              order.previousStageAt ? formatDate(order.previousStageAt) : null,
+            ]
+              .filter(Boolean)
+              .join(" · ");
+            const title = [anomalyHint, label, meta].filter(Boolean).join(" — ");
+
+            return (
+              <span
+                className={`inline-flex max-w-[130px] items-center gap-1 text-[11px] ${
+                  order.stageAnomaly
+                    ? "font-semibold text-destructive"
+                    : "text-muted-foreground"
+                }`}
+                title={title}
+              >
+                {order.stageAnomaly ? (
+                  <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                ) : null}
+                <span className="truncate">{label}</span>
               </span>
             );
           })()}

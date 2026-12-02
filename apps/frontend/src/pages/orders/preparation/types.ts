@@ -7,6 +7,9 @@ export type StockFilter = "all" | "ready" | "shortage";
 export type ItemCountFilter = "all" | "single" | "multiple";
 export type StageCounts = Record<string, number>;
 
+/** علامة سلوك مخالف للمسار في طابور التجهيز (باك إند بيسيبها null في الحالة الطبيعية) */
+export type StageAnomaly = "SHIPPED_BACK_TO_PREP" | "MOVED_BACK";
+
 export interface SimpleOrderItem {
   id: string;
   productId: string;
@@ -69,6 +72,10 @@ export interface SimpleOrder {
   originalOrderNumber?: string | null;
   workType?: PreparationWorkType;
   requestType?: string | null;
+  previousStage?: string | null;
+  previousStageAt?: string | null;
+  previousStageBy?: string | null;
+  stageAnomaly?: StageAnomaly | null;
 }
 
 export interface InventoryRecord {
@@ -290,6 +297,10 @@ export interface ApiOrderResponse {
   originalOrderNumber?: string | null;
   workType?: PreparationWorkType;
   requestType?: string | null;
+  previousStage?: string | null;
+  previousStageAt?: string | null;
+  previousStageBy?: string | null;
+  stageAnomaly?: StageAnomaly | null;
 }
 
 export interface ApiInventoryResponse {

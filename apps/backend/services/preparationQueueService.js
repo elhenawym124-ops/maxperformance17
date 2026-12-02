@@ -45,6 +45,47 @@ const PREPARATION_SOURCE_LABELS = {
   pos: 'POS',
   unknown: 'غير معروف'
 };
+// 🔎 مؤشر «الحالة السابقة»: مراحل متقدمة (بعد التجهيز) ومراحل الشحن الفعلي.
+// بنستخدمهم عشان نكتشف الأوردرات اللي رجعت للتجهيز بالغلط بعد ما اتشحنت.
+const PREPARATION_FORWARD_STAGES = new Set([
+  'QUALITY_CHECK',
+  'PACKAGED',
+  'PACKED',
+  'READY',
+  'READY_TO_SHIP',
+  'READY_FOR_SHIPPING',
+  'READY_FOR_PICKUP'
+]);
+const PREPARATION_SHIPPED_STAGES = new Set([
+  'SHIPPED',
+  'OUT_FOR_DELIVERY',
+  'PARTIALLY_DELIVERED',
+  'DELIVERED',
+  'RETURNED',
+  'PARTIALLY_RETURNED',
+  'RETURNED_AT_COMPANY',
+  'RETURNED_RECEIVED'
+]);
+// حالات الشحنة اللي معناها إن الطلب خرج من المخزن فعلاً (مش مجرد tracking متولد).
+const PREPARATION_SHIPPED_SHIPMENT_STATUSES = new Set([
+  'PICKED_UP',
+  'IN_TRANSIT',
+  'OUT_FOR_DELIVERY',
+  'DELIVERED',
+  'PARTIALLY_DELIVERED',
+  'FAILED',
+  'POSTPONED',
+  'DELAYED',
+  'RETURNED',
+  'RETURNED_AT_COMPANY',
+  'RETURNED_RECEIVED',
+  'RETURNED_DAMAGED',
+  'RETURNED_LOST',
+  'RETURNED_TO_COMPANY',
+  'RESHIPPED',
+  'REMITTED'
+]);
+
 const PREPARATION_SHORTAGE_FOLLOW_UP_PRIORITY = {
   overdue: 0,
   today: 1,
@@ -593,6 +634,60 @@ const getEffectivePreparationStatus = (status, metadata, customStatusCode = null
   return metadataStatus || normalizedStatus;
 };
 
+/**
+ * 🔎 «الحالة السابقة» + علامة السلوك المخالف للمسار.
+ *
+ * - previousStage: آخر انتقال مسجّل في OrderStatusHistory (الحالة اللي كان عليها قبلها).
+ * - stageAnomaly:
+ *    'SHIPPED_BACK_TO_PREP' → الطلب خرج للشحن فعلاً (حالة شحنة متقدمة أو هيستوري شحن)
+ *                             ورجع ظاهر في طابور التجهيز.
+ *    'MOVED_BACK'           → رجع من مرحلة متقدمة (تغليف/فحص/جاهز للشحن) لمرحلة ورا.
+ */
+const buildPreparationTransitionView = ({
+  statusHistory = [],
+  currentStage = '',
+  turboShipmentStatus = null,
+  shipments = []
+} = {}) => {
+  const history = Array.isArray(statusHistory) ? statusHistory.filter(Boolean) : [];
+  const lastEntry = history[0] || null;
+  const current = toPreparationUpper(currentStage);
+  const previousStage = lastEntry ? (toPreparationUpper(lastEntry.oldStatus) || null) : null;
+
+  const shipmentStatuses = [
+    turboShipmentStatus,
+    ...(Array.isArray(shipments) ? shipments.map((shipment) => shipment?.status) : [])
+  ].map(toPreparationUpper);
+
+  const hasShippedShipment = shipmentStatuses.some((status) =>
+    PREPARATION_SHIPPED_SHIPMENT_STATUSES.has(status)
+  );
+  const hasShippedHistory = history.some(
+    (entry) =>
+      PREPARATION_SHIPPED_STAGES.has(toPreparationUpper(entry.status)) ||
+      PREPARATION_SHIPPED_STAGES.has(toPreparationUpper(entry.oldStatus))
+  );
+
+  const movedBackFromForwardStage =
+    Boolean(previousStage) &&
+    previousStage !== current &&
+    (PREPARATION_FORWARD_STAGES.has(previousStage) || PREPARATION_SHIPPED_STAGES.has(previousStage));
+
+  let stageAnomaly = null;
+  if (hasShippedShipment || hasShippedHistory) {
+    stageAnomaly = 'SHIPPED_BACK_TO_PREP';
+  } else if (movedBackFromForwardStage) {
+    stageAnomaly = 'MOVED_BACK';
+  }
+
+  return {
+    previousStage,
+    previousStageAt: lastEntry?.createdAt ? new Date(lastEntry.createdAt).toISOString() : null,
+    previousStageBy: lastEntry?.userName || lastEntry?.changedBy || null,
+    stageAnomaly
+  };
+};
+
 const normalizePreparationStage = (status, customStatusMap = null) => {
   const normalized = toPreparationUpper(status);
   if (['PENDING', 'CONFIRMED', 'PENDING_PREPARATION'].includes(normalized)) {
@@ -921,8 +1016,19 @@ const mapRegularOrderToSimple = (order, { merchantScope = null } = {}) => {
   const requestType = parsedRegularMetadata.requestType
     ? String(parsedRegularMetadata.requestType).toLowerCase()
     : null;
+  const transitionView = buildPreparationTransitionView({
+    statusHistory: order.statusHistory,
+    currentStage: getEffectivePreparationStatus(
+      order.status,
+      order.metadata,
+      order.customStatusCode
+    ),
+    turboShipmentStatus: order.turboShipmentStatus,
+    shipments: order.shipments
+  });
 
   return {
+    ...transitionView,
     id: order.orderNumber,
     orderNumber: order.orderNumber,
     originalOrderId,
@@ -1041,8 +1147,19 @@ const mapGuestOrderToSimple = (order) => {
   const parsedRegularMetadata = parsePreparationJsonObject(order.metadata);
   const originalOrderId = parsedRegularMetadata.originalOrderId || null;
   const originalOrderNumber = parsedRegularMetadata.originalOrderNumber || null;
+  const transitionView = buildPreparationTransitionView({
+    statusHistory: order.OrderStatusHistory,
+    currentStage: getEffectivePreparationStatus(
+      order.status,
+      order.metadata,
+      order.customStatusCode
+    ),
+    turboShipmentStatus: order.turboShipmentStatus,
+    shipments: []
+  });
 
   return {
+    ...transitionView,
     id: order.orderNumber,
     orderNumber: order.orderNumber,
     originalOrderId,
@@ -1780,13 +1897,38 @@ const fetchPreparationBatchOrders = async (candidateRows, { merchantId } = {}) =
                 }
               }
             : false,
-          conversation: { select: { id: true, channel: true } }
+          conversation: { select: { id: true, channel: true } },
+          // آخر 6 انتقالات — منها بنستخرج «الحالة السابقة» ونكشف الرجوع من الشحن
+          statusHistory: {
+            orderBy: { createdAt: 'desc' },
+            take: 6,
+            select: {
+              status: true,
+              oldStatus: true,
+              userName: true,
+              changedBy: true,
+              createdAt: true
+            }
+          }
         }
       })
       : Promise.resolve([]),
     guestIds.length > 0
       ? getSharedPrismaClient().guestOrder.findMany({
-        where: { id: { in: guestIds } }
+        where: { id: { in: guestIds } },
+        include: {
+          OrderStatusHistory: {
+            orderBy: { createdAt: 'desc' },
+            take: 6,
+            select: {
+              status: true,
+              oldStatus: true,
+              userName: true,
+              changedBy: true,
+              createdAt: true
+            }
+          }
+        }
       })
       : Promise.resolve([])
   ]);

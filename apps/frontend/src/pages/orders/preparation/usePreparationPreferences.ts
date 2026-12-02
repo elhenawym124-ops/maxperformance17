@@ -9,25 +9,42 @@ import {
 
 export const PREPARATION_VISIBLE_FILTERS_STORAGE_KEY = "preparation:queue:visible-filters-v1";
 export const PREPARATION_SHOW_FILTERS_STORAGE_KEY = "preparation:queue:show-filters-v1";
+// عمود «الحالة السابقة» لازم يظهر مرة واحدة حتى للحسابات اللي عندها أعمدة محفوظة قديمة
+export const PREPARATION_PREVIOUS_STAGE_SEED_KEY = "preparation:queue:previous-stage-column-v1";
+
+const readInitialVisibleColumns = (): PreparationTableColumn[] => {
+  const defaults = [...PREPARATION_TABLE_COLUMNS];
+  if (typeof window === "undefined") return defaults;
+  try {
+    const raw = window.localStorage.getItem(VISIBLE_COLUMNS_STORAGE_KEY);
+    if (!raw) return defaults;
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return defaults;
+    const stored = parsed.filter((c): c is PreparationTableColumn =>
+      PREPARATION_TABLE_COLUMNS.includes(c as PreparationTableColumn),
+    );
+    if (window.localStorage.getItem(PREPARATION_PREVIOUS_STAGE_SEED_KEY)) return stored;
+    // بندخّله مرة واحدة بس لحسابات عندها أعمدة محفوظة قديمة (من غير ما نلغي تخصيصهم)
+    return stored.includes("previousStage") ? stored : [...stored, "previousStage"];
+  } catch {
+    return defaults;
+  }
+};
 
 export function usePreparationPreferences() {
-  const [visibleColumns, setVisibleColumns] = useState<PreparationTableColumn[]>(() => {
-    if (typeof window === "undefined") return [...PREPARATION_TABLE_COLUMNS];
+  const [visibleColumns, setVisibleColumns] = useState<PreparationTableColumn[]>(
+    readInitialVisibleColumns,
+  );
+
+  // العلامة بتتكتب بعد أول render — كتابتها جوه الـ initializer بتتكسر في StrictMode
+  useEffect(() => {
+    if (typeof window === "undefined") return;
     try {
-      const raw = window.localStorage.getItem(VISIBLE_COLUMNS_STORAGE_KEY);
-      if (!raw) return [...PREPARATION_TABLE_COLUMNS];
-      const parsed = JSON.parse(raw);
-      if (
-        Array.isArray(parsed) &&
-        parsed.every((c: string) => PREPARATION_TABLE_COLUMNS.includes(c as PreparationTableColumn))
-      ) {
-        return parsed as PreparationTableColumn[];
-      }
+      window.localStorage.setItem(PREPARATION_PREVIOUS_STAGE_SEED_KEY, "1");
     } catch {
       // ignore storage errors
     }
-    return [...PREPARATION_TABLE_COLUMNS];
-  });
+  }, []);
 
   const [columnSettingsOpen, setColumnSettingsOpen] = useState(false);
 

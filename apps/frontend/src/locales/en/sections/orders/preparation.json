@@ -123,7 +123,13 @@
     "warehouse": "Warehouse",
     "readiness": "Readiness",
     "printStatus": "Printed",
-    "shippingCode": "Shipping Code"
+    "shippingCode": "Shipping Code",
+    "previousStage": "Previous Status"
+  },
+  "previousStage": {
+    "previous": "Prev: {{stage}}",
+    "shippedBack": "Was shipped, then returned to preparation — needs review",
+    "movedBack": "Moved back from an advanced stage"
   },
   "filterSections": {
     "tabs": "Tab Bar",
