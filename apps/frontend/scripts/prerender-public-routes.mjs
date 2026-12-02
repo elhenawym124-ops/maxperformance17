@@ -41,8 +41,9 @@ const readJsonIfExists = (filePath) => {
 };
 
 /**
- * Builds SEO route descriptors for active public marketplace apps and bundles
- * directly from the catalog JSON so detail pages get self-canonical shells.
+ * Builds SPA fallback SEO shells for active marketplace apps and bundles so nginx
+ * keeps serving 200 without exposing them in sitemap.xml or indexable canonicals
+ * while /marketplace* redirects unauthenticated visitors to /for-merchants.
  */
 export const loadCatalogMarketplaceRoutes = (catalogDir = DEFAULT_CATALOG_DIR) => {
   const routes = [];
@@ -63,18 +64,20 @@ export const loadCatalogMarketplaceRoutes = (catalogDir = DEFAULT_CATALOG_DIR) =
       path: `/marketplace/${slug}`,
       title,
       description,
-      canonicalPath: `/marketplace/${slug}`,
+      canonicalPath: "/for-merchants",
       ogType: "product",
-      sitemap: { include: true, changefreq: "weekly", priority: "0.8" },
+      noindex: true,
+      sitemap: { include: false },
     });
 
-    // Legacy alias /marketplace/apps/:slug points canonical to /marketplace/:slug.
+    // Legacy alias /marketplace/apps/:slug shares the same non-indexed fallback shell.
     routes.push({
       path: `/marketplace/apps/${slug}`,
       title,
       description,
-      canonicalPath: `/marketplace/${slug}`,
+      canonicalPath: "/for-merchants",
       ogType: "product",
+      noindex: true,
       sitemap: { include: false },
     });
   }
@@ -99,9 +102,10 @@ export const loadCatalogMarketplaceRoutes = (catalogDir = DEFAULT_CATALOG_DIR) =
       path: `/marketplace/bundle/${slug}`,
       title: `${name} | باقات MaxP`,
       description,
-      canonicalPath: `/marketplace/bundle/${slug}`,
+      canonicalPath: "/for-merchants",
       ogType: "product",
-      sitemap: { include: true, changefreq: "weekly", priority: "0.8" },
+      noindex: true,
+      sitemap: { include: false },
     });
   }
 

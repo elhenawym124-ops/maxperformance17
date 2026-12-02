@@ -10168,6 +10168,8 @@ const AppContent = () => {
                 />
                 <Route path="/pricing" element={<Navigate to="/for-merchants" replace />} />
                 <Route path="/plans" element={<Navigate to="/for-merchants" replace />} />
+                <Route path="/marketplace" element={<Navigate to="/for-merchants" replace />} />
+                <Route path="/marketplace/*" element={<Navigate to="/for-merchants" replace />} />
                 <Route path="*" element={<RedirectToLogin />} />
               </>
             )}

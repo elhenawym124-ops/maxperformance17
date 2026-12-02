@@ -12,7 +12,7 @@ describe("Marketplace Detail SEO Prerender & Nginx 404 Guard", () => {
   const scriptPath = path.join(frontendRoot, "scripts/prerender-public-routes.mjs");
   const nginxConfPath = path.join(repoRoot, "nginx_configs/maxp.online.conf");
 
-  it("generates self-canonical .seo.html shells for all active public catalog apps and bundles", () => {
+  it("generates noindex canonical=/for-merchants .seo.html shells for catalog routes and excludes /marketplace* from sitemap", () => {
     const apps = JSON.parse(fs.readFileSync(path.join(catalogDir, "apps.json"), "utf8"));
     const bundles = JSON.parse(fs.readFileSync(path.join(catalogDir, "bundles.json"), "utf8"));
     const activePublicApps = apps.filter(
@@ -51,8 +51,9 @@ describe("Marketplace Detail SEO Prerender & Nginx 404 Guard", () => {
       );
       expect(medicalShell).not.toBe(indexHtml);
       expect(medicalShell).toContain(
-        '<link rel="canonical" href="https://maxp.online/marketplace/medical-system" />',
+        '<link rel="canonical" href="https://maxp.online/for-merchants" />',
       );
+      expect(medicalShell).toContain('<meta name="robots" content="noindex, follow" />');
       expect(medicalShell).toContain("<title>النظام الطبي | متجر تطبيقات MaxP</title>");
       expect(medicalShell).not.toContain(
         "<title>MaxP — منصة إدارة التواصل والتجارة الإلكترونية</title>",
@@ -63,8 +64,9 @@ describe("Marketplace Detail SEO Prerender & Nginx 404 Guard", () => {
         "utf8",
       );
       expect(bundleShell).toContain(
-        '<link rel="canonical" href="https://maxp.online/marketplace/bundle/financial-pricing-suite" />',
+        '<link rel="canonical" href="https://maxp.online/for-merchants" />',
       );
+      expect(bundleShell).toContain('<meta name="robots" content="noindex, follow" />');
       expect(bundleShell).toContain(
         "<title>حزمة التحليل والتسعير المالي | باقات MaxP</title>",
       );
@@ -74,21 +76,14 @@ describe("Marketplace Detail SEO Prerender & Nginx 404 Guard", () => {
         "utf8",
       );
       expect(aliasShell).toContain(
-        '<link rel="canonical" href="https://maxp.online/marketplace/medical-system" />',
+        '<link rel="canonical" href="https://maxp.online/for-merchants" />',
       );
+      expect(aliasShell).toContain('<meta name="robots" content="noindex, follow" />');
 
-      const marketplaceRootShell = fs.readFileSync(
-        path.join(tmpDist, "marketplace.seo.html"),
-        "utf8",
-      );
-      expect(marketplaceRootShell).toContain("متجر التطبيقات");
+      expect(fs.existsSync(path.join(tmpDist, "marketplace.seo.html"))).toBe(false);
 
       const sitemap = fs.readFileSync(path.join(tmpDist, "sitemap.xml"), "utf8");
-      expect(sitemap).toContain("https://maxp.online/marketplace/medical-system");
-      expect(sitemap).toContain(
-        "https://maxp.online/marketplace/bundle/financial-pricing-suite",
-      );
-      expect(sitemap).not.toContain("https://maxp.online/marketplace/apps/medical-system");
+      expect(sitemap).not.toContain("https://maxp.online/marketplace");
     } finally {
       fs.rmSync(tmpDist, { recursive: true, force: true });
     }
