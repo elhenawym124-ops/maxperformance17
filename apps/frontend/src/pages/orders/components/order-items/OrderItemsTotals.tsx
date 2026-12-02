@@ -1,6 +1,7 @@
 import React from "react";
 import { TagIcon } from "@heroicons/react/24/outline";
 import { useCurrency } from "../../../../hooks/useCurrency";
+import { resolveOrderDiscountDisplay } from "../../utils/discountDisplay";
 
 interface OrderItemsTotalsProps {
   isEditing: boolean;
@@ -12,6 +13,11 @@ interface OrderItemsTotalsProps {
     total: number;
   };
   discountReason?: string | null;
+  discountStatus?: string | null;
+  discountApprovalStatus?: string | null;
+  pendingOnlineDiscount?: number | null;
+  onlineDiscountAmount?: number | null;
+  payableOnlineAmount?: number | null;
   editDiscountReason?: string;
   onShippingChange?: (value: number) => void;
   onTaxChange?: (value: number) => void;
@@ -23,6 +29,11 @@ export const OrderItemsTotals: React.FC<OrderItemsTotalsProps> = ({
   isEditing,
   totals,
   discountReason,
+  discountStatus,
+  discountApprovalStatus,
+  pendingOnlineDiscount,
+  onlineDiscountAmount,
+  payableOnlineAmount,
   editDiscountReason,
   onShippingChange,
   onTaxChange,
@@ -30,6 +41,22 @@ export const OrderItemsTotals: React.FC<OrderItemsTotalsProps> = ({
   onDiscountReasonChange,
 }) => {
   const { formatPrice } = useCurrency();
+  const discountInfo = resolveOrderDiscountDisplay({
+    discount: totals.discount,
+    discountReason,
+    discountStatus,
+    discountApprovalStatus,
+    pendingOnlineDiscount,
+    onlineDiscountAmount,
+    payableOnlineAmount,
+  });
+
+  const statusPillClass =
+    discountInfo.status === "PENDING"
+      ? "bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-500/30"
+      : discountInfo.status === "CANCELLED"
+      ? "bg-muted text-muted-foreground border-border"
+      : "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-emerald-500/30";
 
   return (
     <div className="px-3.5 py-3.5 sm:px-6 sm:py-4 bg-muted/40 border-t border-border/70">
@@ -79,16 +106,23 @@ export const OrderItemsTotals: React.FC<OrderItemsTotalsProps> = ({
           )}
         </div>
 
-        {(isEditing || totals.discount > 0) && (
+        {(isEditing || discountInfo.hasAnyDiscountInfo) && (
           <div className="space-y-1 text-sm">
-            <div className="flex justify-between items-center">
+            <div className="flex justify-between items-center gap-2">
               <div className="flex items-center gap-1.5 flex-wrap">
                 <span className="text-muted-foreground">الخصم:</span>
-                {!isEditing && discountReason && (
-                  <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-medium bg-destructive/10 text-destructive border border-destructive/30">
-                    <TagIcon className="w-3 h-3 flex-shrink-0" />
-                    <span>{discountReason}</span>
-                  </span>
+                {!isEditing && (
+                  <>
+                    <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-medium bg-destructive/10 text-destructive border border-destructive/30">
+                      <TagIcon className="w-3 h-3 flex-shrink-0" />
+                      <span>{discountInfo.reasonLabelAr}</span>
+                    </span>
+                    {discountInfo.statusLabelAr && (
+                      <span className={`inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-semibold border ${statusPillClass}`}>
+                        {discountInfo.statusLabelAr}
+                      </span>
+                    )}
+                  </>
                 )}
               </div>
               {isEditing && onDiscountChange ? (
@@ -100,12 +134,25 @@ export const OrderItemsTotals: React.FC<OrderItemsTotalsProps> = ({
                   min="0"
                   placeholder="قيمة الخصم"
                 />
+              ) : discountInfo.status === "PENDING" && discountInfo.pendingOnlineDiscount > 0 && totals.discount === 0 ? (
+                <span className="font-semibold text-amber-700 dark:text-amber-400 font-mono tabular-nums text-xs">
+                  {formatPrice(discountInfo.pendingOnlineDiscount)} (غير مطبق بعد)
+                </span>
+              ) : discountInfo.status === "CANCELLED" && totals.discount === 0 ? (
+                <span className="font-semibold text-muted-foreground font-mono tabular-nums text-xs">
+                  0.00 (ملغي)
+                </span>
               ) : (
                 <span className="font-semibold text-destructive dark:text-destructive font-mono tabular-nums">
                   -{formatPrice(totals.discount)}
                 </span>
               )}
             </div>
+            {!isEditing && discountInfo.status === "PENDING" && discountInfo.payableOnlineAmount !== null && (
+              <div className="text-[11px] text-amber-700 dark:text-amber-400">
+                المبلغ عند إتمام الدفع الإلكتروني: {formatPrice(discountInfo.payableOnlineAmount)}
+              </div>
+            )}
             {isEditing && onDiscountReasonChange && (
               <div className="flex items-center gap-2 pt-1">
                 <span className="text-xs text-muted-foreground whitespace-nowrap">سبب الخصم:</span>

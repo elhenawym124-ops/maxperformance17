@@ -20,6 +20,11 @@ const OrderItemsCard: React.FC<OrderItemsCardProps> = ({
   items,
   totals,
   discountReason,
+  discountStatus,
+  discountApprovalStatus,
+  pendingOnlineDiscount,
+  onlineDiscountAmount,
+  payableOnlineAmount,
   editDiscountReason,
   onAddItem,
   onItemChange,
@@ -251,6 +256,11 @@ const OrderItemsCard: React.FC<OrderItemsCardProps> = ({
           isEditing={isEditing}
           totals={totals}
           discountReason={discountReason}
+          discountStatus={discountStatus}
+          discountApprovalStatus={discountApprovalStatus}
+          pendingOnlineDiscount={pendingOnlineDiscount}
+          onlineDiscountAmount={onlineDiscountAmount}
+          payableOnlineAmount={payableOnlineAmount}
           editDiscountReason={editDiscountReason}
           onShippingChange={onShippingChange}
           onTaxChange={onTaxChange}

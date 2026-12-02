@@ -1764,6 +1764,7 @@ router.post('/', async (req, res) => {
         : undefined,
       markVoucherUsed: true,
       clientExplicitShipping: Boolean(hasExplicitClientShipping && clientShippingCost > 0),
+      deferOnlineDiscount: true,
     });
 
     let freeShippingAdjustment = pricing.freeShippingAdjustment;
@@ -1773,7 +1774,7 @@ router.post('/', async (req, res) => {
     let appliedCoupon = pricing.appliedCoupon;
     let discountAmount = pricing.totalDiscount;
     let promoDiscount = pricing.storePromotionDiscount;
-    let promoLabel = pricing.storePromotionLabel;
+    let promoLabel = pricing.promoLabel || pricing.offersLabel || null;
 
     let loyaltyDiscount = pricing.loyaltyDiscount;
     let loyaltyRewards = pricing.loyaltyRewards;
@@ -2339,9 +2340,16 @@ router.post('/', async (req, res) => {
       }
 
       if (walletDiscount > 0) {
-        orderMetadata.walletDiscount = {
+        orderMetadata.originalSubtotal = pricing.orderMetadata?.originalSubtotal ?? Number(cartTotal);
+        orderMetadata.originalTotal = pricing.orderMetadata?.originalTotal ?? Number(finalTotal);
+        orderMetadata.walletDiscount = pricing.orderMetadata?.walletDiscount || {
           percent: walletDiscountPercent,
           discountAmount: Number(walletDiscount.toFixed(2)),
+          status: 'PENDING',
+          appliedToTotal: false,
+          payableOnlineAmount: pricing.payableOnlineAmount,
+          reason: `خصم الدفع الإلكتروني${walletDiscountPercent ? ` (${walletDiscountPercent}%)` : ''}`,
+          expiresAt: pricing.onlineDiscountExpiresAt || null,
         };
       }
 
@@ -2368,7 +2376,7 @@ router.post('/', async (req, res) => {
           name: appliedCoupon.name || null,
           type: appliedCoupon.type,
           value: appliedCoupon.value,
-          discountAmount: Number(discountAmount.toFixed(2))
+          discountAmount: Number((pricing.couponDiscount || 0).toFixed(2))
         };
         orderMetadata.couponCode = appliedCoupon.code;
       }
@@ -2390,7 +2398,7 @@ router.post('/', async (req, res) => {
         ? Boolean(companyCheckoutSettings.requireDiscountApproval)
         : true; // same default as routes/orderSettings.js
 
-      if (discountAmount > 0) {
+      if (discountAmount > 0 || pricing.isOnlineDiscountDeferred) {
         orderMetadata.discountReason = buildCompositeDiscountReason({
           coupon: appliedCoupon,
           promoLabel,
@@ -2402,26 +2410,32 @@ router.post('/', async (req, res) => {
           walletDiscount,
           pointsUsed,
           pointsApplied,
-          totalDiscount: discountAmount
+          totalDiscount: Number((discountAmount + (pricing.isOnlineDiscountDeferred ? walletDiscount : 0)).toFixed(2))
         });
 
-        const adminDiscountOnly = (isVerifiedAdminConvert || req.headers['x-admin-convert']) && req.body?.discountAmount !== undefined
+        const adminDiscountOnly = isVerifiedAdminConvert && req.body?.discountAmount !== undefined
           ? Number(req.body.discountAmount) || 0
           : undefined;
-        const discountSource = resolveDiscountSource({ appliedAdminDiscount: adminDiscountOnly });
+        const discountSource = discountAmount > 0
+          ? resolveDiscountSource({ appliedAdminDiscount: adminDiscountOnly })
+          : (pricing.discountSource || 'SYSTEM');
         orderMetadata.discountSource = discountSource;
-        const approval = resolveDiscountApproval({
-          discountAmount,
-          requireDiscountApproval: requireDiscountApproval && !isVerifiedAdminConvert,
-          discountSource,
-          paymentStatus: 'PENDING',
-        });
-        if (approval.needsDiscountApproval) {
-          orderMetadata.needsDiscountApproval = true;
-          orderMetadata.discountApprovalStatus = approval.discountApprovalStatus;
-          orderMetadata.discountApprovalRequestedAt = new Date().toISOString();
-          if (approval.discountApprovalReason) {
-            orderMetadata.discountApprovalReason = approval.discountApprovalReason;
+        orderMetadata.discountStatus = pricing.isOnlineDiscountDeferred ? 'PENDING' : 'CONFIRMED';
+
+        if (discountAmount > 0) {
+          const approval = resolveDiscountApproval({
+            discountAmount,
+            requireDiscountApproval: requireDiscountApproval && !isVerifiedAdminConvert,
+            discountSource,
+            paymentStatus: 'PENDING',
+          });
+          if (approval.needsDiscountApproval) {
+            orderMetadata.needsDiscountApproval = true;
+            orderMetadata.discountApprovalStatus = approval.discountApprovalStatus;
+            orderMetadata.discountApprovalRequestedAt = new Date().toISOString();
+            if (approval.discountApprovalReason) {
+              orderMetadata.discountApprovalReason = approval.discountApprovalReason;
+            }
           }
         }
       }
@@ -2491,6 +2505,13 @@ router.post('/', async (req, res) => {
           subtotal: parseFloat(cartTotal),
           shipping: parseFloat(shippingCost || 0),
           discount: parseFloat(discountAmount || 0),
+          discountReason: orderMetadata.discountReason || null,
+          discountStatus: orderMetadata.discountStatus || null,
+          discountSource: orderMetadata.discountSource || null,
+          discountApprovalStatus: orderMetadata.discountApprovalStatus || null,
+          needsDiscountApproval: Boolean(orderMetadata.needsDiscountApproval),
+          onlineDiscountAmount: walletDiscount > 0 ? parseFloat(walletDiscount) : null,
+          onlineDiscountExpiresAt: pricing.dbDiscountFields?.onlineDiscountExpiresAt || null,
           total: parseFloat(finalTotalAfterPoints),
           status: isDuplicateOrder ? 'DUPLICATE_ORDER' : 'PENDING',
           paymentStatus: 'PENDING',
@@ -2529,6 +2550,13 @@ router.post('/', async (req, res) => {
           total: cartTotal,
           shippingCost,
           discountAmount,
+          discountReason: orderMetadata.discountReason || null,
+          discountStatus: orderMetadata.discountStatus || null,
+          discountSource: orderMetadata.discountSource || null,
+          discountApprovalStatus: orderMetadata.discountApprovalStatus || null,
+          needsDiscountApproval: Boolean(orderMetadata.needsDiscountApproval),
+          onlineDiscountAmount: walletDiscount > 0 ? parseFloat(walletDiscount) : null,
+          onlineDiscountExpiresAt: pricing.dbDiscountFields?.onlineDiscountExpiresAt || null,
           finalTotal: finalTotalAfterPoints,
           shippingAddress: JSON.stringify(persistedShippingAddress),
           paymentMethod,

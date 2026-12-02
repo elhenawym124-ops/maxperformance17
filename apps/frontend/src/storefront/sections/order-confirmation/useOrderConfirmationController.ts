@@ -144,6 +144,9 @@ export const useOrderConfirmationController = (props: OrderConfirmationProps) =>
   const submittedPurchaseTracking = locationState?.purchaseTracking || null;
   const orderQueryParam = searchParams.get('orderId') || searchParams.get('orderNumber') || '';
   const isOfferAccepted = searchParams.get('offerAccepted') === '1' || Boolean((location.state as any)?.offerAccepted);
+  const kashierQueryStatus = String(searchParams.get('paymentStatus') || searchParams.get('status') || '').toUpperCase();
+  const kashierQuerySessionId = searchParams.get('sessionId') || '';
+  const [kashierVerifyState, setKashierVerifyState] = useState<'idle' | 'verifying' | 'completed' | 'failed' | 'pending'>('idle');
 
   const storedPurchaseTracking = useMemo<PurchaseTrackingState | null>(
     () =>
@@ -277,7 +280,7 @@ export const useOrderConfirmationController = (props: OrderConfirmationProps) =>
     asTrimmedString(companySettings.supportEmail) ||
     asTrimmedString(companySettings.email) ||
     '';
-  const title =
+  const baseTitle =
     (isPcHub
       ? pcHubStatusExperience?.heroTitle
       : settings?.title) ||
@@ -288,7 +291,14 @@ export const useOrderConfirmationController = (props: OrderConfirmationProps) =>
       : isRoseBoutique
         ? (prefersArabicCopy ? 'طلبك من روزا ثبت بنجاح' : 'Your Rosa order is confirmed')
       : (prefersArabicCopy ? 'تم تأكيد طلبك بنجاح!' : 'Order confirmed successfully!'));
-  const description =
+  const title =
+    kashierVerifyState === 'failed'
+      ? (prefersArabicCopy ? 'لم تكتمل عملية الدفع الإلكتروني' : 'Online payment was not completed')
+      : kashierVerifyState === 'pending' || kashierVerifyState === 'verifying'
+      ? (prefersArabicCopy ? 'جارٍ التحقق من حالة الدفع الإلكتروني' : 'Verifying online payment status')
+      : baseTitle;
+
+  const baseDescription =
     (isPcHub ? pcHubStatusExperience?.heroDescription : settings?.description) ||
     (isAcademyStage
       ? (prefersArabicCopy
@@ -309,6 +319,16 @@ export const useOrderConfirmationController = (props: OrderConfirmationProps) =>
       : (prefersArabicCopy
         ? `شكرًا لتسوقك من ${storeName}. فريقنا بدأ تجهيز طلبك وسيتواصل معك لتأكيد بيانات الشحن.`
         : `Thanks for shopping with ${storeName}. Our team is already preparing your order and will contact you to confirm shipping details.`));
+  const description =
+    kashierVerifyState === 'failed'
+      ? (prefersArabicCopy
+        ? 'لم يتم تأكيد الدفع من البوابة، ولذلك لم يتم تفعيل خصم الدفع الإلكتروني. يمكنك العودة للشيك أوت لإعادة المحاولة أو استكمال الطلب بالدفع عند الاستلام بالسعر الأصلي.'
+        : 'Payment was not confirmed by the gateway, so the online payment discount was not applied.')
+      : kashierVerifyState === 'pending' || kashierVerifyState === 'verifying'
+      ? (prefersArabicCopy
+        ? 'نراجع الآن تأكيد الدفع مع بوابة Kashier. سيتم تفعيل خصم الدفع الإلكتروني فور تأكيد العملية.'
+        : 'We are verifying your payment with Kashier. The online discount will activate once confirmed.')
+      : baseDescription;
   const continueShoppingText =
     settings?.continueShoppingText ||
     (isAcademyStage
@@ -811,7 +831,56 @@ export const useOrderConfirmationController = (props: OrderConfirmationProps) =>
   }, [seededTrackedOrder, trackedOrder]);
 
   useEffect(() => {
+    const isCardReturn =
+      directPurchaseTracking?.paymentMethod === 'card' ||
+      Boolean(kashierQueryStatus || kashierQuerySessionId || searchParams.get('signature') || searchParams.get('transactionId'));
+    if (!orderQueryParam || !isCardReturn || storefrontSettingsLoading) return;
+
+    let cancelled = false;
+    setKashierVerifyState('verifying');
+    void storefrontApi
+      .verifyKashierSession({
+        orderNumber: orderQueryParam,
+        sessionId: kashierQuerySessionId || undefined,
+      })
+      .then((res) => {
+        if (cancelled) return;
+        const pStatus = String(res?.data?.paymentStatus || '').toUpperCase();
+        if (pStatus === 'COMPLETED' || pStatus === 'PAID') {
+          setKashierVerifyState('completed');
+        } else if (pStatus === 'FAILED') {
+          setKashierVerifyState('failed');
+        } else {
+          setKashierVerifyState('pending');
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          if (['FAILED', 'FAILURE', 'CANCELLED', 'CANCELED', 'EXPIRED'].includes(kashierQueryStatus)) {
+            setKashierVerifyState('failed');
+          } else {
+            setKashierVerifyState('pending');
+          }
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    directPurchaseTracking?.paymentMethod,
+    kashierQuerySessionId,
+    kashierQueryStatus,
+    orderQueryParam,
+    searchParams,
+    storefrontSettingsLoading,
+  ]);
+
+  useEffect(() => {
     if (!purchaseTracking || storefrontSettingsLoading || !browserTrackingEnabled) return;
+    if (purchaseTracking.paymentMethod === 'card' && kashierVerifyState !== 'completed') {
+      return;
+    }
     const trackingKey = purchaseTracking.eventId || purchaseTracking.orderNumber;
     if (!trackingKey || trackedPurchaseRef.current === trackingKey) return;
     if (hasMarkedPurchaseTracked(purchaseTracking, storefrontSettings?.companyId)) {

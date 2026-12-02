@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { ChevronLeft, Copy, Undo2 } from "lucide-react";
 import type { Order } from "../../Orders";
 import type { OrdersMobileListHelpers } from "../OrdersMobileList";
+import { resolveOrderDiscountDisplay } from "../../utils/discountDisplay";
 
 export interface OrdersMobileComfortableItemProps {
   order: Order;
@@ -114,14 +115,35 @@ export const OrdersMobileComfortableItem: React.FC<OrdersMobileComfortableItemPr
             <span className="text-xs sm:text-sm font-bold font-mono tabular-nums text-foreground shrink-0">
               {formatPrice(getOrderAmount(order))}
             </span>
-            {Boolean(order.discount && Number(order.discount) > 0) && (
-              <span
-                className="text-[10px] text-destructive font-medium truncate max-w-[100px] leading-tight"
-                title={order.discountReason ? `خصم: ${order.discountReason}` : "خصم"}
-              >
-                {order.discountReason || "خصم"}
-              </span>
-            )}
+            {(() => {
+              const dInfo = resolveOrderDiscountDisplay(order);
+              if (!dInfo.hasAnyDiscountInfo) return null;
+              if (dInfo.appliedDiscount > 0) {
+                return (
+                  <span
+                    className="text-[10px] text-destructive font-medium truncate max-w-[110px] leading-tight"
+                    title={`خصم: ${dInfo.reasonLabelAr}`}
+                  >
+                    {dInfo.reasonLabelAr}
+                  </span>
+                );
+              }
+              if (dInfo.status === "PENDING") {
+                return (
+                  <span className="text-[9px] font-semibold text-amber-700 dark:text-amber-400 truncate max-w-[110px] leading-tight">
+                    خصم معلّق
+                  </span>
+                );
+              }
+              if (dInfo.status === "CANCELLED") {
+                return (
+                  <span className="text-[9px] text-muted-foreground truncate max-w-[110px] leading-tight">
+                    بدون خصم (ملغي)
+                  </span>
+                );
+              }
+              return null;
+            })()}
             {((order.discountApprovalStatus || (order.metadata as any)?.discountApprovalStatus) === "PENDING_APPROVAL" || order.needsDiscountApproval) && (
               <span className="text-[9px] font-bold text-warning dark:text-warning bg-warning/10 px-1 py-0.2 rounded border border-warning/30">
                 بانتظار الاعتماد

@@ -59,6 +59,11 @@ export const OrderDetailsMainContent: React.FC<OrderDetailsMainContentProps> = (
         currency={order.currency}
         totals={calculatedTotals}
         discountReason={order.discountReason}
+        discountStatus={order.discountStatus}
+        discountApprovalStatus={order.discountApprovalStatus}
+        pendingOnlineDiscount={order.pendingOnlineDiscount}
+        onlineDiscountAmount={order.onlineDiscountAmount}
+        payableOnlineAmount={order.payableOnlineAmount}
         editDiscountReason={editForm.discountReason}
         onDiscountChange={(val) =>
           setEditForm((prev: any) => ({ ...prev, discount: val }))

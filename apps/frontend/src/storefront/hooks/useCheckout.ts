@@ -322,7 +322,7 @@ export const useCheckout = () => {
               eventId: pixelEventId,
               orderNumber: String(response.data.orderNumber || pixelEventId),
               companyId: companyId || undefined,
-              total: Number(response.data.total ?? payload.total),
+              total: Number(response.data.payableOnlineAmount ?? response.data.total ?? payload.total),
               phone: data.phone,
               customerName: data.customerName,
               paymentMethod: 'card',
@@ -341,8 +341,6 @@ export const useCheckout = () => {
             },
             companyId,
           );
-          clearCart();
-          resetCheckout();
           window.location.href = response.data.sessionUrl;
         } else {
           toast.error(response.error || 'فشل إنشاء جلسة الدفع.');

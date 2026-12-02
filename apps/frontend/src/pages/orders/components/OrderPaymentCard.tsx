@@ -147,8 +147,12 @@ export const OrderPaymentCard: React.FC<OrderPaymentCardProps> = ({
               <span dir="ltr" className="font-mono uppercase">Kashier V3</span>
             </span>
             {kashier.transactionResponseMessage && (
-              <span className="text-xs font-medium text-success dark:text-success flex items-center gap-1">
-                <CheckCircle2 className="h-3 w-3" />
+              <span
+                className={`text-xs font-medium flex items-center gap-1 ${
+                  isFailed ? "text-destructive dark:text-destructive" : "text-success dark:text-success"
+                }`}
+              >
+                {!isFailed && <CheckCircle2 className="h-3 w-3" />}
                 {kashier.transactionResponseMessage}
               </span>
             )}

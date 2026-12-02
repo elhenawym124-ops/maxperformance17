@@ -4,6 +4,7 @@ import { ChevronLeft, Copy } from "lucide-react";
 import { CustomerRatingBadge } from "../../../../components/orders/CustomerRatingBadge";
 import type { Order } from "../../Orders";
 import type { OrdersMobileListHelpers } from "../OrdersMobileList";
+import { resolveOrderDiscountDisplay } from "../../utils/discountDisplay";
 
 export interface OrdersMobileCompactItemProps {
   order: Order;
@@ -136,14 +137,35 @@ export const OrdersMobileCompactItem: React.FC<OrdersMobileCompactItemProps> = (
           <span className="text-xs font-bold font-mono tabular-nums text-foreground shrink-0">
             {formatPrice(getOrderAmount(order))}
           </span>
-          {Boolean(order.discount && Number(order.discount) > 0) && (
-            <span
-              className="text-[9px] text-destructive font-medium truncate max-w-[70px] leading-tight"
-              title={order.discountReason ? `خصم: ${order.discountReason}` : "خصم"}
-            >
-              {order.discountReason || "خصم"}
-            </span>
-          )}
+          {(() => {
+            const dInfo = resolveOrderDiscountDisplay(order);
+            if (!dInfo.hasAnyDiscountInfo) return null;
+            if (dInfo.appliedDiscount > 0) {
+              return (
+                <span
+                  className="text-[9px] text-destructive font-medium truncate max-w-[80px] leading-tight"
+                  title={`خصم: ${dInfo.reasonLabelAr}`}
+                >
+                  {dInfo.reasonLabelAr}
+                </span>
+              );
+            }
+            if (dInfo.status === "PENDING") {
+              return (
+                <span className="text-[8px] font-semibold text-amber-700 dark:text-amber-400 truncate max-w-[80px] leading-tight">
+                  خصم معلّق
+                </span>
+              );
+            }
+            if (dInfo.status === "CANCELLED") {
+              return (
+                <span className="text-[8px] text-muted-foreground truncate max-w-[80px] leading-tight">
+                  بدون خصم
+                </span>
+              );
+            }
+            return null;
+          })()}
           {((order.discountApprovalStatus || (order.metadata as any)?.discountApprovalStatus) === "PENDING_APPROVAL" || order.needsDiscountApproval) && (
             <span className="text-[8px] font-bold text-warning dark:text-warning bg-warning/10 px-1 py-0.2 rounded border border-warning/30">
               بانتظار الاعتماد

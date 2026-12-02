@@ -132,6 +132,30 @@ export const transformOrder = (order: RawOrder): Order => {
     subtotal,
     discount,
     discountReason,
+    discountStatus:
+      (order as any).discountStatus ||
+      (order.metadata as any)?.discountStatus ||
+      (order.metadata as any)?.walletDiscount?.status ||
+      null,
+    discountSource:
+      (order as any).discountSource || (order.metadata as any)?.discountSource || null,
+    onlineDiscountAmount:
+      (order as any).onlineDiscountAmount ??
+      (order.metadata as any)?.walletDiscount?.discountAmount ??
+      null,
+    pendingOnlineDiscount:
+      (order as any).pendingOnlineDiscount ??
+      ((order.metadata as any)?.walletDiscount?.status === "PENDING"
+        ? (order.metadata as any)?.walletDiscount?.discountAmount
+        : 0),
+    onlineDiscountPercent:
+      (order as any).onlineDiscountPercent ??
+      (order.metadata as any)?.walletDiscount?.percent ??
+      null,
+    payableOnlineAmount:
+      (order as any).payableOnlineAmount ??
+      (order.metadata as any)?.walletDiscount?.payableOnlineAmount ??
+      null,
     needsDiscountApproval,
     discountApprovalStatus,
     tax,

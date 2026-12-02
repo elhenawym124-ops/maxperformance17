@@ -1,5 +1,6 @@
 import React from "react";
 import type { Order } from "../../../Orders";
+import { resolveOrderDiscountDisplay } from "../../../utils/discountDisplay";
 
 interface OrdersTableAmountCellProps {
   order: Order;
@@ -46,6 +47,8 @@ export const OrdersTableAmountCell: React.FC<OrdersTableAmountCellProps> = ({
       discountApprovalStatus === "PENDING_APPROVAL" ||
       Boolean(order.needsDiscountApproval || (order.metadata as any)?.needsDiscountApproval);
 
+    const discountInfo = resolveOrderDiscountDisplay(order);
+
     return (
       <td className={`${cellPadding} whitespace-nowrap`}>
         <div className="flex flex-col items-start gap-0.5">
@@ -54,22 +57,26 @@ export const OrdersTableAmountCell: React.FC<OrdersTableAmountCellProps> = ({
           </span>
           {discount > 0 && (
             <div
-              className="inline-flex items-center gap-1 text-[11px] font-medium text-destructive dark:text-destructive max-w-[120px] truncate"
-              title={
-                discountReason
-                  ? `خصم: -${formatPrice(discount)} (${discountReason})`
-                  : `خصم: -${formatPrice(discount)}`
-              }
+              className="inline-flex items-center gap-1 text-[11px] font-medium text-destructive dark:text-destructive max-w-[160px] truncate"
+              title={`خصم: -${formatPrice(discount)} (${discountInfo.reasonLabelAr})`}
             >
               <span className="font-mono tabular-nums text-destructive dark:text-destructive">
                 -{formatPrice(discount)}
               </span>
-              {discountReason && (
-                <span className="truncate text-foreground text-[10px] bg-destructive/10 px-1 py-0.5 rounded border border-destructive/25 font-normal">
-                  {discountReason}
-                </span>
-              )}
+              <span className="truncate text-foreground text-[10px] bg-destructive/10 px-1 py-0.5 rounded border border-destructive/25 font-normal">
+                {discountInfo.reasonLabelAr}
+              </span>
             </div>
+          )}
+          {discount === 0 && discountInfo.status === "PENDING" && discountInfo.pendingOnlineDiscount > 0 && (
+            <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-amber-700 dark:text-amber-400 bg-amber-500/10 px-1.5 py-0.5 rounded border border-amber-500/30">
+              خصم معلّق ({formatPrice(discountInfo.pendingOnlineDiscount)})
+            </span>
+          )}
+          {discount === 0 && discountInfo.status === "CANCELLED" && (
+            <span className="inline-flex items-center gap-1 text-[10px] font-medium text-muted-foreground bg-muted px-1.5 py-0.5 rounded border border-border">
+              بدون خصم (ملغي)
+            </span>
           )}
           {isPendingDiscountApproval && (
             <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-warning bg-warning/10 px-1.5 py-0.5 rounded border border-warning/30">

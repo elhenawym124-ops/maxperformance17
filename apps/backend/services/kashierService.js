@@ -143,7 +143,7 @@ class KashierService {
     };
   }
 
-  static async createPaymentSession({ amount, currency, orderId, customer, redirectUrl, webhookUrl, description }, companyId = null, overrideConfig = null) {
+  static async createPaymentSession({ amount, currency, orderId, customer, redirectUrl, webhookUrl, description, expireAt }, companyId = null, overrideConfig = null) {
     let merchantId, apiKey, secretKey, mode;
 
     if (companyId) {
@@ -182,6 +182,9 @@ class KashierService {
       };
     }
 
+    const sessionTtlMinutes = Math.max(1, Number(process.env.KASHIER_SESSION_EXPIRY_MINUTES || 60));
+    const resolvedExpireAt = expireAt || new Date(Date.now() + sessionTtlMinutes * 60 * 1000).toISOString();
+
     const body = {
       amount: Number(amount).toFixed(2),
       currency: currency || 'EGP',
@@ -192,6 +195,7 @@ class KashierService {
       type: 'one-time',
       allowedMethods: 'card,wallet',
       enable3DS: true,
+      expireAt: resolvedExpireAt,
       merchantId,
       customer: {
         email: customer?.email || '',
@@ -200,6 +204,7 @@ class KashierService {
       description: description || `Payment for order ${orderId}`,
       metaData: {
         orderId,
+        ...(companyId ? { companyId } : {}),
         ...(customer?.reference?.startsWith('wallet:') ? {
           type: 'WALLET_RECHARGE',
           companyId: customer.reference.split(':')[1],
@@ -218,7 +223,7 @@ class KashierService {
       const { data } = await axios.post(
         `${baseUrl}/v3/payment/sessions`,
         body,
-        { headers },
+        { headers, timeout: 10000 },
       );
 
       const testMode = mode || KASHIER_MODE();
@@ -233,6 +238,7 @@ class KashierService {
         paymentParams: data.paymentParams,
         status: data.status,
         mode: effectiveMode,
+        expiresAt: data.expireAt || resolvedExpireAt,
       };
     } catch (error) {
       const errMsg = error.response?.data?.message || error.message;
@@ -244,30 +250,58 @@ class KashierService {
     }
   }
 
-  static async getSessionStatus(sessionId, companyId = null) {
+  static async getSessionStatus(sessionId, companyId = null, overrideMode = null) {
     try {
       const headers = await this.getHeaders(companyId);
+      let companyMode = null;
+      if (companyId) {
+        const { config, hasConfig } = await getCompanyKashierConfig(companyId);
+        if (hasConfig && config?.mode) {
+          companyMode = config.mode;
+        }
+      }
       const platformConfig = await getPlatformKashierConfig();
-      const effectiveMode = platformConfig.mode || KASHIER_MODE();
+      const effectiveMode = overrideMode || companyMode || platformConfig.mode || KASHIER_MODE();
       const baseUrl = getBaseUrlForMode(effectiveMode);
       const { data } = await axios.get(
         `${baseUrl}/v3/payment/sessions/${sessionId}/payment`,
-        { headers },
+        { headers, timeout: 10000 },
       );
+      const payload = data?.data || data || {};
       return {
         success: true,
-        status: data.data?.status,
-        method: data.data?.method,
-        amount: data.data?.amount,
-        capturedAmount: data.data?.capturedAmount,
-        currency: data.data?.currency,
-        merchantOrderId: data.data?.merchantOrderId,
-        data: data.data,
+        mode: effectiveMode,
+        status: payload.status,
+        method: payload.method || payload.sourceOfFunds?.type,
+        amount: payload.amount,
+        capturedAmount: payload.capturedAmount,
+        currency: payload.currency,
+        merchantOrderId: payload.merchantOrderId || payload.order,
+        transactionId: payload.transactionId || payload.kashierOrderId || null,
+        transactionResponseCode: payload.transactionResponseCode || null,
+        orderReference: payload.orderReference || null,
+        sourceOfFunds: payload.sourceOfFunds || null,
+        settlementInfo: payload.settlementInfo || null,
+        data: payload,
       };
     } catch (error) {
+      const httpStatus = error.response?.status || null;
       const errMsg = error.response?.data?.message || error.message;
-      console.error('[KASHIER] getSessionStatus failed:', errMsg);
-      return { success: false, error: errMsg };
+      const isNotFound = httpStatus === 404;
+      const isTransientError =
+        !httpStatus ||
+        httpStatus >= 500 ||
+        httpStatus === 429 ||
+        error.code === 'ECONNABORTED' ||
+        error.code === 'ETIMEDOUT';
+      console.error('[KASHIER] getSessionStatus failed:', { sessionId, httpStatus, errMsg });
+      return {
+        success: false,
+        httpStatus,
+        isNotFound,
+        isTransientError,
+        error: errMsg,
+      };
     }
   }
 

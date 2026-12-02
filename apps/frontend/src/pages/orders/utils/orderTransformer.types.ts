@@ -99,6 +99,12 @@ export interface Order {
   subtotal: number;
   discount: number;
   discountReason?: string | null;
+  discountStatus?: string | null;
+  discountSource?: string | null;
+  onlineDiscountAmount?: number | null;
+  pendingOnlineDiscount?: number | null;
+  onlineDiscountPercent?: number | null;
+  payableOnlineAmount?: number | null;
   needsDiscountApproval?: boolean;
   discountApprovalStatus?: string | null;
   tax: number;

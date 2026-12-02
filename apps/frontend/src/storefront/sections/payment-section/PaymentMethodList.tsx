@@ -74,7 +74,7 @@ export const PaymentMethodList: React.FC<PaymentMethodListProps> = ({
           <div className="flex items-center gap-2.5 rounded-xl border border-emerald-300 bg-emerald-100/70 p-3 text-xs font-semibold text-emerald-900 dark:border-emerald-700/60 dark:bg-emerald-950/40 dark:text-emerald-200">
             <span className="text-base shrink-0">🎉</span>
             <span>
-              تم تطبيق خصم الدفع الإلكتروني (<span className="tabular-nums">{walletDiscountPercent}%</span>) بنجاح! وفّرت{' '}
+              خصم الدفع الإلكتروني (<span className="tabular-nums">{walletDiscountPercent}%</span>) — يُفعَّل تلقائياً فور إتمام الدفع! توفير{' '}
               <span className="tabular-nums">{formatStorefrontCurrency(walletDiscount, currency)}</span>.
             </span>
           </div>
@@ -83,7 +83,7 @@ export const PaymentMethodList: React.FC<PaymentMethodListProps> = ({
             <span className="text-base shrink-0">🎁</span>
             <span className="leading-relaxed">
               <strong>عرض خاص:</strong> اختر الدفع بالبطاقة أو المحفظة الإلكترونية واحصل على{' '}
-              <strong>خصم <span className="tabular-nums">{walletDiscountPercent}%</span></strong> فوراً على إجمالي طلبك!
+              <strong>خصم <span className="tabular-nums">{walletDiscountPercent}%</span></strong> عند إتمام الدفع الإلكتروني!
             </span>
           </div>
         )

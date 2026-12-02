@@ -172,11 +172,17 @@ async function convertSingleIncompleteCart({
       ? overrideBody.items
       : items;
 
+    // Abandoned-cart conversion creates an unpaid order without a live Kashier session;
+    // never treat it as an online-discounted card order.
+    const rawMethod = String(checkoutData.paymentMethod || 'cod').toLowerCase();
+    const safeConvertedMethod = (rawMethod === 'card' || rawMethod === 'credit_card' || rawMethod === 'wallet')
+      ? 'cod'
+      : rawMethod;
     const orderPayload = {
       guestName,
       guestPhone,
       guestEmail,
-      paymentMethod: checkoutData.paymentMethod || 'cod',
+      paymentMethod: safeConvertedMethod,
       notes,
       shippingAddress: {
         governorate,

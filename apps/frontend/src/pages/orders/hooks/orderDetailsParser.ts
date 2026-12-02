@@ -310,6 +310,34 @@ export const parseOrderDetailsResponse = (simpleOrder: any): OrderDetailsType =>
     discount: parsedDiscount,
     discountReason:
       simpleOrder.discountReason || (simpleOrder.metadata as any)?.discountReason || null,
+    discountStatus:
+      (simpleOrder as any).discountStatus ||
+      (simpleOrder.metadata as any)?.discountStatus ||
+      (simpleOrder.metadata as any)?.walletDiscount?.status ||
+      null,
+    discountSource:
+      (simpleOrder as any).discountSource || (simpleOrder.metadata as any)?.discountSource || null,
+    onlineDiscountAmount:
+      (simpleOrder as any).onlineDiscountAmount ??
+      (simpleOrder.metadata as any)?.walletDiscount?.discountAmount ??
+      null,
+    pendingOnlineDiscount:
+      (simpleOrder as any).pendingOnlineDiscount ??
+      ((simpleOrder.metadata as any)?.walletDiscount?.status === 'PENDING'
+        ? (simpleOrder.metadata as any)?.walletDiscount?.discountAmount
+        : 0),
+    onlineDiscountPercent:
+      (simpleOrder as any).onlineDiscountPercent ??
+      (simpleOrder.metadata as any)?.walletDiscount?.percent ??
+      null,
+    payableOnlineAmount:
+      (simpleOrder as any).payableOnlineAmount ??
+      (simpleOrder.metadata as any)?.walletDiscount?.payableOnlineAmount ??
+      null,
+    onlineDiscountExpiresAt:
+      (simpleOrder as any).onlineDiscountExpiresAt ||
+      (simpleOrder.metadata as any)?.walletDiscount?.expiresAt ||
+      null,
     needsDiscountApproval: Boolean(
       simpleOrder.needsDiscountApproval ?? (simpleOrder.metadata as any)?.needsDiscountApproval,
     ),

@@ -81,9 +81,11 @@ describe('Unified Checkout Pricing Engine (resolveCheckoutPricing)', () => {
     expect(result.shipping).toBe(70);
     expect(result.total).toBe(610);
     expect(result.reasons).toContain('خصم الدفع الإلكتروني (10%)');
-    expect(result.orderMetadata.walletDiscount).toEqual({
+    expect(result.orderMetadata.walletDiscount).toMatchObject({
       percent: 10,
       discountAmount: 60,
+      status: 'CONFIRMED',
+      appliedToTotal: true,
     });
   });
 
@@ -135,12 +137,41 @@ describe('Unified Checkout Pricing Engine (resolveCheckoutPricing)', () => {
 
     expect(result.subtotal).toBe(600);
     expect(result.couponDiscount).toBe(60);
-    expect(result.electronicDiscount).toBe(60);
-    expect(result.totalDiscount).toBe(120);
+    // 10% electronic discount on net 540 after coupon = 54 (no double discount on raw subtotal)
+    expect(result.electronicDiscount).toBe(54);
+    expect(result.totalDiscount).toBe(114);
     expect(result.shipping).toBe(70);
-    expect(result.total).toBe(550); // 600 - 120 + 70
+    expect(result.total).toBe(556); // 600 - 114 + 70
     expect(result.reasons).toContain('كوبون: SAVE10');
     expect(result.reasons).toContain('خصم الدفع الإلكتروني (10%)');
+  });
+
+  test('Criteria 7: deferOnlineDiscount keeps unpaid order total full and sets payableOnlineAmount', async () => {
+    const prisma = createMockPrisma({ discountEnabled: true, discountPercent: 10 });
+
+    const result = await resolveCheckoutPricing({
+      prisma,
+      companyId: mockCompanyId,
+      subtotal: 1100,
+      shippingCost: 75,
+      paymentMethod: 'card',
+      deferOnlineDiscount: true,
+    });
+
+    expect(result.isOnlineDiscountDeferred).toBe(true);
+    expect(result.electronicDiscount).toBe(110);
+    expect(result.totalDiscount).toBe(0);
+    expect(result.total).toBe(1175);
+    expect(result.payableOnlineAmount).toBe(1065);
+    expect(result.dbDiscountFields.discountStatus).toBe('PENDING');
+    expect(result.dbDiscountFields.onlineDiscountAmount).toBe(110);
+    expect(result.orderMetadata.walletDiscount).toMatchObject({
+      percent: 10,
+      discountAmount: 110,
+      status: 'PENDING',
+      appliedToTotal: false,
+      payableOnlineAmount: 1065,
+    });
   });
 
   test('Criteria 4: Same cart on both routes yields identical totals to the penny', async () => {

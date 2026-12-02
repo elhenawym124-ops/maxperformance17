@@ -12,6 +12,11 @@ export interface OrderItemsCardProps {
     total: number;
   };
   discountReason?: string | null;
+  discountStatus?: string | null;
+  discountApprovalStatus?: string | null;
+  pendingOnlineDiscount?: number | null;
+  onlineDiscountAmount?: number | null;
+  payableOnlineAmount?: number | null;
   editDiscountReason?: string;
   onAddItem: () => void;
   onItemChange: (index: number, field: string, value: unknown) => void;

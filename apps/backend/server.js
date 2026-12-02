@@ -1972,6 +1972,15 @@ try {
   console.error("❌ [ORDER-STATUS-AUTO-CHANGE-CRON] Failed to start order status auto-change cron:", error);
 }
 
+// Start Kashier Pending Online Discount Expiry cron (60-minute TTL, runs every 5 min)
+try {
+  const { startKashierPendingDiscountExpiryCron } = require("./cron/kashierPendingDiscountExpiryCron");
+  startKashierPendingDiscountExpiryCron();
+  console.log("✅ [KASHIER-EXPIRY-CRON] Kashier pending discount expiry cron started (runs every 5 min)");
+} catch (error) {
+  console.error("❌ [KASHIER-EXPIRY-CRON] Failed to start Kashier pending discount expiry cron:", error);
+}
+
 // Start Trial expiry cron (company free-trial end)
 try {
   const { startTrialExpiryCron } = require("./cron/trialExpiryCron");

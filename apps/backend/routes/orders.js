@@ -23,7 +23,15 @@ const cashbackService = require('../services/cashbackService');
 const { getSharedPrismaClient } = require('../services/sharedDatabase');
 const redisCacheService = require('../services/redisCacheService');
 const preparationQueueService = require('../services/preparationQueueService');
-const { resolveDiscountReason, PAID_PAYMENT_STATUSES } = require('../utils/orderDiscountUtils');
+const {
+  resolveDiscountReason,
+  resolveDiscountDisplaySummary,
+  PAID_PAYMENT_STATUSES,
+} = require('../utils/orderDiscountUtils');
+const {
+  confirmOnlineOrderPayment,
+  revokePendingOnlineDiscount,
+} = require('../services/onlineDiscountLifecycleService');
 const {
   extractAttributionFromCheckoutData
 } = require('../utils/orderAttribution');
@@ -5470,9 +5478,21 @@ router.get('/simple', verifyToken.authenticateToken, async (req, res) => {
         tax: order.tax,
         shipping: order.shipping,
         discount: Number(order.discount || 0),
-        discountReason: resolveDiscountReason(order, orderMetadata),
-        needsDiscountApproval: Boolean(orderMetadata?.needsDiscountApproval),
-        discountApprovalStatus: orderMetadata?.discountApprovalStatus || null,
+        ...(() => {
+          const dSummary = resolveDiscountDisplaySummary(order, orderMetadata);
+          return {
+            discountReason: dSummary.discountReason,
+            discountStatus: dSummary.discountStatus,
+            discountSource: dSummary.discountSource,
+            onlineDiscountAmount: dSummary.onlineDiscountAmount,
+            pendingOnlineDiscount: dSummary.pendingOnlineDiscount,
+            onlineDiscountPercent: dSummary.onlineDiscountPercent,
+            payableOnlineAmount: dSummary.payableOnlineAmount,
+            onlineDiscountExpiresAt: dSummary.onlineDiscountExpiresAt,
+            needsDiscountApproval: dSummary.needsDiscountApproval,
+            discountApprovalStatus: dSummary.discountApprovalStatus,
+          };
+        })(),
         discountApprovedBy: orderMetadata?.discountApprovedBy || null,
         discountApprovedAt: orderMetadata?.discountApprovedAt || null,
         discountRejectedBy: orderMetadata?.discountRejectedBy || null,
@@ -5703,9 +5723,21 @@ router.get('/simple', verifyToken.authenticateToken, async (req, res) => {
         tax: 0,
         shipping: guestAmounts.shipping,
         discount: guestAmounts.discount,
-        discountReason: resolveDiscountReason(order, metadata),
-        needsDiscountApproval: Boolean(metadata?.needsDiscountApproval),
-        discountApprovalStatus: metadata?.discountApprovalStatus || null,
+        ...(() => {
+          const dSummary = resolveDiscountDisplaySummary(order, metadata);
+          return {
+            discountReason: dSummary.discountReason,
+            discountStatus: dSummary.discountStatus,
+            discountSource: dSummary.discountSource,
+            onlineDiscountAmount: dSummary.onlineDiscountAmount,
+            pendingOnlineDiscount: dSummary.pendingOnlineDiscount,
+            onlineDiscountPercent: dSummary.onlineDiscountPercent,
+            payableOnlineAmount: dSummary.payableOnlineAmount,
+            onlineDiscountExpiresAt: dSummary.onlineDiscountExpiresAt,
+            needsDiscountApproval: dSummary.needsDiscountApproval,
+            discountApprovalStatus: dSummary.discountApprovalStatus,
+          };
+        })(),
         discountApprovedBy: metadata?.discountApprovedBy || null,
         discountApprovedAt: metadata?.discountApprovedAt || null,
         discountRejectedBy: metadata?.discountRejectedBy || null,
@@ -6813,23 +6845,45 @@ router.post('/simple/:orderNumber/payment-status', verifyToken.authenticateToken
       const userId = req.user?.id;
       const userName = `${req.user?.firstName || ''} ${req.user?.lastName || ''}`.trim() || 'System';
 
-      await getSharedPrismaClient().order.update({
-        where: { id: existingRegularOrder.id },
-        data: {
-          paymentStatus: paymentStatus.toUpperCase(),
-          notes: notes || undefined,
-          updatedAt: new Date(),
-          statusHistory: {
-            create: {
-              status: existingRegularOrder.status, // Keep same status
-              oldStatus: existingRegularOrder.status,
-              reason: `Payment Update: ${paymentStatus.toUpperCase()}${notes ? ' - ' + notes : ''}`,
-              changedBy: userId,
-              userName: userName
+      const upperPaymentStatus = paymentStatus.toUpperCase();
+      const prismaClient = getSharedPrismaClient();
+      const normalizedPrismaPaymentStatus = upperPaymentStatus === 'PAID' ? 'COMPLETED' : upperPaymentStatus;
+
+      if (normalizedPrismaPaymentStatus === 'COMPLETED') {
+        await confirmOnlineOrderPayment({
+          prisma: prismaClient,
+          orderId: existingRegularOrder.id,
+          companyId,
+          source: `MANUAL_ADMIN:${userId || 'SYSTEM'}`,
+        });
+      } else if (normalizedPrismaPaymentStatus === 'FAILED') {
+        await revokePendingOnlineDiscount({
+          prisma: prismaClient,
+          orderId: existingRegularOrder.id,
+          companyId,
+          reason: notes || 'تم تحديد حالة الدفع كفاشل من لوحة التحكم',
+          triggeredBy: userId || 'ADMIN',
+          markPaymentFailed: true,
+        });
+      } else {
+        await prismaClient.order.update({
+          where: { id: existingRegularOrder.id },
+          data: {
+            paymentStatus: normalizedPrismaPaymentStatus,
+            notes: notes || undefined,
+            updatedAt: new Date(),
+            statusHistory: {
+              create: {
+                status: existingRegularOrder.status, // Keep same status
+                oldStatus: existingRegularOrder.status,
+                reason: `Payment Update: ${normalizedPrismaPaymentStatus}${notes ? ' - ' + notes : ''}`,
+                changedBy: userId,
+                userName: userName
+              }
             }
           }
-        }
-      });
+        });
+      }
 
       if (paymentStatus.toUpperCase() === 'COMPLETED' || paymentStatus.toUpperCase() === 'PAID') {
         try {
@@ -7756,11 +7810,27 @@ router.post('/simple/:orderNumber/wallet-proof/verify', verifyToken.authenticate
           where: { id: regularOrder.id },
           data: {
             metadata: JSON.stringify({ ...metadata, walletPaymentProof: nextProof }),
-            ...(normalizedAction === 'VERIFY' && isNeutralStatus
-              ? { paymentStatus: 'COMPLETED' }
-              : {}),
           },
         });
+
+        if (normalizedAction === 'VERIFY' && (isNeutralStatus || metadata?.walletDiscount?.status === 'PENDING')) {
+          await confirmOnlineOrderPayment({
+            prisma,
+            orderId: regularOrder.id,
+            companyId: req.user.companyId,
+            resolvedPaymentMethod: regularOrder.paymentMethod || 'WALLET',
+            source: `WALLET_PROOF_VERIFY:${req.user.id || 'ADMIN'}`,
+          });
+        } else if (normalizedAction === 'REJECT') {
+          await revokePendingOnlineDiscount({
+            prisma,
+            orderId: regularOrder.id,
+            companyId: req.user.companyId,
+            reason: rejectReason ? `رفض إيصال المحفظة: ${rejectReason}` : 'تم رفض إيصال الدفع عبر المحفظة',
+            triggeredBy: req.user.id || 'ADMIN',
+            markPaymentFailed: true,
+          });
+        }
         verifiedProof = verifiedProof || nextProof;
         matched = true;
       }
@@ -7775,12 +7845,63 @@ router.post('/simple/:orderNumber/wallet-proof/verify', verifyToken.authenticate
       message:
         normalizedAction === 'VERIFY'
           ? 'تم التحقق من إثبات الدفع واعتماد حالة الدفع'
-          : 'تم رفض إثبات الدفع',
+          : 'تم رفض إثبات الدفع وإلغاء خصم الدفع الإلكتروني',
       data: { walletPaymentProof: verifiedProof },
     });
   } catch (error) {
     console.error('❌ [WALLET-PROOF] Verify error:', error?.message);
     return res.status(500).json({ success: false, message: 'خطأ في التحقق من إثبات الدفع' });
+  }
+});
+
+// تحويل طلب دفع إلكتروني غير مدفوع إلى الدفع عند الاستلام (COD) مع إزالة الخصم الإلكتروني المعلق
+router.post('/simple/:orderNumber/convert-to-cod', verifyToken.authenticateToken, async (req, res) => {
+  try {
+    const { orderNumber } = req.params;
+    const { reason } = req.body || {};
+    if (!req.user?.companyId) {
+      return res.status(401).json({ success: false, message: 'غير مصرح' });
+    }
+    const prisma = getSharedPrismaClient();
+    const order = await prisma.order.findFirst({
+      where: {
+        companyId: req.user.companyId,
+        OR: [{ orderNumber }, { id: orderNumber }],
+      },
+    });
+    if (!order) {
+      return res.status(404).json({ success: false, message: 'الطلب غير موجود' });
+    }
+    if (PAID_PAYMENT_STATUSES.has(String(order.paymentStatus || '').toUpperCase())) {
+      return res.status(409).json({ success: false, message: 'لا يمكن تحويل طلب مدفوع بالفعل إلى الدفع عند الاستلام' });
+    }
+
+    const result = await revokePendingOnlineDiscount({
+      prisma,
+      orderId: order.id,
+      companyId: req.user.companyId,
+      reason: reason || 'تحويل الطلب إلى الدفع عند الاستلام (COD)',
+      triggeredBy: req.user.id || 'ADMIN',
+      markPaymentFailed: false,
+      convertToCod: true,
+    });
+
+    return res.json({
+      success: true,
+      message: 'تم تحويل الطلب إلى الدفع عند الاستلام وإزالة خصم الدفع الإلكتروني',
+      data: {
+        orderNumber: result.order.orderNumber,
+        paymentMethod: result.order.paymentMethod,
+        paymentStatus: result.order.paymentStatus,
+        discount: Number(result.order.discount || 0),
+        total: Number(result.order.total || 0),
+        discountReason: result.order.discountReason,
+        discountStatus: result.order.discountStatus,
+      },
+    });
+  } catch (error) {
+    console.error('❌ [CONVERT-TO-COD] Error:', error?.message);
+    return res.status(500).json({ success: false, message: 'حدث خطأ أثناء تحويل الطلب' });
   }
 });
 
@@ -8411,9 +8532,22 @@ router.get('/simple/:orderNumber', verifyToken.authenticateToken, async (req, re
         tax: 0,
         shipping: guestAmounts.shipping,
         discount: guestAmounts.discount,
-        discountReason: resolveDiscountReason(guestOrder, safeParseOrderMetadata(guestOrder.metadata)),
-        needsDiscountApproval: Boolean(safeParseOrderMetadata(guestOrder.metadata)?.needsDiscountApproval),
-        discountApprovalStatus: safeParseOrderMetadata(guestOrder.metadata)?.discountApprovalStatus || null,
+        ...(() => {
+          const parsedMeta = safeParseOrderMetadata(guestOrder.metadata);
+          const dSummary = resolveDiscountDisplaySummary(guestOrder, parsedMeta);
+          return {
+            discountReason: dSummary.discountReason,
+            discountStatus: dSummary.discountStatus,
+            discountSource: dSummary.discountSource,
+            onlineDiscountAmount: dSummary.onlineDiscountAmount,
+            pendingOnlineDiscount: dSummary.pendingOnlineDiscount,
+            onlineDiscountPercent: dSummary.onlineDiscountPercent,
+            payableOnlineAmount: dSummary.payableOnlineAmount,
+            onlineDiscountExpiresAt: dSummary.onlineDiscountExpiresAt,
+            needsDiscountApproval: dSummary.needsDiscountApproval,
+            discountApprovalStatus: dSummary.discountApprovalStatus,
+          };
+        })(),
         discountApprovedBy: safeParseOrderMetadata(guestOrder.metadata)?.discountApprovedBy || null,
         discountApprovedAt: safeParseOrderMetadata(guestOrder.metadata)?.discountApprovedAt || null,
         discountRejectedBy: safeParseOrderMetadata(guestOrder.metadata)?.discountRejectedBy || null,
@@ -8727,9 +8861,21 @@ router.get('/simple/:orderNumber', verifyToken.authenticateToken, async (req, re
         tax: order.tax,
         shipping: order.shipping,
         discount: order.discount,
-        discountReason: resolveDiscountReason(order, orderMetadata),
-        needsDiscountApproval: Boolean(orderMetadata?.needsDiscountApproval),
-        discountApprovalStatus: orderMetadata?.discountApprovalStatus || null,
+        ...(() => {
+          const dSummary = resolveDiscountDisplaySummary(order, orderMetadata);
+          return {
+            discountReason: dSummary.discountReason,
+            discountStatus: dSummary.discountStatus,
+            discountSource: dSummary.discountSource,
+            onlineDiscountAmount: dSummary.onlineDiscountAmount,
+            pendingOnlineDiscount: dSummary.pendingOnlineDiscount,
+            onlineDiscountPercent: dSummary.onlineDiscountPercent,
+            payableOnlineAmount: dSummary.payableOnlineAmount,
+            onlineDiscountExpiresAt: dSummary.onlineDiscountExpiresAt,
+            needsDiscountApproval: dSummary.needsDiscountApproval,
+            discountApprovalStatus: dSummary.discountApprovalStatus,
+          };
+        })(),
         discountApprovedBy: orderMetadata?.discountApprovedBy || null,
         discountApprovedAt: orderMetadata?.discountApprovedAt || null,
         discountRejectedBy: orderMetadata?.discountRejectedBy || null,

@@ -372,14 +372,14 @@ function resolveLabelContext(order: OrderDetailsType) {
     itemsRows,
     isPaid: (() => {
       const pStatus = String(order.paymentStatus || "").toUpperCase();
-      const pMethod = String(order.paymentMethod || "").toUpperCase();
+      const kStatus = String(
+        (order.kashierPayment as any)?.status || (order.metadata as any)?.kashierPayment?.status || ""
+      ).toUpperCase();
       return (
         pStatus === "COMPLETED" ||
         pStatus === "PAID" ||
-        Boolean(order.kashierPayment || (order.metadata as any)?.kashierPayment) ||
-        ["CREDIT_CARD", "WALLET", "KASHIER", "ONLINE", "VODAFONE_CASH", "INSTAPAY"].some((m) =>
-          pMethod.includes(m),
-        )
+        kStatus === "SUCCESS" ||
+        kStatus === "CAPTURED"
       );
     })(),
   };

@@ -31,6 +31,18 @@ export const OrderDiscountApprovalBanner: React.FC<OrderDiscountApprovalBannerPr
     (order.metadata as any)?.discountApprovalStatus ||
     null;
 
+  const discountStatus =
+    order.discountStatus ||
+    (order.metadata as any)?.discountStatus ||
+    (order.metadata as any)?.walletDiscount?.status ||
+    null;
+
+  const pendingOnlineAmt = Number(
+    order.pendingOnlineDiscount ??
+    (discountStatus === "PENDING" ? (order.onlineDiscountAmount ?? (order.metadata as any)?.walletDiscount?.discountAmount) : 0) ??
+    0
+  );
+
   const discountAmount = Number(order.discount || 0);
   const discountReason =
     order.discountReason ||
@@ -38,7 +50,7 @@ export const OrderDiscountApprovalBanner: React.FC<OrderDiscountApprovalBannerPr
     "كوبون أو عرض ترويجي";
 
   // If no approval is needed and no explicit status, don't render anything
-  if (!discountApprovalStatus && !order.needsDiscountApproval) {
+  if (!discountApprovalStatus && !order.needsDiscountApproval && discountStatus !== "PENDING" && discountStatus !== "CANCELLED") {
     return null;
   }
 
@@ -184,7 +196,24 @@ export const OrderDiscountApprovalBanner: React.FC<OrderDiscountApprovalBannerPr
     );
   }
 
-  // 2. Approved State
+  // 2. Auto-Approved Paid State
+  if (discountApprovalStatus === "AUTO_APPROVED_PAID") {
+    return (
+      <div
+        dir="rtl"
+        className="rounded-xl border border-success/30 bg-success/10 px-4 py-2 flex items-center justify-between text-xs text-success dark:text-success shadow-none"
+      >
+        <div className="flex items-center gap-2">
+          <CheckCircle2 className="w-3.5 h-3.5 text-success dark:text-success shrink-0" />
+          <span>
+            خصم مؤكد تلقائياً بعد إتمام الدفع الإلكتروني (<span className="font-mono font-semibold tabular-nums">-{discountAmount.toLocaleString("en-US", { minimumFractionDigits: 2 })} {order.currency || "ج.م"}</span> — {discountReason})
+          </span>
+        </div>
+      </div>
+    );
+  }
+
+  // 2b. Approved State
   if (discountApprovalStatus === "APPROVED") {
     const approvedBy =
       order.discountApprovedBy ||
@@ -229,6 +258,43 @@ export const OrderDiscountApprovalBanner: React.FC<OrderDiscountApprovalBannerPr
             {rejectionReason && (
               <span className="text-muted-foreground"> ({rejectionReason})</span>
             )}
+          </span>
+        </div>
+      </div>
+    );
+  }
+
+  // 3b. Pending Online Payment Discount (informational only — does NOT require manual approval)
+  if (discountStatus === "PENDING" && !order.needsDiscountApproval && discountApprovalStatus !== "PENDING_APPROVAL") {
+    return (
+      <div
+        dir="rtl"
+        className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-2.5 flex items-center justify-between text-xs text-amber-800 dark:text-amber-300 shadow-none"
+      >
+        <div className="flex items-center gap-2">
+          <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
+          <span>
+            خصم الدفع الإلكتروني معلّق (<span className="font-mono font-semibold tabular-nums">{pendingOnlineAmt.toLocaleString("en-US", { minimumFractionDigits: 2 })} {order.currency || "ج.م"}</span> — {discountReason}): لا يُخصم من الإجمالي إلا بعد تأكيد الدفع من البوابة.
+          </span>
+        </div>
+      </div>
+    );
+  }
+
+  // 3c. System Cancelled / Expired Online Discount
+  if (discountStatus === "CANCELLED" && discountApprovalStatus !== "REJECTED") {
+    const cancelReason =
+      (order.metadata as any)?.walletDiscount?.cancelReason ||
+      "لم يتم إتمام الدفع الإلكتروني";
+    return (
+      <div
+        dir="rtl"
+        className="rounded-xl border border-border/70 bg-muted/30 px-4 py-2 flex items-center justify-between text-xs text-muted-foreground shadow-none"
+      >
+        <div className="flex items-center gap-2">
+          <XCircle className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+          <span>
+            تم إلغاء خصم الدفع الإلكتروني وإرجاع الإجمالي للأصل ({cancelReason}) — مسجّل: <span className="font-medium text-foreground">{discountReason}</span>
           </span>
         </div>
       </div>

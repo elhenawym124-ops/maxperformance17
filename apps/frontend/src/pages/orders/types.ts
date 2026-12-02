@@ -76,7 +76,7 @@ export interface OrderDetailsType {
   country?: string;
   shippingAddress?: string | object | any; // JSON string or parsed object
   status: string;
-  paymentStatus: "PENDING" | "COMPLETED" | "FAILED" | "UNAVAILABLE";
+  paymentStatus: "PENDING" | "COMPLETED" | "FAILED" | "REFUNDED" | "UNAVAILABLE";
   paymentMethod: string;
   walletPaymentProof?: {
     imageUrl?: string;
@@ -109,8 +109,15 @@ export interface OrderDetailsType {
   subtotal: number;
   discount: number;
   discountReason?: string | null;
+  discountStatus?: 'PENDING' | 'CONFIRMED' | 'CANCELLED' | string | null;
+  discountSource?: 'SYSTEM' | 'MANUAL' | string | null;
+  onlineDiscountAmount?: number | null;
+  pendingOnlineDiscount?: number | null;
+  onlineDiscountPercent?: number | null;
+  payableOnlineAmount?: number | null;
+  onlineDiscountExpiresAt?: string | null;
   needsDiscountApproval?: boolean;
-  discountApprovalStatus?: 'PENDING_APPROVAL' | 'APPROVED' | 'REJECTED' | null;
+  discountApprovalStatus?: 'PENDING_APPROVAL' | 'APPROVED' | 'REJECTED' | 'AUTO_APPROVED_PAID' | null;
   discountApprovedBy?: string | null;
   discountApprovedAt?: string | null;
   discountRejectedBy?: string | null;

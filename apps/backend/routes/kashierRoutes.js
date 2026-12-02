@@ -13,6 +13,10 @@ const {
   resolveDiscountApproval,
   DISCOUNT_SOURCE,
 } = require('../utils/orderDiscountUtils');
+const {
+  confirmOnlineOrderPayment,
+  revokePendingOnlineDiscount,
+} = require('../services/onlineDiscountLifecycleService');
 const { parseProductMetadata } = require('../utils/productMetadataUtils');
 const {
   applyVolumeDiscount,
@@ -92,7 +96,11 @@ router.post('/kashier/checkout', extractSubdomainMiddleware, requireCompany, asy
 
       if (existingOrder) {
         const meta = safeParseJson(existingOrder.metadata, {});
-        if (meta.kashierSessionUrl && meta.kashierSessionId) {
+        const expiresAtMs = existingOrder.onlineDiscountExpiresAt
+          ? new Date(existingOrder.onlineDiscountExpiresAt).getTime()
+          : (meta.walletDiscount?.expiresAt ? new Date(meta.walletDiscount.expiresAt).getTime() : null);
+        const isExpired = Boolean(meta.kashierSessionExpired) || (expiresAtMs !== null && expiresAtMs <= Date.now());
+        if (meta.kashierSessionUrl && meta.kashierSessionId && !isExpired) {
           console.log(`[KASHIER-CHECKOUT] Idempotent retry detected for pixelEventId=${pixelEventId || cartId}, returning existing session ${existingOrder.orderNumber}`);
           return res.json({
             success: true,
@@ -105,6 +113,8 @@ router.post('/kashier/checkout', extractSubdomainMiddleware, requireCompany, asy
               discount: existingOrder.discount,
               shipping: existingOrder.shipping,
               total: existingOrder.total,
+              payableOnlineAmount: meta.walletDiscount?.payableOnlineAmount ?? existingOrder.total,
+              pendingOnlineDiscount: existingOrder.onlineDiscountAmount ?? meta.walletDiscount?.discountAmount ?? 0,
             },
           });
         }
@@ -275,6 +285,7 @@ router.post('/kashier/checkout', extractSubdomainMiddleware, requireCompany, asy
     // Single source of truth (orderDiscountUtils.resolveCheckoutPricing):
     // Computes subtotal, coupon, store promotion, loyalty rewards, and electronic
     // payment discount (e.g. 10% for card) identically to /public/orders.
+    const sessionTtlMinutes = Math.max(1, Number(process.env.KASHIER_SESSION_EXPIRY_MINUTES || 60));
     const pricing = await resolveCheckoutPricing({
       prisma,
       companyId,
@@ -287,12 +298,16 @@ router.post('/kashier/checkout', extractSubdomainMiddleware, requireCompany, asy
       shippingCost: orderShipping,
       shippingAddress: resolvedShippingAddress,
       company,
+      markVoucherUsed: true,
+      deferOnlineDiscount: true,
+      onlineDiscountTtlMinutes: sessionTtlMinutes,
     });
 
     const orderSubtotalFinal = pricing.subtotal;
     const orderShippingFinal = pricing.shipping;
     const orderDiscount = pricing.totalDiscount;
     const orderTotal = pricing.total;
+    const payableOnlineAmount = pricing.payableOnlineAmount ?? orderTotal;
     const appliedCoupon = pricing.appliedCoupon;
     const couponDiscountAmount = pricing.couponDiscount;
 
@@ -306,16 +321,18 @@ router.post('/kashier/checkout', extractSubdomainMiddleware, requireCompany, asy
     }
     const redirectUrl = `${storeOrigin}/thank-you?orderId=${encodeURIComponent(orderNumber)}&orderNumber=${encodeURIComponent(orderNumber)}`;
     const webhookUrl = `https://${baseDomain}/api/v1/payment/kashier/webhook`;
+    const sessionExpireAt = pricing.onlineDiscountExpiresAt || new Date(Date.now() + sessionTtlMinutes * 60 * 1000).toISOString();
 
     const session = await KashierService.createPaymentSession(
       {
-        amount: orderTotal,
+        amount: payableOnlineAmount,
         currency: 'EGP',
         orderId: orderNumber,
         customer: { email: resolvedGuestEmail, reference: resolvedGuestPhone },
         redirectUrl,
         webhookUrl,
         description: `Payment for order ${orderNumber}`,
+        expireAt: sessionExpireAt,
       },
       companyId,
     );
@@ -342,6 +359,13 @@ router.post('/kashier/checkout', extractSubdomainMiddleware, requireCompany, asy
         subtotal: orderSubtotalFinal,
         shipping: orderShippingFinal,
         discount: orderDiscount,
+        discountReason: pricing.dbDiscountFields?.discountReason || null,
+        discountStatus: pricing.dbDiscountFields?.discountStatus || null,
+        discountSource: pricing.dbDiscountFields?.discountSource || null,
+        discountApprovalStatus: pricing.dbDiscountFields?.discountApprovalStatus || null,
+        needsDiscountApproval: Boolean(pricing.dbDiscountFields?.needsDiscountApproval),
+        onlineDiscountAmount: pricing.dbDiscountFields?.onlineDiscountAmount ?? null,
+        onlineDiscountExpiresAt: pricing.dbDiscountFields?.onlineDiscountExpiresAt ?? null,
         total: orderTotal,
         currency: 'EGP',
         status: 'PENDING',
@@ -425,6 +449,8 @@ router.post('/kashier/checkout', extractSubdomainMiddleware, requireCompany, asy
         discount: order.discount,
         shipping: order.shipping,
         total: order.total,
+        payableOnlineAmount,
+        pendingOnlineDiscount: pricing.walletDiscount || 0,
       },
     });
   } catch (error) {
@@ -523,8 +549,19 @@ router.post('/kashier/webhook', async (req, res) => {
       return res.status(400).json({ success: false, error: 'Invalid webhook payload' });
     }
 
-    const isSuccess = rawStatus === 'SUCCESS' || rawStatus === 'CAPTURED' || eventData.transactionResponseCode === '00';
-    const paymentStatus = isSuccess ? 'COMPLETED' : 'FAILED';
+    const isRefunded =
+      rawStatus === 'REFUNDED' ||
+      rawStatus === 'REFUND' ||
+      String(eventData.event || rawBody.event || '').toUpperCase().includes('REFUND');
+    const isSuccess =
+      !isRefunded &&
+      (rawStatus === 'SUCCESS' || rawStatus === 'CAPTURED' || rawStatus === 'PAID' || eventData.transactionResponseCode === '00');
+    const isExplicitFailure =
+      !isRefunded &&
+      !isSuccess &&
+      ['FAILED', 'FAILURE', 'DECLINED', 'REJECTED', 'CANCELLED', 'CANCELED', 'EXPIRED'].includes(rawStatus);
+    const isPendingIntermediate = !isRefunded && !isSuccess && !isExplicitFailure;
+    const paymentStatus = isRefunded ? 'REFUNDED' : (isSuccess ? 'COMPLETED' : 'FAILED');
 
     const prisma = getPrisma();
 
@@ -713,17 +750,24 @@ router.post('/kashier/webhook', async (req, res) => {
       return res.json({ success: true, aiCredits: { fulfilled: !result.alreadyFulfilled } });
     }
 
-    // 2. Order flow: Find order by orderNumber, or sessionId in metadata
+    // 2. Order flow: Find order by orderNumber (+ companyId when available), or sessionId in metadata
     let order = null;
     let isGuest = false;
+    const webhookCompanyId = metaData?.companyId || null;
 
     if (orderNumber) {
       order = await prisma.order.findFirst({
-        where: { orderNumber },
+        where: {
+          orderNumber,
+          ...(webhookCompanyId ? { companyId: webhookCompanyId } : {}),
+        },
       });
       if (!order) {
         order = await prisma.guestOrder.findFirst({
-          where: { orderNumber },
+          where: {
+            orderNumber,
+            ...(webhookCompanyId ? { companyId: webhookCompanyId } : {}),
+          },
         });
         if (order) isGuest = true;
       }
@@ -746,6 +790,16 @@ router.post('/kashier/webhook', async (req, res) => {
       return res.status(200).json({ success: true, message: 'Order not found, acknowledged' });
     }
 
+    // Intermediate gateway status (e.g. PENDING / OPENED / INITIATED) — do not mark FAILED or strip discount prematurely
+    if (isPendingIntermediate) {
+      console.log(`[KASHIER-WEBHOOK] Intermediate status "${rawStatus}" ignored for order ${order.orderNumber}`);
+      return res.json({
+        success: true,
+        message: 'Intermediate webhook status acknowledged',
+        data: { orderNumber: order.orderNumber, rawStatus },
+      });
+    }
+
     // Resolve payment method (WALLET, CREDIT_CARD)
     const rawMethod = String(eventData.method || eventData.sourceOfFunds?.type || '').toLowerCase();
     let resolvedPaymentMethod = 'CREDIT_CARD';
@@ -755,189 +809,190 @@ router.post('/kashier/webhook', async (req, res) => {
       resolvedPaymentMethod = 'CREDIT_CARD';
     }
 
+    const existingMeta = safeParseJson(order.metadata, {});
+    const canonicalSessionId = existingMeta.kashierSessionId || sessionId || null;
+
+    // Server-side verification against Kashier API when a sessionId is present
+    let verifiedKashierPayload = null;
+    if (isSuccess && canonicalSessionId && typeof KashierService.getSessionStatus === 'function') {
+      const liveCheck = await KashierService.getSessionStatus(
+        canonicalSessionId,
+        order.companyId,
+        existingMeta.kashierMode || null,
+      ).catch(() => null);
+
+      if (liveCheck && liveCheck.success) {
+        verifiedKashierPayload = liveCheck;
+        const liveStatusUpper = String(liveCheck.status || '').toUpperCase();
+        if (liveStatusUpper && !['SUCCESS', 'CAPTURED', 'PAID', 'APPROVED'].includes(liveStatusUpper)) {
+          console.warn(`[KASHIER-WEBHOOK] Gateway mismatch for ${order.orderNumber}: webhook=${rawStatus}, api=${liveStatusUpper}`);
+          return res.status(409).json({
+            success: false,
+            error: `Payment status mismatch with gateway (${liveStatusUpper})`,
+          });
+        }
+        const expectedOnlinePayable = Number(
+          existingMeta?.walletDiscount?.payableOnlineAmount ?? order.total ?? 0
+        );
+        const capturedAmt = Number(liveCheck.capturedAmount || 0);
+        if (capturedAmt > 0 && expectedOnlinePayable > 0 && capturedAmt + 0.01 < expectedOnlinePayable) {
+          console.warn(`[KASHIER-WEBHOOK] Captured amount mismatch for ${order.orderNumber}: captured=${capturedAmt}, expected=${expectedOnlinePayable}`);
+          return res.status(409).json({
+            success: false,
+            error: 'Captured amount is less than expected order payable amount',
+          });
+        }
+      }
+    }
+
     // Build rich structured kashierPayment metadata
+    const defaultRespMsg = isSuccess ? 'Approved' : (isRefunded ? 'Refunded' : 'Payment Failed');
     const kashierPayment = {
-      transactionId: transactionId || eventData.transactionId || null,
-      orderReference: orderReference || eventData.orderReference || null,
+      transactionId: transactionId || eventData.transactionId || verifiedKashierPayload?.transactionId || null,
+      orderReference: orderReference || eventData.orderReference || verifiedKashierPayload?.orderReference || null,
       kashierOrderId: eventData.kashierOrderId || sessionId || null,
-      status: rawStatus || (isSuccess ? 'SUCCESS' : 'FAILED'),
+      status: rawStatus || (isSuccess ? 'SUCCESS' : (isRefunded ? 'REFUNDED' : 'FAILED')),
       method: rawMethod || (resolvedPaymentMethod === 'WALLET' ? 'wallet' : 'card'),
-      amount: Number(eventData.amount) || Number(order.total) || 0,
-      currency: eventData.currency || order.currency || 'EGP',
+      amount: Number(verifiedKashierPayload?.capturedAmount || eventData.amount || existingMeta?.walletDiscount?.payableOnlineAmount || order.total || 0),
+      currency: eventData.currency || verifiedKashierPayload?.currency || order.currency || 'EGP',
       payerAccount: eventData.sourceOfFunds?.walletInfo?.payerAccount || eventData.card?.maskedCardNumber || null,
       payerType: eventData.sourceOfFunds?.type || (resolvedPaymentMethod === 'WALLET' ? 'Wallet' : 'Card'),
       vat: eventData.settlementInfo?.vat || null,
       sellingRate: eventData.settlementInfo?.sellingRate || null,
       totalSellingFees: eventData.settlementInfo?.totalSellingFees || null,
       settledAmount: eventData.settlementInfo?.settledAmount || null,
-      transactionResponseCode: eventData.transactionResponseCode || null,
-      transactionResponseMessage: eventData.transactionResponseMessage?.ar || eventData.transactionResponseMessage?.en || 'Approved',
-      confirmedAt: eventData.creationDate || new Date().toISOString(),
+      transactionResponseCode: eventData.transactionResponseCode || verifiedKashierPayload?.transactionResponseCode || null,
+      transactionResponseMessage:
+        eventData.transactionResponseMessage?.ar ||
+        eventData.transactionResponseMessage?.en ||
+        defaultRespMsg,
+      confirmedAt: isSuccess ? (eventData.creationDate || new Date().toISOString()) : null,
     };
-
-    const existingMeta = typeof order.metadata === 'string'
-      ? (() => { try { return JSON.parse(order.metadata); } catch { return {}; } })()
-      : (order.metadata || {});
-
-    const discountSource = existingMeta?.discountSource || DISCOUNT_SOURCE.MANUAL;
-    existingMeta.discountSource = discountSource;
-
-    const released = resolveDiscountApproval({
-      discountAmount: Number(order.discount || 0),
-      requireDiscountApproval: existingMeta?.needsDiscountApproval === true,
-      discountSource,
-      paymentStatus: isSuccess ? 'COMPLETED' : 'PENDING',
-    });
-
-    const isDiscountAutoApproved = Boolean(
-      isSuccess &&
-      released.discountApprovalStatus === 'AUTO_APPROVED_PAID'
-    );
-
-    if (isDiscountAutoApproved) {
-      existingMeta.needsDiscountApproval = false;
-      existingMeta.discountApprovalStatus = 'AUTO_APPROVED_PAID';
-      existingMeta.discountAutoApprovedAt = new Date().toISOString();
-      existingMeta.discountAutoApprovedReason = 'دفع إلكتروني مكتمل — خصم نظام لا يطلب اعتماد';
-    }
-
-    const updatedMetadata = JSON.stringify({
-      ...existingMeta,
-      kashierSessionId: sessionId || existingMeta.kashierSessionId,
-      kashierTransactionId: transactionId,
-      kashierWebhookStatus: rawStatus || (isSuccess ? 'SUCCESS' : 'FAILED'),
-      kashierConfirmedAt: new Date().toISOString(),
-      kashierPayment,
-    });
-
-    const isTerminalStatus = TERMINAL_ORDER_STATUSES.includes(order.status);
-    const isUpgradeable = ALLOWED_CONFIRMATION_STATUSES.includes(order.status);
-
-    const updateData = {
-      paymentStatus,
-      paymentMethod: resolvedPaymentMethod,
-      metadata: updatedMetadata,
-    };
-
-    // الترقية لـCONFIRMED تحصل فقط لو order.status من ALLOWED_CONFIRMATION_STATUSES ومفيش كتابة status خالص للأوردرات النهائية
-    if (!isTerminalStatus && isUpgradeable) {
-      if (isDiscountAutoApproved) {
-        updateData.status = 'CONFIRMED';
-      } else if (order.status === 'PENDING') {
-        updateData.status = 'PENDING';
-      }
-    }
 
     if (isGuest) {
-      // GuestOrder schema does not have a paymentStatus column
-      const { paymentStatus: _omittedPaymentStatus, ...guestUpdateData } = updateData;
-      await prisma.guestOrder.update({
-        where: { id: order.id },
-        data: guestUpdateData,
+      // GuestOrder fallback when no primary Order exists
+      const discountSource = existingMeta?.discountSource || DISCOUNT_SOURCE.MANUAL;
+      existingMeta.discountSource = discountSource;
+      const released = resolveDiscountApproval({
+        discountAmount: Number(order.discountAmount || order.discount || 0),
+        requireDiscountApproval: existingMeta?.needsDiscountApproval === true,
+        discountSource,
+        paymentStatus: isSuccess ? 'COMPLETED' : 'PENDING',
       });
-    } else {
-      await prisma.order.update({
-        where: { id: order.id },
-        data: updateData,
-      });
-
-      // Add a clear order note for activity trail
-      try {
-        const methodArabic = resolvedPaymentMethod === 'WALLET' ? 'المحفظة الإلكترونية' : 'البطاقة البنكية';
-        const payerInfo = kashierPayment.payerAccount ? ` (رقم الدافع: ${kashierPayment.payerAccount})` : '';
-        const txInfo = transactionId ? ` (رقم المعاملة: ${transactionId})` : '';
-        const noteText = isSuccess
-          ? `✅ تم الدفع إلكترونياً عبر كاشير بنجاح: ${kashierPayment.amount} ${kashierPayment.currency} عن طريق ${methodArabic}${payerInfo}${txInfo} — الطلب قيد المراجعة والمطابقة قبل التأكيد`
-          : `❌ فشلت عملية الدفع عبر كاشير${txInfo}`;
-
-        await prisma.orderNote.create({
-          data: {
-            orderId: order.id,
-            content: noteText,
-            authorName: 'Kashier Gateway',
-          },
-        });
-
-        if (isDiscountAutoApproved) {
-          await prisma.orderNote.create({
-            data: {
-              orderId: order.id,
-              content: `🔓 تم اعتماد خصم الدفع الإلكتروني تلقائياً وتأكيد الطلب — دفع إلكتروني مكتمل — خصم نظام لا يطلب اعتماد${txInfo}`,
-              authorName: 'Kashier Gateway',
-            },
-          });
-        }
-      } catch (noteErr) {
-        console.warn('[KASHIER-WEBHOOK] Could not create order note:', noteErr.message);
+      const isDiscountAutoApproved = Boolean(isSuccess && released.discountApprovalStatus === 'AUTO_APPROVED_PAID');
+      if (isDiscountAutoApproved) {
+        existingMeta.needsDiscountApproval = false;
+        existingMeta.discountApprovalStatus = 'AUTO_APPROVED_PAID';
+        existingMeta.discountAutoApprovedAt = new Date().toISOString();
+        existingMeta.discountAutoApprovedReason = 'دفع إلكتروني مكتمل — خصم نظام لا يطلب اعتماد';
       }
+      const isTerminalStatus = TERMINAL_ORDER_STATUSES.includes(order.status);
+      const isUpgradeable = ALLOWED_CONFIRMATION_STATUSES.includes(order.status);
+      const guestUpdateData = {
+        paymentMethod: resolvedPaymentMethod,
+        metadata: JSON.stringify({
+          ...existingMeta,
+          kashierSessionId: canonicalSessionId,
+          kashierTransactionId: transactionId,
+          kashierWebhookStatus: rawStatus || (isSuccess ? 'SUCCESS' : 'FAILED'),
+          ...(isSuccess ? { kashierConfirmedAt: new Date().toISOString() } : {}),
+          kashierPayment,
+        }),
+      };
+      if (!isTerminalStatus && isUpgradeable && isDiscountAutoApproved) {
+        guestUpdateData.status = 'CONFIRMED';
+      }
+      await prisma.guestOrder.update({ where: { id: order.id }, data: guestUpdateData });
+
+      if (isSuccess && guestUpdateData.status === 'CONFIRMED' && order?.id && order?.companyId) {
+        setImmediate(async () => {
+          await orderService.autoCreateTurboShipmentForGuestOrder(order.id, order.companyId, { stage: 'ON_CONFIRM' }).catch(() => {});
+        });
+      }
+      return res.json({
+        success: true,
+        message: 'Webhook processed',
+        data: { orderNumber: order.orderNumber, paymentStatus, paymentMethod: resolvedPaymentMethod, transactionId },
+      });
     }
 
-    const isRefunded =
-      rawStatus === 'REFUNDED' ||
-      rawStatus === 'REFUND' ||
-      String(eventData.event || rawBody.event || '').toUpperCase().includes('REFUND');
-    const paymentEventAction = isRefunded
-      ? ORDER_EVENT_ACTIONS.PAYMENT_REFUNDED
-      : isSuccess
-        ? ORDER_EVENT_ACTIONS.PAYMENT_SUCCEEDED
-        : ORDER_EVENT_ACTIONS.PAYMENT_FAILED;
-    await logOrderEvent({
-      prisma,
-      companyId: order.companyId,
-      orderId: order.id,
-      orderNumber: order.orderNumber,
-      action: paymentEventAction,
-      userName: 'Kashier Gateway',
-      description: `${paymentEventAction}${transactionId ? ` (${transactionId})` : ''}`,
-      before: { paymentStatus: order.paymentStatus },
-      after: { paymentStatus: isRefunded ? 'REFUNDED' : paymentStatus, transactionId },
-      metadata: {
-        transactionId,
-        sessionId,
-        orderReference,
-        paymentMethod: resolvedPaymentMethod,
-        amount: kashierPayment.amount,
-        currency: kashierPayment.currency,
-        rawStatus,
-        isGuest,
+    let lifecycleResult = null;
+    if (isSuccess) {
+      lifecycleResult = await confirmOnlineOrderPayment({
+        prisma,
+        orderId: order.id,
+        companyId: order.companyId,
+        sessionId: canonicalSessionId,
         kashierPayment,
-      },
-      isSuccess: isSuccess || isRefunded,
-    });
+        resolvedPaymentMethod,
+        source: 'KASHIER_WEBHOOK',
+      });
 
-    // 🚚 توليد كود الشحن تلقائياً إذا تمت ترقية الطلب إلى CONFIRMED بعد نجاح الدفع الإلكتروني
-    if (isSuccess && updateData.status === 'CONFIRMED' && order?.id && order?.companyId) {
-      setImmediate(async () => {
-        try {
-          if (isGuest) {
-            await orderService.autoCreateTurboShipmentForGuestOrder(order.id, order.companyId, { stage: 'ON_CONFIRM' });
-          } else {
+      if (lifecycleResult?.promotedToConfirmed && !lifecycleResult?.alreadyCompleted && order?.id && order?.companyId) {
+        setImmediate(async () => {
+          try {
             await orderService.autoCreateTurboShipmentForOrder(order.id, order.companyId, { stage: 'ON_CONFIRM' });
             const { autoCreateNonTurboShipmentsForOrder } = require('../services/shippingProviderService');
             await autoCreateNonTurboShipmentsForOrder(prisma, order.id, order.companyId, { stage: 'ON_CONFIRM' }).catch(() => {});
+          } catch (shipErr) {
+            console.warn('[KASHIER-WEBHOOK] Auto-shipment on payment confirmation failed:', shipErr.message);
           }
-        } catch (shipErr) {
-          console.warn('[KASHIER-WEBHOOK] Auto-shipment on payment confirmation failed:', shipErr.message);
+        });
+      }
+
+      if (!lifecycleResult?.alreadyCompleted) {
+        try {
+          const academyService = require('../services/academyService');
+          await academyService.processOrderAutoEnrollment({
+            orderId: order.id,
+            orderNumber: order.orderNumber,
+            companyId: order.companyId,
+            changedBy: 'KASHIER_WEBHOOK',
+          }).catch((e) => console.warn('[KASHIER-WEBHOOK] academy auto-enroll failed:', e.message));
+        } catch (academyErr) {
+          console.warn('[KASHIER-WEBHOOK] academy error:', academyErr.message);
         }
+      }
+    } else if (isRefunded) {
+      await prisma.order.update({
+        where: { id: order.id },
+        data: {
+          paymentStatus: 'REFUNDED',
+          metadata: JSON.stringify({
+            ...existingMeta,
+            kashierSessionId: canonicalSessionId,
+            kashierTransactionId: transactionId,
+            kashierWebhookStatus: rawStatus || 'REFUNDED',
+            kashierPayment,
+          }),
+        },
+      });
+      await logOrderEvent({
+        prisma,
+        companyId: order.companyId,
+        orderId: order.id,
+        orderNumber: order.orderNumber,
+        action: ORDER_EVENT_ACTIONS.PAYMENT_REFUNDED,
+        userName: 'Kashier Gateway',
+        description: `${ORDER_EVENT_ACTIONS.PAYMENT_REFUNDED}${transactionId ? ` (${transactionId})` : ''}`,
+        before: { paymentStatus: order.paymentStatus },
+        after: { paymentStatus: 'REFUNDED', transactionId },
+        metadata: { transactionId, sessionId: canonicalSessionId, orderReference, rawStatus, kashierPayment },
+        isSuccess: true,
+      });
+    } else {
+      await revokePendingOnlineDiscount({
+        prisma,
+        orderId: order.id,
+        companyId: order.companyId,
+        reason: `فشل الدفع عبر كاشير (${rawStatus || 'FAILED'})`,
+        triggeredBy: 'KASHIER_WEBHOOK',
+        markPaymentFailed: true,
+        kashierPayment,
       });
     }
 
-    // 🎓 أكاديمية: تسجيل تلقائي فوري بعد إتمام السداد الإلكتروني عبر كاشير
-    if (isSuccess) {
-      try {
-        const academyService = require('../services/academyService');
-        await academyService.processOrderAutoEnrollment({
-          orderId: order.id,
-          orderNumber: order.orderNumber,
-          companyId: order.companyId,
-          changedBy: 'KASHIER_WEBHOOK',
-        }).catch((e) => console.warn('[KASHIER-WEBHOOK] academy auto-enroll failed:', e.message));
-      } catch (academyErr) {
-        console.warn('[KASHIER-WEBHOOK] academy error:', academyErr.message);
-      }
-    }
-
-    console.log(`✅ [KASHIER-WEBHOOK] Order ${order.orderNumber} updated to ${paymentStatus} via ${resolvedPaymentMethod} (Tx: ${transactionId})`);
+    console.log(`✅ [KASHIER-WEBHOOK] Order ${order.orderNumber} processed (${paymentStatus}) via ${resolvedPaymentMethod} (Tx: ${transactionId})`);
     return res.json({
       success: true,
       message: 'Webhook processed',
@@ -946,11 +1001,180 @@ router.post('/kashier/webhook', async (req, res) => {
         paymentStatus,
         paymentMethod: resolvedPaymentMethod,
         transactionId,
+        alreadyCompleted: Boolean(lifecycleResult?.alreadyCompleted),
       },
     });
   } catch (error) {
     console.error('[KASHIER-WEBHOOK] Error:', error);
     res.status(500).json({ success: false, error: 'Webhook processing failed' });
+  }
+});
+
+/**
+ * Storefront payment verification endpoint called from /thank-you after Kashier redirect.
+ * Never trusts URL query params — queries Kashier API directly via getSessionStatus.
+ */
+router.post('/kashier/verify-session', extractSubdomainMiddleware, requireCompany, async (req, res) => {
+  try {
+    const prisma = getPrisma();
+    const { company } = req;
+    const { orderNumber, sessionId } = req.body || {};
+
+    if (!orderNumber && !sessionId) {
+      return res.status(400).json({ success: false, error: 'orderNumber or sessionId is required' });
+    }
+
+    const order = await prisma.order.findFirst({
+      where: {
+        companyId: company.id,
+        ...(orderNumber ? { orderNumber } : {}),
+        ...(!orderNumber && sessionId ? { metadata: { contains: sessionId } } : {}),
+      },
+    });
+
+    if (!order) {
+      return res.status(404).json({ success: false, error: 'Order not found' });
+    }
+
+    const meta = safeParseJson(order.metadata, {});
+    const targetSessionId = sessionId || meta.kashierSessionId;
+    if (!targetSessionId) {
+      return res.json({
+        success: true,
+        data: {
+          orderNumber: order.orderNumber,
+          paymentStatus: order.paymentStatus,
+          discountStatus: order.discountStatus || meta.discountStatus || null,
+          discount: Number(order.discount || 0),
+          total: Number(order.total || 0),
+          discountReason: order.discountReason || meta.discountReason || null,
+        },
+      });
+    }
+
+    const liveStatus = await KashierService.getSessionStatus(
+      targetSessionId,
+      company.id,
+      meta.kashierMode || null,
+    );
+
+    if (!liveStatus.success) {
+      return res.json({
+        success: true,
+        data: {
+          orderNumber: order.orderNumber,
+          paymentStatus: order.paymentStatus,
+          discountStatus: order.discountStatus || meta.discountStatus || null,
+          discount: Number(order.discount || 0),
+          total: Number(order.total || 0),
+          discountReason: order.discountReason || meta.discountReason || null,
+          gatewayPendingOrError: true,
+        },
+      });
+    }
+
+    const rawStatus = String(liveStatus.status || '').toUpperCase();
+    const isPaid = ['SUCCESS', 'CAPTURED', 'PAID', 'APPROVED'].includes(rawStatus);
+    const isFailed = ['FAILED', 'FAILURE', 'DECLINED', 'REJECTED', 'CANCELLED', 'CANCELED', 'EXPIRED'].includes(rawStatus);
+
+    if (isPaid) {
+      const expectedPayable = Number(meta?.walletDiscount?.payableOnlineAmount ?? order.total ?? 0);
+      const capturedAmt = Number(liveStatus.capturedAmount || 0);
+      if (capturedAmt > 0 && expectedPayable > 0 && capturedAmt + 0.01 < expectedPayable) {
+        return res.status(409).json({
+          success: false,
+          error: 'Captured amount is less than expected payable amount',
+        });
+      }
+
+      const rawMethod = String(liveStatus.method || '').toLowerCase();
+      const resolvedPaymentMethod = rawMethod.includes('wallet') ? 'WALLET' : 'CREDIT_CARD';
+      const kashierPayment = {
+        transactionId: liveStatus.transactionId || null,
+        orderReference: liveStatus.orderReference || null,
+        kashierOrderId: targetSessionId,
+        status: rawStatus,
+        method: rawMethod || (resolvedPaymentMethod === 'WALLET' ? 'wallet' : 'card'),
+        amount: capturedAmt || expectedPayable,
+        currency: liveStatus.currency || order.currency || 'EGP',
+        transactionResponseCode: liveStatus.transactionResponseCode || null,
+        transactionResponseMessage: 'Approved',
+        confirmedAt: new Date().toISOString(),
+      };
+
+      const confirmRes = await confirmOnlineOrderPayment({
+        prisma,
+        orderId: order.id,
+        companyId: company.id,
+        sessionId: targetSessionId,
+        kashierPayment,
+        resolvedPaymentMethod,
+        source: 'KASHIER_VERIFY',
+      });
+
+      if (confirmRes.promotedToConfirmed && !confirmRes.alreadyCompleted) {
+        setImmediate(async () => {
+          await orderService.autoCreateTurboShipmentForOrder(order.id, company.id, { stage: 'ON_CONFIRM' }).catch(() => {});
+          const { autoCreateNonTurboShipmentsForOrder } = require('../services/shippingProviderService');
+          await autoCreateNonTurboShipmentsForOrder(prisma, order.id, company.id, { stage: 'ON_CONFIRM' }).catch(() => {});
+        });
+      }
+
+      const updated = confirmRes.order || order;
+      return res.json({
+        success: true,
+        data: {
+          orderNumber: updated.orderNumber,
+          paymentStatus: updated.paymentStatus,
+          status: updated.status,
+          discount: Number(updated.discount || 0),
+          total: Number(updated.total || 0),
+          discountStatus: updated.discountStatus,
+          discountReason: updated.discountReason,
+        },
+      });
+    }
+
+    if (isFailed) {
+      const revokeRes = await revokePendingOnlineDiscount({
+        prisma,
+        orderId: order.id,
+        companyId: company.id,
+        reason: `فشل أو إلغاء الدفع عبر كاشير (${rawStatus})`,
+        triggeredBy: 'KASHIER_VERIFY',
+        markPaymentFailed: true,
+      });
+      const updated = revokeRes.order || order;
+      return res.json({
+        success: true,
+        data: {
+          orderNumber: updated.orderNumber,
+          paymentStatus: updated.paymentStatus,
+          status: updated.status,
+          discount: Number(updated.discount || 0),
+          total: Number(updated.total || 0),
+          discountStatus: updated.discountStatus,
+          discountReason: updated.discountReason,
+        },
+      });
+    }
+
+    return res.json({
+      success: true,
+      data: {
+        orderNumber: order.orderNumber,
+        paymentStatus: order.paymentStatus,
+        status: order.status,
+        discount: Number(order.discount || 0),
+        total: Number(order.total || 0),
+        discountStatus: order.discountStatus || meta.discountStatus || null,
+        discountReason: order.discountReason || meta.discountReason || null,
+        kashierStatus: rawStatus,
+      },
+    });
+  } catch (error) {
+    console.error('[KASHIER-VERIFY] Error:', error);
+    return res.status(500).json({ success: false, error: 'Failed to verify Kashier session' });
   }
 });
 

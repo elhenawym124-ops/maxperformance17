@@ -273,6 +273,8 @@ async function resolveCheckoutPricing({
   markVoucherUsed = false,
   clientExplicitShipping = false,
   paymentStatus,
+  deferOnlineDiscount = false,
+  onlineDiscountTtlMinutes = 60,
 } = {}) {
   let prisma = customPrisma;
   if (!prisma) {
@@ -588,6 +590,9 @@ async function resolveCheckoutPricing({
   }
 
   // 6. Electronic Payment Discount (Card / Wallet)
+  // Stacking rule: calculated on net subtotal AFTER base discounts (coupon, promo, loyalty, admin)
+  const baseDiscountAmount = round2(Math.min(subtotal, Math.max(0, discountAmount)));
+  const netAfterBaseDiscounts = round2(Math.max(0, subtotal - baseDiscountAmount));
   let walletDiscount = 0;
   let walletDiscountPercent = 0;
   const normalizedPaymentMethod = String(paymentMethod || '').toLowerCase();
@@ -619,12 +624,11 @@ async function resolveCheckoutPricing({
         walletSettings?.discountEnabled === 'true';
       const percent = Math.max(0, Number(walletSettings?.discountPercent || 0));
 
-      if (discountEnabled && percent > 0 && (isCard || isWalletActive)) {
+      if (discountEnabled && percent > 0 && (isCard || isWalletActive) && netAfterBaseDiscounts > 0) {
         walletDiscountPercent = percent;
-        walletDiscount = round2((subtotal * percent) / 100);
-        discountAmount += walletDiscount;
+        walletDiscount = round2(Math.min(netAfterBaseDiscounts, (netAfterBaseDiscounts * percent) / 100));
         console.log(
-          `🎁 [CHECKOUT-PRICING] Electronic discount applied: ${walletDiscount} EGP (${percent}% of subtotal ${subtotal}) for paymentMethod=${paymentMethod}`
+          `🎁 [CHECKOUT-PRICING] Electronic discount calculated: ${walletDiscount} EGP (${percent}% of net ${netAfterBaseDiscounts}, defer=${Boolean(deferOnlineDiscount)}) for paymentMethod=${paymentMethod}`
         );
       }
     } catch (walletDiscountErr) {
@@ -632,9 +636,21 @@ async function resolveCheckoutPricing({
     }
   }
 
-  // 7. Totals & Capping
-  discountAmount = round2(Math.min(subtotal, Math.max(0, discountAmount)));
+  // 7. Totals, Deferral & Capping
+  const isAlreadyPaid = PAID_PAYMENT_STATUSES.has(String(paymentStatus || '').trim().toUpperCase());
+  const isOnlineDiscountDeferred = Boolean(deferOnlineDiscount && walletDiscount > 0 && !isAlreadyPaid);
+
+  discountAmount = isOnlineDiscountDeferred
+    ? baseDiscountAmount
+    : round2(Math.min(subtotal, Math.max(0, baseDiscountAmount + walletDiscount)));
   const finalTotal = round2(Math.max(0, subtotal + shippingCost - discountAmount));
+  const payableOnlineAmount = isOnlineDiscountDeferred
+    ? round2(Math.max(0, finalTotal - walletDiscount))
+    : finalTotal;
+  const ttlMinutes = Math.max(1, Number(onlineDiscountTtlMinutes) || 60);
+  const onlineDiscountExpiresAtDate = isOnlineDiscountDeferred
+    ? new Date(Date.now() + ttlMinutes * 60 * 1000)
+    : null;
 
   const compositeReason = buildCompositeDiscountReason({
     coupon: appliedCoupon,
@@ -647,10 +663,13 @@ async function resolveCheckoutPricing({
     walletDiscount,
     pointsUsed: 0,
     pointsApplied: 0,
-    totalDiscount: discountAmount,
+    totalDiscount: round2(baseDiscountAmount + walletDiscount),
   });
 
-  const orderMetadata = {};
+  const orderMetadata = {
+    originalSubtotal: subtotal,
+    originalTotal: round2(Math.max(0, subtotal + shippingCost - baseDiscountAmount)),
+  };
   if (freeShippingAdjustment) {
     orderMetadata.freeShipping = freeShippingAdjustment;
   }
@@ -664,9 +683,18 @@ async function resolveCheckoutPricing({
     };
   }
   if (walletDiscount > 0) {
+    const walletReason = `خصم الدفع الإلكتروني${walletDiscountPercent ? ` (${walletDiscountPercent}%)` : ''}`;
     orderMetadata.walletDiscount = {
       percent: walletDiscountPercent,
       discountAmount: walletDiscount,
+      status: isOnlineDiscountDeferred ? 'PENDING' : 'CONFIRMED',
+      appliedToTotal: !isOnlineDiscountDeferred,
+      payableOnlineAmount,
+      reason: walletReason,
+      expiresAt: onlineDiscountExpiresAtDate ? onlineDiscountExpiresAtDate.toISOString() : null,
+      confirmedAt: isOnlineDiscountDeferred ? null : new Date().toISOString(),
+      cancelledAt: null,
+      cancelReason: null,
     };
   }
   if (autoDiscountVoucherId) {
@@ -692,31 +720,55 @@ async function resolveCheckoutPricing({
       label: promoLabel,
     };
   }
-  if (discountAmount > 0) {
+
+  let resolvedDiscountStatus = null;
+  let resolvedDiscountSource = null;
+  let resolvedApproval = {
+    needsDiscountApproval: false,
+    discountApprovalStatus: null,
+    discountApprovalReason: null,
+  };
+
+  if (discountAmount > 0 || isOnlineDiscountDeferred) {
     orderMetadata.discountReason = compositeReason;
-    const discountSource = resolveDiscountSource({ appliedAdminDiscount });
-    orderMetadata.discountSource = discountSource;
-    const approval = resolveDiscountApproval({
-      discountAmount,
-      requireDiscountApproval,
-      discountSource,
-      paymentStatus,
-    });
-    if (approval.needsDiscountApproval) {
-      orderMetadata.needsDiscountApproval = true;
-      orderMetadata.discountApprovalStatus = approval.discountApprovalStatus;
-      orderMetadata.discountApprovalRequestedAt = new Date().toISOString();
-      if (approval.discountApprovalReason) {
-        orderMetadata.discountApprovalReason = approval.discountApprovalReason;
-      }
-    } else if (approval.discountApprovalStatus) {
-      orderMetadata.needsDiscountApproval = false;
-      orderMetadata.discountApprovalStatus = approval.discountApprovalStatus;
-      if (approval.discountApprovalReason) {
-        orderMetadata.discountApprovalReason = approval.discountApprovalReason;
+    resolvedDiscountSource = discountAmount > 0 ? resolveDiscountSource({ appliedAdminDiscount }) : DISCOUNT_SOURCE.SYSTEM;
+    orderMetadata.discountSource = resolvedDiscountSource;
+    resolvedDiscountStatus = isOnlineDiscountDeferred ? 'PENDING' : 'CONFIRMED';
+    orderMetadata.discountStatus = resolvedDiscountStatus;
+
+    if (discountAmount > 0) {
+      resolvedApproval = resolveDiscountApproval({
+        discountAmount,
+        requireDiscountApproval,
+        discountSource: resolvedDiscountSource,
+        paymentStatus,
+      });
+      if (resolvedApproval.needsDiscountApproval) {
+        orderMetadata.needsDiscountApproval = true;
+        orderMetadata.discountApprovalStatus = resolvedApproval.discountApprovalStatus;
+        orderMetadata.discountApprovalRequestedAt = new Date().toISOString();
+        if (resolvedApproval.discountApprovalReason) {
+          orderMetadata.discountApprovalReason = resolvedApproval.discountApprovalReason;
+        }
+      } else if (resolvedApproval.discountApprovalStatus) {
+        orderMetadata.needsDiscountApproval = false;
+        orderMetadata.discountApprovalStatus = resolvedApproval.discountApprovalStatus;
+        if (resolvedApproval.discountApprovalReason) {
+          orderMetadata.discountApprovalReason = resolvedApproval.discountApprovalReason;
+        }
       }
     }
   }
+
+  const dbDiscountFields = {
+    discountReason: orderMetadata.discountReason || null,
+    discountStatus: resolvedDiscountStatus,
+    discountSource: resolvedDiscountSource,
+    discountApprovalStatus: resolvedApproval.discountApprovalStatus || null,
+    needsDiscountApproval: Boolean(resolvedApproval.needsDiscountApproval),
+    onlineDiscountAmount: walletDiscount > 0 ? walletDiscount : null,
+    onlineDiscountExpiresAt: onlineDiscountExpiresAtDate,
+  };
 
   return {
     subtotal,
@@ -744,6 +796,10 @@ async function resolveCheckoutPricing({
     electronicDiscountPercent: walletDiscountPercent,
     walletDiscount,
     walletDiscountPercent,
+    isOnlineDiscountDeferred,
+    payableOnlineAmount,
+    onlineDiscountExpiresAt: onlineDiscountExpiresAtDate ? onlineDiscountExpiresAtDate.toISOString() : null,
+    baseDiscountAmount,
 
     discountAmount,
     totalDiscount: discountAmount,
@@ -752,6 +808,9 @@ async function resolveCheckoutPricing({
 
     reasons: compositeReason,
     discountReason: compositeReason,
+    discountStatus: resolvedDiscountStatus,
+    discountSource: resolvedDiscountSource,
+    dbDiscountFields,
     breakdown: {
       coupon: couponDiscount,
       storePromotion: promoDiscount,
@@ -762,11 +821,52 @@ async function resolveCheckoutPricing({
   };
 }
 
+/**
+ * Normalizes discount summary for order serialization (API/UI) so a discount
+ * is never shown without a clear source and lifecycle status.
+ */
+function resolveDiscountDisplaySummary(order, rawMetadata) {
+  const meta = safeParseJson(rawMetadata ?? order?.metadata, {});
+  const appliedDiscount = Number(order?.discount ?? order?.discountAmount ?? 0);
+  const walletMeta = meta?.walletDiscount && typeof meta.walletDiscount === 'object' ? meta.walletDiscount : null;
+  const pendingAmount = Number(order?.onlineDiscountAmount ?? walletMeta?.discountAmount ?? 0);
+  const status =
+    order?.discountStatus ||
+    meta?.discountStatus ||
+    walletMeta?.status ||
+    (order?.discountApprovalStatus === 'REJECTED' || meta?.discountApprovalStatus === 'REJECTED'
+      ? 'CANCELLED'
+      : appliedDiscount > 0
+      ? 'CONFIRMED'
+      : null);
+
+  const reason =
+    order?.discountReason ||
+    resolveDiscountReason(order, meta) ||
+    (pendingAmount > 0 ? walletMeta?.reason || 'خصم الدفع الإلكتروني' : null) ||
+    (status === 'CANCELLED' ? 'بدون خصم' : null);
+
+  return {
+    appliedDiscount,
+    pendingOnlineDiscount: status === 'PENDING' ? pendingAmount : 0,
+    onlineDiscountAmount: pendingAmount,
+    onlineDiscountPercent: Number(walletMeta?.percent || 0),
+    payableOnlineAmount: walletMeta?.payableOnlineAmount != null ? Number(walletMeta.payableOnlineAmount) : null,
+    onlineDiscountExpiresAt: order?.onlineDiscountExpiresAt || walletMeta?.expiresAt || null,
+    discountStatus: status,
+    discountReason: reason,
+    discountSource: order?.discountSource || meta?.discountSource || null,
+    discountApprovalStatus: order?.discountApprovalStatus || meta?.discountApprovalStatus || null,
+    needsDiscountApproval: Boolean(order?.needsDiscountApproval ?? meta?.needsDiscountApproval),
+  };
+}
+
 module.exports = {
   resolveDiscountReason,
   buildCompositeDiscountReason,
   safeParseJson,
   resolveCheckoutPricing,
+  resolveDiscountDisplaySummary,
   DISCOUNT_SOURCE,
   DISCOUNT_APPROVAL_STATUS,
   PAID_PAYMENT_STATUSES,

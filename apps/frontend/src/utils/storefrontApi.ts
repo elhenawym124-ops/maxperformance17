@@ -840,6 +840,23 @@ export const storefrontApi = {
     return data;
   },
 
+  verifyKashierSession: async (payload: { orderNumber?: string; sessionId?: string }) => {
+    const { headers } = buildStorefrontRequestContext();
+    headers.set("Content-Type", "application/json");
+    const url = buildUrl(getApiBase(), "/payment/kashier/verify-session");
+    const response = await fetch(url, {
+      method: "POST",
+      headers,
+      credentials: "include",
+      body: JSON.stringify(payload),
+    });
+    const data = await parseResponseBody(response);
+    if (!response.ok) {
+      throw createStorefrontError(response, data);
+    }
+    return data;
+  },
+
   getPostPurchaseOffer: async () => {
     return storefrontFetch("/post-purchase-offer", {
       method: "GET",
