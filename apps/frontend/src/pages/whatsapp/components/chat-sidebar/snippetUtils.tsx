@@ -46,6 +46,12 @@ export function formatMessageSnippet(content: string): string {
 }
 
 export function getLastMessagePreview(contact: Contact): string {
+  // رسايل UNSUPPORTED ممكن يكون content بتاعها payload خام من ميتا (بيانات قديمة)
+  // — منعرضهوش في المعاينة نهائيًا.
+  if (String(contact.lastMessage?.messageType || '').toUpperCase() === 'UNSUPPORTED') {
+    return 'رسالة غير مدعومة';
+  }
+
   if (contact.lastMessage?.content) {
     return formatMessageSnippet(contact.lastMessage.content);
   }

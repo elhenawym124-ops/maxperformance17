@@ -48,6 +48,12 @@ export const UnifiedMessageItem: React.FC<UnifiedMessageItemProps> = ({
   const { t, i18n } = useTranslation();
   const isRtl = i18n.dir() === 'rtl';
   const [hovered, setHovered] = useState(false);
+  // رسايل UNSUPPORTED ممكن يكون content بتاعها payload خام من ميتا (بيانات قديمة)
+  // — بنعرض بديل مفهوم بدل ما الـ JSON يظهر في المحادثة.
+  const rawContent = String(msg.content || '');
+  const isUnsupportedMessage =
+    String(msg.type || '').toLowerCase() === 'unsupported' ||
+    (rawContent.startsWith('{"from"') && rawContent.includes('"unsupported"'));
 
   return (
     <div
@@ -372,7 +378,20 @@ export const UnifiedMessageItem: React.FC<UnifiedMessageItemProps> = ({
         })()}
 
         {/* Text content */}
-        {msg.content &&
+        {isUnsupportedMessage && (
+          <p
+            className="text-sm leading-relaxed italic"
+            style={{
+              color: msg.isFromCustomer
+                ? 'var(--color-muted-foreground)'
+                : 'rgba(225, 238, 250, 0.82)',
+            }}
+          >
+            {t('whatsapp.unsupported.title', 'رسالة غير مدعومة')}
+          </p>
+        )}
+        {!isUnsupportedMessage &&
+          msg.content &&
           !isMediaOrProxyUrl(msg.content) &&
           !(
             (msg.attachments?.length || msg.mediaUrl) &&

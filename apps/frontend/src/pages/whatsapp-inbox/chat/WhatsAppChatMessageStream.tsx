@@ -62,7 +62,7 @@ export const WhatsAppChatMessageStream: React.FC<WhatsAppChatMessageStreamProps>
     return (
       <div className="flex items-center gap-2 text-sm italic">
         {renderMediaHint(typeUpper)}
-        <span>{mediaHintCopy[typeUpper] || message.type}</span>
+        <span>{mediaHintCopy[typeUpper] || mediaHintCopy.default || message.type}</span>
       </div>
     );
   };

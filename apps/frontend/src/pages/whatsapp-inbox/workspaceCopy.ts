@@ -68,6 +68,7 @@ type InboxWorkspaceCopy = {
       AUDIO: string;
       DOCUMENT: string;
       VOICE: string;
+      UNSUPPORTED: string;
       default: string;
     };
     status: Record<string, string>;
@@ -309,6 +310,7 @@ const arabicCopy: InboxWorkspaceCopy = {
       AUDIO: 'صوت',
       DOCUMENT: 'ملف',
       VOICE: 'رسالة صوتية',
+      UNSUPPORTED: 'رسالة غير مدعومة',
       default: 'ملف مرفق',
     },
     status: {
@@ -600,6 +602,7 @@ const englishCopy: InboxWorkspaceCopy = {
       AUDIO: 'Audio',
       DOCUMENT: 'Document',
       VOICE: 'Voice message',
+      UNSUPPORTED: 'Unsupported message',
       default: 'Attachment',
     },
     status: {

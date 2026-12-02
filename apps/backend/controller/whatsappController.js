@@ -1791,6 +1791,11 @@ async function getConversations(req, res) {
             );
         }
         for (const m of lastMessages) {
+            // رسايل UNSUPPORTED القديمة ممكن يكون اتخزن فيها payload ميتا الخام
+            // كنص — مانعرضهوش في معاينة المحادثة لأي عميل.
+            if (String(m.messageType || '').toUpperCase() === 'UNSUPPORTED') {
+                m.content = null;
+            }
             if (m.fromMe && m.senderId) {
                 m.senderName = lastSenderMap[m.senderId] || null;
             } else {
