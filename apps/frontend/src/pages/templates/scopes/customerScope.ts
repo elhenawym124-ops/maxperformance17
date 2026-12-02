@@ -41,6 +41,23 @@ const EVENT_GROUPS: Record<string, string[]> = {
 
 const ALL_EVENTS = Object.values(EVENT_GROUPS).flat();
 
+// أحداث جدول إشعارات العملاء الحقيقية (اللي ليها صفوف في customerNotificationSchedule)
+// — غير كده القوالب بس (مناسبات/منتجات/عيد ميلاد/تقييم) أو إعدادات دورية منفصلة.
+const SCHEDULE_EVENT_TYPES = new Set<string>([
+  ...EVENT_GROUPS.loyalty!,
+  ...EVENT_GROUPS.cashback!,
+  ...EVENT_GROUPS.quality!,
+  ...EVENT_GROUPS.autoDiscount!,
+]);
+
+function isCadenceRow(row: EventRow): boolean {
+  return (
+    row.code.startsWith("CADENCE_") ||
+    String(row.category || "").toUpperCase() === "CADENCE" ||
+    String(row.statusType || "").toLowerCase() === "cadence"
+  );
+}
+
 const CUSTOMER_VARIABLES = [
   { var: "{customerName}", desc: "اسم العميل" },
   { var: "{points}", desc: "عدد النقاط المكتسبة/المستبدلة" },
@@ -226,7 +243,9 @@ export const customerScopeConfig: TemplateScopeConfig = {
       api.get<{ success?: boolean; templates?: TemplateItem[] }>("/whatsapp-notifications/templates"),
     ]);
 
-    const rows: ScheduleRow[] = scheduleRes.data?.data || [];
+    const rows: ScheduleRow[] = (scheduleRes.data?.data || []).filter((row) =>
+      SCHEDULE_EVENT_TYPES.has(row.eventType),
+    );
     const all: Array<TemplateItem & { category?: string }> = templatesRes.data?.templates || [];
     // استثناء قوالب OCCASION/PRODUCTS من صفوف الجدولة - ليهم تجميع خاص تحت.
     const scheduleTemplates = all.filter(
@@ -503,25 +522,64 @@ export const customerScopeConfig: TemplateScopeConfig = {
   },
 
   toggleNotify: async (api: ApiLike, row: EventRow): Promise<void> => {
+    const next = !row.notifyCustomer;
+
+    // المناسبات/المنتجات: التفعيل بيتم على القوالب نفسها (كل حدث ليه قالبين)
     if (row.category === "OCCASION" || row.category === "PRODUCTS") {
       const target = row.template?.id ? row.template : (row.metaTemplate?.id ? row.metaTemplate : null);
       if (target?.id) {
         await api.put(`/whatsapp-notifications/templates/${target.id}`, {
-          isActive: !row.notifyCustomer,
+          isActive: next,
         });
       }
       return;
     }
-    await api.put("/hr/customer-loyalty/notifications/schedule", {
-      eventType: row.code,
-      enabled: !row.notifyCustomer,
-      activeChannel: row.channel || "AUTO",
-      delayValue: row.delayValue ?? 0,
-      delayUnit: row.delayUnit || "HOURS",
-    });
+
+    // الرسائل الدورية: إعدادات retention cadence مش جدول الولاء
+    if (isCadenceRow(row)) {
+      // بنقرأ الإعدادات الحالية الأول عشان نحافظ على المفتاح العام (enabled)
+      // وباقي أنواع الرسائل بدل ما نفعّل/نوقف المحرك كله بالغلط.
+      const currentRes = await api.get<{
+        data?: { enabled?: boolean; types?: Record<string, { enabled?: boolean; intervalDays?: number; message?: string }> };
+      }>("/hr/customer-loyalty/retention-cadence/settings");
+      const current = currentRes.data?.data || {};
+      await api.put("/hr/customer-loyalty/retention-cadence/settings", {
+        enabled: current.enabled === true,
+        types: {
+          ...(current.types || {}),
+          [row.code]: { ...(current.types?.[row.code] || {}), enabled: next },
+        },
+      });
+      return;
+    }
+
+    // أحداث الجدولة الحقيقية (ولاء/كاش باك/جودة/خصم تلقائي)
+    if (SCHEDULE_EVENT_TYPES.has(row.code)) {
+      await api.put("/hr/customer-loyalty/notifications/schedule", {
+        eventType: row.code,
+        enabled: next,
+        activeChannel: row.channel || "AUTO",
+        delayValue: row.delayValue ?? 0,
+        delayUnit: row.delayUnit || "HOURS",
+      });
+      return;
+    }
+
+    // أحداث القوالب فقط (عيد الميلاد/طلب التقييم): فعّل/أوقف كل قوالب الحدث
+    const templateIds = new Set(
+      [row.template?.id, row.metaTemplate?.id].filter((id): id is string => !!id),
+    );
+    await Promise.all(
+      Array.from(templateIds).map((id) =>
+        api.put(`/whatsapp-notifications/templates/${id}`, { isActive: next }),
+      ),
+    );
   },
 
   saveSchedule: async (api: ApiLike, row: EventRow, patch): Promise<void> => {
+    if (!SCHEDULE_EVENT_TYPES.has(row.code)) {
+      throw new Error("هذا الحدث مش من أحداث جدول الإشعارات — بيتدار من إعداداته الخاصة");
+    }
     await api.put("/hr/customer-loyalty/notifications/schedule", {
       eventType: row.code,
       enabled: patch.enabled,

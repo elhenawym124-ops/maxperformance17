@@ -7,6 +7,7 @@ import type {
   TemplateScopeConfig,
   EventRow,
 } from "../types";
+import { isScheduleRow } from "../utils";
 
 function isMetaTemplateBound(tpl?: { metaTemplateName?: string | null } | null): boolean {
   return !!tpl?.metaTemplateName;
@@ -48,11 +49,7 @@ export function useTemplateFilters({ statuses, config, activeTab }: UseTemplateF
   const internalCount = filteredStatuses.filter((s) => s.isNonNotifiable).length;
 
   const scheduleCountLabel = useMemo(() => {
-    const sched = statuses.filter((s) => {
-      const st = String(s.statusType || "").toLowerCase();
-      const cat = String(s.category || "").toUpperCase();
-      return st !== "occasion" && st !== "products" && cat !== "OCCASION" && cat !== "PRODUCTS";
-    });
+    const sched = statuses.filter(isScheduleRow);
     const on = sched.filter((s) => s.notifyCustomer).length;
     return `${on}/${sched.length}`;
   }, [statuses]);

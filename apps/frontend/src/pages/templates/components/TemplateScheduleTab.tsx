@@ -3,6 +3,7 @@ import { ArrowPathIcon } from "@heroicons/react/24/outline";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import type { EventRow } from "../types";
+import { isScheduleRow } from "../utils";
 
 export const CHANNEL_LABELS: Record<string, string> = {
   AUTO: "تلقائي",
@@ -59,11 +60,7 @@ export const TemplateScheduleTab: React.FC<TemplateScheduleTabProps> = ({
               </tr>
             </thead>
             <tbody>
-              {statuses.filter((row) => {
-                const st = String((row as any).statusType || "").toLowerCase();
-                const cat = String(row.category || "").toUpperCase();
-                return st !== "occasion" && st !== "products" && cat !== "OCCASION" && cat !== "PRODUCTS";
-              }).map((row) => {
+              {statuses.filter(isScheduleRow).map((row) => {
                 const isEditing = editingSchedule?.row.code === row.code;
                 return (
                   <tr key={row.code} className="border-b border-border/60 dark:border-slate-800 hover:bg-muted/30 dark:hover:bg-slate-800/40">

@@ -394,7 +394,10 @@ export function useTemplateCenterData(config: TemplateScopeConfig) {
       prev.map((s) => {
         if (s.id !== status.id) return s;
         const updated = { ...s, notifyCustomer: nextValue };
-        if (s.category === "OCCASION" || s.category === "PRODUCTS") {
+        const templateBacked = ["OCCASION", "PRODUCTS", "CUSTOMER"].includes(
+          String(s.category || "").toUpperCase(),
+        );
+        if (templateBacked) {
           if (updated.template) updated.template = { ...updated.template, isActive: nextValue };
           if (updated.metaTemplate) updated.metaTemplate = { ...updated.metaTemplate, isActive: nextValue };
         }

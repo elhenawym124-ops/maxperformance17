@@ -109,6 +109,29 @@ describe("customerScope", () => {
     expect(rows.some((r) => r.id === "__new_product__")).toBe(false);
   });
 
+  test("loadEvents بيتجاهل أحداث schedule غير المعروفة للباك إند (سبب 500 في الحفظ)", async () => {
+    const apiUnknownEvent = {
+      ...api,
+      get: jest.fn((url: string) => {
+        if (url === "/hr/customer-loyalty/notifications/schedule") {
+          return Promise.resolve({
+            data: {
+              success: true,
+              data: [
+                { id: "legacy", eventType: "LEGACY_LOYALTY_EVENT", enabled: true, activeChannel: "AUTO", delayValue: 0, delayUnit: "HOURS" },
+              ],
+            },
+          });
+        }
+        if (url === "/whatsapp-notifications/templates") return Promise.resolve({ data: { success: true, templates: [] } });
+        return Promise.resolve({ data: {} });
+      }),
+    };
+
+    const rows = await customerScopeConfig.loadEvents(apiUnknownEvent as any);
+    expect(rows.find((r) => r.code === "LEGACY_LOYALTY_EVENT")).toBeUndefined();
+  });
+
   test("loadEvents بيجمع قوالب OCCASION حسب eventType: عادي + واتساب بيزنس (ميتا)", async () => {
     const apiOcc = {
       get: jest.fn((url: string) => {
@@ -163,6 +186,51 @@ describe("customerScope", () => {
     });
   });
 
+  test("toggleNotify لحدث دوري بيكتب لإعدادات retention مش جدول الولاء", async () => {
+    await customerScopeConfig.toggleNotify(api as any, {
+      code: "CADENCE_PRODUCT",
+      category: "CADENCE",
+      statusType: "cadence",
+      notifyCustomer: true,
+    } as any);
+    expect(api.put).toHaveBeenCalledWith("/hr/customer-loyalty/retention-cadence/settings", {
+      enabled: false,
+      types: { CADENCE_PRODUCT: { enabled: false } },
+    });
+  });
+
+  test("toggleNotify لعيد الميلاد/التقييم بيفعّل قوالب الحدث مش الـ schedule", async () => {
+    await customerScopeConfig.toggleNotify(api as any, {
+      code: "BIRTHDAY_WISH",
+      category: "CUSTOMER",
+      statusType: "custom",
+      notifyCustomer: false,
+      template: { id: "b1" },
+      metaTemplate: { id: "b2" },
+    } as any);
+    expect(api.put).toHaveBeenCalledWith("/whatsapp-notifications/templates/b1", { isActive: true });
+    expect(api.put).toHaveBeenCalledWith("/whatsapp-notifications/templates/b2", { isActive: true });
+    expect(api.put).not.toHaveBeenCalledWith(
+      "/hr/customer-loyalty/notifications/schedule",
+      expect.objectContaining({ eventType: "BIRTHDAY_WISH" }),
+    );
+  });
+
+  test("saveSchedule بيرفض الأحداث اللي مش من جدول الولاء بدل ما يبعت طلب 500", async () => {
+    await expect(
+      customerScopeConfig.saveSchedule!(api as any, { code: "CADENCE_PRODUCT" } as any, {
+        enabled: true,
+        activeChannel: "AUTO",
+        delayValue: 0,
+        delayUnit: "HOURS",
+      }),
+    ).rejects.toThrow();
+    expect(api.put).not.toHaveBeenCalledWith(
+      "/hr/customer-loyalty/notifications/schedule",
+      expect.objectContaining({ eventType: "CADENCE_PRODUCT" }),
+    );
+  });
+
   test("saveSchedule بيكتب كل حقول الجدولة", async () => {
     await customerScopeConfig.saveSchedule!(api as any, { code: "LOYALTY_POINTS_AWARDED" } as any, {
       enabled: true,
@@ -194,6 +262,7 @@ describe("customerScope", () => {
     expect(f.enableButtons).toBe(true);
     expect(f.enableMetaSwitch).toBe(true);
     expect(f.enableReports).toBe(true);
+    expect(f.enableDeleteTemplate).toBe(true);
     expect(f.categoryMode).toBe("manual");
     expect(customerScopeConfig.tabs.map((t) => t.key)).toEqual([
       "schedule",

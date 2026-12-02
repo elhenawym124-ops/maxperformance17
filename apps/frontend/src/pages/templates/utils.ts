@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { TemplateButton } from "./types";
+import type { EventRow, TemplateButton } from "./types";
 
 /**
  * أدوات مساعدة مشتركة بين نطاقات صفحة TemplateCenter.
@@ -7,6 +7,17 @@ import type { TemplateButton } from "./types";
  */
 
 export const META_BODY_CHAR_LIMIT = 1024;
+
+// صفوف جدول الإشعارات الحقيقية فقط: المناسبات/المنتجات/الرسائل الدورية/عيد الميلاد/
+// طلب التقييم ليها إعداداتها الخاصة ومش من أحداث customerNotificationSchedule.
+const EXCLUDED_SCHEDULE_STATUS = new Set(["occasion", "products", "cadence", "custom"]);
+const EXCLUDED_SCHEDULE_CATEGORIES = new Set(["OCCASION", "PRODUCTS", "CADENCE", "CUSTOMER"]);
+
+export function isScheduleRow(row: EventRow): boolean {
+  const st = String(row.statusType || "").toLowerCase();
+  const cat = String(row.category || "").toUpperCase();
+  return !EXCLUDED_SCHEDULE_STATUS.has(st) && !EXCLUDED_SCHEDULE_CATEGORIES.has(cat);
+}
 
 const SAMPLE_VARIABLES: Record<string, string> = {
   customerName: "أحمد محمد",

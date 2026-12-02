@@ -783,6 +783,16 @@ async function updateNotificationSchedule(req, res) {
     }
 
     const scheduleService = require('../services/hr/customerNotificationScheduleService');
+    if (!scheduleService.CUSTOMER_NOTIFICATION_EVENTS[eventType]) {
+      return res.status(400).json({ success: false, error: 'حدث إشعار غير معروف' });
+    }
+    if (data.activeChannel !== undefined) {
+      const channel = String(data.activeChannel).toUpperCase();
+      if (!['AUTO', 'BAILEYS', 'META_CLOUD'].includes(channel)) {
+        return res.status(400).json({ success: false, error: 'قناة غير صالحة' });
+      }
+    }
+
     const updated = await scheduleService.updateSchedule(companyId, eventType, data);
 
     res.json({ success: true, data: updated, message: 'تم تحديث الجدول بنجاح' });
