@@ -78,6 +78,13 @@ exports.handleStorefrontSitemap = async (req, res, next) => {
   const host = (req.get("host") || "").toLowerCase().split(":")[0];
   const isApex = isApexHost(host);
 
+  // SITEMAP-COURSE-NOINDEX-1: sitemap may only advertise URLs whose page is
+  // actually served with `index, follow`. Course pages are indexable only for
+  // the max-p parent company (mirrors isIndexablePortal in
+  // storefrontHtmlController.js); every other tenant serves them `noindex, follow`.
+  const isMaxpParentCompany =
+    req.company?.slug === "max-p" || req.companyId === "cmopgxu3a07i4jujj6f1oh32h";
+
   // If request hits apex and has no specific tenant company, serve apex sitemap
   if (!companyId || !req.company) {
     if (isApex) {
@@ -218,23 +225,25 @@ exports.handleStorefrontSitemap = async (req, res, next) => {
             take: 100,
           }),
         ),
-        safeQuery(() =>
-          prisma.academyCourse.findMany({
-            where: {
-              companyId,
-              isPublished: true,
-            },
-            select: {
-              id: true,
-              slug: true,
-              title: true,
-              thumbnailUrl: true,
-              updatedAt: true,
-            },
-            orderBy: { updatedAt: "desc" },
-            take: 500,
-          }),
-        ),
+        isMaxpParentCompany
+          ? safeQuery(() =>
+              prisma.academyCourse.findMany({
+                where: {
+                  companyId,
+                  isPublished: true,
+                },
+                select: {
+                  id: true,
+                  slug: true,
+                  title: true,
+                  thumbnailUrl: true,
+                  updatedAt: true,
+                },
+                orderBy: { updatedAt: "desc" },
+                take: 500,
+              }),
+            )
+          : Promise.resolve([]),
         prisma.storefrontSettings?.findUnique
           ? safeQuery(() =>
               prisma.storefrontSettings.findUnique({

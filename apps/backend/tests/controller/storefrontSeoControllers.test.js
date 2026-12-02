@@ -223,6 +223,56 @@ describe("Storefront SEO Controllers", () => {
       expect(xml).not.toContain("<loc>https://maxp.online/portal/course/");
     });
 
+    it("omits academy courses for non-max-p tenants whose course pages are noindex (SITEMAP-COURSE-NOINDEX-1)", async () => {
+      mockPrisma.product.findMany.mockResolvedValue([
+        {
+          id: "prod-swan",
+          slug: "swan-shirt",
+          name: "تيشيرت سوان",
+          updatedAt: new Date("2026-11-01T12:00:00Z"),
+          images: JSON.stringify([]),
+        },
+      ]);
+      mockPrisma.academyCourse.findMany.mockResolvedValue([
+        {
+          id: "swan-demo-course-id",
+          slug: "swan-demo-course",
+          title: "دورة تسويق وإدارة متجر سوان — تجريبية",
+          thumbnailUrl: "https://swan.maxp.online/og/swan-course.png",
+          updatedAt: new Date("2026-12-02T10:00:00Z"),
+        },
+      ]);
+
+      const req = {
+        get: jest.fn((header) => (header.toLowerCase() === "host" ? "swan.maxp.online" : null)),
+        protocol: "https",
+        company: { id: "swan-company-id", slug: "swan", isActive: true },
+      };
+      const res = {
+        headers: {},
+        set: jest.fn((key, value) => {
+          res.headers[key] = value;
+        }),
+        status: jest.fn().mockReturnThis(),
+        send: jest.fn(),
+      };
+
+      await handleStorefrontSitemap(req, res, jest.fn());
+
+      expect(res.status).toHaveBeenCalledWith(200);
+      const xml = res.send.mock.calls[0][0];
+
+      // Course pages on non-max-p tenants are served "noindex, follow" by
+      // storefrontHtmlController, so the sitemap must not advertise them.
+      expect(xml).not.toContain("/portal/course/");
+      expect(xml).not.toContain("/academy/course/");
+
+      // Every other sitemap section keeps working.
+      expect(xml).toContain("<loc>https://swan.maxp.online/</loc>");
+      expect(xml).toContain("<loc>https://swan.maxp.online/shop</loc>");
+      expect(xml).toContain("<loc>https://swan.maxp.online/product/swan-shirt</loc>");
+    });
+
     it("serves apex public routes sitemap with canonical course subdomain when called without company on apex", async () => {
       const req = {
         get: jest.fn((header) => (header.toLowerCase() === "host" ? "maxp.online" : null)),
