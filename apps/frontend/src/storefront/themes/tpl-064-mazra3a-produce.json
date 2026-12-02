@@ -165,7 +165,53 @@
         "to": "/contact",
         "items": []
       }
-    ]
+    ],
+    "i18n": {
+      "en": {
+        "brandName": "Mazra3a",
+        "navigation": [
+          { "label": "Home", "to": "/" },
+          { "label": "Shop", "to": "/shop" },
+          { "label": "Categories", "to": "/collections" },
+          { "label": "Blog", "to": "/collections" },
+          { "label": "Offers", "to": "/shop" },
+          { "label": "Contact Us", "to": "/contact" }
+        ],
+        "dropdowns": [
+          { "label": "Home", "to": "/", "items": [] },
+          {
+            "label": "Shop",
+            "to": "/shop",
+            "items": [
+              { "label": "Organic Fruit Ice Cream", "to": "/shop?category=ice-cream" },
+              { "label": "Cold-Pressed Fresh Juices", "to": "/shop?category=juice" },
+              { "label": "Fruit & Herbal Teas", "to": "/shop?category=fruit-tea" },
+              { "label": "No-Sugar Natural Jams", "to": "/shop?category=fruit-jam" },
+              { "label": "Organic Superfood Powders", "to": "/shop?category=powder" }
+            ]
+          },
+          {
+            "label": "Categories",
+            "to": "/collections",
+            "items": [
+              { "label": "All Organic Collections", "to": "/collections" },
+              { "label": "Berry & Strawberry Packs", "to": "/shop?category=fruit-jam" },
+              { "label": "Natural Detox Drinks", "to": "/shop?category=juice" }
+            ]
+          },
+          {
+            "label": "Blog",
+            "to": "/collections",
+            "items": [
+              { "label": "Organic Nutrition Articles", "to": "/collections" },
+              { "label": "Smoothie & Juice Recipes", "to": "/collections" }
+            ]
+          },
+          { "label": "Offers", "to": "/shop", "items": [] },
+          { "label": "Contact Us", "to": "/contact", "items": [] }
+        ]
+      }
+    }
   },
   "footer": {
     "variant": "woodmart-organic",
@@ -261,7 +307,46 @@
         "label": "الشروط والأحكام",
         "to": "/contact"
       }
-    ]
+    ],
+    "i18n": {
+      "en": {
+        "description": "100% certified organic produce — cold-pressed juices, natural fruit ice cream, and herbal fruit teas delivered fresh daily from farm to doorstep.",
+        "copyrightText": "© 2026 Mazra3a Organic — All rights reserved.",
+        "contactRows": [
+          { "label": "Address", "value": "Fifth Settlement, New Cairo, Egypt" },
+          { "label": "Phone", "value": "19842", "href": "tel:19842" },
+          { "label": "Email", "value": "hello@mazra3a-organic.com", "href": "mailto:hello@mazra3a-organic.com" }
+        ],
+        "navigation": [
+          {
+            "title": "Useful Links",
+            "links": [
+              { "label": "Privacy Policy", "to": "/contact" },
+              { "label": "Returns & Refunds", "to": "/contact" },
+              { "label": "Terms & Conditions", "to": "/contact" },
+              { "label": "Contact Us", "to": "/contact" },
+              { "label": "Nutrition Blog", "to": "/collections" },
+              { "label": "All Categories", "to": "/collections" }
+            ]
+          },
+          {
+            "title": "Shop Categories",
+            "links": [
+              { "label": "Fruit Ice Cream", "to": "/shop?category=ice-cream" },
+              { "label": "Fruit Tea", "to": "/shop?category=fruit-tea" },
+              { "label": "Fresh Juices", "to": "/shop?category=juice" },
+              { "label": "Fruit Jam", "to": "/shop?category=fruit-jam" },
+              { "label": "Superfood Powder", "to": "/shop?category=powder" },
+              { "label": "Shop All", "to": "/shop" }
+            ]
+          }
+        ],
+        "legalLinks": [
+          { "label": "Privacy Policy", "to": "/contact" },
+          { "label": "Terms & Conditions", "to": "/contact" }
+        ]
+      }
+    }
   },
   "pages": {
     "home": {
@@ -315,7 +400,41 @@
                 "secondaryCtaText": "اعرف المزيد",
                 "secondaryCtaLink": "/collections"
               }
-            ]
+            ],
+            "i18n": {
+              "en": {
+                "title": "Green Apple Organic Ice Cream",
+                "subtitle": "100% pure natural fruit flavor with zero added sugar or artificial colors — healthy refreshment for the whole family.",
+                "ctaText": "SHOP NOW",
+                "secondaryCtaText": "READ MORE",
+                "slides": [
+                  {
+                    "alt": "Green Apple Organic Ice Cream",
+                    "eyebrow": "100% Certified Organic",
+                    "title": "Green Apple Organic Ice Cream",
+                    "subtitle": "Fresh green apple and pear sorbet made with zero added sugar or preservatives.",
+                    "ctaText": "SHOP NOW",
+                    "secondaryCtaText": "READ MORE"
+                  },
+                  {
+                    "alt": "Cold-Pressed Fresh Orange Juice",
+                    "eyebrow": "Cold-Pressed Daily",
+                    "title": "Fresh Orange Juice Best Drink For Your Day",
+                    "subtitle": "Packed with natural vitamin C and harvested at dawn to arrive chilled in sealed glass bottles.",
+                    "ctaText": "SHOP NOW",
+                    "secondaryCtaText": "READ MORE"
+                  },
+                  {
+                    "alt": "Sun-Dried Organic Exotic Fruits",
+                    "eyebrow": "Seasonal Organic Harvest",
+                    "title": "Sun-Dried Organic Exotic Fruits",
+                    "subtitle": "Organic mango, fig, berry, and dragon fruit slices with zero sulfur or added sugar.",
+                    "ctaText": "SHOP NOW",
+                    "secondaryCtaText": "READ MORE"
+                  }
+                ]
+              }
+            }
           }
         },
         {
@@ -349,7 +468,17 @@
                 "image": "/assets/themes/tpl-064-mazra3a-produce/mosaic-citrus-tea.jpg",
                 "link": "/shop?category=fruit-tea"
               }
-            ]
+            ],
+            "i18n": {
+              "en": {
+                "cards": [
+                  { "title": "Fruit Tea", "subtitle": "Sun-dried fruit & herbal blends" },
+                  { "title": "Fruit Juice", "subtitle": "100% cold-pressed daily" },
+                  { "title": "Berries", "subtitle": "Fresh dawn harvest from our farms" },
+                  { "title": "Citrus Tea", "subtitle": "Refreshing natural lemon & chamomile" }
+                ]
+              }
+            }
           }
         },
         {
@@ -358,7 +487,13 @@
           "settings": {
             "title": "المنتجات المميزة",
             "subtitle": "مختارات عضوية طازجة يومياً من مزارع معتمدة بدون أي مواد حافظة أو ألوان صناعية",
-            "limit": 8
+            "limit": 8,
+            "i18n": {
+              "en": {
+                "title": "FEATURED PRODUCTS",
+                "subtitle": "Fresh daily organic picks from certified farms with zero preservatives or artificial colors"
+              }
+            }
           }
         },
         {
@@ -389,7 +524,21 @@
                 "label": "حجم العبوة",
                 "value": "300 مل"
               }
-            ]
+            ],
+            "i18n": {
+              "en": {
+                "title": "Organic Fruit Blend Drink",
+                "description": "A balanced blend of ripe apricot, tropical pineapple, and crisp green apple cold-pressed to preserve all natural vitamins and enzymes with zero artificial additives.",
+                "ctaText": "READ MORE",
+                "secondaryCtaText": "BROWSE SHOP",
+                "specs": [
+                  { "label": "Fruits", "value": "Apricot, Pineapple, Green Apple" },
+                  { "label": "Packaging", "value": "Sealed Glass Bottle" },
+                  { "label": "Shelf Life", "value": "1 Month Refrigerated" },
+                  { "label": "Volume", "value": "300 ml" }
+                ]
+              }
+            }
           }
         },
         {
@@ -398,7 +547,13 @@
           "settings": {
             "title": "منتجاتنا",
             "subtitle": "تصفح تشكيلتنا العضوية الكاملة حسب الفئة واستمتع بجودة طازجة كل يوم",
-            "limit": 12
+            "limit": 12,
+            "i18n": {
+              "en": {
+                "title": "OUR PRODUCTS",
+                "subtitle": "Browse our full organic collection by category and enjoy fresh daily quality"
+              }
+            }
           }
         },
         {
@@ -452,7 +607,43 @@
                 "image": "/assets/themes/tpl-064-mazra3a-produce/how-it-works-superfood.jpg",
                 "link": "/collections"
               }
-            ]
+            ],
+            "i18n": {
+              "en": {
+                "title": "OUR BLOG",
+                "subtitle": "Latest nutrition tips, healthy habits, and natural smoothie recipes from our organic experts",
+                "items": [
+                  {
+                    "tag": "Nutrition",
+                    "month": "Jul",
+                    "author": "Dr. Salma Karim",
+                    "title": "Why Cold-Pressed Juices Retain More Vitamins & Antioxidants",
+                    "excerpt": "Discover how cold-press extraction preserves live enzymes and natural nutrients compared to conventional juicing."
+                  },
+                  {
+                    "tag": "Recipes",
+                    "month": "Jul",
+                    "author": "Chef Karim Adel",
+                    "title": "5 Summer Berry Smoothies With Zero Added Sugar",
+                    "excerpt": "Quick refreshing blends crafted with organic berries and superfood powders for an energizing morning start."
+                  },
+                  {
+                    "tag": "Herbal Tea",
+                    "month": "Jul",
+                    "author": "Nour Al-Mansouri",
+                    "title": "Choosing Sun-Dried Fruit & Chamomile Teas For Relaxation",
+                    "excerpt": "The difference between real sun-dried fruit infusions and artificial flavorings in every cup."
+                  },
+                  {
+                    "tag": "Superfood",
+                    "month": "Jul",
+                    "author": "Dr. Salma Karim",
+                    "title": "How To Add Moringa & Spirulina Powder To Your Daily Routine",
+                    "excerpt": "One daily spoonful of organic superfood powder delivers natural iron, chlorophyll, and plant vitality."
+                  }
+                ]
+              }
+            }
           }
         },
         {
@@ -480,7 +671,19 @@
                 "label": "سعرة حرارية فقط",
                 "caption": "حلاوة طبيعية خفيفة من عصارة الفاكهة"
               }
-            ]
+            ],
+            "i18n": {
+              "en": {
+                "title": "100% Pure Organic Berry Ice Cream",
+                "content": "Crafted from ripe crushed organic berries and strawberries with zero refined sugar or preservatives — rich, refreshing, and naturally low in calories.",
+                "imageAlt": "Organic Berry & Strawberry Ice Cream",
+                "stats": [
+                  { "value": "20", "label": "Natural Ingredients", "caption": "100% pure organic berry & fruit extracts" },
+                  { "value": "460", "label": "Grams Per Tub", "caption": "Sealed family-size chilled container" },
+                  { "value": "135", "label": "Calories Only", "caption": "Naturally sweetened with pure fruit juice" }
+                ]
+              }
+            }
           }
         },
         {
@@ -516,7 +719,22 @@
                 "title": "تعزيز المناعة الطبيعية",
                 "description": "توليفات مدروسة من الحمضيات والتوت والسوبرفود لتقوية مناعة الأسرة بشكل طبيعي."
               }
-            ]
+            ],
+            "i18n": {
+              "en": {
+                "title": "HOW IT WORKS",
+                "subtitle": "From pure organic soil to chilled doorstep delivery under strict food safety standards",
+                "imageAlt": "Natural Organic Superfood Powder",
+                "items": [
+                  { "title": "Overall Daily Wellness", "description": "Whole-food ingredients rich in natural vitamins and dietary fiber." },
+                  { "title": "100% Pesticide Free", "description": "Grown on certified organic farms without synthetic pesticides or fertilizers." },
+                  { "title": "Certified Purity", "description": "Every batch is lab-tested to guarantee zero preservatives or artificial dyes." },
+                  { "title": "Rich in Antioxidants", "description": "Cold pressing and gentle sun drying lock in maximum natural antioxidants." },
+                  { "title": "Eco-Friendly Packaging", "description": "Recyclable glass and kraft packaging that preserves flavor and cuts plastic." },
+                  { "title": "Natural Immunity Boost", "description": "Thoughtful blends of citrus, berries, and superfoods for daily family vitality." }
+                ]
+              }
+            }
           }
         },
         {
@@ -551,7 +769,36 @@
                 "quote": "الطلب سهل وسريع والمنتجات وصلت طازجة وبنفس الجودة الموجودة في الصور بالظبط — تجربة رائعة ومتكررة.",
                 "rating": 5
               }
-            ]
+            ],
+            "i18n": {
+              "en": {
+                "title": "TESTIMONIALS",
+                "intro": "Real stories from our customers enjoying fresh juices, fruit ice cream, and organic staples",
+                "ctaText": "Write a Review",
+                "reviews": [
+                  {
+                    "name": "Sara Mahmoud",
+                    "role": "New Cairo",
+                    "quote": "The orange juice and apricot-pineapple blend taste genuinely fresh, and chilled delivery arrived right on time."
+                  },
+                  {
+                    "name": "Ahmed El-Menshawy",
+                    "role": "Sheikh Zayed",
+                    "quote": "Green apple and berry ice cream is a staple in our home — the kids love it and there is zero added sugar."
+                  },
+                  {
+                    "name": "Nadia Hassan",
+                    "role": "Maadi",
+                    "quote": "Hibiscus fruit tea and superfood powders are top-notch, and the glass jars keep everything aromatic."
+                  },
+                  {
+                    "name": "Karim Tarek",
+                    "role": "Alexandria",
+                    "quote": "Easy ordering and everything arrived chilled and fresh, matching the photos 100%."
+                  }
+                ]
+              }
+            }
           }
         },
         {
@@ -573,7 +820,15 @@
               "/assets/themes/tpl-064-mazra3a-produce/mosaic-citrus-tea.jpg",
               "/assets/themes/tpl-064-mazra3a-produce/spotlight-blend-drink.jpg",
               "/assets/themes/tpl-064-mazra3a-produce/prod-berry-jam.jpg"
-            ]
+            ],
+            "i18n": {
+              "en": {
+                "newTitle": "NEW PRODUCTS",
+                "featuredTitle": "FEATURED PRODUCTS",
+                "saleTitle": "SALE PRODUCTS",
+                "instagramTitle": "INSTAGRAM"
+              }
+            }
           }
         },
         {
@@ -609,7 +864,17 @@
                 "ctaText": "اعرف المزيد",
                 "link": "/shop"
               }
-            ]
+            ],
+            "i18n": {
+              "en": {
+                "items": [
+                  { "title": "Hand-Picked Harvest", "description": "Every fruit is picked at peak natural ripeness from certified organic farms.", "ctaText": "READ MORE" },
+                  { "title": "Fresh Cold Pressing", "description": "Pressed cold in small daily batches to lock in crisp natural flavor.", "ctaText": "READ MORE" },
+                  { "title": "Safe Chilled Packing", "description": "Sealed glass bottles and insulated boxes keep every order farm-fresh.", "ctaText": "READ MORE" },
+                  { "title": "Full Vitamins & Minerals", "description": "Zero overheating or preservatives — pure natural nutrition in every serving.", "ctaText": "READ MORE" }
+                ]
+              }
+            }
           }
         }
       ]
@@ -624,7 +889,14 @@
             "title": "متجر المنتجات العضوية الطازجة",
             "subtitle": "عصائر معصورة على البارد، آيس كريم فواكه طبيعي، شاي فواكه، ومربى وسوبرفود عضوي 100%",
             "ctaText": "الأحدث",
-            "ctaLink": "/shop?sort=new"
+            "ctaLink": "/shop?sort=new",
+            "i18n": {
+              "en": {
+                "title": "Fresh Organic Produce Shop",
+                "subtitle": "100% cold-pressed juices, natural fruit ice cream, fruit teas, jams, and organic superfoods",
+                "ctaText": "Newest"
+              }
+            }
           }
         },
         {
@@ -661,7 +933,12 @@
           "type": "product-info",
           "variant": "woodmart-organic-buybox",
           "settings": {
-            "addToCartText": "أضف للسلة"
+            "addToCartText": "أضف للسلة",
+            "i18n": {
+              "en": {
+                "addToCartText": "ADD TO CART"
+              }
+            }
           }
         },
         {
@@ -673,7 +950,12 @@
           "variant": "woodmart-organic-related",
           "settings": {
             "title": "منتجات ذات صلة",
-            "limit": 4
+            "limit": 4,
+            "i18n": {
+              "en": {
+                "title": "RELATED PRODUCTS"
+              }
+            }
           }
         }
       ]
@@ -699,7 +981,15 @@
             "title": "سلة التسوق",
             "subtitle": "راجع منتجاتك العضوية وميعاد التوصيل قبل إتمام الطلب.",
             "emptyText": "سلة التسوق فارغة حالياً.",
-            "continueLabel": "العودة للمتجر"
+            "continueLabel": "العودة للمتجر",
+            "i18n": {
+              "en": {
+                "title": "Shopping Cart",
+                "subtitle": "Review your organic items and delivery schedule before checkout.",
+                "emptyText": "Your shopping cart is currently empty.",
+                "continueLabel": "Return to Shop"
+              }
+            }
           }
         },
         {
@@ -762,7 +1052,13 @@
           "type": "contact-form",
           "settings": {
             "title": "تواصل معنا",
-            "subtitle": "نسعد بالإجابة عن استفساراتك حول المنتجات العضوية ومواعيد التوصيل المبرد في نفس اليوم."
+            "subtitle": "نسعد بالإجابة عن استفساراتك حول المنتجات العضوية ومواعيد التوصيل المبرد في نفس اليوم.",
+            "i18n": {
+              "en": {
+                "title": "Contact Us",
+                "subtitle": "We are happy to answer any questions about our organic products and same-day chilled delivery."
+              }
+            }
           }
         }
       ]
