@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { StorefrontHeaderController } from './storefrontHeaderTypes';
 import { StorefrontHomeLink } from './storefrontHeaderHelpers';
@@ -22,6 +22,24 @@ export const OceanwpHeader: React.FC<{ controller: StorefrontHeaderController }>
   const half = Math.ceil(navLinks.length / 2);
   const leftLinks = navLinks.slice(0, half);
   const rightLinks = navLinks.slice(half);
+  const [pinned, setPinned] = useState(false);
+
+  useEffect(() => {
+    const update = () => {
+      const previewBanner = document.querySelector('div.border-amber-200');
+      const offset = previewBanner
+        ? previewBanner.getBoundingClientRect().height
+        : 0;
+      setPinned(window.scrollY > offset + 1);
+    };
+    update();
+    window.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update);
+    return () => {
+      window.removeEventListener('scroll', update);
+      window.removeEventListener('resize', update);
+    };
+  }, []);
 
   const handleNavClick = (
     event: React.MouseEvent<HTMLAnchorElement>,
@@ -57,10 +75,14 @@ export const OceanwpHeader: React.FC<{ controller: StorefrontHeaderController }>
     ));
 
   return (
-    <header
-      dir={theme.direction}
-      className="sticky top-0 z-50 w-full border-b border-border/60 bg-background/95 backdrop-blur"
-    >
+    <>
+      {pinned ? <div className="h-[90px]" aria-hidden="true" /> : null}
+      <header
+        dir={theme.direction}
+        className={`z-50 w-full border-b border-border/60 bg-background/95 backdrop-blur ${
+          pinned ? 'fixed inset-x-0 top-0' : 'relative'
+        }`}
+      >
       <div className="mx-auto flex h-[90px] w-full max-w-6xl items-center justify-between px-4 md:px-6">
         <button
           type="button"
@@ -122,5 +144,6 @@ export const OceanwpHeader: React.FC<{ controller: StorefrontHeaderController }>
         </div>
       ) : null}
     </header>
+    </>
   );
 };
