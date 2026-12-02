@@ -206,12 +206,18 @@ export const ensureGoogleFont = (
   document.head.appendChild(link);
 };
 
+export const isDashboardFontFamily = (
+  value: unknown,
+): value is DashboardFontFamily =>
+  typeof value === "string" &&
+  DASHBOARD_FONT_OPTIONS.some((font) => font.id === value);
+
 export const getStoredDashboardFont = (): DashboardFontFamily => {
   if (typeof window === "undefined") return DEFAULT_DASHBOARD_FONT;
   try {
     const stored = window.localStorage?.getItem?.(DASHBOARD_FONT_STORAGE_KEY);
-    if (stored && DASHBOARD_FONT_OPTIONS.some((f) => f.id === stored)) {
-      return stored as DashboardFontFamily;
+    if (isDashboardFontFamily(stored)) {
+      return stored;
     }
   } catch {
     // Ignore storage access errors in restricted environments
@@ -226,6 +232,59 @@ export const setStoredDashboardFont = (fontId: DashboardFontFamily): void => {
   } catch {
     // Ignore storage access errors in restricted environments
   }
+};
+
+export const clearStoredDashboardFont = (): void => {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage?.removeItem?.(DASHBOARD_FONT_STORAGE_KEY);
+  } catch {
+    // Ignore storage access errors in restricted environments
+  }
+};
+
+/**
+ * Read the company-wide dashboard font from a company settings payload.
+ * Settings arrive either as a parsed object or as a raw JSON string.
+ */
+export const getCompanyDashboardFont = (
+  settings: unknown,
+): DashboardFontFamily | null => {
+  if (typeof settings === "string") {
+    try {
+      return getCompanyDashboardFont(JSON.parse(settings));
+    } catch {
+      return null;
+    }
+  }
+
+  if (typeof settings === "object" && settings !== null && !Array.isArray(settings)) {
+    const value = (settings as Record<string, unknown>)["dashboardFont"];
+    return isDashboardFontFamily(value) ? value : null;
+  }
+
+  return null;
+};
+
+/**
+ * Apply the company-wide font (server is the source of truth) and mirror it
+ * into localStorage so the dashboard paints the right font before the API
+ * responds on the next load.
+ */
+export const syncDashboardFontFromCompany = (
+  settings: unknown,
+): DashboardFontFamily => {
+  const companyFont = getCompanyDashboardFont(settings);
+
+  if (!companyFont) {
+    clearStoredDashboardFont();
+    applyDashboardFont(DEFAULT_DASHBOARD_FONT);
+    return DEFAULT_DASHBOARD_FONT;
+  }
+
+  setStoredDashboardFont(companyFont);
+  applyDashboardFont(companyFont);
+  return companyFont;
 };
 
 /** Apply the chosen dashboard font to document root CSS variables. */

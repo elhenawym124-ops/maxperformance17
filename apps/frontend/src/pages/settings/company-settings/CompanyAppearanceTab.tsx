@@ -1,13 +1,8 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { ChartBarIcon, CheckCircleIcon } from "@heroicons/react/24/outline";
 import { Type } from "lucide-react";
 import i18n from "../../../i18n";
-import {
-  applyDashboardFont,
-  getStoredDashboardFont,
-  setStoredDashboardFont,
-} from "../../../utils/dashboardFont";
 import {
   DASHBOARD_FONT_OPTIONS,
   DEFAULT_DASHBOARD_FONT,
@@ -20,27 +15,23 @@ interface CompanyAppearanceTabProps {
   sidebarLayout: SidebarLayout;
   savingLayout: boolean;
   handleLayoutChange: (layout: SidebarLayout) => void;
+  dashboardFont: DashboardFontFamily;
+  savingFont: boolean;
+  canManageFont: boolean;
+  handleFontChange: (fontId: DashboardFontFamily) => void;
 }
 
 export const CompanyAppearanceTab: React.FC<CompanyAppearanceTabProps> = ({
   sidebarLayout,
   savingLayout,
   handleLayoutChange,
+  dashboardFont,
+  savingFont,
+  canManageFont,
+  handleFontChange,
 }) => {
   const { i18n: activeI18n } = useTranslation();
   const isEn = activeI18n?.language?.startsWith("en") ?? false;
-  const [dashboardFont, setDashboardFont] = useState<DashboardFontFamily>(getStoredDashboardFont);
-
-  // Apply on mount + preload current font
-  useEffect(() => {
-    applyDashboardFont(dashboardFont);
-  }, [dashboardFont]);
-
-  const handleFontChange = useCallback((fontId: DashboardFontFamily) => {
-    setDashboardFont(fontId);
-    setStoredDashboardFont(fontId);
-    applyDashboardFont(fontId);
-  }, []);
 
   const activeFont = useMemo(
     () =>
@@ -112,7 +103,8 @@ export const CompanyAppearanceTab: React.FC<CompanyAppearanceTabProps> = ({
             aria-label={isEn ? "Interface Font" : "خط الواجهة"}
             value={dashboardFont}
             onChange={(e) => handleFontChange(e.target.value as DashboardFontFamily)}
-            className="w-full px-3.5 py-2.5 bg-card border border-border/70 text-foreground rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all shadow-2xs cursor-pointer"
+            disabled={savingFont || !canManageFont}
+            className="w-full px-3.5 py-2.5 bg-card border border-border/70 text-foreground rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all shadow-2xs cursor-pointer disabled:cursor-wait disabled:opacity-70"
           >
             <optgroup label={isEn ? "Arabic Fonts (Most Used 2026)" : "الخطوط العربية (الأكثر استخداماً 2026)"}>
               {arabicFonts.map((font) => (
@@ -121,7 +113,13 @@ export const CompanyAppearanceTab: React.FC<CompanyAppearanceTabProps> = ({
                 </option>
               ))}
             </optgroup>
-            <optgroup label={isEn ? "English Fonts (Most Used 2026)" : "الخطوط الإنجليزية (الأكثر استخداماً 2026)"}>
+            <optgroup
+              label={
+                isEn
+                  ? "English Fonts (Most Used 2026)"
+                  : "الخطوط اللاتينية (تغيّر الأرقام والنص الإنجليزي فقط)"
+              }
+            >
               {englishFonts.map((font) => (
                 <option key={font.id} value={font.id}>
                   {font.label}

@@ -7,6 +7,14 @@ import i18n from "../../../i18n";
 import { useSidebarSettings } from "../../../contexts/SidebarSettingsContext";
 import { useDateFormat } from "../../../hooks/useDateFormat";
 import {
+  DEFAULT_DASHBOARD_FONT,
+  applyDashboardFont,
+  clearStoredDashboardFont,
+  setStoredDashboardFont,
+  syncDashboardFontFromCompany,
+  type DashboardFontFamily,
+} from "../../../utils/dashboardFont";
+import {
   CompanyRecord,
   CompanyTab,
   CompanyUser,
@@ -41,6 +49,12 @@ export function useCompanySettingsController() {
   const [sidebarLayout, setSidebarLayout] = useState<SidebarLayout>("three-tier");
   const [savingLayout, setSavingLayout] = useState(false);
   const sidebarCtx = useSidebarSettings();
+
+  // Company-wide dashboard font
+  const [dashboardFont, setDashboardFont] = useState<DashboardFontFamily>(
+    DEFAULT_DASHBOARD_FONT,
+  );
+  const [savingFont, setSavingFont] = useState(false);
 
   // Logo upload states
   const [uploadingLogo, setUploadingLogo] = useState(false);
@@ -143,6 +157,7 @@ export function useCompanySettingsController() {
         );
         setSlug(data.data.slug || "");
         setSidebarLayout(normalizeSidebarLayout(data.data.sidebarLayout));
+        setDashboardFont(syncDashboardFontFromCompany(parsedCompanySettings));
         setCustomDomain(data.data.customDomain || "");
         const profile = typeof parsedCompanySettings.inboxVerticalProfile === "string"
           ? parsedCompanySettings.inboxVerticalProfile
@@ -434,6 +449,61 @@ export function useCompanySettingsController() {
     }
   };
 
+  const handleFontChange = async (fontId: DashboardFontFamily) => {
+    const previousFont = dashboardFont;
+
+    // Instant preview — the company setting is saved right after.
+    setDashboardFont(fontId);
+    applyDashboardFont(fontId);
+    if (fontId === DEFAULT_DASHBOARD_FONT) {
+      clearStoredDashboardFont();
+    } else {
+      setStoredDashboardFont(fontId);
+    }
+
+    try {
+      setSavingFont(true);
+      const token = getAccessToken();
+      const response = await fetch(`${getApiUrl()}/companies/${user?.companyId}`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ settings: { dashboardFont: fontId } }),
+      });
+
+      const data = await response.json();
+      if (!data.success) {
+        throw new Error(data.message || data.error || "فشل في تحديث خط الواجهة");
+      }
+
+      updateCompany((currentCompany) => ({
+        ...currentCompany,
+        settings: {
+          ...parseCompanySettings(currentCompany?.settings),
+          dashboardFont: fontId,
+        },
+      }));
+    } catch (error) {
+      console.error("Error updating dashboard font:", error);
+      setDashboardFont(previousFont);
+      applyDashboardFont(previousFont);
+      if (previousFont === DEFAULT_DASHBOARD_FONT) {
+        clearStoredDashboardFont();
+      } else {
+        setStoredDashboardFont(previousFont);
+      }
+      alert(
+        error instanceof Error
+          ? error.message
+          : "حدث خطأ أثناء تحديث خط الواجهة",
+      );
+    } finally {
+      setSavingFont(false);
+    }
+  };
+
   const handleCustomDomainSave = async () => {
     if (
       customDomain &&
@@ -707,6 +777,9 @@ export function useCompanySettingsController() {
     currentTime,
     sidebarLayout,
     savingLayout,
+    dashboardFont,
+    savingFont,
+    handleFontChange,
     uploadingLogo,
     logoPreview,
     dateFormat,

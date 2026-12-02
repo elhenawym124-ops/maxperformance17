@@ -776,10 +776,16 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       try {
         const savedTheme = localStorage.getItem('theme');
         const visualTheme = localStorage.getItem('maxp-visual-theme');
+        // Keep the dashboard font cache so the UI does not flash the default
+        // font before the company settings are re-fetched after login.
+        const savedDashboardFont = localStorage.getItem('maxp-dashboard-font');
         localStorage.clear();
         sessionStorage.clear();
         if (savedTheme) localStorage.setItem('theme', savedTheme);
         if (visualTheme) localStorage.setItem('maxp-visual-theme', visualTheme);
+        if (savedDashboardFont) {
+          localStorage.setItem('maxp-dashboard-font', savedDashboardFont);
+        }
       } catch (storageErr) {
         console.warn('⚠️ [AuthProvider] Failed to clear localStorage on logout:', storageErr);
       }

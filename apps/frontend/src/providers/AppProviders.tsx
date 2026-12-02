@@ -11,6 +11,7 @@ import { usePlatformSiteMetaPixel } from "../hooks/usePlatformSiteMetaPixel";
 import { VisualThemeProvider } from "../contexts/VisualThemeContext";
 import { TemplateProvider } from "../templates/TemplateProvider";
 import { initDashboardFont } from "../utils/dashboardFont";
+import { DashboardFontSync } from "./DashboardFontSync";
 import "../templates/template-2/template.css";
 
 interface AppProvidersProps {
@@ -57,6 +58,9 @@ const AppProviders: React.FC<AppProvidersProps> = ({ children }) => {
       React.createElement(
         CompanyProvider,
         null,
+        React.createElement(DashboardFontSync, {
+          enabled: shouldLoadI18n,
+        }),
         React.createElement(
           TimerProvider,
           null,
