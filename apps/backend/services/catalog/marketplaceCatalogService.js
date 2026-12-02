@@ -64,16 +64,26 @@ class MarketplaceCatalogService {
         });
         break;
       case "popular":
-        list.sort((a, b) => (b.installCount || 0) - (a.installCount || 0));
+        list.sort(
+          (a, b) => (b.installCount || 0) - (a.installCount || 0) || a.slug.localeCompare(b.slug)
+        );
         break;
       case "price_low":
-        list.sort((a, b) => (a.monthlyPrice || 0) - (b.monthlyPrice || 0));
+        list.sort(
+          (a, b) => (a.monthlyPrice || 0) - (b.monthlyPrice || 0) || a.slug.localeCompare(b.slug)
+        );
         break;
       case "price_high":
-        list.sort((a, b) => (b.monthlyPrice || 0) - (a.monthlyPrice || 0));
+        list.sort(
+          (a, b) => (b.monthlyPrice || 0) - (a.monthlyPrice || 0) || a.slug.localeCompare(b.slug)
+        );
         break;
       case "newest":
-        list.sort((a, b) => Date.parse(b.createdAt || 0) - Date.parse(a.createdAt || 0));
+        list.sort(
+          (a, b) =>
+            Date.parse(b.createdAt || 0) - Date.parse(a.createdAt || 0) ||
+            a.slug.localeCompare(b.slug)
+        );
         break;
       default:
         list.sort((a, b) => a.slug.localeCompare(b.slug));

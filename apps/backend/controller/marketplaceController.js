@@ -963,25 +963,28 @@ exports.getAllApps = async (req, res) => {
       ];
     }
 
+    // Deterministic pagination: every sort keeps its primary order and ends with
+    // a unique tiebreaker ({ id: 'asc' }) so OFFSET pages cannot overlap or drop
+    // rows (MARKETPLACE-PAGINATION-1).
     let orderBy = {};
     switch (sort) {
       case 'featured':
-        orderBy = [{ isFeatured: 'desc' }, { isPopular: 'desc' }];
+        orderBy = [{ isFeatured: 'desc' }, { isPopular: 'desc' }, { id: 'asc' }];
         break;
       case 'popular':
-        orderBy = { installCount: 'desc' };
+        orderBy = [{ installCount: 'desc' }, { id: 'asc' }];
         break;
       case 'price_low':
-        orderBy = { monthlyPrice: 'asc' };
+        orderBy = [{ monthlyPrice: 'asc' }, { id: 'asc' }];
         break;
       case 'price_high':
-        orderBy = { monthlyPrice: 'desc' };
+        orderBy = [{ monthlyPrice: 'desc' }, { id: 'asc' }];
         break;
       case 'newest':
-        orderBy = { createdAt: 'desc' };
+        orderBy = [{ createdAt: 'desc' }, { id: 'asc' }];
         break;
       default:
-        orderBy = { isFeatured: 'desc' };
+        orderBy = [{ isFeatured: 'desc' }, { id: 'asc' }];
     }
 
     const skip = (parseInt(page) - 1) * parseInt(limit);
