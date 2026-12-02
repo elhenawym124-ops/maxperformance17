@@ -563,13 +563,13 @@ export const CinematicPlinthHero: React.FC<HeroVariantProps> = (props) => {
             <div className="lg:col-span-5 hidden lg:flex flex-col justify-end items-end">
               <div className="rounded-2xl border border-white/15 bg-black/40 backdrop-blur-md p-6 max-w-sm text-start space-y-3 shadow-2xl">
                 <span className="text-[10px] font-bold uppercase tracking-[0.24em] text-white/60 block">
-                  كولكشن 2026 الحصري
+                  {props.panel.eyebrow || 'كولكشن 2026 الحصري'}
                 </span>
                 <p className="text-lg font-bold text-white tracking-tight">
-                  شياكة وراحة لكل يوم
+                  {props.panel.title || 'شياكة وراحة لكل يوم'}
                 </p>
                 <p className="text-xs text-white/80 leading-relaxed">
-                  خامات ممتازة وتقفيل مصري متقن يجمع بين أناقة المناسبات وعملية الاستخدام اليومي.
+                  {props.panel.subtitle || 'خامات ممتازة وتقفيل مصري متقن يجمع بين أناقة المناسبات وعملية الاستخدام اليومي.'}
                 </p>
               </div>
             </div>
