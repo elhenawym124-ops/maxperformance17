@@ -153,7 +153,7 @@
         },
         {
           "type": "featured-collections",
-          "variant": "editorial-categories",
+          "variant": "oceanwp-about-circles",
           "settings": {
             "title": "عن مطعمنا",
             "subtitle": "تصميم عصري · مكونات طازجة · قائمة متنوعة",
@@ -184,7 +184,7 @@
         },
         {
           "type": "story-parallax",
-          "variant": "standard",
+          "variant": "oceanwp-banner",
           "settings": {
             "badge": "أجواء دافئة",
             "title": "مطعم العائلة",
@@ -207,7 +207,7 @@
         },
         {
           "type": "story-parallax",
-          "variant": "standard",
+          "variant": "oceanwp-banner",
           "settings": {
             "badge": "الفعاليات والحفلات",
             "title": "المناسبات الخاصة",
@@ -220,10 +220,11 @@
         },
         {
           "type": "story-parallax",
-          "variant": "split-editorial",
+          "variant": "oceanwp-split",
           "settings": {
             "badge": "تجربة التذوق",
             "title": "متعة الطهي الراقي",
+            "imagePosition": "left",
             "content": "نجمع بين التقنيات الكلاسيكية والمكونات المحلية المختارة بعناية لنقدم لك أطباقاً متوازنة في النكهة والتقديم.",
             "image": "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=1000&q=80",
             "ctaText": "احجز طاولة",
@@ -242,10 +243,11 @@
         },
         {
           "type": "story-parallax",
-          "variant": "split-editorial",
+          "variant": "oceanwp-split",
           "settings": {
             "badge": "حصاد يومي",
             "title": "فواكه ومكونات طازجة",
+            "imagePosition": "right",
             "content": "نعتمد على الفواكه الموسمية والمكونات الطازجة في تحضير العصائر الطبيعية والحلويات اليومية دون إضافات صناعية.",
             "image": "https://images.unsplash.com/photo-1610832958506-aa56368176cf?auto=format&fit=crop&w=1000&q=80",
             "ctaText": "احجز طاولة",
@@ -254,7 +256,7 @@
         },
         {
           "type": "story-parallax",
-          "variant": "standard",
+          "variant": "oceanwp-banner",
           "settings": {
             "badge": "حرفة المطبخ",
             "title": "فن الطهي والتحضير",
@@ -267,10 +269,11 @@
         },
         {
           "type": "story-parallax",
-          "variant": "split-editorial",
+          "variant": "oceanwp-split",
           "settings": {
             "badge": "من المطبخ إلى مائدتك",
             "title": "لذة الطعام في كل لقمة",
+            "imagePosition": "left",
             "content": "كل طبق يخرج من مطبخنا ساخناً ومحضّراً عند الطلب ليحافظ على قوامه ونكهته الأصلية حتى لحظة التقديم.",
             "image": "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=1000&q=80",
             "ctaText": "احجز طاولة",

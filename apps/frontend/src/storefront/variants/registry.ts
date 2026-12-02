@@ -69,6 +69,17 @@ export const storefrontVariantRegistry = {
       status: 'implemented-now',
     },
     {
+      id: 'oceanwp-about-circles',
+      section: 'FeaturedCollections',
+      purpose: 'OceanWP Restaurant style 3-column centered circular photo grid for About Our Restaurant with clean title and description',
+      bestPages: ['home'],
+      bestArchetypes: ['editorial', 'restaurant-dining', 'cafe-bakery'],
+      rtlSuitability: 'high',
+      density: 'low',
+      tone: 'editorial',
+      status: 'implemented-now',
+    },
+    {
       id: 'easyorders-masonry',
       section: 'HeroBanner',
       purpose: 'EasyOrders/EMY-style hero: centered green promo line, big black headline, then an RTL masonry grid (one tall image + two stacked) with 16px radius',

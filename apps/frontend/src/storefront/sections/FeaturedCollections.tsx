@@ -3,6 +3,7 @@ import { FeaturedCollectionsProps } from './featured-collections/types';
 import { useFeaturedCollectionsController } from './featured-collections/useFeaturedCollectionsController';
 import { ButcherCutMapVariant } from './featured-collections/variants/ButcherCutMapVariant';
 import { EasyOrdersCirclesVariant } from './featured-collections/variants/EasyOrdersCirclesVariant';
+import { OceanWpAboutCirclesVariant } from './featured-collections/variants/OceanWpAboutCirclesVariant';
 import { FeaturedCollectionsLayout } from './featured-collections/variants/FeaturedCollectionsLayout';
 import { MarketplaceCategoryTiles } from './featured-collections/variants/MarketplaceCategoryTiles';
 import { GlazierTracksSection } from './glazier/GlazierTracksSection';
@@ -21,6 +22,10 @@ const StandardFeaturedCollections: React.FC<FeaturedCollectionsProps> = ({
 
   if (ctrl.variant === 'easyorders-circles') {
     return <EasyOrdersCirclesVariant ctrl={ctrl} />;
+  }
+
+  if (ctrl.variant === 'oceanwp-about-circles') {
+    return <OceanWpAboutCirclesVariant ctrl={ctrl} />;
   }
 
   if (ctrl.variant === 'marketplace-tiles') {

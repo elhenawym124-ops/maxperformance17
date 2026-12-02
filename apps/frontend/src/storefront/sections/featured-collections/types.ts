@@ -105,6 +105,7 @@ export type FeaturedCollectionsVariant =
   | 'occasion-ribbon'
   | 'travel-postcards'
   | 'easyorders-circles'
+  | 'oceanwp-about-circles'
   | 'legacy-circle-categories'
   | 'glazier-tracks';
 
@@ -147,6 +148,7 @@ export const normalizeFeaturedCollectionsVariant = (
       value === 'occasion-ribbon' ||
       value === 'travel-postcards' ||
       value === 'easyorders-circles' ||
+      value === 'oceanwp-about-circles' ||
       value === 'legacy-circle-categories' ||
       value === 'glazier-tracks') &&
     hasRegisteredVariant(FEATURED_COLLECTIONS_FAMILY, value)

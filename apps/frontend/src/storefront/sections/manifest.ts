@@ -1088,6 +1088,7 @@ export const STOREFRONT_SECTION_MANIFEST = {
       { value: "retail-category-tiles", label: "بلاطات أقسام مباشرة" },
       { value: "pastel-category-lane", label: "مسار أقسام باستيل" },
       { value: "easyorders-circles", label: "دوائر الفئات (EasyOrders)" },
+      { value: "oceanwp-about-circles", label: "دوائر عن المطعم (OceanWP)" },
       { value: "fragrance-ledger", label: "دفتر العائلات العطرية" },
       { value: "butcher-cut-map", label: "خريطة تقطيعات جزارة Premium" },
       { value: "elessi-merch-panels", label: "ألواح Elessi البيعية" },
@@ -1334,6 +1335,8 @@ export const STOREFRONT_SECTION_MANIFEST = {
       { value: "split-editorial", label: "تقسيم تحريري" },
       { value: "farmison-editorial", label: "تقسيم Farmison كحلي داكن" },
       { value: "woodmart-organic-stats-banner", label: "بانر WoodMart Organic الوردي بالإحصائيات" },
+      { value: "oceanwp-banner", label: "بانر بارالاكس داكن (OceanWP)" },
+      { value: "oceanwp-split", label: "تقسيم صورة ونص (OceanWP)" },
     ],
     fields: [
       {
