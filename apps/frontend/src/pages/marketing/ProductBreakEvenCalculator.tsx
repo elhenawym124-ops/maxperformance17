@@ -32,6 +32,8 @@ import {
   MKT_CURRENCY_RATES,
   mktSym,
 } from "./marketingMath";
+import CalculatorPlansPanel from "./plans/CalculatorPlansPanel";
+import CalculatorPlanSwitch, { type PlanTab } from "./plans/CalculatorPlanSwitch";
 
 export interface Inputs {
   aov: number;
@@ -124,6 +126,7 @@ export default function ProductBreakEvenCalculator() {
   const [currency, setCurrency] = useState("EGP");
   const [inputs, setInputs] = useState<Inputs>({ ...DEFAULTS });
   const [saved, setSaved] = useState<SavedScenario[]>([]);
+  const [tab, setTab] = useState<PlanTab>("calculator");
   const [scenarioName, setScenarioName] = useState("");
   const [activeAction, setActiveAction] = useState<WhatIfAction | null>(null);
 
@@ -214,18 +217,46 @@ export default function ProductBreakEvenCalculator() {
           </div>
         </div>
 
-        <select
-          value={currency}
-          onChange={(e) => setCurrency(e.target.value)}
-          className="border border-border/70 bg-card rounded-lg px-3 py-1.5 text-xs font-mono font-medium text-foreground focus:outline-hidden focus:ring-1 focus:ring-primary"
-        >
-          {MKT_CURRENCIES.map((c) => (
-            <option key={c} value={c}>
-              {c} ({mktSym(c)})
-            </option>
-          ))}
-        </select>
+        <div className="flex items-center gap-2">
+          <CalculatorPlanSwitch tab={tab} onChange={setTab} />
+          {tab === "calculator" && (
+            <select
+              value={currency}
+              onChange={(e) => setCurrency(e.target.value)}
+              className="border border-border/70 bg-card rounded-lg px-3 py-1.5 text-xs font-mono font-medium text-foreground focus:outline-hidden focus:ring-1 focus:ring-primary"
+            >
+              {MKT_CURRENCIES.map((c) => (
+                <option key={c} value={c}>
+                  {c} ({mktSym(c)})
+                </option>
+              ))}
+            </select>
+          )}
+        </div>
       </div>
+
+      {tab === "plan" ? (
+        <CalculatorPlansPanel
+          calculatorKey="product-break-even"
+          draft={{
+            inputs: { ...inputs },
+            results: Object.fromEntries(
+              Object.entries(r).map(([key, value]) => [
+                key,
+                typeof value === "number" && Number.isFinite(value) ? value : 0,
+              ]),
+            ),
+            currency,
+            fxRate: 1,
+            suggestedTargets: {
+              aov: inputs.aov,
+              deliveryRate: Math.round(inputs.confirmationRate * inputs.deliveryRate) / 100,
+              returnRate: Math.max(0, 100 - Math.round((inputs.confirmationRate * inputs.deliveryRate) / 100)),
+            },
+          }}
+        />
+      ) : (
+        <>
 
       {/* Scenarios Bar */}
       <div className="p-3 bg-card border border-border/70 rounded-xl">
@@ -380,6 +411,8 @@ export default function ProductBreakEvenCalculator() {
           </div>
         </div>
       </div>
+        </>
+      )}
     </div>
   );
 }

@@ -200,6 +200,7 @@ const tenantContext = require("./services/tenantContext");
 const activityLogRoutes = require("./routes/activityLogRoutes");
 
 const analyticsRoutes = require("./routes/analyticsRoutes");
+const marketingPlanRoutes = require("./routes/marketingPlanRoutes");
 const adminCompanyRoutes = require("./routes/adminCompanyRoutes");
 const affiliateRoutes = require("./routes/affiliateRoutes");
 const affiliateSettingsRoutes = require("./routes/affiliateSettingsRoutes");
@@ -1059,6 +1060,7 @@ app.use("/api/v1/dashboard", dashboardRoutes);
 app.use("/api/v1/company-dashboard", companyDashboardRoutes);
 app.use("/api/v1/company", companyDashboardRoutes); // Convenient alias for /company/links, /company/settings, etc.
 app.use("/api/v1/analytics", analyticsRoutes);
+app.use("/api/v1/marketing-plans", marketingPlanRoutes);
 app.use("/api/v1/analytics/order-movement", require("./routes/orderMovementRoutes"));
 app.use("/api/v1/storefront-settings", storefrontSettingsRoutes);
 app.use("/api/v1/storefront/settings", storefrontSettingsRoutes); // Convenient alias

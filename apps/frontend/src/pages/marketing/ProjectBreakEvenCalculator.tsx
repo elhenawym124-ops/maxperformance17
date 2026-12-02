@@ -21,6 +21,8 @@ import {
   MarketingMetricTile,
   TelemetryItem,
 } from "./MarketingCalculatorComponents";
+import CalculatorPlansPanel from "./plans/CalculatorPlansPanel";
+import CalculatorPlanSwitch, { type PlanTab } from "./plans/CalculatorPlanSwitch";
 
 const CURRENCIES = ["EGP", "SAR", "USD"] as const;
 type Scenario = "conservative" | "balanced" | "aggressive";
@@ -84,6 +86,7 @@ export default function ProjectBreakEvenCalculator() {
   const [activeScenario, setActiveScenario] = useState<Scenario>("balanced");
   const [inputs, setInputs] = useState<Inputs>({ ...SCENARIOS.balanced });
   const [saved, setSaved] = useState<SavedScenario[]>([]);
+  const [tab, setTab] = useState<PlanTab>("calculator");
 
   useEffect(() => {
     try { const d = localStorage.getItem(STORAGE_KEY); if (d) setSaved(JSON.parse(d)); } catch { /* ignore */ }
@@ -160,15 +163,43 @@ export default function ProjectBreakEvenCalculator() {
             <p className="text-xs text-muted-foreground mt-0.5">{T("desc")}</p>
           </div>
           <div className="flex items-center gap-2 w-full sm:w-auto">
-            <select
-              value={currency}
-              onChange={(e) => setCurrency(e.target.value)}
-              className="w-full sm:w-auto border border-border/70 bg-background rounded-lg px-3 py-1.5 text-xs font-medium text-foreground focus:outline-hidden focus:ring-1 focus:ring-primary"
-            >
-              {CURRENCIES.map((c) => <option key={c} value={c}>{c} ({sym(c)})</option>)}
-            </select>
+            <CalculatorPlanSwitch tab={tab} onChange={setTab} />
+            {tab === "calculator" && (
+              <select
+                value={currency}
+                onChange={(e) => setCurrency(e.target.value)}
+                className="w-full sm:w-auto border border-border/70 bg-background rounded-lg px-3 py-1.5 text-xs font-medium text-foreground focus:outline-hidden focus:ring-1 focus:ring-primary"
+              >
+                {CURRENCIES.map((c) => <option key={c} value={c}>{c} ({sym(c)})</option>)}
+              </select>
+            )}
           </div>
         </div>
+
+        {tab === "plan" ? (
+          <CalculatorPlansPanel
+            calculatorKey="break-even"
+            draft={{
+              inputs: { ...inputs },
+              results: Object.fromEntries(
+                Object.entries(r).map(([key, value]) => [
+                  key,
+                  typeof value === "number" && Number.isFinite(value) ? value : 0,
+                ]),
+              ),
+              currency,
+              fxRate: 1,
+              suggestedTargets: {
+                aov: inputs.aov,
+                deliveryRate: inputs.deliveryRate,
+                returnRate: Math.max(0, 100 - r.effectiveDr),
+                ordersPerDay: Math.round(r.deliveredPerDay * 10) / 10,
+                breakEvenOrders: Number.isFinite(r.breakEvenOrders) ? r.breakEvenOrders : 0,
+              },
+            }}
+          />
+        ) : (
+          <>
 
         {/* Telemetry Ribbon */}
         <div className="bg-card border border-border/70 rounded-xl overflow-hidden shadow-xs">
@@ -380,6 +411,8 @@ export default function ProjectBreakEvenCalculator() {
             </div>
           </details>
         </div>
+          </>
+        )}
       </div>
     </div>
   );

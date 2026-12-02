@@ -32,6 +32,8 @@ import {
   MKT_CURRENCY_RATES,
   mktSym,
 } from "./marketingMath";
+import CalculatorPlansPanel from "./plans/CalculatorPlansPanel";
+import CalculatorPlanSwitch, { type PlanTab } from "./plans/CalculatorPlanSwitch";
 
 export { compute };
 export type { Inputs, Results };
@@ -66,6 +68,7 @@ export default function CLVCalculator() {
   const [preset, setPreset] = useState<Preset>("basic");
   const [currency, setCurrency] = useState("EGP");
   const [saved, setSaved] = useState<SavedScenario[]>([]);
+  const [tab, setTab] = useState<PlanTab>("calculator");
   const [scenarioName, setScenarioName] = useState("");
   const [activeAction, setActiveAction] = useState<WhatIfAction | null>(null);
 
@@ -147,18 +150,42 @@ export default function CLVCalculator() {
           </div>
         </div>
 
-        <select
-          value={currency}
-          onChange={(e) => setCurrency(e.target.value)}
-          className="border border-border/70 bg-card rounded-lg px-3 py-1.5 text-xs font-mono font-medium text-foreground focus:outline-hidden focus:ring-1 focus:ring-primary"
-        >
-          {MKT_CURRENCIES.map((c) => (
-            <option key={c} value={c}>
-              {c} ({mktSym(c)})
-            </option>
-          ))}
-        </select>
+        <div className="flex items-center gap-2">
+          <CalculatorPlanSwitch tab={tab} onChange={setTab} />
+          {tab === "calculator" && (
+            <select
+              value={currency}
+              onChange={(e) => setCurrency(e.target.value)}
+              className="border border-border/70 bg-card rounded-lg px-3 py-1.5 text-xs font-mono font-medium text-foreground focus:outline-hidden focus:ring-1 focus:ring-primary"
+            >
+              {MKT_CURRENCIES.map((c) => (
+                <option key={c} value={c}>
+                  {c} ({mktSym(c)})
+                </option>
+              ))}
+            </select>
+          )}
+        </div>
       </div>
+
+      {tab === "plan" ? (
+        <CalculatorPlansPanel
+          calculatorKey="clv-calculator"
+          draft={{
+            inputs: { ...inputs },
+            results: Object.fromEntries(
+              Object.entries(r).map(([key, value]) => [
+                key,
+                typeof value === "number" && Number.isFinite(value) ? value : 0,
+              ]),
+            ),
+            currency,
+            fxRate: 1,
+            suggestedTargets: { aov: inputs.aov },
+          }}
+        />
+      ) : (
+        <>
 
       {/* Control bar: Presets & Scenarios */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 p-3 bg-card border border-border/70 rounded-xl">
@@ -336,6 +363,8 @@ export default function CLVCalculator() {
           </div>
         </div>
       </div>
+        </>
+      )}
     </div>
   );
 }

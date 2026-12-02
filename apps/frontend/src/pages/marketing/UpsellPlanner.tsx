@@ -9,6 +9,8 @@ import {
   ArrowUpIcon, ArrowDownIcon,
 } from "@heroicons/react/24/outline";
 import SliderInput from "@/components/common/SliderInput";
+import CalculatorPlansPanel from "./plans/CalculatorPlansPanel";
+import CalculatorPlanSwitch, { type PlanTab } from "./plans/CalculatorPlanSwitch";
 
 const CURRENCIES = ["EGP", "SAR", "USD"] as const;
 const CURRENCY_RATES: Record<string, number> = { EGP: 1, SAR: 0.12, USD: 0.02 };
@@ -164,6 +166,7 @@ export default function UpsellPlanner() {
   const [preset, setPreset] = useState<Preset>("small");
   const [currency, setCurrency] = useState("EGP");
   const [saved, setSaved] = useState<SavedScenario[]>([]);
+  const [tab, setTab] = useState<PlanTab>("calculator");
   const [scenarioName, setScenarioName] = useState("");
   const [activeAction, setActiveAction] = useState<WhatIfAction | null>(null);
 
@@ -275,11 +278,38 @@ export default function UpsellPlanner() {
               <p className="text-xs sm:text-sm text-muted-foreground">{T("subtitle")}</p>
             </div>
           </div>
-          <select value={currency} onChange={(e) => setCurrency(e.target.value)}
-            className="w-full sm:w-auto border border-border bg-card rounded-lg px-3 py-1.5 text-sm text-foreground">
-            {CURRENCIES.map((c) => <option key={c} value={c}>{c} - {sym(c)}</option>)}
-          </select>
+          <div className="flex items-center gap-2 w-full sm:w-auto">
+            <CalculatorPlanSwitch tab={tab} onChange={setTab} />
+            {tab === "calculator" && (
+              <select value={currency} onChange={(e) => setCurrency(e.target.value)}
+                className="w-full sm:w-auto border border-border bg-card rounded-lg px-3 py-1.5 text-sm text-foreground">
+                {CURRENCIES.map((c) => <option key={c} value={c}>{c} - {sym(c)}</option>)}
+              </select>
+            )}
+          </div>
         </div>
+
+        {tab === "plan" ? (
+          <CalculatorPlansPanel
+            calculatorKey="upsell-planner"
+            draft={{
+              inputs: { ...inputs },
+              results: Object.fromEntries(
+                Object.entries(r).map(([key, value]) => [
+                  key,
+                  typeof value === "number" && Number.isFinite(value) ? value : 0,
+                ]),
+              ),
+              currency,
+              fxRate: 1,
+              suggestedTargets: {
+                aov: inputs.aov,
+                ordersPerDay: Math.round((inputs.orders / 30) * 10) / 10,
+              },
+            }}
+          />
+        ) : (
+          <>
 
         <div className="flex flex-wrap gap-1.5 sm:gap-2">
           {(Object.keys(PRESETS) as Preset[]).map((p) => (
@@ -522,6 +552,8 @@ export default function UpsellPlanner() {
             )}
           </div>
         </div>
+        </>
+        )}
       </div>
     </div>
   );

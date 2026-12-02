@@ -1462,6 +1462,7 @@ export const getSidebarConfig = (
                 { to: '/analytics/orders/abandoned-cart', icon: ShoppingCart, label: t('sidebar.abandonedCart') },
                 { to: '/analytics/orders/advanced-plan', icon: ClipboardCheck, label: t('sidebar.developmentPlan') },
                 { to: '/reports/profit-loss', icon: DollarSign, label: t('sidebar.profitLoss') },
+                { to: '/analytics/orders/plans', icon: Target, label: isEn ? 'Plans & Targets' : 'خطط التسعير والأهداف' },
                 { to: '/analytics/orders/status-analysis', icon: BarChart3, label: t('sidebar.statusAnalysis') },
                 { to: '/analytics/orders/status-movement', icon: GitBranch, label: t('sidebar.orderMovement') },
             ],

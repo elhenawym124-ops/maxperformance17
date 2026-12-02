@@ -19,6 +19,8 @@ import {
   MarketingMetricTile,
   TelemetryItem,
 } from "./MarketingCalculatorComponents";
+import CalculatorPlansPanel from "./plans/CalculatorPlansPanel";
+import CalculatorPlanSwitch, { type PlanTab } from "./plans/CalculatorPlanSwitch";
 
 const CURRENCIES = ["EGP", "SAR", "USD"] as const;
 const CURRENCY_RATES: Record<string, number> = { EGP: 1, SAR: 0.12, USD: 0.02 };
@@ -78,6 +80,7 @@ export default function ShippingOptimizer() {
     defaultCourier("A"),
     defaultCourier("B"),
   ]);
+  const [tab, setTab] = useState<PlanTab>("calculator");
 
   const conversionRate = CURRENCY_RATES[currency] || 1;
   const fmtCurr = useCallback((v: number) => `${(v * conversionRate).toLocaleString("en-US", { maximumFractionDigits: 0 })} ${sym(currency)}`, [conversionRate, currency]);
@@ -150,15 +153,35 @@ export default function ShippingOptimizer() {
             <p className="text-xs text-muted-foreground mt-0.5">{T("desc")}</p>
           </div>
           <div className="flex items-center gap-2 w-full sm:w-auto">
-            <select
-              value={currency}
-              onChange={(e) => setCurrency(e.target.value)}
-              className="w-full sm:w-auto border border-border/70 bg-background rounded-lg px-3 py-1.5 text-xs font-medium text-foreground focus:outline-hidden focus:ring-1 focus:ring-primary"
-            >
-              {CURRENCIES.map((c) => <option key={c} value={c}>{c} ({sym(c)})</option>)}
-            </select>
+            <CalculatorPlanSwitch tab={tab} onChange={setTab} />
+            {tab === "calculator" && (
+              <select
+                value={currency}
+                onChange={(e) => setCurrency(e.target.value)}
+                className="w-full sm:w-auto border border-border/70 bg-background rounded-lg px-3 py-1.5 text-xs font-medium text-foreground focus:outline-hidden focus:ring-1 focus:ring-primary"
+              >
+                {CURRENCIES.map((c) => <option key={c} value={c}>{c} ({sym(c)})</option>)}
+              </select>
+            )}
           </div>
         </div>
+
+        {tab === "plan" ? (
+          <CalculatorPlansPanel
+            calculatorKey="shipping-optimizer"
+            draft={{
+              inputs: { aov, orders },
+              results: { bestTotal: best?.total ?? 0, winSavings },
+              currency,
+              fxRate: 1,
+              suggestedTargets: {
+                aov,
+                ordersPerDay: Math.round((orders / 30) * 10) / 10,
+              },
+            }}
+          />
+        ) : (
+          <>
 
         {/* Telemetry Ribbon */}
         <div className="bg-card border border-border/70 rounded-xl overflow-hidden shadow-xs">
@@ -313,6 +336,8 @@ export default function ShippingOptimizer() {
             </div>
           </div>
         </div>
+        </>
+      )}
       </div>
     </div>
   );
