@@ -1057,6 +1057,42 @@ export const STOREFRONT_SECTION_MANIFEST = {
     variants: [{ value: "standard", label: "قياسي" }],
     fields: [],
   },
+  "shofy-banners": {
+    label: "بانرات مزدوجة (Shofy)",
+    component: "shofy-banners",
+    note: "بانرين جنب بعض بصور كبيرة ونص فوق الصورة، بستايل أقسام البانرات في شوفاي.",
+    category: "promotions",
+    pages: ["home"],
+    variants: [{ value: "standard", label: "قياسي" }],
+    fields: [
+      {
+        key: "items",
+        label: "البانرات",
+        type: "textarea",
+        placeholder: "https://image.jpg|عروض|عنوان البانر|وصف|تسوق الآن|/shop",
+        helperText: "كل سطر: الصورة|الشارة|العنوان|الوصف|نص الزر|الرابط",
+      },
+    ],
+  },
+  "shofy-poster-grid": {
+    label: "شبكة بوسترات (Shofy)",
+    component: "shofy-poster-grid",
+    note: "شبكة 4 صور طولية بعناوين سفلية، بستايل أقسام البوسترات في شوفاي.",
+    category: "content",
+    pages: ["home"],
+    variants: [{ value: "standard", label: "قياسي" }],
+    fields: [
+      { key: "title", label: "العنوان", type: "text" },
+      { key: "subtitle", label: "الوصف", type: "textarea" },
+      {
+        key: "items",
+        label: "البوسترات",
+        type: "textarea",
+        placeholder: "https://image.jpg|العنوان|الوصف|/shop",
+        helperText: "كل سطر: الصورة|العنوان|الوصف|الرابط",
+      },
+    ],
+  },
   "shofy-quick-links": {
     label: "روابط أقسام سريعة (Shofy)",
     component: "shofy-quick-links",

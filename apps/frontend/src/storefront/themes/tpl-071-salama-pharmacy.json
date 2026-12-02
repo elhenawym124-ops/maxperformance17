@@ -357,27 +357,73 @@
           "variant": "pharmacy-carousel"
         },
         {
-          "type": "story-parallax",
-          "variant": "oceanwp-banner",
+          "type": "shofy-banners",
+          "variant": "standard",
           "settings": {
-            "badge": "أصلي ومضمون",
-            "title": "الدوا الأصلي... مش أي دوا",
-            "content": "كل صنف بنورده من مصدر مرخص، وبنراجع الصلاحية والتغليف قبل ما يوصلك — لأن اللي بتدفعه في صحة عيلتك.",
-            "image": "/assets/themes/tpl-071-salama-pharmacy/aisle-2.jpg",
-            "overlayOpacity": 0.62
+            "items": [
+              {
+                "image": "/assets/themes/tpl-071-salama-pharmacy/aisle-1.jpg",
+                "eyebrow": "عناية يومية",
+                "title": "روتين العناية بالبشرة",
+                "subtitle": "غسول لطيف + مرطب طبي + واقي شمس.",
+                "ctaText": "تسوق العناية",
+                "link": "/shop?category=skincare"
+              },
+              {
+                "image": "/assets/themes/tpl-071-salama-pharmacy/aisle-2.jpg",
+                "eyebrow": "أجهزة طبية",
+                "title": "أجهزة القياس في البيت",
+                "subtitle": "سكر وضغط وحرارة بضمان وشرح من الصيدلي.",
+                "ctaText": "تسوق الأجهزة",
+                "link": "/shop?category=devices"
+              }
+            ]
           }
         },
         {
-          "type": "story-parallax",
-          "variant": "oceanwp-split",
+          "type": "shofy-poster-grid",
+          "variant": "standard",
           "settings": {
-            "badge": "استشارة قبل الطلب",
-            "title": "روشتتك في إيد صيدلي",
-            "content": "ابعت صورة الروشتة على واتساب، ونراجع المادة الفعالة والجرعة والبدائل قبل ما نأكد السعر والطلب.",
-            "image": "/assets/themes/tpl-071-salama-pharmacy/pharmacist.jpg",
-            "imagePosition": "left",
-            "ctaText": "ابعت الروشتة",
-            "ctaLink": "/contact"
+            "title": "من الصيدلية",
+            "subtitle": "صور سريعة من اختياراتنا اليومية.",
+            "items": [
+              {
+                "image": "/assets/themes/tpl-071-salama-pharmacy/hero.jpg",
+                "title": "استشارة صيدلي",
+                "subtitle": "قبل ما تشتري.",
+                "link": "/contact"
+              },
+              {
+                "image": "/assets/themes/tpl-071-salama-pharmacy/pharmacist.jpg",
+                "title": "روشتتك على واتساب",
+                "subtitle": "مراجعة وتأكيد السعر.",
+                "link": "/contact"
+              },
+              {
+                "image": "/assets/themes/tpl-071-salama-pharmacy/aisle-1.jpg",
+                "title": "فيتامينات أصلية",
+                "subtitle": "من موردين معتمدين.",
+                "link": "/shop?category=vitamins"
+              },
+              {
+                "image": "/assets/themes/tpl-071-salama-pharmacy/aisle-2.jpg",
+                "title": "عناية طبية",
+                "subtitle": "للبشرة الحساسة.",
+                "link": "/shop?category=skincare"
+              }
+            ]
+          }
+        },
+        {
+          "type": "product-grid",
+          "variant": "pharmacy-carousel",
+          "settings": {
+            "eyebrow": "وفّر أكتر",
+            "title": "منتجات مخفضة",
+            "ctaText": "شوف كل العروض",
+            "ctaLink": "/sale",
+            "saleOnly": true,
+            "limit": 8
           }
         },
         {
@@ -451,16 +497,6 @@
                 "link": "/shop?category=first-aid"
               }
             ]
-          }
-        },
-        {
-          "type": "whatsapp-cta",
-          "variant": "green",
-          "settings": {
-            "phone": "+201****0000",
-            "message": "مرحبًا، عايز أرفع روشتة وأطلب من الصيدلية",
-            "label": "ابعت الروشتة على واتساب",
-            "subtitle": "الصيدلي بيرد خلال دقائق"
           }
         },
         {
