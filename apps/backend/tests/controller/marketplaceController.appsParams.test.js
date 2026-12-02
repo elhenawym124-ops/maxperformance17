@@ -108,7 +108,8 @@ describe("Marketplace Controller apps params validation", () => {
     { label: "limit=abc", query: { limit: "abc" }, expectedPage: 1, expectedLimit: 20, expectedPages: 8 },
     { label: "limit=0", query: { limit: "0" }, expectedPage: 1, expectedLimit: 20, expectedPages: 8 },
     { label: "limit=-5", query: { limit: "-5" }, expectedPage: 1, expectedLimit: 20, expectedPages: 8 },
-    { label: "limit=150", query: { limit: "150" }, expectedPage: 1, expectedLimit: 100, expectedPages: 2 }
+    { label: "limit=150", query: { limit: "150" }, expectedPage: 1, expectedLimit: 150, expectedPages: 1 },
+    { label: "limit=500", query: { limit: "500" }, expectedPage: 1, expectedLimit: 200, expectedPages: 1 }
   ];
 
   test.each(invalidParams)(

@@ -865,7 +865,10 @@ exports.seedTemplates = async (req, res) => {
 };
 
 const MARKETPLACE_APPS_DEFAULT_LIMIT = 20;
-const MARKETPLACE_APPS_MAX_LIMIT = 100;
+// The deploy smoke gate (scripts/deploy-remote.sh) fetches the full catalog with
+// `?limit=200` and requires `limit` to round-trip; keep the cap at 200 so that
+// gate stays valid while the public input is still bounded.
+const MARKETPLACE_APPS_MAX_LIMIT = 200;
 // Keeps `skip` for the DB path inside Prisma's 32-bit Int range.
 const MARKETPLACE_APPS_MAX_PAGE = 1000000;
 const UNSAFE_SEARCH_CHARS = /[\u0000-\u001F\u007F-\u009F]/g;
@@ -874,7 +877,7 @@ const UNSAFE_SEARCH_CHARS = /[\u0000-\u001F\u007F-\u009F]/g;
  * Normalize the public `page`/`limit` query params before they reach Prisma or
  * the catalog service (MARKETPLACE-APPS-PARAM-500):
  * - page: integer >= 1, default 1 (0/negative/NaN are not valid offsets)
- * - limit: integer 1..100, default 20 for NaN or < 1, capped at 100
+ * - limit: integer 1..200, default 20 for NaN or < 1, capped at 200
  */
 function parsePagination(pageValue, limitValue) {
   const parsedPage = Number.parseInt(pageValue, 10);
