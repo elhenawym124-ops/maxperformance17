@@ -24,6 +24,7 @@ import { ElessiDigitalBuybox } from './product-info/buyboxes/ElessiDigitalBuybox
 import { ElessiMainBuybox } from './product-info/buyboxes/ElessiMainBuybox';
 import { MarketplaceBuybox } from './product-info/buyboxes/MarketplaceBuybox';
 import { StandardBuybox } from './product-info/buyboxes/StandardBuybox';
+import { ShofyBuybox } from './product-info/buyboxes/ShofyBuybox';
 import { useRecordRecentlyViewed } from '../hooks/useRecentlyViewedProducts';
 
 // Re-export conversion and navigation helpers for backwards compatibility and unit test suites
@@ -56,6 +57,10 @@ export const ProductInfo: React.FC<ProductInfoProps> = (props) => {
   // Route to the appropriate modular buybox according to theme and variant
   if (ctrl.isGracefulInfo) {
     return <SoftGracefulBuybox ctrl={ctrl} />;
+  }
+
+  if (ctrl.variant === 'shofy-buybox') {
+    return <ShofyBuybox ctrl={ctrl} />;
   }
 
   if (ctrl.variant === 'atelier-buybox') {

@@ -354,7 +354,8 @@
             "ctaText": "شوف كل الأصناف",
             "ctaLink": "/shop"
           },
-          "variant": "pharmacy-carousel"
+          "variant": "pharmacy-carousel",
+          "id": "home-featured-products"
         },
         {
           "type": "shofy-banners",
@@ -424,7 +425,8 @@
             "ctaLink": "/sale",
             "saleOnly": true,
             "limit": 8
-          }
+          },
+          "id": "home-discount-products"
         },
         {
           "type": "features-bar",
@@ -633,7 +635,7 @@
         },
         {
           "type": "product-info",
-          "variant": "elessi-care-buybox",
+          "variant": "shofy-buybox",
           "settings": {
             "addToCartText": "أضف لطلبية الصيدلية",
             "buyNowText": "اطلب الدواء الآن فوراً",
