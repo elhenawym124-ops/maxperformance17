@@ -4713,6 +4713,60 @@ router.get('/simple', verifyToken.authenticateToken, async (req, res) => {
     const cartCountCacheKey = cartQueryWhere && simpleCartCount
       ? `orders:incomplete-count:${companyId}`
       : null;
+
+    // Cache the two pagination counts for the default (unfiltered) list too.
+    // They scan the whole company on every load but change only when orders are
+    // created, so a 30s TTL is safe and removes them from the hot path.
+    const canCacheCounts =
+      !hasGuestSideFilters &&
+      !paymentStatus &&
+      !req.query.createdBy &&
+      req.query.includeHeld !== 'true';
+    const regularCountCacheKey = canCacheCounts
+      ? `orders:count:regular:${scopeCompanyIds.slice().sort().join(',')}`
+      : null;
+    const guestCountCacheKey = canCacheCounts
+      ? `orders:count:guest:${scopeCompanyIds.slice().sort().join(',')}`
+      : null;
+    const regularCountPromise = (async () => {
+      if (regularCountCacheKey) {
+        try {
+          const cached = await redisCacheService.get(regularCountCacheKey);
+          if (cached !== null && cached !== undefined) return Number(cached);
+        } catch (_) {
+          /* cache is best-effort */
+        }
+      }
+      const count = await runWithCompanyScope(targetCompanyIds, () => getSharedPrismaClient().order.count({ where: whereClause }));
+      if (regularCountCacheKey) {
+        try {
+          await redisCacheService.set(regularCountCacheKey, count, 30);
+        } catch (_) {
+          /* cache is best-effort */
+        }
+      }
+      return count;
+    })();
+    const guestCountPromise = (async () => {
+      if (guestCountCacheKey) {
+        try {
+          const cached = await redisCacheService.get(guestCountCacheKey);
+          if (cached !== null && cached !== undefined) return Number(cached);
+        } catch (_) {
+          /* cache is best-effort */
+        }
+      }
+      const count = await runWithCompanyScope(targetCompanyIds, () => getSharedPrismaClient().guestOrder.count({ where: guestWhereClause }));
+      if (guestCountCacheKey) {
+        try {
+          await redisCacheService.set(guestCountCacheKey, count, 30);
+        } catch (_) {
+          /* cache is best-effort */
+        }
+      }
+      return count;
+    })();
+
     const incompleteCartsPromise = cartQueryWhere
       ? (async () => {
           const [carts, cartCount] = await Promise.all([
@@ -4829,9 +4883,9 @@ router.get('/simple', verifyToken.authenticateToken, async (req, res) => {
       // 🛡️ PRODUCTION-FIX (custom-filter-count): بعد دمج الفلتر المخصص في whereClause
       // (id.in) الـ count العادي بقا صحيح دايمًا ومع كل الفلاتر — قبل كده كان بيتجاهل
       // بحث/دفع/تعيين فكان عدّاد الباجينيشن بيكبر غلط.
-      getSharedPrismaClient().order.count({ where: whereClause }),
+      regularCountPromise,
       // Count Total Guest (for pagination metadata)
-      getSharedPrismaClient().guestOrder.count({ where: guestWhereClause }),
+      guestCountPromise,
       shadowCountPromise,
       incompleteCartsPromise
     ]));
