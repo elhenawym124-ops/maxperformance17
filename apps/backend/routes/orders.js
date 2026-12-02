@@ -21,6 +21,7 @@ const { logOrderEvent, ORDER_EVENT_ACTIONS } = require('../services/orderEventLo
 const orderDetailsUpdateService = require('../services/orderDetailsUpdateService');
 const cashbackService = require('../services/cashbackService');
 const { getSharedPrismaClient } = require('../services/sharedDatabase');
+const redisCacheService = require('../services/redisCacheService');
 const preparationQueueService = require('../services/preparationQueueService');
 const { resolveDiscountReason, PAID_PAYMENT_STATUSES } = require('../utils/orderDiscountUtils');
 const {
@@ -4001,6 +4002,23 @@ router.get('/simple', verifyToken.authenticateToken, async (req, res) => {
     // استخراج معاملات الفلترة والصفحات
     const page = parseInt(req.query.page) || 1;
     const limit = parseInt(req.query.limit) || 20;
+
+    // Performance: the orders page fires two `limit=1` probes just to read
+    // pagination.total for the tab counters. Cache those tiny responses briefly
+    // (per user + company + query) so repeat loads don't re-run the heavy list.
+    const isCountProbe = limit === 1 && page === 1;
+    const probeCacheKey = isCountProbe
+      ? `orders:simple:probe:${req.user?.id || 'anon'}:${companyId}:${req.originalUrl}`
+      : null;
+    if (probeCacheKey) {
+      try {
+        const cachedProbe = await redisCacheService.get(probeCacheKey);
+        if (cachedProbe) return res.json(cachedProbe);
+      } catch (_) {
+        /* cache is best-effort */
+      }
+    }
+
     const status = req.query.status;
     const paymentStatus = req.query.paymentStatus;
     const sourceType = req.query.sourceType || req.query.source;
@@ -4730,23 +4748,20 @@ router.get('/simple', verifyToken.authenticateToken, async (req, res) => {
     ];
     const regularTwinsByNumber = new Map();
     if (guestTwinNumbers.length > 0) {
-      const twinRows = await getSharedPrismaClient().order.findMany({
-        where: {
-          ...companyWhere,
-          orderNumber: { in: guestTwinNumbers, mode: 'insensitive' },
-        },
-        select: {
-          orderNumber: true,
-          status: true,
-          customStatusCode: true,
-          metadata: true,
-          billingHoldAt: true,
-          turboShipmentStatus: true,
-          turboReturnReason: true,
-          turboDelayReason: true,
-          turboTrackingNumber: true
-        },
-      });
+      // Performance: Prisma `in` + `mode: 'insensitive'` scans the whole orders
+      // table for every page load. One raw query with a text[] parameter keeps
+      // the same case-insensitive match without the per-value overhead.
+      const twinScopeCompanyIds = targetCompanyIds.length > 0 ? targetCompanyIds : [companyId];
+      const normalizedTwinNumbers = guestTwinNumbers.map((n) => String(n).trim().toLowerCase());
+      const twinRows = await getSharedPrismaClient().$queryRawUnsafe(
+        `SELECT "orderNumber", "status", "customStatusCode", "metadata", "billingHoldAt",
+                "turboShipmentStatus", "turboReturnReason", "turboDelayReason", "turboTrackingNumber"
+           FROM "orders"
+          WHERE "companyId" = ANY($1::text[])
+            AND LOWER("orderNumber") = ANY($2::text[])`,
+        twinScopeCompanyIds,
+        normalizedTwinNumbers
+      );
       for (const t of twinRows) {
         regularTwinsByNumber.set(String(t.orderNumber).trim().toLowerCase(), t);
       }
@@ -5866,7 +5881,7 @@ router.get('/simple', verifyToken.authenticateToken, async (req, res) => {
 
     console.log(`📊 [ORDERS] Returning ${paginatedOrders.length} orders (Page ${page}/${Math.ceil(totalOrders / limit)})`);
 
-    res.json({
+    const responsePayload = {
       success: true,
       data: paginatedOrders,
       pagination: {
@@ -5880,7 +5895,15 @@ router.get('/simple', verifyToken.authenticateToken, async (req, res) => {
         guestReconciliationV4: true,
         reconciledGuestsRemoved: reconciledGuestsRemovedGlobal
       }
-    });
+    };
+    if (probeCacheKey) {
+      try {
+        await redisCacheService.set(probeCacheKey, responsePayload, 30);
+      } catch (_) {
+        /* cache is best-effort */
+      }
+    }
+    res.json(responsePayload);
 
   } catch (error) {
     console.error('❌ Error fetching simple orders:', error);

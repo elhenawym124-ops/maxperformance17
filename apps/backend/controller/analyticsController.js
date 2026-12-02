@@ -1,5 +1,6 @@
 const analyticsService = require('../services/analyticsService');
 const { getSharedPrismaClient } = require('../services/sharedDatabase');
+const redisCacheService = require('../services/redisCacheService');
 const {
   effectiveOrderStatusSql,
   computeEffectiveOrderStatus,
@@ -5501,6 +5502,17 @@ const getStatusSummaryReport = async (req, res) => {
     const companyTimezone = req.company?.timezone || req.user?.company?.timezone || EGYPT_TIMEZONE;
     const dateRangeFilter = buildDateRangeFilter(startDate, endDate, companyTimezone);
 
+    // Performance: this report is called on every orders-page load just to
+    // render the tab counters. Cache the aggregate for a minute per company
+    // and filter combination instead of re-scanning 90k+ orders each time.
+    const summaryCacheKey = `analytics:status-summary:${companyId}:${filteredStatusCodes.join(',')}:${startDate || ''}:${endDate || ''}`;
+    try {
+      const cachedSummary = await redisCacheService.get(summaryCacheKey);
+      if (cachedSummary) return res.json(cachedSummary);
+    } catch (_) {
+      /* cache is best-effort */
+    }
+
     // Build date conditions for raw SQL (Timezone-aware end-of-day alignment)
     const dateConditions = [];
     const queryParams = [String(companyId)];
@@ -5583,13 +5595,19 @@ const getStatusSummaryReport = async (req, res) => {
       shippingValue: Number(statusRows.reduce((s, r) => s + r.shippingValue, 0).toFixed(2))
     };
 
-    res.json({
+    const payload = {
       success: true,
       data: {
         rows: statusRows,
         totals: grandTotal
       }
-    });
+    };
+    try {
+      await redisCacheService.set(summaryCacheKey, payload, 60);
+    } catch (_) {
+      /* cache is best-effort */
+    }
+    res.json(payload);
   } catch (error) {
     console.error('Error in getStatusSummaryReport:', error);
     res.status(500).json({ success: false, message: 'خطأ في جلب تقرير الحالات', error: error.message });
