@@ -1,4 +1,5 @@
 const jwt = require('jsonwebtoken');
+const crypto = require('crypto');
 const { getSharedPrismaClient } = require('../services/sharedDatabase');
 const { getJwtSecret } = require('../utils/jwtSecret');
 const envConfig = require('../config/environment');
@@ -9,13 +10,26 @@ const TIKTOK_DEFAULT_EXPIRES_IN = '7d';
 
 const getPrisma = () => getSharedPrismaClient();
 
+function signState(payloadB64) {
+  return crypto.createHmac('sha256', getJwtSecret()).update(payloadB64).digest('base64url');
+}
+
 function encodeState(payload) {
-  return Buffer.from(JSON.stringify(payload)).toString('base64url');
+  const payloadB64 = Buffer.from(JSON.stringify(payload)).toString('base64url');
+  return `${payloadB64}.${signState(payloadB64)}`;
 }
 
 function decodeState(state) {
   try {
-    return JSON.parse(Buffer.from(String(state || ''), 'base64url').toString('utf8'));
+    const raw = String(state || '');
+    const separator = raw.lastIndexOf('.');
+    if (separator <= 0) return null;
+    const payloadB64 = raw.slice(0, separator);
+    const signature = raw.slice(separator + 1);
+    const expected = signState(payloadB64);
+    if (signature.length !== expected.length) return null;
+    if (!crypto.timingSafeEqual(Buffer.from(signature), Buffer.from(expected))) return null;
+    return JSON.parse(Buffer.from(payloadB64, 'base64url').toString('utf8'));
   } catch (err) {
     return null;
   }

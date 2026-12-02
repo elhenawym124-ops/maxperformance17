@@ -191,7 +191,7 @@ export default function YoutubePublish() {
     formData.append("media", file);
 
     try {
-      const res = await apiClient.post<any>("/uploads/media", formData, {
+      const res = await apiClient.post<any>("/upload/media", formData, {
         headers: { "Content-Type": "multipart/form-data" },
       });
       const returnedUrl = (res.data as any)?.url || (res.data as any)?.mediaUrl || (res.data as any)?.data?.url;

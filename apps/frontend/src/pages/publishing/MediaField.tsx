@@ -38,7 +38,7 @@ export default function MediaField({ urls, onChange }: MediaFieldProps) {
         const formData = new FormData();
         formData.append("media", file);
         const res = await apiClient.post<UploadResponse>(
-          "/uploads/media",
+          "/upload/media",
           formData,
           { headers: { "Content-Type": "multipart/form-data" } },
         );
