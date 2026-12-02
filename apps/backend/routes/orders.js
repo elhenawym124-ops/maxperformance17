@@ -4653,7 +4653,99 @@ router.get('/simple', verifyToken.authenticateToken, async (req, res) => {
       }
     }
 
-    const [regularOrders, guestOrders, totalRegular, totalGuest] = await runWithCompanyScope(targetCompanyIds, () => Promise.all([
+    // ── Start independent heavy work in parallel with the main list query ──
+    // The guest-shadow count (fast path) and the incomplete-cart page/count do
+    // not depend on the orders rows. Running them inside the same Promise.all
+    // removes a serial wait of several hundred ms on the first (cold) load.
+    const scopeCompanyIds = targetCompanyIds.length > 0 ? targetCompanyIds : [companyId];
+    const activeStatusFilterUpper = [...plainEnumStatuses, ...customStatuses];
+    const hasActiveStatusFilter = activeStatusFilterUpper.length > 0;
+    const hasGuestSideFilters =
+      hasActiveStatusFilter ||
+      Boolean(search) ||
+      Boolean(startDate) ||
+      Boolean(endDate) ||
+      Boolean(onlyUnseen) ||
+      Boolean(affiliateWhere) ||
+      sourceTypes.length > 0 ||
+      merchantOrderFilterConditions.length > 0 ||
+      settlementFilterConditions.length > 0 ||
+      Boolean(merchant) ||
+      req.query.onlyPostPurchaseOffer === 'true';
+
+    const shadowCacheKey = !hasGuestSideFilters
+      ? `orders:guest-shadow-count:${scopeCompanyIds.slice().sort().join(',')}`
+      : null;
+    const shadowCountPromise = !hasGuestSideFilters
+      ? (async () => {
+          if (shadowCacheKey) {
+            try {
+              const cached = await redisCacheService.get(shadowCacheKey);
+              if (cached !== null && cached !== undefined) return Number(cached);
+            } catch (_) {
+              /* cache is best-effort */
+            }
+          }
+          const rows = await runWithCompanyScope(targetCompanyIds, () => getSharedPrismaClient().$queryRawUnsafe(
+            `SELECT COUNT(*)::int AS count
+               FROM "guest_orders" g
+               JOIN (
+                 SELECT DISTINCT LOWER("orderNumber") AS num
+                   FROM "orders"
+                  WHERE "companyId" = ANY($1::text[])
+               ) o ON o.num = LOWER(g."orderNumber")
+              WHERE g."companyId" = ANY($1::text[])`,
+            scopeCompanyIds
+          ));
+          const total = Number(rows?.[0]?.count || 0);
+          if (shadowCacheKey) {
+            try {
+              await redisCacheService.set(shadowCacheKey, total, 60);
+            } catch (_) {
+              /* cache is best-effort */
+            }
+          }
+          return total;
+        })()
+      : Promise.resolve(null);
+
+    const simpleCartCount = !incompleteFilterStatus && !search && !startDate && !endDate;
+    const cartCountCacheKey = cartQueryWhere && simpleCartCount
+      ? `orders:incomplete-count:${companyId}`
+      : null;
+    const incompleteCartsPromise = cartQueryWhere
+      ? (async () => {
+          const [carts, cartCount] = await Promise.all([
+            getSharedPrismaClient().guestCart.findMany({
+              where: cartQueryWhere,
+              take: fetchLimit,
+              orderBy: [{ createdAt: 'desc' }, { id: 'desc' }]
+            }),
+            (async () => {
+              if (cartCountCacheKey) {
+                try {
+                  const cached = await redisCacheService.get(cartCountCacheKey);
+                  if (cached !== null && cached !== undefined) return Number(cached);
+                } catch (_) {
+                  /* cache is best-effort */
+                }
+              }
+              const count = await getSharedPrismaClient().guestCart.count({ where: cartQueryWhere });
+              if (cartCountCacheKey) {
+                try {
+                  await redisCacheService.set(cartCountCacheKey, count, 30);
+                } catch (_) {
+                  /* cache is best-effort */
+                }
+              }
+              return count;
+            })()
+          ]);
+          return { carts, cartCount };
+        })()
+      : Promise.resolve({ carts: [], cartCount: 0 });
+
+    const [regularOrders, guestOrders, totalRegular, totalGuest, shadowCountTotal, incompleteCartsResult] = await runWithCompanyScope(targetCompanyIds, () => Promise.all([
       // Fetch Regular Orders
       getSharedPrismaClient().order.findMany({
         where: whereClause,
@@ -4739,7 +4831,9 @@ router.get('/simple', verifyToken.authenticateToken, async (req, res) => {
       // بحث/دفع/تعيين فكان عدّاد الباجينيشن بيكبر غلط.
       getSharedPrismaClient().order.count({ where: whereClause }),
       // Count Total Guest (for pagination metadata)
-      getSharedPrismaClient().guestOrder.count({ where: guestWhereClause })
+      getSharedPrismaClient().guestOrder.count({ where: guestWhereClause }),
+      shadowCountPromise,
+      incompleteCartsPromise
     ]));
 
     // ── Guest↔Regular reconciliation ─────────────────────────────────────
@@ -4774,24 +4868,15 @@ router.get('/simple', verifyToken.authenticateToken, async (req, res) => {
         regularTwinsByNumber.set(String(t.orderNumber).trim().toLowerCase(), t);
       }
     }
-    const activeStatusFilterUpper = [...plainEnumStatuses, ...customStatuses];
-    const hasActiveStatusFilter = activeStatusFilterUpper.length > 0;
     let reconciledGuestsRemoved = 0;
 
-    // ── السلال غير المكتملة (guestCart) ─────────────────────────────
+    // ── السلال غير المكتملة (guestCart) — already fetched in parallel ──
     let formattedIncompleteCarts = [];
     let totalIncomplete = 0;
     if (cartQueryWhere) {
-      const [carts, cartCount] = await Promise.all([
-        getSharedPrismaClient().guestCart.findMany({
-          where: cartQueryWhere,
-          take: fetchLimit,
-          orderBy: [{ createdAt: 'desc' }, { id: 'desc' }]
-        }),
-        getSharedPrismaClient().guestCart.count({ where: cartQueryWhere })
-      ]);
-      totalIncomplete = cartCount || 0;
-      formattedIncompleteCarts = carts.map((cart) => formatIncompleteCartRow(cart, lostThreshold, companyHasBillingHold));
+      totalIncomplete = incompleteCartsResult?.cartCount || 0;
+      formattedIncompleteCarts = (incompleteCartsResult?.carts || [])
+        .map((cart) => formatIncompleteCartRow(cart, lostThreshold, companyHasBillingHold));
     }
 
     let shadowedGuestOrderNumberSet = new Set();
@@ -4835,38 +4920,11 @@ router.get('/simple', verifyToken.authenticateToken, async (req, res) => {
     };
 
     if (totalGuest > 0) {
-      const scopeCompanyIds = targetCompanyIds.length > 0 ? targetCompanyIds : [companyId];
-      const hasGuestSideFilters =
-        hasActiveStatusFilter ||
-        Boolean(search) ||
-        Boolean(startDate) ||
-        Boolean(endDate) ||
-        Boolean(onlyUnseen) ||
-        Boolean(affiliateWhere) ||
-        sourceTypes.length > 0 ||
-        merchantOrderFilterConditions.length > 0 ||
-        settlementFilterConditions.length > 0 ||
-        Boolean(merchant) ||
-        req.query.onlyPostPurchaseOffer === 'true';
-
       if (!hasGuestSideFilters) {
-        // Fast path (the default orders list): no guest-side filters, so the
-        // only things we need are the page-level twin set for display dedupe
-        // and one global count of guest rows that have a regular twin.
-        // This avoids loading every guest order for the company.
+        // Fast path (the default orders list): the global shadow count was
+        // already computed in parallel with the main query above.
         shadowedGuestOrderNumberSet = new Set(regularTwinsByNumber.keys());
-        const shadowedRows = await runWithCompanyScope(targetCompanyIds, () => getSharedPrismaClient().$queryRawUnsafe(
-          `SELECT COUNT(*)::int AS count
-             FROM "guest_orders" g
-             JOIN (
-               SELECT DISTINCT LOWER("orderNumber") AS num
-                 FROM "orders"
-                WHERE "companyId" = ANY($1::text[])
-             ) o ON o.num = LOWER(g."orderNumber")
-            WHERE g."companyId" = ANY($1::text[])`,
-          scopeCompanyIds
-        ));
-        shadowedGuestTotal = Number(shadowedRows?.[0]?.count || 0);
+        shadowedGuestTotal = Number(shadowCountTotal || 0);
       } else {
       const filteredGuestOrderNumberRows = await runWithCompanyScope(targetCompanyIds, () => getSharedPrismaClient().guestOrder.findMany({
         where: guestWhereClause,
