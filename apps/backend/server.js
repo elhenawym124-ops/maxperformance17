@@ -1840,6 +1840,16 @@ if (process.env.SOCIAL_AUTOMATION_CRON !== "off") {
   }
 }
 
+// Reconcile asynchronous TikTok Direct Post status with SocialPostTarget
+if (process.env.TIKTOK_STATUS_CRON !== "off") {
+  try {
+    const { startTikTokStatusCron } = require("./cron/tiktokStatusCron");
+    startTikTokStatusCron();
+  } catch (error) {
+    console.error("❌ [TIKTOK-STATUS-CRON] Failed to start:", error);
+  }
+}
+
 // 🧹 Activity log retention — يُقلّم نبضات النشاط (PULSE) القديمة ليمنع تضخم الجدول
 try {
   const { startActivityLogRetentionCron } = require("./cron/activityLogRetentionCron");

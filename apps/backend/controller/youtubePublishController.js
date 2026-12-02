@@ -6,6 +6,7 @@
 const { getSharedPrismaClient } = require('../services/sharedDatabase');
 const youtubeOAuthService = require('../services/youtube/youtubeOAuthService');
 const youtubePublishService = require('../services/youtube/youtubePublishService');
+const { encryptField } = require('../utils/fieldEncryption');
 
 const prisma = () => getSharedPrismaClient();
 const getCompanyId = (req) => req.user?.companyId;
@@ -413,7 +414,7 @@ exports.updateSettings = async (req, res) => {
       if (!value) {
         return res.status(400).json({ success: false, error: 'Client Secret غير صالح' });
       }
-      data.clientSecret = value;
+      data.clientSecret = encryptField(value);
     }
 
     if (redirectUri !== undefined) {

@@ -61,12 +61,12 @@ function getAppCredentials(settings) {
   if (mode === 'own') {
     return {
       clientId: String(settings?.clientId || '').trim(),
-      clientSecret: String(settings?.clientSecret || '').trim(),
+      clientSecret: String(decryptField(settings?.clientSecret) || '').trim(),
       mode,
     };
   }
   const clientId = process.env.YOUTUBE_CLIENT_ID || settings?.clientId || (youtubeTransport.isMock() ? 'mock_client_id' : '');
-  const clientSecret = process.env.YOUTUBE_CLIENT_SECRET || settings?.clientSecret || (youtubeTransport.isMock() ? 'mock_client_secret' : '');
+  const clientSecret = process.env.YOUTUBE_CLIENT_SECRET || decryptField(settings?.clientSecret) || (youtubeTransport.isMock() ? 'mock_client_secret' : '');
   return {
     clientId: String(clientId).trim(),
     clientSecret: String(clientSecret).trim(),

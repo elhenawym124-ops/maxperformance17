@@ -7,6 +7,7 @@
 const axios = require('axios');
 const { getSharedPrismaClient } = require('../sharedDatabase');
 const socialPlatformAppService = require('../social/socialPlatformAppService');
+const { encryptField, decryptField } = require('../../utils/fieldEncryption');
 
 const TIKTOK_API_BASE = 'https://open.tiktokapis.com';
 const TIKTOK_AUTH_BASE = 'https://www.tiktok.com/v2/auth/authorize';
@@ -42,7 +43,7 @@ function getAppCredentials(settings) {
   if (mode === 'own') {
     return {
       clientKey: String(settings?.clientKey || '').trim(),
-      clientSecret: String(settings?.clientSecret || '').trim(),
+      clientSecret: String(decryptField(settings?.clientSecret) || '').trim(),
       mode,
     };
   }
@@ -75,7 +76,7 @@ async function saveAppSettings(companyId, input = {}) {
       data.clientKey = String(input.clientKey || '').trim() || null;
     }
     if (input.clientSecret !== undefined && String(input.clientSecret || '').trim()) {
-      data.clientSecret = String(input.clientSecret).trim();
+      data.clientSecret = encryptField(String(input.clientSecret).trim());
     }
   }
   return prisma().tikTokSettings.upsert({
