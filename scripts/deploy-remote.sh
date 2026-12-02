@@ -147,6 +147,20 @@ sync_frontend_dist() {
     "$source_dir/" /var/www/frontend2/dist/
   sudo rm -rf /var/www/frontend2/dist/products
 
+  # Prune prerendered SEO shells the current build no longer produces.
+  # rsync -a (no --delete) leaves e.g. dist/pricing.seo.html behind after a
+  # route is removed from public-routes.json, and nginx's
+  # `try_files $uri $uri.seo.html` keeps serving that stale shell (which
+  # references an OLD hashed bundle) for a route the SPA no longer has.
+  while IFS= read -r stale_shell; do
+    [ -n "$stale_shell" ] || continue
+    rel_path="${stale_shell#/var/www/frontend2/dist/}"
+    if [ ! -f "$source_dir/$rel_path" ]; then
+      sudo rm -f "$stale_shell"
+      echo "🧹 Pruned stale SEO shell: $rel_path"
+    fi
+  done < <(sudo find /var/www/frontend2/dist -type f -name '*.seo.html' 2>/dev/null || true)
+
   # Ensure persistent dedicated downloads directory exists outside frontend dist
   sudo mkdir -p /var/www/maxp-downloads
   # Remove any legacy download/downloads dirs from inside frontend dist so dist never shadows /var/www/maxp-downloads
