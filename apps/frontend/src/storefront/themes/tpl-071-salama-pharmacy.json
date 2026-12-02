@@ -648,25 +648,26 @@
           }
         },
         {
-          "type": "pdp-checkout"
-        },
-        {
-          "type": "delivery-proof"
-        },
-        {
-          "type": "trusted-badges"
-        },
-        {
           "type": "reviews",
           "variant": "standard"
         },
         {
           "type": "bought-together",
-          "variant": "editorial"
+          "variant": "compact",
+          "settings": {
+            "title": "غالباً ما يتم شراؤها معاً",
+            "subtitle": "اختيارات مكمّلة من نفس القسم.",
+            "limit": 2
+          }
         },
         {
           "type": "related-products",
-          "variant": "graceful-related"
+          "variant": "compact",
+          "settings": {
+            "title": "منتجات قد تعجبك",
+            "subtitle": "اختيارات إضافية قريبة من نفس الذوق.",
+            "limit": 6
+          }
         }
       ]
     },

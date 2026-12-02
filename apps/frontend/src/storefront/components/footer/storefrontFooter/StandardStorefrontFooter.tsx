@@ -26,6 +26,8 @@ export const StandardStorefrontFooter: React.FC<{ controller: StorefrontFooterCo
     legalLinks,
   } = controller;
 
+  const isSalama = theme.id === 'tpl-071-salama-pharmacy';
+
   return (
     <footer
       dir={theme.direction}
@@ -42,7 +44,9 @@ export const StandardStorefrontFooter: React.FC<{ controller: StorefrontFooterCo
                 ? 'border-[#e7d8cb] bg-[linear-gradient(180deg,#f9f1ea_0%,#fffdfa_100%)]'
                 : isSignaturePanelFooter
                   ? 'border-[#ded1c5] bg-[linear-gradient(180deg,#faf4ee_0%,#fffdf9_100%)]'
-                  : 'border-border bg-card'
+                  : isSalama
+                    ? 'border-primary bg-primary py-8 md:py-10'
+                    : 'border-border bg-card'
       }`}
     >
       {isIntruderNft ? (
@@ -54,7 +58,9 @@ export const StandardStorefrontFooter: React.FC<{ controller: StorefrontFooterCo
       <div className="container relative z-10 px-4 md:px-6">
         <div
           className={`grid gap-6 md:grid-cols-4 ${
-            isSoleaFemme
+            isSalama
+              ? 'rounded-lg border border-primary/20 bg-card p-6 shadow-[0_30px_80px_-50px_rgba(0,0,0,0.5)] md:p-8'
+              : isSoleaFemme
               ? 'rounded-[2rem] border border-white/65 bg-white/58 p-6 shadow-[0_26px_90px_-60px_hsl(var(--primary)/0.8)] backdrop-blur md:p-8'
               : isIntruderNft
                 ? 'rounded-[1.75rem] border border-primary/15 bg-background/55 p-6 shadow-[0_0_70px_-45px_hsl(var(--primary)/0.55)] backdrop-blur md:p-8'
@@ -260,7 +266,9 @@ export const StandardStorefrontFooter: React.FC<{ controller: StorefrontFooterCo
                     ? 'border-[#eadccf]'
                     : isSignaturePanelFooter
                       ? 'border-[#e3d5ca]'
-                      : 'border-border'
+                      : isSalama
+                        ? 'border-primary-foreground/20'
+                        : 'border-border'
           }`}
         >
           <p
@@ -273,7 +281,9 @@ export const StandardStorefrontFooter: React.FC<{ controller: StorefrontFooterCo
                     ? 'text-[#7b6556]'
                     : isSignaturePanelFooter
                       ? 'text-[#7d6967]'
-                      : 'text-muted-foreground'
+                      : isSalama
+                        ? 'text-primary-foreground/75'
+                        : 'text-muted-foreground'
             }`}
           >
             {footerCopyrightText ||
@@ -291,7 +301,9 @@ export const StandardStorefrontFooter: React.FC<{ controller: StorefrontFooterCo
                     ? 'text-[#7b6556]'
                     : isSignaturePanelFooter
                       ? 'text-[#7d6967]'
-                      : 'text-muted-foreground'
+                      : isSalama
+                        ? 'text-primary-foreground/75'
+                        : 'text-muted-foreground'
             }`}
           >
             {showPaymentBadges ? (
@@ -324,7 +336,9 @@ export const StandardStorefrontFooter: React.FC<{ controller: StorefrontFooterCo
                         ? 'hover:text-[#f57a1d]'
                         : isSignaturePanelFooter
                           ? 'hover:text-[#41233a]'
-                          : 'hover:text-foreground'
+                          : isSalama
+                            ? 'hover:text-primary-foreground'
+                            : 'hover:text-foreground'
                 }`}
               >
                 {link.label}
