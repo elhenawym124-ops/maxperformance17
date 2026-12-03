@@ -27,7 +27,9 @@ export default function ThemeDetails() {
     if (!theme) return;
     setBusy(true);
     try {
-      await storefrontThemeCatalogService.activateTheme(theme.themeId);
+      await storefrontThemeCatalogService.activateTheme(theme.themeId, {
+        releaseId: theme.themeReleaseId || undefined,
+      });
       toast.success(`تم تفعيل «${theme.name}»`);
     } catch {
       toast.error("تعذر تفعيل القالب");

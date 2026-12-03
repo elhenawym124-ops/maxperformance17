@@ -40,6 +40,7 @@ export interface StorefrontThemeCatalogItem {
   themeId: string;
   slug: string;
   appId?: string | null;
+  themeReleaseId?: string | null;
   name: string;
   description: string;
   category: StorefrontThemeCategoryMeta;

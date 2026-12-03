@@ -126,7 +126,17 @@ const createDeveloperRelease = async (req, res) => {
 
 const submitForReview = async (req, res) => {
   try {
-    const release = await themeReleaseService.submitForReview(normalizeId(req));
+    const releaseId = normalizeId(req);
+    const existing = await themeReleaseService.getById(releaseId);
+    if (!existing) {
+      return res.status(404).json({ success: false, message: 'Theme release not found' });
+    }
+    // Ownership guard: a developer may only submit their own release.
+    const userId = resolveReviewerId(req);
+    if (existing.developerId && existing.developerId !== userId) {
+      return res.status(403).json({ success: false, message: 'You can only submit your own theme release' });
+    }
+    const release = await themeReleaseService.submitForReview(releaseId);
     return res.json({ success: true, data: release });
   } catch (error) {
     const status = error.code === 'THEME_RELEASE_NOT_FOUND' ? 404 : 500;
