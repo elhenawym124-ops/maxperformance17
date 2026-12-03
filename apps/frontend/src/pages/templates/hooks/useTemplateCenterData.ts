@@ -203,7 +203,12 @@ export function useTemplateCenterData(config: TemplateScopeConfig) {
   const uploadHeaderMedia = useCallback(async (file: File) => {
     const res = await metaOps.uploadHeaderMedia(file);
     if (res) {
-      crud.setTemplateForm((p) => ({ ...p, headerMediaHandle: res.mediaId, headerMediaName: res.fileName }));
+      crud.setTemplateForm((p) => ({
+        ...p,
+        headerMediaHandle: res.mediaId,
+        headerMediaName: res.fileName,
+        headerFallbackMediaUrl: res.url || "",
+      }));
     }
   }, [metaOps, crud]);
 

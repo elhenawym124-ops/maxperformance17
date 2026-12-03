@@ -88,6 +88,7 @@ export function useTemplateCrud({
       headerFormat: slot === "meta" ? "IMAGE" : "TEXT",
       headerMediaHandle: "",
       headerMediaName: "",
+      headerFallbackMediaUrl: "",
       headerUsesOrderProduct: config.features.enableHeaderProductImage && slot === "meta",
       category: config.features.categoryMode === "manual"
         ? (status.category || config.features.dialogCategoryOptions?.[0]?.value || "CUSTOMER")
@@ -120,6 +121,7 @@ export function useTemplateCrud({
       headerFormat: target?.headerFormat || (slot === "meta" ? "IMAGE" : "TEXT"),
       headerMediaHandle: target?.headerMediaHandle || "",
       headerMediaName: target?.headerMediaHandle || "",
+      headerFallbackMediaUrl: target?.headerFallbackMediaUrl || "",
       headerUsesOrderProduct: config.features.enableHeaderProductImage ? (target?.headerUsesOrderProduct ?? (slot === "meta")) : false,
       category: config.features.categoryMode === "manual"
         ? (status.category || config.features.dialogCategoryOptions?.[0]?.value || "CUSTOMER")
@@ -152,6 +154,7 @@ export function useTemplateCrud({
       headerFormat: current?.headerFormat || "IMAGE",
       headerMediaHandle: current?.headerMediaHandle || "",
       headerMediaName: current?.headerMediaHandle || "",
+      headerFallbackMediaUrl: current?.headerFallbackMediaUrl || "",
       headerUsesOrderProduct: config.features.enableHeaderProductImage ? (current?.headerUsesOrderProduct ?? true) : false,
       category: config.features.categoryMode === "manual" ? (config.features.dialogCategoryOptions?.[0]?.value || "CUSTOMER") : "CUSTOMER",
       metaCategory: "UTILITY",
@@ -201,6 +204,7 @@ export function useTemplateCrud({
         channel?: string;
         headerFormat?: string;
         headerMediaHandle?: string;
+        headerFallbackMediaUrl?: string;
         headerUsesOrderProduct?: boolean;
         variables?: string[];
       } = {
@@ -216,6 +220,7 @@ export function useTemplateCrud({
       if (dialogSlot === "meta" && templateForm.headerFormat !== "TEXT") {
         payload.headerFormat = templateForm.headerFormat;
         payload.headerMediaHandle = templateForm.headerMediaHandle || undefined;
+        payload.headerFallbackMediaUrl = templateForm.headerFallbackMediaUrl || undefined;
         if (config.features.enableHeaderProductImage) {
           payload.headerUsesOrderProduct = templateForm.headerUsesOrderProduct;
         }

@@ -130,6 +130,22 @@ async function uploadTemplateMedia(req, res) {
         req.file.mimetype,
         req.file.originalname
       );
+
+      // 💾 حفظ نسخة عامة من صورة العينة: تُستخدم كهيدر بديل وقت الإرسال
+      // عندما يكون المنتج في الطلب بلا صورة (ميتا ترفض الهيدر بـ 4:... عند الإرسال).
+      try {
+        const uploadDir = path.join(__dirname, '../uploads/template_headers');
+        if (!fs.existsSync(uploadDir)) {
+          fs.mkdirSync(uploadDir, { recursive: true });
+        }
+        const safeExt = path.extname(req.file.originalname) || '.jpg';
+        const safeBase = path.basename(req.file.originalname, safeExt).replace(/[^a-zA-Z0-9_-]/g, '_');
+        const filename = `${Date.now()}_${safeBase}${safeExt}`;
+        fs.writeFileSync(path.join(uploadDir, filename), req.file.buffer);
+        localFileUrl = `/uploads/template_headers/${filename}`;
+      } catch (saveLocalErr) {
+        console.warn('⚠️ [UPLOAD-MEDIA] Could not save local copy of template header:', saveLocalErr.message);
+      }
     }
 
     if (!mediaIdentifier) {

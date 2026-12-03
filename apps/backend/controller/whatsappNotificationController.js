@@ -261,6 +261,7 @@ async function createTemplate(req, res) {
       mediaType,
       headerFormat,
       headerMediaHandle,
+      headerFallbackMediaUrl,
       headerUsesOrderProduct,
       hasButtons,
       buttons,
@@ -288,6 +289,7 @@ async function createTemplate(req, res) {
         mediaType,
         headerFormat,
         headerMediaHandle,
+        headerFallbackMediaUrl: headerFallbackMediaUrl || null,
         headerUsesOrderProduct: headerUsesOrderProduct === true || headerUsesOrderProduct === 'true',
         hasButtons: hasButtons || false,
         buttons: buttons ? JSON.stringify(buttons) : null,
@@ -343,6 +345,7 @@ async function updateTemplate(req, res) {
       mediaType,
       headerFormat,
       headerMediaHandle,
+      headerFallbackMediaUrl,
       headerUsesOrderProduct,
       hasButtons,
       buttons,
@@ -367,6 +370,9 @@ async function updateTemplate(req, res) {
         mediaType,
         headerFormat,
         headerMediaHandle,
+        headerFallbackMediaUrl: headerFallbackMediaUrl !== undefined
+          ? (headerFallbackMediaUrl || null)
+          : existing.headerFallbackMediaUrl,
         headerUsesOrderProduct: headerUsesOrderProduct !== undefined
           ? (headerUsesOrderProduct === true || headerUsesOrderProduct === 'true')
           : existing.headerUsesOrderProduct,

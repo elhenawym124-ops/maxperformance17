@@ -27,6 +27,7 @@ export interface Template {
   channel?: string;
   headerFormat?: string | null;
   headerMediaHandle?: string | null;
+  headerFallbackMediaUrl?: string | null;
   headerUsesOrderProduct?: boolean | null;
   metaTemplateName?: string | null;
   metaTemplateStatus?: string | null;
@@ -160,6 +161,7 @@ export type TemplateFormState = {
   headerFormat: string;
   headerMediaHandle: string;
   headerMediaName: string;
+  headerFallbackMediaUrl: string;
   headerUsesOrderProduct: boolean;
   category: string;
   metaCategory?: string;
@@ -180,6 +182,7 @@ export const emptyTemplateForm = (): TemplateFormState => ({
   headerFormat: "TEXT",
   headerMediaHandle: "",
   headerMediaName: "",
+  headerFallbackMediaUrl: "",
   headerUsesOrderProduct: false,
   category: "CUSTOMER",
   metaCategory: "UTILITY",

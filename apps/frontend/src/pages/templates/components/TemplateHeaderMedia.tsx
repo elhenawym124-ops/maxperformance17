@@ -37,7 +37,7 @@ export default function TemplateHeaderMedia({
             </span>
             <button
               type="button"
-              onClick={() => setTemplateForm((p) => ({ ...p, headerMediaHandle: "", headerMediaName: "" }))}
+              onClick={() => setTemplateForm((p) => ({ ...p, headerMediaHandle: "", headerMediaName: "", headerFallbackMediaUrl: "" }))}
               className="shrink-0 text-[11px] font-medium text-destructive hover:text-destructive"
             >
               إزالة

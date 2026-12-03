@@ -76,6 +76,24 @@ function resolveOrderPrimaryImage(order) {
 }
 
 /**
+ * وسيط هيدر ثابت **صالح للإرسال** (رابط عام أو media id رقمي).
+ * مقبض إنشاء القالب (4:...) مستبعد نهائياً: ميتا تقبله في example.header_handle
+ * وقت الإنشاء فقط ويرفضه Cloud API وقت الإرسال.
+ */
+function resolveStaticHeaderMedia(template) {
+  if (!template) return null;
+  for (const raw of [template.headerFallbackMediaUrl, template.mediaUrl]) {
+    if (!raw) continue;
+    const value = String(raw).trim();
+    if (!value || value.startsWith('4:')) continue;
+    if (/^https?:\/\//i.test(value)) return value;
+    if (/^\d{6,}$/.test(value)) return value;
+    if (value.startsWith('/')) return toAbsoluteMediaUrl(value);
+  }
+  return null;
+}
+
+/**
  * اختيار قالب الحدث حسب قناة الإرسال الفعلية (Baileys أم Meta Cloud).
  *
  * الحالة الواحدة تقدر يكون ليها قالبان مستقلان (من صفحة قوالب الحالات):
@@ -2054,8 +2072,10 @@ async function sendNotification(options) {
                   } catch { /* غير حرج — يقع على الصورة الثابتة */ }
                 }
               }
-              const fallbackMedia = safeTemplate.headerMediaHandle || null;
-              const media = headerMedia || fallbackMedia;
+              // 🛡️ (no-product-image): منتج بلا صورة → نظهر رابط صورة العينة لو متاح،
+              // وأي مقبض إنشاء (4:...) لا يُستخدم هنا. لو مفيش أي صورة خالص →
+              // القالب يتبعت بدون هيدر بدل ما الإرسال يفشل.
+              const media = headerMedia || resolveStaticHeaderMedia(safeTemplate);
               if (media) {
                 const headerParam = buildBroadcastHeaderParams(media, String(safeTemplate.headerFormat).toLowerCase());
                 if (headerParam) comps.push(headerParam);
@@ -5133,6 +5153,7 @@ module.exports = {
   formatPhoneNumber,
   isQuietHours,
   resolveDeliveryCompanyId,
+  resolveStaticHeaderMedia,
   getPersistedNotificationEventType,
   getModuleSettingKey,
   isEventEnabledForSettings,

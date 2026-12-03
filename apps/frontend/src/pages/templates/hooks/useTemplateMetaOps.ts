@@ -106,7 +106,7 @@ export function useTemplateMetaOps({
       const formData = new FormData();
       formData.append("file", file);
       formData.append("sessionId", selectedMetaSession);
-      const res = await apiClient.post<{ success?: boolean; mediaId?: string; fileName?: string; error?: string }>(
+      const res = await apiClient.post<{ success?: boolean; mediaId?: string; fileName?: string; url?: string; error?: string }>(
         config.endpoints?.uploadMedia || "/whatsapp-templates/templates/upload-media",
         formData,
         { headers: { "Content-Type": "multipart/form-data" } },
@@ -114,7 +114,7 @@ export function useTemplateMetaOps({
       const data = res.data;
       if (data?.success && data.mediaId) {
         toast.success("تم رفع الوسيط - جاهز للنشر على ميتا");
-        return { mediaId: data.mediaId, fileName: data.fileName || file.name };
+        return { mediaId: data.mediaId, fileName: data.fileName || file.name, url: data.url || "" };
       }
       toast.error(data?.error || "فشل رفع الوسيط");
       return null;
