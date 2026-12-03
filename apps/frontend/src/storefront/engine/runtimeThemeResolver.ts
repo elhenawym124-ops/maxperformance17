@@ -203,6 +203,28 @@ export const resolveRemoteStorefrontTheme = (
   });
 };
 
+const extractThemeReleaseId = (input?: StorefrontThemeInput): string => {
+  const root = input as Record<string, unknown> | undefined;
+  if (!root) return '';
+  const designTokens = root.designTokens as Record<string, unknown> | undefined;
+  const settings = root.settings as Record<string, unknown> | undefined;
+  const storefront = root.storefront as Record<string, unknown> | undefined;
+  const candidates = [
+    root.themeReleaseId,
+    designTokens?.themeReleaseId,
+    (settings?.designTokens as Record<string, unknown> | undefined)?.themeReleaseId,
+    settings?.themeReleaseId,
+    (storefront?.designTokens as Record<string, unknown> | undefined)?.themeReleaseId,
+    storefront?.themeReleaseId,
+  ];
+  for (const candidate of candidates) {
+    if (typeof candidate === 'string' && candidate.trim()) {
+      return candidate.trim();
+    }
+  }
+  return '';
+};
+
 export const resolveRuntimeStorefrontTheme = async (
   input?: StorefrontThemeInput,
 ): Promise<StorefrontTheme> => {
@@ -219,8 +241,8 @@ export const resolveRuntimeStorefrontTheme = async (
 
   // External themes: the settings carry a themeReleaseId; the built-in bundle has
   // no preset for them, so load the published release from the API.
-  const remoteReleaseId = (input as { themeReleaseId?: unknown } | undefined)?.themeReleaseId;
-  if (typeof remoteReleaseId === 'string' && remoteReleaseId.trim()) {
+  const remoteReleaseId = extractThemeReleaseId(input);
+  if (remoteReleaseId) {
     try {
       const remote = await loadRemoteThemeRelease(remoteReleaseId);
       if (remote) {
