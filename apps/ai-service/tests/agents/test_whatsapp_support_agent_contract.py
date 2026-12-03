@@ -86,12 +86,12 @@ def test_carrier_follow_up_loop_is_granted():
         assert tool in granted, tool
 
 
-def test_whatsapp_send_is_immediate_not_gated():
+def test_reply_tool_is_not_granted():
+    """The WhatsApp worker sends the reply text; granting whatsapp_send produced a
+    second identical bubble (live Swan conversations 2026-12-03)."""
     manifest = _manifest()
     granted = {canonical_tool_name(n) for n in manifest["allowedTools"]}
-    assert "whatsapp_send" in granted
-    assert "whatsapp_send" in DIRECT_WRITE_TOOL_NAMES
-    assert "whatsapp_send" not in WRITE_TOOL_NAMES
+    assert "whatsapp_send" not in granted
 
 
 def test_human_escalation_is_wired():

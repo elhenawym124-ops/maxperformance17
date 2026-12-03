@@ -595,6 +595,12 @@ class BaseAgent:
                     allowed.add(_st.lower())
                 for _bt in base_set:
                     allowed.add(_tool_name(_bt).lower())
+                # Skills are additive: an agent that declares both allowed_tools and
+                # allowed_skills must keep its explicit tools. Returning only the
+                # skill manifest tools silently stripped ticket/shipping/escalation
+                # tools from agents that added a skill.
+                for _explicit in (effective_allowed or []):
+                    allowed.add(str(_explicit).lower())
                 scoped = [
                     t for t in get_all_tools()
                     if _tool_name(t).lower() in allowed

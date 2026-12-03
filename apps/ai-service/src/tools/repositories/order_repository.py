@@ -731,14 +731,62 @@ class OrderRepository(BaseRepository):
         return orders, getattr(self, "last_total_matching", len(orders))
 
     async def cancel_order(self, company_id: str, order_number: str) -> dict[str, Any]:
+        """Cancel a pre-shipment order.
+
+        Authority rule (live case ORD-357232-264): a cancelled order that is
+        already handed to a carrier cannot be undone from the platform — the
+        parcel keeps moving and the merchant still pays the shipping fee. So the
+        repository refuses anything past the warehouse stage and reports why,
+        instead of blindly stamping CANCELLED on a shipped order.
+        """
         row = await self._session.execute(text("""
-            SELECT id, status FROM orders
+            SELECT id, status, "turboTrackingNumber" FROM orders
             WHERE "companyId" = :cid AND "orderNumber" = :onum
             LIMIT 1
         """), {"cid": company_id, "onum": order_number})
         order = row.first()
         if not order:
             return {"success": False, "error": f"Order {order_number} not found"}
+
+        status = str(order.status or "").upper()
+        if status in {"CANCELLED", "CANCELED"}:
+            return {
+                "success": False,
+                "alreadyCancelled": True,
+                "orderNumber": order_number,
+                "error": "الأوردر ملغي بالفعل.",
+            }
+        if status in {"DELIVERED", "RETURNED", "REFUNDED", "EXCHANGED", "LOST"}:
+            return {
+                "success": False,
+                "blockedReason": "FINAL_STATE",
+                "orderNumber": order_number,
+                "status": status,
+                "error": "الأوردر وصل لمرحلة نهائية (تسليم/مرتجع) — الإلغاء مش متاح؛ لازم يتابع مع فريق العمليات وشركة الشحن.",
+            }
+
+        shipment_row = await self._session.execute(text("""
+            SELECT "trackingNumber", status FROM shipments
+            WHERE "orderId" = :oid
+            ORDER BY "createdAt" DESC LIMIT 1
+        """), {"oid": order.id})
+        shipment = shipment_row.first()
+        tracking = (order.turboTrackingNumber or (shipment.trackingNumber if shipment else "") or "").strip()
+        carrier_status = str((shipment.status if shipment else "") or "").lower()
+        if tracking or carrier_status in {
+            "turbo_sent", "picked_up", "in_transit", "out_for_delivery", "shipped", "with_courier",
+        }:
+            return {
+                "success": False,
+                "blockedReason": "ALREADY_SHIPPED",
+                "orderNumber": order_number,
+                "status": status,
+                "trackingNumber": tracking,
+                "error": (
+                    f"الأوردر اتسلّم لشركة الشحن (بوليصة {tracking or 'غير متاحة'}) — الإلغاء من المنصة مش متاح. "
+                    "المطلوب تصعيد لفريق العمليات للتنسيق مع الشركة."
+                ),
+            }
 
         await self._session.execute(text("""
             UPDATE orders SET status = 'CANCELLED', "updatedAt" = NOW()

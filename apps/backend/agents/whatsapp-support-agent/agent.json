@@ -2,7 +2,7 @@
   "slug": "whatsapp-support-agent",
   "name": "ياسمين — مسؤولة الدعم الفني",
   "role": "SUPPORT",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "modelPolicy": {
     "default": "deepseek-flash",
     "fallback": "groq/openai/gpt-oss-120b"
@@ -71,6 +71,7 @@
     "escalate_to_human",
     "knowledge_ask_merchant"
   ],
+  "allowedSkills": ["exchange-support", "handoff-to-human", "customer-context-summary"],
   "forbiddenTools": [
     "order_refund",
     "order_create_draft",

@@ -14,6 +14,19 @@ const { getSharedPrismaClient } = require('../services/sharedDatabase');
 
 router.use(verifyToken.authenticateToken);
 
+const SENSITIVE_APPROVAL_TOOLS = new Set([
+  'order_cancel',
+  'order_refund',
+  'order_update_details',
+  'shipping_update',
+  'product_update_price',
+  'discount_create',
+  'payment_execute',
+  'returns_request_review',
+]);
+
+const APPROVER_ROLES = new Set(['OWNER', 'COMPANY_ADMIN', 'ADMIN', 'MANAGER', 'SUPER_ADMIN']);
+
 function isAiServiceEnabled(companyId) {
   const mode = String(process.env.AI_SERVICE_MODE || '').trim().toLowerCase();
   if (mode === 'off') return false;
@@ -136,6 +149,41 @@ router.post('/:id/approve', async (req, res) => {
     }
 
     const decidedBy = req.user?.username || 'merchant';
+
+    // Authority gate: cancelling/refunding an order or changing a price must be
+    // approved by an owner/admin, never by any employee who happens to see the
+    // approval card. Live case ORD-357232-264 showed the card had no role check.
+    const requestedTool = String(req.body?.tool || extractToolFromDraftId(req.params.id) || '')
+      .toLowerCase()
+      .replace(/\./g, '_');
+    const userRole = String(req.user?.role || '').toUpperCase();
+    if (SENSITIVE_APPROVAL_TOOLS.has(requestedTool) && !APPROVER_ROLES.has(userRole)) {
+      try {
+        const prisma = getSharedPrismaClient();
+        await prisma.activityLog.create({
+          data: {
+            companyId,
+            userId: req.user?.id || null,
+            category: 'GOVERNANCE',
+            action: 'AGENT_APPROVAL_DENIED_FORBIDDEN_ROLE',
+            description: `Approval denied for ${requestedTool || 'unknown tool'} — role ${userRole || 'UNKNOWN'} not allowed`,
+            targetType: 'DRAFT',
+            targetId: req.params.id,
+            severity: 'HIGH',
+            isSuccess: false,
+            metadata: JSON.stringify({ draftId: req.params.id, tool: requestedTool, role: userRole }),
+          },
+        });
+      } catch (auditErr) {
+        console.warn('[AgentApprovals] denial audit failed:', auditErr.message);
+      }
+      return res.status(403).json({
+        success: false,
+        error: 'APPROVAL_FORBIDDEN',
+        message: 'اعتماد إلغاء الأوردر أو تعديل السعر متاح للمالك أو المدير فقط.',
+      });
+    }
+
     const resumeResult = await aiSdkClient.resumeWorkflow({
       companyId,
       threadId: req.body.threadId || null,
