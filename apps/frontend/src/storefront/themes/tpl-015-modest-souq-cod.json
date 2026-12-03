@@ -5,35 +5,35 @@
   "direction": "rtl",
   "tokens": {
     "colors": {
-      "primary": "345 45% 32%",
+      "primary": "0 0% 10%",
       "primaryForeground": "0 0% 100%",
-      "secondary": "345 30% 92%",
-      "secondaryForeground": "345 45% 25%",
-      "accent": "38 70% 50%",
-      "accentForeground": "0 0% 10%",
-      "background": "0 0% 99%",
-      "foreground": "345 20% 15%",
-      "muted": "345 16% 94%",
-      "mutedForeground": "345 8% 45%",
-      "border": "345 20% 88%",
+      "secondary": "36 26% 94%",
+      "secondaryForeground": "20 15% 15%",
+      "accent": "0 62% 45%",
+      "accentForeground": "0 0% 100%",
+      "background": "40 33% 97%",
+      "foreground": "20 10% 12%",
+      "muted": "36 20% 93%",
+      "mutedForeground": "25 8% 42%",
+      "border": "35 16% 87%",
       "card": "0 0% 100%",
-      "cardForeground": "345 20% 15%",
-      "ring": "345 45% 32%"
+      "cardForeground": "20 10% 12%",
+      "ring": "0 0% 10%"
     },
     "typography": {
-      "headingFont": "Tajawal, Cairo, sans-serif",
+      "headingFont": "Cormorant Garamond, Cairo, serif",
       "bodyFont": "Almarai, sans-serif",
       "baseSize": "16px",
       "direction": "rtl"
     },
     "shape": {
-      "borderRadius": "1.1rem",
-      "buttonRadius": "999px"
+      "borderRadius": "0rem",
+      "buttonRadius": "0rem"
     },
     "productCard": {
-      "borderRadius": "1.1rem",
-      "boxShadow": "0 6px 22px hsl(220 18% 13% / .08)",
-      "hoverShadow": "0 22px 40px -24px hsl(220 18% 13% / .28)"
+      "borderRadius": "0rem",
+      "boxShadow": "none",
+      "hoverShadow": "0 14px 30px -22px hsl(20 15% 12% / .22)"
     },
     "layout": {
       "contentAlign": "center"
@@ -45,16 +45,16 @@
   },
   "preview": {
     "colors": [
-      "345 45% 32%",
-      "38 70% 50%",
-      "0 0% 99%"
+      "0 0% 10%",
+      "0 62% 45%",
+      "40 33% 97%"
     ],
     "imageUrl": "/assets/themes/tpl-015-modest-souq-cod/preview.png"
   },
   "header": {
-    "variant": "warehouse-mega",
+    "variant": "floating-dark",
     "brandName": "SOUQ MODEST",
-    "transparentOnHome": true,
+    "transparentOnHome": false,
     "showSearch": true,
     "showCart": true,
     "announcementText": "شحن 2-4 يوم · استبدال خلال 14 يوم",
@@ -154,7 +154,7 @@
     ]
   },
   "footer": {
-    "variant": "editorial-soft",
+    "variant": "default",
     "description": "SOUQ MODEST — قالب عبايات موبايل-أولًا بمنطق السوق المحلي.",
     "copyrightText": "© 2026 SOUQ MODEST",
     "socialLinks": {
@@ -214,67 +214,48 @@
       "sections": [
         {
           "type": "hero-banner",
-          "variant": "soft-showcase",
+          "variant": "full-bleed",
           "settings": {
-            "eyebrow": "دفع عند الاستلام",
-            "title": "عبايتك توصل لباب البيت",
-            "subtitle": "اختاري، ابعتيلنا مقاسك على واتساب، وبندفع لما تستلمي — شحن لكل المحافظات في 2-4 يوم.",
-            "ctaText": "اطلبي على واتساب",
-            "ctaLink": "/contact",
-            "secondaryCtaText": "كل المنتجات",
-            "secondaryCtaLink": "/shop",
-            "backgroundImage": "/assets/themes/tpl-015-modest-souq-cod/preview.png",
-            "panelImage": "/assets/themes/tpl-015-modest-souq-cod/preview.png"
+            "eyebrow": "LUXURY FASHION",
+            "title": "تشكيلة المحتشمة الجديدة",
+            "subtitle": "خطوط هادئة وأقمشة فاخرة، بتفاصيل مصممة للحركة اليومية.",
+            "ctaText": "اكتشفي المجموعة",
+            "ctaLink": "/shop",
+            "backgroundImage": "https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=2000&q=85"
+          }
+        },
+        {
+          "type": "product-grid",
+          "variant": "boutique-shelf",
+          "settings": {
+            "title": "وصل حديثاً",
+            "limit": 8
           }
         },
         {
           "type": "featured-collections",
-          "variant": "fast-nav-grid",
+          "variant": "gallery-columns",
           "settings": {
-            "title": "اختاري بسرعة",
-            "subtitle": "اللي بيتطلب أكتر"
+            "title": "تسوقي حسب المجموعة",
+            "subtitle": "",
+            "limit": 2
           }
-        },
-        {
-          "type": "offer-bento",
-          "variant": "combo-deals"
-        },
-        {
-          "type": "product-grid",
-          "settings": {
-            "title": "المنتجات"
-          },
-          "variant": "boutique-shelf"
         },
         {
           "type": "promo-strip",
           "variant": "easyorders-black-bar"
         },
         {
-          "type": "reviews",
-          "variant": "command-proof",
-          "settings": {
-            "title": "تجارب العميلات"
-          }
-        },
-        {
           "type": "features-bar",
-          "variant": "delivery-clarity"
-        },
-        {
-          "id": "quick-whatsapp-order",
-          "type": "whatsapp-cta",
-          "variant": "green",
+          "variant": "trust-strip",
           "settings": {
-            "label": "طلب سريع ومباشر عبر واتساب",
-            "subtitle": "تواصل مباشر مع المتجر لتأكيد الطلب والتوصيل السريع",
-            "phone": "+201000000000",
-            "message": "مرحباً، أود الاستفسار والطلب من متجركم"
+            "title": " ",
+            "subtitle": ""
           }
         },
         {
           "type": "newsletter",
-          "variant": "split-panel",
+          "variant": "minimal",
           "settings": {
             "title": "خصم 10% على أول طلب",
             "subtitle": "اكتبي رقمك ويوصلك كود الخصم على واتساب."

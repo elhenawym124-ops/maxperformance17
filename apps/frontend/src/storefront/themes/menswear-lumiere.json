@@ -21,14 +21,14 @@
       "ring": "28 45% 48%"
     },
     "typography": {
-      "headingFont": "Cairo, \"Cormorant Garamond\", serif",
+      "headingFont": "\"Playfair Display\", \"Cairo\", serif",
       "bodyFont": "\"Tajawal\", sans-serif",
       "baseSize": "16px",
       "direction": "rtl"
     },
     "shape": {
-      "borderRadius": "0.15rem",
-      "buttonRadius": "999px"
+      "borderRadius": "0.1rem",
+      "buttonRadius": "0.1rem"
     },
     "productCard": {
       "borderRadius": "0.15rem",
@@ -52,7 +52,7 @@
     "imageUrl": "/assets/themes/menswear-lumiere/preview.png"
   },
   "header": {
-    "variant": "editorial-soft",
+    "variant": "fashion-retail",
     "brandName": "ATELIER HOMME",
     "transparentOnHome": true,
     "showSearch": true,
@@ -84,7 +84,7 @@
     ]
   },
   "footer": {
-    "variant": "editorial-soft",
+    "variant": "standard",
     "description": "قالب أزياء رجالي تحريري: هيرو عريض، مساحات بيضاء، شبكة منتجات هادية، ولوك بوك.",
     "copyrightText": "© 2026 LUMIÈRE",
     "socialLinks": {
@@ -311,12 +311,40 @@
           }
         },
         {
+          "type": "features-bar",
+          "variant": "trust-strip",
+          "settings": {
+            "title": ""
+          }
+        },
+        {
           "type": "featured-products",
           "settings": {
-            "title": "منتجات مميزة",
+            "title": "مختارات الأتيليه",
             "subtitle": "",
             "columns": 4,
             "limit": 8
+          }
+        },
+        {
+          "type": "story-parallax",
+          "variant": "split-editorial",
+          "settings": {
+            "badge": "حرفة",
+            "title": "تفاصيل بتفرق",
+            "content": "خامات مختارة بعناية وقصّات مدروسة، عشان كل قطعة تعيش معاك أكتر من موسم.",
+            "image": "https://images.unsplash.com/photo-1516257984-b1b4d707412e?auto=format&fit=crop&w=1400&q=80",
+            "ctaText": "اعرف أكتر",
+            "ctaLink": "/shop"
+          }
+        },
+        {
+          "type": "newsletter",
+          "variant": "editorial-strip",
+          "settings": {
+            "title": "اشترك في نشرة الأتيليه",
+            "subtitle": "أول من يعرف عن التشكيلات الجديدة والقطع المحدودة.",
+            "buttonText": "اشترك"
           }
         }
       ]

@@ -5,35 +5,35 @@
   "direction": "rtl",
   "tokens": {
     "colors": {
-      "primary": "25 55% 40%",
+      "primary": "224 76% 58%",
       "primaryForeground": "0 0% 100%",
-      "secondary": "25 25% 90%",
-      "secondaryForeground": "25 55% 20%",
-      "accent": "200 45% 40%",
+      "secondary": "220 20% 94%",
+      "secondaryForeground": "224 52% 24%",
+      "accent": "16 78% 53%",
       "accentForeground": "0 0% 100%",
-      "background": "35 40% 97%",
-      "foreground": "25 25% 14%",
-      "muted": "30 18% 93%",
-      "mutedForeground": "25 10% 44%",
-      "border": "30 18% 86%",
+      "background": "40 12% 97%",
+      "foreground": "220 15% 12%",
+      "muted": "220 10% 93%",
+      "mutedForeground": "220 8% 42%",
+      "border": "220 10% 87%",
       "card": "0 0% 100%",
-      "cardForeground": "25 25% 14%",
-      "ring": "25 55% 40%"
+      "cardForeground": "220 15% 12%",
+      "ring": "224 76% 58%"
     },
     "typography": {
-      "headingFont": "Cairo, Playfair Display, serif",
-      "bodyFont": "IBM Plex Sans Arabic, sans-serif",
+      "headingFont": "Instrument Sans, IBM Plex Sans Arabic, sans-serif",
+      "bodyFont": "IBM Plex Sans Arabic, Instrument Sans, sans-serif",
       "baseSize": "16px",
       "direction": "rtl"
     },
     "shape": {
-      "borderRadius": "0.6rem",
-      "buttonRadius": "0.6rem"
+      "borderRadius": "0.25rem",
+      "buttonRadius": "0.5rem"
     },
     "productCard": {
-      "borderRadius": "0.6rem",
-      "boxShadow": "0 6px 22px hsl(220 18% 13% / .08)",
-      "hoverShadow": "0 22px 40px -24px hsl(220 18% 13% / .28)"
+      "borderRadius": "0.25rem",
+      "boxShadow": "none",
+      "hoverShadow": "none"
     },
     "layout": {
       "contentAlign": "center"
@@ -52,7 +52,7 @@
     "imageUrl": "/assets/themes/tpl-021-bags-motion-rail/preview.png"
   },
   "header": {
-    "variant": "fashion-retail",
+    "variant": "floating-dark",
     "brandName": "MOTION RAIL",
     "transparentOnHome": true,
     "showSearch": true,
@@ -140,7 +140,7 @@
     ]
   },
   "footer": {
-    "variant": "editorial-soft",
+    "variant": "default",
     "description": "MOTION RAIL — قالب شنط بروح الحركة.",
     "copyrightText": "© 2026 MOTION RAIL",
     "socialLinks": {
@@ -200,25 +200,24 @@
       "sections": [
         {
           "type": "hero-banner",
-          "variant": "fashion-billboard",
+          "variant": "dawn-image-banner",
           "settings": {
-            "eyebrow": "حملة الخريف",
-            "title": "شنطة واحدة… 3 استخدامات",
-            "subtitle": "كروس للنهار، توت للشغل، وكلاتش للمساء — بنقسّمها في الكتالوج بالاستخدام مش بالشكل.",
-            "ctaText": "اتفرجي على الحملة",
+            "eyebrow": "الموسم الجديد — تضاريس جديدة",
+            "title": "مصنوع علشان تفضل في حركة",
+            "subtitle": "من أول الصبح لتغير الجو — طبقات خفيفة وشنط عملية تتحرك معاك.",
+            "ctaText": "اكتشف الجديد",
             "ctaLink": "/collections",
             "secondaryCtaText": "كل المنتجات",
             "secondaryCtaLink": "/shop",
-            "backgroundImage": "/assets/themes/tpl-021-bags-motion-rail/preview.png",
-            "panelImage": "/assets/themes/tpl-021-bags-motion-rail/preview.png"
+            "backgroundImage": "https://images.unsplash.com/photo-1504280390367-361c6d9f38f4?auto=format&fit=crop&w=2000&q=80",
+            "panelImage": "https://images.unsplash.com/photo-1504280390367-361c6d9f38f4?auto=format&fit=crop&w=2000&q=80"
           }
         },
         {
-          "type": "featured-collections",
-          "variant": "pastel-category-lane",
+          "type": "shofy-banners",
+          "variant": "standard",
           "settings": {
-            "title": "بالاستخدام",
-            "subtitle": "شغل · نهار · مساء"
+            "items": "https://images.unsplash.com/photo-1551632811-561732d1e306?auto=format&fit=crop&w=1200&q=80|NEW IN|صُمم للي جاي|طبقات جديدة للطقس المتغير|اكتشف|/shop\nhttps://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=1200&q=80|TRAIL KIT|مسافات أطول|شنط وملابس تتحمل كل رحلة|تسوق|/collections"
           }
         },
         {
@@ -228,9 +227,9 @@
         {
           "type": "product-grid",
           "settings": {
-            "title": "المنتجات"
+            "title": "منتجات الموسم"
           },
-          "variant": "elessi-bag-grid"
+          "variant": "minimal-card"
         },
         {
           "type": "offer-bento",
@@ -245,25 +244,14 @@
         },
         {
           "type": "features-bar",
-          "variant": "service-clarity"
-        },
-        {
-          "id": "quick-whatsapp-order",
-          "type": "whatsapp-cta",
-          "variant": "green",
-          "settings": {
-            "label": "طلب سريع ومباشر عبر واتساب",
-            "subtitle": "تواصل مباشر مع المتجر لتأكيد الطلب والتوصيل السريع",
-            "phone": "+201000000000",
-            "message": "مرحباً، أود الاستفسار والطلب من متجركم"
-          }
+          "variant": "trust-strip"
         },
         {
           "type": "newsletter",
-          "variant": "minimal",
+          "variant": "split-panel",
           "settings": {
-            "title": "حملة الخريف",
-            "subtitle": "خصومات على مجموعة الجلد."
+            "title": "انضم لحركة الموسم",
+            "subtitle": "خصومات وإصدارات جديدة على الجلد والمعدن — على واتساب."
           }
         }
       ]

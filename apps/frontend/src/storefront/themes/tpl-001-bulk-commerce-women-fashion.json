@@ -5,33 +5,35 @@
   "direction": "rtl",
   "tokens": {
     "colors": {
-      "primary": "0 0% 12%",
-      "primaryForeground": "40 30% 96%",
-      "secondary": "40 18% 90%",
-      "secondaryForeground": "0 0% 12%",
-      "accent": "356 65% 48%",
+      "primary": "0 0% 8%",
+      "primaryForeground": "0 0% 100%",
+      "secondary": "0 0% 95%",
+      "secondaryForeground": "0 0% 10%",
+      "accent": "0 72% 45%",
       "accentForeground": "0 0% 100%",
-      "background": "0 0% 98%",
-      "foreground": "0 0% 10%",
-      "muted": "40 12% 93%",
-      "mutedForeground": "0 0% 38%",
-      "border": "40 10% 85%",
+      "background": "0 0% 100%",
+      "foreground": "0 0% 8%",
+      "muted": "0 0% 96%",
+      "mutedForeground": "0 0% 42%",
+      "border": "0 0% 88%",
       "card": "0 0% 100%",
-      "cardForeground": "0 0% 10%",
-      "ring": "356 65% 48%"
+      "cardForeground": "0 0% 8%",
+      "ring": "0 72% 45%"
     },
     "typography": {
       "headingFont": "Rubik, Cairo, sans-serif",
       "bodyFont": "Almarai, sans-serif",
-      "baseSize": "16px",
-      "direction": "rtl"
+      "baseSize": "15px",
+      "direction": "rtl",
+      "headingWeight": 700,
+      "letterSpacing": "-0.01em"
     },
     "shape": {
-      "borderRadius": "0.25rem",
-      "buttonRadius": "0.25rem"
+      "borderRadius": "0px",
+      "buttonRadius": "0px"
     },
     "productCard": {
-      "borderRadius": "0.25rem",
+      "borderRadius": "0px",
       "boxShadow": "none",
       "hoverShadow": "0 18px 36px -26px hsl(0 0% 12% / .40)"
     },
@@ -45,9 +47,9 @@
   },
   "preview": {
     "colors": [
-      "0 0% 12%",
-      "356 65% 48%",
-      "0 0% 98%"
+      "0 0% 8%",
+      "0 72% 45%",
+      "0 0% 100%"
     ],
     "imageUrl": "/assets/themes/tpl-001-bulk-commerce-women-fashion/preview.png"
   },
@@ -224,7 +226,7 @@
       "sections": [
         {
           "type": "promo-strip",
-          "variant": "sale-signal",
+          "variant": "easyorders-black-bar",
           "settings": {
             "badge": "عرض الجملة",
             "message": "6 قطع = خصم 20% · 12 قطعة = خصم 30%",
@@ -234,7 +236,7 @@
         },
         {
           "type": "hero-banner",
-          "variant": "fashion-billboard",
+          "variant": "dawn-image-banner",
           "settings": {
             "eyebrow": "تشكيلة الجملة",
             "title": "كميات أعلى… سعر أقل",
@@ -242,15 +244,16 @@
             "ctaText": "اطلب الكمية",
             "ctaLink": "/shop",
             "secondaryCtaText": "شروط الجملة",
-            "secondaryCtaLink": "/terms"
+            "secondaryCtaLink": "/terms",
+            "backgroundImage": "https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=1920&q=80"
           }
         },
         {
           "type": "featured-collections",
-          "variant": "fast-nav-grid",
+          "variant": "marketplace-tiles",
           "settings": {
-            "title": "اختار القسم بسرعة",
-            "subtitle": "فساتين · أطقم · بلوزات · عبايات"
+            "title": "تسوقي حسب القسم",
+            "hideSubtitle": true
           }
         },
         {
@@ -262,10 +265,31 @@
         },
         {
           "type": "product-grid",
+          "variant": "quick-view-fashion-grid",
           "settings": {
             "title": "الأكثر طلبًا من المحلات"
-          },
-          "variant": "quick-view-fashion-grid"
+          }
+        },
+        {
+          "type": "countdown-banner",
+          "variant": "standard",
+          "settings": {
+            "heading": "فلاش سيل · خصم يصل 30%",
+            "description": "على باقات الكمية والقطع الأساسية — 48 ساعة فقط.",
+            "image": "https://images.unsplash.com/photo-1445205170230-053b83016050?auto=format&fit=crop&w=1600&q=80",
+            "ctaText": "تسوقي العروض",
+            "ctaLink": "/sale",
+            "counterBg": "#111111",
+            "counterText": "#ffffff"
+          }
+        },
+        {
+          "type": "story-parallax",
+          "variant": "standard",
+          "settings": {
+            "title": "قصة WHOLESALE HOUSE",
+            "subtitle": "من مصنع القاهرة إلى محلّك — خامات مختارة بعناية وأسعار جملة حقيقية."
+          }
         },
         {
           "type": "features-bar",

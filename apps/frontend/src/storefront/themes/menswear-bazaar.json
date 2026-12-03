@@ -5,10 +5,10 @@
   "direction": "rtl",
   "tokens": {
     "colors": {
-      "primary": "215 55% 30%",
+      "primary": "200 65% 26%",
       "primaryForeground": "0 0% 100%",
-      "secondary": "215 45% 95%",
-      "secondaryForeground": "215 55% 22%",
+      "secondary": "200 40% 95%",
+      "secondaryForeground": "200 65% 20%",
       "accent": "22 85% 52%",
       "accentForeground": "0 0% 100%",
       "background": "0 0% 100%",
@@ -27,8 +27,8 @@
       "direction": "rtl"
     },
     "shape": {
-      "borderRadius": "0.5rem",
-      "buttonRadius": "0.375rem"
+      "borderRadius": "0.05rem",
+      "buttonRadius": "0.05rem"
     },
     "productCard": {
       "borderRadius": "0.5rem",
@@ -97,7 +97,7 @@
     }
   },
   "footer": {
-    "variant": "fashion-retail",
+    "variant": "standard",
     "description": "قالب أزياء رجالي كثيف للبيع السريع: عروض، تايلز فئات، شبكة منتجات كثيفة، وفلاتر.",
     "copyrightText": "© 2026 Bazaar",
     "socialLinks": {
@@ -301,58 +301,37 @@
       "pageGoal": "conversion",
       "sections": [
         {
-          "type": "promo-strip",
-          "variant": "sale-signal",
-          "settings": {
-            "badge": "خصم",
-            "message": "عروض لفترة محدودة",
-            "saleLabel": "ساري"
-          }
-        },
-        {
           "type": "hero-banner",
           "variant": "cinematic-plinth",
           "settings": {
-            "eyebrow": "تشكيلة الرجالي",
-            "title": "كل الترند… بسعر يناسبك",
-            "subtitle": "قمصان وبناطيل وجاكيتات بأسعار واضحة وشحن لكل المحافظات.",
+            "eyebrow": "تشكيلة الصيف",
+            "title": "عروض بتغرق الصيف!",
+            "subtitle": "خصم 25% على كل المنتجات — قمصان وبناطيل وجاكيتات بأسعار واضحة.",
             "ctaText": "تسوق الآن",
-            "ctaLink": "/sale",
-            "secondaryCtaText": "العروض"
+            "ctaLink": "/shop",
+            "secondaryCtaText": "اعرف أكتر",
+            "secondaryCtaLink": "/sale",
+            "backgroundImage": "https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=1800&q=80",
+            "panelEyebrow": "خدمة souq",
+            "panelTitle": "شحن سريع لكل المحافظات",
+            "panelSubtitle": "استبدال خلال 14 يوم ودفع عند الاستلام على كل الطلبات."
           }
         },
         {
-          "type": "featured-collections",
-          "variant": "retail-category-tiles",
+          "type": "featured-products",
           "settings": {
-            "title": "تسوق بالقسم",
-            "subtitle": "اختار القسم"
-          }
-        },
-        {
-          "type": "countdown-banner",
-          "variant": "inline",
-          "settings": {
-            "heading": "العرض بينتهي"
-          }
-        },
-        {
-          "type": "featured-products"
-        },
-        {
-          "type": "offer-bento",
-          "variant": "combo-deals",
-          "settings": {
-            "title": "عروض الكومبو"
+            "title": "منتجات مميزة",
+            "subtitle": "كل الترند بسعر يناسبك",
+            "limit": 10,
+            "columns": 5
           }
         },
         {
           "type": "features-bar",
-          "variant": "service-clarity"
-        },
-        {
-          "type": "social-gallery",
-          "variant": "marquee"
+          "variant": "trust-strip",
+          "settings": {
+            "title": ""
+          }
         }
       ]
     },

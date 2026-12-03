@@ -5,35 +5,35 @@
   "direction": "rtl",
   "tokens": {
     "colors": {
-      "primary": "20 30% 22%",
-      "primaryForeground": "40 45% 96%",
-      "secondary": "30 22% 89%",
-      "secondaryForeground": "20 30% 18%",
-      "accent": "18 55% 44%",
+      "primary": "0 0% 10%",
+      "primaryForeground": "0 0% 100%",
+      "secondary": "210 17% 96%",
+      "secondaryForeground": "0 0% 12%",
+      "accent": "199 78% 47%",
       "accentForeground": "0 0% 100%",
-      "background": "40 38% 97%",
-      "foreground": "20 26% 13%",
-      "muted": "35 18% 92%",
-      "mutedForeground": "25 10% 44%",
-      "border": "30 16% 85%",
+      "background": "0 0% 100%",
+      "foreground": "0 0% 12%",
+      "muted": "210 16% 96%",
+      "mutedForeground": "215 9% 45%",
+      "border": "210 14% 90%",
       "card": "0 0% 100%",
-      "cardForeground": "20 26% 13%",
-      "ring": "20 30% 22%"
+      "cardForeground": "0 0% 12%",
+      "ring": "199 78% 47%"
     },
     "typography": {
-      "headingFont": "Cairo, Playfair Display, serif",
+      "headingFont": "Poppins, Cairo, sans-serif",
       "bodyFont": "IBM Plex Sans Arabic, sans-serif",
-      "baseSize": "16px",
+      "baseSize": "15px",
       "direction": "rtl"
     },
     "shape": {
-      "borderRadius": "0.25rem",
-      "buttonRadius": "0.25rem"
+      "borderRadius": "0rem",
+      "buttonRadius": "0rem"
     },
     "productCard": {
-      "borderRadius": "0.25rem",
-      "boxShadow": "0 6px 22px hsl(220 18% 13% / .08)",
-      "hoverShadow": "0 22px 40px -24px hsl(220 18% 13% / .28)"
+      "borderRadius": "0rem",
+      "boxShadow": "none",
+      "hoverShadow": "0 12px 26px -18px hsl(220 18% 13% / .18)"
     },
     "layout": {
       "contentAlign": "center"
@@ -45,14 +45,14 @@
   },
   "preview": {
     "colors": [
-      "20 30% 22%",
-      "18 55% 44%",
-      "40 38% 97%"
+      "0 0% 10%",
+      "199 78% 47%",
+      "0 0% 100%"
     ],
     "imageUrl": "/assets/themes/tpl-014-modest-porto-editorial/preview.png"
   },
   "header": {
-    "variant": "warehouse-mega",
+    "variant": "retail-direct",
     "brandName": "PORTO EDIT",
     "transparentOnHome": true,
     "showSearch": true,
@@ -154,7 +154,7 @@
     ]
   },
   "footer": {
-    "variant": "editorial-soft",
+    "variant": "default",
     "description": "PORTO EDIT — قالب عبايات بمنطق المجلة.",
     "copyrightText": "© 2026 PORTO EDIT",
     "socialLinks": {
@@ -214,71 +214,48 @@
       "sections": [
         {
           "type": "hero-banner",
-          "variant": "boutique-muse",
+          "variant": "speed-banner",
           "settings": {
-            "eyebrow": "العدد الجديد",
-            "title": "محتشمة… وواضحة الشخصية",
-            "subtitle": "المرة دي بنحكي عن القماش: كتان، كريب، وشيفون مطفي — وبنقولك كل خامة تصلح لفصل إيه.",
-            "ctaText": "اقرأي العدد",
-            "ctaLink": "/collections",
-            "secondaryCtaText": "كل المنتجات",
-            "secondaryCtaLink": "/shop",
-            "backgroundImage": "/assets/themes/tpl-014-modest-porto-editorial/preview.png",
-            "panelImage": "/assets/themes/tpl-014-modest-porto-editorial/preview.png"
-          }
-        },
-        {
-          "type": "story-parallax",
-          "variant": "split-editorial",
-          "settings": {
-            "eyebrow": "قصتنا",
-            "title": "الخامات: 3 قماشات وفرقهم في اللبس",
-            "subtitle": "كتان للصيف، كريب للسواريه، شيفون مطفي لليومي."
-          }
-        },
-        {
-          "type": "featured-collections",
-          "variant": "editorial-categories",
-          "settings": {
-            "title": "ملف العدد",
-            "subtitle": "أقسام مختارة بعناية"
-          }
-        },
-        {
-          "type": "look-planner",
-          "variant": "stepper",
-          "settings": {
-            "title": "اختاري إطلالتك",
-            "subtitle": "3 اختيارات: المناسبة ← المقاس ← الستايل"
-          }
-        },
-        {
-          "type": "product-grid",
-          "settings": {
-            "title": "المنتجات"
-          },
-          "variant": "boutique-shelf"
-        },
-        {
-          "type": "reviews",
-          "variant": "voice-notes",
-          "settings": {
-            "title": "آراء بصوت العميلات"
+            "eyebrow": "PORTO EDIT",
+            "title": "محتشمة… وبوضوح",
+            "subtitle": "كتان، كريب، وشيفون مطفي — قصّات يومية بأسعار واضحة وشحن سريع.",
+            "ctaText": "تسوقي الآن",
+            "ctaLink": "/shop",
+            "secondaryCtaText": "العدد الجديد",
+            "secondaryCtaLink": "/collections",
+            "backgroundImage": "https://images.unsplash.com/photo-1539109136881-3be0616acf4b?auto=format&fit=crop&w=1400&q=80"
           }
         },
         {
           "type": "features-bar",
-          "variant": "trust-strip"
+          "variant": "trust-strip",
+          "settings": {
+            "title": " ",
+            "subtitle": ""
+          }
         },
         {
-          "id": "quick-whatsapp-order",
-          "type": "whatsapp-cta",
-          "variant": "green",
+          "type": "featured-collections",
+          "variant": "fast-nav-grid",
           "settings": {
-            "label": "طلب سريع ومباشر عبر واتساب",
-            "subtitle": "تواصل مباشر مع المتجر لتأكيد الطلب والتوصيل السريع",
-            "phone": "+201000000000",
-            "message": "مرحباً، أود الاستفسار والطلب من متجركم"
+            "title": "تسوقي حسب القسم",
+            "subtitle": "",
+            "limit": 4
+          }
+        },
+        {
+          "type": "product-grid",
+          "variant": "boutique-shelf",
+          "settings": {
+            "title": "منتجات مختارة",
+            "limit": 8
+          }
+        },
+        {
+          "type": "reviews",
+          "variant": "compact",
+          "settings": {
+            "title": "آراء العميلات"
           }
         },
         {

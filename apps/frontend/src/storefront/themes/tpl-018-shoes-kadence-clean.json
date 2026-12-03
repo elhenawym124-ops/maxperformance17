@@ -5,35 +5,35 @@
   "direction": "rtl",
   "tokens": {
     "colors": {
-      "primary": "170 45% 26%",
-      "primaryForeground": "0 0% 100%",
-      "secondary": "170 18% 90%",
-      "secondaryForeground": "170 45% 18%",
-      "accent": "25 60% 50%",
-      "accentForeground": "0 0% 100%",
-      "background": "160 20% 98%",
-      "foreground": "170 25% 13%",
-      "muted": "170 12% 93%",
-      "mutedForeground": "170 8% 43%",
-      "border": "170 12% 87%",
-      "card": "0 0% 100%",
-      "cardForeground": "170 25% 13%",
-      "ring": "170 45% 26%"
+      "primary": "28 32% 15%",
+      "primaryForeground": "42 46% 94%",
+      "secondary": "40 42% 88%",
+      "secondaryForeground": "28 32% 16%",
+      "accent": "36 62% 44%",
+      "accentForeground": "30 32% 8%",
+      "background": "40 38% 92%",
+      "foreground": "28 30% 15%",
+      "muted": "38 26% 86%",
+      "mutedForeground": "30 12% 38%",
+      "border": "36 22% 78%",
+      "card": "42 46% 95%",
+      "cardForeground": "28 30% 15%",
+      "ring": "36 62% 44%"
     },
     "typography": {
-      "headingFont": "IBM Plex Sans Arabic, sans-serif",
+      "headingFont": "Montserrat, IBM Plex Sans Arabic, sans-serif",
       "bodyFont": "IBM Plex Sans Arabic, sans-serif",
       "baseSize": "16px",
       "direction": "rtl"
     },
     "shape": {
-      "borderRadius": "0.75rem",
-      "buttonRadius": "0.75rem"
+      "borderRadius": "0.125rem",
+      "buttonRadius": "0.125rem"
     },
     "productCard": {
-      "borderRadius": "0.75rem",
-      "boxShadow": "0 6px 22px hsl(220 18% 13% / .08)",
-      "hoverShadow": "0 22px 40px -24px hsl(220 18% 13% / .28)"
+      "borderRadius": "0rem",
+      "boxShadow": "none",
+      "hoverShadow": "none"
     },
     "layout": {
       "contentAlign": "center"
@@ -52,7 +52,7 @@
     "imageUrl": "/assets/themes/tpl-018-shoes-kadence-clean/preview.png"
   },
   "header": {
-    "variant": "retail-direct",
+    "variant": "floating-dark",
     "brandName": "KADENCE CLEAN",
     "transparentOnHome": true,
     "showSearch": true,
@@ -150,7 +150,7 @@
     ]
   },
   "footer": {
-    "variant": "editorial-soft",
+    "variant": "signature-panel",
     "description": "KADENCE CLEAN — قالب أحذية نظيف بمساحات بيضاء.",
     "copyrightText": "© 2026 KADENCE CLEAN",
     "socialLinks": {
@@ -212,15 +212,15 @@
           "type": "hero-banner",
           "variant": "dawn-image-banner",
           "settings": {
-            "eyebrow": "اختيار محدود",
+            "eyebrow": "جلد طبيعي · اختيار محدود",
             "title": "30 موديل… وكل واحد ليه سبب",
-            "subtitle": "بنختار أحذية بتتكسر بعد سنة؟ لأ. كل موديل بنلبسه 3 شهور قبل ما نعرضه.",
-            "ctaText": "اعرفي الاختيار",
+            "subtitle": "بنختار كل موديل ونلبسه 3 شهور قبل ما نعرضه — مش بنبيع اللي مش بنثق فيه.",
+            "ctaText": "اكتشف المجموعة",
             "ctaLink": "/collections",
             "secondaryCtaText": "كل المنتجات",
             "secondaryCtaLink": "/shop",
-            "backgroundImage": "/assets/themes/tpl-018-shoes-kadence-clean/preview.png",
-            "panelImage": "/assets/themes/tpl-018-shoes-kadence-clean/preview.png"
+            "backgroundImage": "/placeholders/luxury-shoes/hero.png",
+            "panelImage": "/placeholders/luxury-shoes/hero.png"
           }
         },
         {
@@ -229,7 +229,9 @@
           "settings": {
             "eyebrow": "قصتنا",
             "title": "3 شهور تجربة قبل العرض",
-            "subtitle": "بنلبس الموديل، بنمشي بيه، وبعدها بنقرر نعرضه ولا لأ."
+            "subtitle": "بنلبس الموديل، بنمشي بيه، وبعدها بنقرر نعرضه ولا لأ.",
+            "image": "/assets/themes/men-shoes-eg/preview-side.jpg",
+            "overlayOpacity": 0.55
           }
         },
         {
@@ -237,7 +239,9 @@
           "variant": "gallery-columns",
           "settings": {
             "title": "أقسام المتجر",
-            "subtitle": "حريمي · رجالي · عناية"
+            "subtitle": "حريمي · رجالي · عناية",
+            "hideCardCtas": true,
+            "collections": "حريمي|كعب وفلاتس ناعمة|/assets/themes/men-shoes-eg/preview-side.jpg|/shop?category=women\nرجالي|كلاسيك جلد طبيعي|/assets/themes/men-shoes-eg/preview-detail.jpg|/shop?category=men\nسنيكرز|أبيض لكل يوم|/assets/themes/men-shoes-eg/preview-hero.jpg|/shop?category=sneakers"
           }
         },
         {
@@ -245,7 +249,7 @@
           "settings": {
             "title": "المنتجات"
           },
-          "variant": "retail-air-grid"
+          "variant": "minimal-card"
         },
         {
           "type": "reviews",
@@ -257,17 +261,6 @@
         {
           "type": "features-bar",
           "variant": "trust-strip"
-        },
-        {
-          "id": "quick-whatsapp-order",
-          "type": "whatsapp-cta",
-          "variant": "green",
-          "settings": {
-            "label": "طلب سريع ومباشر عبر واتساب",
-            "subtitle": "تواصل مباشر مع المتجر لتأكيد الطلب والتوصيل السريع",
-            "phone": "+201000000000",
-            "message": "مرحباً، أود الاستفسار والطلب من متجركم"
-          }
         },
         {
           "type": "journal-strip",

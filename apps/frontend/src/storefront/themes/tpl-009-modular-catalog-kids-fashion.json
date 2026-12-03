@@ -1,39 +1,39 @@
 {
   "id": "tpl-009-modular-catalog-kids-fashion",
   "name": "Playground — أزياء أطفال",
-  "description": "قالب أزياء أطفال باتجاه Dark Luxury: خلفية فحمية دافئة وذهبي/نحاسي بتباين عالي، هيرو مقسوم بلونين، ريل فئات فقاعات، بنتو لوك تحريري، وآراء بأصوات أهالي — ومكوّنات مرنة تستحمل كتالوج كبير.",
+  "description": "قالب أزياء أطفال باتجاه Retail Premium هادئ: خلفية ورقية فاتحة، أسود عالي التباين، لمسات بيج، هيرو داكن كامل العرض، ريل فئات دائرية، وشبكة منتجات واسعة.",
   "direction": "rtl",
   "tokens": {
     "colors": {
-      "primary": "42 55% 58%",
-      "primaryForeground": "220 25% 8%",
-      "secondary": "220 18% 16%",
-      "secondaryForeground": "42 40% 90%",
-      "accent": "28 62% 52%",
-      "accentForeground": "0 0% 100%",
-      "background": "220 26% 8%",
-      "foreground": "40 25% 94%",
-      "muted": "220 16% 14%",
-      "mutedForeground": "40 10% 68%",
-      "border": "220 14% 20%",
-      "card": "220 22% 11%",
-      "cardForeground": "40 25% 94%",
-      "ring": "42 55% 58%"
+      "primary": "0 0% 10%",
+      "primaryForeground": "40 20% 97%",
+      "secondary": "40 10% 91%",
+      "secondaryForeground": "0 0% 14%",
+      "accent": "42 22% 74%",
+      "accentForeground": "0 0% 10%",
+      "background": "40 14% 96%",
+      "foreground": "0 0% 10%",
+      "muted": "40 10% 92%",
+      "mutedForeground": "0 0% 42%",
+      "border": "40 8% 85%",
+      "card": "0 0% 100%",
+      "cardForeground": "0 0% 10%",
+      "ring": "0 0% 10%"
     },
     "typography": {
-      "headingFont": "Cairo, sans-serif",
-      "bodyFont": "Tajawal, sans-serif",
+      "headingFont": "Almarai, Cairo, sans-serif",
+      "bodyFont": "Tajawal, Almarai, sans-serif",
       "baseSize": "16px",
       "direction": "rtl"
     },
     "shape": {
-      "borderRadius": "1.25rem",
+      "borderRadius": "0.75rem",
       "buttonRadius": "999px"
     },
     "productCard": {
-      "borderRadius": "1.25rem",
-      "boxShadow": "0 8px 28px hsl(0 0% 0% / .40)",
-      "hoverShadow": "0 22px 44px -22px hsl(42 55% 58% / .30)"
+      "borderRadius": "0.75rem",
+      "boxShadow": "0 2px 12px hsl(0 0% 0% / .06)",
+      "hoverShadow": "0 24px 48px -28px hsl(0 0% 0% / .28)"
     },
     "layout": {
       "contentAlign": "center"
@@ -41,13 +41,13 @@
   },
   "seo": {
     "titleTemplate": "%s | PLAYGROUND",
-    "description": "قالب أزياء أطفال باتجاه Dark Luxury: خلفية فحمية دافئة وذهبي/نحاسي بتباين عالي، هيرو مقسوم بلونين، ريل فئات فقاعات، بنتو لوك تحريري، وآراء بأصوات أهالي — ومكوّنات مرنة تستحمل كتالوج كبير."
+    "description": "قالب أزياء أطفال باتجاه Retail Premium هادئ: خلفية ورقية فاتحة، أسود عالي التباين، لمسات بيج، هيرو داكن كامل العرض، ريل فئات دائرية، وشبكة منتجات واسعة."
   },
   "preview": {
     "colors": [
-      "42 55% 58%",
-      "28 62% 52%",
-      "220 26% 8%"
+      "0 0% 10%",
+      "42 22% 74%",
+      "40 14% 96%"
     ],
     "imageUrl": "/assets/themes/tpl-009-modular-catalog-kids-fashion/preview.png"
   },
@@ -57,7 +57,7 @@
     "transparentOnHome": true,
     "showSearch": true,
     "showCart": true,
-    "announcementText": "شحن مجاني فوق 1500 جنيه · استبدال المقاس خلال 14 يوم",
+    "announcementText": "شحن مجاني على كل الطلبات · استبدال المقاس خلال 14 يوم · خصم 20% بكود SOUND20",
     "announcementLinkText": "دليل المقاسات",
     "announcementLinkTo": "/size-guide",
     "navigation": [
@@ -223,42 +223,40 @@
       "sections": [
         {
           "type": "promo-strip",
-          "variant": "standard",
+          "variant": "easyorders-black-bar",
           "settings": {
-            "badge": "خريف 2026",
-            "message": "تشكيلة المدرسة وصلت — مقاسات من 2 لـ 10 سنين",
+            "badge": "عروض الأسبوع",
+            "message": "شحن مجاني على كل الطلبات — استبدال المقاس خلال 14 يوم — خصم 20% بكود SOUND20",
             "saleLabel": "خصم حتى 25%",
             "shippingLabel": "شحن 48 ساعة"
           }
         },
         {
           "type": "hero-banner",
-          "variant": "playful-split",
+          "variant": "dawn-image-banner",
           "settings": {
             "eyebrow": "تشكيلة الخريف",
             "title": "هدوم تتحرك معاهم",
             "subtitle": "قطن 100% يتحمّل اللعب والغسيل، ومقاسات مبنية على سنّهم مش على التخمين.",
             "ctaText": "اتفرج على التشكيلة",
-            "ctaLink": "/shop",
-            "secondaryCtaText": "دليل المقاسات",
-            "secondaryCtaLink": "/size-guide"
+            "ctaLink": "/shop"
           }
         },
         {
           "type": "featured-collections",
-          "variant": "playful-bubbles",
+          "variant": "easyorders-circles",
           "settings": {
-            "title": "ابدأ منين",
-            "subtitle": "ولادي · بناتي · حديثي الولادة"
+            "title": "تسوق حسب الفئة",
+            "subtitle": "ولادي · بناتي · حديثي الولادة · أطقم · أحذية"
           }
         },
         {
           "type": "product-grid",
+          "variant": "quick-view-fashion-grid",
           "settings": {
             "title": "الأكثر مبيعًا",
             "subtitle": "مختار من فريق التنسيق"
-          },
-          "variant": "quick-view-fashion-grid"
+          }
         },
         {
           "type": "look-mosaic",
@@ -277,7 +275,7 @@
         },
         {
           "type": "newsletter",
-          "variant": "split-panel",
+          "variant": "minimal",
           "settings": {
             "title": "خصم 10% على أول أوردر",
             "subtitle": "سيب بريدك، ووصلك كوبون + دليل مقاسات مطبوع."

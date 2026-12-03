@@ -5,35 +5,35 @@
   "direction": "rtl",
   "tokens": {
     "colors": {
-      "primary": "350 70% 42%",
+      "primary": "356 74% 47%",
       "primaryForeground": "0 0% 100%",
-      "secondary": "350 25% 91%",
-      "secondaryForeground": "350 60% 22%",
-      "accent": "40 90% 52%",
-      "accentForeground": "20 40% 12%",
+      "secondary": "0 0% 95%",
+      "secondaryForeground": "356 60% 24%",
+      "accent": "356 74% 47%",
+      "accentForeground": "0 0% 100%",
       "background": "0 0% 100%",
-      "foreground": "350 15% 14%",
-      "muted": "350 14% 94%",
-      "mutedForeground": "350 8% 44%",
-      "border": "350 16% 88%",
+      "foreground": "0 0% 8%",
+      "muted": "0 0% 96%",
+      "mutedForeground": "0 0% 38%",
+      "border": "0 0% 88%",
       "card": "0 0% 100%",
-      "cardForeground": "350 15% 14%",
-      "ring": "350 70% 42%"
+      "cardForeground": "0 0% 8%",
+      "ring": "356 74% 47%"
     },
     "typography": {
-      "headingFont": "Almarai, sans-serif",
-      "bodyFont": "Almarai, sans-serif",
+      "headingFont": "Jost, Almarai, sans-serif",
+      "bodyFont": "Instrument Sans, Almarai, sans-serif",
       "baseSize": "16px",
       "direction": "rtl"
     },
     "shape": {
-      "borderRadius": "1rem",
+      "borderRadius": "0.5rem",
       "buttonRadius": "999px"
     },
     "productCard": {
-      "borderRadius": "1rem",
-      "boxShadow": "0 6px 22px hsl(220 18% 13% / .08)",
-      "hoverShadow": "0 22px 40px -24px hsl(220 18% 13% / .28)"
+      "borderRadius": "0.35rem",
+      "boxShadow": "none",
+      "hoverShadow": "none"
     },
     "layout": {
       "contentAlign": "center"
@@ -52,9 +52,9 @@
     "imageUrl": "/assets/themes/tpl-019-shoes-cairo-cod/preview.png"
   },
   "header": {
-    "variant": "retail-direct",
+    "variant": "vela-fashion",
     "brandName": "CAIRO STRIDE",
-    "transparentOnHome": true,
+    "transparentOnHome": false,
     "showSearch": true,
     "showCart": true,
     "announcementText": "شحن 2-4 يوم · استبدال خلال 14 يوم",
@@ -150,7 +150,7 @@
     ]
   },
   "footer": {
-    "variant": "editorial-soft",
+    "variant": "default",
     "description": "CAIRO STRIDE — قالب أحذية بمنطق الدفع عند الاستلام.",
     "copyrightText": "© 2026 CAIRO STRIDE",
     "socialLinks": {
@@ -209,38 +209,33 @@
       "pageGoal": "discovery",
       "sections": [
         {
-          "type": "hero-banner",
-          "variant": "retail-command",
-          "settings": {
-            "eyebrow": "توصيل 2-4 يوم",
-            "title": "مقاسك مضمون أو استبدال مجاني",
-            "subtitle": "لو المقاس مش مظبوط، بنستبدله من غير أي مصاريف — والدفع عند الاستلام.",
-            "ctaText": "اطلبي مقاسك",
-            "ctaLink": "/shop",
-            "secondaryCtaText": "كل المنتجات",
-            "secondaryCtaLink": "/shop",
-            "backgroundImage": "/assets/themes/tpl-019-shoes-cairo-cod/preview.png",
-            "panelImage": "/assets/themes/tpl-019-shoes-cairo-cod/preview.png"
-          }
-        },
-        {
           "type": "promo-strip",
           "variant": "sale-signal"
         },
         {
+          "type": "shofy-banners",
+          "variant": "standard",
+          "settings": {
+            "title": "أحذية كايرو سترايد",
+            "items": "/assets/themes/men-shoes-eg/preview-hero.jpg|خصم 30-50%|أحذية||تسوق الآن|/shop\nhttps://images.unsplash.com/photo-1549298916-b41d501d3772?auto=format&fit=crop&w=1200&q=80|وفّر 30-50%|سنيكرز||تسوق الآن|/shop"
+          }
+        },
+        {
           "type": "featured-collections",
-          "variant": "catalog-pills",
+          "variant": "easyorders-circles",
           "settings": {
             "title": "اختاري بسرعة",
-            "subtitle": "الأكثر طلبًا"
+            "subtitle": "الأكثر طلبًا",
+            "hideCardCtas": true,
+            "collections": "أحذية|كلاسيك يومي|/assets/themes/men-shoes-eg/preview-hero.jpg|/shop?category=classic-shoes\nسنيكرز|خفيف ومريح|/assets/themes/men-shoes-eg/preview-side.jpg|/shop?category=sneakers\nكروكس|صنادل ناعمة|/assets/themes/men-shoes-eg/preview-detail.jpg|/shop?category=sandals\nوصل حديثاً|بوتات الموسم|/assets/themes/men-shoes-eg/preview-hero.jpg|/shop?sort=new"
           }
         },
         {
           "type": "product-grid",
           "settings": {
-            "title": "المنتجات"
+            "title": "أحذية"
           },
-          "variant": "retail-air-grid"
+          "variant": "minimal-card"
         },
         {
           "type": "offer-bento",
@@ -255,18 +250,7 @@
         },
         {
           "type": "features-bar",
-          "variant": "delivery-clarity"
-        },
-        {
-          "id": "quick-whatsapp-order",
-          "type": "whatsapp-cta",
-          "variant": "green",
-          "settings": {
-            "label": "طلب سريع ومباشر عبر واتساب",
-            "subtitle": "تواصل مباشر مع المتجر لتأكيد الطلب والتوصيل السريع",
-            "phone": "+201000000000",
-            "message": "مرحباً، أود الاستفسار والطلب من متجركم"
-          }
+          "variant": "trust-strip"
         },
         {
           "type": "newsletter",

@@ -1,39 +1,39 @@
 {
   "id": "tpl-011-local-market-kids-fashion",
   "name": "HappyCart — أزياء أطفال",
-  "description": "قالب أزياء أطفال باتجاه Dark Luxury بنسخة سوق محلي/دفع عند الاستلام: خلفية بنفسجي ليلي وعنبري، شريط صريح، هيرو موزاييك، فئات دوائر، شبكة كثيفة، وشريط توصيل يقول الحقيقة مع UGC متحرك.",
+  "description": "قالب أزياء أطفال باتجاه Minimal Kids: أبيض نظيف، أخضر زيتوني هادئ، هيرو موزاييك، فئات دوائر، شبكة منتجات واسعة، وتقييمات عملاء بصور.",
   "direction": "rtl",
   "tokens": {
     "colors": {
-      "primary": "45 70% 55%",
-      "primaryForeground": "270 30% 8%",
-      "secondary": "270 20% 16%",
-      "secondaryForeground": "45 45% 90%",
-      "accent": "24 90% 55%",
-      "accentForeground": "0 0% 10%",
-      "background": "270 25% 9%",
-      "foreground": "45 20% 94%",
-      "muted": "270 16% 15%",
-      "mutedForeground": "45 10% 68%",
-      "border": "270 14% 21%",
-      "card": "270 22% 12%",
-      "cardForeground": "45 20% 94%",
-      "ring": "45 70% 55%"
+      "primary": "96 21% 26%",
+      "primaryForeground": "0 0% 100%",
+      "secondary": "96 18% 94%",
+      "secondaryForeground": "200 14% 14%",
+      "accent": "0 62% 50%",
+      "accentForeground": "0 0% 100%",
+      "background": "0 0% 100%",
+      "foreground": "200 14% 12%",
+      "muted": "200 10% 96%",
+      "mutedForeground": "200 8% 40%",
+      "border": "200 10% 88%",
+      "card": "0 0% 100%",
+      "cardForeground": "200 14% 12%",
+      "ring": "96 21% 26%"
     },
     "typography": {
-      "headingFont": "Cairo, sans-serif",
-      "bodyFont": "Tajawal, sans-serif",
-      "baseSize": "15px",
+      "headingFont": "IBM Plex Sans Arabic, Jost, sans-serif",
+      "bodyFont": "IBM Plex Sans Arabic, Tajawal, sans-serif",
+      "baseSize": "16px",
       "direction": "rtl"
     },
     "shape": {
-      "borderRadius": "0.9rem",
-      "buttonRadius": "0.6rem"
+      "borderRadius": "0.75rem",
+      "buttonRadius": "999px"
     },
     "productCard": {
-      "borderRadius": "0.9rem",
-      "boxShadow": "0 8px 24px hsl(0 0% 0% / .40)",
-      "hoverShadow": "0 16px 34px -20px hsl(45 70% 55% / .30)"
+      "borderRadius": "0.75rem",
+      "boxShadow": "0 2px 10px hsl(0 0% 0% / .05)",
+      "hoverShadow": "0 20px 40px -26px hsl(96 21% 20% / .28)"
     },
     "layout": {
       "contentAlign": "center"
@@ -41,13 +41,13 @@
   },
   "seo": {
     "titleTemplate": "%s | HAPPYCART",
-    "description": "قالب أزياء أطفال باتجاه Dark Luxury بنسخة سوق محلي/دفع عند الاستلام: خلفية بنفسجي ليلي وعنبري، شريط صريح، هيرو موزاييك، فئات دوائر، شبكة كثيفة، وشريط توصيل يقول الحقيقة مع UGC متحرك."
+    "description": "قالب أزياء أطفال باتجاه Minimal Kids: أبيض نظيف، أخضر زيتوني هادئ، هيرو موزاييك، فئات دوائر، شبكة منتجات واسعة، وتقييمات عملاء بصور."
   },
   "preview": {
     "colors": [
-      "45 70% 55%",
-      "24 90% 55%",
-      "270 25% 9%"
+      "96 21% 26%",
+      "0 0% 100%",
+      "96 18% 94%"
     ],
     "imageUrl": "/assets/themes/tpl-011-local-market-kids-fashion/preview.png"
   },
@@ -57,7 +57,7 @@
     "transparentOnHome": false,
     "showSearch": true,
     "showCart": true,
-    "announcementText": "الدفع عند الاستلام · استلام من الفرع · شحن 24-72 ساعة",
+    "announcementText": "شحن مجاني فوق 1200 جنيه · استرجاع مجاني خلال 10 أيام · دعم على مدار الساعة",
     "announcementLinkText": "مناطق الشحن",
     "announcementLinkTo": "/shipping",
     "navigation": [
@@ -210,10 +210,10 @@
       "sections": [
         {
           "type": "promo-strip",
-          "variant": "easyorders-black-bar",
+          "variant": "standard",
           "settings": {
             "badge": "عرض محدود",
-            "message": "اشترِ 2 بخصم 25% — ينتهي آخر الأسبوع",
+            "message": "تخفيضات الصيف 50% — اطلب دلوقتي · شحن مجاني فوق 1200 جنيه",
             "saleLabel": "لفترة محدودة",
             "shippingLabel": "دفع عند الاستلام"
           }
@@ -232,28 +232,38 @@
           }
         },
         {
+          "type": "features-bar",
+          "variant": "store-advantages-pastel"
+        },
+        {
           "type": "featured-collections",
           "variant": "easyorders-circles",
           "settings": {
-            "title": "اختار القسم"
+            "title": "تسوق حسب الفئة",
+            "subtitle": "ولادي · بناتي · فساتين · أوتوير · إكسسوار"
           }
         },
         {
           "type": "product-grid",
           "settings": {
-            "title": "الأكثر طلبًا"
+            "title": "الأكثر مبيعًا",
+            "subtitle": "مختار من أحدث التشكيلات"
           },
           "variant": "quick-view-fashion-grid"
-        },
-        {
-          "type": "features-bar",
-          "variant": "delivery-clarity"
         },
         {
           "type": "social-gallery",
           "variant": "marquee",
           "settings": {
             "title": "من عملاء HAPPYCART"
+          }
+        },
+        {
+          "type": "product-grid",
+          "variant": "quick-view-fashion-grid",
+          "settings": {
+            "title": "وصل حديثًا",
+            "subtitle": "قطع جديدة كل أسبوع"
           }
         },
         {

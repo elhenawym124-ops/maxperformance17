@@ -14,6 +14,7 @@ interface BannerItem {
 interface ShofyBannersProps {
   settings?: {
     items?: unknown;
+    title?: string;
   };
 }
 
@@ -54,6 +55,7 @@ const ShofyBanners: React.FC<ShofyBannersProps> = ({ settings }) => {
 
   return (
     <section className="w-full bg-background py-4 md:py-6">
+      {settings?.title ? <h1 className="sr-only">{settings.title}</h1> : null}
       <div className="container px-4 md:px-6">
         <div className="grid gap-4 md:grid-cols-2">
           {items.map((item, index) => {

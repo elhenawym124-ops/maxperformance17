@@ -959,7 +959,7 @@ export const SHOES_CATALOG: ArchetypeCatalog = {
       name: 'أحذية كلاسيك ورسمية',
       slug: 'formal',
       description: 'أحذية أوكسفورد وديربي جلد طبيعي إيطالي للمناسبات والبدل الرسمية.',
-      image: unsplash('1614252235316-8c857d38b9f4'),
+      image: unsplash('1614252235316-8c857d38b5f4'),
     },
     {
       id: 'heels',
@@ -995,7 +995,7 @@ export const SHOES_CATALOG: ArchetypeCatalog = {
       description: 'تصميم كلاسيكي راقٍ للبدل والمناسبات الرسمية مع نعل جلد مدبوغ مريح ومقاوم للتآكل.',
       price: 1850,
       comparePrice: 2200,
-      images: [unsplash('1614252235316-8c857d38b9f4')],
+      images: [unsplash('1614252235316-8c857d38b5f4')],
       categoryId: 'formal',
       tags: ['كلاسيك', 'رسمي', 'رجالي'],
     },

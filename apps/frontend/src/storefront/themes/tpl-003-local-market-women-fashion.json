@@ -5,35 +5,37 @@
   "direction": "rtl",
   "tokens": {
     "colors": {
-      "primary": "160 30% 20%",
-      "primaryForeground": "40 50% 97%",
-      "secondary": "28 40% 90%",
-      "secondaryForeground": "160 30% 20%",
-      "accent": "20 70% 55%",
+      "primary": "30 8% 16%",
+      "primaryForeground": "40 30% 96%",
+      "secondary": "40 20% 92%",
+      "secondaryForeground": "30 8% 16%",
+      "accent": "30 18% 42%",
       "accentForeground": "0 0% 100%",
       "background": "0 0% 100%",
-      "foreground": "160 22% 12%",
-      "muted": "160 12% 95%",
-      "mutedForeground": "160 8% 40%",
-      "border": "160 10% 87%",
+      "foreground": "30 8% 14%",
+      "muted": "40 18% 94%",
+      "mutedForeground": "30 6% 40%",
+      "border": "35 12% 86%",
       "card": "0 0% 100%",
-      "cardForeground": "160 22% 12%",
-      "ring": "20 70% 55%"
+      "cardForeground": "30 8% 14%",
+      "ring": "30 8% 16%"
     },
     "typography": {
-      "headingFont": "Cairo, sans-serif",
-      "bodyFont": "Tajawal, sans-serif",
+      "headingFont": "Almarai, sans-serif",
+      "bodyFont": "Almarai, sans-serif",
       "baseSize": "15px",
-      "direction": "rtl"
+      "direction": "rtl",
+      "headingWeight": 500,
+      "letterSpacing": "0em"
     },
     "shape": {
-      "borderRadius": "0.7rem",
+      "borderRadius": "1.25rem",
       "buttonRadius": "0.5rem"
     },
     "productCard": {
-      "borderRadius": "0.7rem",
-      "boxShadow": "0 2px 8px hsl(160 30% 20% / .07)",
-      "hoverShadow": "0 16px 34px -20px hsl(160 30% 20% / .35)"
+      "borderRadius": "0.25rem",
+      "boxShadow": "none",
+      "hoverShadow": "0 12px 26px -20px hsl(30 8% 14% / .3)"
     },
     "layout": {
       "contentAlign": "center"
@@ -45,8 +47,8 @@
   },
   "preview": {
     "colors": [
-      "160 30% 20%",
-      "20 70% 55%",
+      "30 8% 16%",
+      "40 20% 92%",
       "0 0% 100%"
     ],
     "imageUrl": "/assets/themes/tpl-003-local-market-women-fashion/preview.png"
@@ -220,45 +222,84 @@
       "pageGoal": "discovery",
       "sections": [
         {
-          "type": "promo-strip",
-          "variant": "easyorders-black-bar",
-          "settings": {
-            "badge": "عرض محدود",
-            "message": "قطعتين بخصم 25% — لفترة محدودة",
-            "saleLabel": "ينتهي قريب",
-            "shippingLabel": "دفع عند الاستلام"
-          }
-        },
-        {
           "type": "hero-banner",
-          "variant": "retail-command",
+          "variant": "boutique-muse",
           "settings": {
-            "eyebrow": "كولكشن الشتاء",
+            "eyebrow": "أناقة يومية",
             "title": "لوك كامل… طلب واحد",
             "subtitle": "فساتين وأطقم بمقاسات S لـ XXL، تصوير حقيقي ومقاسات مكتوبة.",
             "ctaText": "اطلب دلوقتي",
             "ctaLink": "/shop",
             "secondaryCtaText": "شوف العروض",
-            "secondaryCtaLink": "/sale"
+            "secondaryCtaLink": "/sale",
+            "backgroundImage": "https://images.unsplash.com/photo-1525507119028-ed4c629a60a3?auto=format&fit=crop&w=1400&q=80",
+            "highlights": [
+              {
+                "label": "خامات مريحة",
+                "value": "قطن 100%"
+              },
+              {
+                "label": "مقاسات",
+                "value": "S – XXL"
+              },
+              {
+                "label": "الدفع",
+                "value": "عند الاستلام"
+              }
+            ]
+          }
+        },
+        {
+          "type": "offer-bento",
+          "variant": "boutique-duo",
+          "settings": {
+            "title": "مختارات العناية والراحة",
+            "cards": [
+              {
+                "label": "مختارات",
+                "title": "بلوزات وفساتين",
+                "subtitle": "قصّات مريحة وخامات تتنفس.",
+                "link": "/shop?category=dresses",
+                "image": "https://images.unsplash.com/photo-1572804013309-59a88b7e92f1?auto=format&fit=crop&w=900&q=80"
+              },
+              {
+                "label": "رياضي",
+                "title": "سبورت وير",
+                "subtitle": "مرن، خفيف، وجاهز للحركة.",
+                "link": "/shop?category=sportswear",
+                "image": "https://images.unsplash.com/photo-1517836357463-d25dfeac3438?auto=format&fit=crop&w=900&q=80"
+              }
+            ]
+          }
+        },
+        {
+          "type": "product-grid",
+          "variant": "quick-view-fashion-grid",
+          "settings": {
+            "title": "بلوزات وفساتين"
+          }
+        },
+        {
+          "type": "story-parallax",
+          "variant": "standard",
+          "settings": {
+            "title": "مصمّم للراحة والأناقة",
+            "subtitle": "قصّات واسعة وخامات تتنفس — قطع تلبسيها كل يوم من غير تفكير."
+          }
+        },
+        {
+          "type": "product-grid",
+          "variant": "quick-view-fashion-grid",
+          "settings": {
+            "title": "سبورت وير"
           }
         },
         {
           "type": "featured-collections",
           "variant": "catalog-pills",
           "settings": {
-            "title": "اختار القسم"
+            "title": "اختاري القسم"
           }
-        },
-        {
-          "type": "product-grid",
-          "settings": {
-            "title": "الأكثر طلبًا"
-          },
-          "variant": "quick-view-fashion-grid"
-        },
-        {
-          "type": "features-bar",
-          "variant": "delivery-clarity"
         },
         {
           "type": "social-gallery",
@@ -268,11 +309,22 @@
           }
         },
         {
+          "type": "product-grid",
+          "variant": "quick-view-fashion-grid",
+          "settings": {
+            "title": "هوديز وسويت بانتس"
+          }
+        },
+        {
           "type": "reviews",
           "variant": "compact",
           "settings": {
             "title": "تقييمات"
           }
+        },
+        {
+          "type": "features-bar",
+          "variant": "trust-strip"
         },
         {
           "id": "quick-whatsapp-order",
@@ -286,10 +338,11 @@
           }
         },
         {
-          "type": "look-mosaic",
-          "variant": "masonry",
+          "type": "newsletter",
+          "variant": "standard",
           "settings": {
-            "title": "لوكات جاهزة"
+            "title": "خصم 30% على أول طلب",
+            "subtitle": "سيب بريدك ووصلك كوبون الترحيب."
           }
         }
       ]

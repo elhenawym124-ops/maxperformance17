@@ -5,55 +5,57 @@
   "direction": "rtl",
   "tokens": {
     "colors": {
-      "primary": "222 42% 20%",
-      "primaryForeground": "45 40% 96%",
-      "secondary": "45 30% 88%",
-      "secondaryForeground": "222 42% 20%",
-      "accent": "40 60% 48%",
-      "accentForeground": "0 0% 10%",
-      "background": "45 30% 97%",
-      "foreground": "222 38% 14%",
-      "muted": "45 20% 91%",
-      "mutedForeground": "222 12% 42%",
-      "border": "45 14% 83%",
+      "primary": "145 100% 33%",
+      "primaryForeground": "0 0% 100%",
+      "secondary": "0 0% 96%",
+      "secondaryForeground": "0 0% 12%",
+      "accent": "48 100% 50%",
+      "accentForeground": "0 0% 9%",
+      "background": "0 0% 100%",
+      "foreground": "0 0% 12%",
+      "muted": "0 0% 96%",
+      "mutedForeground": "0 0% 42%",
+      "border": "0 0% 90%",
       "card": "0 0% 100%",
-      "cardForeground": "222 38% 14%",
-      "ring": "40 60% 48%"
+      "cardForeground": "0 0% 12%",
+      "ring": "145 100% 33%"
     },
     "typography": {
-      "headingFont": "Cairo, \"Noto Serif\", serif",
+      "headingFont": "Cairo, sans-serif",
       "bodyFont": "Almarai, sans-serif",
-      "baseSize": "16px",
-      "direction": "rtl"
+      "baseSize": "15px",
+      "direction": "rtl",
+      "headingWeight": 700,
+      "letterSpacing": "0em"
     },
     "shape": {
-      "borderRadius": "0.4rem",
-      "buttonRadius": "0.4rem"
+      "borderRadius": "0px",
+      "buttonRadius": "0px"
     },
     "productCard": {
-      "borderRadius": "0.4rem",
-      "boxShadow": "0 1px 2px hsl(222 42% 20% / .07)",
-      "hoverShadow": "0 16px 32px -20px hsl(222 42% 20% / .35)"
+      "borderRadius": "0px",
+      "boxShadow": "none",
+      "hoverShadow": "0 10px 24px -18px hsl(0 0% 0% / .25)"
     },
     "layout": {
       "contentAlign": "center"
     }
   },
   "seo": {
-    "titleTemplate": "%s | MULTI DEPARTMENT",
+    "titleTemplate": "%s | MULTIDEPT",
     "description": "قالب أزياء حريمي بكثافة متجر أقسام متعددة: شريط خدمة، هيرو ناعم، ريل أعمدة معرض، شبكة منتجات، عداد عرض، قصة تحريرية، دفتر مقالات، وشريط مزايا. مبني على منطق WoodMart كثيف الأقسام."
   },
   "preview": {
     "colors": [
-      "222 42% 20%",
-      "40 60% 48%",
-      "45 30% 97%"
+      "145 100% 33%",
+      "48 100% 50%",
+      "0 0% 100%"
     ],
     "imageUrl": "/assets/themes/tpl-002-marketplace-multi-women-fashion/preview.png"
   },
   "header": {
     "variant": "fashion-retail",
-    "brandName": "MULTI DEPARTMENT",
+    "brandName": "MULTIDEPT",
     "transparentOnHome": false,
     "showSearch": true,
     "showCart": true,
@@ -164,7 +166,7 @@
     ]
   },
   "footer": {
-    "variant": "fashion-retail",
+    "variant": "woodmart-organic",
     "description": "MULTI DEPARTMENT — قسم حريمي كامل تحت سقف واحد: كل حاجة تحتاجها في لوك واحد.",
     "copyrightText": "© 2026 MULTI DEPARTMENT",
     "socialLinks": {
@@ -216,6 +218,22 @@
         "label": "الشروط",
         "to": "/terms"
       }
+    ],
+    "contactRows": [
+      {
+        "label": "العنوان",
+        "value": "القاهرة · مدينة نصر"
+      },
+      {
+        "label": "الهاتف",
+        "value": "19842",
+        "href": "tel:19842"
+      },
+      {
+        "label": "البريد",
+        "value": "hello@multidepartment.com",
+        "href": "mailto:hello@multidepartment.com"
+      }
     ]
   },
   "pages": {
@@ -223,62 +241,90 @@
       "pageGoal": "discovery",
       "sections": [
         {
-          "type": "promo-strip",
-          "variant": "benefit-ribbon",
-          "settings": {
-            "badge": "خدمة",
-            "message": "شحن 48 ساعة · استبدال مقاس مجاني خلال 14 يوم",
-            "saleLabel": "خصم 15% على أول أوردر",
-            "shippingLabel": "شحن لكل المحافظات"
-          }
-        },
-        {
           "type": "hero-banner",
-          "variant": "soft-showcase",
+          "variant": "woodmart-organic-slider",
           "settings": {
             "eyebrow": "تشكيلة الخريف",
             "title": "قسم حريمي كامل",
             "subtitle": "فساتين وبلوزات وبناطلين بنفس اللغة البصرية — تنسيق واحد يخلص اللوك.",
             "ctaText": "اتفرج على الأقسام",
-            "ctaLink": "/shop"
+            "ctaLink": "/shop",
+            "secondaryCtaText": "شوف العروض",
+            "secondaryCtaLink": "/sale",
+            "backgroundImage": "https://images.unsplash.com/photo-1572804013309-59a88b7e92f1?auto=format&fit=crop&w=1600&q=80",
+            "slides": [
+              {
+                "bgColor": "#00A651",
+                "image": "https://images.unsplash.com/photo-1572804013309-59a88b7e92f1?auto=format&fit=crop&w=1600&q=80",
+                "alt": "تشكيلة الخريف",
+                "eyebrow": "تشكيلة الخريف",
+                "title": "قسم حريمي كامل",
+                "subtitle": "فساتين وبلوزات وبناطلين بنفس اللغة البصرية — تنسيق واحد يخلص اللوك.",
+                "ctaText": "اتفرج على الأقسام",
+                "ctaLink": "/shop",
+                "secondaryCtaText": "شوف العروض",
+                "secondaryCtaLink": "/sale"
+              }
+            ]
           }
         },
         {
-          "type": "featured-collections",
-          "variant": "gallery-columns",
+          "type": "offer-bento",
+          "variant": "woodmart-organic-mosaic",
           "settings": {
-            "title": "الأقسام",
-            "subtitle": "فساتين · بلوزات · بناطلين"
+            "title": "تسوقي الأقسام",
+            "cards": [
+              {
+                "label": "الأكثر طلبًا",
+                "title": "فساتين السهرة",
+                "subtitle": "قصّات ناعمة وألوان غنية.",
+                "link": "/shop?category=dresses",
+                "image": "https://images.unsplash.com/photo-1525507119028-ed4c629a60a3?auto=format&fit=crop&w=900&q=80"
+              },
+              {
+                "label": "جديد",
+                "title": "أطقم كاجوال",
+                "subtitle": "خامات قطنية مريحة لليوم.",
+                "link": "/shop?category=sets",
+                "image": "https://images.unsplash.com/photo-1595777457583-95e059d581b8?auto=format&fit=crop&w=900&q=80"
+              },
+              {
+                "label": "عروض",
+                "title": "عبايات وشيلات",
+                "subtitle": "ستايل محتشم بلمسة عصرية.",
+                "link": "/shop?category=abayas",
+                "image": "https://images.unsplash.com/photo-1572804013309-59a88b7e92f1?auto=format&fit=crop&w=900&q=80"
+              },
+              {
+                "label": "الموسم",
+                "title": "عروض نهاية الأسبوع",
+                "subtitle": "خصم حتى 30% على مختارات.",
+                "link": "/sale",
+                "image": "https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=900&q=80"
+              }
+            ]
           }
         },
         {
           "type": "product-grid",
+          "variant": "woodmart-organic-grid",
+          "settings": {
+            "title": "الأكثر مبيعًا"
+          }
+        },
+        {
+          "type": "featured-collections",
+          "variant": "marketplace-tiles",
+          "settings": {
+            "title": "تسوقي حسب القسم",
+            "hideSubtitle": true
+          }
+        },
+        {
+          "type": "product-grid",
+          "variant": "woodmart-organic-grid",
           "settings": {
             "title": "وصل حديثًا"
-          },
-          "variant": "quick-view-fashion-grid"
-        },
-        {
-          "type": "countdown-banner",
-          "variant": "layered",
-          "settings": {
-            "title": "عرض نهاية الأسبوع",
-            "subtitle": "خصم 20% على قطعتين"
-          }
-        },
-        {
-          "type": "story-parallax",
-          "variant": "standard",
-          "settings": {
-            "title": "عن الخامات",
-            "subtitle": "أقمشة تتنفس، وقصّات مريحة لليوم الطويل"
-          }
-        },
-        {
-          "type": "journal-strip",
-          "variant": "editorial-cards",
-          "settings": {
-            "title": "من الدفتر"
           }
         },
         {
@@ -286,22 +332,10 @@
           "variant": "store-advantages-pastel"
         },
         {
-          "id": "quick-whatsapp-order",
-          "type": "whatsapp-cta",
-          "variant": "green",
+          "type": "social-gallery",
+          "variant": "woodmart-organic-lists-instagram",
           "settings": {
-            "label": "طلب سريع ومباشر عبر واتساب",
-            "subtitle": "تواصل مباشر مع المتجر لتأكيد الطلب والتوصيل السريع",
-            "phone": "+201000000000",
-            "message": "مرحباً، أود الاستفسار والطلب من متجركم"
-          }
-        },
-        {
-          "type": "newsletter",
-          "variant": "minimal",
-          "settings": {
-            "title": "كوبون 10%",
-            "subtitle": "سيب بريدك ووصلك الكوبون."
+            "title": "MULTI DEPARTMENT على إنستجرام"
           }
         }
       ]
