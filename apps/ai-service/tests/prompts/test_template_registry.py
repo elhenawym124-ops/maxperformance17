@@ -103,3 +103,19 @@ def test_registry_fallback_chain(temp_agents_dir):
     assert "FallbackCorp" in hydrated.text
     assert "NON_EXISTENT" in hydrated.text
     assert "__fallback__" == hydrated.template_slug
+
+
+def test_support_identity_never_announces_an_ai_agent():
+    """Live Swan test (2026-12-03): the SUPPORT identity line used to mandate
+    «أنا مساعد آلي من فريق MaxP», which leaked into WhatsApp replies.
+
+    Source-level guard on purpose: this suite runs against an editable install of
+    another checkout, so asserting on the imported module would test the wrong tree.
+    """
+    from pathlib import Path
+
+    src = Path(__file__).resolve().parents[2] / "src" / "prompts" / "template_registry.py"
+    text = src.read_text(encoding="utf-8")
+    assert "صرّح نصاً" not in text
+    assert "ممثل فريق MaxP" not in text
+    assert "ممنوع وصف نفسك" in text
