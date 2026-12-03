@@ -221,6 +221,126 @@ describe("storefrontThemeCatalogService", () => {
     });
   });
 
+  const buildApplyMocks = (designTokens) => {
+    mockPrisma.company.findUnique.mockResolvedValue({
+      id: "cmp_3",
+      name: "Acme",
+      currency: "EGP",
+      settings: "{}",
+    });
+    mockPrisma.marketplaceApp.findUnique.mockResolvedValue({
+      id: "app_theme_3",
+      slug: "bold-fashion",
+      name: "Bold Fashion",
+      category: "THEME",
+      pricingModel: "FREE",
+      monthlyPrice: 0,
+      yearlyPrice: 0,
+      trialDays: 0,
+      isActive: true,
+      isPublic: true,
+    });
+    mockPrisma.storefrontSettings.findUnique.mockResolvedValue({
+      companyId: "cmp_3",
+      supportedLanguages: "ar,en",
+      designTokens,
+    });
+    mockPrisma.companyApp.findUnique.mockResolvedValue({
+      id: "inst_3",
+      status: "ACTIVE",
+      activePricingModel: "FREE",
+      trialEndsAt: null,
+      validUntil: null,
+      nextBillingAt: null,
+      settings: {},
+    });
+
+    const upsert = jest.fn(async ({ update, create }) => ({
+      companyId: "cmp_3",
+      ...(update || create),
+    }));
+
+    mockPrisma.$transaction.mockImplementation(async (callback) =>
+      callback({
+        marketplaceApp: {
+          findUnique: jest.fn().mockResolvedValue({ id: "app_theme_3" }),
+          update: jest.fn().mockResolvedValue({}),
+        },
+        companyApp: {
+          findUnique: jest
+            .fn()
+            .mockResolvedValue({ id: "inst_3", settings: {} }),
+          update: jest
+            .fn()
+            .mockImplementation(async ({ data }) => ({ id: "inst_3", ...data })),
+          create: jest
+            .fn()
+            .mockImplementation(async ({ data }) => ({ id: "inst_3", ...data })),
+        },
+        storefrontSettings: { upsert },
+      }),
+    );
+
+    jest
+      .spyOn(storefrontThemeCatalogService, "getCompanyCatalog")
+      .mockResolvedValue([]);
+
+    return upsert;
+  };
+
+  test("applyThemeForCompany preserves merchant layout by default", async () => {
+    const upsert = buildApplyMocks({
+      themeId: "modern-minimal",
+      pages: { home: { sections: [{ type: "hero-banner" }] } },
+      global: { header: { menu: [{ label: "TV", href: "/tv" }] } },
+      typography: { headingFont: "Old Font" },
+      whatsapp: { phoneNumber: "201000000000" },
+    });
+
+    await storefrontThemeCatalogService.applyThemeForCompany("bold-fashion", {
+      companyId: "cmp_3",
+    });
+
+    const tokens = upsert.mock.calls[0][0].update.designTokens;
+    expect(tokens.themeId).toBe("bold-fashion");
+    expect(tokens.pages).toEqual({
+      home: { sections: [{ type: "hero-banner" }] },
+    });
+    expect(tokens.global).toEqual({ header: { menu: [{ label: "TV", href: "/tv" }] } });
+    expect(tokens.typography).toEqual({ headingFont: "Old Font" });
+    expect(tokens.whatsapp).toEqual({ phoneNumber: "201000000000" });
+  });
+
+  test("applyThemeForCompany resets layout with resetPages=true and keeps merchant settings", async () => {
+    const upsert = buildApplyMocks({
+      themeId: "modern-minimal",
+      pages: { home: { sections: [{ type: "hero-banner" }] } },
+      pageOverrides: { home: { sections: [] } },
+      pageStyles: { home: { background: "#000" } },
+      global: { header: { menu: [{ label: "TV", href: "/tv" }] } },
+      typography: { headingFont: "Old Font" },
+      whatsapp: { phoneNumber: "201000000000" },
+      seo: { ogImage: "/og.png" },
+      socialLinks: { instagram: "https://instagram.com/x" },
+    });
+
+    await storefrontThemeCatalogService.applyThemeForCompany("bold-fashion", {
+      companyId: "cmp_3",
+      resetPages: true,
+    });
+
+    const tokens = upsert.mock.calls[0][0].update.designTokens;
+    expect(tokens.themeId).toBe("bold-fashion");
+    expect(tokens.pages).toBeUndefined();
+    expect(tokens.pageOverrides).toBeUndefined();
+    expect(tokens.pageStyles).toBeUndefined();
+    expect(tokens.global).toBeUndefined();
+    expect(tokens.typography).toBeUndefined();
+    expect(tokens.whatsapp).toEqual({ phoneNumber: "201000000000" });
+    expect(tokens.seo).toEqual({ ogImage: "/og.png" });
+    expect(tokens.socialLinks).toEqual({ instagram: "https://instagram.com/x" });
+  });
+
   test("syncCatalog preserves archived storefront theme visibility", async () => {
     mockPrisma.marketplaceApp.findMany.mockResolvedValue([
       {

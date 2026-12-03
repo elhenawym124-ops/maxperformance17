@@ -238,7 +238,10 @@ const isPaidThemePricingModel = (pricingModel) =>
 const getThemePurchaseAmount = (app) =>
   normalizePrice(app?.monthlyPrice, 0);
 
-const normalizeThemeDesignTokens = (designTokens, { themeId, company, manifest }) => {
+const normalizeThemeDesignTokens = (
+  designTokens,
+  { themeId, company, manifest, resetPages = false },
+) => {
   const current = isRecord(designTokens) ? designTokens : {};
 
   // ✅ ROBUST RESET: Whitelist only essential storefront metadata.
@@ -262,24 +265,49 @@ const normalizeThemeDesignTokens = (designTokens, { themeId, company, manifest }
     next.storefrontPageAssignments = current.storefrontPageAssignments;
   }
 
+  // ✅ MERCHANT SETTINGS (always preserved):
+  // Operational configuration that has nothing to do with the theme design —
+  // WhatsApp/contact data, social links, SEO, floating contact, location capture,
+  // post-purchase offer, PDP quick-order setup, the announcement bar and studio
+  // variables. Losing these on a theme switch silently breaks storefront features.
+  const MERCHANT_SETTINGS_KEYS = [
+    'i18n',
+    'savedSections',
+    'navigation',
+    'whatsapp',
+    'socialLinks',
+    'seo',
+    'floatingContact',
+    'locationCapture',
+    'postPurchaseOffer',
+    'pdpQuickOrder',
+    'announcement',
+    'variables',
+  ];
+  for (const key of MERCHANT_SETTINGS_KEYS) {
+    if (current[key] !== undefined) {
+      next[key] = current[key];
+    }
+  }
+
   // ✅ MERCHANT-CONTENT PRESERVATION (2026-10-23):
   // Switching theme must NOT destroy the merchant's own work. These keys hold
-  // authored pages, per-page style scopes, global header/footer, typography,
-  // translations and the saved-sections library — keep them exactly as they are.
+  // authored pages, per-page style scopes, global header/footer and typography —
+  // keep them exactly as they are unless the merchant explicitly asks for a
+  // clean reset (`resetPages`), which lets the new theme's own layout apply.
   // (The theme's own defaults only fill the design keys the merchant never set.)
-  const MERCHANT_CONTENT_KEYS = [
+  const MERCHANT_LAYOUT_KEYS = [
     'pages',
     'pageOverrides',
     'pageStyles',
     'global',
     'typography',
-    'i18n',
-    'savedSections',
-    'navigation',
   ];
-  for (const key of MERCHANT_CONTENT_KEYS) {
-    if (current[key] !== undefined) {
-      next[key] = current[key];
+  if (!resetPages) {
+    for (const key of MERCHANT_LAYOUT_KEYS) {
+      if (current[key] !== undefined) {
+        next[key] = current[key];
+      }
     }
   }
 
@@ -1528,6 +1556,7 @@ class StorefrontThemeCatalogService {
     themeId,
     {
       companyId = '',
+      resetPages = false,
     } = {},
   ) {
     const normalizedThemeId = normalizeText(themeId);
@@ -1660,6 +1689,7 @@ class StorefrontThemeCatalogService {
       themeId: normalizedThemeId,
       company,
       manifest,
+      resetPages: resetPages === true || resetPages === 'true',
     });
     const shouldStartTrial =
       finalPricingModel === 'FREE' &&

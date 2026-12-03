@@ -5,6 +5,7 @@ import { StorefrontThemesToolbar } from "./components/storefront-themes/Storefro
 import { StorefrontThemesSubcategoryBar } from "./components/storefront-themes/StorefrontThemesSubcategoryBar";
 import { StorefrontThemesGrid } from "./components/storefront-themes/StorefrontThemesGrid";
 import { StorefrontThemesFooter } from "./components/storefront-themes/StorefrontThemesFooter";
+import { ApplyThemeConfirmDialog } from "./components/storefront-themes/ApplyThemeConfirmDialog";
 
 export default function StorefrontThemes() {
   const {
@@ -33,6 +34,11 @@ export default function StorefrontThemes() {
     handleRemoveCategory,
     handlePurchase,
     handleApply,
+    confirmApply,
+    cancelApply,
+    pendingApplyTheme,
+    resetPagesOnApply,
+    setResetPagesOnApply,
     handlePreview,
     handleCopyLink,
     clearAllFilters,
@@ -119,6 +125,16 @@ export default function StorefrontThemes() {
       <StorefrontThemesFooter
         filteredCount={filteredThemes.length}
         totalCount={themes.length}
+      />
+
+      <ApplyThemeConfirmDialog
+        open={Boolean(pendingApplyTheme)}
+        themeName={pendingApplyTheme?.name || ""}
+        resetPages={resetPagesOnApply}
+        onResetPagesChange={setResetPagesOnApply}
+        busy={Boolean(processingThemeId)}
+        onConfirm={confirmApply}
+        onCancel={cancelApply}
       />
     </div>
   );
