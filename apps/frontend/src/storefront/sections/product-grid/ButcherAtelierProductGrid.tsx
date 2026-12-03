@@ -94,7 +94,7 @@ export const ButcherAtelierProductGrid: React.FC<ButcherAtelierProductGridProps>
       <section className={`relative w-full border-y border-[#e7e2d7] ${surface} text-[#1c1c1c] ${isOrganicButchery ? 'py-9' : 'py-10 md:py-14'}`}>
         <div className={`mx-auto ${isOrganicButchery ? 'max-w-[1268px] px-4 md:px-0' : 'max-w-[1440px] px-6 md:px-10'}`}>
           {!hideHeader ? (
-            <div className="mb-8 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+            <div className={`flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between ${isOrganicButchery ? 'mb-10' : 'mb-8'}`}>
               <div className="space-y-1.5 text-start">
                 {eyebrow ? (
                   <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#a67c52]">

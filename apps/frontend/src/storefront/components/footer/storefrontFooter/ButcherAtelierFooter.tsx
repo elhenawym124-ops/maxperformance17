@@ -64,9 +64,9 @@ export const ButcherAtelierFooter: React.FC<{ controller: StorefrontFooterContro
             : '*Offers and promotions cannot be combined. Terms and exclusions apply.'}
         </div>
       )}
-      <div className="container px-4 py-10 md:px-6 md:py-14">
+      <div className="container px-4 py-10 md:px-6 md:py-12">
         <div
-          className={`grid gap-8 border-y py-8 ${
+          className={`grid gap-8 border-y py-6 ${
             !isMinimal && footerLinksData.length >= 3
               ? "lg:grid-cols-[minmax(0,1.35fr)_repeat(3,minmax(0,0.75fr))]"
               : "lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)_minmax(0,0.85fr)]"
@@ -197,7 +197,7 @@ export const ButcherAtelierFooter: React.FC<{ controller: StorefrontFooterContro
         </div>
 
         <div
-          className={`flex flex-col gap-4 border-b py-5 text-sm md:flex-row md:items-center md:justify-between ${
+          className={`flex flex-col gap-4 border-b py-4 text-sm md:flex-row md:items-center md:justify-between ${
             isLight ? "border-white/15 text-[#c7d0be]" : "border-[#37312c] text-[#8f8579]"
           }`}
         >

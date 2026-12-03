@@ -48,7 +48,7 @@ export const OfferBento: React.FC<OfferBentoProps> = (props) => {
   if (isOrganicButchery) {
     const isRtl = ctrl.theme.direction === 'rtl';
     return (
-      <section className="relative w-full bg-white py-12 text-[#1c1c1c]">
+      <section className="relative w-full bg-white py-[52px] text-[#1c1c1c]">
         <div className="mx-auto max-w-[1328px] px-4 md:px-6">
           <div className="mx-auto mb-10 max-w-2xl space-y-2 text-center md:mb-[72px]">
             {ctrl.title ? (

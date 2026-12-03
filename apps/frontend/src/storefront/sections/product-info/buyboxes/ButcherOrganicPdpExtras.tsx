@@ -136,9 +136,9 @@ export const OrganicRecipesSection: React.FC<{
   ];
 
   return (
-    <section className="w-full bg-[#f4efe6] py-9 text-[#1c1c1c]">
+    <section className="w-full bg-[#f4efe6] py-7 text-[#1c1c1c]">
       <div className="mx-auto max-w-[1440px] px-6 md:px-10">
-        <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+        <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
           <div className="text-start">
             <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#8d683b]">
               {prefersArabicCopy ? 'اطبخها باحتراف' : 'COOK IT WELL'}
@@ -385,14 +385,14 @@ export const OrganicCategorizedFaqSection: React.FC<{
   ];
 
   return (
-    <section className="w-full bg-[#f5f2eb] py-9 text-[#1c1c1c]">
+    <section className="w-full bg-[#f5f2eb] py-8 text-[#1c1c1c]">
       {showCategoryPills ? (
         <OrganicCategoryPillsRail prefersArabicCopy={prefersArabicCopy} />
       ) : null}
 
       <div className="mx-auto max-w-[920px] px-6">
         {showHeading ? (
-          <h2 className="mb-8 text-center font-heading text-3xl font-semibold leading-[1.08] text-[#1a1714] md:text-[38px]" style={{ fontWeight: 600 }}>
+          <h2 className="mb-6 text-center font-heading text-3xl font-semibold leading-[1.08] text-[#1a1714] md:text-[38px]" style={{ fontWeight: 600 }}>
             {prefersArabicCopy ? 'الأسئلة الشائعة' : 'FAQs'}
           </h2>
         ) : null}

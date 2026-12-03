@@ -693,9 +693,9 @@ const FeaturesBar: React.FC<FeaturesBarProps> = ({ section, settings }) => {
               : 'The Organic Difference';
 
         return (
-          <section className={`relative w-full bg-[#e6e1d5] text-[#1c1c1c] ${isOrganicButchery ? 'py-12' : 'py-14 md:py-16'}`}>
+          <section className={`relative w-full bg-[#e6e1d5] text-[#1c1c1c] ${isOrganicButchery ? 'py-14' : 'py-14 md:py-16'}`}>
             <div className="mx-auto max-w-[1200px] px-6 md:px-10">
-              <div className={`mx-auto max-w-2xl space-y-2.5 text-center ${isOrganicButchery ? 'mb-10' : 'mb-12'}`}>
+              <div className={`mx-auto max-w-2xl space-y-2.5 text-center ${isOrganicButchery ? 'mb-12' : 'mb-12'}`}>
                 <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#6e6a64]">
                   {eyebrow}
                 </p>
