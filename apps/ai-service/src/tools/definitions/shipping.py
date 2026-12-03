@@ -8,6 +8,50 @@ from pydantic import BaseModel, Field, model_validator
 from src.tools.definitions._helpers import _executed_result
 
 
+def _carrier_label(value: Any) -> str:
+    """Carrier payloads send status/priority as {value,label} objects or plain
+    strings. Coerce to a readable label instead of a Python dict repr leaking
+    into the agent context ("{'value': 'open', 'label': 'جديدة'}")."""
+    if isinstance(value, dict):
+        for key in ("label", "name", "title", "value", "id"):
+            raw = value.get(key)
+            if raw not in (None, ""):
+                return str(raw)
+        return ""
+    if value is None:
+        return ""
+    return str(value)
+
+
+_CATEGORY_KEYS = ("types", "categories", "data", "items", "results", "inquiries", "tickets")
+
+
+def _carrier_categories(result: Any) -> list[Any]:
+    """Find the real category list inside the carrier's nested response."""
+    if isinstance(result, list):
+        return result
+    if not isinstance(result, dict):
+        return []
+
+    for key in _CATEGORY_KEYS:
+        candidate = result.get(key)
+        if isinstance(candidate, list):
+            return candidate
+        if isinstance(candidate, dict):
+            found = _carrier_categories(candidate)
+            if found:
+                return found
+
+    for value in result.values():
+        if isinstance(value, list) and value and isinstance(value[0], dict):
+            return value
+        if isinstance(value, dict):
+            found = _carrier_categories(value)
+            if found:
+                return found
+    return []
+
+
 class ShippingZoneSetInput(BaseModel):
     governorates: list[str] | str = Field(
         description="Governorate name or list of governorates to set shipping price for (e.g. 'الإسكندرية' or ['القاهرة', 'الجيزة'])"
@@ -521,13 +565,19 @@ async def shipping_ticket_categories(input_data: ShippingTicketCategoriesInput) 
     client = get_backend_client()
     try:
         result = await client.get_shipping_ticket_categories(company_id)
-        categories = result.get("types") or result.get("categories") or result.get("data") or []
+        categories = _carrier_categories(result)
         formatted = []
         for cat in categories:
             if isinstance(cat, dict):
                 formatted.append({
-                    "id": cat.get("id"),
-                    "name": cat.get("name") or cat.get("title") or "",
+                    "id": str(
+                        cat.get("id")
+                        or cat.get("inquiry_type_id")
+                        or cat.get("type_id")
+                        or cat.get("value")
+                        or ""
+                    ),
+                    "name": str(cat.get("name") or cat.get("title") or cat.get("label") or ""),
                 })
             else:
                 formatted.append({"id": str(cat), "name": str(cat)})
@@ -564,8 +614,8 @@ async def shipping_ticket_list(input_data: ShippingTicketListInput) -> dict[str,
                 summary.append({
                     "ticketId": str(t.get("id") or t.get("ticket_id") or ""),
                     "code": str(t.get("code") or t.get("related_value") or ""),
-                    "status": str(t.get("status") or t.get("ticket_status") or "open"),
-                    "priority": str(t.get("priority", "medium")),
+                    "status": _carrier_label(t.get("status") or t.get("ticket_status") or "open"),
+                    "priority": _carrier_label(t.get("priority", "medium")),
                     "content": str(t.get("content") or t.get("description") or "")[:120],
                     "createdAt": str(t.get("created_at") or t.get("createdAt") or ""),
                 })
