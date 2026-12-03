@@ -1334,6 +1334,8 @@ app.use(
 );
 app.use("/api/v1/theme-developer", themeMarketplaceRoutes.developerRouter);
 app.use("/api/v1/themes", themeMarketplaceRoutes.runtimeRouter);
+// Public storefront alias — matches storefrontFetch() which resolves to /api/v1/public/*.
+app.use("/api/v1/public/themes", themeMarketplaceRoutes.runtimeRouter);
 
 // 🛠️ Modular Tools & App Contract Dynamic Registry
 try {

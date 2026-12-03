@@ -2320,6 +2320,7 @@ const getPublicSettings = async (req, res) => {
       ...(rawTokens.defaultLocale !== undefined ? { defaultLocale: rawTokens.defaultLocale } : {}),
       ...(rawTokens.direction !== undefined ? { direction: rawTokens.direction } : {}),
       ...(rawTokens.themeId !== undefined ? { themeId: rawTokens.themeId } : {}),
+      ...(rawTokens.themeReleaseId !== undefined ? { themeReleaseId: rawTokens.themeReleaseId } : {}),
       ...(rawTokens.tokens !== undefined ? { tokens: rawTokens.tokens } : {}),
       ...(rawTokens.seo !== undefined ? { seo: rawTokens.seo } : {}),
       ...(rawTokens.pdpQuickOrder !== undefined ? { pdpQuickOrder: rawTokens.pdpQuickOrder } : {}),
