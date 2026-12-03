@@ -1,0 +1,14 @@
+{
+  "id": "order-cancellation",
+  "displayName": "إلغاء الأوردر بشروط",
+  "version": "1.0.0",
+  "description": "إلغاء أوردر العميل قبل الشحن فقط وفق شروط صارمة (ملكية، دفع، حالة، قيمة، سقف يومي)، وتصعيد كل ما يخرج عنها.",
+  "allowedTools": [
+    "order_lookup",
+    "order_lookup_by_phone",
+    "order_cancel",
+    "escalate_to_human"
+  ],
+  "requiresHumanApproval": true,
+  "maxToolCount": 4
+}
