@@ -129,6 +129,14 @@ for (const banned of ['مسؤول عن', 'مش شأن', 'لا أفهم', 'لا �
 }
 assert.ok(soul.includes('ياسمين') && persona.includes('ياسمين'), 'human name missing');
 assert.ok(persona.includes('عامية مصرية'), 'dialect must be specified');
+assert.ok(
+  persona.includes('حضرتك') || persona.includes('يا فندم'),
+  'persona must mandate the respectful address form'
+);
+assert.ok(
+  /ممنوع الإيموجي|ممنوع الإيموجي نهائياً/.test(persona),
+  'persona must ban emojis outright'
+);
 console.log('  ✅ Voice: human identity, Egyptian dialect, no negative functional constraints');
 
 console.log('\n🎉 ALL CONTRACT CHECKS PASSED');
