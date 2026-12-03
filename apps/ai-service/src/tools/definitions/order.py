@@ -155,6 +155,11 @@ class OrderUpdateDetailsInput(BaseModel):
 class OrderCancelInput(BaseModel):
     order_number: str = Field(description="Order number to cancel")
     reason: str = Field(description="Reason for cancellation")
+    customer_phone: str | None = Field(
+        default=None,
+        description="Phone number the customer is writing from (ownership check — pass the conversation number).",
+    )
+    company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
     company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
 
     @model_validator(mode="before")
@@ -424,7 +429,7 @@ async def order_cancel(input_data: OrderCancelInput) -> dict[str, Any]:
     sf = _db_mod.async_session
     async with sf() as sess:
         repo = OrderRepository(sess)
-        result = await repo.cancel_order(company_id, input_data.order_number)
+        result = await repo.cancel_order(company_id, input_data.order_number, input_data.customer_phone)
     return _executed_result("ORDER_CANCELLED", result)
 
 

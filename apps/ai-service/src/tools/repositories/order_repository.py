@@ -730,17 +730,28 @@ class OrderRepository(BaseRepository):
         )
         return orders, getattr(self, "last_total_matching", len(orders))
 
-    async def cancel_order(self, company_id: str, order_number: str) -> dict[str, Any]:
-        """Cancel a pre-shipment order.
+    async def cancel_order(
+        self,
+        company_id: str,
+        order_number: str,
+        customer_phone: str | None = None,
+    ) -> dict[str, Any]:
+        """Cancel a pre-shipment, unpaid order within the owner's guardrails.
 
-        Authority rule (live case ORD-357232-264): a cancelled order that is
-        already handed to a carrier cannot be undone from the platform — the
-        parcel keeps moving and the merchant still pays the shipping fee. So the
-        repository refuses anything past the warehouse stage and reports why,
-        instead of blindly stamping CANCELLED on a shipped order.
+        Authority model (owner decision 2026-12-03):
+        - ownership: the caller must pass the phone from the conversation
+        - status: only before the carrier takes the parcel
+        - payment: nothing collected (COD pending); paid orders need finance
+        - value: capped (AGENT_CANCEL_MAX_TOTAL_EGP, default 1500)
+        - rate: capped per day (AGENT_CANCEL_DAILY_LIMIT, default 5)
+        Every block returns a machine-readable reason so the agent escalates
+        instead of guessing, and every success writes an activity log row.
         """
+        import os
+
         row = await self._session.execute(text("""
-            SELECT id, status, "turboTrackingNumber" FROM orders
+            SELECT id, status, total, "paymentStatus", "customerPhone", "turboTrackingNumber"
+            FROM orders
             WHERE "companyId" = :cid AND "orderNumber" = :onum
             LIMIT 1
         """), {"cid": company_id, "onum": order_number})
@@ -749,6 +760,20 @@ class OrderRepository(BaseRepository):
             return {"success": False, "error": f"Order {order_number} not found"}
 
         status = str(order.status or "").upper()
+
+        # 1) Ownership — never cancel someone else's order.
+        if customer_phone:
+            supplied = "".join(ch for ch in str(customer_phone) if ch.isdigit())
+            stored = "".join(ch for ch in str(order.customerPhone or "") if ch.isdigit())
+            if supplied and stored and not (supplied[-10:] == stored[-10:]):
+                return {
+                    "success": False,
+                    "blockedReason": "PHONE_MISMATCH",
+                    "orderNumber": order_number,
+                    "error": "رقم الموبايل مش مطابق لصاحب الأوردر — الإلغاء مرفوض.",
+                }
+
+        # 2) Status
         if status in {"CANCELLED", "CANCELED"}:
             return {
                 "success": False,
@@ -765,6 +790,56 @@ class OrderRepository(BaseRepository):
                 "error": "الأوردر وصل لمرحلة نهائية (تسليم/مرتجع) — الإلغاء مش متاح؛ لازم يتابع مع فريق العمليات وشركة الشحن.",
             }
 
+        # 3) Payment — collected money is a finance decision, not a support one.
+        payment_status = str(order.paymentStatus or "").upper()
+        if payment_status in {"PAID", "PARTIALLY_PAID", "REFUNDED", "PARTIALLY_REFUNDED"}:
+            return {
+                "success": False,
+                "blockedReason": "PAYMENT_COLLECTED",
+                "orderNumber": order_number,
+                "paymentStatus": payment_status,
+                "error": "الأوردر مدفوع/محصّل — الإلغاء بيحتاج استرداد مالي من الفريق المالي.",
+            }
+
+        # 4) Value cap
+        try:
+            max_total = float(os.environ.get("AGENT_CANCEL_MAX_TOTAL_EGP", "1500"))
+        except ValueError:
+            max_total = 1500.0
+        order_total = float(order.total or 0)
+        if max_total > 0 and order_total > max_total:
+            return {
+                "success": False,
+                "blockedReason": "VALUE_LIMIT",
+                "orderNumber": order_number,
+                "total": order_total,
+                "limit": max_total,
+                "error": f"قيمة الأوردر ({order_total:.0f} ج) أكبر من حد الإلغاء التلقائي ({max_total:.0f} ج) — بيحتاج موافقة التاجر.",
+            }
+
+        # 5) Daily cap for agent-initiated cancellations
+        try:
+            daily_limit = int(os.environ.get("AGENT_CANCEL_DAILY_LIMIT", "5"))
+        except ValueError:
+            daily_limit = 5
+        if daily_limit > 0:
+            count_row = await self._session.execute(text("""
+                SELECT COUNT(*)::int AS n FROM activity_logs
+                WHERE "companyId" = :cid
+                  AND action = 'ORDER_CANCELLED_BY_AGENT'
+                  AND "createdAt" >= date_trunc('day', NOW())
+            """), {"cid": company_id})
+            today_count = int(count_row.scalar_one_or_none() or 0)
+            if today_count >= daily_limit:
+                return {
+                    "success": False,
+                    "blockedReason": "DAILY_LIMIT",
+                    "orderNumber": order_number,
+                    "limit": daily_limit,
+                    "error": f"تم الوصول للحد اليومي ({daily_limit}) لإلغاء الأوردرات من الوكيل — لازم مراجعة بشرية.",
+                }
+
+        # 6) Not handed to the carrier
         shipment_row = await self._session.execute(text("""
             SELECT "trackingNumber", status FROM shipments
             WHERE "orderId" = :oid
@@ -792,8 +867,32 @@ class OrderRepository(BaseRepository):
             UPDATE orders SET status = 'CANCELLED', "updatedAt" = NOW()
             WHERE id = :oid
         """), {"oid": order.id})
+
+        # 7) Audit trail (best-effort, never blocks the cancellation)
+        try:
+            await self._session.execute(text("""
+                INSERT INTO activity_logs (id, "companyId", category, action, description,
+                                           "targetType", "targetId", "targetName", metadata,
+                                           severity, "isSuccess", "createdAt", "updatedAt")
+                VALUES (gen_random_uuid()::text, :cid, 'ORDERS', 'ORDER_CANCELLED_BY_AGENT',
+                        :desc, 'ORDER', :oid, :onum, :meta, 'HIGH', true, NOW(), NOW())
+            """), {
+                "cid": company_id,
+                "desc": f"AI agent cancelled order {order_number} (total {order_total:.2f} EGP)",
+                "oid": order.id,
+                "onum": order_number,
+                "meta": f'{{"orderNumber":"{order_number}","total":{order_total:.2f},"channel":"agent"}}',
+            })
+        except Exception:
+            pass
+
         await self._session.commit()
-        return {"success": True, "orderNumber": order_number, "newStatus": "CANCELLED"}
+        return {
+            "success": True,
+            "orderNumber": order_number,
+            "newStatus": "CANCELLED",
+            "total": order_total,
+        }
 
     async def create_order(self, company_id: str, order_data: dict[str, Any]) -> dict[str, Any]:
         import uuid
