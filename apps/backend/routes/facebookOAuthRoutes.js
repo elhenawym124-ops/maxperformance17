@@ -2649,6 +2649,145 @@ router.post("/import-pages", verifyToken.authenticateToken, async (req, res) => 
 });
 
 /**
+ * 🩺 Inbox connection health (lightweight, company-scoped)
+ * GET /api/v1/facebook-oauth/inbox-health
+ *
+ * البانر في صندوق الرسايل بيسأل السؤال الوحيد المهم: هل فيسبوك لسه بيبعتلنا
+ * رسايل للصفحات دي؟ بنتحقق من توكن الصفحة عبر subscribed_apps (نداء واحد
+ * لكل صفحة من آخر المحادثات) ونكاش النتيجة 5 دقايق عشان البانر ما يبطّأش الفتح.
+ * Read-only: مفيش أي كتابة على Meta أو الداتابيز.
+ */
+const inboxHealthCache = new Map();
+const INBOX_HEALTH_TTL_MS = 5 * 60 * 1000;
+
+router.get("/inbox-health", verifyToken.authenticateToken, async (req, res) => {
+  try {
+    const companyId = req.user?.companyId;
+    if (!companyId) {
+      return res.status(403).json({
+        success: false,
+        error: "Company ID is required",
+      });
+    }
+
+    const forceFresh = req.query?.fresh === "1" || req.query?.fresh === "true";
+    const cached = inboxHealthCache.get(companyId);
+    if (!forceFresh && cached && Date.now() - cached.at < INBOX_HEALTH_TTL_MS) {
+      return res.json(cached.payload);
+    }
+
+    const prisma = getSharedPrismaClient();
+
+    const [aggregate, recentConversations] = await Promise.all([
+      prisma.conversation.aggregate({
+        where: {
+          companyId,
+          channel: "FACEBOOK",
+          lastMessageIsFromCustomer: true,
+        },
+        _max: { lastMessageAt: true },
+      }),
+      prisma.conversation.findMany({
+        where: { companyId, channel: "FACEBOOK" },
+        orderBy: { lastMessageAt: "desc" },
+        take: 5,
+        select: { metadata: true },
+      }),
+    ]);
+
+    const lastInboundAt = aggregate?._max?.lastMessageAt || null;
+
+    const pageIds = [];
+    for (const conversation of recentConversations) {
+      let pageId = null;
+      try {
+        pageId = JSON.parse(conversation.metadata || "{}")?.pageId || null;
+      } catch {
+        pageId = null;
+      }
+      if (pageId && !pageIds.includes(pageId)) pageIds.push(pageId);
+      if (pageIds.length >= 3) break;
+    }
+
+    const pages = pageIds.length
+      ? await prisma.facebookPage.findMany({
+          where: { companyId, pageId: { in: pageIds } },
+          select: { pageId: true, pageName: true, pageAccessToken: true },
+        })
+      : [];
+
+    const checks = await Promise.all(
+      pages.map(async (page) => {
+        const row = {
+          pageId: page.pageId,
+          pageName: page.pageName,
+          ok: false,
+          reason: null,
+        };
+
+        if (!page.pageAccessToken) {
+          row.reason = "missing_token";
+          return row;
+        }
+
+        try {
+          await axios.get(
+            `${FACEBOOK_GRAPH_API_BASE_URL}/${page.pageId}/subscribed_apps`,
+            {
+              params: { access_token: page.pageAccessToken },
+              timeout: 8000,
+            }
+          );
+          row.ok = true;
+          return row;
+        } catch (error) {
+          const graphError = error.response?.data?.error || {};
+          const permissionIssue =
+            graphError.code === 190 ||
+            graphError.code === 200 ||
+            graphError.code === 10 ||
+            /permission|impersonat|session has been invalidated/i.test(
+              graphError.message || ""
+            );
+          row.reason = permissionIssue ? "permission" : "graph_error";
+          row.detail = String(graphError.message || error.message || "").slice(0, 180);
+          return row;
+        }
+      })
+    );
+
+    // Only pages we could actually verify count as evidence. If the recent
+    // conversations carry no pageId (legacy rows) we don't cry wolf.
+    const verifiedPages = checks.filter((c) => c.reason !== "missing_token");
+    const needsReconnect = verifiedPages.some((c) => !c.ok);
+
+    const payload = {
+      success: true,
+      data: {
+        companyId,
+        needsReconnect,
+        pages: checks,
+        lastInboundAt,
+        hoursSinceLastInbound: lastInboundAt
+          ? Math.round(((Date.now() - new Date(lastInboundAt).getTime()) / 3600000) * 10) / 10
+          : null,
+        checkedAt: new Date().toISOString(),
+      },
+    };
+
+    inboxHealthCache.set(companyId, { at: Date.now(), payload });
+    return res.json(payload);
+  } catch (error) {
+    console.error("❌ [FB-INBOX-HEALTH] Error:", error.message);
+    return res.status(500).json({
+      success: false,
+      error: error.message,
+      message: "Failed to check Facebook inbox health",
+    });
+  }
+});
+
+/**
  * 🎯 NEW: Test webhook subscription for a specific page
  * POST /api/v1/facebook-oauth/test-subscription
  * ✅ REQUIRES AUTHENTICATION

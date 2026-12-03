@@ -14,6 +14,7 @@ import FacebookMessageStream from './components/FacebookMessageStream';
 import FacebookContextDrawer from './components/FacebookContextDrawer';
 import FacebookEmptyChatPlaceholder from './components/FacebookEmptyChatPlaceholder';
 import FacebookInboxModalsContainer from './components/FacebookInboxModalsContainer';
+import FacebookInboxConnectionBanner from './components/FacebookInboxConnectionBanner';
 import useFacebookInboxData from './hooks/useFacebookInboxData';
 import useFacebookInboxModals from './hooks/useFacebookInboxModals';
 import useFacebookInboxLayout from './hooks/useFacebookInboxLayout';
@@ -148,6 +149,8 @@ export const FacebookInbox: React.FC<FacebookInboxProps> = ({
         selectedConversation ? ' business-inbox-shell--conversation-active' : ''
       }`}
     >
+      <FacebookInboxConnectionBanner />
+
       <FacebookInboxTabsBar
         hasSelectedConversation={Boolean(selectedConversation)}
         activeTab={inboxData.activeTab}
