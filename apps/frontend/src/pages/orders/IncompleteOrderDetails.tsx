@@ -11,6 +11,7 @@ import OrderAttributionCard from "./components/OrderAttributionCard";
 import OrderSessionDetailsCard from "./components/OrderSessionDetailsCard";
 import { IncompleteActionBar } from "./incomplete/IncompleteActionBar";
 import { IncompleteOrdersContactModal } from "./incomplete/IncompleteOrdersContactModal";
+import { IncompleteCustomerEditModal } from "./incomplete/IncompleteCustomerEditModal";
 import { IncompleteCustomerCard } from "./incomplete/IncompleteCustomerCard";
 import { IncompleteCartItemsCard } from "./incomplete/IncompleteCartItemsCard";
 import { IncompleteReasonCard } from "./incomplete/IncompleteReasonCard";
@@ -46,6 +47,12 @@ export const IncompleteOrderDetails: React.FC = () => {
     setContactNote,
     savingContact,
     handleLogContact,
+    editCustomerOpen,
+    setEditCustomerOpen,
+    customerOverrides,
+    setCustomerOverrides,
+    openEditCustomer,
+    hasEffectivePhone,
     canShowAttribution,
     customerInfo,
     checkoutMetadata,
@@ -70,7 +77,7 @@ export const IncompleteOrderDetails: React.FC = () => {
         totalLabel={order ? formatPrice(order.total || 0) : undefined}
         hasOrder={Boolean(order)}
         converting={converting}
-        hasCustomerPhone={Boolean(customerInfo.phone)}
+        hasCustomerPhone={hasEffectivePhone}
         formatDate={formatDate}
         onBack={() => navigate("/orders/incomplete")}
         onConvertToOrder={() => setShowConfirm(true)}
@@ -96,7 +103,16 @@ export const IncompleteOrderDetails: React.FC = () => {
           </button>
         </div>
       ) : order ? (
-        <div className="mt-4 sm:mt-8 grid grid-cols-1 gap-4 sm:gap-6 lg:grid-flow-col-dense lg:grid-cols-3">
+        <>
+          {order.billingHold && (
+            <div className="mt-4 rounded-lg border border-warning/30 bg-warning/5 px-3.5 py-2.5 text-xs text-warning dark:text-warning">
+              {t("orders.incompleteBillingHoldNotice", {
+                defaultValue:
+                  "المتجر معلّق مؤقتًا — بيانات العميل مقنّعة (***) لتعليق الفوترة. يمكن للعميل إكمال الطلب لكن لا يمكن التحويل.",
+              })}
+            </div>
+          )}
+          <div className="mt-4 sm:mt-8 grid grid-cols-1 gap-4 sm:gap-6 lg:grid-flow-col-dense lg:grid-cols-3">
           {/* العمود الرئيسي: المنتجات + سبب الترك + بيانات الشيك آوت */}
           <div className="order-2 lg:order-none space-y-4 sm:space-y-6 lg:col-span-2">
             <IncompleteCartItemsCard
@@ -104,6 +120,7 @@ export const IncompleteOrderDetails: React.FC = () => {
               itemsCount={order.itemsCount}
               cartId={order.cartId}
               total={order.total || 0}
+              checkoutData={order.checkoutData as Record<string, unknown> | undefined}
               formatPrice={formatPrice}
             />
 
@@ -127,6 +144,7 @@ export const IncompleteOrderDetails: React.FC = () => {
               whatsappUrl={whatsappUrl}
               sendingWhatsApp={sendingWhatsApp}
               onSendStoreWhatsApp={handleSendStoreWhatsApp}
+              onEdit={openEditCustomer}
             />
 
             <IncompleteCommunicationTimeline
@@ -150,7 +168,8 @@ export const IncompleteOrderDetails: React.FC = () => {
               />
             )}
           </div>
-        </div>
+          </div>
+        </>
       ) : (
         <div className="rounded-xl border border-border/70 bg-card p-8 text-center text-xs text-muted-foreground shadow-xs">
           {t("orders.incompleteNoDetails", { defaultValue: "لا توجد تفاصيل متاحة" })}
@@ -181,6 +200,17 @@ export const IncompleteOrderDetails: React.FC = () => {
         onNoteChange={setContactNote}
         savingContact={savingContact}
         onSave={handleLogContact}
+      />
+
+      <IncompleteCustomerEditModal
+        open={editCustomerOpen}
+        value={customerOverrides}
+        onChange={setCustomerOverrides}
+        onClose={() => setEditCustomerOpen(false)}
+        onSave={() => {
+          setEditCustomerOpen(false);
+          setShowConfirm(true);
+        }}
       />
 
       <IncompleteCancelModal

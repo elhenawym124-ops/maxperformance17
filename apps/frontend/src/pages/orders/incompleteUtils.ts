@@ -131,6 +131,7 @@ export interface IncompleteOrderDetailsData {
   expiresAt?: string;
   status?: "lost" | "incomplete";
   abandonReason?: AbandonReason | null;
+  billingHold?: boolean;
 }
 
 export interface AbandonReason {

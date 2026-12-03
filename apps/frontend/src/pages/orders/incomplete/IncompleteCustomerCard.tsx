@@ -1,6 +1,6 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { Phone, MessageCircle, Send, Loader2 } from "lucide-react";
+import { Phone, MessageCircle, Send, Loader2, Pencil } from "lucide-react";
 
 interface CustomerInfo {
   name: string;
@@ -14,6 +14,7 @@ interface IncompleteCustomerCardProps {
   whatsappUrl: string | null;
   sendingWhatsApp?: boolean;
   onSendStoreWhatsApp?: () => void;
+  onEdit?: () => void;
 }
 
 export const IncompleteCustomerCard: React.FC<IncompleteCustomerCardProps> = ({
@@ -22,14 +23,30 @@ export const IncompleteCustomerCard: React.FC<IncompleteCustomerCardProps> = ({
   whatsappUrl,
   sendingWhatsApp = false,
   onSendStoreWhatsApp,
+  onEdit,
 }) => {
   const { t } = useTranslation();
 
   return (
     <div className="rounded-xl border border-border/70 bg-card p-4 sm:p-5 shadow-xs">
-      <h2 className="text-sm font-bold text-foreground">
-        {t("orders.incompleteCustomerInfo") || "بيانات العميل والاتصال"}
-      </h2>
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="text-sm font-bold text-foreground">
+          {t("orders.incompleteCustomerInfo") || "بيانات العميل والاتصال"}
+        </h2>
+        {onEdit && (
+          <button
+            type="button"
+            onClick={onEdit}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-border/70 px-2 py-1 text-[11px] font-medium text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+            title={String(
+              t("orders.incompleteEditCustomer", { defaultValue: "تعديل بيانات العميل" })
+            )}
+          >
+            <Pencil className="h-3 w-3" />
+            <span>{t("orders.incompleteEditCustomer", { defaultValue: "تعديل بيانات العميل" })}</span>
+          </button>
+        )}
+      </div>
       <div className="mt-3.5 space-y-3 text-xs">
         <div>
           <div className="text-[11px] text-muted-foreground font-medium">
