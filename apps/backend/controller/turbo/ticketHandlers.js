@@ -25,32 +25,16 @@ const resolveCompanyId = (req) => {
   );
 };
 
+// 🔒 Tenant Isolation: تذاكر Turbo تُقرأ من الشركة النشطة فقط (req.user.companyId المحقّق في verifyToken)،
+// وليس من كل الشركات المسجّل فيها اليوزر عبر userCompany — وإلا ظهرت تذاكر عملاء آخرين داخل tenant آخر.
 const resolveAccessibleTurboCompanies = async (req) => {
   const prisma = getSharedPrismaClient();
-  const userId = req.user?.id;
-  const currentCompanyId = resolveCompanyId(req);
-
-  const companyIds = new Set();
-  if (currentCompanyId) companyIds.add(currentCompanyId);
-
-  if (userId) {
-    const userCompanies = await safeQuery(() => prisma.userCompany.findMany({
-      where: { userId, isActive: true },
-      select: { companyId: true }
-    }), 2).catch(() => []);
-    userCompanies.forEach(uc => {
-      if (uc.companyId) companyIds.add(uc.companyId);
-    });
-
-    if (req.user?.companyId) companyIds.add(req.user.companyId);
-  }
-
-  const idsArray = Array.from(companyIds).filter(Boolean);
-  if (idsArray.length === 0) return [];
+  const activeCompanyId = req.user?.companyId || req.companyId || resolveCompanyId(req);
+  if (!activeCompanyId) return [];
 
   const companies = await safeQuery(() => prisma.company.findMany({
     where: {
-      id: { in: idsArray },
+      id: activeCompanyId,
       turboApiKey: { not: null },
       turboMainClientCode: { not: null }
     },
@@ -59,21 +43,11 @@ const resolveAccessibleTurboCompanies = async (req) => {
       name: true,
       turboApiKey: true,
       turboMainClientCode: true
-    }
+    },
+    take: 1
   }), 2).catch(() => []);
 
-  // Filter unique by turboMainClientCode to avoid duplicate API calls
-  const unique = [];
-  const seenCodes = new Set();
-  for (const c of companies) {
-    const code = Number(c.turboMainClientCode);
-    if (!seenCodes.has(code)) {
-      seenCodes.add(code);
-      unique.push(c);
-    }
-  }
-
-  return unique;
+  return Array.isArray(companies) ? companies : [];
 };
 
 const getTurboAccounts = async (req, res) => {
@@ -96,7 +70,11 @@ const getTurboAccounts = async (req, res) => {
 const addTicket = async (req, res) => {
   try {
     const { description, content, type, categoryId, category_id, inquiryTypeId, inquiry_type_id, complaintTypeId, complaint_type_id, code, media, priority, relatedTo, related_to, targetCompanyId } = req.body;
-    const companyId = targetCompanyId || resolveCompanyId(req);
+    const activeCompanyId = resolveCompanyId(req);
+    if (targetCompanyId && targetCompanyId !== activeCompanyId) {
+      return res.status(403).json({ success: false, error: 'Cross-company ticket creation is not allowed', message: 'لا يمكن إنشاء تذكرة باسم شركة أخرى' });
+    }
+    const companyId = targetCompanyId || activeCompanyId;
     if (!companyId) return res.status(400).json({ success: false, error: 'Company ID is required', message: 'يرجى اختيار شركة أولاً' });
     const ticketContent = content || description || '';
     if (!ticketContent.trim()) return res.status(400).json({ success: false, error: 'Content/Description is required', message: 'يرجى كتابة تفاصيل التذكرة' });
@@ -112,6 +90,25 @@ const addTicket = async (req, res) => {
     const turboService = new TurboService(null, companyId);
     const result = await turboService.addTicket(ticketContent.trim(), finalCategoryId, code, media, priority, relatedTo || related_to, imageFile);
     if (!result.success) return res.status(400).json({ success: false, error: result.error, message: result.message || result.error });
+
+    // Register the carrier ticket as a local thread so the 15-min sync cron pulls
+    // its replies and fires the AGENT_SHIPPING_CARRIER_REPLY notification. Without
+    // this the ticket lives only at Turbo and nobody is told when they answer.
+    if (result.ticketId) {
+      try {
+        const ticketThreadService = require('../../services/shipping/ticketThreadService');
+        await ticketThreadService.upsertThread({
+          companyId,
+          providerKey: 'TURBO',
+          externalId: String(result.ticketId),
+          code: code || null,
+          subject: ticketContent.trim().slice(0, 120),
+        });
+      } catch (threadError) {
+        console.warn('[TURBO-TICKET] thread registration failed (non-fatal):', threadError.message);
+      }
+    }
+
     res.json({ success: true, data: result, ticketId: result.ticketId, message: result.message });
   } catch (error) {
     console.error('❌ [TURBO-CONTROLLER] Error adding ticket:', error);
@@ -569,7 +566,11 @@ const replyToTicket = async (req, res) => {
       }
     }
 
-    const currentCompanyId = targetCompanyId || resolveCompanyId(req);
+    const activeCompanyId = resolveCompanyId(req);
+    if (targetCompanyId && targetCompanyId !== activeCompanyId) {
+      return res.status(403).json({ success: false, error: 'Cross-company ticket reply is not allowed', message: 'لا يمكن الرد على تذكرة شركة أخرى' });
+    }
+    const currentCompanyId = targetCompanyId || activeCompanyId;
     const accessibleCompanies = await resolveAccessibleTurboCompanies(req);
 
     const companiesToTry = [];
