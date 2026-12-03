@@ -10,43 +10,53 @@ import type { ProductGridController } from './useProductGridController';
 export const WoodMartOrganicSectionHeader: React.FC<{
   title: string;
   subtitle?: string;
-}> = ({ title, subtitle }) => (
+  eyebrow?: string;
+}> = ({ title, subtitle, eyebrow }) => (
   <div className="mx-auto mb-10 max-w-2xl text-center">
+    {eyebrow ? (
+      <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.24em] text-[#83AC2B]">
+        {eyebrow}
+      </p>
+    ) : null}
     <h2 className="font-heading text-[26px] font-bold leading-tight text-[#242424] md:text-[32px]">
       {title}
     </h2>
 
-    {/* Decorative Green Leaf Divider matching WoodMart Organic */}
-    <div className="mx-auto my-3.5 flex items-center justify-center gap-3" aria-hidden="true">
-      <span className="h-px w-16 bg-[#E6E6E6]" />
-      <svg
-        width="22"
-        height="22"
-        viewBox="0 0 24 24"
-        fill="none"
-        className="shrink-0 text-[#83AC2B]"
-      >
-        <path
-          d="M12 20V10"
-          stroke="currentColor"
-          strokeWidth="1.8"
-          strokeLinecap="round"
-        />
-        <path
-          d="M12 12C12 7.5 15.8 4 20.5 3.5C20 8.5 16.5 12 12 12Z"
-          fill="currentColor"
-        />
-        <path
-          d="M12 15C12 10.8 8.8 8 4 7.5C4.5 12 7.8 15 12 15Z"
-          fill="currentColor"
-          fillOpacity="0.72"
-        />
-      </svg>
-      <span className="h-px w-16 bg-[#E6E6E6]" />
-    </div>
+    {eyebrow ? null : (
+      <>
+        {/* Decorative Green Leaf Divider matching WoodMart Organic */}
+        <div className="mx-auto my-3.5 flex items-center justify-center gap-3" aria-hidden="true">
+          <span className="h-px w-16 bg-[#E6E6E6]" />
+          <svg
+            width="22"
+            height="22"
+            viewBox="0 0 24 24"
+            fill="none"
+            className="shrink-0 text-[#83AC2B]"
+          >
+            <path
+              d="M12 20V10"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+            />
+            <path
+              d="M12 12C12 7.5 15.8 4 20.5 3.5C20 8.5 16.5 12 12 12Z"
+              fill="currentColor"
+            />
+            <path
+              d="M12 15C12 10.8 8.8 8 4 7.5C4.5 12 7.8 15 12 15Z"
+              fill="currentColor"
+              fillOpacity="0.72"
+            />
+          </svg>
+          <span className="h-px w-16 bg-[#E6E6E6]" />
+        </div>
+      </>
+    )}
 
     {subtitle ? (
-      <p className="text-[14px] leading-6 text-[#767676] md:text-[15px]">
+      <p className={`text-[14px] leading-6 text-[#767676] md:text-[15px] ${eyebrow ? 'mt-1.5' : ''}`}>
         {subtitle}
       </p>
     ) : null}
@@ -180,6 +190,18 @@ export const WoodMartOrganicGrid: React.FC<{
       ? settings.limit
       : 8;
   const displayProducts = filteredProducts.slice(0, limit);
+  const eyebrow =
+    typeof settings?.['eyebrow'] === 'string' && settings['eyebrow'].trim()
+      ? settings['eyebrow'].trim()
+      : undefined;
+  const columns =
+    typeof settings?.['columns'] === 'number' ? settings['columns'] : 4;
+  const gridColsClass =
+    columns === 3
+      ? 'md:grid-cols-3'
+      : columns === 5
+        ? 'md:grid-cols-3 lg:grid-cols-5'
+        : 'md:grid-cols-3 lg:grid-cols-4';
 
   return (
     <section
@@ -188,10 +210,10 @@ export const WoodMartOrganicGrid: React.FC<{
       className="w-full bg-white py-12 md:py-16"
     >
       <div className="mx-auto max-w-[1222px] px-4 md:px-6">
-        <WoodMartOrganicSectionHeader title={heading} subtitle={subtitle} />
+        <WoodMartOrganicSectionHeader title={heading} subtitle={subtitle} eyebrow={eyebrow} />
 
         {displayProducts.length > 0 ? (
-          <div className="grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 lg:grid-cols-4 lg:gap-x-6">
+          <div className={`grid grid-cols-2 gap-x-4 gap-y-8 lg:gap-x-6 ${gridColsClass}`}>
             {displayProducts.map((product, index) => (
               <ProductCard
                 key={product.id}

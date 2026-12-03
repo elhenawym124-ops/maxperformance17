@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useStorefrontTheme } from '../engine/ThemeProvider';
 import { buildStorefrontPath } from '../utils/paths';
@@ -36,6 +36,21 @@ const PromoStrip: React.FC<PromoStripProps> = ({ section, settings }) => {
   const isBenefitRibbon = rawVariant === 'benefit-ribbon';
   const isSaleSignal = rawVariant === 'sale-signal';
   const isButcherProofMarquee = rawVariant === 'butcher-proof-marquee';
+  const isHyperCountdown = rawVariant === 'hyper-countdown';
+  const [hyperLeftMs, setHyperLeftMs] = useState(() => {
+    const end = new Date();
+    end.setHours(23, 59, 59, 999);
+    return Math.max(end.getTime() - Date.now(), 0);
+  });
+  useEffect(() => {
+    if (!isHyperCountdown) return undefined;
+    const timer = window.setInterval(() => {
+      const end = new Date();
+      end.setHours(23, 59, 59, 999);
+      setHyperLeftMs(Math.max(end.getTime() - Date.now(), 0));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [isHyperCountdown]);
   const badge =
     (settings?.['badge'] as string) ||
     (isButcherProofMarquee ? 'ضمان الذبح والوزن' : 'عرض خاص');
@@ -70,6 +85,51 @@ const PromoStrip: React.FC<PromoStripProps> = ({ section, settings }) => {
       <div className="bg-neutral-900 py-2 text-center text-[11px] font-semibold text-white md:text-xs">
         {message}
       </div>
+    );
+  }
+
+  if (isHyperCountdown) {
+    const totalSeconds = Math.floor(hyperLeftMs / 1000);
+    const units = [
+      { value: Math.floor(totalSeconds / 86400), label: 'DAYS' },
+      { value: Math.floor((totalSeconds % 86400) / 3600), label: 'HRS' },
+      { value: Math.floor((totalSeconds % 3600) / 60), label: 'MINS' },
+      { value: totalSeconds % 60, label: 'SECS' },
+    ];
+    return (
+      <section className="w-full bg-[#EDF26B] py-3 text-[#171717] md:py-3.5">
+        <div className="mx-auto flex max-w-[1222px] flex-col items-center justify-between gap-3 px-4 sm:flex-row md:px-6">
+          <div className="flex items-center gap-3">
+            <span className="text-[11px] font-black uppercase tracking-[0.2em]">
+              {badge}
+            </span>
+            <span className="hidden h-4 w-px bg-black/20 sm:block" />
+            <p className="text-[12px] font-semibold md:text-[13px]">{message}</p>
+          </div>
+          <div className="flex items-center gap-4">
+            <div className="flex items-center gap-2.5">
+              {units.map((unit) => (
+                <span key={unit.label} className="flex items-baseline gap-1 tabular-nums">
+                  <span className="text-[18px] font-black leading-none md:text-[20px]">
+                    {String(unit.value).padStart(2, '0')}
+                  </span>
+                  <span className="text-[9px] font-bold uppercase tracking-[0.12em] text-black/60">
+                    {unit.label}
+                  </span>
+                </span>
+              ))}
+            </div>
+            {ctaHref ? (
+              <Link
+                to={ctaHref}
+                className="inline-flex h-8 items-center justify-center rounded-full bg-[#171717] px-4 text-[11px] font-bold text-white transition-colors hover:bg-black"
+              >
+                {ctaText}
+              </Link>
+            ) : null}
+          </div>
+        </div>
+      </section>
     );
   }
 
@@ -290,7 +350,7 @@ const PromoStrip: React.FC<PromoStripProps> = ({ section, settings }) => {
         >
           <div className="flex flex-col gap-4 lg:flex-row lg:items-center">
             <div
-              className={`inline-flex w-fit items-center rounded-full px-4 py-1.5 text-[10px] font-black uppercase tracking-[0.2em] ${
+              className={`inline-flex w-fit items-center rounded-full px-4 py-1.5 text-xs font-black uppercase tracking-[0.2em] ${
                 isBenefitRibbon
                   ? 'bg-[#3f2432] text-white shadow-[0_16px_40px_-28px_rgba(63,36,50,0.55)]'
                   : isSoleaFemme

@@ -787,6 +787,7 @@ export const STOREFRONT_SECTION_MANIFEST = {
         { value: "sale-signal", label: "شريط خصومات حريمي" },
         { value: "butcher-proof-marquee", label: "ماركيه ضمانات جزارة Premium" },
         { value: "easyorders-black-bar", label: "شريط أسود (EasyOrders)" },
+        { value: "hyper-countdown", label: "شريط Hyper أصفر بعداد تنازلي" },
       ],
     fields: [
       { key: "badge", label: "شارة العرض", type: "text", placeholder: "عرض خاص" },
@@ -886,6 +887,7 @@ export const STOREFRONT_SECTION_MANIFEST = {
       { value: "academy-3d-wave", label: "مسرح الأكاديمية ثلاثي الأبعاد 3D Wave" },
       { value: "marketplace-slider", label: "سلايدر ماركت بليس + عرض جانبي + أقسام ساخنة" },
       { value: "shofy-banner", label: "بانر بصري بأسلوب شوفاي (سلايدر + CTA أصفر)" },
+      { value: "easyorders-image-banner", label: "بانر صورة EasyOrders (بالصورة الأصلية)" },
     ],
     fields: [
       {

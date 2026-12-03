@@ -137,7 +137,9 @@ export const WoodMartOrganicFooter: React.FC<{
     <footer
       dir={theme.direction}
       data-testid="woodmart-organic-footer"
-      className="w-full border-t border-[#E6E6E6] bg-white text-[#767676]"
+      className={`w-full border-t border-[#E6E6E6] text-[#767676] ${
+        theme.id === 'tpl-003-local-market-women-fashion' ? 'bg-[#F5EFE5]' : 'bg-white'
+      }`}
     >
       {/* 5-Column Main Footer Grid matching WoodMart Organic */}
       <div className="mx-auto max-w-[1222px] px-4 py-12 md:px-6 md:py-14">
@@ -188,7 +190,7 @@ export const WoodMartOrganicFooter: React.FC<{
                   {row.href ? (
                     <a
                       href={row.href}
-                      className="transition-colors hover:text-[#83AC2B]"
+                      className="inline-flex min-h-[24px] items-center transition-colors hover:text-[#83AC2B]"
                     >
                       {row.label}: <span dir="ltr">{row.value}</span>
                     </a>
@@ -264,7 +266,7 @@ export const WoodMartOrganicFooter: React.FC<{
                   <Link
                     to={scopedHref('/contact')}
                     reloadDocument={shouldForceDocumentNavigation}
-                    className="text-[#767676] transition-colors hover:text-[#83AC2B]"
+                    className="inline-flex min-h-[24px] min-w-[24px] items-center text-[#767676] transition-colors hover:text-[#83AC2B]"
                   >
                     {city}
                   </Link>
@@ -285,7 +287,7 @@ export const WoodMartOrganicFooter: React.FC<{
                   <Link
                     to={link.to}
                     reloadDocument={shouldForceDocumentNavigation}
-                    className="text-[#767676] transition-colors hover:text-[#83AC2B]"
+                    className="inline-flex min-h-[24px] min-w-[24px] items-center text-[#767676] transition-colors hover:text-[#83AC2B]"
                   >
                     {link.label}
                   </Link>
@@ -306,7 +308,7 @@ export const WoodMartOrganicFooter: React.FC<{
                   <Link
                     to={link.to}
                     reloadDocument={shouldForceDocumentNavigation}
-                    className="text-[#767676] transition-colors hover:text-[#83AC2B]"
+                    className="inline-flex min-h-[24px] min-w-[24px] items-center text-[#767676] transition-colors hover:text-[#83AC2B]"
                   >
                     {link.label}
                   </Link>

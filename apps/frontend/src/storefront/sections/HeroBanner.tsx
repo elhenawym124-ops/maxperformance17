@@ -1,5 +1,6 @@
 import React from 'react';
-import { HeroBannerProps } from './hero-banner/heroTypes';
+import { Link } from 'react-router-dom';
+import { HeroBannerProps, HeroVariantProps } from './hero-banner/heroTypes';
 import { useHeroBannerController } from './hero-banner/useHeroBannerController';
 import {
   CenteredHero,
@@ -59,6 +60,29 @@ import { ShofyBannerHero } from './hero-banner/ShofyBannerHero';
 import { MarketplaceSliderHero } from './hero-banner/MarketplaceSliderHero';
 import { WoodMartOrganicHero } from './hero-banner/WoodMartOrganicHero';
 
+const EasyOrdersImageBanner: React.FC<HeroVariantProps> = (props) => {
+  const image = props.backgroundImage || props.slides?.[0]?.image || '';
+  if (!image) return null;
+  return (
+    <section className="w-full bg-white">
+      <h1 className="sr-only">{props.title}</h1>
+      <div className="mx-auto max-w-[1140px]">
+        <Link to={props.primaryHref || '/shop'} className="block">
+          <img
+            src={image}
+            alt={props.title || props.slides?.[0]?.alt || ''}
+            loading="eager"
+            width={1140}
+            height={641}
+            {...({ fetchpriority: 'high' } as Record<string, string>)}
+            className="block h-auto w-full"
+          />
+        </Link>
+      </div>
+    </section>
+  );
+};
+
 export * from './hero-banner';
 
 export const HeroBanner: React.FC<HeroBannerProps> = ({ section, settings }) => {
@@ -76,6 +100,7 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({ section, settings }) => 
   if (variant === 'shofy-banner') return <ShofyBannerHero {...props} />;
   if (variant === 'marketplace-slider') return <MarketplaceSliderHero {...props} />;
   if (variant === 'woodmart-organic-slider') return <WoodMartOrganicHero {...props} />;
+  if (variant === 'easyorders-image-banner') return <EasyOrdersImageBanner {...props} />;
   if (variant === 'style-ledger') return <StyleLedgerHero {...props} />;
   if (variant === 'graceful-banner') return <GracefulBannerHero {...props} />;
   if (variant === 'retail-command') return <RetailCommandHero {...props} />;

@@ -588,7 +588,7 @@ export default defineConfig(({ mode }) => {
         overlay: true,
       },
       watch: {
-        ignored: ['**/node_modules/**', '**/.tmp/**'],
+        ignored: ['**/node_modules/**', '**/.tmp/**', '**/public/assets/themes/**'],
       },
       proxy: {
         '/api': {

@@ -487,6 +487,53 @@ const FeaturesBar: React.FC<FeaturesBarProps> = ({ section, settings }) => {
     );
   }
 
+  if (variant === 'woodmart-organic-steps' && settings?.layout === 'numbered') {
+    const sectionTitle =
+      typeof settings?.['title'] === 'string' && settings['title'].trim()
+        ? settings['title'].trim()
+        : 'HOW WE WORK';
+    const sectionSubtitle =
+      typeof settings?.['subtitle'] === 'string' ? settings['subtitle'].trim() : '';
+    const sectionEyebrow =
+      typeof settings?.['badge'] === 'string' && settings['badge'].trim()
+        ? settings['badge'].trim()
+        : 'SEE OUR COLLECTION';
+    return (
+      <section dir={theme.direction} data-testid="woodmart-numbered-steps" className="w-full bg-white py-14 md:py-20">
+        <div className="mx-auto max-w-[1222px] px-4 md:px-6">
+          <div className="mx-auto mb-12 max-w-2xl text-center">
+            <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.24em] text-[#83AC2B]">{sectionEyebrow}</p>
+            <h2 className="font-heading text-[26px] font-bold leading-tight text-[#242424] md:text-[32px]">{sectionTitle}</h2>
+            {sectionSubtitle ? (
+              <p className="mt-1.5 text-[14px] leading-6 text-[#767676] md:text-[15px]">{sectionSubtitle}</p>
+            ) : null}
+          </div>
+          <div className="grid grid-cols-1 gap-10 md:grid-cols-3 md:gap-8">
+            {items.slice(0, 3).map((item, idx) => (
+              <div key={`${item.title}-${idx}`} className="flex items-start gap-4 text-start">
+                <span className="font-heading text-[52px] font-extrabold leading-none text-[#83AC2B]">
+                  {String(idx + 1).padStart(2, '0')}.
+                </span>
+                <div className="min-w-0 flex-1">
+                  <h3 className="font-heading text-[15px] font-bold uppercase tracking-[0.06em] text-[#242424]">
+                    {item.title}
+                  </h3>
+                  <p className="mt-2 text-[13px] leading-6 text-[#767676]">{item.description}</p>
+                  <Link
+                    to={item.link || '/shop'}
+                    className="mt-3 inline-flex min-h-[24px] items-center border-b border-[#83AC2B] pb-0.5 text-[11px] font-bold uppercase tracking-[0.14em] text-[#83AC2B]"
+                  >
+                    {item.ctaText || (theme.direction === 'rtl' ? 'اعرف المزيد' : 'READ MORE')}
+                  </Link>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+    );
+  }
+
   if (variant === 'woodmart-organic-steps') {
     return <WoodMartOrganicStepsBar items={items} direction={theme.direction} />;
   }

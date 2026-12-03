@@ -3,6 +3,17 @@ import type { StorefrontVariantRegistry } from './types';
 export const storefrontVariantRegistry = {
   HeroBanner: [
     {
+      id: 'easyorders-image-banner',
+      section: 'HeroBanner',
+      purpose: 'Single composed EasyOrders fashion banner image displayed at its native aspect ratio inside the 1140px editorial container, with no text scrim or overlay',
+      bestPages: ['home'],
+      bestArchetypes: ['women-fashion', 'local-market', 'fashion'],
+      rtlSuitability: 'high',
+      density: 'medium',
+      tone: 'editorial-fashion',
+      status: 'implemented-now',
+    },
+    {
       id: 'marketplace-slider',
       section: 'HeroBanner',
       purpose: 'Multi-department marketplace hero: wide auto-playing slide carousel beside a framed special-offer card, eight square hot-category tiles and a compact best-pick rail, matching the department-store demo composition',

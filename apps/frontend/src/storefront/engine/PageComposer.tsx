@@ -145,6 +145,10 @@ export const getSectionSkeletonClassName = (
   }
 
   if (key.includes('hero-banner') || key.includes('hero-sidebar')) {
+    if (getSectionVariant(sectionEntry) === 'easyorders-image-banner') {
+      // native 1140x641 banner: 390px mobile ≈ 219px, 1140px desktop = 641px
+      return 'min-h-[13.75rem] md:min-h-[36rem]';
+    }
     if (getSectionVariant(sectionEntry) === 'cinematic-plinth') {
       return 'min-h-[42rem] md:min-h-[52rem]';
     }

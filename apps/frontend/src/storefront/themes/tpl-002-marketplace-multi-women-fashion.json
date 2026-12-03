@@ -1,39 +1,42 @@
 {
   "id": "tpl-002-marketplace-multi-women-fashion",
-  "name": "Multi Department — أزياء حريمي",
-  "description": "قالب أزياء حريمي بكثافة متجر أقسام متعددة: شريط خدمة، هيرو ناعم، ريل أعمدة معرض، شبكة منتجات، عداد عرض، قصة تحريرية، دفتر مقالات، وشريط مزايا. مبني على منطق WoodMart كثيف الأقسام.",
+  "name": "MULTIDEPT — WoodMart Fashion Colors",
+  "description": "قالب MULTIDEPT — WoodMart Fashion Colors: هيرو أخضر بوسط الشاشة، عروض ألوان، شبكات منتجات، أقسام ملونة، خطوات الشراء، وإنستغرام.",
   "direction": "rtl",
   "tokens": {
     "colors": {
-      "primary": "222 42% 20%",
-      "primaryForeground": "45 40% 96%",
-      "secondary": "45 30% 88%",
-      "secondaryForeground": "222 42% 20%",
-      "accent": "40 60% 48%",
+      "primary": "145 100% 33%",
+      "primaryForeground": "0 0% 100%",
+      "secondary": "0 0% 96%",
+      "secondaryForeground": "0 0% 10%",
+      "accent": "48 100% 50%",
       "accentForeground": "0 0% 10%",
-      "background": "45 30% 97%",
-      "foreground": "222 38% 14%",
-      "muted": "45 20% 91%",
-      "mutedForeground": "222 12% 42%",
-      "border": "45 14% 83%",
+      "background": "0 0% 100%",
+      "foreground": "0 0% 10%",
+      "muted": "0 0% 96%",
+      "mutedForeground": "0 0% 40%",
+      "border": "0 0% 90%",
       "card": "0 0% 100%",
-      "cardForeground": "222 38% 14%",
-      "ring": "40 60% 48%"
+      "cardForeground": "0 0% 10%",
+      "ring": "145 100% 33%"
     },
     "typography": {
-      "headingFont": "Cairo, \"Noto Serif\", serif",
-      "bodyFont": "Almarai, sans-serif",
-      "baseSize": "16px",
+      "headingFont": "Cairo, Poppins, sans-serif",
+      "bodyFont": "Almarai, Roboto, sans-serif",
+      "baseSize": "15px",
       "direction": "rtl"
     },
     "shape": {
-      "borderRadius": "0.4rem",
-      "buttonRadius": "0.4rem"
+      "borderRadius": "0px",
+      "buttonRadius": "0px"
     },
     "productCard": {
-      "borderRadius": "0.4rem",
-      "boxShadow": "0 1px 2px hsl(222 42% 20% / .07)",
-      "hoverShadow": "0 16px 32px -20px hsl(222 42% 20% / .35)"
+      "borderRadius": "0px",
+      "boxShadow": "none",
+      "hoverShadow": "none",
+      "badgeRadius": "0px",
+      "buttonRadius": "0px",
+      "surfaceOpacity": "1"
     },
     "layout": {
       "contentAlign": "center"
@@ -45,21 +48,21 @@
   },
   "preview": {
     "colors": [
-      "222 42% 20%",
-      "40 60% 48%",
-      "45 30% 97%"
+      "145 100% 33%",
+      "48 100% 50%",
+      "0 0% 100%"
     ],
     "imageUrl": "/assets/themes/tpl-002-marketplace-multi-women-fashion/preview.png"
   },
   "header": {
-    "variant": "fashion-retail",
-    "brandName": "MULTI DEPARTMENT",
+    "variant": "woodmart-organic",
+    "brandName": "WoodMart",
     "transparentOnHome": false,
     "showSearch": true,
     "showCart": true,
-    "announcementText": "شحن مجاني فوق 2000 جنيه · استبدال خلال 14 يوم",
-    "announcementLinkText": "الاستبدال",
-    "announcementLinkTo": "/returns",
+    "announcementText": "",
+    "announcementLinkText": "",
+    "announcementLinkTo": "",
     "navigation": [
       {
         "label": "الرئيسية",
@@ -164,7 +167,7 @@
     ]
   },
   "footer": {
-    "variant": "fashion-retail",
+    "variant": "woodmart-organic",
     "description": "MULTI DEPARTMENT — قسم حريمي كامل تحت سقف واحد: كل حاجة تحتاجها في لوك واحد.",
     "copyrightText": "© 2026 MULTI DEPARTMENT",
     "socialLinks": {
@@ -220,91 +223,217 @@
   },
   "pages": {
     "home": {
-      "pageGoal": "discovery",
       "sections": [
         {
-          "type": "promo-strip",
-          "variant": "benefit-ribbon",
-          "settings": {
-            "badge": "خدمة",
-            "message": "شحن 48 ساعة · استبدال مقاس مجاني خلال 14 يوم",
-            "saleLabel": "خصم 15% على أول أوردر",
-            "shippingLabel": "شحن لكل المحافظات"
-          }
-        },
-        {
           "type": "hero-banner",
-          "variant": "soft-showcase",
+          "variant": "woodmart-organic-slider",
           "settings": {
-            "eyebrow": "تشكيلة الخريف",
-            "title": "قسم حريمي كامل",
-            "subtitle": "فساتين وبلوزات وبناطلين بنفس اللغة البصرية — تنسيق واحد يخلص اللوك.",
-            "ctaText": "اتفرج على الأقسام",
-            "ctaLink": "/shop"
+            "contentAlign": "center",
+            "eyebrow": "NEW COLLECTION",
+            "title": "COLOR",
+            "subtitle": "تشكيلة ألوان الصيف في مكان واحد.",
+            "ctaText": "READ MORE",
+            "ctaLink": "/shop",
+            "secondaryCtaText": "OPEN SHOP",
+            "secondaryCtaLink": "/shop",
+            "backgroundImage": "/assets/themes/tpl-002-marketplace-multi-women-fashion/hero-color.webp",
+            "slides": [
+              {
+                "bgColor": "#00A651",
+                "image": "/assets/themes/tpl-002-marketplace-multi-women-fashion/hero-color.webp",
+                "alt": "COLOR collection",
+                "eyebrow": "NEW COLLECTION",
+                "title": "COLOR",
+                "subtitle": "تشكيلة ألوان الصيف في مكان واحد — قطع أساسية بلمسة عصرية.",
+                "ctaText": "READ MORE",
+                "ctaLink": "/shop",
+                "secondaryCtaText": "OPEN SHOP",
+                "secondaryCtaLink": "/shop"
+              },
+              {
+                "bgColor": "#1E88D2",
+                "image": "/assets/themes/tpl-002-marketplace-multi-women-fashion/hero-man.webp",
+                "alt": "Man's collection",
+                "eyebrow": "MAN'S COLLECTION",
+                "title": "MAN'S COLLECTION",
+                "subtitle": "ستايل عملي بلمسة كاجوال — قطع يومية سهلة التنسيق.",
+                "ctaText": "READ MORE",
+                "ctaLink": "/shop?category=mens",
+                "secondaryCtaText": "OPEN SHOP",
+                "secondaryCtaLink": "/shop?category=mens"
+              },
+              {
+                "bgColor": "#E4002B",
+                "image": "/assets/themes/tpl-002-marketplace-multi-women-fashion/hero-kids.webp",
+                "alt": "Women's collection",
+                "eyebrow": "WOMEN'S COLLECTION",
+                "title": "WOMEN'S COLLECTION",
+                "subtitle": "قصّات مريحة وألوان جريئة لكل يوم.",
+                "ctaText": "READ MORE",
+                "ctaLink": "/shop",
+                "secondaryCtaText": "OPEN SHOP",
+                "secondaryCtaLink": "/shop"
+              }
+            ]
           }
         },
         {
-          "type": "featured-collections",
-          "variant": "gallery-columns",
+          "type": "offer-bento",
+          "variant": "woodmart-organic-mosaic",
           "settings": {
-            "title": "الأقسام",
-            "subtitle": "فساتين · بلوزات · بناطلين"
+            "title": "",
+            "subtitle": "",
+            "cards": [
+              {
+                "label": "Just Buy WoodMart",
+                "title": "COLLECTION",
+                "subtitle": "تشكيلة نسائية بألوان الصيف",
+                "image": "/assets/themes/tpl-002-marketplace-multi-women-fashion/promo-collection.webp",
+                "link": "/shop",
+                "ctaText": "READ MORE"
+              },
+              {
+                "label": "",
+                "title": "MAN'S COLLECTION",
+                "subtitle": "تصاميم رجالية بستايل كاجوال",
+                "image": "/assets/themes/tpl-002-marketplace-multi-women-fashion/promo-men.webp",
+                "link": "/shop?category=mens",
+                "ctaText": "READ MORE",
+                "tone": "light"
+              },
+              {
+                "label": "",
+                "title": "KID'S COLLECTION",
+                "subtitle": "ألوان مبهجة وقصّات مريحة للأطفال",
+                "image": "/assets/themes/tpl-002-marketplace-multi-women-fashion/promo-kids.webp",
+                "link": "/shop?category=kids",
+                "ctaText": "READ MORE",
+                "tone": "light"
+              }
+            ]
           }
         },
         {
           "type": "product-grid",
+          "variant": "woodmart-organic-grid",
           "settings": {
-            "title": "وصل حديثًا"
-          },
-          "variant": "quick-view-fashion-grid"
-        },
-        {
-          "type": "countdown-banner",
-          "variant": "layered",
-          "settings": {
-            "title": "عرض نهاية الأسبوع",
-            "subtitle": "خصم 20% على قطعتين"
+            "eyebrow": "SEE OUR COLLECTION",
+            "title": "LATEST PRODUCTS",
+            "subtitle": "تشكيلة متنوعة من أحدث القطع — اختاري اللي يناسب ستايلك.",
+            "limit": 6,
+            "columns": 3
           }
         },
         {
-          "type": "story-parallax",
-          "variant": "standard",
+          "type": "featured-collections",
+          "variant": "fast-nav-grid",
           "settings": {
-            "title": "عن الخامات",
-            "subtitle": "أقمشة تتنفس، وقصّات مريحة لليوم الطويل"
+            "title": "TOP VISITED CATEGORIES",
+            "subtitle": "أكثر الأقسام زيارة — اختاري القسم وابدئي التسوق.",
+            "collections": [
+              {
+                "id": "furniture",
+                "name": "FURNITURE",
+                "description": "23 products",
+                "image": "/assets/themes/tpl-002-marketplace-multi-women-fashion/cat-1.webp",
+                "link": "/shop?category=furniture"
+              },
+              {
+                "id": "toys",
+                "name": "TOYS",
+                "description": "15 products",
+                "image": "/assets/themes/tpl-002-marketplace-multi-women-fashion/cat-2.webp",
+                "link": "/shop?category=toys"
+              },
+              {
+                "id": "clothing",
+                "name": "CLOTHING",
+                "description": "42 products",
+                "image": "/assets/themes/tpl-002-marketplace-multi-women-fashion/cat-3.webp",
+                "link": "/shop?category=clothing"
+              },
+              {
+                "id": "accessories",
+                "name": "ACCESSORIES",
+                "description": "18 products",
+                "image": "/assets/themes/tpl-002-marketplace-multi-women-fashion/cat-4.webp",
+                "link": "/shop?category=accessories"
+              },
+              {
+                "id": "shoes",
+                "name": "SHOES",
+                "description": "9 products",
+                "image": "/assets/themes/tpl-002-marketplace-multi-women-fashion/cat-5.webp",
+                "link": "/shop?category=shoes"
+              }
+            ]
           }
         },
         {
-          "type": "journal-strip",
-          "variant": "editorial-cards",
+          "type": "product-grid",
+          "variant": "woodmart-organic-grid",
           "settings": {
-            "title": "من الدفتر"
+            "eyebrow": "SEE OUR COLLECTION",
+            "title": "LATEST PRODUCTS",
+            "subtitle": "قطع مختارة من أحدث ما وصل.",
+            "limit": 5,
+            "columns": 5
           }
         },
         {
           "type": "features-bar",
-          "variant": "store-advantages-pastel"
-        },
-        {
-          "id": "quick-whatsapp-order",
-          "type": "whatsapp-cta",
-          "variant": "green",
+          "variant": "woodmart-organic-steps",
           "settings": {
-            "label": "طلب سريع ومباشر عبر واتساب",
-            "subtitle": "تواصل مباشر مع المتجر لتأكيد الطلب والتوصيل السريع",
-            "phone": "+201000000000",
-            "message": "مرحباً، أود الاستفسار والطلب من متجركم"
+            "layout": "numbered",
+            "badge": "SEE OUR COLLECTION",
+            "title": "HOW WE WORK",
+            "subtitle": "ثلاث خطوات بسيطة من الاختيار حتى باب البيت.",
+            "items": [
+              {
+                "title": "SHOP FEATURE 1",
+                "description": "اختاري القطعة والمقاس المناسب من التشكيلة.",
+                "ctaText": "READ MORE",
+                "link": "/shop"
+              },
+              {
+                "title": "SHOP FEATURE 2",
+                "description": "نجهز الطلب ونغلّفه بعناية خلال 24 ساعة.",
+                "ctaText": "READ MORE",
+                "link": "/shop"
+              },
+              {
+                "title": "SHOP FEATURE 3",
+                "description": "شحن سريع لكل المحافظات مع إمكانية الاستبدال.",
+                "ctaText": "READ MORE",
+                "link": "/shipping"
+              }
+            ]
           }
         },
         {
-          "type": "newsletter",
-          "variant": "minimal",
+          "type": "social-gallery",
+          "variant": "grid",
           "settings": {
-            "title": "كوبون 10%",
-            "subtitle": "سيب بريدك ووصلك الكوبون."
+            "layout": "woodmart-instagram",
+            "badge": "SEE OUR COLLECTION",
+            "title": "WOODMART ON INSTAGRAM",
+            "instagramTitle": "WOODMART ON INSTAGRAM",
+            "subtitle": "FOLLOW US ON INSTAGRAM",
+            "handle": "@woodmart",
+            "images": [
+              "/assets/themes/tpl-002-marketplace-multi-women-fashion/inst-1.webp",
+              "/assets/themes/tpl-002-marketplace-multi-women-fashion/inst-2.webp",
+              "/assets/themes/tpl-002-marketplace-multi-women-fashion/inst-3.webp",
+              "/assets/themes/tpl-002-marketplace-multi-women-fashion/inst-4.webp",
+              "/assets/themes/tpl-002-marketplace-multi-women-fashion/inst-5.webp",
+              "/assets/themes/tpl-002-marketplace-multi-women-fashion/inst-6.webp",
+              "/assets/themes/tpl-002-marketplace-multi-women-fashion/inst-7.webp"
+            ]
           }
         }
-      ]
+      ],
+      "pageGoal": "conversion",
+      "layoutHint": "stack"
     },
     "shop": {
       "pageGoal": "discovery",

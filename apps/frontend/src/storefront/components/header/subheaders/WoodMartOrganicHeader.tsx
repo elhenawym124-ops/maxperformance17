@@ -104,8 +104,10 @@ export const WoodMartOrganicHeader: React.FC<WoodMartOrganicHeaderProps> = ({
   const hasDropdowns =
     Array.isArray(theme.header?.dropdowns) && theme.header!.dropdowns!.length > 0;
 
-  const isOverlayMode = isHomePath && !isScrolled;
-  const isLightInnerHeader = !isHomePath && !isScrolled;
+  const allowsTransparentHome =
+    theme.header?.transparentOnHome !== false;
+  const isOverlayMode = isHomePath && !isScrolled && allowsTransparentHome;
+  const isLightInnerHeader = !isScrolled && (!isHomePath || !allowsTransparentHome);
   const formattedSubtotal = formatStorefrontCurrency(subtotal, currency);
 
   const scopedHref = (target: string) =>

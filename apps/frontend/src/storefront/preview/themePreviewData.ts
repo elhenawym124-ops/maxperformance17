@@ -90,7 +90,251 @@ const buildCategoryMap = (
     return accumulator;
   }, {});
 
-const THEME_PREVIEW_DATASETS: Record<string, ThemePreviewDataset> = {};
+const WOODMART_FASHION_ASSETS =
+  '/assets/themes/tpl-002-marketplace-multi-women-fashion';
+
+const WOODMART_FASHION_DATASET: ThemePreviewDataset = {
+  themeId: 'tpl-002-marketplace-multi-women-fashion',
+  version: '1.0.0',
+  companyName: 'WoodMart Fashion',
+  companySlug: 'woodmart-fashion',
+  storeName: 'WoodMart Fashion',
+  currency: 'EGP',
+  description: 'تشكيلة أزياء متعددة الأقسام بستايل WoodMart Fashion Colors.',
+  categories: [
+    { id: 'clothing', name: 'Clothing', slug: 'clothing', image: `${WOODMART_FASHION_ASSETS}/cat-3.webp` },
+    { id: 'furniture', name: 'Furniture', slug: 'furniture', image: `${WOODMART_FASHION_ASSETS}/cat-1.webp` },
+    { id: 'toys', name: 'Toys', slug: 'toys', image: `${WOODMART_FASHION_ASSETS}/cat-2.webp` },
+    { id: 'accessories', name: 'Accessories', slug: 'accessories', image: `${WOODMART_FASHION_ASSETS}/cat-4.webp` },
+    { id: 'shoes', name: 'Shoes', slug: 'shoes', image: `${WOODMART_FASHION_ASSETS}/cat-5.webp` },
+  ],
+  products: [
+    {
+      id: 'sweater-wide-sleeve',
+      slug: 'sweater-wide-sleeve',
+      name: 'Sweater Wide Sleeve',
+      description: 'بلوزة واسعة بأكمام منفوشة بخامة قطنية ناعمة.',
+      price: 599,
+      comparePrice: 799,
+      images: [`${WOODMART_FASHION_ASSETS}/prod-1.webp`],
+      categoryId: 'clothing',
+      tags: ['Fashion Colored', 'Tops'],
+    },
+    {
+      id: 'winoose-with-ruffle',
+      slug: 'winoose-with-ruffle',
+      name: 'Winoose with Ruffle',
+      description: 'فستان بطبقات الكشكشة ونقشة زهور صيفية.',
+      price: 520,
+      comparePrice: 699,
+      images: [`${WOODMART_FASHION_ASSETS}/prod-2.webp`],
+      categoryId: 'clothing',
+      tags: ['Fashion Flat', 'Dresses'],
+    },
+    {
+      id: 'flowers-ring-detail',
+      slug: 'flowers-ring-detail',
+      name: 'Flowers Ring Detail',
+      description: 'فستان أخضر بنقشة زهور وتفاصيل حلقات معدنية.',
+      price: 599,
+      comparePrice: 799,
+      images: [`${WOODMART_FASHION_ASSETS}/prod-3.webp`],
+      categoryId: 'clothing',
+      tags: ['Fashion Colored', 'Dresses'],
+    },
+    {
+      id: 'oversized-long-t-shirt',
+      slug: 'oversized-long-t-shirt',
+      name: 'Oversized Long T-Shirt',
+      description: 'تيشيرت واسع بخامة قطنية مريحة للاستخدام اليومي.',
+      price: 499,
+      comparePrice: 650,
+      images: [`${WOODMART_FASHION_ASSETS}/prod-4.webp`],
+      categoryId: 'clothing',
+      tags: ['Fashion', 'Tops'],
+    },
+    {
+      id: 'tibby-narrow-band',
+      slug: 'tibby-narrow-band',
+      name: 'Tibby Narrow Band',
+      description: 'معطف أخضر بقصة عريضة وحزام خصر.',
+      price: 599,
+      comparePrice: 899,
+      images: [`${WOODMART_FASHION_ASSETS}/prod-5.webp`],
+      categoryId: 'clothing',
+      tags: ['Fashion Colored', 'Coats'],
+    },
+    {
+      id: 'wine-dress-top-layer',
+      slug: 'wine-dress-top-layer',
+      name: 'Wine Dress Top Layer',
+      description: 'فستان أحمر بقصة طبقات وخامة خفيفة للمناسبات.',
+      price: 599,
+      comparePrice: 850,
+      images: [`${WOODMART_FASHION_ASSETS}/prod-6.webp`],
+      categoryId: 'clothing',
+      tags: ['Fashion Flat', 'Dresses'],
+    },
+  ],
+};
+
+const BELLA_FASHION_ASSETS =
+  '/assets/themes/tpl-003-local-market-women-fashion';
+
+const BELLA_FASHION_DATASET: ThemePreviewDataset = {
+  themeId: 'tpl-003-local-market-women-fashion',
+  version: '1.0.0',
+  companyName: 'BELLA',
+  companySlug: 'bella-fashion',
+  storeName: 'BELLA',
+  currency: 'EGP',
+  description: 'أزياء نسائية محلية بستايل بيلا: راحة وستايل لكل يوم.',
+  categories: [
+    { id: 'clothing', name: 'Blouses & Dresses', slug: 'clothing', image: `${BELLA_FASHION_ASSETS}/cat-blouses.webp` },
+    { id: 'sports', name: 'Sports Wear', slug: 'sports', image: `${BELLA_FASHION_ASSETS}/cat-sports.webp` },
+    { id: 'sweatpants', name: 'Sweatpants', slug: 'sweatpants', image: `${BELLA_FASHION_ASSETS}/cat-sweatpants.jpg` },
+    { id: 'hoodies', name: 'Hoodies', slug: 'hoodies', image: `${BELLA_FASHION_ASSETS}/cat-hoodies.jpg` },
+  ],
+  products: [
+    {
+      id: 'ruffle-sleeve-blouse',
+      slug: 'ruffle-sleeve-blouse',
+      name: 'Ruffle Sleeve Blouse',
+      description: 'بلوزة بأكمام كشكشة وخامة قطنية خفيفة.',
+      price: 899,
+      comparePrice: 1199,
+      images: [`${BELLA_FASHION_ASSETS}/prod-1.webp`],
+      categoryId: 'clothing',
+      tags: ['Blouses & Dresses'],
+    },
+    {
+      id: 'floral-midi-dress',
+      slug: 'floral-midi-dress',
+      name: 'Floral Midi Dress',
+      description: 'فستان ميدي بنقشة زهور صيفية وقصة واسعة.',
+      price: 1299,
+      comparePrice: 1599,
+      images: [`${BELLA_FASHION_ASSETS}/prod-2.webp`],
+      categoryId: 'clothing',
+      tags: ['Blouses & Dresses'],
+    },
+    {
+      id: 'green-wrap-dress',
+      slug: 'green-wrap-dress',
+      name: 'Green Wrap Dress',
+      description: 'فستان أخضر بقصة لف وخامة انسيابية.',
+      price: 1499,
+      comparePrice: 1899,
+      images: [`${BELLA_FASHION_ASSETS}/prod-3.webp`],
+      categoryId: 'clothing',
+      tags: ['Blouses & Dresses'],
+    },
+    {
+      id: 'oversized-hoodie',
+      slug: 'oversized-hoodie',
+      name: 'Oversized Hoodie',
+      description: 'هودي أوفر سايز بخامة ثقيلة ودافية.',
+      price: 999,
+      comparePrice: 1299,
+      images: [`${BELLA_FASHION_ASSETS}/prod-4.webp`],
+      categoryId: 'hoodies',
+      tags: ['Hoodies'],
+    },
+    {
+      id: 'spring-utility-jacket',
+      slug: 'spring-utility-jacket',
+      name: 'Spring Utility Jacket',
+      description: 'جاكيت خفيف بقصة واسعة وجيوب عملية.',
+      price: 1599,
+      comparePrice: 1999,
+      images: [`${BELLA_FASHION_ASSETS}/prod-5.webp`],
+      categoryId: 'clothing',
+      tags: ['Spring Styles'],
+    },
+    {
+      id: 'plaid-skirt-set',
+      slug: 'plaid-skirt-set',
+      name: 'Plaid Skirt Set',
+      description: 'طقم بلوزة وجيبة كاروهات بخامة مريحة.',
+      price: 1399,
+      comparePrice: 1799,
+      images: [`${BELLA_FASHION_ASSETS}/prod-6.webp`],
+      categoryId: 'clothing',
+      tags: ['Spring Styles'],
+    },
+    {
+      id: 'sports-set-black',
+      slug: 'sports-set-black',
+      name: 'Sports Set Black',
+      description: 'طقم رياضي أسود مرن يتحرك معاكي.',
+      price: 899,
+      comparePrice: 1099,
+      images: [`${BELLA_FASHION_ASSETS}/cat-sports.webp`],
+      categoryId: 'sports',
+      tags: ['Sports Wear'],
+    },
+    {
+      id: 'wide-leg-sweatpants',
+      slug: 'wide-leg-sweatpants',
+      name: 'Wide Leg Sweatpants',
+      description: 'سويت بانتس واسع بخامة قطنية ناعمة.',
+      price: 749,
+      comparePrice: 999,
+      images: [`${BELLA_FASHION_ASSETS}/cat-sweatpants.jpg`],
+      categoryId: 'sweatpants',
+      tags: ['Sweatpants'],
+    },
+  ],
+};
+
+const WHOLESALE_FASHION_ASSETS =
+  '/assets/themes/tpl-001-bulk-commerce-women-fashion';
+
+const WHOLESALE_FASHION_PRODUCTS: Array<[string, string, string, number, number]> = [
+  ['ruffle-poplin-blouse', 'Ruffle Poplin Blouse', 'prod-1.webp', 399, 549],
+  ['floral-midi-dress-bulk', 'Floral Midi Dress', 'prod-2.webp', 549, 749],
+  ['sage-wrap-dress', 'Sage Wrap Dress', 'prod-3.webp', 629, 849],
+  ['cotton-tank-top', 'Cotton Tank Top', 'prod-4.webp', 249, 349],
+  ['utility-field-jacket', 'Utility Field Jacket', 'prod-5.webp', 899, 1199],
+  ['plaid-skirt-coord', 'Plaid Skirt Coord', 'prod-6.webp', 749, 999],
+  ['satin-shirt-dress', 'Satin Shirt Dress', 'cat-blouses.webp', 699, 949],
+  ['sport-lounge-set', 'Sport Lounge Set', 'cat-sports.webp', 589, 799],
+  ['wide-leg-sweatpants', 'Wide Leg Sweatpants', 'cat-sweatpants.jpg', 329, 449],
+  ['oversized-hoodie-bulk', 'Oversized Hoodie', 'cat-hoodies.jpg', 449, 599],
+];
+
+const WHOLESALE_FASHION_DATASET: ThemePreviewDataset = {
+  themeId: 'tpl-001-bulk-commerce-women-fashion',
+  version: '1.0.0',
+  companyName: 'Wholesale House',
+  companySlug: 'wholesale-house',
+  storeName: 'Wholesale House',
+  currency: 'EGP',
+  description: 'أزياء حريمي بالجملة — كميات أعلى وأسعار أفضل.',
+  categories: [
+    { id: 'clothing', name: 'Dresses & Sets', slug: 'clothing', image: `${WHOLESALE_FASHION_ASSETS}/cat-blouses.webp` },
+    { id: 'sports', name: 'Sportswear', slug: 'sports', image: `${WHOLESALE_FASHION_ASSETS}/cat-sports.webp` },
+    { id: 'sweatpants', name: 'Sweatpants', slug: 'sweatpants', image: `${WHOLESALE_FASHION_ASSETS}/cat-sweatpants.jpg` },
+    { id: 'hoodies', name: 'Hoodies', slug: 'hoodies', image: `${WHOLESALE_FASHION_ASSETS}/cat-hoodies.jpg` },
+  ],
+  products: WHOLESALE_FASHION_PRODUCTS.map(([id, name, image, price, comparePrice]) => ({
+    id,
+    slug: id,
+    name,
+    description: `${name} — خامة مريحة وقصة عملية مناسبة للبيع بالجملة.`,
+    price,
+    comparePrice,
+    images: [`${WHOLESALE_FASHION_ASSETS}/${image}`],
+    categoryId: 'clothing',
+    tags: ['Wholesale', 'Fashion'],
+  })),
+};
+
+const THEME_PREVIEW_DATASETS: Record<string, ThemePreviewDataset> = {
+  'tpl-001-bulk-commerce-women-fashion': WHOLESALE_FASHION_DATASET,
+  'tpl-002-marketplace-multi-women-fashion': WOODMART_FASHION_DATASET,
+  'tpl-003-local-market-women-fashion': BELLA_FASHION_DATASET,
+};
 
 const isRecord = (value: unknown): value is Record<string, any> =>
   Boolean(value) && typeof value === 'object' && !Array.isArray(value);

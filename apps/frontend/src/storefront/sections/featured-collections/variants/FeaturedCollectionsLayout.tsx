@@ -55,6 +55,9 @@ export const FeaturedCollectionsLayout: React.FC<{
   } = ctrl;
 
   const isOrganicButchery = theme?.id === 'tpl-065-qassab-noir';
+  const isMultiDepartment = theme?.id === 'tpl-002-marketplace-multi-women-fashion';
+  const isLocalMarket = theme?.id === 'tpl-003-local-market-women-fashion';
+  const centerLocalMarketHeader = isLocalMarket && categories.length >= 3;
 
   if (isOrganicButchery) {
     return (
@@ -121,7 +124,9 @@ export const FeaturedCollectionsLayout: React.FC<{
     >
       <div className="container px-4 md:px-6">
         <div
-          className={`${compactCatalogPills ? 'hidden ' : ''}mb-8 flex flex-col gap-4 md:flex-row md:items-end md:justify-between ${
+          className={`${compactCatalogPills ? 'hidden ' : ''}mb-8 flex flex-col gap-4 ${
+            isMultiDepartment || centerLocalMarketHeader ? 'items-center text-center' : 'md:flex-row md:items-end md:justify-between'
+          } ${
             variant === 'editorial-categories'
               ? 'md:mb-10'
               : variant === 'catalog-pills'
@@ -129,7 +134,7 @@ export const FeaturedCollectionsLayout: React.FC<{
                 : ''
           }`}
         >
-          <div className="space-y-2">
+          <div className={`space-y-2 ${isMultiDepartment || centerLocalMarketHeader ? 'flex flex-col items-center' : ''}`}>
             {!(isVelaFashion && variant === 'pastel-category-lane') && !hideBadge ? (
               <span
                 className={`inline-flex w-fit rounded-full px-3 py-1 text-xs font-bold ${
@@ -163,10 +168,14 @@ export const FeaturedCollectionsLayout: React.FC<{
                                             ? 'bg-accent/15 text-accent-foreground font-black'
                                             : isNovaMobile
                                               ? 'border border-primary/20 bg-primary/8 tracking-[0.24em] text-primary uppercase'
-                                              : 'bg-secondary text-muted-foreground'
+                                              : isMultiDepartment
+                                                ? 'bg-transparent px-0 tracking-[0.24em] text-[#83AC2B] uppercase'
+                                                : 'bg-secondary text-muted-foreground'
                 }`}
               >
-                {isSoleaFemme
+                {isMultiDepartment
+                  ? 'SEE OUR COLLECTION'
+                  : isSoleaFemme
                   ? variant === 'occasion-ribbon'
                     ? 'مسارات الستايل'
                     : 'اختيارات الأحذية'

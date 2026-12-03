@@ -228,6 +228,7 @@ export const MarketplaceSliderHero: React.FC<HeroVariantProps> = (props) => {
 
   return (
     <section className="w-full bg-[#f6f5f8] pb-2 pt-4 md:pt-6">
+      <h1 className="sr-only">{props.title}</h1>
       <div className="mx-auto w-full max-w-[1235px] px-4 md:px-6">
         <div className="grid items-stretch gap-4 lg:grid-cols-[1fr_1.51fr]">
           <div className="relative h-[380px] overflow-hidden rounded-[20px] bg-[#f6f4f1] sm:h-[460px] lg:h-[575px]">
@@ -300,10 +301,14 @@ export const MarketplaceSliderHero: React.FC<HeroVariantProps> = (props) => {
                       type="button"
                       aria-label={slide.title || (isRtl ? `شريحة ${index + 1}` : `Slide ${index + 1}`)}
                       onClick={() => goTo(index)}
-                      className={`h-2 rounded-full transition-all ${
-                        index === active ? 'w-6 bg-[#ad7d61]' : 'w-2 bg-[#333333]/30 hover:bg-[#333333]/60'
-                      }`}
-                    />
+                      className="flex h-6 w-6 items-center justify-center"
+                    >
+                      <span
+                        className={`block h-2 rounded-full transition-all ${
+                          index === active ? 'w-6 bg-[#ad7d61]' : 'w-2 bg-[#333333]/30 hover:bg-[#333333]/60'
+                        }`}
+                      />
+                    </button>
                   ))}
                 </div>
               </>
@@ -311,7 +316,7 @@ export const MarketplaceSliderHero: React.FC<HeroVariantProps> = (props) => {
           </div>
 
           <div className="flex flex-col gap-4">
-            <div className="grid gap-4 sm:grid-cols-[1fr_1.52fr]">
+            <div className={`grid gap-4 ${props.hideMarketplaceMinis ? '' : 'sm:grid-cols-[1fr_1.52fr]'}`}>
               {resolvedOffer ? (
                 <Link
                   to={scoped(resolvedOffer.link || props.primaryHref || '/shop')}
@@ -351,6 +356,7 @@ export const MarketplaceSliderHero: React.FC<HeroVariantProps> = (props) => {
                 </Link>
               ) : null}
 
+              {!props.hideMarketplaceMinis ? (
               <div className="bg-[#f6f5f8] px-3 py-4 sm:px-4">
                 <div className="mb-3 flex items-center justify-between gap-2">
                   <h2 className="font-heading text-[18px] font-semibold text-[#333333] lg:text-[24px]">
@@ -383,8 +389,10 @@ export const MarketplaceSliderHero: React.FC<HeroVariantProps> = (props) => {
                   ))}
                 </div>
               </div>
+              ) : null}
             </div>
 
+            {!props.hideMarketplaceBest ? (
             <div className="rounded-[20px] bg-white px-5 py-5">
               <div className="mb-2 flex items-center justify-between gap-3">
                 <h2 className="font-heading text-[16px] font-semibold text-[#333333] lg:text-[18px]">
@@ -429,6 +437,7 @@ export const MarketplaceSliderHero: React.FC<HeroVariantProps> = (props) => {
                 ))}
               </div>
             </div>
+            ) : null}
           </div>
         </div>
       </div>

@@ -49,7 +49,9 @@ export const WoodMartOrganicMosaicView: React.FC<WoodMartOrganicMosaicViewProps>
   location,
   isRtl,
 }) => {
-  const tiles = [0, 1, 2, 3].map((i) => ({
+  const isThreeTileLayout = cards.length === 3;
+  const indexes = isThreeTileLayout ? [0, 1, 2] : [0, 1, 2, 3];
+  const tiles = indexes.map((i) => ({
     ...DEFAULT_ORGANIC_TILES[i]!,
     ...(cards[i] || {}),
     bg: PASTEL_SURFACES[i]!,
@@ -61,6 +63,44 @@ export const WoodMartOrganicMosaicView: React.FC<WoodMartOrganicMosaicViewProps>
       target.startsWith('/') ? target : `/${target}`,
       location.search,
     );
+
+  const renderPromoTile = (tile: OfferCard & { bg: string }) => {
+    const isLightText = tile.tone === 'light';
+    return (
+      <Link
+        to={scopedHref(tile.link || '/shop')}
+        style={{ backgroundColor: tile.bg }}
+        className="group relative block h-[280px] overflow-hidden md:h-[315px]"
+      >
+        {tile.image ? (
+          <img
+            src={tile.image}
+            alt={tile.title}
+            loading="lazy"
+            className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.04]"
+          />
+        ) : null}
+        <div className={`absolute inset-0 z-10 flex flex-col items-start p-6 md:p-8 ${isLightText ? 'text-white' : 'text-[#242424]'}`}>
+          {tile.label ? (
+            <p className={`text-[11px] font-semibold uppercase tracking-[0.18em] ${isLightText ? 'text-white/85' : 'text-[#333333]/80'}`}>
+              {tile.label}
+            </p>
+          ) : null}
+          <h3 className="mt-1 font-heading text-[26px] font-extrabold uppercase leading-[1.05] md:text-[32px]">
+            {tile.title}
+          </h3>
+          {tile.subtitle ? (
+            <p className={`mt-2 max-w-[220px] text-[13px] leading-6 ${isLightText ? 'text-white/90' : 'text-[#444444]'}`}>
+              {tile.subtitle}
+            </p>
+          ) : null}
+          <span className={`mt-3 border-b pb-0.5 text-[11px] font-bold uppercase tracking-[0.14em] ${isLightText ? 'border-white/80 text-white' : 'border-[#242424] text-[#242424]'}`}>
+            {tile.ctaText || 'READ MORE'}
+          </span>
+        </div>
+      </Link>
+    );
+  };
 
   const renderTile = (
     tile: OfferCard & { bg: string },
@@ -106,21 +146,31 @@ export const WoodMartOrganicMosaicView: React.FC<WoodMartOrganicMosaicViewProps>
     <section
       dir={isRtl ? 'rtl' : 'ltr'}
       data-testid="woodmart-organic-mosaic"
-      className="w-full bg-white pb-10 pt-14 md:pb-12 md:pt-16"
+      className={isThreeTileLayout ? 'w-full bg-white' : 'w-full bg-white pb-10 pt-14 md:pb-12 md:pt-16'}
     >
-      <div className="mx-auto max-w-[1222px] px-4 md:px-6">
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-3 md:gap-7">
-          {/* Col 1: Full Height Pastel Blue */}
-          {renderTile(tiles[0]!, 'h-[360px] md:h-[500px]')}
+      <div className={isThreeTileLayout ? 'mx-auto max-w-[1425px]' : 'mx-auto max-w-[1222px] px-4 md:px-6'}>
+        <div className={isThreeTileLayout ? 'grid grid-cols-1 md:grid-cols-3' : 'grid grid-cols-1 gap-6 md:grid-cols-3 md:gap-7'}>
+          {isThreeTileLayout ? (
+            tiles.map((tile, index) => (
+              <React.Fragment key={`${tile.title}-${index}`}>
+                {renderPromoTile(tile)}
+              </React.Fragment>
+            ))
+          ) : (
+            <>
+              {/* Col 1: Full Height Pastel Blue */}
+              {renderTile(tiles[0]!, 'h-[360px] md:h-[500px]')}
 
-          {/* Col 2: Full Height Pastel Mint */}
-          {renderTile(tiles[1]!, 'h-[360px] md:h-[500px]')}
+              {/* Col 2: Full Height Pastel Mint */}
+              {renderTile(tiles[1]!, 'h-[360px] md:h-[500px]')}
 
-          {/* Col 3: 2 Stacked Half-Height Pastel Blush + Warm Cream */}
-          <div className="grid grid-rows-2 gap-6 md:h-[500px] md:gap-7">
-            {renderTile(tiles[2]!, 'h-[230px] md:h-full', true)}
-            {renderTile(tiles[3]!, 'h-[230px] md:h-full', true)}
-          </div>
+              {/* Col 3: 2 Stacked Half-Height Pastel Blush + Warm Cream */}
+              <div className="grid grid-rows-2 gap-6 md:h-[500px] md:gap-7">
+                {renderTile(tiles[2]!, 'h-[230px] md:h-full', true)}
+                {renderTile(tiles[3]!, 'h-[230px] md:h-full', true)}
+              </div>
+            </>
+          )}
         </div>
       </div>
     </section>

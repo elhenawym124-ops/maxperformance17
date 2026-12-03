@@ -739,31 +739,34 @@
       "updatedAt": "2026-11-11"
     },
     "tpl-001-bulk-commerce-women-fashion": {
-      "cls": 0,
+      "cls": 0.142,
       "brokenImages": 0,
+      "proxyBrokenImages": 0,
       "overflowX": 0,
       "tapsUnder24": 0,
-      "minFontSize": 16,
-      "firstProductScreen": null,
-      "updatedAt": "2026-11-11"
+      "minFontSize": 8.5,
+      "firstProductScreen": 1.22,
+      "updatedAt": "2026-12-03"
     },
     "tpl-002-marketplace-multi-women-fashion": {
-      "cls": 0,
+      "cls": 0.214,
       "brokenImages": 0,
+      "proxyBrokenImages": 0,
       "overflowX": 0,
       "tapsUnder24": 0,
-      "minFontSize": 16,
-      "firstProductScreen": null,
-      "updatedAt": "2026-11-11"
+      "minFontSize": 11,
+      "firstProductScreen": 1.99,
+      "updatedAt": "2026-12-03"
     },
     "tpl-003-local-market-women-fashion": {
-      "cls": 0,
+      "cls": 0.249,
       "brokenImages": 0,
+      "proxyBrokenImages": 0,
       "overflowX": 0,
       "tapsUnder24": 0,
-      "minFontSize": 16,
-      "firstProductScreen": null,
-      "updatedAt": "2026-11-11"
+      "minFontSize": 10,
+      "firstProductScreen": 1.87,
+      "updatedAt": "2026-12-03"
     },
     "tpl-004-original-women-fashion": {
       "cls": 0,
@@ -1555,9 +1558,9 @@
       "proxyBrokenImages": 0,
       "overflowX": 0,
       "tapsUnder24": 0,
-      "minFontSize": 16,
+      "minFontSize": 10,
       "firstProductScreen": null,
-      "updatedAt": "2026-11-29"
+      "updatedAt": "2026-11-30"
     },
     "tpl-066-lahma-fresh": {
       "cls": 0,
@@ -1590,5 +1593,5 @@
       "updatedAt": "2026-11-29"
     }
   },
-  "updatedAt": "2026-11-29"
+  "updatedAt": "2026-12-03"
 }

@@ -89,6 +89,8 @@ export interface HeroVariantProps {
   offerCard?: HeroOfferCard;
   miniCategories?: { title?: string; link?: string; items?: HeroMiniCategory[] };
   bestPicks?: { title?: string; linkLabel?: string; link?: string; items?: HeroBestPick[] };
+  hideMarketplaceMinis?: boolean;
+  hideMarketplaceBest?: boolean;
   watermarkText?: string;
   brandName?: string;
   logoUrl?: string;

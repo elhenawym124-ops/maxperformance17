@@ -1,39 +1,42 @@
 {
   "id": "tpl-003-local-market-women-fashion",
-  "name": "Quick Order — أزياء حريمي",
-  "description": "قالب أزياء حريمي بمنطق الشراء السريع والدفع عند الاستلام: شريط أسود، هيرو أمر مباشر، فئات أقراص، شبكة كثيفة، شريط توصيل واضح، ومعرض لوكات عملاء. مبني للطلب من الموبايل في خطوتين.",
+  "name": "BELLA — أزياء نسائية محلية",
+  "description": "قالب BELLA — أزياء نسائية محلية: هيرو تحريري، أقسام كاجوال، بلوزات وفساتين، بانر هادئ، رياضة، ألوان، هوديز، سويت بانتس، تنسيقات ربيعية، ونيوزليتر.",
   "direction": "rtl",
   "tokens": {
     "colors": {
-      "primary": "160 30% 20%",
-      "primaryForeground": "40 50% 97%",
-      "secondary": "28 40% 90%",
-      "secondaryForeground": "160 30% 20%",
-      "accent": "20 70% 55%",
+      "primary": "0 0% 8%",
+      "primaryForeground": "0 0% 100%",
+      "secondary": "40 22% 93%",
+      "secondaryForeground": "0 0% 8%",
+      "accent": "356 65% 48%",
       "accentForeground": "0 0% 100%",
-      "background": "0 0% 100%",
-      "foreground": "160 22% 12%",
-      "muted": "160 12% 95%",
-      "mutedForeground": "160 8% 40%",
-      "border": "160 10% 87%",
+      "background": "40 25% 98%",
+      "foreground": "0 0% 8%",
+      "muted": "40 18% 94%",
+      "mutedForeground": "0 0% 38%",
+      "border": "40 12% 86%",
       "card": "0 0% 100%",
-      "cardForeground": "160 22% 12%",
-      "ring": "20 70% 55%"
+      "cardForeground": "0 0% 8%",
+      "ring": "356 65% 48%"
     },
     "typography": {
-      "headingFont": "Cairo, sans-serif",
-      "bodyFont": "Tajawal, sans-serif",
+      "headingFont": "Cairo, Jost, sans-serif",
+      "bodyFont": "IBM Plex Sans Arabic, sans-serif",
       "baseSize": "15px",
       "direction": "rtl"
     },
     "shape": {
-      "borderRadius": "0.7rem",
-      "buttonRadius": "0.5rem"
+      "borderRadius": "0.25rem",
+      "buttonRadius": "999px"
     },
     "productCard": {
-      "borderRadius": "0.7rem",
-      "boxShadow": "0 2px 8px hsl(160 30% 20% / .07)",
-      "hoverShadow": "0 16px 34px -20px hsl(160 30% 20% / .35)"
+      "borderRadius": "0.25rem",
+      "boxShadow": "none",
+      "hoverShadow": "none",
+      "badgeRadius": "999px",
+      "buttonRadius": "999px",
+      "surfaceOpacity": "1"
     },
     "layout": {
       "contentAlign": "center"
@@ -45,122 +48,46 @@
   },
   "preview": {
     "colors": [
-      "160 30% 20%",
-      "20 70% 55%",
-      "0 0% 100%"
+      "0 0% 8%",
+      "356 65% 48%",
+      "40 25% 98%"
     ],
     "imageUrl": "/assets/themes/tpl-003-local-market-women-fashion/preview.png"
   },
   "header": {
-    "variant": "fashion-retail",
-    "brandName": "QUICK ORDER",
+    "variant": "woodmart-organic",
+    "brandName": "BELLA",
     "transparentOnHome": false,
     "showSearch": true,
     "showCart": true,
-    "announcementText": "الدفع عند الاستلام · شحن 24-72 ساعة لكل المحافظات",
-    "announcementLinkText": "مناطق الشحن",
-    "announcementLinkTo": "/shipping",
+    "announcementText": "FREE SHIPPING ON ALL ORDERS",
+    "announcementLinkText": "",
+    "announcementLinkTo": "",
     "navigation": [
       {
-        "label": "الأكثر طلبًا",
-        "to": "/shop?sort=best"
+        "label": "الرئيسية",
+        "to": "/"
+      },
+      {
+        "label": "المتجر",
+        "to": "/shop"
       },
       {
         "label": "فساتين",
         "to": "/shop?category=dresses"
       },
       {
-        "label": "أطقم",
-        "to": "/shop?category=sets"
+        "label": "رياضة",
+        "to": "/shop?category=sports"
       },
       {
         "label": "العروض",
         "to": "/sale"
       }
-    ],
-    "dropdowns": [
-      {
-        "label": "فساتين ودريسات",
-        "to": "/shop?category=dresses",
-        "items": [
-          {
-            "label": "فساتين خروج كاجوال",
-            "to": "/shop?category=casual-dresses"
-          },
-          {
-            "label": "دريسات صيفي",
-            "to": "/shop?category=summer-dresses"
-          },
-          {
-            "label": "فساتين مناسبات",
-            "to": "/shop?category=evening-dresses"
-          }
-        ]
-      },
-      {
-        "label": "كاجوال وتوب",
-        "to": "/shop?category=casual",
-        "items": [
-          {
-            "label": "بلوزات وقمصان",
-            "to": "/shop?category=blouses"
-          },
-          {
-            "label": "تيشيرتات قطن",
-            "to": "/shop?category=tshirts"
-          },
-          {
-            "label": "كارديجان وجواكت",
-            "to": "/shop?category=cardigans"
-          }
-        ]
-      },
-      {
-        "label": "بناطيل وجيبات",
-        "to": "/shop?category=bottoms",
-        "items": [
-          {
-            "label": "بناطيل جينز وقماش",
-            "to": "/shop?category=pants"
-          },
-          {
-            "label": "جيبات بليسيه وماكسي",
-            "to": "/shop?category=skirts"
-          }
-        ]
-      },
-      {
-        "label": "ملابس بيت وبيجامات",
-        "to": "/shop?category=loungewear",
-        "items": [
-          {
-            "label": "بيجامات قطن مريحة",
-            "to": "/shop?category=pajamas"
-          },
-          {
-            "label": "أرواب وترنجات بيت",
-            "to": "/shop?category=robes"
-          }
-        ]
-      },
-      {
-        "label": "عروض الباقات والخصم",
-        "to": "/collections",
-        "items": [
-          {
-            "label": "اشتري 2 واحصلي على خصم",
-            "to": "/collections/bundle-offer"
-          },
-          {
-            "label": "تصفيات الموسم",
-            "to": "/sale"
-          }
-        ]
-      }
     ]
   },
   "footer": {
-    "variant": "retail-direct",
+    "variant": "woodmart-organic",
     "description": "QUICK ORDER — لوك كامل يوصلك على الباب، ودفع عند الاستلام.",
     "copyrightText": "© 2026 QUICK ORDER",
     "socialLinks": {
@@ -217,82 +144,178 @@
   },
   "pages": {
     "home": {
-      "pageGoal": "discovery",
       "sections": [
         {
-          "type": "promo-strip",
-          "variant": "easyorders-black-bar",
-          "settings": {
-            "badge": "عرض محدود",
-            "message": "قطعتين بخصم 25% — لفترة محدودة",
-            "saleLabel": "ينتهي قريب",
-            "shippingLabel": "دفع عند الاستلام"
-          }
-        },
-        {
           "type": "hero-banner",
-          "variant": "retail-command",
+          "variant": "easyorders-image-banner",
           "settings": {
-            "eyebrow": "كولكشن الشتاء",
-            "title": "لوك كامل… طلب واحد",
-            "subtitle": "فساتين وأطقم بمقاسات S لـ XXL، تصوير حقيقي ومقاسات مكتوبة.",
-            "ctaText": "اطلب دلوقتي",
+            "title": "Women Hoodies — كولكشن جديد",
+            "subtitle": "",
+            "backgroundImage": "/assets/themes/tpl-003-local-market-women-fashion/hero.webp",
             "ctaLink": "/shop",
-            "secondaryCtaText": "شوف العروض",
-            "secondaryCtaLink": "/sale"
+            "ctaText": "SHOP NOW"
           }
         },
         {
           "type": "featured-collections",
-          "variant": "catalog-pills",
+          "variant": "fast-nav-grid",
           "settings": {
-            "title": "اختار القسم"
+            "title": "Natural self care products",
+            "subtitle": "قطع مريحة لكل يوم — اختاري اللي يناسب ستايلك.",
+            "hideBadge": true,
+            "collections": [
+              {
+                "id": "sports",
+                "name": "Sports Wear",
+                "description": "",
+                "image": "/assets/themes/tpl-003-local-market-women-fashion/cat-sports.webp",
+                "link": "/shop?category=sports"
+              },
+              {
+                "id": "sweatpants",
+                "name": "Sweatpants",
+                "description": "",
+                "image": "/assets/themes/tpl-003-local-market-women-fashion/cat-sweatpants.jpg",
+                "link": "/shop?category=sweatpants"
+              }
+            ]
           }
         },
         {
           "type": "product-grid",
+          "variant": "quick-view-fashion-grid",
           "settings": {
-            "title": "الأكثر طلبًا"
-          },
-          "variant": "quick-view-fashion-grid"
-        },
-        {
-          "type": "features-bar",
-          "variant": "delivery-clarity"
-        },
-        {
-          "type": "social-gallery",
-          "variant": "grid",
-          "settings": {
-            "title": "لوكات العملاء"
+            "title": "Blouses & Dresses",
+            "subtitle": "قطع مختارة لكل يوم — قصّات مريحة وخامات خفيفة.",
+            "limit": 4
           }
         },
         {
-          "type": "reviews",
-          "variant": "compact",
+          "type": "story-parallax",
+          "variant": "split-editorial",
           "settings": {
-            "title": "تقييمات"
+            "eyebrow": "About Us",
+            "title": "Designed For Comfort & Style",
+            "subtitle": "تصميم يريح… وستايل يليق بيكي - قصّات مدروسة وخامات خفيفة تخليكي مرتاحة طول اليوم.",
+            "image": "/assets/themes/tpl-003-local-market-women-fashion/cat-blouses.webp",
+            "imageAlt": "بلوزات وفساتين",
+            "ctaText": "Discover more",
+            "ctaLink": "/shop"
           }
         },
         {
-          "id": "quick-whatsapp-order",
-          "type": "whatsapp-cta",
-          "variant": "green",
+          "type": "product-grid",
+          "variant": "quick-view-fashion-grid",
           "settings": {
-            "label": "طلب سريع ومباشر عبر واتساب",
-            "subtitle": "تواصل مباشر مع المتجر لتأكيد الطلب والتوصيل السريع",
-            "phone": "+201000000000",
-            "message": "مرحباً، أود الاستفسار والطلب من متجركم"
+            "title": "Sports Wear",
+            "subtitle": "أطقم رياضية مرنة تتحرك معاكي.",
+            "limit": 8
           }
         },
         {
-          "type": "look-mosaic",
-          "variant": "masonry",
+          "type": "featured-collections",
+          "variant": "legacy-circle-categories",
           "settings": {
-            "title": "لوكات جاهزة"
+            "title": "CHOOSE YOUR COLOUR",
+            "hideBadge": true,
+            "hideCardDescriptions": true,
+            "hideCardCtas": true,
+            "collections": [
+              {
+                "id": "black",
+                "name": "Black",
+                "description": "",
+                "image": "/assets/themes/tpl-003-local-market-women-fashion/prod-1.webp",
+                "link": "/shop?category=black"
+              },
+              {
+                "id": "cream",
+                "name": "Cream",
+                "description": "",
+                "image": "/assets/themes/tpl-003-local-market-women-fashion/prod-2.webp",
+                "link": "/shop?category=cream"
+              },
+              {
+                "id": "red",
+                "name": "Red",
+                "description": "",
+                "image": "/assets/themes/tpl-003-local-market-women-fashion/prod-3.webp",
+                "link": "/shop?category=red"
+              },
+              {
+                "id": "green",
+                "name": "Green",
+                "description": "",
+                "image": "/assets/themes/tpl-003-local-market-women-fashion/prod-4.webp",
+                "link": "/shop?category=green"
+              }
+            ]
+          }
+        },
+        {
+          "type": "product-grid",
+          "variant": "quick-view-fashion-grid",
+          "settings": {
+            "title": "Hoodies",
+            "subtitle": "هوديز أوفر سايز بخامة ثقيلة ودافية.",
+            "limit": 8
+          }
+        },
+        {
+          "type": "product-grid",
+          "variant": "quick-view-fashion-grid",
+          "settings": {
+            "title": "Sweatpants",
+            "subtitle": "سويت بانتس مريحة لكل يوم.",
+            "limit": 8
+          }
+        },
+        {
+          "type": "featured-collections",
+          "variant": "fast-nav-grid",
+          "settings": {
+            "title": "Spring styles to wear together or apart",
+            "subtitle": "تنسيقات ربيعية سهلة — قطعة واحدة تكفي.",
+            "hideBadge": true,
+            "collections": [
+              {
+                "id": "spring-1",
+                "name": "Spring Styles",
+                "description": "",
+                "image": "/assets/themes/tpl-003-local-market-women-fashion/cat-sports.webp",
+                "link": "/shop"
+              },
+              {
+                "id": "spring-2",
+                "name": "Everyday Layers",
+                "description": "",
+                "image": "/assets/themes/tpl-003-local-market-women-fashion/cat-blouses.webp",
+                "link": "/shop?category=dresses"
+              },
+              {
+                "id": "spring-3",
+                "name": "Soft Tailoring",
+                "description": "",
+                "image": "/assets/themes/tpl-003-local-market-women-fashion/cat-sweatpants.jpg",
+                "link": "/shop?category=sweatpants"
+              }
+            ]
+          }
+        },
+        {
+          "type": "newsletter",
+          "variant": "editorial-strip",
+          "settings": {
+            "title": "SALE — UP TO 30% OFF",
+            "subtitle": "اشتركي لتصلك العروض والقطع الجديدة أول بأول.",
+            "buttonText": "اشترك",
+            "placeholder": "اكتبي بريدك الإلكتروني",
+            "layout": "sale"
           }
         }
-      ]
+      ],
+      "pageGoal": "conversion",
+      "layoutHint": "stack"
     },
     "shop": {
       "pageGoal": "discovery",

@@ -258,6 +258,32 @@ export const SpecializedLanesVariants: React.FC<{
     );
   }
 
+  if (variant === 'legacy-circle-categories' && theme?.id === 'tpl-001-bulk-commerce-women-fashion') {
+    return (
+      <div className="grid grid-cols-3 gap-x-4 gap-y-7 sm:grid-cols-5 lg:grid-cols-10">
+        {collectionCards.slice(0, 10).map((collection) => (
+          <Link
+            key={collection.id}
+            to={collection.href}
+            className="group flex flex-col items-center text-center"
+          >
+            <div className="relative h-20 w-20 overflow-hidden rounded-full border border-[#e8dfd2] bg-[#f4efe6] md:h-24 md:w-24">
+              <img
+                src={collection.image}
+                alt={collection.name}
+                loading="lazy"
+                className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+              />
+            </div>
+            <h3 className="mt-2 text-[11px] font-semibold leading-4 text-[#171717]">
+              {collection.name}
+            </h3>
+          </Link>
+        ))}
+      </div>
+    );
+  }
+
   if (variant === 'legacy-circle-categories') {
     return (
       <div className="grid grid-cols-2 gap-x-5 gap-y-8 md:grid-cols-4 md:gap-x-8">

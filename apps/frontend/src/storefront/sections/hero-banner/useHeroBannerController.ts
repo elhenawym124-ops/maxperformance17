@@ -84,10 +84,13 @@ export const useHeroBannerController = (
           bgColor: slide?.bgColor,
         }))
       : [],
+    contentAlign: settings?.contentAlign === 'center' ? 'center' : 'left',
     compact: settings?.compact === true,
     offerCard: (settings?.offerCard as HeroVariantProps['offerCard']) || undefined,
     miniCategories: (settings?.miniCategories as HeroVariantProps['miniCategories']) || undefined,
     bestPicks: (settings?.bestPicks as HeroVariantProps['bestPicks']) || undefined,
+    hideMarketplaceMinis: settings?.hideMarketplaceMinis === true,
+    hideMarketplaceBest: settings?.hideMarketplaceBest === true,
     watermarkText: typeof settings?.watermarkText === 'string' ? settings.watermarkText : undefined,
     brandName: typeof settings?.brandName === 'string' ? settings.brandName : undefined,
     logoUrl: typeof settings?.logoUrl === 'string' ? settings.logoUrl : undefined,

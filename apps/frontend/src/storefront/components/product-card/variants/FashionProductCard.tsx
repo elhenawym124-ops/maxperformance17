@@ -40,7 +40,11 @@ export const FashionProductCard: React.FC<{ ctrl: ProductCardController }> = ({ 
     reviewCount,
     hasVariantChoices,
     isRtl,
+    theme,
   } = ctrl;
+
+  const isBellaLocalMarket =
+    theme?.id === 'tpl-003-local-market-women-fashion';
 
   if (variant === 'glass') {
     return (
@@ -248,7 +252,13 @@ export const FashionProductCard: React.FC<{ ctrl: ProductCardController }> = ({ 
 
   if (variant === 'pastel-fashion') {
     return (
-      <CardShell className="group relative flex h-full flex-col overflow-hidden rounded-[1.15rem] border border-[#ead8d0] bg-white p-3 text-card-foreground shadow-[0_18px_40px_-34px_rgba(86,58,58,0.16)] transition-all duration-300 hover:-translate-0.5 hover:shadow-[0_26px_56px_-34px_rgba(86,58,58,0.22)]">
+      <CardShell
+        className={
+          isBellaLocalMarket
+            ? 'group relative flex h-full flex-col overflow-hidden bg-white text-card-foreground'
+            : 'group relative flex h-full flex-col overflow-hidden rounded-[1.15rem] border border-[#ead8d0] bg-white p-3 text-card-foreground shadow-[0_18px_40px_-34px_rgba(86,58,58,0.16)] transition-all duration-300 hover:-translate-0.5 hover:shadow-[0_26px_56px_-34px_rgba(86,58,58,0.22)]'
+        }
+      >
         <div className="absolute start-3 top-3 z-20 flex items-center gap-2">
           {discountPercentage ? (
             <span className="inline-flex min-w-[2.2rem] items-center justify-center rounded-full bg-[#ef6d5b] px-2.5 py-1 text-[10px] font-black text-white shadow-[0_14px_28px_-20px_rgba(239,109,91,0.62)]">
@@ -258,8 +268,10 @@ export const FashionProductCard: React.FC<{ ctrl: ProductCardController }> = ({ 
         </div>
 
         <div
-          className={`relative overflow-hidden rounded-[1rem] border border-[#efe2dc] ${
-            isVelaAccessoryDrivenCard ? 'bg-[#fff8f4]' : 'bg-[#f8ede8]'
+          className={`relative overflow-hidden ${
+            isBellaLocalMarket
+              ? 'bg-[#f6f1ea]'
+              : `rounded-[1rem] border border-[#efe2dc] ${isVelaAccessoryDrivenCard ? 'bg-[#fff8f4]' : 'bg-[#f8ede8]'}`
           }`}
         >
           {!isVelaFashion ? (
@@ -309,7 +321,9 @@ export const FashionProductCard: React.FC<{ ctrl: ProductCardController }> = ({ 
               fetchpriority={resolvedImageFetchPriority}
               width="420"
               height="520"
-              className={`h-full w-full rounded-[0.85rem] transition-transform duration-500 group-hover:scale-[1.03] ${
+              className={`h-full w-full transition-transform duration-500 group-hover:scale-[1.03] ${
+                isBellaLocalMarket ? '' : 'rounded-[0.85rem]'
+              } ${
                 isVelaAccessoryDrivenCard
                   ? 'object-contain bg-[#fff8f4] p-3'
                   : 'object-cover'
@@ -379,16 +393,22 @@ export const FashionProductCard: React.FC<{ ctrl: ProductCardController }> = ({ 
             </div>
           ) : null}
 
-          <button
-            onClick={handleAddToCart}
-            className={
-              isVelaFashion
-                ? 'mt-auto inline-flex min-h-[42px] w-full items-center justify-center rounded-full border border-[#171717] bg-[#171717] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#2d2d2d]'
-                : 'mt-auto inline-flex min-h-[40px] w-full items-center justify-center rounded-full bg-[#2f232d] px-4 py-2 text-sm font-black text-white transition-colors hover:bg-[#45323d]'
-            }
-          >
-            {actionLabel}
-          </button>
+          {isBellaLocalMarket ? (
+            <span className="mt-auto inline-flex min-h-[24px] items-center justify-center text-[10px] font-bold uppercase tracking-[0.18em] text-[#1a1a1a] underline underline-offset-4">
+              {isRtl ? 'اطلب الآن' : 'SHOP NOW'}
+            </span>
+          ) : (
+            <button
+              onClick={handleAddToCart}
+              className={
+                isVelaFashion
+                  ? 'mt-auto inline-flex min-h-[42px] w-full items-center justify-center rounded-full border border-[#171717] bg-[#171717] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#2d2d2d]'
+                  : 'mt-auto inline-flex min-h-[40px] w-full items-center justify-center rounded-full bg-[#2f232d] px-4 py-2 text-sm font-black text-white transition-colors hover:bg-[#45323d]'
+              }
+            >
+              {actionLabel}
+            </button>
+          )}
         </div>
       </CardShell>
     );
@@ -473,15 +493,21 @@ export const FashionProductCard: React.FC<{ ctrl: ProductCardController }> = ({ 
         ) : null}
 
         <div className="mt-2 flex w-full flex-col px-0.5">
-          <button
-            onClick={handleAddToCart}
-            className="flex w-full items-center justify-center gap-1 rounded-full bg-[#201915] hover:bg-black text-white px-2.5 py-1.5 sm:py-2 text-[11px] sm:text-xs font-semibold shadow-sm transition-transform duration-150 active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-[#201915]/40"
-            title={actionLabel}
-            aria-label={actionLabel}
-          >
-            <ShoppingCart size={13} />
-            <span>{hasVariantChoices ? (isRtl ? 'اختيار المقاس والطلب' : 'Select Size & Order') : (isRtl ? 'أضف للسلة' : 'Add to Cart')}</span>
-          </button>
+          {isBellaLocalMarket ? (
+            <span className="inline-flex min-h-[24px] items-center text-[10px] font-bold uppercase tracking-[0.18em] text-[#1a1a1a] underline underline-offset-4">
+              {isRtl ? 'اطلب الآن' : 'SHOP NOW'}
+            </span>
+          ) : (
+            <button
+              onClick={handleAddToCart}
+              className="flex w-full items-center justify-center gap-1 rounded-full bg-[#201915] hover:bg-black text-white px-2.5 py-1.5 sm:py-2 text-[11px] sm:text-xs font-semibold shadow-sm transition-transform duration-150 active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-[#201915]/40"
+              title={actionLabel}
+              aria-label={actionLabel}
+            >
+              <ShoppingCart size={13} />
+              <span>{hasVariantChoices ? (isRtl ? 'اختيار المقاس والطلب' : 'Select Size & Order') : (isRtl ? 'أضف للسلة' : 'Add to Cart')}</span>
+            </button>
+          )}
         </div>
       </div>
     </CardShell>

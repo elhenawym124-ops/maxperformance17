@@ -24,6 +24,72 @@ export const StandardGridVariant: React.FC<{
   } = ctrl;
 
   const isOrganicButchery = theme?.id === 'tpl-065-qassab-noir';
+  const isMultiDepartment = theme?.id === 'tpl-002-marketplace-multi-women-fashion';
+  const isLocalMarket = theme?.id === 'tpl-003-local-market-women-fashion';
+
+  if (isLocalMarket) {
+    const columnsClass =
+      collectionCards.length <= 2 ? 'md:grid-cols-2' : 'md:grid-cols-3';
+    return (
+      <div className={`grid grid-cols-1 gap-6 ${columnsClass}`}>
+        {collectionCards.map((collection) => (
+          <Link
+            key={collection.id}
+            to={collection.href}
+            className="group relative block aspect-[4/5] overflow-hidden bg-[#f5f5f5]"
+          >
+            <img
+              src={collection.image}
+              alt={collection.name}
+              loading="lazy"
+              className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+            />
+            <div className="absolute inset-0 bg-[linear-gradient(180deg,transparent_45%,rgba(0,0,0,0.32)_100%)]" />
+            <div className="absolute inset-x-0 bottom-0 flex flex-col items-start p-5 text-start text-white md:p-6">
+              <h3 className="font-heading text-[22px] font-semibold uppercase leading-tight tracking-[0.04em] md:text-[26px]">
+                {collection.name}
+              </h3>
+              {collection.description ? (
+                <p className="mt-1 text-xs text-white/85">{collection.description}</p>
+              ) : null}
+              <span className="mt-4 inline-flex h-9 items-center rounded-full bg-white px-5 text-[11px] font-bold uppercase tracking-[0.08em] text-[#171717]">
+                Shop Now
+              </span>
+            </div>
+          </Link>
+        ))}
+      </div>
+    );
+  }
+
+  if (isMultiDepartment) {
+    return (
+      <div className="grid grid-cols-2 gap-0 md:grid-cols-5">
+        {collectionCards.map((collection) => (
+          <Link
+            key={collection.id}
+            to={collection.href}
+            className="group relative aspect-[5/6] overflow-hidden bg-[#f5f5f5]"
+          >
+            <img
+              src={collection.image}
+              alt={collection.name}
+              loading="lazy"
+              className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+            />
+            <div className="absolute inset-0 flex flex-col items-center justify-center p-4 text-center text-white">
+              <h3 className="font-heading text-xl font-bold uppercase leading-tight tracking-[0.04em] md:text-[22px]">
+                {collection.name}
+              </h3>
+              {collection.description ? (
+                <p className="mt-1 text-xs font-medium text-white/90">{collection.description}</p>
+              ) : null}
+            </div>
+          </Link>
+        ))}
+      </div>
+    );
+  }
 
   if (isOrganicButchery) {
     return (

@@ -41,6 +41,8 @@ export const WoodMartOrganicProductCard: React.FC<{ ctrl: ProductCardController 
 
   const addItem = useCartStore((s) => s.addItem);
   const [compared, setCompared] = useState(false);
+  const isMultiDepartment =
+    ctrl.theme?.id === 'tpl-002-marketplace-multi-women-fashion';
 
   const handleCardAddToCart = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -89,7 +91,7 @@ export const WoodMartOrganicProductCard: React.FC<{ ctrl: ProductCardController 
       className="group relative flex h-full flex-col bg-white"
     >
       {/* 1:1 Square Product Image Stage with Hover Overlays */}
-      <div className="relative aspect-square w-full overflow-hidden rounded-none bg-[#FAFAFA]">
+      <div className={`relative w-full overflow-hidden rounded-none bg-[#FAFAFA] ${isMultiDepartment ? 'aspect-[7/8]' : 'aspect-square'}`}>
         <Link
           to={productPath}
           reloadDocument={shouldForceDocumentNavigation}
@@ -203,12 +205,12 @@ export const WoodMartOrganicProductCard: React.FC<{ ctrl: ProductCardController 
         </button>
       </div>
 
-      {/* Centered Clean Metadata Below Image: Title + Category + Green Price */}
-      <div className="mt-3.5 flex flex-1 flex-col items-center px-1 text-center">
+      {/* Clean Metadata Below Image: Title + Category + Green Price */}
+      <div className={`mt-3.5 flex flex-1 flex-col px-1 ${isMultiDepartment ? 'items-start text-start' : 'items-center text-center'}`}>
         <Link
           to={productPath}
           reloadDocument={shouldForceDocumentNavigation}
-          className="block"
+          className="inline-flex min-h-[24px] items-center"
         >
           <h3 className="line-clamp-2 font-heading text-[14px] font-semibold leading-snug text-[#333333] transition-colors hover:text-[#83AC2B]">
             {name}
@@ -219,7 +221,7 @@ export const WoodMartOrganicProductCard: React.FC<{ ctrl: ProductCardController 
           {categoryLabel || (isRtl ? 'أورجانيك' : 'Organic')}
         </p>
 
-        <div className="mt-1 flex items-baseline justify-center gap-2 text-[14px] font-bold tabular-nums">
+        <div className={`mt-1 flex items-baseline gap-2 text-[14px] font-bold tabular-nums ${isMultiDepartment ? 'justify-start' : 'justify-center'}`}>
           <span className="text-[#83AC2B]">{formattedPrice}</span>
           {formattedComparePrice ? (
             <span className="text-[12px] font-normal text-[#A5A5A5] line-through">

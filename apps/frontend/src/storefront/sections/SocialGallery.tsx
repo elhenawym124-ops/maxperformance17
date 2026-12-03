@@ -213,6 +213,7 @@ const SocialGallery: React.FC<SocialGalleryProps> = ({ section, settings }) => {
   const images = parseImages(settings?.images);
   const resolvedImages = images.length > 0 ? images : DEFAULT_IMAGES;
   const isMarquee = variant === 'marquee';
+  const { theme } = useStorefrontTheme();
   const socialHandleHref = handle.startsWith('@')
     ? `https://instagram.com/${handle.slice(1)}`
     : handle.startsWith('http')
@@ -249,14 +250,20 @@ const SocialGallery: React.FC<SocialGalleryProps> = ({ section, settings }) => {
 
   if (isMarquee) {
     const doubled = [...resolvedImages, ...resolvedImages];
+    const isWholesaleHouse =
+      theme.id === 'tpl-001-bulk-commerce-women-fashion';
     return (
-      <section className="w-full bg-white py-12 md:py-16">
+      <section className={`w-full py-12 md:py-16 ${isWholesaleHouse ? 'bg-[#2233A8] text-white' : 'bg-white'}`}>
         <div className="mb-8 text-center">
-          <span className="inline-block border-b border-[#e16244] pb-2 text-[11px] font-semibold uppercase tracking-[0.3em] text-[#e16244]">
+          <span
+            className={`inline-block border-b pb-2 text-[11px] font-semibold uppercase tracking-[0.3em] ${
+              isWholesaleHouse ? 'border-white/40 text-white/80' : 'border-[#e16244] text-[#e16244]'
+            }`}
+          >
             {badge}
           </span>
-          <h2 className="mt-3 font-heading text-3xl font-semibold text-[#171717] md:text-4xl">{title}</h2>
-          <p className="mt-1 text-sm text-[#575757]">{subtitle}</p>
+          <h2 className={`mt-3 font-heading text-3xl font-semibold md:text-4xl ${isWholesaleHouse ? 'text-white' : 'text-[#171717]'}`}>{title}</h2>
+          <p className={`mt-1 text-sm ${isWholesaleHouse ? 'text-white/75' : 'text-[#575757]'}`}>{subtitle}</p>
         </div>
         <style>{`
           .sf-social-track { display: flex; width: max-content; animation: sfSocialScroll 28s linear infinite; }
@@ -298,6 +305,93 @@ const SocialGallery: React.FC<SocialGalleryProps> = ({ section, settings }) => {
                 {handle}
               </span>
             </a>
+          </div>
+        </div>
+      </section>
+    );
+  }
+
+  if (variant === 'grid' && theme.id === 'tpl-001-bulk-commerce-women-fashion') {
+    return (
+      <section className="w-full bg-[#2233A8] py-12 text-white md:py-16">
+        <div className="mb-8 text-center">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.3em] text-white/80">{badge}</p>
+          <h2 className="mt-2 font-heading text-3xl font-semibold text-white md:text-4xl">{title}</h2>
+          <a
+            href={socialHandleHref}
+            target="_blank"
+            rel="noreferrer"
+            className="mt-1 inline-flex min-h-[24px] items-center text-[13px] text-white/75 hover:text-white"
+          >
+            {subtitle}
+          </a>
+        </div>
+        <div className="grid grid-cols-2 gap-0 md:grid-cols-5">
+          {resolvedImages.slice(0, 5).map((src, index) => (
+            <a
+              key={`${src}-${index}`}
+              href={socialHandleHref}
+              target="_blank"
+              rel="noreferrer"
+              className="group relative block aspect-square overflow-hidden"
+            >
+              <img
+                src={buildOptimizedStorefrontImageUrl(src, { width: 500 })}
+                alt="Instagram post"
+                loading="lazy"
+                className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+              />
+            </a>
+          ))}
+        </div>
+      </section>
+    );
+  }
+
+  if (variant === 'grid' && settings?.layout === 'woodmart-instagram') {
+    return (
+      <section className="w-full bg-white py-12 md:py-16">
+        <div className="mx-auto max-w-[1222px] px-4 md:px-6">
+          <div className="mb-10 text-center">
+            <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.24em] text-[#83AC2B]">
+              {settings?.badge || 'SEE OUR COLLECTION'}
+            </p>
+            <h2 className="font-heading text-[26px] font-bold leading-tight text-[#242424] md:text-[32px]">
+              {settings?.instagramTitle || title}
+            </h2>
+            <a
+              href={socialHandleHref}
+              target="_blank"
+              rel="noreferrer"
+              className="mt-2 inline-flex min-h-[24px] items-center text-[13px] font-semibold uppercase tracking-[0.08em] text-[#767676] transition-colors hover:text-[#83AC2B]"
+            >
+              {settings?.subtitle || 'FOLLOW US ON INSTAGRAM'}
+            </a>
+          </div>
+          <div className="grid grid-cols-2 gap-0 md:grid-cols-4 lg:grid-cols-7">
+            {resolvedImages.slice(0, 7).map((src, index) => (
+              <a
+                key={`${src}-${index}`}
+                href={socialHandleHref}
+                target="_blank"
+                rel="noreferrer"
+                className="group relative block aspect-[3/4] overflow-hidden"
+              >
+                <img
+                  src={buildOptimizedStorefrontImageUrl(src, { width: 400 })}
+                  alt="Instagram post"
+                  loading="lazy"
+                  className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                />
+                <span className="absolute inset-0 flex items-center justify-center bg-black/0 opacity-0 transition-all duration-300 group-hover:bg-black/30 group-hover:opacity-100">
+                  <svg viewBox="0 0 24 24" className="h-7 w-7 text-white" fill="none" stroke="currentColor" strokeWidth="1.5">
+                    <rect x="3" y="3" width="18" height="18" rx="5" />
+                    <circle cx="12" cy="12" r="4" />
+                    <circle cx="17.5" cy="6.5" r="1" fill="currentColor" />
+                  </svg>
+                </span>
+              </a>
+            ))}
           </div>
         </div>
       </section>

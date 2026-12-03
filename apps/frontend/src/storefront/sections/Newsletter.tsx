@@ -277,6 +277,48 @@ const FarmisonNewsletter = ({ title, subtitle, emailInputId, placeholder, direct
   );
 };
 
+const BellaSaleNewsletter = ({
+  title,
+  subtitle,
+  emailInputId,
+  buttonText,
+  placeholder,
+  direction,
+}: any) => (
+  <section
+    dir={direction}
+    className="relative w-full overflow-hidden border-y border-[#e6dbc9] bg-[#efe8dd] py-16 md:py-24"
+  >
+    <span
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 flex items-center justify-center font-heading text-[26vw] font-black uppercase leading-none tracking-[0.02em] text-[#d9cdbb]/70"
+    >
+      SALE
+    </span>
+    <div className="relative z-10 mx-auto max-w-2xl px-4 text-center">
+      <p className="text-[11px] font-semibold uppercase tracking-[0.3em] text-[#8a6a5a]">JOIN US</p>
+      <h2 className="mt-2 font-heading text-[26px] font-semibold uppercase leading-tight tracking-[0.08em] text-[#1a1a1a] md:text-[34px]">
+        NEWSLETTER
+      </h2>
+      <p className="mt-1 font-heading text-[18px] font-semibold uppercase tracking-[0.2em] text-[#b23b2e] md:text-[22px]">
+        UP TO 30% OFF
+      </p>
+      {subtitle ? (
+        <p className="mx-auto mt-3 max-w-md text-[12px] leading-6 text-[#6b5b4f] md:text-[13px]">{subtitle}</p>
+      ) : null}
+      <div className="mx-auto mt-6 max-w-lg">
+        <NewsletterForm
+          emailInputId={emailInputId}
+          buttonText={buttonText}
+          placeholder={placeholder}
+          label={placeholder}
+        />
+      </div>
+      <span className="sr-only">{title}</span>
+    </div>
+  </section>
+);
+
 const normalizeNewsletterVariant = (rawVariant: unknown): 'standard' | 'minimal' | 'split-panel' | 'dark' | 'editorial-strip' | 'farmison-newsletter' =>
   resolveSectionVariant('Newsletter', rawVariant, 'standard');
 
@@ -304,6 +346,19 @@ const Newsletter: React.FC<NewsletterProps> = ({ section, settings }) => {
   const noSpamText = (settings?.['noSpamText'] as string) || (isRtl ? 'بدون إزعاج' : 'No Spam');
   const weeklyUpdatesText = (settings?.['weeklyUpdatesText'] as string) || (isRtl ? 'تحديثات أسبوعية' : 'Weekly Updates');
   const unsubscribeText = (settings?.['unsubscribeText'] as string) || (isRtl ? 'إلغاء الاشتراك في أي وقت' : 'Unsubscribe anytime');
+
+  if (variant === 'editorial-strip' && settings?.layout === 'sale') {
+    return (
+      <BellaSaleNewsletter
+        title={title}
+        subtitle={subtitle}
+        emailInputId={emailInputId}
+        buttonText={buttonText}
+        placeholder={placeholder}
+        direction={theme.direction}
+      />
+    );
+  }
 
   switch (variant) {
     case 'split-panel':

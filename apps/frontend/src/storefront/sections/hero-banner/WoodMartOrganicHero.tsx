@@ -27,9 +27,11 @@ export const WoodMartOrganicHero: React.FC<HeroVariantProps> = ({
   secondaryHref,
   backgroundImage,
   slides,
+  contentAlign,
 }) => {
   const { theme } = useStorefrontTheme();
   const isRtl = theme.direction === 'rtl';
+  const isCentered = contentAlign === 'center';
 
   const resolvedSlides: OrganicSlide[] =
     Array.isArray(slides) && slides.length > 0
@@ -111,43 +113,65 @@ export const WoodMartOrganicHero: React.FC<HeroVariantProps> = ({
           alt={activeSlide.alt || activeSlide.title}
           loading="eager"
           {...({ fetchpriority: 'high' } as Record<string, string>)}
-          className="pointer-events-none absolute inset-0 h-full w-full object-cover object-left transition-opacity duration-500"
+          className={`pointer-events-none absolute inset-0 h-full w-full object-cover transition-opacity duration-500 ${
+            isCentered ? 'object-center' : 'object-left'
+          }`}
         />
 
         {/* Subtle directional legibility wash only over the text side (right in RTL) */}
-        <div
-          className="pointer-events-none absolute inset-0"
-          style={{
-            background: isRtl
-              ? `linear-gradient(270deg, ${activeSlide.bgColor} 0%, ${activeSlide.bgColor}D9 38%, transparent 68%)`
-              : `linear-gradient(90deg, ${activeSlide.bgColor} 0%, ${activeSlide.bgColor}D9 38%, transparent 68%)`,
-          }}
-        />
+        {!isCentered ? (
+          <div
+            className="pointer-events-none absolute inset-0"
+            style={{
+              background: isRtl
+                ? `linear-gradient(270deg, ${activeSlide.bgColor} 0%, ${activeSlide.bgColor}D9 38%, transparent 68%)`
+                : `linear-gradient(90deg, ${activeSlide.bgColor} 0%, ${activeSlide.bgColor}D9 38%, transparent 68%)`,
+            }}
+          />
+        ) : null}
 
         {/* Content Container */}
-        <div className="relative z-10 mx-auto flex h-full min-h-[540px] max-w-[1222px] items-center px-6 pb-14 pt-28 sm:min-h-[600px] md:px-10 lg:min-h-0 lg:pt-20">
-          <div className="max-w-[560px] text-start">
+        <div
+          className={`relative z-10 mx-auto flex h-full min-h-[540px] max-w-[1222px] items-center px-6 pb-14 sm:min-h-[600px] md:px-10 lg:min-h-0 ${
+            isCentered ? 'justify-center pt-24 text-center lg:pt-10' : 'pt-28 lg:pt-20'
+          }`}
+        >
+          <div className={isCentered ? 'max-w-[860px] text-center' : 'max-w-[560px] text-start'}>
             {activeSlide.eyebrow ? (
-              <p className="mb-3 text-xs font-bold text-white/90 sm:text-sm">
+              <p className={`mb-3 text-xs font-bold sm:text-sm ${isCentered ? 'text-white/85' : 'text-white/90'}`}>
                 {activeSlide.eyebrow}
               </p>
             ) : null}
 
-            <h1 className="font-heading text-4xl font-extrabold leading-[1.18] text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.08)] sm:text-5xl lg:text-[56px]">
+            <h1
+              className={`font-heading text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.08)] ${
+                isCentered
+                  ? 'mx-auto text-[56px] font-black uppercase leading-[0.95] tracking-[0.05em] sm:text-[80px] lg:text-[112px]'
+                  : 'text-4xl font-extrabold leading-[1.18] sm:text-5xl lg:text-[56px]'
+              }`}
+            >
               {activeSlide.title}
             </h1>
 
             {activeSlide.subtitle ? (
-              <p className="mt-4 max-w-lg text-sm font-medium leading-7 text-white/95 sm:text-base">
+              <p
+                className={`mt-4 font-medium text-white/95 ${
+                  isCentered ? 'mx-auto max-w-xl text-sm leading-7 sm:text-base' : 'max-w-lg text-sm leading-7 sm:text-base'
+                }`}
+              >
                 {activeSlide.subtitle}
               </p>
             ) : null}
 
             {/* Dual WoodMart Pill Buttons (Outlined White + Filled #83AC2B) */}
-            <div className="mt-8 flex flex-wrap items-center gap-3.5">
+            <div className={`mt-8 flex flex-wrap items-center gap-3.5 ${isCentered ? 'justify-center' : ''}`}>
               <Link
                 to={activeSlide.ctaLink || '/shop'}
-                className="inline-flex h-11 items-center justify-center rounded-[35px] border-2 border-white/85 bg-transparent px-7 text-[13px] font-bold text-white transition-all duration-200 hover:border-white hover:bg-white hover:text-[#242424]"
+                className={
+                  isCentered
+                    ? 'inline-flex h-11 items-center justify-center rounded-[2px] bg-white px-7 text-[13px] font-bold text-[#242424] transition-all duration-200 hover:bg-white/90'
+                    : 'inline-flex h-11 items-center justify-center rounded-[35px] border-2 border-white/85 bg-transparent px-7 text-[13px] font-bold text-white transition-all duration-200 hover:border-white hover:bg-white hover:text-[#242424]'
+                }
               >
                 {activeSlide.ctaText}
               </Link>
@@ -155,7 +179,11 @@ export const WoodMartOrganicHero: React.FC<HeroVariantProps> = ({
               {activeSlide.secondaryCtaText ? (
                 <Link
                   to={activeSlide.secondaryCtaLink || '/collections'}
-                  className="inline-flex h-11 items-center justify-center rounded-[35px] bg-[#83AC2B] px-7 text-[13px] font-bold text-white shadow-sm transition-colors duration-200 hover:bg-[#779C27]"
+                  className={
+                    isCentered
+                      ? 'inline-flex h-11 items-center justify-center rounded-[2px] border border-white/85 bg-transparent px-7 text-[13px] font-bold text-white transition-colors duration-200 hover:bg-white hover:text-[#242424]'
+                      : 'inline-flex h-11 items-center justify-center rounded-[35px] bg-[#83AC2B] px-7 text-[13px] font-bold text-white shadow-sm transition-colors duration-200 hover:bg-[#779C27]'
+                  }
                 >
                   {activeSlide.secondaryCtaText}
                 </Link>
@@ -215,12 +243,16 @@ export const WoodMartOrganicHero: React.FC<HeroVariantProps> = ({
                   type="button"
                   onClick={() => setActiveIndex(idx)}
                   aria-label={`${isRtl ? 'شريحة' : 'Slide'} ${idx + 1}`}
-                  className={`h-2 rounded-full transition-all duration-300 ${
-                    idx === activeIndex
-                      ? 'w-7 bg-white'
-                      : 'w-2 bg-white/45 hover:bg-white/75'
-                  }`}
-                />
+                  className="flex h-6 w-6 items-center justify-center"
+                >
+                  <span
+                    className={`block h-2 rounded-full transition-all duration-300 ${
+                      idx === activeIndex
+                        ? 'w-7 bg-white'
+                        : 'w-2 bg-white/45 hover:bg-white/75'
+                    }`}
+                  />
+                </button>
               ))}
             </div>
           </>
