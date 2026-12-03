@@ -81,7 +81,7 @@ const gated = allowed.filter((n) => writeTools.has(n) && !directWrite.has(n));
 assert.deepStrictEqual(gated, [], `approval-gated tools granted to a live channel agent: ${gated}`);
 const overlap = allowed.filter((n) => forbidden.includes(n));
 assert.deepStrictEqual(overlap, [], `allowed/forbidden overlap: ${overlap}`);
-for (const mustBlock of ['order_cancel', 'order_refund', 'shipping_update', 'shipping_ticket_create']) {
+for (const mustBlock of ['order_cancel', 'order_refund', 'shipping_update', 'shipping_ticket_reply']) {
   assert.ok(forbidden.includes(mustBlock), `${mustBlock} must be forbidden`);
 }
 assert.ok(allowed.includes('whatsapp_send'), 'whatsapp_send is the reply channel');
@@ -90,6 +90,9 @@ assert.ok(
   allowed.includes('escalate_to_human'),
   'escalate_to_human must be granted — agent_handoff_to only moves between AI agents, never to a person'
 );
+for (const carrierTool of ['shipping_customer_answer', 'shipment_track', 'courier_status', 'shipping_ticket_create', 'shipping_ticket_get']) {
+  assert.ok(allowed.includes(carrierTool), `carrier follow-up loop needs ${carrierTool}`);
+}
 console.log('  ✅ Safety: zero approval-gated tools, reply tool immediate, 4 dangerous tools blocked, human escalation wired');
 
 // 6) Evals
