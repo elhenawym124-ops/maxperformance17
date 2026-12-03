@@ -60,7 +60,7 @@ def test_agent_grants_only_the_approved_write():
     manifest = _manifest()
     granted = {canonical_tool_name(n) for n in manifest["allowedTools"]}
     gated = granted & WRITE_TOOL_NAMES
-    assert gated == {"order_cancel"}, sorted(gated)
+    assert gated == set(), sorted(gated)
 
 
 def test_forbidden_tools_cover_dangerous_writes():
@@ -68,7 +68,7 @@ def test_forbidden_tools_cover_dangerous_writes():
     catalog/skill capability that has no FunctionTool yet. Assert coverage only."""
     manifest = _manifest()
     forbidden = {canonical_tool_name(n) for n in manifest["forbiddenTools"]}
-    for must_block in ("order_refund", "shipping_update", "shipping_ticket_reply"):
+    for must_block in ("order_cancel", "order_refund", "shipping_update", "shipping_ticket_reply"):
         assert must_block in forbidden, must_block
 
 
