@@ -3986,6 +3986,11 @@ export const STOREFRONT_SECTION_MANIFEST = {
       { key: "faqs", label: "FAQs", type: "textarea", placeholder: "Question|Answer per line" },
     ],
   },
+  "hyper-home": {
+    label: "Hyper Home (Furniture Clone)",
+    component: "hyper-home",
+    note: "صفحة Hyper كاملة: هيرو سلايدر، وصل حديثًا، كولكشنات، أقسام دائرية، عروض، ستوديو، Gram، ونيوزليتر.",
+  },
   "affiliate-toc": {
     label: "Table of Contents",
     component: "affiliate-toc",

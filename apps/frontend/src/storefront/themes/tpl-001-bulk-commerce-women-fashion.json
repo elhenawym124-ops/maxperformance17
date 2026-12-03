@@ -1,24 +1,24 @@
 {
   "id": "tpl-001-bulk-commerce-women-fashion",
-  "name": "WHOLESALE HOUSE — Hyper Fashion Bulk",
-  "description": "قالب Wholesale House — أزياء حريمي بالجملة بستايل Hyper: هيدر أبيض، هيرو سلايدر ببطاقة عرض، أحدث المنتجات، شريط عداد أصفر، كولكشنات، أقسام دائرية، قصة أتيليه، عروض جملة، لوك بوك، جرام، ونيوزليتر.",
+  "name": "HYPER — متجر أثاث",
+  "description": "نسخة Hyper للأثاث: هيرو سلايدر، وصل حديثًا، كولكشنات، أقسام دائرية، عروض جملة، ستوديو، Gram، ونيوزليتر.",
   "direction": "rtl",
   "tokens": {
     "colors": {
       "primary": "0 0% 9%",
       "primaryForeground": "0 0% 100%",
-      "secondary": "40 24% 92%",
+      "secondary": "38 24% 90%",
       "secondaryForeground": "0 0% 9%",
-      "accent": "65 88% 68%",
+      "accent": "64 80% 68%",
       "accentForeground": "0 0% 9%",
-      "background": "40 33% 96%",
+      "background": "38 33% 94%",
       "foreground": "0 0% 9%",
-      "muted": "38 20% 93%",
+      "muted": "38 20% 90%",
       "mutedForeground": "0 0% 38%",
-      "border": "35 16% 85%",
+      "border": "35 16% 84%",
       "card": "0 0% 100%",
       "cardForeground": "0 0% 9%",
-      "ring": "65 88% 68%"
+      "ring": "64 80% 68%"
     },
     "typography": {
       "headingFont": "Amiri, Playfair Display, serif",
@@ -49,39 +49,39 @@
   "preview": {
     "colors": [
       "0 0% 9%",
-      "65 88% 68%",
-      "40 33% 96%"
+      "64 80% 68%",
+      "38 33% 94%"
     ],
     "imageUrl": "/assets/themes/tpl-001-bulk-commerce-women-fashion/preview.png"
   },
   "header": {
     "variant": "fashion-retail",
-    "brandName": "WHOLESALE HOUSE",
+    "brandName": "HYPER",
     "transparentOnHome": false,
     "showSearch": true,
     "showCart": true,
     "announcementText": "",
     "announcementLinkText": "",
-    "announcementLinkTo": "/shipping",
+    "announcementLinkTo": "",
     "navigation": [
       {
-        "label": "الجديد",
-        "to": "/shop?sort=new"
+        "label": "Sofa",
+        "to": "/shop?category=sofa"
       },
       {
-        "label": "فساتين",
-        "to": "/shop?category=dresses"
+        "label": "Chairs",
+        "to": "/shop?category=chairs"
       },
       {
-        "label": "أطقم",
-        "to": "/shop?category=sets"
+        "label": "Tables",
+        "to": "/shop?category=tables"
       },
       {
-        "label": "باقات الكمية",
-        "to": "/sale"
+        "label": "Lighting",
+        "to": "/shop?category=lighting"
       },
       {
-        "label": "العروض",
+        "label": "Sale",
         "to": "/sale"
       }
     ],
@@ -225,376 +225,8 @@
     "home": {
       "sections": [
         {
-          "type": "promo-strip",
-          "variant": "standard",
-          "settings": {
-            "badge": "B2B",
-            "message": "شحن مجاني فوق 5,000 ج.م · دعم للمحلات 24/7 · استبدال خلال 14 يوم",
-            "saleLabel": "أقل كمية 6 قطع",
-            "shippingLabel": "تسليم 48 ساعة",
-            "ctaText": "سياسة الجملة",
-            "ctaLink": "/shipping"
-          }
-        },
-        {
-          "type": "hero-banner",
-          "variant": "hyper-editorial",
-          "settings": {
-            "eyebrow": "BULK FASHION",
-            "title": "Best Sellers",
-            "subtitle": "تشكيلة أزياء حريمي جاهزة للتوزيع مع خصومات كمية.",
-            "ctaText": "تسوق الآن",
-            "ctaLink": "/shop",
-            "backgroundImage": "/assets/themes/tpl-001-bulk-commerce-women-fashion/hero-editorial.webp",
-            "offerCard": {
-              "eyebrow": "عرض الجملة",
-              "title": "The Sunset Set",
-              "price": "من 399 ج.م",
-              "note": "أقل كمية 6 قطع",
-              "image": "/assets/themes/tpl-001-bulk-commerce-women-fashion/promo-women.webp",
-              "link": "/shop?category=wholesale"
-            },
-            "slides": [
-              {
-                "image": "/assets/themes/tpl-001-bulk-commerce-women-fashion/hero-editorial.webp",
-                "alt": "Wholesale fashion editorial",
-                "eyebrow": "Best sellers",
-                "title": "Best Sellers",
-                "ctaText": "تسوق الآن",
-                "ctaLink": "/shop"
-              },
-              {
-                "image": "/assets/themes/tpl-001-bulk-commerce-women-fashion/cat-blouses.webp",
-                "alt": "The Linen Edit",
-                "eyebrow": "New season",
-                "title": "The Linen Edit",
-                "ctaLink": "/shop?category=linen"
-              },
-              {
-                "image": "/assets/themes/tpl-001-bulk-commerce-women-fashion/cat-hoodies.jpg",
-                "alt": "Everyday Layers",
-                "eyebrow": "Essentials",
-                "title": "Everyday Layers",
-                "ctaLink": "/shop?category=everyday"
-              }
-            ]
-          }
-        },
-        {
-          "type": "product-grid",
-          "variant": "woodmart-organic-grid",
-          "settings": {
-            "eyebrow": "NEW ARRIVALS",
-            "title": "وصل حديثًا",
-            "subtitle": "أحدث القطع من تشكيلة الجملة.",
-            "limit": 5,
-            "columns": 5
-          }
-        },
-        {
-          "type": "promo-strip",
-          "variant": "hyper-countdown",
-          "settings": {
-            "badge": "FLASH SALE",
-            "message": "خصم إضافي على أول طلب جملة — ينتهي قريبًا",
-            "ctaText": "اطلب الآن",
-            "ctaLink": "/sale"
-          }
-        },
-        {
-          "type": "featured-collections",
-          "variant": "fast-nav-grid",
-          "settings": {
-            "title": "تسوق حسب الكولكشن",
-            "subtitle": "أربع تحريرات جاهزة للمحلات.",
-            "hideBadge": true,
-            "collections": [
-              {
-                "id": "linen",
-                "name": "Linen Edit",
-                "description": "",
-                "image": "/assets/themes/tpl-001-bulk-commerce-women-fashion/cat-blouses.webp",
-                "link": "/shop?category=linen"
-              },
-              {
-                "id": "tailored",
-                "name": "Tailored Edit",
-                "description": "",
-                "image": "/assets/themes/tpl-001-bulk-commerce-women-fashion/prod-5.webp",
-                "link": "/shop?category=tailored"
-              },
-              {
-                "id": "occasion",
-                "name": "Occasion Edit",
-                "description": "",
-                "image": "/assets/themes/tpl-001-bulk-commerce-women-fashion/prod-3.webp",
-                "link": "/shop?category=occasion"
-              },
-              {
-                "id": "everyday",
-                "name": "Everyday Edit",
-                "description": "",
-                "image": "/assets/themes/tpl-001-bulk-commerce-women-fashion/cat-sweatpants.jpg",
-                "link": "/shop?category=everyday"
-              }
-            ]
-          }
-        },
-        {
-          "type": "featured-collections",
-          "variant": "legacy-circle-categories",
-          "settings": {
-            "title": "تسوق حسب القسم",
-            "hideBadge": true,
-            "hideCardDescriptions": true,
-            "hideCardCtas": true,
-            "collections": [
-              {
-                "id": "dresses",
-                "name": "فساتين",
-                "description": "",
-                "image": "/assets/themes/tpl-001-bulk-commerce-women-fashion/prod-2.webp",
-                "link": "/shop?category=dresses"
-              },
-              {
-                "id": "tops",
-                "name": "بلوزات",
-                "description": "",
-                "image": "/assets/themes/tpl-001-bulk-commerce-women-fashion/prod-1.webp",
-                "link": "/shop?category=tops"
-              },
-              {
-                "id": "sets",
-                "name": "أطقم",
-                "description": "",
-                "image": "/assets/themes/tpl-001-bulk-commerce-women-fashion/cat-sports.webp",
-                "link": "/shop?category=sets"
-              },
-              {
-                "id": "abayas",
-                "name": "عبايات",
-                "description": "",
-                "image": "/assets/themes/tpl-001-bulk-commerce-women-fashion/cat-blouses.webp",
-                "link": "/shop?category=abayas"
-              },
-              {
-                "id": "tees",
-                "name": "تيشيرتات",
-                "description": "",
-                "image": "/assets/themes/tpl-001-bulk-commerce-women-fashion/cat-3.webp",
-                "link": "/shop?category=tees"
-              },
-              {
-                "id": "jackets",
-                "name": "جاكيتات",
-                "description": "",
-                "image": "/assets/themes/tpl-001-bulk-commerce-women-fashion/prod-5.webp",
-                "link": "/shop?category=jackets"
-              },
-              {
-                "id": "pants",
-                "name": "بناطلين",
-                "description": "",
-                "image": "/assets/themes/tpl-001-bulk-commerce-women-fashion/cat-sweatpants.jpg",
-                "link": "/shop?category=pants"
-              },
-              {
-                "id": "shoes",
-                "name": "أحذية",
-                "description": "",
-                "image": "/assets/themes/tpl-001-bulk-commerce-women-fashion/cat-5.webp",
-                "link": "/shop?category=shoes"
-              },
-              {
-                "id": "bags",
-                "name": "شنط",
-                "description": "",
-                "image": "/assets/themes/tpl-001-bulk-commerce-women-fashion/cat-4.webp",
-                "link": "/shop?category=bags"
-              },
-              {
-                "id": "accessories",
-                "name": "إكسسوارات",
-                "description": "",
-                "image": "/assets/themes/tpl-001-bulk-commerce-women-fashion/prod-6.webp",
-                "link": "/shop?category=accessories"
-              }
-            ]
-          }
-        },
-        {
-          "type": "story-parallax",
-          "variant": "split-editorial",
-          "settings": {
-            "eyebrow": "FEATURED COLLECTION",
-            "title": "Heritage Atelier",
-            "subtitle": "The Haven Collection — قصّات كلاسيكية بخامات طبيعية وألوان هادئة، جاهزة بكميات للمحلات.",
-            "image": "/assets/themes/tpl-001-bulk-commerce-women-fashion/cat-blouses.webp",
-            "imageAlt": "Heritage Atelier collection",
-            "ctaText": "اكتشف الكولكشن",
-            "ctaLink": "/shop?category=heritage"
-          }
-        },
-        {
-          "type": "product-grid",
-          "variant": "woodmart-organic-grid",
-          "settings": {
-            "eyebrow": "THE HAVEN SERIES",
-            "title": "قطع مختارة",
-            "subtitle": "أكثر الموديلات طلبًا من المحلات.",
-            "limit": 5,
-            "columns": 5
-          }
-        },
-        {
-          "type": "story-parallax",
-          "variant": "split-editorial",
-          "settings": {
-            "eyebrow": "OUR STUDIO",
-            "title": "The creative minds behind our studio",
-            "subtitle": "نختار الخامات ونطوّر القصّات مع فريق تصميم داخلي، ونختبر كل موديل قبل طرحه بالجملة.",
-            "image": "/assets/themes/tpl-001-bulk-commerce-women-fashion/cat-sports.webp",
-            "imageAlt": "Our studio",
-            "ctaText": "تعرّف علينا",
-            "ctaLink": "/about"
-          }
-        },
-        {
-          "type": "featured-collections",
-          "variant": "gallery-columns",
-          "settings": {
-            "title": "Get Inspired by Looks",
-            "subtitle": "تنسيقات جاهزة ت sell للمحلات.",
-            "hideBadge": true,
-            "hideCardDescriptions": true,
-            "hideCardCtas": true,
-            "collections": [
-              {
-                "id": "look-1",
-                "name": "Soft Tailoring",
-                "description": "",
-                "image": "/assets/themes/tpl-001-bulk-commerce-women-fashion/cat-sweatpants.jpg",
-                "link": "/shop"
-              },
-              {
-                "id": "look-2",
-                "name": "Natural Layers",
-                "description": "",
-                "image": "/assets/themes/tpl-001-bulk-commerce-women-fashion/cat-blouses.webp",
-                "link": "/shop?category=linen"
-              },
-              {
-                "id": "look-3",
-                "name": "Weekend Ease",
-                "description": "",
-                "image": "/assets/themes/tpl-001-bulk-commerce-women-fashion/cat-hoodies.jpg",
-                "link": "/shop?category=everyday"
-              }
-            ]
-          }
-        },
-        {
-          "type": "offer-bento",
-          "variant": "boutique-duo",
-          "settings": {
-            "badge": "BULK DEALS",
-            "title": "عروض الكمية",
-            "subtitle": "وفر أكثر مع باقات المحلات.",
-            "cards": [
-              {
-                "label": "30% OFF",
-                "title": "The Linen Set",
-                "subtitle": "باقة 12 قطعة من تشكيلة الكتان.",
-                "ctaText": "اطلب الباقة",
-                "link": "/sale",
-                "image": "/assets/themes/tpl-001-bulk-commerce-women-fashion/prod-2.webp",
-                "tone": "ivory"
-              },
-              {
-                "label": "20% OFF",
-                "title": "The Everyday Set",
-                "subtitle": "باقة 6 قطع من أساسيات اليومي.",
-                "ctaText": "اطلب الباقة",
-                "link": "/sale",
-                "image": "/assets/themes/tpl-001-bulk-commerce-women-fashion/prod-6.webp"
-              }
-            ]
-          }
-        },
-        {
-          "type": "product-grid",
-          "variant": "warehouse-wholesale",
-          "settings": {
-            "title": "تسوق عروض الجملة",
-            "subtitle": "أسعار تتحسن مع الكمية — اطلب من نفس الصفحة.",
-            "limit": 6
-          }
-        },
-        {
-          "type": "featured-collections",
-          "variant": "fast-nav-grid",
-          "settings": {
-            "title": "This approach resulted in the beautiful structure",
-            "subtitle": "أربعة أسباب تجعل الشراء بالجملة أسهل.",
-            "hideBadge": true,
-            "collections": [
-              {
-                "id": "comfortable",
-                "name": "Comfortable",
-                "description": "",
-                "image": "/assets/themes/tpl-001-bulk-commerce-women-fashion/cat-1.webp",
-                "link": "/shop"
-              },
-              {
-                "id": "price",
-                "name": "Price transparency",
-                "description": "",
-                "image": "/assets/themes/tpl-001-bulk-commerce-women-fashion/cat-3.webp",
-                "link": "/shop"
-              },
-              {
-                "id": "bulk",
-                "name": "Bulk ready",
-                "description": "",
-                "image": "/assets/themes/tpl-001-bulk-commerce-women-fashion/cat-5.webp",
-                "link": "/shop"
-              },
-              {
-                "id": "sustainability",
-                "name": "Sustainability",
-                "description": "",
-                "image": "/assets/themes/tpl-001-bulk-commerce-women-fashion/cat-2.webp",
-                "link": "/shop"
-              }
-            ]
-          }
-        },
-        {
-          "type": "social-gallery",
-          "variant": "grid",
-          "settings": {
-            "badge": "WE ARE ON GRAM",
-            "title": "We're on Gram",
-            "subtitle": "@wholesalehouse",
-            "handle": "@wholesalehouse",
-            "images": [
-              "/assets/themes/tpl-001-bulk-commerce-women-fashion/inst-1.webp",
-              "/assets/themes/tpl-001-bulk-commerce-women-fashion/inst-2.webp",
-              "/assets/themes/tpl-001-bulk-commerce-women-fashion/inst-3.webp",
-              "/assets/themes/tpl-001-bulk-commerce-women-fashion/inst-4.webp",
-              "/assets/themes/tpl-001-bulk-commerce-women-fashion/inst-5.webp"
-            ]
-          }
-        },
-        {
-          "type": "newsletter",
-          "variant": "editorial-strip",
-          "settings": {
-            "title": "Join Our Newsletter",
-            "subtitle": "اشترك لتصلك أسعار الجملة الجديدة وقوائم القطع أول بأول.",
-            "buttonText": "اشترك",
-            "placeholder": "اكتبي بريدك الإلكتروني"
-          }
+          "type": "hyper-home",
+          "settings": {}
         }
       ],
       "pageGoal": "conversion",

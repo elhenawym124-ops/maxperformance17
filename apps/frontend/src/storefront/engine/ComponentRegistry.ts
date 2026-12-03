@@ -27,6 +27,7 @@ const WarehouseProductTabs = React.lazy(() => import('../sections/WarehouseProdu
 const WarehouseCollectionList = React.lazy(() => import('../sections/WarehouseCollectionList'));
 const WarehouseBrandsStrip = React.lazy(() => import('../sections/WarehouseBrandsStrip'));
 const PromoStrip = React.lazy(() => import('../sections/PromoStrip'));
+const HyperHome = React.lazy(() => import('../sections/hyper/HyperHome'));
 const ShopCommandBar = React.lazy(() => import('../sections/ShopCommandBar'));
 const ProductGrid = React.lazy(() => import('../sections/ProductGrid'));
 const Newsletter = React.lazy(() => import('../sections/Newsletter'));
@@ -264,6 +265,7 @@ const baseComponentRegistry: Record<
   'dental-sample-kit': DentalSampleKit,
   'academy-interactive-lab': AcademyInteractiveLab,
   'academy-story-stage': AcademyStoryStage,
+  'hyper-home': HyperHome,
 
   // Independent element primitives
   heading: HeadingElement,

@@ -350,7 +350,10 @@ export const useStorefrontLayoutController = ({
     !isKhemetMinimalCommerce &&
     !isKhemetLuxeInnerRoute;
 
-  const showFooter = !isKhemetMinimalCommerce && !isProductImageLandingPage;
+  const isHyperFurnitureHome =
+    theme?.id === 'tpl-001-bulk-commerce-women-fashion';
+  const showFooter =
+    !isKhemetMinimalCommerce && !isProductImageLandingPage && !isHyperFurnitureHome;
 
   const activeStorefrontTemplates = (
     (settings as any)?.templates ||
