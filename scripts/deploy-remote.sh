@@ -1287,17 +1287,19 @@ if [ -n "$PM2_BIN" ]; then
 
   echo "🧹 Purging in-memory HTML caches on the running backend..."
   PURGE_SECRET="$(grep '^DEPLOY_SECRET=' /var/www/backend2/.env 2>/dev/null | cut -d= -f2- | tr -d '\"'\')"
-  if [ -n "$PURGE_SECRET" ]; then
-    PURGE_RESP="$(curl -sS --max-time 10 -X POST -H "x-deploy-secret: $PURGE_SECRET" "http://127.0.0.1:${ACTIVE_HEALTH_PORT}/api/v1/internal/purge-cache" 2>&1 || true)"
-    if printf '%s' "$PURGE_RESP" | grep -q '"ok":true\|"ok": true'; then
-      echo "✅ HTML caches purged successfully (HTTP 200)"
-    else
-      echo "⚠️ Cache purge response: ${PURGE_RESP:-no response}"
-    fi
-  else
+  if [ -z "$PURGE_SECRET" ]; then
     echo "❌ [FATAL] DEPLOY_SECRET missing when purging cache"
-    on_deploy_error $LINENO
-    exit 1
+    false
+  fi
+  PURGE_BODY_FILE="/tmp/maxp_purge_cache_body.json"
+  PURGE_HTTP_CODE="$(curl -sS --max-time 10 -o "$PURGE_BODY_FILE" -w '%{http_code}' -X POST -H "x-deploy-secret: $PURGE_SECRET" "http://127.0.0.1:${ACTIVE_HEALTH_PORT}/api/v1/internal/purge-cache" 2>/dev/null || true)"
+  PURGE_RESP="$(cat "$PURGE_BODY_FILE" 2>/dev/null || true)"
+  rm -f "$PURGE_BODY_FILE" || true
+  if [ "$PURGE_HTTP_CODE" = "200" ] && printf '%s' "$PURGE_RESP" | grep -q '"ok":true\|"ok": true'; then
+    echo "✅ HTML caches purged successfully (HTTP 200)"
+  else
+    echo "❌ [FATAL] Cache purge failed (HTTP ${PURGE_HTTP_CODE:-000}) — deploy aborted. Response: ${PURGE_RESP:-no response}"
+    false
   fi
 
   echo "🧩 Verifying marketplace full catalog API after reload..."

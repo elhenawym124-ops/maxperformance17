@@ -33,6 +33,27 @@ if (fs.existsSync(localEnvPath)) {
   dotenv.config({ path: localEnvPath, override: true });
 }
 
+// 3. DEPLOY_SECRET: a blank value inherited from the deploy shell/PM2 (an unset
+// GitHub secret exported as "") must not shadow the real secret stored in .env.
+// Only DEPLOY_SECRET is normalized here — no global dotenv override — so every
+// other environment variable keeps its normal precedence.
+try {
+  const deployEnvPath = path.resolve(__dirname, ".env");
+  if (!String(process.env.DEPLOY_SECRET || "").trim() && fs.existsSync(deployEnvPath)) {
+    const fileDeploySecret = String(
+      dotenv.parse(fs.readFileSync(deployEnvPath)).DEPLOY_SECRET || ""
+    ).trim();
+    if (fileDeploySecret) {
+      Object.assign(process.env, { DEPLOY_SECRET: fileDeploySecret });
+      console.log(
+        `🔐 [INTERNAL] DEPLOY_SECRET was blank in process env — restored from .env (length: ${fileDeploySecret.length})`
+      );
+    }
+  }
+} catch (error) {
+  console.warn("⚠️ [INTERNAL] Failed to restore DEPLOY_SECRET from .env:", error.message);
+}
+
 const FRONTEND_DIST_CANDIDATES = [
   path.resolve(__dirname, "../frontend/dist"),
   "/var/www/frontend2/dist",
