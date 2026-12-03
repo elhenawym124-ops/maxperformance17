@@ -341,7 +341,10 @@ class OrderRepository(BaseRepository):
             guest_status_where = 'AND g.status = :status'
             params["status"] = str(status).upper()
 
-        phone_or = " OR ".join([f'o."customerPhone" LIKE :p{i}' for i in range(len(patterns))])
+        # Compare digits only: stored phones are often formatted ("0106 042 9666"),
+        # so a plain LIKE '%01060429666%' misses the order entirely.
+        phone_digits = r"""regexp_replace(COALESCE(o."customerPhone", ''), '\D', '', 'g')"""
+        phone_or = " OR ".join([f'{phone_digits} LIKE :p{i}' for i in range(len(patterns))])
         for i, p in enumerate(patterns):
             params[f"p{i}"] = p
 
@@ -368,7 +371,8 @@ class OrderRepository(BaseRepository):
             d.update(_extract_shipping_info(d))
             regular.append(d)
 
-        guest_phone_or = " OR ".join([f'g."guestPhone" LIKE :g{i}' for i in range(len(patterns))])
+        guest_phone_digits = r"""regexp_replace(COALESCE(g."guestPhone", ''), '\D', '', 'g')"""
+        guest_phone_or = " OR ".join([f'{guest_phone_digits} LIKE :g{i}' for i in range(len(patterns))])
         guest_params: dict[str, Any] = {"cid": company_id, "lim": max(1, min(limit, 50))}
         if status:
             guest_params["status"] = str(status).upper()
