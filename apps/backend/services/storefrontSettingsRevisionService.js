@@ -118,9 +118,11 @@ const getRevisions = async ({ companyId, limit = 20, client = null }) => {
 
   if (userIds.length > 0 && prisma.user?.findMany) {
     try {
+      // The User model has no `name` column — selecting it made Prisma throw,
+      // so every revision silently fell back to "المدير" in the studio history.
       const users = await prisma.user.findMany({
         where: { id: { in: userIds } },
-        select: { id: true, email: true, name: true },
+        select: { id: true, email: true, firstName: true, lastName: true },
       });
       userMap = new Map(users.map((u) => [u.id, u]));
     } catch {
@@ -130,12 +132,16 @@ const getRevisions = async ({ companyId, limit = 20, client = null }) => {
 
   return revisions.map((rev) => {
     const matchedUser = userMap.get(rev.createdBy);
+    const matchedUserName = [matchedUser?.firstName, matchedUser?.lastName]
+      .filter(Boolean)
+      .join(' ')
+      .trim();
     return {
       id: rev.id,
       revisionNumber: rev.revisionNumber,
       createdAt: rev.createdAt,
       createdByEmail: matchedUser?.email || (rev.createdBy?.includes('@') ? rev.createdBy : undefined),
-      createdByName: matchedUser?.name || undefined,
+      createdByName: matchedUserName || undefined,
       note: rev.note || null,
     };
   });

@@ -56,6 +56,11 @@ type ThemeHistoryResponse = {
 
 type ThemeRequestOptions = {
   companyId?: string;
+  /**
+   * When true, the theme's own pages / page overrides / header-footer / typography
+   * replace the merchant's saved layout instead of being preserved.
+   */
+  resetPages?: boolean;
 };
 
 const normalizeCatalog = (
@@ -203,7 +208,7 @@ export const storefrontThemeCatalogService = {
   ): Promise<ThemeActivationResponse> => {
     const response = await apiClient.post(
       `/marketplace/themes/${themeId}/apply`,
-      {},
+      { resetPages: options?.resetPages === true },
       buildCompanyScopedRequestConfig(options?.companyId),
     );
     const payload = (response?.data?.data || {}) as {
@@ -243,7 +248,7 @@ export const storefrontThemeCatalogService = {
   ): Promise<ThemeActivationResponse> => {
     const response = await apiClient.post(
       `/marketplace/themes/${themeId}/apply`,
-      {},
+      { resetPages: options?.resetPages === true },
       buildCompanyScopedRequestConfig(options?.companyId),
     );
     const payload = (response?.data?.data || {}) as {

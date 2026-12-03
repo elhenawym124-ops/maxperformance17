@@ -220,10 +220,12 @@ const activateTheme = async (req, res) => {
     }
 
     const { themeId } = req.params;
+    const resetPages =
+      req.body?.resetPages === true || req.body?.resetPages === 'true';
     const activation = await runWithoutTenantContext(() =>
       storefrontThemeCatalogService.applyThemeForCompany(
         themeId,
-        { companyId },
+        { companyId, resetPages },
       )
     );
 
@@ -238,7 +240,7 @@ const activateTheme = async (req, res) => {
             designTokens: activatedDesignTokens,
           },
           userId: req.user?.id || req.user?.sub || null,
-          note: `activate theme: ${activatedThemeId}`,
+          note: `activate theme: ${activatedThemeId}${resetPages ? ' (reset pages)' : ''}`,
         });
       }
     } catch (revErr) {
