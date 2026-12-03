@@ -37,18 +37,12 @@ async function runKashierPendingDiscountExpiry({
     const candidates = await prisma.order.findMany({
       where: {
         paymentStatus: 'PENDING',
+        discountStatus: 'PENDING',
         paymentMethod: { in: ['CREDIT_CARD', 'WALLET'] },
-        OR: [
-          { onlineDiscountExpiresAt: { lte: now } },
-          {
-            AND: [
-              { onlineDiscountExpiresAt: null },
-              { createdAt: { lte: cutoff } },
-            ],
-          },
-        ],
+        onlineDiscountExpiresAt: { lte: now },
+        metadata: { contains: 'kashierSessionId' },
       },
-      orderBy: { createdAt: 'asc' },
+      orderBy: { onlineDiscountExpiresAt: 'asc' },
       take: batchSize,
     });
 
