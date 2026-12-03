@@ -105,16 +105,33 @@ class ThemeReleaseService {
       })
     );
 
-    // Keep the catalog listing visible for the merchant gallery.
+    // Keep the catalog listing visible for the merchant gallery (upsert so a
+    // brand-new external theme gets its listing row on first publish).
+    const themeJson = isRecord(release.themeJson) ? release.themeJson : {};
     try {
       await runQuery((prisma) =>
-        prisma.marketplaceApp.update({
+        prisma.marketplaceApp.upsert({
           where: { slug: release.slug },
-          data: { category: THEME_CATEGORY, isActive: true, isPublic: true },
+          update: { category: THEME_CATEGORY, isActive: true, isPublic: true },
+          create: {
+            slug: release.slug,
+            name: themeJson.name || release.slug,
+            description: themeJson.description || '',
+            monthlyPrice: 0,
+            yearlyPrice: 0,
+            pricingModel: 'FREE',
+            trialDays: 0,
+            category: THEME_CATEGORY,
+            isActive: true,
+            isPublic: true,
+            isFeatured: false,
+            features: {},
+            icon: 'Storefront',
+          },
         })
       );
-    } catch (_) {
-      // Listing row may not exist yet; the existing syncCatalog will create it.
+    } catch (listingError) {
+      console.warn('⚠️ [THEME-MARKETPLACE] failed to upsert listing:', listingError.message);
     }
 
     return published;

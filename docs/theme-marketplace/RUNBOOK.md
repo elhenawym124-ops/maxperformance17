@@ -1,0 +1,86 @@
+# RUNBOOK — Storefront Theme Marketplace (vertical slice)
+
+الهدف: تشغيل القالب الخارجي من الرفع → الفحص → المراجعة → النشر → التفعيل على المتجر، بدون Build للفرونت.
+
+## الحالة الحالية
+
+- الكود كامل على الفرع `feat/theme-marketplace` في الـ Worktree.
+- الـ Backend JavaScript عدّى `node --check` على كل الملفات.
+- الـ Validator شغال: يقبل `tpl-065-qassab-noir` (score 98) ويرفض Injection.
+- الفرونت (TSX) مكتوب لكن **غير مبني** هنا (مفيش `tsc`/`vite` على الجهاز).
+
+## المتطلبات
+
+- Node 20 (الموصى به في `deploy.yml`).
+- Postgres + Redis (زي باقي المنصة).
+- `.env` للـ backend (زي `.env.example`).
+
+## خطوات التشغيل على Staging
+
+```bash
+# 1) الداتابيز
+cd apps/backend
+npm install
+npm run schema:build        # يدمج prisma/schema/*.prisma في schema.prisma
+npm run schema:generate     # يبني Prisma Client
+
+# 2) طبق الجداول الجديدة (أو اسمح لـ prisma db push)
+psql "$DATABASE_URL" -f ../docs/theme-marketplace/migration.sql
+
+# 3) سيّد القالب التجريبي كإصدار منشور
+node ../scripts/seed-theme-release.js \
+  ../apps/frontend/src/storefront/themes/tpl-065-qassab-noir.json \
+  --version=1.0.0 --write
+
+# 4) الفرونت
+cd ../frontend
+npm install
+npm run build
+```
+
+## فحص الفكرة (إثبات الشغل)
+
+```bash
+node scripts/validate-theme-release.js apps/frontend/src/storefront/themes/tpl-065-qassab-noir.json
+node scripts/seed-theme-release.js apps/frontend/src/storefront/themes/tpl-065-qassab-noir.json --version=1.0.0
+```
+
+## مسار الاختبار اليدوي
+
+1. **مطور:** `/theme-developer` → تقديم قالب → رفع JSON → فحص → إرسال للمراجعة.
+2. **أدمن:** `/super-admin/theme-marketplace` → قبول → نشر.
+3. **تاجر:** `/marketplace/themes` → يشوف القالب → تفاصيل → تفعيل.
+4. **المتجر:** يقرأ `themeReleaseId` من الإعدادات ويحمّل الإصدار من
+   `GET /api/v1/themes/releases/:id/theme.json`.
+
+## Endpoints
+
+| المسار | الوظيفة |
+|---|---|
+| `POST/GET /api/v1/super-admin/theme-marketplace/releases` | إنشاء/سرد |
+| `POST .../:id/publish` | نشر |
+| `POST .../:id/approve` / `reject` / `request-changes` | مراجعة |
+| `GET/POST /api/v1/theme-developer/releases` + `submit` | بوابة المطور |
+| `GET /api/v1/themes/releases/:id/theme.json` | الـ Runtime (Cache immutable) |
+
+## الحالات (Release Status)
+
+`DRAFT → IN_REVIEW → APPROVED → PUBLISHED` (و `CHANGES_REQUESTED` / `REJECTED` / `YANKED`).
+
+## Rollback
+
+- لو فشل القالب الخارجي، الـ Runtime بيرجع للقالب الافتراضي (fallback موجود).
+- لو حصلت مشكلة، سحب الإصدار (`YANKED`) + مسح كاش المتجر.
+
+## مؤجل (مراحل تانية)
+
+- دفع وأرباح وPayouts.
+- رفع الأصول وصور القالب + CDN.
+- بوابة عامة + CLI + GitHub.
+- Sandbox للـ Extensions.
+
+## ملاحظات أمان
+
+- القوالب JSON فقط، ممنوع JS/React خارجي في نفس الـ Origin.
+- الـ Validator بيمنع `javascript:` / `<script>` / `<iframe>` / External Hosts.
+- التفعيل والمراجعة متسجلين في الـ DB.
