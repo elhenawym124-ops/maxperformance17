@@ -72,8 +72,8 @@ export function leverDeviation(lever: PlanLever): number {
 }
 
 /** درجة التطابق 0–100: كل مؤشر بينقص حسب انحرافه × وزنه. */
-export function matchScore(levers: PlanLever[]): number {
-  if (levers.length === 0) return 0;
+export function matchScore(levers: PlanLever[], hasActualData = true): number {
+  if (levers.length === 0 || !hasActualData) return 0;
   const totalWeight = levers.reduce((sum, lever) => sum + lever.weight, 0) || 1;
   const penalty = levers.reduce((sum, lever) => {
     const deviation = Math.min(Math.abs(leverDeviation(lever)), 1);
@@ -85,6 +85,8 @@ export function matchScore(levers: PlanLever[]): number {
 /** نسبة الوصول 0–150: للمؤشرات اللي "أعلى أفضل" = فعلي/هدف، وللـ"أقل أفضل" = هدف/فعلي. */
 export function attainment(row: PlanTargetRow): number {
   if (!Number.isFinite(row.target) || row.target === 0) return 0;
+  // مفيش بيانات فعلية → مش إنجاز. (كانت بتطلع 100% للمؤشرات "أقل أفضل" لما الفعلي = صفر)
+  if (!Number.isFinite(row.actual) || row.actual <= 0) return 0;
   const ratio =
     row.direction === "higher" ? row.actual / row.target : row.target / Math.max(row.actual, 0.0001);
   return Math.max(0, Math.min(150, ratio * 100));

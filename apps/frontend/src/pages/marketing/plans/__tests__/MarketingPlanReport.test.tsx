@@ -112,6 +112,12 @@ describe("plan math", () => {
     expect(attainment({ key: "returnRate", label: "r", target: 5, actual: 10, unit: "percent", direction: "lower" })).toBeCloseTo(50, 1);
   });
 
+  it("صفر طلبات = مفيش إنجاز (مش 100% للمؤشرات الأقل أفضل)", () => {
+    expect(attainment({ key: "returnRate", label: "r", target: 5, actual: 0, unit: "percent", direction: "lower" })).toBe(0);
+    expect(attainment({ key: "aov", label: "a", target: 900, actual: 0, unit: "currency", direction: "higher" })).toBe(0);
+    expect(matchScore(buildPlanLevers(plan, actuals), false)).toBe(0);
+  });
+
   it("أهداف المرتجعات تظهر فقط لو الخطة فيها refundRate أو هدف صريح", () => {
     expect(buildPlanTargets(plan, actuals).some((row) => row.key === "returnRate")).toBe(false);
     const refundPlan = { ...plan, calculatorKey: "refund-rate", inputs: { refundRate: 5 } };
@@ -130,6 +136,24 @@ describe("MarketingPlanReport", () => {
     expect(screen.getByText("تطابق الخطة")).toBeTruthy();
     expect(screen.getByText("نسبة عدم التسليم (RTO)")).toBeTruthy();
     expect(screen.getAllByText(/مُسلّمة/).length).toBeGreaterThan(0);
+  });
+
+  it("من غير طلبات مُسلّمة بيعرض — بدل أرقام مضلِّلة", async () => {
+    const analytics = (await import("@/services/analyticsService")).default;
+    (analytics.getProfitAnalytics as unknown as { mockResolvedValueOnce: (v: unknown) => void }).mockResolvedValueOnce({
+      success: true,
+      data: { summary: { totalRevenue: 0, totalCOGS: 0, totalOrders: 0 } },
+    });
+    (analytics.getDeliveryRateAnalytics as unknown as { mockResolvedValueOnce: (v: unknown) => void }).mockResolvedValueOnce({
+      success: true,
+      data: { summary: { totalOrders: 0, returnedOrders: 0, deliveryRate: "0" } },
+    });
+
+    render(<MarketingPlanReport plan={plan} />);
+    await waitFor(() =>
+      expect(screen.getAllByText("مفيش طلبات مُسلّمة في الفترة").length).toBeGreaterThan(0),
+    );
+    expect(screen.getAllByText("—").length).toBeGreaterThan(0);
   });
 
   it("بيحوّل الخطة لأهداف ويحفظها على السيرفر", async () => {

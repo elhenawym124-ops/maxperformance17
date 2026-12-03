@@ -162,7 +162,8 @@ export default function MarketingPlanReport({ plan, onBack }: ReportProps) {
 
   const levers = useMemo(() => buildPlanLevers(effectivePlan, actuals), [effectivePlan, actuals]);
   const targets = useMemo(() => buildPlanTargets(effectivePlan, actuals), [effectivePlan, actuals]);
-  const match = useMemo(() => matchScore(levers), [levers]);
+  const hasData = actuals.deliveredOrders > 0;
+  const match = useMemo(() => matchScore(levers, hasData), [levers, hasData]);
   const targetScores = useMemo(() => targets.map((row) => attainment(row)), [targets]);
   const attainmentScore = useMemo(
     () => (targetScores.length ? targetScores.reduce((a, b) => a + b, 0) / targetScores.length : 0),
@@ -300,10 +301,16 @@ export default function MarketingPlanReport({ plan, onBack }: ReportProps) {
           items={[
             {
               label: "تطابق الخطة",
-              value: loading ? "…" : levers.length === 0 ? "—" : `${match.toFixed(0)}%`,
-              sub: levers.length === 0 ? "مؤشرات الخطة غير مكتملة" : statusLabel(statusFor(match)),
+              value:
+                loading ? "…" : levers.length === 0 || !hasData ? "—" : `${match.toFixed(0)}%`,
+              sub:
+                !hasData
+                  ? "مفيش طلبات مُسلّمة في الفترة"
+                  : levers.length === 0
+                    ? "مؤشرات الخطة غير مكتملة"
+                    : statusLabel(statusFor(match)),
               color:
-                levers.length === 0
+                levers.length === 0 || !hasData
                   ? "muted"
                   : match >= 90
                     ? "emerald"
@@ -313,13 +320,16 @@ export default function MarketingPlanReport({ plan, onBack }: ReportProps) {
             },
             {
               label: "الوصول للأهداف",
-              value: loading ? "…" : targets.length === 0 ? "—" : `${attainmentScore.toFixed(0)}%`,
+              value:
+                loading ? "…" : targets.length === 0 || !hasData ? "—" : `${attainmentScore.toFixed(0)}%`,
               sub:
-                targets.length === 0
-                  ? "بدون أهداف محددة"
-                  : statusLabel(statusFor(attainmentScore)),
+                !hasData
+                  ? "مفيش طلبات مُسلّمة في الفترة"
+                  : targets.length === 0
+                    ? "بدون أهداف محددة"
+                    : statusLabel(statusFor(attainmentScore)),
               color:
-                targets.length === 0
+                targets.length === 0 || !hasData
                   ? "muted"
                   : attainmentScore >= 90
                     ? "emerald"
@@ -347,7 +357,10 @@ export default function MarketingPlanReport({ plan, onBack }: ReportProps) {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <MarketingChassisCard title="المؤثرات: مخطط مقابل فعلي" badge={<TrendingUpBadge />}>
+        <MarketingChassisCard
+          title="المؤثرات: مخطط مقابل فعلي"
+          badge={<TrendingUpBadge count={levers.length} />}
+        >
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
               <thead>
@@ -360,7 +373,7 @@ export default function MarketingPlanReport({ plan, onBack }: ReportProps) {
               </thead>
               <tbody className="divide-y divide-border/50">
                 {levers.map((lever) => (
-                  <LeverRow key={lever.key} lever={lever} currency={plan.currency} />
+                  <LeverRow key={lever.key} lever={lever} currency={plan.currency} hasData={hasData} />
                 ))}
               </tbody>
             </table>
@@ -483,7 +496,15 @@ export default function MarketingPlanReport({ plan, onBack }: ReportProps) {
   );
 }
 
-function LeverRow({ lever, currency }: { lever: PlanLever; currency: string }) {
+function LeverRow({
+  lever,
+  currency,
+  hasData,
+}: {
+  lever: PlanLever;
+  currency: string;
+  hasData: boolean;
+}) {
   const deviation = leverDeviation(lever);
   const pct = deviation * 100;
   const positive = deviation >= 0;
@@ -494,24 +515,23 @@ function LeverRow({ lever, currency }: { lever: PlanLever; currency: string }) {
         {formatLever(lever.planned, lever.unit, currency)}
       </td>
       <td className="py-1.5 text-left font-mono tabular-nums text-foreground">
-        {formatLever(lever.actual, lever.unit, currency)}
+        {hasData ? formatLever(lever.actual, lever.unit, currency) : "—"}
       </td>
       <td
         className={`py-1.5 text-left font-mono tabular-nums font-semibold ${
-          positive ? "text-success" : "text-destructive"
+          !hasData ? "text-muted-foreground" : positive ? "text-success" : "text-destructive"
         }`}
       >
-        {positive ? "+" : ""}
-        {pct.toFixed(1)}%
+        {hasData ? `${positive ? "+" : ""}${pct.toFixed(1)}%` : "—"}
       </td>
     </tr>
   );
 }
 
-function TrendingUpBadge() {
+function TrendingUpBadge({ count }: { count: number }) {
   return (
     <span className="text-[10px] px-2 py-0.5 rounded-full border border-border/70 text-muted-foreground">
-      5 مؤثرات
+      {count} مؤثرات
     </span>
   );
 }
