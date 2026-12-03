@@ -1456,6 +1456,17 @@ async def validate_reply(ctx: PipelineContext) -> PipelineContext:
         except Exception as scrub_err:
             logger.warning("reply_tool_names_scrub_failed", error=str(scrub_err))
 
+        # Identity net: a customer must never read an AI self-description.
+        try:
+            from src.pipeline.identity_sanitizer import is_customer_channel, scrub_ai_identity
+
+            if is_customer_channel(getattr(ctx, "channel", None)):
+                txt, identity_hits = scrub_ai_identity(txt)
+                if identity_hits:
+                    logger.info("identity_tells_scrubbed", hits=identity_hits)
+        except Exception as identity_err:
+            logger.warning("identity_scrub_failed", error=str(identity_err))
+
 
         ctx.final_reply = txt.strip()
 
