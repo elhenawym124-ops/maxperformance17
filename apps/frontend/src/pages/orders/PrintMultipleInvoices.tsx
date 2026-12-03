@@ -10,7 +10,7 @@ import {
   getPrintCSS,
   getScreenCSS,
 } from "./invoices/printLayoutConfig";
-import { SlotRowCapacity, useSlotRowCapacity } from "./invoices/useSlotRowCapacity";
+import { LabelFitMap, useInvoiceLabelFit } from "./invoices/useInvoiceLabelFit";
 
 // Re-exports for backward-compatibility with dynamic imports across the codebase
 export {
@@ -23,7 +23,7 @@ export {
 } from "./invoices/guestPrintPayload";
 
 const PrintMultipleInvoices: React.FC = () => {
-  const [slotRowCapacity, setSlotRowCapacity] = useState<SlotRowCapacity>({});
+  const [labelFit, setLabelFit] = useState<LabelFitMap>({});
   const {
     invoices,
     guestSlots,
@@ -36,20 +36,21 @@ const PrintMultipleInvoices: React.FC = () => {
     allSlots,
     sheets,
     invoiceCount,
-    capacityReady,
+    fitReady,
     handleLayoutChange,
     triggerPrint,
-  } = usePrintMultipleInvoicesData(slotRowCapacity);
+  } = usePrintMultipleInvoicesData(labelFit);
 
-  // A new layout changes cell width/height, so the row capacity must be re-measured.
+  // A new layout changes cell width/height, so the label must be re-fitted.
   useEffect(() => {
-    setSlotRowCapacity((prev) => (Object.keys(prev).length === 0 ? prev : {}));
+    setLabelFit((prev) => (Object.keys(prev).length === 0 ? prev : {}));
   }, [printLayout]);
 
-  useSlotRowCapacity({
-    enabled: !loading && !settingsLoading && invoiceCount > 0 && !capacityReady,
+  useInvoiceLabelFit({
+    enabled: !loading && !settingsLoading && invoiceCount > 0 && !fitReady,
+    fit: labelFit,
     deps: [printLayout, invoiceCount, loading, settingsLoading],
-    onMeasured: setSlotRowCapacity,
+    onMeasured: setLabelFit,
   });
 
   const printCSS = getPrintCSS(printLayout);
@@ -124,6 +125,7 @@ const PrintMultipleInvoices: React.FC = () => {
                 settings={settings}
                 compact={isCompact}
                 page={slot.page}
+                fitScale={labelFit[slot.invoiceKey]?.scale ?? 1}
               />
             </div>
           ))}

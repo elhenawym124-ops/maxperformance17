@@ -97,6 +97,8 @@ interface InvoiceContentProps {
   settings?: Partial<InvoicePrintSettings>;
   compact?: boolean;
   page?: InvoicePageInfo;
+  /** Products-table density for tight labels — 1 keeps the default sizing. */
+  fitScale?: number;
 }
 
 const parseNumber = (v: number | string | null | undefined): number => Number(v || 0);
@@ -148,9 +150,13 @@ export function getInvoicePages(invoice: InvoiceData, itemsPerPage: number = ITE
   }));
 }
 
-const InvoiceContent: React.FC<InvoiceContentProps> = ({ invoice, settings: ps, compact = false, page }) => {
+const InvoiceContent: React.FC<InvoiceContentProps> = ({ invoice, settings: ps, compact = false, page, fitScale = 1 }) => {
   const s: InvoicePrintSettings = { ...DEFAULT_INVOICE_SETTINGS, ...(ps || {}) };
   const currency = invoice.currency || "EGP";
+  // Product rows shrink (never grow) so a tight label can still hold every item.
+  const k = compact ? Math.min(1, Math.max(0.4, fitScale)) : 1;
+  const rowPad = compact ? `${4 * k}px ${6 * k}px` : "4px 6px";
+  const cellFs = (base: number) => (compact ? `${Math.round(base * k * 10) / 10}px` : undefined);
   
   // Total calculation
   const items = page?.chunkItems ?? (invoice.order?.orderItems || []);
@@ -366,21 +372,21 @@ const InvoiceContent: React.FC<InvoiceContentProps> = ({ invoice, settings: ps, 
            <table style={{ width: "100%", borderCollapse: "collapse", tableLayout: "fixed" }}>
              <thead>
                <tr style={{ borderBottom: innerBorderStyle }}>
-                  <th style={{ ...titleStyle, padding: "4px 6px", borderLeft: innerBorderStyle, width: "38%", textAlign: "center" }}>{i18n.t("invoiceContent.product")}</th>
-                  <th style={{ ...titleStyle, padding: "4px 6px", borderLeft: innerBorderStyle, width: "20%", textAlign: "center" }}>{i18n.t("invoiceContent.sku")}</th>
-                  <th style={{ ...titleStyle, padding: "4px 6px", borderLeft: innerBorderStyle, width: "10%", textAlign: "center" }}>{i18n.t("invoiceContent.qty")}</th>
-                  <th style={{ ...titleStyle, padding: "4px 6px", borderLeft: innerBorderStyle, width: "15%", textAlign: "center" }}>{i18n.t("invoiceContent.price")}</th>
-                  <th style={{ ...titleStyle, padding: "4px 6px", width: "17%", textAlign: "center" }}>{i18n.t("invoiceContent.total")}</th>
+                  <th style={{ ...titleStyle, fontSize: cellFs(11) ?? titleStyle.fontSize, padding: rowPad, borderLeft: innerBorderStyle, width: "38%", textAlign: "center" }}>{i18n.t("invoiceContent.product")}</th>
+                  <th style={{ ...titleStyle, fontSize: cellFs(11) ?? titleStyle.fontSize, padding: rowPad, borderLeft: innerBorderStyle, width: "20%", textAlign: "center" }}>{i18n.t("invoiceContent.sku")}</th>
+                  <th style={{ ...titleStyle, fontSize: cellFs(11) ?? titleStyle.fontSize, padding: rowPad, borderLeft: innerBorderStyle, width: "10%", textAlign: "center" }}>{i18n.t("invoiceContent.qty")}</th>
+                  <th style={{ ...titleStyle, fontSize: cellFs(11) ?? titleStyle.fontSize, padding: rowPad, borderLeft: innerBorderStyle, width: "15%", textAlign: "center" }}>{i18n.t("invoiceContent.price")}</th>
+                  <th style={{ ...titleStyle, fontSize: cellFs(11) ?? titleStyle.fontSize, padding: rowPad, width: "17%", textAlign: "center" }}>{i18n.t("invoiceContent.total")}</th>
                </tr>
              </thead>
              <tbody>
                {items.map((item, idx) => (
                  <tr key={item.id || idx} style={{ borderBottom: idx < items.length - 1 ? "1.5px solid #000" : "none" }}>
-                   <td style={{ padding: "4px 6px", borderLeft: innerBorderStyle, textAlign: "right" }}>
+                   <td style={{ padding: rowPad, borderLeft: innerBorderStyle, textAlign: "right" }}>
                      <div style={{ display: "flex", alignItems: "flex-start", gap: "4px" }}>
                        <div style={{
                          flex: 1,
-                         fontSize: compact ? "12px" : "14px",
+                         fontSize: compact ? `${Math.round(12 * k * 10) / 10}px` : "14px",
                          fontWeight: 700,
                          lineHeight: "1.2",
                          ...(compact
@@ -389,14 +395,14 @@ const InvoiceContent: React.FC<InvoiceContentProps> = ({ invoice, settings: ps, 
                        }}>
                          {item.productName}
                          {compact && (item.productColor || item.productSize) && (
-                           <span style={{ fontSize: "10px", fontWeight: 700 }}>
+                           <span style={{ fontSize: `${Math.round(10 * k * 10) / 10}px`, fontWeight: 700 }}>
                              {" · "}
                              {[item.productColor, item.productSize].filter(Boolean).join(" · ")}
                            </span>
                          )}
                        </div>
                        {isPostPurchaseOfferItem(item) && (
-                         <span style={{ fontSize: "10px", fontWeight: 800, padding: "1px 5px", borderRadius: "4px", backgroundColor: "#fef3c7", color: "#92400e", display: "inline-block", whiteSpace: "nowrap" }}>
+                         <span style={{ fontSize: `${Math.round(10 * k * 10) / 10}px`, fontWeight: 800, padding: "1px 5px", borderRadius: "4px", backgroundColor: "#fef3c7", color: "#92400e", display: "inline-block", whiteSpace: "nowrap" }}>
                            [🎁 عرض بعد الشراء]
                          </span>
                        )}
@@ -407,16 +413,16 @@ const InvoiceContent: React.FC<InvoiceContentProps> = ({ invoice, settings: ps, 
                        </div>
                      )}
                    </td>
-                    <td style={{ padding: "4px 6px", borderLeft: innerBorderStyle, textAlign: "center", fontFamily: "monospace", fontSize: compact ? "11px" : "13px", fontWeight: 900 }}>
+                    <td style={{ padding: rowPad, borderLeft: innerBorderStyle, textAlign: "center", fontFamily: "monospace", fontSize: cellFs(11) ?? "13px", fontWeight: 900 }}>
                       {resolveItemCode(item) || "—"}
                     </td>
-                    <td style={{ padding: "4px 6px", borderLeft: innerBorderStyle, textAlign: "center", fontSize: compact ? "12px" : "14px", fontWeight: 800 }}>
+                    <td style={{ padding: rowPad, borderLeft: innerBorderStyle, textAlign: "center", fontSize: cellFs(12) ?? "14px", fontWeight: 800 }}>
                       {item.quantity}
                     </td>
-                    <td style={{ padding: "4px 6px", borderLeft: innerBorderStyle, textAlign: "center", fontSize: compact ? "11px" : "13px", fontWeight: 700 }}>
+                    <td style={{ padding: rowPad, borderLeft: innerBorderStyle, textAlign: "center", fontSize: cellFs(11) ?? "13px", fontWeight: 700 }}>
                       {fm(parseNumber(item.price))}
                     </td>
-                    <td style={{ padding: "4px 6px", textAlign: "center", fontSize: compact ? "12px" : "14px", fontWeight: 900 }}>
+                    <td style={{ padding: rowPad, textAlign: "center", fontSize: cellFs(12) ?? "14px", fontWeight: 900 }}>
                       {fm(getItemTotal(item))}
                     </td>
                  </tr>

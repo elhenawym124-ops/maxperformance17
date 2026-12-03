@@ -18,9 +18,9 @@ import {
   autoDetectLayout,
   SLOTS_PER_SHEET,
 } from "./printLayoutConfig";
-import { SlotRowCapacity } from "./useSlotRowCapacity";
+import { LabelFitMap } from "./useInvoiceLabelFit";
 
-export function usePrintMultipleInvoicesData(slotRowCapacity: SlotRowCapacity = {}) {
+export function usePrintMultipleInvoicesData(labelFit: LabelFitMap = {}) {
   const [searchParams] = useSearchParams();
   const [invoices, setInvoices] = useState<ApiInvoice[]>([]);
   const [guestSlots, setGuestSlots] = useState<InvoiceData[]>([]);
@@ -93,14 +93,19 @@ export function usePrintMultipleInvoicesData(slotRowCapacity: SlotRowCapacity = 
   }, [fetchInvoices]);
 
   // Expand every invoice into its label chunks, collect all slots.
-  // Until the measuring pass reports how many rows fit, render one slot per
-  // invoice (full list) — that render is what gets measured.
-  const invoiceCount = invoices.length + guestSlots.length;
-  const capacityReady = invoiceCount > 0 && Object.keys(slotRowCapacity).length > 0;
+  // Until the fit pass reports a row capacity, render one slot per invoice
+  // (full list at default size) — that render is what gets measured.
+  const invoiceKeys = useMemo(() => {
+    const keys = invoices.map((inv) => inv.id);
+    guestSlots.forEach((_, idx) => keys.push(`guest-${idx}`));
+    return keys;
+  }, [invoices, guestSlots]);
+  const invoiceCount = invoiceKeys.length;
+  const fitReady = invoiceCount > 0 && invoiceKeys.every((key) => labelFit[key]?.capacity != null);
   const allSlots: PageSlot[] = useMemo(() => {
     const slots: PageSlot[] = [];
     const pushInvoice = (data: InvoiceData, invoiceKey: string) => {
-      const perSlot = slotRowCapacity[invoiceKey] ?? Number.POSITIVE_INFINITY;
+      const perSlot = labelFit[invoiceKey]?.capacity ?? Number.POSITIVE_INFINITY;
       getInvoicePages(data, perSlot).forEach((page) => {
         slots.push({
           invoiceData: data,
@@ -113,7 +118,7 @@ export function usePrintMultipleInvoicesData(slotRowCapacity: SlotRowCapacity = 
     invoices.forEach((inv) => pushInvoice(toInvoiceData(inv), inv.id));
     guestSlots.forEach((data, idx) => pushInvoice(data, `guest-${idx}`));
     return slots;
-  }, [invoices, guestSlots, slotRowCapacity]);
+  }, [invoices, guestSlots, labelFit]);
 
   // Auto-set layout once data is known (based on invoice count, not slot count,
   // so pouring long invoices into continuation slots cannot flip the layout)
@@ -139,7 +144,7 @@ export function usePrintMultipleInvoicesData(slotRowCapacity: SlotRowCapacity = 
   // clipped pre-pagination render.
   const autoPrintedRef = useRef(false);
   useEffect(() => {
-    if (!capacityReady || allSlots.length === 0 || loading || settingsLoading || autoPrintedRef.current) {
+    if (!fitReady || allSlots.length === 0 || loading || settingsLoading || autoPrintedRef.current) {
       return undefined;
     }
     autoPrintedRef.current = true;
@@ -147,7 +152,7 @@ export function usePrintMultipleInvoicesData(slotRowCapacity: SlotRowCapacity = 
       printClean();
     }, 1200);
     return () => clearTimeout(timer);
-  }, [capacityReady, allSlots, loading, settingsLoading]);
+  }, [fitReady, allSlots, loading, settingsLoading]);
 
   // Group slots into sheets
   const sheets = useMemo(() => {
@@ -176,7 +181,8 @@ export function usePrintMultipleInvoicesData(slotRowCapacity: SlotRowCapacity = 
     allSlots,
     sheets,
     invoiceCount,
-    capacityReady,
+    fitReady,
+    invoiceKeys,
     handleLayoutChange,
     triggerPrint: () => printClean(),
   };
