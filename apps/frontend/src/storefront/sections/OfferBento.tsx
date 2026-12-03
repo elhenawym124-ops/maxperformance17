@@ -48,11 +48,11 @@ export const OfferBento: React.FC<OfferBentoProps> = (props) => {
   if (isOrganicButchery) {
     const isRtl = ctrl.theme.direction === 'rtl';
     return (
-      <section className="relative w-full bg-white py-12 text-[#1c1c1c] md:py-16">
-        <div className="mx-auto max-w-[1440px] px-6 md:px-10">
-          <div className="mx-auto mb-10 max-w-2xl space-y-2 text-center">
+      <section className="relative w-full bg-white py-12 text-[#1c1c1c]">
+        <div className="mx-auto max-w-[1328px] px-4 md:px-6">
+          <div className="mx-auto mb-10 max-w-2xl space-y-2 text-center md:mb-[72px]">
             {ctrl.title ? (
-              <h2 className="font-heading text-3xl font-bold tracking-tight text-[#1c1c1c] md:text-[38px]">
+              <h2 className="font-heading text-3xl font-semibold leading-[1.08] tracking-tight text-[#1c1c1c] md:text-[40px]" style={{ fontWeight: 600 }}>
                 {ctrl.title}
               </h2>
             ) : null}
@@ -61,7 +61,7 @@ export const OfferBento: React.FC<OfferBentoProps> = (props) => {
             ) : null}
           </div>
 
-          <div className="mx-auto grid max-w-[1160px] grid-cols-1 gap-6 md:grid-cols-3">
+          <div className="mx-auto grid max-w-[1280px] grid-cols-1 gap-7 md:grid-cols-3">
             {ctrl.cards.map((card, index) => {
               const href = buildStorefrontPath(
                 ctrl.location.pathname,
@@ -75,9 +75,9 @@ export const OfferBento: React.FC<OfferBentoProps> = (props) => {
               return (
                 <article
                   key={`${card.title}-${index}`}
-                  className="group flex flex-col overflow-hidden rounded-none border border-[#e6e1d6] bg-white shadow-[0_2px_10px_rgba(0,0,0,0.03)] transition-shadow duration-300 hover:shadow-md"
+                  className="group flex min-h-[788px] flex-col overflow-hidden rounded-none border border-[#e6e1d6] bg-white shadow-[0_2px_10px_rgba(0,0,0,0.03)] transition-shadow duration-300 hover:shadow-md"
                 >
-                  <Link to={href} className="relative aspect-[16/11] w-full overflow-hidden bg-[#f4f1ea]">
+                  <Link to={href} className="relative aspect-square w-full overflow-hidden bg-[#f4f1ea]">
                     {card.image ? (
                       <StorefrontProductImage
                         candidates={[card.image]}
@@ -90,7 +90,7 @@ export const OfferBento: React.FC<OfferBentoProps> = (props) => {
                     ) : null}
                   </Link>
 
-                  <div className="flex flex-1 flex-col justify-between gap-4 p-5 text-start">
+                  <div className="flex flex-1 flex-col justify-between gap-5 p-6 text-start">
                     <div className="space-y-2.5">
                       {/* Title + Optional Black Save Pill matching The Organic Butchery */}
                       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -155,7 +155,7 @@ export const OfferBento: React.FC<OfferBentoProps> = (props) => {
 
                       <Link
                         to={href}
-                        className="mt-1 flex h-10 w-full items-center justify-center rounded-none bg-[#4a5338] px-4 text-xs font-bold uppercase tracking-[0.12em] text-white transition-colors hover:bg-[#586344]"
+                        className="mt-1 flex h-12 w-full items-center justify-center rounded-none bg-[#4a5338] px-4 text-[13px] font-bold uppercase tracking-[0.12em] text-white transition-colors hover:bg-[#586344]"
                       >
                         {card.ctaText || (isRtl ? 'أضف البوكس للسلة' : 'ADD TO CART')}
                       </Link>
@@ -166,11 +166,11 @@ export const OfferBento: React.FC<OfferBentoProps> = (props) => {
             })}
           </div>
 
-          <div className="mt-8 text-center text-xs font-medium text-[#524e48]">
+          <div className="mt-10 text-center text-xs font-medium text-[#524e48]">
             {isRtl ? 'تفضل اختيار قطعياتك بنفسك؟ ' : 'Prefer to pick your own cuts? '}
             <Link
               to={buildStorefrontPath(ctrl.location.pathname, '/shop', ctrl.location.search)}
-              className="font-bold text-[#1c1c1c] underline underline-offset-4 hover:text-[#4a5338]"
+              className="inline-flex min-h-[24px] items-center font-bold text-[#1c1c1c] underline underline-offset-4 hover:text-[#4a5338]"
             >
               {isRtl ? 'تصفح كل القطعيات' : 'Shop the full range'}
             </Link>

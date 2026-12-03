@@ -136,14 +136,14 @@ export const OrganicRecipesSection: React.FC<{
   ];
 
   return (
-    <section className="w-full bg-white py-14 text-[#1c1c1c]">
+    <section className="w-full bg-[#f4efe6] py-9 text-[#1c1c1c]">
       <div className="mx-auto max-w-[1440px] px-6 md:px-10">
         <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
           <div className="text-start">
             <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#8d683b]">
               {prefersArabicCopy ? 'اطبخها باحتراف' : 'COOK IT WELL'}
             </p>
-            <h2 className="mt-1.5 font-heading text-3xl font-bold text-[#1a1714] md:text-[36px]">
+            <h2 className="mt-1.5 font-heading text-3xl font-semibold leading-[1.08] text-[#1a1714] md:text-[38px]" style={{ fontWeight: 600 }}>
               {prefersArabicCopy ? 'وصفات ستحب تحضيرها' : 'Recipes you’ll love creating'}
             </h2>
             <p className="mt-1.5 text-xs text-[#524e48] md:text-sm">
@@ -155,19 +155,19 @@ export const OrganicRecipesSection: React.FC<{
 
           <Link
             to={shopPath}
-            className="inline-flex h-10 items-center justify-center border border-[#d5d1c7] px-5 text-[11px] font-bold uppercase tracking-[0.14em] text-[#1a1714] transition-colors hover:border-[#464e32] hover:bg-[#464e32] hover:text-white"
+            className="inline-flex h-12 items-center justify-center bg-[#4a5338] px-6 text-[13px] font-bold uppercase tracking-[0.14em] text-white transition-colors hover:bg-[#586344]"
           >
             {prefersArabicCopy ? 'كل الوصفات ←' : 'ALL RECIPES >'}
           </Link>
         </div>
 
         <div className="grid gap-8 lg:grid-cols-12">
-          <div className="relative overflow-hidden bg-[#1e1b17] lg:col-span-6">
+          <div className="relative overflow-hidden bg-[#1e1b17] lg:col-span-7">
             <img
               src="https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=1000&q=85"
               alt={prefersArabicCopy ? 'وصفة كتف ضاني مطهو ببطء' : 'Slow-roast lamb shoulder'}
               loading="lazy"
-              className="h-full min-h-[380px] w-full object-cover opacity-85"
+              className="h-full min-h-[480px] w-full object-cover opacity-85"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent" />
             <div className="absolute inset-x-0 bottom-0 p-6 text-start text-white md:p-8">
@@ -198,19 +198,19 @@ export const OrganicRecipesSection: React.FC<{
             </div>
           </div>
 
-          <div className="flex flex-col justify-between divide-y divide-[#ece8df] border-y border-[#ece8df] lg:col-span-6">
+          <div className="flex flex-col justify-between divide-y divide-[#ece8df] border-y border-[#ece8df] lg:col-span-5">
             {recipesList.map((recipe) => (
               <Link
                 key={recipe.title}
                 to={shopPath}
-                className="group flex items-center justify-between gap-4 py-4 text-start transition-colors hover:bg-[#faf8f5] sm:px-3"
+                className="group flex items-center justify-between gap-4 py-6 text-start transition-colors hover:bg-[#faf8f5] sm:px-3"
               >
                 <div className="flex items-center gap-4">
                   <img
                     src={recipe.image}
                     alt={recipe.title}
                     loading="lazy"
-                    className="h-16 w-24 shrink-0 object-cover"
+                    className="h-20 w-28 shrink-0 object-cover"
                   />
                   <div>
                     <h4 className="font-heading text-sm font-bold text-[#1a1714] transition-colors group-hover:text-[#464e32] md:text-base">
@@ -385,14 +385,14 @@ export const OrganicCategorizedFaqSection: React.FC<{
   ];
 
   return (
-    <section className="w-full bg-[#f5f2eb] py-12 text-[#1c1c1c] md:py-16">
+    <section className="w-full bg-[#f5f2eb] py-9 text-[#1c1c1c]">
       {showCategoryPills ? (
         <OrganicCategoryPillsRail prefersArabicCopy={prefersArabicCopy} />
       ) : null}
 
       <div className="mx-auto max-w-[920px] px-6">
         {showHeading ? (
-          <h2 className="mb-8 text-center font-heading text-3xl font-bold text-[#1a1714] md:text-[38px]">
+          <h2 className="mb-8 text-center font-heading text-3xl font-semibold leading-[1.08] text-[#1a1714] md:text-[38px]" style={{ fontWeight: 600 }}>
             {prefersArabicCopy ? 'الأسئلة الشائعة' : 'FAQs'}
           </h2>
         ) : null}
@@ -416,7 +416,7 @@ export const OrganicCategorizedFaqSection: React.FC<{
                           setOpenFaqs((prev) => ({ ...prev, [faq.id]: !prev[faq.id] }))
                         }
                         aria-expanded={isOpen}
-                        className="flex w-full items-center justify-between py-4 text-start text-xs font-semibold text-[#1c1c1c] transition-colors hover:text-[#464e32] md:text-[13px]"
+                        className="flex w-full items-center justify-between py-6 text-start text-[13px] font-semibold text-[#1c1c1c] transition-colors hover:text-[#464e32] md:text-sm"
                       >
                         <span>{faq.q}</span>
                         <span className="shrink-0 text-[#524e48]">

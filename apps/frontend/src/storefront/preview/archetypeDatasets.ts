@@ -455,6 +455,66 @@ export const BUTCHERY_CATALOG: ArchetypeCatalog = {
   ],
 };
 
+const QASSAB_TURKEY_CATEGORY = {
+  id: 'christmas-turkeys',
+  name: 'ديك رومي الكريسماس',
+  slug: 'christmas-turkeys',
+  description: 'ديك رومي بلدي حر الربية، محشي ومجهز بعناية لأعياد العائلة.',
+  image: unsplash('1574672280600-4accfa5b6f98'),
+};
+
+const QASSAB_TURKEY_PRODUCTS = [
+  {
+    id: 'whole-christmas-turkey',
+    slug: 'whole-christmas-turkey',
+    name: 'ديك رومي كامل حر الربية (5–6 كجم)',
+    description: 'ديك رومي بلدي كامل، تربى في مزارع مفتوحة ومجهز للفرن مع حشوة الأعشاب.',
+    price: 1250,
+    comparePrice: 1450,
+    images: [unsplash('1574672280600-4accfa5b6f98')],
+    categoryId: 'christmas-turkeys',
+    tags: ['ديك رومي', 'كريسماس'],
+  },
+  {
+    id: 'turkey-crown-roast',
+    slug: 'turkey-crown-roast',
+    name: 'تاج ديك رومي محمر بالأعشاب (2 كجم)',
+    description: 'صدر ديك رومي كامل بالعظم، متبل بالأعشاب والزبدة ومجهز للتحمير.',
+    price: 690,
+    comparePrice: 790,
+    images: [unsplash('1587593810167-a84920ea0781')],
+    categoryId: 'christmas-turkeys',
+    tags: ['ديك رومي', 'تاج'],
+  },
+  {
+    id: 'boneless-turkey-breast',
+    slug: 'boneless-turkey-breast',
+    name: 'صدر ديك رومي منزوع العظم (1.5 كجم)',
+    description: 'صدر ديك رومي طري ومنزوع العظم، مثالي للتحمير السريع أو التقطيع.',
+    price: 540,
+    comparePrice: 620,
+    images: [unsplash('1604503468506-a8da13d82791')],
+    categoryId: 'christmas-turkeys',
+    tags: ['ديك رومي', 'صدر'],
+  },
+  {
+    id: 'turkey-drumsticks',
+    slug: 'turkey-drumsticks',
+    name: 'أوراك ديك رومي بالعسل والخردل (1 كجم)',
+    description: 'أوراك ديك رومي متبلة بالعسل والخردل، جاهزة للشواء أو الفرن.',
+    price: 320,
+    comparePrice: 380,
+    images: [unsplash('1548550023-2bdb3c5beed7')],
+    categoryId: 'christmas-turkeys',
+    tags: ['ديك رومي', 'أوراك'],
+  },
+];
+
+export const QASSAB_BUTCHERY_CATALOG: ArchetypeCatalog = {
+  categories: [...BUTCHERY_CATALOG.categories, QASSAB_TURKEY_CATEGORY],
+  products: [...BUTCHERY_CATALOG.products, ...QASSAB_TURKEY_PRODUCTS],
+};
+
 export const FASHION_CATALOG: ArchetypeCatalog = {
   categories: [
     {
@@ -1603,6 +1663,10 @@ export const resolveArchetypeCatalog = (themeId: string): ArchetypeCatalog => {
     return GROCERY_CATALOG;
   }
   
+  if (tid === 'tpl-065-qassab-noir') {
+    return QASSAB_BUTCHERY_CATALOG;
+  }
+
   if (tid.includes('meat') || tid.includes('butchery') || tid.includes('qassab') ||
       (tid.startsWith('tpl-06') && parseInt(tid.slice(4, 7) || '0') >= 65 && parseInt(tid.slice(4, 7) || '0') <= 68)) {
     return BUTCHERY_CATALOG;

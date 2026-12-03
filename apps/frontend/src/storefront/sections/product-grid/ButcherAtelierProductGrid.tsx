@@ -44,6 +44,7 @@ export const ButcherAtelierProductGrid: React.FC<ButcherAtelierProductGridProps>
   );
 
   const isRtl = theme?.direction === 'rtl';
+  const isOrganicButchery = theme?.id === 'tpl-065-qassab-noir';
 
   const butcherSubtitle =
     typeof settings?.['subtitle'] === 'string' && settings['subtitle'].trim()
@@ -88,9 +89,10 @@ export const ButcherAtelierProductGrid: React.FC<ButcherAtelierProductGridProps>
               baseProducts[((idx + carouselOffset) % baseProducts.length + baseProducts.length) % baseProducts.length]!,
           )
         : baseProducts;
+    const surface = isOrganicButchery && settings?.['surface'] === 'paper' ? 'bg-white' : 'bg-[#f3efe7]';
     return (
-      <section className="relative w-full border-y border-[#e7e2d7] bg-[#f3efe7] py-10 text-[#1c1c1c] md:py-14">
-        <div className="mx-auto max-w-[1440px] px-6 md:px-10">
+      <section className={`relative w-full border-y border-[#e7e2d7] ${surface} text-[#1c1c1c] ${isOrganicButchery ? 'py-9' : 'py-10 md:py-14'}`}>
+        <div className={`mx-auto ${isOrganicButchery ? 'max-w-[1268px] px-4 md:px-0' : 'max-w-[1440px] px-6 md:px-10'}`}>
           {!hideHeader ? (
             <div className="mb-8 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
               <div className="space-y-1.5 text-start">
@@ -99,7 +101,7 @@ export const ButcherAtelierProductGrid: React.FC<ButcherAtelierProductGridProps>
                     {eyebrow}
                   </p>
                 ) : null}
-                <h2 className="font-heading text-2xl font-bold leading-tight text-[#1c1c1c] md:text-[36px]">
+                <h2 className={`font-heading text-2xl leading-[1.08] text-[#1c1c1c] ${isOrganicButchery ? 'font-semibold md:text-[38px]' : 'font-bold leading-tight md:text-[36px]'}`} style={isOrganicButchery ? { fontWeight: 600 } : undefined}>
                   {heading}
                 </h2>
                 <p className="max-w-3xl text-sm text-[#524e48]">
@@ -115,7 +117,7 @@ export const ButcherAtelierProductGrid: React.FC<ButcherAtelierProductGridProps>
                       : '/shop',
                     location.search,
                   )}
-                  className="inline-flex h-11 shrink-0 items-center justify-center rounded-none bg-[#4a5338] px-7 text-xs font-bold uppercase tracking-[0.12em] text-white transition-colors hover:bg-[#586344]"
+                  className={`inline-flex shrink-0 items-center justify-center rounded-none bg-[#4a5338] px-7 font-bold uppercase tracking-[0.12em] text-white transition-colors hover:bg-[#586344] ${isOrganicButchery ? 'h-12 text-[13px]' : 'h-11 text-xs'}`}
                 >
                   {typeof settings?.['ctaText'] === 'string' && settings['ctaText'].trim()
                     ? settings['ctaText'].trim()

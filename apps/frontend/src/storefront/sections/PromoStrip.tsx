@@ -76,7 +76,7 @@ const PromoStrip: React.FC<PromoStripProps> = ({ section, settings }) => {
   if (isButcherProofMarquee) {
     if (isLight) {
       return (
-        <section className="w-full bg-[#434c33] py-3 text-white">
+        <section className="w-full bg-[#434c33] py-3.5 text-white">
           <div className="mx-auto max-w-[1440px] px-4 text-center md:px-8">
             <p className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs font-bold tracking-[0.06em] sm:text-sm">
               <span className="uppercase text-[#f3ead8]">{badge}</span>

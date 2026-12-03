@@ -673,6 +673,7 @@ const FeaturesBar: React.FC<FeaturesBarProps> = ({ section, settings }) => {
   }
 
   if (isButcherProofBoard) {
+    const isOrganicButchery = theme.id === 'tpl-065-qassab-noir';
     const isLight = Boolean(
       theme.tokens?.colors?.background &&
       (theme.tokens.colors.background.includes('100%') ||
@@ -692,13 +693,13 @@ const FeaturesBar: React.FC<FeaturesBarProps> = ({ section, settings }) => {
               : 'The Organic Difference';
 
         return (
-          <section className="relative w-full bg-[#e6e1d5] py-14 text-[#1c1c1c] md:py-16">
+          <section className={`relative w-full bg-[#e6e1d5] text-[#1c1c1c] ${isOrganicButchery ? 'py-12' : 'py-14 md:py-16'}`}>
             <div className="mx-auto max-w-[1200px] px-6 md:px-10">
-              <div className="mx-auto mb-12 max-w-2xl space-y-2.5 text-center">
+              <div className={`mx-auto max-w-2xl space-y-2.5 text-center ${isOrganicButchery ? 'mb-10' : 'mb-12'}`}>
                 <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#6e6a64]">
                   {eyebrow}
                 </p>
-                <h2 className="font-heading text-3xl font-bold tracking-tight text-[#1c1c1c] md:text-[42px]">
+                <h2 className={`font-heading text-3xl tracking-tight text-[#1c1c1c] ${isOrganicButchery ? 'font-semibold leading-[1.08] md:text-[38px]' : 'font-bold md:text-[42px]'}`} style={isOrganicButchery ? { fontWeight: 600 } : undefined}>
                   {settings?.title}
                 </h2>
                 {subtitle ? (
@@ -795,7 +796,7 @@ const FeaturesBar: React.FC<FeaturesBarProps> = ({ section, settings }) => {
       };
 
       return (
-        <section className="relative w-full overflow-hidden border-b border-[#e5e1d8] bg-white py-5 text-[#1c1c1c]">
+        <section className={`relative w-full overflow-hidden border-b border-[#e5e1d8] bg-white text-[#1c1c1c] ${isOrganicButchery ? 'py-6' : 'py-5'}`}>
           <div className="mx-auto max-w-[1440px] px-6 md:px-10">
             <div className="grid grid-cols-1 gap-y-5 sm:grid-cols-2 lg:grid-cols-4">
               {items.slice(0, 4).map((item, idx) => (

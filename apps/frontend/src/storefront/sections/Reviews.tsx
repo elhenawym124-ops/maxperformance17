@@ -499,16 +499,17 @@ const Reviews: React.FC<ReviewsProps> = ({ section, settings }) => {
   }
 
   const isCards = variant === 'cards';
+  const isOrganicButchery = theme?.id === 'tpl-065-qassab-noir';
 
   if (isCards) {
     return (
-      <section className={`w-full py-14 md:py-16 ${isDark ? 'bg-[#0b0908] border-t border-[#37312c] text-[#f4ead8]' : 'bg-white border-t border-[#e5e1d8] text-[#1c1c1c]'}`}>
+      <section className={`w-full ${isOrganicButchery ? 'py-9' : 'py-14 md:py-16'} ${isDark ? 'bg-[#0b0908] border-t border-[#37312c] text-[#f4ead8]' : 'bg-white border-t border-[#e5e1d8] text-[#1c1c1c]'}`}>
         <div className="mx-auto max-w-[1440px] px-6 md:px-10">
           <div className="mb-10 text-center">
             <span className={`inline-block border-b pb-2 text-[11px] font-bold uppercase tracking-[0.26em] ${isDark ? 'border-[#8b6b3e] text-[#d7b674]' : 'border-[#4a5338] text-[#8d683b]'}`}>
               {theme?.direction === 'rtl' ? 'آراء العملاء · Trustpilot 4.6/5' : 'TRUSTED REVIEWS'}
             </span>
-            <h2 className={`mt-3 font-heading text-3xl font-bold md:text-4xl ${isDark ? 'text-[#fff7e8]' : 'text-[#1c1c1c]'}`}>{title}</h2>
+            <h2 className={`mt-3 font-heading text-3xl ${isOrganicButchery ? 'font-semibold leading-[1.08] md:text-[38px]' : 'font-bold md:text-4xl'} ${isDark ? 'text-[#fff7e8]' : 'text-[#1c1c1c]'}`} style={isOrganicButchery ? { fontWeight: 600 } : undefined}>{title}</h2>
             {intro && <p className={`mx-auto mt-3 max-w-2xl text-sm leading-7 md:text-base ${isDark ? 'text-[#b7ab9c]' : 'text-[#524e48]'}`}>{intro}</p>}
           </div>
           <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">

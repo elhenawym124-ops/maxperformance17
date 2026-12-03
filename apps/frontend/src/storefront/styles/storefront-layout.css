@@ -53,7 +53,7 @@
 }
 
 /* 5. Reduce vertical gaps between sections */
-.storefront-shell:not([data-storefront-theme^="marketplace-avenue"]):not([data-storefront-theme="tpl-002-marketplace-multi-women-fashion"]):not([data-storefront-theme="tpl-064-mazra3a-produce"]):not([data-storefront-theme="tpl-071-salama-pharmacy"]) .storefront-page-composer > * + * {
+.storefront-shell:not([data-storefront-theme^="marketplace-avenue"]):not([data-storefront-theme="tpl-002-marketplace-multi-women-fashion"]):not([data-storefront-theme="tpl-064-mazra3a-produce"]):not([data-storefront-theme="tpl-071-salama-pharmacy"]):not([data-storefront-theme="tpl-065-qassab-noir"]) .storefront-page-composer > * + * {
   margin-top: 1.75rem !important;
 }
 
@@ -87,6 +87,15 @@
   padding-bottom: 0 !important;
 }
 .storefront-shell[data-storefront-theme="tpl-064-mazra3a-produce"] .storefront-page-composer > * + * {
+  margin-top: 0 !important;
+}
+
+/* The Organic Butchery (tpl-065-qassab-noir): contiguous full-bleed sections */
+.storefront-shell[data-storefront-theme="tpl-065-qassab-noir"] .storefront-page-composer {
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+}
+.storefront-shell[data-storefront-theme="tpl-065-qassab-noir"] .storefront-page-composer > * + * {
   margin-top: 0 !important;
 }
 

@@ -28,6 +28,7 @@ export const ButcherAtelierFooter: React.FC<{ controller: StorefrontFooterContro
   );
 
   const isEnglish = theme.direction === 'ltr';
+  const isOrganicButchery = theme.id === 'tpl-065-qassab-noir';
 
   const safeDescription =
     !isEnglish &&
@@ -74,26 +75,62 @@ export const ButcherAtelierFooter: React.FC<{ controller: StorefrontFooterContro
           }`}
         >
           <div className="space-y-5">
-            <span
-              className={`inline-flex px-3 py-1.5 text-[10px] font-black uppercase tracking-[0.28em] ${
-                isLight
-                  ? "border border-[#c5b28b]/50 bg-[#3a462f] text-[#f3ead8]"
-                  : "border border-[#8b6b3e] bg-[#15110f] text-[#d7b674]"
-              }`}
-            >
-              {isLight ? "Certified Organic Butchery" : "Premium butcher shop"}
-            </span>
-            <h2
-              className={`font-heading text-[2.2rem] font-black leading-tight md:text-[3rem] ${
-                isLight ? "text-white" : "text-[#fff7e8]"
-              }`}
-            >
-              {displayStoreName}
-            </h2>
+            {!isOrganicButchery ? (
+              <span
+                className={`inline-flex px-3 py-1.5 text-[10px] font-black uppercase tracking-[0.28em] ${
+                  isLight
+                    ? "border border-[#c5b28b]/50 bg-[#3a462f] text-[#f3ead8]"
+                    : "border border-[#8b6b3e] bg-[#15110f] text-[#d7b674]"
+                }`}
+              >
+                {isLight ? "Certified Organic Butchery" : "Premium butcher shop"}
+              </span>
+            ) : null}
+            {isOrganicButchery && theme.header?.logoUrl ? (
+              <img
+                src={theme.header.logoUrl}
+                alt={displayStoreName}
+                className="h-[52px] w-auto object-contain"
+                style={{ filter: "brightness(0) invert(1)" }}
+                loading="lazy"
+              />
+            ) : (
+              <h2
+                className={`font-heading text-[2.2rem] font-black leading-tight md:text-[3rem] ${
+                  isLight ? "text-white" : "text-[#fff7e8]"
+                }`}
+              >
+                {displayStoreName}
+              </h2>
+            )}
             <p className={`max-w-xl text-sm leading-7 ${isLight ? "text-[#d8dfd2]" : "text-[#b7ab9c]"}`}>
               {safeDescription}
             </p>
-            {footerContactRows.length ? (
+            {isOrganicButchery && theme.footer?.contactRows?.length ? (
+              <div className={`space-y-1.5 text-sm ${isLight ? "text-[#d8dfd2]" : "text-[#b7ab9c]"}`}>
+                {theme.footer.contactRows.map((row) =>
+                  row.href ? (
+                    <a
+                      key={`${row.label}-${row.value}`}
+                      href={row.href}
+                      className={`block min-h-[24px] transition-colors ${isLight ? "hover:text-white" : "hover:text-[#fff7e8]"}`}
+                    >
+                      {row.value}
+                    </a>
+                  ) : (
+                    <p key={`${row.label}-${row.value}`}>{row.value}</p>
+                  ),
+                )}
+                <div className="flex items-center gap-2 pt-3">
+                  <span className="inline-flex h-5 items-center gap-0.5 bg-[#00b67a] px-1.5 text-[11px] font-black leading-none text-white">
+                    ★★★★★
+                  </span>
+                  <span className="text-xs">
+                    {theme.direction === 'rtl' ? 'ممتاز · 710 تقييم على Trustpilot' : 'Excellent · 710 reviews on Trustpilot'}
+                  </span>
+                </div>
+              </div>
+            ) : footerContactRows.length ? (
               <div className="flex flex-wrap gap-2">
                 {footerContactRows.map((row) =>
                   row.href ? (
@@ -144,7 +181,7 @@ export const ButcherAtelierFooter: React.FC<{ controller: StorefrontFooterContro
                       <Link
                         to={link.to}
                         reloadDocument={shouldForceDocumentNavigation}
-                        className={`text-sm font-bold transition-colors ${
+                        className={`inline-flex min-h-[24px] items-center text-sm font-bold transition-colors ${
                           isLight
                             ? "text-[#d8dfd2] hover:text-white"
                             : "text-[#b7ab9c] hover:text-[#fff7e8]"
@@ -170,7 +207,7 @@ export const ButcherAtelierFooter: React.FC<{ controller: StorefrontFooterContro
                 key={link.label}
                 to={link.to}
                 reloadDocument={shouldForceDocumentNavigation}
-                className={`transition-colors ${isLight ? "hover:text-white" : "hover:text-[#f4ead8]"}`}
+                className={`inline-flex min-h-[24px] items-center transition-colors ${isLight ? "hover:text-white" : "hover:text-[#f4ead8]"}`}
               >
                 {link.label}
               </Link>

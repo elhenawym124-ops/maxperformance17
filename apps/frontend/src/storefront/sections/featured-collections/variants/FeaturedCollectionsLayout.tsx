@@ -58,13 +58,13 @@ export const FeaturedCollectionsLayout: React.FC<{
 
   if (isOrganicButchery) {
     return (
-      <section className="w-full bg-white py-10 md:py-12">
+      <section className="w-full bg-white pb-9 pt-10">
         <div className="mx-auto max-w-[1440px] px-6 md:px-10">
-          <div className="mb-8 text-center">
+          <div className="mb-6 text-center">
             <p className="text-[11px] font-bold uppercase tracking-[0.24em] text-[#a67c52]">
               {theme?.direction === 'rtl' ? 'تشكيلاتنا العضوية' : 'OUR RANGE'}
             </p>
-            <h2 className="mt-2 font-heading text-3xl font-bold tracking-tight text-[#1c1c1c] md:text-[40px]">
+            <h2 className="mt-2 font-heading text-[30px] font-semibold leading-[1.08] tracking-tight text-[#1c1c1c] md:text-[38px]" style={{ fontWeight: 600 }}>
               {title}
             </h2>
           </div>
