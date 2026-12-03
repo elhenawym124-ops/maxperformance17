@@ -60,6 +60,78 @@ import { ShofyBannerHero } from './hero-banner/ShofyBannerHero';
 import { MarketplaceSliderHero } from './hero-banner/MarketplaceSliderHero';
 import { WoodMartOrganicHero } from './hero-banner/WoodMartOrganicHero';
 
+const HyperEditorialHero: React.FC<HeroVariantProps> = (props) => {
+  const main = props.slides?.[0];
+  const sides = (props.slides || []).slice(1, 3);
+  const mainImage = main?.image || props.backgroundImage;
+  const card = props.offerCard;
+  if (!mainImage) return null;
+  return (
+    <section className="w-full bg-[#F4EFE8] py-4 md:py-6">
+      <div className="mx-auto max-w-[1425px] px-4 md:px-6">
+        <div className="grid gap-3 lg:grid-cols-[1.95fr_1fr]">
+          <div className="relative min-h-[420px] overflow-hidden bg-[#E7DED2] lg:min-h-[620px]">
+            <img src={mainImage} alt={main?.alt || main?.title || props.title} loading="eager" className="absolute inset-0 h-full w-full object-cover" />
+            <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(20,16,12,0.28)_0%,rgba(20,16,12,0.02)_38%,rgba(20,16,12,0.18)_100%)]" />
+            <div className="absolute inset-x-0 top-0 p-6 text-start text-white md:p-10">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-white/85">
+                {main?.eyebrow || 'Best sellers'}
+              </p>
+              <h1 className="mt-2 max-w-lg font-heading text-[34px] font-semibold leading-[1.05] tracking-tight md:text-[46px]">
+                {main?.title || props.title}
+              </h1>
+            </div>
+            {card ? (
+              <Link
+                to={card.link || '/shop'}
+                className="absolute bottom-5 start-5 block w-[210px] bg-white p-2.5 text-start text-[#171717] shadow-[0_20px_50px_-28px_rgba(0,0,0,0.45)] md:bottom-8 md:start-8 md:w-[250px] md:p-3"
+              >
+                {card.image ? (
+                  <img src={card.image} alt={card.title || ''} className="aspect-[4/5] w-full object-cover" loading="lazy" />
+                ) : null}
+                <p className="mt-2 line-clamp-2 font-heading text-[15px] font-semibold leading-5 md:text-base">
+                  {card.title}
+                </p>
+                <div className="mt-1 flex items-center justify-between gap-2">
+                  <span className="text-[12px] text-[#6B5B4F]">{card.price}</span>
+                  <span className="text-[10px] font-bold uppercase tracking-[0.14em] underline underline-offset-4">Shop now</span>
+                </div>
+              </Link>
+            ) : null}
+          </div>
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-1 lg:grid-rows-2">
+            {sides.map((slide, index) => (
+              <Link
+                key={`${slide.title || 'side'}-${index}`}
+                to={slide.ctaLink || '/shop'}
+                className="group relative min-h-[190px] overflow-hidden bg-[#E7DED2] lg:min-h-0"
+              >
+                {slide.image ? (
+                  <img
+                    src={slide.image}
+                    alt={slide.alt || slide.title || ''}
+                    loading="lazy"
+                    className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+                  />
+                ) : null}
+                <div className="absolute inset-0 bg-[linear-gradient(180deg,transparent_45%,rgba(0,0,0,0.42)_100%)]" />
+                <div className="absolute inset-x-0 bottom-0 p-4 text-start text-white md:p-6">
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-white/80">
+                    {slide.eyebrow || 'Collection'}
+                  </p>
+                  <h2 className="mt-1 font-heading text-[18px] font-semibold uppercase leading-tight md:text-[22px]">
+                    {slide.title}
+                  </h2>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+};
+
 const EasyOrdersImageBanner: React.FC<HeroVariantProps> = (props) => {
   const image = props.backgroundImage || props.slides?.[0]?.image || '';
   if (!image) return null;
@@ -101,6 +173,7 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({ section, settings }) => 
   if (variant === 'marketplace-slider') return <MarketplaceSliderHero {...props} />;
   if (variant === 'woodmart-organic-slider') return <WoodMartOrganicHero {...props} />;
   if (variant === 'easyorders-image-banner') return <EasyOrdersImageBanner {...props} />;
+  if (variant === 'hyper-editorial') return <HyperEditorialHero {...props} />;
   if (variant === 'style-ledger') return <StyleLedgerHero {...props} />;
   if (variant === 'graceful-banner') return <GracefulBannerHero {...props} />;
   if (variant === 'retail-command') return <RetailCommandHero {...props} />;

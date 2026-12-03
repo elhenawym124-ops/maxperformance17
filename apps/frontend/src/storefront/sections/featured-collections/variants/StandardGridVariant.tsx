@@ -26,6 +26,35 @@ export const StandardGridVariant: React.FC<{
   const isOrganicButchery = theme?.id === 'tpl-065-qassab-noir';
   const isMultiDepartment = theme?.id === 'tpl-002-marketplace-multi-women-fashion';
   const isLocalMarket = theme?.id === 'tpl-003-local-market-women-fashion';
+  const isWholesaleHouse = theme?.id === 'tpl-001-bulk-commerce-women-fashion';
+
+  if (isWholesaleHouse) {
+    return (
+      <div className={`grid grid-cols-1 gap-3 sm:grid-cols-2 ${collectionCards.length >= 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-3'}`}>
+        {collectionCards.map((collection) => (
+          <Link
+            key={collection.id}
+            to={collection.href}
+            className="group relative block aspect-[4/5] overflow-hidden bg-[#E7DED2]"
+          >
+            <img
+              src={collection.image}
+              alt={collection.name}
+              loading="lazy"
+              className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+            />
+            <div className="absolute inset-0 bg-[linear-gradient(180deg,transparent_55%,rgba(0,0,0,0.38)_100%)]" />
+            <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-5 text-start text-white">
+              <h3 className="font-heading text-[20px] font-semibold leading-tight tracking-tight md:text-[22px]">
+                {collection.name}
+              </h3>
+              <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-white/90">Shop now</span>
+            </div>
+          </Link>
+        ))}
+      </div>
+    );
+  }
 
   if (isLocalMarket) {
     const columnsClass =

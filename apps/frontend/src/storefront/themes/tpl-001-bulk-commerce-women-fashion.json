@@ -233,41 +233,46 @@
         },
         {
           "type": "hero-banner",
-          "variant": "marketplace-slider",
+          "variant": "hyper-editorial",
           "settings": {
             "eyebrow": "BULK FASHION",
-            "title": "كميات أعلى… سعر أقل",
+            "title": "Best Sellers",
             "subtitle": "تشكيلة أزياء حريمي جاهزة للتوزيع مع خصومات كمية.",
             "ctaText": "تسوق الآن",
             "ctaLink": "/shop",
+            "backgroundImage": "/assets/themes/tpl-001-bulk-commerce-women-fashion/hero-editorial.webp",
+            "offerCard": {
+              "eyebrow": "عرض الجملة",
+              "title": "The Sunset Set",
+              "price": "من 399 ج.م",
+              "note": "أقل كمية 6 قطع",
+              "image": "/assets/themes/tpl-001-bulk-commerce-women-fashion/promo-women.webp",
+              "link": "/shop?category=wholesale"
+            },
             "slides": [
               {
                 "image": "/assets/themes/tpl-001-bulk-commerce-women-fashion/hero-editorial.webp",
                 "alt": "Wholesale fashion editorial",
+                "eyebrow": "Best sellers",
                 "title": "Best Sellers",
-                "subtitle": "قطع عليها طلب من المحلات — جاهزة للتوزيع بكميات.",
                 "ctaText": "تسوق الآن",
                 "ctaLink": "/shop"
               },
               {
                 "image": "/assets/themes/tpl-001-bulk-commerce-women-fashion/cat-blouses.webp",
-                "alt": "Blouses and dresses",
-                "title": "New Season",
-                "subtitle": "فساتين وبلوزات بمقاسات كاملة من S لـ XXL.",
-                "ctaText": "اطلب الكمية",
-                "ctaLink": "/shop?category=dresses"
+                "alt": "The Linen Edit",
+                "eyebrow": "New season",
+                "title": "The Linen Edit",
+                "ctaLink": "/shop?category=linen"
+              },
+              {
+                "image": "/assets/themes/tpl-001-bulk-commerce-women-fashion/cat-hoodies.jpg",
+                "alt": "Everyday Layers",
+                "eyebrow": "Essentials",
+                "title": "Everyday Layers",
+                "ctaLink": "/shop?category=everyday"
               }
-            ],
-            "offerCard": {
-              "eyebrow": "عرض الجملة",
-              "title": "6 قطع = خصم 20%",
-              "price": "من 399 ج.م",
-              "note": "أقل كمية 6 قطع لكل موديل.",
-              "image": "/assets/themes/tpl-001-bulk-commerce-women-fashion/promo-women.webp",
-              "link": "/shop?category=wholesale"
-            },
-            "hideMarketplaceMinis": true,
-            "hideMarketplaceBest": true
+            ]
           }
         },
         {

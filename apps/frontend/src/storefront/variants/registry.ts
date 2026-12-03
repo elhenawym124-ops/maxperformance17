@@ -3,6 +3,17 @@ import type { StorefrontVariantRegistry } from './types';
 export const storefrontVariantRegistry = {
   HeroBanner: [
     {
+      id: 'hyper-editorial',
+      section: 'HeroBanner',
+      purpose: 'Hyper-style editorial hero: large fashion photograph with top-left serif headline and floating white product card, plus two stacked collection tiles',
+      bestPages: ['home'],
+      bestArchetypes: ['wholesale', 'fashion', 'editorial-commerce'],
+      rtlSuitability: 'high',
+      density: 'medium',
+      tone: 'warm-editorial',
+      status: 'implemented-now',
+    },
+    {
       id: 'easyorders-image-banner',
       section: 'HeroBanner',
       purpose: 'Single composed EasyOrders fashion banner image displayed at its native aspect ratio inside the 1140px editorial container, with no text scrim or overlay',

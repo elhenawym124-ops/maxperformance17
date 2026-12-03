@@ -888,6 +888,7 @@ export const STOREFRONT_SECTION_MANIFEST = {
       { value: "marketplace-slider", label: "سلايدر ماركت بليس + عرض جانبي + أقسام ساخنة" },
       { value: "shofy-banner", label: "بانر بصري بأسلوب شوفاي (سلايدر + CTA أصفر)" },
       { value: "easyorders-image-banner", label: "بانر صورة EasyOrders (بالصورة الأصلية)" },
+      { value: "hyper-editorial", label: "بانر Hyper تحريري (صورة كبيرة + بطاقة منتج)" },
     ],
     fields: [
       {
