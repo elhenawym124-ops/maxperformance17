@@ -905,12 +905,58 @@ class StorefrontThemeCatalogService {
     return updated;
   }
 
+  buildReleaseManifest(release) {
+    const theme = isRecord(release?.themeJson) ? release.themeJson : {};
+    const colors = isRecord(theme?.tokens?.colors) ? theme.tokens.colors : {};
+
+    return {
+      id: normalizeText(release?.slug, ''),
+      name: normalizeText(theme?.name, release?.slug || ''),
+      description: normalizeText(theme?.description, ''),
+      preview: {
+        colors: [colors.primary, colors.secondary, colors.accent].filter(Boolean),
+        imageUrl: normalizeText(release?.previewImage, ''),
+      },
+      pageStats: buildPageStats(theme),
+    };
+  }
+
+  async loadPublishedExternalReleases() {
+    try {
+      const rows = await runCatalogQuery(async (prisma) =>
+        prisma.themeRelease.findMany({
+          where: { status: 'PUBLISHED' },
+          orderBy: { publishedAt: 'desc' },
+        })
+      );
+
+      const bySlug = new Map();
+      for (const row of rows) {
+        if (!bySlug.has(row.slug)) {
+          bySlug.set(row.slug, row);
+        }
+      }
+      return Array.from(bySlug.values());
+    } catch {
+      // theme_releases table not migrated yet — no external themes to merge.
+      return [];
+    }
+  }
+
   async getCompanyCatalog({
     companyId = '',
     currentThemeId = '',
     includeUnavailable = true,
   } = {}) {
-    const manifests = await this.loadPresetManifests();
+    const builtInManifests = await this.loadPresetManifests();
+    const externalReleases = await this.loadPublishedExternalReleases();
+    const externalManifests = externalReleases
+      .filter(
+        (release) => !builtInManifests.some((manifest) => manifest.id === release.slug),
+      )
+      .map((release) => this.buildReleaseManifest(release));
+
+    const manifests = [...builtInManifests, ...externalManifests];
     const themeIds = manifests.map((manifest) => manifest.id);
     const rows = await this.loadCatalogRowsForRead(themeIds);
 
@@ -1795,9 +1841,31 @@ class StorefrontThemeCatalogService {
         return {
           installation,
           settings,
+          appId: marketplaceApp.id,
         };
       });
     });
+
+    // Pin the release for update/rollback (best-effort; table may not exist yet).
+    if (normalizedReleaseId && transactionResult.appId) {
+      try {
+        await runCatalogQuery(async (prisma) =>
+          prisma.themeInstallation.upsert({
+            where: { companyId_appId: { companyId, appId: transactionResult.appId } },
+            update: { releaseId: normalizedReleaseId, status: 'ACTIVE', updatedAt: new Date() },
+            create: {
+              companyId,
+              appId: transactionResult.appId,
+              releaseId: normalizedReleaseId,
+              companyAppId: transactionResult.installation?.id || null,
+              status: 'ACTIVE',
+            },
+          })
+        );
+      } catch (error) {
+        console.warn('⚠️ [THEME-MARKETPLACE] failed to pin installation:', error.message);
+      }
+    }
 
     const catalog = await this.getCompanyCatalog({
       companyId,

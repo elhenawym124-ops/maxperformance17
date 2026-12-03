@@ -194,6 +194,11 @@ export const getSuperAdminMenuGroups = (
         path: "/super-admin/storefront-themes", // path="/super-admin/storefront-themes"
       },
       {
+        text: "مراجعة القوالب",
+        icon: ic(Shield, "h-4 w-4"),
+        path: "/super-admin/theme-marketplace",
+      },
+      {
         text: t("superAdmin.sidebar.appExplanations") || "شروحات التطبيقات",
         icon: ic(Globe, "h-4 w-4"),
         path: "/super-admin/app-explanations", // path="/super-admin/app-explanations"
