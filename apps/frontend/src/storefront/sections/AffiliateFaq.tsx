@@ -1,4 +1,6 @@
 import React, { useState } from "react";
+import { Link } from "react-router-dom";
+import { useStorefrontTheme } from "../engine/ThemeProvider";
 
 interface FaqItem {
   q: string;
@@ -11,6 +13,7 @@ interface Props {
     title?: string;
     subtitle?: string;
     faqs?: unknown;
+    image?: string;
   };
 }
 
@@ -40,6 +43,8 @@ const AffiliateFaq: React.FC<Props> = ({ settings }) => {
   const title = settings?.title || "Frequently Asked Questions";
   const subtitle = settings?.subtitle;
   const [open, setOpen] = useState<number | null>(0);
+  const { theme } = useStorefrontTheme();
+  const isBella = theme.id === 'tpl-003-local-market-women-fashion';
 
   // JSON-LD for SEO
   const jsonLd = {
@@ -51,6 +56,72 @@ const AffiliateFaq: React.FC<Props> = ({ settings }) => {
       acceptedAnswer: { "@type": "Answer", text: f.a },
     })),
   };
+
+  if (isBella) {
+    return (
+      <section className="w-full bg-[#F7F2EA] py-14 md:py-20">
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }} />
+        <div className="mx-auto max-w-[1222px] px-4 md:px-6">
+          <div className="grid items-center gap-10 lg:grid-cols-[0.9fr_0.9fr_1.2fr]">
+            <div className="text-start">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-[#B23B2E]">FAQ</p>
+              <h2 className="mt-2 font-heading text-[34px] font-semibold leading-[1.05] tracking-tight text-[#1A1A1A] md:text-[46px]">
+                {title || "We're answerable!"}
+              </h2>
+              {subtitle ? (
+                <p className="mt-4 max-w-xs text-[13px] leading-7 text-[#6B5B4F]">{subtitle}</p>
+              ) : null}
+              <Link
+                to="/contact"
+                className="mt-6 inline-flex h-10 items-center justify-center rounded-full bg-[#1A1A1A] px-6 text-[11px] font-bold uppercase tracking-[0.12em] text-white transition-colors hover:bg-black"
+              >
+                Ask a question
+              </Link>
+            </div>
+            {settings?.image ? (
+              <div className="overflow-hidden bg-[#EFE6D9]">
+                <img
+                  src={settings.image}
+                  alt={title || 'FAQ'}
+                  loading="lazy"
+                  className="aspect-[4/5] w-full object-cover"
+                />
+              </div>
+            ) : null}
+            <div className="divide-y divide-[#E3D8C9] border-y border-[#E3D8C9]">
+              {faqs.map((f, i) => {
+                const isOpen = open === i;
+                return (
+                  <div key={i}>
+                    <button
+                      type="button"
+                      onClick={() => setOpen(isOpen ? null : i)}
+                      className="flex w-full items-center justify-between gap-4 py-4 text-start"
+                      aria-expanded={isOpen}
+                    >
+                      <span className="text-[13px] font-semibold leading-6 text-[#1A1A1A] md:text-[14px]">
+                        {f.q}
+                      </span>
+                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[#C9B9A6] text-[#1A1A1A]">
+                        {isOpen ? (
+                          <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><line x1="5" y1="12" x2="19" y2="12" /></svg>
+                        ) : (
+                          <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>
+                        )}
+                      </span>
+                    </button>
+                    {isOpen ? (
+                      <p className="pb-4 text-[12px] leading-6 text-[#6B5B4F] md:text-[13px]">{f.a}</p>
+                    ) : null}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section className="w-full bg-background py-12 md:py-16">

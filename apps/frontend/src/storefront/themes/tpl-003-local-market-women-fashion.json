@@ -262,6 +262,32 @@
           }
         },
         {
+          "type": "affiliate-faq",
+          "settings": {
+            "title": "We're answerable!",
+            "subtitle": "إجابات سريعة على أكثر الأسئلة تكرارًا عن المقاسات والشحن والاستبدال.",
+            "image": "/assets/themes/tpl-003-local-market-women-fashion/cat-hoodies.jpg",
+            "faqs": [
+              {
+                "q": "How do I choose my size?",
+                "a": "كل منتج مكتوب عليه المقاسات بالسنتيمتر، ولو بين مقاسين اختاري الأكبر."
+              },
+              {
+                "q": "How long does delivery take?",
+                "a": "التوصيل من 2 لـ 5 أيام عمل حسب المحافظة، والدفع عند الاستلام متاح."
+              },
+              {
+                "q": "Can I exchange or return an item?",
+                "a": "الاستبدال متاح خلال 14 يوم بشرط وجود التيكيت والمنتج بحالته."
+              },
+              {
+                "q": "How do I track my order?",
+                "a": "هيبعتلك رقم الطلب على الواتساب، وتقدري تتابعي منه حالة الشحنة."
+              }
+            ]
+          }
+        },
+        {
           "type": "product-grid",
           "variant": "quick-view-fashion-grid",
           "settings": {
