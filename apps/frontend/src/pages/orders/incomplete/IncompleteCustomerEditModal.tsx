@@ -1,6 +1,6 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { Pencil, X } from "lucide-react";
+import { MapPin, Pencil, X } from "lucide-react";
 
 export interface CustomerOverrides {
   customerName: string;
@@ -22,41 +22,50 @@ export const EMPTY_CUSTOMER_OVERRIDES: CustomerOverrides = {
   notes: "",
 };
 
-interface IncompleteCustomerEditModalProps {
-  open: boolean;
+export type EditOverridesMode = "contact" | "shipping";
+
+interface FieldConfig {
+  key: keyof CustomerOverrides;
+  label: string;
+  fallback: string;
+  type?: string;
+  dir?: "ltr" | "rtl";
+  rows?: number;
+}
+
+const CONTACT_FIELDS: FieldConfig[] = [
+  { key: "customerName", label: "orders.incompleteCustomerName", fallback: "اسم العميل" },
+  { key: "customerPhone", label: "orders.incompleteContactPhone", fallback: "رقم الهاتف", type: "tel", dir: "ltr" },
+  { key: "customerEmail", label: "orders.incompleteContactEmail", fallback: "البريد الإلكتروني", type: "email", dir: "ltr" },
+];
+
+const SHIPPING_FIELDS: FieldConfig[] = [
+  { key: "governorate", label: "orderDetails.governorate", fallback: "المحافظة" },
+  { key: "city", label: "orderDetails.city", fallback: "المدينة" },
+  { key: "address", label: "orderDetails.address", fallback: "العنوان" },
+  { key: "notes", label: "orderDetails.notes", fallback: "ملاحظات", rows: 2 },
+];
+
+interface IncompleteOverridesModalProps {
+  mode: EditOverridesMode | null;
   value: CustomerOverrides;
   onChange: (value: CustomerOverrides) => void;
   onClose: () => void;
   onSave: () => void;
 }
 
-// تعديل بيانات العميل قبل التحويل — تُستخدم في إنشاء الطلب ولا تُحفظ على السلة
+// تعديل بيانات العميل أو عنوان الشحن قبل التحويل — تُستخدم في إنشاء الطلب ولا تُحفظ على السلة
 export const IncompleteCustomerEditModal: React.FC<
-  IncompleteCustomerEditModalProps
-> = ({ open, value, onChange, onClose, onSave }) => {
+  IncompleteOverridesModalProps
+> = ({ mode, value, onChange, onClose, onSave }) => {
   const { t } = useTranslation();
 
-  if (!open) return null;
+  if (!mode) return null;
 
+  const isContact = mode === "contact";
+  const fields = isContact ? CONTACT_FIELDS : SHIPPING_FIELDS;
   const setField = (key: keyof CustomerOverrides, next: string) =>
     onChange({ ...value, [key]: next });
-
-  const fields: Array<{
-    key: keyof CustomerOverrides;
-    label: string;
-    fallback: string;
-    type?: string;
-    dir?: "ltr" | "rtl";
-    rows?: number;
-  }> = [
-    { key: "customerName", label: "orders.incompleteCustomerName", fallback: "اسم العميل" },
-    { key: "customerPhone", label: "orders.incompleteContactPhone", fallback: "رقم الهاتف", type: "tel", dir: "ltr" },
-    { key: "customerEmail", label: "orders.incompleteContactEmail", fallback: "البريد الإلكتروني", type: "email", dir: "ltr" },
-    { key: "governorate", label: "orderDetails.governorate", fallback: "المحافظة" },
-    { key: "city", label: "orderDetails.city", fallback: "المدينة" },
-    { key: "address", label: "orderDetails.address", fallback: "العنوان" },
-    { key: "notes", label: "orderDetails.notes", fallback: "ملاحظات", rows: 2 },
-  ];
 
   return (
     <div
@@ -69,9 +78,15 @@ export const IncompleteCustomerEditModal: React.FC<
       >
         <div className="flex items-center justify-between pb-1 border-b border-border/50">
           <div className="flex items-center gap-2">
-            <Pencil className="h-4 w-4 text-primary" />
+            {isContact ? (
+              <Pencil className="h-4 w-4 text-primary" />
+            ) : (
+              <MapPin className="h-4 w-4 text-primary" />
+            )}
             <h3 className="text-sm font-semibold tracking-tight text-foreground">
-              {t("orders.incompleteEditCustomer", { defaultValue: "تعديل بيانات العميل" })}
+              {isContact
+                ? t("orders.incompleteEditCustomer", { defaultValue: "تعديل بيانات العميل" })
+                : t("orders.incompleteEditShipping", { defaultValue: "تعديل عنوان الشحن" })}
             </h3>
           </div>
           <button

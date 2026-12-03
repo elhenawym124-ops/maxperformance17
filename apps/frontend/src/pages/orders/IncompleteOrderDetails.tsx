@@ -47,14 +47,15 @@ export const IncompleteOrderDetails: React.FC = () => {
     setContactNote,
     savingContact,
     handleLogContact,
-    editCustomerOpen,
-    setEditCustomerOpen,
+    editOverridesMode,
+    setEditOverridesMode,
     customerOverrides,
     setCustomerOverrides,
-    openEditCustomer,
+    openEdit,
     hasEffectivePhone,
     canShowAttribution,
     customerInfo,
+    shippingInfo,
     checkoutMetadata,
     lastActivity,
     expiry,
@@ -140,11 +141,13 @@ export const IncompleteOrderDetails: React.FC = () => {
           <div className="contents lg:block lg:col-span-1 lg:space-y-6">
             <IncompleteCustomerCard
               customerInfo={customerInfo}
+              shippingInfo={shippingInfo}
               cartId={order.cartId}
               whatsappUrl={whatsappUrl}
               sendingWhatsApp={sendingWhatsApp}
               onSendStoreWhatsApp={handleSendStoreWhatsApp}
-              onEdit={openEditCustomer}
+              onEdit={() => openEdit("contact")}
+              onEditShipping={() => openEdit("shipping")}
             />
 
             <IncompleteCommunicationTimeline
@@ -203,14 +206,11 @@ export const IncompleteOrderDetails: React.FC = () => {
       />
 
       <IncompleteCustomerEditModal
-        open={editCustomerOpen}
+        mode={editOverridesMode}
         value={customerOverrides}
         onChange={setCustomerOverrides}
-        onClose={() => setEditCustomerOpen(false)}
-        onSave={() => {
-          setEditCustomerOpen(false);
-          setShowConfirm(true);
-        }}
+        onClose={() => setEditOverridesMode(null)}
+        onSave={() => setEditOverridesMode(null)}
       />
 
       <IncompleteCancelModal

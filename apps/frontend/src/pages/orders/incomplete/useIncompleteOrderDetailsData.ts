@@ -25,6 +25,7 @@ import { CHECKOUT_HIDDEN_KEYS } from "./IncompleteReasonCard";
 import {
   EMPTY_CUSTOMER_OVERRIDES,
   type CustomerOverrides,
+  type EditOverridesMode,
 } from "./IncompleteCustomerEditModal";
 
 export function useIncompleteOrderDetailsData(decodedCartId: string) {
@@ -46,7 +47,8 @@ export function useIncompleteOrderDetailsData(decodedCartId: string) {
   const [contactResult, setContactResult] = useState("");
   const [contactNote, setContactNote] = useState("");
   const [savingContact, setSavingContact] = useState(false);
-  const [editCustomerOpen, setEditCustomerOpen] = useState(false);
+  const [editOverridesMode, setEditOverridesMode] =
+    useState<EditOverridesMode | null>(null);
   const [customerOverrides, setCustomerOverrides] = useState<CustomerOverrides>(
     EMPTY_CUSTOMER_OVERRIDES
   );
@@ -105,20 +107,42 @@ export function useIncompleteOrderDetailsData(decodedCartId: string) {
     const contact = getCustomerContact(order?.checkoutData);
     return {
       name:
+        customerOverrides.customerName.trim() ||
         getCustomerName(order?.checkoutData) ||
         t("orders.notSpecified") ||
         "غير محدد",
-      phone: contact.phone,
-      email: contact.email,
+      phone: customerOverrides.customerPhone.trim() || contact.phone,
+      email: customerOverrides.customerEmail.trim() || contact.email,
     };
-  }, [order?.checkoutData, t]);
+  }, [order?.checkoutData, t, customerOverrides]);
+
+  const shippingInfo = useMemo(
+    () => ({
+      governorate:
+        customerOverrides.governorate.trim() ||
+        String(order?.checkoutData?.governorate || ""),
+      city: customerOverrides.city.trim() || String(order?.checkoutData?.city || ""),
+      address:
+        customerOverrides.address.trim() || String(order?.checkoutData?.address || ""),
+    }),
+    [order?.checkoutData, customerOverrides]
+  );
 
   const checkoutMetadata = useMemo(() => {
     if (!order?.checkoutData) return [] as Array<[string, unknown]>;
-    return Object.entries(order.checkoutData).filter(
-      ([key]) => !CHECKOUT_HIDDEN_KEYS.has(key)
-    );
-  }, [order?.checkoutData]);
+    const overrideByField: Record<string, string> = {
+      governorate: customerOverrides.governorate.trim(),
+      city: customerOverrides.city.trim(),
+      address: customerOverrides.address.trim(),
+      notes: customerOverrides.notes.trim(),
+    };
+    return Object.entries(order.checkoutData)
+      .filter(([key]) => !CHECKOUT_HIDDEN_KEYS.has(key))
+      .map(([key, value]) => {
+        const override = overrideByField[key];
+        return [key, override ? override : value] as [string, unknown];
+      });
+  }, [order?.checkoutData, customerOverrides]);
 
   const lastActivity =
     order?.checkoutUpdatedAt ||
@@ -175,9 +199,11 @@ export function useIncompleteOrderDetailsData(decodedCartId: string) {
     return payload;
   };
 
-  const openEditCustomer = () => {
+  const openEdit = (mode: EditOverridesMode) => {
     setCustomerOverrides({
-      customerName: order?.checkoutData?.customerName || "",
+      customerName: String(
+        getCustomerName(order?.checkoutData) || customerOverrides.customerName || ""
+      ),
       customerPhone: customerInfo.phone || "",
       customerEmail: customerInfo.email || "",
       governorate: String(order?.checkoutData?.governorate || ""),
@@ -185,7 +211,7 @@ export function useIncompleteOrderDetailsData(decodedCartId: string) {
       address: String(order?.checkoutData?.address || ""),
       notes: String(order?.checkoutData?.notes || ""),
     });
-    setEditCustomerOpen(true);
+    setEditOverridesMode(mode);
   };
 
   const handleConvertToOrder = async () => {
@@ -336,16 +362,15 @@ export function useIncompleteOrderDetailsData(decodedCartId: string) {
     setContactNote,
     savingContact,
     handleLogContact,
-    editCustomerOpen,
-    setEditCustomerOpen,
+    editOverridesMode,
+    setEditOverridesMode,
     customerOverrides,
     setCustomerOverrides,
-    openEditCustomer,
-    hasEffectivePhone: Boolean(
-      customerOverrides.customerPhone.trim() || customerInfo.phone
-    ),
+    openEdit,
+    hasEffectivePhone: Boolean(customerInfo.phone),
     canShowAttribution,
     customerInfo,
+    shippingInfo,
     checkoutMetadata,
     lastActivity,
     expiry,

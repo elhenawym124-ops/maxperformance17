@@ -20,6 +20,8 @@ export const CHECKOUT_HIDDEN_KEYS = new Set([
   "guestPhone", "phone", "customerPhone", "phoneNumber", "mobileNumber", "mobile",
   "guestEmail", "email", "customerEmail", "emailAddress",
   "attribution", "campaignAttribution", "orderAttribution",
+  // عنوان الشحن بيتعرض في كارت العميل، مش في قائمة بيانات الشيك آوت
+  "governorate", "gov", "city", "address", "street", "addressLine1",
 ]);
 
 export const humanizeKey = (key: string) => {

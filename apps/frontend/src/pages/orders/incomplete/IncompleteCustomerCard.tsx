@@ -8,22 +8,32 @@ interface CustomerInfo {
   email?: string | null;
 }
 
+interface ShippingInfo {
+  governorate?: string;
+  city?: string;
+  address?: string;
+}
+
 interface IncompleteCustomerCardProps {
   customerInfo: CustomerInfo;
+  shippingInfo?: ShippingInfo;
   cartId: string;
   whatsappUrl: string | null;
   sendingWhatsApp?: boolean;
   onSendStoreWhatsApp?: () => void;
   onEdit?: () => void;
+  onEditShipping?: () => void;
 }
 
 export const IncompleteCustomerCard: React.FC<IncompleteCustomerCardProps> = ({
   customerInfo,
+  shippingInfo,
   cartId,
   whatsappUrl,
   sendingWhatsApp = false,
   onSendStoreWhatsApp,
   onEdit,
+  onEditShipping,
 }) => {
   const { t } = useTranslation();
 
@@ -82,6 +92,48 @@ export const IncompleteCustomerCard: React.FC<IncompleteCustomerCardProps> = ({
           <div className="mt-1 font-mono text-xs text-muted-foreground">
             {cartId}
           </div>
+        </div>
+
+        {/* عنوان الشحن — مكانه هنا زي صفحة الطلب، مش في بيانات الشيك آوت */}
+        <div className="pt-2 border-t border-border/40">
+          <div className="flex items-center justify-between gap-2">
+            <div className="text-[11px] text-muted-foreground font-medium">
+              {t("orders.incompleteShippingAddress", { defaultValue: "عنوان الشحن" })}
+            </div>
+            {onEditShipping && (
+              <button
+                type="button"
+                onClick={onEditShipping}
+                className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+                title={String(
+                  t("orders.incompleteEditShipping", { defaultValue: "تعديل عنوان الشحن" })
+                )}
+              >
+                <Pencil className="h-3 w-3" />
+                <span>
+                  {t("orders.incompleteEditShipping", { defaultValue: "تعديل عنوان الشحن" })}
+                </span>
+              </button>
+            )}
+          </div>
+          {shippingInfo?.governorate || shippingInfo?.city || shippingInfo?.address ? (
+            <div className="mt-1 space-y-1">
+              {(shippingInfo.governorate || shippingInfo.city) && (
+                <div className="font-semibold text-foreground">
+                  {[shippingInfo.governorate, shippingInfo.city]
+                    .filter(Boolean)
+                    .join(" - ")}
+                </div>
+              )}
+              {shippingInfo.address && (
+                <div className="text-foreground">{shippingInfo.address}</div>
+              )}
+            </div>
+          ) : (
+            <div className="mt-1 text-muted-foreground">
+              {t("orders.notSpecified") || "غير محدد"}
+            </div>
+          )}
         </div>
 
         {customerInfo.phone && (
