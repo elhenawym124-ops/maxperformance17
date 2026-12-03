@@ -1769,6 +1769,9 @@ const AgentMarketplacePage = React.lazy(
 const StorefrontThemesMarketplace = React.lazy(
   () => import("./pages/marketplace/StorefrontThemes"),
 );
+const PublicThemes = React.lazy(
+  () => import("./pages/marketplace/PublicThemes"),
+);
 const ThemeDetails = React.lazy(
   () => import("./pages/marketplace/ThemeDetails"),
 );
@@ -3771,6 +3774,14 @@ const AppContent = () => {
               }
             />
             <Route path="/apps/downloads" element={<Navigate to="/marketplace/downloads" replace />} />
+            <Route
+              path="/themes"
+              element={
+                <Suspense fallback={<div className="min-h-screen flex items-center justify-center"><div className="animate-spin rounded-full h-10 w-10 border-b-2 border-primary"></div></div>}>
+                  <PublicThemes />
+                </Suspense>
+              }
+            />
             {/* Protected Routes with ProtectedRoute component (handles auth internally) */}
             {/* Protected Routes - Only accessible when authenticated */}
             {isLoading ? (

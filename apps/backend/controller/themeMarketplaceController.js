@@ -1,6 +1,7 @@
 'use strict';
 
 const { themeReleaseService } = require('../services/themeMarketplace/themeReleaseService');
+const { storefrontThemeCatalogService } = require('../services/storefrontThemeCatalogService');
 
 const normalizeId = (req) => String(req.params?.releaseId || req.params?.id || '').trim();
 
@@ -56,6 +57,19 @@ const getRuntimeTheme = async (req, res) => {
     return res.json({ success: true, data: payload });
   } catch (error) {
     return res.status(500).json({ success: false, message: 'Failed to load theme', error: error.message });
+  }
+};
+
+const getPublicCatalog = async (req, res) => {
+  try {
+    const items = await storefrontThemeCatalogService.getCompanyCatalog({
+      companyId: '',
+      currentThemeId: '',
+      includeUnavailable: false,
+    });
+    return res.json({ success: true, data: items });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: 'Failed to load theme catalog', error: error.message });
   }
 };
 
@@ -149,6 +163,7 @@ module.exports = {
   publishRelease,
   listReleases,
   getRuntimeTheme,
+  getPublicCatalog,
   approveRelease,
   rejectRelease,
   requestChanges,
