@@ -1,9 +1,5 @@
-const crypto = require('crypto');
 const TurboService = require('../../turboService');
-
-function hashMessage(body, sentAt) {
-  return crypto.createHash('sha256').update(`${body || ''}|${sentAt || ''}`).digest('hex');
-}
+const { mapTurboTicketMessage } = require('./turboTicketMessageMapper');
 
 class TurboTicketAdapter {
   constructor(turboService = null) {
@@ -27,7 +23,8 @@ class TurboTicketAdapter {
 
   async getMessages({ companyId, ticketId, apiKey = null } = {}) {
     const service = this._getService(companyId, apiKey);
-    const result = await service.getTicketLog(ticketId);
+
+    const result = await service.getTicketLog(ticketId).catch(() => null);
 
     // Turbo's /log feed is unreliable: for tickets answered by an agent it often
     // returns an empty feed while /show returns the full `messages` array.
@@ -56,23 +53,10 @@ class TurboTicketAdapter {
     const seen = new Set();
     const messages = [];
     for (const log of combined) {
-      const isClient = log.is_client_message === 1 || log.is_client === true || log.sender_type === 'client' || log.from === 'client';
-      const body = String(log.content || log.message || log.notes || log.body || log.text || '').trim();
-      if (!body) continue;
-      const sentAtStr = log.created_at || log.createdAt || log.sent_at || null;
-      const sentAt = sentAtStr ? new Date(sentAtStr) : new Date();
-      const externalId = log.id ? String(log.id) : hashMessage(body, sentAt.toISOString());
-      if (seen.has(externalId)) continue;
-      seen.add(externalId);
-      const authorName = log.user_name || log.author || log.sender_name || (isClient ? 'المتجر' : 'شركة الشحن (Turbo)');
-
-      messages.push({
-        externalId,
-        body,
-        direction: isClient ? 'OUTBOUND' : 'INBOUND',
-        authorName,
-        sentAt,
-      });
+      const mapped = mapTurboTicketMessage(log);
+      if (!mapped || seen.has(mapped.externalId)) continue;
+      seen.add(mapped.externalId);
+      messages.push(mapped);
     }
 
     return {
