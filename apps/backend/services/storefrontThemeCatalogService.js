@@ -628,6 +628,7 @@ class StorefrontThemeCatalogService {
       themeId: manifest.id,
       slug: manifest.id,
       appId: row?.id || null,
+      themeReleaseId: normalizeText(manifest.releaseId, '') || null,
       name: normalizeText(row?.name, manifest.name),
       description: normalizeText(row?.description, manifest.description),
       pricingModel,
@@ -911,6 +912,7 @@ class StorefrontThemeCatalogService {
 
     return {
       id: normalizeText(release?.slug, ''),
+      releaseId: normalizeText(release?.id, ''),
       name: normalizeText(theme?.name, release?.slug || ''),
       description: normalizeText(theme?.description, ''),
       preview: {

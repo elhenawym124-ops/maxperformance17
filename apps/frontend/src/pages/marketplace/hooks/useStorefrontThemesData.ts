@@ -193,6 +193,7 @@ export function useStorefrontThemesData() {
         theme.themeId,
         {
           companyId: currentCompanyId || undefined,
+          releaseId: theme.themeReleaseId || undefined,
           resetPages: resetPagesOnApply,
         }
       );
