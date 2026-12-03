@@ -1623,6 +1623,15 @@ const SuperAdminAppDetail = React.lazy(
 const StorefrontThemesManagement = React.lazy(
   () => import("./pages/super-admin/StorefrontThemesManagement"),
 );
+const ThemeReviewQueue = React.lazy(
+  () => import("./pages/super-admin/ThemeReviewQueue"),
+);
+const ThemeDeveloperDashboard = React.lazy(
+  () => import("./pages/theme-developer/ThemeDeveloperDashboard"),
+);
+const SubmitThemePage = React.lazy(
+  () => import("./pages/theme-developer/SubmitThemePage"),
+);
 const MarketplaceCoverageCenter = React.lazy(
   () => import("./pages/super-admin/MarketplaceCoverageCenter"),
 );
@@ -1759,6 +1768,9 @@ const AgentMarketplacePage = React.lazy(
 );
 const StorefrontThemesMarketplace = React.lazy(
   () => import("./pages/marketplace/StorefrontThemes"),
+);
+const ThemeDetails = React.lazy(
+  () => import("./pages/marketplace/ThemeDetails"),
 );
 const AppDetails = React.lazy(() => import("./pages/marketplace/AppDetails"));
 const AppSettings = React.lazy(() => import("./pages/marketplace/AppSettings"));
@@ -3015,6 +3027,14 @@ const AppContent = () => {
               }
             />
             <Route
+              path="/super-admin/theme-marketplace"
+              element={
+                <Layout>
+                  <ThemeReviewQueue />
+                </Layout>
+              }
+            />
+            <Route
               path="/super-admin/invoices"
               element={
                 <Layout>
@@ -3884,6 +3904,30 @@ const AppContent = () => {
                   element={
                     <Layout>
                       <StorefrontThemesMarketplace />
+                    </Layout>
+                  }
+                />
+                <Route
+                  path="/marketplace/themes/:slug"
+                  element={
+                    <Layout>
+                      <ThemeDetails />
+                    </Layout>
+                  }
+                />
+                <Route
+                  path="/theme-developer"
+                  element={
+                    <Layout>
+                      <ThemeDeveloperDashboard />
+                    </Layout>
+                  }
+                />
+                <Route
+                  path="/theme-developer/submit"
+                  element={
+                    <Layout>
+                      <SubmitThemePage />
                     </Layout>
                   }
                 />

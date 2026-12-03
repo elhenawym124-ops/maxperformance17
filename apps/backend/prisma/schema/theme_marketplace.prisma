@@ -25,6 +25,7 @@ model ThemeRelease {
   schemaVersion      String?
   /// Machine validation report: { valid, errors, warnings, score }.
   gateReport         Json?
+  reviewNotes        String?
   reviewedBy         String?
   reviewedAt         DateTime?
   publishedAt        DateTime?

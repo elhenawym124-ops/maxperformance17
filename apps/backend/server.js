@@ -1332,6 +1332,7 @@ app.use(
   "/api/v1/super-admin/theme-marketplace",
   themeMarketplaceRoutes.adminRouter,
 );
+app.use("/api/v1/theme-developer", themeMarketplaceRoutes.developerRouter);
 app.use("/api/v1/themes", themeMarketplaceRoutes.runtimeRouter);
 
 // 🛠️ Modular Tools & App Contract Dynamic Registry
