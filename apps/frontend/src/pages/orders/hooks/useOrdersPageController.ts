@@ -1,12 +1,14 @@
 import { useCallback, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
 import { useCurrency } from "../../../hooks/useCurrency";
 import { useDateFormat } from "../../../hooks/useDateFormat";
 import useSocket from "../../../hooks/useSocket";
 import { useAuth } from "../../../hooks/useAuthSimple";
 import { useCompany } from "../../../contexts/CompanyContext";
 import { getStatusDisplay } from "../../../utils/statusRegistry";
+import { isCapacitorNative } from "../../../config/environment";
 
 import { useOrdersInitialState } from "./useOrdersInitialState";
 import { useOrdersOperations } from "./useOrdersOperations";
@@ -19,7 +21,14 @@ import { useOrdersSocketListeners } from "./useOrdersSocketListeners";
 import { useOrdersFilterStats } from "./useOrdersFilterStats";
 import { useOrdersViewDecorators } from "./useOrdersViewDecorators";
 import { useOrdersSectionsProps } from "./useOrdersSectionsProps";
-import { exportOrdersToExcel } from "../utils/ordersExport";
+import {
+  exportOrdersToExcel,
+  type OrdersExportHelpers,
+} from "../utils/ordersExport";
+import {
+  openNativeDownload,
+  uploadOrdersExportForNativeDownload,
+} from "../utils/ordersNativeExport";
 import { getOrderAmount } from "../utils/ordersTableHelpers";
 
 import {
@@ -250,11 +259,11 @@ export const useOrdersPageController = () => {
     getOrderSourceText,
   } = decorators;
 
-  const handleExportExcel = useCallback(() => {
+  const handleExportExcel = useCallback(async () => {
     if (isExporting || operations.displayedOrders.length === 0) return;
     setIsExporting(true);
     try {
-      exportOrdersToExcel(operations.displayedOrders, {
+      const exportHelpers: OrdersExportHelpers = {
         formatDate,
         getCustomerDisplayName,
         getOrderStatusText: (order) =>
@@ -268,9 +277,26 @@ export const useOrdersPageController = () => {
         getAffiliateDisplayName,
         getOrderSourceText,
         getOrderAmount,
-      });
+      };
+
+      if (isCapacitorNative()) {
+        const downloadUrl = await uploadOrdersExportForNativeDownload(
+          operations.displayedOrders,
+          exportHelpers,
+        );
+        openNativeDownload(downloadUrl);
+        toast.success(
+          t("orders.exportExcelDone", {
+            count: operations.displayedOrders.length,
+          }),
+        );
+        return;
+      }
+
+      exportOrdersToExcel(operations.displayedOrders, exportHelpers);
     } catch (error) {
       console.error("Failed to export orders to Excel:", error);
+      toast.error(t("orders.exportFailed"));
     } finally {
       setIsExporting(false);
     }

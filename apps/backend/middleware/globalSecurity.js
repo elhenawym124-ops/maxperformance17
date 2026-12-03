@@ -390,6 +390,11 @@ const PUBLIC_ROUTES = [
   // Public Shipment Tracking (SHIP-W3)
   'GET /api/v1/public/shipments/track/*',
 
+  // Native orders export handoff: the random short-lived token in the path is
+  // the credential. Files can only be staged by an authenticated orders viewer.
+  'GET /api/v1/orders-export/package/*',
+  'HEAD /api/v1/orders-export/package/*',
+
   // Health and system routes
   'GET /health*',
   'GET /api/health*',

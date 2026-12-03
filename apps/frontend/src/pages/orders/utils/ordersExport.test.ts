@@ -8,6 +8,7 @@ jest.mock("xlsx", () => {
 
 import * as XLSX from "xlsx";
 import {
+  buildOrdersExcelBase64,
   buildOrdersExportRows,
   exportOrdersToExcel,
   getOrdersExportFileName,
@@ -160,6 +161,21 @@ describe("ordersExport", () => {
       "الشركة": "متجر الشريك",
       "المسوق": "مروان سعيد",
     });
+  });
+
+  it("builds a valid base64 workbook for native download handoff", () => {
+    const orders = [makeOrder({ orderNumber: "ORD-NATIVE-1" })];
+
+    const base64 = buildOrdersExcelBase64(orders);
+
+    expect(base64).toBeTruthy();
+    expect(base64!.startsWith("UEsDB")).toBe(true);
+
+    const parsedWorkbook = XLSX.read(base64, { type: "base64" });
+    const parsedRows = XLSX.utils.sheet_to_json(parsedWorkbook.Sheets["Orders"]);
+    expect(parsedRows).toHaveLength(1);
+    expect(parsedRows[0]).toMatchObject({ "رقم الأوردر": "ORD-NATIVE-1" });
+    expect(buildOrdersExcelBase64([])).toBeNull();
   });
 
   it("handles fallback paths without helpers, incomplete cart numbers, and invalid date placeholders", () => {

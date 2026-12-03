@@ -366,6 +366,7 @@ const procurementRoutes = require("./routes/procurementRoutes");
 const cafeRestaurantRoutes = require("./routes/cafeRestaurantRoutes");
 const posRoutes = require("./routes/pos");
 const orderRoutes2 = require("./routes/orders");
+const ordersExportShareRoutes = require("./routes/ordersExportShareRoutes");
 const enhancedOrdersRoutes = require("./routes/enhancedOrders");
 const orderInvoiceRoutes = require("./routes/orderInvoiceRoutes");
 const orderInvoiceSettingsRoutes = require("./routes/orderInvoiceSettingsRoutes");
@@ -1093,6 +1094,7 @@ app.use("/api/v1/footer-settings", footerSettingsRoutes);
 // Customer & Order Lifecycle
 app.use("/api/v1/customers", customerRoutes);
 app.use("/api/v1/customer-blocklist", customerBlocklistRoutes);
+app.use("/api/v1/orders-export", ordersExportShareRoutes);
 app.use("/api/v1/orders", orderRoutes);
 app.use("/api/v1/orders-v2", orderRoutes2);
 app.use("/api/v1/orders-new", orderRoutes2);

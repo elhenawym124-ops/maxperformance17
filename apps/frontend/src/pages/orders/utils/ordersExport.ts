@@ -36,6 +36,7 @@ const getDisplayOrderNumber = (order: Order): string => {
 
 const INVALID_DATE_PLACEHOLDERS = new Set([
   "…",
+  "—",
   "-",
   "تاريخ غير صحيح",
   "Invalid date",
@@ -154,17 +155,12 @@ export const getOrdersExportFileName = (now: Date = new Date()): string => {
   return `orders-${isoDate}.xlsx`;
 };
 
-/**
- * Exports currently loaded filtered orders directly to an .xlsx workbook.
- * Safely no-ops and returns false if the orders array is empty.
- */
-export const exportOrdersToExcel = (
+const buildOrdersWorkbook = (
   orders: Order[],
   helpers: OrdersExportHelpers = {},
-  now: Date = new Date(),
-): boolean => {
+): XLSX.WorkBook | null => {
   if (!Array.isArray(orders) || orders.length === 0) {
-    return false;
+    return null;
   }
 
   const rows = buildOrdersExportRows(orders, helpers);
@@ -184,6 +180,38 @@ export const exportOrdersToExcel = (
   worksheet["!views"] = [{ rightToLeft: true }];
   const workbook = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(workbook, worksheet, "Orders");
+  return workbook;
+};
+
+/**
+ * Builds the current orders workbook as base64 for native download handoff.
+ * Safely returns null if the orders array is empty.
+ */
+export const buildOrdersExcelBase64 = (
+  orders: Order[],
+  helpers: OrdersExportHelpers = {},
+): string | null => {
+  const workbook = buildOrdersWorkbook(orders, helpers);
+  if (!workbook) {
+    return null;
+  }
+  return XLSX.write(workbook, { type: "base64", bookType: "xlsx" });
+};
+
+/**
+ * Exports currently loaded filtered orders directly to an .xlsx workbook.
+ * Safely no-ops and returns false if the orders array is empty.
+ */
+export const exportOrdersToExcel = (
+  orders: Order[],
+  helpers: OrdersExportHelpers = {},
+  now: Date = new Date(),
+): boolean => {
+  const workbook = buildOrdersWorkbook(orders, helpers);
+  if (!workbook) {
+    return false;
+  }
+
   XLSX.writeFile(workbook, getOrdersExportFileName(now));
   return true;
 };
