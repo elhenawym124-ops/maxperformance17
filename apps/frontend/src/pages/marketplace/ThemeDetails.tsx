@@ -1,0 +1,93 @@
+import { useEffect, useState } from "react";
+import { useParams, useNavigate } from "react-router-dom";
+import { toast } from "sonner";
+import { storefrontThemeCatalogService } from "../../services/storefrontThemeCatalogService";
+import type { StorefrontThemeCatalogItem } from "../../services/storefrontThemeCatalogService";
+
+export default function ThemeDetails() {
+  const { slug } = useParams<{ slug: string }>();
+  const navigate = useNavigate();
+  const [theme, setTheme] = useState<StorefrontThemeCatalogItem | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (!slug) return;
+    storefrontThemeCatalogService
+      .getCompanyCatalog("")
+      .then(({ data }) => {
+        const found = data.find((item) => item.themeId === slug) ?? null;
+        setTheme(found);
+      })
+      .catch(() => toast.error("تعذر تحميل تفاصيل القالب"))
+      .finally(() => setLoading(false));
+  }, [slug]);
+
+  const activate = async () => {
+    if (!theme) return;
+    setBusy(true);
+    try {
+      await storefrontThemeCatalogService.activateTheme(theme.themeId);
+      toast.success(`تم تفعيل «${theme.name}»`);
+    } catch {
+      toast.error("تعذر تفعيل القالب");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (loading) {
+    return <div className="p-8 text-sm text-muted-foreground">جارٍ التحميل…</div>;
+  }
+
+  if (!theme) {
+    return (
+      <div className="p-8 text-sm text-muted-foreground">
+        القالب غير موجود.
+      </div>
+    );
+  }
+
+  return (
+    <div dir="rtl" className="p-6 md:p-8">
+      <button
+        className="text-sm text-muted-foreground mb-4"
+        onClick={() => navigate("/marketplace/themes")}
+      >
+        ← رجوع
+      </button>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div className="rounded-lg border border-border/70 bg-card overflow-hidden">
+          {theme.preview?.imageUrl ? (
+            <img src={theme.preview.imageUrl} alt={theme.name} className="w-full h-64 object-cover" />
+          ) : (
+            <div className="h-64 bg-muted/40 grid place-items-center text-muted-foreground">معاينة</div>
+          )}
+        </div>
+
+        <div className="space-y-4">
+          <h1 className="text-2xl font-semibold text-foreground">{theme.name}</h1>
+          <p className="text-sm text-muted-foreground">{theme.description}</p>
+
+          <div className="flex items-center gap-3">
+            <span className="text-lg font-semibold tabular-nums">
+              {theme.pricingModel === "FREE" ? "مجاني" : `${theme.monthlyPrice} ${theme.currency}`}
+            </span>
+            {theme.isDefaultTheme && (
+              <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs text-emerald-700">افتراضي</span>
+            )}
+          </div>
+
+          <button
+            className="rounded-lg bg-accent px-5 py-2.5 text-sm font-medium text-white active:scale-[0.97]"
+            disabled={busy || !theme.canActivate}
+            onClick={activate}
+          >
+            {busy ? "جارٍ…" : theme.canActivate ? "تفعيل القالب" : "مفعّل بالفعل"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -1,6 +1,7 @@
 'use strict';
 
 const express = require('express');
+const verifyToken = require('../utils/verifyToken');
 const {
   authenticateToken,
   requireSuperAdmin,
@@ -14,8 +15,17 @@ adminRouter.use(requireSuperAdmin);
 adminRouter.post('/releases', controller.createRelease);
 adminRouter.get('/releases', controller.listReleases);
 adminRouter.post('/releases/:releaseId/publish', controller.publishRelease);
+adminRouter.post('/releases/:releaseId/approve', controller.approveRelease);
+adminRouter.post('/releases/:releaseId/reject', controller.rejectRelease);
+adminRouter.post('/releases/:releaseId/request-changes', controller.requestChanges);
+
+const developerRouter = express.Router();
+developerRouter.use(verifyToken.authenticateToken);
+developerRouter.get('/releases', controller.listDeveloperReleases);
+developerRouter.post('/releases', controller.createDeveloperRelease);
+developerRouter.post('/releases/:releaseId/submit', controller.submitForReview);
 
 const runtimeRouter = express.Router();
 runtimeRouter.get('/releases/:releaseId/theme.json', controller.getRuntimeTheme);
 
-module.exports = { adminRouter, runtimeRouter };
+module.exports = { adminRouter, developerRouter, runtimeRouter };

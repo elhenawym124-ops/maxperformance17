@@ -19,6 +19,7 @@ export type ThemeReleaseRecord = {
 };
 
 export const themeMarketplaceService = {
+  // Admin
   listReleases: async (params?: { slug?: string; status?: string }): Promise<ThemeReleaseRecord[]> => {
     const response = await apiClient.get("/super-admin/theme-marketplace/releases", { params });
     return Array.isArray(response?.data?.data) ? response.data.data : [];
@@ -31,6 +32,37 @@ export const themeMarketplaceService = {
 
   publishRelease: async (releaseId: string): Promise<ThemeReleaseRecord> => {
     const response = await apiClient.post(`/super-admin/theme-marketplace/releases/${releaseId}/publish`);
+    return response?.data?.data;
+  },
+
+  approveRelease: async (releaseId: string): Promise<ThemeReleaseRecord> => {
+    const response = await apiClient.post(`/super-admin/theme-marketplace/releases/${releaseId}/approve`);
+    return response?.data?.data;
+  },
+
+  rejectRelease: async (releaseId: string, notes?: string): Promise<ThemeReleaseRecord> => {
+    const response = await apiClient.post(`/super-admin/theme-marketplace/releases/${releaseId}/reject`, { notes });
+    return response?.data?.data;
+  },
+
+  requestChanges: async (releaseId: string, notes?: string): Promise<ThemeReleaseRecord> => {
+    const response = await apiClient.post(`/super-admin/theme-marketplace/releases/${releaseId}/request-changes`, { notes });
+    return response?.data?.data;
+  },
+
+  // Developer
+  listDeveloperReleases: async (): Promise<ThemeReleaseRecord[]> => {
+    const response = await apiClient.get("/theme-developer/releases");
+    return Array.isArray(response?.data?.data) ? response.data.data : [];
+  },
+
+  createDeveloperRelease: async (payload: unknown): Promise<ThemeReleaseRecord> => {
+    const response = await apiClient.post("/theme-developer/releases", payload);
+    return response?.data?.data;
+  },
+
+  submitForReview: async (releaseId: string): Promise<ThemeReleaseRecord> => {
+    const response = await apiClient.post(`/theme-developer/releases/${releaseId}/submit`);
     return response?.data?.data;
   },
 };

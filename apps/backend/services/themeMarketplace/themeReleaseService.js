@@ -126,15 +126,90 @@ class ThemeReleaseService {
     );
   }
 
-  async list({ slug, status, limit = 50 } = {}) {
+  async list({ slug, status, developerId, limit = 50 } = {}) {
     return runQuery((prisma) =>
       prisma.themeRelease.findMany({
         where: {
           ...(slug ? { slug } : {}),
           ...(status ? { status } : {}),
+          ...(developerId ? { developerId } : {}),
         },
         orderBy: { createdAt: 'desc' },
         take: Math.min(Math.max(Number(limit) || 50, 1), 200),
+      })
+    );
+  }
+
+  async submitForReview(releaseId) {
+    const release = await this.getById(releaseId);
+    if (!release) {
+      const error = new Error('Theme release not found');
+      error.code = 'THEME_RELEASE_NOT_FOUND';
+      throw error;
+    }
+    return runQuery((prisma) =>
+      prisma.themeRelease.update({
+        where: { id: releaseId },
+        data: { status: 'IN_REVIEW' },
+      })
+    );
+  }
+
+  async approve(releaseId, { reviewedBy = null } = {}) {
+    const release = await this.getById(releaseId);
+    if (!release) {
+      const error = new Error('Theme release not found');
+      error.code = 'THEME_RELEASE_NOT_FOUND';
+      throw error;
+    }
+    return runQuery((prisma) =>
+      prisma.themeRelease.update({
+        where: { id: releaseId },
+        data: {
+          status: 'APPROVED',
+          reviewedAt: new Date(),
+          reviewedBy: reviewedBy || release.reviewedBy || null,
+        },
+      })
+    );
+  }
+
+  async reject(releaseId, { reviewedBy = null, notes = '' } = {}) {
+    const release = await this.getById(releaseId);
+    if (!release) {
+      const error = new Error('Theme release not found');
+      error.code = 'THEME_RELEASE_NOT_FOUND';
+      throw error;
+    }
+    return runQuery((prisma) =>
+      prisma.themeRelease.update({
+        where: { id: releaseId },
+        data: {
+          status: 'REJECTED',
+          reviewNotes: notes || null,
+          reviewedAt: new Date(),
+          reviewedBy: reviewedBy || release.reviewedBy || null,
+        },
+      })
+    );
+  }
+
+  async requestChanges(releaseId, { reviewedBy = null, notes = '' } = {}) {
+    const release = await this.getById(releaseId);
+    if (!release) {
+      const error = new Error('Theme release not found');
+      error.code = 'THEME_RELEASE_NOT_FOUND';
+      throw error;
+    }
+    return runQuery((prisma) =>
+      prisma.themeRelease.update({
+        where: { id: releaseId },
+        data: {
+          status: 'CHANGES_REQUESTED',
+          reviewNotes: notes || null,
+          reviewedAt: new Date(),
+          reviewedBy: reviewedBy || release.reviewedBy || null,
+        },
       })
     );
   }

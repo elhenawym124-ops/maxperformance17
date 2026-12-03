@@ -59,9 +59,90 @@ const getRuntimeTheme = async (req, res) => {
   }
 };
 
+const resolveReviewerId = (req) => req.user?.id || req.user?.sub || null;
+
+const approveRelease = async (req, res) => {
+  try {
+    const release = await themeReleaseService.approve(normalizeId(req), { reviewedBy: resolveReviewerId(req) });
+    return res.json({ success: true, data: release });
+  } catch (error) {
+    const status = error.code === 'THEME_RELEASE_NOT_FOUND' ? 404 : 500;
+    return res.status(status).json({ success: false, message: error.message || 'Failed to approve release' });
+  }
+};
+
+const rejectRelease = async (req, res) => {
+  try {
+    const release = await themeReleaseService.reject(normalizeId(req), {
+      reviewedBy: resolveReviewerId(req),
+      notes: req.body?.notes || '',
+    });
+    return res.json({ success: true, data: release });
+  } catch (error) {
+    const status = error.code === 'THEME_RELEASE_NOT_FOUND' ? 404 : 500;
+    return res.status(status).json({ success: false, message: error.message || 'Failed to reject release' });
+  }
+};
+
+const requestChanges = async (req, res) => {
+  try {
+    const release = await themeReleaseService.requestChanges(normalizeId(req), {
+      reviewedBy: resolveReviewerId(req),
+      notes: req.body?.notes || '',
+    });
+    return res.json({ success: true, data: release });
+  } catch (error) {
+    const status = error.code === 'THEME_RELEASE_NOT_FOUND' ? 404 : 500;
+    return res.status(status).json({ success: false, message: error.message || 'Failed to request changes' });
+  }
+};
+
+// Developer endpoints (company/merchant auth; developerId = the authenticated user id).
+const listDeveloperReleases = async (req, res) => {
+  try {
+    const developerId = resolveReviewerId(req);
+    const releases = await themeReleaseService.list({ developerId });
+    return res.json({ success: true, data: releases });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: 'Failed to list releases', error: error.message });
+  }
+};
+
+const createDeveloperRelease = async (req, res) => {
+  try {
+    const release = await themeReleaseService.createDraft({
+      ...(req.body || {}),
+      developerId: resolveReviewerId(req),
+    });
+    return res.status(201).json({ success: true, data: release });
+  } catch (error) {
+    if (error.code === 'THEME_VALIDATION_FAILED') {
+      return res.status(422).json({ success: false, message: 'فشل التحقق من القالب', gateReport: error.gateReport });
+    }
+    const status = ['THEME_JSON_REQUIRED', 'THEME_SLUG_VERSION_REQUIRED'].includes(error.code) ? 400 : 500;
+    return res.status(status).json({ success: false, message: error.message || 'Failed to create release' });
+  }
+};
+
+const submitForReview = async (req, res) => {
+  try {
+    const release = await themeReleaseService.submitForReview(normalizeId(req));
+    return res.json({ success: true, data: release });
+  } catch (error) {
+    const status = error.code === 'THEME_RELEASE_NOT_FOUND' ? 404 : 500;
+    return res.status(status).json({ success: false, message: error.message || 'Failed to submit release' });
+  }
+};
+
 module.exports = {
   createRelease,
   publishRelease,
   listReleases,
   getRuntimeTheme,
+  approveRelease,
+  rejectRelease,
+  requestChanges,
+  listDeveloperReleases,
+  createDeveloperRelease,
+  submitForReview,
 };
