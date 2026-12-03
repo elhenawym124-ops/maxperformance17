@@ -106,7 +106,7 @@ export default function PublicThemes() {
             {filtered.map((theme) => (
               <Link
                 key={theme.themeId}
-                to={`/marketplace/themes/${encodeURIComponent(theme.themeId)}`}
+                to={`/themes/${encodeURIComponent(theme.themeId)}`}
                 className="group overflow-hidden rounded-xl border border-border/70 bg-card transition-transform active:scale-[0.99]"
               >
                 <div className={`relative aspect-[4/3] overflow-hidden ${FALLBACK_GRADIENT}`}>
