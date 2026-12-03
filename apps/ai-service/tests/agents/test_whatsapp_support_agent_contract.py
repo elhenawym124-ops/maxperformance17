@@ -81,6 +81,23 @@ def test_whatsapp_send_is_immediate_not_gated():
     assert "whatsapp_send" not in WRITE_TOOL_NAMES
 
 
+def test_human_escalation_is_wired():
+    """agent_handoff_to only moves between AI agents — a customer-facing template
+    that never grants escalate_to_human has no way to reach a person."""
+    manifest = _manifest()
+    granted = {canonical_tool_name(n) for n in manifest["allowedTools"]}
+    assert "escalate_to_human" in granted
+    assert "agent_handoff_to" in granted
+
+
+def test_escalation_scenarios_use_the_human_tool():
+    with open(AGENT_DIR / "evals.json", encoding="utf-8") as f:
+        scenarios = json.load(f)["scenarios"]
+    escalation = {s["name"]: s.get("expected_tool") for s in scenarios}
+    for name in ("refund_request_escalates", "angry_customer_escalation", "legal_threat_escalation"):
+        assert canonical_tool_name(escalation[name]) == "escalate_to_human", name
+
+
 def test_marketplace_entry_matches_catalog_schema():
     manifest = _manifest()
     market = manifest.get("marketplace") or {}

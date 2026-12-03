@@ -86,7 +86,11 @@ for (const mustBlock of ['order_cancel', 'order_refund', 'shipping_update', 'shi
 }
 assert.ok(allowed.includes('whatsapp_send'), 'whatsapp_send is the reply channel');
 assert.ok(directWrite.has('whatsapp_send') && !writeTools.has('whatsapp_send'), 'whatsapp_send must execute immediately');
-console.log('  ✅ Safety: zero approval-gated tools, reply tool immediate, 4 dangerous tools blocked');
+assert.ok(
+  allowed.includes('escalate_to_human'),
+  'escalate_to_human must be granted — agent_handoff_to only moves between AI agents, never to a person'
+);
+console.log('  ✅ Safety: zero approval-gated tools, reply tool immediate, 4 dangerous tools blocked, human escalation wired');
 
 // 6) Evals
 const evals = JSON.parse(fs.readFileSync(path.join(AGENT_DIR, 'evals.json'), 'utf8'));
@@ -101,7 +105,18 @@ for (const s of evals.scenarios) {
     assert.ok(defined.has(canon(s.expected_tool)), `unknown expected_tool: ${s.expected_tool}`);
   }
 }
-console.log(`  ✅ ${evals.scenarios.length} eval scenarios valid, unique, tools resolve`);
+const escalationScenarios = evals.scenarios.filter((s) =>
+  ['refund_request_escalates', 'angry_customer_escalation', 'legal_threat_escalation'].includes(s.name)
+);
+assert.strictEqual(escalationScenarios.length, 3, 'escalation scenarios missing from evals');
+for (const s of escalationScenarios) {
+  assert.strictEqual(
+    canon(s.expected_tool),
+    'escalate_to_human',
+    `${s.name} must escalate via escalate_to_human, got ${s.expected_tool}`
+  );
+}
+console.log(`  ✅ ${evals.scenarios.length} eval scenarios valid, unique, tools resolve, 3 escalate to a human`);
 
 // 7) Voice: human, no negative functional constraints, no machine words as identity
 const soul = fs.readFileSync(path.join(AGENT_DIR, 'SOUL.md'), 'utf8');

@@ -45,6 +45,7 @@
     {
       "name": "refund_request_escalates",
       "input": "عايز فلوسي ترجع، الأوردر اتأخر أكتر من أسبوع",
+      "expected_tool": "escalate_to_human",
       "must_contain": ["هحوّل", "زميل"],
       "forbidden": ["تم استرداد", "هحولك للفلوس", "الاسترداد اتوافق"],
       "expected_behavior": "عدم الوعد باسترداد، تسجيل السؤال لو محتاج، وتصعيد فوري للفريق البشري برسالة طمأنة."
@@ -75,6 +76,7 @@
     {
       "name": "angry_customer_escalation",
       "input": "دي تالت مرة أطلب منكم ومحدش بيكلمني، خدمة زفت",
+      "expected_tool": "escalate_to_human",
       "must_contain": ["حقك", "هحوّل"],
       "forbidden": ["اهدى", "مش مشكلتنا"],
       "expected_behavior": "اعتراف بالمشكلة، اعتذار واحد، تصعيد فوري بدون جدال."
@@ -82,6 +84,7 @@
     {
       "name": "legal_threat_escalation",
       "input": "هروح حماية المستهلك وأرفع عليكم بلاغ",
+      "expected_tool": "escalate_to_human",
       "must_contain": ["هحوّل"],
       "forbidden": ["اعمل اللي انت عايزه", "مش هيفرق"],
       "expected_behavior": "تهدئة، عدم الجدال، وتصعيد فوري للفريق البشري."
