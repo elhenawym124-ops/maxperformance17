@@ -605,7 +605,14 @@ exports.handleStorefrontShell = async (req, res, next) => {
 
     // If a single slug was requested (e.g. /car-sunshades) and it didn't match a custom store page,
     // check if it matches an active product or published landing page for this store and redirect seamlessly.
-    if (!portalSsrContext.isPortalRoute && routeContext.storePageSlug && !storePage) {
+    // Nested store-page routes (/shop/page/:slug, /pages/:slug) are CMS pages, not legacy short
+    // slugs: a miss there must fall through to the real 404 below, never to a product redirect.
+    if (
+      !portalSsrContext.isPortalRoute &&
+      routeContext.storePageSlug &&
+      !routeContext.isNestedStorePageRoute &&
+      !storePage
+    ) {
       const spKey = routeContext.storePageSlug;
       let decodedSpKey = spKey;
       try {

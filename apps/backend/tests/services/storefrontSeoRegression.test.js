@@ -1,5 +1,6 @@
-const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
+// describe/it come from Jest's globals. This suite used to import them from
+// node:test, which Jest cannot collect (0 tests => "must contain at least one test").
 const {
   buildStorefrontSeoMetadata,
 } = require('../../services/storefrontSeoService');
@@ -99,6 +100,54 @@ describe('Storefront SEO & OG Image Resolution (Task: Real store image / product
       meta.image,
       'https://swan.maxp.online/uploads/products/product-b0b1c16e-395a-40d4-8424-c40f871f9baf.jpeg',
     );
+  });
+});
+
+describe('Nested store page SSR routes (/shop/page/:slug, /pages/:slug) — SHOP-PAGE-SSR-1', () => {
+  const company = {
+    name: 'Swan',
+    settings: JSON.stringify({ description: 'احذية فاخرة' }),
+  };
+  const storePage = {
+    title: 'سياسة الشحن والتوصيل',
+    metaTitle: null,
+    metaDescription: null,
+  };
+
+  it('gives /shop/page/:slug and /pages/:slug the same meta as the short /:slug route', () => {
+    const shortMeta = buildStorefrontSeoMetadata({
+      pathname: '/shipping-policy',
+      currentUrl: 'https://swan.maxp.online/shipping-policy',
+      company,
+      storePage,
+    });
+
+    for (const pathname of ['/shop/page/shipping-policy', '/pages/shipping-policy']) {
+      const nestedMeta = buildStorefrontSeoMetadata({
+        pathname,
+        currentUrl: `https://swan.maxp.online${pathname}`,
+        company,
+        storePage,
+      });
+
+      assert.equal(nestedMeta.title, shortMeta.title);
+      assert.equal(nestedMeta.title, 'سياسة الشحن والتوصيل | Swan');
+      assert.equal(nestedMeta.description, shortMeta.description);
+      assert.equal(nestedMeta.url, 'https://swan.maxp.online/shipping-policy');
+      assert.equal(nestedMeta.robots, 'index, follow');
+    }
+  });
+
+  it('keeps the generic /shop metadata untouched', () => {
+    const shopMeta = buildStorefrontSeoMetadata({
+      pathname: '/shop',
+      currentUrl: 'https://swan.maxp.online/shop',
+      company,
+    });
+
+    assert.equal(shopMeta.title, 'المتجر | Swan');
+    assert.equal(shopMeta.url, 'https://swan.maxp.online/shop');
+    assert.equal(shopMeta.robots, 'index, follow');
   });
 });
 

@@ -594,10 +594,21 @@ const resolveRouteContext = (pathname = "/") => {
     (pageSegment === "articles" || pageSegment === "blog") && routeSegments[1]
       ? decodePathSegment(routeSegments[1])
       : null;
-  const storePageSlug =
-    routeSegments.length === 1 && !RESERVED_PAGE_SEGMENTS.has(pageSegment)
-      ? decodePathSegment(pageSegment)
-      : null;
+  // Store pages are reachable on three URLs (see StorefrontRoutes.tsx):
+  // /:slug (short), /shop/page/:slug and /pages/:slug. The nested forms must
+  // resolve to the same store page so SSR meta/404 behave like the short one.
+  const isShopPageRoute =
+    pageSegment === "shop" &&
+    routeSegments[1] === "page" &&
+    Boolean(routeSegments[2]);
+  const isPagesRoute = pageSegment === "pages" && Boolean(routeSegments[1]);
+  const storePageSlug = isShopPageRoute
+    ? decodePathSegment(routeSegments[2])
+    : isPagesRoute
+      ? decodePathSegment(routeSegments[1])
+      : routeSegments.length === 1 && !RESERVED_PAGE_SEGMENTS.has(pageSegment)
+        ? decodePathSegment(pageSegment)
+        : null;
   const landingSlug =
     pageSegment === "lp" && routeSegments[1] ? decodePathSegment(routeSegments[1]) : null;
 
@@ -610,6 +621,7 @@ const resolveRouteContext = (pathname = "/") => {
     categorySlug,
     articleSlug,
     storePageSlug,
+    isNestedStorePageRoute: isShopPageRoute || isPagesRoute,
     landingSlug,
     isHomePage: routeSegments.length === 0,
   };

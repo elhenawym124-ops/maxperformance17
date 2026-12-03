@@ -3,6 +3,7 @@ const {
   injectStorefrontSeoTags,
   isHtmlRouteRequest,
   resolveProductSeoOverrides,
+  resolveRouteContext,
 } = require("../../services/storefrontSeoService");
 
 describe("storefrontSeoService", () => {
@@ -812,6 +813,114 @@ describe("storefrontSeoService", () => {
       ],
     });
     expect(metaWithProductFallback.image).toBe("https://swan.maxp.online/uploads/products/kotchii-lamsa-10.png");
+  });
+});
+
+describe("storefrontSeoService — nested store page routes (SHOP-PAGE-SSR-1)", () => {
+  const company = {
+    name: "Swan",
+    settings: JSON.stringify({ description: "احذية فاخرة" }),
+  };
+  // Mirrors the controller select: title/metaTitle/metaDescription only (no slug).
+  const storePage = {
+    title: "سياسة الشحن والتوصيل",
+    metaTitle: null,
+    metaDescription: null,
+  };
+
+  test("resolves the store page slug from /shop/page/:slug and /pages/:slug", () => {
+    const shopRoute = resolveRouteContext("/shop/page/shipping-policy");
+    expect(shopRoute.pageSegment).toBe("shop");
+    expect(shopRoute.storePageSlug).toBe("shipping-policy");
+    expect(shopRoute.isNestedStorePageRoute).toBe(true);
+
+    const pagesRoute = resolveRouteContext("/pages/shipping-policy");
+    expect(pagesRoute.pageSegment).toBe("pages");
+    expect(pagesRoute.storePageSlug).toBe("shipping-policy");
+    expect(pagesRoute.isNestedStorePageRoute).toBe(true);
+
+    // Deep links keep resolving to the first slug segment.
+    expect(resolveRouteContext("/shop/page/return-policy/faq").storePageSlug).toBe("return-policy");
+    // Query strings (e.g. ?preview=1) do not change the slug.
+    expect(resolveRouteContext("/shop/page/shipping-policy?preview=1").storePageSlug).toBe(
+      "shipping-policy",
+    );
+    expect(resolveRouteContext("/pages/about-us").storePageSlug).toBe("about-us");
+  });
+
+  test("leaves /shop, short slugs and catalog routes untouched", () => {
+    expect(resolveRouteContext("/shop").storePageSlug).toBeNull();
+    expect(resolveRouteContext("/shop").isNestedStorePageRoute).toBe(false);
+    expect(resolveRouteContext("/shop/page").storePageSlug).toBeNull();
+    expect(resolveRouteContext("/shop/page").isNestedStorePageRoute).toBe(false);
+    expect(resolveRouteContext("/shipping-policy").storePageSlug).toBe("shipping-policy");
+    expect(resolveRouteContext("/shipping-policy").isNestedStorePageRoute).toBe(false);
+    expect(resolveRouteContext("/product/swan-sky").storePageSlug).toBeNull();
+    expect(resolveRouteContext("/collections/shoes").storePageSlug).toBeNull();
+    expect(resolveRouteContext("/articles/news").storePageSlug).toBeNull();
+    expect(resolveRouteContext("/lp/offer").storePageSlug).toBeNull();
+    expect(resolveRouteContext("/").storePageSlug).toBeNull();
+    expect(resolveRouteContext("/store").storePageSlug).toBeNull();
+  });
+
+  test("uses the store page title/description/canonical on /shop/page/:slug", () => {
+    const meta = buildStorefrontSeoMetadata({
+      pathname: "/shop/page/shipping-policy",
+      currentUrl: "https://swan.maxp.online/shop/page/shipping-policy",
+      company,
+      storePage,
+    });
+
+    expect(meta.title).toBe("سياسة الشحن والتوصيل | Swan");
+    expect(meta.description).toBe("سياسة الشحن والتوصيل — Swan. احذية فاخرة");
+    // Canonical is the official short URL of the same page (no duplicate content).
+    expect(meta.url).toBe("https://swan.maxp.online/shipping-policy");
+    expect(meta.noIndex).toBe(false);
+    expect(meta.robots).toBe("index, follow");
+  });
+
+  test("uses the store page title/description/canonical on /pages/:slug", () => {
+    const meta = buildStorefrontSeoMetadata({
+      pathname: "/pages/shipping-policy",
+      currentUrl: "https://swan.maxp.online/pages/shipping-policy",
+      company,
+      storePage,
+    });
+
+    expect(meta.title).toBe("سياسة الشحن والتوصيل | Swan");
+    expect(meta.description).toBe("سياسة الشحن والتوصيل — Swan. احذية فاخرة");
+    expect(meta.url).toBe("https://swan.maxp.online/shipping-policy");
+    expect(meta.robots).toBe("index, follow");
+  });
+
+  test("keeps the generic /shop metadata (control)", () => {
+    const meta = buildStorefrontSeoMetadata({
+      pathname: "/shop",
+      currentUrl: "https://swan.maxp.online/shop",
+      company,
+    });
+
+    expect(meta.title).toBe("المتجر | Swan");
+    expect(meta.description).toBe("تسوق جميع منتجات Swan أونلاين. احذية فاخرة");
+    expect(meta.url).toBe("https://swan.maxp.online/shop");
+    expect(meta.robots).toBe("index, follow");
+  });
+
+  test("honours metaTitle/metaDescription of the store page verbatim", () => {
+    const meta = buildStorefrontSeoMetadata({
+      pathname: "/shop/page/about-us",
+      currentUrl: "https://swan.maxp.online/shop/page/about-us",
+      company,
+      storePage: {
+        title: "عن المتجر",
+        metaTitle: "تعرّف على Swan — قصتنا وقيمنا",
+        metaDescription: "قصة Swan ورسالتنا في صناعة الأحذية.",
+      },
+    });
+
+    expect(meta.title).toBe("تعرّف على Swan — قصتنا وقيمنا");
+    expect(meta.description).toBe("قصة Swan ورسالتنا في صناعة الأحذية.");
+    expect(meta.url).toBe("https://swan.maxp.online/about-us");
   });
 });
 

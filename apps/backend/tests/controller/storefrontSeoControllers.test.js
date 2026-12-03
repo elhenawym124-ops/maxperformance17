@@ -3,18 +3,32 @@
 const mockPrisma = {
   product: {
     findMany: jest.fn(),
+    findFirst: jest.fn(),
   },
   category: {
     findMany: jest.fn(),
+    findFirst: jest.fn(),
   },
   article: {
     findMany: jest.fn(),
+    findFirst: jest.fn(),
   },
   storePage: {
     findMany: jest.fn(),
+    findFirst: jest.fn(),
   },
   academyCourse: {
     findMany: jest.fn(),
+    findFirst: jest.fn(),
+  },
+  productLandingPage: {
+    findFirst: jest.fn(),
+  },
+  homepageTemplate: {
+    findFirst: jest.fn(),
+  },
+  storefrontSettings: {
+    findUnique: jest.fn(),
   },
 };
 
@@ -25,14 +39,27 @@ jest.mock("../../services/sharedDatabase", () => ({
 
 const { handleStorefrontRobots } = require("../../controller/storefrontRobotsController");
 const { handleStorefrontSitemap } = require("../../controller/storefrontSitemapController");
+const {
+  handleStorefrontShell,
+  clearStorefrontHtmlCache,
+} = require("../../controller/storefrontHtmlController");
 
 describe("Storefront SEO Controllers", () => {
   beforeEach(() => {
+    jest.clearAllMocks();
     mockPrisma.product.findMany.mockResolvedValue([]);
     mockPrisma.category.findMany.mockResolvedValue([]);
     mockPrisma.article.findMany.mockResolvedValue([]);
     mockPrisma.storePage.findMany.mockResolvedValue([]);
     mockPrisma.academyCourse.findMany.mockResolvedValue([]);
+    mockPrisma.product.findFirst.mockResolvedValue(null);
+    mockPrisma.category.findFirst.mockResolvedValue(null);
+    mockPrisma.article.findFirst.mockResolvedValue(null);
+    mockPrisma.storePage.findFirst.mockResolvedValue(null);
+    mockPrisma.academyCourse.findFirst.mockResolvedValue(null);
+    mockPrisma.productLandingPage.findFirst.mockResolvedValue(null);
+    mockPrisma.homepageTemplate.findFirst.mockResolvedValue(null);
+    mockPrisma.storefrontSettings.findUnique.mockResolvedValue(null);
   });
 
   describe("storefrontRobotsController", () => {
@@ -295,6 +322,153 @@ describe("Storefront SEO Controllers", () => {
 
       expect(xml).toContain("<loc>https://max-p.maxp.online/portal/course/cmuzmwaxs07r2juml2v04xon5</loc>");
       expect(xml).not.toContain("<loc>https://maxp.online/portal/course/");
+    });
+  });
+
+  describe("storefrontHtmlController — nested store page SSR (SHOP-PAGE-SSR-1)", () => {
+    const buildShellRequest = (path) => ({
+      method: "GET",
+      path,
+      url: path,
+      originalUrl: path,
+      query: {},
+      companyId: "swan-company-id",
+      company: {
+        id: "swan-company-id",
+        name: "Swan",
+        slug: "swan",
+        currency: "EGP",
+        settings: JSON.stringify({ description: "احذية فاخرة" }),
+      },
+      headers: {
+        host: "swan.maxp.online",
+        accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+      },
+      get: jest.fn((header) =>
+        String(header).toLowerCase() === "host" ? "swan.maxp.online" : null,
+      ),
+      protocol: "https",
+    });
+
+    const buildShellResponse = () => {
+      const res = {
+        headers: {},
+        statusCode: null,
+        body: null,
+        set: jest.fn((key, value) => {
+          res.headers[key] = value;
+        }),
+        setHeader: jest.fn((key, value) => {
+          res.headers[key] = value;
+        }),
+        getHeader: jest.fn((key) => res.headers[key] ?? null),
+        removeHeader: jest.fn(),
+        status: jest.fn((code) => {
+          res.statusCode = code;
+          return res;
+        }),
+        send: jest.fn((body) => {
+          res.body = body;
+        }),
+        redirect: jest.fn(),
+      };
+      return res;
+    };
+
+    beforeEach(() => {
+      clearStorefrontHtmlCache();
+    });
+
+    it("serves /shop/page/:slug with the store page meta and index,follow", async () => {
+      mockPrisma.storePage.findFirst.mockResolvedValue({
+        title: "سياسة الشحن والتوصيل",
+        metaTitle: null,
+        metaDescription: null,
+      });
+
+      const res = buildShellResponse();
+      await handleStorefrontShell(buildShellRequest("/shop/page/shipping-policy"), res, jest.fn());
+
+      expect(res.redirect).not.toHaveBeenCalled();
+      expect(res.statusCode).toBe(200);
+      expect(res.body).toContain("<title>سياسة الشحن والتوصيل | Swan</title>");
+      expect(res.body).toContain('<meta name="robots" content="index, follow" />');
+      expect(res.body).toContain(
+        '<link rel="canonical" href="https://swan.maxp.online/shipping-policy" />',
+      );
+      expect(mockPrisma.storePage.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { companyId: "swan-company-id", slug: "shipping-policy", isActive: true },
+        }),
+      );
+    });
+
+    it("serves /pages/:slug with the store page meta and index,follow", async () => {
+      mockPrisma.storePage.findFirst.mockResolvedValue({
+        title: "سياسة الشحن والتوصيل",
+        metaTitle: null,
+        metaDescription: null,
+      });
+
+      const res = buildShellResponse();
+      await handleStorefrontShell(buildShellRequest("/pages/shipping-policy"), res, jest.fn());
+
+      expect(res.statusCode).toBe(200);
+      expect(res.body).toContain("<title>سياسة الشحن والتوصيل | Swan</title>");
+      expect(res.body).toContain('<meta name="robots" content="index, follow" />');
+      expect(res.body).toContain(
+        '<link rel="canonical" href="https://swan.maxp.online/shipping-policy" />',
+      );
+    });
+
+    it("returns 404 + noindex for a missing /shop/page/:slug (no soft 404)", async () => {
+      const res = buildShellResponse();
+      await handleStorefrontShell(buildShellRequest("/shop/page/nope-xyz"), res, jest.fn());
+
+      expect(res.redirect).not.toHaveBeenCalled();
+      expect(res.statusCode).toBe(404);
+      expect(res.body).toContain('<meta name="robots" content="noindex, follow" />');
+      expect(res.body).not.toContain('<meta name="robots" content="index, follow" />');
+      // A store-page miss must never be redirected to a product/landing slug.
+      expect(mockPrisma.product.findFirst).not.toHaveBeenCalled();
+      expect(mockPrisma.productLandingPage.findFirst).not.toHaveBeenCalled();
+    });
+
+    it("returns 404 + noindex for a missing /pages/:slug (no soft 404)", async () => {
+      const res = buildShellResponse();
+      await handleStorefrontShell(buildShellRequest("/pages/nope-xyz"), res, jest.fn());
+
+      expect(res.redirect).not.toHaveBeenCalled();
+      expect(res.statusCode).toBe(404);
+      expect(res.body).toContain('<meta name="robots" content="noindex, follow" />');
+      expect(res.body).not.toContain('<meta name="robots" content="index, follow" />');
+    });
+
+    it("returns 404 + noindex when the store page exists but isActive=false", async () => {
+      // The shared storePage lookup filters isActive: true, so an inactive row is null here.
+      mockPrisma.storePage.findFirst.mockResolvedValue(null);
+
+      const res = buildShellResponse();
+      await handleStorefrontShell(buildShellRequest("/shop/page/return-policy"), res, jest.fn());
+
+      expect(res.statusCode).toBe(404);
+      expect(res.body).toContain('<meta name="robots" content="noindex, follow" />');
+      expect(mockPrisma.storePage.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { companyId: "swan-company-id", slug: "return-policy", isActive: true },
+        }),
+      );
+    });
+
+    it("keeps /shop untouched: 200 with the generic store meta", async () => {
+      const res = buildShellResponse();
+      await handleStorefrontShell(buildShellRequest("/shop"), res, jest.fn());
+
+      expect(res.statusCode).toBe(200);
+      expect(res.body).toContain("<title>المتجر | Swan</title>");
+      expect(res.body).toContain('<meta name="robots" content="index, follow" />');
+      expect(res.body).toContain('<link rel="canonical" href="https://swan.maxp.online/shop" />');
+      expect(mockPrisma.storePage.findFirst).not.toHaveBeenCalled();
     });
   });
 });
