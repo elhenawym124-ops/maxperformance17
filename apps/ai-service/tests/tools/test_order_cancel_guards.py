@@ -1,0 +1,135 @@
+from __future__ import annotations
+
+import os
+from types import SimpleNamespace
+
+import pytest
+
+from src.tools.repositories.order_repository import OrderRepository
+
+
+class _Result:
+    def __init__(self, row=None, scalar=None):
+        self._row = row
+        self._scalar = scalar
+
+    def first(self):
+        return self._row
+
+    def scalar_one_or_none(self):
+        return self._scalar
+
+
+class _FakeSession:
+    """Minimal async session stub keyed on the SQL text."""
+
+    def __init__(self, order=None, shipment=None, today_count=0):
+        self.order = order
+        self.shipment = shipment
+        self.today_count = today_count
+        self.statements: list[str] = []
+        self.committed = False
+
+    async def execute(self, statement, params=None):
+        sql = str(statement)
+        self.statements.append(sql)
+        if "FROM orders" in sql:
+            return _Result(row=self.order)
+        if "FROM shipments" in sql:
+            return _Result(row=self.shipment)
+        if "COUNT(*)" in sql:
+            return _Result(scalar=self.today_count)
+        return _Result()
+
+    async def commit(self):
+        self.committed = True
+
+
+def _order(**overrides):
+    base = dict(
+        id="ord_1",
+        status="CONFIRMED",
+        total=425.0,
+        paymentStatus="PENDING",
+        customerPhone="01037771603",
+        turboTrackingNumber=None,
+    )
+    base.update(overrides)
+    return SimpleNamespace(**base)
+
+
+@pytest.fixture(autouse=True)
+def _clean_env(monkeypatch):
+    monkeypatch.delenv("AGENT_CANCEL_MAX_TOTAL_EGP", raising=False)
+    monkeypatch.delenv("AGENT_CANCEL_DAILY_LIMIT", raising=False)
+
+
+@pytest.mark.asyncio
+async def test_cancels_a_clean_pre_shipment_order():
+    session = _FakeSession(order=_order())
+    result = await OrderRepository(session).cancel_order("c1", "ORD-1", "01037771603")
+    assert result["success"] is True
+    assert result["newStatus"] == "CANCELLED"
+    assert any("UPDATE orders" in s for s in session.statements)
+    assert any("activity_logs" in s for s in session.statements)
+    assert session.committed is True
+
+
+@pytest.mark.asyncio
+async def test_blocks_when_phone_does_not_match():
+    session = _FakeSession(order=_order(customerPhone="01037771603"))
+    result = await OrderRepository(session).cancel_order("c1", "ORD-1", "01200000000")
+    assert result["success"] is False
+    assert result["blockedReason"] == "PHONE_MISMATCH"
+    assert not any("UPDATE orders" in s for s in session.statements)
+    assert session.committed is False
+
+
+@pytest.mark.asyncio
+async def test_blocks_collected_payment():
+    session = _FakeSession(order=_order(paymentStatus="PAID"))
+    result = await OrderRepository(session).cancel_order("c1", "ORD-1", "01037771603")
+    assert result["blockedReason"] == "PAYMENT_COLLECTED"
+
+
+@pytest.mark.asyncio
+async def test_blocks_high_value_order(monkeypatch):
+    monkeypatch.setenv("AGENT_CANCEL_MAX_TOTAL_EGP", "1500")
+    session = _FakeSession(order=_order(total=1745.0))
+    result = await OrderRepository(session).cancel_order("c1", "ORD-1", "01037771603")
+    assert result["blockedReason"] == "VALUE_LIMIT"
+    assert result["limit"] == 1500.0
+
+
+@pytest.mark.asyncio
+async def test_blocks_daily_limit(monkeypatch):
+    monkeypatch.setenv("AGENT_CANCEL_DAILY_LIMIT", "5")
+    session = _FakeSession(order=_order(), today_count=5)
+    result = await OrderRepository(session).cancel_order("c1", "ORD-1", "01037771603")
+    assert result["blockedReason"] == "DAILY_LIMIT"
+
+
+@pytest.mark.asyncio
+async def test_blocks_shipped_order():
+    session = _FakeSession(
+        order=_order(turboTrackingNumber="39290681"),
+        shipment=SimpleNamespace(trackingNumber="39290681", status="turbo_sent"),
+    )
+    result = await OrderRepository(session).cancel_order("c1", "ORD-1", "01037771603")
+    assert result["blockedReason"] == "ALREADY_SHIPPED"
+    assert "39290681" in result["error"]
+
+
+@pytest.mark.asyncio
+async def test_blocks_final_state():
+    session = _FakeSession(order=_order(status="DELIVERED"))
+    result = await OrderRepository(session).cancel_order("c1", "ORD-1", "01037771603")
+    assert result["blockedReason"] == "FINAL_STATE"
+
+
+@pytest.mark.asyncio
+async def test_already_cancelled_is_idempotent():
+    session = _FakeSession(order=_order(status="CANCELLED"))
+    result = await OrderRepository(session).cancel_order("c1", "ORD-1", "01037771603")
+    assert result["alreadyCancelled"] is True
+    assert result["success"] is False
