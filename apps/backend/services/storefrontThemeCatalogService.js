@@ -1557,6 +1557,7 @@ class StorefrontThemeCatalogService {
     {
       companyId = '',
       resetPages = false,
+      releaseId = '',
     } = {},
   ) {
     const normalizedThemeId = normalizeText(themeId);
@@ -1691,6 +1692,10 @@ class StorefrontThemeCatalogService {
       manifest,
       resetPages: resetPages === true || resetPages === 'true',
     });
+    const normalizedReleaseId = normalizeText(releaseId);
+    if (normalizedReleaseId) {
+      nextDesignTokens.themeReleaseId = normalizedReleaseId;
+    }
     const shouldStartTrial =
       finalPricingModel === 'FREE' &&
       !existingInstallation &&
@@ -1734,6 +1739,7 @@ class StorefrontThemeCatalogService {
           ...(isRecord(existingCompanyApp?.settings) ? existingCompanyApp.settings : {}),
           source: existingCompanyApp ? 'storefront-theme-catalog' : 'storefront-theme-free',
           themeId: normalizedThemeId,
+          ...(normalizedReleaseId ? { themeReleaseId: normalizedReleaseId } : {}),
           activatedAt: new Date().toISOString(),
         };
 

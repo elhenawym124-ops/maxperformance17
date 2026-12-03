@@ -17,6 +17,7 @@ export {
   PAGE_STYLE_PRESETS,
 } from './themeResolverCore';
 import { resolveStorefrontThemeId, normalizeStorefrontThemeCommercePages } from '../themes/themeNormalization';
+import { storefrontFetch } from '../../utils/storefrontApi';
 
 const RUNTIME_THEME_ASSET_LOADERS: Record<string, () => Promise<string>> = {
   [DEFAULT_STOREFRONT_THEME_ID]: () =>
@@ -153,6 +154,55 @@ export const preloadRuntimeStorefrontTheme = async (
   }
 };
 
+export type RemoteThemePayload = {
+  themeId: string;
+  version?: string;
+  assetBaseUrl?: string | null;
+  theme: StorefrontTheme;
+};
+
+/**
+ * Fetch a published theme release from the marketplace runtime endpoint.
+ * Returns null on any failure so callers can fall back cleanly.
+ */
+export const loadRemoteThemeRelease = async (
+  releaseId: string,
+): Promise<RemoteThemePayload | null> => {
+  if (typeof releaseId !== 'string' || !releaseId.trim()) {
+    return null;
+  }
+  try {
+    const payload = await storefrontFetch(
+      `/themes/releases/${encodeURIComponent(releaseId)}/theme.json`,
+    );
+    const data = payload?.data ?? payload;
+    if (!data?.theme) {
+      return null;
+    }
+    return {
+      themeId: data.themeId,
+      version: data.version,
+      assetBaseUrl: data.assetBaseUrl ?? null,
+      theme: data.theme as StorefrontTheme,
+    };
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * Resolve a remote release payload against the merchant's overrides.
+ */
+export const resolveRemoteStorefrontTheme = (
+  payload: RemoteThemePayload,
+  input?: StorefrontThemeInput,
+): StorefrontTheme => {
+  return resolveStorefrontThemeFromPreset(input, payload.theme, {
+    presetId: payload.themeId,
+    normalizeTheme: normalizeStorefrontThemeCommercePages,
+  });
+};
+
 export const resolveRuntimeStorefrontTheme = async (
   input?: StorefrontThemeInput,
 ): Promise<StorefrontTheme> => {
@@ -165,6 +215,20 @@ export const resolveRuntimeStorefrontTheme = async (
     }
   } catch {
     // Fall back to the default theme asset below if the requested preset is unavailable.
+  }
+
+  // External themes: the settings carry a themeReleaseId; the built-in bundle has
+  // no preset for them, so load the published release from the API.
+  const remoteReleaseId = (input as { themeReleaseId?: unknown } | undefined)?.themeReleaseId;
+  if (typeof remoteReleaseId === 'string' && remoteReleaseId.trim()) {
+    try {
+      const remote = await loadRemoteThemeRelease(remoteReleaseId);
+      if (remote) {
+        return resolveRemoteStorefrontTheme(remote, input);
+      }
+    } catch {
+      // Fall through to the default theme.
+    }
   }
 
   try {

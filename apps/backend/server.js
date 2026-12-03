@@ -482,6 +482,8 @@ const publicPlatformRoutes = require("./routes/publicPlatformRoutes");
 const membershipRoutes = require("./routes/membershipRoutes");
 // Marketplace Management Routes
 const marketplaceManagementRoutes = require("./routes/marketplaceManagementRoutes");
+// Theme Marketplace Routes (admin + public runtime)
+const themeMarketplaceRoutes = require("./routes/themeMarketplaceRoutes");
 const merchantRoutes = require("./routes/merchantRoutes");
 const merchantPortalRoutes = require("./routes/merchantPortalRoutes");
 
@@ -1326,6 +1328,11 @@ app.use(
   "/api/v1/super-admin/marketplace-management",
   marketplaceManagementRoutes,
 );
+app.use(
+  "/api/v1/super-admin/theme-marketplace",
+  themeMarketplaceRoutes.adminRouter,
+);
+app.use("/api/v1/themes", themeMarketplaceRoutes.runtimeRouter);
 
 // 🛠️ Modular Tools & App Contract Dynamic Registry
 try {
