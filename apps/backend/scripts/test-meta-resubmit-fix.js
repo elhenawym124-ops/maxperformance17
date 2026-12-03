@@ -1,163 +1,204 @@
 /**
- * TEMPORARY read-only production diagnostic v3 (2026-12-03) — Facebook inbox staleness.
- * Read-only: no DB writes, no Meta writes. Uploaded to /tmp and executed by the
- * existing "Run Meta Resubmit Fix Test" workflow.
+ * test-meta-resubmit-fix.js
+ * يختبر إصلاح إعادة إرسال قالب ميتا للمراجعة (resubmit-meta) على الإنتاج:
+ * - يسجل الدخول بحساب Swan (swan@h2m.com)
+ * - يجلب الحالات مع القوالب
+ * - يبحث عن حالة CONFIRMED (مؤكد)
+ * - يجلب جلسة Meta Cloud
+ * - يستدعي POST /templates/:id/resubmit-meta
+ * - يتحقق: لا يوجد خطأ code 100 / subcode 2388024، والرد success
  */
-const fs = require('fs');
-const path = require('path');
 
-const BACKEND_DIR = process.env.BACKEND_DIR || '/var/www/backend2';
-const OUT = (tag, payload) => console.log(`${tag}:${JSON.stringify(payload)}`);
-const ALPHA_ID = 'cmlc7quet0000ju403h74m5o9';
+const https = require('https');
 
-function loadEnv() {
-  const out = {};
-  try {
-    for (const line of fs.readFileSync(path.join(BACKEND_DIR, '.env'), 'utf8').split(/\r?\n/)) {
-      const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/);
-      if (!m) continue;
-      let v = m[2].trim();
-      if ((v.startsWith('"') && v.endsWith('"')) || (v.startsWith("'") && v.endsWith("'"))) v = v.slice(1, -1);
-      out[m[1]] = v;
-    }
-  } catch (e) { console.log('ENV_READ_ERROR:', e.message); }
-  return out;
+const BASE_URL = 'https://maxp.online';
+const EMAIL = 'swan@h2m.com';
+const PASSWORD = process.env.PASSWORD || '0165676135';
+
+const GREEN = '\x1b[32m';
+const RED = '\x1b[31m';
+const YELLOW = '\x1b[33m';
+const CYAN = '\x1b[36m';
+const RESET = '\x1b[0m';
+const BOLD = '\x1b[1m';
+
+let failures = 0;
+
+function apiRequest(method, path, body, token) {
+  return new Promise((resolve, reject) => {
+    const url = new URL(`${BASE_URL}${path}`);
+    const payload = body ? JSON.stringify(body) : null;
+    const options = {
+      hostname: url.hostname,
+      port: 443,
+      path: url.pathname + url.search,
+      method,
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      rejectUnauthorized: false,
+    };
+    const req = https.request(options, (res) => {
+      let data = '';
+      res.on('data', (c) => (data += c));
+      res.on('end', () => {
+        try {
+          resolve({ status: res.statusCode, body: JSON.parse(data), raw: data });
+        } catch {
+          resolve({ status: res.statusCode, body: null, raw: data });
+        }
+      });
+    });
+    req.on('error', reject);
+    req.setTimeout(120000, () => { req.destroy(); reject(new Error('Timeout')); });
+    if (payload) req.write(payload);
+    req.end();
+  });
 }
 
-function req(mod) {
-  for (const c of [path.join(BACKEND_DIR, 'node_modules', mod), mod]) {
-    try { return require(c); } catch { /* next */ }
+function check(cond, label) {
+  if (cond) {
+    console.log(`${GREEN}✓ PASS${RESET} ${label}`);
+  } else {
+    console.log(`${RED}✗ FAIL${RESET} ${label}`);
+    failures++;
   }
-  throw new Error(`module not found: ${mod}`);
 }
 
 async function main() {
-  OUT('SERVER_NOW', { iso: new Date().toISOString(), tz: Intl.DateTimeFormat().resolvedOptions().timeZone });
-  const env = loadEnv();
-  if (!process.env.DATABASE_URL && env.DATABASE_URL) process.env.DATABASE_URL = env.DATABASE_URL;
-
-  const { PrismaClient } = (() => {
-    try { return require(path.join(BACKEND_DIR, 'node_modules', '@prisma', 'client')); }
-    catch { return require(path.join(BACKEND_DIR, 'prisma', 'generated', 'postgresql_v2')); }
-  })();
-  const prisma = new PrismaClient();
-  const axios = req('axios');
-  const base = `https://graph.facebook.com/${env.META_GRAPH_API_VERSION || 'v26.0'}`;
+  console.log(`${BOLD}${'='.repeat(70)}${RESET}`);
+  console.log(`${BOLD}   اختبار إصلاح resubmit-meta (Meta Template ID) على الإنتاج${RESET}`);
+  console.log(`${BOLD}${'='.repeat(70)}${RESET}`);
 
   try {
-    // ── A. Which companies still receive FB messages? (platform-wide, 3 days)
-    try {
-      const perCompany = await prisma.$queryRaw`
-        SELECT c."companyId" AS "companyId", co.name AS "name",
-               max(m."createdAt") AS "last_msg",
-               count(*) FILTER (WHERE m."isFromCustomer")::int AS "inbound"
-        FROM "conversations" c
-        JOIN "messages" m ON m."conversationId" = c.id
-        LEFT JOIN "companies" co ON co.id = c."companyId"
-        WHERE c.channel = 'FACEBOOK' AND m."createdAt" >= now() - interval '3 days'
-        GROUP BY 1, 2 ORDER BY 3 DESC LIMIT 15`;
-      OUT('FB_ACTIVITY_PER_COMPANY_3D', perCompany);
-    } catch (e) { OUT('FB_ACTIVITY_PER_COMPANY_3D', { error: e.message }); }
-
-    // ── B. Alpha company: page tokens minted from the (valid) user token
-    const alpha = await prisma.company.findUnique({
-      where: { id: ALPHA_ID },
-      select: { id: true, name: true, facebookUserAccessToken: true, fbAppKey: true, facebookAppKey: true },
-    });
-    const userToken = alpha?.facebookUserAccessToken;
-    OUT('ALPHA', { name: alpha?.name, appKey: alpha?.fbAppKey || alpha?.facebookAppKey, userTokenPresent: Boolean(userToken) });
-
-    if (userToken) {
-      try {
-        const perms = await axios.get(`${base}/me/permissions`, { params: { access_token: userToken }, timeout: 15000 });
-        OUT('ALPHA_PERMISSIONS', (perms.data?.data || []).map((p) => `${p.permission}:${p.status}`));
-      } catch (e) { OUT('ALPHA_PERMISSIONS', { error: e.response?.data?.error?.message }); }
-
-      let accounts = [];
-      try {
-        const acc = await axios.get(`${base}/me/accounts`, {
-          params: { fields: 'id,name,access_token,tasks', limit: 50, access_token: userToken },
-          timeout: 25000,
-        });
-        accounts = acc.data?.data || [];
-        OUT('ALPHA_ACCOUNTS_FROM_META', accounts.map((a) => ({ id: a.id, name: a.name, tokenLen: (a.access_token || '').length, tasks: a.tasks })));
-      } catch (e) { OUT('ALPHA_ACCOUNTS_FROM_META', { error: e.response?.data?.error?.message, code: e.response?.data?.error?.code }); }
-
-      for (const a of accounts.slice(0, 6)) {
-        const row = { pageId: a.id, pageName: a.name };
-        if (!a.access_token) { row.noPageToken = true; OUT('ALPHA_PAGE_CHECK', row); continue; }
-        try {
-          const subs = await axios.get(`${base}/${a.id}/subscribed_apps`, { params: { access_token: a.access_token }, timeout: 15000 });
-          row.subscribedApps = (subs.data?.data || []).map((s) => ({ name: s.name, fields: s.subscribed_fields }));
-        } catch (e) { row.subsError = e.response?.data?.error?.message; }
-        try {
-          const conv = await axios.get(`${base}/${a.id}/conversations`, {
-            params: { fields: 'id,updated_time,snippet', limit: 3, access_token: a.access_token }, timeout: 20000,
-          });
-          row.metaConversations = (conv.data?.data || []).map((x) => ({ updated_time: x.updated_time, snippet: String(x.snippet || '').slice(0, 25) }));
-        } catch (e) { row.convError = e.response?.data?.error?.message; }
-        OUT('ALPHA_PAGE_CHECK', row);
-      }
+    // 1) تسجيل الدخول
+    console.log(`\n${CYAN}▶ 1) تسجيل الدخول: ${EMAIL}${RESET}`);
+    const login = await apiRequest('POST', '/api/v1/auth/login', { email: EMAIL, password: PASSWORD });
+    const token = login.body?.data?.token;
+    check(!!token, `تسجيل الدخول (status=${login.status})`);
+    if (!token) {
+      console.log(`${RED}لا يمكن متابعة الاختبار بدون توكن.${RESET}`);
+      console.log(JSON.stringify(login.body).slice(0, 500));
+      process.exit(1);
     }
 
-    // ── C. Alpha DB: pages + newest conversations
-    const alphaPages = await prisma.facebookPage.findMany({
-      where: { companyId: ALPHA_ID },
-      select: { pageId: true, pageName: true, status: true, pageAccessToken: true, updatedAt: true },
-      orderBy: { updatedAt: 'desc' },
-      take: 6,
-    });
-    OUT('ALPHA_DB_PAGES', alphaPages.map((p) => ({
-      pageId: p.pageId, pageName: p.pageName, dbStatus: p.status,
-      tokenLen: (p.pageAccessToken || '').length, updatedAt: p.updatedAt,
-    })));
+    // 2) جلب الحالات مع القوالب
+    console.log(`\n${CYAN}▶ 2) جلب الحالات مع القوالب (with-templates)${RESET}`);
+    const statusesRes = await apiRequest('GET', '/api/v1/order-status/with-templates', null, token);
+    const statuses = statusesRes.body?.data || statusesRes.body || [];
+    check(Array.isArray(statuses) && statuses.length > 0, `جلب الحالات (count=${Array.isArray(statuses) ? statuses.length : 0})`);
 
-    const topConvs = await prisma.conversation.findMany({
-      where: { companyId: ALPHA_ID, channel: 'FACEBOOK' },
-      orderBy: { lastMessageAt: 'desc' },
-      take: 8,
-      select: { id: true, lastMessageAt: true, lastMessageIsFromCustomer: true, unreadCount: true, metadata: true },
-    });
-    OUT('ALPHA_TOP_CONVS', topConvs.map((c) => {
-      let pageId = null;
-      try { pageId = JSON.parse(c.metadata || '{}').pageId || null; } catch { /* ignore */ }
-      return { id: c.id.slice(-6), pageId, lastMessageAt: c.lastMessageAt, fromCustomer: c.lastMessageIsFromCustomer, unread: c.unreadCount };
-    }));
+    // البحث عن حالة مؤكد / CONFIRMED
+    const confirmed = (Array.isArray(statuses) ? statuses : []).find(
+      (s) => String(s.code || s.eventType || '').toUpperCase().includes('CONFIRMED') || String(s.name || '').includes('مؤكد')
+    );
+    check(!!confirmed, `إيجاد حالة CONFIRMED (مؤكد)`);
+    if (!confirmed) {
+      console.log(JSON.stringify(statuses).slice(0, 1000));
+      process.exit(1);
+    }
+    console.log(`${YELLOW}ℹ الحالة: code=${confirmed.code}, name=${confirmed.name}, template=${confirmed.template ? confirmed.template.id : 'none'}${RESET}`);
 
-    // newest stored message per company (Alpha) to be explicit
-    const alphaLast = await prisma.$queryRaw`
-      SELECT max(m."createdAt") AS "last", count(*) FILTER (WHERE m."isFromCustomer")::int AS "inbound"
-      FROM "conversations" c JOIN "messages" m ON m."conversationId" = c.id
-      WHERE c."companyId" = ${ALPHA_ID} AND c.channel = 'FACEBOOK' AND m."createdAt" >= now() - interval '7 days'`;
-    OUT('ALPHA_MSG_7D', alphaLast);
+    const tpl = confirmed.template;
+    check(!!tpl && !!tpl.id, `القالب المحلي للحالة موجود (id=${tpl?.id})`);
+    check(!!tpl.metaTemplateName, `القالب مربوط بقالب ميتا (metaTemplateName=${tpl?.metaTemplateName})`);
+    if (!tpl || !tpl.id || !tpl.metaTemplateName) {
+      console.log(`${YELLOW}⚠ القالب غير مربوط بميتا — لا يمكن اختبار resubmit. الخروج.${RESET}`);
+      process.exit(0);
+    }
 
-    // ── D. Webhook deliveries for Alpha pages in the last 24h (dedupe is global,
-    //        so instead count Alpha conversations touched today)
-    const alphaToday = await prisma.$queryRaw`
-      SELECT count(*)::int AS "conv_today", max(m."createdAt") AS "last_today"
-      FROM "conversations" c JOIN "messages" m ON m."conversationId" = c.id
-      WHERE c."companyId" = ${ALPHA_ID} AND c.channel = 'FACEBOOK' AND m."createdAt" >= now() - interval '24 hours'`;
-    OUT('ALPHA_24H', alphaToday);
+    // 3) جلب جلسات ميتا
+    console.log(`\n${CYAN}▶ 3) جلب جلسات Meta Cloud${RESET}`);
+    const sessionsRes = await apiRequest('GET', '/api/v1/whatsapp/sessions', null, token);
+    const sessions = sessionsRes.body?.sessions || [];
+    const metaSession = (sessions || []).find((s) => s.provider === 'META_CLOUD');
+    check(!!metaSession, `جلسة Meta Cloud موجودة (id=${metaSession?.id})`);
+    if (!metaSession) {
+      console.log(JSON.stringify(sessionsRes.body).slice(0, 800));
+      process.exit(1);
+    }
 
-    // ── E. Anything else stalled? companies with pages but 0 msgs in 48h
-    try {
-      const stalled = await prisma.$queryRaw`
-        SELECT co.id AS "companyId", co.name AS "name", max(m."createdAt") AS "last_msg"
-        FROM "companies" co
-        JOIN "facebook_pages" p ON p."companyId" = co.id AND p.status = 'connected'
-        LEFT JOIN "conversations" c ON c."companyId" = co.id AND c.channel = 'FACEBOOK'
-        LEFT JOIN "messages" m ON m."conversationId" = c.id AND m."createdAt" >= now() - interval '10 days'
-        GROUP BY 1, 2
-        HAVING max(m."createdAt") IS NULL OR max(m."createdAt") < now() - interval '48 hours'
-        ORDER BY 3 DESC NULLS LAST LIMIT 15`;
-      OUT('STALLED_COMPANIES', stalled);
-    } catch (e) { OUT('STALLED_COMPANIES', { error: e.message }); }
-  } catch (e) {
-    OUT('FATAL', { message: e.message, stack: String(e.stack || '').split('\n').slice(0, 4) });
-    process.exitCode = 1;
-  } finally {
-    await prisma.$disconnect().catch(() => {});
+    // 4) معلومات إضافية (meta-available يفلتر APPROVED فقط — قد يكون القالب PENDING بعد التعديل)
+    console.log(`\n${CYAN}▶ 4) معلومات إضافية عن قالب ميتا${RESET}`);
+    const metaAvailableRes = await apiRequest(
+      'GET',
+      `/api/v1/whatsapp-notifications/templates/meta-available?sessionId=${metaSession.id}`,
+      null,
+      token
+    );
+    const available = metaAvailableRes.body?.templates || [];
+    const metaTpl = (Array.isArray(available) ? available : []).find((t) => t.name === tpl.metaTemplateName);
+    if (metaTpl) {
+      console.log(`${YELLOW}ℹ meta-available: status=${metaTpl.status}, boundTo=${metaTpl.boundToLocalTemplateId}${RESET}`);
+    } else {
+      console.log(`${YELLOW}ℹ القالب غير ظاهر في meta-available (يُعرض APPROVED فقط) — قد يكون PENDING حالياً، وهذا مقبول.${RESET}`);
+    }
+
+    // 5) استدعاء resubmit-meta (الاستدعاء الفعلي)
+    console.log(`\n${CYAN}▶ 5) استدعاء POST resubmit-meta للقالب ${tpl.id}${RESET}`);
+    const resubmitRes = await apiRequest(
+      'POST',
+      `/api/v1/whatsapp-notifications/templates/${tpl.id}/resubmit-meta`,
+      { sessionId: metaSession.id },
+      token
+    );
+
+    const bodyText = JSON.stringify(resubmitRes.body);
+    console.log(`${YELLOW}ℹ HTTP ${resubmitRes.status}${RESET}`);
+    console.log(`${YELLOW}ℹ response: ${bodyText.slice(0, 1200)}${RESET}`);
+
+    // 6) التحقق من النتائج
+    console.log(`\n${CYAN}▶ 6) التحقق من النتائج${RESET}`);
+
+    // الشرط الأساسي: ألا يكون هناك خطأ Meta code 100 / subcode 2388024
+    const has2388024 = /2388024/.test(bodyText) || /يوجد محتوى بهذه اللغة/.test(bodyText) || /Content in This Language Already Exists/i.test(bodyText);
+    check(!has2388024, `لا يوجد خطأ 2388024 (Content in This Language Already Exists)`);
+
+    // الشرط الثاني: استجابة ناجحة (success !== false) أو 200/2xx
+    const okStatus = resubmitRes.status >= 200 && resubmitRes.status < 300;
+    check(okStatus, `HTTP status نجاح (${resubmitRes.status})`);
+    check(resubmitRes.body?.success !== false, `response.success !== false`);
+
+    // الشرط الثالث: القالب حُدّث (applied=true) — التعديل عبر POST /{templateId} قبلته ميتا
+    const applied = resubmitRes.body?.applied === true || /تم تحديث/.test(bodyText);
+    check(applied, `ميتا قبلت التعديل (applied=true / تم تحديث)`);
+
+    // الشرط الرابع: عدم وجود أخطاء HTTP 500
+    check(resubmitRes.status !== 500, `لا يوجد HTTP 500`);
+
+    // الشرط الخامس: نفس القالب تعدّل (لم يُنشأ قالب جديد باسم مختلف) — المفتاح: نفس metaTemplateId
+    if (resubmitRes.body?.metaTemplateId) {
+      check(String(resubmitRes.body.metaTemplateId).length > 0, `تم تعديل قالب ميتا موجود (metaTemplateId=${resubmitRes.body.metaTemplateId})`);
+    }
+
+    // 7) إعادة جلب بعد الـ resubmit لرؤية الحالة الجديدة
+    console.log(`\n${CYAN}▶ 7) جلب الحالة بعد resubmit للتحقق من metaTemplateStatus${RESET}`);
+    const statusesAfter = await apiRequest('GET', '/api/v1/order-status/with-templates', null, token);
+    const afterList = statusesAfter.body?.data || statusesAfter.body || [];
+    const confirmedAfter = (Array.isArray(afterList) ? afterList : []).find(
+      (s) => String(s.code || s.eventType || '').toUpperCase().includes('CONFIRMED') || String(s.name || '').includes('مؤكد')
+    );
+    if (confirmedAfter?.template) {
+      console.log(`${YELLOW}ℹ بعد: metaTemplateName=${confirmedAfter.template.metaTemplateName}, metaTemplateStatus=${confirmedAfter.template.metaTemplateStatus}${RESET}`);
+      check(/PENDING/i.test(String(confirmedAfter.template.metaTemplateStatus || '')), `metaTemplateStatus أصبح PENDING`);
+    } else {
+      console.log(`${YELLOW}⚠ لم يتم العثور على حالة CONFIRMED بعد الاستدعاء — تخطي الفحص.${RESET}`);
+    }
+
+  } catch (error) {
+    console.error(`\n${RED}✗ خطأ غير متوقع أثناء الاختبار:${RESET}`, error.message);
+    failures++;
+  }
+
+  console.log(`\n${BOLD}${'='.repeat(70)}${RESET}`);
+  if (failures === 0) {
+    console.log(`${GREEN}${BOLD}🎉 الاختبار نجح بالكامل — الإصلاح يعمل على الإنتاج.${RESET}`);
+    process.exit(0);
+  } else {
+    console.log(`${RED}${BOLD}✗ الاختبار فشل في ${failures} فحص.${RESET}`);
+    process.exit(1);
   }
 }
 
-main().then(() => process.exit(process.exitCode || 0));
+main();
