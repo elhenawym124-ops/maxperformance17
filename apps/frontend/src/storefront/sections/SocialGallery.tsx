@@ -349,8 +349,10 @@ const SocialGallery: React.FC<SocialGalleryProps> = ({ section, settings }) => {
   }
 
   if (variant === 'grid' && settings?.layout === 'woodmart-instagram') {
+    const isMultideptInstagram =
+      theme.id === 'tpl-002-marketplace-multi-women-fashion';
     return (
-      <section className="w-full bg-white py-12 md:py-16">
+      <section className={`w-full bg-white ${isMultideptInstagram ? 'py-10 md:py-14' : 'py-12 md:py-16'}`}>
         <div className="mx-auto max-w-[1222px] px-4 md:px-6">
           <div className="mb-10 text-center">
             <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.24em] text-[#83AC2B]">
@@ -375,7 +377,7 @@ const SocialGallery: React.FC<SocialGalleryProps> = ({ section, settings }) => {
                 href={socialHandleHref}
                 target="_blank"
                 rel="noreferrer"
-                className="group relative block aspect-[3/4] overflow-hidden"
+                className={`group relative block overflow-hidden ${theme.id === 'tpl-002-marketplace-multi-women-fashion' ? 'aspect-[7/10]' : 'aspect-[3/4]'}`}
               >
                 <img
                   src={buildOptimizedStorefrontImageUrl(src, { width: 400 })}

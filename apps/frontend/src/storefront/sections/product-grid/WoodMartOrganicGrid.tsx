@@ -178,6 +178,8 @@ export const WoodMartOrganicGrid: React.FC<{
   } = controller;
 
   const isRtl = theme.direction === 'rtl';
+  const isMultiDepartment =
+    theme.id === 'tpl-002-marketplace-multi-women-fashion';
   const subtitle =
     typeof settings?.['subtitle'] === 'string' && settings['subtitle'].trim()
       ? settings['subtitle'].trim()
@@ -207,9 +209,17 @@ export const WoodMartOrganicGrid: React.FC<{
     <section
       dir={theme.direction}
       data-testid="woodmart-organic-featured-grid"
-      className="w-full bg-white py-12 md:py-16"
+      className={`w-full bg-white ${isMultiDepartment ? 'py-9 md:py-11' : 'py-12 md:py-16'}`}
     >
-      <div className="mx-auto max-w-[1222px] px-4 md:px-6">
+      <div
+        className={`mx-auto px-4 md:px-6 ${
+          isMultiDepartment
+            ? columns === 5
+              ? 'max-w-[1140px]'
+              : 'max-w-[1016px]'
+            : 'max-w-[1222px]'
+        }`}
+      >
         <WoodMartOrganicSectionHeader title={heading} subtitle={subtitle} eyebrow={eyebrow} />
 
         {displayProducts.length > 0 ? (

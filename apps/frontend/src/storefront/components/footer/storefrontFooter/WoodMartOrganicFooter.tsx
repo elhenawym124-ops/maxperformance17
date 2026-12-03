@@ -138,7 +138,11 @@ export const WoodMartOrganicFooter: React.FC<{
       dir={theme.direction}
       data-testid="woodmart-organic-footer"
       className={`w-full border-t border-[#E6E6E6] text-[#767676] ${
-        theme.id === 'tpl-003-local-market-women-fashion' ? 'bg-[#F5EFE5]' : 'bg-white'
+        theme.id === 'tpl-003-local-market-women-fashion'
+          ? 'bg-[#F5EFE5]'
+          : theme.id === 'tpl-002-marketplace-multi-women-fashion'
+            ? 'bg-[#F7F3EC]'
+            : 'bg-white'
       }`}
     >
       {/* 5-Column Main Footer Grid matching WoodMart Organic */}
