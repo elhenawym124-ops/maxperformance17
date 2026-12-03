@@ -1,0 +1,73 @@
+/// Theme Marketplace — versioned storefront theme releases, installations, and
+/// developer accounts. Standalone tables (no Prisma relations) so this module
+/// never forces edits into shared `marketplace.prisma` / `core.prisma`.
+/// Foreign keys are plain string columns; referential integrity is enforced in
+/// the service layer for now and can be promoted to real relations later.
+
+model ThemeRelease {
+  id                 String   @id @default(cuid())
+  /// MarketplaceApp.id — the catalog listing (category THEME).
+  appId              String
+  /// ThemeDeveloper.id — null for MaxP official themes.
+  developerId        String?
+  /// Theme id/slug (e.g. "tpl-065-qassab-noir").
+  slug               String
+  version            String
+  status             String   @default("DRAFT") // DRAFT | IN_REVIEW | APPROVED | PUBLISHED | REJECTED | YANKED
+  /// The full sanitized theme JSON (tokens + header + footer + pages).
+  themeJson          Json
+  manifest           Json?
+  previewImage       String?
+  assetBaseUrl       String?
+  checksum           String?
+  changelog          String?
+  minPlatformVersion String?
+  schemaVersion      String?
+  /// Machine validation report: { valid, errors, warnings, score }.
+  gateReport         Json?
+  reviewedBy         String?
+  reviewedAt         DateTime?
+  publishedAt        DateTime?
+  createdBy          String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  @@unique([slug, version])
+  @@index([appId])
+  @@index([developerId])
+  @@index([status])
+  @@map("theme_releases")
+}
+
+model ThemeInstallation {
+  id           String   @id @default(cuid())
+  companyId    String
+  appId        String
+  releaseId    String
+  /// CompanyApp.id — the commercial install record, if one exists.
+  companyAppId String?
+  status       String   @default("ACTIVE") // ACTIVE | UPDATING | ROLLBACK | REVOKED
+  installedAt  DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@unique([companyId, appId])
+  @@index([releaseId])
+  @@index([companyAppId])
+  @@map("theme_installations")
+}
+
+model ThemeDeveloper {
+  id           String   @id @default(cuid())
+  userId       String   @unique
+  slug         String   @unique
+  displayName  String
+  bio          String?
+  website      String?
+  supportEmail String?
+  status       String   @default("PENDING") // PENDING | ACTIVE | SUSPENDED
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([status])
+  @@map("theme_developers")
+}

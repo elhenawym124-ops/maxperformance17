@@ -1,0 +1,67 @@
+'use strict';
+
+const { themeReleaseService } = require('../services/themeMarketplace/themeReleaseService');
+
+const normalizeId = (req) => String(req.params?.releaseId || req.params?.id || '').trim();
+
+const createRelease = async (req, res) => {
+  try {
+    const release = await themeReleaseService.createDraft(req.body || {});
+    return res.status(201).json({ success: true, data: release });
+  } catch (error) {
+    if (error.code === 'THEME_VALIDATION_FAILED') {
+      return res.status(422).json({
+        success: false,
+        message: 'فشل التحقق من القالب',
+        gateReport: error.gateReport,
+      });
+    }
+    const status = ['THEME_JSON_REQUIRED', 'THEME_SLUG_VERSION_REQUIRED'].includes(error.code) ? 400 : 500;
+    return res.status(status).json({ success: false, message: error.message || 'Failed to create release' });
+  }
+};
+
+const publishRelease = async (req, res) => {
+  try {
+    const release = await themeReleaseService.publish(normalizeId(req), {
+      reviewedBy: req.user?.id || req.user?.sub || null,
+    });
+    return res.json({ success: true, data: release });
+  } catch (error) {
+    const status = error.code === 'THEME_RELEASE_NOT_FOUND' ? 404 : 500;
+    return res.status(status).json({ success: false, message: error.message || 'Failed to publish release' });
+  }
+};
+
+const listReleases = async (req, res) => {
+  try {
+    const releases = await themeReleaseService.list({
+      slug: req.query?.slug || undefined,
+      status: req.query?.status || undefined,
+      limit: req.query?.limit,
+    });
+    return res.json({ success: true, data: releases });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: 'Failed to list releases', error: error.message });
+  }
+};
+
+const getRuntimeTheme = async (req, res) => {
+  try {
+    const payload = await themeReleaseService.getRuntimePayload(normalizeId(req));
+    if (!payload) {
+      return res.status(404).json({ success: false, message: 'Theme release not found or not published' });
+    }
+    res.set('Cache-Control', 'public, max-age=31536000, immutable');
+    return res.json({ success: true, data: payload });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: 'Failed to load theme', error: error.message });
+  }
+};
+
+module.exports = {
+  createRelease,
+  publishRelease,
+  listReleases,
+  getRuntimeTheme,
+};
