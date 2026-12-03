@@ -46,3 +46,25 @@ def test_customer_channel_detection():
     assert is_customer_channel("messenger")
     assert not is_customer_channel("dashboard")
     assert not is_customer_channel(None)
+
+def test_strips_search_and_catalogue_meta_language():
+    for text in (
+        "اللي ظهر في البحث إن النعل عريض وثابت",
+        "النعل بتاعه موصوف بأنه نعل منصّة سميك",
+        "حسب الوصف، المقاس مظبوط",
+        "من نتائج البحث، الموديل ده متوفر",
+        "الكتالوج بيقول إن الخامة جلد",
+    ):
+        out, hits = scrub_ai_identity(text)
+        assert hits, text
+        assert "البحث" not in out
+        assert "موصوف بأنه" not in out
+        assert "حسب الوصف" not in out
+        assert "الكتالوج" not in out
+        assert "  " not in out
+
+
+def test_product_sentence_survives_meta_stripping():
+    out, hits = scrub_ai_identity("النعل بتاعه موصوف بأنه نعل منصّة سميك وثابت")
+    assert hits
+    assert "نعل منصّة سميك وثابت" in out

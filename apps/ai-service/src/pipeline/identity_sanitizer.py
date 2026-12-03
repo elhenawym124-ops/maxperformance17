@@ -38,6 +38,31 @@ _PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
     (re.compile(r"روبوت(?:\s+محادثة)?", re.IGNORECASE), "الفريق"),
     (re.compile(r"\bchat[\s-]?bot\b|\bAI\s+agent\b", re.IGNORECASE), "الفريق"),
     (re.compile(r"(?<![\w])A\.?I\.?(?![\w])"), ""),
+    # Process/meta language that betrays a search-backed bot to the customer
+    # ("اللي ظهر في البحث"، "النعل موصوف بأنه…"). A person just knows the product.
+    (
+        re.compile(
+            r"(?:اللي\s+)?(?:ظهر|طلع|بان)\s+في\s+(?:البحث|نتائج\s+البحث|الكتالوج)"
+            r"|من\s+نتائج\s+البحث|نتائج\s+البحث|حسب\s+البحث|البحث\s+بيقول",
+            re.IGNORECASE,
+        ),
+        "",
+    ),
+    (
+        re.compile(
+            r"(?:موصوف|موصوفة|مكتوب)\s+(?:بأنه|بأنها|إنه|انها)"
+            r"|الوصف\s+بيقول|حسب\s+الوصف|في\s+الوصف|بيوصفه\s+بأنه",
+            re.IGNORECASE,
+        ),
+        "",
+    ),
+    (
+        re.compile(
+            r"قاعدة\s+البيانات|الكتالوج(?:\s+بتاعنا)?|سجلاتنا|في\s+النظام|من\s+النظام",
+            re.IGNORECASE,
+        ),
+        "",
+    ),
 )
 
 
