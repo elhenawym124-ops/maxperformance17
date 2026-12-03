@@ -958,6 +958,70 @@ BEGIN
 END $$;
 SQL
 
+# Ensure trigram GIN indexes for the orders list search (/orders?search=…).
+# GET /api/v1/orders-new/simple searches with `contains + mode:'insensitive'`
+# (col ILIKE '%term%') across orders + guest_orders. A leading wildcard cannot
+# use btree, so without these indexes every keystroke seq-scans both tables
+# 4-6 times (measured: ~1.3s per scan on 120k rows).
+# `prisma db push` drops indexes it does not know about (see the block above),
+# so re-ensure on every deploy. Non-fatal on purpose: search only gets slower,
+# the deploy must not be blocked by a slow index build.
+echo "🚀 Ensuring orders search trigram indexes..."
+drop_invalid_index idx_orders_trgm_order_number
+drop_invalid_index idx_orders_trgm_customer_name
+drop_invalid_index idx_orders_trgm_customer_phone
+drop_invalid_index idx_orders_trgm_customer_email
+drop_invalid_index idx_orders_trgm_turbo_tracking
+drop_invalid_index idx_orders_trgm_turbo_shipment
+drop_invalid_index idx_guest_orders_trgm_order_number
+drop_invalid_index idx_guest_orders_trgm_guest_name
+drop_invalid_index idx_guest_orders_trgm_guest_phone
+drop_invalid_index idx_guest_orders_trgm_guest_email
+drop_invalid_index idx_guest_orders_trgm_turbo_tracking
+drop_invalid_index idx_guest_orders_trgm_turbo_shipment
+drop_invalid_index idx_orders_company_lower_order_number
+drop_invalid_index idx_guest_orders_company_lower_order_number
+sudo -u postgres psql -d maxp -v ON_ERROR_STOP=1 <<'SQL' || echo "⚠️ Orders search indexes FAILED — /orders search stays slow (deploy continues)"
+SET statement_timeout = 0;
+SET lock_timeout = '30s';
+CREATE EXTENSION IF NOT EXISTS pg_trgm;
+CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_orders_trgm_order_number ON orders USING gin ("orderNumber" gin_trgm_ops);
+CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_orders_trgm_customer_name ON orders USING gin ("customerName" gin_trgm_ops);
+CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_orders_trgm_customer_phone ON orders USING gin ("customerPhone" gin_trgm_ops);
+CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_orders_trgm_customer_email ON orders USING gin ("customerEmail" gin_trgm_ops);
+CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_orders_trgm_turbo_tracking ON orders USING gin ("turboTrackingNumber" gin_trgm_ops);
+CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_orders_trgm_turbo_shipment ON orders USING gin ("turboShipmentId" gin_trgm_ops);
+CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_guest_orders_trgm_order_number ON guest_orders USING gin ("orderNumber" gin_trgm_ops);
+CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_guest_orders_trgm_guest_name ON guest_orders USING gin ("guestName" gin_trgm_ops);
+CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_guest_orders_trgm_guest_phone ON guest_orders USING gin ("guestPhone" gin_trgm_ops);
+CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_guest_orders_trgm_guest_email ON guest_orders USING gin ("guestEmail" gin_trgm_ops);
+CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_guest_orders_trgm_turbo_tracking ON guest_orders USING gin ("turboTrackingNumber" gin_trgm_ops);
+CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_guest_orders_trgm_turbo_shipment ON guest_orders USING gin ("turboShipmentId" gin_trgm_ops);
+CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_orders_company_lower_order_number ON orders ("companyId", lower("orderNumber"));
+CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_guest_orders_company_lower_order_number ON guest_orders ("companyId", lower("orderNumber"));
+ANALYZE orders;
+ANALYZE guest_orders;
+DO $$
+DECLARE missing text;
+BEGIN
+  SELECT string_agg(expected.name, ', ') INTO missing
+  FROM unnest(ARRAY['idx_orders_trgm_order_number','idx_orders_trgm_customer_name',
+                    'idx_orders_trgm_customer_phone','idx_orders_trgm_customer_email',
+                    'idx_orders_trgm_turbo_tracking','idx_orders_trgm_turbo_shipment',
+                    'idx_guest_orders_trgm_order_number','idx_guest_orders_trgm_guest_name',
+                    'idx_guest_orders_trgm_guest_phone','idx_guest_orders_trgm_guest_email',
+                    'idx_guest_orders_trgm_turbo_tracking','idx_guest_orders_trgm_turbo_shipment',
+                    'idx_orders_company_lower_order_number','idx_guest_orders_company_lower_order_number']) AS expected(name)
+  WHERE to_regclass('public.' || expected.name) IS NULL;
+  IF missing IS NOT NULL THEN
+    RAISE WARNING 'orders search indexes missing: %', missing;
+  ELSE
+    RAISE NOTICE 'orders search: all 14 indexes present';
+  END IF;
+END $$;
+SQL
+
+
 # Step 7.5: Sync file-defined marketplace apps/bundles into DB before the app boots.
 # This keeps production (CATALOG_SOURCE=db) from hiding newly shipped catalog entries.
 # Skipped when the workflow already determined no catalog files changed (saves ~30s).

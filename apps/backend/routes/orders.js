@@ -4112,19 +4112,21 @@ router.get('/simple', verifyToken.authenticateToken, async (req, res) => {
       // guestWhereClause.createdBy = req.query.createdBy; 
     }
 
-    console.log('🔍 [ORDERS-GET] Filters:', {
-      role: req.user.role,
-      userId: req.user.id,
-      affiliateIdArg: req.query.affiliateId,
-      createdByArg: req.query.createdBy,
-      resolvedAffiliateId: affiliateWhere ? affiliateWhere.affiliateId : null,
-      merchantId: merchant?.id || null,
-      requestedMerchantIds,
-      requestedFulfillmentSources,
-      requestedMerchantOperationStatuses,
-      requestedMerchantSettlementStatuses,
-      whereClause
-    });
+    if (process.env.NODE_ENV !== 'production') {
+      console.log('🔍 [ORDERS-GET] Filters:', {
+        role: req.user.role,
+        userId: req.user.id,
+        affiliateIdArg: req.query.affiliateId,
+        createdByArg: req.query.createdBy,
+        resolvedAffiliateId: affiliateWhere ? affiliateWhere.affiliateId : null,
+        merchantId: merchant?.id || null,
+        requestedMerchantIds,
+        requestedFulfillmentSources,
+        requestedMerchantOperationStatuses,
+        requestedMerchantSettlementStatuses,
+        whereClause
+      });
+    }
 
     const merchantOrderFilterConditions = [];
     const settlementFilterConditions = [];
@@ -5078,23 +5080,25 @@ router.get('/simple', verifyToken.authenticateToken, async (req, res) => {
           }))
         : [];
 
-    console.log(`📦 [ORDERS] Found ${regularOrders.length} regular, ${guestOrders.length} guest (Top ${fetchLimit})`);
+    if (process.env.NODE_ENV !== 'production') {
+      console.log(`📦 [ORDERS] Found ${regularOrders.length} regular, ${guestOrders.length} guest (Top ${fetchLimit})`);
 
-    // Debug: Log items for first few orders BEFORE mapping
-    if (regularOrders.length > 0) {
-      const firstOrder = regularOrders[0];
-      console.log(`🔍 [ORDERS-DEBUG] First order BEFORE mapping:`, {
-        orderNumber: firstOrder.orderNumber,
-        orderId: firstOrder.id,
-        itemsCount: firstOrder.orderItems ? firstOrder.orderItems.length : 0,
-        firstItem: firstOrder.orderItems?.[0] || null
-      });
+      // Debug: Log items for first few orders BEFORE mapping
+      if (regularOrders.length > 0) {
+        const firstOrder = regularOrders[0];
+        console.log(`🔍 [ORDERS-DEBUG] First order BEFORE mapping:`, {
+          orderNumber: firstOrder.orderNumber,
+          orderId: firstOrder.id,
+          itemsCount: firstOrder.orderItems ? firstOrder.orderItems.length : 0,
+          firstItem: firstOrder.orderItems?.[0] || null
+        });
 
-      // Also check if items exist in database for this order
-      const itemsCount = await getSharedPrismaClient().orderItem.count({
-        where: { orderId: firstOrder.id }
-      });
-      console.log(`🔍 [ORDERS-DEBUG] Items count in database for order ${firstOrder.orderNumber}:`, itemsCount);
+        // Also check if items exist in database for this order
+        const itemsCount = await getSharedPrismaClient().orderItem.count({
+          where: { orderId: firstOrder.id }
+        });
+        console.log(`🔍 [ORDERS-DEBUG] Items count in database for order ${firstOrder.orderNumber}:`, itemsCount);
+      }
     }
 
     // 🏷️ جلب إحصائيات تقييم وصحة العملاء الحقيقية (Real Customer Health Stats Engine)
@@ -5505,33 +5509,35 @@ router.get('/simple', verifyToken.authenticateToken, async (req, res) => {
       }
 
       // Debug logging for all orders to help diagnose the issue
-      const orderIndex = regularOrders.indexOf(order);
-      if (orderIndex < 5) {
-        console.log(`📦 [ORDER-API] Order #${orderIndex + 1} - ${order.orderNumber}:`, {
-          hasCustomer: !!order.customer,
-          customerId: order.customerId,
-          customerFirstName: order.customer?.firstName || 'N/A',
-          customerLastName: order.customer?.lastName || 'N/A',
-          storedCustomerName: order.customerName || 'N/A',
-          finalCustomerName: finalCustomerName || 'EMPTY'
-        });
-      }
+      if (process.env.NODE_ENV !== 'production') {
+        const orderIndex = regularOrders.indexOf(order);
+        if (orderIndex < 5) {
+          console.log(`📦 [ORDER-API] Order #${orderIndex + 1} - ${order.orderNumber}:`, {
+            hasCustomer: !!order.customer,
+            customerId: order.customerId,
+            customerFirstName: order.customer?.firstName || 'N/A',
+            customerLastName: order.customer?.lastName || 'N/A',
+            storedCustomerName: order.customerName || 'N/A',
+            finalCustomerName: finalCustomerName || 'EMPTY'
+          });
+        }
 
-      // Debug: Log items for first few orders
-      if (regularOrders.indexOf(order) < 3) {
-        console.log(`📦 [ORDER-ITEMS] Order ${order.orderNumber}:`, {
-          hasItems: !!order.orderItems,
-          itemsIsArray: Array.isArray(order.orderItems),
-          itemsLength: order.orderItems?.length || 0,
-          firstItem: order.orderItems?.[0] ? {
-            id: order.orderItems[0].id,
-            productId: order.orderItems[0].productId,
-            hasProduct: !!order.orderItems[0].product,
-            productName: order.orderItems[0].product?.name,
-            price: order.orderItems[0].price,
-            quantity: order.orderItems[0].quantity
-          } : null
-        });
+        // Debug: Log items for first few orders
+        if (orderIndex < 3) {
+          console.log(`📦 [ORDER-ITEMS] Order ${order.orderNumber}:`, {
+            hasItems: !!order.orderItems,
+            itemsIsArray: Array.isArray(order.orderItems),
+            itemsLength: order.orderItems?.length || 0,
+            firstItem: order.orderItems?.[0] ? {
+              id: order.orderItems[0].id,
+              productId: order.orderItems[0].productId,
+              hasProduct: !!order.orderItems[0].product,
+              productName: order.orderItems[0].product?.name,
+              price: order.orderItems[0].price,
+              quantity: order.orderItems[0].quantity
+            } : null
+          });
+        }
       }
 
       const getMappedRegularOrderStatus = (preparationStatus) => {
@@ -5959,7 +5965,7 @@ router.get('/simple', verifyToken.authenticateToken, async (req, res) => {
       return true;
     });
 
-    if (filteredGuestOrders.length !== formattedGuestOrders.length) {
+    if (filteredGuestOrders.length !== formattedGuestOrders.length && process.env.NODE_ENV !== 'production') {
       console.log('🧹 [ORDERS] Deduped guest orders:', {
         removed: formattedGuestOrders.length - filteredGuestOrders.length,
         remaining: filteredGuestOrders.length,
@@ -6023,7 +6029,9 @@ router.get('/simple', verifyToken.authenticateToken, async (req, res) => {
       0,
     );
 
-    console.log(`📊 [ORDERS] Returning ${paginatedOrders.length} orders (Page ${page}/${Math.ceil(totalOrders / limit)})`);
+    if (process.env.NODE_ENV !== 'production') {
+      console.log(`📊 [ORDERS] Returning ${paginatedOrders.length} orders (Page ${page}/${Math.ceil(totalOrders / limit)})`);
+    }
 
     const responsePayload = {
       success: true,
