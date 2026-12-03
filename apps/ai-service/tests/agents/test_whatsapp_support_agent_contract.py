@@ -54,14 +54,13 @@ def test_allowed_and_forbidden_do_not_overlap():
     assert allowed & forbidden == set(), sorted(allowed & forbidden)
 
 
-def test_agent_grants_no_merchant_approval_writes():
-    """Customer-facing channel agent: every granted tool must be read or an immediate
-    live-conversation write. Any tool in WRITE_TOOL_NAMES would stall a WhatsApp
-    customer behind a merchant approval card."""
+def test_agent_grants_only_the_approved_write():
+    """Customer-facing channel agent: no approval-gated tool except order_cancel,
+    which the merchant approves before the order is actually cancelled."""
     manifest = _manifest()
     granted = {canonical_tool_name(n) for n in manifest["allowedTools"]}
     gated = granted & WRITE_TOOL_NAMES
-    assert gated == set(), f"approval-gated tools must not be granted to this agent: {sorted(gated)}"
+    assert gated == {"order_cancel"}, sorted(gated)
 
 
 def test_forbidden_tools_cover_dangerous_writes():
@@ -69,7 +68,7 @@ def test_forbidden_tools_cover_dangerous_writes():
     catalog/skill capability that has no FunctionTool yet. Assert coverage only."""
     manifest = _manifest()
     forbidden = {canonical_tool_name(n) for n in manifest["forbiddenTools"]}
-    for must_block in ("order_cancel", "order_refund", "shipping_update", "shipping_ticket_reply"):
+    for must_block in ("order_refund", "shipping_update", "shipping_ticket_reply"):
         assert must_block in forbidden, must_block
 
 

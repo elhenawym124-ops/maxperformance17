@@ -18,6 +18,10 @@ const WhatsAppReactionService = require('./WhatsAppReactionService');
 const socketService = require('../socketService');
 const getIO = () => socketService.getIO();
 const { isPermissionError, getPermissionErrorMessage } = require('../../utils/dbPermissionHelper');
+
+// In-memory guard against duplicate AI replies (see sendText).
+const recentAiSends = new Map();
+const AI_REPLY_DEDUPE_MS = 30 * 1000;
 const { normalizeWhatsAppContactIdentity } = require('./contactIdentity');
 const { emitToAudience, getConversationAudience } = require('../whatsappRealtimeAudienceService');
 const { assertSessionOutboundAllowed } = require('./sessionChannelPolicy');
@@ -281,6 +285,25 @@ async function sendText(sessionId, to, text, options = {}) {
         const { session: dbSession, provider } = await getSessionProvider(sessionId);
         const jid = await resolveAndValidateOutgoingJid(sessionId, to);
         const targetPhone = jid.split('@')[0];
+
+        // AI replies were going out twice ~100ms apart (live Swan conversations
+        // 2026-12-03: two identical bubbles per customer message). Debounce the
+        // same AI text to the same recipient for a short window.
+        if (options.isAIResponse) {
+            const now = Date.now();
+            const dedupeKey = `${sessionId}|${jid}|${String(text || '').trim()}`;
+            const lastSentAt = recentAiSends.get(dedupeKey);
+            if (lastSentAt && now - lastSentAt < AI_REPLY_DEDUPE_MS) {
+                console.warn(`[WA-AI-DEDUPE] duplicate AI reply skipped session=${sessionId} jid=${jid}`);
+                return { success: true, duplicate: true, skipped: true };
+            }
+            recentAiSends.set(dedupeKey, now);
+            if (recentAiSends.size > 500) {
+                for (const [key, ts] of recentAiSends) {
+                    if (now - ts > AI_REPLY_DEDUPE_MS) recentAiSends.delete(key);
+                }
+            }
+        }
 
         if (provider === 'META_CLOUD') {
             const recipientPhone = targetPhone.replace(/\D/g, '');

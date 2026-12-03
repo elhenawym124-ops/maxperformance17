@@ -78,10 +78,14 @@ console.log(`  ✅ All ${allowed.length} allowed tools resolve in the tool regis
 
 // 5) Safety: no approval-gated tool, no allow/deny overlap
 const gated = allowed.filter((n) => writeTools.has(n) && !directWrite.has(n));
-assert.deepStrictEqual(gated, [], `approval-gated tools granted to a live channel agent: ${gated}`);
+assert.deepStrictEqual(
+  gated.sort(),
+  ['order_cancel'],
+  `only order_cancel may be approval-gated (merchant approves before the order dies), got: ${gated}`
+);
 const overlap = allowed.filter((n) => forbidden.includes(n));
 assert.deepStrictEqual(overlap, [], `allowed/forbidden overlap: ${overlap}`);
-for (const mustBlock of ['order_cancel', 'order_refund', 'shipping_update', 'shipping_ticket_reply']) {
+for (const mustBlock of ['order_refund', 'shipping_update', 'shipping_ticket_reply']) {
   assert.ok(forbidden.includes(mustBlock), `${mustBlock} must be forbidden`);
 }
 assert.ok(allowed.includes('whatsapp_send'), 'whatsapp_send is the reply channel');

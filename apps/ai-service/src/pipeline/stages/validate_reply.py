@@ -135,6 +135,14 @@ _PROMISE_VERB_PATTERNS = [
         r"(?:سأ|سوف|هبعت|هبلغ|هتواصل|هكلم|هتابع|هرجعلك|هتصرف|هحول|هرفع|سأبلغ|سأرسل|سأتواصل|سأتابع|سأكلم|سأتصرف|هبعتلك|هنبعت|هنبلغ|هنتواصل)",
         re.IGNORECASE,
     ),
+    # Third-person promises the store often writes about itself:
+    # «هيتأكد من الفريق» / «هيتم التواصل» / «هيراجع مع الإدارة».
+    re.compile(
+        r"(?:هيتأكد|هيتم\s+التأكد|هيتابع|هيتم\s+متابعة|هيراجع|هيتم\s+مراجعة|"
+        r"هيتواصل|هيتم\s+التواصل|هيبلغ|هيتم\s+التبليغ|هيبعت|هيتم\s+الإرسال|"
+        r"هيتراجع|هيرجعلك|هيتصرف|هيتحول)",
+        re.IGNORECASE,
+    ),
     re.compile(
         r"\b(?:i|we)(?:'|’)?ll\s+(?:send|escalate|forward|follow\s*up|check\s+with|inform|notify|contact|ask)\b",
         re.IGNORECASE,
