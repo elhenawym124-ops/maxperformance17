@@ -33,7 +33,6 @@ interface AgentProfileHeaderProps {
   agentId: string;
   agentRole: string;
   agentStatus: string;
-  templateSlug: string | null;
   channels: string[];
   subscription?: {
     id: string;
@@ -46,8 +45,6 @@ interface AgentProfileHeaderProps {
   setEditing: (v: boolean) => void;
   draftName: string;
   setDraftName: (v: string) => void;
-  draftIcon: string;
-  setDraftIcon: (v: string) => void;
   hasUnsavedChanges: boolean;
   statusSaving: boolean;
   profileSaving: boolean;
@@ -62,21 +59,16 @@ interface AgentProfileHeaderProps {
   onCreateAgent?: () => void;
 }
 
-const AGENT_ICONS = ["🤖", "💼", "🎧", "📦", "📣", "💬", "📊", "🧠", "⚡", "🎯", "🛒", "🔧"];
-
 export default function AgentProfileHeader({
   agentId,
   agentRole,
   agentStatus,
-  templateSlug,
   channels,
   subscription = null,
   editing,
   setEditing,
   draftName,
   setDraftName,
-  draftIcon,
-  setDraftIcon,
   hasUnsavedChanges,
   statusSaving,
   profileSaving,
@@ -107,23 +99,6 @@ export default function AgentProfileHeader({
                 className="h-9 text-base font-bold flex-1"
                 placeholder={t("agentProfiles.settings.agentNamePlaceholder", "اسم الوكيل")}
               />
-            </div>
-            {/* Compact Emoji Grid */}
-            <div className="grid grid-cols-6 gap-1 bg-muted/30 p-1.5 rounded-lg border border-border/40">
-              {AGENT_ICONS.map((icon) => (
-                <button
-                  key={icon}
-                  type="button"
-                  onClick={() => setDraftIcon(icon)}
-                  className={`size-8 flex items-center justify-center rounded-md text-base border transition-all active:scale-95 ${
-                    draftIcon === icon
-                      ? "border-primary bg-primary/15 font-bold shadow-xs"
-                      : "border-border/60 hover:border-foreground/30 bg-background"
-                  }`}
-                >
-                  {icon}
-                </button>
-              ))}
             </div>
           </div>
         ) : (
@@ -188,30 +163,9 @@ export default function AgentProfileHeader({
       {/* ── Desktop Identity Row ── */}
       <div className="hidden lg:flex items-start justify-between gap-3 flex-wrap">
         <div className="flex items-start gap-3 min-w-0 flex-1">
-          {editing ? (
-            <div className="flex flex-col items-center gap-1 shrink-0">
-              <div className="grid grid-cols-4 gap-1">
-                {AGENT_ICONS.map((icon) => (
-                  <button
-                    key={icon}
-                    type="button"
-                    onClick={() => setDraftIcon(icon)}
-                    className={`size-7 flex items-center justify-center rounded-md text-sm border transition-colors ${
-                      draftIcon === icon
-                        ? "border-primary bg-primary/10 font-bold"
-                        : "border-border/60 hover:border-foreground/30"
-                    }`}
-                  >
-                    {icon}
-                  </button>
-                ))}
-              </div>
-            </div>
-          ) : (
-            <div className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-border/70 bg-primary/10 text-primary mt-0.5">
-              <Bot className="size-5 stroke-[1.5]" />
-            </div>
-          )}
+          <div className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-border/70 bg-primary/10 text-primary mt-0.5">
+            <Bot className="size-5 stroke-[1.5]" />
+          </div>
 
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2 flex-wrap">
@@ -245,12 +199,6 @@ export default function AgentProfileHeader({
                   {t(`agentProfiles.channel.${ch.toLowerCase()}`, ch)}
                 </span>
               ))}
-
-              {templateSlug && (
-                <span className="text-[11px] font-mono text-muted-foreground/80 bg-muted/40 px-1.5 py-0.5 rounded border border-border/60">
-                  {templateSlug}
-                </span>
-              )}
 
               {subscription && (
                 <span

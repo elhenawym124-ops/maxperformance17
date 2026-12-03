@@ -81,7 +81,6 @@ export default function AgentProfilesPage() {
     draftName,
     setDraftName,
     draftIcon,
-    setDraftIcon,
     draftDescription,
     setDraftDescription,
     draftFiles,
@@ -219,15 +218,12 @@ export default function AgentProfilesPage() {
               agentId={selectedAgent.id}
               agentRole={selectedAgent.role}
               agentStatus={profile.agent.status}
-              templateSlug={profile.agent.templateSlug}
               channels={channels}
               subscription={selectedSubscription}
               editing={editing}
               setEditing={setEditing}
               draftName={draftName}
               setDraftName={setDraftName}
-              draftIcon={draftIcon}
-              setDraftIcon={setDraftIcon}
               hasUnsavedChanges={hasUnsavedChanges}
               statusSaving={statusSaving}
               profileSaving={profileSaving}
