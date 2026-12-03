@@ -132,6 +132,7 @@ export const FreeShippingBar: React.FC = () => {
     !isMarketplaceAvenue &&
     !(isSalamaHome && isHomePage) &&
     !(isButcherTheme && isHomePage) &&
+    !(theme.id === 'tpl-001-bulk-commerce-women-fashion' && isHomePage) &&
     !(isMarketplacePreview && isMobilePreviewViewport);
 
   const remainingToFreeShipping = Math.max(thresholdAmount - subtotal, 0);
