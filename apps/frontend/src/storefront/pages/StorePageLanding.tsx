@@ -51,29 +51,82 @@ const StorePageLanding: React.FC<StorePageLandingProps> = ({ settings, fallbackB
 
   useEffect(() => {
     if (!page) return;
+
+    const head = document.head;
     const previousTitle = document.title;
-    const previousDesc = document.querySelector<HTMLMetaElement>('meta[name="description"]');
-    const previousDescContent = previousDesc?.getAttribute('content') ?? null;
+    const created: HTMLElement[] = [];
 
-    document.title = page.metaTitle || page.title || previousTitle;
-
-    if (page.metaDescription) {
-      let descEl = previousDesc;
-      if (!descEl) {
-        descEl = document.createElement('meta');
-        descEl.setAttribute('name', 'description');
-        document.head.appendChild(descEl);
+    const setMeta = (key: string, content: string, attr: 'name' | 'property' = 'name') => {
+      if (!content) return;
+      let el = head.querySelector<HTMLMetaElement>(`meta[${attr}="${key}"]`);
+      if (!el) {
+        el = document.createElement('meta');
+        el.setAttribute(attr, key);
+        head.appendChild(el);
+        created.push(el);
       }
-      descEl.setAttribute('content', page.metaDescription);
+      el.setAttribute('content', content);
+    };
+
+    const title = page.metaTitle?.trim() || `${page.title}${brandName ? ` | ${brandName}` : ''}`;
+    document.title = title;
+
+    const description =
+      page.metaDescription?.trim() ||
+      page.content.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 155);
+
+    const origin = window.location.origin;
+    const canonicalUrl = `${origin}/sp/${encodeURIComponent(slug)}`;
+    const imageMatch = page.content.match(/<img[^>]+src="([^"]+)"/i);
+    const imageUrl = imageMatch ? imageMatch[1] : '';
+
+    setMeta('description', description);
+    setMeta('robots', 'index,follow');
+    setMeta('og:type', 'website', 'property');
+    setMeta('og:locale', 'ar_SA', 'property');
+    setMeta('og:site_name', brandName, 'property');
+    setMeta('og:title', title, 'property');
+    setMeta('og:description', description, 'property');
+    setMeta('og:url', canonicalUrl, 'property');
+    if (imageUrl) setMeta('og:image', imageUrl, 'property');
+    setMeta('twitter:card', imageUrl ? 'summary_large_image' : 'summary');
+    setMeta('twitter:title', title);
+    setMeta('twitter:description', description);
+    if (imageUrl) setMeta('twitter:image', imageUrl);
+
+    let canonicalEl = head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+    if (!canonicalEl) {
+      canonicalEl = document.createElement('link');
+      canonicalEl.setAttribute('rel', 'canonical');
+      head.appendChild(canonicalEl);
+      created.push(canonicalEl);
     }
+    canonicalEl.setAttribute('href', canonicalUrl);
+
+    const schema = {
+      '@context': 'https://schema.org',
+      '@type': 'HomeAndConstructionBusiness',
+      name: brandName || 'المصرية',
+      description,
+      url: canonicalUrl,
+      image: imageUrl || undefined,
+      telephone: '+966561537992',
+      areaServed: { '@type': 'City', name: 'الرياض' },
+      address: { '@type': 'PostalAddress', addressLocality: 'الرياض', addressCountry: 'SA' },
+      priceRange: 'SAR',
+      openingHours: 'Sa-Th 08:00-21:00',
+    };
+    const schemaEl = document.createElement('script');
+    schemaEl.type = 'application/ld+json';
+    schemaEl.textContent = JSON.stringify(schema);
+    head.appendChild(schemaEl);
+    created.push(schemaEl);
 
     return () => {
       document.title = previousTitle;
-      if (previousDesc && previousDescContent !== null) {
-        previousDesc.setAttribute('content', previousDescContent);
-      }
+      created.forEach((el) => el.parentNode?.removeChild(el));
     };
-  }, [page]);
+  }, [page, brandName, slug]);
 
   if (loading) {
     return (
