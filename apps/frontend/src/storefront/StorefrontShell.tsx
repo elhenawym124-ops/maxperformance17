@@ -8,6 +8,7 @@ import StorefrontSkeleton from './components/StorefrontSkeleton';
 const ProductImageLandingPage = React.lazy(
   () => import('./pages/ProductImageLandingPage'),
 );
+const StorePageLanding = React.lazy(() => import('./pages/StorePageLanding'));
 const FunnelCodSalesPage = React.lazy(
   () => import('./pages/FunnelCodSalesPage'),
 );
@@ -36,6 +37,7 @@ export const StorefrontShell: React.FC<StorefrontShellProps> = (props) => {
     activePageKey,
     isStandaloneProductLanding,
     isStandaloneFunnel,
+    isStandaloneStorePage,
     settings,
     isLoading,
     error,
@@ -66,6 +68,14 @@ export const StorefrontShell: React.FC<StorefrontShellProps> = (props) => {
 
   if (error || !settings) {
     return <StorefrontErrorState />;
+  }
+
+  if (isStandaloneStorePage) {
+    return (
+      <React.Suspense fallback={<StorefrontSkeleton />}>
+        <StorePageLanding settings={settings as unknown as React.ComponentProps<typeof StorePageLanding>['settings']} />
+      </React.Suspense>
+    );
   }
 
   return (

@@ -31,6 +31,8 @@ export const useStorefrontShellController = (_props: StorefrontShellProps) => {
     storefrontSegments[0] === 'lp' || storefrontSegments[0] === 'landing';
   const isStandaloneFunnel =
     storefrontSegments[0] === 'funnel' || storefrontSegments[0] === 'p';
+  // Standalone merchant store page (full-bleed, no storefront header/footer).
+  const isStandaloneStorePage = storefrontSegments[0] === 'sp';
 
   const shouldPrefetchCategories =
     storefrontSegments.length === 0 ||
@@ -99,6 +101,7 @@ export const useStorefrontShellController = (_props: StorefrontShellProps) => {
     activePageKey,
     isStandaloneProductLanding,
     isStandaloneFunnel,
+    isStandaloneStorePage,
     settings,
     isLoading,
     error,
