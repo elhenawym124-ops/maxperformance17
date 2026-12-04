@@ -416,6 +416,11 @@ const PUBLIC_ROUTES = [
   'HEAD /sitemap.xml',
   'GET /.well-known/assetlinks.json',
   'HEAD /.well-known/assetlinks.json',
+  // Theme store HTML shells are public pages (prerendered .seo.html or rendered live from the public catalog) — bots and no-JS visitors fetch them without a token.
+  'GET /themes',
+  'HEAD /themes',
+  'GET /themes/*',
+  'HEAD /themes/*',
   'OPTIONS *',
 
   // Internal deployment and cache purge routes (secured via x-deploy-secret header)
