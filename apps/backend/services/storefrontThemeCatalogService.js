@@ -446,6 +446,19 @@ class StorefrontThemeCatalogService {
     };
   }
 
+  dedupeManifestsById(manifests = []) {
+    const seen = new Set();
+    const deduped = [];
+    for (const manifest of manifests) {
+      if (!manifest?.id || seen.has(manifest.id)) {
+        continue;
+      }
+      seen.add(manifest.id);
+      deduped.push(manifest);
+    }
+    return deduped;
+  }
+
   async loadPresetManifests({ forceReload = false } = {}) {
     const isCacheFresh =
       this._presetCache &&
@@ -472,7 +485,7 @@ class StorefrontThemeCatalogService {
           }
         }),
     );
-    const manifests = parsedManifests.filter(Boolean);
+    const manifests = this.dedupeManifestsById(parsedManifests.filter(Boolean));
 
     this._presetCache = manifests;
     this._presetCacheAt = Date.now();

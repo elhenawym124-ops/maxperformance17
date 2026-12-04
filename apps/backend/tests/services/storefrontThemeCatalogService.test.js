@@ -687,4 +687,48 @@ describe("storefrontThemeCatalogService", () => {
     expect(mockPrisma.marketplaceApp.findMany).toHaveBeenCalledTimes(1);
     expect(result).toHaveLength(0);
   });
+
+  test("dedupeManifestsById keeps only the first manifest when duplicate ids exist", () => {
+    const first = {
+      id: "tpl-072-sehaty-pharmacy",
+      name: "Sehaty First",
+      sourceFile: "tpl-072-original-pharmacy.json",
+    };
+    const duplicate = {
+      id: "tpl-072-sehaty-pharmacy",
+      name: "Sehaty Second",
+      sourceFile: "tpl-072-sehaty-pharmacy.json",
+    };
+    const other = {
+      id: "tpl-073-shawaya-grill",
+      name: "Shawaya",
+    };
+
+    const result = storefrontThemeCatalogService.dedupeManifestsById([
+      first,
+      duplicate,
+      other,
+    ]);
+
+    expect(result).toEqual([first, other]);
+    expect(result).toHaveLength(2);
+    expect(result[0]).toBe(first);
+  });
+
+  test("dedupeManifestsById preserves items and order when all ids are unique", () => {
+    const manifests = [
+      { id: "bold-fashion", name: "Bold Fashion" },
+      { id: "modern-minimal", name: "Modern Minimal" },
+      { id: "smart-bazaar", name: "Smart Bazaar" },
+    ];
+
+    const result = storefrontThemeCatalogService.dedupeManifestsById(manifests);
+
+    expect(result).toEqual(manifests);
+    expect(result.map((item) => item.id)).toEqual([
+      "bold-fashion",
+      "modern-minimal",
+      "smart-bazaar",
+    ]);
+  });
 });
