@@ -124,7 +124,11 @@ export default function TelegramGroups() {
     }
     setLoading(true);
     try {
-      await apiClient.post("/api/v1/telegram-advanced/groups", formData);
+      const endpoint =
+        formData.type === "CHANNEL"
+          ? "/api/v1/telegram-advanced/groups/channel"
+          : "/api/v1/telegram-advanced/groups/group";
+      await apiClient.post(endpoint, formData);
       fetchGroups();
       setOpenDialog(false);
     } catch {
