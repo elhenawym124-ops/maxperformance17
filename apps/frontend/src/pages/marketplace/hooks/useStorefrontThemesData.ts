@@ -35,6 +35,9 @@ export function useStorefrontThemesData() {
   const [wallet, setWallet] = useState<WalletBalance | null>(null);
   const [loading, setLoading] = useState(true);
   const [processingThemeId, setProcessingThemeId] = useState("");
+  const [pendingApplyTheme, setPendingApplyTheme] =
+    useState<StorefrontThemeCatalogItem | null>(null);
+  const [resetPagesOnApply, setResetPagesOnApply] = useState(false);
   const [previewStoreTarget, setPreviewStoreTarget] = useState(getCurrentPreviewStoreTarget);
 
   const authCompanyId = user?.companyId || user?.company?.id || "";
@@ -171,13 +174,26 @@ export function useStorefrontThemesData() {
     }
   };
 
-  const handleApply = async (theme: StorefrontThemeCatalogItem) => {
+  const handleApply = (theme: StorefrontThemeCatalogItem) => {
+    setResetPagesOnApply(false);
+    setPendingApplyTheme(theme);
+  };
+
+  const cancelApply = () => {
+    if (processingThemeId) return;
+    setPendingApplyTheme(null);
+  };
+
+  const confirmApply = async () => {
+    if (!pendingApplyTheme) return;
+    const theme = pendingApplyTheme;
     try {
       setProcessingThemeId(theme.themeId);
       const activation = await storefrontThemeCatalogService.applyTheme(
         theme.themeId,
         {
           companyId: currentCompanyId || undefined,
+          resetPages: resetPagesOnApply,
         }
       );
 
@@ -185,6 +201,7 @@ export function useStorefrontThemesData() {
         activation.catalog.length > 0 ? activation.catalog : currentThemes
       );
 
+      setPendingApplyTheme(null);
       toast.success(t("storefrontThemes.applySuccess"));
     } catch (error) {
       console.error("Theme apply error:", error);
@@ -257,6 +274,11 @@ export function useStorefrontThemesData() {
     handleRemoveCategory: filters.handleRemoveCategory,
     handlePurchase,
     handleApply,
+    confirmApply,
+    cancelApply,
+    pendingApplyTheme,
+    resetPagesOnApply,
+    setResetPagesOnApply,
     handlePreview,
     handleCopyLink,
     clearAllFilters: filters.clearAllFilters,

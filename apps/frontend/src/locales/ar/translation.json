@@ -6359,7 +6359,14 @@
     "newCategoryPlaceholder": "اسم الفئة الجديدة",
     "confirmAddCategory": "إضافة فئة",
     "cancelAddCategory": "إلغاء",
-    "removeCategory": "حذف {{name}}"
+    "removeCategory": "حذف {{name}}",
+    "applyDialogTitle": "تفعيل قالب: {{name}}",
+    "applyDialogDescription": "هيتغير شكل المتجر للقالب الجديد. تعديلاتك الحالية محفوظة في سجل الإصدارات ويمكن الرجوع لها.",
+    "applyDialogResetLabel": "إعادة ضبط الصفحات والهيدر والفوتر على تصميم القالب",
+    "applyDialogResetHint": "تفريغ الأقسام والستايلات المعدّلة سابقًا حتى تظهر صفحات القالب الجديد كاملة. من غير التحديد، هيتم الاحتفاظ بتصميمك الحالي وتغيير الألوان والخطوط فقط.",
+    "applyDialogKeepNote": "إعدادات التشغيل (واتساب، السوشيال، SEO، العروض) بتتحفظ في الحالتين.",
+    "applyDialogConfirm": "تفعيل القالب",
+    "applyDialogApplying": "جاري التفعيل…"
   },
   "StorefrontVisualEditorPage": {
     "success_save_ddb7": "تم حفظ تعديلات الصفحة الرئيسية",

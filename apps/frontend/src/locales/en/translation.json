@@ -6359,7 +6359,14 @@
     "newCategoryPlaceholder": "New category name",
     "confirmAddCategory": "Add category",
     "cancelAddCategory": "Cancel",
-    "removeCategory": "Remove {{name}}"
+    "removeCategory": "Remove {{name}}",
+    "applyDialogTitle": "Activate theme: {{name}}",
+    "applyDialogDescription": "Your store will switch to this theme. Your current edits are saved in the version history and can be restored.",
+    "applyDialogResetLabel": "Reset pages, header and footer to the theme design",
+    "applyDialogResetHint": "Clears previously edited sections and styles so the new theme's pages render in full. Leave unchecked to keep your current design and only change colors and fonts.",
+    "applyDialogKeepNote": "Operational settings (WhatsApp, social, SEO, offers) are always preserved.",
+    "applyDialogConfirm": "Activate theme",
+    "applyDialogApplying": "Activating…"
   },
   "StorefrontVisualEditorPage": {
     "success_save_ddb7": "تم حفظ تعديلات الصفحة الرئيسية",

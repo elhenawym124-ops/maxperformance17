@@ -12,8 +12,8 @@ describe('Ticket HIST-1: StorefrontSettingsRevision Service & Integrity Guard', 
   let mockRevisions = [];
   let mockStorefrontSettings = {};
   let mockUsers = [
-    { id: 'user-admin-1', email: 'admin@example.com', name: 'محمد' },
-    { id: 'user-editor-2', email: 'editor@example.com', name: 'سارة' },
+    { id: 'user-admin-1', email: 'admin@example.com', firstName: 'محمد', lastName: 'المدير' },
+    { id: 'user-editor-2', email: 'editor@example.com', firstName: 'سارة', lastName: '' },
   ];
 
   let mockPrisma;
