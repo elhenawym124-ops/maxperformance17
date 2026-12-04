@@ -17,6 +17,15 @@ function permalinkFor(chatId) {
   return null;
 }
 
+// Bot API expects channel/supergroup IDs prefixed with -100; GramJS stores the raw ID.
+function normalizeChatId(chatId) {
+  const value = String(chatId || '').trim();
+  if (!value) return value;
+  if (value.startsWith('@') || value.startsWith('-')) return value;
+  if (/^\d+$/.test(value)) return `-100${value}`;
+  return value;
+}
+
 function buildMethod(post, chatId, media) {
   const text = (post.body || '').slice(0, TEXT_LIMIT);
   const caption = (post.body || '').slice(0, CAPTION_LIMIT);
@@ -38,10 +47,11 @@ function buildMethod(post, chatId, media) {
 }
 
 async function publish({ companyId, target, post }) {
-  const [configId, chatId] = String(target.targetRef || '').split('|');
-  if (!configId || !chatId) {
+  const [configId, rawChatId] = String(target.targetRef || '').split('|');
+  if (!configId || !rawChatId) {
     throw new Error('هدف تلجرام غير صالح، أعد اختيار القناة أو الجروب');
   }
+  const chatId = normalizeChatId(rawChatId);
 
   const db = getSharedPrismaClient();
   const config = await db.telegramConfig.findFirst({
