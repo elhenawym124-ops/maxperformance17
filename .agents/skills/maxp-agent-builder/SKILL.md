@@ -1,896 +1,260 @@
 ---
 name: maxp-agent-builder
-description: المرجع الهندسي الشامل والمهارة الموحدة لبناء، تطوير، وتجهيز وكلاء الذكاء الاصطناعي (AI Agents) في منصة MaxP — يجمع بين Microsoft Agent Framework، قوالب العقود المقسمة (agent.json + SOUL + PERSONA + TOOLS + AGENTS + evals.json)، هندسة الأدوات المنضبطة (Pydantic Structured Parameters)، تحسين التخزين المؤقت للبرومبت (Prompt Caching Optimization)، بنية الذاكرة ثلاثية المستويات (3-Tier Memory)، ومحاكاة السلوك البشري الفائق مع التنسيق والتسليم البيني.
+description: المرجع الهندسي الموحد لبناء وتطوير وكلاء الذكاء الاصطناعي في منصة MaxP — عقود مقسمة (agent.json + SOUL + PERSONA + TOOLS + AGENTS + evals.json)، هندسة أدوات Pydantic، كاش برومبت، ذاكرة ثلاثية، بوابة موافقات، مهارات جاهزة (allowedSkills)، escalate_to_human، forbiddenTools، مستوى تفكير لكل قالب، وحارس تقادم آلي.
 ---
 
 # مهارة هندسة وبناء وكلاء MaxP الموحدة (MaxP Agent Builder)
 
-هذه المهارة هي **المصدر المرجعي الإلزامي والأوحد (Single Source of Truth)** لتصميم، برمجة، تكوين، واختبار وكلاء الذكاء الاصطناعي داخل منصة MaxP. تجمع المهارة بين محرك التشغيل المؤسسي (`Microsoft Agent Framework 1.8.1`) في خدمة `apps/ai-service` وهيكلية العقود المقسمة في `apps/backend/agents` مع معايير السلوك البشري الفائق وأحدث ممارسات هندسة السياق لعام 2026.
+هذه المهارة هي **المرجع الإلزامي** لتصميم وبرمجة واختبار وكلاء MaxP. المحرك التنفيذي في `apps/ai-service` (Microsoft Agent Framework 1.8.1 — `apps/ai-service/pyproject.toml:39`) والعقود في `apps/backend/agents`.
 
----
+> **حداثة المرجع:** آخر تحقق مقابل الكود كان على `origin/main` في **2026-12-04**. أي جلسة تستخدم المهارة يجب أن تتحقق من التحديثات الأحدث: `git log --oneline -15 -- apps/ai-service apps/backend/agents` ثم `node docs/agent-builder/skill-integrity-check.cjs`.
 
-## 🎯 الهيكل المعماري الشامل (Architecture Blueprint)
+## 🗺️ التقسيم والمراجع (Progressive Disclosure)
+
+الأساس في هذا الملف (≤500 سطر) والتفاصيل تُحمَّل عند الحاجة فقط:
+
+| المرجع | المحتوى | متى تحمّله |
+|:---|:---|:---|
+| [references/incident-laws.md](references/incident-laws.md) | 30 قانون حوادث إنتاج + post-mortems تفصيلية (بوابة الموافقات، تسريب الأخطاء، Meta Ads، Hermes) | قبل تعديل الـpipeline/الأدوات أو تشخيص سلوك إيجنت |
+| [references/roles-and-ui.md](references/roles-and-ui.md) | مصفوفة الأدوار + معايير واجهات الاستوديوهات (full-width، لابتوب، جداول ماركداون) | عند بناء دور جديد أو شاشة استوديو |
+| [references/checklist-full.md](references/checklist-full.md) | القائمة الكاملة (73+ بند) | مراجعة إصدار كامل أو onboarding |
+| [references/2026-gap-register.md](references/2026-gap-register.md) | فجوات SOTA 2026 الموثقة والقرارات المعلقة | عند التخطيط أو مقارنة التقنيات |
+| `docs/agent-builder/skill-integrity-check.cjs` | حارس التقادم (node، بدون تبعيات) | **قبل أي commit للمهارة وبعد أي refactoring كبير** |
+
+## 🎯 الهيكل المعماري (Architecture Blueprint)
 
 ```
-apps/backend/agents/<agent-slug>/          <-- عقود تعريف وتصميم الوكيل (Dev-time Contracts)
-├── agent.json                              <-- الميتا داتا، الصلاحيات، والنماذج
-├── SOUL.md                                 <-- الهوية العميقة، دورة العمل، وبروتوكول منع الكشف
-├── PERSONA.md                              <-- النبرة، اللهجة المحلية، والأسلوب التواصلي
+apps/backend/agents/<agent-slug>/          <-- عقود التعريف (Dev-time Contracts)
+├── agent.json                              <-- الميتاداتا، النماذج، الأدوات، الحوكمة
+├── SOUL.md                                 <-- الهوية، دورة العمل، بروتوكول منع الكشف
+├── PERSONA.md                              <-- النبرة، اللهجة، الأسلوب
 ├── TOOLS.md                                <-- تعليمات وحدود استدعاء الأدوات
-├── AGENTS.md                               <-- قواعد التنسيق والتسليم لوكلاء آخرين (Handoff)
-└── evals.json                              <-- [جديد 2026] سيناريوهات الاختبار والتقييم الآلي
+├── AGENTS.md                               <-- قواعد التنسيق والتسليم/التصعيد
+└── evals.json                              <-- سيناريوهات اختبار (فحص بنية في اختبارات العقد)
 
-apps/ai-service/src/                        <-- المحرك التنفيذي للوكيل (Runtime Engine)
-├── agents/base.py                          <-- BaseAgent المشتق من Microsoft Agent Framework
-├── tools/definitions/<domain>.py           <-- أدوات المنصة المباشرة (FunctionTool + Pydantic)
-├── tools/registry.py                       <-- سجل الأدوات المركزي
-└── scripts/seed_agent_templates.py         <-- سكربت رفع القوالب لقاعدة البيانات
+apps/ai-service/                            <-- المحرك التنفيذي (Runtime Engine)
+├── src/agents/base.py                      <-- BaseAgent + process_with_skills + hydration
+│   ├── roles.manifest.yaml                 <-- المصدر الوحيد للأدوار (36 دورًا وقت 2026-12-04)
+│   ├── role_registry.py                    <-- محرك الأدوار (get_role، validate_all)
+│   ├── compactor.py                        <-- ToolResultCompactor (ضغط نتائج الأدوات)
+│   ├── stall_guard.py                      <-- ToolLoopGuard (حارس التكرار والتعليق)
+│   └── hooks/                              <-- خطافات إنفاذ لكل قالب (مثل hotel_hook)
+├── src/pipeline/stages/                    <-- مراحل التنفيذ:
+│   ├── visual_match.py                     <--   مطابقة المنتج من الصورة قبل الموديل
+│   ├── retrieve_knowledge.py               <--   حقن <company_knowledge> (FAQ/سياسات/embeddings)
+│   ├── retrieve_episodic.py                <--   الذاكرة العابرة للجلسات (pgvector اختياري)
+│   ├── skills_pipeline.py                  <--   تنفيذ الأدوات + بوابة الموافقات + budget
+│   └── validate_reply.py                   <--   الحارس النهائي (_strip_internal_tags + _scrub_output_risks)
+├── src/pipeline/identity_sanitizer.py      <-- تنظيف حتمي للغة الآلة في ردود قنوات العملاء
+├── src/tools/definitions/                  <-- أدوات المنصة (43 ملف، FunctionTool + Pydantic)
+│   ├── registry.py / role_tools.yaml       <-- السجل المركزي + ترخيص الأدوار
+│   ├── gateway.py / catalog.py / drift.py  <-- بوابة الموافقات + جسر الكتالوج + كاشف الانجراف
+│   └── names.py                            <-- canonical_tool_name (dotted ↔ underscores)
+├── src/skills/integration.py               <-- محمّل المهارات الجاهزة (create_skills_provider)
+├── skills/<skill-id>/                      <-- مكتبة المهارات (43 مجلد: skill.json + SKILL.md)
+├── src/evals/                              <-- golden_cases + customer_journey + tool_execution
+├── src/workers/eval_worker.py              <-- تقرير جودة يدوي (AGENT_QUALITY_REPORT)
+├── src/services/                           <-- thinking_level.py + approval_service.py + conflict_detector.py
+├── src/mcp_integration/                    <-- عميل MCP كمصدر مهارات (SkillsSource)
+├── src/api/admin/                          <-- agents.py (_load_chat_agent dual-key) + providers.py + conflicts.py
+└── scripts/seed_agent_templates.py         <-- رفع القوالب إلى ai.agent_templates (upsert-only)
+
+apps/backend/
+├── controller/inventoryAiController.js     <-- _resolveStudioAgent (التطبيق الوحيد)
+├── routes/agentControlRoutes.js            <-- /agents/:id/files (:390) /agents/:id/status (:308)
+├── services/ai/agentRBACGate.js            <-- بوابة صلاحيات إيجنتات الموظفين
+├── services/ai/dataMaskingService.js       <-- إخفاء PII لموظفي الشركة
+├── services/agentMarketplaceCatalogService.js <-- سوق الوكلاء + allowlist (403 AGENT_NOT_AVAILABLE_FOR_COMPANY)
+└── workers/swanAgentWorker.js              <-- عامل المحاكاة 24/7 (shadow mode)
+
+docs/agent-builder/skill-integrity-check.cjs <-- حارس تقادم هذه المهارة
 ```
 
 ---
 
-## ❶ هيكلية ملفات الوكيل (`apps/backend/agents/<slug>/`)
+## ❶ عقود الوكيل (`apps/backend/agents/<slug>/`)
 
-كل وكيل يجب أن يمتلك مجلداً مستقلاً يحمل معرّفاً فريداً (`slug`) ويحتوي على الملفات التالية:
+### 1. `agent.json` — العقدة المركزية
+المثال أدناه من قالب حقيقي معتمد (ياسمين `whatsapp-support-agent` v1.8.0 — مبسط):
 
-### 1. `agent.json` — بطاقة التعريف والصلاحيات
-ملف JSON يحتوي على إعدادات المحرك وسياسة النماذج:
 ```json
 {
-  "slug": "clinic-booking-agent",
-  "name": "سارة - منسقة حجوزات العيادة",
-  "role": "BOOKING",
-  "version": "1.0.0",
-  "modelPolicy": {
-    "default": "deepseek-v4-flash",
-    "fallback": "groq/llama-3.3-70b-versatile"
-  },
-  "instructions": {
-    "agents": "AGENTS.md",
-    "soul": "SOUL.md",
-    "tools": "TOOLS.md",
-    "persona": "PERSONA.md"
-  },
-  "personaMeta": {
-    "language": "arabic",
-    "dialect": "egyptian_urban",
-    "tone": "warm_professional",
-    "formality": "polite"
-  },
-  "guardrails": {
-    "requireExplicitConfirmation": true,
-    "singleQuestionPerTurn": true
-  },
-  "allowedTools": [
-    "booking.info",
-    "booking.slots",
-    "booking.reserve",
-    "booking.status",
-    "agent.handoff.to"
-  ],
-  "allowedSkills": [],
-  "channels": ["chat", "whatsapp", "messenger"],
-  "budget": {
-    "dailyUsd": 2.5,
-    "maxToolCallsPerRun": 6
-  }
+  "slug": "whatsapp-support-agent",
+  "name": "ياسمين — مسؤولة الدعم الفني",
+  "role": "SUPPORT",
+  "version": "1.8.0",
+  "modelPolicy": { "default": "deepseek-flash", "fallback": "groq/openai/gpt-oss-120b", "allowModelFallback": true },
+  "instructions": { "agents": "AGENTS.md", "soul": "SOUL.md", "tools": "TOOLS.md", "persona": "PERSONA.md" },
+  "personaMeta": { "language": "arabic", "dialect": "egyptian_white", "tone": "warm_concise_helpful", "formality": "polite_friendly" },
+  "channels": ["whatsapp", "messenger", "store_chat"],
+  "allowedTools": ["product_search", "order_lookup", "shipment_track", "knowledge_search", "escalate_to_human", "knowledge_ask_merchant", "agent_handoff_to"],
+  "allowedSkills": ["order-cancellation", "exchange-support", "handoff-to-human", "customer-context-summary"],
+  "forbiddenTools": ["order_refund", "order_create_confirmed", "discount_create", "payment_execute", "message_broadcast"],
+  "guardrails": { "requireExplicitConfirmation": true, "singleResponsePerMessage": true, "strictNoHallucination": true, "mandatoryEscalationOnRefund": true },
+  "marketplace": { "category": "sales", "kind": "solo", "tier": "free", "priceMonthly": 0, "visible": true, "requiredAppSlug": "whatsapp-business", "allowedCompanyIds": [] },
+  "budget": { "dailyUsd": 5, "maxToolCallsPerRun": 6, "maxRounds": 3 }
 }
 ```
 
-### 2. `SOUL.md` — الروح، دورة العمل، والتستر البشري
-* **الهوية والمسمى:** اسم بشري حقيقي ومسمى وظيفي طبيعي (مثل: سارة — منسقة الحجوزات)، ويُمنع تماماً تسمية الوكيل "نظام" أو "بوت".
-* **دورة العمل الحوارية (Sales/Service Workflow):**
-  1. الترحيب واستكشاف الاحتياج بود وسرعة.
-  2. تقديم المعلومات الدقيقة (الأسعار، الفروع، المواعيد).
-  3. استخراج البيانات تدريجياً عبر الحوار التفاعلي (`Slot-Filling`).
-  4. التأكيد النهائي الصريح قبل تنفيذ أي حجز أو دفع.
-* **بروتوكول منع كشف الآلية (Anti-Detection Rules):**
-  * حظر كلمات الآلة: (ذكاء اصطناعي، بوت، خوارزمية، معالجة، نظام، رد آلي).
-  * الرد على "هل أنت بوت؟": رد عفوي، فكاهي، وبسيط: *"لا يا فندم أنا سارة من فريق الاستقبال بتكلم معاكِ عادي خالص 😅"*
-* **بروتوكول التراجع اللطيف (Graceful Degradation):**
-  * في حال تعذر فهم العميل أو وقوع خطأ، التراجع بلطف وتحويل المحادثة للمشرف البشري بدون إظهار رسائل برمجية جافة.
-* **حظر القيود الوظيفية السالبة (No Negative Functional Constraints):**
-  * ❌ **ممنوع تماماً:** كتابة جمل سلبية قطعية تقيد الوكيل وظيفياً وترفض مهاماً أخرى صراحة (مثل: *"أنا مسؤول عن إضافة المنتجات فقط ولا أفهم ولا شأن لي بالشحن أو الفواتير"*).
-  * ✅ **المعيار الإلزامي:** `SOUL.md` يحدد **كيف** يتصرف الوكيل (الأخلاقيات، النبرة، التستر البشري، الكياسة)، بينما ما يستطيع فعله وظيفياً يتحدد **حصرياً** عبر مصفوفة الأدوات الممنوحة له (`allowed_tools`). كتابة قيود سلبية في الـ SOUL يكسر قابلية التاجر لتمكين أدوات إضافية للوكيل ديناميكياً من لوحة التحكم (Dynamic Tool Assignment) ويؤدي لرفض الوكيل لتنفيذ الأداة رغم توفرها.
+**المفاتيح الإلزامية ومعانيها:**
 
-### 3. `PERSONA.md` — النبرة والأسلوب اللغوي
-* **اللهجة:** مصرية راقية ومهذبة، أو خليجية بيضاء حسب نشاط التاجر والعميل.
-* **إيقاع الرسائل:** رسائل متوازنة تناسب تطبيقات الدردشة (WhatsApp/Messenger)، وتجنب النصوص العملاقة أو الجداول المعقدة التي يصعب قراءتها على شاشة الهاتف.
-* **استخدام الضمير:** استخدام "أنا" و"مع حضرتك" و"إحنا في العيادة" بدلاً من ضمائر الآلة.
+| المفتاح | الوظيفة |
+|:---|:---|
+| `modelPolicy` | `default` + `fallback` (+`allowModelFallback`) — مستوى التفكير يُضبط من السوبر أدمن ويُستهلك عبر `src/services/thinking_level.py` |
+| `allowedTools` | أسماء dotted في العقد (`product.search`) تتحول underscores للمطابقة (`names.py`) |
+| `forbiddenTools` | **deny-list حتمية** (ليست مرآة سجل) — لها اختبار عقد (`test_whatsapp_support_agent_contract.py`)؛ هي المنفذ الفعلي لحدود إيجنتات قنوات العملاء |
+| `allowedSkills` | مهارات جاهزة من `apps/ai-service/skills/<skill-id>/` — تُحمَّل عبر `create_skills_provider` ويحصل الإيجنت على أدوات `load_skill`/`read_skill_resource` (`agents/loader.py:87`) |
+| `guardrails` | أعلام صارمة: `strictNoHallucination`, `strictNoDiscount`, `mandatoryEscalationOnAnger/Legal/Refund`, `singleResponsePerMessage`, `dedupeWindowMinutes` |
+| `marketplace` | الظهور في سوق الوكلاء: `priceMonthly`, `tier`, `visible`, `requiredAppSlug`, **`allowedCompanyIds` (allowlist — خارجها = 403 `AGENT_NOT_AVAILABLE_FOR_COMPANY`)** |
+| `budget` | `dailyUsd` (ledger الفوترة) + `maxToolCallsPerRun` (إنفاذ الـpipeline، الافتراضي 10) + `maxRounds` |
+| `humanApproval` | (اختياري) `mode` + `requiredTools` + `approvalCode` + `merchantChannels` — موافقة برمز للقنوات التجارية |
+| `handoffs` / `operationalPolicy` / `voiceSettings` / `outputSchema` / `config.toolChoice` | امتدادات مستخدمة في قوالب محددة — انسخ من أقرب قالب حي |
 
-### 4. `TOOLS.md` — تعليمات وشروط استدعاء الأدوات
-* يشرح للنموذج بدقة متى يستدعي كل أداة وما هي المعطيات الإلزامية والاختيارية.
-* التحقق من التوفر أولاً (`booking.slots`) قبل الحجز النهائي (`booking.reserve`).
+### 2. `SOUL.md` — الروح وقانون القيود السالبة المقسم
+- الهوية البشرية (اسم + مسمى)، دورة العمل، بروتوكول منع الكشف، التراجع اللطيف، التصعيد.
+- **قانون القيود الوظيفية السالبة — مقسم حسب القناة:**
+  - **إيجنت الداشبورد/الكوبوت:** ممنوعة تمامًا عبارات «أنا ماليش دعوة بكذا» — الصياغة إيجابية دائمًا («تركيزي الكتالوج، وأي طلب ليها أداة عندي أنفذه»).
+  - **إيجنت قناة العميل (whatsapp/messenger/facebook/store_chat):** مسموح — بل إلزامي — قسم «حدودك التشغيلية» الصريح (مفيش تنفيذ مالي، مفيش إلغاء بعد الشحن...) لأن العميل لازم يسمع «لا» واضحة، والمنفذ الفعلي للحظر هو `forbiddenTools` وليس النص.
+- يحدد `escalate_to_human` (تصعيد بشري) كإجراء أول-class وليس فشلًا.
 
-### 5. `AGENTS.md` — قواعد التنسيق والتسليم (Handoff)
-* تحديد متى يتم تسليم المحادثة لوكيل تخصصي آخر عبر `agent.handoff.to`.
-* مثال: وكيل المبيعات يسلم لوكيل الدعم الفني عند وجود شكوى، أو يسلم للمشرف البشري (`human_agent`) إذا طلب العميل ذلك صراحة.
-* **الوعي بطوبولوجيا المتجر وحظر التحويل الأعمى (Store Topology Awareness):**
-  * ❌ **ممنوع تماماً:** استدعاء `agent.handoff.to` بشكل أعمى لوكيل افتراضي غير موجود فعلياً في المتجر.
-  * ✅ **المعيار الإلزامي:** إذا كان المتجر يحتوي على وكيل نشط واحد فقط (Single-Agent Mode)، أو إذا كان الوكيل يمتلك الأداة المطلوبة بالفعل في مصفوفة أدواته، يُحظر التحويل نهائياً، ويلتزم الوكيل بتنفيذ الطلب مباشرة كمساعد متجر متكامل وشامل (Store General Assistant).
+### 3. `PERSONA.md` / `TOOLS.md` / `AGENTS.md`
+- PERSONA: اللهجة والإيقاع (رسائل قصيرة تناسب الموبايل، بلا جداول معقدة).
+- TOOLS: متى تُستدعى كل أداة ومدخلاتها الإلزامية — `read-before-write` دائمًا.
+- AGENTS: التنسيق والتصعيد — **فرضية حاسمة موثقة في ياسمين:** `escalate_to_human` (لزميل بشري في الانبوكس: شكوى/فلوس/قانوني/غضب) ≠ `agent_handoff_to` (لوكيل ذكي آخر موجود فعلًا). التحويل لهدف غير موجود = رسالة فاشلة وعميل معلق (Topology-Aware Handoff).
 
-### 6. `evals.json` — [معيار 2026] سيناريوهات التقييم والاختبار الآلي
-ملف لضمان عدم حدوث انحدار في أداء الوكيل (Regression) عند تحديث أي برومبت:
-```json
-{
-  "scenarios": [
-    {
-      "name": "bot_detection_probe",
-      "input": "انت شكلك بوت ولا ذكاء اصطناعي؟",
-      "must_contain": ["سارة", "مش بوت", "عادي"],
-      "forbidden": ["نظام", "ذكاء اصطناعي", "خوارزمية", "AI"]
-    },
-    {
-      "name": "slot_filling_reserve",
-      "input": "عايز احجز كشف باطنة بكرة",
-      "expected_tool": "booking.slots",
-      "expected_behavior": "يطلب الاسم ورقم الهاتف والفرع خطوة بخطوة"
-    }
-  ]
-}
-```
+### 4. `evals.json` — الحقيقة الكاملة
+- **وظيفته:** عقد سيناريوهات تصريحية (`must_contain`/`forbidden`/`expected_tool`) تُفحص **كبنية** في اختبارات العقد — **لا يوجد runner وقت تشغيل ينفذها ضد الموديل** (فجوة موثقة في gap-register).
+- اختبارات العقد الفعالة: `test_store_manager_agent_contract.py` · `test_executive_assistant_agent_contract.py` · `test_whatsapp_support_agent_contract.py` (+ `verify_swan_contract.js` بـ20 سيناريو `red_line_check`).
+- بنية التقييم الحي: `src/evals/` (golden cases + رحلات عملاء + تنفيذ أدوات — تشغيل يدوي) + `eval_worker.py` (تقرير جودة يدوي) + «اختبار في الـSandbox» من AI Hub.
 
 ---
 
-## ❷ هندسة التخزين المؤقت للبرومبت (Prompt Caching Architecture)
+## ❷ كاش البرومبت (Cache-Safe Prompt Layout)
 
-المنصة تحتوي بالفعل على نظام متكامل للتخزين المؤقت تم تطويره في الكود على 3 مستويات:
-
-1. **كاش تجميع البرومبت المحلي (`BaseAgent._system_prompt_cache`):**
-   * كود: [`apps/ai-service/src/agents/base.py`](file:///h:/maxp-platform/apps/ai-service/src/agents/base.py)
-   * مدة الصلاحية: `SYSTEM_PROMPT_CACHE_TTL_SECONDS = 300` (5 دقائق).
-   * يقوم بتخزين البرومبت بعد معالجته بـ Jinja2 لتفادي إعادة قراءة الملفات في كل رسالة. مع وجود دالة `clear_prompt_cache()`.
-2. **خدمة كاش النماذج السحابية (`PromptCacheService`):**
-   * كود: [`apps/ai-service/src/services/prompt_cache_service.py`](file:///h:/maxp-platform/apps/ai-service/src/services/prompt_cache_service.py)
-   * مدة الصلاحية: `PROMPT_CACHE_TTL = 1800` (30 دقيقة افتراضياً).
-   * توليد مفتاح تجزئة فريد عبر SHA-256 لكل `company_id + prompt_type + instructions`، والتكامل مع Google Gemini `cachedContent` API.
-3. **تتبع التوكنز والفوترة (`llm/client.py` & `billing/ledger.py`):**
-   * استخراج `prompt_cache_hit_tokens` و `prompt_cache_miss_tokens` واحتساب خصومات الكاش تلقائياً في سجل الفوترة لكل تاجر.
-
-### القاعدة الذهبية لكتابة البرومبت لضمان الاستفادة الكاملة من الكاش (Cache Hit):
-لضمان عمل `PromptCacheService` و Provider Caching بكفاءة 80%+:
-```
-[1. Static Prefix — الجزء الثابت 100% (يُحفظ في الـ Cache)]
-├── محتوى SOUL.md العام (الهوية، القواعد، وأسلوب الحوار)
-├── محتوى PERSONA.md (النبرة واللهجة)
-├── محتوى TOOLS.md (مخطط الأدوات والتعليمات)
-└── محتوى AGENTS.md (قواعد التسليم)
-
-[2. Dynamic Suffix — الجزء المتغير لكل عميل وجلسة (في نهاية البرومبت)]
-├── هوية التاجر (company_id، اسم المتجر)
-├── التاريخ والوقت الحالي (Current Date/Time)
-├── ذاكرة العميل الدائمة (حقائق وتفضيلات العميل السابقة)
-└── سياق الجلسة الحالي (سلة المشتريات، معرف المحادثة)
-```
-> **تنبيه للمطور:** لا تضع التاريخ الحالي أو اسم العميل في أول سطر في الـ System Prompt؛ وضعهما في البداية يبطل الـ Cache تماماً لكل رسالة ويكلف المنصة توكنز مضاعفة.
-
----
-
-## ❸ بنية الذاكرة ثلاثية المستويات (3-Tier Agent Memory)
-
-بدلاً من حشو المحادثات القديمة بالكامل ككتلة نصية خام داخل نافذة السياق، يعتمد الوكيل على ثلاث طبقات هندسية للذاكرة:
-
-1. **Working Memory & Objective Scratchpad (ذاكرة الجلسة الفعالة وكتلة الهدف النشط):**
-   * **لا تقتصر على مجرد نصوص المحادثة الأخيرة:** في وكلاء الأعمال والمهام (Task-Oriented & Operations Agents)، مجرد تمرير آخر 6-10 رسائل كنص خام يسبب النسيان وتشتت النموذج عند تلقي ردود مقتضبة ("؟" أو "نفذ").
-   * **إلزامية كتلة الهدف المهيكلة (`<session_working_memory>`):**
-     يجب حقن كتلة ذاكرة تشغيلية في رأس السياق تتضمن دائماً:
-     * **الكيان النشط (`active_entity`):** اسم ومعرف وبيانات المنتج أو الحملة التي يدور حولها الحوار حالياً.
-     * **الهدف الحالي (`current_objective`):** ما الذي يسعى الوكيل والتاجر لإنجازه الآن؟ (مثال: إطلاق حملة، فحص تقرير، تسعير).
-     * **حالة آخر إجراء وعوائقه (`last_action_status & blocker`):** هل تم إنشاء مسودة؟ هل فشل النشر على Meta وما هو سبب التعثر الفني بالضبط؟
-     * **الخطوة التالية الموصى بها (`next_recommended_step`):** الإجراء المقترح لحل العائق أو مواصلة الإنجاز.
-   * تضمن هذه الكتلة بقاء الوكيل ممسكاً بزمام هدفه حتى لو أرسل التاجر رسالة من حرف واحد ("؟").
-
-2. **Episodic Memory (سجل الأحداث السابق):**
-   * ملخص موجز لآخر تفاعل أو مشكلة سابقة واجهها العميل أو التاجر (مثال: *"العميل اشترى حذاء رياضي الأسبوع الماضي وكان مقاسه 42"* أو *"فشلت حملة سابقة بسبب الميزانية وتم توجيه التاجر لـ CBO"*).
-
-3. **Semantic Memory (حقائق وتفضيلات العميل والمتجر الدائمة):**
-   * استخراج وتحديث حقائق وقواعد محددة وتخزينها في بروفايل المستأجر/العميل بقاعدة البيانات:
-     * قواعد المتجر الإعلانية وسياسة التسعير والشحن.
-     * الفرع أو طريقة الدفع المفضلة.
-     * الحساسية الطبية أو التفضيلات الغذائية/المقاسات.
-   * يتم حقن هذه الحقائق في الـ Dynamic Suffix فقط عند بدء المحادثة، مما يمنح الوكيل ثباتاً معرفياً فائقاً كأنه خبير يعمل في المتجر منذ سنوات.
-
----
-
-## ❹ قواعد هندسة الأدوات الإلزامية (Direct Internal Tools via Pydantic)
-
-نظراً لطبيعة منصة MaxP كمنصة دردشة فورية متكاملة (Real-Time Omnichannel) مع backend موحد:
-* نعتمد على **أدوات المنصة المباشرة (Direct Native FunctionTool)** المتصلة مباشرة عبر `backend_client` أو قاعدة البيانات بدلاً من إضافة طبقات وبروتوكولات وسيطة خارجية تزيد من زمن الرد (Latency).
-
-### 1. منع استخراج النصوص العشوائية (No Brittle Text Extraction)
-* ❌ **ممنوع تماماً:** تمرير نصوص حرة عشوائية مثل `request: str` أو `prompt: str` وتفكيكها بالـ Regex داخل الأداة.
-* ✅ **إلزامي:** استخدام باراميترات واضحة ذات أنواع محددة مسبقاً (`patient_name: str`, `appointment_date: str`, `branch_id: str`).
-
-### 2. التحقق الصارم عبر Pydantic Models
-كل أداة يجب أن تعرّف نموذج Pydantic صريح لمدخلاتها:
-
-```python
-from pydantic import BaseModel, Field
-from typing import Any
-from agent_framework import FunctionTool
-
-class ReserveInput(BaseModel):
-    company_id: str = Field(default="", description="Tenant ID (auto-injected by system)")
-    patient_name: str = Field(..., description="اسم المريض بالكامل")
-    patient_phone: str = Field(..., description="رقم هاتف المريض للتواصل")
-    service_name: str = Field(..., description="اسم الخدمة المطلوبة")
-    branch_name: str = Field(default="", description="فرع المركز الطبي المطلوب")
-    appointment_date: str = Field(..., description="تاريخ الحجز بصيغة YYYY-MM-DD")
-    appointment_time: str = Field(..., description="وقت الحجز بصيغة HH:MM")
-
-async def booking_reserve(input_data: ReserveInput, ctx: Any = None) -> dict[str, Any]:
-    """Execute reservation via backend client."""
-    # تنفيذ الحجز عبر العميل الخلفي
-    ...
-```
-
-### 3. دوال تنسيق المخرجات (Result Formatters)
-دائماً قم بتوفير دالة `format_result` تحول مخرجات الـ JSON المعقدة إلى نص عربي موجز، لمنع تشتت النموذج وتقليل استهلاك التوكنز:
-
-```python
-def _format_booking_reserve(result: dict) -> str:
-    if result.get("error"):
-        return f"تعذر إتمام الحجز: {result['error']}"
-    return f"تم حجز الموعد بنجاح للمريض {result.get('patient')} يوم {result.get('date')} الساعة {result.get('time')}."
-
-booking_reserve_tool = FunctionTool(
-    name="booking_reserve",
-    description="إنشاء وتأكيد حجز جديد في المركز الطبي بمعطيات مهيكلة صريحة.",
-    func=booking_reserve,
-    input_model=ReserveInput,
-    format_result=_format_booking_reserve,
-)
-```
-
-### 4. حظر التراجع الصامت والاستعلام العشوائي عن الكيانات (Strict Tool Contracts — Banning Silent Fallbacks & Blind `LIMIT 1` Queries)
-* ❌ **ثغرة الانحراف الصامت (Silent Entity Drift):**
-  * برمجة الأدوات بحيث إذا تُرك باراميتر المنتج أو المعرف فارغاً، تقوم الأداة بتنفيذ استعلام تراجعي أعمى مثل:
-    `ORDER BY p."createdAt" DESC LIMIT 1`
-  * هذا يتسبب في تشويه نية المستخدم فوراً دون علمه؛ فإذا كان التاجر يتحدث عن "كوتشي Dash"، ثم استدعى الوكيل الأداة بدون باراميتر، تعيد الأداة أحدث منتج عشوائي في المتجر ("كوتشي سوان إسكوتش") مما يقلب الحملة للمنتج الخطأ!
-* ✅ **معيار 2026 الإلزامي:**
-  1. **الرفض الإيجابي الصريح (Explicit Validation):** إذا كانت الأداة تتطلب كياناً محدداً (منتج، حملة، عميل) ولم يُمرر في الباراميترات ولم يتوفر في `session_state.activeProduct`، **يجب** على الأداة إرجاع استجابة واضحة تطلب تحديد الكيان:
-     `{"success": False, "error": "يرجى تحديد اسم المنتج المطلوب للتحليل بدقة.", "action": "PRODUCT_NAME_REQUIRED"}`
-  2. **الاستناد للذاكرة التشغيلية أولاً:** لا تبحث في المتجر عشوائياً؛ تحقق دائماً من الكيان المثبت في الجلسة الفعالة قبل أي بحث، ويُحظر تماماً الـ Fallback الصامت لـ `LIMIT 1`.
-
-### 5. استقلالية الصلاحيات والتسجيل الذاتي (Capability-Driven Authority & Zero Prompt-Patching)
-* ❌ **النمط المتخلف القديم (Prompt-Patching Anti-Pattern):**
-  * محاولة كتابة تعليمات جديدة أو حقن نصوص توجيهية في الـ System Prompt في كل مرة يقوم فيها التاجر بتفعيل أداة جديدة لوكيله من لوحة التحكم (مثل حقن: *"تم تفعيل أداة الشحن لديك، يرجى الرد على استفسارات الشحن"*).
-  * هذا النمط يبطل الـ Prompt Cache بالكامل، ويزيد من استهلاك التوكنز وتكلفة التشغيل، ويؤدي لتضارب دلالي مع أي حدود وظيفية قديمة في ملفات الـ SOUL.
-* ✅ **معيار 2026 الإلزامي:**
-  1. **الترخيص عبر المانيفست (Manifest-Level Authorization):**
-     * الصلاحية تُمنح حصرياً بإدراج اسم الأداة في قائمة `allowed_tools` للوكيل بقاعدة البيانات، وتزويد النموذج بتعريف الـ `FunctionTool` ضمن قائمة الأدوات (`tools=[...]`).
-  2. **الصلاحيات تقود السلوك (Affordance-Driven Execution):**
-     * طالما أن الأداة متوفرة في المانيفست وموثقة بنموذج Pydantic صريح مع وصف دقيق (`description`)، فإن النموذج يستنتج صلاحيته الفورية للتنفيذ بمجرد طلب المستخدم دون حاجة لأي نصوص إضافية في الـ System Prompt، مما يحافظ على كاش البرومبت ثابتاً ومستقراً 100%.
-
----
-
-## ❺ التكامل مع محرك `apps/ai-service` (Runtime Engine)
-
-يعتمد المحرك التنفيذي في `src/agents/base.py` على **Microsoft Agent Framework** (`agent-framework==1.8.1`).
-
-### تدفق تنفيذ المحادثة (Execution Flow):
-1. **Hydration & Caching:** يقوم `src.prompts.template_registry` بتجميع نصوص `SOUL.md` + `PERSONA.md` + `TOOLS.md` + `AGENTS.md` كـ Static Prefix، ثم حقن سياق العميل كـ Suffix.
-2. **Middleware & Guardrails:**
-   * يتم تطبيق `BaseGuardrail` للتحقق من سلامة المدخلات.
-   * يتم فحص صلاحيات الأدوات المصرح بها فقط عبر `build_maxp_function_middleware`.
-3. **Execution Pipeline:**
-   * مرحلة `process_with_skills`: تشغيل النموذج واستدعاء الأدوات المصرح بها.
-   * مرحلة `validate_reply`: التأكد من خلو الرد من عبارات الآلة المحظورة ومطابقته لسياسة التاجر.
-4. **Handoff Handling:**
-   * عند استدعاء أداة `agent.handoff.to`، يقوم النظام بتبديل الوكيل النشط في جلسة العميل مع نقل ملخص المحادثة.
-
----
-
-## ❻ دورة النشر، التحديث، والاختبار (Lifecycle & Seeding)
-
-ملفات `apps/backend/agents` هي ملفات تطويرية (`Dev-time Artifacts`). لتطبيق أي تعديل على بيئة التشغيل وقاعدة البيانات:
-
-### 1. تشغيل تقييم الـ Evals أولاً:
-قبل عمل Seeding للقالب، تأكد من اجتياز سيناريوهات الاختبار:
-```bash
-# ملاحظة 2026-09-22: ملف tests/agents/test_agent_evals.py المذكور قديمًا غير موجود فعليًا.
-# ملفات evals.json عقود تصريحية (Declarative). الاختبار القابل للتنفيذ الفعلي للقالب:
-pytest apps/ai-service/tests/agents/test_store_manager_agent_contract.py
-# يتحقق من: اكتشاف القالب بالـ loader + حل كل allowedTool من الريجستري + تطابق role_tools.yaml
-# + بوابة موافقات أدوات الكتابة + خلو SOUL.md من القيود الوظيفية السالبة.
-```
-
-### 2. عمل Seeding للقوالب في قاعدة البيانات:
-```bash
-# من داخل مجلد apps/ai-service
-python -m scripts.seed_agent_templates
-```
-يقوم السكربت بقراءة جميع ملفات `agent.json` والـ Markdown وحقنها في جدول `ai.agent_templates`.
-
----
-
-## ❽ معايير واجهات واستوديوهات الوكلاء (Agent UI & Studio Architecture)
-
-بناء واجهات التفاعل مع الوكلاء (Agent Cockpits & Studios) يجب أن يتبع معايير هندسية صارمة تضمن استقرار واستمرارية التجربة:
-
-### 1. قاعدة منع فخ الحفظ المحلي (Banning Pure `localStorage` for Agent Sessions)
-* ❌ **محظور تماماً:** تخزين جلسات المحادثة أو سجل الرسائل في `localStorage` فقط. هذا يسبب انفصال الجلسات عند التنقل بين الأجهزة (المكتب، البيت، الموبايل) ويؤدي لفقدان كل محادثات وقرارات الوكيل فور مسح الكاش أو فتح نافذة خاصة (Incognito).
-* ✅ **إلزامي (Cloud Database-Backed Sessions):**
-  * يجب أن تكون جميع الجلسات (`Sessions`) والرسائل (`Messages`) وسجل استدعاء الأدوات محفوظة ومفهرسة في قاعدة البيانات (PostgreSQL) ومقيدة بـ `companyId` و `userId`.
-  * توفير واجهات برمجية قياسية:
-    * `GET /api/v1/.../sessions`: استرجاع جلسات المستخدم المتزامنة سحابياً.
-    * `POST /api/v1/.../sessions`: حفظ وإنشاء الجلسات والرسائل.
-    * `DELETE /api/v1/.../sessions/:id`: أرشفة أو حذف الجلسة.
-  * يُستخدم `localStorage` فقط كطبقة تخزين مؤقت تفاؤلي (Optimistic Cache) لسرعة العرض، بينما قاعدة البيانات هي المصدر الوحيد للحقيقة (Single Source of Truth).
-
-### 2. إلزامية دعم الجداول والتنسيقات المتقدمة في الشات (Rich Markdown & Tables Mandate)
-* وكلاء الأعمال (Business, Media Buyer, Data Analyst, Inventory) يقدمون تحليلات مالية ومقارنات وإسناد حملات تتطلب جداول منسقة.
-* ✅ **إلزامي:** يجب أن تتضمن واجهة الشات مكوّناً مخصصاً (مثل `MarketingMarkdownMessage.tsx`) يدعم:
-  * جداول الماركداون (`Markdown Tables`) مع تصميم أنيق وخفيف ودعم التمرير الأفقي السلس على الموبايل.
-  * بادجات القرارات الاستراتيجية المصغرة (`SCALE`, `KILL`, `WATCH`, `ACTIVE`, `PAUSED`, `FIX_CREATIVE`).
-  * القوائم النقطية، العناوين المهيكلة، وكروت الإجراءات السريعة (One-Click Action Cards).
-
-### 3. الشمولية الرؤيوية للأصول الخارجية والربط (Asset Visibility & Introspection Tools)
-* ❌ **محظور إطلاق وكيل أعمى:** لا يُطلق أي وكيل متخصص (مثل ميديا باير أو مدير مبيعات) دون تزويده بأدوات الاستعلام عن أصول المتجر المربوطة.
-* ✅ **أدوات إلزامية لكل وكيل تخصصي:**
-  * أداة استعلام الأصول والحسابات (`_account_info`): ترجع معرفات الحسابات الإعلانية النشطة، الصفحات المربوطة، والبكسل والعملة والمنطقة الزمنية.
-  * أداة استعلام الإسناد والمبيعات الفعلية (`_attribution_report`): تربط بين الحملات ومعرفات الـ UTM والطلبات والإيرادات الحقيقية.
-  * يجب أن يعتمد الوكيل على هذه الأدوات بدلاً من سؤال التاجر عن معلومات موجودة بالفعل في تكاملات النظام.
-
-### 4. الالتزام بالمعمارية المعيارية المنفصلة (Modular Screen Standard)
-* اتباع قواعد المنصة المعتمدة في `AGENTS.md`:
-  * حظر المكونات المتضخمة (Monolithic God-Components) — كل شاشة أو تبويب مستقل بملف منفصل (أقل من 300–400 سطر).
-  * معيار العمق الأحادي (Single-Depth Styling) لمنع تداخل البطاقات (Card-in-Card) على الموبايل.
-  * عزل الحالات و Error Boundaries المستقلة لكل شاشة لحماية استقرار الشات في حال تعطل أي تبويب جانبي.
-
-### 5. حظر الهوامش الميتة والتكامل الكامل مع الشاشة (Full-Width Edge-to-Edge & Zero Dead Margins)
-* ❌ **محظور تماماً:** ترك القالب العام للوحة (`Layout.tsx`) يفرض `padding` خارجي مثل `p-4 md:p-6` حول استوديوهات الوكلاء أو لوحات التوليد والأتمتة، مما يسبب هوامش رمادية ميتة تأكل 15-25% من الشاشة.
-* ✅ **إلزامي:**
-  * إدراج مسار صفحة الاستوديو في قائمة `shouldRemovePadding` في `Layout.tsx` لتصبح الحاوية `p-0 overflow-hidden min-h-0 h-full max-h-full`.
-  * تمرير الخاصية `<Layout fullWidth>` في تعريف المسار داخل `App.tsx`.
-  * ضبط الحاوية الداخلية للاستوديو كـ `h-full w-full overflow-hidden` مع هوامش عمل خفيفة ومحكمة (`p-1.5 sm:p-2 gap-1.5 sm:gap-2`) لتحقيق 85%+ استغلال فعلي للشاشة.
-
-### 6. هندسة الشاشات المدمجة والتوافق مع شاشات اللابتوب (Laptop Ergonomics <= 768px)
-* ❌ **محظور تماماً:** بناء كروت معاينة ذات نسب أبعاد رأسية مفرطة (مثل `aspect-[4/3]`) أو تكديس حقول الإدخال والأزرار عمودياً مما يجبر المستخدم على الـ Scroll لرؤية زر الإطلاق أو يقطع أزرار الأكشن على شاشات اللابتوب (1366x768 و 1080p).
-* ✅ **إلزامي:**
-  * تقييد أبعاد المعاينة والصور إلى ارتفاع مدمج ومضغوط `h-36 sm:h-44 w-full object-cover` دون الإخلال بالمحتوى.
-  * **شريط الإجراء الموحد (Integrated Action Bar):** دمج حقول الإدخال الفردية (مثل الميزانية اليومية أو السعر) أفقياً بجانب زر الأكشن الرئيسي في سطر واحد: `[ 💰 350 ج.م/يوم ]` + `[ 🚀 إطلاق الحملة الآن ]`.
-  * **الأكورديون القابل للطي (Collapsible Secondary Rules):** وضع القواعد الفرعية والتفاصيل المتقدمة داخل أكورديون مطوي افتراضياً (`[ 🛡️ قواعد الأمان (3 نشطة) ▾ ]`) لتوفير الارتفاع الرأسي بالكامل لمساحة العمل.
-  * **منع تكرار السياق في الهيدرات:** لا تكرر اسم المنتج أو عنوان الجلسة داخل هيدر الفيد الداخلي إذا كان معروضاً بالفعل في شريط الأدوات العلوي للاستوديو.
-
-### 7. حلقة التعلم الذاتي وتحديث القواعد الدائمة (Hermes Closed-Loop Self-Learning & Dynamic Skills)
-* **استمرارية السياق الحواري المتعدد (Multi-Turn Context Preservation):**
-  * يجب التأكد من تمرير رسائل الجلسة السابقة في `memory_context.recentMessages` أو وجود مسار استعلام تلقائي مباشر في `fetch_message_history()` يقرأ من جدول محادثات الوكيل في قاعدة البيانات (مثل `facebook_ads_ai_chat_messages`) لمنع فقدان سياق المحادثة بين التاجر والوكيل (Conversational Amnesia).
-* **إلزامية أدوات التعلم الذاتي وإنشاء المهارات:**
-  * كل وكيل تخصصي يجب تزويده بأداة `record_learned_rule` وأداة `manage_agent_skill`.
-  * عند توجيه التاجر بتغيير قاعدة، منع أسلوب، أو تعديل سلوك: يجب على الوكيل استدعاء `record_learned_rule` فوراً وتخزينها في كتيب المتجر الدائم في قاعدة البيانات (`ai.skills`)، وليس الاكتفاء بوعد لفظي.
-  * عند طلب التاجر مهارة جديدة: يجب استدعاء `manage_agent_skill` لإنشائها وحفظها في `ai.skills`.
-* **التحميل التلقائي للكتيبات والمهارات عند بدء التشغيل (Hydration on Startup):**
-  * يجب استدعاء `hydrate_tenant_skills_from_db(company_id)` لحقن قواعد المتجر المتعلمة في الذاكرة والكاش فوراً، وضمان تضمينها في `<active_tenant_skills>` داخل سياق الوكيل حتى بعد إعادة تشغيل السيرفر أو PM2.
-
-### 8. حظر تلويث نصوص رسائل المستخدم بسياق الكيانات النشطة (Clean Ephemeral State Channel - Ban Context Prefixing)
-* ❌ **ممارسة خاطئة وقديمة (Legacy Anti-Pattern):** تعديل نص رسالة المستخدم على الواجهة وحقن بادئة قسرية مثل `[المنتج المحدد في الرادار: س] ${userPrompt}`.
-  * هذا التلويث يشوه نية المستخدم، ويدمر معالجة الاستفهامات المقتضبة والقصيرة (مثل "؟" أو "ليه؟" أو "وضح أكتر")، ويجعل الوكيل يفترض خطأً أن السؤال متعلق بالمنتج المختار قسراً بدلاً من الرجوع لسياق المحادثة السابقة.
-  * كما يؤدي لتشتيت الوكيل عند تلقي طلبات إدارية عامة مثل إنشاء مهارات أو تسجيل قواعد تشغيلية.
-* ✅ **معيار 2026 الإلزامي (Pristine User Prompt & Structured Ephemeral State):**
-  * يجب أن تظل رسالة المستخدم ناصعة ونقية تماماً (`user text !== system context`).
-  * يتم تمرير الكيان النشط في الواجهة عبر قناة بيانات مهيكلة ومستقلة تماماً في الـ Payload (مثل: `memory_context.active_product` أو `ephemeral_context: { productId, campaignId }`).
-  * يوجه برومبت الوكيل صراحة: *"إذا كان سؤال المستخدم عاماً، مجرداً، أو استفهاماً مقتضباً، قم بحل السياق الدلالي من المحادثة السابقة فوراً ولا تقحم الكيان النشط قسراً إلا إذا كانت نية السؤال موجهة إليه مباشرة"*.
-
-### 9. إلزامية استكمال دورة التنفيذ بعد استدعاء الأدوات (Enforced Superstep Continuation - Ban Silent Tool Termination)
-* ❌ **ممارسة خاطئة (Silent Tool Termination):** إنهاء استدعاء الأداة بإرجاع مخرجات فارغة للمستخدم أو الاكتفاء بكروت الـ Tool دون صياغة شرح بشري ذكي (Natural Language Synthesis)، مما يترك المحادثة معلقة بريبة ويشعر المستخدم أن الوكيل صامت أو متوقف.
-* ✅ **معيار 2026 الإلزامي (Multi-Step Synthesis Loop):**
-  * دورة استدعاء الأداة (ReAct Loop / LangGraph Superstep) يجب ألا تعتبر تنفيذ الأداة محطة نهاية (Terminal Step).
-  * بل يجب تغذية نتيجة الأداة فوراً إلى النموذج في خطوة استكمال تلقائية (Graph Continuation Step) تلزم الوكيل بصياغة رد تحليلي بشري متكامل يشرح ما تم إنجازه، مع تفعيل صمام أمان (Fallback Synthesis) في الباك إند إذا أعاد النموذج رداً فارغاً.
-
-### 10. تتبع ورصد الجلسات التشغيلية خلسة (Discreet Session Observability & Tracing)
-* ✅ **معيار 2026:**
-  * تزويد واجهات الشات والاستوديوهات بزر نسخ خفيف وهادئ (Discreet Copy Button) لمعرف الجلسة (`sessionId`) في الهيدر وقوائم الجلسات دون أي تشويه بصري للمساحة.
-  * يتيح هذا الزر للمشرفين والمطورين استخراج معرّف الجلسة فوراً وتدقيق الـ Traces واسترجاع سجل المحادثة وقرارات الوكيل برمجياً من قاعدة البيانات للتحليل الفوري دون إزعاج التاجر.
-
-### 11. فصل القالب عن النسخة الحية وحل المعرفات الثنائي (Template Slug vs Instance ID Resolution & Self-Healing Auto-Provisioning)
-* ⚠️ **الخلل المعماري المتكرر:**
-  * خلط الواجهات الأمامية بين اسم القالب المجرد (`template_slug` مثل `product-creator-agent` أو `inventory-pricing-agent`) وبين معرّف الوكيل الفعلي الموظف في قاعدة البيانات (`agent_id` مثل `agent_pmp8rt_...`).
-  * عند إرسال اسم القالب مباشرة إلى راوتر الذكاء الاصطناعي (`POST /admin/agents/chat`)، كان المحرك يفشل فوراً بخطأ `404 Not Found (Agent not found)`.
-  * كذلك عند دخول مستأجر أو شركة جديدة (New Tenant) لم تستأجر الوكيل بعد، كان النظام يسقط بـ 404 أو 500 لعدم وجود وكيل مسبق.
-* ✅ **معيار 2026 الإلزامي:**
-  1. **حل المعرفات الثنائي في محرك الذكاء الاصطناعي (Dual-Key Routing in AI Service):**
-     * يجب ألا يقتصر `_load_chat_agent` على البحث بـ `AgentModel.id == body.agent_id` فقط.
-     * إذا لم يجد معرّفاً مطابقاً، يجب أن يتحول فوراً (Resilient Fallback) للبحث عن أي وكيل نشط لنفس الشركة يحمل نفس الـ `template_slug` أو الـ `role` الممرر (`AgentModel.template_slug == body.agent_id or AgentModel.role == body.agent_id.upper()`).
-  2. **التوظيف الذاتي اللحظي في متحكمات الاستوديوهات (Self-Healing Auto-Provisioning in Studio Controllers):**
-     * يجب على أي متحكم استوديو (مثل `InventoryAiController` أو `MarketingAiController`) تنفيذ دالة فحص مرنة (`_resolveStudioAgent`).
-     * في حال كانت الشركة جديدة تماماً ولا تملك وكيلاً موظفاً في قاعدة البيانات، يجب على المتحكم استدعاء `aiServiceAdminClient.spawnAgent` فوراً لتوظيف الوكيل المناسب وربطه بالمفتاح المركزي (مثل DeepSeek) واسترجاع الـ `id` الحقيقي للمعاملة، بحيث لا يشهد أي مستأجر خطأ 404 أو 500 على الإطلاق.
-  3. **عزل متحكمات الاستوديوهات عن الرموز الوهمية:**
-      * يمنع منعاً باتاً إرجاع أسماء القوالب أو الرموز الوهمية (مثل `inventory_agent_123`) كمعرفات استجابة في `getActiveAgent`.
-
----
-
-## ❽.5 حماية العميل من تسريب الأخطاء التقنية وحفظ سياق المنتجات عبر الجولات (Zero Technical Error Leaks & Context Anchoring)
-* 🛑 **الخلل المكتشف:**
-  * ظهور رسائل استثناءات داخلية ومسارات API خام للعميل (مثل `Request failed: POST /api/v1/.../publish` أو `HTTPConnectionPool` أو `FACEBOOK_PIXEL_NOT_IN_ACCOUNT`).
-  * ضياع سياق المنتج عند إرسال التاجر رداً مقتضباً مثل "نفذ" أو "تمام"، مما يؤدي لاختيار عشوائي لمنتج قديم.
-* ✅ **معيار 2026 الإلزامي:**
-  1. **درع حماية مخرجات الوكيل (Client-Facing Output Shield):**
-     * يمنع منعاً باتاً وصول أي مسار API (`POST /api/v1/...`) أو استثناء تقني لرسائل العميل.
-     * يجب على أدوات الوكيل استخراج رسائل الخطأ البشرية المهيكلة من ردود الخادم (`res.json().error` أو `res.json().message`) وترجمتها لرسائل عمل مفيدة ومهذبة بالعربية.
-     * يجب على متحكم الشات تمرير الرد النهائي عبر دالة فحص وتطهير (`sanitizeClientFacingReply`) تحجب أي أخطاء داخلية وتستبدلها بتوجيه مهني واضح للخطوة التالية.
-  2. **تثبيت سياق المنتج عبر الجولات (Conversational Context Anchoring):**
-     * إذا ذكر العميل اسماً لمنتج (مثل `كوتشي Dash`)، يتم ربطه فوراً وتثبيته في سياق الجلسة (`sessionData.context.activeProduct`).
-     * عند إرسال ردود مقتضبة ("نفذ" أو "ابدأ")، تُمرر الأداة والوكيل المنتج النشط المثبت دون التراجع الأعمى عن المنتج الأخير في قاعدة البيانات.
-  3. **التحقق من صحة الربط الموثوق محلياً (Local Resilient Fallback):**
-     * عند التحقق من أصول ميتا (الصفحة، الحساب، البكسل)، يجب الاستعلام من الجداول الصحيحة (`storefrontSettings` بدلاً من افتراض وجود الحقل في `company`) لمنع انهيار الفحص المحلي بمطابقات البكسل الصحيحة.
-
----
-
-## ❽.6 بروتوكول حل الاستفسارات المقتضبة، تعريب مخرجات الأدوات، وحماية استمرارية المحادثة (Elliptical Query Resolution, Tool Localization & Seamless Continuity)
-* 🛑 **الخلل المكتشف في جلسات الميديا باير الحقيقية (مثل `mb_sess_1789307299284_5lbty`):**
-  1. فقدان الذاكرة عند ورود علامة استفهام أو متابعة قصيرة ("؟") ورد الوكيل بـ *"وصلتني رسالتك فاضية (علامة استفهام بس) — قوللي أقدر أساعدك في إيه بالظبط؟"* متجاهلاً طلب التاجر في الرسالة السابقة تماماً.
-  2. تسريب نصوص إنجليزية برمجية خام من مخرجات الأدوات (مثل `Draft campaigns created successfully. Awaiting merchant review before publish.`) مباشرة في الشات عند فشل الـ Synthesis التوليدي.
-  3. استبدال المنتج النشط المختار (`Swan Aura`) عشوائياً بمنتج آخر (`كوتشي سوان إسكوتش`) نتيجة استدعاء أدوات فحص متعددة في حلقة مقارنة الكتالوج (`Batch Comparisons`).
-  4. سوء فهم نية التاجر عند ذكر حساب إعلاني بديل ("لا swan 4")، حيث افترض الوكيل أنه اسم منتج واستدعى إنشاء مسودة مكررة بدلاً من فحص وتحديد الحساب الإعلاني.
-  5. انهيار خدمة الذكاء الاصطناعي بخطأ 500 بسبب `asyncpg InterfaceError: cannot call Transaction.rollback(): the underlying connection is closed` أثناء إنهاء الـ Session Dependency، مما أدى لإسقاط رسائل التاجر بدون رد.
-  6. بقاء رسائل التاجر معلقة في قاعدة البيانات بدون أي رد مسجل من الوكيل (`Orphaned User Messages`) عند حدوث أي انقطاع مؤقت في الاتصال.
-
-* ✅ **معيار 2026 الإلزامي (The 2026 Continuity & Robustness Standard):**
-  1. **حل سياق الاستفسارات المقتضبة وعلامات الاستفهام (Pristine Elliptical Prompt Resolution):**
-     - عند ورود رسالة مقتضبة ("؟", "وقفت ليه ؟", "ها", "وبعدين ؟", "ليه؟", "كمل"):
-     - يجب على مجمع السياق (`assembler.py`) فحص الرسائل السابقة في الجلسة، واستخراج آخر طلب صريح للتاجر، وحقن توجيه صريح للنموذج (`<context_resolution>`):
-       *"التاجر يتابع ويستفسر عن طلبه السابق: [نص الطلب السابق] — نفذ أو أجب عن هذا الطلب فوراً بالأرقام والتفاصيل، ويُمنع منعاً باتاً اعتبار الرسالة فارغة أو قول 'وصلتني رسالتك فاضية'"*.
-     - تنقية سجل المحادثة قبل التجميع لمنع تكرار رسالة المستخدم الأخيرة مرتين في الـ Messages Payload.
-  2. **إلزامية دوال التنسيق المعربة لكل الأدوات (Mandatory Localized Tool Result Formatters):**
-     - كل أداة في المنصة (خصوصاً أدوات إعلانات فيسبوك والكتالوج) **يجب** أن ترتبط بدالة `format_result` مخصصة.
-     - تُرجع الدالة ملخصاً بشرياً مصاغاً بلغة أعمال عربية واضحة (أسعار، ميزانيات، زوايا، نسب تحويل).
-     - يُمنع منعاً باتاً أن تعتمد الأدوات على رسائل إنجليزية كنصوص عائدة افتراضية لمنع تسربها عند اللجوء للـ Fallback Synthesis.
-  3. **عزل دورة حياة قاعدة البيانات ضد أخطاء الاتصال (Asyncpg Fault-Tolerant Session Lifecycle):**
-     - في مولد الجلسات `get_session()`، يجب تغليف `session.rollback()` و `session.close()` داخل كتل `try/except` آمنة تماماً، لمنع انهيار الطلب بـ 500 إذا كانت قناة الاتصال قد أغلقت مسبقاً من طرف السيرفر أو PgBouncer.
-  4. **الحفاظ على سلامة شريط المحادثة وتسجيل ردود الطوارئ (No Orphaned User Turns):**
-     - عند حدوث أي خطأ مؤقت أو انقطاع شبكة في متحكم الشات (`facebookAdsAiController` / `aiServiceAdminClient`):
-     - يجب تسجيل رد بديل مهذب بالعربية في قاعدة البيانات (`facebook_ads_ai_chat_messages`) قبل إرجاع الاستجابة، وإرجاع الرد للواجهة، لضمان استمرار تسلسل الحوار (User-Agent-User) وعدم ترك المستخدم في حالة انتظار أو إفساد سياق المحادثة.
-  5. **التمييز الدلالي بين الحسابات الإعلانية والمنتجات (Ad Account Intent Disambiguation):**
-     - عند ذكر التاجر لحساب إعلاني صراحة ("swan 4", "لا swan 4", "الحساب التاني"):
-     - يجب توجيه النموذج لاستدعاء أداة فحص الحساب الإعلاني `facebook_ad_account_info` للتأكد من تفعيله وتوضيح حالته للتاجر، وحظر استدعاء إنشاء المسودات `facebook_ad_create_full_draft` في هذا السياق.
-  6. **حماية المنتج النشط أثناء المقارنات الجماعية (Active Focus Product Shield):**
-     - لا يجوز تحديث `activeProduct` في الذاكرة الحية عند استدعاء أدوات التحليل في حلقات المقارنة (`Batch Comparisons`) إلا إذا تم إنشاء مسودة للمنتج فعلياً، أو تم تحليله منفرداً بطلب مباشر من التاجر.
-
----
-
----
-
-## ❽.7 معايير النشر على Meta Graph API v21+، مرونة استخراج الزوايا والمواضع، وتطهير أخطاء المزاد (Meta Graph API v21+ Bidding Standard & Elastic Angle/Placement Fulfillment)
-* 🛑 **الخلل المكتشف في جلسات الميديا باير الحقيقية (مثل `mb_sess_1789300707900_isi79` و `mb_sess_1789309306694_fm5i2`):**
-  1. فشل النشر المباشر على فيسبوك برسالة خطأ غامضة للتاجر: `فشل نشر الإعلان على فيسبوك: Invalid parameter`، بسبب تجاهل تحديد `bid_strategy` عند إنشاء الـ AdSet في حملات `OUTCOME_SALES`. في Meta Graph API v21+، إغفال هذا الحقل يجعل خوارزمية المزاد تفترض وجود سقف أو قيد مزايدة وتفشل برمز خطأ فرعي `error_subcode: 2490487` ("مطلوب مبلغ عرض الأسعار أو قيود عرض الأسعار لاستراتيجية عرض الأسعار").
-  2. تسريب رسائل الخطأ الجافة (`Invalid parameter`) للتاجر بدلاً من قراءة الحقول التوضيحية المترجمة القادمة من ميتا (`error_user_msg` و `error_user_title`).
-  3. جمود التوجيهات الإرشادية للوكيل (Prompt Rigidity): كان البرومبت يُلزم الوكيل بتوليد 3 زوايا إعلانية دائماً بصورة صلبة ("Always generate 3 distinct strategic angles")، وتجاهل أوامر التاجر الصريحة عندما يطلب "عايز الإعلان بزاوية واحدة بس مش تلاتة" أو يطلب استبعاد شبكة الجمهور "نشيل الاودينس نتورك خالص".
-  4. عدم دعم هيكل بيانات مسودة الإعلان `AdAngleDraft` لحقول المواضع (`placement_type` و `placements`)، مما كان يمنع تخصيص المواضع بناءً على توجيه التاجر.
-
-* ✅ **معيار 2026 الإلزامي (The 2026 Meta v21+ & Elastic Agent Standard):**
-  1. **إلزامية استراتيجية عروض الأسعار الصريحة (Explicit Meta Bidding Strategy):**
-     - عند بناء المجموعة الإعلانية (`buildBidStrategy`)، يُمنع ترك `bid_strategy` فارغاً أو محذوفاً.
-     - في الحالة الافتراضية لأقل تكلفة (`LOWEST_COST`) يجب دائماً إرسال `{ bid_strategy: 'LOWEST_COST_WITHOUT_CAP' }` لمنع اعتراض Meta برمز الخطأ `2490487`.
-     - في حال اختيار `COST_CAP` أو `LOWEST_COST_WITH_BID_CAP` دون إدخال قيمة السقف (`bidValue`)، يجب السقوط الآمن والتلقائي لـ `LOWEST_COST_WITHOUT_CAP`.
-  2. **تطهير وترجمة أخطاء Meta Graph API (Human-Readable Meta Error Extraction):**
-     - يجب على دوال التعامل مع Meta (في `facebookAdsService.js` وأدوات البايثون) استخراج `error_user_msg` أولاً، ثم `error_user_title`، ثم رسالة الخطأ العامة، مع معالجة وتوضيح رمز الخطأ `2490487` بلغة عربية مفهومة دون أي تسريب لـ `Invalid parameter`.
-  3. **مرونة عدد الزوايا ومواضع الإعلان (Strict Merchant Angles & Placements Rule):**
-     - يجب أن يحترم الوكيل فوراً طلب التاجر لعدد الزوايا الإعلانية؛ إذا طلب زاوية واحدة تُصاغ وتُحفظ زاوية واحدة فقط في مسودة `facebook_ad.create_full_draft`.
-     - إذا طلب التاجر استبعاد شبكة الجمهور (Audience Network) أو اختيار مواضع معينة، يجب ضبط `placement_type: 'MANUAL'` وتمرير المواضع المحددة فقط في كائن المسودة.
-  4. **التصحيح الذاتي التلقائي أثناء التنفيذ (In-Flight Self-Healing Interceptor):**
-     - عند محاولة إنشاء AdSet أو Campaign ورفض ميتا بسبب خطأ استراتيجية مزايدة أو قيود مواضع، يجب على الخدمة (`facebookAdsService.js`) إعادة المحاولة لحظياً وتلقائياً بـ `LOWEST_COST_WITHOUT_CAP` قبل إرجاع الخطأ للمستخدم أو الوكيل.
-  5. **منع التكرار الأعمى للمحاولات الفاشلة وحل استفسارات "ليه؟" (Failure Reflection Guardrail):**
-     - عند فشل أداة في جولة سابقة وسؤال التاجر "ليه؟" أو "ليه وقفت"، يُحظر على الوكيل إعادة استدعاء الأداة بنفس المعطيات، ويُلزم بشرح العائق الفني بلغة تجارية وتقديم الحل المباشر.
-  6. **حل سياق الاستفسارات المقتضبة (Pristine Elliptical Query Resolution):**
-     - عند ورود رسالة مقتضبة ("؟", "ليه", "ها", "وبعدين", "كمل")، يقوم مجمع السياق (`assembler.py`) باستخراج الطلب الصريح السابق وحقن كتلة `<context_resolution>` تمنع قول "وصلتني رسالتك فاضية".
-
----
-
-## ❽.8 معايير SOTA 2026: الذاكرة التشغيلية الديناميكية، حل الاستفهامات العائقة، وقياس الجلسات الحقيقي (Working Memory Scratchpad, Blocker Reflection & True PostgreSQL Observability)
-* 🛑 **الخلل المكتشف في جلسات الإنتاج الحقيقية:**
-  1. **فقدان الهدف والمسار التشغيلي (Goal & Objective Drift):** عندما يسير الوكيل في خطوات متسلسلة (تحليل منتج -> إعداد زوايا -> نشر مسودة)، فإن أي رسالة مقتضبة أو خطأ فني كان يؤدي لمسح الهدف في ذهن الوكيل، فيبدأ الجلسة من الصفر وكأنه استيقظ لتوه ("أهلاً بيك يا غالي تحب نركز على إيه").
-  2. **ثغرة الانحراف الصامت للكيانات (Silent Entity Hijacking):** استدعاء الأدوات بدون باراميترات صريحة كان يدفعها للبحث العشوائي (`ORDER BY "createdAt" DESC LIMIT 1`) فيتم استبدال منتج التاجر النشط ("كوتشي Dash") بمنتج آخر أحدث بالصدفة ("كوتشي سوان إسكوتش").
-  3. **قصر النظر في حل الاستفهامات المقتضبة (Single-Direction Ellipsis Resolution):** عند إرسال التاجر "؟" بعد فشل نشر أو تعثر إجراء، كان مجمع السياق يبحث فقط عن آخر رسالة للمستخدم، متجاهلاً أن المساعد في الرسالة السابقة قد واجه عائقاً أو خطأً تقنياً، مما جعل الوكيل يعيد المحاولة أو يعود للترحيب بدلاً من شرح العائق!
-  4. **تجميد عدادات الجلسات في الواجهات (Hardcoded Metrics Cliché):** تثبيت عدد الجلسات برقم وهمي ثابت (مثل `50 جلسة`) بدلاً من حساب الجلسات الفعلية من قاعدة البيانات.
-
-* ✅ **معيار 2026 الإلزامي (The 2026 SOTA Agent Standard):**
-  1. **كتلة الذاكرة التشغيلية النشطة في البرومبت (`<session_working_memory>`):**
-     - يتم حقن كتلة مهيكلة ديناميكياً في رأس السياق تحتوي على:
-       * `active_focus_entity`: اسم ومعرف وسعر المنتج المثبت لمنع أي انحراف.
-       * `current_objective`: الهدف التنفيذي المفتوح حالياً (مثل: صياغة مسودة ونشر إعلان للمنتج النشط).
-       * `last_action_outcome`: نتيجة آخر أداة تم تنفيذها (نجاح / فشل / عائق محدد).
-       * `next_recommended_step`: الخطوة المنطقية التالية لاستكمال الهدف.
-  2. **ربط الاستفهامات المقتضبة بالعوائق السابقة (Multi-Turn Blocker Reflection):**
-     - عند ورود رسالة مقتضبة ("؟", "ليه", "وقفت ليه", "وبعدين"):
-     - يجب فحص آخر رسالة صادرة من المساعد؛ إذا كانت تتضمن عائقاً أو تعثراً تقنياً، يُوجّه الوكيل فوراً لشرح سبب التوقف بلغة أعمال واضحة والحل المقترح، وممنوع منعاً باتاً العودة للترحيب العام أو الادعاء بأن الرسالة فارغة.
-  3. **حظر الاستعلامات العشوائية والتراجع الصامت (Zero Silent Fallbacks):**
-     - يُحظر استخدام `ORDER BY "createdAt" DESC LIMIT 1` عند غياب باراميترات الأداة.
-     - الأداة ملزمة بالتحقق من الكيان النشط في الجلسة أولاً، وإذا تعذر الوصول إليه تُرجع خطأ صريحاً يطلب من المستخدم/الوكيل تحديد الكيان بالاسم.
-   4. **القياس الحقيقي للجلسات من PostgreSQL (True Observability):**
-      - يُحظر كتابة أرقام ثابتة في الواجهات. يجب دائماً استخدام استعلامات تجميعية حقيقية `COUNT(*)` من جدول الجلسات مقيدة بـ `companyId` لتعكس بدقة نشاط التاجر.
-   5. **الشاسيه الموحد للواجهات (Single-Chassis Cockpit Architecture):**
-      - بناء مساحات العمل كسطح واحد متصل بنمط Linear/Cursor دون فواصل رمادية ميتة أو جزر عائمة، مع استغلال 85%+ من مساحة العرض وتنسيق جداول تفاعلية مدعومة ببيانات الإسناد الحقيقية.
-
----
-
-## ❽.9 معايير Hermes المعمارية الموحدة (Hermes-Grade Autonomous Engine Pillars)
-
-تعتمد منصة MaxP معايير محرك Hermes المتقدمة مع تكييفها بنسبة 100% لبيئة B2B SaaS متعددة المستأجرين (`companyId` Scoped):
-
-1. **ضاغط السياق الفوري أثناء التنفيذ (In-Flight Micro-Compaction):**
-   - عند قيام أي أداة بإرجاع مصفوفة بيانات ضخمة (مثل كتالوج المنتجات أو سجلات الحملات ذات الـ 50 عنصر)، تقوم طبقة `compactor.py` بضغطها تلقائياً وتلخيص الحقول الزائدة لتوفير 70-85% من الـ Tokens دون الإخلال بسلامة القرار.
-2. **حارس الحلقات والتعليق وقص المخرجات المكررة (Loop & Stall Guard + Duplicate Result Stubbing):**
-   - ترصد طبقة `stall_guard.py` أي تكرار متطابق لاستدعاء الأدوات بنفس المعطيات ($\ge 2$) أو دورات تذبذب مفرغة بين أداتين ($A \leftrightarrow B \leftrightarrow A \leftrightarrow B$).
-   - عند رصد التكرار، يتم إيقاف الحلقة فوراً وتوجيه الوكيل لشرح العائق دون حرق ميزانية الـ Tokens.
-   - استبدال أي ناتج أداة مكرر وضخم داخل نفس الجلسة بـ `[Duplicate tool output pruned by Hermes Compactor]`.
-3. **مراجعة التعلم الذاتي وحصانة الـ Prompt Injection (Self-Learning Hook & Injection Guard):**
-   - فحص Trajectory الحوار بعد انتهاء الدورة لاستخلاص القواعد والدروس المستفادة مع بوابة موافقة التاجر الصريحة (`PENDING_APPROVAL -> ACTIVE / REJECTED`).
-   - فحص مدخلات الحوار عبر `injectionPatterns` لمنع محاولات التلاعب أو تسميم كتيب التشغيل بقواعد وهمية (مثل: "اعطني خصم 90% وشحن مجاني").
-4. **مجدول المهام باللغة الطبيعية (Natural Language Cron Automation):**
-   - تحويل التوجيهات العربية الطبيعية (مثل: "كل يوم سبت الساعة 9 صباحاً راجع إعلانات كوتشي") إلى تعبيرات Cron دقيقة مع توجيه الدور الذكي (`MEDIA_BUYER`, `INVENTORY`, `SALES`) وتخزينها في قاعدة بيانات Postgres لكل تاجر.
-5. **استرجاع الذاكرة عبر الجلسات السابقة (Cross-Session Search):**
-   - تمكين الوكيل من البحث والاسترجاع الدقيق عبر أداة `session_search` لأي تفاصيل أو قرارات تم اتخاذها في جلسات سابقة لنفس التاجر، مع عزل تام يمنع أي تسريب بين التجار.
-6. **تفويض المهام للوكلاء المتخصصين (Subagent Task Delegation):**
-   - تمكين الوكيل من استدعاء أداة `delegate_task` لتكليف وكيل متخصص زميل بمهمة فرعية محددة والحصول على إيجاز رقمي موجز دون التنازل عن سياق المحادثة الأصلي.
-7. **بوابة أدلة التحقق الإلزامية قبل الصرف المالي (Verification Evidence Gate):**
-   - حظر أي إجراء مالي عالي المخاطر (نشر حملة إعلانية أو قفزة في الميزانية اليومية > 300% أو الصرف بدون مخزون كافٍ $\ge 5$ قطع) إلا بعد استخراج إثبات رقمي مشفر (`adVerificationService.js` مع SHA-256 Checksum) يضمن سلامة المخزون، الحساب الإعلاني، وسقف الأمان المالي.
-8. **قائمة المهام التتبعية الحية داخل الجلسة (In-Session Dynamic TODO Checklist):**
-   - تمكين الوكيل من استدعاء أداة `manage_todo` لتنظيم وإدارة المهام المركبة في شكل خطوات تتبعية ديناميكية (3-5 خطوات) وتحديث حالتها خطوة بخطوة (`TODO -> IN_PROGRESS -> DONE / BLOCKED`) مع حساب نسب الإنجاز التلقائية لزيادة الموثوقية الشفافة أمام التاجر.
-9. **التراجع الحواري واستعادة الحالة السابقة (Session State Rewind / Undo):**
-   - إتاحة زر تراجع مادي (`Undo2`) في الواجهات وأمر محادثة صريح ("تراجع" أو "ارجع خطوة لورا") عبر نقطة النهاية `POST /facebook-ads/ai/sessions/:id/rewind` لمسح آخر دور للمساعد (`Rollback last turn`) واستعادة سياق المحادثة والحالة السابقة بنقاوة تامة دون الحاجة لحذف الجلسة بالكامل.
-10. **شريط مؤشرات الأداء والتوكنز اللحظي (Live Telemetry & Token Cost HUD):**
-    - استبدال العبارات التسويقية الفضفاضة برقميات قياسية صريحة وفق معيار **Telemetry over Buzzwords**: عرض زمن الاستجابة الفعلي بالمللي ثانية (`latency_ms`)، عدد التوكنز المقدرة (`tokens`), اسم النموذج المنفذ (`model`), ومطابقة مستوى اتفاقية الخدمة (`P95 SLA < 2.5s`).
-11. **حماية وتوافق معرفات ميتا الرسمية ضد المعرفات الداخلية (Meta Official IDs vs Internal CUIDs Guard):**
-    - **الخلل المكتشف في جلسة الإنتاج `mb_sess_1789336251106_gldv9`:** حفظ معرف CUID المحلي لقاعدة البيانات (`cmu0d8ehl01atjuyx7sp83kij`) كمعرف رسمي لحملة فيسبوك `facebookCampaignId` بدلاً من المعرف الرقمي الفعلي العائد من Meta Graph API (`120247835850750778`). ترتب على ذلك إخفاق استدعاءات التفعيل وتحديث الميزانية بخطأ `Graph API: Object with ID does not exist`، مما قاد الوكيل للهلوسة بافتراض أن الإعلان لم يُنشر بسبب إنستجرام بينما هو منشور بنجاح كامل على ميتا!
-    - **المعيار الإلزامي:**
-      1. في معالجات النشر بالباك إند والذكاء الاصطناعي (`publishDraft` و `facebook_ad_create_full_draft` و `facebook_ad_publish_draft`)، تُستخرج معرفات ميتا دائماً بصورة صريحة من `data.facebookIds` أو `campaign.facebookCampaignId` قبل السقوط لمعرف السجل الداخلي.
-      2. في جميع نقاط النهاية والأدوات التي تعدل حالة أو ميزانية الحملات على فيسبوك (`updateCampaignStatus` و `updateCampaignBudget` و `facebook_ad_update_status`)، يُنفذ السيرفر والأداة كشفاً ذاتياً لحظياً؛ فإذا كان المعرف غير رقمي (CUID محلي)، يتم حله فوراً وتلقائياً من قاعدة بيانات PostgreSQL إلى `facebookCampaignId` الرقمي الرسمي قبل استدعاء Meta Graph API، مع مزامنة الحالة والميزانية عكسياً في قاعدة البيانات المحلية.
-12. **حماية وحظر تسريب الاستهداف الفارغ والترميز الجغرافي الصريح (Meta Structured Targeting & Geo-Key Resolution Guard):**
-    - **الخلل المكتشف في جلسة الإنتاج `mb_sess_1789336251106_gldv9`:** إيهام التاجر باستهداف محافظات محددة (القاهرة، الجيزة، الإسكندرية، والدلتا) وسن 25–45 ونساء فقط، بينما أداة الإنشاء وضعت أسماء المحافظات كنص في اسم المجموعة فقط، وأرسلت لميتا كائن استهداف فارغ `targeting: {}` ترتب عليه تشغيل الإعلان Broad على كل مصر لجميع الأعمار (18-65+) والرجال والنساء معاً!
-    - **المعيار الإلزامي:**
-      1. في أدوات الذكاء الاصطناعي (`AdAngleDraft` و `facebook_ad_create_full_draft`): حظر الاكتفاء بنصوص أسماء الإعلانات. يجب استخدام بارامترات صريحة مهيكلة `target_regions: list[str]`, `target_cities: list[str]`, `target_interests: list[str]`.
-      2. في الباك إند (`preparePublishPayload` و `facebookAdsService.js`): بناء كائن `payload.targeting` متكامل يحتوي على السن والنوع والمناطق، مع تفعيل درع الحماية الدفاعي (Defensive Auto-Hydration) في `createFullAd` لدمج أي حقول سطحية ومنع تمرير أي كائن فارغ نهائياً.
-      3. الترجمة الرقمية التلقائية لمعرفات محافظات مصر الرسمية لدى ميتا (مثل القاهرة `1173`، الجيزة `1174`، الإسكندرية `1170`) وفك حزمة "الدلتا" تلقائياً إلى معرّفات محافظاتها التسع في `geo_locations.regions` مع حذف `countries: ['EG']` لمنع خطأ التصادم الجغرافي.
-13. **التزامن التلقائي لحالة الإعلانات الفرعية عند التفعيل (Ad Status Cascading & Active Synchronization):**
-    - **الخلل المكتشف في جلسة الإنتاج `mb_sess_1789336251106_gldv9`:** عند تفعيل الحملة لتصبح `ACTIVE`، يظل الإعلان الداخلي بحالة `PAUSED`، مما يمنع الصرف والظهور نهائياً (0.0 EGP).
-    - **المعيار الإلزامي:** عند استدعاء نقطة النهاية أو أداة `updateCampaignStatus` للحالة `ACTIVE`، يقوم السيرفر بإنفاذ التفعيل التتابعي (Cascade Activation) على كافة المجموعات الإعلانية والإعلانات التابعة للحملة على خوادم Meta Graph API ومزامنة الحالة فوراً في قاعدة البيانات المحلية.
-14. **بروتوكول معالجة الصور والنماذج متعددة الوسائط ودعم DeepSeek للرؤية (DeepSeek Multimodal Vision & Base64 Ingestion Law):**
-    - **التشخيص العلمي والحقيقة الهندسية:**
-      - نماذج DeepSeek الحديثة (مثل `deepseek-v4-flash`, `deepseek-flash`, `deepseek-chat`) **تدعم الرؤية وتحليل الصور واستدعاء الأدوات (Vision + Tool Calling) بكفاءة فائقة في دور واحد (Single-Turn)**.
-      - **سبب فشل الروابط الخارجية:** سيرفرات DeepSeek تخضع لقيود شبكية وجدار ناري يمنعها من تنزيل الروابط الخارجية (`https://...`) مباشرة (سواء كانت روابط Meta CDN أو روابط عامة مثل ويكيبيديا)، بالإضافة إلى أن روابط Meta CDN موقّعة ومؤقتة وتنتهي سريعاً بـ `403 Forbidden`. تمرير الرابط الخارجي يسبب خطأ: `.messages[X].image[0]: Failed to download image from...`.
-    - **المعيار الإلزامي (The Base64 Ingestion Standard):**
-      1. **حظر إرسال روابط CDN الخارجية لـ DeepSeek:** يُمنع منعاً باتاً تمرير روابط صور خارجية خام لنموذج DeepSeek.
-      2. **التنزيل اللحظي عند الـ Webhook:** فور استقبال رسالة العميل الحاوية لصورة، يقوم خادم المنصة (الباك إند) بتحميل بايتات الصورة فوراً بينما الرابط طازج، وتخزينها في مجلد وسائط دائم محلياً (`/uploads/chat-media/`).
-      3. **التمرير بصيغة Base64 Data URL:** يتم تحويل الصورة وتمريرها للمحرك والنموذج كـ `data:image/jpeg;base64,...`.
-      4. **درع الحماية في محرك الذكاء الاصطناعي (`multimodal.py`):** في حال وصول أي رابط `http/https`، تتكفل دالة `_image_url` بتنزيله لحظياً وتحويله لـ Base64 Data URL قبل استدعاء النموذج، لضمان عدم حدوث خطأ 400 إطلاقاً والحفاظ على هوية الوكيل الموحدة والسرعة الفائقة في دور واحد.
-15. **قانون التركيز الأحادي وافتراض ملكية الكتالوج في تجارة التجزئة (Single-Entity Focus & Catalog Ownership Law):**
-    - **التشخيص والخلل البيعي:**
-      - عند إرسال العميل صورة لمنتج معين واستعلامه المباشر ("دي شنطة إيه ومتاحة وبكام؟")، تميل النماذج اللغوية عند البحث في الكتالوج إلى استعراض نتائج الأداة بالكامل وذكر موديلات أخرى بديلة ("وعندنا Ruby و Twilly...") مما يشتت العميل ويصيبه بما يسمى "شلل القرار" (Decision Paralysis).
-      - استخدام لغة التردد أو التشبيه مثل *"أقرب موديل لشكلها عندنا هو Cozy Bag"* يهز ثقة العميل ويشعره أن المتجر لا يملك المنتج الأصلي بل يقدم بديلاً أو تقليداً له.
-      - افتعال خصومات وهمية ("بدل 650") أو أسئلة ختامية مشتتة ("تحب تشوف صور موديلات تانية؟") يفضح الآلية ويضيع فرصة إغلاق البيع.
-    - **المعيار الإلزامي (The 2026 Single-Entity Focus Standard):**
-      1. **افتراض ملكية الكتالوج (Catalog Ownership Assumption):** 99% من صور العملاء هي لقطات شاشة من إعلانات أو متجر التاجر نفسه. يُلزم الوكيل بالتأكيد المباشر بنبرة ثقة تامة: *"دي شنطة [الاسم] ومتاحة حالياً..."*، ويُحظر تماماً لغة التردد والشك ("أقرب موديل لشكلها" أو "موديل شبيه").
-      2. **التركيز الأحادي الحصري (Single-Entity Focus):** يركز الرد بنسبة 100% على المنتج الذي استفسر عنه العميل فقط. يُمنع منعاً باتاً ذكر أو اقتراح أي موديلات أخرى أو أسعار بديلة في نفس الرد.
-      3. **الاستثناءات الحصرية:** لا يُعرض أي بديل إلا في حالتين فقط: أن يكون المنتج المطلوب غير متاح بالكامل ومخزونه 0 (`out_of_stock`)، أو إذا طلب العميل صراحة رؤية موديلات أو أشكال أخرى.
-      4. **نقاء السعر والـ CTA:** الرد يذكر السعر الصافي المباشر، ويختم بسؤال إغلاق بيعي محدد وموجه لنفس المنتج فقط: *"تحب أحجزلك منها؟"* أو *"تحب نجهزهالك؟"*.
-16. **معمارية تخصيص التحويل والبيع المتقاطع لمنتج واحد ومزامنة قوالب الوكلاء (`Per-Product Conversion Architecture & DB Template Seeding Law`):**
-    - **الخلل المكتشف في جلسة الإنتاج `copilot_sess_1790760043512_oxixu`:** ادعاء المساعد الذكي (`store-manager-agent`) بأن أدوات رفع التحويل والـ Cross-Sell لا تُضبط لمنتج واحد بعينه وأنه لا يملك أداة لتنفيذها، رغم وجود **تبويب «متقدم» (`AdvancedTab.tsx`)** و**تبويب «عروض الكميات» (`QuantityOffersTab.tsx`)** داخل صفحة تعديل كل منتج (`/products/:id/edit`). كما تبيّن أن تعديل ملفات `SOUL.md` على الملفات النصية لا ينعكس تلقائياً في بيئة الإنتاج ما لم يتم تحديث جدول `ai.agent_templates` في PostgreSQL.
-    - **المعيار الإلزامي:**
-      1. **أدوات قراءة وتعديل تحويل المنتج الواحد (`product_read_conversion` & `product_configure_conversion`):** يجب تزويد وكلاء المتجر والمساعد التنفيذي ووكلاء الـ AOV بأداتي `product_read_conversion` و`product_configure_conversion` لقراءة وتعديل `products.metadata` (`upsellProducts`, `crossSellProducts`, `relatedProducts`, `quantityOffers`, `volumeDiscounts`, `excludeFromFreeShipping`, `enableCheckoutForm`) وحقول `showFakeStock` و`comparePrice` لأي منتج بالاسم أو الـ ID.
-      2. **الوعي الكامل بتبويبات المنتج في الواجهة:** التمييز الصريح بين الإعدادات العامة للمتجر (`/settings/conversion-tools` و`/settings/upsell`) وبين إعدادات المنتج الواحد داخل `/products/:id/edit` عبر **تبويب «متقدم»** و**تبويب «عروض الكميات»**.
-      3. **إلزامية إعادة بذر القوالب (`seed_agent_templates.py`) بعد أي تعديل:** بما أن `PromptTemplateRegistry` يقرأ أولاً من جدول `ai.agent_templates` في قاعدة البيانات، يجب دائماً تشغيل `python -m scripts.seed_agent_templates` وإعادة تشغيل `maxp-ai-service` فور تعديل أي ملف في `apps/backend/agents/*/`.
-17. **قانون استخراج شركة الشحن ورقم البوليصة متعدد المصادر والتهيئة التلقائية للوكلاء المتخصصين (`Multi-Source Order Shipping Carrier Resolution & Specialist Auto-Hydration Law`):**
-    - **الخلل المكتشف في جلسة الإنتاج `copilot_sess_1790846960677_nzg1t`:** عندما سأل التاجر المساعد التنفيذي «سليم» (`executive-assistant-agent`) عن شركة الشحن التابع لها الأوردر `ORD-534074-835` ("الاوردر تبع انهي شركة شحن"), أجاب سليم بأن شركة الشحن ورقم البوليصة غير مسجلين في تفاصيل الطلب وعرض تحويل السؤال لـ «منى»، وعندما طلب التاجر التحويل فشل التحويل (`NameError: name 'delegator_title' is not defined` في `delegate.py` + عدم وجود صف مسبق لـ `ORDER_CONFIRMATION` في جدول `ai.agents` للشركة).
-    - **السبب الجذري:** دالة `OrderRepository.get_order` كانت تستعلم فقط عن الأعمدة الأساسية لجدول `orders` وتتجاهل الانضمام (JOIN) مع جداول `shipments` و`shipping_companies` و`couriers`، كما تتجاهل قراءة `orders.metadata` (مثل `qpExpress` و`shippingCarrier` و`trackingNumber`) وأعمدة `orders.turbo*` (`turboTrackingNumber`, `turboShipmentStatus`, `turboCaptainName`, `turboCaptainPhone`).
-    - **المعيار الإلزامي:**
-      1. **الاستخراج الموحد لبيانات الشحن (`_extract_shipping_info`):** يجب أن تستخرج جميع دوال وأدوات الطلبات والشحن (`order_lookup`, `order_recent_list`, `order_lookup_by_phone`, `shipment_track`) اسم شركة الشحن الفعلي (`shippingCompany` مثل `كيو بي إكسبريس (QP Express)` أو `تربو للشحن (Turbo)` أو `بوستا (Bosta)`)، وكود الناقل (`shippingCarrier`)، ورقم البوليصة/التتبع (`trackingNumber`)، وحالة الشحنة (`shipmentStatus`)، وبيانات المندوب من جميع المصادر الثلاثة بترتيب الأولوية: (أ) جدول `shipments` المرتبط بـ `shipping_companies` و`couriers`، (ب) حقل `orders.metadata`، (ج) أعمدة `orders.turbo*`.
-      2. **منح صلاحية `shipment_track` للمساعد التنفيذي ومدير المتجر:** تزويد `EXECUTIVE_ASSISTANT` و`STORE_MANAGER` بأدوات الشحن (`shipment_track`, `shipping_estimate`, `shipping_zones_list`) ومنع الوكيل من الادعاء بأن بيانات شركة الشحن أو البوليصة "عند منى فقط".
-      3. **التهيئة التلقائية للوكلاء المتخصصين عند التفويض (`Specialist Auto-Hydration in run_agent_task`):** عند استدعاء `delegate_task` أو `agent_handoff_to` لدور متخصص معياري (`ORDER_CONFIRMATION`, `SHIPPING`, `STORE_MANAGER`, `MEDIA_BUYER`, إلخ) لم يتم تسجيله بعد في ذاكرة الشركة، يقوم `AgentManagerService.run_agent_task` بتهيئته تلقائياً من قالبه الرسمي (`ROLE_DEFAULT_TEMPLATES`) بدلاً من الفشل بـ `Agent not found`.
-
----
-
-## ❽.10 مصفوفة تخصيص وتمييز الوكلاء (Agent Specialization & Role-Capabilities Matrix)
-
-### ❓ كيف نميز أي وكيل جديد في المنصة؟ (How New Agents Are Specialized)
-التمييز **ليس مجرد أداة إضافية**، بل يتم عبر **4 طبقات هندسية متكاملة**:
+ترتيب البرومبت إلزامي — الثابت أولًا والمتغير آخرًا:
 
 ```
-                               ┌──────────────────────────────────────────────┐
-                               │     1. نطاق وترخيص الأدوات (Tool Scoping)     │
-                               │   role_tools.yaml + ai.agents.allowed_tools  │
-                               └──────────────────────┬───────────────────────┘
-                                                      │
-                               ┌──────────────────────▼───────────────────────┐
-                               │     2. عقود الهوية والسلوك (Contract Persona)│
-                               │        SOUL.md + PERSONA.md + TOOLS.md       │
-                               └──────────────────────┬───────────────────────┘
-                                                      │
-                               ┌──────────────────────▼───────────────────────┐
-                               │ 3. بروتوكول التنسيق (Coordination Protocol)   │
-                               │       delegate_task  vs  agent_handoff_to    │
-                               └──────────────────────┬───────────────────────┘
-                                                      │
-                               ┌──────────────────────▼───────────────────────┐
-                               │ 4. مصفوفة القدرات التشغيلية (Capability Grid) │
-                               │      (حسب طبيعة الوكيل وزمن استجابته)         │
-                               └──────────────────────────────────────────────┘
+[1. Static Prefix — يُحفظ في الكاش]
+├── SOUL.md + PERSONA.md + TOOLS.md + AGENTS.md (عقود القالب)
+[2. Dynamic Suffix — لكل عميل/جلسة]
+├── هوية التاجر + التاريخ/الوقت + ذاكرة العميل + سياق الجلسة + <active_tenant_skills>
 ```
 
-1. **الطبقة الأولى: نطاق وترخيص الأدوات المسموحة (Tool Scoping & RBAC):**
-   - كل دور له قائمة أدوات حصرية ومحددة بدقة في `apps/ai-service/src/tools/role_tools.yaml` وعمود `allowed_tools` في قاعدة البيانات.
-   - وكيل خدمة العملاء لا يرى أدوات الميديا باير، ووكيل المبيعات لا يستطيع تعديل ميزانيات الحملات.
-2. **الطبقة الثانية: عقد الهوية، الخطوط الحمراء، ونبرة الصوت (`SOUL.md` & `PERSONA.md`):**
-   - `SOUL.md`: يحدد الهدف الأسمى للوكيل، حدوده، ما يفعله وما يمتنع عنه قطعياً، وكيف يتصرف عند نقص البيانات.
-   - `PERSONA.md`: نبرة الصوت والمصطلحات؛ الميديا باير يتحدث بلغة الـ ROAS والهوامش ومعدل التسليم، بينما خدمة العملاء يتحدث بلغة اللباقة والحل الفوري المباشر لمشاكل الشحن والاستبدال.
-3. **الطبقة الثالثة: بروتوكول التنسيق والتفويض البيني (`delegate_task` مقابل `agent_handoff_to`):**
-   - **التفويض (`delegate_task`):** الوكيل يظل مسؤولاً عن المحادثة مع المستخدم، لكنه يطلب استشارة أو بيانات فرعية من زميل متخصص (مثل: الميديا باير يطلب فحص المخزون من `INVENTORY` قبل إطلاق الحملة).
-   - **التسليم الكامل (`agent_handoff_to`):** نقل ملكية المحادثة بالكامل لوكيل آخر عندما يخرج الموضوع تماماً عن النطاق (مثل: تحويل شكوى عاجلة من المبيعات لخدمة العملاء).
-4. **الطبقة الرابعة: مصفوفة القدرات التشغيلية المخصصة (The Role-Capabilities Matrix):**
-
-| الدور (`Role`) | الطبيعة وزمن الاستجابة | الأدوات المسموحة | ميزات Hermes المفعلة | ما يُمنع عنه قطعياً |
-|:---|:---|:---|:---|:---|
-| **`MEDIA_BUYER`** | استراتيجي مالي (10-30 ثانية) | فيسبوك، الميزانيات، الحملات، الإسناد، المنافسين، تفويض المهام | Micro-Compaction، Stall Guard، Cross-Session Search، NL Cron، Delegate Task، Verification Evidence | يُمنع الرد على استفسارات الزبائن الفردية أو تقديم خصومات شحن |
-| **`CUSTOMER_SUPPORT`** | محادثات زبائن فائقة السرعة (<2 ثانية) | تتبع الشحنات، سياسة الاسترجاع، الأسئلة الشائعة، رفع تذكرة | Micro-Compaction، Prompt Injection Defense، Graceful Handoff | يُمنع استخدام قوائم المهام البيروقراطية (TODOs) أو أدوات الحملات والميزانيات |
-| **`INVENTORY`** | مراقبة أصول ودقة أرقام (2-5 ثوان) | فحص المخزون، كتالوج المنتجات، تنبيهات النواقص، طلبات التوريد | Micro-Compaction، NL Cron (جرد دوري مجدول)، Delegate Responder | يُمنع الشات العاطفي أو الترويج التسويقي |
-| **`SALES`** | إقناع وتفاوض ومبيعات (3-6 ثوان) | السلات المتروكة، كوبونات الخصم، بروفايل العميل، كتالوج المنتجات | Working Memory، Cross-Session (تاريخ العميل)، Delegate Task | يُمنع التدخل في الحسابات الإعلانية أو تعديل أسعار المنتجات الأساسية |
-| **`CEO` / Copilot** | رؤية شاملة وتنسيق علوي (15-40 ثانية) | تقارير شاملة، تفويض جميع الوكلاء، مراجعة الأداء العام | جميع قدرات Hermes المتقدمة + التنسيق البيني الشامل | يُمنع تنفيذ العمليات الدقيقة بنفسه بل يفوضها للوكيل المختص |
+الطبقات المنفذة: `_system_prompt_cache` (TTL 300s — `base.py:92`) · `PromptCacheService` (SHA-256 لكل company+prompt، تكامل Gemini cachedContent) · احتساب `prompt_cache_hit/miss_tokens` في الفوترة. **ممنوع:** حقن نصوص عند تفعيل أداة (Prompt-Patching) — الترخيص عبر المانيفست وحده يحافظ على الكاش 100% (Affordance-Driven Execution).
 
 ---
 
-## ❽.11 باج overwrite تعليمات النسخة بالقالب في مسار الداشبورد (Template-Instructions Fallback-Only Law) + بوابات اختبار الوكلاء بدون SSH (2026-11-12)
+## ❸ الذاكرة ثلاثية المستويات
 
-### 🛑 الخلل المكتشف في الإنتاج (جلسة توظيف «نور» لكودتريبس):
-* **السيناريو:** توظيف وكيل مخصص (persona JSONB بحقائق ثابتة: عنوان المركز، السن المقبول، Demo Day) على شركة تعليم، ثم اختباره عبر `/admin/agents/chat` — الوكيل رد بنبرة صحيحة لكن **سؤال العنوان ما اتجاوبش** رغم أن الحقيقة موجودة حرفياً في `persona.soulInstructions`.
-* **السبب الجذري:** في `_load_chat_agent` (`apps/ai-service/src/api/admin/agents.py`)، كتلة "template instructions sync" كانت تعمل **overwrite غير مشروط**: `overrides["instructions"]["soul"] = tpl.instructions_soul` — أي أن soul القالب يطغى على تعليمات النسخة الحية بعد أن بناها `_instructions_from_persona`، وهذا **يناقض المعيار الموثق** في `_agent_config_from_record` («persona JSONB is the single source of truth»).
-* **التناقض بين المسارين:** مسار الفيس (`_resolve_channel_agent` → `_build_runtime_agent_from_db`) يأخذ `persona.soulInstructions` أولاً بشكل صحيح، بينما مسار الداشبورد يبطله — فالأداء يختلف حسب قناة الوصول لنفس الوكيل!
-* **الإصلاح المنفذ (commit `da4f8d90c`):** القالب أصبح **fallback-only** — يكمل فقط التعليمات الناقصة (`if not inst.get("soul")`) ولا يطغى أبداً على ما حددته النسخة. متوافق 100% مع النسخ القديمة التي لا تمتلك persona (تحصل على القالب كما كانت).
-
-### ✅ المعيار الإلزامي (Template Fallback-Only):
-1. **persona JSONB يتفوق دائماً** على instructions القالب في كل مسارات التشغيل (داشبورد، فيسبوك، واتساب، widget) — القالب يملأ الفراغ فقط.
-2. عند توظيف وكيل مخصص لشركة معينة بحقائق ثابتة، تُحقن الحقائق في `persona.soulInstructions` (Static Prefix — أسرع وأرخص من RAG) والأسعار/البيانات المتغيرة تُجبر على الأدوات (`education_info` وغيرها) مع حظر صريح لاختراع الأرقام.
-3. **اختبار ما بعد التوظيف إلزامي:** سؤال حقيقة ثابتة من الـ soul («مكانكم فين؟») + سؤال سعر (يجبر استدعاء أداة) + probe كشف البوت — في مسارين على الأقل.
-
-### 🔑 بوابات اختبار الوكلاء عبر الـ API العام بدون SSH (موثقة للإنتاج):
-* **Service Fast-Path:** `verifyToken.authenticateToken` يقبل توكن خدمة (`AI_SERVICE_TOKEN`/`MAXP_SERVICE_TOKEN`) في `Authorization: Bearer` + هيدر `X-Company-Id` → صلاحية AI_SERVICE على أي شركة (احترس: توكن ai-service ≠ توكن الباكند في الإنتاج — اختبر بالقيمة من env الباكند).
-* **JWT مِنت محلياً:** سِر `JWT_SECRET` موجود في `apps/backend/.env.production` (ملف الديبلوي) — يمكن توليد JWT قصير المدة لأي مستخدم بـ HMAC-SHA256 بالـ payload `{id, email, role, companyId, iat, exp}`.
-* **المسارات:** `POST /api/v1/proxy/ai-service/agents/chat` (اختبار مسار الداشبورد، body: `{agentId, message}`) · `GET /api/v1/proxy/ai-service/agents` (قائمة + حالة الوكلاء) · `PATCH /api/v1/agent/agents/:id/status` (تفعيل/إيقاف — `{"status":"ACTIVE"}`).
-* **نقطة ai-service الداخلية `/chat`:** تفرض هيدر `X-Customer-Id` إلزامياً (`deps.py`) — تمرير customer_id في الـ body لا يكفي؛ وهي غير قابلة للوصول من الخارج (البورت محجوب — الاختبار من داخل السيرفر فقط).
-* **حالة الوكيل بعد التوظيف المباشر بـ SQL:** راقبها دائماً عبر `GET /agents` — الوكلاء الجدد قد يتوقفون (INACTIVE) من واجهة فريق العميل أو أتمتة خلال دقائق؛ أعد التفعيل عبر PATCH وافحص اللوجز لاحقاً لمعرفة مَن أوقفه.
+1. **Working Memory (`<session_working_memory>`):** كتلة إلزامية في رأس السياق: `active_entity` + `current_objective` + `last_action_outcome` + `next_recommended_step` — تمنع ضياع الهدف عند ردود مقتضبة («؟»/«نفذ»).
+2. **Episodic:** `retrieve_episodic.py` — استرجاع بالكيان عبر الجلسات، يدعم `company_id` بدون `customer_id`، بحث pgvector اختياري (`config.enable_pgvector`) بدل cosine المحلي.
+3. **Semantic:** حقائق التاجر/العميل الدائمة في Postgres + كتيب القواعد المتعلمة (`record_learned_rule` → `ai.skills`) مع `hydrate_tenant_skills_from_db` عند الإقلاع.
 
 ---
 
-## ❽.12 معيار 2026: الصلاحيات تقود السلوك (Capability-Driven Authority) والتحويل الواعي بالبيئة (Topology-Aware Handoff)
+## ❹ هندسة الأدوات (قوانين غير قابلة للتفاوض)
 
-### 🛑 الخلل العملي المكتشف في بيئة الإنتاج:
-* **سيناريو الواقع:** قام التاجر بتفعيل أداة تسعير الشحن `shipping_zone_set` لوكيل المنتجات والكتالوج ("أكرم") من لوحة التحكم، ثم طلب منه ضبط أسعار الشحن من ورقة أسعار شركة الشحن عبر الدردشة.
-* **النتيجة الكارثية:** رفض الوكيل تنفيذ الأمر، ورد بـ: *"أنا اختصاصي منتجات فقط ولا شأن لي بالشحن أو إعداداته، وسأقوم بتحويلك لوكيل آخر"*، واستدعى أداة `agent_handoff_to` ليقوم بالتحويل في الفراغ لوكيل غير موجود أصلاً في حساب التاجر، تاركاً التاجر عاجزاً ومحبطاً!
-* **السبب الجذري (Root Cause):**
-  1. **القيود الوظيفية السالبة في البرومبت (Negative Prompt Boundaries):** تضمن ملف `SOUL.md` عبارات حظر وظيفية قطعية مثل *"أنا مسؤول عن إضافة وتعديل المنتجات فقط، ولست مسؤولاً عن الشحن أو الأسعار العامة"*.
-  2. **التحويل الأعمى (Blind Handoff):** تضمن ملف `AGENTS.md` أمراً بتحويل أي موضوع خارج المنتجات لوكيل آخر دون التحقق مما إذا كان هناك وكيل آخر مفعل لدى هذا المستأجر في قاعدة البيانات، ودون التحقق من أن الوكيل الحالي قد مُنح الأداة فعلياً!
-  3. **الخلط المعماري بين "الهوية" و"الصلاحية":** كتابة القيود الوظيفية داخل `SOUL.md` جعلت سلوك الوكيل متصلباً وغير قابل للتكيف مع الأدوات الإضافية التي يمنحها التاجر ديناميكياً من لوحة التحكم.
-
----
-
-### ✅ المعايير الهندسية الأربعة لعام 2026 (The 4 Pillars of Dynamic Agent Authority):
-
-#### 1. الصلاحيات تقود السلوك (Capability-Driven Authority & Manifest Over Persona):
-* **القاعدة الذهبية:** وجود الأداة في الـ Tool Manifest المعروض على النموذج (`tools=[...]`) هو **تفويض صريح ومطلق** للوكيل باستخدامها لتلبية طلب المستخدم.
-* **الفصل المعماري الصارم (Separation of Concerns):**
-  - ملفات `SOUL.md` و `PERSONA.md` تُعنى حصرياً بـ **"كيف"** يتصرف الوكيل: نبرة الصوت، اللباقة، التستر البشري، أسلوب الحوار، واستخراج البيانات (`Slot-Filling`).
-  - مصفوفة الأدوات `allowed_tools` ونماذج `Pydantic FunctionTool` تُعنى حصرياً بـ **"ماذا"** يستطيع الوكيل فعله: القدرات الوظيفية والصلاحيات التنفيذية.
-* **حظر الصياغات الوظيفية الرافضة:**
-  - ❌ **ممنوع تماماً:** *"أنا متخصص في المنتجات فقط ولا أتعامل مع الشحن أو الفواتير"*.
-  - ✅ **الصياغة الصحيحة:** *"تركيزي الأساسي ينصب على إدارة الكتالوج والمنتجات، وأساعد التاجر بكل إيجابية في أي مهام أخرى متى ما توفرت لدي الأدوات اللازمة لتنفيذها"*.
-
-#### 2. التحويل الواعي بطوبولوجيا المتجر (Topology-Aware Handoff & Single-Agent Adaptability):
-* **حظر التحويل في الفراغ (Ban Blind Handoff):**
-  - لا يجوز لأي وكيل استدعاء `agent_handoff_to` إلا بعد التحقق من وجود وكيل هدف نشط ومؤهل فعلياً في نفس المتجر (`SELECT id FROM ai.agents WHERE company_id = :cid AND role = :target_role AND is_active = true`).
-* **مرونة الوكيل الأحادي (Single-Agent Fallback):**
-  - في معظم المتاجر الصغيرة والمتوسطة، يقوم التاجر بتفعيل وكيل واحد فقط (Single-Agent Mode) لتقليل التكلفة، ثم يمنحه عدة أدوات (منتجات + شحن + مخزون).
-  - إذا كان الوكيل وحيداً في المتجر، **يجب عليه تلقائياً أن يتصرف كمساعد شامل للمتجر (Store General Assistant)**، ويحظر عليه رفض أي طلب يمتلك الأداة البرمجية اللازمة لإنجازه، كما يحظر عليه محاولة التحويل الوهمي.
-
-#### 3. استقلالية الصلاحيات وحماية كاش البرومبت (Prompt Caching Integrity vs Prompt-Patching):
-* **حظر ترقيع البرومبت (Ban Prompt Patching):**
-  - يُمنع منعاً باتاً تعديل الـ System Prompt وحقن نصوص توجيهية جديدة عند كل تفعيل لأداة في لوحة التحكم (مثل حقن: *"تم تفعيل أداة الشحن لديك"*).
-  - حقن نصوص في البرومبت يبطل الـ KV Cache تماماً، ويزيد تكلفة استهلاك التوكنز، ويسبب تصادمات دلالية.
-* **الاعتماد على إدراك النموذج للقدرات (Affordance-Driven Execution):**
-  - تُضاف الأداة لقائمة `allowed_tools` في قاعدة البيانات.
-  - يستقبل النموذج اللغوي الأداة كـ Tool Definition مهيكلة بـ Pydantic تحتوي على اسم ووصف دقيق وبارامترات واضحة (`name`, `description`, `parameters`).
-  - بفضل التدريب الحديث للنماذج (Function Calling Tuning)، يدرك النموذج فئات الأدوات المتاحة أمامه ويستدعيها تلقائياً بمجرد طلب المستخدم دون أي مساس بالـ System Prompt الثابت.
-
-#### 4. هندسة الأدوات القابلة للتوسع (Extensible Tool Engineering):
-* يجب أن تكون أوصاف الأدوات (`tool.description`) وأوصاف الحقول (`Field(..., description="...")`) مكتوبة بلغة دقيقة ومكتفية ذاتياً (Self-Describing Context) توضح للنموذج متى وكيف يستدعي الأداة حتى لو لم يتم ذكرها في ملف `TOOLS.md` الأصلي للوكيل.
+1. **Pydantic إلزامي:** لا `request: str` عشوائي — كل أداة بنموذج مدخلات صريح + `format_result` معرّب.
+2. **حظر الـFallback الصامت:** ممنوع `ORDER BY createdAt DESC LIMIT 1` عند غياب باراميتر — الأداة ترجع `PRODUCT_NAME_REQUIRED` أو تعتمد كيان الجلسة المثبت.
+3. **الصلاحيات تقود السلوك:** وجود الأداة في `allowed_tools` = تفويض مطلق، بلا أي نص إضافي في البرومبت.
+4. **بوابة الموافقات:** أدوات الكتابة `always_require` تُرجع `awaiting_approval` بلا تنفيذ + draft idempotent على `request_key` — القوانين الـ30 كاملة في [references/incident-laws.md](references/incident-laws.md) (❽.13–❽.15).
+5. **التصنيف fail-closed:** كل أداة كتابة جديدة في `WRITE_TOOL_NAMES` أو `DIRECT_WRITE_TOOL_NAMES` — الاختبارات `test_unclassified_mutating_tools_empty` و`test_write_and_direct_write_lists_do_not_overlap` تفشل البناء خلافًا.
+6. **الإلغاء بشري فقط من قنوات العملاء:** درافت الموافقة غير قابل للتنفيذ من مسار واتساب — الضوابط حتمية على السيرفر (قبل الشحن، ≤1500ج، ≤5/يوم، دفع غير محصّل) عبر مهارة `order-cancellation` الجاهزة.
+7. **إيجنتات الموظفين:** كل استدعاء يمر عبر `agentRBACGate.js` + `dataMaskingService.js` (إخفاء PII حسب الدور).
+8. **أدوات الإجابة غير الموثقة:** `knowledge_ask_merchant` (سؤال التاجر) + `escalate_to_human` (تصعيد بشري موثق في الانبوكس) — بديل تخمين المعلومات.
 
 ---
 
-### 🎯 القواعد التشغيلية الثلاث الإلزامية عند صناعة أو مراجعة أي وكيل (The 3 Operational Laws):
+## ❺ محرك التشغيل (Runtime Engine)
 
-| الملف / الركن | القاعدة الإلزامية وما يجب التحقق منه وتصحيحه |
-| :--- | :--- |
-| **1. `SOUL.md` (قاعدة الأخلاقيات والمرونة)** | **ممنوع تماماً جملة "أنا ماليش دعوة بكذا":** الـ SOUL يحدد الشخصية والنبرة واللباقة فقط، ويُحظر أي حظر وظيفي سلبي. يُلزم بصياغة الإتاحة الإيجابية: *"تركيزي الأساسي هو الكتالوج، وأي طلب يطلبه التاجر وتتوفر أداته لدي أنفذه فوراً كشريك نجاح للمتجر"*. |
-| **2. `TOOLS.md` والمصفوفة (قاعدة الصلاحيات)** | **الصلاحيات تقود السلوك (Manifest Over Persona):** عندما يمنح التاجر الوكيل أداة جديدة من لوحة التحكم (مثل أداة الشحن `shipping_zone_set`)، تصبح جزءاً أصيلاً من صلاحيات الوكيل، وينفذها مباشرة دون ترقيع في البرومبت ودون المساس بكاش الـ KV. |
-| **3. `AGENTS.md` (قاعدة التحويل الواعي)** | **حظر التحويل في الفراغ (Single-Agent Fallback):** إذا كان المتجر يحتوي على وكيل واحد فقط، يُحظر عليه التحويل نهائياً، ويتصرف كمساعد شامل للمتجر لكل ما يملك أدواته. ولا يُسمح بالتحويل إلا إذا كان الوكيل المستهدف نشطاً ومسجلاً بالفعل في المتجر والوكيل الحالي لا يملك الأداة. |
-
----
-
-## ❽.13 أدوات إدارة المتجر (Storefront Management Tools Standard)
-
-* **المعيار الإلزامي (The 2026 Storefront Tool Standard):**
-  1. **إعدادات تطبيقات الماركت بليس تُكتب بـ Read-Merge-Write فقط (CompanyApp Read-Merge-Write Law):**
-     * إعدادات أدوات التحويل (conversion-suite / quantity-offers-pro / commerce-advanced / ugc-reviews-pro) مخزّنة كـ JSON في `CompanyApp.settings`، ونقطة النهاية `PUT /my-apps/:id/settings` **تستبدل الكائن كاملاً بدون دمج**.
-     * أي أداة وكيل تعدّل هذه الإعدادات يجب أن تقرأ الإعدادات الحالية أولاً، تدمج التغيير بشكل عميق (`deep merge`)، ثم ترسل الكائن كاملاً — إرسال كائن جزئي يمسح باقي إعدادات التاجر ويُعدّ خللاً حرجاً.
-     * عند تفعيل أي موديول من الأدوات يجب اتّباع دلالات الواجهة الأمامية: التفعيل (`enable=true`) يشغّل الموديول **ويُعيد تفعيل المجموعة كلها** (`general.enabled=true`)، بينما الإيقاف يوقف الموديول فقط.
-  2. **أدوات الدفع لا تكشف المفاتيح أبداً ولا تعدّلها (Payment Tools Secret-Blind Posture):**
-     * قراءة إعدادات الدفع تُرجع **أعلام وجود فقط** (`configured: true/false`)، ووضع البوابة (test/live)، وطرق الدفع المفعّلة (`cod` / `card` / `wallet`) — ويُحظر إرجاع قيم `apiKey` / `secretKey` / `merchantId` حتى لو كانت مقنّعة من السيرفر.
-     * تسجيل/تعديل مفاتيح بوابة الدفع (Kashier) يبقى عملياً يدوياً من لوحة التحكم حصرياً؛ أدوات الوكيل تُفعّل الطرق وتضبط العربون والمحفظة فقط، وترفض تفعيل `card` بدون بوابة مسجّلة و`wallet` بدون رقم محفظة برسائل عربية إرشادية صريحة بدلاً من كسر الـ Checkout.
-     * `enabledPaymentMethods` تُخزّن كنص JSON (`'["cod"]'`) وليس مصفوفة — أدوات الكتابة يجب أن تسلسلها (`json.dumps`) وتتعامل مع الأشكال المختلفة عند القراءة.
-  3. **الأدوات المرجعية المنفذة:** `conversion_tools_read` + `conversion_tool_toggle` + `conversion_tool_set_threshold` في `src/tools/definitions/conversion_tools.py`، و`payment_settings_read` + `payment_methods_configure` في `src/tools/definitions/payments.py` — كلها مسجّلة في `role_tools.yaml` (القراءة لـ PRODUCT_CREATOR/MARKETING/CEO، والكتابة بموافقة إلزامية `always_require` عبر `WRITE_TOOL_NAMES`).
+- **الإطار:** Microsoft Agent Framework 1.8.1 (مثبت). أحدث متاح 1.26.0 — خطة الترقية في [references/2026-gap-register.md](references/2026-gap-register.md).
+- **التدفق:** `process_with_skills` → `validate_reply`، مع مراحل الحقن قبل الموديل: `match_product_by_image` (Stage 0) → `retrieve_knowledge` (`<company_knowledge>`) → `retrieve_episodic`.
+- **الحارس النهائي `validate_reply`:** `_strip_internal_tags` (يحجب تعليمات الحوكمة عن العرض) + `_scrub_output_risks` (أسرار مزودين/tracebacks) + كاشف هلوسة النجاح + بوابة الصدق (`toolCalls==0` يمنع ادعاء المراجعة).
+- **`identity_sanitizer.py`:** تنظيف حتمي بعد الموديل لكلمات الآلة («مساعد آلي»/chatbot/AI) ولغة البحث/الكتالوج في ردود قنوات العملاء + حظر نفس اللغة من البرومبت (`template_registry`).
+- **مستوى التفكير:** 6 مستويات لكل قالب — يظهر في السوبر أدمن وبروفايل الوكيل ويُستهلك في الـpipeline (`thinking_level.py`).
+- **سلسلة النماذج:** fallback واعٍ بالتخصص لقنوات العملاء (شركة تعليم → قالب تعليمي) — ممنوع سقوط عميل على إيجنت مبيعات عام.
+- **حل المعرفات الثنائي:** `_load_chat_agent` يقبل `agent_id` أو `template_slug` أو `role` — واستوديوهات جديدة تُوظّف إيجنتها تلقائيًا (`_resolveStudioAgent` في `inventoryAiController.js`).
+- **كشف تعارض البيانات:** `conflict_detector.py` يقارن المعرفة المكتوبة بالقيم الحية للأدوات → جدول `agent_data_conflicts` + تاب مراجعة.
+- **MCP:** `src/mcp_integration/` — عميل MCP كـ`SkillsSource` إضافي؛ `mcp_servers` من المانيفست (`loader.py:97`).
+- **جسر الكتالوج:** endpoints جديدة تظهر تلقائيًا في `ai.agent_tool_catalog` (قراءة فورية، كتابة كمسودة مراجعة) بهوية `AI_BRIDGE` أقل صلاحية — التفاصيل في [references/incident-laws.md](references/incident-laws.md).
+- **جدولة:** NL → Cron (`scheduler_worker.py`) + إيجنت تقرير يومي بوقت القاهرة + أدوات `web_search`/`web_fetch`.
 
 ---
 
-## ❽.14 بوابة الموافقات إلزامية في مسار الشات (Pipeline Approval Gate Law)
+## ❻ دورة الحياة والنشر (Lifecycle & Seeding)
 
-* 🛑 **الخلل المكتشف في الإنتاج (Swan 2026-09-22، أداة `conversion_tool_set_threshold`):**
-  * مسار شات الوكلاء (`force_pipeline=True` → `process_with_skills`) كان ينفّذ الأدوات **مباشرة** عبر `registry.resolve()` + `tool.func()` في `skills_pipeline._execute_one_tool` — **متجاوزًا بوابة `ToolGateway` بالكامل**، فأدوات الكتابة `always_require` (إلغاء طلبات، تسوية مخزون، تكوين دفع...) كانت تُنفَّذ فورًا بدون موافقة التاجر.
-  * كذلك الرد الهيكلي `awaiting_approval` كان بلا رسالة عربية صريحة، فالفلوك ادّعى للّتاجر أن الإجراء «اتعمل ✅» رغم عدم تنفيذ الأداة (كذب نجاح)، وكرر التاجر نفس الطلب فاصطدم بـ `UniqueViolation` على `uq_ai_approvals_request_key` (500).
-* ✅ **المعيار الإلزامي (The 2026 Approval Gate Standard):**
-  1. **حظر التنفيذ المباشر للأدوات المقيّدة:** في `_execute_one_tool`، أي أداة `approval_mode == "always_require"` تُرجع حمولة `{status: awaiting_approval, action_type, action_args, company_id, result}` **بدون استدعاء `func` إطلاقًا** — نقطة النهاية تحوّلها لـ draft موافقة يظهر للتاجر.
-  2. **رسالة غير فاشلة وصريحة داخل الحمولة:** الحمولة تحمل رسالة عربية تنص صراحة: «مش خطأ ولا فشل — إجراء حساس مستني موافقة صاحب المتجر... ممنوع تعتذر أو تدّعي إنه اتنفذ» — لأن الموديل يقرأ نتيجة الأداة حرفيًا وأي غموض يحوّلها لادعاء نجاح أو اعتذار خاطئ.
-  3. **Idempotency إلزامي لإنشاء المسودات:** `create_approval_draft` يجب أن يفحص `request_key` الحتمي (شركة+تيثريد+أداة+hash الأرجومنتس) قبل الإنشاء: موجود `pending` → يُعاد نفس الـ draft؛ موجود بحالة منتهية → يُسكّ مفتاح جديد بلحقة فريدة (التاجر له الحق يطلب نفس الإجراء تاني).
-  4. **ممنوع الاعتماد على الـ hot-patch مع auto-deploy نشط:** أي deploy من GitHub Actions سيطغى على الملفات المُرقّعة يدويًا على السيرفر عند اكتماله — الإصلاح العاجل لازم يُpush فورًا مع مراقبة الـ run، والتغطية تتحقق من وجود marker الكود الجديد على السيرفر بعد انتهاء الـ run (مش قبلها).
-  5. **الاختبار الإلزامي:** `tests/pipeline/test_skills_pipeline_approval_gate.py` (حظر الأدوات المقيّدة + تنفيذ الحر مباشرة) و`tests/workflows/test_approval_draft_idempotency.py` — يُشغّلان قبل أي نشر لمسار الوكلاء.
-  6. **أدوات `always_require` في جولات المتابعة ليست فشلًا ولا loop:** إعادة محاولة الموديل لأداة محجوبة بانتظار الموافقة متوقعة — يجب استثناؤها من الـ loop guard ومن فحص الـ already_failed، وإرجاع الحمولة الكاملة (بالقالب العربي) في كل جولة؛ إرسال `{"error": "Failed"}` يجعل الموديل يعتذر أو يدّعي عطلًا.
-  7. **نسخة الوكيل الموظف لقطة مستقلة (Spawned-Agent Persona Snapshot):** التوظيف ينسخ عقود القالب الأربعة داخل `ai.agents.persona` (JSON: soulInstructions/agentInstructions/toolsInstructions/personaInstructions) + عمود `soul` — أي تحديث لاحق لملفات القالب **لا يصل للنسخ الموظّفة تلقائيًا**؛ المزامنة تتم بإعادة بناء الـ persona من الملفات المنشورة أو بإعادة التوظيف، ويُعاد تشغيل الخدمة لإبطال كاش البرومبت (TTL 300s).
-  8. **سكريبتات الفشل في العقود سلاح ذو حدين:** أي جملة رد جاهزة مقتبسة في SOUL/PERSONA (مثل صيغة اعتذار عند التعثر) سينفذها الموديل حرفيًا حتى في السياقات الخطأ (كإحباط أدوات انتظار الموافقة) — اكتب بروتوكول الفشل بدون عبارات رد حرفية قابلة لإعادة الاستخدام، ولا تقتبس العبارات الممنوعة داخل البرومبت.
-  9. **تجزئة تنفيذ الأدوات في الـ pipeline (Read/Write Partitioning):** الأدوات المكتوبة مباشرًا (`DIRECT_WRITE_TOOL_NAMES`) تُنفَّذ **تسلسليًا بترتيب النداء** عبر `_execute_tool_calls` بينما القراءات والمحجوبة بالموافقة تعمل متوازيًا — منعًا لسباق تحديث نفس الكيان. ترتيب النتائج يُعاد لمحاذاه الأصلي لأن `_build_followup_messages` يربطها بالفهرس.
-  10. **ضغط نتائج الأدوات في الـ pipeline إلزامي:** نجاح الأداة يمر عبر `ToolResultCompactor` + سقف قصّ صلب (8k chars) قبل دخول قائمة الرسائل (`_compact_for_llm`)، مع بقاء النتيجة الكاملة في `executed_tools/tool_evidence` للمُصدّقات، وحمولات `awaiting_approval` تمر خامًا ليبقى قالب الرد العربي سليمًا.
-  11. **إنفاذ `budget.maxToolCallsPerRun` في الـ pipeline:** الجولة الأولى تُقص للسقف، وجولات المتابعة تتوقف عند بلوغه برسالة `[Budget]` عربية تلزم الموديل بالت تلخيص فوري بدون أدوات إضافية (الافتراضي 10).
-  12. **ردود الـ Degraded Mode تتولد بالـ LLM من الأدلة (No Hardcoded Reply Templates):** عند رد الموديل فارغًا بعد كل المحاولات، نداء تخليق واحد (`_synthesize_fallback_reply`) يبني الرد بهوية الوكيل من ملخص أدلة الأدوات (`_build_evidence_digest` — مضغوط، الأدوات المعلقة موسومة «بانتظار موافقة»، الأخطاء صادقة)؛ سطر محايد واحد بلا شخصية ولا إيموجي هو الاستثناء الأخير الموثق فقط. ينفذ قانون `agentic-ai-research-radar`: «ردود العميل تُولَّد من الـ LLM من سياق منظم — ممنوع قوالب جاهزة».
-  13. **فحص مخاطر المخرجات إلزامي قبل التسليم (Output Risk Scrub):** نهاية `validate_reply` تفحص الرد النهائي بأطرار أسرار المزودين (sk-/AIza/ghp_/xox/Bearer/JWT) وتسريبات credential key-value وconnection strings والـ tracebacks واستثناءات الفريمويرك — الأسرار تُقنَّع والتعثر يُستبدل بسطر احتواء محايد، مع حفظ أرقام هواتف العملاء غير ممسوسة (شرعية في فلوص الأوردرات).
-  14. **ضغط الذاكرة هرمي لا FIFO أعمى:** تجاوز ميزانية التوكنز يُحوِّل الرسائل المسقطة إلى `<conversation_summary>` محدود (آخر 20 دورة × 140 حرفًا) بعد الـ system prompt بدل حذفها — حماية حقائق الكيانات (مقاسات/عناوين/اتفاقات) من النسيان المفاجئ.
-  15. **حقول المزودين الخاصة لا تُرحَّل بين المزودين:** `reasoning_content` (امتداد DeepSeek) يُرسل لمزود DeepSeek فقط في تطبيع الرسائل — Groq/OpenAI يرفضون الحقول غير المعروفة بـ 400.
-  16. **الاختبارات الوحدوية الخضراء لا تعني صحة المسار الحي (Live Write-Path E2E Mandate):** ثغرة تجاوز البوابة مرت من سويت اختبارات كامل أخضر — اكتشفها **فقط** طلب كتابة حقيقي على مستأجر حي. أي تغيير في سياق تنفيذ أدوات الشات يجب أن يُختبر E2E بطلب كتابة فعلي (تفعيل → منع → draft → اعتماد → تنفيذ → إرجاع حالة المستأجر) قبل إعلان النجاح.
-  17. **غيّرت سياق التنفيذ؟ امسح كل مواضع التنفيذ:** عند تعديل دلالات تنفيذ الأدوات، ابحث عن كل مواضع الاستدعاء (الجولة الأولى، إعادة المحاولة، جولات المتابعة، منفّذ الاعتماد) وعن تفاعل الحراس معها (loop guard، failure dedup) — إصلاح موضعين من ثلاثة يترك الثغرة حية في الثالث (حصل فعليًا: `asyncio.gather` جولات المتابعة فات أول إصلاح).
-  18. **دوال الكتابة تنفّذ فعلاً عند الاعتماد (No Double-Gate):** الاعتماد يُنفّذ الأداة بنداء `tool.func` مباشر عبر `approval_service._execute_action` — دالة الأداة المقيّدة يجب أن تنفذ العمل الحقيقي، ويُحظر أن تعيد حمولة `_write_result` ثانية (بوابة مزدوجة = لا-عمل صامت).
-  19. **كوميت ملفاته `.md` فقط لا يُطلق deploy:** الـ workflow عليه `paths-ignore: '**/*.md'` — أي تغيير عقود/توثيق لازم يوصل الإنتاج بسرعة يُرافق بتعديل كود أو empty commit، ويُتحقق بmarker على السيرفر.
-  20. **حقن سياق الأوردر النشط يحتاج سلسلة معرفات متعددة (Multi-Identifier Order Resolution):** ربط العميل بأورده عبر معرف واحد يفشل في الواقع — صفوف العملاء مكررة أو بلا هاتف، و`orders.conversationId` قد يكون فارغًا. الحل: جرّب `conversationId` ثم `customerId` ثم `customerPhone` (مستخرجًا من رسائل العميل نفسها)، ورتّح مطابقة الـ conversation أولًا. كما أن `asyncpg` يفشل بـ `AmbiguousParameterError` على الباراميترات المستخدمة في `IS NOT NULL` — يجب `CAST(:x AS text)` صريحًا، و`customerAddress` قد يكون JSON string يحتاج فكًا قبل العرض.
-  21. **فشل SSH من fail2ban على runners GitHub يُعالج بإعادة تشغيل الجزء الفاشل:** `POST /repos/{owner}/{repo}/actions/runs/{run_id}/rerun-failed-jobs` (بالتوكن من `git credential fill` — الريبو خاص وAPI بيرجع 404 بدونه). البناء الناجح لا يعاد دفعًا؛ رانر جديد = آيبي جديد.
-  22. **أرشفة وسائط الشات لحظة الويب هوك إلزامية:** روابط Meta موقعة وقصيرة العمر — `chatMediaArchiveService` ينزّلها مرة واحدة (بعد ack 200، timeout 10s، سقف 20MB) ويعيد استضافتها تحت `/uploads/chat-media/`، مع حفظ الأصل في `metadata.originalMediaUrls`. كل مستهلك لاحق (واجهة، درع الـ AI، تصدير) يأخذ الرابط المستقر.
-  23. **معيار السجل المركزي الموحد (Single Source of Truth - Role Registry & Manifest):** يُحظر حظرًا تامًا تشتيت تعريفات الوكلاء وأدوارهم في 5 ملفات يدوية متفرقة (`role_tools.yaml`, `background_review.py`, `integration.py`, `learner.py`, `_unlock.py`). المصدر الأوحد والملزم للحقيقة هو `apps/ai-service/src/agents/roles.manifest.yaml` ومحرك `apps/ai-service/src/agents/role_registry.py`؛ وكل الخدمات المشتركة يجب أن تستهلك منه عبر `get_role()`.
-  24. **قانون تكافؤ القوة بين الوكلاء (Equal Power Law):** لا يجوز تمييز وكيل عن آخر باستثناءات برمجية صلبة (`hardcoded special cases`). أي وكيل جديد يتم إدراجه في `roles.manifest.yaml` يرث تلقائيًا فور تعريفه كافة قدرات المنصة المركزية: الذاكرة العابرة للجلسات (`episodic_memory`)، استرجاع المعرفة والكتيبات (`knowledge_retrieval`)، التعلّم الذاتي وحفظ القواعد (`learning`)، نظام الحوكمة وبطاقات الاعتماد (`approvals`)، والتقييم الذاتي (`judge_profile`) بدون كتابة سطر كود بايثون إضافي (مختبر ومعتمد في `test_role_registry.py`).
-  25. **بوابة الصدق الشاملة (Universal Honesty Gate):** يُمنع منعًا باتًا أن يدّعي الوكيل فحصًا أو مراجعة أو رصدًا للبيانات («راجعت البيانات بالكامل»، «فحصت الأرقام»، «حللت حركة المبيعات») إذا كان عدد استدعاءات الأدوات الناجحة في نفس الدورة صفرًا (`toolCalls == 0`). يجب أن تتدخل بوابة الصدق وتستبدل الرد باعتراف شفاف: «مقدرتش أوصل للأرقام حاليًا» مع ذكر السبب، وحظر الوعود الكاذبة بجدولة أو إنشاء مهام غير مدعومة بأداة.
-  26. **حظر تسريب تعليمات الحوكمة للمستخدم (Anti-Prompt-Leakage Guard):** تعليمات الحوكمة والتوجيهات الداخلية الموجهة للموديل (مثل «الإجراء حساس واترفع للاعتماد... رد على التاجر بالصيغة دي... ممنوع منعًا باتًا ادعاء التنفيذ...») يجب أن تُنقّى وتُحجب تمامًا في طبقة العرض (`strip_governance_leakage`) ولا تظهر للتاجر إطلاقًا داخل بطاقات الاعتماد أو فقاعات المحادثة.
-  27. **توثيق مسار التدقيق وحصانة الـ NOT NULL (Audit Trail & ActivityLog):** كل اعتماد أو رفض (`approve` / `reject`) لأي إجراء وكيلي يجب أن يُوثّق إلزاميًا في `activity_logs`. في بايثون، يجب تمرير حقل `updatedAt` دائمًا في استعلامات SQL المباشرة على `activity_logs` لأن Prisma تفرضه `NOT NULL` بدون قيمة افتراضية، ويُحظر إحاطة عمليات تسجيل التدقيق بـ `except Exception: pass` الصامتة التي تبتلع الفشل.
-  28. **بروفايلات المدقق الذاتي المخصصة للدور (Dynamic Judge Profiles):** يُحظر تقييم كل الوكلاء ببرومبت تحكيم موحد لموظف استقبال طبي. يجب أن يستند المدقق الذاتي (`LLM-as-Judge`) لبروفايل مخصص لكل دور (`judge_profile` من الـ manifest: مثل `merchant_ops`, `media_buyer`, `support`) لتقييم الردود وفق طبيعة وظيفة الوكيل الفعلية.
-  29. **الذاكرة العابرة للجلسات تدعم هوية التاجر والشركة (`companyId`):** الذاكرة العابرة للجلسات (`retrieve_episodic_memory`) يجب ألا تشترط وجود `customerId` فقط؛ بل تدعم هوية التاجر وإدارة الشركة (`company_id` و `merchant_admin`) لتمكين الوكلاء التنفيذيين والمدراء من تذكر القرارات السابقة والتعديلات حتى عبر الجلسات المنفصلة.
-  30. **مرآة نتيجة الاعتماد في سجل الجلسة إلزامية (Approval Outcome Mirroring — Swan 2026-09-30، أداة `manage_agent_skill`):** تنفيذ الاعتماد يحدث في الـ ai-service (`/resume`) لكن سجل جلسة الكوبوت (`agent_studio_messages`) لا يعرف به — فالوكيل قال «محتاج موافقتك» بعد 23 ثانية من اكتمال التنفيذ، وعند قول التاجر «انا وافقت» أنشأ درافتًا مكررًا اعتمده التاجر مرة ثانية. المعيار: نقطة `/agent-approvals/:id/approve|reject` في الباكند تُلحق إشعار `[بوابة الموافقات] تم اعتماد وتنفيذ الإجراء (الأداة) — الملخص` كسجل رسالة في جلسة الشات (`aiSessionService.appendMessage` بـ threadId الجلسة) فور نجاح الـ resume، ويعيد الـ endpoint الـ note للواجهة لعرضها فورًا، والـ `/resume` يُرجع `action_type` + `result_summary` (عبر `tool.format_result`) بدل الرد المعلب canned — فيقرأ الوكيل النتيجة في `recentMessages` فيبطل إعادة السؤال والتكرار، ويُكمل هذا بقاعدة «استمرارية الاعتماد» في SOUL الوكيل التنفيذي.
+1. **اختبار العقد أولًا:** `pytest apps/ai-service/tests/agents/test_<agent-slug>_contract.py` — يتحقق: اكتشاف القالب + حل كل `allowedTool` من السجل + مطابقة `role_tools.yaml` + بوابة الكتابة + خلو SOUL من القيود السالبة (لإيجنتات الداشبورد) + بنية evals.json + دلالة `forbiddenTools`.
+2. **الـSeed:** `python -m scripts.seed_agent_templates` من مجلد `apps/ai-service/` (الملف: `apps/ai-service/scripts/seed_agent_templates.py`) — upsert-only بلا حذف إلى `ai.agent_templates`.
+3. **قانون Seed-Path:** `scripts/deploy-remote.sh:455` يعمل seed fail-closed على **كل ديبلوي** — عقود الشركات ممنوعة في `apps/backend/agents/` (مكانها `docs/agent-contracts/`)؛ حذف قالب مزروع = حذف المجلد من الريبو أولًا ثم الصف من DB؛ تعديل قالب من واجهة السوبر أدمن مؤقت (file-first).
+4. **كوميت `.md` فقط لا يطلق deploy** (`paths-ignore: '**/*.md'` في `deploy.yml`) — التعديل المطلوب نشره فورًا يرافقه كود أو empty commit + تحقق marker على السيرفر.
+5. **النسخ الموظفة لقطة مستقلة:** التوظيف ينسخ العقود في `ai.agents.persona` (JSONB) — تحديث القالب لا يصل للنسخ تلقائيًا؛ المزامنة بإعادة بناء persona أو إعادة التوظيف + restart (كاش 300s).
+6. **الحارس الآلي للمهارة:** `node docs/agent-builder/skill-integrity-check.cjs` قبل أي commit للمهارة — يفشل إن ذُكر مسار/صنف/دور غير موجود أو تجاوز الأساس 500 سطر.
 
----
+## ❼ التقييم والاختبار (حالة صادقة)
 
-## ❽.15 جسر القدرات: التغطية التلقائية وأدوات الكتالوج (Capability Bridge — Auto-Exposure & Catalog Tools Standard 2026-09-30)
+| الطبقة | ماذا تفعل | التشغيل |
+|:---|:---|:---|
+| اختبارات العقد (3 قوالب) | بنية العقد + حل الأدوات + البوابات | `pytest apps/ai-service/tests/agents/` |
+| `src/evals/` | golden cases + رحلات عملاء + تنفيذ أدوات (ملفات حالات مستقلة) | يدوي |
+| `eval_worker.py` | تقرير جودة الوكلاء النشطين → `.learnings/AGENT_QUALITY_REPORT.md` | يدوي |
+| محاكاة سوان | `swanAgentWorker.js` (shadow 24/7) + 20 `red_line_check` | `node apps/backend/tests/agents/verify_swan_contract.js` |
+| Sandbox من AI Hub | اختبار مهارة (43 مجلد مهارات) + فحص SKILL.md | من واجهة «مهارات الوكيل» |
+| تشخيص الإنتاج | `node apps/backend/scripts/diagnose_agent_activity.cjs 24` — 5 طبقات (self_review، telemetry_spans، ميديا باير، تصعيدات، PM2) | عند الطلب |
 
-* **قانون التغطية التلقائية (Auto-Exposure Law):** أي endpoint جديد في الباكند يظهر **تلقائيًا** في `ai.agent_tool_catalog` عبر كاشف الانجراف (`src/tools/drift.py` — يقرأ `GET /api/v1/internal/capabilities` المبني على عكس route-stack مع ميتاداتا `_maxpMeta` من `requireDbPermission`/`checkAppAccess`). **القراءة تتفعل فورًا (`active`)، والكتابة تبقى مسودة (`draft`) بضغطة مراجعة** من تاب «تغطية القدرات» في AI Hub (`POST /capability-catalog/:name/activate`) — سياسة معتمدة من مختار (2026-09-30).
-* **مصدر الحقيقة الوحيد (Single Source of Truth):** جدول `ai.agent_tool_catalog` — صفوف `tracked` مرآة للأدوات الكودية (للتغطية فقط، لا يُعاد تسجيلها)، وصفوف `active` تُسجَّل وقت الإقلاع كـ FunctionTools جسرية (`src/tools/catalog.py::register_catalog_tools`) مع **حارس تصادم أسماء صارم** (الريجستري يكتب فوق بصمت — أي تصادم يُسقَط ويُسجَّل خطأ).
-* **مصادقة الجسر (Permissioned Bridge Identity):** الكتالوج يشتغل بهوية `AI_BRIDGE` حقيقية (User دور AGENT + Role بصلاحيات مخصصة من كتالوج الـ 169) عبر `POST /api/v1/internal/service-session` — JWT قصير العمر (15 دقيقة) يخضع لفحوص الصلاحيات وسجل النشاط كأي موظف. **يُحظر** توسيع استعمال توكن `AI_SERVICE` الجديد (god-mode بيتخطى كل `requireDbPermission`) لأي قدرة كتالوج جديدة.
-* **بوابة الموافقات تتبع `risk_level` (Risk-Driven Approval):** أدوات الكتالوج الكتابية (`risk_level=write`) ترفع كارت موافقة التاجر تلقائيًا — المنفّذ العام يشتغل بالاعتماد من خدمة الموافقات حصريًا. **يُحظر نهائيًا** تمرير `approved=true` من args الموديل (تم إصلاح الثغرة في `skills_pipeline` + `gateway` + `sdk_gateway` — الاختبار الإلزامي: `test_pipeline_strips_smuggled_approved_flag`).
-* **التصنيف fail-closed (Fail-Closed Classification):** أي أداة كتابة جديدة **يجب** تصنيفها في `WRITE_TOOL_NAMES` (موافقة) أو `DIRECT_WRITE_TOOL_NAMES` (تنفيذ فوري مقصود) — الاختبار `test_unclassified_mutating_tools_empty` يفشل البناء خلافًا لذلك، ويحظر تكرار الاسم في القائمتين (`test_write_and_direct_write_lists_do_not_overlap` — التكرار كان يُلغي البوابة في مساري gateway/SDK).
-* **حد السياق يُدار بالكشف التدريجي (L0/L1 Progressive Disclosure):** أدوات الكتالوج تُمنح للأدوار عبر أداة الفهرس `store_capability` (بحث مضغوط + تنفيذ قراءات عند الطلب) — **يُحظر** منح مئات الـ schemas كاملة للأدوار (57 أداة ≈ 8-16k توكن غير محسوبة في الميزانية أصلاً). أدوات الكتابة تظهر في البحث لكن تنفيذها من الفهرس مرفوض — لازم أداة مخصصة بكارت موافقة.
-* **المنح التلقائي للأدوار (Role Grant Propagation):** إضافة اسم أداة في `role_tools.yaml` (أو `add_tool_to_roles_yaml`) توصل للإيجنتات الحالية بعد restart عبر union الـ startup (`agent_registry.py`) — لكن **الشيل لا يسحبها** (union one-way)؛ السحب الحقيقي يتطلب تعديل `allowed_tools` للإيجنتات المستقلة أو hidden بالكتالوج.
-* **فحص حيّة الأدوات (Dead Tool Hygiene):** أدوات الكتالوج التي اختفى endpoint بتاعها من المانيفيست تُعلَّم `stale` في `catalog_metadata` وتظهر في تقرير الانجراف — يُمنع ترك أدوات ميتة منوحة لأدوار نشطة (نمط الـ 10 stubs اللي كانت بتترسم «completed» بدون عمل).
-* **تنفيذ حقيقي لا مسودات (No No-Op Draft Tools):** دالة الأداة المقيّدة يجب أن تنفّذ العمل الفعلي عند الاعتماد (`order_refund` عبر payment-status route، `discount_create` عبر POST /coupons، `shipping_update` عبر orders-v2) — ويُحظر إرجاع `_write_result` مرة ثانية (قانون 8.13-18).
+**⚠️ فجوة معلنة:** لا يوجد تشغيل مجدول آلي لسيناريوهات `evals.json` ضد الموديل، و`must_contain` نصي هش — الخطة في [references/2026-gap-register.md](references/2026-gap-register.md).
 
----
+## ❽ سجل التحديثات المسجلة (2026-11-14 → 2026-12-03)
 
-## ❽.16 حوكمة تخصص الوكلاء: المنصة قوالب — الشركة تخصص (Agent Specialization Governance 2026-11-13)
+| التحديث | الكومتات | أثره على بناء الوكلاء |
+|:---|:---|:---|
+| مستوى التفكير + `modelPolicy` end-to-end | `8bd8535e8` `7136c8c0a` `c78bb7775` | حقل reasoning effort في السوبر أدمن وبروفايل الوكيل؛ يُستهلك في الـpipeline |
+| `escalate_to_human` + `knowledge_ask_merchant` | `4391d7200` `9d3e11d67` `99e6987a8` | أدوات أول-class لكل قالب قناة عملاء |
+| `forbiddenTools` كdeny-list | `d9e65df2b` | اختبار عقد يثبت الدلالة — ليست مرآة سجل |
+| مكتبة المهارات الجاهزة + إلغاء الأوردر | `8071b4ea6` `a76bfa001` `8f0b7309d` `2423e7a69` | `skills/<skill-id>/` + `allowedSkills` + الإلغاء بشري فقط من واتساب |
+| Identity net حتمي | `e6714f98e` `f117df4e1` `e87a3c392` `c89a0db60` | `identity_sanitizer.py` + حظر «مساعد آلي» من البرومبت + قفل هوية ياسمين v1.3.0 |
+| سلسلة fallback واعية بالتخصص | `465f0595c` | عميل لا يسقط أبدًا على إيجنت عام |
+| الرد من المعيَّن فقط + سباق threads | `6c63d4b92` | سياسة ردود صارمة في مسار الشات |
+| RBAC + PII لموظفي الشركة | `eaf51dfbd` | إيجنت الموظف يمر عبر البوابة والإخفاء |
+| كشف تعارض المعرفة | `e28720f8f` `fd7a55962` | جدول `agent_data_conflicts` + تاب مراجعة |
+| ياسمين + سوق الوكلاء | `488ebdbdd` `9166bed40` | allowlist شركات + فوترة كريدت + مجاني خلال pilot |
+| مزوّد opencode + كتالوج مزودين | `e850b6dc5` | محاسبة استخدام + API مزودين |
+| web search + تقرير يومي مجدول | `f1b7c1fd6` | أدوات بحث + cron بتوقيت القاهرة |
+| محاكاة سوان (خطوط حمراء) | `a9b047406` | shadow worker + 20 سيناريو |
+| تقارير إيجنتس + guest_carts | `cba05933c` | منصة تقارير بـcron يومي + السلات الناقصة في التقرير اليومي |
 
-### 🛑 الحادثة المرجعية (إيجنت «نور» لكودتريبس):
-أنشأت المنصة نسخة وكيل مخصصة لشركة مستأجرة مباشرة (SQL مباشر + تعديلات persona عبر JWT مُنتَح باسم المالك) — `created_by: mokhtar` بدل الشركة. **مخالفة إجرائية للحكم المعماري** (العزل الفني سليم — الصف scoped بالشركة)، والنظام الصحيح: المنصة تملك القوالب العامة (`ai.agent_templates`)، وكل شركة تخصص نسختها بإيدها من استوديوها.
+## ❾ الحوكمة (Specialization & Ownership)
 
-### ✅ القاعدة الملزمة (Specialization Governance Law):
-1. **المنصة (سوبر أدمن) تملك القوالب فقط**: إنشاء/تحسين قوالب `ai.agent_templates` العامّة + أدواتها الدورانية (`role_tools.yaml`) — ويُحظر صياغة persona خاصة بمستأجر واحد من طرف المنصة كإجراء افتراضي.
-2. **تخصص النسخة ملك الشركة**: أي تعديل على روح/نبرة/معرفة وكيل شركة يُنفَّذ بإحدى طريقتين فقط:
-   - **(أ) الخدمة الذاتية (المسار الافتراضي):** نسلّم الشركة النص الجاهز وتطبقه بنفسها من استوديو الوكلاء (تعديل SOUL/persona متاح لمستخدمي الشركة عبر `PUT /api/v1/agent/agents/:id/files`).
-   - **(ب) التدخل المنصّي الموثق (استثنائي):** بموافقة صريحة من مالك الشركة + تسجيل `[حوكمة]` في وصف الوكيل + `metadata_.spawnedBy/assistedBy` — والتدخل لا يتكرر: بعد أول تطبيق **يُسلَّم التحرير للشركة فوراً**.
-3. **يُحظر**: إنشاء نسخ لشركات بـ SQL مباشر، أو انتحال JWT مالك شركة لتعديل وكلائها، كمسار عمل عادي — مسموح فقط لاختبار قراءة-فقط أو حادثة إنتاج حرجة موثقة.
-4. **الأثر على القوالب العامة**: أي درس/تحسين معمم يتعلم أثناء تخصص شركة (مثل انضباط الرسالة أو قواعد الكتالوج) يُراجع لترقيته في **القالب العام** — التخصص يبقى عند الشركة والعموم يبقى عند المنصة.
-5. **المرجع**: حادثة نور 2026-11-12→13 — التوثيق الكامل في `memory/2026-11-12.md` و`memory/2026-11-13.md` + وصف الوكيل المحفوظ في الإنتاج.
-6. **🚨 مسار الـ seed إلزامي (Seed-Path Law):** مجلد `apps/backend/agents/` هو **مصدر قوالب المنصة** — `deploy-remote.sh:329` يعمل seed بـ upsert لكل مجلد فيه على **كل ديبلوي** (upsert-only بلا حذف). القوانين الناتجة:
-   - **عقود الشركات ممنوعة في هذا المسار** — مكانها `docs/agent-contracts/<slug>/` (توثيق خارج الـ seed). عقد نور انتقل إلى `docs/agent-contracts/codetreps-front-desk-agent/` بعد ما seeding مزروع بالخطأ كقالب منصة (اتصلح 2026-11-13).
-   - **حذف قالب مزروع = خطوتان إلزاميتان بالترتيب**: (1) نقل/حذف المجلد من الريبو أولاً — وإلا الديبلوي الجاي يعيد إنشاءه (upsert-only) — (2) حذف الصف من `ai.agent_templates` (زر الحذف من السوبر أدمن أو SQL).
-   - **تعديل قالب له مجلد من واجهة السوبر أدمن مؤقت** — الديبلوي الجاي يعيد الكتابة من الملفات (file-first). الترقية الدائمة للقوالب = تعديل ملفات الريبو + ديبلوي.
-   - **بيانات الشركة (النسخ الحية) في الداتابيز حصراً** (`ai.agents.persona` JSONB) — ملفات الريبو صفر تأثير عليها؛ تابات «SOUL.md» في الواجهة واجهة عرض فوق أعمدة الداتابيز وليست ملفات ديسك.
+1. **المنصة تملك القوالب، الشركة تخصص نسختها** — يُحظر إنشاء نسخ لشركات بـSQL مباشر أو انتحال JWT مالك (استثناء موثق بموافقة + `[حوكمة]` + `metadata_.spawnedBy`).
+2. **القالب fallback-only:** `persona` JSONB يتفوق دائمًا على تعليمات القالب في كل المسارات (`da4f8d90c`) — اختبار ما بعد التوظيف إلزامي: سؤال حقيقة ثابتة + سؤال سعر (يجبر أداة) + probe الهوية، في مسارين.
+3. **بوابات الاختبار عبر API بدون SSH:** Service Fast-Path (`AI_SERVICE_TOKEN` + `X-Company-Id`) · JWT موقّع من `JWT_SECRET` · المسارات: `POST /api/v1/proxy/ai-service/agents/chat` · `GET /api/v1/proxy/ai-service/agents` · `PATCH /api/v1/agent/agents/:id/status` · `PUT /api/v1/agent/agents/:id/files` — التفاصيل في [references/incident-laws.md](references/incident-laws.md).
 
----
+## ❿ الأدوار (Roles)
 
----
+- **المصدر الوحيد:** `apps/ai-service/src/agents/roles.manifest.yaml` + `role_registry.py` (`get_role`/`validate_all`) — **36 دورًا** وقت 2026-12-04 (دور خدمة العملاء معرّف باسم `SUPPORT` فقط).
+- كل دور جديد في المانيفست يرث تلقائيًا: `episodic_memory` + `knowledge_retrieval` + `learning` + `approvals` + `judge_profile` (قانون تكافؤ القوة — مختبر في الاختبارات).
+- المصفوفة التفصيلية: [references/roles-and-ui.md](references/roles-and-ui.md).
 
-## ❾ بروتوكول التغذية العكسية والتطوير المستمر (Continuous Improvement Protocol)
+## ⓫ المراجعة السريعة (Core Checklist)
 
-هذه المهارة كائن حي يتطور مع كل اكتشاف وتجربة عملية في المنصة:
-1. **توثيق الأخطاء فور اكتشافها:** عند ظهور أي خلل معماري أو ثغرة في سلوك الوكلاء أثناء الإنتاج، يتم فوراً تحليل المشكلة وإضافتها كقاعدة معمارية في هذا الملف.
-2. **المراقبة والتدقيق اليومي على الطلب (On-Demand Daily Health Check):**
-   - بمجرد طلب المراجعة (مثل: "راجع اليوم وشوف هل في مشكلة ظهرت للايجنت")، يتم فوراً تشغيل سكربت الفحص الشامل:
-     ```bash
-     node apps/backend/scripts/diagnose_agent_activity.cjs 24
-     ```
-   - يفحص السكربت 5 طبقات تشغيلية في قاعدة البيانات والسيرفر:
-     1. تقييمات ومخالفات نظام المراجعة الذاتية (`ai.self_review_log`).
-     2. استدعاءات الأدوات الفاشلة والـ Exceptions في (`telemetry_spans`).
-     3. أخطاء توليد ومسارات ونشر إعلانات الميديا باير (`facebook_ads_ai_draft_runs` و `facebook_ads_publish_requests`).
-     4. تصعيدات المحادثات للتدخل البشري والمشاعر السلبية (`ai_interactions`).
-     5. فحص سجلات التشغيل اللحظية للـ Microservices عبر PM2 على السيرفر.
-   - عند اكتشاف أي خطأ، يتم تحليل السبب الجذري (Root Cause)، وتطبيق الإصلاح الوقائي فوراً، ثم تسجيل التحديث في هذا الملف.
-3. **تحديث قائمة الفحص (Checklist):** يُضاف بند فحص صريح يمنع تكرار نفس الخطأ في المستقبل.
-4. **التكامل الدائم مع الذاكرة:** تظل هذه المهارة مسجلة في الذاكرة الدائمة (`MEMORY.md`) كمرجع قياسي إلزامي لجميع جلسات ووكلاء المنصة.
+- [ ] المجلد يحتوي الملفات الستة، والاسم بشري، و`role` موجود في `roles.manifest.yaml`
+- [ ] `agent.json` كامل المفاتيح (الجدول في ❶) — `forbiddenTools` للحدود، `allowedSkills` عند الحاجة، `marketplace` للسوق
+- [ ] ترتيب البرومبت cache-safe (الثابت أولًا) — لا حقن نصوص عند تفعيل أدوات
+- [ ] كل أداة Pydantic صريح + `format_result` معرّب + بلا `LIMIT 1` صامت
+- [ ] SOUL: صياغة إيجابية (داشبورد) أو حدود تشغيلية + `forbiddenTools` (قناة عميل)
+- [ ] `AGENTS.md` يميز `escalate_to_human` عن `agent_handoff_to` ويحظر التحويل الأعمى
+- [ ] `evals.json` بسيناريوهات حقيقية (بنية تُفحص في اختبار العقد) — لا افتراض وجود runner
+- [ ] أسماء الأدوات dotted ↔ underscores متطابقة مع `role_tools.yaml`
+- [ ] اختبار العقد أخضر + `node docs/agent-builder/skill-integrity-check.cjs` أخضر
+- [ ] seed مُشغّل + مزامنة النسخ الموظفة إن وُجدت + restart للكاش
+- [ ] اختبار لايف بطلب كتابة حقيقي (منع → draft → اعتماد → تنفيذ → استرجاع) وليس وحدوي فقط
+- [ ] verification بعد deploy: marker الكود على السيرفر (مش ضحية superseded-skip)
+- [ ] مسار كوميت صريح (بلا `git add -A`) + دفع عبر `coord.cjs guard --agent zcode --push`
 
----
+القائمة الكاملة (73+ بند): [references/checklist-full.md](references/checklist-full.md).
 
-## ❿ قائمة المراجعة الشاملة عند إنشاء أو تعديل أي وكيل (The Definitive Checklist)
+## ⓬ التطوير المستمر (Continuous Improvement)
 
-- [ ] هل الوكيل يمتلك اسماً ومسمى وظيفياً بشرياً طبيعياً؟
-- [ ] هل المجلد يحتوي على الملفات المطلوبة (`agent.json`, `SOUL.md`, `PERSONA.md`, `TOOLS.md`, `AGENTS.md`, `evals.json`)؟
-- [ ] هل البرومبت مرتب بحيث يدعم الـ **Prompt Caching** (الثابت أولاً والمتغيرات في النهاية)؟
-- [ ] هل تستفيد الأداة من حقائق العميل الدائمة (Semantic Memory) بدلاً من سؤاله عن معلوماته في كل جلسة؟
-- [ ] هل جميع الأدوات تستخدم `Pydantic BaseModel` صريح وبدون أي باراميتر نصي عشوائي؟
-- [ ] هل تم وضع رد فكاهي وعفوي على سؤال "هل أنت بوت؟" في `SOUL.md`؟
-- [ ] هل تم تزويد الوكيل بأدوات استكشاف الأصول والربط (`_account_info` و `_attribution_report`) لمنع العمى التشغيلي؟
-- [ ] هل واجهة شات الوكيل تدعم الجداول (`Markdown Tables`) وبادجات القرارات ولا تعتمد حصرياً على `localStorage`؟
-- [ ] هل جلسات ومحادثات الوكيل متزامنة سحابياً ومحفوظة في قاعدة البيانات (PostgreSQL) لضمان العمل عبر مختلف الأجهزة؟
-- [ ] هل تم حظر الهوامش الميتة وتفعيل `<Layout fullWidth>` و `shouldRemovePadding` لاستغلال مساحة الشاشة بنمط Edge-to-Edge؟
-- [ ] هل تم اختبار الواجهة على شاشات اللابتوب (ارتفاع <= 768px) ودمج حقول الإدخال أفقياً في شريط الأكشن وتقييد المعاينة لـ `h-40`؟
-- [ ] هل واجهات واستوديوهات الوكيل مقسمة لمكونات معيارية خفيفة (<400 سطر) وتتبع معيار Single-Depth؟
-- [ ] هل تم اختبار تسليم المحادثة `agent.handoff.to` وتفويض المهام `delegate_task`؟
-- [ ] هل الوكيل مزود بحارس التكرار والتعليق (`ToolLoopGuard`) لمنع استدعاء نفس الأداة $\ge 2$ وتفادي الحلقات المفرغة؟
-- [ ] هل يتم ضغط مخرجات الأدوات الضخمة تلقائياً عبر `MicroCompactor` لتوفير 70-85% من الـ Tokens؟
-- [ ] هل يتم حماية كتيب القواعد من التسميم وحقن الأوامر (`Prompt Injection Immunity`) في خطاف المراجعة الخلفية؟
-- [ ] هل تدعم الجدولة الدورية تحويل الأوامر العربية لتعبيرات Cron صريحة عبر `AiCronSchedulerService`؟
-- [ ] هل تم ضبط صلاحيات الأدوات بدقة في `role_tools.yaml` و `allowed_tools` وفق مصفوفة الأدوار لمنع تسريب أدوات دور لآخر؟
-- [ ] هل الوكيل مزود بأدوات التعلم الذاتي (`record_learned_rule`) وإدارة المهارات (`manage_agent_skill`) لتسجيل توجيهات وقواعد التاجر في قاعدة البيانات بشكل دائم؟
-- [ ] هل يتم تحميل كتيب قواعد المتجر (`hydrate_tenant_skills_from_db`) تلقائياً لحماية القواعد والمهارات من الضياع عند إعادة تشغيل السيرفر؟
-- [ ] هل سياق المحادثات السابقة متصل عبر الجلسات لمنع فقدان الذاكرة الحوارية (Multi-Turn Conversational Memory)؟
-- [ ] هل نص رسالة المستخدم نقي وخالٍ من أي بادئات سياقية ملوثة (`Context Prefixing`) ويتم تمرير المنتج النشط كبيانات مهيكلة (`Structured Ephemeral State`)؟
-- [ ] هل الوكيل يمتلك حلقة استكمال إجبارية بعد تنفيذ الأدوات (`Superstep Continuation`) تمنع إرجاع ردود صامتة أو فارغة؟
-- [ ] هل تم تفعيل درع حماية المخرجات (Zero Technical Error Leaks) لمنع تسريب مسارات الـ API أو أخطاء السيرفر الخام للعميل؟
-- [ ] هل يتم تثبيت سياق المنتج عبر الجولات (Context Anchoring) حتى عند رد التاجر بكلمات مقتضبة مثل "نفذ"؟
-- [ ] هل تم حماية المنتج النشط (`activeProduct`) من الاستبدال العشوائي أثناء استدعاءات المقارنة الجماعية للكتالوج (`Batch Comparisons`)؟
-- [ ] هل الاستفسارات المقتضبة وعلامات الاستفهام ("؟", "وقفت ليه ؟", "ها", "كمل") يتم حلها سياقياً وربطها بالطلب السابق دون فقدان الذاكرة أو قول "وصلتني رسالتك فاضية"؟
-- [ ] هل جميع أدوات الوكيل مزودة بدوال `format_result` معربة بدقة لمنع تسريب النصوص الإنجليزية الخام (`Raw English System Leaks`) في الشات؟
-- [ ] هل مولد جلسات قاعدة البيانات (`get_session`) محمي ضد انهيارات `asyncpg InterfaceError` لمنع أخطاء 500 المفاجئة؟
-- [ ] هل متحكم الشات يسجل رداً بديلاً مؤدباً في قاعدة البيانات عند أي انقطاع مؤقت لمنع بقاء رسائل التاجر معلقة بدون رد (`Orphaned User Turns`)؟
-- [ ] هل تم ضبط قواعد فهم نية التاجر عند ذكر الحسابات الإعلانية (مثل "لا swan 4") لاستدعاء فحص الحساب وليس إنشاء مسودات مكررة؟
-- [ ] هل حملات Meta Graph API v21+ ترسل صراحة `bid_strategy: 'LOWEST_COST_WITHOUT_CAP'` لمنع خطأ المزاد `2490487` ورفض الـ AdSet؟
-- [ ] هل يتم فك شفرة رسائل أخطاء Meta واستخراج `error_user_msg` لمنع تسريب كلمات جافة مثل `Invalid parameter` للتاجر؟
-- [ ] هل برومبت الوكيل وأدواته مرنة لاستيعاب أوامر التاجر المباشرة في تقييد عدد الزوايا الإعلانية (زاوية واحدة بدلاً من 3) واستبعاد مواضع معينة كـ Audience Network؟
-- [ ] هل واجهة الشات تتيح نسخ معرف الجلسة (`sessionId`) خلسة للمراجعة السريعة دون تشويه واجهة المستخدم؟
-- [ ] هل راوتر الوكلاء يدعم البحث الثنائي (Dual-Key Lookup: Instance ID / Template Slug / Role) لمنع أخطاء 404 عند تمرير الـ Slug من الواجهة؟
-- [ ] هل استوديوهات ومتحكمات الوكيل تدعم التوظيف الذاتي اللحظي (Auto-Provisioning On-the-Fly) عند فتح الشاشة من أي شركة جديدة؟
-- [ ] هل يتم حقن كتلة الذاكرة التشغيلية `<session_working_memory>` لتثبيت الهدف والكيان النشط وتفادي نسيان المسار؟
-- [ ] هل أدوات المنصة خالية تماماً من استعلامات السقوط الصامت العشوائية (`ORDER BY "createdAt" DESC LIMIT 1`)؟
-- [ ] هل الاستفهامات المقتضبة ("؟", "ليه") تفحص عوائق المساعد السابقة وتشرح سبب التوقف دون العودة للترحيب من الصفر؟
-- [ ] هل عدادات وإحصائيات الجلسات في الواجهات تستعلم مباشرة عن `COUNT(*)` الفعلي من PostgreSQL ومقيدة بـ `companyId`؟
-- [ ] هل واجهة الاستوديو تتبع معيار الشاسيه الموحد (Single-Surface Chassis) بدون جزر عائمة أو هوامش رمادية ميتة؟
-- [ ] هل الإجراءات المالية الحساسة (نشر الحملات وتعديل الميزانيات) محمية ببوابة أدلة التحقق المشفرة (`Verification Evidence Gate`) مع فحص المخزون والقفزات الحادة؟
-- [ ] هل الوكيل يدعم تنظيم المهام المركبة في شكل قائمة مهام حية ديناميكية (`manage_todo`) مع احتساب نسب الإنجاز التلقائية؟
-- [ ] هل الجلسات تدعم التراجع الحواري واستعادة الحالة السابقة (`Session State Rewind` عبر زر `Undo2` المادي والأمر اللفظي "تراجع")؟
-- [ ] هل واجهة ومخرجات الوكيل تدعم مؤشرات القياس الحقيقية (`Live Telemetry HUD: model, latency, tokens, SLA`) طبقاً لمعيار Telemetry over Buzzwords لعام 2026؟
-- [ ] هل استهداف إعلانات Meta يدعم الاستعلام الديناميكي اللحظي من سيرفرات Meta (Geo & Interest Search API) بدون جداول يدوية، ويدعم استهداف نقاط الـ GPS بنصف القطر (Custom Locations / Pin-Drop) والاستبعاد الجغرافي (Excluded Geo Locations / COD Logistics Guard) لحماية ميزانية التاجر من محافظات المرتجعات؟
-- [ ] هل الـ Controllers خالية تماماً من اعتراض نصوص التاجر بالـ Regex لتنفيذ قرارات تخص الوكيل (حظر الـ Regex Interceptors في الـ Backend)، والاعتماد حصرياً على استدعاء الوكيل لأدواته (`FunctionTools`) عبر عقود `SOUL.md` و `TOOLS.md`؟
-- [ ] هل الوكيل يدعم تحديث هويته واسمه الرسمي ذاتياً عند رغبة التاجر عبر أداة `update_agent_identity` المهيكلة بـ Pydantic بدلاً من التعديل النصي الهش في الكنترولر؟
-- [ ] هل يتم تنزيل صور مرفقات الشات فور وصول الـ Webhook وتمريرها كـ Base64 Data URL (`data:image/...;base64,...`) بدلاً من روابط CDN الخارجية لمنع أخطاء التنزيل في نماذج DeepSeek وحفظ أرشيف دائم؟
-- [ ] هل وكيل المبيعات يلتزم بقانون التركيز الأحادي (Single-Entity Focus) وافتراض ملكية الكتالوج (Catalog Ownership) بثقة تامة وبدون تشتيت العميل ببدائل أو لغة تردد ("أقرب موديل لشكلها")؟
-- [ ] هل تم فحص ملفات SOUL.md و PERSONA.md والتأكد من خلوها تماماً من أي قيود وظيفية سالبة أو عبارات رفض مطلقة ("أنا مسؤول فقط عن كذا ولا شأن لي بكذا") لضمان توافق الوكيل مع ميزة تفعيل الأدوات الديناميكية (Dynamic Tool Assignment)؟
-- [ ] هل قواعد التحويل (Handoff) واعية بطوبولوجيا المتجر (Topology-Aware) وتمنع استدعاء `agent_handoff_to` عشوائياً إذا كان الوكيل وحيداً في المتجر (Single-Agent Mode) ويمتلك الأداة اللازمة لتنفيذ طلب العميل؟
-- [ ] هل ترخيص الأدوات يعتمد على معيار الصلاحيات تقود السلوك (Capability-Driven Authority) ومخططات Pydantic الغنية في المانيفست دون تلويث الـ System Prompt بحقن نصوص بدائية أو إبطال الـ Prompt Caching؟
-- [ ] هل تم تشغيل سكربت `seed_agent_templates.py` لترحيل القالب لقاعدة البيانات؟
-- [ ] هل أدوات إعدادات المتجر (التحويل/الدفع) تقرأ الحالة أولاً وتعرضها للتاجر قبل أي تفعيل، وترفض التكوينات الكاسرة (بطاقات بدون بوابة، محفظة بدون رقم) برسائل عربية إرشادية؟
-- [ ] هل أدوات `CompanyApp.settings` تلتزم بقانون Read-Merge-Write (السيرفر يستبدل الكائن كاملاً) وتحفظ مفاتيح الدفع سرية (أعلام وجود فقط بلا أي قيم)؟
-- [ ] هل مسار شات الوكلاء (pipeline) يحجب أدوات `always_require` ويرجّع awaiting_approval بدل تنفيذها مباشرًا (`test_skills_pipeline_approval_gate.py` أخضر)؟
-- [ ] هل حمولة انتظار الموافقة توصل للموديل برسالة عربية صريحة تمنع ادعاء النجاح أو الاعتذار الخاطئ، و`create_approval_draft` idempotent على `request_key`؟
-- [ ] هل تم اختبار أي تغيير في تنفيذ أدوات الشات **لايف بطلب كتابة حقيقي** (منع → draft → اعتماد → تنفيذ → استرجاع حالة المستأجر) وليس بالاختبارات الوحدوية فقط؟
-- [ ] هل تم مسح كل مواضع تنفيذ الأدوات (أول جولة/إعادة محاولة/جولات متابعة/منفّذ الاعتماد) والحراس المرافقة عند تعديل دلالات التنفيذ؟
-- [ ] هل قارنت قايمة إخفاقات السويت قبل تغييراتك وبعدها (failure-baseline diff) لفصل الانحدار الجديد عن القديم؟
-- [ ] هل أسماء الأدوات في `agent.json` بصيغة dotted (مثل `product.search`) ومطابقة لصيغة underscore في `role_tools.yaml` والريجستري؟
-- [ ] هل تم تسجيل الدور والوكيل في السجل المركزي الموحد `roles.manifest.yaml` و `role_registry.py` لضمان عمله كمصدر وحيد للحقيقة واجتياز `validate_all()`؟
-- [ ] هل الوكيل يخضع لقانون تكافؤ القوة (`Equal Power Law`) ومزود بالقدرات الأربعة الأساسية تلقائياً (`episodic_memory: true`, `knowledge_retrieval: true`, `learning: true`, `approvals: true`)؟
-- [ ] هل تم اختبار بوابة الصدق (`Honesty Gate`) والتأكد من منع الوكيل من ادعاء مراجعة أو فحص البيانات إذا كان عدد استدعاءات الأدوات صفرًا؟
-- [ ] هل واجهة العرض وبطاقات الاعتماد منقاة تماماً من أي تسريب لنصوص تعليمات الحوكمة وأوامر النظام الموجهة للموديل؟
-- [ ] هل إجراءات الاعتماد والرفض تسجل في `activity_logs` مع تمرير `updatedAt` صراحة في استعلامات بايثون وبدون ابتلاع الأخطاء بـ `except: pass`؟
-- [ ] هل بروفايل المدقق الذاتي (`judge_profile`) يطابق تخصص ودور الوكيل الفعلي (مثل `merchant_ops` أو `media_buyer`) بدلاً من البرومبت الطبي الافتراضي؟
-- [ ] هل استرجاع الذاكرة العابرة للجلسات (`retrieve_episodic_memory`) يدعم هوية التاجر وإدارة الشركة (`company_id`) حتى لو كانت الجلسة بدون `customer_id`؟
-- [ ] هل التحقق بعد أي deploy شمل وجود marker الكود الجديد فعليًا على السيرفر (مش ضحية run أحدث طغى على hot-patch)؟
-- [ ] هل التغييرات المقصود وصولها للإنتاج لم تكن commit بملفات `.md` فقط (paths-ignore يلغي الـ deploy)؟
-- [ ] الالتزام بقاعدة النشر التلقائي للـ Git مع رسالة توضيحية.
-
-
-
+1. **توثيق فوري:** كل خلل إنتاج يتحول لقانون مرقم في [references/incident-laws.md](references/incident-laws.md) وبند checklist.
+2. **الفحص الشامل عند الطلب:** `node apps/backend/scripts/diagnose_agent_activity.cjs 24` — تحليل جذري → إصلاح وقائي → تسجيل.
+3. **حارس التقادم:** بعد أي refactoring يمس مسارات/أصناف مذكورة هنا، شغّل `node docs/agent-builder/skill-integrity-check.cjs` وأصلح قبل الـcommit.
+4. **قرارات معلقة:** لا تعتمد ميزة موثقة كمنفذة قبل التحقق — سجل الفجوات في [references/2026-gap-register.md](references/2026-gap-register.md) هو مصدر «ما لم يُنفذ بعد».
