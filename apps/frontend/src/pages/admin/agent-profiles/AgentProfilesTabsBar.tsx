@@ -1,6 +1,6 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { Shield, Zap, Wrench, Lock, Play } from "lucide-react";
+import { LayoutDashboard, Shield, Zap, Wrench, BookOpen, Play } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { AgentProfilesTab } from "./types";
 import { type AgentProfileResponse } from "../ai-agent-sandbox/services/sandboxApi";
@@ -25,15 +25,14 @@ export const AgentProfilesTabsBar: React.FC<AgentProfilesTabsBarProps> = ({
     icon: React.ReactNode;
   }[] = [
     {
-      key: "settings",
-      label: t("agentProfiles.tabs.settings", "الإعدادات"),
-      icon: <Shield className="size-4" />,
+      key: "overview",
+      label: t("agentProfiles.tabs.overview", "نظرة عامة"),
+      icon: <LayoutDashboard className="size-4" />,
     },
     {
-      key: "skills",
-      label: t("agentProfiles.tabs.skills", "المهارات"),
-      count: profile?.skills?.length ?? 0,
-      icon: <Zap className="size-4 text-primary" />,
+      key: "settings",
+      label: t("agentProfiles.tabs.identity", "الهوية والعقل"),
+      icon: <Shield className="size-4" />,
     },
     {
       key: "tools",
@@ -42,9 +41,15 @@ export const AgentProfilesTabsBar: React.FC<AgentProfilesTabsBarProps> = ({
       icon: <Wrench className="size-4 text-primary" />,
     },
     {
+      key: "skills",
+      label: t("agentProfiles.tabs.skills", "المهارات"),
+      count: profile?.skills?.length ?? 0,
+      icon: <Zap className="size-4 text-primary" />,
+    },
+    {
       key: "guardrails",
-      label: t("agentProfiles.tabs.guardrails", "القواعد والتعلم"),
-      icon: <Lock className="size-4" />,
+      label: t("agentProfiles.tabs.guardrails", "المعرفة والقواعد"),
+      icon: <BookOpen className="size-4" />,
     },
     {
       key: "automation",

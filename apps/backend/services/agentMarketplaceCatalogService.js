@@ -11,6 +11,7 @@ const fs = require('fs');
 const path = require('path');
 const { getSharedPrismaClient } = require('./sharedDatabase');
 const aiServiceAdminClient = require('./aiServiceAdminClient');
+const { ROLE_CATEGORY, CATEGORY_LABELS, getCategoryForRole } = require('./agentCategoryService');
 
 const AGENTS_DIR = path.resolve(__dirname, '../agents');
 const SETTINGS_SYSTEM_NAME = 'agent_marketplace_catalog_overrides';
@@ -18,30 +19,12 @@ const SUBSCRIPTIONS_SYSTEM_NAME = 'agent_marketplace_subscriptions';
 const CACHE_TTL_MS = 15_000;
 
 const VALID_KINDS = ['solo', 'squad', 'vertical', 'internal'];
-const VALID_CATEGORIES = [
-  'executive',
-  'sales',
-  'operations',
-  'marketing',
-  'growth',
-  'healthcare',
-  'education',
-  'hospitality',
-  'hr',
-];
+const VALID_CATEGORIES = Object.keys(CATEGORY_LABELS);
 const VALID_TIERS = ['free', 'pro'];
 
 const CATALOG_CATEGORIES = [
   { id: 'all', label: 'الكل' },
-  { id: 'executive', label: 'الإدارة التنفيذية' },
-  { id: 'sales', label: 'المبيعات وخدمة العملاء' },
-  { id: 'operations', label: 'الطلبات والشحن والمخزون' },
-  { id: 'marketing', label: 'التسويق والإعلانات' },
-  { id: 'growth', label: 'النمو ورفع AOV' },
-  { id: 'healthcare', label: 'القطاع الطبي والتجميل' },
-  { id: 'education', label: 'التعليم والأكاديميات' },
-  { id: 'hospitality', label: 'الفنادق والضيافة' },
-  { id: 'hr', label: 'الموارد البشرية' },
+  ...Object.entries(CATEGORY_LABELS).map(([id, label]) => ({ id, label })),
 ];
 
 const CATALOG_KINDS = [
@@ -662,16 +645,7 @@ function buildBoundaries(agentJson) {
 }
 
 function inferCategoryFromRole(role = '') {
-  const r = String(role).toUpperCase();
-  if (/MEDIA|MARKETING|COMPETITOR/.test(r)) return 'marketing';
-  if (/AOV/.test(r)) return 'growth';
-  if (/SALES|SUPPORT/.test(r)) return 'sales';
-  if (/ORDER|SHIPPING|INVENTORY|STOCK|PRODUCT/.test(r)) return 'operations';
-  if (/MEDICAL|DENTAL|PHYSIO|AESTHETIC|MENTAL/.test(r)) return 'healthcare';
-  if (/EDUCATION|COURSE|ACADEMY/.test(r)) return 'education';
-  if (/HOTEL/.test(r)) return 'hospitality';
-  if (/HR/.test(r)) return 'hr';
-  return 'executive';
+  return getCategoryForRole(role);
 }
 
 function loadDiskAgents(forceRefresh = false) {
@@ -934,14 +908,33 @@ function applyOverridesToAgent(agent, store, bySlugMap) {
 async function resolveCompanyCatalogEntry(slug, prisma = getSharedPrismaClient()) {
   const disk = loadDiskAgents();
   const bySlug = new Map(disk.map((a) => [a.slug, a]));
-  const raw = bySlug.get(slug);
+  let raw = bySlug.get(slug);
+  if (!raw) {
+    // Partner-published agents live in the DB (no repo folder).
+    try {
+      const agentPartnerService = require('./agentPartnerService');
+      const partnerEntries = await agentPartnerService.listApprovedCatalogEntries(prisma);
+      raw = partnerEntries.find((e) => e.slug === slug) || null;
+    } catch (_) {
+      raw = null;
+    }
+  }
   if (!raw) return null;
   const store = await getOverridesStore(prisma);
   return applyOverridesToAgent(raw, store, bySlug);
 }
 
 async function getCatalogForCompany(companyId, { includeHidden = false } = {}, prisma = getSharedPrismaClient()) {
-  const disk = loadDiskAgents();
+  let disk = loadDiskAgents();
+  try {
+    // Merge partner-published agents (DB submissions) into the disk catalog.
+    const agentPartnerService = require('./agentPartnerService');
+    const partnerEntries = await agentPartnerService.listApprovedCatalogEntries(prisma);
+    const existing = new Set(disk.map((a) => a.slug));
+    disk = [...disk, ...partnerEntries.filter((e) => !existing.has(e.slug))];
+  } catch (_) {
+    // Partner catalog is additive — never block the main catalog.
+  }
   const bySlug = new Map(disk.map((a) => [a.slug, a]));
   const store = await getOverridesStore(prisma);
 
@@ -1576,6 +1569,8 @@ module.exports = {
   VALID_KINDS,
   VALID_CATEGORIES,
   VALID_TIERS,
+  ROLE_CATEGORY,
+  CATEGORY_LABELS,
   loadDiskAgents,
   invalidateCache,
   getCatalogForCompany,
@@ -1587,6 +1582,7 @@ module.exports = {
   recordAgentSubscription,
   cancelAgentSubscription,
   listCompanyAgentSubscriptions,
+  getSubscriptionsStore,
   executeGovernedAgentHire,
   processDueAgentSubscriptions,
 };

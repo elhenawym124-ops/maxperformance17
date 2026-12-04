@@ -23,6 +23,12 @@ vi.mock("../../ai-agent-sandbox/services/sandboxApi", () => ({
   },
 }));
 
+vi.mock("../AgentOverviewTab", () => ({
+  default: ({ profile }: { profile: { agent: { name?: string } } }) => (
+    <div data-testid="agent-overview-tab">Overview for {profile?.agent?.name}</div>
+  ),
+}));
+
 vi.mock("../AgentSettingsTab", () => ({
   default: ({ draftName }: { draftName: string }) => (
     <div data-testid="agent-settings-tab">Settings for {draftName}</div>
@@ -163,7 +169,7 @@ describe("AgentProfilesPage — Active / Archived tabs navigation", () => {
 
     // Must switch to Active tab and load the active agent ("سارة — خدمة العملاء") without bouncing back to Archived
     await waitFor(() => {
-      expect(screen.getByTestId("agent-settings-tab")).toHaveTextContent("Settings for سارة — خدمة العملاء");
+      expect(screen.getByTestId("agent-overview-tab")).toHaveTextContent("Overview for سارة — خدمة العملاء");
     });
 
     expect(screen.queryByText("استعادة الوكيل")).not.toBeInTheDocument();
@@ -178,7 +184,7 @@ describe("AgentProfilesPage — Active / Archived tabs navigation", () => {
 
     await user.click(activeTabBtn);
     await waitFor(() => {
-      expect(screen.getByTestId("agent-settings-tab")).toHaveTextContent("Settings for سارة — خدمة العملاء");
+      expect(screen.getByTestId("agent-overview-tab")).toHaveTextContent("Overview for سارة — خدمة العملاء");
     });
   });
 
@@ -220,7 +226,7 @@ describe("AgentProfilesPage — Active / Archived tabs navigation", () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByTestId("agent-settings-tab")).toHaveTextContent("Settings for سارة — خدمة العملاء");
+      expect(screen.getByTestId("agent-overview-tab")).toHaveTextContent("Overview for سارة — خدمة العملاء");
     });
 
     const aside = document.querySelector("aside");
@@ -233,7 +239,7 @@ describe("AgentProfilesPage — Active / Archived tabs navigation", () => {
     expect(main?.className).toContain("flex-1");
   });
 
-  test("switches tabs between Settings, Skills, Tools, and Guardrails", async () => {
+  test("switches tabs between Overview, Identity, Skills, Tools, and Guardrails", async () => {
     const user = userEvent.setup();
     render(
       <MemoryRouter initialEntries={["/admin/agent-profiles?agent=agent_active_1"]}>
@@ -243,6 +249,14 @@ describe("AgentProfilesPage — Active / Archived tabs navigation", () => {
       </MemoryRouter>
     );
 
+    // Landing tab is now the agent anatomy overview
+    await waitFor(() => {
+      expect(screen.getByTestId("agent-overview-tab")).toBeInTheDocument();
+    });
+
+    // Click Identity Tab (settings)
+    const settingsTab = screen.getByRole("button", { name: /الهوية والعقل/ });
+    await user.click(settingsTab);
     await waitFor(() => {
       expect(screen.getByTestId("agent-settings-tab")).toBeInTheDocument();
     });
@@ -262,7 +276,7 @@ describe("AgentProfilesPage — Active / Archived tabs navigation", () => {
     });
 
     // Click Guardrails Tab
-    const guardrailsTab = screen.getByRole("button", { name: /القواعد والتعلم/ });
+    const guardrailsTab = screen.getByRole("button", { name: /المعرفة والقواعد/ });
     await user.click(guardrailsTab);
     await waitFor(() => {
       expect(screen.getByTestId("agent-guardrails-tab")).toBeInTheDocument();

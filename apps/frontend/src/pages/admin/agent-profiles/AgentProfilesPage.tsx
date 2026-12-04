@@ -6,6 +6,8 @@ import "../../../styles/polaris-track.css";
 import { apiClient } from "../../../services/apiClient";
 import AgentProfileHeader from "./AgentProfileHeader";
 import AgentSettingsTab from "./AgentSettingsTab";
+import AgentOverviewTab from "./AgentOverviewTab";
+import { AgentUpdateBanner } from "./AgentUpdateBanner";
 import AgentSkillsTab from "./AgentSkillsTab";
 import AgentToolsTab from "./AgentToolsTab";
 import CreateAgentDialog from "./CreateAgentDialog";
@@ -172,9 +174,6 @@ export default function AgentProfilesPage() {
             <h1 className="text-lg sm:text-xl font-bold tracking-tight text-foreground">
               {t("agentProfiles.page.title", "فريق الايجنت")}
             </h1>
-            <p className="text-xs text-muted-foreground mt-0.5">
-              {t("agentProfiles.page.subtitle", "ملفات الوكلاء وأدواتهم وقنواتهم")}
-            </p>
           </div>
           <Button
             type="button"
@@ -217,6 +216,7 @@ export default function AgentProfilesPage() {
             <AgentProfileHeader
               agentId={selectedAgent.id}
               agentRole={selectedAgent.role}
+              agentCategory={selectedAgent.category || profile.agent.category}
               agentStatus={profile.agent.status}
               channels={channels}
               subscription={selectedSubscription}
@@ -237,6 +237,16 @@ export default function AgentProfilesPage() {
               onOpenDrawer={() => setMobileDrawerOpen(true)}
               onCreateAgent={() => setCreateOpen(true)}
             />
+
+            {/* Template drift banner */}
+            {profile.update?.available &&
+              profile.agent.status?.toUpperCase() !== "ARCHIVED" && (
+                <AgentUpdateBanner
+                  agentId={selectedAgent.id}
+                  update={profile.update}
+                  onUpdated={() => loadProfileData(selectedAgent.id)}
+                />
+              )}
 
             {/* Tabs Bar */}
             <AgentProfilesTabsBar
@@ -281,6 +291,10 @@ export default function AgentProfilesPage() {
                 />
               ) : (
                 <>
+                  {tab === "overview" && (
+                    <AgentOverviewTab profile={profile} onNavigate={setTab} />
+                  )}
+
                   {tab === "settings" && (
                     <AgentSettingsTab
                       editing={editing}
@@ -292,6 +306,7 @@ export default function AgentProfilesPage() {
                       setDraftConfig={setDraftConfig}
                       draftFiles={draftFiles}
                       setDraftFiles={setDraftFiles}
+                      personaIsCustom={Boolean(profile.personaIsCustom)}
                     />
                   )}
 

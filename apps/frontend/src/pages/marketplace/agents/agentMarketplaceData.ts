@@ -14,6 +14,7 @@ export type AgentCategory =
   | "all"
   | "executive"
   | "sales"
+  | "support"
   | "operations"
   | "marketing"
   | "growth"
@@ -102,10 +103,16 @@ export interface AgentCatalogResponse {
   isSuperAdmin?: boolean;
 }
 
+/**
+ * Marketplace filter chips — labels mirror the backend catalog
+ * (apps/backend/services/agentCategoryService.js). The API response also
+ * carries `categories`; this constant is the typed fallback/shape.
+ */
 export const AGENT_CATEGORIES: Array<{ id: AgentCategory; label: string }> = [
   { id: "all", label: "الكل" },
   { id: "executive", label: "الإدارة التنفيذية" },
-  { id: "sales", label: "المبيعات وخدمة العملاء" },
+  { id: "sales", label: "المبيعات" },
+  { id: "support", label: "خدمة العملاء" },
   { id: "operations", label: "الطلبات والشحن والمخزون" },
   { id: "marketing", label: "التسويق والإعلانات" },
   { id: "growth", label: "النمو ورفع AOV" },

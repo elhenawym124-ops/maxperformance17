@@ -15,7 +15,6 @@ import {
   GitFork,
   ChevronDown,
   Plus,
-  Bot,
   CreditCard,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -28,10 +27,14 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
+import { getAgentCategoryLabel, getAgentRoleLabel } from "@/lib/agentCategories";
+
+const initialsOf = (name: string) => (name || "").trim().charAt(0).toUpperCase() || "أ";
 
 interface AgentProfileHeaderProps {
   agentId: string;
   agentRole: string;
+  agentCategory?: string;
   agentStatus: string;
   channels: string[];
   subscription?: {
@@ -62,6 +65,7 @@ interface AgentProfileHeaderProps {
 export default function AgentProfileHeader({
   agentId,
   agentRole,
+  agentCategory,
   agentStatus,
   channels,
   subscription = null,
@@ -109,8 +113,8 @@ export default function AgentProfileHeader({
               className="flex items-center gap-2 py-1 px-1.5 -mx-1.5 rounded-lg hover:bg-muted/70 active:scale-97 transition-all text-start min-w-0 flex-1 group"
               aria-label={t("agentProfiles.sidebar.title", "فريق الايجنت")}
             >
-              <div className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-border/70 bg-primary/10 text-primary">
-                <Bot className="size-4 stroke-[1.5]" />
+              <div className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-border/70 bg-primary/10 text-primary text-xs font-bold">
+                {initialsOf(draftName)}
               </div>
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-1.5">
@@ -118,7 +122,7 @@ export default function AgentProfileHeader({
                   <ChevronDown className="size-3.5 text-muted-foreground group-hover:text-foreground shrink-0 transition-transform" />
                 </div>
                 <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
-                  <span className="truncate max-w-[120px]">{agentRole}</span>
+                  <span className="truncate max-w-[120px]">{getAgentCategoryLabel(agentCategory)}</span>
                   <span
                     className={`inline-block size-1.5 rounded-full shrink-0 ${
                       active ? "bg-success" : "bg-muted-foreground/40"
@@ -163,8 +167,8 @@ export default function AgentProfileHeader({
       {/* ── Desktop Identity Row ── */}
       <div className="hidden lg:flex items-start justify-between gap-3 flex-wrap">
         <div className="flex items-start gap-3 min-w-0 flex-1">
-          <div className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-border/70 bg-primary/10 text-primary mt-0.5">
-            <Bot className="size-5 stroke-[1.5]" />
+          <div className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-border/70 bg-primary/10 text-primary text-sm font-bold mt-0.5">
+            {initialsOf(draftName)}
           </div>
 
           <div className="min-w-0 flex-1">
@@ -223,7 +227,9 @@ export default function AgentProfileHeader({
               )}
             </div>
 
-            <p className="text-xs text-muted-foreground mt-1">{agentRole}</p>
+            <p className="text-xs text-muted-foreground mt-1">
+              {getAgentRoleLabel(agentRole)}
+            </p>
           </div>
         </div>
 

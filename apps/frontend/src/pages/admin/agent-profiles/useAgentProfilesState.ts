@@ -42,7 +42,7 @@ export function useAgentProfilesState() {
     "active",
   );
 
-  const [tab, setTab] = useState<AgentProfilesTab>("settings");
+  const [tab, setTab] = useState<AgentProfilesTab>("overview");
   const [profile, setProfile] = useState<AgentProfileResponse | null>(null);
 
   const [actionConfirm, setActionConfirm] = useState<"archive" | "delete" | null>(
@@ -156,9 +156,10 @@ export function useAgentProfilesState() {
         id: profile.agent.id,
         name: profile.agent.name || "",
         role: profile.agent.role || "",
+        category: profile.agent.category,
         icon: profile.agent.icon,
         status: profile.agent.status,
-        allowedChannels: profile.agent.allowedChannels,
+        allowedChannels: profile.agent.channels,
         templateSlug: profile.agent.templateSlug,
         description: profile.agent.description,
       } as AgentItem;
@@ -180,6 +181,10 @@ export function useAgentProfilesState() {
       selectedAgent.allowedChannels.length > 0
     ) {
       return selectedAgent.allowedChannels;
+    }
+    // Instance truth from ai-service (ai.agents.channels)
+    if (profile?.agent.channels && profile.agent.channels.length > 0) {
+      return profile.agent.channels;
     }
     const text = [
       profile?.agent.role,

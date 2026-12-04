@@ -5,6 +5,14 @@ import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { AgentItem, AgentProfilesTab } from "./types";
+import {
+  AGENT_CATEGORIES,
+  AGENT_CATEGORY_ICONS,
+  getAgentCategoryLabel,
+  getAgentRoleLabel,
+} from "@/lib/agentCategories";
+
+const initialsOf = (name: string) => (name || "").trim().charAt(0).toUpperCase() || "أ";
 
 interface AgentProfilesSidebarProps {
   isDrawer?: boolean;
@@ -38,6 +46,20 @@ export const AgentProfilesSidebar: React.FC<AgentProfilesSidebarProps> = ({
   onCloseDrawer,
 }) => {
   const { t } = useTranslation();
+
+  /* ── Group agents by category (manifest order) ── */
+  const grouped = React.useMemo(() => {
+    const groups = new Map<string, AgentItem[]>();
+    for (const agent of filteredAgents) {
+      const cat = agent.category || "executive";
+      if (!groups.has(cat)) groups.set(cat, []);
+      groups.get(cat)!.push(agent);
+    }
+    const order: string[] = AGENT_CATEGORIES.map((c) => c.id);
+    return [...groups.entries()].sort(
+      (a, b) => order.indexOf(a[0]) - order.indexOf(b[0]),
+    );
+  }, [filteredAgents]);
 
   return (
     <aside
@@ -140,45 +162,63 @@ export const AgentProfilesSidebar: React.FC<AgentProfilesSidebarProps> = ({
             </span>
           </div>
         ) : (
-          filteredAgents.map((agent) => {
-            const isAgentActive = agent.status?.toUpperCase() === "ACTIVE";
-            const isCurrentSelected = selectedId === agent.id;
+          grouped.map(([category, catAgents]) => {
+            const CategoryIcon =
+              AGENT_CATEGORY_ICONS[category as keyof typeof AGENT_CATEGORY_ICONS] ||
+              Bot;
             return (
-              <button
-                key={agent.id}
-                onClick={() => {
-                  onSelectAgent(agent.id);
-                  setTab("settings");
-                  if (onCloseDrawer) onCloseDrawer();
-                }}
-                className={cn(
-                  "w-full flex items-center gap-2.5 px-3 py-2.5 min-h-[44px] rounded-lg text-right transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                  isCurrentSelected
-                    ? "bg-primary/10 border border-primary/20 text-primary font-semibold"
-                    : "hover:bg-muted/50 border border-transparent text-foreground/80",
-                )}
-              >
-                <div className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-border/70 bg-primary/10 text-primary">
-                  <Bot className="size-4 stroke-[1.5]" />
+              <div key={category} className="space-y-1">
+                <div className="flex items-center gap-1.5 px-2 pt-2.5 pb-1">
+                  <CategoryIcon className="size-3 text-muted-foreground/70 stroke-[1.5]" />
+                  <span className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground/80">
+                    {getAgentCategoryLabel(category)}
+                  </span>
+                  <span className="text-[10px] text-muted-foreground/50 font-mono tabular-nums">
+                    {catAgents.length}
+                  </span>
                 </div>
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center justify-between gap-1">
-                    <p className="text-xs truncate font-medium">{agent.name}</p>
-                    <span
+                {catAgents.map((agent) => {
+                  const isAgentActive = agent.status?.toUpperCase() === "ACTIVE";
+                  const isCurrentSelected = selectedId === agent.id;
+                  return (
+                    <button
+                      key={agent.id}
+                      onClick={() => {
+                        onSelectAgent(agent.id);
+                        setTab("overview");
+                        if (onCloseDrawer) onCloseDrawer();
+                      }}
                       className={cn(
-                        "inline-block size-2 rounded-full shrink-0",
-                        isAgentActive
-                          ? "bg-success"
-                          : "bg-muted-foreground/30",
+                        "w-full flex items-center gap-2.5 px-3 py-2.5 min-h-[44px] rounded-lg text-right transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                        isCurrentSelected
+                          ? "bg-primary/10 border border-primary/20 text-primary font-semibold"
+                          : "hover:bg-muted/50 border border-transparent text-foreground/80",
                       )}
-                      title={isAgentActive ? "نشط" : "متوقف"}
-                    />
-                  </div>
-                  <p className="text-[10px] text-muted-foreground truncate">
-                    {agent.role}
-                  </p>
-                </div>
-              </button>
+                    >
+                      <div className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-border/70 bg-primary/10 text-primary text-xs font-bold">
+                        {initialsOf(agent.name)}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center justify-between gap-1">
+                          <p className="text-xs truncate font-medium">{agent.name}</p>
+                          <span
+                            className={cn(
+                              "inline-block size-2 rounded-full shrink-0",
+                              isAgentActive
+                                ? "bg-success"
+                                : "bg-muted-foreground/30",
+                            )}
+                            title={isAgentActive ? "نشط" : "متوقف"}
+                          />
+                        </div>
+                        <p className="text-[10px] text-muted-foreground truncate">
+                          {getAgentRoleLabel(agent.role)}
+                        </p>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
             );
           })
         )}

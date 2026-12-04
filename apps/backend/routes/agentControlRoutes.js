@@ -9,6 +9,7 @@ const verifyToken = require('../utils/verifyToken');
 const { getSharedPrismaClient } = require('../services/sharedDatabase');
 const aiServiceAdminClient = require('../services/aiServiceAdminClient');
 const agentMarketplaceCatalogService = require('../services/agentMarketplaceCatalogService');
+const { getCategoryForRole } = require('../services/agentCategoryService');
 
 const router = express.Router();
 router.use(verifyToken.authenticateToken);
@@ -43,12 +44,15 @@ router.get('/agents', async (req, res) => {
     const companyId = getCompanyId(req);
     if (!companyId) return res.status(400).json({ error: 'companyId is required' });
     const { status } = req.query;
+    const withCategory = (list = []) =>
+      (list || []).map((a) => ({ ...a, category: getCategoryForRole(a.role) }));
     if (status === 'ARCHIVED') {
       const archivedAgents = await aiServiceAdminClient.listAgents(companyId, 'ARCHIVED');
-      return res.json({ success: true, agents: archivedAgents || [], count: archivedAgents?.length || 0 });
+      return res.json({ success: true, agents: withCategory(archivedAgents), count: archivedAgents?.length || 0 });
     }
     const context = await aiServiceAdminClient.getManagerContext(companyId);
-    return res.json({ success: true, agents: context?.agents || [], count: context?.agents?.length || 0 });
+    const agents = withCategory(context?.agents);
+    return res.json({ success: true, agents, count: agents.length });
   } catch (error) {
     return res.status(500).json({ success: false, error: error.message });
   }

@@ -4,6 +4,7 @@ const verifyToken = require("../utils/verifyToken");
 const {
   listAgents,
   getAgentProfile,
+  reconcileAgentInstance,
   listModels,
   listSessions,
   getSession,
@@ -25,6 +26,7 @@ router.use(verifyToken.authenticateToken);
 
 router.get('/agents', listAgents);
 router.get('/agents/:agentId/profile', getAgentProfile);
+router.post('/agents/:agentId/reconcile', reconcileAgentInstance);
 router.get('/models', listModels);
 router.get('/tools', listSandboxTools);
 router.put('/agents/:agentId/files', saveAgentFiles);

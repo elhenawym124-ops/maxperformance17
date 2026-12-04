@@ -1,12 +1,19 @@
 import tokenManager from "../../../utils/tokenManager";
 import { buildApiUrl } from "../../../utils/urlHelper";
 
-export type AgentProfilesTab = "settings" | "skills" | "tools" | "guardrails" | "automation";
+export type AgentProfilesTab =
+  | "overview"
+  | "settings"
+  | "skills"
+  | "tools"
+  | "guardrails"
+  | "automation";
 
 export interface AgentItem {
   id: string;
   name: string;
   role: string;
+  category?: string;
   icon?: string;
   status?: string;
   allowedChannels?: string[];

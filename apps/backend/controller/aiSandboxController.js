@@ -4,6 +4,7 @@ const { getSharedPrismaClient } = require('../services/sharedDatabase');
 const tenantContext = require('../services/tenantContext');
 const aiServiceAdminClient = require('../services/aiServiceAdminClient');
 const aiSandboxService = require('../services/aiSandboxService');
+const { getCategoryForRole } = require('../services/agentCategoryService');
 const { calculateCost, getModelCost } = require('../config/modelCosts');
 const MAX_SANDBOX_MESSAGE_CHARS = 12000;
 const MAX_SANDBOX_RESPONSE_CHARS = 12000;
@@ -1050,6 +1051,7 @@ async function listAgents(req, res) {
       id: a.id,
       name: a.name,
       role: a.role,
+      category: getCategoryForRole(a.role),
       icon: a.icon || '🤖',
       description: a.description || '',
       companyId: a.company_id || a.companyId || companyId || null,
@@ -1104,15 +1106,33 @@ async function getAgentProfile(req, res) {
       }
     }
 
-    let skillIds = [];
-    if (Array.isArray(agentData.allowed_skills) && agentData.allowed_skills.length) {
-      skillIds = agentData.allowed_skills;
-    } else {
+    // Instance truth first: the DB copy is what this agent actually runs with.
+    // Template values only reach the instance at spawn time or via reconcile —
+    // they never propagate on their own (snapshot law).
+    let instanceTools = Array.isArray(agentData.allowed_tools) ? agentData.allowed_tools : [];
+    if (!instanceTools.length) {
+      try { instanceTools = JSON.parse(agentData.toolsRaw || '[]'); } catch {}
+    }
+    let skillIds = Array.isArray(agentData.allowed_skills) ? agentData.allowed_skills : [];
+    if (!skillIds.length) {
       try { skillIds = JSON.parse(agentData.skillsRaw || agentData.skills || '[]'); } catch {}
-      if (!skillIds.length && Array.isArray(agentJson.allowedSkills)) skillIds = agentJson.allowedSkills;
     }
 
-    const allowedTools = Array.isArray(agentJson.allowedTools) ? agentJson.allowedTools : [];
+    const templateTools = Array.isArray(agentJson.allowedTools) ? agentJson.allowedTools : [];
+    const templateSkills = Array.isArray(agentJson.allowedSkills) ? agentJson.allowedSkills : [];
+
+    const addedTools = templateTools.filter(t => !instanceTools.includes(t));
+    const removedTools = instanceTools.filter(t => !templateTools.includes(t));
+    const addedSkills = templateSkills.filter(s => !skillIds.includes(s));
+    const removedSkills = skillIds.filter(s => !templateSkills.includes(s));
+    const hasTemplate = Boolean(slug) && Object.keys(agentJson).length > 0;
+    const versionChanged = hasTemplate && (agentJson.version || '') !== (agentData.version || '');
+    const updateAvailable = Boolean(hasTemplate && (
+      versionChanged || addedTools.length || removedTools.length ||
+      addedSkills.length || removedSkills.length
+    ));
+
+    const allowedTools = instanceTools;
 
     // Load skill.json files from ai-service (works both locally and on server)
     const aiServiceSkillsDir = path.join(__dirname, '..', '..', 'ai-service', 'skills');
@@ -1176,6 +1196,17 @@ async function getAgentProfile(req, res) {
       }
     } catch (_e) {}
 
+    const parseJsonish = (raw) => {
+      if (!raw) return null;
+      if (typeof raw === 'object') return raw;
+      try { return JSON.parse(raw); } catch { return null; }
+    };
+    const guardrails = parseJsonish(agentData.guardrails) || parseJsonish(agentJson.guardrails) || {};
+    const livePersona = typeof pyLiveFiles['PERSONA.md'] === 'string' && pyLiveFiles['PERSONA.md'].trim();
+    const personaIsCustom = Boolean(livePersona) || Boolean(
+      agentData.persona && (agentData.persona.soulInstructions || agentData.persona.instructions)
+    );
+
     const resolveFile = (key) => {
       const pyVal = pyLiveFiles[key];
       if (typeof pyVal === 'string' && pyVal.trim()) return pyVal;
@@ -1188,11 +1219,20 @@ async function getAgentProfile(req, res) {
         id: agentData.id,
         name: agentData.name,
         role: agentData.role,
+        category: getCategoryForRole(agentData.role),
         icon: agentData.icon || '🤖',
         description: agentData.description || '',
         model: agentData.model || agentJson.modelPolicy?.default || null,
         status: agentData.status,
         templateSlug: agentData.templateSlug || agentData.template_slug || null,
+        version: agentData.version || null,
+        channels: (() => {
+          try {
+            const raw = agentData.channels ?? agentData.allowed_channels;
+            const parsed = typeof raw === 'string' ? JSON.parse(raw || '[]') : raw;
+            return Array.isArray(parsed) ? parsed : [];
+          } catch { return []; }
+        })(),
         config: agentData.config || {},
       },
       files: {
@@ -1204,11 +1244,67 @@ async function getAgentProfile(req, res) {
       allowedTools,
       skills: skillDetails,
       skillIds,
+      template: {
+        slug: slug || null,
+        version: agentJson.version || null,
+        allowedTools: templateTools,
+        allowedSkills: templateSkills,
+      },
+      update: {
+        available: updateAvailable,
+        templateVersion: agentJson.version || null,
+        instanceVersion: agentData.version || null,
+        addedTools,
+        removedTools,
+        addedSkills,
+        removedSkills,
+      },
+      guardrails,
+      personaIsCustom,
       modelPolicy: agentJson.modelPolicy || null,
     });
   } catch (error) {
     console.error('[AI-SANDBOX] getAgentProfile error:', error);
     return res.status(500).json({ success: false, error: error.message });
+  }
+}
+
+/**
+ * POST /ai-sandbox/agents/:agentId/reconcile
+ * Copies the template contract onto the instance (tools, skills, channels,
+ * guardrails, budget, version, model_policy) and clears instance persona edits.
+ * Company-scoped: the caller must own the agent (or be super admin).
+ */
+async function reconcileAgentInstance(req, res) {
+  try {
+    const { agentId } = req.params;
+    if (!agentId) return res.status(400).json({ success: false, error: 'agentId required' });
+    let companyId = await resolveEffectiveCompanyId(req, agentId);
+    if (!companyId) return res.status(400).json({ success: false, error: 'companyId required' });
+
+    const agentData = await aiServiceAdminClient.getAgent(companyId, agentId);
+    if (!agentData) return res.status(404).json({ success: false, error: 'AGENT_NOT_FOUND' });
+    if (!agentData.templateSlug && !agentData.template_slug) {
+      return res.status(400).json({ success: false, error: 'AGENT_HAS_NO_TEMPLATE' });
+    }
+
+    const reconciled = await aiServiceAdminClient.reconcileCompanyAgent(agentId, companyId);
+
+    return res.json({
+      success: true,
+      agent: {
+        id: reconciled?.id || agentId,
+        version: reconciled?.version || null,
+        allowedTools: reconciled?.allowed_tools || [],
+        allowedSkills: reconciled?.allowed_skills || [],
+        guardrails: reconciled?.guardrails || null,
+        modelPolicy: reconciled?.model_policy || null,
+      },
+    });
+  } catch (error) {
+    console.error('[AI-SANDBOX] reconcileAgent error:', error);
+    const status = /has no template/i.test(error?.message || '') ? 400 : 500;
+    return res.status(status).json({ success: false, error: error.message });
   }
 }
 
@@ -1999,6 +2095,7 @@ async function resumeRun(req, res) {
 module.exports = {
   listAgents,
   getAgentProfile,
+  reconcileAgentInstance,
   listModels,
   listSessions,
   getSession,

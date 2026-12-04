@@ -14,6 +14,7 @@ interface AgentSettingsTabProps {
   setDraftConfig: React.Dispatch<React.SetStateAction<Record<string, string>>>;
   draftFiles: Record<string, string>;
   setDraftFiles: React.Dispatch<React.SetStateAction<Record<string, string>>>;
+  personaIsCustom?: boolean;
   agentId?: string;
   agentIcon?: string;
 }
@@ -28,6 +29,7 @@ export default function AgentSettingsTab({
   setDraftConfig,
   draftFiles,
   setDraftFiles,
+  personaIsCustom = true,
 }: AgentSettingsTabProps) {
   const { t } = useTranslation();
 
@@ -146,9 +148,6 @@ export default function AgentSettingsTab({
               <span className="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-medium bg-primary/10 text-primary">
                 {currentToneLabel}
               </span>
-              <p className="text-xs text-muted-foreground mt-1">
-                {t("agentProfiles.settings.toneHint", "تحدد الأسلوب العام الذي يتبعه الوكيل عند الرد على العملاء")}
-              </p>
             </div>
 
             <hr className="border-t border-border/40" />
@@ -167,9 +166,6 @@ export default function AgentSettingsTab({
                   </span>
                 </span>
               </div>
-              <p className="text-xs text-muted-foreground mt-1">
-                {currentReasoningOpt.desc}
-              </p>
             </div>
 
             <hr className="border-t border-border/40" />
@@ -179,12 +175,15 @@ export default function AgentSettingsTab({
               <label className="block text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1">
                 {t("agentProfiles.settings.personaLabel", "تعليمات وتوجيهات خاصة بالمتجر")}
               </label>
-              <p className={`text-sm whitespace-pre-wrap leading-relaxed ${draftFiles["PERSONA.md"] ? "text-foreground/90" : "text-muted-foreground/40 italic"}`}>
-                {draftFiles["PERSONA.md"] || "…"}
-              </p>
-              <p className="text-xs text-muted-foreground mt-1">
-                {t("agentProfiles.settings.personaOverrideHint", "تعليمات إضافية يلتزم بها الوكيل في ردوده لتعكس سياسة متجرك الخاصة")}
-              </p>
+              {personaIsCustom ? (
+                <p className="text-sm whitespace-pre-wrap leading-relaxed text-foreground/90">
+                  {draftFiles["PERSONA.md"] || "…"}
+                </p>
+              ) : (
+                <p className="text-sm text-muted-foreground/40 italic">
+                  {t("agentProfiles.settings.personaNone", "لا توجد تعليمات خاصة — الشخصية الأساسية من القالب")}
+                </p>
+              )}
             </div>
           </div>
         ) : (
@@ -237,14 +236,11 @@ export default function AgentSettingsTab({
                         : "text-muted-foreground hover:text-foreground"
                     }`}
                     onClick={() => handleToneChange(opt.key)}
-                  >
-                    {opt.label}
-                  </button>
-                ))}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
               </div>
-              <p className="text-xs text-muted-foreground mt-1">
-                {t("agentProfiles.settings.toneHint", "تحدد الأسلوب العام الذي يتبعه الوكيل عند الرد على العملاء")}
-              </p>
             </div>
 
             <hr className="border-t border-border/40" />
@@ -287,9 +283,6 @@ export default function AgentSettingsTab({
                   );
                 })}
               </div>
-              <p className="text-xs text-muted-foreground mt-1.5">
-                {t("agentProfiles.settings.reasoningHint", "يحدد عمق تفكير النموذج وميزانية التوكنز المخصصة للاستدلال قبل إصدار الرد أو تنفيذ القرارات")}
-              </p>
             </div>
 
             <hr className="border-t border-border/40" />
@@ -301,14 +294,11 @@ export default function AgentSettingsTab({
               </label>
               <Textarea
                 id="custom-instructions-input"
-                value={draftFiles["PERSONA.md"] || ""}
+                value={personaIsCustom ? draftFiles["PERSONA.md"] || "" : ""}
                 onChange={(e) => handleCustomInstructionsChange(e.target.value)}
                 placeholder={t("agentProfiles.settings.personaPlaceholder", "اكتب أي توجيهات إضافية تريد من الوكيل الالتزام بها (مثال: ركز على العروض، لا تعرض تقسيط، كلم العميل بلباقة...)")}
                 className="text-base sm:text-sm min-h-[120px] sm:min-h-[130px] resize-y leading-relaxed"
               />
-              <p className="text-xs text-muted-foreground mt-1">
-                {t("agentProfiles.settings.personaOverrideHint", "تعليمات إضافية يلتزم بها الوكيل في ردوده لتعكس سياسة متجرك الخاصة")}
-              </p>
             </div>
           </div>
         )}

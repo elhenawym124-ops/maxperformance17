@@ -107,6 +107,7 @@ export interface AgentSkillDetail {
   instructions: string;
   allowedTools: string[];
   enabled: boolean;
+  requiresHumanApproval?: boolean;
 }
 
 export interface AgentProfileResponse {
@@ -115,11 +116,14 @@ export interface AgentProfileResponse {
     id: string;
     name: string;
     role: string;
+    category?: string;
     icon: string;
     description: string;
     model: string | null;
     status: string;
     templateSlug: string | null;
+    version?: string | null;
+    channels?: string[];
     config?: Record<string, string>;
   };
   files: {
@@ -131,6 +135,23 @@ export interface AgentProfileResponse {
   allowedTools: string[];
   skills: AgentSkillDetail[];
   skillIds: string[];
+  template?: {
+    slug: string | null;
+    version: string | null;
+    allowedTools: string[];
+    allowedSkills: string[];
+  };
+  update?: {
+    available: boolean;
+    templateVersion: string | null;
+    instanceVersion: string | null;
+    addedTools: string[];
+    removedTools: string[];
+    addedSkills: string[];
+    removedSkills: string[];
+  };
+  guardrails?: Record<string, unknown>;
+  personaIsCustom?: boolean;
   modelPolicy: { default?: string; fallback?: string } | null;
 }
 
@@ -377,5 +398,10 @@ export const sandboxApi = {
 
   async getAgentProfile(agentId: string): Promise<AgentProfileResponse> {
     return request(`ai-sandbox/agents/${agentId}/profile`);
+  },
+
+  /** Copies the template contract onto the instance (tools/skills/guardrails/version). */
+  async reconcileAgent(agentId: string): Promise<{ success: boolean }> {
+    return request(`ai-sandbox/agents/${agentId}/reconcile`, { method: "POST" });
   },
 };

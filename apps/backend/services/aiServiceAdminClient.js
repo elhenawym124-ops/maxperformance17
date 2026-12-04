@@ -276,6 +276,11 @@ async function reconcileCompanyAgent(agentId, companyId) {
   return request('POST', `/admin/agents/${encodeURIComponent(agentId)}/reconcile?company_id=${encodeURIComponent(companyId)}`);
 }
 
+/** Structure-only validation of a partner-submitted agent contract. */
+async function validateAgentContract(contract) {
+  return request('POST', '/admin/agent-templates/validate', contract);
+}
+
 async function getProductEmbeddingStatus(companyId) {
   const qs = companyId ? `?company_id=${encodeURIComponent(companyId)}` : '';
   return request('GET', `/admin/product-embeddings/status${qs}`);
@@ -522,6 +527,7 @@ module.exports = {
   saveAgentFiles,
   updateAgent,
   reconcileCompanyAgent,
+  validateAgentContract,
   getProductEmbeddingStatus,
   triggerProductEmbeddingSync,
   getKnowledgeEmbeddingStatus,
