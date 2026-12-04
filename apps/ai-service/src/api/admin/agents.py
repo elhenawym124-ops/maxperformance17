@@ -2022,6 +2022,16 @@ async def save_agent_files(
 # ── Agent Template Management (2026 unified approach) ────────────────────
 
 
+@router.post("/agent-templates/validate")
+async def validate_agent_template_contract(
+    body: dict[str, Any],
+) -> dict[str, Any]:
+    """Validate a partner-submitted agent contract (structure-only checks)."""
+    from src.services.agent_contract_validator import validate_contract
+
+    return validate_contract(body)
+
+
 @router.post("/agent-templates")
 async def create_agent_template(
     body: dict[str, Any],

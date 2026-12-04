@@ -28,6 +28,9 @@ const SCOPE_DEFINITIONS = [
   { key: 'video:create', group: 'video', label_ar: 'إنشاء فيديوهات Veo', label_en: 'Create Veo videos' },
   { key: 'agents:read', group: 'agents', label_ar: 'قراءة وكلاء الشركة', label_en: 'Read company agents' },
   { key: 'agents:chat', group: 'agents', label_ar: 'المحادثة مع وكلاء الشركة', label_en: 'Chat with company agents' },
+  // Partner-only scope: submitting agent contracts for marketplace review.
+  // createCredential refuses it unless the company is an approved agent partner.
+  { key: 'agents:write', group: 'agents', label_ar: 'بناء وإرسال إيجنتات للمراجعة (شركاء)', label_en: 'Build and submit agents for review (partners)' },
 ];
 
 const ALL_SCOPE_KEYS = SCOPE_DEFINITIONS.map((s) => s.key);
@@ -150,6 +153,14 @@ async function createCredential({
   const cleanedScopes = normalizeScopes(
     scopes.length ? scopes : DEFAULT_SCOPE_KEYS,
   );
+  // agents:write is partner-gated — never grantable to a non-partner company.
+  if (cleanedScopes.includes('agents:write')) {
+    const agentPartnerService = require('./agentPartnerService');
+    const partner = await agentPartnerService.getPartnerByCompany(companyId);
+    if (!partner || partner.status !== 'ACTIVE') {
+      throw new Error('agents:write requires an approved agent partner account');
+    }
+  }
   const rawKey = generateRawKey(type);
   const prisma = await getPrisma();
 

@@ -1715,6 +1715,12 @@ const SuperAdminMarketingLinks = React.lazy(
 const PlatformPartnerManagement = React.lazy(
   () => import("./pages/super-admin/PlatformPartnerManagement"),
 );
+const SuperAdminAgentPartners = React.lazy(
+  () => import("./pages/super-admin/SuperAdminAgentPartners"),
+);
+const PartnerPortalPage = React.lazy(
+  () => import("./pages/partner/PartnerPortalPage"),
+);
 const TemplateSettingsPage = React.lazy(
   () => import("./pages/super-admin/TemplateSettings"),
 );
@@ -3626,6 +3632,14 @@ const AppContent = () => {
               }
             />
             <Route
+              path="/super-admin/agent-partners"
+              element={
+                <Layout>
+                  <SuperAdminAgentPartners />
+                </Layout>
+              }
+            />
+            <Route
               path="/super-admin/ui-templates"
               element={
                 <Layout>
@@ -3812,6 +3826,8 @@ const AppContent = () => {
               <>
                 {/* Root redirect: check user's defaultPage preference */}
                 <Route path="/" element={<DefaultPageRedirect />} />
+                {/* Partner portal (external agent builders) — standalone shell, no merchant Layout */}
+                <Route path="/partner" element={<PartnerPortalPage />} />
                 {/* App Dashboard Routes */}
                 <Route
                   path="/company-dashboard"

@@ -120,6 +120,11 @@ export const getSuperAdminMenuGroups = (
         path: "/super-admin/partner-management", // path="/super-admin/partner-management"
       },
       {
+        text: t("superAdmin.sidebar.agentPartners") || "شركاء الإيجنت",
+        icon: ic(Users, "h-4 w-4"),
+        path: "/super-admin/agent-partners", // path="/super-admin/agent-partners"
+      },
+      {
         text: t("superAdmin.sidebar.staffAccess") || "وصول الموظفين للشركات",
         icon: ic(Briefcase, "h-4 w-4"),
         path: "/super-admin/staff-access", // path="/super-admin/staff-access"

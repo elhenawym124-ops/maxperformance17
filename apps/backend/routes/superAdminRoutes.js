@@ -1033,6 +1033,72 @@ router.post("/agents/:slug/company/:agentId/reconcile", async (req, res) => {
   }
 });
 
+// ── Agent Partners (external builders) ──────────────────────────────────────
+
+const agentPartnerService = require("../services/agentPartnerService");
+
+// GET /agent-partners — partner registry + all submissions
+router.get("/agent-partners", async (req, res) => {
+  try {
+    const partners = await agentPartnerService.listPartners();
+    const submissions = await agentPartnerService.listSubmissions();
+    return res.json({
+      success: true,
+      partners,
+      submissions: submissions.map(agentPartnerService.publicSubmission),
+    });
+  } catch (error) {
+    console.error('[SA-AGENTS] list partners error:', error.message);
+    return res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+// POST /agent-partners/:companyId/decide — approve or reject a partner join request
+router.post("/agent-partners/:companyId/decide", async (req, res) => {
+  try {
+    const partner = await agentPartnerService.decideJoin({
+      companyId: req.params.companyId,
+      approve: Boolean(req.body?.approve),
+      rate: req.body?.rate,
+      notes: req.body?.notes,
+    });
+    return res.json({ success: true, partner });
+  } catch (error) {
+    return res.status(error.statusCode || 500).json({ success: false, error: error.message });
+  }
+});
+
+// PUT /agent-partners/:companyId — update status/rate/notes
+router.put("/agent-partners/:companyId", async (req, res) => {
+  try {
+    const partner = await agentPartnerService.updatePartner({
+      companyId: req.params.companyId,
+      status: req.body?.status,
+      rate: req.body?.rate,
+      notes: req.body?.notes,
+    });
+    return res.json({ success: true, partner });
+  } catch (error) {
+    return res.status(error.statusCode || 500).json({ success: false, error: error.message });
+  }
+});
+
+// POST /agent-partners/submissions/:id/decide — approve (publish) or reject
+router.post("/agent-partners/submissions/:id/decide", async (req, res) => {
+  try {
+    const submission = await agentPartnerService.decideSubmission({
+      id: req.params.id,
+      approve: Boolean(req.body?.approve),
+      pricing: req.body?.pricing,
+      revenueSharePct: req.body?.revenueSharePct,
+      notes: req.body?.notes,
+    });
+    return res.json({ success: true, submission });
+  } catch (error) {
+    return res.status(error.statusCode || 500).json({ success: false, error: error.message });
+  }
+});
+
 // GET /agents/:id — get agent template with expanded details
 router.get("/agents/:id", async (req, res) => {
   try {

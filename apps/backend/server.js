@@ -326,6 +326,7 @@ const agentManagerRoutes = require("./routes/agentManagerRoutes");
 const agentAutomationRoutes = require("./routes/agentAutomationRoutes");
 const aiAgentChatRoutes = require("./routes/aiAgentChatRoutes");
 const aiSandboxRoutes = require("./routes/aiSandboxRoutes");
+const agentPartnerRoutes = require("./routes/agentPartnerRoutes");
 const capabilityCatalogRoutes = require("./routes/capabilityCatalogRoutes");
 const agentConfigRoutes = require("./routes/agentConfigRoutes");
 // const agentServiceBridgeRoutes = require("./routes/agentServiceBridgeRoutes");
@@ -1301,6 +1302,7 @@ app.use("/api/v1/agent-automation", agentAutomationRoutes);
 app.use("/api/v1/ai/chat", aiAgentChatRoutes);
 app.use("/api/v1/ai/knowledge-questions", knowledgeQuestionRoutes);
 app.use("/api/v1/ai-sandbox", aiSandboxRoutes);
+app.use("/api/v1/agent-partner", agentPartnerRoutes);
 app.use("/api/v1/capability-catalog", capabilityCatalogRoutes);
 app.use("/api/v1/ai/agent-config", agentConfigRoutes);
 // app.use("/api/v1/ai-bridge", agentServiceBridgeRoutes); // REMOVED: catalog-mcp now calls Python directly
