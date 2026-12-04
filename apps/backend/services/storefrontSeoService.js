@@ -602,13 +602,18 @@ const resolveRouteContext = (pathname = "/") => {
     routeSegments[1] === "page" &&
     Boolean(routeSegments[2]);
   const isPagesRoute = pageSegment === "pages" && Boolean(routeSegments[1]);
-  const storePageSlug = isShopPageRoute
-    ? decodePathSegment(routeSegments[2])
-    : isPagesRoute
-      ? decodePathSegment(routeSegments[1])
-      : routeSegments.length === 1 && !RESERVED_PAGE_SEGMENTS.has(pageSegment)
-        ? decodePathSegment(pageSegment)
-        : null;
+  // Standalone store page (/sp/:slug) — rendered without the storefront chrome.
+  const standalonePageSlug =
+    pageSegment === "sp" && routeSegments[1] ? decodePathSegment(routeSegments[1]) : null;
+  const storePageSlug = standalonePageSlug
+    ? standalonePageSlug
+    : isShopPageRoute
+      ? decodePathSegment(routeSegments[2])
+      : isPagesRoute
+        ? decodePathSegment(routeSegments[1])
+        : routeSegments.length === 1 && !RESERVED_PAGE_SEGMENTS.has(pageSegment)
+          ? decodePathSegment(pageSegment)
+          : null;
   const landingSlug =
     pageSegment === "lp" && routeSegments[1] ? decodePathSegment(routeSegments[1]) : null;
 
@@ -622,6 +627,7 @@ const resolveRouteContext = (pathname = "/") => {
     articleSlug,
     storePageSlug,
     isNestedStorePageRoute: isShopPageRoute || isPagesRoute,
+    standalonePageSlug,
     landingSlug,
     isHomePage: routeSegments.length === 0,
   };
@@ -1360,9 +1366,19 @@ const buildStorefrontSeoMetadata = ({
       : `${pageTitle} — تعرف على تفاصيل ${pageTitle} الخاصة بـ ${storeName}.`;
 
     description = trimToNull(storePage.metaDescription) || generatedDescription;
-    canonicalUrl = `${baseUrl}/${encodeURIComponent(
+    const storePageImageMatch =
+      typeof storePage.content === "string"
+        ? storePage.content.match(/<img[^>]+src=["']([^"']+)["']/i)
+        : null;
+    if (storePageImageMatch && storePageImageMatch[1]) {
+      image = resolveAbsoluteUrl(storePageImageMatch[1], currentUrl) || image;
+    }
+    const storePageSlugForUrl = encodeURIComponent(
       storePage.slug || routeContext.storePageSlug || routeContext.pageSegment,
-    )}`;
+    );
+    canonicalUrl = routeContext.standalonePageSlug
+      ? `${baseUrl}/sp/${storePageSlugForUrl}`
+      : `${baseUrl}/${storePageSlugForUrl}`;
   } else if (routeContext.isHomePage) {
     const customHomeTitle = trimToNull(pageSeo.title) || trimToNull(rootSeo.title);
     title = customHomeTitle || storeName;

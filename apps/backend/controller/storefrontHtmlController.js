@@ -492,6 +492,7 @@ exports.handleStorefrontShell = async (req, res, next) => {
                   title: true,
                   metaTitle: true,
                   metaDescription: true,
+                  content: true,
                 },
               }),
             )
@@ -611,6 +612,7 @@ exports.handleStorefrontShell = async (req, res, next) => {
       !portalSsrContext.isPortalRoute &&
       routeContext.storePageSlug &&
       !routeContext.isNestedStorePageRoute &&
+      !routeContext.standalonePageSlug &&
       !storePage
     ) {
       const spKey = routeContext.storePageSlug;
@@ -937,3 +939,4 @@ module.exports.clearStorefrontHtmlCache = clearStorefrontHtmlCache;
 module.exports.invalidateCompanyStorefrontHtmlCache = invalidateCompanyStorefrontHtmlCache;
 module.exports.loadIndexHtml = loadIndexHtml;
 module.exports.resolvePortalSsrContext = resolvePortalSsrContext;
+
