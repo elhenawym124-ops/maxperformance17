@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import {
+  Ban,
   CheckCircle2,
   Check,
   Copy,
@@ -53,6 +54,15 @@ export const StorefrontThemeCard: React.FC<StorefrontThemeCardProps> = ({
   const isFreeActivation =
     themeItem.pricingModel === "FREE" && !themeItem.isOwned;
 
+  // Archived themes (isActive/isPublic=false) or themes with no available
+  // action used to fall through to "تخصيص", which opened the studio on a
+  // theme that cannot be applied. Keep the state honest instead.
+  const isUnavailable =
+    !themeItem.isCurrentTheme &&
+    (themeItem.isActive === false ||
+      themeItem.isPublic === false ||
+      (!themeItem.canPurchase && !canApplyNow));
+
   const primaryAction = themeItem.isCurrentTheme
     ? {
         label: t("storefrontThemes.customize"),
@@ -61,6 +71,14 @@ export const StorefrontThemeCard: React.FC<StorefrontThemeCardProps> = ({
         className:
           "bg-muted dark:bg-muted text-foreground dark:text-muted-foreground hover:bg-muted dark:hover:bg-muted",
       }
+    : isUnavailable
+    ? {
+        label: t("storefrontThemes.unavailable"),
+        icon: Ban,
+        onClick: () => {},
+        className:
+          "bg-muted dark:bg-muted text-muted-foreground dark:text-muted-foreground cursor-not-allowed",
+      }
     : themeItem.canPurchase
     ? {
         label: t("storefrontThemes.purchase"),
@@ -68,8 +86,7 @@ export const StorefrontThemeCard: React.FC<StorefrontThemeCardProps> = ({
         onClick: () => onPurchase(themeItem),
         className: "bg-primary text-white hover:bg-primary shadow-sm",
       }
-    : canApplyNow
-    ? {
+    : {
         label: isFreeActivation
           ? t("storefrontThemes.activateFree")
           : t("storefrontThemes.apply"),
@@ -78,13 +95,6 @@ export const StorefrontThemeCard: React.FC<StorefrontThemeCardProps> = ({
         className: isFreeActivation
           ? "bg-success text-white hover:bg-success shadow-sm"
           : "bg-muted dark:bg-white text-white dark:text-foreground hover:opacity-90 shadow-sm",
-      }
-    : {
-        label: t("storefrontThemes.customize"),
-        icon: Palette,
-        onClick: () => onCustomize(themeItem.themeId),
-        className:
-          "bg-muted dark:bg-muted text-foreground dark:text-muted-foreground hover:bg-muted dark:hover:bg-muted",
       };
 
   return (
@@ -203,7 +213,7 @@ export const StorefrontThemeCard: React.FC<StorefrontThemeCardProps> = ({
           </button>
           <button
             onClick={primaryAction.onClick}
-            disabled={isBusy}
+            disabled={isBusy || isUnavailable}
             className={cn(
               "flex items-center justify-center gap-1.5 h-8 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all",
               primaryAction.className,
