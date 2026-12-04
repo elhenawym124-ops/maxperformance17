@@ -19,6 +19,7 @@ const MARKETING_API_SCOPES = [
   'products:read',
   'subscriptions:read',
   'leads:read',
+  'leads:write',
   'landing:read',
   'ads:read',
   'customers:read',

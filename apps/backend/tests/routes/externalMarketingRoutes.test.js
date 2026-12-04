@@ -259,6 +259,35 @@ const mockPrisma = {
         if (where.companyId && c.companyId !== where.companyId) return false;
         return true;
       });
+    },
+    findFirst: async ({ where = {} }) => {
+      const orConditions = Array.isArray(where.OR) ? where.OR : null;
+      const match = customersStore.find((c) => {
+        if (where.companyId && c.companyId !== where.companyId) return false;
+        if (orConditions && orConditions.length > 0) {
+          return orConditions.some((cond) =>
+            Object.entries(cond).every(([key, value]) => c[key] === value)
+          );
+        }
+        return Object.entries(where).every(([key, value]) => c[key] === value);
+      });
+      return match || null;
+    },
+    create: async ({ data }) => {
+      const record = {
+        id: `cust-new-${customersStore.length + 1}`,
+        ...data,
+        createdAt: new Date(),
+        updatedAt: new Date()
+      };
+      customersStore.push(record);
+      return record;
+    },
+    update: async ({ where, data }) => {
+      const idx = customersStore.findIndex((c) => c.id === where.id);
+      if (idx === -1) throw new Error('Customer not found');
+      customersStore[idx] = { ...customersStore[idx], ...data, updatedAt: new Date() };
+      return customersStore[idx];
     }
   },
   platformSubscription: {
@@ -714,4 +743,119 @@ test('Criterion 8: Security Safeguards — IP Allowlist and Rate Limit headers',
   assert.ok(allowedIpRes.headers['x-ratelimit-remaining']);
   assert.ok(allowedIpRes.headers['x-ratelimit-reset']);
   assert.strictEqual(allowedIpRes.headers['x-ratelimit-limit'], '60');
+});
+
+test('Criterion 9: Lead intake creates NEW_LEAD with source attribution and is idempotent for 10 minutes', async () => {
+  initCredentials();
+
+  const leadsKey = generateExternalApiKey();
+  credentialsStore.push({
+    id: 'cred-leads-write-1',
+    companyId: companyId1,
+    name: 'TikTok Lead Intake',
+    keyPrefix: leadsKey.keyPrefix,
+    keyHash: hashTaskApiKey(leadsKey.rawKey),
+    scopes: JSON.stringify(['leads:write']),
+    isActive: true,
+    expiresAt: new Date('2028-01-01'),
+    revokedAt: null,
+    allowedIps: [],
+    requestCount: 0
+  });
+
+  // A. Scope gate: a key without leads:write is rejected
+  const noScopeRes = await request(app)
+    .post('/api/v1/external/marketing/leads')
+    .set('X-API-Key', keyAnalyticsOnly.rawKey)
+    .send({ phone: '01012345678' });
+
+  assert.strictEqual(noScopeRes.statusCode, 403);
+  assert.match(noScopeRes.body.message, /leads:write/);
+
+  // B. Validation: neither phone nor email
+  const invalidRes = await request(app)
+    .post('/api/v1/external/marketing/leads')
+    .set('X-API-Key', leadsKey.rawKey)
+    .send({ name: 'No Contact' });
+
+  assert.strictEqual(invalidRes.statusCode, 400);
+  assert.strictEqual(invalidRes.body.code, 'CONTACT_REQUIRED');
+
+  // C. Create a lead from a TikTok Instant Form payload
+  const createRes = await request(app)
+    .post('/api/v1/external/marketing/leads')
+    .set('X-API-Key', leadsKey.rawKey)
+    .send({
+      name: 'Sara Ahmed',
+      phone: '01012345678',
+      email: 'sara@example.com',
+      message: 'Interested in the watch offer',
+      campaignId: 'camp-tt-1',
+      adId: 'ad-tt-1',
+      raw: { form_id: 'tt_form_1' }
+    });
+
+  assert.strictEqual(createRes.statusCode, 201);
+  assert.strictEqual(createRes.body.success, true);
+  assert.strictEqual(createRes.body.deduped, false);
+  assert.strictEqual(createRes.body.leadStage, 'NEW_LEAD');
+  assert.strictEqual(createRes.body.leadSource, 'TIKTOK');
+  assert.ok(createRes.body.customerId);
+
+  const createdCustomer = customersStore.find((c) => c.id === createRes.body.customerId);
+  assert.ok(createdCustomer, 'Lead must be persisted as a Customer');
+  assert.strictEqual(createdCustomer.companyId, companyId1);
+  assert.strictEqual(createdCustomer.status, 'LEAD');
+  assert.strictEqual(createdCustomer.leadStage, 'NEW_LEAD');
+  assert.strictEqual(createdCustomer.leadSource, 'TIKTOK');
+  assert.strictEqual(createdCustomer.firstName, 'Sara');
+  assert.strictEqual(createdCustomer.lastName, 'Ahmed');
+  assert.strictEqual(createdCustomer.phoneNormalized, '+201012345678');
+  assert.strictEqual(createdCustomer.notes, 'Interested in the watch offer');
+
+  const metadata = JSON.parse(createdCustomer.metadata);
+  assert.strictEqual(metadata.source, 'tiktok_instant_form');
+  assert.strictEqual(metadata.campaignId, 'camp-tt-1');
+  assert.strictEqual(metadata.adId, 'ad-tt-1');
+
+  // D. Same phone inside the idempotency window -> 200 deduped, no second row
+  const storeSizeAfterCreate = customersStore.length;
+  const repeatRes = await request(app)
+    .post('/api/v1/external/marketing/leads')
+    .set('X-API-Key', leadsKey.rawKey)
+    .send({ name: 'Sara A.', phone: '+20 101 234 5678', source: 'tiktok_instant_form' });
+
+  assert.strictEqual(repeatRes.statusCode, 200);
+  assert.strictEqual(repeatRes.body.deduped, true);
+  assert.strictEqual(repeatRes.body.idempotent, true);
+  assert.strictEqual(repeatRes.body.customerId, createRes.body.customerId);
+  assert.strictEqual(customersStore.length, storeSizeAfterCreate, 'Duplicate must not create a new customer');
+  assert.strictEqual(
+    customersStore.find((c) => c.id === createRes.body.customerId).firstName,
+    'Sara',
+    'Existing real name must not be overwritten by a duplicate'
+  );
+
+  // E. Email-only lead from another paid source maps to the right enum
+  const emailRes = await request(app)
+    .post('/api/v1/external/marketing/leads')
+    .set('X-API-Key', leadsKey.rawKey)
+    .send({ email: 'fb-lead@example.com', source: 'facebook_lead_ads' });
+
+  assert.strictEqual(emailRes.statusCode, 201);
+  assert.strictEqual(emailRes.body.leadSource, 'FACEBOOK');
+  const emailCustomer = customersStore.find((c) => c.id === emailRes.body.customerId);
+  assert.strictEqual(emailCustomer.firstName, 'Lead');
+  assert.strictEqual(emailCustomer.phone, null);
+});
+
+test('Criterion 10: POST /external/marketing/leads is advertised in /external/docs', async () => {
+  const docsRes = await request(app).get('/api/v1/external/docs');
+
+  assert.strictEqual(docsRes.statusCode, 200);
+  const leadEndpoint = docsRes.body.data.endpoints.find((e) => e.path === '/api/v1/external/marketing/leads');
+  assert.ok(leadEndpoint, 'Lead intake endpoint must be documented');
+  assert.strictEqual(leadEndpoint.method, 'POST');
+  assert.strictEqual(leadEndpoint.requiredScope, 'leads:write');
+  assert.ok(docsRes.body.data.scopes.available.includes('leads:write'));
 });

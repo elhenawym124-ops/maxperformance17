@@ -1,4 +1,5 @@
 const { getSharedPrismaClient } = require('../services/sharedDatabase');
+const { toCanonicalE164 } = require('../utils/phoneNormalization');
 const {
   MARKETING_API_SCOPES,
   MARKETING_DEFAULT_SCOPES
@@ -639,6 +640,226 @@ const getAdsSummary = async (req, res) => {
 };
 
 /**
+ * 9) POST /api/v1/external/marketing/leads
+ * Scopes: leads:write | *
+ * Public lead intake for TikTok Instant Forms (via Zapier / Make / LeadsBridge),
+ * landing-page bots, and any paid-media source. Idempotent for 10 minutes.
+ */
+const LEAD_INTAKE_IDEMPOTENCY_MS = 10 * 60 * 1000;
+const LEAD_SOURCE_BY_PREFIX = {
+  tiktok: 'TIKTOK',
+  facebook: 'FACEBOOK',
+  fb: 'FACEBOOK',
+  meta: 'FACEBOOK',
+  instagram: 'INSTAGRAM',
+  ig: 'INSTAGRAM',
+  whatsapp: 'WHATSAPP',
+  website: 'WEBSITE',
+  web: 'WEBSITE',
+  referral: 'REFERRAL',
+  walk: 'WALK_IN',
+  call: 'CALL'
+};
+
+const mapLeadSourceEnum = (source) => {
+  const key = String(source || '').trim().toLowerCase();
+  if (!key) return 'OTHER';
+  if (LEAD_SOURCE_BY_PREFIX[key]) return LEAD_SOURCE_BY_PREFIX[key];
+  const prefix = key.split(/[^a-z0-9]+/).filter(Boolean)[0] || '';
+  return LEAD_SOURCE_BY_PREFIX[prefix] || 'OTHER';
+};
+
+const pickString = (value, maxLength) => {
+  if (value === undefined || value === null) return null;
+  const text = String(value).trim();
+  return text ? text.slice(0, maxLength) : null;
+};
+
+const createLeadFromExternal = async (req, res) => {
+  try {
+    const companyCtx = resolveCompanyContext(req, res);
+    if (!companyCtx) return;
+
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const bodyCompanyId = pickString(body.companyId, 60);
+    const companyId = companyCtx.effectiveCompanyId
+      || (companyCtx.hasPlatform ? bodyCompanyId : null);
+
+    if (!companyId) {
+      return res.status(400).json({
+        success: false,
+        code: 'COMPANY_REQUIRED',
+        message: 'This API key is not bound to a company. Provide companyId (requires platform:read).'
+      });
+    }
+
+    const sourceRaw = (pickString(body.source, 60) || 'tiktok_instant_form').toLowerCase();
+    const phoneRaw = pickString(body.phone, 30);
+    const phoneNormalized = phoneRaw ? toCanonicalE164(phoneRaw) : null;
+    const email = pickString(body.email, 190);
+    const message = pickString(body.message, 2000);
+    const campaignId = pickString(body.campaignId, 120);
+    const adId = pickString(body.adId, 120);
+
+    if (!phoneNormalized && !email) {
+      return res.status(400).json({
+        success: false,
+        code: 'CONTACT_REQUIRED',
+        message: 'A phone number or an email is required'
+      });
+    }
+
+    const fullName = pickString(body.name, 120);
+    const nameParts = fullName ? fullName.split(/\s+/).filter(Boolean) : [];
+    const firstName = (nameParts.shift() || 'Lead').slice(0, 80);
+    const lastName = nameParts.join(' ').slice(0, 80);
+
+    const leadSource = mapLeadSourceEnum(sourceRaw);
+    const prisma = getSharedPrismaClient();
+
+    const matchConditions = [];
+    if (phoneNormalized) matchConditions.push({ phoneNormalized });
+    if (email) matchConditions.push({ email });
+
+    const existing = await prisma.customer.findFirst({
+      where: { companyId, OR: matchConditions },
+      select: {
+        id: true,
+        firstName: true,
+        lastName: true,
+        phone: true,
+        phoneNormalized: true,
+        email: true,
+        notes: true,
+        createdAt: true
+      },
+      orderBy: { createdAt: 'desc' }
+    });
+
+    if (existing) {
+      const createdAtMs = existing.createdAt ? new Date(existing.createdAt).getTime() : 0;
+      const withinWindow = createdAtMs > 0 && (Date.now() - createdAtMs) < LEAD_INTAKE_IDEMPOTENCY_MS;
+
+      if (!withinWindow) {
+        // Enrich only blank fields. Real data is never overwritten.
+        const updates = {};
+        if (!String(existing.firstName || '').trim()) {
+          updates.firstName = firstName;
+          if (lastName) updates.lastName = lastName;
+        }
+        if (!existing.phone && !existing.phoneNormalized && phoneRaw && phoneNormalized) {
+          const phoneOwner = await prisma.customer.findFirst({
+            where: { companyId, phoneNormalized },
+            select: { id: true }
+          });
+          if (!phoneOwner) {
+            updates.phone = phoneRaw;
+            updates.phoneNormalized = phoneNormalized;
+          }
+        }
+        if (!existing.email && email) updates.email = email;
+        if (!String(existing.notes || '').trim() && message) updates.notes = message;
+
+        if (Object.keys(updates).length > 0) {
+          try {
+            await prisma.customer.update({ where: { id: existing.id }, data: updates });
+          } catch (updateError) {
+            console.warn('⚠️ [EXTERNAL-LEADS] Dedupe enrichment skipped:', updateError.message);
+          }
+        }
+      }
+
+      return res.status(200).json({
+        success: true,
+        customerId: existing.id,
+        deduped: true,
+        idempotent: withinWindow,
+        source: sourceRaw
+      });
+    }
+
+    let rawPayload = null;
+    if (body.raw && typeof body.raw === 'object' && !Array.isArray(body.raw)) {
+      try {
+        if (JSON.stringify(body.raw).length <= 4000) {
+          rawPayload = body.raw;
+        }
+      } catch (_rawError) {
+        rawPayload = null;
+      }
+    }
+
+    const metadata = JSON.stringify({
+      source: sourceRaw,
+      intake: 'external_marketing_api',
+      campaignId,
+      adId,
+      ...(rawPayload ? { raw: rawPayload } : {})
+    });
+
+    try {
+      const created = await prisma.customer.create({
+        data: {
+          companyId,
+          firstName,
+          lastName,
+          phone: phoneRaw || null,
+          phoneNormalized: phoneNormalized || null,
+          email: email || null,
+          status: 'LEAD',
+          leadStage: 'NEW_LEAD',
+          leadSource,
+          notes: message || null,
+          tags: JSON.stringify([sourceRaw]),
+          metadata
+        },
+        select: { id: true, createdAt: true }
+      });
+
+      // TODO(whatsapp): welcome template is intentionally NOT sent here. Wiring needs a
+      // per-tenant META_CLOUD WhatsAppSession + an approved template id (no .env secrets allowed):
+      //   WhatsAppMessageHandler.sendTemplateMessage(sessionId, phoneNormalized, templateId, { '1': firstName }, {})
+
+      return res.status(201).json({
+        success: true,
+        customerId: created.id,
+        deduped: false,
+        idempotent: false,
+        leadStage: 'NEW_LEAD',
+        leadSource,
+        source: sourceRaw,
+        createdAt: created.createdAt
+      });
+    } catch (createError) {
+      // Unique [companyId, phoneNormalized] lost a concurrent race -> treat as duplicate.
+      if (createError && createError.code === 'P2002') {
+        const raced = await prisma.customer.findFirst({
+          where: { companyId, phoneNormalized },
+          select: { id: true }
+        });
+        if (raced) {
+          return res.status(200).json({
+            success: true,
+            customerId: raced.id,
+            deduped: true,
+            idempotent: true,
+            source: sourceRaw
+          });
+        }
+      }
+      throw createError;
+    }
+  } catch (error) {
+    console.error('❌ [EXTERNAL-LEADS] Intake error:', error);
+    return res.status(500).json({
+      success: false,
+      code: 'LEAD_INTAKE_FAILED',
+      message: 'Failed to create lead'
+    });
+  }
+};
+
+/**
  * 8) GET /api/v1/external/docs
  * Public / Authenticated Documentation endpoint
  */
@@ -719,6 +940,14 @@ const getDocs = async (_req, res) => {
           example: 'curl -H "X-API-Key: ext_your_key" "https://maxp.online/api/v1/external/ads/summary"'
         },
         {
+          path: '/api/v1/external/marketing/leads',
+          method: 'POST',
+          requiredScope: 'leads:write',
+          description: 'Lead intake for TikTok Instant Forms (Zapier / Make / LeadsBridge) and other paid sources. Creates a Customer with leadStage=NEW_LEAD; dedupes by phone/email and is idempotent for 10 minutes.',
+          bodyParams: ['name', 'phone', 'email', 'message', 'source (default: tiktok_instant_form)', 'campaignId', 'adId', 'raw (object)', 'companyId (requires platform:read)'],
+          example: 'curl -X POST -H "X-API-Key: ext_your_key" -H "Content-Type: application/json" -d "{\\"name\\":\\"Sara\\",\\"phone\\":\\"+201012345678\\",\\"source\\":\\"tiktok_instant_form\\"}" "https://maxp.online/api/v1/external/marketing/leads"'
+        },
+        {
           path: '/api/v1/external/docs',
           method: 'GET',
           requiredScope: 'none',
@@ -742,5 +971,6 @@ module.exports = {
   getLandingPagesStats,
   getLeadsSummary,
   getAdsSummary,
+  createLeadFromExternal,
   getDocs
 };

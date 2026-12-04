@@ -52,6 +52,13 @@ router.get(
   externalMarketingApiController.getLeadsSummary
 );
 
+// Lead intake (TikTok Instant Forms / Zapier / Make / LeadsBridge)
+router.post(
+  '/marketing/leads',
+  requireExternalScope('leads:write'),
+  externalMarketingApiController.createLeadFromExternal
+);
+
 // 📢 Ads Endpoints
 router.get(
   '/ads/summary',
