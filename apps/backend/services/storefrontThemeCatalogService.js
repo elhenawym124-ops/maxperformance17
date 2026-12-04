@@ -443,18 +443,31 @@ class StorefrontThemeCatalogService {
         ].filter(Boolean),
       },
       pageStats: buildPageStats(parsed),
+      sourceFile: fileName,
     };
   }
 
   dedupeManifestsById(manifests = []) {
-    const seen = new Set();
+    const isCanonical = (manifest) =>
+      Boolean(
+        manifest?.sourceFile &&
+          path.basename(manifest.sourceFile).replace(/\.json$/i, '') === manifest.id,
+      );
+    const indexById = new Map();
     const deduped = [];
     for (const manifest of manifests) {
-      if (!manifest?.id || seen.has(manifest.id)) {
+      if (!manifest?.id) {
         continue;
       }
-      seen.add(manifest.id);
-      deduped.push(manifest);
+      if (!indexById.has(manifest.id)) {
+        indexById.set(manifest.id, deduped.length);
+        deduped.push(manifest);
+        continue;
+      }
+      const existingIndex = indexById.get(manifest.id);
+      if (isCanonical(manifest) && !isCanonical(deduped[existingIndex])) {
+        deduped[existingIndex] = manifest;
+      }
     }
     return deduped;
   }

@@ -688,25 +688,56 @@ describe("storefrontThemeCatalogService", () => {
     expect(result).toHaveLength(0);
   });
 
-  test("dedupeManifestsById keeps only the first manifest when duplicate ids exist", () => {
+  test("dedupeManifestsById prefers canonical preset in the first-occurrence position when ids collide", () => {
+    const alias = {
+      id: "tpl-072-sehaty-pharmacy",
+      name: "Sehaty Alias",
+      sourceFile: "tpl-072-original-pharmacy.json",
+      pageStats: { totalSections: 25 },
+    };
+    const middle = {
+      id: "tpl-073-shawaya-grill",
+      name: "Shawaya",
+      sourceFile: "tpl-073-shawaya-grill.json",
+    };
+    const canonical = {
+      id: "tpl-072-sehaty-pharmacy",
+      name: "Sehaty Canonical",
+      sourceFile: "tpl-072-sehaty-pharmacy.json",
+      pageStats: { totalSections: 26 },
+    };
+
+    const result = storefrontThemeCatalogService.dedupeManifestsById([
+      alias,
+      middle,
+      canonical,
+    ]);
+
+    expect(result).toEqual([canonical, middle]);
+    expect(result).toHaveLength(2);
+    expect(result[0]).toBe(canonical);
+  });
+
+  test("dedupeManifestsById keeps the first manifest when colliding presets are both non-canonical", () => {
     const first = {
       id: "tpl-072-sehaty-pharmacy",
-      name: "Sehaty First",
-      sourceFile: "tpl-072-original-pharmacy.json",
+      name: "Sehaty First Alias",
+      sourceFile: "tpl-072-alpha-pharmacy.json",
     };
-    const duplicate = {
+    const second = {
       id: "tpl-072-sehaty-pharmacy",
-      name: "Sehaty Second",
-      sourceFile: "tpl-072-sehaty-pharmacy.json",
+      name: "Sehaty Second Alias",
+      sourceFile: "tpl-072-beta-pharmacy.json",
     };
     const other = {
       id: "tpl-073-shawaya-grill",
       name: "Shawaya",
+      sourceFile: "tpl-073-shawaya-grill.json",
     };
 
     const result = storefrontThemeCatalogService.dedupeManifestsById([
       first,
-      duplicate,
+      second,
       other,
     ]);
 
@@ -717,9 +748,9 @@ describe("storefrontThemeCatalogService", () => {
 
   test("dedupeManifestsById preserves items and order when all ids are unique", () => {
     const manifests = [
-      { id: "bold-fashion", name: "Bold Fashion" },
-      { id: "modern-minimal", name: "Modern Minimal" },
-      { id: "smart-bazaar", name: "Smart Bazaar" },
+      { id: "bold-fashion", name: "Bold Fashion", sourceFile: "bold-fashion.json" },
+      { id: "modern-minimal", name: "Modern Minimal", sourceFile: "modern-minimal.json" },
+      { id: "smart-bazaar", name: "Smart Bazaar", sourceFile: "smart-bazaar.json" },
     ];
 
     const result = storefrontThemeCatalogService.dedupeManifestsById(manifests);
