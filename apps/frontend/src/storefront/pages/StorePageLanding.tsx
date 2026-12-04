@@ -14,6 +14,7 @@ type StorePageLandingSettings = {
 type StorePageLandingProps = {
   settings?: StorePageLandingSettings | null;
   fallbackBrandName?: string;
+  slugOverride?: string;
 };
 
 const WHATSAPP_HREF = 'https://wa.me/966561537992';
@@ -24,16 +25,17 @@ const PHONE_HREF = 'tel:+966561537992';
  * Renders the sanitized page HTML full-bleed, without the storefront chrome,
  * so paid-traffic landing pages are not wrapped in catalog navigation.
  */
-const StorePageLanding: React.FC<StorePageLandingProps> = ({ settings, fallbackBrandName }) => {
+const StorePageLanding: React.FC<StorePageLandingProps> = ({ settings, fallbackBrandName, slugOverride }) => {
   const location = useLocation();
   const slug = useMemo(() => {
+    if (slugOverride && slugOverride.trim()) return slugOverride.trim();
     const raw = location.pathname.replace(/^\/sp\/?/, '').split('/')[0] || '';
     try {
       return decodeURIComponent(raw);
     } catch {
       return raw;
     }
-  }, [location.pathname]);
+  }, [location.pathname, slugOverride]);
 
   const companyId: string | undefined =
     settings?.company?.id ||

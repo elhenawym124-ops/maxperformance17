@@ -78,6 +78,25 @@ export const StorefrontShell: React.FC<StorefrontShellProps> = (props) => {
     );
   }
 
+  // Merchant opt-in: render the published landing page at the store root.
+  const homeLandingSlug = (() => {
+    const tokens = (settings as unknown as { designTokens?: Record<string, unknown> } | null)?.designTokens;
+    const value = tokens?.['homeLandingSlug'];
+    return typeof value === 'string' ? value.trim() : '';
+  })();
+  const isStoreRootPath = window.location.pathname === '/' || window.location.pathname === '';
+
+  if (isStoreRootPath && homeLandingSlug) {
+    return (
+      <React.Suspense fallback={<StorefrontSkeleton />}>
+        <StorePageLanding
+          slugOverride={homeLandingSlug}
+          settings={settings as unknown as React.ComponentProps<typeof StorePageLanding>['settings']}
+        />
+      </React.Suspense>
+    );
+  }
+
   return (
     <StorefrontThemeProvider
       initialTheme={initialTheme}
