@@ -2185,6 +2185,14 @@ app.get(
   publicPortalPwaController.getAndroidAssetLinks,
 );
 
+// Theme store (apex): Nginx serves the prerendered .seo.html shells first; a
+// missing shell (theme published after the last build, or a bogus id) is
+// resolved against the live public catalog here so /themes/:id carries its own
+// meta and an unknown id answers 404 instead of 200 + homepage meta.
+const publicThemePageController = require("./controller/publicThemePageController");
+app.get("/themes", publicThemePageController.renderThemeStore);
+app.get("/themes/:themeId", publicThemePageController.renderThemeDetails);
+
 app.get(
   "*",
   extractSubdomainMiddleware,

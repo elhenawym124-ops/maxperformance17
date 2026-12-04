@@ -33,6 +33,8 @@ const DEFAULT_DIST = process.argv[2]
   : path.join(ROOT, "dist");
 const DEFAULT_DATA_FILE = path.join(ROOT, "src", "seo", "public-routes.json");
 const DEFAULT_CATALOG_DIR = path.resolve(ROOT, "..", "backend", "catalog", "marketplace");
+const DEFAULT_THEME_CATALOG_PATH = "/api/v1/public/themes/catalog";
+const THEME_ID_PATTERN = /^[a-z0-9][a-z0-9-]*$/i;
 const SUFFIX = ".seo.html";
 
 const readJsonIfExists = (filePath) => {
@@ -112,6 +114,97 @@ export const loadCatalogMarketplaceRoutes = (catalogDir = DEFAULT_CATALOG_DIR) =
   return routes;
 };
 
+const normalizeText = (value) =>
+  String(value ?? "")
+    .replace(/\s+/g, " ")
+    .trim();
+
+/**
+ * SEO routes for the public theme store detail pages (`/themes/<themeId>`).
+ *
+ * Built from the SAME live catalog the page renders
+ * (`GET /api/v1/public/themes/catalog`) — no hand-maintained list, so a theme
+ * published after this build is never silently dropped from the site: nginx
+ * falls through to the backend shell, which resolves the catalog at request
+ * time. Only identity-bearing, public, path-safe items become routes.
+ */
+export const buildThemeCatalogRoutes = (items) => {
+  const routes = [];
+  const seen = new Set();
+
+  for (const item of Array.isArray(items) ? items : []) {
+    if (!item || item.isActive === false || item.isPublic === false) continue;
+    const themeId = normalizeText(item.themeId || item.slug);
+    const name = normalizeText(item.name);
+    if (!THEME_ID_PATTERN.test(themeId) || !name || seen.has(themeId)) continue;
+    seen.add(themeId);
+
+    const description =
+      normalizeText(item.description) ||
+      `${name} — قالب متجر جاهز على MaxP`;
+    const image = normalizeText(item.preview?.imageUrl);
+
+    routes.push({
+      path: `/themes/${themeId}`,
+      title: `${name} | قوالب متجر MaxP`,
+      description,
+      canonicalPath: `/themes/${themeId}`,
+      ...(image ? { image } : {}),
+      ogType: "product",
+      sitemap: { include: false },
+    });
+  }
+
+  return routes;
+};
+
+/** Fetches the public theme catalog at build time (same endpoint the page uses). */
+export const loadThemeCatalog = async ({
+  url,
+  file,
+  fetchImpl = globalThis.fetch,
+  timeoutMs = 20_000,
+} = {}) => {
+  if (file) {
+    const payload = JSON.parse(fs.readFileSync(file, "utf8"));
+    const items = Array.isArray(payload?.data)
+      ? payload.data
+      : Array.isArray(payload)
+        ? payload
+        : [];
+    if (items.length === 0) {
+      throw new Error(`catalog file has no themes: ${file}`);
+    }
+    return items;
+  }
+  if (typeof fetchImpl !== "function") {
+    throw new Error("fetch is not available in this Node runtime");
+  }
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const response = await fetchImpl(url, {
+      headers: { accept: "application/json" },
+      signal: controller.signal,
+    });
+    if (!response.ok) {
+      throw new Error(`catalog responded HTTP ${response.status}`);
+    }
+    const payload = await response.json();
+    const items = Array.isArray(payload?.data) ? payload.data : [];
+    if (items.length === 0) {
+      throw new Error("catalog returned no themes");
+    }
+    return items;
+  } finally {
+    clearTimeout(timer);
+  }
+};
+
+const themeCatalogUrlFor = (origin) =>
+  normalizeText(process.env.MAXP_THEMES_CATALOG_URL) ||
+  `${origin}${DEFAULT_THEME_CATALOG_PATH}`;
+
 const escapeHtml = (value) =>
   String(value ?? "")
     .replace(/&/g, "&amp;")
@@ -181,10 +274,12 @@ const injectSemanticSnippet = (html, title, description) => {
   return html;
 };
 
-export const prerenderPublicRoutes = ({
+export const prerenderPublicRoutes = async ({
   distDir = DEFAULT_DIST,
   dataFile = DEFAULT_DATA_FILE,
   catalogDir = DEFAULT_CATALOG_DIR,
+  themeCatalog = null,
+  themeCatalogUrl = null,
 } = {}) => {
   if (!fs.existsSync(dataFile)) {
     console.error(`[prerender] ✗ route data missing: ${dataFile}`);
@@ -206,7 +301,29 @@ export const prerenderPublicRoutes = ({
   const catalogRoutes = loadCatalogMarketplaceRoutes(catalogDir).filter(
     (route) => !seenPaths.has(route.path),
   );
-  const routes = [...staticRoutes, ...catalogRoutes];
+
+  // Theme detail pages: generated from the same public catalog the SPA renders.
+  // `themeCatalog` is injectable for tests; production fetches the live endpoint.
+  let themeCatalogItems = themeCatalog;
+  if (!Array.isArray(themeCatalogItems)) {
+    try {
+      themeCatalogItems = await loadThemeCatalog({
+        url: themeCatalogUrl || themeCatalogUrlFor(origin),
+        file: normalizeText(process.env.MAXP_THEMES_CATALOG_FILE) || null,
+      });
+    } catch (error) {
+      console.warn(
+        `[prerender] ⚠ theme catalog unavailable (${error?.message || error}) — ` +
+          "/themes/:id is served by the backend shell from the live catalog instead",
+      );
+      themeCatalogItems = [];
+    }
+  }
+  const themeRoutes = buildThemeCatalogRoutes(themeCatalogItems).filter(
+    (route) => !seenPaths.has(route.path),
+  );
+
+  const routes = [...staticRoutes, ...catalogRoutes, ...themeRoutes];
   const shell = fs.readFileSync(indexHtmlPath, "utf8");
 
   if (!hasInjectableRoot(shell)) {
@@ -321,5 +438,8 @@ const isDirectExecution =
   path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 
 if (isDirectExecution) {
-  prerenderPublicRoutes();
+  prerenderPublicRoutes().catch((error) => {
+    console.error("[prerender] ✗ failed:", error);
+    process.exitCode = 1;
+  });
 }

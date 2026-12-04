@@ -104,6 +104,12 @@
       "sitemap": { "include": true, "changefreq": "monthly", "priority": "0.7" }
     },
     {
+      "path": "/themes",
+      "title": "قوالب متجر جاهزة، عربية أولاً وسريعة | MaxP Themes",
+      "description": "اختر التصميم الذي يناسب نشاطك، عاينه، وابدأ البيع — قوالب متجر عربية أولاً وسريعة من MaxP، وكل قالب يخضع لفحص الجودة والأداء قبل النشر.",
+      "sitemap": { "include": true, "changefreq": "weekly", "priority": "0.8" }
+    },
+    {
       "path": "/privacy",
       "title": "سياسة الخصوصية | MaxP",
       "description": "كيف تجمع MaxP البيانات وتستخدمها وتحميها.",

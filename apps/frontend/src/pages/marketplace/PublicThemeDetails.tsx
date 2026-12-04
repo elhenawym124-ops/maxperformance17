@@ -2,6 +2,10 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { storefrontFetch } from "../../utils/storefrontApi";
 import type { StorefrontThemeCatalogItem } from "../../storefront/themes/catalog";
+import {
+  buildThemeSeo,
+  THEME_NOT_FOUND_TITLE,
+} from "../../seo/themeSeo";
 
 export default function PublicThemeDetails() {
   const { slug } = useParams<{ slug: string }>();
@@ -17,6 +21,30 @@ export default function PublicThemeDetails() {
       .catch(() => setTheme(null))
       .finally(() => setLoading(false));
   }, [slug]);
+
+  // Tab title / OpenGraph / canonical for the theme itself. A miss (deleted or
+  // mistyped slug) is marked noindex with an explicit reason instead of
+  // inheriting the homepage meta.
+  useEffect(() => {
+    if (loading) return;
+    let cancelled = false;
+    void import("@/seo/publicRouteSeo").then(({ applyDynamicPublicSeo }) => {
+      if (cancelled) return;
+      const seo = theme ? buildThemeSeo(theme) : null;
+      if (!seo) {
+        applyDynamicPublicSeo({
+          title: THEME_NOT_FOUND_TITLE,
+          description: "قد يكون الرابط غير صحيح أو تم حذف القالب.",
+          noindex: true,
+        });
+        return;
+      }
+      applyDynamicPublicSeo(seo);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [loading, theme]);
 
   return (
     <div dir="rtl" className="min-h-screen bg-background text-foreground">
