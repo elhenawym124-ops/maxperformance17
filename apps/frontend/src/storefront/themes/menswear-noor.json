@@ -1,6 +1,6 @@
 {
   "id": "menswear-noor",
-  "name": "Ragel — أزياء رجالي",
+  "name": "AVYRO — Activewear Clone",
   "description": "قالب أزياء رجالي دفع عند الاستلام: شريط خصم، فئات، صف منتجات، ومنتج مميز.",
   "direction": "rtl",
   "tokens": {
@@ -49,38 +49,34 @@
     "imageUrl": "/assets/themes/menswear-noor/preview.png"
   },
   "header": {
-    "variant": "utility-frame",
-    "brandName": "RAGEL",
+    "variant": "fashion-retail",
+    "brandName": "AVYRO",
     "showSearch": true,
     "showCart": true,
-    "announcementText": "الدفع عند الاستلام + شحن مجاني فوق 999 جنيه",
-    "announcementLinkText": "اطلبي دلوقتي",
+    "announcementText": "",
+    "announcementLinkText": "",
     "announcementLinkTo": "/shop",
     "navigation": [
       {
-        "label": "الجديد",
-        "to": "/shop?sort=new"
+        "label": "New Arrivals",
+        "to": "/shop"
       },
       {
-        "label": "قمصان",
-        "to": "/shop?category=shirts"
+        "label": "Men",
+        "to": "/shop?category=men"
       },
       {
-        "label": "بناطيل",
-        "to": "/shop?category=pants"
+        "label": "Women",
+        "to": "/shop?category=women"
       },
       {
-        "label": "جاكيتات",
-        "to": "/shop?category=jackets"
-      },
-      {
-        "label": "العروض",
+        "label": "Sale",
         "to": "/sale"
       }
     ]
   },
   "footer": {
-    "variant": "utility-frame",
+    "variant": "fashion-retail",
     "description": "قالب أزياء رجالي دفع عند الاستلام: شريط خصم، فئات، صف منتجات، ومنتج مميز.",
     "copyrightText": "© 2026 NOOR",
     "socialLinks": {
@@ -271,88 +267,14 @@
       ]
     },
     "home": {
-      "pageGoal": "conversion",
       "sections": [
         {
-          "type": "promo-strip",
-          "variant": "easyorders-black-bar",
-          "settings": {
-            "badge": "عرض",
-            "message": "تخفيضات كبيرة تصل إلى 60% على بعض المنتجات",
-            "saleLabel": "عرض"
-          }
-        },
-        {
-          "type": "hero-banner",
-          "variant": "easyorders-masonry",
-          "settings": {
-            "eyebrow": "عروض حصرية",
-            "title": "قمصان تبدأ من 249 جنيه",
-            "subtitle": "خامات مريحة، مقاسات من M لـ XXL، والدفع عند الاستلام.",
-            "ctaText": "اطلب الآن",
-            "ctaLink": "/shop",
-            "secondaryCtaText": "العروض",
-            "slides": [
-              {
-                "image": "https://images.unsplash.com/photo-1516257984-b1b4d707412e?auto=format&fit=crop&w=1000&q=80"
-              },
-              {
-                "image": "https://images.unsplash.com/photo-1490578474895-699cd4e2cf59?auto=format&fit=crop&w=1000&q=80"
-              },
-              {
-                "image": "https://images.unsplash.com/photo-1503341504253-dff4815485f1?auto=format&fit=crop&w=1000&q=80"
-              }
-            ]
-          }
-        },
-        {
-          "type": "featured-collections",
-          "variant": "easyorders-circles",
-          "settings": {
-            "title": "فئات المنتجات",
-            "subtitle": "استعرض جميع فئات المنتجات في متجرنا",
-            "collections": [
-              {
-                "title": "قمصان",
-                "image": "https://images.unsplash.com/photo-1516257984-b1b4d707412e?auto=format&fit=crop&w=600&q=80",
-                "link": "/shop?category=قمصان"
-              },
-              {
-                "title": "بناطيل",
-                "image": "https://images.unsplash.com/photo-1490578474895-699cd4e2cf59?auto=format&fit=crop&w=600&q=80",
-                "link": "/shop?category=بناطيل"
-              },
-              {
-                "title": "جاكيتات",
-                "image": "https://images.unsplash.com/photo-1503341504253-dff4815485f1?auto=format&fit=crop&w=600&q=80",
-                "link": "/shop?category=جاكيتات"
-              },
-              {
-                "title": "أحذية",
-                "image": "https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=600&q=80",
-                "link": "/shop?category=أحذية"
-              },
-              {
-                "title": "إكسسوارات",
-                "image": "https://images.unsplash.com/photo-1445205170230-053b83016050?auto=format&fit=crop&w=600&q=80",
-                "link": "/shop?category=إكسسوارات"
-              }
-            ],
-            "preferRuntimeCategories": false
-          }
-        },
-        {
-          "type": "featured-products"
-        },
-        {
-          "type": "featured-product",
-          "variant": "spotlight"
-        },
-        {
-          "type": "features-bar",
-          "variant": "delivery-clarity"
+          "type": "noor-home",
+          "settings": {}
         }
-      ]
+      ],
+      "pageGoal": "conversion",
+      "layoutHint": "stack"
     },
     "shop": {
       "pageGoal": "conversion",

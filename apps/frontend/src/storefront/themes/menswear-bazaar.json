@@ -1,6 +1,6 @@
 {
   "id": "menswear-bazaar",
-  "name": "Souq Homme — أزياء رجالي",
+  "name": "DNK — Brandstore Clone",
   "description": "قالب أزياء رجالي كثيف للبيع السريع: عروض، تايلز فئات، شبكة منتجات كثيفة، وفلاتر.",
   "direction": "rtl",
   "tokens": {
@@ -50,32 +50,28 @@
   },
   "header": {
     "variant": "fashion-retail",
-    "brandName": "SOUQ HOMME",
+    "brandName": "DNK",
     "showSearch": true,
     "showCart": true,
-    "announcementText": "خصم 30% على تشكيلة الشتاء — لفترة محدودة",
-    "announcementLinkText": "تسوقي العروض",
+    "announcementText": "",
+    "announcementLinkText": "",
     "announcementLinkTo": "/sale",
     "navigation": [
       {
-        "label": "الجديد",
-        "to": "/shop?sort=new"
+        "label": "Everything",
+        "to": "/shop"
       },
       {
-        "label": "قمصان",
-        "to": "/shop?category=shirts"
+        "label": "Women",
+        "to": "/shop?category=women"
       },
       {
-        "label": "بناطيل",
-        "to": "/shop?category=pants"
+        "label": "Men",
+        "to": "/shop?category=men"
       },
       {
-        "label": "جاكيتات",
-        "to": "/shop?category=jackets"
-      },
-      {
-        "label": "العروض",
-        "to": "/sale"
+        "label": "Accessories",
+        "to": "/shop?category=accessories"
       }
     ],
     "megaMenu": {
@@ -298,63 +294,14 @@
       ]
     },
     "home": {
-      "pageGoal": "conversion",
       "sections": [
         {
-          "type": "promo-strip",
-          "variant": "sale-signal",
-          "settings": {
-            "badge": "خصم",
-            "message": "عروض لفترة محدودة",
-            "saleLabel": "ساري"
-          }
-        },
-        {
-          "type": "hero-banner",
-          "variant": "cinematic-plinth",
-          "settings": {
-            "eyebrow": "تشكيلة الرجالي",
-            "title": "كل الترند… بسعر يناسبك",
-            "subtitle": "قمصان وبناطيل وجاكيتات بأسعار واضحة وشحن لكل المحافظات.",
-            "ctaText": "تسوق الآن",
-            "ctaLink": "/sale",
-            "secondaryCtaText": "العروض"
-          }
-        },
-        {
-          "type": "featured-collections",
-          "variant": "retail-category-tiles",
-          "settings": {
-            "title": "تسوق بالقسم",
-            "subtitle": "اختار القسم"
-          }
-        },
-        {
-          "type": "countdown-banner",
-          "variant": "inline",
-          "settings": {
-            "heading": "العرض بينتهي"
-          }
-        },
-        {
-          "type": "featured-products"
-        },
-        {
-          "type": "offer-bento",
-          "variant": "combo-deals",
-          "settings": {
-            "title": "عروض الكومبو"
-          }
-        },
-        {
-          "type": "features-bar",
-          "variant": "service-clarity"
-        },
-        {
-          "type": "social-gallery",
-          "variant": "marquee"
+          "type": "bazaar-home",
+          "settings": {}
         }
-      ]
+      ],
+      "pageGoal": "conversion",
+      "layoutHint": "stack"
     },
     "shop": {
       "layoutHint": "sidebar-left",

@@ -352,8 +352,14 @@ export const useStorefrontLayoutController = ({
 
   const isHyperFurnitureHome =
     theme?.id === 'tpl-001-bulk-commerce-women-fashion';
+  const isBazaarCloneHome = theme?.id === 'menswear-bazaar';
+  const isNoorCloneHome = theme?.id === 'menswear-noor';
   const showFooter =
-    !isKhemetMinimalCommerce && !isProductImageLandingPage && !isHyperFurnitureHome;
+    !isKhemetMinimalCommerce &&
+    !isProductImageLandingPage &&
+    !isHyperFurnitureHome &&
+    !isBazaarCloneHome &&
+    !isNoorCloneHome;
 
   const activeStorefrontTemplates = (
     (settings as any)?.templates ||
