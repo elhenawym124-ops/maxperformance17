@@ -3,6 +3,7 @@ import { apiClient } from "../../services/apiClient";
 import { Package, Check, Star, TrendingUp, Zap, Gift, MessageSquare, Bot, Sparkles, RefreshCw } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { calculateBundleSavings, calculateBundleSummaryStats } from "./utils/bundleDiscount";
 
 interface Bundle {
   id: string;
@@ -87,13 +88,7 @@ export default function Bundles() {
 
   useEffect(() => { fetchBundles(); }, []);
 
-  const calculateOriginalPrice = (bundle: Bundle) =>
-    (bundle.apps || []).reduce((sum, app) => sum + parseFloat(app.monthlyPrice.toString()), 0);
-
-  const calculateSavings = (bundle: Bundle) => {
-    const original = calculateOriginalPrice(bundle);
-    return original - parseFloat(bundle.monthlyPrice?.toString() || "0");
-  };
+  const { avgSavingsPct, bestDealPct } = calculateBundleSummaryStats(bundles);
 
   return (
     <div className="min-h-screen bg-muted dark:bg-muted">
@@ -153,7 +148,7 @@ export default function Bundles() {
                     <div>
                       <p className="text-foreground dark:text-muted-foreground text-sm">{t("billing.bundles.avgSavings")}</p>
                       <p className="text-3xl font-bold text-success mt-2">
-                        {Math.round(bundles.reduce((s, b) => s + parseFloat(b.discount.toString()), 0) / bundles.length)}%
+                        {avgSavingsPct}%
                       </p>
                     </div>
                     <div className="bg-success/10 p-3 rounded-lg">
@@ -166,7 +161,7 @@ export default function Bundles() {
                     <div>
                       <p className="text-foreground dark:text-muted-foreground text-sm">{t("billing.bundles.bestDeal")}</p>
                       <p className="text-3xl font-bold text-warning mt-2">
-                        {Math.max(...bundles.map((b) => parseFloat(b.discount.toString())))}%
+                        {bestDealPct}%
                       </p>
                     </div>
                     <div className="bg-warning/10 p-3 rounded-lg">
@@ -181,9 +176,7 @@ export default function Bundles() {
               {bundles.map((bundle) => {
                 const theme = bundleThemes[bundle.slug] || bundleThemes["messaging-bundle"];
                 const BundleIcon = theme.icon;
-                const originalPrice = calculateOriginalPrice(bundle);
-                const savings = calculateSavings(bundle);
-                const bundlePrice = parseFloat(bundle.monthlyPrice?.toString() || "0");
+                const { originalPrice, bundlePrice, savings, pct, showBadge } = calculateBundleSavings(bundle);
 
                 return (
                   <div
@@ -198,9 +191,9 @@ export default function Bundles() {
                           </div>
                           <span className="font-bold text-lg">{t("billing.bundles.bundleLabel")}</span>
                         </div>
-                        {parseFloat(bundle.discount.toString()) > 0 && (
+                        {showBadge && (
                           <div className={`${theme.badge} px-3 py-1 rounded-full text-sm font-bold`}>
-                            {t("billing.bundles.savePercent", { percent: bundle.discount })}
+                            {t("billing.bundles.savePercent", { percent: pct })}
                           </div>
                         )}
                       </div>
@@ -222,7 +215,7 @@ export default function Bundles() {
                         {savings > 0 && (
                           <div className="flex items-center gap-2">
                             <span className="text-muted-foreground line-through">{originalPrice.toFixed(0)} {t("billing.bundles.currencySymbol")}</span>
-                            <span className="text-success font-semibold">{t("billing.bundles.saveAmount", { amount: savings.toFixed(0), pct: originalPrice > 0 ? Math.round((savings / originalPrice) * 100) : 0 })}</span>
+                            <span className="text-success font-semibold">{t("billing.bundles.saveAmount", { amount: savings.toFixed(0), pct })}</span>
                           </div>
                         )}
                       </div>
