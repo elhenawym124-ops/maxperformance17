@@ -239,77 +239,65 @@ const isPaidThemePricingModel = (pricingModel) =>
 const getThemePurchaseAmount = (app) =>
   normalizePrice(app?.monthlyPrice, 0);
 
+// Keys that belong to the theme design itself. A theme switch MUST replace
+// them with the incoming theme's tokens, otherwise the old look survives.
+const THEME_OWNED_DESIGN_KEYS = [
+  'colors',
+  'shape',
+  'layout',
+  'productCard',
+  'tokens',
+];
+
+// A deliberate "reset pages" also wipes the merchant's authored layout and
+// typography so the incoming theme's own pages/typography apply.
+const RESET_PAGES_KEYS = [
+  'pages',
+  'pageOverrides',
+  'pageStyles',
+  'global',
+  'typography',
+];
+
 const normalizeThemeDesignTokens = (
   designTokens,
   { themeId, company, manifest, resetPages = false },
 ) => {
   const current = isRecord(designTokens) ? designTokens : {};
 
-  // ✅ ROBUST RESET: Whitelist only essential storefront metadata.
-  // This ensures that ALL design overrides (nested or flat legacy keys) are cleared,
-  // allowing the new theme's defaults to be correctly applied.
-  const next = {
-    themeId,
-    storeName: normalizeText(current.storeName || company?.name, 'Storefront'),
-    currency: normalizeText(current.currency || company?.currency, DEFAULT_THEME_CURRENCY),
-  };
+  // ✅ MERCHANT-DATA SAFETY (2026-12-05):
+  // Preserve EVERY token by default — merchant settings, authored pages,
+  // header/footer overrides, studio snapshots, landing-page config and any
+  // future merchant key — then drop only the keys the incoming theme owns.
+  // The previous whitelist silently deleted unknown keys on every theme
+  // switch (snapshots, header, footer, homeLandingSlug, pdpStudio, ...),
+  // which destroyed merchant work that was not in the list.
+  const next = { ...current };
 
-  // Merge manifest tokens if available
+  for (const key of THEME_OWNED_DESIGN_KEYS) {
+    delete next[key];
+  }
+  // An external release pin must never leak into the next theme.
+  delete next.themeReleaseId;
+
+  if (resetPages) {
+    for (const key of RESET_PAGES_KEYS) {
+      delete next[key];
+    }
+  }
+
+  // Merge the incoming theme's design tokens (colors/shape/typography/etc.).
   if (isRecord(manifest?.tokens)) {
     Object.assign(next, manifest.tokens);
   }
 
-  // Preserve non-design metadata if present
-  if (current.logoUrl) next.logoUrl = current.logoUrl;
-  if (current.faviconUrl) next.faviconUrl = current.faviconUrl;
-  if (current.storefrontPageAssignments) {
-    next.storefrontPageAssignments = current.storefrontPageAssignments;
-  }
+  next.themeId = themeId;
+  next.storeName = normalizeText(current.storeName || company?.name, 'Storefront');
+  next.currency = normalizeText(current.currency || company?.currency, DEFAULT_THEME_CURRENCY);
 
-  // ✅ MERCHANT SETTINGS (always preserved):
-  // Operational configuration that has nothing to do with the theme design —
-  // WhatsApp/contact data, social links, SEO, floating contact, location capture,
-  // post-purchase offer, PDP quick-order setup, the announcement bar and studio
-  // variables. Losing these on a theme switch silently breaks storefront features.
-  const MERCHANT_SETTINGS_KEYS = [
-    'i18n',
-    'savedSections',
-    'navigation',
-    'whatsapp',
-    'socialLinks',
-    'seo',
-    'floatingContact',
-    'locationCapture',
-    'postPurchaseOffer',
-    'pdpQuickOrder',
-    'announcement',
-    'variables',
-  ];
-  for (const key of MERCHANT_SETTINGS_KEYS) {
-    if (current[key] !== undefined) {
-      next[key] = current[key];
-    }
-  }
-
-  // ✅ MERCHANT-CONTENT PRESERVATION (2026-10-23):
-  // Switching theme must NOT destroy the merchant's own work. These keys hold
-  // authored pages, per-page style scopes, global header/footer and typography —
-  // keep them exactly as they are unless the merchant explicitly asks for a
-  // clean reset (`resetPages`), which lets the new theme's own layout apply.
-  // (The theme's own defaults only fill the design keys the merchant never set.)
-  const MERCHANT_LAYOUT_KEYS = [
-    'pages',
-    'pageOverrides',
-    'pageStyles',
-    'global',
-    'typography',
-  ];
-  if (!resetPages) {
-    for (const key of MERCHANT_LAYOUT_KEYS) {
-      if (current[key] !== undefined) {
-        next[key] = current[key];
-      }
-    }
+  // Keep the merchant's typography unless they explicitly reset the pages.
+  if (!resetPages && current.typography !== undefined) {
+    next.typography = current.typography;
   }
 
   return next;

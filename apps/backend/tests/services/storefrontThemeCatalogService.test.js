@@ -311,6 +311,55 @@ describe("storefrontThemeCatalogService", () => {
     expect(tokens.whatsapp).toEqual({ phoneNumber: "201000000000" });
   });
 
+  test("applyThemeForCompany preserves merchant chrome, studio data and unknown keys", async () => {
+    const header = {
+      brandName: "CodeTreps",
+      navigation: [{ label: "الرئيسية", to: "/" }],
+      showSearch: false,
+    };
+    const footer = {
+      copyrightText: "CodeTreps",
+      socialLinks: [{ platform: "instagram", url: "https://instagram.com/x" }],
+    };
+    const snapshots = [{ id: "snap_1", name: "Before publish" }];
+    const globalComponents = { promoBar: { enabled: true } };
+    const upsert = buildApplyMocks({
+      themeId: "modern-minimal",
+      header,
+      footer,
+      snapshots,
+      globalComponents,
+      homeLandingSlug: "decor",
+      pdpStudio: { layout: "studio" },
+      surface: { mode: "single" },
+      landingPageMode: true,
+      customMerchantKey: { keep: true },
+      themeReleaseId: "rel_old",
+      colors: { primary: "0 0% 0%" },
+      shape: { borderRadius: "0rem" },
+    });
+
+    await storefrontThemeCatalogService.applyThemeForCompany("bold-fashion", {
+      companyId: "cmp_3",
+    });
+
+    const tokens = upsert.mock.calls[0][0].update.designTokens;
+    expect(tokens.header).toEqual(header);
+    expect(tokens.footer).toEqual(footer);
+    expect(tokens.snapshots).toEqual(snapshots);
+    expect(tokens.globalComponents).toEqual(globalComponents);
+    expect(tokens.homeLandingSlug).toBe("decor");
+    expect(tokens.pdpStudio).toEqual({ layout: "studio" });
+    expect(tokens.surface).toEqual({ mode: "single" });
+    expect(tokens.landingPageMode).toBe(true);
+    expect(tokens.customMerchantKey).toEqual({ keep: true });
+    // A stale external release pin must never survive a theme switch.
+    expect(tokens.themeReleaseId).toBeUndefined();
+    // Theme-owned design keys are replaced by the incoming theme.
+    expect(tokens.colors).toBeUndefined();
+    expect(tokens.shape).toBeUndefined();
+  });
+
   test("applyThemeForCompany resets layout with resetPages=true and keeps merchant settings", async () => {
     const upsert = buildApplyMocks({
       themeId: "modern-minimal",
