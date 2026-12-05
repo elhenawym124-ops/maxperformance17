@@ -56,9 +56,30 @@ const buildClient = (connection) => new TikTokMcpClient({
   refreshToken: connection.refreshToken ? decryptToken(connection.refreshToken) : null,
   clientId: connection.mcpClientId || process.env.TIKTOK_MCP_CLIENT_ID || null,
   expiresAt: connection.tokenExpiresAt,
-  onTokensRefreshed: async () => {
-    // Token rotation is persisted on the next successful sync; keeping the
-    // callback side-effect free avoids write storms during polling.
+  /**
+   * TikTok rotates the access token every 24h and the refresh token every
+   * 30 days. Without persisting the rotation we would keep replaying a spent
+   * refresh token, which TikTok eventually rejects. Persist once per rotation.
+   */
+  onTokensRefreshed: async (tokens) => {
+    try {
+      const prisma = getSharedPrismaClient();
+      await prisma.tikTokAdsConnection.update({
+        where: { id: connection.id },
+        data: {
+          accessToken: encryptToken(tokens.accessToken),
+          refreshToken: tokens.refreshToken ? encryptToken(tokens.refreshToken) : undefined,
+          tokenExpiresAt: tokens.expiresAt,
+          refreshExpiresAt: tokens.refreshExpiresAt || undefined,
+          status: 'ACTIVE',
+          lastError: null
+        }
+      });
+      connection.accessToken = encryptToken(tokens.accessToken);
+      connection.tokenExpiresAt = tokens.expiresAt;
+    } catch (error) {
+      console.error('❌ [TIKTOK-ADS] failed to persist rotated tokens:', error.message);
+    }
   }
 });
 
@@ -587,6 +608,7 @@ module.exports = {
   syncLeads,
   oauthStart,
   oauthCallback,
+  buildClient,
   encryptToken,
   decryptToken
 };

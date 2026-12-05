@@ -308,6 +308,94 @@ describe('GET /oauth/start', () => {
   });
 });
 
+describe('token rotation', () => {
+  beforeEach(() => jest.clearAllMocks());
+
+  const connection = () => ({
+    id: 'conn_rot',
+    companyId: COMPANY,
+    advertiserId: ADV,
+    accessToken: controller.encryptToken('stale-access'),
+    refreshToken: controller.encryptToken('refresh-1'),
+    tokenExpiresAt: new Date(Date.now() - 60 * 1000), // already expired
+    mcpClientId: 'client-1'
+  });
+
+  const mockFetch = () => {
+    const calls = [];
+    global.fetch = jest.fn(async (url) => {
+      calls.push(String(url));
+      if (String(url).includes('/oauth/token')) {
+        return {
+          ok: true,
+          status: 200,
+          headers: { get: () => null },
+          text: async () => JSON.stringify({
+            access_token: 'fresh-access',
+            refresh_token: 'refresh-2',
+            expires_in: 86399,
+            refresh_token_expires_in: 2591999
+          })
+        };
+      }
+      return {
+        ok: true,
+        status: 200,
+        headers: { get: () => null },
+        text: async () => JSON.stringify({ jsonrpc: '2.0', id: 1, result: { tools: [] } })
+      };
+    });
+    return calls;
+  };
+
+  it('persists the rotated tokens once and keeps them encrypted', async () => {
+    const update = jest.fn().mockResolvedValue({});
+    getSharedPrismaClient.mockReturnValue({ tikTokAdsConnection: { update } });
+
+    const calls = mockFetch();
+    const client = controller.buildClient(connection());
+
+    await client.listTools();
+    await client.listTools(); // second call must not refresh again
+
+    expect(calls.filter((u) => u.includes('/oauth/token'))).toHaveLength(1);
+    expect(update).toHaveBeenCalledTimes(1);
+
+    const persisted = update.mock.calls[0][0];
+    expect(persisted.where).toEqual({ id: 'conn_rot' });
+    expect(persisted.data.accessToken).not.toBe('fresh-access');
+    expect(controller.decryptToken(persisted.data.accessToken)).toBe('fresh-access');
+    expect(controller.decryptToken(persisted.data.refreshToken)).toBe('refresh-2');
+    expect(persisted.data.status).toBe('ACTIVE');
+    expect(persisted.data.refreshExpiresAt).toBeInstanceOf(Date);
+  });
+
+  it('does not refresh while the access token is still valid', async () => {
+    const update = jest.fn().mockResolvedValue({});
+    getSharedPrismaClient.mockReturnValue({ tikTokAdsConnection: { update } });
+
+    const calls = mockFetch();
+    const fresh = connection();
+    fresh.tokenExpiresAt = new Date(Date.now() + 6 * 3600 * 1000);
+
+    await controller.buildClient(fresh).listTools();
+
+    expect(calls.filter((u) => u.includes('/oauth/token'))).toHaveLength(0);
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it('keeps serving when persisting the rotation fails', async () => {
+    const update = jest.fn().mockRejectedValue(new Error('db down'));
+    getSharedPrismaClient.mockReturnValue({ tikTokAdsConnection: { update } });
+
+    mockFetch();
+    const client = controller.buildClient(connection());
+
+    await expect(client.listTools()).resolves.toEqual([]);
+    expect(update).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('GET /oauth/callback', () => {
   beforeEach(() => jest.clearAllMocks());
 
