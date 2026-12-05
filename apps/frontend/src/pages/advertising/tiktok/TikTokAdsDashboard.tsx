@@ -60,6 +60,26 @@ const TikTokAdsDashboard: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [connecting, setConnecting] = useState(false);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const state = params.get("tiktok");
+    if (state === "connected") setError(`تم ربط الحساب — ${params.get("accounts") || "1"} حساب`);
+    if (state === "error") setError(`فشل الربط: ${params.get("reason") || "خطأ غير معروف"}`);
+  }, []);
+
+  const handleConnect = async () => {
+    setConnecting(true);
+    setError(null);
+    try {
+      const { url } = await tiktokAdsService.startOAuth();
+      window.location.assign(url);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "تعذر بدء الربط");
+      setConnecting(false);
+    }
+  };
 
   const loadAll = useCallback(async () => {
     setLoading(true);
@@ -152,9 +172,22 @@ const TikTokAdsDashboard: React.FC = () => {
           {loading ? (
             <Empty>جاري التحميل…</Empty>
           ) : !status?.connected ? (
-            <Empty>
-              اربط حساب TikTok for Business أولاً من إعدادات التكاملات، ثم أعد تحميل الصفحة.
-            </Empty>
+            <div className="px-5 py-10 text-center">
+              <p className="text-sm text-muted-foreground">
+                اربط حساب TikTok for Business لعرض الأداء وسحب الليدز.
+              </p>
+              <button
+                type="button"
+                onClick={handleConnect}
+                disabled={connecting}
+                className="mt-4 h-9 rounded-lg bg-petrol px-4 text-sm text-white transition active:scale-[0.97] disabled:opacity-50"
+              >
+                {connecting ? "جاري التحويل…" : "ربط حساب TikTok"}
+              </button>
+              <p className="mt-3 text-[11px] text-muted-foreground">
+                التفويض صالح 30 يومًا، وبعدها تحتاج إعادة الربط.
+              </p>
+            </div>
           ) : (
             <>
               <div className="grid grid-cols-2 divide-y divide-border/70 sm:grid-cols-4 sm:divide-y-0 sm:divide-x sm:rtl:divide-x-reverse">

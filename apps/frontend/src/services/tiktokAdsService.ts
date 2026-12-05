@@ -85,6 +85,14 @@ export const tiktokAdsService = {
     return unwrap(data);
   },
 
+  /** Returns the TikTok consent URL to open in the browser. */
+  async startOAuth(): Promise<{ url: string; redirectUri: string }> {
+    const { data } = await apiClient.get<Envelope<{ url: string; redirectUri: string }>>(
+      "/tiktok-ads/oauth/start"
+    );
+    return unwrap(data);
+  },
+
   async connect(payload: {
     advertiserId: string;
     accessToken: string;
