@@ -454,8 +454,6 @@ async function seedCustomers(company) {
           leadStage: i < 18 ? 'CONVERTED' : 'INTERESTED',
           leadPriority: i % 7 === 0 ? 'HOT' : i % 3 === 0 ? 'COLD' : 'WARM',
           leadSource: c.source,
-          city: c.city,
-          address: c.address,
           tags: i < 18 ? 'عميل متكرر' : 'عميل جديد',
           createdAt: atDaysAgo(180 - i * 5, 11),
           firstContactAt: atDaysAgo(180 - i * 5, 11),
@@ -463,7 +461,7 @@ async function seedCustomers(company) {
         },
       });
     }
-    customers.push(customer);
+    customers.push({ ...customer, _city: c.city, _address: c.address, _source: c.source });
   }
   ok('customers ready', customers.length);
   return customers;
@@ -534,10 +532,10 @@ async function seedOrders(company, customers, ownerUser) {
         customerName: `${customer.firstName} ${customer.lastName}`,
         customerPhone: customer.phone,
         customerEmail: customer.email,
-        city: customer.city,
+        city: customer._city,
         governorate: governorates[i % governorates.length],
-        customerAddress: customer.address,
-        shippingAddress: customer.address,
+        customerAddress: customer._address,
+        shippingAddress: customer._address,
         notes: i % 6 === 0 ? 'الرجاء التواصل قبل التوصيل.' : null,
         sourceType: 'manual',
         createdBy: ownerUser.id,
