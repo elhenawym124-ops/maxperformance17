@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
+import { strFromU8, unzipSync } from "fflate";
 import {
   themeMarketplaceService,
   type ThemeGateReport,
@@ -18,21 +19,34 @@ export default function SubmitThemePage() {
   const [accepted, setAccepted] = useState(false);
   const [busy, setBusy] = useState(false);
 
-  const onFile = (file: File | undefined) => {
+  const readThemeFile = async (file: File) => {
+    if (file.name.toLowerCase().endsWith(".zip")) {
+      const entries = unzipSync(new Uint8Array(await file.arrayBuffer()));
+      const candidates = Object.entries(entries)
+        .filter(([name]) => name.toLowerCase().endsWith(".json"))
+        .map(([name, data]) => ({ name, text: strFromU8(data) }));
+      const themeEntry =
+        candidates.find(({ text }) => text.includes('"pages"') && text.includes('"id"')) ||
+        candidates[0];
+      if (!themeEntry) {
+        throw new Error("ZIP does not contain a theme JSON file");
+      }
+      return JSON.parse(themeEntry.text);
+    }
+    return JSON.parse(await file.text());
+  };
+
+  const onFile = async (file: File | undefined) => {
     if (!file) return;
     setFileName(file.name);
-    const reader = new FileReader();
-    reader.onload = () => {
-      try {
-        const parsed = JSON.parse(String(reader.result ?? ""));
-        setThemeJson(parsed);
-        setReport(null);
-        setCreated(null);
-      } catch {
-        toast.error("ملف JSON غير صالح");
-      }
-    };
-    reader.readAsText(file);
+    try {
+      const parsed = await readThemeFile(file);
+      setThemeJson(parsed);
+      setReport(null);
+      setCreated(null);
+    } catch {
+      toast.error("ملف القالب غير صالح");
+    }
   };
 
   const upload = async () => {
@@ -111,11 +125,11 @@ export default function SubmitThemePage() {
 
         <div className="space-y-4 rounded-xl border border-border/70 bg-card p-6">
           <div>
-            <div className="text-sm font-medium">Theme file (.json)</div>
+            <div className="text-sm font-medium">Theme file (.json or .zip)</div>
             <div className="mt-2 rounded-lg border border-dashed border-border bg-muted/20 p-8 text-center">
               <input
                 type="file"
-                accept="application/json"
+                accept="application/json,.json,.zip,application/zip"
                 className="hidden"
                 id="theme-file"
                 onChange={(e) => onFile(e.target.files?.[0])}

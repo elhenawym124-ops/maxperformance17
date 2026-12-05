@@ -62,6 +62,7 @@ node scripts/seed-theme-release.js apps/frontend/src/storefront/themes/tpl-065-q
 | `POST/GET /api/v1/super-admin/theme-marketplace/releases` | إنشاء/سرد |
 | `POST .../:id/publish` | نشر |
 | `POST .../:id/approve` / `reject` / `request-changes` | مراجعة |
+| `GET/PUT /api/v1/theme-developer/profile` | بيانات المطور (Display name / Slug / Support) |
 | `GET/POST /api/v1/theme-developer/releases` + `submit` | بوابة المطور |
 | `GET /api/v1/public/themes/:slug/releases` | إصدارات القالب المنشورة |
 | `GET /api/v1/public/themes/:slug/reviews` | مراجعات القالب |
