@@ -1,0 +1,40 @@
+name: Publish Community Theme
+
+on:
+  workflow_dispatch:
+    inputs:
+      slug:
+        description: "Theme release slug to publish"
+        required: true
+        default: "community-qassab-noir"
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Publish release on production server
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.SERVER_HOST }}
+          username: ${{ secrets.SERVER_USER }}
+          key: ${{ secrets.SERVER_SSH_KEY }}
+          port: ${{ secrets.SERVER_PORT || '22' }}
+          timeout: 300s
+          command_timeout: 10m
+          script: |
+            set -e
+            cd /var/www/backend2
+            node -e "
+              const { themeReleaseService } = require('./services/themeMarketplace/themeReleaseService');
+              (async () => {
+                const slug = '${{ inputs.slug }}';
+                const releases = await themeReleaseService.list({ slug, limit: 10 });
+                if (!releases.length) throw new Error('No releases for ' + slug);
+                const published = await themeReleaseService.publish(releases[0].id);
+                console.log('PUBLISHED', published.id, published.slug, published.version);
+              })().catch((error) => { console.error(error); process.exit(1); });
+            "
