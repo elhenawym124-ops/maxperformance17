@@ -1498,6 +1498,7 @@ async def validate_reply(ctx: PipelineContext) -> PipelineContext:
             from src.pipeline.identity_sanitizer import (
                 is_customer_channel,
                 scrub_ai_identity,
+                scrub_internal_errors,
                 strip_self_reports,
             )
 
@@ -1505,6 +1506,9 @@ async def validate_reply(ctx: PipelineContext) -> PipelineContext:
                 txt, identity_hits = scrub_ai_identity(txt)
                 if identity_hits:
                     logger.info("identity_tells_scrubbed", hits=identity_hits)
+                txt, had_internal_error = scrub_internal_errors(txt)
+                if had_internal_error:
+                    logger.warning("internal_error_reply_scrubbed")
                 txt, self_report_hits = strip_self_reports(txt)
                 if self_report_hits:
                     logger.info("self_reports_stripped", hits=self_report_hits)

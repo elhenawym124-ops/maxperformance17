@@ -120,3 +120,24 @@ def strip_self_reports(text: str) -> tuple[str, list[str]]:
     cleaned = re.sub(r"[ \t]{2,}", " ", cleaned)
     cleaned = re.sub(r"\n{3,}", "\n\n", cleaned).strip()
     return cleaned, hits
+# Tool/runtime errors must never reach a customer ("تعذر وضع علامة المتابعة:
+# المحادثة غير موجودة" was sent live on 2026-12-05 while the ticket itself was
+# created successfully).
+_INTERNAL_ERROR = re.compile(
+    r"تعذر\s+(?:وضع\s+علامة|الاتصال|إرسال|تنفيذ)|المحادثة\s+غير\s+موجودة"
+    r"|conversation_id\s+is\s+required|company_id\s+is\s+required"
+    r"|Missing\s+(?:company_id|conversation_id|order_number)"
+    r"|Traceback\s+\(most\s+recent\s+call\s+last\)|Error:\s",
+    re.IGNORECASE,
+)
+
+_INTERNAL_ERROR_FALLBACK = "حاضر يا فندم، هتأكد من الموضوع وأرجعلك بالتفاصيل في أقرب وقت."
+
+
+def scrub_internal_errors(text: str) -> tuple[str, bool]:
+    """Replace a reply that exposes a tool/runtime error with a neutral line."""
+    if not text:
+        return text, False
+    if _INTERNAL_ERROR.search(text):
+        return _INTERNAL_ERROR_FALLBACK, True
+    return text, False
