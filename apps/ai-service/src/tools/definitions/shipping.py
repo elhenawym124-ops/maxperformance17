@@ -634,39 +634,30 @@ _SHIPMENT_CATEGORY_HINTS = ("تسليم", "تأخير", "تاخير", "مرتج�
 def _pick_shipment_category(result: Any) -> Any:
     """Pick a shipment-scoped inquiry category so Turbo links the ticket to the AWB.
 
-    The carrier returns a nested tree: parent «شكوى» (related_to=others) →
-    «تسليم الطرد» (shipments) → leaves such as «تأخير التسليم» (id 19).
-    Tickets created without one of these keep related_value=null and never
-    appear linked to the order.
+    The carrier returns a nested envelope (types → children …) and the backend
+    wraps it again in {success, data}; walk every list/dict and collect the nodes
+    that declare related_to. Tickets created without one of these keep
+    related_value=null and never appear linked to the order.
     """
-    nodes = []
+    nodes: list[dict[str, Any]] = []
 
-    def _walk(items):
-        if not isinstance(items, list):
+    def _collect(obj: Any) -> None:
+        if isinstance(obj, list):
+            for item in obj:
+                _collect(item)
             return
-        for item in items:
-            if not isinstance(item, dict):
-                continue
-            nodes.append(item)
-            _walk(item.get("children"))
+        if isinstance(obj, dict):
+            if obj.get("id") is not None and obj.get("related_to"):
+                nodes.append(obj)
+            for value in obj.values():
+                if isinstance(value, (list, dict)):
+                    _collect(value)
 
-    if isinstance(result, dict):
-        for key in ("types", "categories", "data", "items", "results"):
-            value = result.get(key)
-            if isinstance(value, list):
-                _walk(value)
-                if nodes:
-                    break
-            elif isinstance(value, dict):
-                _walk([value])
-                if nodes:
-                    break
-    elif isinstance(result, list):
-        _walk(result)
+    _collect(result)
 
     shipment_nodes = [
         n for n in nodes
-        if str(n.get("related_to") or "").strip().lower() == "shipments" and n.get("id") is not None
+        if str(n.get("related_to") or "").strip().lower() == "shipments"
     ]
     if not shipment_nodes:
         return None
@@ -677,6 +668,7 @@ def _pick_shipment_category(result: Any) -> Any:
         if any(hint in name for hint in _SHIPMENT_CATEGORY_HINTS):
             return node.get("id")
     return pool[0].get("id")
+
 
 async def shipping_ticket_get(input_data: ShippingTicketGetInput) -> dict[str, Any]:
     """Retrieve details and messages of a specific shipping ticket."""
