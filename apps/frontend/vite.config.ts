@@ -814,6 +814,18 @@ export default defineConfig(({ mode }) => {
               return 'app-shared-core';
             }
 
+            // Agent category labels are shared by admin, super-admin, partner
+            // and the agents marketplace. With no explicit home Rollup merged
+            // them into route-admin; route chunks import each other in a cycle
+            // (admin → super-admin → marketplace → admin), so any load that
+            // reached admin first ran the marketplace body before admin's and
+            // its top-level `[ { id: "all" }, ...AGENT_CATEGORIES ]` read an
+            // uninitialized const (2026-12-05: /orders, /inbox, /admin… threw
+            // "Cannot access '$n' before initialization").
+            if (normalizedId.includes('/src/lib/agentCategories.ts')) {
+              return 'app-shared-core';
+            }
+
             // Chart wrappers import recharts (vendor-viz, 195KB brotli) but
             // are only used by analytics pages. Leaving them matched by the
             // ui-primitives pattern below made EVERY page — storefront
