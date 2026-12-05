@@ -268,3 +268,64 @@ describe('POST /disconnect', () => {
     expect(updateMany.mock.calls[0][0].data).toMatchObject({ status: 'REVOKED', accessToken: '', refreshToken: null });
   });
 });
+
+describe('GET /oauth/start', () => {
+  const saved = { ...process.env };
+  beforeEach(() => {
+    jest.clearAllMocks();
+    process.env.TIKTOK_MCP_CLIENT_ID = 'client_fixed';
+  });
+  afterAll(() => { process.env = saved; });
+
+  it('builds a consent URL with PKCE and the resource indicator', async () => {
+    const res = makeRes();
+    await controller.oauthStart(makeReq({ headers: { host: 'maxp.online' }, protocol: 'https' }), res);
+
+    const payload = res.json.mock.calls[0][0];
+    const url = new URL(payload.data.url);
+
+    expect(url.origin + url.pathname).toBe('https://business-api.tiktok.com/portal/mcp-tt4b-authorize');
+    expect(url.searchParams.get('client_id')).toBe('client_fixed');
+    expect(url.searchParams.get('code_challenge_method')).toBe('S256');
+    expect(url.searchParams.get('code_challenge')).toMatch(/^[A-Za-z0-9_-]{20,}$/);
+    expect(url.searchParams.get('resource')).toBe('https://business-api.tiktok.com/open_mcp/tt-ads-mcp-layer');
+    expect(url.searchParams.get('redirect_uri')).toBe('https://maxp.online/api/v1/tiktok-ads/oauth/callback');
+    expect(url.searchParams.get('state')).toBeTruthy();
+  });
+
+  it('seals a state that carries no readable company id', async () => {
+    const res = makeRes();
+    await controller.oauthStart(makeReq({ headers: { host: 'maxp.online' } }), res);
+    const url = new URL(res.json.mock.calls[0][0].data.url);
+    const state = url.searchParams.get('state');
+    expect(state).not.toContain(COMPANY);
+  });
+
+  it('rejects a request without a company', async () => {
+    const res = makeRes();
+    await controller.oauthStart(makeReq({ user: {} }), res);
+    expect(res.status).toHaveBeenCalledWith(400);
+  });
+});
+
+describe('GET /oauth/callback', () => {
+  beforeEach(() => jest.clearAllMocks());
+
+  const makeRedirectRes = () => {
+    const res = { redirect: jest.fn(() => res), status: jest.fn(() => res), json: jest.fn(() => res) };
+    return res;
+  };
+
+  it('redirects with an error when the provider reports one', async () => {
+    const res = makeRedirectRes();
+    await controller.oauthCallback({ query: { error: 'access_denied' } }, res);
+    expect(res.redirect).toHaveBeenCalledWith(expect.stringContaining('tiktok=error'));
+  });
+
+  it('rejects a forged state', async () => {
+    const res = makeRedirectRes();
+    await controller.oauthCallback({ query: { code: 'abc', state: 'v1:ZmFrZQ==' } }, res);
+    expect(res.redirect).toHaveBeenCalledWith(expect.stringContaining('tiktok=error'));
+  });
+});
+

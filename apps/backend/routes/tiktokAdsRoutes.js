@@ -3,9 +3,13 @@ const router = express.Router();
 const controller = require('../controller/tiktokAdsController');
 const verifyToken = require('../utils/verifyToken');
 
-// All routes are tenant-scoped: the company is derived from the authenticated user.
+// OAuth callback comes from the browser redirect and cannot carry our JWT.
+router.get('/oauth/callback', controller.oauthCallback);
+
+// Everything else is tenant-scoped: the company is derived from the authenticated user.
 router.use(verifyToken.authenticateToken);
 
+router.get('/oauth/start', controller.oauthStart);
 router.get('/status', controller.status);
 router.post('/connect', controller.connect);
 router.post('/disconnect', controller.disconnect);

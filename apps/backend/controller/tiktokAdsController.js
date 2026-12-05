@@ -380,6 +380,203 @@ const syncLeads = async (req, res) => {
   }
 };
 
+/* ------------------------------ OAuth 2.1 ------------------------------ */
+/*
+ * TikTok's MCP server is a public OAuth client (token_endpoint_auth_method:
+ * none) with PKCE + RFC 8707 resource indicators. The authorization code is
+ * exchanged server-side, so the browser never sees the tokens.
+ *
+ * The PKCE verifier never touches disk: it is sealed into the `state`
+ * parameter (AES-GCM, 10 minute TTL) and recovered on the callback.
+ */
+
+const { LAYER_URL, TOKEN_URL, AUTHORIZE_URL, SCOPE } = require('../services/tiktok/tiktokMcpClient');
+
+const STATE_TTL_MS = 10 * 60 * 1000;
+const REDIRECT_PATH = '/api/v1/tiktok-ads/oauth/callback';
+const PLATFORM_ORIGIN = 'https://maxp.online';
+
+/** Cached dynamic-registration client id per redirect URI. */
+const clientCache = new Map();
+
+const publicBaseUrl = (req) => {
+  const configured = process.env.PUBLIC_BASE_URL || process.env.APP_URL;
+  if (configured) return String(configured).replace(/\/+$/, '');
+  const forwardedProto = req.headers['x-forwarded-proto'];
+  const host = req.headers['x-forwarded-host'] || req.headers.host;
+  if (host) return `${forwardedProto || req.protocol || 'https'}://${host}`;
+  return PLATFORM_ORIGIN;
+};
+
+const b64url = (buf) => buf.toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+
+const createPkce = () => {
+  const verifier = b64url(crypto.randomBytes(48));
+  const challenge = b64url(crypto.createHash('sha256').update(verifier).digest());
+  return { verifier, challenge };
+};
+
+const sealState = (payload) => encryptToken(JSON.stringify({ ...payload, ts: Date.now() }));
+
+const openState = (state) => {
+  const parsed = JSON.parse(decryptToken(String(state || '')));
+  if (!parsed?.ts || Date.now() - parsed.ts > STATE_TTL_MS) {
+    throw new Error('Authorization state expired — start the connection again');
+  }
+  return parsed;
+};
+
+const registerClient = async (redirectUri) => {
+  if (process.env.TIKTOK_MCP_CLIENT_ID) return process.env.TIKTOK_MCP_CLIENT_ID;
+  if (clientCache.has(redirectUri)) return clientCache.get(redirectUri);
+
+  const res = await fetch(`${LAYER_URL}/oauth/register`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      client_name: 'MaxP Ads',
+      redirect_uris: [redirectUri],
+      grant_types: ['authorization_code', 'refresh_token'],
+      response_types: ['code'],
+      token_endpoint_auth_method: 'none',
+      scope: SCOPE
+    })
+  });
+
+  const text = await res.text();
+  if (!res.ok) throw new Error(`MCP client registration failed (${res.status})`);
+
+  const { client_id: clientId } = JSON.parse(text);
+  if (!clientId) throw new Error('MCP client registration returned no client_id');
+  clientCache.set(redirectUri, clientId);
+  return clientId;
+};
+
+/**
+ * GET /oauth/start
+ * Returns the TikTok consent URL for the authenticated tenant.
+ */
+const oauthStart = async (req, res) => {
+  try {
+    const companyId = scopedCompanyId(req);
+    if (!companyId) return fail(res, 400, 'companyId is required');
+
+    const redirectUri = `${publicBaseUrl(req)}${REDIRECT_PATH}`;
+    const clientId = await registerClient(redirectUri);
+    const { verifier, challenge } = createPkce();
+
+    const url = new URL(AUTHORIZE_URL);
+    url.searchParams.set('response_type', 'code');
+    url.searchParams.set('client_id', clientId);
+    url.searchParams.set('redirect_uri', redirectUri);
+    url.searchParams.set('scope', SCOPE);
+    url.searchParams.set('state', sealState({ companyId, verifier, clientId, redirectUri }));
+    url.searchParams.set('code_challenge', challenge);
+    url.searchParams.set('code_challenge_method', 'S256');
+    url.searchParams.set('resource', LAYER_URL);
+
+    return ok(res, { url: url.toString(), redirectUri });
+  } catch (error) {
+    console.error('❌ [TIKTOK-ADS] oauthStart:', error);
+    return fail(res, 500, error.message || 'Failed to start TikTok authorization');
+  }
+};
+
+/**
+ * GET /oauth/callback?code=&state=
+ * Exchanges the code, lists the authorized advertisers and stores a connection
+ * for each one under the company that started the flow.
+ */
+const oauthCallback = async (req, res) => {
+  const redirectTo = (params) =>
+    res.redirect(`${PLATFORM_ORIGIN}/advertising/tiktok-ads?${new URLSearchParams(params).toString()}`);
+
+  try {
+    const { code, state, error: oauthError } = req.query;
+    if (oauthError) return redirectTo({ tiktok: 'error', reason: String(oauthError) });
+    if (!code || !state) return redirectTo({ tiktok: 'error', reason: 'missing_code' });
+
+    const sealed = openState(state);
+    const prisma = getSharedPrismaClient();
+
+    const tokenRes = await fetch(TOKEN_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        grant_type: 'authorization_code',
+        code: String(code),
+        redirect_uri: sealed.redirectUri,
+        client_id: sealed.clientId,
+        code_verifier: sealed.verifier,
+        resource: LAYER_URL
+      }).toString()
+    });
+
+    const tokenText = await tokenRes.text();
+    if (!tokenRes.ok) {
+      console.error('❌ [TIKTOK-ADS] token exchange failed:', tokenText.slice(0, 200));
+      return redirectTo({ tiktok: 'error', reason: 'token_exchange' });
+    }
+
+    const tokens = JSON.parse(tokenText);
+    const client = new TikTokMcpClient({
+      accessToken: tokens.access_token,
+      refreshToken: tokens.refresh_token,
+      clientId: sealed.clientId,
+      expiresAt: new Date(Date.now() + Number(tokens.expires_in || 86400) * 1000)
+    });
+
+    const advertisersPayload = await client.executeStrict('auth_advertiser_get', {});
+    const advertisers = advertisersPayload?.data?.list || [];
+
+    if (advertisers.length === 0) {
+      return redirectTo({ tiktok: 'error', reason: 'no_advertiser' });
+    }
+
+    const tokenExpiresAt = new Date(Date.now() + Number(tokens.expires_in || 86400) * 1000);
+    const refreshExpiresAt = tokens.refresh_token_expires_in
+      ? new Date(Date.now() + Number(tokens.refresh_token_expires_in) * 1000)
+      : null;
+
+    for (const advertiser of advertisers) {
+      const advertiserId = String(advertiser.advertiser_id || advertiser.advertiserId || '');
+      if (!advertiserId) continue;
+
+      await prisma.tikTokAdsConnection.upsert({
+        where: { companyId_advertiserId: { companyId: sealed.companyId, advertiserId } },
+        create: {
+          companyId: sealed.companyId,
+          advertiserId,
+          businessId: advertiser.bc_id ? String(advertiser.bc_id) : null,
+          accountName: advertiser.advertiser_name || advertiser.name || null,
+          accessToken: encryptToken(tokens.access_token),
+          refreshToken: tokens.refresh_token ? encryptToken(tokens.refresh_token) : null,
+          tokenExpiresAt,
+          refreshExpiresAt,
+          mcpClientId: sealed.clientId,
+          status: 'ACTIVE',
+          connectedBy: null
+        },
+        update: {
+          accessToken: encryptToken(tokens.access_token),
+          refreshToken: tokens.refresh_token ? encryptToken(tokens.refresh_token) : undefined,
+          tokenExpiresAt,
+          refreshExpiresAt,
+          mcpClientId: sealed.clientId,
+          status: 'ACTIVE',
+          lastError: null,
+          accountName: advertiser.advertiser_name || advertiser.name || undefined
+        }
+      });
+    }
+
+    return redirectTo({ tiktok: 'connected', accounts: String(advertisers.length) });
+  } catch (error) {
+    console.error('❌ [TIKTOK-ADS] oauthCallback:', error);
+    return redirectTo({ tiktok: 'error', reason: 'callback_failed' });
+  }
+};
+
 module.exports = {
   connect,
   status,
@@ -388,6 +585,8 @@ module.exports = {
   forms,
   leads,
   syncLeads,
+  oauthStart,
+  oauthCallback,
   encryptToken,
   decryptToken
 };
