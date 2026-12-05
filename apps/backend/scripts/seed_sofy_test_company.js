@@ -124,6 +124,30 @@ const PRODUCTS = [
   { name: 'بخور عود كمبودي', nameEn: 'Cambodian Oud Bakhoor', sku: 'SOF-HOM-004', cat: 'home-essentials', price: 450, comparePrice: 550, cost: 190, stock: 33, desc: 'بخور عود كمبودي فاخر برائحة غنية وثبات عالي.' },
 ];
 
+// Distinct, verified Unsplash images per SKU (avoid a catalogue that looks like one photo).
+const PRODUCT_IMAGES = {
+  'SOF-ABY-001': 'https://images.unsplash.com/photo-1594633312681-425c7b97ccd1?w=800&auto=format&fit=crop',
+  'SOF-ABY-002': 'https://images.unsplash.com/photo-1595777457583-95e059d581b8?w=800&auto=format&fit=crop',
+  'SOF-ABY-003': 'https://images.unsplash.com/photo-1585487000160-6ebcfceb0d03?w=800&auto=format&fit=crop',
+  'SOF-ABY-004': 'https://images.unsplash.com/photo-1539109136881-3be0616acf4b?w=800&auto=format&fit=crop',
+  'SOF-DRS-001': 'https://images.unsplash.com/photo-1490481651871-ab68de25d43d?w=800&auto=format&fit=crop',
+  'SOF-HIJ-001': 'https://images.unsplash.com/photo-1483985988355-763728e1935b?w=800&auto=format&fit=crop',
+  'SOF-SHO-001': 'https://images.unsplash.com/photo-1543163521-1bf539c55dd2?w=800&auto=format&fit=crop',
+  'SOF-SHO-002': 'https://images.unsplash.com/photo-1560769629-975ec94e6a86?w=800&auto=format&fit=crop',
+  'SOF-SHO-003': 'https://images.unsplash.com/photo-1549298916-b41d501d3772?w=800&auto=format&fit=crop',
+  'SOF-BAG-001': 'https://images.unsplash.com/photo-1584917865442-de89df76afd3?w=800&auto=format&fit=crop',
+  'SOF-BAG-002': 'https://images.unsplash.com/photo-1548036328-c9fa89d128fa?w=800&auto=format&fit=crop',
+  'SOF-ACC-001': 'https://images.unsplash.com/photo-1590874103328-eac38a683ce7?w=800&auto=format&fit=crop',
+  'SOF-PRF-001': 'https://images.unsplash.com/photo-1541643600914-78b084683601?w=800&auto=format&fit=crop',
+  'SOF-PRF-002': 'https://images.unsplash.com/photo-1592945403244-b3fbafd7f539?w=800&auto=format&fit=crop',
+  'SOF-SKN-001': 'https://images.unsplash.com/photo-1620916566398-39f1143ab7be?w=800&auto=format&fit=crop',
+  'SOF-SKN-002': 'https://images.unsplash.com/photo-1556228720-195a672e8a03?w=800&auto=format&fit=crop',
+  'SOF-HOM-001': 'https://images.unsplash.com/photo-1513519245088-0e12902e5a38?w=800&auto=format&fit=crop',
+  'SOF-HOM-002': 'https://images.unsplash.com/photo-1602874801007-bd458bb1b8b6?w=800&auto=format&fit=crop',
+  'SOF-HOM-003': 'https://images.unsplash.com/photo-1603006905003-be475563bc59?w=800&auto=format&fit=crop',
+  'SOF-HOM-004': 'https://images.unsplash.com/photo-1608571423902-eed4a5ad8108?w=800&auto=format&fit=crop',
+};
+
 const CUSTOMERS = [
   { first: 'منى', last: 'عبد الرحمن', phone: '01001234501', city: 'القاهرة', address: '١٢ شارع الجلاء، الدقي', source: 'FACEBOOK' },
   { first: 'أحمد', last: 'سعيد', phone: '01001234502', city: 'الجيزة', address: '٨ شارع الهرم، فيصل', source: 'WHATSAPP' },
@@ -410,7 +434,7 @@ async function seedCatalog(company) {
         isActive: true,
         isFeatured: product.stock > 30,
         slug,
-        mainImage: `https://images.unsplash.com/photo-1483985988355-763728e1935b?w=800&auto=format&fit=crop&sig=${product.sku}`,
+        mainImage: PRODUCT_IMAGES[product.sku] || null,
       },
       create: {
         companyId: company.id,
@@ -426,7 +450,7 @@ async function seedCatalog(company) {
         isActive: true,
         isFeatured: product.stock > 30,
         slug,
-        mainImage: `https://images.unsplash.com/photo-1483985988355-763728e1935b?w=800&auto=format&fit=crop&sig=${product.sku}`,
+        mainImage: PRODUCT_IMAGES[product.sku] || null,
       },
     });
   }
