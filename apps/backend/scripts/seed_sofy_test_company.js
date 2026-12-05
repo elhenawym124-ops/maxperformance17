@@ -2123,5 +2123,6 @@ main()
     process.exitCode = 1;
   })
   .finally(async () => {
-    await prisma.$disconnect();
+    await prisma.$disconnect().catch(() => {});
+    process.exit(process.exitCode || 0);
   });
