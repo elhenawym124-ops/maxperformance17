@@ -81,7 +81,12 @@ class MockAsyncSession:
         if 'SELECT "companyId", count(*)' in sql:
             counts = {}
             for j in self.db_store.values():
-                if j.get("status") == "RUNNING" and j.get("companyId"):
+                if (
+                    j.get("status") == "RUNNING"
+                    and j.get("companyId")
+                    and j.get("lockExpiresAt") is not None
+                    and j["lockExpiresAt"] > now
+                ):
                     cid = j["companyId"]
                     counts[cid] = counts.get(cid, 0) + 1
             rows = [(cid, cnt) for cid, cnt in counts.items()]
@@ -179,7 +184,10 @@ class MockAsyncSession:
         if "UPDATE ai_runtime_queue_jobs" in sql and "SET status = 'RETRY'" in sql and "lockExpiresAt" in sql:
             reaped = []
             for j in self.db_store.values():
-                if j.get("status") == "RUNNING" and j.get("lockExpiresAt") and j.get("lockExpiresAt") < now:
+                if (
+                    j.get("status") == "RUNNING"
+                    and (j.get("lockExpiresAt") is None or j.get("lockExpiresAt") < now)
+                ):
                     j["status"] = "RETRY"
                     j["lockToken"] = None
                     j["availableAt"] = now
@@ -528,3 +536,39 @@ class TestQueueLease(unittest.IsolatedAsyncioTestCase):
             # Attempt reserve -> must return None due to hard ceiling < 25
             res = await self.queue_svc.reserve("agent-tasks")
             self.assertIsNone(res)
+
+    async def test_11_expired_running_leases_do_not_freeze_company(self):
+        """Expired RUNNING leases must not trip the maxParallel gate (queue deadlock regression)."""
+        now = datetime.now(timezone.utc)
+        self.company_settings["comp-expired"] = {"maxParallel": 3}
+        with patch.object(self.queue_svc, "_ensure_session", side_effect=self._mock_session_factory):
+            for i in range(3):
+                self.db_store[f"expired-running-{i}"] = {
+                    "id": f"expired-running-{i}",
+                    "companyId": "comp-expired",
+                    "agentId": None,
+                    "channel": "agent-tasks",
+                    "status": "RUNNING",
+                    "priority": 0,
+                    "availableAt": now,
+                    "lockToken": f"stale-{i}",
+                    "lockExpiresAt": now - timedelta(days=14),
+                    "attempts": 1,
+                    "maxAttempts": 3,
+                }
+
+            job_id = await self.queue_svc.enqueue(
+                queue_name="agent-tasks",
+                task_type="agent.scheduled_task",
+                payload={"after_stall": True},
+                company_id="comp-expired",
+                dedupe_key="test:expired:gate",
+            )
+
+            # Expired leases must not count as live running work for this company.
+            allowed = await self.queue_svc.get_allowed_companies("agent-tasks")
+            self.assertIsNone(allowed)
+
+            reserved = await self.queue_svc.reserve("agent-tasks", allowed_companies=allowed)
+            self.assertIsNotNone(reserved)
+            self.assertEqual(reserved["id"], job_id)

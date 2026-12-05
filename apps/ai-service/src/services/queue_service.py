@@ -95,7 +95,9 @@ class QueueService:
                 stmt_running = text("""
                     SELECT "companyId", count(*)
                     FROM ai_runtime_queue_jobs
-                    WHERE status = 'RUNNING' AND "companyId" IS NOT NULL
+                    WHERE status = 'RUNNING'
+                      AND "companyId" IS NOT NULL
+                      AND "lockExpiresAt" > now()
                     GROUP BY 1
                 """)
                 res_running = await session.execute(stmt_running)
@@ -318,6 +320,7 @@ class QueueService:
             "agent_id": row.get("agentId"),
             "company_id": row.get("companyId"),
             "priority": row.get("priority", 0),
+            "created_at": row.get("createdAt"),
             "status": "RUNNING",
         }
 
@@ -427,7 +430,8 @@ class QueueService:
                 "availableAt" = now(),
                 "lockToken" = NULL,
                 "updatedAt" = now()
-            WHERE status = 'RUNNING' AND "lockExpiresAt" < now()
+            WHERE status = 'RUNNING'
+              AND ("lockExpiresAt" IS NULL OR "lockExpiresAt" < now())
             RETURNING id;
         """)
         try:
@@ -505,7 +509,33 @@ class QueueService:
                     logger.error("worker_loop_error", worker_idx=worker_idx, error=str(loop_err))
                     await asyncio.sleep(poll_interval)
 
-        await asyncio.gather(*[_worker_loop(i) for i in range(pool_size)])
+        async def _reaper_loop() -> None:
+            while True:
+                try:
+                    reaped = await self.reap_expired()
+                    if reaped:
+                        logger.warning("queue_reaped_expired_locks", count=len(reaped))
+                except Exception as exc:
+                    logger.warning("queue_reaper_loop_failed", error=str(exc))
+                await asyncio.sleep(30.0)
+
+        # Clear stale leases from a previous crashed worker before polling.
+        try:
+            reaped = await self.reap_expired()
+            if reaped:
+                logger.warning("queue_reaped_expired_locks_on_startup", count=len(reaped))
+        except Exception as exc:
+            logger.warning("queue_reaper_startup_failed", error=str(exc))
+
+        reaper_task = asyncio.create_task(_reaper_loop())
+        try:
+            await asyncio.gather(*[_worker_loop(i) for i in range(pool_size)])
+        finally:
+            reaper_task.cancel()
+            try:
+                await reaper_task
+            except asyncio.CancelledError:
+                pass
 
     async def get_queue_length(self, queue_name: str) -> int:
         stmt = text("""
