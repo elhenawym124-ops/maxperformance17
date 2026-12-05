@@ -74,7 +74,10 @@ const refreshAccessToken = async (refreshToken, clientId, fetchImpl = fetch) => 
   return {
     accessToken: payload.access_token,
     refreshToken: payload.refresh_token || refreshToken,
-    expiresAt: new Date(Date.now() + Number(payload.expires_in || 0) * 1000)
+    expiresAt: new Date(Date.now() + Number(payload.expires_in || 0) * 1000),
+    refreshExpiresAt: payload.refresh_token_expires_in
+      ? new Date(Date.now() + Number(payload.refresh_token_expires_in) * 1000)
+      : null
   };
 };
 
@@ -108,6 +111,7 @@ class TikTokMcpClient {
         this.accessToken = next.accessToken;
         this.refreshToken = next.refreshToken;
         this.expiresAt = next.expiresAt;
+        this.refreshExpiresAt = next.refreshExpiresAt || this.refreshExpiresAt;
         this.sessionId = null;
         if (this.onTokensRefreshed) await this.onTokensRefreshed(next);
       })().finally(() => {
