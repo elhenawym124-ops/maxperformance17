@@ -58,6 +58,8 @@ export default function AgentProfilesPage() {
     isMobile,
     mobileDrawerOpen,
     setMobileDrawerOpen,
+    sidebarCollapsed,
+    toggleSidebarCollapsed,
     companyId,
     agents,
     agentsLoading,
@@ -164,6 +166,8 @@ export default function AgentProfilesPage() {
           onTabChange={setAgentsListTab}
           onOpenCreate={() => setCreateOpen(true)}
           setTab={setTab}
+          collapsed={sidebarCollapsed}
+          onToggleCollapsed={toggleSidebarCollapsed}
         />
       )}
 
@@ -218,6 +222,7 @@ export default function AgentProfilesPage() {
               agentRole={selectedAgent.role}
               agentCategory={selectedAgent.category || profile.agent.category}
               agentStatus={profile.agent.status}
+              canEdit={tab === "settings"}
               channels={channels}
               subscription={selectedSubscription}
               editing={editing}

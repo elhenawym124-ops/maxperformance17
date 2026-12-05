@@ -272,8 +272,17 @@ async function updateAgent(agentId, companyId, data) {
   return request('PUT', `/admin/agents/${encodeURIComponent(agentId)}?company_id=${encodeURIComponent(companyId)}`, body);
 }
 
-async function reconcileCompanyAgent(agentId, companyId) {
-  return request('POST', `/admin/agents/${encodeURIComponent(agentId)}/reconcile?company_id=${encodeURIComponent(companyId)}`);
+/**
+ * Copy the template contract onto an agent instance.
+ * keepPersona=true (merchant "update" flow) keeps the merchant's own
+ * soul/rules/persona edits; the default (super-admin reset) clears them.
+ */
+async function reconcileCompanyAgent(agentId, companyId, { keepPersona = false } = {}) {
+  const qs = new URLSearchParams();
+  if (companyId) qs.set('company_id', companyId);
+  if (keepPersona) qs.set('keep_persona', 'true');
+  const search = qs.toString();
+  return request('POST', `/admin/agents/${encodeURIComponent(agentId)}/reconcile${search ? `?${search}` : ''}`);
 }
 
 /** Structure-only validation of a partner-submitted agent contract. */

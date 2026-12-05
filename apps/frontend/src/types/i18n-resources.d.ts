@@ -143,6 +143,87 @@ declare module 'react-i18next' {
       AffiliateSystemSettings: {
         msg_66a5: string;
       };
+      AgentPartnerPortal: {
+        partner: {
+          title: string;
+          tabs: {
+            agents: string;
+            keys: string;
+            earnings: string;
+            profile: string;
+          };
+          status: {
+            active: string;
+            draft: string;
+            pendingReview: string;
+            approved: string;
+            rejected: string;
+          };
+          pending: {
+            title: string;
+            body: string;
+          };
+          join: {
+            title: string;
+            contactName: string;
+            companyName: string;
+            portfolio: string;
+            portfolioPlaceholder: string;
+            action: string;
+            required: string;
+            sent: string;
+            failed: string;
+          };
+          agents: {
+            title: string;
+            new: string;
+            newTitle: string;
+            editTitle: string;
+            slug: string;
+            name: string;
+            role: string;
+            model: string;
+            category: string;
+            free: string;
+            pro: string;
+            uploadJson: string;
+            uploadSoul: string;
+            toolsCount: string;
+            soulPlaceholder: string;
+            save: string;
+            close: string;
+            edit: string;
+            delete: string;
+            test: string;
+            submit: string;
+            empty: string;
+            saved: string;
+            saveFailed: string;
+            deleted: string;
+            deleteFailed: string;
+            submitted: string;
+            submitFailed: string;
+            validationFailed: string;
+            jsonBad: string;
+            noContract: string;
+            loadFailed: string;
+          };
+          earnings: {
+            monthly: string;
+            lifetime: string;
+            activeMerchants: string;
+            share: string;
+            empty: string;
+            payoutNote: string;
+          };
+          profile: {
+            company: string;
+            contact: string;
+            since: string;
+            share: string;
+          };
+        };
+      };
       aiImageGenerator: {
         title: string;
         subtitle: string;
@@ -4107,6 +4188,12 @@ declare module 'react-i18next' {
           readiness: string;
           printStatus: string;
           shippingCode: string;
+          previousStage: string;
+        };
+        previousStage: {
+          previous: string;
+          shippedBack: string;
+          movedBack: string;
         };
         filterSections: {
           tabs: string;
@@ -6349,6 +6436,14 @@ declare module 'react-i18next' {
         purchaseError: string;
         applySuccess: string;
         applyError: string;
+        unavailable: string;
+        applyDialogTitle: string;
+        applyDialogDescription: string;
+        applyDialogResetLabel: string;
+        applyDialogResetHint: string;
+        applyDialogKeepNote: string;
+        applyDialogConfirm: string;
+        applyDialogApplying: string;
         copyNoCompany: string;
         copySuccess: string;
         copyError: string;
@@ -6367,6 +6462,28 @@ declare module 'react-i18next' {
         unable_load_eddf: string;
         failed_save_8619: string;
         msg_e1b9: string;
+      };
+      SuperAdminAgentPartners: {
+        saPartners: {
+          title: string;
+          shareLabel: string;
+          loadFailed: string;
+          approved: string;
+          rejected: string;
+          published: string;
+          decideFailed: string;
+          approve: string;
+          reject: string;
+          publish: string;
+          pendingSubmissions: string;
+          noPending: string;
+          history: string;
+          review: string;
+          reviewTitle: string;
+          monthlyPrice: string;
+          notes: string;
+          validContract: string;
+        };
       };
       SuperAdminAIImageGeneratorSettings: {
         success_save_d643: string;
@@ -20264,6 +20381,7 @@ declare module 'react-i18next' {
           staffAccess: string;
           superAdminUsers: string;
           partners: string;
+          agentPartners: string;
           marketingLinks: string;
           marketingLinksCenter: string;
           support: string;

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { Loader2, ShieldCheck, XCircle } from "lucide-react";
@@ -33,6 +33,17 @@ interface SubmissionRow {
   contractSummary?: { slug: string; name: string; role: string } | null;
 }
 
+interface ReviewContract {
+  slug: string;
+  name: string;
+  role: string;
+  modelPolicy?: { default?: string };
+  allowedTools?: string[];
+  allowedSkills?: string[];
+  marketplace?: { channels?: string[]; summary?: string };
+  files?: Record<string, string>;
+}
+
 const STATUS_STYLES: Record<string, string> = {
   PENDING: "border-warning/30 bg-warning/10 text-warning",
   ACTIVE: "border-primary/25 bg-primary/10 text-primary",
@@ -61,15 +72,32 @@ export default function SuperAdminAgentPartners() {
   const [loading, setLoading] = useState(true);
   const [deciding, setDeciding] = useState<string | null>(null);
   const [reviewTarget, setReviewTarget] = useState<SubmissionRow | null>(null);
+  const [reviewContract, setReviewContract] = useState<ReviewContract | null>(null);
   const [price, setPrice] = useState("");
   const [share, setShare] = useState("20");
   const [notes, setNotes] = useState("");
+
+  const openReview = async (s: SubmissionRow) => {
+    setReviewTarget(s);
+    setReviewContract(null);
+    setPrice(String(s.pricing.priceMonthly || ""));
+    setNotes("");
+    try {
+      const res = await apiClient.get<{ submission?: { contract?: ReviewContract } }>(
+        `/super-admin/agent-partners/submissions/${s.id}`,
+      );
+      setReviewContract(res?.data?.submission?.contract || null);
+    } catch {
+      setReviewContract(null);
+    }
+  };
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
       const res = await apiClient.get<{
-        data?: { partners?: PartnerRow[]; submissions?: SubmissionRow[] };
+        partners?: PartnerRow[];
+        submissions?: SubmissionRow[];
       }>("/super-admin/agent-partners");
       setPartners(res?.data?.partners || []);
       setSubmissions(res?.data?.submissions || []);
@@ -240,11 +268,7 @@ export default function SuperAdminAgentPartners() {
                     <Button
                       size="sm"
                       className="h-7 text-[11px]"
-                      onClick={() => {
-                        setReviewTarget(s);
-                        setPrice(String(s.pricing.priceMonthly || ""));
-                        setNotes("");
-                      }}
+                      onClick={() => openReview(s)}
                     >
                       {t("saPartners.review", "مراجعة")}
                     </Button>
@@ -295,6 +319,32 @@ export default function SuperAdminAgentPartners() {
               </div>
             ) : (
               <p className="text-[11px] text-primary">{t("saPartners.validContract", "الفحص الآلي سليم")}</p>
+            )}
+
+            {reviewContract && (
+              <div className="space-y-2 rounded-lg border border-border/60 p-3">
+                <div className="flex flex-wrap gap-1.5 text-[11px] text-muted-foreground">
+                  <span className="font-mono">{reviewContract.modelPolicy?.default || "—"}</span>
+                  {(reviewContract.marketplace?.channels || []).map((c) => (
+                    <span key={c} className="rounded border border-border/50 px-1.5 font-mono">{c}</span>
+                  ))}
+                </div>
+                <div className="flex flex-wrap gap-1">
+                  {(reviewContract.allowedTools || []).map((tool) => (
+                    <span key={tool} className="rounded bg-muted px-1.5 py-0.5 font-mono text-[10px] text-foreground">
+                      {tool}
+                    </span>
+                  ))}
+                </div>
+                {reviewContract.files?.["SOUL.md"] && (
+                  <pre
+                    className="max-h-48 overflow-auto whitespace-pre-wrap rounded-md bg-muted/50 p-2 text-[10px] leading-relaxed text-foreground"
+                    dir="auto"
+                  >
+                    {reviewContract.files["SOUL.md"]}
+                  </pre>
+                )}
+              </div>
             )}
             <div className="grid grid-cols-2 gap-3">
               <div>

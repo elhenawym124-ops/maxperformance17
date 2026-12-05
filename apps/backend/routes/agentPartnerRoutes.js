@@ -3,7 +3,7 @@
  * @description JWT-authenticated endpoints for the partner portal (/partner).
  * Partners are merchant-company accounts flagged as agent partners in
  * agentPartnerService (SystemSettings registry). Non-partners can only
- * request to join.
+ * request to join; every other route is gated on an ACTIVE partner record.
  */
 
 const express = require('express');
@@ -14,7 +14,10 @@ const agentPartnerService = require('../services/agentPartnerService');
 router.use(verifyToken.authenticateToken);
 
 const getCompanyId = (req) =>
-  req.user?.companyId || req.companyId || req.headers?.['x-company-id'];
+  req.user?.companyId || req.companyId || req.headers?.['x-company-id'] || '';
+
+const fail = (res, error) =>
+  res.status(error.statusCode || 500).json({ success: false, error: error.message });
 
 // ── Membership ───────────────────────────────────────────────────────────────
 
@@ -22,14 +25,14 @@ router.get('/me', async (req, res) => {
   try {
     const companyId = getCompanyId(req);
     const partner = await agentPartnerService.getPartnerByCompany(companyId);
-    if (!partner || partner.status !== 'ACTIVE') {
+    if (!agentPartnerService.isApprovedAgentPartner(partner)) {
       return res.json({ success: true, partner: partner || null, isPartner: false });
     }
     const earnings = await agentPartnerService.getPartnerEarnings(companyId);
     return res.json({ success: true, partner, isPartner: true, earnings });
   } catch (error) {
     console.error('[AGENT-PARTNER] me error:', error.message);
-    return res.status(500).json({ success: false, error: error.message });
+    return fail(res, error);
   }
 });
 
@@ -47,48 +50,55 @@ router.post('/join', async (req, res) => {
     });
     return res.json({ success: true, partner });
   } catch (error) {
-    return res.status(error.statusCode || 500).json({ success: false, error: error.message });
+    return fail(res, error);
   }
 });
 
-// ── Submissions (partners only) ──────────────────────────────────────────────
+// ── Submissions (approved partners only) ─────────────────────────────────────
 
 router.use(async (req, res, next) => {
   try {
-    const companyId = getCompanyId(req);
-    const partner = await agentPartnerService.getPartnerByCompany(companyId);
-    if (!partner || partner.status !== 'ACTIVE') {
-      return res.status(403).json({ success: false, error: 'بوابة الشركاء متاحة للشركاء المعتمدين فقط', code: 'NOT_A_PARTNER' });
+    const partner = await agentPartnerService.getPartnerByCompany(getCompanyId(req));
+    if (!agentPartnerService.isApprovedAgentPartner(partner)) {
+      return res.status(403).json({
+        success: false,
+        error: 'بوابة الشركاء متاحة للشركاء المعتمدين فقط',
+        code: 'NOT_A_PARTNER',
+      });
     }
-    req.partner = partner;
     return next();
   } catch (error) {
-    return res.status(500).json({ success: false, error: error.message });
+    return fail(res, error);
   }
 });
 
+const ownedSubmission = async (req) => {
+  const submission = await agentPartnerService.getSubmission(req.params.id);
+  if (!submission || submission.companyId !== String(getCompanyId(req))) {
+    const err = new Error('التقديم غير موجود');
+    err.statusCode = 404;
+    throw err;
+  }
+  return submission;
+};
+
 router.get('/submissions', async (req, res) => {
   try {
-    const { status } = req.query;
     const list = await agentPartnerService.listSubmissions({
       companyId: getCompanyId(req),
-      status: status || null,
+      status: req.query?.status || null,
     });
     return res.json({ success: true, submissions: list.map(agentPartnerService.publicSubmission) });
   } catch (error) {
-    return res.status(error.statusCode || 500).json({ success: false, error: error.message });
+    return fail(res, error);
   }
 });
 
 router.get('/submissions/:id', async (req, res) => {
   try {
-    const submission = await agentPartnerService.getSubmission(req.params.id);
-    if (!submission || submission.companyId !== String(getCompanyId(req))) {
-      return res.status(404).json({ success: false, error: 'التقديم غير موجود' });
-    }
-    return res.json({ success: true, submission });
+    return res.json({ success: true, submission: await ownedSubmission(req) });
   } catch (error) {
-    return res.status(error.statusCode || 500).json({ success: false, error: error.message });
+    return fail(res, error);
   }
 });
 
@@ -97,7 +107,7 @@ router.post('/submissions/validate', async (req, res) => {
     const validation = await agentPartnerService.validateContract(req.body?.contract || {});
     return res.json({ success: true, validation });
   } catch (error) {
-    return res.status(error.statusCode || 503).json({ success: false, error: error.message });
+    return fail(res, error);
   }
 });
 
@@ -111,12 +121,10 @@ router.post('/submissions', async (req, res) => {
       success: true,
       ok: result.ok,
       validation: result.validation,
-      submission: result.submission
-        ? agentPartnerService.publicSubmission(result.submission)
-        : null,
+      submission: result.submission ? agentPartnerService.publicSubmission(result.submission) : null,
     });
   } catch (error) {
-    return res.status(error.statusCode || 500).json({ success: false, error: error.message });
+    return fail(res, error);
   }
 });
 
@@ -131,12 +139,10 @@ router.put('/submissions/:id', async (req, res) => {
       success: true,
       ok: result.ok,
       validation: result.validation,
-      submission: result.submission
-        ? agentPartnerService.publicSubmission(result.submission)
-        : null,
+      submission: result.submission ? agentPartnerService.publicSubmission(result.submission) : null,
     });
   } catch (error) {
-    return res.status(error.statusCode || 500).json({ success: false, error: error.message });
+    return fail(res, error);
   }
 });
 
@@ -146,9 +152,23 @@ router.post('/submissions/:id/submit', async (req, res) => {
       companyId: getCompanyId(req),
       id: req.params.id,
     });
-    return res.json({ success: true, ok: result.ok, validation: result.validation, submission: result.submission });
+    return res.json({
+      success: true,
+      ok: result.ok,
+      validation: result.validation || null,
+      submission: result.submission || null,
+    });
   } catch (error) {
-    return res.status(error.statusCode || 500).json({ success: false, error: error.message });
+    return fail(res, error);
+  }
+});
+
+router.delete('/submissions/:id', async (req, res) => {
+  try {
+    await agentPartnerService.deleteSubmission({ companyId: getCompanyId(req), id: req.params.id });
+    return res.json({ success: true });
+  } catch (error) {
+    return fail(res, error);
   }
 });
 

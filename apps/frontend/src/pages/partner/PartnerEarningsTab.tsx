@@ -1,4 +1,4 @@
-import React from "react";
+
 import { useTranslation } from "react-i18next";
 import { Wallet } from "lucide-react";
 import type { PartnerEarnings } from "./PartnerPortalPage";
@@ -71,7 +71,7 @@ export default function PartnerEarningsTab({ earnings }: { earnings: PartnerEarn
       <p className="text-[11px] text-muted-foreground">
         {t(
           "partner.earnings.payoutNote",
-          "السحوبات باعتماد فريق المنصة من نظام الشركاء الحالي.",
+          "الأرباح تُحسب من اشتراكات التجار في إيجنتاتك ويتم صرفها مع فريق ماكس.",
         )}
       </p>
     </div>

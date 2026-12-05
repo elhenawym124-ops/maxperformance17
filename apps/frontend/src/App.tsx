@@ -10195,6 +10195,10 @@ const AppContent = () => {
                   element={<RedirectToLogin />}
                 />
                 <Route
+                  path="/partner"
+                  element={<RedirectToLogin />}
+                />
+                <Route
                   path="/products/*"
                   element={<RedirectToLogin />}
                 />

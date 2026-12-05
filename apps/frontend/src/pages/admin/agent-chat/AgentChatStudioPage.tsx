@@ -142,6 +142,10 @@ export const AgentChatStudioPage: React.FC = () => {
           }));
           setAgents(mapped);
           setSelectedAgent((prev) => {
+            // Deep link: /admin/agent-chat?agent=<id> (partner test runs)
+            const presetId = new URLSearchParams(window.location.search).get("agent");
+            const preset = presetId ? mapped.find((a) => a.id === presetId) : undefined;
+            if (preset) return preset;
             const matched = mapped.find(
               (a) => a.id === prev.id || (a.slug && prev.slug && a.slug === prev.slug)
             );

@@ -1083,6 +1083,17 @@ router.put("/agent-partners/:companyId", async (req, res) => {
   }
 });
 
+// GET /agent-partners/submissions/:id — full contract for the reviewer (prompts, tools, files)
+router.get("/agent-partners/submissions/:id", async (req, res) => {
+  try {
+    const submission = await agentPartnerService.getSubmission(req.params.id);
+    if (!submission) return res.status(404).json({ success: false, error: 'التقديم غير موجود' });
+    return res.json({ success: true, submission });
+  } catch (error) {
+    return res.status(error.statusCode || 500).json({ success: false, error: error.message });
+  }
+});
+
 // POST /agent-partners/submissions/:id/decide — approve (publish) or reject
 router.post("/agent-partners/submissions/:id/decide", async (req, res) => {
   try {

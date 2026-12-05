@@ -54,7 +54,8 @@ export default function PartnerPortalPage() {
     setLoading(true);
     try {
       const res = await apiClient.get<{
-        data?: { partner?: PartnerInfo | null; earnings?: PartnerEarnings | null };
+        partner?: PartnerInfo | null;
+        earnings?: PartnerEarnings | null;
       }>("/agent-partner/me");
       setPartner(res?.data?.partner || null);
       setEarnings(res?.data?.earnings || null);

@@ -1127,9 +1127,13 @@ async function getAgentProfile(req, res) {
     const removedSkills = skillIds.filter(s => !templateSkills.includes(s));
     const hasTemplate = Boolean(slug) && Object.keys(agentJson).length > 0;
     const versionChanged = hasTemplate && (agentJson.version || '') !== (agentData.version || '');
-    const updateAvailable = Boolean(hasTemplate && (
-      versionChanged || addedTools.length || removedTools.length ||
-      addedSkills.length || removedSkills.length
+    // "blank" is the base of every custom agent: its merchant-added tools are not drift.
+    // Otherwise an update is pending when the template gained something the instance
+    // lacks, bumped its version, or dropped a tool/skill the instance still carries.
+    const isBlankBase = slug === 'blank';
+    const updateAvailable = Boolean(hasTemplate && !isBlankBase && (
+      versionChanged || addedTools.length || addedSkills.length ||
+      (templateTools.length > 0 && removedTools.length) || removedSkills.length
     ));
 
     const allowedTools = instanceTools;
@@ -1271,8 +1275,9 @@ async function getAgentProfile(req, res) {
 
 /**
  * POST /ai-sandbox/agents/:agentId/reconcile
- * Copies the template contract onto the instance (tools, skills, channels,
- * guardrails, budget, version, model_policy) and clears instance persona edits.
+ * Merchant "update agent" flow: copies the template contract onto the instance
+ * (tools, skills, channels, guardrails, budget, version, model_policy) while
+ * KEEPING the merchant's own instructions (keep_persona=true).
  * Company-scoped: the caller must own the agent (or be super admin).
  */
 async function reconcileAgentInstance(req, res) {
@@ -1283,12 +1288,19 @@ async function reconcileAgentInstance(req, res) {
     if (!companyId) return res.status(400).json({ success: false, error: 'companyId required' });
 
     const agentData = await aiServiceAdminClient.getAgent(companyId, agentId);
-    if (!agentData) return res.status(404).json({ success: false, error: 'AGENT_NOT_FOUND' });
-    if (!agentData.templateSlug && !agentData.template_slug) {
+    // ai-service lookups are by id only — enforce ownership here for the write.
+    if (
+      String(req.user?.role || '').toUpperCase() !== 'SUPER_ADMIN' &&
+      agentData.company_id &&
+      String(agentData.company_id) !== String(companyId)
+    ) {
+      return res.status(404).json({ success: false, error: 'AGENT_NOT_FOUND' });
+    }
+    if (!agentData.template_slug) {
       return res.status(400).json({ success: false, error: 'AGENT_HAS_NO_TEMPLATE' });
     }
 
-    const reconciled = await aiServiceAdminClient.reconcileCompanyAgent(agentId, companyId);
+    const reconciled = await aiServiceAdminClient.reconcileCompanyAgent(agentId, companyId, { keepPersona: true });
 
     return res.json({
       success: true,
@@ -1298,12 +1310,12 @@ async function reconcileAgentInstance(req, res) {
         allowedTools: reconciled?.allowed_tools || [],
         allowedSkills: reconciled?.allowed_skills || [],
         guardrails: reconciled?.guardrails || null,
-        modelPolicy: reconciled?.model_policy || null,
+        modelPolicy: reconciled?.modelPolicy || reconciled?.model_policy || null,
       },
     });
   } catch (error) {
-    console.error('[AI-SANDBOX] reconcileAgent error:', error);
-    const status = /has no template/i.test(error?.message || '') ? 400 : 500;
+    console.error('[AI-SANDBOX] reconcileAgent error:', error.message);
+    const status = error?.statusCode === 404 ? 404 : /has no template/i.test(error?.message || '') ? 400 : 500;
     return res.status(status).json({ success: false, error: error.message });
   }
 }

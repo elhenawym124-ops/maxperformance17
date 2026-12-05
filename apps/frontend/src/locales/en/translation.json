@@ -138,6 +138,87 @@
   "AffiliateSystemSettings": {
     "msg_66a5": "تم نسخ الرابط بنجاح"
   },
+  "AgentPartnerPortal": {
+    "partner": {
+      "title": "Agent Partners Portal",
+      "tabs": {
+        "agents": "My agents",
+        "keys": "Keys & docs",
+        "earnings": "Earnings",
+        "profile": "Profile"
+      },
+      "status": {
+        "active": "Approved partner",
+        "draft": "Draft",
+        "pendingReview": "In review",
+        "approved": "Published",
+        "rejected": "Rejected"
+      },
+      "pending": {
+        "title": "Your request is under review",
+        "body": "The MaxP team is reviewing your join request. You can start building agents once approved."
+      },
+      "join": {
+        "title": "Join the agent builder program",
+        "contactName": "Your name",
+        "companyName": "Company / organization",
+        "portfolio": "About you & portfolio",
+        "portfolioPlaceholder": "Your experience, similar work, and a portfolio link",
+        "action": "Send request",
+        "required": "Name and company are required",
+        "sent": "Join request sent",
+        "failed": "Could not send the request"
+      },
+      "agents": {
+        "title": "My agents",
+        "new": "New agent",
+        "newTitle": "New agent",
+        "editTitle": "Edit submission",
+        "slug": "Slug",
+        "name": "Name",
+        "role": "Role",
+        "model": "Default model",
+        "category": "Category",
+        "free": "Free",
+        "pro": "Paid",
+        "uploadJson": "Upload agent.json",
+        "uploadSoul": "Upload SOUL.md",
+        "toolsCount": "{{count}} tools · {{skills}} skills",
+        "soulPlaceholder": "Paste SOUL.md here or upload the file",
+        "save": "Save & validate",
+        "close": "Close",
+        "edit": "Edit",
+        "delete": "Delete submission",
+        "test": "Test",
+        "submit": "Submit for review",
+        "empty": "No submissions yet",
+        "saved": "Saved",
+        "saveFailed": "Save failed",
+        "deleted": "Submission deleted",
+        "deleteFailed": "Delete failed",
+        "submitted": "Sent for review",
+        "submitFailed": "Submit failed",
+        "validationFailed": "Validation found issues — review the list",
+        "jsonBad": "Invalid JSON file",
+        "noContract": "No saved contract for this submission",
+        "loadFailed": "Could not load the submission"
+      },
+      "earnings": {
+        "monthly": "Monthly earnings",
+        "lifetime": "Lifetime earnings",
+        "activeMerchants": "Active merchants",
+        "share": "Partner share",
+        "empty": "No earnings yet — calculated when merchants hire your agents",
+        "payoutNote": "Earnings are calculated from merchant subscriptions to your agents and paid out with the MaxP team."
+      },
+      "profile": {
+        "company": "Company",
+        "contact": "Contact person",
+        "since": "Partner since",
+        "share": "Share rate"
+      }
+    }
+  },
   "aiImageGenerator": {
     "title": "Social Media Image Designer",
     "subtitle": "Create professional visual content adapted to your business without complex prompts",
@@ -6376,6 +6457,28 @@
     "unable_load_eddf": "تعذر تحميل إعدادات المتجر",
     "failed_save_8619": "فشل حفظ تعديلات الصفحة الرئيسية",
     "msg_e1b9": "فشل إعادة تعيين إعدادات المتجر"
+  },
+  "SuperAdminAgentPartners": {
+    "saPartners": {
+      "title": "Agent Partners",
+      "shareLabel": "Partner share %",
+      "loadFailed": "Could not load partner data",
+      "approved": "Partner approved",
+      "rejected": "Rejected",
+      "published": "Published to the marketplace",
+      "decideFailed": "Decision failed",
+      "approve": "Approve",
+      "reject": "Reject",
+      "publish": "Approve & publish",
+      "pendingSubmissions": "Submissions awaiting review",
+      "noPending": "No pending submissions",
+      "history": "Submission history",
+      "review": "Review",
+      "reviewTitle": "Review submission",
+      "monthlyPrice": "Monthly price (EGP)",
+      "notes": "Notes",
+      "validContract": "Automated checks passed"
+    }
   },
   "SuperAdminAIImageGeneratorSettings": {
     "success_save_d643": "تم حفظ الإعدادات",

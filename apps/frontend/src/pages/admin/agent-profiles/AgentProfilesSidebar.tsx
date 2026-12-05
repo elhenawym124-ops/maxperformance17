@@ -1,6 +1,6 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { Bot, Plus, Search } from "lucide-react";
+import { Bot, Plus, Search, PanelRightClose, PanelRightOpen } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -16,6 +16,8 @@ const initialsOf = (name: string) => (name || "").trim().charAt(0).toUpperCase()
 
 interface AgentProfilesSidebarProps {
   isDrawer?: boolean;
+  collapsed?: boolean;
+  onToggleCollapsed?: () => void;
   agents: AgentItem[];
   filteredAgents: AgentItem[];
   agentsLoading: boolean;
@@ -32,6 +34,8 @@ interface AgentProfilesSidebarProps {
 
 export const AgentProfilesSidebar: React.FC<AgentProfilesSidebarProps> = ({
   isDrawer = false,
+  collapsed = false,
+  onToggleCollapsed,
   agents,
   filteredAgents,
   agentsLoading,
@@ -46,6 +50,7 @@ export const AgentProfilesSidebar: React.FC<AgentProfilesSidebarProps> = ({
   onCloseDrawer,
 }) => {
   const { t } = useTranslation();
+  const isCollapsed = collapsed && !isDrawer;
 
   /* ── Group agents by category (manifest order) ── */
   const grouped = React.useMemo(() => {
@@ -61,6 +66,58 @@ export const AgentProfilesSidebar: React.FC<AgentProfilesSidebarProps> = ({
     );
   }, [filteredAgents]);
 
+  const iconBtn =
+    "flex items-center justify-center size-7 rounded-md hover:bg-muted transition-colors text-muted-foreground hover:text-primary active:scale-95";
+
+  if (isCollapsed) {
+    return (
+      <aside className="h-full w-14 shrink-0 flex flex-col overflow-hidden bg-card border-e border-border/70">
+        <div className="py-3 border-b border-border/50 flex flex-col items-center gap-1">
+          {onToggleCollapsed && (
+            <button onClick={onToggleCollapsed} className={iconBtn} title={t("agentProfiles.sidebar.expand", "توسيع القائمة")}>
+              <PanelRightOpen className="size-4" />
+            </button>
+          )}
+          <button onClick={onOpenCreate} className={iconBtn} title={t("agentProfiles.sidebar.addTitle", "إضافة وكيل ذكي")}>
+            <Plus className="size-4" />
+          </button>
+        </div>
+        <div className="flex-1 overflow-y-auto py-2 flex flex-col items-center gap-1">
+          {grouped.map(([category, catAgents]) => {
+            const CategoryIcon =
+              AGENT_CATEGORY_ICONS[category as keyof typeof AGENT_CATEGORY_ICONS] || Bot;
+            return (
+              <React.Fragment key={category}>
+                <CategoryIcon
+                  className="size-3 text-muted-foreground/60 stroke-[1.5] mt-1.5"
+                  aria-label={getAgentCategoryLabel(category)}
+                />
+                {catAgents.map((agent) => {
+                  const isCurrentSelected = selectedId === agent.id;
+                  return (
+                    <button
+                      key={agent.id}
+                      onClick={() => onSelectAgent(agent.id)}
+                      title={`${agent.name} · ${getAgentRoleLabel(agent.role)}`}
+                      className={cn(
+                        "flex size-9 items-center justify-center rounded-lg border text-xs font-bold transition-colors active:scale-95",
+                        isCurrentSelected
+                          ? "bg-primary/10 border-primary/30 text-primary"
+                          : "border-transparent text-foreground/70 hover:bg-muted/50",
+                      )}
+                    >
+                      {initialsOf(agent.name)}
+                    </button>
+                  );
+                })}
+              </React.Fragment>
+            );
+          })}
+        </div>
+      </aside>
+    );
+  }
+
   return (
     <aside
       className={cn(
@@ -70,25 +127,36 @@ export const AgentProfilesSidebar: React.FC<AgentProfilesSidebarProps> = ({
           : "w-64 shrink-0 border-e border-border/70",
       )}
     >
-      <div className="px-4 py-3 border-b border-border/50 flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <Bot className="size-4 text-primary" />
-          <h2 className="text-sm font-bold text-foreground/90">
+      <div className="px-4 py-3 border-b border-border/50 flex items-center justify-between gap-1">
+        <div className="flex items-center gap-2 min-w-0">
+          <Bot className="size-4 text-primary shrink-0" />
+          <h2 className="text-sm font-bold text-foreground/90 truncate">
             {t("agentProfiles.sidebar.title", "فريق الايجنت")}
           </h2>
           {!agentsLoading && (
-            <Badge variant="secondary" className="text-xs font-mono tabular-nums">
+            <Badge variant="secondary" className="text-xs font-mono tabular-nums shrink-0">
               {agents.length}
             </Badge>
           )}
         </div>
-        <button
-          onClick={onOpenCreate}
-          className="flex items-center justify-center size-7 rounded-md hover:bg-muted transition-colors text-muted-foreground hover:text-primary"
-          title={t("agentProfiles.sidebar.addTitle", "إضافة وكيل ذكي")}
-        >
-          <Plus className="size-4" />
-        </button>
+        <div className="flex items-center gap-0.5 shrink-0">
+          {!isDrawer && onToggleCollapsed && (
+            <button
+              onClick={onToggleCollapsed}
+              className={iconBtn}
+              title={t("agentProfiles.sidebar.collapse", "طي القائمة")}
+            >
+              <PanelRightClose className="size-4" />
+            </button>
+          )}
+          <button
+            onClick={onOpenCreate}
+            className={iconBtn}
+            title={t("agentProfiles.sidebar.addTitle", "إضافة وكيل ذكي")}
+          >
+            <Plus className="size-4" />
+          </button>
+        </div>
       </div>
 
       <div className="px-3 py-2">

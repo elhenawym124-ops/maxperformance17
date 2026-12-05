@@ -117,6 +117,42 @@ describe("AgentProfilesSidebar — category grouping", () => {
 
   afterEach(() => cleanup());
 
+  const baseSidebarProps = {
+    agents,
+    filteredAgents: agents,
+    agentsLoading: false,
+    selectedId: "a1",
+    onSelectAgent: () => {},
+    searchQuery: "",
+    onSearchChange: () => {},
+    agentsListTab: "active" as const,
+    onTabChange: () => {},
+    onOpenCreate: () => {},
+    setTab: () => {},
+  };
+
+  test("collapsed rail frees the content width and still selects agents", () => {
+    const onSelect = vi.fn();
+    render(
+      <MemoryRouter>
+        <AgentProfilesSidebar
+          {...baseSidebarProps}
+          collapsed
+          onToggleCollapsed={() => {}}
+          onSelectAgent={onSelect}
+        />
+      </MemoryRouter>,
+    );
+    const aside = document.querySelector("aside");
+    expect(aside?.className).toContain("w-14");
+    expect(aside?.className).not.toContain("w-64");
+    // Initials avatars stay clickable; role codes are never shown
+    expect(screen.queryByText("SUPPORT")).not.toBeInTheDocument();
+    const yasmine = screen.getByTitle("ياسمين · دعم فني");
+    yasmine.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    expect(onSelect).toHaveBeenCalledWith("a1");
+  });
+
   test("groups agents under Arabic category headers in manifest order", () => {
     render(
       <MemoryRouter>

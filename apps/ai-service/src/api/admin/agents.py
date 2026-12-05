@@ -1649,8 +1649,17 @@ async def delete_agent(
 
 
 @router.post("/agents/{agent_id}/reconcile", response_model=AgentRead)
-async def reconcile_agent(agent_id: str, session: SessionDep) -> AgentRead:
-    """Reconcile agent with its template defaults."""
+async def reconcile_agent(
+    agent_id: str,
+    session: SessionDep,
+    keep_persona: bool = Query(False),
+) -> AgentRead:
+    """Reconcile agent with its template defaults.
+
+    keep_persona=True (merchant "update" flow): copies the template contract
+    (tools/skills/channels/guardrails/budget/version/model_policy) but keeps the
+    merchant's own soul/rules/persona edits instead of resetting them.
+    """
     agent = await _ensure_agent_in_db(agent_id, session)
     if not agent:
         raise HTTPException(status_code=404, detail=f"Agent not found: {agent_id}")
@@ -1670,9 +1679,10 @@ async def reconcile_agent(agent_id: str, session: SessionDep) -> AgentRead:
     agent.guardrails = template.guardrails
     agent.budget = template.budget
     agent.version = template.version
-    agent.soul = None
-    agent.rules = None
-    agent.persona = {}
+    if not keep_persona:
+        agent.soul = None
+        agent.rules = None
+        agent.persona = {}
     agent.model_policy = template.model_policy
     if template.model_policy.get("default"):
         agent.model = template.model_policy["default"]
@@ -2025,11 +2035,21 @@ async def save_agent_files(
 @router.post("/agent-templates/validate")
 async def validate_agent_template_contract(
     body: dict[str, Any],
+    session: SessionDep,
 ) -> dict[str, Any]:
     """Validate a partner-submitted agent contract (structure-only checks)."""
     from src.services.agent_contract_validator import validate_contract
 
-    return validate_contract(body)
+    enabled_models: set[str] | None
+    try:
+        rows = await session.execute(
+            select(AiModelConfig.model_name).where(AiModelConfig.is_enabled.is_(True))
+        )
+        enabled_models = {str(r[0]) for r in rows.all()}
+    except Exception:
+        enabled_models = None  # lookup failure must not block validation
+
+    return validate_contract(body, enabled_models=enabled_models)
 
 
 @router.post("/agent-templates")

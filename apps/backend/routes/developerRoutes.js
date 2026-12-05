@@ -23,22 +23,31 @@ const requireCompany = (req, res, next) => {
 
 router.use(verifyToken.authenticateToken, requireCompany);
 
-// GET /api/v1/developer/scopes — available scopes filtered by the company's active apps
+// GET /api/v1/developer/scopes — available scopes filtered by the company's active apps.
+// agents:write is only offered to approved agent partners.
 router.get('/scopes', async (req, res) => {
   try {
+    const companyId = resolveCompanyId(req);
     const filtered = await companyCapabilitiesService.filterDeveloperScopesForCompany(
-      resolveCompanyId(req),
+      companyId,
       developerApiService.SCOPE_DEFINITIONS,
     );
+    const partner = await require('../services/agentPartnerService').getPartnerByCompany(companyId);
+    const visible = (list) =>
+      require('../services/agentPartnerService').isApprovedAgentPartner(partner)
+        ? list
+        : list.filter((s) => s.key !== 'agents:write');
     return res.json({
       success: true,
-      scopes: filtered.scopes,
-      unavailableScopes: filtered.unavailableScopes,
+      scopes: visible(filtered.scopes),
+      unavailableScopes: visible(filtered.unavailableScopes || []),
       activeApps: filtered.activeApps,
     });
   } catch (error) {
     console.warn('[developer] filtered scopes failed, falling back:', error?.message);
-    return res.json({ success: true, scopes: developerApiService.SCOPE_DEFINITIONS });
+    return res.json({ success: true, scopes: developerApiService.DEFAULT_SCOPE_KEYS.map(
+      (key) => developerApiService.SCOPE_DEFINITIONS.find((s) => s.key === key),
+    ).filter(Boolean) });
   }
 });
 

@@ -25,7 +25,10 @@ const Login: React.FC = () => {
     try {
       const userData = await login({ email, password });
 
-      const redirectPath = resolvePostAuthDestination(userData);
+      // Dedicated entry: /partner (unauthenticated) redirects here with ?next=/partner.
+      const nextPath = new URLSearchParams(window.location.search).get("next");
+      const redirectPath =
+        nextPath === "/partner" ? nextPath : resolvePostAuthDestination(userData);
 
       window.location.href = redirectPath;
     } catch (error: unknown) {

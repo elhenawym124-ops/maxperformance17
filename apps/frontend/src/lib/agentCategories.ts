@@ -17,20 +17,34 @@ import type { LucideIcon } from "lucide-react";
  * (single source of truth for role→category lives on the backend; this file only
  * carries display labels/icons for the UI).
  */
-export const AGENT_CATEGORIES = [
-  { id: "executive", label: "الإدارة التنفيذية" },
-  { id: "sales", label: "المبيعات" },
-  { id: "support", label: "خدمة العملاء" },
-  { id: "operations", label: "الطلبات والشحن والمخزون" },
-  { id: "marketing", label: "التسويق والإعلانات" },
-  { id: "growth", label: "النمو ورفع AOV" },
-  { id: "healthcare", label: "القطاع الطبي والتجميل" },
-  { id: "education", label: "التعليم والأكاديميات" },
-  { id: "hospitality", label: "الفنادق والضيافة" },
-  { id: "hr", label: "الموارد البشرية" },
-] as const;
+export type AgentCategoryId =
+  | "executive"
+  | "sales"
+  | "support"
+  | "operations"
+  | "marketing"
+  | "growth"
+  | "healthcare"
+  | "education"
+  | "hospitality"
+  | "hr";
 
-export type AgentCategoryId = (typeof AGENT_CATEGORIES)[number]["id"];
+const CATEGORY_LABEL_BY_ID: Record<AgentCategoryId, string> = {
+  executive: "الإدارة التنفيذية",
+  sales: "المبيعات",
+  support: "خدمة العملاء",
+  operations: "الطلبات والشحن والمخزون",
+  marketing: "التسويق والإعلانات",
+  growth: "النمو ورفع AOV",
+  healthcare: "القطاع الطبي والتجميل",
+  education: "التعليم والأكاديميات",
+  hospitality: "الفنادق والضيافة",
+  hr: "الموارد البشرية",
+};
+
+export const AGENT_CATEGORIES: ReadonlyArray<{ id: AgentCategoryId; label: string }> = (
+  Object.keys(CATEGORY_LABEL_BY_ID) as AgentCategoryId[]
+).map((id) => ({ id, label: CATEGORY_LABEL_BY_ID[id] }));
 
 export const AGENT_CATEGORY_ICONS: Record<AgentCategoryId, LucideIcon> = {
   executive: Briefcase,
@@ -45,21 +59,10 @@ export const AGENT_CATEGORY_ICONS: Record<AgentCategoryId, LucideIcon> = {
   hr: Users,
 };
 
-export const AGENT_CATEGORY_LABELS: Record<string, string> = {
-  executive: "الإدارة التنفيذية",
-  sales: "المبيعات",
-  support: "خدمة العملاء",
-  operations: "الطلبات والشحن والمخزون",
-  marketing: "التسويق والإعلانات",
-  growth: "النمو ورفع AOV",
-  healthcare: "القطاع الطبي والتجميل",
-  education: "التعليم والأكاديميات",
-  hospitality: "الفنادق والضيافة",
-  hr: "الموارد البشرية",
-};
+export const AGENT_CATEGORY_LABELS: Readonly<Record<string, string>> = CATEGORY_LABEL_BY_ID;
 
 export function getAgentCategoryLabel(category?: string | null): string {
-  return (category && AGENT_CATEGORY_LABELS[category]) || AGENT_CATEGORY_LABELS["executive"];
+  return (category && AGENT_CATEGORY_LABELS[category]) || CATEGORY_LABEL_BY_ID.executive;
 }
 
 /** Arabic display labels for the roles declared in roles.manifest.yaml. */

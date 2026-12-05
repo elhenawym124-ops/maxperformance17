@@ -45,6 +45,7 @@ const mockAgent = {
   status: 'ACTIVE',
   template_slug: 'whatsapp-support-agent',
   version: '1.0.7',
+  company_id: 'cm_test',
   allowed_tools: STALE_TOOLS,
   allowed_skills: [],
   guardrails: { requireExplicitConfirmation: true },
@@ -105,6 +106,26 @@ describe('GET /ai-sandbox/agents/:id/profile — instance truth', () => {
     expect(res.body.agent.category).toBe('support');
   });
 
+  test('custom agents built on the blank template never show a pending update', async () => {
+    aiServiceAdminClient.getAgent.mockResolvedValueOnce({
+      ...mockAgent,
+      template_slug: 'blank',
+      version: '1.0.0',
+      allowed_tools: ['product_search', 'hr_attendance'],
+    });
+    const res = await request(createApp()).get('/ai-sandbox/agents/agent_yasmine_maxp/profile');
+    expect(res.status).toBe(200);
+    expect(res.body.update.available).toBe(false);
+    expect(res.body.allowedTools).toEqual(['product_search', 'hr_attendance']);
+  });
+
+  test('agents without a template folder never show a pending update', async () => {
+    aiServiceAdminClient.getAgent.mockResolvedValueOnce({ ...mockAgent, template_slug: 'ghost-template' });
+    const res = await request(createApp()).get('/ai-sandbox/agents/agent_yasmine_maxp/profile');
+    expect(res.body.update.available).toBe(false);
+    expect(res.body.template.slug).toBe('ghost-template');
+  });
+
   test('guardrails and personaIsCustom reflect the instance state', async () => {
     const res = await request(createApp()).get('/ai-sandbox/agents/agent_yasmine_maxp/profile');
     expect(res.body.guardrails.requireExplicitConfirmation).toBe(true);
@@ -121,7 +142,15 @@ describe('POST /ai-sandbox/agents/:id/reconcile', () => {
     expect(aiServiceAdminClient.reconcileCompanyAgent).toHaveBeenCalledWith(
       'agent_yasmine_maxp',
       'cm_test',
+      { keepPersona: true },
     );
+  });
+
+  test('refuses to reconcile an agent owned by another company', async () => {
+    aiServiceAdminClient.getAgent.mockResolvedValueOnce({ ...mockAgent, company_id: 'cm_other' });
+    const res = await request(createApp()).post('/ai-sandbox/agents/agent_yasmine_maxp/reconcile');
+    expect(res.status).toBe(404);
+    expect(aiServiceAdminClient.reconcileCompanyAgent).not.toHaveBeenCalled();
   });
 
   test('refuses agents without a template', async () => {

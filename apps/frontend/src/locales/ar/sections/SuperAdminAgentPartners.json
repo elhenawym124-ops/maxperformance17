@@ -1,0 +1,22 @@
+{
+  "saPartners": {
+    "title": "شركاء الإيجنت",
+    "shareLabel": "نسبة الشريك %",
+    "loadFailed": "فشل تحميل بيانات الشركاء",
+    "approved": "تم اعتماد الشريك",
+    "rejected": "تم الرفض",
+    "published": "تم النشر في السوق",
+    "decideFailed": "فشل تنفيذ القرار",
+    "approve": "اعتماد",
+    "reject": "رفض",
+    "publish": "اعتماد ونشر",
+    "pendingSubmissions": "تقديمات بانتظار المراجعة",
+    "noPending": "لا توجد تقديمات معلقة",
+    "history": "سجل التقديمات",
+    "review": "مراجعة",
+    "reviewTitle": "مراجعة التقديم",
+    "monthlyPrice": "السعر الشهري (ج.م)",
+    "notes": "ملاحظات",
+    "validContract": "الفحص الآلي سليم"
+  }
+}

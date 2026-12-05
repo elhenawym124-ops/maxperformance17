@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { type AgentProfileResponse } from "../ai-agent-sandbox/services/sandboxApi";
@@ -27,6 +27,26 @@ export function useAgentProfilesState() {
   const agentIdFromUrl = searchParams.get("agent");
   const isMobile = useIsMobile(1024);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+  const SIDEBAR_COLLAPSED_KEY = "agentProfiles.sidebarCollapsed";
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
+    try {
+      return localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === "1";
+    } catch {
+      return false;
+    }
+  });
+
+  const toggleSidebarCollapsed = useCallback(() => {
+    setSidebarCollapsed((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem(SIDEBAR_COLLAPSED_KEY, next ? "1" : "0");
+      } catch {
+        // storage unavailable — keep in-memory state only
+      }
+      return next;
+    });
+  }, []);
 
   const companyId = useMemo(() => {
     try {
@@ -217,6 +237,8 @@ export function useAgentProfilesState() {
     isMobile,
     mobileDrawerOpen,
     setMobileDrawerOpen,
+    sidebarCollapsed,
+    toggleSidebarCollapsed,
     companyId,
     agents: loaders.agents,
     agentsLoading: loaders.agentsLoading,

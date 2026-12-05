@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { Loader2, Send } from "lucide-react";
@@ -36,7 +36,7 @@ export default function PartnerJoinRequest({ partner, onSubmitted }: PartnerJoin
         err && typeof err === "object" && "response" in err
           ? (err as { response?: { data?: { error?: string } } }).response?.data?.error
           : null;
-      toast.error(msg || t("partner.join.failed", "فشل إرسال الطلب"));
+      toast.error(msg || String(t("partner.join.failed", "فشل إرسال الطلب")));
     } finally {
       setSaving(false);
     }

@@ -6,22 +6,13 @@
  * SystemSettings overrides). No hardcoded fake telemetry or static 14-agent list.
  * ─────────────────────────────────────────────────────────────────────────────
  */
+import { AGENT_CATEGORIES as CATEGORY_SOURCE } from "@/lib/agentCategories";
+import type { AgentCategoryId } from "@/lib/agentCategories";
 
 export type AgentTier = "free" | "pro";
 export type AgentKind = "solo" | "squad" | "vertical" | "internal";
 
-export type AgentCategory =
-  | "all"
-  | "executive"
-  | "sales"
-  | "support"
-  | "operations"
-  | "marketing"
-  | "growth"
-  | "healthcare"
-  | "education"
-  | "hospitality"
-  | "hr";
+export type AgentCategory = "all" | AgentCategoryId;
 
 export interface SquadMemberSummary {
   slug: string;
@@ -104,22 +95,12 @@ export interface AgentCatalogResponse {
 }
 
 /**
- * Marketplace filter chips — labels mirror the backend catalog
- * (apps/backend/services/agentCategoryService.js). The API response also
- * carries `categories`; this constant is the typed fallback/shape.
+ * Marketplace filter chips — single frontend source is lib/agentCategories.ts
+ * (mirrors apps/backend/services/agentCategoryService.js); "all" is prepended here.
  */
 export const AGENT_CATEGORIES: Array<{ id: AgentCategory; label: string }> = [
   { id: "all", label: "الكل" },
-  { id: "executive", label: "الإدارة التنفيذية" },
-  { id: "sales", label: "المبيعات" },
-  { id: "support", label: "خدمة العملاء" },
-  { id: "operations", label: "الطلبات والشحن والمخزون" },
-  { id: "marketing", label: "التسويق والإعلانات" },
-  { id: "growth", label: "النمو ورفع AOV" },
-  { id: "healthcare", label: "القطاع الطبي والتجميل" },
-  { id: "education", label: "التعليم والأكاديميات" },
-  { id: "hospitality", label: "الفنادق والضيافة" },
-  { id: "hr", label: "الموارد البشرية" },
+  ...CATEGORY_SOURCE,
 ];
 
 export const AGENT_KIND_META: Record<

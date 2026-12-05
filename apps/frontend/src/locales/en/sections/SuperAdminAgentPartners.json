@@ -1,0 +1,22 @@
+{
+  "saPartners": {
+    "title": "Agent Partners",
+    "shareLabel": "Partner share %",
+    "loadFailed": "Could not load partner data",
+    "approved": "Partner approved",
+    "rejected": "Rejected",
+    "published": "Published to the marketplace",
+    "decideFailed": "Decision failed",
+    "approve": "Approve",
+    "reject": "Reject",
+    "publish": "Approve & publish",
+    "pendingSubmissions": "Submissions awaiting review",
+    "noPending": "No pending submissions",
+    "history": "Submission history",
+    "review": "Review",
+    "reviewTitle": "Review submission",
+    "monthlyPrice": "Monthly price (EGP)",
+    "notes": "Notes",
+    "validContract": "Automated checks passed"
+  }
+}

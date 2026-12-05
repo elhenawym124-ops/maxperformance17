@@ -137,6 +137,23 @@ const serializeCredential = (credential) => ({
 });
 
 // ─── CRUD ───────────────────────────────────────────────────────────────────
+
+/**
+ * agents:write is partner-gated — never grantable (on create or update) to a
+ * company that is not an approved agent partner.
+ */
+async function assertCanGrantAgentWrite(companyId, scopes) {
+  if (!Array.isArray(scopes) || !scopes.includes('agents:write')) return;
+  const agentPartnerService = require('./agentPartnerService');
+  const partner = await agentPartnerService.getPartnerByCompany(companyId);
+  if (!partner || partner.status !== 'ACTIVE') {
+    throw Object.assign(
+      new Error('agents:write requires an approved agent partner account'),
+      { statusCode: 403, code: 'NOT_AN_AGENT_PARTNER' },
+    );
+  }
+}
+
 async function createCredential({
   companyId,
   userId = null,
@@ -153,14 +170,7 @@ async function createCredential({
   const cleanedScopes = normalizeScopes(
     scopes.length ? scopes : DEFAULT_SCOPE_KEYS,
   );
-  // agents:write is partner-gated — never grantable to a non-partner company.
-  if (cleanedScopes.includes('agents:write')) {
-    const agentPartnerService = require('./agentPartnerService');
-    const partner = await agentPartnerService.getPartnerByCompany(companyId);
-    if (!partner || partner.status !== 'ACTIVE') {
-      throw new Error('agents:write requires an approved agent partner account');
-    }
-  }
+  await assertCanGrantAgentWrite(companyId, cleanedScopes);
   const rawKey = generateRawKey(type);
   const prisma = await getPrisma();
 
@@ -209,7 +219,11 @@ async function updateCredential(companyId, id, patch = {}) {
     data.name = patch.name.trim().slice(0, 120);
   }
   if (typeof patch.isActive === 'boolean') data.isActive = patch.isActive;
-  if (Array.isArray(patch.scopes)) data.scopes = normalizeScopes(patch.scopes);
+  if (Array.isArray(patch.scopes)) {
+    const cleanedScopes = normalizeScopes(patch.scopes);
+    await assertCanGrantAgentWrite(companyId, cleanedScopes);
+    data.scopes = cleanedScopes;
+  }
   if (patch.rateLimitPerMin !== undefined) {
     data.rateLimitPerMin = Math.min(Math.max(parseInt(patch.rateLimitPerMin, 10) || 60, 10), 600);
   }

@@ -36,6 +36,8 @@ interface AgentProfileHeaderProps {
   agentRole: string;
   agentCategory?: string;
   agentStatus: string;
+  /** The inline edit toggle belongs to the identity tab only (no duplicate entry point). */
+  canEdit?: boolean;
   channels: string[];
   subscription?: {
     id: string;
@@ -67,6 +69,7 @@ export default function AgentProfileHeader({
   agentRole,
   agentCategory,
   agentStatus,
+  canEdit = true,
   channels,
   subscription = null,
   editing,
@@ -297,15 +300,17 @@ export default function AgentProfileHeader({
         {/* Left / Start: Edit & Quick AI Hub Navigation */}
         <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
           {!editing ? (
-            <Button
-              size="sm"
-              variant="outline"
-              className="h-8 text-xs px-2.5 sm:px-3 shrink-0"
-              onClick={() => setEditing(true)}
-            >
-              <PenLine className="size-3.5 ms-1" />
-              <span>{t("agentProfiles.settings.edit", "تعديل")}</span>
-            </Button>
+            canEdit && (
+              <Button
+                size="sm"
+                variant="outline"
+                className="h-8 text-xs px-2.5 sm:px-3 shrink-0"
+                onClick={() => setEditing(true)}
+              >
+                <PenLine className="size-3.5 ms-1" />
+                <span>{t("agentProfiles.settings.edit", "تعديل")}</span>
+              </Button>
+            )
           ) : (
             <>
               <Button

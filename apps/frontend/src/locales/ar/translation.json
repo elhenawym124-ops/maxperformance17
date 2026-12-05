@@ -138,6 +138,87 @@
   "AffiliateSystemSettings": {
     "msg_66a5": "تم نسخ الرابط بنجاح"
   },
+  "AgentPartnerPortal": {
+    "partner": {
+      "title": "بوابة شركاء الإيجنت",
+      "tabs": {
+        "agents": "إيجنتاتي",
+        "keys": "المفاتيح والمستندات",
+        "earnings": "الأرباح",
+        "profile": "الملف"
+      },
+      "status": {
+        "active": "شريك معتمد",
+        "draft": "مسودة",
+        "pendingReview": "قيد المراجعة",
+        "approved": "منشور",
+        "rejected": "مرفوض"
+      },
+      "pending": {
+        "title": "طلبك قيد المراجعة",
+        "body": "فريق ماكس بيراجع طلب الانضمام ويرد عليك. لسه ما تقدرش تبني إيجنتات لحد الاعتماد."
+      },
+      "join": {
+        "title": "انضم كشريك بناة الإيجنت",
+        "contactName": "اسمك",
+        "companyName": "الشركة / الجهة",
+        "portfolio": "نبذة ومعرض أعمال",
+        "portfolioPlaceholder": "خبرتك، أعمال مشابهة، ورابط معرض الأعمال",
+        "action": "إرسال الطلب",
+        "required": "الاسم واسم الشركة مطلوبان",
+        "sent": "تم إرسال طلب الانضمام",
+        "failed": "فشل إرسال الطلب"
+      },
+      "agents": {
+        "title": "إيجنتاتي",
+        "new": "إيجنت جديد",
+        "newTitle": "إيجنت جديد",
+        "editTitle": "تعديل التقديم",
+        "slug": "المعرّف (slug)",
+        "name": "الاسم",
+        "role": "الدور",
+        "model": "الموديل الافتراضي",
+        "category": "الفئة",
+        "free": "مجاني",
+        "pro": "مدفوع",
+        "uploadJson": "رفع agent.json",
+        "uploadSoul": "رفع SOUL.md",
+        "toolsCount": "{{count}} أداة · {{skills}} مهارة",
+        "soulPlaceholder": "الصق محتوى SOUL.md هنا أو ارفع الملف",
+        "save": "حفظ وفحص",
+        "close": "إغلاق",
+        "edit": "تعديل",
+        "delete": "حذف التقديم",
+        "test": "تجربة",
+        "submit": "إرسال للمراجعة",
+        "empty": "لا توجد تقديمات بعد",
+        "saved": "تم الحفظ",
+        "saveFailed": "فشل الحفظ",
+        "deleted": "تم حذف التقديم",
+        "deleteFailed": "فشل الحذف",
+        "submitted": "تم الإرسال للمراجعة",
+        "submitFailed": "فشل الإرسال",
+        "validationFailed": "الفحص وجد مشاكل — راجع القائمة",
+        "jsonBad": "ملف JSON غير صالح",
+        "noContract": "لا يوجد عقد محفوظ لهذا التقديم",
+        "loadFailed": "فشل تحميل التقديم"
+      },
+      "earnings": {
+        "monthly": "الربح الشهري",
+        "lifetime": "إجمالي الأرباح",
+        "activeMerchants": "تجار نشطون",
+        "share": "نسبة الشريك",
+        "empty": "لا توجد أرباح بعد — تُحسب عند توظيف تجار لإيجنتاتك",
+        "payoutNote": "الأرباح تُحسب من اشتراكات التجار في إيجنتاتك ويتم صرفها مع فريق ماكس."
+      },
+      "profile": {
+        "company": "الشركة",
+        "contact": "مسؤول التواصل",
+        "since": "شريك منذ",
+        "share": "نسبة الحصة"
+      }
+    }
+  },
   "aiImageGenerator": {
     "title": "مصمم صور السوشيال ميديا",
     "subtitle": "أنشئ محتوى بصري احترافي متكيّف مع نوع نشاطك بدون برومبت معقد",
@@ -6376,6 +6457,28 @@
     "unable_load_eddf": "تعذر تحميل إعدادات المتجر",
     "failed_save_8619": "فشل حفظ تعديلات الصفحة الرئيسية",
     "msg_e1b9": "فشل إعادة تعيين إعدادات المتجر"
+  },
+  "SuperAdminAgentPartners": {
+    "saPartners": {
+      "title": "شركاء الإيجنت",
+      "shareLabel": "نسبة الشريك %",
+      "loadFailed": "فشل تحميل بيانات الشركاء",
+      "approved": "تم اعتماد الشريك",
+      "rejected": "تم الرفض",
+      "published": "تم النشر في السوق",
+      "decideFailed": "فشل تنفيذ القرار",
+      "approve": "اعتماد",
+      "reject": "رفض",
+      "publish": "اعتماد ونشر",
+      "pendingSubmissions": "تقديمات بانتظار المراجعة",
+      "noPending": "لا توجد تقديمات معلقة",
+      "history": "سجل التقديمات",
+      "review": "مراجعة",
+      "reviewTitle": "مراجعة التقديم",
+      "monthlyPrice": "السعر الشهري (ج.م)",
+      "notes": "ملاحظات",
+      "validContract": "الفحص الآلي سليم"
+    }
   },
   "SuperAdminAIImageGeneratorSettings": {
     "success_save_d643": "تم حفظ الإعدادات",
