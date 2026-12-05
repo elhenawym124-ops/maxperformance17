@@ -895,6 +895,8 @@ class StorefrontThemeCatalogService {
       throw error;
     }
 
+    await this.ensureCatalogRow(manifest);
+
     const themeIds = manifests.map((item) => item.id);
     const rows = await this.loadCatalogRowsForRead(themeIds);
     const targetRow = rows.find((row) => row.slug === normalizedThemeId);
@@ -1035,6 +1037,32 @@ class StorefrontThemeCatalogService {
       );
 
     return [...builtInManifests, ...externalManifests];
+  }
+
+  async ensureCatalogRow(manifest) {
+    if (!manifest?.id || !manifest?.releaseId) return;
+    const features = this.mergeFeatures(null, manifest);
+    await runCatalogQuery((prisma) =>
+      prisma.marketplaceApp.upsert({
+        where: { slug: manifest.id },
+        update: { category: THEME_CATEGORY },
+        create: {
+          slug: manifest.id,
+          name: manifest.name,
+          description: manifest.description,
+          monthlyPrice: 0,
+          yearlyPrice: 0,
+          pricingModel: DEFAULT_PRICING_MODEL,
+          trialDays: 0,
+          isActive: true,
+          isPublic: true,
+          isFeatured: false,
+          category: THEME_CATEGORY,
+          features,
+          icon: 'Storefront',
+        },
+      })
+    );
   }
 
   async getCompanyCatalog({
@@ -1411,6 +1439,8 @@ class StorefrontThemeCatalogService {
       error.code = 'THEME_NOT_FOUND';
       throw error;
     }
+
+    await this.ensureCatalogRow(manifest);
 
     const [company, app, existingSettings] = await Promise.all([
       executeWithRetry(async () => {

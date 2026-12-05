@@ -32,8 +32,10 @@ const createPreviewToken = ({
 };
 
 const verifyPreviewToken = (token) => {
-  if (typeof token !== 'string' || !token.includes('.')) return null;
-  const [payload, signature] = token.split('.');
+  if (typeof token !== 'string') return null;
+  const parts = token.split('.');
+  if (parts.length !== 2) return null;
+  const [payload, signature] = parts;
   if (!payload || !signature) return null;
   const expected = sign(payload);
   const providedBuffer = Buffer.from(signature);
