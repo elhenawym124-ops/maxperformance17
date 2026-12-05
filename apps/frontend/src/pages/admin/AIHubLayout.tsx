@@ -1,4 +1,4 @@
-import React, { useLayoutEffect, useState, useEffect } from "react";
+import React, { useLayoutEffect, useRef, useState, useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Bot, Building2, Send, Loader2, Sparkles, Layers } from "lucide-react";
@@ -131,6 +131,13 @@ export default function AIHubLayout() {
 
   const availableTabs = TABS.filter((t) => !("superOnly" in t && t.superOnly) || isSuper);
   const currentTab = availableTabs.find((t) => t.key === activeTab) ? activeTab : availableTabs[0]?.key || "coverage";
+  const tabsBarRef = useRef<HTMLDivElement | null>(null);
+
+  // Keep the active tab in view — the strip scrolls horizontally on narrow headers.
+  useEffect(() => {
+    const node = tabsBarRef.current?.querySelector<HTMLElement>(`[data-aihub-tab="${currentTab}"]`);
+    node?.scrollIntoView({ block: "nearest", inline: "center", behavior: "auto" });
+  }, [currentTab]);
 
   useLayoutEffect(() => {
     const el = document.querySelector<HTMLElement>(".app-shell-content");
@@ -174,10 +181,11 @@ export default function AIHubLayout() {
           </div>
 
           {/* Clean Linear Tabs Bar */}
-          <div className="flex items-center gap-1 overflow-x-auto no-scrollbar py-0.5 shrink-0 -mx-1 px-1">
+          <div ref={tabsBarRef} className="flex items-center gap-1 overflow-x-auto no-scrollbar py-0.5 shrink-0 -mx-1 px-1">
             {availableTabs.map((tab) => (
               <button
                 key={tab.key}
+                data-aihub-tab={tab.key}
                 onClick={() => setSearchParams({ tab: tab.key })}
                 className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap shrink-0 active:scale-97 cursor-pointer ${
                   currentTab === tab.key
