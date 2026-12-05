@@ -665,6 +665,33 @@ async function seedOperations(company, ownerUser) {
   }
   ok('warehouse ready', warehouse.id);
 
+  // Stock per product in the main warehouse (makes the inventory app useful).
+  const stockProducts = await prisma.product.findMany({
+    where: { companyId: company.id },
+    select: { id: true, stock: true, cost: true, sku: true },
+  });
+  for (const product of stockProducts) {
+    const existing = await prisma.inventory.findFirst({
+      where: { productId: product.id, warehouseId: warehouse.id },
+      select: { id: true },
+    });
+    const data = {
+      quantity: product.stock,
+      reserved: 0,
+      available: product.stock,
+      minStock: 5,
+      reorderPoint: 10,
+      reorderQuantity: 20,
+      cost: product.cost,
+    };
+    if (existing) {
+      await prisma.inventory.update({ where: { id: existing.id }, data });
+    } else {
+      await prisma.inventory.create({ data: { productId: product.id, warehouseId: warehouse.id, ...data } });
+    }
+  }
+  ok('warehouse stock ready', stockProducts.length);
+
   // Suppliers
   for (const supplier of SUPPLIERS) {
     const phoneNormalized = digits(supplier.phone);
@@ -965,6 +992,7 @@ async function verify(company) {
     orderItems: await prisma.orderItem.count({ where: { order: { companyId: company.id } } }),
     coupons: await prisma.coupon.count({ where: { companyId: company.id } }),
     warehouses: await prisma.warehouse.count({ where: { companyId: company.id } }),
+    inventoryRows: await prisma.inventory.count({ where: { warehouse: { companyId: company.id } } }),
     suppliers: await prisma.supplier.count({ where: { companyId: company.id } }),
     departments: await prisma.department.count({ where: { companyId: company.id } }),
     positions: await prisma.position.count({ where: { companyId: company.id } }),
