@@ -1,15 +1,31 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { storefrontFetch } from "../../utils/storefrontApi";
 import type { StorefrontThemeCatalogItem } from "../../storefront/themes/catalog";
 
-const FALLBACK_GRADIENT = "bg-muted";
+const Stars = ({ rating }: { rating: number }) => {
+  const rounded = Math.round(rating);
+  return (
+    <span className="inline-flex items-center gap-0.5 text-[11px] text-amber-500" aria-label={`${rating} من 5`}>
+      {Array.from({ length: 5 }).map((_, index) => (
+        <span key={index} className={index < rounded ? "opacity-100" : "opacity-25"}>★</span>
+      ))}
+    </span>
+  );
+};
+
+const Price = ({ theme }: { theme: StorefrontThemeCatalogItem }) => (
+  <span className="text-sm font-medium">
+    {theme.pricingModel === "FREE" ? "مجاني" : `${theme.monthlyPrice} ${theme.currency}`}
+  </span>
+);
 
 export default function PublicThemes() {
   const [themes, setThemes] = useState<StorefrontThemeCatalogItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("all");
+  const allThemesRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     storefrontFetch("/themes/catalog")
@@ -40,115 +56,176 @@ export default function PublicThemes() {
     });
   }, [themes, query, category]);
 
+  const topThemes = themes.slice(0, 3);
+
+  const card = (theme: StorefrontThemeCatalogItem, large = false) => (
+    <Link
+      key={theme.themeId}
+      to={`/themes/${encodeURIComponent(theme.themeId)}`}
+      className="group overflow-hidden rounded-lg border border-border/60 bg-white transition-shadow hover:shadow-[0_10px_40px_rgba(0,0,0,0.08)]"
+    >
+      <div className={`relative overflow-hidden bg-muted/40 ${large ? "aspect-[16/10]" : "aspect-[4/3]"}`}>
+        {theme.preview?.imageUrl ? (
+          <img
+            src={theme.preview.imageUrl}
+            alt={theme.name}
+            loading="lazy"
+            className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.03]"
+          />
+        ) : (
+          <div className="grid h-full place-items-center text-xs text-muted-foreground">معاينة</div>
+        )}
+        {theme.isDefaultTheme && (
+          <span className="absolute top-3 start-3 rounded-full bg-black px-2.5 py-1 text-[10px] font-medium text-white">
+            الافتراضي
+          </span>
+        )}
+      </div>
+      <div className={large ? "p-5" : "p-4"}>
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h3 className={`truncate font-medium ${large ? "text-lg" : "text-sm"}`}>{theme.name}</h3>
+            <p className="mt-1 line-clamp-2 text-xs leading-5 text-muted-foreground">{theme.description}</p>
+          </div>
+          <div className="shrink-0 text-end">
+            <Price theme={theme} />
+            <div className="mt-1 flex items-center justify-end gap-1">
+              {theme.rating && theme.rating > 0 ? (
+                <>
+                  <Stars rating={theme.rating} />
+                  <span className="text-[10px] text-muted-foreground">{theme.rating.toFixed(1)}</span>
+                </>
+              ) : (
+                <span className="text-[10px] text-muted-foreground">جديد</span>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+    </Link>
+  );
+
   return (
-    <div dir="rtl" className="min-h-screen bg-background text-foreground">
-      <header className="border-b border-border/70 bg-card">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4">
-          <Link to="/" className="text-lg font-semibold tracking-tight">
-            MaxP <span className="text-accent">Themes</span>
-          </Link>
-          <div className="flex items-center gap-3">
-            <Link to="/login" className="rounded-lg border border-border/70 px-3 py-1.5 text-sm">
-              دخول
+    <div dir="rtl" className="min-h-screen bg-white text-foreground">
+      <header className="sticky top-0 z-30 border-b border-border/60 bg-white/95 backdrop-blur">
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4">
+          <div className="flex items-center gap-6">
+            <Link to="/themes" className="text-xl font-semibold tracking-tight">
+              MaxP <span className="font-normal text-muted-foreground">themes</span>
             </Link>
-            <Link to="/register" className="rounded-lg bg-accent px-3 py-1.5 text-sm font-medium text-white">
-              ابدأ متجرك
+            <nav className="hidden items-center gap-5 text-sm md:flex">
+              <a href="#all-themes" className="text-muted-foreground hover:text-foreground">تصفح القوالب</a>
+              <Link to="/pricing" className="text-muted-foreground hover:text-foreground">الأسعار</Link>
+            </nav>
+          </div>
+          <div className="flex items-center gap-2">
+            <div className="hidden items-center rounded-full border border-border/70 px-3 py-1.5 md:flex">
+              <span className="text-xs text-muted-foreground">⌕</span>
+              <input
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder="ابحث عن قالب"
+                className="w-36 bg-transparent px-2 text-xs outline-none"
+              />
+            </div>
+            <Link to="/login" className="rounded-lg px-3 py-1.5 text-sm text-muted-foreground hover:text-foreground">
+              تسجيل الدخول
+            </Link>
+            <Link to="/register" className="rounded-lg bg-black px-3.5 py-2 text-sm font-medium text-white">
+              ابدأ مجانًا
             </Link>
           </div>
         </div>
       </header>
 
-      <section className="border-b border-border/70 bg-muted/30">
-        <div className="mx-auto max-w-6xl px-4 py-14 md:py-20">
-          <p className="text-xs font-medium uppercase tracking-[0.18em] text-accent">MaxP Theme Store</p>
-          <h1 className="mt-3 max-w-2xl text-3xl font-semibold leading-tight md:text-5xl">
-            قوالب متجر جاهزة، عربية أولاً، وسريعة.
+      <section className="border-b border-border/60">
+        <div className="mx-auto max-w-7xl px-4 py-16 md:py-24">
+          <h1 className="max-w-3xl text-4xl font-semibold leading-[1.08] tracking-tight md:text-6xl">
+            اختر القالب المناسب
+            <br />
+            لمتجرك.
           </h1>
-          <p className="mt-4 max-w-xl text-sm leading-7 text-muted-foreground md:text-base">
-            اختر التصميم الذي يناسب نشاطك، عاينه، وابدأ البيع. كل قالب يخضع لفحص الجودة والأداء قبل النشر.
+          <p className="mt-5 max-w-xl text-sm leading-7 text-muted-foreground md:text-base">
+            تصاميم عربية أولاً، سريعة، ومتوافقة مع الجوال. عاين القالب، وابدأ البيع.
           </p>
+          <div className="mt-7 flex flex-wrap items-center gap-3">
+            <button
+              onClick={() => allThemesRef.current?.scrollIntoView({ behavior: "smooth" })}
+              className="rounded-lg bg-black px-5 py-2.5 text-sm font-medium text-white"
+            >
+              عرض كل القوالب
+            </button>
+            <span className="text-xs text-muted-foreground">{themes.length} قالب متاح</span>
+          </div>
         </div>
       </section>
 
-      <main className="mx-auto max-w-6xl px-4 py-10">
-        <div className="flex flex-col gap-3 border-b border-border/70 pb-4 md:flex-row md:items-center md:justify-between">
-          <div className="flex flex-wrap gap-2">
-            <button
-              onClick={() => setCategory("all")}
-              className={`rounded-full px-3 py-1.5 text-xs ${category === "all" ? "bg-petrol text-white" : "border border-border/70"}`}
-            >
-              الكل
-            </button>
-            {categories.map(([id, label]) => (
-              <button
-                key={id}
-                onClick={() => setCategory(id)}
-                className={`rounded-full px-3 py-1.5 text-xs ${category === id ? "bg-petrol text-white" : "border border-border/70"}`}
-              >
-                {label}
-              </button>
-            ))}
+      {topThemes.length > 0 && (
+        <section className="border-b border-border/60">
+          <div className="mx-auto max-w-7xl px-4 py-12">
+            <div className="mb-6 flex items-end justify-between">
+              <div>
+                <h2 className="text-2xl font-semibold tracking-tight">أفضل القوالب</h2>
+                <p className="mt-1 text-sm text-muted-foreground">الأكثر استخدامًا وأحدث الإصدارات.</p>
+              </div>
+            </div>
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
+              {topThemes.map((theme) => card(theme, true))}
+            </div>
           </div>
-          <input
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="ابحث عن قالب…"
-            className="w-full rounded-lg border border-border/70 bg-card px-3 py-2 text-sm md:w-64"
-          />
+        </section>
+      )}
+
+      <main ref={allThemesRef} id="all-themes" className="mx-auto max-w-7xl px-4 py-12">
+        <div className="mb-6 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+          <div>
+            <h2 className="text-2xl font-semibold tracking-tight">كل القوالب</h2>
+            <p className="mt-1 text-sm text-muted-foreground">تصفح حسب النشاط أو ابحث بالاسم.</p>
+          </div>
+          <div className="flex items-center rounded-full border border-border/70 px-3 py-2 md:hidden">
+            <span className="text-xs text-muted-foreground">⌕</span>
+            <input
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="ابحث عن قالب"
+              className="w-full bg-transparent px-2 text-xs outline-none"
+            />
+          </div>
+        </div>
+
+        <div className="mb-6 flex gap-2 overflow-x-auto pb-1 scrollbar-none">
+          <button
+            onClick={() => setCategory("all")}
+            className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs ${category === "all" ? "bg-black text-white" : "border border-border/70 bg-white"}`}
+          >
+            الكل
+          </button>
+          {categories.map(([id, label]) => (
+            <button
+              key={id}
+              onClick={() => setCategory(id)}
+              className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs ${category === id ? "bg-black text-white" : "border border-border/70 bg-white"}`}
+            >
+              {label}
+            </button>
+          ))}
         </div>
 
         {loading ? (
-          <div className="py-16 text-center text-sm text-muted-foreground">جارٍ التحميل…</div>
+          <div className="py-24 text-center text-sm text-muted-foreground">جارٍ التحميل…</div>
         ) : filtered.length === 0 ? (
-          <div className="py-16 text-center text-sm text-muted-foreground">لا توجد قوالب مطابقة.</div>
+          <div className="py-24 text-center text-sm text-muted-foreground">لا توجد قوالب مطابقة.</div>
         ) : (
-          <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {filtered.map((theme) => (
-              <Link
-                key={theme.themeId}
-                to={`/themes/${encodeURIComponent(theme.themeId)}`}
-                className="group overflow-hidden rounded-xl border border-border/70 bg-card transition-transform active:scale-[0.99]"
-              >
-                <div className={`relative aspect-[4/3] overflow-hidden ${FALLBACK_GRADIENT}`}>
-                  {theme.preview?.imageUrl ? (
-                    <img
-                      src={theme.preview.imageUrl}
-                      alt={theme.name}
-                      loading="lazy"
-                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                    />
-                  ) : (
-                    <div className="grid h-full place-items-center text-xs text-muted-foreground">معاينة</div>
-                  )}
-                  {theme.isDefaultTheme && (
-                    <span className="absolute top-3 start-3 rounded-full bg-accent px-2 py-0.5 text-[10px] font-medium text-white">
-                      الافتراضي
-                    </span>
-                  )}
-                </div>
-                <div className="p-4">
-                  <div className="flex items-start justify-between gap-2">
-                    <h2 className="text-base font-semibold">{theme.name}</h2>
-                    <span className="shrink-0 text-xs text-muted-foreground">
-                      {theme.pricingModel === "FREE" ? "مجاني" : `${theme.monthlyPrice} ${theme.currency}`}
-                    </span>
-                  </div>
-                  <p className="mt-1 line-clamp-2 text-xs leading-6 text-muted-foreground">{theme.description}</p>
-                  <div className="mt-3 flex items-center gap-3 text-[11px] text-muted-foreground">
-                    <span>{theme.category?.primary?.label}</span>
-                    <span>{theme.pageStats?.totalSections ?? 0} قسم</span>
-                  </div>
-                </div>
-              </Link>
-            ))}
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            {filtered.map((theme) => card(theme))}
           </div>
         )}
       </main>
 
-      <footer className="border-t border-border/70 bg-card">
-        <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-8 text-xs text-muted-foreground md:flex-row md:items-center md:justify-between">
-          <span>MaxP Themes — قوالب متجر عربية.</span>
-          <span>كل قالب يخضع لمراجعة الجودة قبل النشر.</span>
+      <footer className="border-t border-border/60 bg-white">
+        <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-10 text-xs text-muted-foreground md:flex-row md:items-center md:justify-between">
+          <span>MaxP themes — قوالب متجر عربية.</span>
+          <span>كل قالب يخضع لفحص الجودة قبل النشر.</span>
         </div>
       </footer>
     </div>

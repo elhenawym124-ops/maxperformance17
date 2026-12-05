@@ -596,6 +596,8 @@ class StorefrontThemeCatalogService {
         isFeatured: true,
         trialDays: true,
         installCount: true,
+        rating: true,
+        reviewCount: true,
         features: true,
         icon: true,
         ...(includeCategory ? { category: true } : {}),
@@ -674,6 +676,9 @@ class StorefrontThemeCatalogService {
       requiresActivation:
         hasCompanyContext ? !isCurrentTheme && !isOwned && pricingModel === 'FREE' : pricingModel === 'FREE',
       trialDays: Math.max(0, Math.floor(toSafeNumber(row?.trialDays, 0))),
+      rating: Math.max(0, Math.min(5, toSafeNumber(row?.rating, 0))),
+      reviewCount: Math.max(0, Math.floor(toSafeNumber(row?.reviewCount, 0))),
+      installCount: Math.max(0, Math.floor(toSafeNumber(row?.installCount, 0))),
       installationId: installationSnapshot?.id || null,
       installationStatus: installationSnapshot?.status || null,
       activePricingModel: installationSnapshot?.activePricingModel || null,

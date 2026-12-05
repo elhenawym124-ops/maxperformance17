@@ -7,10 +7,26 @@ import {
   THEME_NOT_FOUND_TITLE,
 } from "../../seo/themeSeo";
 
+const Stars = ({ rating }: { rating: number }) => {
+  const rounded = Math.round(rating);
+  return (
+    <span className="inline-flex items-center gap-0.5 text-sm text-amber-500" aria-label={`${rating} من 5`}>
+      {Array.from({ length: 5 }).map((_, index) => (
+        <span key={index} className={index < rounded ? "opacity-100" : "opacity-25"}>★</span>
+      ))}
+    </span>
+  );
+};
+
+const Check = () => (
+  <span className="mt-0.5 grid size-4 shrink-0 place-items-center rounded-full bg-emerald-50 text-[10px] text-emerald-700">✓</span>
+);
+
 export default function PublicThemeDetails() {
   const { slug } = useParams<{ slug: string }>();
   const [theme, setTheme] = useState<StorefrontThemeCatalogItem | null>(null);
   const [loading, setLoading] = useState(true);
+  const [tab, setTab] = useState<"overview" | "features" | "reviews" | "releases">("overview");
 
   useEffect(() => {
     storefrontFetch("/themes/catalog")
@@ -46,101 +62,227 @@ export default function PublicThemeDetails() {
     };
   }, [loading, theme]);
 
+  const isOfficial = !theme?.themeReleaseId;
+
   return (
-    <div dir="rtl" className="min-h-screen bg-background text-foreground">
-      <header className="border-b border-border/70 bg-card">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4">
-          <Link to="/themes" className="text-lg font-semibold tracking-tight">
-            MaxP <span className="text-accent">Themes</span>
+    <div dir="rtl" className="min-h-screen bg-white pb-24 text-foreground">
+      <header className="sticky top-0 z-30 border-b border-border/60 bg-white/95 backdrop-blur">
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4">
+          <Link to="/themes" className="text-xl font-semibold tracking-tight">
+            MaxP <span className="font-normal text-muted-foreground">themes</span>
           </Link>
-          <div className="flex items-center gap-3">
-            <Link to="/login" className="rounded-lg border border-border/70 px-3 py-1.5 text-sm">
-              دخول
+          <div className="flex items-center gap-2">
+            <Link to="/login" className="rounded-lg px-3 py-1.5 text-sm text-muted-foreground hover:text-foreground">
+              تسجيل الدخول
             </Link>
-            <Link to="/register" className="rounded-lg bg-accent px-3 py-1.5 text-sm font-medium text-white">
-              ابدأ متجرك
+            <Link to="/register" className="rounded-lg bg-black px-3.5 py-2 text-sm font-medium text-white">
+              ابدأ مجانًا
             </Link>
           </div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-4 py-10">
-        <Link to="/themes" className="text-sm text-muted-foreground">
-          ← كل القوالب
-        </Link>
+      <main className="mx-auto max-w-7xl px-4 py-8">
+        <nav className="mb-5 flex items-center gap-2 text-xs text-muted-foreground">
+          <Link to="/themes" className="hover:text-foreground">القوالب</Link>
+          <span>/</span>
+          <span>{theme?.category?.primary?.label || "قالب"}</span>
+          <span>/</span>
+          <span className="text-foreground">{theme?.name || slug}</span>
+        </nav>
 
         {loading ? (
-          <div className="py-20 text-center text-sm text-muted-foreground">جارٍ التحميل…</div>
+          <div className="py-24 text-center text-sm text-muted-foreground">جارٍ التحميل…</div>
         ) : !theme ? (
-          <div className="py-20 text-center">
+          <div className="py-24 text-center">
             <h1 className="text-xl font-semibold">القالب غير موجود</h1>
             <p className="mt-2 text-sm text-muted-foreground">قد يكون الرابط غير صحيح أو تم حذف القالب.</p>
+            <Link to="/themes" className="mt-4 inline-block text-sm underline">العودة للقوالب</Link>
           </div>
         ) : (
-          <div className="mt-6 grid grid-cols-1 gap-8 md:grid-cols-2">
-            <div className="overflow-hidden rounded-xl border border-border/70 bg-card">
+          <>
+            <div className="overflow-hidden rounded-xl border border-border/60 bg-muted/30">
               {theme.preview?.imageUrl ? (
-                <img src={theme.preview.imageUrl} alt={theme.name} className="h-full w-full object-cover" />
+                <img src={theme.preview.imageUrl} alt={theme.name} className="max-h-[560px] w-full object-cover" />
               ) : (
-                <div className="grid min-h-[320px] place-items-center text-sm text-muted-foreground">معاينة</div>
+                <div className="grid min-h-[360px] place-items-center text-sm text-muted-foreground">معاينة</div>
               )}
             </div>
 
-            <div>
-              <p className="text-xs font-medium uppercase tracking-[0.18em] text-accent">
-                {theme.category?.primary?.label}
-              </p>
-              <h1 className="mt-2 text-3xl font-semibold leading-tight md:text-4xl">{theme.name}</h1>
-              <p className="mt-4 text-sm leading-7 text-muted-foreground">{theme.description}</p>
+            <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-[1fr_340px]">
+              <div>
+                <div className="flex items-start justify-between gap-4">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <h1 className="text-3xl font-semibold tracking-tight">{theme.name}</h1>
+                      {theme.isDefaultTheme && (
+                        <span className="rounded-full bg-black px-2 py-0.5 text-[10px] font-medium text-white">الافتراضي</span>
+                      )}
+                    </div>
+                    <p className="mt-2 text-sm leading-7 text-muted-foreground">{theme.description}</p>
+                  </div>
+                </div>
 
-              <div className="mt-6 flex items-center gap-4">
-                <span className="text-xl font-semibold">
-                  {theme.pricingModel === "FREE" ? "مجاني" : `${theme.monthlyPrice} ${theme.currency}`}
-                </span>
-                {theme.isDefaultTheme && (
-                  <span className="rounded-full bg-accent px-2 py-0.5 text-[11px] font-medium text-white">
-                    الافتراضي
-                  </span>
-                )}
+                <div className="mt-6 flex gap-6 border-b border-border/60 text-sm">
+                  {[
+                    ["overview", "نظرة عامة"],
+                    ["features", "الميزات"],
+                    ["reviews", `التقييمات (${theme.reviewCount || 0})`],
+                    ["releases", "الإصدارات"],
+                  ].map(([key, label]) => (
+                    <button
+                      key={key}
+                      onClick={() => setTab(key as typeof tab)}
+                      className={`pb-3 ${tab === key ? "border-b-2 border-black font-medium text-foreground" : "text-muted-foreground"}`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="py-6">
+                  {tab === "overview" && (
+                    <div className="space-y-4 text-sm leading-7 text-muted-foreground">
+                      <p>{theme.description}</p>
+                      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+                        {[
+                          ["الأقسام", theme.pageStats?.totalSections ?? 0],
+                          ["الرئيسية", theme.pageStats?.homeSections ?? 0],
+                          ["المنتج", theme.pageStats?.pdpSections ?? 0],
+                          ["السلة", theme.pageStats?.cartSections ?? 0],
+                        ].map(([label, value]) => (
+                          <div key={String(label)} className="rounded-lg border border-border/60 bg-white p-3 text-center">
+                            <div className="text-lg font-semibold tabular-nums text-foreground">{value}</div>
+                            <div className="text-[11px]">{label}</div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {tab === "features" && (
+                    <ul className="grid gap-3 sm:grid-cols-2">
+                      {[
+                        "متوافق مع RTL والعربية",
+                        "متوافق مع الجوال والتابلت",
+                        "صفحات: الرئيسية / المتجر / المنتج / السلة",
+                        "أقسام قابلة للتخصيص من محرر المتجر",
+                        "صور محسّنة وسريعة التحميل",
+                        "بدون أكواد خارجية أو تتبع",
+                      ].map((feature) => (
+                        <li key={feature} className="flex gap-2 text-sm text-muted-foreground">
+                          <Check />
+                          <span>{feature}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+
+                  {tab === "reviews" && (
+                    <div className="rounded-lg border border-border/60 bg-white p-8 text-center">
+                      <div className="text-lg font-semibold">لا توجد مراجعات بعد</div>
+                      <p className="mt-1 text-sm text-muted-foreground">كن أول من يقيّم هذا القالب بعد استخدامه.</p>
+                    </div>
+                  )}
+
+                  {tab === "releases" && (
+                    <div className="space-y-4">
+                      <div className="rounded-lg border border-border/60 bg-white p-4">
+                        <div className="flex items-center justify-between">
+                          <span className="text-sm font-medium">الإصدار 1.0.0</span>
+                          <span className="text-xs text-muted-foreground">الإصدار الحالي</span>
+                        </div>
+                        <p className="mt-2 text-sm text-muted-foreground">الإصدار الأول من القالب.</p>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                <div className="rounded-lg border border-border/60 bg-muted/20 p-5">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <div className="text-sm font-medium">المطوّر</div>
+                      <div className="mt-1 text-sm text-muted-foreground">{isOfficial ? "MaxP Official" : "Community Developer"}</div>
+                    </div>
+                    <span className={`rounded-full px-2.5 py-1 text-[10px] ${isOfficial ? "bg-emerald-50 text-emerald-700" : "bg-muted text-muted-foreground"}`}>
+                      {isOfficial ? "قالب رسمي" : "قالب مجتمع"}
+                    </span>
+                  </div>
+                </div>
               </div>
 
-              <div className="mt-6 grid grid-cols-3 gap-3 text-center">
-                <div className="rounded-lg border border-border/70 bg-card p-3">
-                  <div className="text-lg font-semibold tabular-nums">{theme.pageStats?.totalSections ?? 0}</div>
-                  <div className="text-[11px] text-muted-foreground">قسم</div>
+              <aside className="space-y-4">
+                <div className="rounded-xl border border-border/60 bg-white p-5">
+                  <div className="flex items-end justify-between">
+                    <div>
+                      <div className="text-2xl font-semibold">
+                        {theme.pricingModel === "FREE" ? "مجاني" : `${theme.monthlyPrice} ${theme.currency}`}
+                      </div>
+                      <div className="mt-1 text-xs text-muted-foreground">ترخيص لمتجر واحد</div>
+                    </div>
+                    {theme.rating && theme.rating > 0 ? (
+                      <div className="text-end">
+                        <Stars rating={theme.rating} />
+                        <div className="mt-1 text-[10px] text-muted-foreground">{theme.reviewCount} مراجعة</div>
+                      </div>
+                    ) : (
+                      <span className="text-[11px] text-muted-foreground">جديد</span>
+                    )}
+                  </div>
+                  <Link
+                    to={`/marketplace/themes/${encodeURIComponent(theme.themeId)}`}
+                    className="mt-4 block rounded-lg bg-black px-4 py-2.5 text-center text-sm font-medium text-white"
+                  >
+                    تجربة القالب
+                  </Link>
+                  <Link to="/login" className="mt-2 block rounded-lg border border-border/70 px-4 py-2.5 text-center text-sm">
+                    سجّل دخولك الأول
+                  </Link>
+                  <p className="mt-3 text-[11px] leading-5 text-muted-foreground">
+                    التفعيل يتم من لوحة المتجر بعد تسجيل الدخول. يمكنك الرجوع لأي إصدار لاحقًا.
+                  </p>
                 </div>
-                <div className="rounded-lg border border-border/70 bg-card p-3">
-                  <div className="text-lg font-semibold tabular-nums">{theme.pageStats?.homeSections ?? 0}</div>
-                  <div className="text-[11px] text-muted-foreground">الرئيسية</div>
-                </div>
-                <div className="rounded-lg border border-border/70 bg-card p-3">
-                  <div className="text-lg font-semibold tabular-nums">{theme.pageStats?.pdpSections ?? 0}</div>
-                  <div className="text-[11px] text-muted-foreground">المنتج</div>
-                </div>
-              </div>
 
-              <div className="mt-6 flex flex-wrap gap-3">
-                <Link
-                  to={`/marketplace/themes/${encodeURIComponent(theme.themeId)}`}
-                  className="rounded-lg bg-accent px-5 py-2.5 text-sm font-medium text-white active:scale-[0.97]"
-                >
-                  تفعيل القالب
-                </Link>
-                <Link
-                  to="/login"
-                  className="rounded-lg border border-border/70 px-5 py-2.5 text-sm active:scale-[0.97]"
-                >
-                  سجّل دخولك الأول
-                </Link>
-              </div>
-
-              <p className="mt-4 text-xs text-muted-foreground">
-                تفعيل القالب يتم من لوحة المتجر بعد تسجيل الدخول.
-              </p>
+                <div className="rounded-xl border border-border/60 bg-white p-5 text-sm">
+                  <div className="font-medium">يشمل</div>
+                  <ul className="mt-3 space-y-2 text-muted-foreground">
+                    {["تحديثات مجانية", "دعم فني", "توثيق كامل", "تخصيص من محرر المتجر"].map((item) => (
+                      <li key={item} className="flex items-center gap-2">
+                        <span className="text-emerald-600">✓</span>
+                        {item}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </aside>
             </div>
-          </div>
+          </>
         )}
       </main>
+
+      {theme && (
+        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border/60 bg-white/95 backdrop-blur">
+          <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3">
+            <div className="min-w-0">
+              <div className="truncate text-sm font-medium">{theme.name}</div>
+              <div className="text-xs text-muted-foreground">
+                {theme.pricingModel === "FREE" ? "مجاني" : `${theme.monthlyPrice} ${theme.currency}`}
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              <Link to="/login" className="hidden rounded-lg border border-border/70 px-4 py-2 text-sm sm:block">
+                تسجيل الدخول
+              </Link>
+              <Link
+                to={`/marketplace/themes/${encodeURIComponent(theme.themeId)}`}
+                className="rounded-lg bg-black px-5 py-2 text-sm font-medium text-white"
+              >
+                تجربة القالب
+              </Link>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

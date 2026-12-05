@@ -60,6 +60,9 @@ export interface StorefrontThemeCatalogItem {
   requiresPurchase: boolean;
   requiresActivation: boolean;
   trialDays: number;
+  rating?: number;
+  reviewCount?: number;
+  installCount?: number;
   installationId?: string | null;
   installationStatus?: string | null;
   activePricingModel?: "FREE" | "ONE_TIME" | null;
