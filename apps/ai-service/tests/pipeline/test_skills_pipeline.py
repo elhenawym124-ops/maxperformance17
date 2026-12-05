@@ -97,6 +97,32 @@ def test_role_grant_does_not_leak_whatsapp_send_into_manifest_agent(ctx: Pipelin
     assert "whatsapp_send" in {tool.name for tool in tools}
 
 
+def test_conversation_guard_blocks_repeating_the_last_question() -> None:
+    """After the customer answers a clarifying question, the next turn must not ask it again."""
+    from src.pipeline.stages import skills_pipeline as sp
+
+    history = [
+        {"role": "user", "content": "كلمني"},
+        {"role": "assistant", "content": "خير يا فندم، إيه اللي حصل مع الكابتن؟"},
+        {"role": "user", "content": "في مندوب كلمني"},
+    ]
+    guard = sp._conversation_guard_from_history(history)
+    assert "ممنوع" in guard
+    assert "إيه اللي حصل مع الكابتن" in guard
+
+    # No previous question -> no guard.
+    assert sp._conversation_guard_from_history([
+        {"role": "assistant", "content": "تم شحن الأوردر"},
+        {"role": "user", "content": "تمام"},
+    ]) == ""
+
+    # Conversation does not end with a customer turn -> no guard.
+    assert sp._conversation_guard_from_history([
+        {"role": "user", "content": "فين الأوردر؟"},
+        {"role": "assistant", "content": "تحب أتابعه؟"},
+    ]) == ""
+
+
 @pytest.mark.asyncio
 async def test_build_user_content_without_attachments(ctx: PipelineContext) -> None:
     from src.context.multimodal import build_user_content

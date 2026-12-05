@@ -483,6 +483,45 @@ async def _build_active_order_block(ctx: PipelineContext) -> str:
         return ""
 
 
+def _conversation_guard_from_history(history: list[dict[str, Any]]) -> str:
+    """Block a second clarifying question when the customer already answered one.
+
+    Live Swan 2026-12-05: the agent asked «إيه اللي حصل مع الكابتن؟», the
+    customer answered «في مندوب كلمني», then the agent asked the same thing
+    again («حصل إيه معاه بالظبط؟»). The last assistant question is surfaced to
+    the model with an explicit ban on repeating it.
+    """
+    if not history or str(history[-1].get("role") or "").lower() != "user":
+        return ""
+    last_assistant = next(
+        (m for m in reversed(history) if str(m.get("role") or "").lower() == "assistant"),
+        None,
+    )
+    if not last_assistant:
+        return ""
+    question = str(last_assistant.get("content") or "").strip()
+    if not question or ("?" not in question and "؟" not in question):
+        return ""
+    return (
+        "<conversation_guard>\n"
+        f"آخر سؤال سألته للعميل: «{question[:200]}»\n"
+        "العميل رد عليه بالفعل. ممنوع تعيد نفس السؤال أو تسأل سؤال تاني في نفس الموضوع.\n"
+        "كمّل بمعلومة أو إجراء (أداة) أو تصعيد. لو محتاج معلومة جديدة، اسأل عن حاجة مختلفة تمامًا.\n"
+        "</conversation_guard>"
+    )
+
+
+async def _build_conversation_guard(ctx: PipelineContext) -> str:
+    try:
+        from src.context.assembler import ContextAssembler
+
+        history = await ContextAssembler().fetch_message_history(ctx, limit=8)
+        return _conversation_guard_from_history(history)
+    except Exception as exc:
+        logger.debug("conversation_guard_skipped", error=str(exc))
+        return ""
+
+
 def _filter_skills_for_agent(ctx: PipelineContext, registry: Any) -> list:
     """Tools offered to this agent: allowed_skills manifests ∪ allowed_tools
     ∪ catalog role grants (active ai.agent_tool_catalog rows granted to the
@@ -588,6 +627,9 @@ async def process_with_skills(ctx: PipelineContext) -> PipelineContext:
     ctx.system_prompt = base_prompt
 
     system_prompt = f"{base_prompt}\n\n{_technical_formatting_constraints()}"
+    conversation_guard = await _build_conversation_guard(ctx)
+    if conversation_guard:
+        system_prompt = f"{system_prompt}\n\n{conversation_guard}"
     if not getattr(ctx, "prompt_hash", None):
         import hashlib
         ctx.prompt_hash = hashlib.sha256(system_prompt.encode()).hexdigest()[:16]
