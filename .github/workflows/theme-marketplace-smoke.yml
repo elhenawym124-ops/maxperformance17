@@ -17,6 +17,7 @@ on:
           - reset-price
           - approve-developer
           - suspend-developer
+          - preview-check
       companyId:
         description: "Company id for company-scoped checks"
         required: false
@@ -29,6 +30,10 @@ on:
         description: "Developer user id for approve/suspend checks"
         required: false
         default: "cmleybpg2002bjuo2m44y4kip"
+      version:
+        description: "Release version for preview check"
+        required: false
+        default: "1.0.2"
 
 permissions:
   contents: read
@@ -50,7 +55,7 @@ jobs:
           script: |
             set -e
             cd /var/www/backend2
-            ACTION='${{ inputs.action }}' COMPANY_ID='${{ inputs.companyId }}' THEME_ID='${{ inputs.themeId }}' DEVELOPER_USER_ID='${{ inputs.developerUserId }}' node -e "
+            ACTION='${{ inputs.action }}' COMPANY_ID='${{ inputs.companyId }}' THEME_ID='${{ inputs.themeId }}' DEVELOPER_USER_ID='${{ inputs.developerUserId }}' THEME_VERSION='${{ inputs.version }}' node -e "
               const action = process.env.ACTION;
               const companyId = process.env.COMPANY_ID;
               const themeId = process.env.THEME_ID;
@@ -73,6 +78,15 @@ jobs:
                   const { storefrontThemeCatalogService } = require('./services/storefrontThemeCatalogService');
                   const history = await storefrontThemeCatalogService.getCompanyPurchaseHistory({ companyId, limit: 20 });
                   console.log(JSON.stringify({ count: history.length, history }));
+                } else if (action === 'preview-check') {
+                  const { themeReleaseService } = require('./services/themeMarketplace/themeReleaseService');
+                  const releases = await themeReleaseService.list({ slug: themeId, limit: 50 });
+                  const release = releases.find((item) => item.version === process.env.THEME_VERSION);
+                  if (!release) throw new Error('Release not found for version ' + process.env.THEME_VERSION);
+                  const issued = await themeReleaseService.issuePreviewToken(release.id, { userId: process.env.DEVELOPER_USER_ID });
+                  const previewPayload = await themeReleaseService.getRuntimePayload(release.id, { previewToken: issued.token });
+                  const publicPayload = await themeReleaseService.getRuntimePayload(release.id, {});
+                  console.log(JSON.stringify({ releaseId: release.id, version: release.version, status: release.status, token: issued.token, previewStatus: previewPayload?.status || null, publicStatus: publicPayload?.status || null }));
                 } else if (action === 'approve-developer' || action === 'suspend-developer') {
                   const { themeDeveloperService } = require('./services/themeMarketplace/themeDeveloperService');
                   const profile = await themeDeveloperService.updateStatus(process.env.DEVELOPER_USER_ID, action === 'approve-developer' ? 'ACTIVE' : 'SUSPENDED');
