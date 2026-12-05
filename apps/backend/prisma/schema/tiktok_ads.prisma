@@ -1,0 +1,94 @@
+// TikTok Ads (official "TikTok for Business MCP Server") — per-tenant connections,
+// performance snapshots and lead intake. Read path only; write actions live behind
+// an approval queue in a later phase.
+
+enum TikTokAdsConnectionStatus {
+  ACTIVE
+  EXPIRED
+  REVOKED
+}
+
+/// One row per (company, advertiser account). Tokens are stored encrypted at rest
+/// by the service layer — never write plaintext here.
+model TikTokAdsConnection {
+  id           String                    @id @default(cuid())
+  companyId    String
+  advertiserId String
+  businessId   String?
+  accountName  String?
+
+  accessToken  String                    @db.Text
+  refreshToken String?                   @db.Text
+  tokenExpiresAt DateTime?
+  refreshExpiresAt DateTime?
+  mcpClientId  String?
+  scopes       String[]                  @default(["mcp:tt4b"])
+
+  status       TikTokAdsConnectionStatus @default(ACTIVE)
+  lastError    String?                   @db.Text
+  lastSyncedAt DateTime?
+  connectedBy  String?
+
+  createdAt    DateTime                  @default(now())
+  updatedAt    DateTime                  @updatedAt
+
+  snapshots    TikTokAdsSnapshot[]
+  leads        TikTokAdsLead[]
+
+  @@unique([companyId, advertiserId])
+  @@index([companyId, status])
+}
+
+/// Daily per-campaign metrics pulled from report_integrated_get.
+model TikTokAdsSnapshot {
+  id                   String   @id @default(cuid())
+  companyId            String
+  connectionId         String
+  advertiserId         String
+  campaignId           String
+  statDate             DateTime @db.Date
+
+  spend                Decimal  @default(0) @db.Decimal(14, 2)
+  impressions          BigInt   @default(0)
+  clicks               BigInt   @default(0)
+  ctr                  Decimal  @default(0) @db.Decimal(8, 2)
+  cpm                  Decimal  @default(0) @db.Decimal(14, 2)
+  cpc                  Decimal  @default(0) @db.Decimal(14, 2)
+  conversions          Int      @default(0)
+  costPerConversion    Decimal? @db.Decimal(14, 2)
+
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  connection           TikTokAdsConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+
+  @@unique([connectionId, campaignId, statDate])
+  @@index([companyId, statDate])
+}
+
+/// Raw lead as exported by TikTok, before/after promotion to a Customer.
+model TikTokAdsLead {
+  id           String    @id @default(cuid())
+  companyId    String
+  connectionId String
+  leadId       String
+  formId       String?
+  adId         String?
+  campaignId   String?
+
+  name         String?
+  phone        String?
+  phoneNormalized String?
+  childAge     String?
+  payload      Json?
+  createdAtRaw DateTime?
+
+  customerId   String?
+  syncedAt     DateTime  @default(now())
+
+  connection   TikTokAdsConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+
+  @@unique([companyId, leadId])
+  @@index([companyId, phoneNormalized])
+  @@index([companyId, syncedAt])
+}
