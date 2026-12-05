@@ -171,6 +171,18 @@ _ACTION_TOOL_NAMES = {
     "agent_reports_create",
 }
 
+# A channel agent cannot send a message on its own — promising "I'll text you the
+# moment it moves" is a promise the architecture cannot keep (live Swan case,
+# 2026-12-05: "أنا متابعة مع حضرتك وهقولك أول ما حالته تتغير").
+_PROACTIVE_FOLLOWUP_PATTERNS = [
+    re.compile(r"(?:هقولك|هبلغك|هبعتلك|هكلمك|هخبرك|هفكرك)\s+أول\s+ما", re.IGNORECASE),
+    re.compile(r"أول\s+ما\s+(?:يتحرك|يتغير|يتحدّث|يتحدث|يوصل|يخرج|يتبعت)[^\n\.!]{0,40}(?:هقولك|هبلغك|هبعتلك|هكلمك)", re.IGNORECASE),
+]
+
+_PROACTIVE_FOLLOWUP_FALLBACK = (
+    "مش هقدر أبعتلك من نفسي يا فندم — كلّمنا هنا في أي وقت وأنا هقولك حالة الأوردر على طول."
+)
+
 _APPROVAL_PENDING_MARKERS = (
     "مستني موافقتك",
     "مستنية موافقتك",
@@ -274,6 +286,11 @@ def _enforce_honesty_gate(text: str, executed_tools: list[dict[str, Any]]) -> st
         if not has_real_schedule:
             logger.warning("honesty_gate.blocked_unsupported_scheduling_claim", text=text[:100])
             return _SCHEDULING_FALLBACK
+
+    # Proactive follow-up promises cannot be kept by a channel agent
+    if any(p.search(text) for p in _PROACTIVE_FOLLOWUP_PATTERNS):
+        logger.warning("honesty_gate.blocked_proactive_followup_promise", text=text[:100])
+        return _PROACTIVE_FOLLOWUP_FALLBACK
 
     # Check data audit claims without tools executed
     has_data_claim = any(p.search(text) for p in _DATA_AUDIT_PATTERNS)

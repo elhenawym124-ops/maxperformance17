@@ -152,6 +152,33 @@ class OrderUpdateDetailsInput(BaseModel):
         return _accept_order_id_aliases(cls, data)
 
 
+
+_ORDER_STATUS_LABELS = {
+    "PENDING": "قيد الانتظار (لسه ماتأكدش)",
+    "CONFIRMED": "متأكد وجاهز للتجهيز",
+    "PROCESSING": "قيد التجهيز",
+    "READY_TO_SHIP": "جاهز للشحن",
+    "ON_HOLD_PREP": "معلّق في التجهيز (مش بيتحرك — يحتاج مراجعة)",
+    "NOT_SHIPPED": "لسه ماتشحنش",
+    "STOCK_SHORTAGE": "متوقف لنقص المخزون",
+    "SHORTAGE_FAILED": "فشل توفير المخزون",
+    "SHIPPED": "اتشحن",
+    "DELIVERED": "اتسلّم",
+    "CANCELLED": "ملغي",
+    "DUPLICATE_ORDER": "أوردر مكرر",
+    "RETURNED": "مرتجع",
+    "REFUNDED": "مسترد",
+    "EXCHANGED": "مستبدل",
+    "SCHEDULED": "مجدول",
+    "DRAFT": "مسودة",
+    "TRASH": "محذوف",
+}
+
+
+def _status_label(status: str | None) -> str:
+    """Arabic label for an order status so the agent never guesses a code."""
+    raw = str(status or "").strip().upper()
+    return _ORDER_STATUS_LABELS.get(raw, raw)
 class OrderCancelInput(BaseModel):
     order_number: str = Field(description="Order number to cancel")
     reason: str = Field(description="Reason for cancellation")
@@ -221,6 +248,7 @@ async def order_lookup(input_data: OrderLookupInput) -> dict[str, Any]:
         "found": True,
         "orderNumber": str(order.get("orderNumber", order_number)),
         "status": order.get("status"),
+        "statusLabel": _status_label(order.get("status")),
         "customStatusCode": order.get("customStatusCode") or "",
         "paymentStatus": order.get("paymentStatus"),
         "paymentMethod": str(order.get("paymentMethod") or ""),
