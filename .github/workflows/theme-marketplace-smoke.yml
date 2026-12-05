@@ -120,12 +120,11 @@ jobs:
           timeout: 300s
           command_timeout: 5m
           script: |
-            set -e
-            cd /var/www/backend2
+            cd /var/www/backend2 || exit 1
             echo "--- git ---"
-            git rev-parse --short HEAD
+            git rev-parse --short HEAD 2>/dev/null || echo "not-a-git-checkout"
             echo "--- pm2 ---"
-            pm2 list
+            pm2 list || true
             echo "--- deploy procs ---"
             ps -eo pid,etime,cmd | grep -E 'deploy-remote|npm|prisma|pm2' | grep -v grep | head -40 || true
             echo "--- lock ---"
