@@ -1,0 +1,270 @@
+/**
+ * Controller tests for /api/v1/tiktok-ads — tenant scoping, token vault and
+ * lead sync. Prisma and the TikTok MCP service are mocked: no network, no DB.
+ */
+
+jest.mock('../../services/sharedDatabase', () => ({
+  getSharedPrismaClient: jest.fn()
+}));
+
+jest.mock('../../services/tiktok/tiktokAdsService', () => ({
+  getPerformance: jest.fn(),
+  listInstantForms: jest.fn(),
+  fetchLeads: jest.fn()
+}));
+
+const { getSharedPrismaClient } = require('../../services/sharedDatabase');
+const adsService = require('../../services/tiktok/tiktokAdsService');
+const controller = require('../../controller/tiktokAdsController');
+
+const COMPANY = 'comp_codetreps';
+const ADV = '7708030272117227526';
+
+const makeRes = () => {
+  const res = {};
+  res.status = jest.fn(() => res);
+  res.json = jest.fn(() => res);
+  return res;
+};
+
+const makeReq = (overrides = {}) => ({
+  user: { id: 'user_1', companyId: COMPANY },
+  body: {},
+  query: {},
+  headers: {},
+  ...overrides
+});
+
+const flush = () => new Promise((resolve) => { setImmediate(resolve); });
+
+describe('token vault', () => {
+  it('round-trips a token', () => {
+    const encrypted = controller.encryptToken('tt-secret-token');
+    expect(encrypted).not.toContain('tt-secret-token');
+    expect(encrypted.startsWith('v1:')).toBe(true);
+    expect(controller.decryptToken(encrypted)).toBe('tt-secret-token');
+  });
+
+  it('produces a different ciphertext each time (random IV)', () => {
+    expect(controller.encryptToken('abc')).not.toBe(controller.encryptToken('abc'));
+  });
+
+  it('rejects a tampered payload', () => {
+    const encrypted = controller.encryptToken('abc');
+    const parts = encrypted.split(':');
+    parts[3] = Buffer.from('tampered').toString('base64');
+    expect(() => controller.decryptToken(parts.join(':'))).toThrow();
+  });
+
+  it('passes through an empty value', () => {
+    expect(controller.encryptToken('')).toBe('');
+    expect(controller.decryptToken('')).toBe('');
+  });
+});
+
+describe('POST /connect', () => {
+  beforeEach(() => jest.clearAllMocks());
+
+  it('rejects a request without a company', async () => {
+    const res = makeRes();
+    await controller.connect(makeReq({ user: {} }), res);
+    expect(res.status).toHaveBeenCalledWith(400);
+  });
+
+  it('requires an advertiser id and a token', async () => {
+    const res = makeRes();
+    await controller.connect(makeReq({ body: { advertiserId: ADV } }), res);
+    expect(res.status).toHaveBeenCalledWith(400);
+    expect(res.json.mock.calls[0][0].message).toMatch(/accessToken/);
+  });
+
+  it('stores an encrypted connection scoped to the tenant', async () => {
+    const upsert = jest.fn().mockResolvedValue({
+      id: 'conn_1', advertiserId: ADV, status: 'ACTIVE', tokenExpiresAt: new Date('2026-12-06T00:00:00Z')
+    });
+    getSharedPrismaClient.mockReturnValue({ tikTokAdsConnection: { upsert } });
+
+    const res = makeRes();
+    await controller.connect(makeReq({
+      body: { advertiserId: ADV, accessToken: 'plain-token', refreshToken: 'refresh-token', accountName: 'CodeTreps' }
+    }), res);
+
+    expect(upsert).toHaveBeenCalledTimes(1);
+    const { create } = upsert.mock.calls[0][0];
+    expect(create.companyId).toBe(COMPANY);
+    expect(create.accessToken).not.toBe('plain-token');
+    expect(controller.decryptToken(create.accessToken)).toBe('plain-token');
+    expect(controller.decryptToken(create.refreshToken)).toBe('refresh-token');
+    expect(res.status).toHaveBeenCalledWith(200);
+  });
+});
+
+describe('GET /status', () => {
+  it('only queries the caller company', async () => {
+    const findMany = jest.fn().mockResolvedValue([]);
+    getSharedPrismaClient.mockReturnValue({ tikTokAdsConnection: { findMany } });
+
+    const res = makeRes();
+    await controller.status(makeReq(), res);
+
+    expect(findMany.mock.calls[0][0].where).toEqual({ companyId: COMPANY });
+    expect(res.json).toHaveBeenCalledWith(expect.objectContaining({
+      success: true,
+      data: { connected: false, connections: [] }
+    }));
+  });
+});
+
+describe('GET /report', () => {
+  beforeEach(() => jest.clearAllMocks());
+
+  it('404s when the tenant has no active connection', async () => {
+    getSharedPrismaClient.mockReturnValue({ tikTokAdsConnection: { findFirst: jest.fn().mockResolvedValue(null) } });
+    const res = makeRes();
+    await controller.report(makeReq(), res);
+    expect(res.status).toHaveBeenCalledWith(404);
+  });
+
+  it('returns campaigns and computes CPL', async () => {
+    getSharedPrismaClient.mockReturnValue({
+      tikTokAdsConnection: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'conn_1', companyId: COMPANY, advertiserId: ADV, accessToken: controller.encryptToken('t'), tokenExpiresAt: null
+        })
+      }
+    });
+    adsService.getPerformance.mockResolvedValue([
+      { campaignId: 'c1', spend: 1089.78, clicks: 857, impressions: 6347, conversions: 25, ctr: 13.5, cpm: 171.7, cpc: 1.27, costPerConversion: 43.59, cpl: 43.59 },
+      { campaignId: 'c2', spend: 10, clicks: 5, impressions: 100, conversions: 5, ctr: 5, cpm: 100, cpc: 2, costPerConversion: 2, cpl: 2 }
+    ]);
+
+    const res = makeRes();
+    await controller.report(makeReq({ query: { date: '2026-12-05' } }), res);
+
+    const payload = res.json.mock.calls[0][0];
+    expect(payload.data.totals).toMatchObject({ spend: 1099.78, clicks: 862, conversions: 30 });
+    expect(payload.data.totals.cpl).toBe(36.66);
+    expect(adsService.getPerformance).toHaveBeenCalledWith(expect.anything(), {
+      advertiserId: ADV, startDate: '2026-12-05', endDate: '2026-12-05'
+    });
+  });
+
+  it('returns a null CPL when there are no conversions', async () => {
+    getSharedPrismaClient.mockReturnValue({
+      tikTokAdsConnection: {
+        findFirst: jest.fn().mockResolvedValue({ id: 'c', companyId: COMPANY, advertiserId: ADV, accessToken: controller.encryptToken('t') })
+      }
+    });
+    adsService.getPerformance.mockResolvedValue([
+      { campaignId: 'c1', spend: 100, clicks: 10, impressions: 500, conversions: 0, ctr: 2, cpm: 200, cpc: 10, costPerConversion: 0, cpl: null }
+    ]);
+
+    const res = makeRes();
+    await controller.report(makeReq({ query: { date: '2026-12-05' } }), res);
+    expect(res.json.mock.calls[0][0].data.totals.cpl).toBeNull();
+  });
+});
+
+describe('POST /sync-leads', () => {
+  beforeEach(() => jest.clearAllMocks());
+
+  const connection = {
+    id: 'conn_1', companyId: COMPANY, advertiserId: ADV, accessToken: '', tokenExpiresAt: null
+  };
+
+  it('stores new leads and skips duplicates', async () => {
+    const leadCreate = jest.fn().mockResolvedValue({});
+    const leadUpdate = jest.fn().mockResolvedValue({});
+    const findUnique = jest.fn()
+      .mockResolvedValueOnce(null)            // first lead is new
+      .mockResolvedValueOnce({ id: 'existing' }); // second already stored
+
+    getSharedPrismaClient.mockReturnValue({
+      tikTokAdsConnection: { findFirst: jest.fn().mockResolvedValue(connection), update: jest.fn().mockResolvedValue({}) },
+      tikTokAdsLead: { findUnique, create: leadCreate, update: leadUpdate, findMany: jest.fn().mockResolvedValue([]), count: jest.fn() }
+    });
+
+    adsService.fetchLeads.mockResolvedValue([
+      { leadId: 'l1', name: 'يوسف', phone: '+20 12 03981060', phoneNormalized: '201203981060', childAge: '10-12', formId: 'f1', adId: 'a1', campaignId: 'c1', raw: {}, createdAt: new Date('2026-12-05T08:34:20Z') },
+      { leadId: 'l2', name: 'مى', phone: '+20 12 05551834', phoneNormalized: '201205551834', childAge: '13-15', formId: 'f1', adId: 'a1', campaignId: 'c1', raw: {}, createdAt: new Date('2026-12-05T08:05:31Z') }
+    ]);
+
+    const res = makeRes();
+    await controller.syncLeads(makeReq({ body: { adId: 'a1' } }), res);
+
+    const payload = res.json.mock.calls[0][0];
+    expect(payload.data).toMatchObject({ fetched: 2, created: 1, updated: 1 });
+    expect(leadCreate).toHaveBeenCalledTimes(1);
+    expect(leadCreate.mock.calls[0][0].data.companyId).toBe(COMPANY);
+    expect(leadCreate.mock.calls[0][0].data.phoneNormalized).toBe('201203981060');
+  });
+
+  it('promotes leads to customers and reuses an existing phone', async () => {
+    const customerCreate = jest.fn().mockResolvedValue({ id: 'cust_new' });
+    const findFirstCustomer = jest.fn()
+      .mockResolvedValueOnce(null)                 // first lead → new customer
+      .mockResolvedValueOnce({ id: 'cust_existing' }); // second → reuse
+
+    getSharedPrismaClient.mockReturnValue({
+      tikTokAdsConnection: { findFirst: jest.fn().mockResolvedValue(connection), update: jest.fn().mockResolvedValue({}) },
+      tikTokAdsLead: {
+        findUnique: jest.fn().mockResolvedValue(null),
+        create: jest.fn().mockResolvedValue({}),
+        update: jest.fn().mockResolvedValue({}),
+        findMany: jest.fn().mockResolvedValue([
+          { id: 'p1', name: 'يوسف محمد جبر', phone: '+20 12 03981060', phoneNormalized: '201203981060', leadId: 'l1' },
+          { id: 'p2', name: 'مى قطب', phone: '+20 12 05551834', phoneNormalized: '201205551834', leadId: 'l2' }
+        ])
+      },
+      customer: { findFirst: findFirstCustomer, create: customerCreate }
+    });
+
+    adsService.fetchLeads.mockResolvedValue([]);
+
+    const res = makeRes();
+    await controller.syncLeads(makeReq({ body: { createCustomers: true } }), res);
+
+    expect(customerCreate).toHaveBeenCalledTimes(1);
+    expect(customerCreate.mock.calls[0][0].data).toMatchObject({
+      companyId: COMPANY,
+      firstName: 'يوسف',
+      lastName: 'محمد جبر',
+      phoneNormalized: '201203981060',
+      leadSource: 'TIKTOK',
+      leadStage: 'NEW_LEAD',
+      status: 'LEAD'
+    });
+    expect(res.json.mock.calls[0][0].data.customersCreated).toBe(1);
+  });
+
+  it('404s without an active connection', async () => {
+    getSharedPrismaClient.mockReturnValue({ tikTokAdsConnection: { findFirst: jest.fn().mockResolvedValue(null) } });
+    const res = makeRes();
+    await controller.syncLeads(makeReq(), res);
+    expect(res.status).toHaveBeenCalledWith(404);
+  });
+
+  it('surfaces the TikTok failure as 502', async () => {
+    getSharedPrismaClient.mockReturnValue({
+      tikTokAdsConnection: { findFirst: jest.fn().mockResolvedValue(connection) }
+    });
+    adsService.fetchLeads.mockRejectedValue(new Error('Lead export not ready'));
+
+    const res = makeRes();
+    await controller.syncLeads(makeReq(), res);
+    expect(res.status).toHaveBeenCalledWith(502);
+  });
+});
+
+describe('POST /disconnect', () => {
+  it('revokes and wipes tokens for the tenant only', async () => {
+    const updateMany = jest.fn().mockResolvedValue({ count: 1 });
+    getSharedPrismaClient.mockReturnValue({ tikTokAdsConnection: { updateMany } });
+
+    const res = makeRes();
+    await controller.disconnect(makeReq({ body: { advertiserId: ADV } }), res);
+
+    expect(updateMany.mock.calls[0][0].where).toEqual({ companyId: COMPANY, advertiserId: ADV });
+    expect(updateMany.mock.calls[0][0].data).toMatchObject({ status: 'REVOKED', accessToken: '', refreshToken: null });
+  });
+});
