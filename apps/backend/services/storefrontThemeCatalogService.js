@@ -1655,7 +1655,25 @@ class StorefrontThemeCatalogService {
     await this.ensureCatalogSynced();
     const prisma = await getSharedPrismaClientAsync();
     const manifests = await this.loadPresetManifests();
-    const manifest = manifests.find((item) => item.id === normalizedThemeId);
+    let manifest = manifests.find((item) => item.id === normalizedThemeId);
+    let externalRelease = null;
+
+    if (!manifest) {
+      externalRelease = await executeWithRetry(async () => {
+        return await prisma.themeRelease.findFirst({
+          where: { slug: normalizedThemeId, status: 'PUBLISHED' },
+          orderBy: { publishedAt: 'desc' },
+        });
+      });
+
+      if (externalRelease && isRecord(externalRelease.themeJson)) {
+        manifest = {
+          ...externalRelease.themeJson,
+          id: normalizedThemeId,
+          releaseId: externalRelease.id,
+        };
+      }
+    }
 
     if (!manifest) {
       const error = new Error('Theme preset not found');
@@ -1771,7 +1789,9 @@ class StorefrontThemeCatalogService {
       manifest,
       resetPages: resetPages === true || resetPages === 'true',
     });
-    const normalizedReleaseId = normalizeText(releaseId);
+    const normalizedReleaseId = normalizeText(
+      releaseId || externalRelease?.id,
+    );
     if (normalizedReleaseId) {
       nextDesignTokens.themeReleaseId = normalizedReleaseId;
     }
