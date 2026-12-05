@@ -289,10 +289,20 @@ def _enforce_honesty_gate(text: str, executed_tools: list[dict[str, Any]]) -> st
             logger.warning("honesty_gate.blocked_unsupported_scheduling_claim", text=text[:100])
             return _SCHEDULING_FALLBACK
 
-    # Proactive follow-up promises cannot be kept by a channel agent
+    # Proactive follow-up promises cannot be kept by a channel agent. Drop only
+    # the promise sentence and keep the useful answer — replacing the whole reply
+    # with the fallback deleted real status information (live ORD-831560-311).
     if any(p.search(text) for p in _PROACTIVE_FOLLOWUP_PATTERNS):
-        logger.warning("honesty_gate.blocked_proactive_followup_promise", text=text[:100])
-        return _PROACTIVE_FOLLOWUP_FALLBACK
+        sentences = re.split(r"(?<=[.!؟\n])\s+", text)
+        kept = [s for s in sentences if not any(p.search(s) for p in _PROACTIVE_FOLLOWUP_PATTERNS)]
+        cleaned = " ".join(kept).strip()
+        logger.warning(
+            "honesty_gate.stripped_proactive_followup_promise",
+            dropped=len(sentences) - len(kept),
+        )
+        if len(cleaned) < 15:
+            return _PROACTIVE_FOLLOWUP_FALLBACK
+        return cleaned
 
     # Check data audit claims without tools executed
     has_data_claim = any(p.search(text) for p in _DATA_AUDIT_PATTERNS)
