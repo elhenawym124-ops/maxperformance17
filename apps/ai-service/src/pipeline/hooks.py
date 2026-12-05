@@ -285,6 +285,7 @@ class AttachmentHook:
         recent_text = " ".join(str(m.get("content") or "") for m in recent_msgs[-4:] if isinstance(m, dict))
         search_scope = f"{reply_lower} {str(user_text).lower()} {recent_text.lower()} {str(evidence.get('arguments') or '')}".lower()
 
+        chosen_product: str | None = None
         for key in ("results", "products"):
             items = result.get(key) or []
             if not isinstance(items, list):
@@ -370,9 +371,17 @@ class AttachmentHook:
                     else:
                         continue
 
+                # One product per turn: a multi-result search ("Swan Aura" also
+                # matching Swan Boot) used to attach images of OTHER models to the
+                # customer (live thread 201145830009, 2026-12-05).
+                if chosen_product is None:
+                    chosen_product = prod_name
+                elif chosen_product != prod_name:
+                    continue
+
                 added_for_prod = 0
-                max_per_prod = 2 if len(items) == 1 else 1
-                max_total_attachments = 4
+                max_per_prod = 2
+                max_total_attachments = 2
                 for img in raw_images:
                     if not img or not isinstance(img, str):
                         continue
