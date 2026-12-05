@@ -13,22 +13,76 @@ router.use(verifyToken.authenticateToken);
 
 const getCompanyId = (req) => req.user?.companyId || req.companyId;
 
-/** Keep only well-formed transcript turns, newest last, capped for the judge. */
+const ROLE_ALIASES = { customer: 'customer', ai: 'ai', human: 'human', agent: 'human' };
+const MAX_SERVER_TRANSCRIPT = 200;
+
+/** Keep only well-formed turns, oldest first, mapped to customer | ai | human. */
 const normalizeTranscript = (messages) =>
   (Array.isArray(messages) ? messages : [])
     .filter(
       (m) =>
         m &&
-        (m.role === 'customer' || m.role === 'agent') &&
+        ROLE_ALIASES[m.role] &&
         typeof m.text === 'string' &&
         m.text.trim(),
     )
-    .slice(-12)
+    .slice(-MAX_SERVER_TRANSCRIPT)
     .map((m) => ({
-      role: m.role,
+      role: ROLE_ALIASES[m.role],
       text: m.text.trim().slice(0, 2000),
       at: typeof m.at === 'string' ? m.at.slice(0, 40) : null,
     }));
+
+/**
+ * Rebuild the whole thread server-side so the judge never depends on which
+ * pages the UI happened to load. AI replies are flagged by `isAIResponse`;
+ * every other outbound message belongs to a human staff member.
+ */
+async function loadThreadTranscript({ companyId, sessionId, jid }) {
+  if (!jid) return null;
+
+  const { getSharedPrismaClient } = require('../services/sharedDatabase');
+  const prisma = getSharedPrismaClient();
+
+  let resolvedSessionId = sessionId;
+  if (!resolvedSessionId || resolvedSessionId === 'all') {
+    const anySession = await prisma.whatsAppSession.findFirst({
+      where: { companyId },
+      orderBy: { lastConnectedAt: 'desc' },
+      select: { id: true },
+    });
+    resolvedSessionId = anySession?.id || null;
+  } else {
+    const owned = await prisma.whatsAppSession.findFirst({
+      where: { id: resolvedSessionId, companyId },
+      select: { id: true },
+    });
+    resolvedSessionId = owned?.id || null;
+  }
+  if (!resolvedSessionId) return null;
+
+  const { getMessages } = require('../services/whatsapp/WhatsAppMessageHandler');
+  const result = await getMessages(resolvedSessionId, jid, {
+    page: 1,
+    limit: MAX_SERVER_TRANSCRIPT,
+  });
+  const rows = Array.isArray(result?.messages) ? result.messages : [];
+
+  const messages = rows
+    .slice()
+    .reverse()
+    .map((row) => ({
+      role: !row.fromMe ? 'customer' : row.isAIResponse ? 'ai' : 'human',
+      text: String(row.content || '').trim() || `[${row.messageType || 'MEDIA'}]`,
+      at: row.timestamp ? new Date(row.timestamp).toISOString() : null,
+    }))
+    .filter((message) => message.text);
+
+  return {
+    messages,
+    total: Number(result?.total) || messages.length,
+  };
+}
 
 // GET /agents — list agents from ai-service
 router.get('/agents', async (req, res) => {
@@ -99,17 +153,31 @@ router.post('/agents/re-evaluate', async (req, res) => {
     const companyId = getCompanyId(req);
     if (!companyId) return res.status(400).json({ success: false, error: 'companyId is required' });
 
-    const { threadId, trigger, activityLabel, messages, orderContext, agentName } = req.body || {};
+    const { threadId, sessionId, scope, trigger, activityLabel, messages, orderContext, agentName } =
+      req.body || {};
     if (!threadId) return res.status(400).json({ success: false, error: 'threadId is required' });
 
-    const normalizedMessages = normalizeTranscript(messages);
+    let transcript = normalizeTranscript(messages);
+    let coverage = null;
+    if (sessionId) {
+      try {
+        const server = await loadThreadTranscript({ companyId, sessionId, jid: threadId });
+        if (server && server.messages.length > 0) {
+          transcript = server.messages;
+          coverage = { total: server.total, included: server.messages.length };
+        }
+      } catch (error) {
+        console.warn('[ai-proxy] transcript assembly failed:', error.message);
+      }
+    }
 
     const result = await aiServiceAdminClient.reEvaluateConversation({
       companyId,
       threadId: String(threadId),
+      scope: ['ai', 'human', 'conversation'].includes(scope) ? scope : 'conversation',
       trigger: ['message_sent', 'site_action', 'manual'].includes(trigger) ? trigger : 'manual',
       activityLabel: typeof activityLabel === 'string' ? activityLabel.slice(0, 200) : null,
-      messages: normalizedMessages,
+      messages: transcript,
       orderContext,
       agentName: typeof agentName === 'string' ? agentName.slice(0, 160) : null,
       reviewerUserId: req.user?.id || null,
@@ -117,7 +185,7 @@ router.post('/agents/re-evaluate', async (req, res) => {
     if (!result) {
       return res.status(502).json({ success: false, error: 'ai-service unreachable or returned an error' });
     }
-    return res.json(result);
+    return res.json(coverage ? { ...result, coverage } : result);
   } catch (error) {
     console.error('[ai-proxy] re-evaluate failed:', error.message);
     return res.status(502).json({ success: false, error: error.message });
@@ -151,10 +219,20 @@ router.post('/agents/re-evaluate/coach', async (req, res) => {
     const companyId = getCompanyId(req);
     if (!companyId) return res.status(400).json({ success: false, error: 'companyId is required' });
 
-    const { threadId, message, messages, history, review, orderContext } = req.body || {};
+    const { threadId, sessionId, message, messages, history, review, orderContext } = req.body || {};
     if (!threadId) return res.status(400).json({ success: false, error: 'threadId is required' });
     if (typeof message !== 'string' || !message.trim()) {
       return res.status(400).json({ success: false, error: 'message is required' });
+    }
+
+    let transcript = normalizeTranscript(messages);
+    if (sessionId) {
+      try {
+        const server = await loadThreadTranscript({ companyId, sessionId, jid: threadId });
+        if (server && server.messages.length > 0) transcript = server.messages;
+      } catch (error) {
+        console.warn('[ai-proxy] coach transcript assembly failed:', error.message);
+      }
     }
 
     const normalizedHistory = (Array.isArray(history) ? history : [])
@@ -172,7 +250,7 @@ router.post('/agents/re-evaluate/coach', async (req, res) => {
       companyId,
       threadId: String(threadId),
       message: message.trim().slice(0, 2000),
-      messages: normalizeTranscript(messages),
+      messages: transcript,
       history: normalizedHistory,
       review,
       orderContext,

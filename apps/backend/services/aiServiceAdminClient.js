@@ -159,9 +159,10 @@ async function chatWithAgent({ companyId, agentId, message, threadId, conversati
  * Post-action conversation re-evaluation for the orders agent chat.
  * Non-blocking: the caller fires it after the action already succeeded.
  */
-async function reEvaluateConversation({ companyId, threadId, trigger, activityLabel, messages, orderContext, agentName, reviewerUserId }) {
+async function reEvaluateConversation({ companyId, threadId, scope, trigger, activityLabel, messages, orderContext, agentName, reviewerUserId }) {
   const body = {
     thread_id: threadId,
+    scope: scope || 'conversation',
     trigger: trigger || 'manual',
     activity_label: activityLabel || null,
     messages: Array.isArray(messages) ? messages : [],

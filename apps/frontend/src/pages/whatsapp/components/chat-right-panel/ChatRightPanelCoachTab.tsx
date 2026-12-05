@@ -37,6 +37,8 @@ interface ReviewResponse {
   success?: boolean;
   error?: string;
   data?: ConversationReview;
+  coverage?: { total: number; included: number };
+  meta?: { messages?: number; ai_messages?: number; human_messages?: number };
 }
 
 interface CoachResponse {
@@ -77,6 +79,8 @@ export const ChatRightPanelCoachTab: React.FC<ChatRightPanelCoachTabProps> = ({
   isArabic,
 }) => {
   const [review, setReview] = useState<ConversationReview | null>(null);
+  const [coverage, setCoverage] = useState<{ total: number; included: number } | null>(null);
+  const [aiTurns, setAiTurns] = useState<number | null>(null);
   const [turns, setTurns] = useState<CoachTurn[]>([]);
   const [input, setInput] = useState('');
   const [evaluating, setEvaluating] = useState(false);
@@ -126,6 +130,8 @@ export const ChatRightPanelCoachTab: React.FC<ChatRightPanelCoachTabProps> = ({
     try {
       const response = await apiClient.post<ReviewResponse>(REVIEW_ENDPOINT, {
         threadId,
+        sessionId: contact?.sessionId || null,
+        scope: 'ai',
         trigger: 'manual',
         activityLabel: isArabic ? 'تقييم من شات العميل' : 'Inbox evaluation',
         messages: transcript,
@@ -134,6 +140,8 @@ export const ChatRightPanelCoachTab: React.FC<ChatRightPanelCoachTabProps> = ({
       const data = response.data?.data;
       if (response.data?.success && data) {
         setReview(data);
+        setCoverage(response.data.coverage || null);
+        setAiTurns(response.data.meta?.ai_messages ?? null);
         pushTurn({
           role: 'agent',
           text: [data.summary, ...(data.issues || []).map((issue) => `• ${issue}`)]
@@ -148,7 +156,7 @@ export const ChatRightPanelCoachTab: React.FC<ChatRightPanelCoachTabProps> = ({
     } finally {
       setEvaluating(false);
     }
-  }, [threadId, transcript, orderContext, isArabic, pushTurn]);
+  }, [threadId, contact?.sessionId, transcript, orderContext, isArabic, pushTurn]);
 
   const handleSend = useCallback(async () => {
     const text = input.trim();
@@ -161,6 +169,7 @@ export const ChatRightPanelCoachTab: React.FC<ChatRightPanelCoachTabProps> = ({
     try {
       const response = await apiClient.post<CoachResponse>(COACH_ENDPOINT, {
         threadId,
+        sessionId: contact?.sessionId || null,
         message: text,
         messages: transcript,
         history,
@@ -178,7 +187,7 @@ export const ChatRightPanelCoachTab: React.FC<ChatRightPanelCoachTabProps> = ({
     } finally {
       setSending(false);
     }
-  }, [input, sending, threadId, turns, transcript, review, orderContext, pushTurn]);
+  }, [input, sending, threadId, contact?.sessionId, turns, transcript, review, orderContext, pushTurn]);
 
   const handleSaveRule = useCallback(
     async (turn: CoachTurn) => {
@@ -246,6 +255,12 @@ export const ChatRightPanelCoachTab: React.FC<ChatRightPanelCoachTabProps> = ({
               ))}
             </ul>
           )}
+          <p className="mt-1 font-mono text-[9px] tabular-nums text-muted-foreground">
+            {coverage
+              ? `اتقيّم ${coverage.included} من ${coverage.total} رسالة`
+              : `${transcript.length} رسالة محمّلة`}
+            {aiTurns !== null ? ` · ${aiTurns} رد للأيجنت` : ''}
+          </p>
         </div>
       )}
 

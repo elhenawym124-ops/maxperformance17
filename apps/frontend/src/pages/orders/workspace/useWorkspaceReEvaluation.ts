@@ -87,6 +87,8 @@ export interface UseWorkspaceReEvaluationParams {
   order: WorkspaceOrder | null;
   /** History is only fetched while the chat drawer is open. */
   isOpen?: boolean;
+  /** WhatsApp session of the open thread — lets the server rebuild the full transcript. */
+  sessionId?: string | null;
 }
 
 export interface UseWorkspaceReEvaluationReturn {
@@ -101,6 +103,7 @@ export interface UseWorkspaceReEvaluationReturn {
 export const useWorkspaceReEvaluation = ({
   order,
   isOpen = true,
+  sessionId = null,
 }: UseWorkspaceReEvaluationParams): UseWorkspaceReEvaluationReturn => {
   const [reviews, setReviews] = useState<ConversationReview[]>([]);
   const [loading, setLoading] = useState(false);
@@ -149,6 +152,8 @@ export const useWorkspaceReEvaluation = ({
       try {
         const response = await apiClient.post<ReviewCreateResponse>(REVIEWS_ENDPOINT, {
           threadId: targetOrderId,
+          sessionId: sessionId || null,
+          scope: 'human',
           trigger: kind,
           activityLabel: label,
           messages: snapshot.transcript,
@@ -171,7 +176,7 @@ export const useWorkspaceReEvaluation = ({
         setRunning(false);
       }
     },
-    [],
+    [sessionId],
   );
 
   useEffect(

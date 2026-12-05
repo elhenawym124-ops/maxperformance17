@@ -371,6 +371,7 @@ export const useWorkspaceWhatsAppController = ({
     sessions,
     activeSession,
     sessionDisplay,
+    targetSessionId: conversationSessionId || activeSession?.id || null,
     handleSelectSession,
     messages,
     loadingMessages,

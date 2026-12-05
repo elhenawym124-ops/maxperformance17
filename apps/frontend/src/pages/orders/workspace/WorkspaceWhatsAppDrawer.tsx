@@ -61,6 +61,7 @@ export const WorkspaceWhatsAppDrawer: React.FC<WorkspaceWhatsAppDrawerProps> = (
     handleCancelTemplate,
     handleSendTemplate,
     handleSendMessage,
+    targetSessionId,
   } = useWorkspaceWhatsAppController({ isOpen, onClose, order });
 
   const {
@@ -70,7 +71,7 @@ export const WorkspaceWhatsAppDrawer: React.FC<WorkspaceWhatsAppDrawerProps> = (
     error: reviewsError,
     refresh: refreshReviews,
     runNow: runReviewNow,
-  } = useWorkspaceReEvaluation({ order, isOpen });
+  } = useWorkspaceReEvaluation({ order, isOpen, sessionId: targetSessionId });
 
   // Keep the order snapshot warm so site actions (which may switch the
   // selected order) still get scored against the conversation they acted on.

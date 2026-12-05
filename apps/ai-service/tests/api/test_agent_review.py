@@ -63,7 +63,7 @@ def _payload() -> dict:
         "activity_label": "رسالة نصية للعميل",
         "messages": [
             {"role": "customer", "text": "الطلب امتى يوصل؟"},
-            {"role": "agent", "text": "هيوصلك بكرة بإذن الله"},
+            {"role": "ai", "text": "هيوصلك بكرة بإذن الله"},
         ],
         "order_context": {"orderNumber": "1001", "status": "PENDING"},
     }
@@ -222,7 +222,7 @@ def _coach_payload(message: str = "ردك كان جاف، لازم تسأل عن
         "message": message,
         "messages": [
             {"role": "customer", "text": "بكام؟"},
-            {"role": "agent", "text": "٢٥٠ جنيه."},
+            {"role": "ai", "text": "٢٥٠ جنيه."},
         ],
         "history": [],
         "review": {
@@ -339,3 +339,67 @@ def test_learn_requires_title_and_instructions(client):
         headers=AUTH_HEADERS,
     )
     assert response.status_code == 422
+
+
+# ─────────────────── whole conversation + attribution ───────────────────
+
+
+def test_transcript_keeps_whole_conversation_not_just_tail():
+    from src.api.agent_review import ReviewMessage, _format_transcript
+
+    messages = [
+        ReviewMessage(role="customer" if i % 2 == 0 else "ai", text=f"رسالة رقم {i}")
+        for i in range(60)
+    ]
+    text = _format_transcript(messages)
+
+    assert "رسالة رقم 0" in text
+    assert "رسالة رقم 59" in text
+    assert text.count("\n") == 59
+
+
+def test_transcript_labels_ai_and_human_separately():
+    from src.api.agent_review import ReviewMessage, _format_transcript
+
+    text = _format_transcript(
+        [
+            ReviewMessage(role="customer", text="محتاج أغير المقاس"),
+            ReviewMessage(role="human", text="تمام هنعملك استبدال"),
+            ReviewMessage(role="ai", text="الاستبدال متاح خلال ١٤ يوم"),
+        ]
+    )
+
+    assert "العميل: محتاج أغير المقاس" in text
+    assert "موظف بشري: تمام هنعملك استبدال" in text
+    assert "الأيجنت الآلي: الاستبدال متاح خلال ١٤ يوم" in text
+
+
+def test_transcript_drops_oldest_customer_lines_before_agent_lines():
+    from src.api.agent_review import ReviewMessage, _format_transcript
+
+    long_customer = "س" * 1500
+    messages = [ReviewMessage(role="customer", text=long_customer) for _ in range(20)]
+    messages.append(ReviewMessage(role="ai", text="رد الأيجنت المهم"))
+
+    text = _format_transcript(messages)
+
+    assert "رد الأيجنت المهم" in text
+    assert text.count("العميل:") < 20
+
+
+def test_re_evaluate_reports_conversation_coverage(client, mock_session):
+    payload = _payload()
+    payload["messages"] = [
+        {"role": "customer", "text": f"سؤال {i}"} if i % 2 == 0 else {"role": "ai", "text": f"رد {i}"}
+        for i in range(20)
+    ]
+    verdict = {"score": 70, "verdict": "good", "summary": "تمام", "issues": [], "strengths": []}
+
+    with patch(
+        "src.api.agent_review._resolve_review_client",
+        new=AsyncMock(return_value=(_FakeClient(json.dumps(verdict)), "deepseek-flash")),
+    ):
+        response = client.post("/agents/re-evaluate", json=payload, headers=AUTH_HEADERS)
+
+    body = response.json()
+    assert body["meta"] == {"messages": 20, "ai_messages": 10, "human_messages": 0}

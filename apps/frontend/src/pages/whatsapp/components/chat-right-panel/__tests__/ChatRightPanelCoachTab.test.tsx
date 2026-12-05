@@ -17,6 +17,7 @@ const apiPost = apiClient.post as jest.Mock;
 const contact = {
   id: 'c-1',
   jid: '201012345678@s.whatsapp.net',
+  sessionId: 'sess-1',
   phoneNumber: '201012345678',
   name: 'شاهيندا',
   pushName: null,
@@ -55,6 +56,8 @@ describe('ChatRightPanelCoachTab', () => {
     const [path, body] = apiPost.mock.calls[0];
     expect(path).toBe('/proxy/ai-service/agents/re-evaluate');
     expect(body.threadId).toBe('201012345678@s.whatsapp.net');
+    expect(body.sessionId).toBe('sess-1');
+    expect(body.scope).toBe('ai');
     expect(body.messages).toEqual([
       { role: 'customer', text: 'بكام الحاجة دي؟', at: '2026-12-05T10:00:00Z' },
       { role: 'agent', text: '٢٥٠ جنيه.', at: '2026-12-05T10:01:00Z' },
