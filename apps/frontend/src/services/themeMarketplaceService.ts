@@ -18,7 +18,24 @@ export type ThemeReleaseRecord = {
   createdAt?: string | null;
 };
 
+export type ThemeReleaseVersion = {
+  id: string;
+  slug: string;
+  version: string;
+  changelog?: string | null;
+  previewImage?: string | null;
+  checksum?: string | null;
+  publishedAt?: string | null;
+  createdAt?: string | null;
+};
+
 export const themeMarketplaceService = {
+  // Public
+  listPublishedVersions: async (slug: string): Promise<ThemeReleaseVersion[]> => {
+    const response = await apiClient.get(`/public/themes/${encodeURIComponent(slug)}/releases`);
+    return Array.isArray(response?.data?.data) ? response.data.data : [];
+  },
+
   // Admin
   listReleases: async (params?: { slug?: string; status?: string }): Promise<ThemeReleaseRecord[]> => {
     const response = await apiClient.get("/super-admin/theme-marketplace/releases", { params });

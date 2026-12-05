@@ -7,6 +7,9 @@ on:
         description: "Theme release slug to publish"
         required: true
         default: "community-qassab-noir"
+      version:
+        description: "Optional version to publish (default: newest release)"
+        required: false
 
 permissions:
   contents: read
@@ -32,9 +35,13 @@ jobs:
               const { themeReleaseService } = require('./services/themeMarketplace/themeReleaseService');
               (async () => {
                 const slug = '${{ inputs.slug }}';
-                const releases = await themeReleaseService.list({ slug, limit: 10 });
-                if (!releases.length) throw new Error('No releases for ' + slug);
-                const published = await themeReleaseService.publish(releases[0].id);
+                const version = '${{ inputs.version }}';
+                const releases = await themeReleaseService.list({ slug, limit: 50 });
+                const target = version
+                  ? releases.find((release) => release.version === version)
+                  : releases[0];
+                if (!target) throw new Error('No matching release for ' + slug + ' ' + version);
+                const published = await themeReleaseService.publish(target.id);
                 console.log('PUBLISHED', published.id, published.slug, published.version);
               })().catch((error) => { console.error(error); process.exit(1); });
             "

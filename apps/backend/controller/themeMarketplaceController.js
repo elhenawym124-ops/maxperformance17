@@ -60,6 +60,16 @@ const getRuntimeTheme = async (req, res) => {
   }
 };
 
+const getPublicThemeReleases = async (req, res) => {
+  try {
+    const slug = String(req.params?.slug || '').trim();
+    const releases = await themeReleaseService.listPublishedVersions(slug);
+    return res.json({ success: true, data: releases });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: 'Failed to load theme releases', error: error.message });
+  }
+};
+
 const getPublicCatalog = async (req, res) => {
   try {
     const items = await storefrontThemeCatalogService.getCompanyCatalog({
@@ -163,6 +173,7 @@ module.exports = {
   publishRelease,
   listReleases,
   getRuntimeTheme,
+  getPublicThemeReleases,
   getPublicCatalog,
   approveRelease,
   rejectRelease,

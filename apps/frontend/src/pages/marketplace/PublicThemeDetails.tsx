@@ -3,6 +3,10 @@ import { Link, useParams } from "react-router-dom";
 import { storefrontFetch } from "../../utils/storefrontApi";
 import type { StorefrontThemeCatalogItem } from "../../storefront/themes/catalog";
 import {
+  themeMarketplaceService,
+  type ThemeReleaseVersion,
+} from "../../services/themeMarketplaceService";
+import {
   buildThemeSeo,
   THEME_NOT_FOUND_TITLE,
 } from "../../seo/themeSeo";
@@ -26,6 +30,7 @@ export default function PublicThemeDetails() {
   const { slug } = useParams<{ slug: string }>();
   const [theme, setTheme] = useState<StorefrontThemeCatalogItem | null>(null);
   const [loading, setLoading] = useState(true);
+  const [versions, setVersions] = useState<ThemeReleaseVersion[]>([]);
   const [tab, setTab] = useState<"overview" | "features" | "reviews" | "releases">("overview");
 
   useEffect(() => {
@@ -37,6 +42,14 @@ export default function PublicThemeDetails() {
       .catch(() => setTheme(null))
       .finally(() => setLoading(false));
   }, [slug]);
+
+  useEffect(() => {
+    if (!theme?.themeId || !theme.themeReleaseId) return;
+    themeMarketplaceService
+      .listPublishedVersions(theme.themeId)
+      .then(setVersions)
+      .catch(() => setVersions([]));
+  }, [theme?.themeId, theme?.themeReleaseId]);
 
   // Tab title / OpenGraph / canonical for the theme itself. A miss (deleted or
   // mistyped slug) is marked noindex with an explicit reason instead of
@@ -187,13 +200,29 @@ export default function PublicThemeDetails() {
 
                   {tab === "releases" && (
                     <div className="space-y-4">
-                      <div className="rounded-lg border border-border/60 bg-white p-4">
-                        <div className="flex items-center justify-between">
-                          <span className="text-sm font-medium">الإصدار 1.0.0</span>
-                          <span className="text-xs text-muted-foreground">الإصدار الحالي</span>
+                      {versions.length === 0 ? (
+                        <div className="rounded-lg border border-border/60 bg-white p-4">
+                          <div className="flex items-center justify-between">
+                            <span className="text-sm font-medium">الإصدار 1.0.0</span>
+                            <span className="text-xs text-muted-foreground">الإصدار الحالي</span>
+                          </div>
+                          <p className="mt-2 text-sm text-muted-foreground">الإصدار الأول من القالب.</p>
                         </div>
-                        <p className="mt-2 text-sm text-muted-foreground">الإصدار الأول من القالب.</p>
-                      </div>
+                      ) : (
+                        versions.map((version, index) => (
+                          <div key={version.id} className="rounded-lg border border-border/60 bg-white p-4">
+                            <div className="flex items-center justify-between">
+                              <span className="text-sm font-medium">الإصدار {version.version}</span>
+                              <span className="text-xs text-muted-foreground">
+                                {index === 0 ? "الإصدار الحالي" : version.publishedAt ? new Date(version.publishedAt).toLocaleDateString("ar-EG") : ""}
+                              </span>
+                            </div>
+                            <p className="mt-2 text-sm text-muted-foreground">
+                              {version.changelog || "تحديث للقالب."}
+                            </p>
+                          </div>
+                        ))
+                      )}
                     </div>
                   )}
                 </div>

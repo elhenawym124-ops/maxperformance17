@@ -208,6 +208,7 @@ const serializeInstallation = (installation) => {
     trialEndsAt: normalizeDateString(installation.trialEndsAt),
     validUntil: normalizeDateString(installation.validUntil),
     nextBillingAt: normalizeDateString(installation.nextBillingAt),
+    themeReleaseId: normalizeText(installation.settings?.themeReleaseId, '') || null,
   };
 };
 
@@ -656,7 +657,10 @@ class StorefrontThemeCatalogService {
       themeId: manifest.id,
       slug: manifest.id,
       appId: row?.id || null,
-      themeReleaseId: normalizeText(manifest.releaseId, '') || null,
+      themeReleaseId:
+        installationSnapshot?.themeReleaseId ||
+        normalizeText(manifest.releaseId, '') ||
+        null,
       name: normalizeText(row?.name, manifest.name),
       description: normalizeText(row?.description, manifest.description),
       pricingModel,
@@ -1659,7 +1663,17 @@ class StorefrontThemeCatalogService {
     let externalRelease = null;
 
     if (!manifest) {
+      const requestedReleaseId = normalizeText(releaseId);
       externalRelease = await executeWithRetry(async () => {
+        if (requestedReleaseId) {
+          return await prisma.themeRelease.findFirst({
+            where: {
+              id: requestedReleaseId,
+              slug: normalizedThemeId,
+              status: 'PUBLISHED',
+            },
+          });
+        }
         return await prisma.themeRelease.findFirst({
           where: { slug: normalizedThemeId, status: 'PUBLISHED' },
           orderBy: { publishedAt: 'desc' },

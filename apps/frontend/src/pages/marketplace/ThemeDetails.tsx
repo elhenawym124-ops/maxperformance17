@@ -3,6 +3,10 @@ import { useParams, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { storefrontThemeCatalogService } from "../../services/storefrontThemeCatalogService";
 import type { StorefrontThemeCatalogItem } from "../../services/storefrontThemeCatalogService";
+import {
+  themeMarketplaceService,
+  type ThemeReleaseVersion,
+} from "../../services/themeMarketplaceService";
 
 export default function ThemeDetails() {
   const { slug } = useParams<{ slug: string }>();
@@ -10,6 +14,8 @@ export default function ThemeDetails() {
   const [theme, setTheme] = useState<StorefrontThemeCatalogItem | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [versions, setVersions] = useState<ThemeReleaseVersion[]>([]);
+  const [selectedRelease, setSelectedRelease] = useState("");
 
   useEffect(() => {
     if (!slug) return;
@@ -23,14 +29,26 @@ export default function ThemeDetails() {
       .finally(() => setLoading(false));
   }, [slug]);
 
-  const activate = async () => {
+  useEffect(() => {
+    if (!theme?.themeReleaseId) return;
+    setSelectedRelease(theme.themeReleaseId);
+    themeMarketplaceService
+      .listPublishedVersions(theme.themeId)
+      .then(setVersions)
+      .catch(() => setVersions([]));
+  }, [theme?.themeId, theme?.themeReleaseId]);
+
+  const activate = async (releaseId?: string) => {
     if (!theme) return;
     setBusy(true);
     try {
       await storefrontThemeCatalogService.activateTheme(theme.themeId, {
-        releaseId: theme.themeReleaseId || undefined,
+        releaseId: releaseId || theme.themeReleaseId || undefined,
+        resetPages: !theme.isCurrentTheme && Boolean(theme.themeReleaseId),
       });
       toast.success(`تم تفعيل «${theme.name}»`);
+      const { data } = await storefrontThemeCatalogService.getCompanyCatalog("");
+      setTheme(data.find((item) => item.themeId === theme.themeId) ?? theme);
     } catch {
       toast.error("تعذر تفعيل القالب");
     } finally {
@@ -84,10 +102,40 @@ export default function ThemeDetails() {
           <button
             className="rounded-lg bg-accent px-5 py-2.5 text-sm font-medium text-white active:scale-[0.97]"
             disabled={busy || !theme.canActivate}
-            onClick={activate}
+            onClick={() => activate()}
           >
             {busy ? "جارٍ…" : theme.canActivate ? "تفعيل القالب" : "مفعّل بالفعل"}
           </button>
+
+          {versions.length > 0 && (
+            <div className="rounded-lg border border-border/70 bg-card p-4">
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <label className="block text-sm font-medium">إصدار القالب</label>
+                {versions[0] && theme.themeReleaseId && versions[0].id !== theme.themeReleaseId && (
+                  <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] text-emerald-700">تحديث متاح</span>
+                )}
+              </div>
+              <select
+                value={selectedRelease}
+                onChange={(event) => setSelectedRelease(event.target.value)}
+                className="w-full rounded-lg border border-border/70 bg-background px-3 py-2 text-sm"
+              >
+                {versions.map((version) => (
+                  <option key={version.id} value={version.id}>
+                    v{version.version}
+                    {version.publishedAt ? ` — ${new Date(version.publishedAt).toLocaleDateString("ar-EG")}` : ""}
+                  </option>
+                ))}
+              </select>
+              <button
+                className="mt-2 rounded-lg border border-border/70 px-4 py-2 text-sm active:scale-[0.97] disabled:opacity-60"
+                disabled={busy || selectedRelease === theme.themeReleaseId}
+                onClick={() => activate(selectedRelease)}
+              >
+                {selectedRelease === theme.themeReleaseId ? "الإصدار المثبّت" : "تثبيت الإصدار"}
+              </button>
+            </div>
+          )}
         </div>
       </div>
     </div>

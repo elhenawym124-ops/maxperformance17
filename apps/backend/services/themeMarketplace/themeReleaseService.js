@@ -157,6 +157,27 @@ class ThemeReleaseService {
     );
   }
 
+  async listPublishedVersions(slug) {
+    const normalizedSlug = String(slug || '').trim();
+    if (!normalizedSlug) return [];
+    return runQuery((prisma) =>
+      prisma.themeRelease.findMany({
+        where: { slug: normalizedSlug, status: 'PUBLISHED' },
+        orderBy: { publishedAt: 'desc' },
+        select: {
+          id: true,
+          slug: true,
+          version: true,
+          changelog: true,
+          previewImage: true,
+          checksum: true,
+          publishedAt: true,
+          createdAt: true,
+        },
+      })
+    );
+  }
+
   async submitForReview(releaseId) {
     const release = await this.getById(releaseId);
     if (!release) {
