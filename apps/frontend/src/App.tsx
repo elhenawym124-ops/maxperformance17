@@ -746,6 +746,9 @@ const GoogleAnalyticsSettings = React.lazy(
 const FacebookAdsDashboard = React.lazy(
   () => import("./pages/advertising/FacebookAdsDashboard"),
 );
+const TikTokAdsDashboard = React.lazy(
+  () => import("./pages/advertising/tiktok/TikTokAdsDashboard"),
+);
 const MarketingAiStudioPage = React.lazy(
   () => import("./pages/advertising/marketing-studio/MarketingAiStudioPage"),
 );
@@ -4741,6 +4744,14 @@ const AppContent = () => {
                   }
                 />
                 <Route
+                  path="/advertising/tiktok-ads"
+                  element={
+                    <Layout>
+                      <TikTokAdsDashboard />
+                    </Layout>
+                  }
+                />
+                <Route
                   path="/advertising/marketing-studio"
                   element={
                     <Layout>
@@ -7318,6 +7329,14 @@ const AppContent = () => {
                   element={
                     <Layout>
                       <FacebookAdsDashboard />
+                    </Layout>
+                  }
+                />
+                <Route
+                  path="/advertising/tiktok-ads"
+                  element={
+                    <Layout>
+                      <TikTokAdsDashboard />
                     </Layout>
                   }
                 />

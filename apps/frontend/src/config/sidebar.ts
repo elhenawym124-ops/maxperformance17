@@ -1604,6 +1604,12 @@ export const getSidebarConfig = (
                         { to: '/advertising/facebook-ads/lead-forms', label: isEn ? 'Instant Lead Forms' : 'نماذج العملاء الفورية (Lead Forms)' },
                     ],
                 },
+                // 2.b إعلانات TikTok (TikTok for Business MCP)
+                {
+                    to: '/advertising/tiktok-ads',
+                    icon: Megaphone,
+                    label: isEn ? 'TikTok Ads Manager' : 'إدارة إعلانات TikTok',
+                },
                 // 3. الجماهير والكتالوج والاختبارات
                 {
                     to: '/advertising/facebook-ads/audiences',
