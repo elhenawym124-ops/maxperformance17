@@ -67,6 +67,7 @@ export interface Contact {
   leadCategory?: { id: string; name: string; color: string | null } | null;
   labels?: string[];
   unreadCount: number;
+  needsHumanReview?: boolean;
   lastMessageAt: string | null;
   lastCustomerMessageAt?: string | null;
   window?: {

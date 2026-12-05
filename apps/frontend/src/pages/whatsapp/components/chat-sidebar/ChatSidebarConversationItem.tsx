@@ -177,6 +177,14 @@ export const ChatSidebarConversationItem: React.FC<ChatSidebarConversationItemPr
                   >
                     {contactName}
                   </p>
+                  {contact.needsHumanReview && (
+                    <span
+                      className="inline-flex shrink-0 items-center gap-1 rounded-full border border-amber-300/70 bg-amber-50 px-1.5 py-0 text-[8px] font-semibold text-amber-700 dark:border-amber-700/50 dark:bg-amber-950/40 dark:text-amber-300"
+                      title="الوكيل صعّد المحادثة — محتاجة متابعة من الفريق"
+                    >
+                      تصعيد
+                    </span>
+                  )}
                   {showSessionBadge && (contact.session?.provider || contact.session?.name) && (
                     <Badge
                       variant="outline"

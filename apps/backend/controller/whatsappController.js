@@ -1875,8 +1875,36 @@ async function getConversations(req, res) {
             return { ...contact, labels: labelIds };
         });
 
+        // 🤖 AI escalation flag: escalate_to_human writes
+        // conversation.metadata.needsHumanReview; the WhatsApp inbox reads a
+        // different table, so map it back by remoteJid or the team never sees it.
+        let needsHumanJids = new Set();
+        try {
+            const flaggedConversations = await getSharedPrismaClient().conversation.findMany({
+                where: { companyId, channel: 'WHATSAPP' },
+                select: { metadata: true },
+                orderBy: { updatedAt: 'desc' },
+                take: 1000,
+            });
+            for (const row of flaggedConversations) {
+                try {
+                    const meta = typeof row.metadata === 'string' ? JSON.parse(row.metadata || '{}') : (row.metadata || {});
+                    if (meta?.needsHumanReview && meta?.remoteJid) {
+                        needsHumanJids.add(String(meta.remoteJid));
+                    }
+                } catch { /* ignore malformed metadata */ }
+            }
+        } catch (flagErr) {
+            console.warn('[WA-INBOX] escalation flag lookup failed:', flagErr.message);
+        }
+
+        const flaggedConversations = conversationsWithLabels.map(contact => ({
+            ...contact,
+            needsHumanReview: needsHumanJids.has(String(contact.jid)),
+        }));
+
         res.json({
-            conversations: conversationsWithLabels,
+            conversations: flaggedConversations,
             counts: {
                 all: countAll,
                 unread: countUnread,
