@@ -4,9 +4,9 @@
 
 - **Account:** `sofy@gmail.com` (OWNER) — company `سوفي` (`slug=swfy`, `companyId=cmvgsn2wg01mfjux20yv27uqv`).
 - **Rule:** Any test, QA scenario, or experimental write MUST use this tenant only; never use customer/production tenants for testing.
-- **State:** All 292 active marketplace apps installed as ACTIVE with long validity; realistic store/CRM/HR data seeded (products, customers, orders, coupons, suppliers, employees, tasks).
+- **State:** All active marketplace apps (292/292, including all 143 dashboard apps) installed as ACTIVE with long validity + company wallet balance (`50,000 EGP`) + `ecommerce-retail` specialty; realistic store/CRM/HR/Finance/Inbox data seeded (products with variants & reviews, shipping zones, customers, orders, coupons, suppliers, staff users + attendance + leaves, treasury accounts + expenses, Egyptian COA + journal entries + invoices, unified inbox conversations, `women-fashion-noor` storefront theme + pages).
 - **Maintainer scripts:** `apps/backend/scripts/seed_sofy_test_company.js` (`--verify` for read-only report) + workflow `Seed Sofy Test Account`.
-- **Credentials:** stored locally only in `.opencode/memory/saved-accounts.md` and `~/.maxp/accounts.md` (never commit passwords; repo is public).
+- **Credentials:** stored locally only in `.opencode/memory/saved-accounts.md`, `~/.maxp/accounts.md`, and `~/.gemini/config/GEMINI.md` (never commit passwords; repo is public).
 
 ## Deployment & Repository Directives
 

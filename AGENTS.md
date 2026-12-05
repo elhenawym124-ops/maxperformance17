@@ -77,3 +77,10 @@
 
 ## 📦 9. Desktop App Mandatory Version Bumping
 Whenever any change or bug fix is made in `apps/desktop`, you MUST bump the `version` in `apps/desktop/package.json` (e.g. `1.0.4` → `1.0.5`) to satisfy `electron-updater` SemVer laws (`remoteVersion > localVersion`).
+
+---
+
+## 🧪 10. Official Test Tenant Law (`sofy@gmail.com`)
+1. **Single Official Test Account:** All QA, Playwright/browser tests, API verification, and experimental writes MUST use the official test tenant **`sofy@gmail.com`** (Company: `سوفي`, `slug: swfy`, `companyId: cmvgsn2wg01mfjux20yv27uqv`). Never run tests or destructive experiments against customer/production tenants.
+2. **No Passwords in Git:** Credentials are stored locally only in `~/.maxp/accounts.md` and `.opencode/memory/saved-accounts.md` — NEVER commit passwords to git.
+3. **Maintenance Script & Workflow:** Keep all marketplace apps and realistic company data in sync via `apps/backend/scripts/seed_sofy_test_company.js` (`--verify` for read-only checks) and GitHub Actions workflow `Seed Sofy Test Account` (`.github/workflows/seed-sofy-test-company.yml`).

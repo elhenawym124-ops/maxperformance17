@@ -15,6 +15,18 @@
 const path = require('path');
 const { PrismaClient } = require('../prisma/generated/postgresql_v2');
 const bcrypt = require('bcryptjs');
+let buildInstalledMarketplaceAppSettings = null;
+try {
+  ({ buildInstalledMarketplaceAppSettings } = require('../utils/marketplaceAppSettings'));
+} catch {
+  buildInstalledMarketplaceAppSettings = (_slug, _raw, extra) => extra;
+}
+let AccountingService = null;
+try {
+  AccountingService = require('../services/accountingService');
+} catch {
+  AccountingService = null;
+}
 require('dotenv').config({ path: path.join(__dirname, '..', '.env.production'), quiet: true });
 require('dotenv').config({ path: path.join(__dirname, '..', '.env'), quiet: true });
 
@@ -144,8 +156,8 @@ const PRODUCT_IMAGES = {
   'SOF-SKN-002': 'https://images.unsplash.com/photo-1556228720-195a672e8a03?w=800&auto=format&fit=crop',
   'SOF-HOM-001': 'https://images.unsplash.com/photo-1513519245088-0e12902e5a38?w=800&auto=format&fit=crop',
   'SOF-HOM-002': 'https://images.unsplash.com/photo-1602874801007-bd458bb1b8b6?w=800&auto=format&fit=crop',
-  'SOF-HOM-003': 'https://images.unsplash.com/photo-1603006905003-be475563bc59?w=800&auto=format&fit=crop',
-  'SOF-HOM-004': 'https://images.unsplash.com/photo-1608571423902-eed4a5ad8108?w=800&auto=format&fit=crop',
+  'SOF-HOM-003': 'https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?w=800&auto=format&fit=crop',
+  'SOF-HOM-004': 'https://images.unsplash.com/photo-1615634260167-c8cdede054de?w=800&auto=format&fit=crop',
 };
 
 const CUSTOMERS = [
@@ -207,12 +219,23 @@ const POSITIONS = [
 ];
 
 const EMPLOYEES = [
-  { number: 'SOF-EMP-001', first: 'سفيان', last: 'أحمد', dept: 'SLS', pos: 'SLS-MGR', hireDaysAgo: 1080, salary: 25000, email: 'sofy@gmail.com', phone: '01001234567' },
-  { number: 'SOF-EMP-002', first: 'منى', last: 'عبد الرحمن', dept: 'MKT', pos: 'MKT-SPEC', hireDaysAgo: 980, salary: 12000, email: 'mona@sofy-style.com', phone: '01004561201' },
-  { number: 'SOF-EMP-003', first: 'أحمد', last: 'سعيد', dept: 'INV', pos: 'INV-KEEP', hireDaysAgo: 860, salary: 8000, email: 'ahmed@sofy-style.com', phone: '01004561202' },
-  { number: 'SOF-EMP-004', first: 'سارة', last: 'محمود', dept: 'CS', pos: 'CS-REP', hireDaysAgo: 700, salary: 7500, email: 'sara@sofy-style.com', phone: '01004561203' },
-  { number: 'SOF-EMP-005', first: 'كريم', last: 'حسن', dept: 'ACC', pos: 'ACC-ACC', hireDaysAgo: 620, salary: 11000, email: 'karim@sofy-style.com', phone: '01004561204' },
-  { number: 'SOF-EMP-006', first: 'ياسمين', last: 'خالد', dept: 'SLS', pos: 'SLS-REP', hireDaysAgo: 520, salary: 9000, email: 'yasmin@sofy-style.com', phone: '01004561205' },
+  { number: 'SOF-EMP-001', first: 'سفيان', last: 'أحمد', dept: 'SLS', pos: 'SLS-MGR', role: 'OWNER', hireDaysAgo: 1080, salary: 25000, email: 'sofy@gmail.com', phone: '01001234567' },
+  { number: 'SOF-EMP-002', first: 'منى', last: 'عبد الرحمن', dept: 'MKT', pos: 'MKT-SPEC', role: 'MANAGER', hireDaysAgo: 980, salary: 12000, email: 'mona@sofy-style.com', phone: '01004561201' },
+  { number: 'SOF-EMP-003', first: 'أحمد', last: 'سعيد', dept: 'INV', pos: 'INV-KEEP', role: 'AGENT', hireDaysAgo: 860, salary: 8000, email: 'ahmed@sofy-style.com', phone: '01004561202' },
+  { number: 'SOF-EMP-004', first: 'سارة', last: 'محمود', dept: 'CS', pos: 'CS-REP', role: 'AGENT', hireDaysAgo: 700, salary: 7500, email: 'sara@sofy-style.com', phone: '01004561203' },
+  { number: 'SOF-EMP-005', first: 'كريم', last: 'حسن', dept: 'ACC', pos: 'ACC-ACC', role: 'MANAGER', hireDaysAgo: 620, salary: 11000, email: 'karim@sofy-style.com', phone: '01004561204' },
+  { number: 'SOF-EMP-006', first: 'ياسمين', last: 'خالد', dept: 'SLS', pos: 'SLS-REP', role: 'AGENT', hireDaysAgo: 520, salary: 9000, email: 'yasmin@sofy-style.com', phone: '01004561205' },
+];
+
+const PRODUCT_REVIEWS = [
+  { sku: 'SOF-ABY-001', customerName: 'منى عبد الرحمن', rating: 5, title: 'خامة ممتازة وتطريز راقي', comment: 'القماش ناعم ومريح جدًا في اللبس والمقاس مضبوط، وصلت في خلال يومين.' },
+  { sku: 'SOF-ABY-002', customerName: 'سارة محمود', rating: 5, title: 'تحفة للمناسبات', comment: 'الساتان شكله فخم جدًا على الطبيعة وتفاصيل التطريز نظيفة.' },
+  { sku: 'SOF-PRF-001', customerName: 'نور الهدى علي', rating: 5, title: 'ثبات عالي جدًا', comment: 'ريحته شرقية فخمة وثابت على الملابس لأكثر من يوم.' },
+  { sku: 'SOF-BAG-001', customerName: 'ياسمين خالد', rating: 4, title: 'عملية وأنيقة', comment: 'حجمها مناسب للشغل والخروجات والجلد ممتاز.' },
+  { sku: 'SOF-SHO-003', customerName: 'رنا طارق', rating: 5, title: 'مريح للمشي الطويل', comment: 'خفيف جدًا على الرجل ومقاسه مظبوط.' },
+  { sku: 'SOF-SKN-001', customerName: 'هبة علي', rating: 5, title: 'نتيجة سريعة ونضارة واضحة', comment: 'أول أسبوعين استخدام وفرق في نضارة البشرة.' },
+  { sku: 'SOF-HOM-002', customerName: 'مي وليد', rating: 5, title: 'ريحتها هادية وفواحة', comment: 'بتدي جو دافي في البيت وبتقعد فترة طويلة.' },
+  { sku: 'SOF-HOM-004', customerName: 'فاطمة الزهراء', rating: 4, title: 'بخور ممتاز', comment: 'رائحة عود أصيلة وثبات كويس جدًا.' },
 ];
 
 const TASKS = [
@@ -264,6 +287,12 @@ async function ensureCompany() {
     existingSettings = {};
   }
 
+  const specialty = await prisma.businessSpecialty.findFirst({
+    where: { slug: { in: ['ecommerce-retail', 'fashion', 'retail'] } },
+    orderBy: { sortOrder: 'asc' },
+    select: { id: true, slug: true },
+  });
+
   company = await prisma.company.update({
     where: { id: company.id },
     data: {
@@ -275,10 +304,11 @@ async function ensureCompany() {
       isActive: true,
       trialModeEnabled: false,
       trialEndsAt: null,
+      ...(specialty ? { businessSpecialtyId: specialty.id } : {}),
       settings: JSON.stringify({ ...existingSettings, ...COMPANY_SETTINGS }),
     },
   });
-  ok('company profile updated', `${company.id} | ${company.name}`);
+  ok('company profile updated', `${company.id} | ${company.name}${specialty ? ` | specialty=${specialty.slug}` : ''}`);
 
   await prisma.platformSubscription.upsert({
     where: { companyId: company.id },
@@ -300,6 +330,52 @@ async function ensureCompany() {
   });
   ok('platform subscription -> ACTIVE until', FUTURE.toISOString().slice(0, 10));
 
+  let wallet = await prisma.companyWallet.findUnique({ where: { companyId: company.id } });
+  if (!wallet) {
+    wallet = await prisma.companyWallet.create({
+      data: {
+        companyId: company.id,
+        balance: 50000,
+        availableForRemittance: 18500,
+        upcomingRemittance: 6400,
+        currency: 'EGP',
+        totalDeposited: 50000,
+        totalSpent: 0,
+      },
+    });
+    await prisma.transaction.create({
+      data: {
+        walletId: wallet.id,
+        amount: 50000,
+        type: 'DEPOSIT',
+        status: 'COMPLETED',
+        description: 'رصيد تشغيلي مبدئي لحساب شركة سوفي',
+        referenceId: 'SOF-WALLET-INIT',
+      },
+    });
+    ok('company wallet initialized -> 50,000 EGP');
+  } else if (Number(wallet.balance) < 5000) {
+    const topUp = 50000 - Number(wallet.balance);
+    wallet = await prisma.companyWallet.update({
+      where: { id: wallet.id },
+      data: {
+        balance: { increment: topUp },
+        totalDeposited: { increment: topUp },
+      },
+    });
+    await prisma.transaction.create({
+      data: {
+        walletId: wallet.id,
+        amount: topUp,
+        type: 'DEPOSIT',
+        status: 'COMPLETED',
+        description: 'تغذية رصيد محفظة شركة سوفي للاختبارات',
+        referenceId: `SOF-WALLET-TOPUP-${Date.now()}`,
+      },
+    });
+    ok('company wallet topped up -> 50,000 EGP');
+  }
+
   return company;
 }
 
@@ -319,6 +395,7 @@ async function ensureOwner(company) {
         isActive: true,
         isEmailVerified: true,
         emailVerifiedAt: user.emailVerifiedAt || NOW,
+        employeeNumber: user.employeeNumber || 'SOF-EMP-001',
         timezone: 'Africa/Cairo',
       },
     });
@@ -335,6 +412,7 @@ async function ensureOwner(company) {
         isActive: true,
         isEmailVerified: true,
         emailVerifiedAt: NOW,
+        employeeNumber: 'SOF-EMP-001',
         timezone: 'Africa/Cairo',
       },
     });
@@ -359,7 +437,24 @@ async function installAllApps(company) {
   });
   ok('active marketplace apps found', apps.length);
 
+  const existingApps = await prisma.companyApp.findMany({
+    where: { companyId: company.id },
+    select: { appId: true, settings: true },
+  });
+  const existingMap = new Map(existingApps.map((row) => [row.appId, row.settings]));
+
   for (const app of apps) {
+    const mergedSettings = buildInstalledMarketplaceAppSettings(
+      app.slug,
+      existingMap.get(app.id),
+      {
+        general: { enabled: true },
+        billing: { cycle: 'yearly', pricingModel: app.pricingModel },
+        installedBy: 'sofy-test-account-seed',
+        testAccount: true,
+        bypassExpiry: true,
+      }
+    );
     await prisma.companyApp.upsert({
       where: { companyId_appId: { companyId: company.id, appId: app.id } },
       update: {
@@ -369,11 +464,7 @@ async function installAllApps(company) {
         validUntil: FUTURE,
         nextBillingAt: FUTURE,
         installedInTrial: false,
-        settings: {
-          installedBy: 'sofy-test-account-seed',
-          testAccount: true,
-          bypassExpiry: true,
-        },
+        settings: mergedSettings,
       },
       create: {
         companyId: company.id,
@@ -383,11 +474,7 @@ async function installAllApps(company) {
         validUntil: FUTURE,
         nextBillingAt: FUTURE,
         installedInTrial: false,
-        settings: {
-          installedBy: 'sofy-test-account-seed',
-          testAccount: true,
-          bypassExpiry: true,
-        },
+        settings: mergedSettings,
       },
     });
   }
@@ -418,9 +505,12 @@ async function seedCatalog(company) {
   }
   ok('categories ready', CATEGORIES.length);
 
+  const productBySku = {};
   for (const product of PRODUCTS) {
     const slug = product.sku.toLowerCase();
-    await prisma.product.upsert({
+    const imgUrl = PRODUCT_IMAGES[product.sku] || null;
+    const imagesJson = imgUrl ? JSON.stringify([imgUrl]) : null;
+    const saved = await prisma.product.upsert({
       where: { companyId_sku: { companyId: company.id, sku: product.sku } },
       update: {
         name: product.name,
@@ -434,7 +524,8 @@ async function seedCatalog(company) {
         isActive: true,
         isFeatured: product.stock > 30,
         slug,
-        mainImage: PRODUCT_IMAGES[product.sku] || null,
+        mainImage: imgUrl,
+        images: imagesJson,
       },
       create: {
         companyId: company.id,
@@ -450,11 +541,96 @@ async function seedCatalog(company) {
         isActive: true,
         isFeatured: product.stock > 30,
         slug,
-        mainImage: PRODUCT_IMAGES[product.sku] || null,
+        mainImage: imgUrl,
+        images: imagesJson,
       },
     });
+    productBySku[product.sku] = saved;
   }
   ok('products ready', PRODUCTS.length);
+
+  // Variants for apparel, shoes, and bags so product pages & quick-view look complete.
+  const variantDefs = [
+    ...['SOF-ABY-001', 'SOF-ABY-002', 'SOF-ABY-003', 'SOF-ABY-004', 'SOF-DRS-001'].map((sku) => ({
+      sku,
+      type: 'size',
+      options: ['M', 'L', 'XL'],
+    })),
+    ...['SOF-SHO-001', 'SOF-SHO-002', 'SOF-SHO-003'].map((sku) => ({
+      sku,
+      type: 'size',
+      options: ['38', '39', '40'],
+    })),
+    ...['SOF-BAG-001', 'SOF-BAG-002'].map((sku) => ({
+      sku,
+      type: 'color',
+      options: ['أسود', 'بيج', 'جملي'],
+    })),
+  ];
+  let variantCount = 0;
+  for (const def of variantDefs) {
+    const prod = productBySku[def.sku];
+    if (!prod) continue;
+    const perOptionStock = Math.max(5, Math.floor(prod.stock / def.options.length));
+    for (let idx = 0; idx < def.options.length; idx += 1) {
+      const opt = def.options[idx];
+      const vSku = `${def.sku}-${idx + 1}`;
+      await prisma.productVariant.upsert({
+        where: { productId_sku: { productId: prod.id, sku: vSku } },
+        update: {
+          name: opt,
+          type: def.type,
+          price: prod.price,
+          comparePrice: prod.comparePrice,
+          cost: prod.cost,
+          stock: perOptionStock,
+          isActive: true,
+          sortOrder: idx,
+        },
+        create: {
+          productId: prod.id,
+          name: opt,
+          type: def.type,
+          sku: vSku,
+          price: prod.price,
+          comparePrice: prod.comparePrice,
+          cost: prod.cost,
+          stock: perOptionStock,
+          isActive: true,
+          sortOrder: idx,
+        },
+      });
+      variantCount += 1;
+    }
+  }
+  ok('product variants ready', variantCount);
+
+  for (const rev of PRODUCT_REVIEWS) {
+    const prod = productBySku[rev.sku];
+    if (!prod) continue;
+    const existing = await prisma.productReview.findFirst({
+      where: { companyId: company.id, productId: prod.id, customerName: rev.customerName },
+      select: { id: true },
+    });
+    if (!existing) {
+      await prisma.productReview.create({
+        data: {
+          companyId: company.id,
+          productId: prod.id,
+          customerName: rev.customerName,
+          rating: rev.rating,
+          title: rev.title,
+          comment: rev.comment,
+          isVerified: true,
+          isApproved: true,
+          helpfulCount: 3 + (rev.rating % 4),
+        },
+      });
+    }
+  }
+  ok('product reviews ready', PRODUCT_REVIEWS.length);
+
+  return { categoryIds, productBySku };
 }
 
 async function seedCustomers(company) {
@@ -758,43 +934,215 @@ async function seedOperations(company, ownerUser) {
   }
   ok('positions ready', POSITIONS.length);
 
-  // Employees
+  // Employees + User accounts so both /hr and /hr/employees show the full team.
+  const staffHash = await bcrypt.hash(PASSWORD, 12);
+  const existingOwnerEmp = await prisma.employee.findUnique({ where: { userId: ownerUser.id } });
+  const employeeRecords = [];
+
   for (const emp of EMPLOYEES) {
     const hireDate = atDaysAgo(emp.hireDaysAgo, 9);
-    await prisma.employee.upsert({
-      where: { companyId_employeeNumber: { companyId: company.id, employeeNumber: emp.number } },
-      update: {
-        firstName: emp.first,
-        lastName: emp.last,
-        email: emp.email,
-        phone: emp.phone,
-        mobile: emp.phone,
-        departmentId: deptIds[emp.dept] || null,
-        positionId: posIds[emp.pos] || null,
-        baseSalary: emp.salary,
-        hireDate,
-        status: 'ACTIVE',
-      },
-      create: {
+    const isOwner = emp.email === EMAIL;
+    let staffUser = ownerUser;
+
+    if (!isOwner) {
+      staffUser = await prisma.user.upsert({
+        where: { email: emp.email },
+        update: {
+          firstName: emp.first,
+          lastName: emp.last,
+          phone: emp.phone,
+          role: emp.role,
+          companyId: company.id,
+          isActive: true,
+          isEmailVerified: true,
+          employeeNumber: emp.number,
+          departmentId: deptIds[emp.dept] || null,
+          positionId: posIds[emp.pos] || null,
+          hireDate,
+          baseSalary: emp.salary,
+          contractType: 'FULL_TIME',
+          timezone: 'Africa/Cairo',
+        },
+        create: {
+          email: emp.email,
+          password: staffHash,
+          firstName: emp.first,
+          lastName: emp.last,
+          phone: emp.phone,
+          role: emp.role,
+          companyId: company.id,
+          isActive: true,
+          isEmailVerified: true,
+          emailVerifiedAt: NOW,
+          employeeNumber: emp.number,
+          departmentId: deptIds[emp.dept] || null,
+          positionId: posIds[emp.pos] || null,
+          hireDate,
+          baseSalary: emp.salary,
+          contractType: 'FULL_TIME',
+          timezone: 'Africa/Cairo',
+        },
+      });
+      await prisma.userCompany.upsert({
+        where: { userId_companyId: { userId: staffUser.id, companyId: company.id } },
+        update: { role: emp.role, isActive: true, isDefault: true },
+        create: { userId: staffUser.id, companyId: company.id, role: emp.role, isActive: true, isDefault: true },
+      });
+    } else {
+      staffUser = await prisma.user.update({
+        where: { id: ownerUser.id },
+        data: {
+          employeeNumber: existingOwnerEmp?.employeeNumber || emp.number,
+          departmentId: deptIds[emp.dept] || null,
+          positionId: posIds[emp.pos] || null,
+          hireDate,
+          baseSalary: emp.salary,
+          contractType: 'FULL_TIME',
+        },
+      });
+    }
+
+    let empRow = null;
+    if (isOwner && existingOwnerEmp) {
+      empRow = await prisma.employee.update({
+        where: { id: existingOwnerEmp.id },
+        data: {
+          firstName: emp.first,
+          lastName: emp.last,
+          email: emp.email,
+          phone: emp.phone,
+          mobile: emp.phone,
+          departmentId: deptIds[emp.dept] || null,
+          positionId: posIds[emp.pos] || null,
+          baseSalary: emp.salary,
+          hireDate,
+          status: 'ACTIVE',
+        },
+      });
+      if (existingOwnerEmp.employeeNumber !== emp.number) {
+        await prisma.employee.deleteMany({
+          where: { companyId: company.id, employeeNumber: emp.number, userId: null },
+        });
+      }
+    } else {
+      const existingByUser = await prisma.employee.findUnique({ where: { userId: staffUser.id } });
+      empRow = await prisma.employee.upsert({
+        where: { companyId_employeeNumber: { companyId: company.id, employeeNumber: emp.number } },
+        update: {
+          userId: existingByUser && existingByUser.employeeNumber !== emp.number ? undefined : staffUser.id,
+          firstName: emp.first,
+          lastName: emp.last,
+          email: emp.email,
+          phone: emp.phone,
+          mobile: emp.phone,
+          departmentId: deptIds[emp.dept] || null,
+          positionId: posIds[emp.pos] || null,
+          baseSalary: emp.salary,
+          hireDate,
+          status: 'ACTIVE',
+        },
+        create: {
+          companyId: company.id,
+          userId: existingByUser ? null : staffUser.id,
+          employeeNumber: emp.number,
+          firstName: emp.first,
+          lastName: emp.last,
+          email: emp.email,
+          phone: emp.phone,
+          mobile: emp.phone,
+          departmentId: deptIds[emp.dept] || null,
+          positionId: posIds[emp.pos] || null,
+          baseSalary: emp.salary,
+          currency: 'EGP',
+          hireDate,
+          contractType: 'FULL_TIME',
+          workLocation: 'المقر الرئيسي — مدينة نصر',
+          status: 'ACTIVE',
+        },
+      });
+    }
+    employeeRecords.push({ emp: empRow, user: staffUser });
+  }
+  ok('employees + staff users ready', employeeRecords.length);
+
+  // HR Shift + Attendance + Leave Requests
+  let shift = await prisma.shift.findFirst({ where: { companyId: company.id, name: 'الشيفت الصباحي' } });
+  if (!shift) {
+    shift = await prisma.shift.create({
+      data: {
         companyId: company.id,
-        employeeNumber: emp.number,
-        firstName: emp.first,
-        lastName: emp.last,
-        email: emp.email,
-        phone: emp.phone,
-        mobile: emp.phone,
-        departmentId: deptIds[emp.dept] || null,
-        positionId: posIds[emp.pos] || null,
-        baseSalary: emp.salary,
-        currency: 'EGP',
-        hireDate,
-        contractType: 'FULL_TIME',
-        workLocation: 'المقر الرئيسي — مدينة نصر',
-        status: 'ACTIVE',
+        name: 'الشيفت الصباحي',
+        startTime: '09:00',
+        endTime: '17:00',
+        breakDuration: 60,
+        isActive: true,
       },
     });
   }
-  ok('employees ready', EMPLOYEES.length);
+  const existingAttCount = await prisma.attendance.count({ where: { companyId: company.id } });
+  if (existingAttCount < 10) {
+    for (let day = 1; day <= 5; day += 1) {
+      const dateOnly = atDaysAgo(day, 0);
+      const checkIn = new Date(dateOnly);
+      checkIn.setHours(9, day % 2 === 0 ? 5 : 18, 0, 0);
+      const checkOut = new Date(dateOnly);
+      checkOut.setHours(17, 10, 0, 0);
+      for (let i = 0; i < employeeRecords.length; i += 1) {
+        const { emp, user } = employeeRecords[i];
+        const exists = await prisma.attendance.findFirst({
+          where: { companyId: company.id, userId: user.id, date: dateOnly },
+          select: { id: true },
+        });
+        if (!exists) {
+          await prisma.attendance.create({
+            data: {
+              companyId: company.id,
+              userId: user.id,
+              employeeRelId: emp.id,
+              date: dateOnly,
+              checkIn,
+              checkOut,
+              workHours: 8,
+              lateMinutes: day % 2 === 0 ? 0 : 12,
+              status: day % 2 === 0 ? 'PRESENT' : i === 1 ? 'REMOTE' : 'LATE',
+              isApproved: true,
+              approvedBy: ownerUser.id,
+              workMode: i === 1 ? 'REMOTE' : 'OFFICE',
+            },
+          });
+        }
+      }
+    }
+  }
+  ok('hr shift + attendance ready');
+
+  const leaveCount = await prisma.leaveRequest.count({ where: { companyId: company.id } });
+  if (leaveCount === 0 && employeeRecords.length >= 3) {
+    const leaveDefs = [
+      { rec: employeeRecords[1], type: 'ANNUAL', daysAgoStart: 12, days: 2, status: 'APPROVED', reason: 'إجازة سنوية عائلية' },
+      { rec: employeeRecords[3], type: 'SICK', daysAgoStart: -3, days: 1, status: 'PENDING', reason: 'متابعة طبية' },
+    ];
+    for (const lv of leaveDefs) {
+      const startDate = atDaysAgo(lv.daysAgoStart, 0);
+      const endDate = new Date(startDate.getTime() + (lv.days - 1) * DAY);
+      await prisma.leaveRequest.create({
+        data: {
+          companyId: company.id,
+          userId: lv.rec.user.id,
+          employeeEmployeeLeavesId: lv.rec.emp.id,
+          type: lv.type,
+          startDate,
+          endDate,
+          totalDays: lv.days,
+          reason: lv.reason,
+          status: lv.status,
+          approvedBy: lv.status === 'APPROVED' ? ownerUser.id : null,
+          approvedAt: lv.status === 'APPROVED' ? NOW : null,
+        },
+      });
+    }
+  }
+  ok('hr leave requests ready');
 
   // Tasks
   for (const task of TASKS) {
@@ -816,7 +1164,408 @@ async function seedOperations(company, ownerUser) {
   ok('tasks ready', TASKS.length);
 }
 
-async function seedStorefront(company) {
+async function seedShipping(company) {
+  let shippingCo = await prisma.shippingCompany.findFirst({
+    where: { companyId: company.id, slug: 'bosta' },
+  });
+  if (!shippingCo) {
+    shippingCo = await prisma.shippingCompany.create({
+      data: {
+        companyId: company.id,
+        name: 'بوسطة',
+        slug: 'bosta',
+        phone: '15423',
+        email: 'shipping@sofy-style.com',
+        website: 'https://bosta.co',
+        providerKey: 'BOSTA',
+        integrationMode: 'MANUAL',
+        isActive: true,
+      },
+    });
+  }
+  ok('shipping company ready', shippingCo.id);
+
+  const zones = [
+    {
+      name: 'القاهرة والجيزة',
+      governorates: ['القاهرة', 'الجيزة', 'القاهرة الجديدة', '6 أكتوبر', 'الشيخ زايد'],
+      price: 50,
+      deliveryTime: '1-2 يوم',
+      freeShippingThreshold: 1000,
+    },
+    {
+      name: 'الإسكندرية والدلتا',
+      governorates: ['الإسكندرية', 'الدقهلية', 'الغربية', 'القليوبية', 'الشرقية', 'المنوفية'],
+      price: 65,
+      deliveryTime: '2-3 أيام',
+      freeShippingThreshold: 1200,
+    },
+    {
+      name: 'باقي المحافظات والصعيد',
+      governorates: ['بورسعيد', 'السويس', 'الإسماعيلية', 'أسيوط', 'المنيا', 'سوهاج', 'قنا', 'الأقصر', 'أسوان'],
+      price: 85,
+      deliveryTime: '3-5 أيام',
+      freeShippingThreshold: 1500,
+    },
+  ];
+  for (const z of zones) {
+    let zone = await prisma.shippingZone.findFirst({
+      where: { companyId: company.id, name: z.name },
+      select: { id: true },
+    });
+    if (!zone) {
+      zone = await prisma.shippingZone.create({
+        data: {
+          companyId: company.id,
+          name: z.name,
+          governorates: JSON.stringify(z.governorates),
+          price: z.price,
+          deliveryTime: z.deliveryTime,
+          deliveryTimeType: 'custom',
+          pricingType: 'flat',
+          freeShippingThreshold: z.freeShippingThreshold,
+          isActive: true,
+        },
+      });
+    }
+    const methodCount = await prisma.shippingMethod.count({ where: { zoneId: zone.id } });
+    if (methodCount === 0) {
+      await prisma.shippingMethod.create({
+        data: {
+          zoneId: zone.id,
+          type: 'flat_rate',
+          title: `شحن عادي - ${z.name}`,
+          isEnabled: true,
+          sortOrder: 0,
+          settings: JSON.stringify({ price: z.price, freeShippingThreshold: z.freeShippingThreshold }),
+        },
+      });
+      await prisma.shippingMethod.create({
+        data: {
+          zoneId: zone.id,
+          type: 'express',
+          title: `شحن سريع - ${z.name}`,
+          isEnabled: true,
+          sortOrder: 1,
+          settings: JSON.stringify({ price: z.price + 30 }),
+        },
+      });
+    }
+  }
+  ok('shipping zones ready', zones.length);
+}
+
+async function seedFinance(company, ownerUser) {
+  // 1. Treasury Accounts + Capital + Expenses
+  const accountSpecs = [
+    { name: 'الخزينة النقدية الرئيسية (الكاش)', type: 'CASH', isDefault: true, seedCapital: 50000, desc: 'خزينة النقدية اليومية والمصروفات النثرية' },
+    { name: 'الحساب البنكي الرئيسي', type: 'BANK', isDefault: false, seedCapital: 175000, desc: 'الحساب البنكي لشركة سوفي — البنك التجاري الدولي' },
+    { name: 'محفظة إلكترونية / InstaPay', type: 'WALLET', isDefault: false, seedCapital: 45000, desc: 'تحصيلات إنستاباي وفودافون كاش' },
+  ];
+  const accountsByType = {};
+  for (const spec of accountSpecs) {
+    let acc = await prisma.treasuryAccount.findFirst({
+      where: { companyId: company.id, type: spec.type },
+      orderBy: { createdAt: 'asc' },
+    });
+    if (!acc) {
+      acc = await prisma.treasuryAccount.create({
+        data: {
+          companyId: company.id,
+          name: spec.name,
+          type: spec.type,
+          balance: 0,
+          currency: 'EGP',
+          description: spec.desc,
+          isDefault: spec.isDefault,
+          isActive: true,
+        },
+      });
+    }
+    accountsByType[spec.type] = acc;
+  }
+
+  const capitalCount = await prisma.capitalTransaction.count({ where: { companyId: company.id } });
+  if (capitalCount === 0) {
+    for (const spec of accountSpecs) {
+      const acc = accountsByType[spec.type];
+      const newBalance = money(Number(acc.balance) + spec.seedCapital);
+      await prisma.treasuryAccount.update({ where: { id: acc.id }, data: { balance: newBalance } });
+      accountsByType[spec.type] = { ...acc, balance: newBalance };
+      const cap = await prisma.capitalTransaction.create({
+        data: {
+          companyId: company.id,
+          treasuryAccountId: acc.id,
+          amount: spec.seedCapital,
+          type: 'INITIAL_CAPITAL',
+          investorName: 'سفيان أحمد (المالك)',
+          referenceNumber: `SOF-CAP-${spec.type}`,
+          notes: `رأس مال تأسيسي — ${spec.name}`,
+          date: atDaysAgo(90, 10),
+          createdById: ownerUser.id,
+        },
+      });
+      await prisma.treasuryTransaction.create({
+        data: {
+          companyId: company.id,
+          treasuryAccountId: acc.id,
+          amount: spec.seedCapital,
+          type: 'DEPOSIT',
+          runningBalance: newBalance,
+          referenceType: 'CAPITAL',
+          referenceId: cap.id,
+          description: `إيداع رأس المال — ${spec.name}`,
+          date: atDaysAgo(90, 10),
+          createdById: ownerUser.id,
+        },
+      });
+    }
+  }
+  ok('treasury accounts + capital ready', Object.keys(accountsByType).length);
+
+  const expenseCategories = [
+    { name: 'مرتبات وأجور الموظفين', nameEn: 'Salaries & Payroll', type: 'OPEX', color: '#10b981', icon: 'Users' },
+    { name: 'إيجارات مقرات ومستودعات', nameEn: 'Rent & Facilities', type: 'OPEX', color: '#6366f1', icon: 'Home' },
+    { name: 'تسويق وحملات إعلانية', nameEn: 'Marketing & Ads', type: 'OPEX', color: '#ec4899', icon: 'Megaphone' },
+    { name: 'أدوات ومستلزمات تشغيل', nameEn: 'Operating Supplies', type: 'OPEX', color: '#14b8a6', icon: 'Package' },
+    { name: 'إنترنت واتصالات وسيرفرات', nameEn: 'Internet, Telecom & Cloud', type: 'OPEX', color: '#06b6d4', icon: 'Wifi' },
+  ];
+  const catByName = {};
+  for (const c of expenseCategories) {
+    let row = await prisma.expenseCategory.findFirst({ where: { companyId: company.id, name: c.name } });
+    if (!row) {
+      row = await prisma.expenseCategory.create({ data: { companyId: company.id, ...c, isSystem: true } });
+    }
+    catByName[c.name] = row;
+  }
+
+  const expenses = [
+    { number: 'SOF-EXP-001', title: 'إيجار مقر ومخزن مدينة نصر', amount: 14000, cat: 'إيجارات مقرات ومستودعات', accType: 'BANK', beneficiary: 'شركة النصر العقارية', daysAgo: 25 },
+    { number: 'SOF-EXP-002', title: 'رواتب فريق العمل الشهرية', amount: 38500, cat: 'مرتبات وأجور الموظفين', accType: 'BANK', beneficiary: 'فريق شركة سوفي', daysAgo: 18 },
+    { number: 'SOF-EXP-003', title: 'حملات إعلانات ميتا وتيك توك', amount: 12500, cat: 'تسويق وحملات إعلانية', accType: 'WALLET', beneficiary: 'Meta Platforms Ireland', daysAgo: 12 },
+    { number: 'SOF-EXP-004', title: 'كراتين تغليف وأكياس براند سوفي', amount: 4200, cat: 'أدوات ومستلزمات تشغيل', accType: 'CASH', beneficiary: 'مطبعة الشروق للتغليف', daysAgo: 7 },
+    { number: 'SOF-EXP-005', title: 'فواتير إنترنت وكهرباء المقر', amount: 1850, cat: 'إنترنت واتصالات وسيرفرات', accType: 'CASH', beneficiary: 'الشركة المصرية للاتصالات', daysAgo: 3 },
+  ];
+  for (const exp of expenses) {
+    const existing = await prisma.companyExpense.findFirst({
+      where: { companyId: company.id, expenseNumber: exp.number },
+      select: { id: true },
+    });
+    if (existing) continue;
+    const acc = accountsByType[exp.accType] || accountsByType.CASH;
+    const newBalance = money(Number(acc.balance) - exp.amount);
+    await prisma.treasuryAccount.update({ where: { id: acc.id }, data: { balance: newBalance } });
+    accountsByType[exp.accType] = { ...acc, balance: newBalance };
+    const createdExp = await prisma.companyExpense.create({
+      data: {
+        companyId: company.id,
+        expenseNumber: exp.number,
+        title: exp.title,
+        amount: exp.amount,
+        categoryId: catByName[exp.cat]?.id || null,
+        treasuryAccountId: acc.id,
+        type: 'OPEX',
+        beneficiary: exp.beneficiary,
+        paymentDate: atDaysAgo(exp.daysAgo, 14),
+        status: 'PAID',
+        createdById: ownerUser.id,
+      },
+    });
+    await prisma.treasuryTransaction.create({
+      data: {
+        companyId: company.id,
+        treasuryAccountId: acc.id,
+        amount: exp.amount,
+        type: 'EXPENSE',
+        runningBalance: newBalance,
+        referenceType: 'EXPENSE',
+        referenceId: createdExp.id,
+        description: exp.title,
+        date: atDaysAgo(exp.daysAgo, 14),
+        createdById: ownerUser.id,
+      },
+    });
+  }
+  ok('company expenses ready', expenses.length);
+
+  // 2. Chart of Accounts + Fiscal Period + Journal Entries
+  if (AccountingService && typeof AccountingService.getEgyptianStandardCOA === 'function') {
+    const tree = AccountingService.getEgyptianStandardCOA().sort(
+      (a, b) => a.code.length - b.code.length || a.code.localeCompare(b.code)
+    );
+    const codeToIdMap = {};
+    for (const item of tree) {
+      const parentCode = item.parentCode === item.code ? '5' : item.parentCode;
+      const parentId = parentCode ? codeToIdMap[parentCode] || null : null;
+      const acc = await prisma.account.upsert({
+        where: { companyId_code: { companyId: company.id, code: item.code } },
+        create: {
+          companyId: company.id,
+          code: item.code,
+          name: item.name,
+          nameEn: item.nameEn,
+          type: item.type,
+          parentId,
+          isGroup: item.isGroup,
+          isPostable: item.isPostable,
+          isActive: true,
+          currency: 'EGP',
+        },
+        update: {
+          name: item.name,
+          nameEn: item.nameEn,
+          type: item.type,
+          parentId,
+          isGroup: item.isGroup,
+          isPostable: item.isPostable,
+          isActive: true,
+        },
+      });
+      codeToIdMap[item.code] = acc.id;
+    }
+
+    await prisma.accountingSettings.upsert({
+      where: { companyId: company.id },
+      create: {
+        companyId: company.id,
+        fiscalYearStartMonth: 1,
+        defaultCashAccountId: codeToIdMap['110101'] || null,
+        defaultBankAccountId: codeToIdMap['110201'] || null,
+        defaultArAccountId: codeToIdMap['110301'] || null,
+        defaultApAccountId: codeToIdMap['210101'] || null,
+        defaultSalesAccountId: codeToIdMap['4101'] || null,
+        defaultCogsAccountId: codeToIdMap['5101'] || null,
+        defaultInventoryAccountId: codeToIdMap['110403'] || null,
+        defaultExpenseAccountId: codeToIdMap['5301'] || null,
+        defaultRetainedEarningsAccountId: codeToIdMap['3103'] || null,
+        defaultVatOutputAccountId: codeToIdMap['210202'] || null,
+        defaultVatInputAccountId: codeToIdMap['110502'] || null,
+        defaultTaxRate: 14.0,
+        autoPostingEnabled: true,
+      },
+      update: { autoPostingEnabled: true },
+    });
+
+    await prisma.fiscalPeriod.upsert({
+      where: {
+        companyId_year_month: {
+          companyId: company.id,
+          year: NOW.getFullYear(),
+          month: NOW.getMonth() + 1,
+        },
+      },
+      update: { status: 'OPEN' },
+      create: {
+        companyId: company.id,
+        year: NOW.getFullYear(),
+        month: NOW.getMonth() + 1,
+        status: 'OPEN',
+      },
+    });
+
+    const journalDefs = [
+      {
+        number: 'SOF-JE-0001',
+        narration: 'قيد إثبات رأس المال الافتتاحي لشركة سوفي',
+        daysAgo: 90,
+        lines: [
+          { code: '110101', debit: 50000, credit: 0, narration: 'الخزينة النقدية الرئيسية' },
+          { code: '110201', debit: 175000, credit: 0, narration: 'الحساب البنكي الجاري' },
+          { code: '110202', debit: 45000, credit: 0, narration: 'محفظة InstaPay' },
+          { code: '3101', debit: 0, credit: 270000, narration: 'رأس المال المدفوع' },
+        ],
+      },
+      {
+        number: 'SOF-JE-0002',
+        narration: 'إثبات إيرادات مبيعات المتجر الإلكتروني المحصلة',
+        daysAgo: 10,
+        lines: [
+          { code: '110201', debit: 48500, credit: 0, narration: 'تحصيلات طلبات متجر سوفي' },
+          { code: '4101', debit: 0, credit: 48500, narration: 'مبيعات منتجات تامة الصنع' },
+        ],
+      },
+      {
+        number: 'SOF-JE-0003',
+        narration: 'إثبات مصروفات التشغيل والرواتب والتسويق الشهرية',
+        daysAgo: 5,
+        lines: [
+          { code: '5301', debit: 38500, credit: 0, narration: 'رواتب وأجور الموظفين' },
+          { code: '5302', debit: 14000, credit: 0, narration: 'إيجار مقر ومخزن مدينة نصر' },
+          { code: '5201', debit: 12500, credit: 0, narration: 'حملات إعلانية Meta & TikTok' },
+          { code: '110201', debit: 0, credit: 52500, narration: 'سداد بنكي' },
+          { code: '110202', debit: 0, credit: 12500, narration: 'سداد من المحفظة الإلكترونية' },
+        ],
+      },
+    ];
+    for (const je of journalDefs) {
+      const existing = await prisma.journalEntry.findUnique({
+        where: { companyId_entryNumber: { companyId: company.id, entryNumber: je.number } },
+        select: { id: true },
+      });
+      if (existing) continue;
+      const validLines = je.lines.filter((l) => codeToIdMap[l.code]);
+      if (validLines.length < 2) continue;
+      await prisma.journalEntry.create({
+        data: {
+          companyId: company.id,
+          entryNumber: je.number,
+          date: atDaysAgo(je.daysAgo, 12),
+          narration: je.narration,
+          sourceType: 'SEED',
+          status: 'POSTED',
+          postedAt: atDaysAgo(je.daysAgo, 12),
+          postedById: ownerUser.id,
+          createdById: ownerUser.id,
+          lines: {
+            create: validLines.map((l) => ({
+              accountId: codeToIdMap[l.code],
+              debit: l.debit,
+              credit: l.credit,
+              narration: l.narration,
+            })),
+          },
+        },
+      });
+    }
+    ok('accounting COA + journal entries ready', tree.length);
+  }
+
+  // 3. Invoices
+  const invoiceDefs = [
+    { number: 'SOF-INV-0001', subtotal: 2450, tax: 0, discount: 0, daysAgo: 20, desc: 'فاتورة طلبات عملاء التجزئة — دفعة 1' },
+    { number: 'SOF-INV-0002', subtotal: 3890, tax: 0, discount: 150, daysAgo: 12, desc: 'فاتورة طلبات عملاء التجزئة — دفعة 2' },
+    { number: 'SOF-INV-0003', subtotal: 5120, tax: 0, discount: 200, daysAgo: 4, desc: 'فاتورة طلبات عملاء التجزئة — دفعة 3' },
+  ];
+  for (const inv of invoiceDefs) {
+    const exists = await prisma.invoice.findUnique({ where: { invoiceNumber: inv.number }, select: { id: true } });
+    if (exists) continue;
+    await prisma.invoice.create({
+      data: {
+        invoiceNumber: inv.number,
+        companyId: company.id,
+        status: 'PAID',
+        type: 'INCOME',
+        issueDate: atDaysAgo(inv.daysAgo, 10),
+        dueDate: atDaysAgo(inv.daysAgo - 5, 10),
+        paidDate: atDaysAgo(inv.daysAgo, 15),
+        subtotal: inv.subtotal,
+        taxAmount: inv.tax,
+        discountAmount: inv.discount,
+        totalAmount: inv.subtotal - inv.discount + inv.tax,
+        currency: 'EGP',
+        notes: inv.desc,
+        invoiceItems: {
+          create: [
+            { description: inv.desc, quantity: 1, unitPrice: inv.subtotal, totalPrice: inv.subtotal },
+          ],
+        },
+      },
+    });
+  }
+  ok('invoices ready', invoiceDefs.length);
+}
+
+async function seedStorefront(company, categoryIds) {
   await prisma.checkoutFormSettings.upsert({
     where: { companyId: company.id },
     update: {},
@@ -837,6 +1586,117 @@ async function seedStorefront(company) {
     },
   });
 
+  const sofyHeader = {
+    variant: 'utility-frame',
+    brandName: 'سوفي',
+    showSearch: true,
+    showCart: true,
+    announcementText: 'الدفع عند الاستلام + شحن مجاني للطلبات فوق ١٠٠٠ جنيه',
+    announcementLinkText: 'تسوّقي الآن',
+    announcementLinkTo: '/shop',
+    navigation: [
+      { label: 'الرئيسية', to: '/' },
+      { label: 'كل المنتجات', to: '/shop' },
+      ...(categoryIds['modest-fashion'] ? [{ label: 'عبايات وأزياء', to: `/shop?category=${categoryIds['modest-fashion']}` }] : []),
+      ...(categoryIds['beauty-fragrance'] ? [{ label: 'عطور وتجميل', to: `/shop?category=${categoryIds['beauty-fragrance']}` }] : []),
+      { label: 'تواصل معنا', to: '/contact' },
+    ],
+  };
+
+  const sofyFooter = {
+    variant: 'utility-frame',
+    description: 'سوفي — أزياء وعبايات وأحذية وإكسسوارات ومستلزمات منزلية بجودة عالية وتوصيل لجميع المحافظات.',
+    copyrightText: '© 2026 سوفي. جميع الحقوق محفوظة.',
+    socialLinks: {
+      instagram: COMPANY_SETTINGS.social.instagram,
+      facebook: COMPANY_SETTINGS.social.facebook,
+      tiktok: COMPANY_SETTINGS.social.tiktok,
+      whatsapp: 'https://wa.me/201001234567',
+    },
+    navigation: [
+      {
+        title: 'روابط سريعة',
+        links: [
+          { label: 'كل المنتجات', to: '/shop' },
+          { label: 'الشحن والتوصيل', to: '/shipping' },
+          { label: 'الاستبدال والاسترجاع', to: '/returns' },
+        ],
+      },
+    ],
+    contactRows: [
+      { label: 'واتساب', value: '0100 123 4567', href: 'https://wa.me/201001234567' },
+    ],
+  };
+
+  const homeSections = [
+    {
+      id: 'promo-strip',
+      type: 'promo-strip',
+      variant: 'easyorders-black-bar',
+      settings: {
+        badge: 'عرض سوفي',
+        message: 'تشكيلة ٢٠٢٦ الجديدة — دفع عند الاستلام وشحن مجاني فوق ١٠٠٠ جنيه',
+        saleLabel: 'شحن مجاني',
+      },
+    },
+    {
+      id: 'hero',
+      type: 'hero-banner',
+      variant: 'easyorders-masonry',
+      settings: {
+        eyebrow: 'تشكيلة سوفي الجديدة',
+        title: 'أزياء وعبايات وعطور بلمسة مصرية راقية',
+        subtitle: 'خامات طبيعية مريحة، مقاسات من M إلى XL، مع استبدال مجاني خلال ١٤ يوم.',
+        ctaText: 'تسوّقي الآن',
+        ctaLink: '/shop',
+        slides: [
+          { image: 'https://images.unsplash.com/photo-1469334031218-e382a71b716b?auto=format&fit=crop&w=1000&q=80' },
+          { image: 'https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=1000&q=80' },
+          { image: 'https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=1000&q=80' },
+        ],
+      },
+    },
+    {
+      id: 'categories',
+      type: 'featured-collections',
+      variant: 'easyorders-circles',
+      settings: {
+        title: 'تسوقي حسب القسم',
+        subtitle: 'استعرضي أقسام متجر سوفي المتنوعة',
+        collections: CATEGORIES.map((cat) => ({
+          title: cat.name,
+          image: cat.image,
+          link: categoryIds[cat.slug] ? `/shop?category=${categoryIds[cat.slug]}` : '/shop',
+        })),
+      },
+    },
+    { id: 'featured-products', type: 'featured-products', settings: { title: 'الأكثر مبيعًا', limit: 8 } },
+    {
+      id: 'newsletter',
+      type: 'newsletter',
+      settings: {
+        title: 'اشتركي في النشرة البريدية',
+        subtitle: 'تصلك أحدث العروض والكولكشنات الحصرية قبل الجميع.',
+        buttonText: 'اشتركي الآن',
+        placeholder: 'أدخلي بريدك الإلكتروني',
+      },
+    },
+  ];
+
+  const designTokens = {
+    themeId: 'women-fashion-noor',
+    storeName: 'سوفي',
+    description: COMPANY_SETTINGS.description,
+    header: sofyHeader,
+    footer: sofyFooter,
+    pages: {
+      home: {
+        pageGoal: 'conversion',
+        sections: homeSections,
+      },
+    },
+  };
+
   await prisma.storefrontSettings.upsert({
     where: { companyId: company.id },
     update: {
@@ -854,6 +1714,7 @@ async function seedStorefront(company) {
       socialSharingEnabled: true,
       stickyAddToCartEnabled: true,
       seoEnabled: true,
+      designTokens,
     },
     create: {
       companyId: company.id,
@@ -871,6 +1732,38 @@ async function seedStorefront(company) {
       socialSharingEnabled: true,
       stickyAddToCartEnabled: true,
       seoEnabled: true,
+      designTokens,
+    },
+  });
+
+  await prisma.footerSettings.upsert({
+    where: { companyId: company.id },
+    update: {
+      aboutStore: COMPANY_SETTINGS.description,
+      showAboutStore: true,
+      email: COMPANY_SETTINGS.supportEmail,
+      showEmail: true,
+      phone: COMPANY_PROFILE.phone,
+      showPhone: true,
+      address: COMPANY_PROFILE.address,
+      showAddress: true,
+      showQuickLinks: true,
+      copyrightText: '© 2026 سوفي. جميع الحقوق محفوظة.',
+      showCopyright: true,
+    },
+    create: {
+      companyId: company.id,
+      aboutStore: COMPANY_SETTINGS.description,
+      showAboutStore: true,
+      email: COMPANY_SETTINGS.supportEmail,
+      showEmail: true,
+      phone: COMPANY_PROFILE.phone,
+      showPhone: true,
+      address: COMPANY_PROFILE.address,
+      showAddress: true,
+      showQuickLinks: true,
+      copyrightText: '© 2026 سوفي. جميع الحقوق محفوظة.',
+      showCopyright: true,
     },
   });
 
@@ -893,30 +1786,17 @@ async function seedStorefront(company) {
     },
   });
 
-  let homepage = await prisma.homepageTemplate.findFirst({
+  const homepage = await prisma.homepageTemplate.findFirst({
     where: { companyId: company.id, pageType: 'HOMEPAGE' },
   });
   const content = {
     format: 'storefront-theme-v1',
     settings: {
-      themeId: 'modern-minimal',
-      storeName: 'Sofy',
-      description: 'سوفي — أزياء وعبايات وأحذية وإكسسوارات',
+      themeId: 'women-fashion-noor',
+      storeName: 'سوفي',
+      description: COMPANY_SETTINGS.description,
     },
-    sections: [
-      {
-        id: 'hero',
-        type: 'hero-banner',
-        settings: {
-          title: 'تشكيلة سوفي الجديدة',
-          subtitle: 'عبايات وأزياء صيف ٢٠٢٦ — خامات فاخرة وتصاميم حصرية',
-          ctaText: 'تسوق الآن',
-        },
-      },
-      { id: 'featured-products', type: 'featured-products', settings: { title: 'المنتجات المميزة', limit: 8 } },
-      { id: 'categories', type: 'categories-grid', settings: { title: 'تسوق حسب الفئة' } },
-      { id: 'newsletter', type: 'newsletter', settings: { title: 'اشترك في النشرة البريدية' } },
-    ],
+    sections: homeSections,
   };
   if (homepage) {
     await prisma.homepageTemplate.update({
@@ -938,7 +1818,22 @@ async function seedStorefront(company) {
       },
     });
   }
-  ok('storefront settings + homepage ready');
+
+  const storePages = [
+    { slug: 'about-us', title: 'من نحن', pageType: 'ABOUT_US', order: 1, content: '<h2>شركة سوفي للتجارة والتوزيع</h2><p>نقدم تشكيلة مختارة من العبايات والأزياء المحتشمة والأحذية والعطور الشرقية ومستلزمات المنزل بخامات عالية الجودة وتوصيل سريع لجميع محافظات مصر.</p>' },
+    { slug: 'contact-us', title: 'تواصل معنا', pageType: 'CONTACT_US', order: 2, content: '<h2>تواصل مع خدمة عملاء سوفي</h2><p>الهاتف وواتساب: 01001234567 — البريد: support@sofy-style.com — العنوان: ٢٧ شارع مصطفى النحاس، مدينة نصر، القاهرة.</p>' },
+    { slug: 'shipping-policy', title: 'سياسة الشحن والتوصيل', pageType: 'SHIPPING_POLICY', order: 3, content: '<h2>سياسة الشحن والتوصيل</h2><p>التوصيل خلال ٢ إلى ٣ أيام عمل داخل القاهرة والجيزة، و٣ إلى ٥ أيام لباقي المحافظات. شحن مجاني للطلبات فوق ١٠٠٠ جنيه.</p>' },
+    { slug: 'return-policy', title: 'سياسة الاستبدال والاسترجاع', pageType: 'RETURN_POLICY', order: 4, content: '<h2>الاستبدال والاسترجاع</h2><p>استبدال أو استرجاع خلال ١٤ يومًا من الاستلام بشرط سلامة المنتج والتغليف الأصلي.</p>' },
+    { slug: 'privacy-policy', title: 'سياسة الخصوصية', pageType: 'PRIVACY_POLICY', order: 5, content: '<h2>سياسة الخصوصية</h2><p>نلتزم بحماية بيانات عملائنا وعدم مشاركتها إلا مع شركات الشحن لإتمام التوصيل.</p>' },
+  ];
+  for (const sp of storePages) {
+    await prisma.storePage.upsert({
+      where: { companyId_slug: { companyId: company.id, slug: sp.slug } },
+      update: { title: sp.title, content: sp.content, pageType: sp.pageType, isActive: true, showInFooter: true, order: sp.order },
+      create: { companyId: company.id, ...sp, isActive: true, showInFooter: true },
+    });
+  }
+  ok('storefront settings + theme + footer + pages ready');
 
   let branch = await prisma.branche.findFirst({ where: { companyId: company.id, name: 'فرع مدينة نصر' } });
   if (!branch) {
@@ -976,28 +1871,177 @@ async function seedStorefront(company) {
   ok('policies ready', POLICIES.length);
 }
 
+async function seedInboxAndAi(company, customers, ownerUser) {
+  await prisma.aiSetting.upsert({
+    where: { companyId: company.id },
+    update: {
+      autoReplyEnabled: true,
+      autoSuggestProducts: true,
+      includeImages: true,
+      maxSuggestions: 3,
+      workingHoursEnabled: true,
+      aiResponseStyle: 'balanced',
+    },
+    create: {
+      companyId: company.id,
+      autoReplyEnabled: true,
+      autoCreateOrders: false,
+      autoSuggestProducts: true,
+      includeImages: true,
+      maxSuggestions: 3,
+      humanApprovalRequiredForWrite: true,
+      workingHoursEnabled: true,
+      workingHours: JSON.stringify({ timezone: 'Africa/Cairo', open: '10:00', close: '22:00' }),
+      multimodalEnabled: true,
+      ragEnabled: true,
+      qualityEvaluationEnabled: true,
+      aiResponseStyle: 'balanced',
+      aiTemperature: 0.7,
+      confidenceThreshold: 0.7,
+    },
+  });
+  ok('ai settings ready');
+
+  const convCount = await prisma.conversation.count({ where: { companyId: company.id } });
+  if (convCount === 0 && customers.length >= 6) {
+    const threads = [
+      {
+        customer: customers[0],
+        channel: 'WHATSAPP',
+        subject: 'استفسار عن مقاس عباية كتان مطرزة',
+        unread: 1,
+        messages: [
+          { fromCustomer: true, minsAgo: 45, text: 'مساء الخير، العباية الكتان المطرزة متاحة مقاس L؟' },
+          { fromCustomer: false, minsAgo: 40, text: 'مساء النور يا فندم، أيوه متاحة حاليًا مقاس M و L و XL والتوصيل خلال ٤٨ ساعة.' },
+          { fromCustomer: true, minsAgo: 12, text: 'تمام ممكن تأكدولي الشحن لمصر الجديدة بكام؟' },
+        ],
+      },
+      {
+        customer: customers[1],
+        channel: 'WHATSAPP',
+        subject: 'تتبع شحنة طلب SOF-1042',
+        unread: 0,
+        messages: [
+          { fromCustomer: true, minsAgo: 180, text: 'لو سمحت عايز أعرف الطلب رقم SOF-1042 وصل فين؟' },
+          { fromCustomer: false, minsAgo: 170, text: 'الطلب حاليًا مع شركة بوسطة للشحن وهيتواصل معاك المندوب اليوم قبل الوصول.' },
+        ],
+      },
+      {
+        customer: customers[2],
+        channel: 'INSTAGRAM',
+        subject: 'سؤال عن عطر شرقي فاخر ١٠٠ مل',
+        unread: 1,
+        messages: [
+          { fromCustomer: true, minsAgo: 30, text: 'ثبات العطر الشرقي قد إيه؟ وهل ينفع هدية بتغليف؟' },
+        ],
+      },
+      {
+        customer: customers[3],
+        channel: 'FACEBOOK',
+        subject: 'طلب جملة شنط يد جلد',
+        unread: 0,
+        messages: [
+          { fromCustomer: true, minsAgo: 360, text: 'عندكم خصم لو طلبت ٣ قطع مع بعض؟' },
+          { fromCustomer: false, minsAgo: 350, text: 'طبعًا يا فندم! تقدر تستخدم كود WELCOME10 لخصم ١٠٪ وكمان الشحن مجاني فوق ١٠٠٠ جنيه.' },
+        ],
+      },
+      {
+        customer: customers[4],
+        channel: 'WHATSAPP',
+        subject: 'الدفع عن طريق InstaPay',
+        unread: 0,
+        messages: [
+          { fromCustomer: true, minsAgo: 520, text: 'هل متاح الدفع بإنستاباي عند الطلب من الموقع؟' },
+          { fromCustomer: false, minsAgo: 515, text: 'أيوه متاح الدفع عبر InstaPay أو فودافون كاش أو الدفع عند الاستلام.' },
+        ],
+      },
+      {
+        customer: customers[5],
+        channel: 'INSTAGRAM',
+        subject: 'استبدال مقاس سنيكرز',
+        unread: 0,
+        messages: [
+          { fromCustomer: true, minsAgo: 900, text: 'لو المقاس طلع صغير ينفع أستبدل بمقاس ٤٠؟' },
+          { fromCustomer: false, minsAgo: 890, text: 'أكيد يا فندم، متاح استبدال المقاس خلال ١٤ يوم من الاستلام.' },
+        ],
+      },
+    ];
+    for (const t of threads) {
+      const last = t.messages[t.messages.length - 1];
+      const lastAt = new Date(NOW.getTime() - last.minsAgo * 60 * 1000);
+      const conv = await prisma.conversation.create({
+        data: {
+          companyId: company.id,
+          customerId: t.customer.id,
+          assignedUserId: ownerUser.id,
+          channel: t.channel,
+          status: 'ACTIVE',
+          subject: t.subject,
+          lastMessageAt: lastAt,
+          lastMessagePreview: last.text.slice(0, 120),
+          isRead: t.unread === 0,
+          lastMessageIsFromCustomer: last.fromCustomer,
+          unreadCount: t.unread,
+          aiEnabled: true,
+        },
+      });
+      for (const m of t.messages) {
+        const msgTime = new Date(NOW.getTime() - m.minsAgo * 60 * 1000);
+        await prisma.message.create({
+          data: {
+            conversationId: conv.id,
+            senderId: m.fromCustomer ? null : ownerUser.id,
+            type: 'TEXT',
+            content: m.text,
+            isFromCustomer: m.fromCustomer,
+            isRead: !m.fromCustomer || t.unread === 0,
+            channel: t.channel,
+            createdAt: msgTime,
+            updatedAt: msgTime,
+          },
+        });
+      }
+    }
+  }
+  ok('unified inbox conversations ready');
+}
+
 async function verify(company) {
   const user = await prisma.user.findUnique({ where: { email: EMAIL } });
-  const [appsTotal, appsInstalled, appsActive] = await Promise.all([
+  const [appsTotal, appsInstalled, appsActive, wallet] = await Promise.all([
     prisma.marketplaceApp.count({ where: { isActive: true } }),
     prisma.companyApp.count({ where: { companyId: company.id } }),
     prisma.companyApp.count({ where: { companyId: company.id, status: 'ACTIVE' } }),
+    prisma.companyWallet.findUnique({ where: { companyId: company.id }, select: { balance: true } }),
   ]);
   const counts = {
     users: await prisma.user.count({ where: { companyId: company.id } }),
     categories: await prisma.category.count({ where: { companyId: company.id } }),
     products: await prisma.product.count({ where: { companyId: company.id } }),
+    productVariants: await prisma.productVariant.count({ where: { product: { companyId: company.id } } }),
+    productReviews: await prisma.productReview.count({ where: { companyId: company.id } }),
     customers: await prisma.customer.count({ where: { companyId: company.id } }),
     orders: await prisma.order.count({ where: { companyId: company.id } }),
     orderItems: await prisma.orderItem.count({ where: { order: { companyId: company.id } } }),
     coupons: await prisma.coupon.count({ where: { companyId: company.id } }),
+    shippingZones: await prisma.shippingZone.count({ where: { companyId: company.id } }),
     warehouses: await prisma.warehouse.count({ where: { companyId: company.id } }),
     inventoryRows: await prisma.inventory.count({ where: { warehouse: { companyId: company.id } } }),
     suppliers: await prisma.supplier.count({ where: { companyId: company.id } }),
     departments: await prisma.department.count({ where: { companyId: company.id } }),
     positions: await prisma.position.count({ where: { companyId: company.id } }),
     employees: await prisma.employee.count({ where: { companyId: company.id } }),
+    attendance: await prisma.attendance.count({ where: { companyId: company.id } }),
+    leaveRequests: await prisma.leaveRequest.count({ where: { companyId: company.id } }),
     tasks: await prisma.task.count({ where: { companyId: company.id } }),
+    treasuryAccounts: await prisma.treasuryAccount.count({ where: { companyId: company.id } }),
+    expenses: await prisma.companyExpense.count({ where: { companyId: company.id } }),
+    accounts: await prisma.account.count({ where: { companyId: company.id } }),
+    journalEntries: await prisma.journalEntry.count({ where: { companyId: company.id } }),
+    invoices: await prisma.invoice.count({ where: { companyId: company.id } }),
+    conversations: await prisma.conversation.count({ where: { companyId: company.id } }),
+    messages: await prisma.message.count({ where: { conversation: { companyId: company.id } } }),
+    storePages: await prisma.storePage.count({ where: { companyId: company.id } }),
     faqs: await prisma.faq.count({ where: { companyId: company.id } }),
     policies: await prisma.policy.count({ where: { companyId: company.id } }),
   };
@@ -1012,7 +2056,15 @@ async function verify(company) {
   });
 
   const summary = {
-    company: { id: company.id, name: company.name, slug: company.slug, email: company.email, isActive: company.isActive },
+    company: {
+      id: company.id,
+      name: company.name,
+      slug: company.slug,
+      email: company.email,
+      isActive: company.isActive,
+      businessSpecialtyId: company.businessSpecialtyId,
+      walletBalance: wallet ? Number(wallet.balance) : 0,
+    },
     owner: user ? { id: user.id, email: user.email, role: user.role, isActive: user.isActive, passwordMatches } : null,
     apps: { activeCatalog: appsTotal, installed: appsInstalled, active: appsActive, missing: missingApps.map((a) => a.slug) },
     counts,
@@ -1042,12 +2094,15 @@ async function main() {
   company = await ensureCompany();
   const user = await ensureOwner(company);
   const apps = await installAllApps(company);
-  await seedCatalog(company);
+  const { categoryIds } = await seedCatalog(company);
   const customers = await seedCustomers(company);
   await seedOrders(company, customers, user);
   await seedMarketing(company);
+  await seedShipping(company);
   await seedOperations(company, user);
-  await seedStorefront(company);
+  await seedFinance(company, user);
+  await seedStorefront(company, categoryIds);
+  await seedInboxAndAi(company, customers, user);
 
   console.log('\n=== RESULT ===');
   console.log(JSON.stringify({

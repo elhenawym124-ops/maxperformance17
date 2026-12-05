@@ -31,8 +31,9 @@ export const SpecialtyDashboardHeader: React.FC<SpecialtyDashboardHeaderProps> =
     if (specialtySlug.includes('dental')) return 'dental';
     if (specialtySlug.includes('marketing')) return 'marketing';
     if (specialtySlug.includes('support') || specialtySlug.includes('customer')) return 'messaging';
+    if (specialtySlug) return null;
 
-    // 2. Fallback to installed vertical-specific app slugs (only dedicated vertical apps)
+    // 2. Fallback to installed vertical-specific app slugs (only when no specialty is chosen)
     if (installedApps.some(a => a.slug === 'education-app')) return 'education';
     if (installedApps.some(a => a.slug === 'medical-system')) return 'medical';
     if (installedApps.some(a => a.slug === 'dental-lab-app')) return 'dental';
