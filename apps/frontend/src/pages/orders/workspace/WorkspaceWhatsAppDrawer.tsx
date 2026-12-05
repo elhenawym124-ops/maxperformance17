@@ -70,7 +70,7 @@ export const WorkspaceWhatsAppDrawer: React.FC<WorkspaceWhatsAppDrawerProps> = (
     error: reviewsError,
     refresh: refreshReviews,
     runNow: runReviewNow,
-  } = useWorkspaceReEvaluation({ order });
+  } = useWorkspaceReEvaluation({ order, isOpen });
 
   // Keep the order snapshot warm so site actions (which may switch the
   // selected order) still get scored against the conversation they acted on.
