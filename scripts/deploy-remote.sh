@@ -137,7 +137,7 @@ sync_frontend_dist() {
   # rsyncing them re-creates stale-shadow races with concurrent deploys —
   # the explicit rm below is the legacy-file hygiene pass only.
   sudo rsync -a \
-    --exclude 'index.html' \
+    --exclude '/index.html' \
     --exclude 'index.html.br' \
     --exclude 'index.html.gz' \
     --exclude 'sw.js.br' \
@@ -146,6 +146,31 @@ sync_frontend_dist() {
     --exclude 'sw-v4.js.gz' \
     "$source_dir/" /var/www/frontend2/dist/
   sudo rm -rf /var/www/frontend2/dist/products
+
+  # ── CLONES SNAPSHOT GUARD (CLONES-404-1) ──────────────────────────────
+  # Reference clone snapshots are plain NESTED index.html files
+  # (clones/<slug>/index.html and assets/clones/<slug>/index.html). The rsync
+  # exclude above MUST stay anchored to the transfer root ('/index.html'): an
+  # unanchored 'index.html' matches that file name at EVERY depth and silently
+  # drops all clone snapshots, so /clones/<slug>/ 404s in production.
+  # Fail the deploy if they did not land — and fail BEFORE the HTML entrypoint
+  # is published, so a broken transfer never goes live.
+  CLONES_TOTAL=0
+  CLONES_MISSING=0
+  while IFS= read -r clone_rel; do
+    [ -n "$clone_rel" ] || continue
+    CLONES_TOTAL=$((CLONES_TOTAL + 1))
+    if [ ! -f "/var/www/frontend2/dist/$clone_rel" ]; then
+      CLONES_MISSING=$((CLONES_MISSING + 1))
+      echo "   ❌ missing clone snapshot: $clone_rel"
+    fi
+  done < <(cd "$source_dir" && find clones assets/clones -mindepth 2 -maxdepth 2 -type f -name 'index.html' 2>/dev/null || true)
+  if [ "$CLONES_TOTAL" -eq 0 ] || [ "$CLONES_MISSING" -gt 0 ]; then
+    echo "❌ FRONTEND DEPLOY ABORTED: clone snapshots missing after rsync (found $((CLONES_TOTAL - CLONES_MISSING))/$CLONES_TOTAL)."
+    echo "   Check that the rsync exclude stays anchored as --exclude '/index.html' (CLONES-404-1)."
+    exit 1
+  fi
+  echo "✅ clones snapshots present: $((CLONES_TOTAL - CLONES_MISSING))/$CLONES_TOTAL"
 
   # Prune prerendered SEO shells the current build no longer produces.
   # rsync -a (no --delete) leaves e.g. dist/pricing.seo.html behind after a
@@ -221,7 +246,7 @@ sync_frontend_dist() {
   # invalidates after deploy even if rsync preserved old mtime from build
   sudo touch /var/www/frontend2/dist/index.html
   # Final rsync pass ensures the chown covers any leftover new files.
-  sudo rsync -a --exclude 'index.html' \
+  sudo rsync -a --exclude '/index.html' \
     "$source_dir/" /var/www/frontend2/dist/
   sudo chown -R $USER:$USER /var/www/frontend2/dist
   sudo chmod -R a+rX /var/www/frontend2/dist
