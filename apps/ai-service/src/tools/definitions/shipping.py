@@ -628,6 +628,56 @@ async def shipping_ticket_list(input_data: ShippingTicketListInput) -> dict[str,
         return {"success": False, "error": str(exc), "tickets": []}
 
 
+_SHIPMENT_CATEGORY_HINTS = ("تسليم", "تأخير", "تاخير", "مرتجع", "تبديل", "عنوان", "توصيل")
+
+
+def _pick_shipment_category(result: Any) -> Any:
+    """Pick a shipment-scoped inquiry category so Turbo links the ticket to the AWB.
+
+    The carrier returns a nested tree: parent «شكوى» (related_to=others) →
+    «تسليم الطرد» (shipments) → leaves such as «تأخير التسليم» (id 19).
+    Tickets created without one of these keep related_value=null and never
+    appear linked to the order.
+    """
+    nodes = []
+
+    def _walk(items):
+        if not isinstance(items, list):
+            return
+        for item in items:
+            if not isinstance(item, dict):
+                continue
+            nodes.append(item)
+            _walk(item.get("children"))
+
+    if isinstance(result, dict):
+        for key in ("types", "categories", "data", "items", "results"):
+            value = result.get(key)
+            if isinstance(value, list):
+                _walk(value)
+                if nodes:
+                    break
+            elif isinstance(value, dict):
+                _walk([value])
+                if nodes:
+                    break
+    elif isinstance(result, list):
+        _walk(result)
+
+    shipment_nodes = [
+        n for n in nodes
+        if str(n.get("related_to") or "").strip().lower() == "shipments" and n.get("id") is not None
+    ]
+    if not shipment_nodes:
+        return None
+    leaves = [n for n in shipment_nodes if not n.get("children")]
+    pool = leaves or shipment_nodes
+    for node in pool:
+        name = str(node.get("name") or "")
+        if any(hint in name for hint in _SHIPMENT_CATEGORY_HINTS):
+            return node.get("id")
+    return pool[0].get("id")
+
 async def shipping_ticket_get(input_data: ShippingTicketGetInput) -> dict[str, Any]:
     """Retrieve details and messages of a specific shipping ticket."""
     company_id = input_data.company_id or ""
@@ -673,13 +723,23 @@ async def shipping_ticket_create(input_data: ShippingTicketCreateInput) -> dict[
 
     client = get_backend_client()
     try:
+        category_id = input_data.category_id
+        if not category_id:
+            # Without a shipment-scoped category Turbo stores related_value=null,
+            # so the ticket is not linked to the order like the dashboard ones.
+            try:
+                cats = await client.get_shipping_ticket_categories(company_id)
+                category_id = _pick_shipment_category(cats)
+            except Exception:
+                category_id = None
+
         result = await client.create_shipping_ticket(
             company_id=company_id,
             content=input_data.content,
-            category_id=input_data.category_id,
+            category_id=category_id,
             code=input_data.code,
             priority=input_data.priority,
-            related_to=input_data.related_to,
+            related_to="shipments" if input_data.code else input_data.related_to,
         )
         ticket_id = result.get("ticketId") or result.get("id") or result.get("data", {}).get("id") or result.get("data", {}).get("ticketId")
         return _executed_result("SHIPPING_TICKET_CREATE", {
