@@ -49,6 +49,30 @@ export const isCustomDomain = (hostnameInput: string): boolean => {
   return !isPlatform;
 };
 
+const isStorefrontHost = (hostname: string): boolean => {
+  if (!hostname || IPV4_HOSTNAME_PATTERN.test(hostname)) {
+    return false;
+  }
+
+  if (hostname.endsWith(".localhost")) {
+    return true;
+  }
+
+  // Any verified custom domain (e.g. hawazin.shop, www.hawazin.shop) is dedicated
+  // entirely to the merchant's customer-facing storefront.
+  if (isCustomDomain(hostname)) {
+    return true;
+  }
+
+  if (PLATFORM_BASE_DOMAINS.includes(hostname)) {
+    return false;
+  }
+
+  const parts = hostname.split(".");
+  const firstSegment = parts[0] ?? "";
+  return parts.length >= 3 && !RESERVED_PLATFORM_SUBDOMAINS.has(firstSegment);
+};
+
 export const shouldBootstrapStorefront = (
   hostnameInput: string,
   pathnameInput: string,
@@ -73,6 +97,15 @@ export const shouldBootstrapStorefront = (
     return false;
   }
 
+  // Dedicated platform checkout route in App.tsx — must stay on the platform
+  // shell even on tenant subdomains or with storefront preview params.
+  if (
+    pathname === "/checkout/messaging" ||
+    pathname.startsWith("/checkout/messaging/")
+  ) {
+    return false;
+  }
+
   // Exclude admin product paths — these are NOT storefront routes
   if (
     ADMIN_PRODUCT_PATH_PATTERN.test(pathname) ||
@@ -89,41 +122,9 @@ export const shouldBootstrapStorefront = (
     return false;
   }
 
-  if (
-    pathname === "/store" ||
-    pathname.startsWith("/store/") ||
-    pathname.startsWith("/product/") ||
-    pathname.startsWith("/products/") ||
-    pathname.startsWith("/shop/") ||
-    pathname.startsWith("/cart") ||
-    pathname.startsWith("/checkout") ||
-    pathname.startsWith("/order-offer") ||
-    pathname.startsWith("/thank-you") ||
-    pathname.startsWith("/collections/") ||
-    pathname.startsWith("/pages/")
-  ) {
-    return true;
-  }
-
   if (hasStorefrontPreviewParam) {
     return true;
   }
 
-  if (hostname.endsWith(".localhost")) {
-    return true;
-  }
-
-  // Any verified custom domain (e.g. hawazin.shop, www.hawazin.shop) is dedicated
-  // entirely to the merchant's customer-facing storefront.
-  if (isCustomDomain(hostname)) {
-    return true;
-  }
-
-  if (IPV4_HOSTNAME_PATTERN.test(hostname)) {
-    return false;
-  }
-
-  const parts = hostname.split(".");
-  const firstSegment = parts[0] ?? "";
-  return parts.length >= 3 && !RESERVED_PLATFORM_SUBDOMAINS.has(firstSegment);
+  return isStorefrontHost(hostname);
 };

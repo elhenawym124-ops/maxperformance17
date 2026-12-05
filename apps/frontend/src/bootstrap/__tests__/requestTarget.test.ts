@@ -104,4 +104,51 @@ describe("shouldBootstrapStorefront", () => {
     expect(shouldBootstrapStorefront("app.maxp.online", "/")).toBe(false);
     expect(shouldBootstrapStorefront("admin.maxp.online", "/")).toBe(false);
   });
+
+  test("never bootstraps storefront for storefront prefixes on platform apex or reserved subdomains", () => {
+    const apexPaths = [
+      "/",
+      "/dashboard",
+      "/products",
+      "/store-settings",
+      "/checkout",
+      "/checkout/messaging",
+      "/checkout/messaging/",
+      "/shop",
+      "/shop/page/x",
+      "/store",
+      "/store/foo",
+      "/collections/x",
+      "/cart",
+    ];
+
+    for (const path of apexPaths) {
+      expect(shouldBootstrapStorefront("maxp.online", path)).toBe(false);
+      expect(shouldBootstrapStorefront("app.maxp.online", path)).toBe(false);
+      expect(shouldBootstrapStorefront("www.maxp.online", path)).toBe(false);
+    }
+  });
+
+  test("keeps storefront routing on tenants and custom domains while keeping /checkout/messaging on platform shell", () => {
+    expect(shouldBootstrapStorefront("swan.maxp.online", "/")).toBe(true);
+    expect(shouldBootstrapStorefront("swan.maxp.online", "/shop")).toBe(true);
+    expect(shouldBootstrapStorefront("swan.maxp.online", "/checkout")).toBe(true);
+    expect(shouldBootstrapStorefront("swan.maxp.online", "/products/123")).toBe(true);
+    expect(shouldBootstrapStorefront("swan.maxp.online", "/checkout/messaging")).toBe(false);
+
+    expect(shouldBootstrapStorefront("hawazin.shop", "/checkout")).toBe(true);
+    expect(shouldBootstrapStorefront("hawazin.shop", "/shop")).toBe(true);
+    expect(shouldBootstrapStorefront("hawazin.shop", "/checkout/messaging")).toBe(false);
+
+    expect(shouldBootstrapStorefront("swan.localhost", "/shop")).toBe(true);
+    expect(
+      shouldBootstrapStorefront("maxp.online", "/shop", "?previewTheme=1"),
+    ).toBe(true);
+    expect(
+      shouldBootstrapStorefront("localhost", "/shop", "?storefrontSubdomain=swan"),
+    ).toBe(true);
+    expect(
+      shouldBootstrapStorefront("maxp.online", "/checkout/messaging", "?previewTheme=1"),
+    ).toBe(false);
+  });
 });
