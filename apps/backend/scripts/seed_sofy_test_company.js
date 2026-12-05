@@ -1587,7 +1587,7 @@ async function seedStorefront(company, categoryIds) {
   });
 
   const sofyHeader = {
-    variant: 'utility-frame',
+    variant: 'standard',
     brandName: 'سوفي',
     showSearch: true,
     showCart: true,
@@ -1604,7 +1604,7 @@ async function seedStorefront(company, categoryIds) {
   };
 
   const sofyFooter = {
-    variant: 'utility-frame',
+    variant: 'standard',
     description: 'سوفي — أزياء وعبايات وأحذية وإكسسوارات ومستلزمات منزلية بجودة عالية وتوصيل لجميع المحافظات.',
     copyrightText: '© 2026 سوفي. جميع الحقوق محفوظة.',
     socialLinks: {
