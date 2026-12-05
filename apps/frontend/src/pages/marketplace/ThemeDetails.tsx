@@ -16,6 +16,10 @@ export default function ThemeDetails() {
   const [busy, setBusy] = useState(false);
   const [versions, setVersions] = useState<ThemeReleaseVersion[]>([]);
   const [selectedRelease, setSelectedRelease] = useState("");
+  const [reviewRating, setReviewRating] = useState(5);
+  const [reviewTitle, setReviewTitle] = useState("");
+  const [reviewBody, setReviewBody] = useState("");
+  const [reviewBusy, setReviewBusy] = useState(false);
 
   useEffect(() => {
     if (!slug) return;
@@ -53,6 +57,30 @@ export default function ThemeDetails() {
       toast.error("تعذر تفعيل القالب");
     } finally {
       setBusy(false);
+    }
+  };
+
+  const submitReview = async () => {
+    if (!theme) return;
+    setReviewBusy(true);
+    try {
+      const result = await themeMarketplaceService.createThemeReview(theme.themeId, {
+        rating: reviewRating,
+        title: reviewTitle,
+        body: reviewBody,
+      });
+      setTheme({
+        ...theme,
+        rating: result.rating,
+        reviewCount: result.reviewCount,
+      });
+      setReviewTitle("");
+      setReviewBody("");
+      toast.success("تم إرسال المراجعة");
+    } catch {
+      toast.error("تعذر إرسال المراجعة");
+    } finally {
+      setReviewBusy(false);
     }
   };
 
@@ -134,6 +162,44 @@ export default function ThemeDetails() {
               >
                 {selectedRelease === theme.themeReleaseId ? "الإصدار المثبّت" : "تثبيت الإصدار"}
               </button>
+            </div>
+          )}
+
+          {(theme.isOwned || theme.isCurrentTheme) && (
+            <div className="rounded-lg border border-border/70 bg-card p-4">
+              <div className="text-sm font-medium">قيّم القالب</div>
+              <div className="mt-3 grid gap-2">
+                <select
+                  value={reviewRating}
+                  onChange={(event) => setReviewRating(Number(event.target.value))}
+                  className="rounded-lg border border-border/70 bg-background px-3 py-2 text-sm"
+                >
+                  {[5, 4, 3, 2, 1].map((value) => (
+                    <option key={value} value={value}>
+                      {"★".repeat(value)} {value}/5
+                    </option>
+                  ))}
+                </select>
+                <input
+                  value={reviewTitle}
+                  onChange={(event) => setReviewTitle(event.target.value)}
+                  placeholder="عنوان المراجعة"
+                  className="rounded-lg border border-border/70 bg-background px-3 py-2 text-sm"
+                />
+                <textarea
+                  value={reviewBody}
+                  onChange={(event) => setReviewBody(event.target.value)}
+                  placeholder="اكتب تجربتك مع القالب"
+                  className="min-h-[80px] rounded-lg border border-border/70 bg-background px-3 py-2 text-sm"
+                />
+                <button
+                  className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white active:scale-[0.97] disabled:opacity-60"
+                  disabled={reviewBusy}
+                  onClick={submitReview}
+                >
+                  {reviewBusy ? "جارٍ الإرسال…" : "إرسال المراجعة"}
+                </button>
+              </div>
             </div>
           )}
         </div>

@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const marketplaceController = require('../controller/marketplaceController');
 const storefrontThemeCatalogController = require('../controller/storefrontThemeCatalogController');
+const themeMarketplaceController = require('../controller/themeMarketplaceController');
 const verifyToken = require("../utils/verifyToken");
 
 // Public routes
@@ -17,6 +18,7 @@ router.get('/themes', verifyToken.authenticateToken, storefrontThemeCatalogContr
 router.get('/themes/history', verifyToken.authenticateToken, storefrontThemeCatalogController.getPurchaseHistory);
 router.post('/themes/:themeId/purchase', verifyToken.authenticateToken, storefrontThemeCatalogController.purchaseTheme);
 router.post('/themes/:themeId/apply', verifyToken.authenticateToken, storefrontThemeCatalogController.activateTheme);
+router.post('/themes/:themeId/reviews', verifyToken.authenticateToken, themeMarketplaceController.createThemeReview);
 router.get('/logs', verifyToken.authenticateToken, marketplaceController.getMarketplaceLogs);
 router.get('/history', verifyToken.authenticateToken, marketplaceController.getMarketplaceLogs);
 router.post('/apps/:slug/install', verifyToken.authenticateToken, marketplaceController.installApp);

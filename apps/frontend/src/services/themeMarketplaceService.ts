@@ -29,11 +29,37 @@ export type ThemeReleaseVersion = {
   createdAt?: string | null;
 };
 
+export type ThemeReview = {
+  id: string;
+  companyName?: string;
+  rating: number;
+  title?: string;
+  body?: string;
+  createdAt?: string | null;
+  updatedAt?: string | null;
+};
+
 export const themeMarketplaceService = {
   // Public
   listPublishedVersions: async (slug: string): Promise<ThemeReleaseVersion[]> => {
     const response = await apiClient.get(`/public/themes/${encodeURIComponent(slug)}/releases`);
     return Array.isArray(response?.data?.data) ? response.data.data : [];
+  },
+
+  listThemeReviews: async (slug: string): Promise<ThemeReview[]> => {
+    const response = await apiClient.get(`/public/themes/${encodeURIComponent(slug)}/reviews`);
+    return Array.isArray(response?.data?.data) ? response.data.data : [];
+  },
+
+  createThemeReview: async (
+    themeId: string,
+    payload: { rating: number; title?: string; body?: string },
+  ): Promise<{ review: ThemeReview; rating: number; reviewCount: number; reviews: ThemeReview[] }> => {
+    const response = await apiClient.post(
+      `/marketplace/themes/${encodeURIComponent(themeId)}/reviews`,
+      payload,
+    );
+    return response?.data?.data;
   },
 
   // Admin

@@ -5,6 +5,7 @@ import type { StorefrontThemeCatalogItem } from "../../storefront/themes/catalog
 import {
   themeMarketplaceService,
   type ThemeReleaseVersion,
+  type ThemeReview,
 } from "../../services/themeMarketplaceService";
 import {
   buildThemeSeo,
@@ -31,6 +32,7 @@ export default function PublicThemeDetails() {
   const [theme, setTheme] = useState<StorefrontThemeCatalogItem | null>(null);
   const [loading, setLoading] = useState(true);
   const [versions, setVersions] = useState<ThemeReleaseVersion[]>([]);
+  const [reviews, setReviews] = useState<ThemeReview[]>([]);
   const [tab, setTab] = useState<"overview" | "features" | "reviews" | "releases">("overview");
 
   useEffect(() => {
@@ -50,6 +52,14 @@ export default function PublicThemeDetails() {
       .then(setVersions)
       .catch(() => setVersions([]));
   }, [theme?.themeId, theme?.themeReleaseId]);
+
+  useEffect(() => {
+    if (!theme?.themeId) return;
+    themeMarketplaceService
+      .listThemeReviews(theme.themeId)
+      .then(setReviews)
+      .catch(() => setReviews([]));
+  }, [theme?.themeId]);
 
   // Tab title / OpenGraph / canonical for the theme itself. A miss (deleted or
   // mistyped slug) is marked noindex with an explicit reason instead of
@@ -192,10 +202,30 @@ export default function PublicThemeDetails() {
                   )}
 
                   {tab === "reviews" && (
-                    <div className="rounded-lg border border-border/60 bg-white p-8 text-center">
-                      <div className="text-lg font-semibold">لا توجد مراجعات بعد</div>
-                      <p className="mt-1 text-sm text-muted-foreground">كن أول من يقيّم هذا القالب بعد استخدامه.</p>
-                    </div>
+                    reviews.length === 0 ? (
+                      <div className="rounded-lg border border-border/60 bg-white p-8 text-center">
+                        <div className="text-lg font-semibold">لا توجد مراجعات بعد</div>
+                        <p className="mt-1 text-sm text-muted-foreground">كن أول من يقيّم هذا القالب بعد استخدامه.</p>
+                      </div>
+                    ) : (
+                      <div className="space-y-3">
+                        {reviews.map((review) => (
+                          <div key={review.id} className="rounded-lg border border-border/60 bg-white p-4">
+                            <div className="flex items-center justify-between gap-3">
+                              <div className="flex items-center gap-2">
+                                <Stars rating={review.rating} />
+                                <span className="text-sm font-medium">{review.companyName || "متجر"}</span>
+                              </div>
+                              <span className="text-[11px] text-muted-foreground">
+                                {review.createdAt ? new Date(review.createdAt).toLocaleDateString("ar-EG") : ""}
+                              </span>
+                            </div>
+                            {review.title && <div className="mt-2 text-sm font-medium">{review.title}</div>}
+                            {review.body && <p className="mt-1 text-sm leading-6 text-muted-foreground">{review.body}</p>}
+                          </div>
+                        ))}
+                      </div>
+                    )
                   )}
 
                   {tab === "releases" && (

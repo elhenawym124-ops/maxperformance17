@@ -1,6 +1,7 @@
 'use strict';
 
 const { themeReleaseService } = require('../services/themeMarketplace/themeReleaseService');
+const { themeReviewsService } = require('../services/themeMarketplace/themeReviewsService');
 const { storefrontThemeCatalogService } = require('../services/storefrontThemeCatalogService');
 
 const normalizeId = (req) => String(req.params?.releaseId || req.params?.id || '').trim();
@@ -57,6 +58,41 @@ const getRuntimeTheme = async (req, res) => {
     return res.json({ success: true, data: payload });
   } catch (error) {
     return res.status(500).json({ success: false, message: 'Failed to load theme', error: error.message });
+  }
+};
+
+const getPublicThemeReviews = async (req, res) => {
+  try {
+    const slug = String(req.params?.slug || '').trim();
+    const reviews = await themeReviewsService.listPublishedReviews(slug);
+    return res.json({ success: true, data: reviews });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: 'Failed to load theme reviews', error: error.message });
+  }
+};
+
+const createThemeReview = async (req, res) => {
+  try {
+    const result = await themeReviewsService.upsertReview({
+      slug: String(req.params?.themeId || '').trim(),
+      companyId: req.user?.effectiveCompanyId || req.user?.companyId || '',
+      userId: req.user?.id || req.user?.sub || '',
+      rating: req.body?.rating,
+      title: req.body?.title,
+      body: req.body?.body,
+    });
+    return res.status(201).json({ success: true, data: result });
+  } catch (error) {
+    const status = error.code === 'REVIEW_RATING_INVALID'
+      ? 400
+      : error.code === 'THEME_NOT_FOUND'
+        ? 404
+        : error.code === 'THEME_NOT_OWNED'
+          ? 403
+          : error.code === 'COMPANY_REQUIRED'
+            ? 400
+            : 500;
+    return res.status(status).json({ success: false, message: error.message || 'Failed to save theme review' });
   }
 };
 
@@ -174,6 +210,8 @@ module.exports = {
   listReleases,
   getRuntimeTheme,
   getPublicThemeReleases,
+  getPublicThemeReviews,
+  createThemeReview,
   getPublicCatalog,
   approveRelease,
   rejectRelease,

@@ -28,6 +28,7 @@ developerRouter.post('/releases/:releaseId/submit', controller.submitForReview);
 const runtimeRouter = express.Router();
 runtimeRouter.get('/catalog', controller.getPublicCatalog);
 runtimeRouter.get('/:slug/releases', controller.getPublicThemeReleases);
+runtimeRouter.get('/:slug/reviews', controller.getPublicThemeReviews);
 runtimeRouter.get('/releases/:releaseId/theme.json', controller.getRuntimeTheme);
 
 module.exports = { adminRouter, developerRouter, runtimeRouter };

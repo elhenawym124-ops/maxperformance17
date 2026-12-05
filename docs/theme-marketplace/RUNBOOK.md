@@ -4,10 +4,12 @@
 
 ## الحالة الحالية
 
-- الكود كامل على الفرع `feat/theme-marketplace` في الـ Worktree.
 - الـ Backend JavaScript عدّى `node --check` على كل الملفات.
 - الـ Validator شغال: يقبل `tpl-065-qassab-noir` (score 98) ويرفض Injection.
-- الفرونت (TSX) مكتوب لكن **غير مبني** هنا (مفيش `tsc`/`vite` على الجهاز).
+- تم اختبار الحلقة كاملة على الإنتاج بقالب خارجي حقيقي:
+  `community-qassab-noir` → نشر `1.0.0` → تفعيل → تشغيل من `theme.json` →
+  نشر `1.0.1` → ترقية → رجوع إلى `1.0.0`.
+- الـ Storefront بيقرأ الإصدار المثبّت من `designTokens.themeReleaseId`.
 
 ## المتطلبات
 
@@ -61,16 +63,24 @@ node scripts/seed-theme-release.js apps/frontend/src/storefront/themes/tpl-065-q
 | `POST .../:id/publish` | نشر |
 | `POST .../:id/approve` / `reject` / `request-changes` | مراجعة |
 | `GET/POST /api/v1/theme-developer/releases` + `submit` | بوابة المطور |
-| `GET /api/v1/themes/releases/:id/theme.json` | الـ Runtime (Cache immutable) |
+| `GET /api/v1/public/themes/:slug/releases` | إصدارات القالب المنشورة |
+| `GET /api/v1/public/themes/:slug/reviews` | مراجعات القالب |
+| `POST /api/v1/marketplace/themes/:themeId/reviews` | إضافة/تعديل مراجعة المتجر |
+| `POST /api/v1/marketplace/themes/:themeId/apply` | تفعيل/تثبيت إصدار (`releaseId`) |
+| `GET /api/v1/public/themes/releases/:id/theme.json` | الـ Runtime (Cache immutable) |
 
 ## الحالات (Release Status)
 
 `DRAFT → IN_REVIEW → APPROVED → PUBLISHED` (و `CHANGES_REQUESTED` / `REJECTED` / `YANKED`).
 
-## Rollback
+## Version pinning / Rollback
 
-- لو فشل القالب الخارجي، الـ Runtime بيرجع للقالب الافتراضي (fallback موجود).
-- لو حصلت مشكلة، سحب الإصدار (`YANKED`) + مسح كاش المتجر.
+- كل إصدار منشور له `releaseId` مستقل في `theme_releases`.
+- التاجر يختار الإصدار من `/marketplace/themes/:slug` ويضغط «تثبيت الإصدار».
+- الـ Backend يحدّث `designTokens.themeReleaseId` + `theme_installations.releaseId`.
+- المتجر يحمّل نفس الإصدار من `GET /api/v1/public/themes/releases/:id/theme.json`.
+- لو الإصدار الخارجي فشل، الـ Runtime بيرجع للقالب الافتراضي (fallback موجود).
+- بعد التبديل، انتظر انتهاء كاش إعدادات المتجر (`s-maxage=180`) أو أعد تحميل الصفحة.
 
 ## مؤجل (مراحل تانية)
 
