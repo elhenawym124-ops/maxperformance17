@@ -1,5 +1,13 @@
 # MEMORY.md - Long-Term Curated Memory
 
+## Official Test Tenant (كل الاختبارات)
+
+- **Account:** `sofy@gmail.com` (OWNER) — company `سوفي` (`slug=swfy`, `companyId=cmvgsn2wg01mfjux20yv27uqv`).
+- **Rule:** Any test, QA scenario, or experimental write MUST use this tenant only; never use customer/production tenants for testing.
+- **State:** All 292 active marketplace apps installed as ACTIVE with long validity; realistic store/CRM/HR data seeded (products, customers, orders, coupons, suppliers, employees, tasks).
+- **Maintainer scripts:** `apps/backend/scripts/seed_sofy_test_company.js` (`--verify` for read-only report) + workflow `Seed Sofy Test Account`.
+- **Credentials:** stored locally only in `.opencode/memory/saved-accounts.md` and `~/.maxp/accounts.md` (never commit passwords; repo is public).
+
 ## Deployment & Repository Directives
 
 - **Mandatory Target Repo for Post-Task Auto-Push:**
