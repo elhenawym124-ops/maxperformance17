@@ -369,15 +369,6 @@ export const AOV_TOOLS_CATALOG: AovToolDefinition[] = [
     defaultActive: true,
   },
   {
-    id: "shady-aov-specialist-agent",
-    name: "وكيل AOV الذكي «شادي» والتقرير اليومي",
-    subtitle: "وكيل ذكي يراقب سلال المشتريات يومياً ويرسل تقرير AOV الساعة 9 مساءً عبر واتساب",
-    lane: "intelligence",
-    settingsPath: "/marketplace/agents",
-    canToggle: false,
-    defaultActive: true,
-  },
-  {
     id: "coupon-analytics-hub",
     name: "تحليلات أداء الكوبونات والخصومات",
     subtitle: "متابعة أثر الأكواد الترويجية على قيمة السلة وهوامش الربح المحققة",

@@ -48,7 +48,6 @@ ROLE_DEFAULT_TEMPLATES: dict[str, tuple[str, str]] = {
     "INVENTORY": ("inventory-pricing-agent", "خبير المخزون والتسعير"),
     "COMPETITOR": ("competitor-analysis", "محلل المنافسين والأسعار"),
     "SUPPORT": ("support-agent", "خدمة العملاء والدعم الفني"),
-    "AOV_SPECIALIST": ("aov-specialist-agent", "شادي — مسؤول رفع متوسط قيمة الطلب"),
     "PRODUCT_CREATOR": ("product-creator-agent", "أكرم — اختصاصي إدارة وإدراج المنتجات"),
     "HR_ASSISTANT": ("hr-assistant-agent", "مستشارة شؤون الموظفين"),
 }

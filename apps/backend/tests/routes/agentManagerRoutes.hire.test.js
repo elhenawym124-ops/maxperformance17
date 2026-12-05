@@ -91,13 +91,14 @@ describe('Agent Manager Catalog & Hire Routes', () => {
     expect(res.status).toBe(200);
     expect(res.body.success).toBe(true);
     expect(res.body.isSuperAdmin).toBe(false);
-    expect(res.body.stats.totalDiscovered).toBeGreaterThanOrEqual(40);
+    // 2026-12-05 cleanup removed the AOV squad — its slug must not resurface.
+    expect(res.body.stats.totalDiscovered).toBeGreaterThanOrEqual(36);
     // blank & customer-ceo are internal hidden agents
     const slugs = res.body.agents.map((a) => a.slug);
     expect(slugs).not.toContain('blank');
     expect(slugs).not.toContain('customer-ceo');
+    expect(slugs).not.toContain('aov-specialist-agent');
     expect(slugs).toContain('executive-assistant-agent');
-    expect(slugs).toContain('aov-specialist-agent');
   });
 
   it('allows SUPER_ADMIN to view hidden agents and toggle visibility', async () => {
