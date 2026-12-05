@@ -18,6 +18,7 @@ on:
           - approve-developer
           - suspend-developer
           - preview-check
+          - server-status
       companyId:
         description: "Company id for company-scoped checks"
         required: false
@@ -60,7 +61,11 @@ jobs:
               const companyId = process.env.COMPANY_ID;
               const themeId = process.env.THEME_ID;
               (async () => {
-                if (action === 'admin-catalog') {
+                if (action === 'server-status') {
+                  const { execSync } = require('child_process');
+                  const output = execSync("cd /var/www/backend2 && echo '--- git ---' && git rev-parse --short HEAD && echo '--- pm2 ---' && pm2 list && echo '--- deploy procs ---' && ps -eo pid,etime,cmd | grep -E 'deploy-remote|npm|prisma|pm2' | grep -v grep | head -40 && echo '--- lock ---' && (command -v fuser >/dev/null && fuser -v /tmp/maxp-production-deploy.lock || true)", { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+                  console.log(output);
+                } else if (action === 'admin-catalog') {
                   const { storefrontThemeCatalogService } = require('./services/storefrontThemeCatalogService');
                   const items = await storefrontThemeCatalogService.getAdminCatalog({ currentThemeId: themeId });
                   const external = items.find((item) => item.themeId === themeId);
