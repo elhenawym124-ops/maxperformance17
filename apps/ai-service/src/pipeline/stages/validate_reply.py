@@ -1492,6 +1492,26 @@ async def validate_reply(ctx: PipelineContext) -> PipelineContext:
         except Exception as identity_err:
             logger.warning("identity_scrub_failed", error=str(identity_err))
 
+        # Action-report net: a customer must never read a third-person account of
+        # what the agent did («تم الرد على العميلة وتوضيح بيانات الكابتن…»).
+        try:
+            from src.pipeline.action_narration import (
+                is_customer_channel as _is_customer_channel,
+                narration_fallback,
+                strip_action_narration,
+            )
+
+            if _is_customer_channel(getattr(ctx, "channel", None)):
+                txt, narration_hits = strip_action_narration(txt)
+                if narration_hits:
+                    logger.warning(
+                        "action_narration_stripped",
+                        hits=[hit[:120] for hit in narration_hits[:3]],
+                    )
+                    if not txt.strip():
+                        txt = narration_fallback(ctx.executed_tools or [])
+        except Exception as narration_err:
+            logger.warning("action_narration_guard_failed", error=str(narration_err))
 
         ctx.final_reply = txt.strip()
 
