@@ -412,6 +412,16 @@ jobs:
         run: node scripts/check-entry-chunks.cjs
         continue-on-error: false
 
+      # 🛡️ Tests of the build-time guard that fails `npm run build` itself when a
+      # route can read a chunk binding before its chunk initializes
+      # (scripts/check-chunk-eval-order.mjs; 2026-12-05: 81 routes shipped with
+      # "Cannot access '$n' before initialization" while every gate stayed green)
+      - name: Chunk Eval-Order Guard Tests
+        if: steps.diff-check.outputs.fe-needed == 'true'
+        working-directory: ./apps/frontend
+        run: node node_modules/vitest/vitest.mjs run src/utils/__tests__/chunkEvalOrderGuard.test.ts
+        continue-on-error: false
+
       # ⚡ Storefront Performance, Dedupe & Search Navigation Regression Unit Tests
       - name: Storefront Dedupe, Image Optimization & Search Navigation Tests
         if: steps.diff-check.outputs.fe-needed == 'true'

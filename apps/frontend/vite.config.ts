@@ -7,6 +7,7 @@ import { resolve, dirname } from 'path';
 import fs from 'fs';
 import crypto from 'crypto';
 import { fileURLToPath } from 'url';
+import { chunkEvalOrderGuard } from './scripts/check-chunk-eval-order.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -560,6 +561,11 @@ export default defineConfig(({ mode }) => {
           return html.replace('</head>', `<script src="/${preloadFileName}"></script></head>`);
         },
       },
+      // Replays module evaluation for every lazy route on the finished bundle
+      // and fails the build on a top-level read of a not-yet-initialized chunk
+      // binding (scripts/check-chunk-eval-order.mjs). Must stay last so it
+      // sees the final chunk code.
+      chunkEvalOrderGuard(),
     ].filter(Boolean),
 
     /* Fix for WebSocket HMR & Proxy issues */
