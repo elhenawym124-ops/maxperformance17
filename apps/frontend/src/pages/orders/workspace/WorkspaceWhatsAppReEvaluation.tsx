@@ -40,6 +40,13 @@ const VERDICT_TONE: Record<string, { ar: string; en: string; className: string; 
   },
 };
 
+const FALLBACK_TONE = {
+  ar: 'جيد',
+  en: 'Good',
+  className: 'border-primary/30 bg-primary/10 text-primary',
+  text: 'text-primary',
+};
+
 const TRIGGER_LABEL: Record<string, { ar: string; en: string }> = {
   message_sent: { ar: 'بعد إرسال رسالة', en: 'After message' },
   site_action: { ar: 'بعد إجراء على الطلب', en: 'After order action' },
@@ -67,7 +74,7 @@ export const WorkspaceWhatsAppReEvaluation: React.FC<WorkspaceWhatsAppReEvaluati
   onUseDraft,
 }) => {
   const latest = reviews[0] || null;
-  const verdict = latest ? VERDICT_TONE[latest.verdict || ''] || VERDICT_TONE.good : null;
+  const verdict = latest ? VERDICT_TONE[latest.verdict || ''] || FALLBACK_TONE : null;
 
   const header = (
     <div className="flex items-center justify-between gap-2 border-b border-border/70 bg-muted/10 px-4 py-2">
@@ -239,7 +246,7 @@ export const WorkspaceWhatsAppReEvaluation: React.FC<WorkspaceWhatsAppReEvaluati
                 </span>
                 <span
                   className={`shrink-0 font-mono text-[11px] tabular-nums ${
-                    (VERDICT_TONE[review.verdict || ''] || VERDICT_TONE.good).text
+                    (VERDICT_TONE[review.verdict || ''] || FALLBACK_TONE).text
                   }`}
                 >
                   {review.score ?? '—'}

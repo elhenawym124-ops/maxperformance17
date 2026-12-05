@@ -35,6 +35,17 @@ export interface ConversationReview {
 const REVIEWS_ENDPOINT = "/proxy/ai-service/agents/re-evaluate";
 const MAX_TRANSCRIPT_MESSAGES = 12;
 
+interface ReviewsListResponse {
+  success?: boolean;
+  data?: ConversationReview[];
+}
+
+interface ReviewCreateResponse {
+  success?: boolean;
+  data?: ConversationReview;
+  error?: string;
+}
+
 export const buildReviewTranscript = (messages: ChatMessage[]): ReviewTranscriptMessage[] =>
   messages
     .slice(-MAX_TRANSCRIPT_MESSAGES)
@@ -104,11 +115,10 @@ export const useWorkspaceReEvaluation = ({
     setLoading(true);
     setError(null);
     try {
-      const response = await apiClient.get(REVIEWS_ENDPOINT, {
+      const response = await apiClient.get<ReviewsListResponse>(REVIEWS_ENDPOINT, {
         params: { orderId: targetOrderId, limit: 10 },
       });
-      const rows = Array.isArray(response.data?.data) ? response.data.data : [];
-      setReviews(rows as ConversationReview[]);
+      setReviews(Array.isArray(response.data?.data) ? response.data.data : []);
     } catch {
       setReviews([]);
     } finally {
@@ -137,7 +147,7 @@ export const useWorkspaceReEvaluation = ({
       setRunning(true);
       setError(null);
       try {
-        const response = await apiClient.post(REVIEWS_ENDPOINT, {
+        const response = await apiClient.post<ReviewCreateResponse>(REVIEWS_ENDPOINT, {
           orderId: targetOrderId,
           trigger: kind,
           activityLabel: label,
@@ -145,7 +155,7 @@ export const useWorkspaceReEvaluation = ({
           orderContext: snapshot.orderContext,
           agentName: snapshot.agentName || null,
         });
-        const review = response.data?.data as ConversationReview | undefined;
+        const review = response.data?.data;
         if (response.data?.success && review) {
           setReviews((prev) =>
             orderRef.current?.id === targetOrderId
