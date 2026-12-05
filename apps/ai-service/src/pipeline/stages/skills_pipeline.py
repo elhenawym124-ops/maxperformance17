@@ -19,6 +19,13 @@ from src.skills.registry import get_skill_registry
 
 logger = structlog.get_logger(__name__)
 
+# Tools that deliver a message to the customer. On customer channels the
+# pipeline already sends the agent's final reply, so a role grant must never
+# add these unless the agent manifest explicitly asks for them — otherwise the
+# customer receives the same reply twice (live Swan 2026-12-05: whatsapp_send
+# sent the reply as a tool call, then the pipeline sent the final reply again).
+CUSTOMER_OUTBOUND_TOOL_NAMES = {"whatsapp_send", "facebook_reply"}
+
 
 async def _execute_one_tool(ctx: PipelineContext, registry: Any, tc: dict) -> dict:
     """Execute a single tool call from an LLM response."""
@@ -491,9 +498,11 @@ def _filter_skills_for_agent(ctx: PipelineContext, registry: Any) -> list:
                 allowed_names.update(t.lower() for t in meta.get("allowed_tools", []))
         except Exception as e:
             logger.warning("skills_filter_failed", error=str(e))
+    explicit_agent_tools: set[str] = set()
     if hasattr(ctx.agent, "allowed_tools") and ctx.agent.allowed_tools:
         from src.tools.names import canonical_tool_name
-        allowed_names.update(canonical_tool_name(t).lower() for t in ctx.agent.allowed_tools)
+        explicit_agent_tools = {canonical_tool_name(t).lower() for t in ctx.agent.allowed_tools}
+        allowed_names.update(explicit_agent_tools)
     # Catalog role grants (in-memory map built at startup by
     # register_catalog_tools). Without this, catalog tools register into
     # the registry but every agent's allowlist filter drops them.
@@ -502,7 +511,20 @@ def _filter_skills_for_agent(ctx: PipelineContext, registry: Any) -> list:
 
         agent_role = getattr(ctx.agent, "role", None)
         for tool_name in get_catalog_tools_for_role(agent_role):
-            allowed_names.add(tool_name.lower())
+            name = tool_name.lower()
+            if (
+                explicit_agent_tools
+                and getattr(ctx, "is_customer_channel", False)
+                and name in CUSTOMER_OUTBOUND_TOOL_NAMES
+                and name not in explicit_agent_tools
+            ):
+                logger.warning(
+                    "role_grant_outbound_tool_blocked",
+                    agent=str(getattr(ctx.agent, "name", None) or getattr(ctx.agent, "id", None)),
+                    tool=name,
+                )
+                continue
+            allowed_names.add(name)
     except Exception as e:
         logger.warning("catalog_grants_filter_failed", error=str(e))
 

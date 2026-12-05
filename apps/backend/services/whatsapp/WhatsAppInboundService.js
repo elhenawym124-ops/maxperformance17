@@ -706,11 +706,13 @@ async function saveIncomingMessage(payload) {
           );
 
           if (replyText) {
-            await WhatsAppMessageHandler.sendText(first.sessionId, first.normalizedJid, replyText, {
+            const sentMessage = await WhatsAppMessageHandler.sendText(first.sessionId, first.normalizedJid, replyText, {
               isAIResponse: true,
             });
-            // Save AI reply to public.messages for conversation continuity
-            if (first.conversationId) {
+            // sendText already persists the outgoing bubble (with its wamid) and
+            // syncs it to the CRM. Writing a second `source: ai_reply` row here
+            // duplicated every AI reply in the inbox (Swan 2026-12-05).
+            if (first.conversationId && !sentMessage?.id && !sentMessage?.duplicate) {
               getSharedPrismaClient().message.create({
                 data: {
                   conversationId: first.conversationId,

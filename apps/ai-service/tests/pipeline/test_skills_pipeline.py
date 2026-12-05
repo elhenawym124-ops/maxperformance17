@@ -60,6 +60,43 @@ async def test_build_user_content_with_attachments(ctx: PipelineContext) -> None
         assert isinstance(result, str)
 
 
+def test_role_grant_does_not_leak_whatsapp_send_into_manifest_agent(ctx: PipelineContext, monkeypatch) -> None:
+    """A role grant must not add an outbound send tool the manifest did not ask for."""
+    from types import SimpleNamespace
+    from src.pipeline.stages import skills_pipeline as sp
+
+    class _Registry:
+        def get_all_tools(self):
+            return [
+                SimpleNamespace(name="whatsapp_send"),
+                SimpleNamespace(name="order_lookup"),
+            ]
+
+    monkeypatch.setattr(
+        "src.tools.catalog.get_catalog_tools_for_role",
+        lambda role: ["whatsapp_send", "order_lookup"],
+    )
+    monkeypatch.setattr(sp, "_iter_skill_meta", lambda skills: [])
+
+    ctx.agent = SimpleNamespace(
+        name="ياسمين",
+        id="agent-support",
+        role="SUPPORT",
+        allowed_tools=["order_lookup"],
+        allowed_skills=[],
+    )
+    ctx.is_customer_channel = True
+    tools = sp._filter_skills_for_agent(ctx, _Registry())
+    names = {tool.name for tool in tools}
+    assert "whatsapp_send" not in names
+    assert "order_lookup" in names
+
+    # An explicit manifest grant still wins.
+    ctx.agent.allowed_tools = ["order_lookup", "whatsapp_send"]
+    tools = sp._filter_skills_for_agent(ctx, _Registry())
+    assert "whatsapp_send" in {tool.name for tool in tools}
+
+
 @pytest.mark.asyncio
 async def test_build_user_content_without_attachments(ctx: PipelineContext) -> None:
     from src.context.multimodal import build_user_content
