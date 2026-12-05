@@ -49,7 +49,7 @@ node scripts/seed-theme-release.js apps/frontend/src/storefront/themes/tpl-065-q
 
 ## مسار الاختبار اليدوي
 
-1. **مطور:** `/theme-developer` → تقديم قالب → رفع JSON → فحص → إرسال للمراجعة.
+1. **مطور:** `/theme-developer` → تقديم قالب → رفع `.json` أو `.zip` يحتوي ملف القالب → فحص → إرسال للمراجعة.
 2. **أدمن:** `/super-admin/theme-marketplace` → قبول → نشر.
 3. **تاجر:** `/marketplace/themes` → يشوف القالب → تفاصيل → تفعيل.
 4. **المتجر:** يقرأ `themeReleaseId` من الإعدادات ويحمّل الإصدار من
