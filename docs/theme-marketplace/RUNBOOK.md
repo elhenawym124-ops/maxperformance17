@@ -10,6 +10,8 @@
   `community-qassab-noir` → نشر `1.0.0` → تفعيل → تشغيل من `theme.json` →
   نشر `1.0.1` → ترقية → رجوع إلى `1.0.0`.
 - الـ Storefront بيقرأ الإصدار المثبّت من `designTokens.themeReleaseId`.
+- معاينة القالب العام (`/themes/:slug/demo`) بتحوّل لمتجر المعاينة مع
+  `previewTheme` و`previewSource=marketplace` و`previewReleaseId` للقوالب الخارجية.
 
 ## المتطلبات
 
@@ -64,6 +66,7 @@ node scripts/seed-theme-release.js apps/frontend/src/storefront/themes/tpl-065-q
 | `POST .../:id/approve` / `reject` / `request-changes` | مراجعة |
 | `GET/PUT /api/v1/theme-developer/profile` | بيانات المطور (Display name / Slug / Support) |
 | `GET/POST /api/v1/theme-developer/releases` + `submit` | بوابة المطور |
+| `GET /themes/:slug/demo` | معاينة عامة للقالب (Demo Store) |
 | `GET /api/v1/public/themes/:slug/releases` | إصدارات القالب المنشورة |
 | `GET /api/v1/public/themes/:slug/reviews` | مراجعات القالب |
 | `POST /api/v1/marketplace/themes/:themeId/reviews` | إضافة/تعديل مراجعة المتجر |
