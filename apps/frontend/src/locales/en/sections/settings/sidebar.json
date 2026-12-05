@@ -32,6 +32,8 @@
   "aiAgentTools": "Agent Tools",
   "aiOperatorSection": "Agent Team",
   "aiKnowledgeQuestions": "AI Knowledge Questions",
+
+  "aiHandover": "Handover & Escalation",
   "aiRagLab": "RAG Lab",
   "aiSubAgents": "Sub-Agents",
   "aiAgentSandbox": "Agent Testing",

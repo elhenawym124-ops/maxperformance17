@@ -7707,8 +7707,8 @@
       "incidents": "Tool Incidents Log",
       "scheduler": "Scheduler",
       "routing": "Channel Routing",
-      "ignoreList": "Do-Not-Reply",
       "handover": "Handover & Escalation",
+      "ignoreList": "Do-Not-Reply",
       "test": "Test",
       "coverage": "Coverage"
     },
@@ -18790,6 +18790,7 @@
     "aiAgentTools": "Agent Tools",
     "aiOperatorSection": "Agent Team",
     "aiKnowledgeQuestions": "AI Knowledge Questions",
+    "aiHandover": "Handover & Escalation",
     "aiRagLab": "RAG Lab",
     "aiSubAgents": "Sub-Agents",
     "aiAgentSandbox": "Agent Testing",

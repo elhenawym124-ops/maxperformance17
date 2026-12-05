@@ -19,6 +19,7 @@
     "incidents": "Tool Incidents Log",
     "scheduler": "Scheduler",
     "routing": "Channel Routing",
+    "handover": "Handover & Escalation",
     "ignoreList": "Do-Not-Reply",
     "test": "Test",
     "coverage": "Coverage"

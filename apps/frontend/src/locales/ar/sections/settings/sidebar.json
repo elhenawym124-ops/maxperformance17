@@ -32,6 +32,8 @@
   "aiAgentTools": "أدوات الوكلاء",
   "aiOperatorSection": "فريق الايجنت",
   "aiKnowledgeQuestions": "استفسارات المعرفة",
+
+  "aiHandover": "التصعيد والمتابعة",
   "aiRagLab": "مختبر RAG",
   "aiSubAgents": "الوكلاء الفرعيون",
   "aiAgentSandbox": "تجربة الوكلاء",
