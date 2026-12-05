@@ -394,6 +394,9 @@ async def re_evaluate(
     session: SessionDep,
 ) -> dict[str, Any]:
     """Re-judge the conversation after an action and record the result."""
+    if payload.scope == "ai" and _count_role(payload.messages, "ai") == 0:
+        return {"success": False, "error": "NO_AGENT_TURNS"}
+
     client, model_name = await _resolve_review_client(company_id)
     if client is None:
         logger.warning("conversation_review.no_model", company_id=company_id)

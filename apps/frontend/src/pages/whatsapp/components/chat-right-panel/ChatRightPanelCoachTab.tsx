@@ -73,6 +73,14 @@ const verdictTone = (verdict: string | null): string => {
   return 'text-primary';
 };
 
+const ERROR_TEXT: Record<string, string> = {
+  NO_AGENT_TURNS: 'مفيش ردود من الأيجنت الآلي في المحادثة دي',
+  NO_REVIEW_MODEL: 'موديل المراجعة غير متاح',
+  REVIEW_FAILED: 'فشل التقييم',
+  COACH_FAILED: 'فشل إرسال التصحيح',
+  POTENTIAL_INJECTION_DETECTED: 'الرسالة مرفوضة',
+};
+
 export const ChatRightPanelCoachTab: React.FC<ChatRightPanelCoachTabProps> = ({
   contact,
   messages,
@@ -307,7 +315,12 @@ export const ChatRightPanelCoachTab: React.FC<ChatRightPanelCoachTabProps> = ({
 
             {turn.rule && (
               <div className="mt-1.5 w-full rounded-xl border border-border/60 bg-muted/20 p-2.5">
-                <p className="text-[10px] font-bold text-foreground">{turn.rule.title}</p>
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-[10px] font-bold text-foreground">{turn.rule.title}</p>
+                  <span className="shrink-0 font-mono text-[9px] text-muted-foreground">
+                    {turn.rule.category}
+                  </span>
+                </div>
                 <p className="mt-0.5 text-[10px] leading-relaxed text-muted-foreground">
                   {turn.rule.instructions}
                 </p>
@@ -337,7 +350,7 @@ export const ChatRightPanelCoachTab: React.FC<ChatRightPanelCoachTabProps> = ({
         ))}
 
         {error && (
-          <p className="text-center font-mono text-[10px] text-destructive">{error}</p>
+          <p className="text-center text-[10px] text-destructive">{ERROR_TEXT[error] || error}</p>
         )}
         <div ref={endRef} />
       </div>

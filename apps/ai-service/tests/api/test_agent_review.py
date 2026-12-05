@@ -403,3 +403,20 @@ def test_re_evaluate_reports_conversation_coverage(client, mock_session):
 
     body = response.json()
     assert body["meta"] == {"messages": 20, "ai_messages": 10, "human_messages": 0}
+
+
+def test_re_evaluate_skips_scope_ai_without_agent_turns(client):
+    payload = _payload()
+    payload["scope"] = "ai"
+    payload["messages"] = [{"role": "customer", "text": "بكام؟"}, {"role": "human", "text": "٢٥٠"}] + [
+        {"role": "human", "text": f"رد {i}"} for i in range(3)
+    ]
+
+    with patch(
+        "src.api.agent_review._resolve_review_client",
+        new=AsyncMock(return_value=(_FakeClient("{}"), "deepseek-flash")),
+    ) as resolver:
+        response = client.post("/agents/re-evaluate", json=payload, headers=AUTH_HEADERS)
+
+    assert response.json() == {"success": False, "error": "NO_AGENT_TURNS"}
+    resolver.assert_not_awaited()
