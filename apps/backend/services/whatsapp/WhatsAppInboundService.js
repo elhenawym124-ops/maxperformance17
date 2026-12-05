@@ -4,6 +4,7 @@
  */
 
 const { getSharedPrismaClient, executeWithRetry } = require('../sharedDatabase');
+const { resolveAiGate } = require('./aiGate');
 const WhatsAppSyncService = require('./WhatsAppSyncService');
 const { normalizeWhatsAppContactIdentity } = require('./contactIdentity');
 const socketService = require('../socketService');
@@ -603,18 +604,17 @@ async function saveIncomingMessage(payload) {
               where: { id: first.conversationId },
               select: { aiEnabled: true, metadata: true }
             });
-            if (conversation && conversation.aiEnabled === false) {
-              console.log(`🟡 [WA-DEBOUNCE] AI auto-reply disabled for conversation ${first.conversationId}`);
+            const gate = await resolveAiGate({ prisma, conversation, conversationId: first.conversationId });
+            if (!gate.allowed) {
+              if (gate.reason === 'paused') {
+                console.log(`🟡 [WA-DEBOUNCE] AI agent is paused until ${gate.until} due to human handover on conversation ${first.conversationId}`);
+              } else {
+                console.log(`🟡 [WA-DEBOUNCE] AI auto-reply disabled for conversation ${first.conversationId}`);
+              }
               return;
             }
-            if (conversation?.metadata) {
-              try {
-                const convMeta = typeof conversation.metadata === 'string' ? JSON.parse(conversation.metadata) : conversation.metadata;
-                if (convMeta?.aiPausedUntil && new Date(convMeta.aiPausedUntil) > new Date()) {
-                  console.log(`🟡 [WA-DEBOUNCE] AI agent is paused until ${convMeta.aiPausedUntil} due to human handover on conversation ${first.conversationId}`);
-                  return;
-                }
-              } catch (e) {}
+            if (gate.resumed) {
+              console.log(`🟢 [WA-DEBOUNCE] AI resumed after handover pause expired on conversation ${first.conversationId}`);
             }
           }
 
@@ -788,18 +788,17 @@ async function saveIncomingMessage(payload) {
             where: { id: syncedConversation.id },
             select: { aiEnabled: true, metadata: true }
           });
-          if (conversation && conversation.aiEnabled === false) {
-            console.log(`🟡 [WA-VOICE] AI auto-reply disabled for conversation ${syncedConversation.id}`);
+          const gate = await resolveAiGate({ prisma, conversation, conversationId: syncedConversation.id });
+          if (!gate.allowed) {
+            if (gate.reason === 'paused') {
+              console.log(`🟡 [WA-VOICE] AI agent is paused until ${gate.until}`);
+            } else {
+              console.log(`🟡 [WA-VOICE] AI auto-reply disabled for conversation ${syncedConversation.id}`);
+            }
             return;
           }
-          if (conversation?.metadata) {
-            try {
-              const convMeta = typeof conversation.metadata === 'string' ? JSON.parse(conversation.metadata) : conversation.metadata;
-              if (convMeta?.aiPausedUntil && new Date(convMeta.aiPausedUntil) > new Date()) {
-                console.log(`🟡 [WA-VOICE] AI agent is paused until ${convMeta.aiPausedUntil}`);
-                return;
-              }
-            } catch (e) {}
+          if (gate.resumed) {
+            console.log(`🟢 [WA-VOICE] AI resumed after handover pause expired on conversation ${syncedConversation.id}`);
           }
         }
 
