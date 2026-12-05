@@ -24,6 +24,34 @@ const serializeProfile = (profile) => ({
 });
 
 class ThemeDeveloperService {
+  async list({ status = '' } = {}) {
+    const profiles = await runQuery((prisma) =>
+      prisma.themeDeveloper.findMany({
+        where: status ? { status } : undefined,
+        orderBy: { createdAt: 'desc' },
+        take: 200,
+      })
+    );
+    return profiles.map(serializeProfile);
+  }
+
+  async updateStatus(userId, status) {
+    const normalizedUserId = normalizeText(userId);
+    const normalizedStatus = normalizeText(status).toUpperCase();
+    if (!normalizedUserId || !['PENDING', 'ACTIVE', 'SUSPENDED'].includes(normalizedStatus)) {
+      const error = new Error('Invalid developer status update');
+      error.code = 'DEVELOPER_STATUS_INVALID';
+      throw error;
+    }
+    const profile = await runQuery((prisma) =>
+      prisma.themeDeveloper.update({
+        where: { userId: normalizedUserId },
+        data: { status: normalizedStatus },
+      })
+    );
+    return serializeProfile(profile);
+  }
+
   async getProfile(userId) {
     const normalizedUserId = normalizeText(userId);
     if (!normalizedUserId) return null;
@@ -33,7 +61,7 @@ class ThemeDeveloperService {
     return profile ? serializeProfile(profile) : null;
   }
 
-  async saveProfile(userId, payload = {}) {
+  async saveProfile(userId, payload = {}, { autoActivate = false } = {}) {
     const normalizedUserId = normalizeText(userId);
     if (!normalizedUserId) {
       const error = new Error('Developer context is required');
@@ -71,6 +99,7 @@ class ThemeDeveloperService {
           bio: normalizeText(payload.bio).slice(0, 600),
           website: normalizeText(payload.website).slice(0, 300),
           supportEmail: normalizeText(payload.supportEmail).slice(0, 200),
+          ...(autoActivate ? { status: 'ACTIVE' } : {}),
         },
         create: {
           userId: normalizedUserId,
@@ -79,7 +108,7 @@ class ThemeDeveloperService {
           bio: normalizeText(payload.bio).slice(0, 600),
           website: normalizeText(payload.website).slice(0, 300),
           supportEmail: normalizeText(payload.supportEmail).slice(0, 200),
-          status: 'PENDING',
+          status: autoActivate ? 'ACTIVE' : 'PENDING',
         },
       });
 

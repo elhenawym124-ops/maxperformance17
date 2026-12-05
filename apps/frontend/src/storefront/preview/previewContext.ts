@@ -8,6 +8,7 @@ const getPreviewSearchParams = (search?: string): URLSearchParams => {
 
 const SAFE_PREVIEW_THEME_ID_PATTERN = /^[a-z0-9][a-z0-9-]{0,80}$/i;
 const SAFE_PREVIEW_RELEASE_ID_PATTERN = /^[a-z0-9]{8,40}$/i;
+const SAFE_PREVIEW_TOKEN_PATTERN = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
 
 export const TPL_PREFIX_TO_CANONICAL_ID: Record<string, string> = {
   'tpl-001': 'tpl-001-bulk-commerce-women-fashion',
@@ -108,6 +109,7 @@ export const resolvePreviewThemeId = (search?: string): string => {
       sessionStorage.removeItem('storefront_preview_theme');
       sessionStorage.removeItem('storefront_preview_source');
       sessionStorage.removeItem('storefront_preview_release_id');
+      sessionStorage.removeItem('storefront_preview_token');
     } catch {}
   }
 
@@ -143,6 +145,7 @@ export const resolvePreviewSource = (search?: string): string => {
       sessionStorage.removeItem('storefront_preview_theme');
       sessionStorage.removeItem('storefront_preview_source');
       sessionStorage.removeItem('storefront_preview_release_id');
+      sessionStorage.removeItem('storefront_preview_token');
     } catch {}
   }
 
@@ -182,6 +185,7 @@ export const resolvePreviewReleaseId = (search?: string): string => {
   if (params.has('previewTheme') && typeof window !== 'undefined') {
     try {
       sessionStorage.removeItem('storefront_preview_release_id');
+      sessionStorage.removeItem('storefront_preview_token');
     } catch {}
   }
 
@@ -189,6 +193,37 @@ export const resolvePreviewReleaseId = (search?: string): string => {
     try {
       const stored = sessionStorage.getItem('storefront_preview_release_id')?.trim() || '';
       if (stored && SAFE_PREVIEW_RELEASE_ID_PATTERN.test(stored)) {
+        return stored;
+      }
+    } catch {}
+  }
+
+  return '';
+};
+
+export const resolvePreviewToken = (search?: string): string => {
+  const params = getPreviewSearchParams(search);
+  const candidate = params.get('previewToken')?.trim() || '';
+
+  if (candidate && SAFE_PREVIEW_TOKEN_PATTERN.test(candidate)) {
+    if (typeof window !== 'undefined') {
+      try {
+        sessionStorage.setItem('storefront_preview_token', candidate);
+      } catch {}
+    }
+    return candidate;
+  }
+
+  if (params.has('previewTheme') && typeof window !== 'undefined') {
+    try {
+      sessionStorage.removeItem('storefront_preview_token');
+    } catch {}
+  }
+
+  if (typeof window !== 'undefined') {
+    try {
+      const stored = sessionStorage.getItem('storefront_preview_token')?.trim() || '';
+      if (stored && SAFE_PREVIEW_TOKEN_PATTERN.test(stored)) {
         return stored;
       }
     } catch {}

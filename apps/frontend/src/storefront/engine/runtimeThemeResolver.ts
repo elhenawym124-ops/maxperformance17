@@ -167,13 +167,17 @@ export type RemoteThemePayload = {
  */
 export const loadRemoteThemeRelease = async (
   releaseId: string,
+  previewToken = '',
 ): Promise<RemoteThemePayload | null> => {
   if (typeof releaseId !== 'string' || !releaseId.trim()) {
     return null;
   }
   try {
+    const tokenQuery = previewToken
+      ? `?previewToken=${encodeURIComponent(previewToken)}`
+      : '';
     const payload = await storefrontFetch(
-      `/themes/releases/${encodeURIComponent(releaseId)}/theme.json`,
+      `/themes/releases/${encodeURIComponent(releaseId)}/theme.json${tokenQuery}`,
     );
     const data = payload?.data ?? payload;
     if (!data?.theme) {
@@ -201,6 +205,28 @@ export const resolveRemoteStorefrontTheme = (
     presetId: payload.themeId,
     normalizeTheme: normalizeStorefrontThemeCommercePages,
   });
+};
+
+const extractPreviewToken = (input?: StorefrontThemeInput): string => {
+  const root = input as Record<string, unknown> | undefined;
+  if (!root) return '';
+  const designTokens = root.designTokens as Record<string, unknown> | undefined;
+  const settings = root.settings as Record<string, unknown> | undefined;
+  const storefront = root.storefront as Record<string, unknown> | undefined;
+  const candidates = [
+    root.previewToken,
+    designTokens?.previewToken,
+    (settings?.designTokens as Record<string, unknown> | undefined)?.previewToken,
+    settings?.previewToken,
+    (storefront?.designTokens as Record<string, unknown> | undefined)?.previewToken,
+    storefront?.previewToken,
+  ];
+  for (const candidate of candidates) {
+    if (typeof candidate === 'string' && candidate.trim()) {
+      return candidate.trim();
+    }
+  }
+  return '';
 };
 
 const extractThemeReleaseId = (input?: StorefrontThemeInput): string => {
@@ -244,7 +270,10 @@ export const resolveRuntimeStorefrontTheme = async (
   const remoteReleaseId = extractThemeReleaseId(input);
   if (remoteReleaseId) {
     try {
-      const remote = await loadRemoteThemeRelease(remoteReleaseId);
+      const remote = await loadRemoteThemeRelease(
+        remoteReleaseId,
+        extractPreviewToken(input),
+      );
       if (remote) {
         return resolveRemoteStorefrontTheme(remote, input);
       }

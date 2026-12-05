@@ -7,9 +7,16 @@ import {
   type ThemeGateReport,
   type ThemeReleaseRecord,
 } from "../../services/themeMarketplaceService";
+import { useAuth } from "../../hooks/useAuthSimple";
 
 export default function SubmitThemePage() {
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const developerName =
+    [user?.firstName, user?.lastName].filter(Boolean).join(" ").trim() ||
+    user?.company?.name ||
+    "Developer";
+  const developerInitial = developerName.charAt(0).toUpperCase();
   const [version, setVersion] = useState("1.0.0");
   const [changelog, setChangelog] = useState("");
   const [fileName, setFileName] = useState("");
@@ -22,6 +29,7 @@ export default function SubmitThemePage() {
   const readThemeFile = async (file: File) => {
     if (file.name.toLowerCase().endsWith(".zip")) {
       const entries = unzipSync(new Uint8Array(await file.arrayBuffer()));
+      const entryNames = Object.keys(entries).filter((name) => !name.endsWith("/"));
       const candidates = Object.entries(entries)
         .filter(([name]) => name.toLowerCase().endsWith(".json"))
         .map(([name, data]) => ({ name, text: strFromU8(data) }));
@@ -31,19 +39,25 @@ export default function SubmitThemePage() {
       if (!themeEntry) {
         throw new Error("ZIP does not contain a theme JSON file");
       }
-      return JSON.parse(themeEntry.text);
+      return {
+        json: JSON.parse(themeEntry.text),
+        ignoredAssets: entryNames.filter((name) => !name.toLowerCase().endsWith(".json")).length,
+      };
     }
-    return JSON.parse(await file.text());
+    return { json: JSON.parse(await file.text()), ignoredAssets: 0 };
   };
 
   const onFile = async (file: File | undefined) => {
     if (!file) return;
     setFileName(file.name);
     try {
-      const parsed = await readThemeFile(file);
-      setThemeJson(parsed);
+      const { json, ignoredAssets } = await readThemeFile(file);
+      setThemeJson(json);
       setReport(null);
       setCreated(null);
+      if (ignoredAssets > 0) {
+        toast.warning("تم تجاهل ملفات الصور/CSS داخل ZIP — رفع الأصول غير مدعوم بعد.");
+      }
     } catch {
       toast.error("ملف القالب غير صالح");
     }
@@ -106,13 +120,13 @@ export default function SubmitThemePage() {
             <nav className="flex items-center gap-4 text-xs">
               <button onClick={() => navigate("/theme-developer")} className="text-white/70 hover:text-white">Home</button>
               <button onClick={() => navigate("/theme-developer")} className="text-white">Themes</button>
-              <button onClick={() => navigate("/billing/wallet")} className="text-white/70 hover:text-white">Payouts</button>
+              <button onClick={() => navigate("/theme-developer/payouts")} className="text-white/70 hover:text-white">Payouts</button>
               <button onClick={() => navigate("/theme-developer/settings")} className="text-white/70 hover:text-white">Settings</button>
             </nav>
           </div>
           <div className="flex items-center gap-2 text-xs text-white/80">
-            <span>Swan</span>
-            <span className="grid size-7 place-items-center rounded-full bg-white/15 text-[11px]">S</span>
+            <span>{developerName}</span>
+            <span className="grid size-7 place-items-center rounded-full bg-white/15 text-[11px]">{developerInitial}</span>
           </div>
         </div>
       </div>

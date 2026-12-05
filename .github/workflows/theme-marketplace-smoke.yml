@@ -1,0 +1,82 @@
+name: Theme Marketplace Smoke
+
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "Service check to run"
+        required: true
+        type: choice
+        default: admin-catalog
+        options:
+          - admin-catalog
+          - company-catalog
+          - developer-list
+          - purchase-history
+          - set-price
+          - reset-price
+      companyId:
+        description: "Company id for company-scoped checks"
+        required: false
+        default: "cmleybpf70028juo2wwpmp8rt"
+      themeId:
+        description: "Theme id for company catalog check"
+        required: false
+        default: "community-qassab-noir"
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Run service check on production server
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.SERVER_HOST }}
+          username: ${{ secrets.SERVER_USER }}
+          key: ${{ secrets.SERVER_SSH_KEY }}
+          port: ${{ secrets.SERVER_PORT || '22' }}
+          timeout: 300s
+          command_timeout: 10m
+          script: |
+            set -e
+            cd /var/www/backend2
+            ACTION='${{ inputs.action }}' COMPANY_ID='${{ inputs.companyId }}' THEME_ID='${{ inputs.themeId }}' node -e "
+              const action = process.env.ACTION;
+              const companyId = process.env.COMPANY_ID;
+              const themeId = process.env.THEME_ID;
+              (async () => {
+                if (action === 'admin-catalog') {
+                  const { storefrontThemeCatalogService } = require('./services/storefrontThemeCatalogService');
+                  const items = await storefrontThemeCatalogService.getAdminCatalog({ currentThemeId: themeId });
+                  const external = items.find((item) => item.themeId === themeId);
+                  console.log(JSON.stringify({ count: items.length, external: external ? { themeId: external.themeId, pricingModel: external.pricingModel, monthlyPrice: external.monthlyPrice, isActive: external.isActive, isPublic: external.isPublic, developer: external.developer } : null }));
+                } else if (action === 'company-catalog') {
+                  const { storefrontThemeCatalogService } = require('./services/storefrontThemeCatalogService');
+                  const items = await storefrontThemeCatalogService.getCompanyCatalog({ companyId, currentThemeId: themeId, includeUnavailable: true });
+                  const external = items.find((item) => item.themeId === themeId);
+                  console.log(JSON.stringify({ count: items.length, external: external ? { themeId: external.themeId, pricingModel: external.pricingModel, canPurchase: external.canPurchase, canActivate: external.canActivate, themeReleaseId: external.themeReleaseId, developer: external.developer } : null }));
+                } else if (action === 'developer-list') {
+                  const { themeDeveloperService } = require('./services/themeMarketplace/themeDeveloperService');
+                  const developers = await themeDeveloperService.list();
+                  console.log(JSON.stringify({ count: developers.length, developers }));
+                } else if (action === 'purchase-history') {
+                  const { storefrontThemeCatalogService } = require('./services/storefrontThemeCatalogService');
+                  const history = await storefrontThemeCatalogService.getCompanyPurchaseHistory({ companyId, limit: 20 });
+                  console.log(JSON.stringify({ count: history.length, history }));
+                } else if (action === 'set-price' || action === 'reset-price') {
+                  const { storefrontThemeCatalogService } = require('./services/storefrontThemeCatalogService');
+                  const isPaid = action === 'set-price';
+                  const updated = await storefrontThemeCatalogService.updateTheme(themeId, isPaid
+                    ? { pricingModel: 'ONE_TIME', monthlyPrice: 1, yearlyPrice: 1, isActive: true, isPublic: true }
+                    : { pricingModel: 'FREE', monthlyPrice: 0, yearlyPrice: 0, isActive: true, isPublic: true });
+                  console.log(JSON.stringify({ themeId: updated?.themeId, pricingModel: updated?.pricingModel, monthlyPrice: updated?.monthlyPrice, isActive: updated?.isActive, isPublic: updated?.isPublic, developer: updated?.developer }));
+                } else {
+                  throw new Error('Unknown action ' + action);
+                }
+                process.exit(0);
+              })().catch((error) => { console.error(error); process.exit(1); });
+            "

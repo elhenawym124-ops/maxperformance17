@@ -65,7 +65,10 @@ node scripts/seed-theme-release.js apps/frontend/src/storefront/themes/tpl-065-q
 | `POST .../:id/publish` | نشر |
 | `POST .../:id/approve` / `reject` / `request-changes` | مراجعة |
 | `GET/PUT /api/v1/theme-developer/profile` | بيانات المطور (Display name / Slug / Support) |
-| `GET/POST /api/v1/theme-developer/releases` + `submit` | بوابة المطور |
+| `GET /api/v1/theme-developer/releases` + `submit` | بوابة المطور |
+| `POST /api/v1/theme-developer/releases/:id/preview-token` | معاينة إصدار غير منشور للمطور |
+| `GET/POST /api/v1/super-admin/theme-marketplace/developers` | قائمة/اعتماد/إيقاف المطورين |
+| `POST /api/v1/super-admin/theme-marketplace/releases/:id/preview-token` | معاينة إصدار غير منشور للمراجع |
 | `GET /themes/:slug/demo` | معاينة عامة للقالب (Demo Store) |
 | `GET /api/v1/public/themes/:slug/releases` | إصدارات القالب المنشورة |
 | `GET /api/v1/public/themes/:slug/reviews` | مراجعات القالب |
@@ -76,6 +79,14 @@ node scripts/seed-theme-release.js apps/frontend/src/storefront/themes/tpl-065-q
 ## الحالات (Release Status)
 
 `DRAFT → IN_REVIEW → APPROVED → PUBLISHED` (و `CHANGES_REQUESTED` / `REJECTED` / `YANKED`).
+
+## قواعد الأمان قبل النشر
+
+- `createDraft` يمنع استخدام slug لأي قالب MaxP رسمي.
+- `createDraft` يمنع تعديل إصدار حالته `IN_REVIEW` أو `APPROVED` أو `PUBLISHED`.
+- ملكية الـ slug محفوظة لأول مطور؛ لا يمكن لمطور آخر إصدار نسخة جديدة منه.
+- رفع قالب جديد يتطلب ملف مطور بحالة `ACTIVE` (مالك المنصة يتم تفعيله تلقائيًا عند حفظ الملف).
+- معاينة إصدار غير منشور تتم بـ token موقّع صالح 30 دقيقة، والـ runtime يمنع كاش المعاينات.
 
 ## Version pinning / Rollback
 

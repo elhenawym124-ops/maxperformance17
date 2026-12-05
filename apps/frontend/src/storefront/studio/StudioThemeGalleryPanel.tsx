@@ -265,12 +265,13 @@ export const StudioThemeGalleryPanel: React.FC<StudioThemeGalleryPanelProps> = (
       return;
     }
 
-    // For dynamic / tpl-* templates, resolve their actual JSON so active state passes cleanly
+    // External releases are rendered from their pinned release JSON at runtime.
+    const externalReleaseId = confirmThemeItem.themeReleaseId || "";
     let activePreset =
       STOREFRONT_THEME_PRESETS[targetThemeId] ||
       resolvedDynamicThemes[targetThemeId];
 
-    if (!activePreset) {
+    if (!activePreset && !externalReleaseId) {
       try {
         activePreset = await loadStorefrontThemeAsync(targetThemeId);
         if (activePreset) {
@@ -285,6 +286,9 @@ export const StudioThemeGalleryPanel: React.FC<StudioThemeGalleryPanelProps> = (
     const nextTokens: Record<string, unknown> = {
       ...designTokens,
       themeId: targetThemeId,
+      ...(externalReleaseId
+        ? { themeReleaseId: externalReleaseId }
+        : { themeReleaseId: undefined }),
       ...(activePreset?.tokens?.colors ? { colors: activePreset.tokens.colors } : {}),
       ...(activePreset?.tokens?.typography ? { typography: activePreset.tokens.typography } : {}),
       ...(activePreset?.tokens?.shape ? { shape: activePreset.tokens.shape } : {}),
@@ -335,7 +339,10 @@ export const StudioThemeGalleryPanel: React.FC<StudioThemeGalleryPanelProps> = (
       const activateRes = await fetch(activateUrl, {
         method: "POST",
         headers: authHeaders,
-        body: resolvedCompanyId ? JSON.stringify({ companyId: resolvedCompanyId }) : undefined,
+        body: JSON.stringify({
+          ...(resolvedCompanyId ? { companyId: resolvedCompanyId } : {}),
+          ...(externalReleaseId ? { releaseId: externalReleaseId } : {}),
+        }),
       });
 
       let activateData: any = null;

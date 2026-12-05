@@ -1,9 +1,14 @@
 const DEFAULT_DEMO_STORE_HOST = "swan.maxp.online";
 
-const resolveDemoStoreHost = () => {
+const normalizeHost = (value: unknown) =>
+  typeof value === "string" ? value.trim().replace(/^https?:\/\//i, "").replace(/\/.*$/, "") : "";
+
+const resolveDemoStoreHost = (override?: string | null) => {
+  const explicit = normalizeHost(override);
+  if (explicit) return explicit;
   const configured =
     typeof import.meta.env["VITE_THEME_DEMO_STORE_HOST"] === "string"
-      ? import.meta.env["VITE_THEME_DEMO_STORE_HOST"].trim()
+      ? normalizeHost(import.meta.env["VITE_THEME_DEMO_STORE_HOST"])
       : "";
   return configured || DEFAULT_DEMO_STORE_HOST;
 };
@@ -11,15 +16,22 @@ const resolveDemoStoreHost = () => {
 export const buildThemeDemoUrl = ({
   themeId,
   releaseId,
+  previewToken,
+  demoStoreHost,
 }: {
   themeId: string;
   releaseId?: string | null;
+  previewToken?: string | null;
+  demoStoreHost?: string | null;
 }): string => {
-  const url = new URL(`https://${resolveDemoStoreHost()}/shop`);
+  const url = new URL(`https://${resolveDemoStoreHost(demoStoreHost)}/shop`);
   url.searchParams.set("previewTheme", themeId);
   url.searchParams.set("previewSource", "marketplace");
   if (releaseId) {
     url.searchParams.set("previewReleaseId", releaseId);
+  }
+  if (previewToken) {
+    url.searchParams.set("previewToken", previewToken);
   }
   return url.toString();
 };

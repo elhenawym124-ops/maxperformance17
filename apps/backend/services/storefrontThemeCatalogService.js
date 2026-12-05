@@ -663,6 +663,7 @@ class StorefrontThemeCatalogService {
         null,
       name: normalizeText(row?.name, manifest.name),
       description: normalizeText(row?.description, manifest.description),
+      developer: manifest.developer || null,
       pricingModel,
       monthlyPrice: normalizePrice(row?.monthlyPrice, 0),
       yearlyPrice: normalizePrice(row?.yearlyPrice, 0),
@@ -805,7 +806,7 @@ class StorefrontThemeCatalogService {
   }
 
   async getAdminCatalog({ currentThemeId = '' } = {}) {
-    const manifests = await this.loadPresetManifests();
+    const manifests = await this.loadCatalogManifests();
     const themeIds = manifests.map((manifest) => manifest.id);
     const rows = await this.loadCatalogRowsForRead(themeIds);
 
@@ -835,7 +836,7 @@ class StorefrontThemeCatalogService {
     }
 
     try {
-      const manifests = await this.loadPresetManifests();
+      const manifests = await this.loadCatalogManifests();
       const themeIds = manifests.map((manifest) => manifest.id);
       const rows = await this.loadCatalogRowsForRead(themeIds);
       const defaultRow = rows.find(
@@ -885,7 +886,7 @@ class StorefrontThemeCatalogService {
     }
 
     await this.ensureCatalogSynced();
-    const manifests = await this.loadPresetManifests();
+    const manifests = await this.loadCatalogManifests();
     const manifest = manifests.find((item) => item.id === normalizedThemeId);
 
     if (!manifest) {
@@ -941,7 +942,7 @@ class StorefrontThemeCatalogService {
     return updated;
   }
 
-  buildReleaseManifest(release) {
+  buildReleaseManifest(release, developer = null) {
     const theme = isRecord(release?.themeJson) ? release.themeJson : {};
     const colors = isRecord(theme?.tokens?.colors) ? theme.tokens.colors : {};
 
@@ -955,7 +956,41 @@ class StorefrontThemeCatalogService {
         imageUrl: normalizeText(release?.previewImage, ''),
       },
       pageStats: buildPageStats(theme),
+      developer: developer
+        ? {
+            slug: normalizeText(developer.slug, ''),
+            displayName: normalizeText(developer.displayName, ''),
+            status: normalizeText(developer.status, ''),
+          }
+        : null,
     };
+  }
+
+  async loadExternalDeveloperMap(releases) {
+    const developerIds = Array.from(
+      new Set(
+        (releases || [])
+          .map((release) => normalizeText(release?.developerId, ''))
+          .filter(Boolean),
+      ),
+    );
+    if (developerIds.length === 0) return new Map();
+    try {
+      const profiles = await runCatalogQuery(async (prisma) =>
+        prisma.themeDeveloper.findMany({
+          where: { userId: { in: developerIds } },
+          select: {
+            userId: true,
+            slug: true,
+            displayName: true,
+            status: true,
+          },
+        })
+      );
+      return new Map(profiles.map((profile) => [profile.userId, profile]));
+    } catch {
+      return new Map();
+    }
   }
 
   async loadPublishedExternalReleases() {
@@ -980,20 +1015,34 @@ class StorefrontThemeCatalogService {
     }
   }
 
+  async loadCatalogManifests({ includeExternal = true } = {}) {
+    const builtInManifests = await this.loadPresetManifests();
+    if (!includeExternal) {
+      return builtInManifests;
+    }
+
+    const externalReleases = await this.loadPublishedExternalReleases();
+    const developerMap = await this.loadExternalDeveloperMap(externalReleases);
+    const externalManifests = externalReleases
+      .filter(
+        (release) => !builtInManifests.some((manifest) => manifest.id === release.slug),
+      )
+      .map((release) =>
+        this.buildReleaseManifest(
+          release,
+          developerMap.get(normalizeText(release.developerId, '')) || null,
+        ),
+      );
+
+    return [...builtInManifests, ...externalManifests];
+  }
+
   async getCompanyCatalog({
     companyId = '',
     currentThemeId = '',
     includeUnavailable = true,
   } = {}) {
-    const builtInManifests = await this.loadPresetManifests();
-    const externalReleases = await this.loadPublishedExternalReleases();
-    const externalManifests = externalReleases
-      .filter(
-        (release) => !builtInManifests.some((manifest) => manifest.id === release.slug),
-      )
-      .map((release) => this.buildReleaseManifest(release));
-
-    const manifests = [...builtInManifests, ...externalManifests];
+    const manifests = await this.loadCatalogManifests();
     const themeIds = manifests.map((manifest) => manifest.id);
     const rows = await this.loadCatalogRowsForRead(themeIds);
 
@@ -1070,7 +1119,7 @@ class StorefrontThemeCatalogService {
     }
 
     const prisma = await getSharedPrismaClientAsync();
-    const manifests = await this.loadPresetManifests();
+    const manifests = await this.loadCatalogManifests();
     const themeIds = manifests.map((manifest) => manifest.id);
 
     const [apps, installations, storefrontSettings] = await Promise.all([
@@ -1233,7 +1282,7 @@ class StorefrontThemeCatalogService {
 
     await this.ensureCatalogSynced();
     const prisma = await getSharedPrismaClientAsync();
-    const manifests = await this.loadPresetManifests();
+    const manifests = await this.loadCatalogManifests();
     const manifest = manifests.find((item) => item.id === normalizedThemeId);
 
     if (!manifest) {
@@ -1295,21 +1344,32 @@ class StorefrontThemeCatalogService {
       nextPricingModel === 'FREE' ? 0 : normalizePrice(payload.monthlyPrice, 0);
     const nextYearlyPrice =
       nextPricingModel === 'FREE' ? 0 : normalizePrice(payload.yearlyPrice, 0);
+    const nextDescription = normalizeText(
+      payload.description,
+      existing?.description || manifest.description,
+    );
+    const nextData = {
+      category: THEME_CATEGORY,
+      name: manifest.name,
+      description: nextDescription,
+      pricingModel: nextStoredPricingModel,
+      monthlyPrice: nextMonthlyPrice,
+      yearlyPrice: nextYearlyPrice,
+      isActive: nextIsActive,
+      isPublic: nextIsPublic,
+      isFeatured: payload.isFeatured === true,
+      features: nextFeatures,
+    };
 
     await executeWithRetry(async () => {
-      return await prisma.marketplaceApp.update({
+      return await prisma.marketplaceApp.upsert({
         where: { slug: normalizedThemeId },
-        data: {
-          category: THEME_CATEGORY,
-          name: manifest.name,
-          description: normalizeText(payload.description, existing?.description || manifest.description),
-          pricingModel: nextStoredPricingModel,
-          monthlyPrice: nextMonthlyPrice,
-          yearlyPrice: nextYearlyPrice,
-          isActive: nextIsActive,
-          isPublic: nextIsPublic,
-          isFeatured: payload.isFeatured === true,
-          features: nextFeatures,
+        update: nextData,
+        create: {
+          slug: normalizedThemeId,
+          ...nextData,
+          trialDays: 0,
+          icon: 'Storefront',
         },
       });
     });
@@ -1343,7 +1403,7 @@ class StorefrontThemeCatalogService {
 
     await this.ensureCatalogSynced();
     const prisma = await getSharedPrismaClientAsync();
-    const manifests = await this.loadPresetManifests();
+    const manifests = await this.loadCatalogManifests();
     const manifest = manifests.find((item) => item.id === normalizedThemeId);
 
     if (!manifest) {

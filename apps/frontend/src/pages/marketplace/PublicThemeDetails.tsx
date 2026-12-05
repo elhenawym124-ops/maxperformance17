@@ -88,8 +88,19 @@ export default function PublicThemeDetails() {
   }, [loading, theme]);
 
   const isOfficial = !theme?.themeReleaseId;
+  const developerName =
+    theme?.developer?.displayName ||
+    (isOfficial ? "MaxP Official" : "Community Developer");
+  const demoStoreHost =
+    theme && typeof theme.features?.["demoStoreHost"] === "string"
+      ? String(theme.features["demoStoreHost"])
+      : null;
   const demoUrl = theme
-    ? buildThemeDemoUrl({ themeId: theme.themeId, releaseId: theme.themeReleaseId })
+    ? buildThemeDemoUrl({
+        themeId: theme.themeId,
+        releaseId: theme.themeReleaseId,
+        demoStoreHost,
+      })
     : "";
   const activationUrl = theme
     ? `/marketplace/themes/${encodeURIComponent(theme.themeId)}`
@@ -269,7 +280,7 @@ export default function PublicThemeDetails() {
                   <div className="flex items-center justify-between">
                     <div>
                       <div className="text-sm font-medium">المطوّر</div>
-                      <div className="mt-1 text-sm text-muted-foreground">{isOfficial ? "MaxP Official" : "Community Developer"}</div>
+                      <div className="mt-1 text-sm text-muted-foreground">{developerName}</div>
                     </div>
                     <span className={`rounded-full px-2.5 py-1 text-[10px] ${isOfficial ? "bg-emerald-50 text-emerald-700" : "bg-muted text-muted-foreground"}`}>
                       {isOfficial ? "قالب رسمي" : "قالب مجتمع"}

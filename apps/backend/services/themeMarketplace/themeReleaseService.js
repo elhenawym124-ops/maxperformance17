@@ -3,9 +3,12 @@
 const crypto = require('crypto');
 const { getSharedPrismaClientAsync, executeWithRetry } = require('../sharedDatabase');
 const { validateThemePayload } = require('./themeValidator');
+const { createPreviewToken, verifyPreviewToken } = require('./themePreviewTokenService');
+const { storefrontThemeCatalogService } = require('../storefrontThemeCatalogService');
 
 const THEME_CATEGORY = 'THEME';
 const PUBLISHED_STATUSES = new Set(['PUBLISHED']);
+const LOCKED_RELEASE_STATUSES = new Set(['IN_REVIEW', 'APPROVED', 'PUBLISHED']);
 
 const sha256 = (value) =>
   crypto.createHash('sha256').update(String(value)).digest('hex');
@@ -46,9 +49,61 @@ class ThemeReleaseService {
       throw error;
     }
 
+    let builtInThemeIds = new Set();
+    try {
+      const builtInManifests = await storefrontThemeCatalogService.loadPresetManifests();
+      builtInThemeIds = new Set(builtInManifests.map((manifest) => manifest.id));
+    } catch {
+      // Preset discovery is best-effort; DB uniqueness still protects the slug.
+    }
+    if (builtInThemeIds.has(slug)) {
+      const error = new Error('Theme slug is reserved for an official MaxP theme');
+      error.code = 'THEME_SLUG_RESERVED';
+      throw error;
+    }
+
+    const incomingDeveloperId = String(payload.developerId || '').trim();
     const checksum = sha256(JSON.stringify(themeJson));
 
     return runQuery(async (prisma) => {
+      const slugOwner = await prisma.themeRelease.findFirst({
+        where: { slug },
+        select: { developerId: true },
+      });
+      if (
+        slugOwner &&
+        incomingDeveloperId &&
+        slugOwner.developerId !== incomingDeveloperId
+      ) {
+        const error = new Error('This theme slug belongs to another developer');
+        error.code = 'THEME_RELEASE_OWNERSHIP';
+        throw error;
+      }
+
+      const existing = await prisma.themeRelease.findUnique({
+        where: { slug_version: { slug, version } },
+      });
+
+      if (existing) {
+        if (LOCKED_RELEASE_STATUSES.has(existing.status)) {
+          const error = new Error(
+            'This release version is locked while it is in review or published',
+          );
+          error.code = 'THEME_RELEASE_LOCKED';
+          throw error;
+        }
+        if (existing.developerId && incomingDeveloperId && existing.developerId !== incomingDeveloperId) {
+          const error = new Error('This theme release belongs to another developer');
+          error.code = 'THEME_RELEASE_OWNERSHIP';
+          throw error;
+        }
+        if (!existing.developerId && incomingDeveloperId) {
+          const error = new Error('Official theme releases cannot be overwritten by developers');
+          error.code = 'THEME_RELEASE_OWNERSHIP';
+          throw error;
+        }
+      }
+
       return prisma.themeRelease.upsert({
         where: { slug_version: { slug, version } },
         update: {
@@ -185,6 +240,11 @@ class ThemeReleaseService {
       error.code = 'THEME_RELEASE_NOT_FOUND';
       throw error;
     }
+    if (!['DRAFT', 'CHANGES_REQUESTED', 'REJECTED'].includes(release.status)) {
+      const error = new Error('Only draft or changes-requested releases can be submitted');
+      error.code = 'THEME_RELEASE_LOCKED';
+      throw error;
+    }
     return runQuery((prisma) =>
       prisma.themeRelease.update({
         where: { id: releaseId },
@@ -198,6 +258,11 @@ class ThemeReleaseService {
     if (!release) {
       const error = new Error('Theme release not found');
       error.code = 'THEME_RELEASE_NOT_FOUND';
+      throw error;
+    }
+    if (release.status !== 'IN_REVIEW') {
+      const error = new Error('Only in-review releases can be approved');
+      error.code = 'THEME_RELEASE_LOCKED';
       throw error;
     }
     return runQuery((prisma) =>
@@ -217,6 +282,11 @@ class ThemeReleaseService {
     if (!release) {
       const error = new Error('Theme release not found');
       error.code = 'THEME_RELEASE_NOT_FOUND';
+      throw error;
+    }
+    if (!['IN_REVIEW', 'APPROVED'].includes(release.status)) {
+      const error = new Error('Only in-review or approved releases can be rejected');
+      error.code = 'THEME_RELEASE_LOCKED';
       throw error;
     }
     return runQuery((prisma) =>
@@ -239,6 +309,11 @@ class ThemeReleaseService {
       error.code = 'THEME_RELEASE_NOT_FOUND';
       throw error;
     }
+    if (!['IN_REVIEW', 'APPROVED'].includes(release.status)) {
+      const error = new Error('Only in-review or approved releases can receive change requests');
+      error.code = 'THEME_RELEASE_LOCKED';
+      throw error;
+    }
     return runQuery((prisma) =>
       prisma.themeRelease.update({
         where: { id: releaseId },
@@ -252,21 +327,65 @@ class ThemeReleaseService {
     );
   }
 
+  async canPreviewRelease(release, { userId = '', isSuperAdmin = false } = {}) {
+    if (!release) return false;
+    if (PUBLISHED_STATUSES.has(release.status)) return true;
+    if (isSuperAdmin) return true;
+    const normalizedUserId = String(userId || '').trim();
+    return Boolean(normalizedUserId && release.developerId === normalizedUserId);
+  }
+
+  async issuePreviewToken(releaseId, { userId = '', isSuperAdmin = false } = {}) {
+    const release = await this.getById(releaseId);
+    if (!release) {
+      const error = new Error('Theme release not found');
+      error.code = 'THEME_RELEASE_NOT_FOUND';
+      throw error;
+    }
+    const allowed = await this.canPreviewRelease(release, { userId, isSuperAdmin });
+    if (!allowed) {
+      const error = new Error('You cannot preview this theme release');
+      error.code = 'THEME_PREVIEW_FORBIDDEN';
+      throw error;
+    }
+    return {
+      token: createPreviewToken({ releaseId: release.id, userId }),
+      expiresIn: 1800,
+    };
+  }
+
+  async getPreviewPayload(releaseId, { userId = '', isSuperAdmin = false } = {}) {
+    const release = await this.getById(releaseId);
+    if (!release) return null;
+    const allowed = await this.canPreviewRelease(release, { userId, isSuperAdmin });
+    return allowed ? this.serializeRuntimePayload(release) : null;
+  }
+
+  serializeRuntimePayload(release) {
+    return {
+      themeId: release.slug,
+      version: release.version,
+      status: release.status,
+      assetBaseUrl: release.assetBaseUrl || null,
+      theme: release.themeJson,
+    };
+  }
+
   /**
    * Runtime payload for the storefront. Returns the sanitized theme JSON plus
    * the asset base so relative asset paths can be resolved.
    */
-  async getRuntimePayload(releaseId) {
+  async getRuntimePayload(releaseId, { previewToken = '' } = {}) {
     const release = await this.getById(releaseId);
-    if (!release || !PUBLISHED_STATUSES.has(release.status)) {
-      return null;
+    if (!release) return null;
+    if (PUBLISHED_STATUSES.has(release.status)) {
+      return this.serializeRuntimePayload(release);
     }
-    return {
-      themeId: release.slug,
-      version: release.version,
-      assetBaseUrl: release.assetBaseUrl || null,
-      theme: release.themeJson,
-    };
+    const tokenPayload = verifyPreviewToken(previewToken);
+    if (tokenPayload && tokenPayload.releaseId === release.id) {
+      return this.serializeRuntimePayload(release);
+    }
+    return null;
   }
 }
 

@@ -73,7 +73,40 @@ export const themeMarketplaceService = {
     return response?.data?.data;
   },
 
+  createPreviewToken: async (releaseId: string): Promise<{ token: string; expiresIn: number }> => {
+    const response = await apiClient.post(
+      `/super-admin/theme-marketplace/releases/${releaseId}/preview-token`,
+    );
+    return response?.data?.data;
+  },
+
+  createDeveloperPreviewToken: async (releaseId: string): Promise<{ token: string; expiresIn: number }> => {
+    const response = await apiClient.post(
+      `/theme-developer/releases/${releaseId}/preview-token`,
+    );
+    return response?.data?.data;
+  },
+
   // Admin
+  listDevelopers: async (): Promise<ThemeDeveloperProfile[]> => {
+    const response = await apiClient.get("/super-admin/theme-marketplace/developers");
+    return Array.isArray(response?.data?.data) ? response.data.data : [];
+  },
+
+  approveDeveloper: async (userId: string): Promise<ThemeDeveloperProfile> => {
+    const response = await apiClient.post(
+      `/super-admin/theme-marketplace/developers/${encodeURIComponent(userId)}/approve`,
+    );
+    return response?.data?.data;
+  },
+
+  rejectDeveloper: async (userId: string): Promise<ThemeDeveloperProfile> => {
+    const response = await apiClient.post(
+      `/super-admin/theme-marketplace/developers/${encodeURIComponent(userId)}/reject`,
+    );
+    return response?.data?.data;
+  },
+
   listReleases: async (params?: { slug?: string; status?: string }): Promise<ThemeReleaseRecord[]> => {
     const response = await apiClient.get("/super-admin/theme-marketplace/releases", { params });
     return Array.isArray(response?.data?.data) ? response.data.data : [];

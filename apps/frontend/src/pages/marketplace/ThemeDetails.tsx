@@ -21,6 +21,7 @@ export default function ThemeDetails() {
   const [reviewTitle, setReviewTitle] = useState("");
   const [reviewBody, setReviewBody] = useState("");
   const [reviewBusy, setReviewBusy] = useState(false);
+  const [resetPages, setResetPages] = useState(false);
 
   useEffect(() => {
     if (!slug) return;
@@ -49,13 +50,29 @@ export default function ThemeDetails() {
     try {
       await storefrontThemeCatalogService.activateTheme(theme.themeId, {
         releaseId: releaseId || theme.themeReleaseId || undefined,
-        resetPages: !theme.isCurrentTheme && Boolean(theme.themeReleaseId),
+        resetPages,
       });
       toast.success(`تم تفعيل «${theme.name}»`);
       const { data } = await storefrontThemeCatalogService.getCompanyCatalog("");
       setTheme(data.find((item) => item.themeId === theme.themeId) ?? theme);
     } catch {
       toast.error("تعذر تفعيل القالب");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const purchase = async () => {
+    if (!theme) return;
+    setBusy(true);
+    try {
+      const result = await storefrontThemeCatalogService.purchaseTheme(theme.themeId);
+      if (result.theme) {
+        setTheme(result.theme);
+      }
+      toast.success("تم شراء القالب");
+    } catch (error: any) {
+      toast.error(error?.response?.data?.message ?? "تعذر شراء القالب");
     } finally {
       setBusy(false);
     }
@@ -128,13 +145,35 @@ export default function ThemeDetails() {
             )}
           </div>
 
-          <button
-            className="rounded-lg bg-accent px-5 py-2.5 text-sm font-medium text-white active:scale-[0.97]"
-            disabled={busy || !theme.canActivate}
-            onClick={() => activate()}
-          >
-            {busy ? "جارٍ…" : theme.canActivate ? "تفعيل القالب" : "مفعّل بالفعل"}
-          </button>
+          {theme.canPurchase ? (
+            <button
+              className="rounded-lg bg-accent px-5 py-2.5 text-sm font-medium text-white active:scale-[0.97]"
+              disabled={busy}
+              onClick={purchase}
+            >
+              {busy ? "جارٍ…" : `شراء القالب — ${theme.monthlyPrice} ${theme.currency}`}
+            </button>
+          ) : (
+            <button
+              className="rounded-lg bg-accent px-5 py-2.5 text-sm font-medium text-white active:scale-[0.97]"
+              disabled={busy || !theme.canActivate}
+              onClick={() => activate()}
+            >
+              {busy ? "جارٍ…" : theme.canActivate ? "تفعيل القالب" : "مفعّل بالفعل"}
+            </button>
+          )}
+
+          {theme.themeReleaseId && (
+            <label className="flex items-start gap-2 text-xs leading-5 text-muted-foreground">
+              <input
+                type="checkbox"
+                checked={resetPages}
+                onChange={(event) => setResetPages(event.target.checked)}
+                className="mt-1"
+              />
+              استبدال صفحات المتجر الحالية بصفحات القالب عند التفعيل
+            </label>
+          )}
 
           {versions.length > 0 && (
             <div className="rounded-lg border border-border/70 bg-card p-4">

@@ -68,7 +68,7 @@ export default function ThemeDeveloperSettings() {
             <nav className="flex items-center gap-4 text-xs">
               <button onClick={() => navigate("/theme-developer")} className="text-white/70 hover:text-white">Home</button>
               <button onClick={() => navigate("/theme-developer")} className="text-white/70 hover:text-white">Themes</button>
-              <button onClick={() => navigate("/billing/wallet")} className="text-white/70 hover:text-white">Payouts</button>
+              <button onClick={() => navigate("/theme-developer/payouts")} className="text-white/70 hover:text-white">Payouts</button>
               <button onClick={() => navigate("/theme-developer/settings")} className="text-white">Settings</button>
             </nav>
           </div>

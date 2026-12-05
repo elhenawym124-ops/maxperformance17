@@ -19,7 +19,13 @@ const createRelease = async (req, res) => {
         gateReport: error.gateReport,
       });
     }
-    const status = ['THEME_JSON_REQUIRED', 'THEME_SLUG_VERSION_REQUIRED'].includes(error.code) ? 400 : 500;
+    const status = ['THEME_JSON_REQUIRED', 'THEME_SLUG_VERSION_REQUIRED'].includes(error.code)
+      ? 400
+      : ['THEME_SLUG_RESERVED', 'THEME_RELEASE_OWNERSHIP'].includes(error.code)
+        ? 403
+        : error.code === 'THEME_RELEASE_LOCKED'
+          ? 409
+          : 500;
     return res.status(status).json({ success: false, message: error.message || 'Failed to create release' });
   }
 };
@@ -31,7 +37,11 @@ const publishRelease = async (req, res) => {
     });
     return res.json({ success: true, data: release });
   } catch (error) {
-    const status = error.code === 'THEME_RELEASE_NOT_FOUND' ? 404 : 500;
+    const status = error.code === 'THEME_RELEASE_NOT_FOUND'
+      ? 404
+      : error.code === 'THEME_RELEASE_LOCKED'
+        ? 409
+        : 500;
     return res.status(status).json({ success: false, message: error.message || 'Failed to publish release' });
   }
 };
@@ -51,16 +61,75 @@ const listReleases = async (req, res) => {
 
 const getRuntimeTheme = async (req, res) => {
   try {
-    const payload = await themeReleaseService.getRuntimePayload(normalizeId(req));
+    const payload = await themeReleaseService.getRuntimePayload(normalizeId(req), {
+      previewToken: typeof req.query?.previewToken === 'string' ? req.query.previewToken : '',
+    });
     if (!payload) {
       return res.status(404).json({ success: false, message: 'Theme release not found or not published' });
     }
-    res.set('Cache-Control', 'public, max-age=31536000, immutable');
+    res.set(
+      'Cache-Control',
+      payload.status === 'PUBLISHED'
+        ? 'public, max-age=31536000, immutable'
+        : 'private, no-store',
+    );
     return res.json({ success: true, data: payload });
   } catch (error) {
     return res.status(500).json({ success: false, message: 'Failed to load theme', error: error.message });
   }
 };
+
+const adminPreviewRelease = async (req, res) => {
+  try {
+    const payload = await themeReleaseService.getPreviewPayload(normalizeId(req), {
+      userId: resolveReviewerId(req),
+      isSuperAdmin: true,
+    });
+    if (!payload) {
+      return res.status(404).json({ success: false, message: 'Theme release not found' });
+    }
+    return res.json({ success: true, data: payload });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: 'Failed to load theme preview', error: error.message });
+  }
+};
+
+const developerPreviewRelease = async (req, res) => {
+  try {
+    const payload = await themeReleaseService.getPreviewPayload(normalizeId(req), {
+      userId: resolveReviewerId(req),
+    });
+    if (!payload) {
+      return res.status(404).json({ success: false, message: 'Theme release not found or not owned' });
+    }
+    return res.json({ success: true, data: payload });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: 'Failed to load theme preview', error: error.message });
+  }
+};
+
+const createPreviewTokenResponse = async (req, res, { isSuperAdmin = false } = {}) => {
+  try {
+    const result = await themeReleaseService.issuePreviewToken(normalizeId(req), {
+      userId: resolveReviewerId(req),
+      isSuperAdmin,
+    });
+    return res.json({ success: true, data: result });
+  } catch (error) {
+    const status = error.code === 'THEME_RELEASE_NOT_FOUND'
+      ? 404
+      : error.code === 'THEME_PREVIEW_FORBIDDEN'
+        ? 403
+        : 500;
+    return res.status(status).json({ success: false, message: error.message || 'Failed to create preview token' });
+  }
+};
+
+const createAdminPreviewToken = async (req, res) =>
+  createPreviewTokenResponse(req, res, { isSuperAdmin: true });
+
+const createDeveloperPreviewToken = async (req, res) =>
+  createPreviewTokenResponse(req, res, { isSuperAdmin: false });
 
 const getPublicThemeReviews = async (req, res) => {
   try {
@@ -127,7 +196,11 @@ const approveRelease = async (req, res) => {
     const release = await themeReleaseService.approve(normalizeId(req), { reviewedBy: resolveReviewerId(req) });
     return res.json({ success: true, data: release });
   } catch (error) {
-    const status = error.code === 'THEME_RELEASE_NOT_FOUND' ? 404 : 500;
+    const status = error.code === 'THEME_RELEASE_NOT_FOUND'
+      ? 404
+      : error.code === 'THEME_RELEASE_LOCKED'
+        ? 409
+        : 500;
     return res.status(status).json({ success: false, message: error.message || 'Failed to approve release' });
   }
 };
@@ -140,7 +213,11 @@ const rejectRelease = async (req, res) => {
     });
     return res.json({ success: true, data: release });
   } catch (error) {
-    const status = error.code === 'THEME_RELEASE_NOT_FOUND' ? 404 : 500;
+    const status = error.code === 'THEME_RELEASE_NOT_FOUND'
+      ? 404
+      : error.code === 'THEME_RELEASE_LOCKED'
+        ? 409
+        : 500;
     return res.status(status).json({ success: false, message: error.message || 'Failed to reject release' });
   }
 };
@@ -153,10 +230,44 @@ const requestChanges = async (req, res) => {
     });
     return res.json({ success: true, data: release });
   } catch (error) {
-    const status = error.code === 'THEME_RELEASE_NOT_FOUND' ? 404 : 500;
+    const status = error.code === 'THEME_RELEASE_NOT_FOUND'
+      ? 404
+      : error.code === 'THEME_RELEASE_LOCKED'
+        ? 409
+        : 500;
     return res.status(status).json({ success: false, message: error.message || 'Failed to request changes' });
   }
 };
+
+const listThemeDevelopers = async (req, res) => {
+  try {
+    const developers = await themeDeveloperService.list({
+      status: typeof req.query?.status === 'string' ? req.query.status : '',
+    });
+    return res.json({ success: true, data: developers });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: 'Failed to list developers', error: error.message });
+  }
+};
+
+const updateThemeDeveloperStatus = async (req, res, status) => {
+  try {
+    const profile = await themeDeveloperService.updateStatus(
+      String(req.params?.userId || '').trim(),
+      status,
+    );
+    return res.json({ success: true, data: profile });
+  } catch (error) {
+    const code = error.code === 'DEVELOPER_STATUS_INVALID' ? 400 : 500;
+    return res.status(code).json({ success: false, message: error.message || 'Failed to update developer' });
+  }
+};
+
+const approveThemeDeveloper = async (req, res) =>
+  updateThemeDeveloperStatus(req, res, 'ACTIVE');
+
+const rejectThemeDeveloper = async (req, res) =>
+  updateThemeDeveloperStatus(req, res, 'SUSPENDED');
 
 const getDeveloperProfile = async (req, res) => {
   try {
@@ -169,7 +280,15 @@ const getDeveloperProfile = async (req, res) => {
 
 const saveDeveloperProfile = async (req, res) => {
   try {
-    const profile = await themeDeveloperService.saveProfile(resolveReviewerId(req), req.body || {});
+    const profile = await themeDeveloperService.saveProfile(
+      resolveReviewerId(req),
+      req.body || {},
+      {
+        autoActivate: ['OWNER', 'SUPER_ADMIN'].includes(
+          String(req.user?.role || '').toUpperCase(),
+        ),
+      },
+    );
     return res.json({ success: true, data: profile });
   } catch (error) {
     const status = ['DEVELOPER_REQUIRED', 'DEVELOPER_NAME_REQUIRED'].includes(error.code)
@@ -194,16 +313,36 @@ const listDeveloperReleases = async (req, res) => {
 
 const createDeveloperRelease = async (req, res) => {
   try {
+    const developerId = resolveReviewerId(req);
+    const profile = await themeDeveloperService.getProfile(developerId);
+    if (!profile) {
+      return res.status(403).json({
+        success: false,
+        message: 'Create your developer profile before uploading a theme',
+      });
+    }
+    if (profile.status !== 'ACTIVE') {
+      return res.status(403).json({
+        success: false,
+        message: 'Your developer account is pending Super Admin approval',
+      });
+    }
     const release = await themeReleaseService.createDraft({
       ...(req.body || {}),
-      developerId: resolveReviewerId(req),
+      developerId,
     });
     return res.status(201).json({ success: true, data: release });
   } catch (error) {
     if (error.code === 'THEME_VALIDATION_FAILED') {
       return res.status(422).json({ success: false, message: 'فشل التحقق من القالب', gateReport: error.gateReport });
     }
-    const status = ['THEME_JSON_REQUIRED', 'THEME_SLUG_VERSION_REQUIRED'].includes(error.code) ? 400 : 500;
+    const status = ['THEME_JSON_REQUIRED', 'THEME_SLUG_VERSION_REQUIRED'].includes(error.code)
+      ? 400
+      : ['THEME_SLUG_RESERVED', 'THEME_RELEASE_OWNERSHIP'].includes(error.code)
+        ? 403
+        : error.code === 'THEME_RELEASE_LOCKED'
+          ? 409
+          : 500;
     return res.status(status).json({ success: false, message: error.message || 'Failed to create release' });
   }
 };
@@ -220,10 +359,21 @@ const submitForReview = async (req, res) => {
     if (existing.developerId && existing.developerId !== userId) {
       return res.status(403).json({ success: false, message: 'You can only submit your own theme release' });
     }
+    const profile = await themeDeveloperService.getProfile(userId);
+    if (!profile || profile.status !== 'ACTIVE') {
+      return res.status(403).json({
+        success: false,
+        message: 'Your developer account must be approved before submitting themes',
+      });
+    }
     const release = await themeReleaseService.submitForReview(releaseId);
     return res.json({ success: true, data: release });
   } catch (error) {
-    const status = error.code === 'THEME_RELEASE_NOT_FOUND' ? 404 : 500;
+    const status = error.code === 'THEME_RELEASE_NOT_FOUND'
+      ? 404
+      : error.code === 'THEME_RELEASE_LOCKED'
+        ? 409
+        : 500;
     return res.status(status).json({ success: false, message: error.message || 'Failed to submit release' });
   }
 };
@@ -233,6 +383,10 @@ module.exports = {
   publishRelease,
   listReleases,
   getRuntimeTheme,
+  adminPreviewRelease,
+  developerPreviewRelease,
+  createAdminPreviewToken,
+  createDeveloperPreviewToken,
   getPublicThemeReleases,
   getPublicThemeReviews,
   createThemeReview,
@@ -240,6 +394,9 @@ module.exports = {
   approveRelease,
   rejectRelease,
   requestChanges,
+  listThemeDevelopers,
+  approveThemeDeveloper,
+  rejectThemeDeveloper,
   getDeveloperProfile,
   saveDeveloperProfile,
   listDeveloperReleases,

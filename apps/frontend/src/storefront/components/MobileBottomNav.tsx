@@ -71,7 +71,7 @@ const MobileBottomNav: React.FC<MobileBottomNavProps> = ({ onSearchOpen }) => {
     const target = isCustomerLoggedIn ? '/account' : '/auth/customer-register';
     const params = new URLSearchParams(location.search);
     const next = new URLSearchParams();
-    ['companyId', 'previewTheme', 'previewSource', 'previewReleaseId', 'previewAdminOrigin'].forEach((key) => {
+    ['companyId', 'previewTheme', 'previewSource', 'previewReleaseId', 'previewToken', 'previewAdminOrigin'].forEach((key) => {
       const value = params.get(key);
       if (value) next.set(key, value);
     });

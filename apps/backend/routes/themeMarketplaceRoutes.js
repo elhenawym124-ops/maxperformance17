@@ -14,6 +14,11 @@ adminRouter.use(requireSuperAdmin);
 
 adminRouter.post('/releases', controller.createRelease);
 adminRouter.get('/releases', controller.listReleases);
+adminRouter.get('/developers', controller.listThemeDevelopers);
+adminRouter.post('/developers/:userId/approve', controller.approveThemeDeveloper);
+adminRouter.post('/developers/:userId/reject', controller.rejectThemeDeveloper);
+adminRouter.get('/releases/:releaseId/preview', controller.adminPreviewRelease);
+adminRouter.post('/releases/:releaseId/preview-token', controller.createAdminPreviewToken);
 adminRouter.post('/releases/:releaseId/publish', controller.publishRelease);
 adminRouter.post('/releases/:releaseId/approve', controller.approveRelease);
 adminRouter.post('/releases/:releaseId/reject', controller.rejectRelease);
@@ -25,6 +30,8 @@ developerRouter.get('/profile', controller.getDeveloperProfile);
 developerRouter.put('/profile', controller.saveDeveloperProfile);
 developerRouter.get('/releases', controller.listDeveloperReleases);
 developerRouter.post('/releases', controller.createDeveloperRelease);
+developerRouter.get('/releases/:releaseId/preview', controller.developerPreviewRelease);
+developerRouter.post('/releases/:releaseId/preview-token', controller.createDeveloperPreviewToken);
 developerRouter.post('/releases/:releaseId/submit', controller.submitForReview);
 
 const runtimeRouter = express.Router();

@@ -30,33 +30,42 @@ const ERROR_JSON_BYTES = 64 * 1024;
 // Section types registered in the MaxP storefront section registry.
 // Keep in sync with apps/frontend/src/storefront/sections/manifest.ts.
 const SECTION_TYPES = new Set([
-  'academy-interactive-lab', 'academy-story-stage', 'affiliate-article-seo',
-  'affiliate-breadcrumbs', 'affiliate-disclosure', 'affiliate-faq',
-  'affiliate-pro-tip', 'affiliate-quiz', 'affiliate-sources', 'affiliate-toc',
-  'affiliate-top-picks', 'article-grid', 'automotive-bento', 'background-video',
-  'back-in-stock', 'before-after', 'bought-together', 'bulk-savings',
-  'car-model-matcher', 'cart-items', 'checkout-form', 'collection-tab',
-  'combined-listing', 'contact-form', 'conversion-stack', 'countdown',
-  'countdown-banner', 'delivery-proof', 'dental-3d-showcase',
-  'featured-collections', 'featured-product', 'featured-products', 'features-bar',
-  'filters-sidebar', 'hero-banner', 'hover-cards', 'image-hotspot', 'info-content',
-  'journal-strip', 'lookbook-showcase', 'look-mosaic', 'look-planner',
-  'look-progress', 'low-stock', 'marketplace-magazine', 'member-registration',
-  'newsletter', 'offer-bento', 'order-confirmation', 'order-summary', 'payment',
-  'pdp-checkout', 'pharmacy-branches', 'pre-order', 'product-gallery',
-  'product-grid', 'product-info', 'promo-strip', 'quantity-offers',
-  'recently-viewed', 'related-products', 'review-circle', 'reviews', 'richtext',
-  'scrolling-cards', 'services-grid', 'shoe-fit-finder', 'shofy-banners',
-  'shofy-offers-banner', 'shofy-poster-grid', 'shofy-quick-links',
-  'shop-command-bar', 'shop-hero', 'shopping-intents', 'shop-product-grid',
-  'shop-promo-rail', 'shop-the-look', 'size-guide', 'social-gallery',
-  'sold-counter', 'story-parallax', 'tech-grid', 'trusted-badges',
-  'viewer-counter', 'warehouse-about', 'warehouse-blog-posts',
-  'warehouse-brands-strip', 'warehouse-category-bento', 'warehouse-collection-list',
-  'warehouse-featured-product', 'warehouse-hero-cascade', 'warehouse-new-tvs',
-  'warehouse-our-stores', 'warehouse-product-tabs', 'warehouse-promo-mosaic',
-  'warehouse-searched-collections', 'warehouse-static-trust', 'warehouse-top-rated',
-  'warehouse-value-props', 'whatsapp-cta',
+  'academy-interactive-lab', 'academy-story-stage', 'add-to-cart', 'affiliate-article-seo',
+  'affiliate-breadcrumbs', 'affiliate-disclosure', 'affiliate-faq', 'affiliate-pro-tip',
+  'affiliate-quiz', 'affiliate-sources', 'affiliate-toc', 'affiliate-top-picks',
+  'article-grid', 'automotive-bento', 'back-in-stock', 'background-video',
+  'bazaar-home', 'before-after', 'bought-together', 'bulk-savings',
+  'button', 'car-model-matcher', 'cart-items', 'cart-items-element',
+  'cart-totals', 'checkout-button', 'checkout-form', 'cod-badge',
+  'collection-tab', 'combined-listing', 'compare', 'contact-form',
+  'container', 'conversion-stack', 'cookie-consent', 'countdown',
+  'countdown-banner', 'coupon', 'delivery-proof', 'dental-3d-showcase',
+  'dental-sample-kit', 'divider', 'featured-collections', 'featured-product',
+  'featured-products', 'features-bar', 'filters-sidebar', 'heading',
+  'hero-banner', 'hero-sidebar', 'hover-cards', 'hyper-home',
+  'icon', 'image', 'image-hotspot', 'info-content',
+  'journal-strip', 'look-mosaic', 'look-planner', 'look-progress',
+  'lookbook-showcase', 'loop', 'lottie', 'low-stock',
+  'marketing-consent', 'marketplace-magazine', 'marquee', 'member-registration',
+  'newsletter', 'noor-home', 'offer-bento', 'order-confirmation',
+  'order-summary', 'payment', 'payment-methods', 'pdp-checkout',
+  'pharmacy-branches', 'pre-order', 'privacy-policy', 'product-gallery',
+  'product-grid', 'product-info', 'product-options', 'product-price',
+  'product-rating', 'product-stock', 'promo-strip', 'purchase-fomo',
+  'quantity-offers', 'recently-viewed', 'related-products', 'review-circle',
+  'reviews', 'richtext', 'scrolling-cards', 'services-grid',
+  'shipping-partners', 'shoe-fit-finder', 'shofy-banners', 'shofy-offers-banner',
+  'shofy-poster-grid', 'shofy-quick-links', 'shop-command-bar', 'shop-featured-collection',
+  'shop-hero', 'shop-product-grid', 'shop-promo-rail', 'shop-the-look',
+  'shopping-intents', 'size-guide', 'social-gallery', 'sold-counter',
+  'spacer', 'story-parallax', 'tech-grid', 'terms-of-use',
+  'text', 'tiktok-feed', 'trusted-badges', 'video',
+  'viewer-counter', 'warehouse-about', 'warehouse-blog-posts', 'warehouse-brands-strip',
+  'warehouse-category-bento', 'warehouse-collection-list', 'warehouse-featured-product',
+  'warehouse-hero-cascade', 'warehouse-new-tvs', 'warehouse-our-stores',
+  'warehouse-product-tabs', 'warehouse-promo-mosaic', 'warehouse-searched-collections',
+  'warehouse-static-trust', 'warehouse-top-rated', 'warehouse-urgency-bento',
+  'warehouse-value-props', 'whatsapp-cta', 'wishlist',
 ]);
 
 const BLOCKED_HOSTS = [
@@ -159,22 +168,55 @@ function validateThemePayload(raw) {
   }
 
   let totalSections = 0;
+  const validateSectionNode = (section, pageKey, depth, variantKeys) => {
+    if (depth > 10) {
+      errors.push(`Page "${pageKey}" section tree exceeds the maximum depth (10).`);
+      return;
+    }
+    const type = sectionTypeOf(section);
+    if (!type) {
+      errors.push(`Page "${pageKey}" contains an invalid section (missing "type").`);
+      return;
+    }
+    totalSections += 1;
+    if (!SECTION_TYPES.has(type)) {
+      errors.push(`Page "${pageKey}" uses unknown section "${type}".`);
+    }
+
+    const variant = sectionVariantOf(section);
+    if (variant) {
+      if (!/^[a-z0-9-]{1,64}$/i.test(variant)) {
+        errors.push(`Page "${pageKey}" section "${type}" has an invalid variant "${variant}".`);
+      } else {
+        const variantKey = `${type}:${variant}`;
+        if (variantKeys.has(variantKey)) {
+          warnings.push(`Page "${pageKey}" repeats section variant "${variantKey}".`);
+        }
+        variantKeys.add(variantKey);
+      }
+    }
+
+    if (!isRecord(section)) return;
+    if (section.children !== undefined && !Array.isArray(section.children)) {
+      errors.push(`Page "${pageKey}" section "${type}" must use an array for "children".`);
+      return;
+    }
+    if (Array.isArray(section.children)) {
+      section.children.forEach((child) =>
+        validateSectionNode(child, pageKey, depth + 1, variantKeys),
+      );
+    }
+  };
+
   for (const [pageKey, page] of Object.entries(pages)) {
     if (!isRecord(page) || !Array.isArray(page.sections)) continue;
     if (page.sections.length > MAX_SECTIONS_PER_PAGE) {
       warnings.push(`Page "${pageKey}" has ${page.sections.length} sections (> ${MAX_SECTIONS_PER_PAGE}).`);
     }
-    for (const section of page.sections) {
-      totalSections += 1;
-      const type = sectionTypeOf(section);
-      if (!type) {
-        errors.push(`Page "${pageKey}" contains an invalid section (missing "type").`);
-        continue;
-      }
-      if (!SECTION_TYPES.has(type)) {
-        errors.push(`Page "${pageKey}" uses unknown section "${type}".`);
-      }
-    }
+    const variantKeys = new Set();
+    page.sections.forEach((section) =>
+      validateSectionNode(section, pageKey, 0, variantKeys),
+    );
   }
 
   // 7. Security scan
@@ -192,11 +234,17 @@ function validateThemePayload(raw) {
     }
   });
 
-  // 8. Brand hygiene on id/slug
-  const idText = String(raw.id || '').toLowerCase();
-  for (const token of BRAND_TOKENS) {
-    if (idText.includes(token)) {
-      errors.push(`Brand: id contains competitor token "${token}".`);
+  // 8. Brand hygiene on id/slug/name/description
+  const identityFields = [
+    ['id', String(raw.id || '').toLowerCase()],
+    ['name', String(raw.name || '').toLowerCase()],
+    ['description', String(raw.description || '').toLowerCase()],
+  ];
+  for (const [field, value] of identityFields) {
+    for (const token of BRAND_TOKENS) {
+      if (value.includes(token)) {
+        errors.push(`Brand: ${field} contains competitor token "${token}".`);
+      }
     }
   }
 

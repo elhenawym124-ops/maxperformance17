@@ -63,6 +63,11 @@ export interface StorefrontThemeCatalogItem {
   rating?: number;
   reviewCount?: number;
   installCount?: number;
+  developer?: {
+    slug: string;
+    displayName: string;
+    status?: string;
+  } | null;
   installationId?: string | null;
   installationStatus?: string | null;
   activePricingModel?: "FREE" | "ONE_TIME" | null;

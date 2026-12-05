@@ -2,8 +2,10 @@ import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import {
   themeMarketplaceService,
+  type ThemeDeveloperProfile,
   type ThemeReleaseRecord,
 } from "../../services/themeMarketplaceService";
+import { buildThemeDemoUrl } from "../marketplace/themeDemoUrl";
 
 const PENDING_STATUSES = ["IN_REVIEW", "CHANGES_REQUESTED", "APPROVED"];
 
@@ -20,13 +22,37 @@ export default function ThemeReviewQueue() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [notes, setNotes] = useState("");
   const [busy, setBusy] = useState(false);
+  const [developers, setDevelopers] = useState<ThemeDeveloperProfile[]>([]);
 
   useEffect(() => {
     themeMarketplaceService
       .listReleases()
       .then((all) => setReleases(all.filter((r) => PENDING_STATUSES.includes(r.status))))
       .catch(() => toast.error("تعذر تحميل طلبات المراجعة"));
+    themeMarketplaceService
+      .listDevelopers()
+      .then(setDevelopers)
+      .catch(() => toast.error("تعذر تحميل المطورين"));
   }, []);
+
+  const updateDeveloper = async (userId: string, action: "approve" | "reject") => {
+    setBusy(true);
+    try {
+      const updated = action === "approve"
+        ? await themeMarketplaceService.approveDeveloper(userId)
+        : await themeMarketplaceService.rejectDeveloper(userId);
+      setDevelopers((current) =>
+        current.map((developer) =>
+          developer.userId === userId ? { ...developer, ...updated } : developer,
+        ),
+      );
+      toast.success(action === "approve" ? "تم قبول المطور" : "تم إيقاف المطور");
+    } catch {
+      toast.error("تعذر تحديث حالة المطور");
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const selected = useMemo(
     () => releases.find((r) => r.id === selectedId) ?? null,
@@ -49,6 +75,31 @@ export default function ThemeReviewQueue() {
       setSelectedId(null);
     } catch {
       toast.error("تعذر تنفيذ الإجراء");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const preview = async () => {
+    if (!selected) return;
+    const previewWindow = window.open("", "_blank");
+    setBusy(true);
+    try {
+      const { token } = await themeMarketplaceService.createPreviewToken(selected.id);
+      const url = buildThemeDemoUrl({
+        themeId: selected.slug,
+        releaseId: selected.id,
+        previewToken: token,
+      });
+      if (previewWindow) {
+        previewWindow.opener = null;
+        previewWindow.location.href = url;
+      } else {
+        window.location.assign(url);
+      }
+    } catch {
+      previewWindow?.close();
+      toast.error("تعذر فتح معاينة القالب");
     } finally {
       setBusy(false);
     }
@@ -161,6 +212,13 @@ export default function ThemeReviewQueue() {
               </div>
 
               <div className="flex flex-wrap gap-2">
+                <button
+                  className="rounded-lg border border-border/70 px-4 py-2 text-sm active:scale-[0.97]"
+                  disabled={busy}
+                  onClick={preview}
+                >
+                  Preview
+                </button>
                 {selected.status === "APPROVED" ? (
                   <button
                     className="rounded-lg bg-black px-4 py-2 text-sm font-medium text-white active:scale-[0.97]"
@@ -196,6 +254,45 @@ export default function ThemeReviewQueue() {
             </div>
           )}
         </div>
+      </div>
+
+      <div className="rounded-xl border border-border/70 bg-card">
+        <div className="flex items-center justify-between border-b border-border/70 px-5 py-3">
+          <h2 className="text-sm font-semibold">Developers</h2>
+          <span className="text-xs text-muted-foreground">{developers.length} حساب</span>
+        </div>
+        {developers.length === 0 ? (
+          <div className="p-5 text-sm text-muted-foreground">لا يوجد مطورون مسجلون.</div>
+        ) : (
+          <div className="divide-y divide-border/70">
+            {developers.map((developer) => (
+              <div key={developer.userId} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
+                <div>
+                  <div className="text-sm font-medium">{developer.displayName}</div>
+                  <div className="text-[11px] text-muted-foreground">
+                    {developer.slug} · {developer.supportEmail || "بدون بريد دعم"} · {developer.status}
+                  </div>
+                </div>
+                <div className="flex gap-2">
+                  <button
+                    className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white active:scale-[0.97] disabled:opacity-60"
+                    disabled={busy || developer.status === "ACTIVE"}
+                    onClick={() => updateDeveloper(developer.userId, "approve")}
+                  >
+                    Approve
+                  </button>
+                  <button
+                    className="rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-medium text-red-700 active:scale-[0.97] disabled:opacity-60"
+                    disabled={busy || developer.status === "SUSPENDED"}
+                    onClick={() => updateDeveloper(developer.userId, "reject")}
+                  >
+                    Suspend
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );

@@ -15,6 +15,7 @@ const STOREFRONT_PREVIEW_QUERY_KEYS = [
   "previewTheme",
   "previewSource",
   "previewReleaseId",
+  "previewToken",
   "previewAdminOrigin",
   "lang",
   "preview",
@@ -184,6 +185,7 @@ interface BuildStorefrontPreviewPathOptions {
   previewTheme?: string | null;
   previewSource?: string | null;
   previewReleaseId?: string | null;
+  previewToken?: string | null;
   previewAdminOrigin?: string | null;
   preview?: boolean | string | null;
 }
@@ -233,6 +235,10 @@ export const buildStorefrontPreviewPath = (
 
   if (options.previewReleaseId?.trim()) {
     url.searchParams.set("previewReleaseId", options.previewReleaseId.trim());
+  }
+
+  if (options.previewToken?.trim()) {
+    url.searchParams.set("previewToken", options.previewToken.trim());
   }
 
   if (options.previewAdminOrigin?.trim()) {

@@ -19,6 +19,7 @@ const PRESERVED_PORTAL_PARAMS = [
   'previewTheme',
   'previewSource',
   'previewReleaseId',
+  'previewToken',
   'previewAdminOrigin',
   'lang',
 ];

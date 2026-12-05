@@ -5,6 +5,8 @@ import {
   themeMarketplaceService,
   type ThemeReleaseRecord,
 } from "../../services/themeMarketplaceService";
+import { useAuth } from "../../hooks/useAuthSimple";
+import { buildThemeDemoUrl } from "../marketplace/themeDemoUrl";
 
 const STATUS_LABELS: Record<string, { label: string; cls: string }> = {
   DRAFT: { label: "مسودة", cls: "bg-muted text-muted-foreground" },
@@ -18,6 +20,12 @@ const STATUS_LABELS: Record<string, { label: string; cls: string }> = {
 
 export default function ThemeDeveloperDashboard() {
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const developerName =
+    [user?.firstName, user?.lastName].filter(Boolean).join(" ").trim() ||
+    user?.company?.name ||
+    "Developer";
+  const developerInitial = developerName.charAt(0).toUpperCase();
   const [releases, setReleases] = useState<ThemeReleaseRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -43,6 +51,30 @@ export default function ThemeDeveloperDashboard() {
     }
   };
 
+  const preview = async (release: ThemeReleaseRecord) => {
+    const previewWindow = window.open("", "_blank");
+    setBusyId(release.id);
+    try {
+      const { token } = await themeMarketplaceService.createDeveloperPreviewToken(release.id);
+      const url = buildThemeDemoUrl({
+        themeId: release.slug,
+        releaseId: release.id,
+        previewToken: token,
+      });
+      if (previewWindow) {
+        previewWindow.opener = null;
+        previewWindow.location.href = url;
+      } else {
+        window.location.assign(url);
+      }
+    } catch {
+      previewWindow?.close();
+      toast.error("تعذر فتح معاينة القالب");
+    } finally {
+      setBusyId(null);
+    }
+  };
+
   const published = releases.filter((r) => r.status === "PUBLISHED").length;
   const inReview = releases.filter((r) => ["IN_REVIEW", "CHANGES_REQUESTED", "APPROVED"].includes(r.status)).length;
   const rejected = releases.filter((r) => r.status === "REJECTED").length;
@@ -58,13 +90,13 @@ export default function ThemeDeveloperDashboard() {
             <nav className="flex items-center gap-4 text-xs">
               <button onClick={() => navigate("/theme-developer")} className="text-white">Home</button>
               <button onClick={() => navigate("/theme-developer")} className="text-white/70 hover:text-white">Themes</button>
-              <button onClick={() => navigate("/billing/wallet")} className="text-white/70 hover:text-white">Payouts</button>
+              <button onClick={() => navigate("/theme-developer/payouts")} className="text-white/70 hover:text-white">Payouts</button>
               <button onClick={() => navigate("/theme-developer/settings")} className="text-white/70 hover:text-white">Settings</button>
             </nav>
           </div>
           <div className="flex items-center gap-2 text-xs text-white/80">
-            <span>Swan</span>
-            <span className="grid size-7 place-items-center rounded-full bg-white/15 text-[11px]">S</span>
+            <span>{developerName}</span>
+            <span className="grid size-7 place-items-center rounded-full bg-white/15 text-[11px]">{developerInitial}</span>
           </div>
         </div>
       </div>
@@ -147,6 +179,13 @@ export default function ThemeDeveloperDashboard() {
                     </td>
                     <td className="px-5 py-3 tabular-nums">{release.gateReport?.score ?? "—"}</td>
                     <td className="px-5 py-3 text-left">
+                      <button
+                        className="me-2 rounded-md border border-border/70 px-3 py-1 text-[11px] active:scale-[0.97]"
+                        disabled={busyId === release.id}
+                        onClick={() => preview(release)}
+                      >
+                        Preview
+                      </button>
                       {["DRAFT", "CHANGES_REQUESTED"].includes(release.status) && (
                         <button
                           className="rounded-md border border-border/70 px-3 py-1 text-[11px] active:scale-[0.97]"

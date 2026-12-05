@@ -1635,6 +1635,9 @@ const SubmitThemePage = React.lazy(
 const ThemeDeveloperSettings = React.lazy(
   () => import("./pages/theme-developer/ThemeDeveloperSettings"),
 );
+const ThemeDeveloperPayouts = React.lazy(
+  () => import("./pages/theme-developer/ThemeDeveloperPayouts"),
+);
 const MarketplaceCoverageCenter = React.lazy(
   () => import("./pages/super-admin/MarketplaceCoverageCenter"),
 );
@@ -3988,6 +3991,14 @@ const AppContent = () => {
                   element={
                     <Layout>
                       <ThemeDeveloperSettings />
+                    </Layout>
+                  }
+                />
+                <Route
+                  path="/theme-developer/payouts"
+                  element={
+                    <Layout>
+                      <ThemeDeveloperPayouts />
                     </Layout>
                   }
                 />
