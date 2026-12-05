@@ -133,3 +133,11 @@ async def test_already_cancelled_is_idempotent():
     result = await OrderRepository(session).cancel_order("c1", "ORD-1", "01037771603")
     assert result["alreadyCancelled"] is True
     assert result["success"] is False
+
+
+def test_shipment_conflict_detects_closed_order_with_live_parcel():
+    from src.tools.definitions.order import _shipment_conflict
+
+    assert _shipment_conflict("CANCELLED", "39299197", "turbo_sent") == "ORDER_CLOSED_BUT_SHIPMENT_ACTIVE"
+    assert _shipment_conflict("CANCELLED", "39299197", "DELIVERED") == ""
+    assert _shipment_conflict("PROCESSING", "", "") == ""

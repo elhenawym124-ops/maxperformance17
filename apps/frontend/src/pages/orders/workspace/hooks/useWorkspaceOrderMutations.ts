@@ -2,6 +2,7 @@ import React, { useCallback } from "react";
 import { apiClient } from "../../../../services/apiClient";
 import { toast } from "sonner";
 import { extractApiErrorMessage } from "../apiError";
+import { emitAgentActivity } from "../agentActivityBus";
 import type { WorkspaceOrder, WorkspaceOrderItem } from "../types";
 
 export interface UseWorkspaceOrderMutationsParams {
@@ -55,6 +56,11 @@ export const useWorkspaceOrderMutations = ({
 
         if (response.data?.success) {
           toast.success(isArabic ? "تم تحديث منتجات الطلب بنجاح" : "Order items updated");
+          emitAgentActivity({
+            orderId,
+            kind: "site_action",
+            label: isArabic ? "تعديل منتجات الطلب" : "Order items updated",
+          });
           const updatedData = response.data?.data;
           const resolvedItems = updatedData?.items || newItems;
           setOrders((prev) =>
@@ -108,6 +114,11 @@ export const useWorkspaceOrderMutations = ({
         );
         if (response.data?.success) {
           toast.success(isArabic ? "تم حفظ بيانات العميل والعنوان" : "Customer info updated");
+          emitAgentActivity({
+            orderId,
+            kind: "site_action",
+            label: isArabic ? "تحديث بيانات العميل" : "Customer info updated",
+          });
           setOrders((prev) =>
             prev.map((o) => {
               if (o.id !== orderId) return o;

@@ -1,13 +1,19 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import type { WorkspaceOrder } from './types';
 import { WorkspaceWhatsAppTemplates } from './WorkspaceWhatsAppTemplates';
 import { WorkspaceWhatsAppMessages } from './WorkspaceWhatsAppMessages';
 import { WorkspaceWhatsAppHeader } from './WorkspaceWhatsAppHeader';
 import { WorkspaceWhatsAppModeTabs } from './WorkspaceWhatsAppModeTabs';
+import { WorkspaceWhatsAppReEvaluation } from './WorkspaceWhatsAppReEvaluation';
 import { WorkspaceWhatsAppTemplateComposer } from './WorkspaceWhatsAppTemplateComposer';
 import { WorkspaceWhatsAppFreeComposer } from './WorkspaceWhatsAppFreeComposer';
 import { normalizeArabicDigits, sanitizeWhatsAppPhone } from './whatsappHelpers';
+import { publishOrderSnapshot } from './agentActivityBus';
+import {
+  buildOrderSnapshot,
+  useWorkspaceReEvaluation,
+} from './useWorkspaceReEvaluation';
 import {
   useWorkspaceWhatsAppController,
   type WhatsAppSession,
@@ -57,6 +63,22 @@ export const WorkspaceWhatsAppDrawer: React.FC<WorkspaceWhatsAppDrawerProps> = (
     handleSendMessage,
   } = useWorkspaceWhatsAppController({ isOpen, onClose, order });
 
+  const {
+    reviews,
+    loading: reviewsLoading,
+    running: reviewsRunning,
+    error: reviewsError,
+    refresh: refreshReviews,
+    runNow: runReviewNow,
+  } = useWorkspaceReEvaluation({ order });
+
+  // Keep the order snapshot warm so site actions (which may switch the
+  // selected order) still get scored against the conversation they acted on.
+  useEffect(() => {
+    if (!order) return;
+    publishOrderSnapshot(order.id, buildOrderSnapshot(order, messages));
+  }, [order, messages]);
+
   if (!isOpen || !order) return null;
 
   const drawerContent = (
@@ -93,12 +115,27 @@ export const WorkspaceWhatsAppDrawer: React.FC<WorkspaceWhatsAppDrawerProps> = (
           setActiveTab={setActiveTab}
           messagesCount={messages.length}
           templatesCount={templates.length}
+          reviewsCount={reviews.length}
           isArabic={isArabic}
         />
 
         {/* Main Content Area */}
         <div className="flex flex-1 flex-col overflow-hidden bg-muted/5">
-          {activeTab === 'chat' ? (
+          {activeTab === 'review' ? (
+            <WorkspaceWhatsAppReEvaluation
+              isArabic={isArabic}
+              reviews={reviews}
+              loading={reviewsLoading}
+              running={reviewsRunning}
+              error={reviewsError}
+              onRefresh={() => void refreshReviews()}
+              onRunNow={() => void runReviewNow()}
+              onUseDraft={(text) => {
+                setMessageText(text);
+                setActiveTab('chat');
+              }}
+            />
+          ) : activeTab === 'chat' ? (
             <WorkspaceWhatsAppMessages
               messages={messages}
               loadingMessages={loadingMessages}
@@ -115,36 +152,38 @@ export const WorkspaceWhatsAppDrawer: React.FC<WorkspaceWhatsAppDrawerProps> = (
         </div>
 
         {/* Composer Footer */}
-        <div className="border-t border-border/70 bg-card p-3">
-          {activeSession?.outboundEnabled === false ? (
-            <div className="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">
-              {isArabic
-                ? 'الإرسال موقوف على هذه القناة من إعدادات جلسات واتساب. اختر قناة أخرى أو فعّل الإرسال من الإعدادات.'
-                : 'Sending is paused on this WhatsApp channel. Switch channels or enable outbound in WhatsApp settings.'}
-            </div>
-          ) : activeTemplate ? (
-            <WorkspaceWhatsAppTemplateComposer
-              activeTemplate={activeTemplate}
-              templateVarIndexes={templateVarIndexes}
-              templateVars={templateVars}
-              setTemplateVars={setTemplateVars}
-              filledTemplateBody={filledTemplateBody}
-              isSending={isSending}
-              isArabic={isArabic}
-              onCancelTemplate={handleCancelTemplate}
-              onSendTemplate={handleSendTemplate}
-            />
-          ) : (
-            <WorkspaceWhatsAppFreeComposer
-              order={order}
-              messageText={messageText}
-              setMessageText={setMessageText}
-              isSending={isSending}
-              isArabic={isArabic}
-              onSendMessage={handleSendMessage}
-            />
-          )}
-        </div>
+        {activeTab !== 'review' && (
+          <div className="border-t border-border/70 bg-card p-3">
+            {activeSession?.outboundEnabled === false ? (
+              <div className="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+                {isArabic
+                  ? 'الإرسال موقوف على هذه القناة من إعدادات جلسات واتساب. اختر قناة أخرى أو فعّل الإرسال من الإعدادات.'
+                  : 'Sending is paused on this WhatsApp channel. Switch channels or enable outbound in WhatsApp settings.'}
+              </div>
+            ) : activeTemplate ? (
+              <WorkspaceWhatsAppTemplateComposer
+                activeTemplate={activeTemplate}
+                templateVarIndexes={templateVarIndexes}
+                templateVars={templateVars}
+                setTemplateVars={setTemplateVars}
+                filledTemplateBody={filledTemplateBody}
+                isSending={isSending}
+                isArabic={isArabic}
+                onCancelTemplate={handleCancelTemplate}
+                onSendTemplate={handleSendTemplate}
+              />
+            ) : (
+              <WorkspaceWhatsAppFreeComposer
+                order={order}
+                messageText={messageText}
+                setMessageText={setMessageText}
+                isSending={isSending}
+                isArabic={isArabic}
+                onSendMessage={handleSendMessage}
+              />
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

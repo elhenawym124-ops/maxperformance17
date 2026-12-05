@@ -153,6 +153,21 @@ class OrderUpdateDetailsInput(BaseModel):
 
 
 
+_FINAL_SHIPMENT_STATES = {
+    "DELIVERED", "RETURNED", "CANCELLED", "CANCELED", "LOST",
+    "REJECTED", "REFUSED", "RETURNED_TO_STORE",
+}
+
+
+def _shipment_conflict(status: str | None, tracking: str, shipment_status: str) -> str:
+    """Flag an order that is closed while its parcel is still live."""
+    raw_status = str(status or "").strip().upper()
+    ship = str(shipment_status or "").strip().upper()
+    if raw_status in {"CANCELLED", "CANCELED", "RETURNED", "REFUNDED"} and tracking:
+        if ship not in _FINAL_SHIPMENT_STATES:
+            return "ORDER_CLOSED_BUT_SHIPMENT_ACTIVE"
+    return ""
+
 _ORDER_STATUS_LABELS = {
     "PENDING": "قيد الانتظار (لسه ماتأكدش)",
     "CONFIRMED": "متأكد وجاهز للتجهيز",
@@ -265,6 +280,14 @@ async def order_lookup(input_data: OrderLookupInput) -> dict[str, Any]:
         "shippingCarrier": order.get("shippingCarrier") or "",
         "trackingNumber": order.get("trackingNumber") or "",
         "shipmentStatus": order.get("shipmentStatus") or "",
+        # Cancelling the order does NOT cancel the parcel at the carrier (live case
+        # ORD-831560-311: order CANCELLED while tracking 39299197 stayed active).
+        # Surface the contradiction so the agent never promises "it won't arrive".
+        "statusWarning": _shipment_conflict(
+            order.get("status"),
+            order.get("trackingNumber") or "",
+            order.get("shipmentStatus") or "",
+        ),
         "shippedAt": str(order.get("shippedAt") or ""),
         "captainName": order.get("captainName") or "",
         "captainPhone": order.get("captainPhone") or "",

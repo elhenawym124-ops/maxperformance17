@@ -155,6 +155,31 @@ async function chatWithAgent({ companyId, agentId, message, threadId, conversati
   return request('POST', '/admin/agents/chat', body, requestId ? { 'X-Request-Id': requestId } : undefined);
 }
 
+/**
+ * Post-action conversation re-evaluation for the orders agent chat.
+ * Non-blocking: the caller fires it after the action already succeeded.
+ */
+async function reEvaluateConversation({ companyId, orderId, trigger, activityLabel, messages, orderContext, agentName, reviewerUserId }) {
+  const body = {
+    order_id: orderId,
+    trigger: trigger || 'manual',
+    activity_label: activityLabel || null,
+    messages: Array.isArray(messages) ? messages : [],
+    order_context: orderContext && typeof orderContext === 'object' ? orderContext : {},
+    agent_name: agentName || null,
+    reviewer_user_id: reviewerUserId || null,
+  };
+  return request('POST', '/agents/re-evaluate', body, { 'X-Company-Id': String(companyId) });
+}
+
+async function listConversationReviews({ companyId, orderId, limit = 10 }) {
+  const qs = new URLSearchParams({
+    order_id: String(orderId),
+    limit: String(limit),
+  }).toString();
+  return request('GET', `/agents/re-evaluate?${qs}`, null, { 'X-Company-Id': String(companyId) });
+}
+
 async function evaluateSandboxResponse({ companyId, message, response, toolCalls, criteria, provider, model, keyId }) {
   return request('POST', '/admin/sandbox/evaluate-response', {
     company_id: companyId,
@@ -568,4 +593,6 @@ module.exports = {
   getSelfReviewSettings,
   updateSelfReviewSettings,
   notifyOrderCreated,
+  reEvaluateConversation,
+  listConversationReviews,
 };

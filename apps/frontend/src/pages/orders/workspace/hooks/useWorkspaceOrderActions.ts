@@ -3,6 +3,7 @@ import type { TFunction } from "i18next";
 import { apiClient } from "../../../../services/apiClient";
 import { toast } from "sonner";
 import { extractApiErrorMessage } from "../apiError";
+import { emitAgentActivity } from "../agentActivityBus";
 import type {
   OrderAction,
   WorkspaceOrder,
@@ -138,6 +139,11 @@ export const useWorkspaceOrderActions = ({
               ? "تم استرجاع وتحويل السلة بنجاح إلى طلب مؤكد!"
               : "Cart recovered and converted to order!",
           );
+          emitAgentActivity({
+            orderId: cartId,
+            kind: "site_action",
+            label: isArabic ? "تحويل سلة متروكة إلى طلب" : "Incomplete cart converted",
+          });
           await Promise.all([
             fetchOrders({ silent: true }),
             isManager ? fetchTeamWorkload() : Promise.resolve(),
@@ -255,6 +261,18 @@ export const useWorkspaceOrderActions = ({
               cancel: t("orders.orderCancelled"),
             };
             toast.success(messages[action] || t("orders.actionSuccess"));
+            emitAgentActivity({
+              orderId: order.id,
+              kind: "site_action",
+              label:
+                action === "confirm"
+                  ? isArabic
+                    ? "تأكيد الطلب"
+                    : "Order confirmed"
+                  : isArabic
+                    ? "إلغاء الطلب"
+                    : "Order cancelled",
+            });
             await Promise.all([
               fetchOrders({ silent: true }),
               isManager ? fetchTeamWorkload() : Promise.resolve(),

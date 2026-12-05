@@ -7,6 +7,9 @@ import type { MetaTemplate } from './WorkspaceWhatsAppTemplates';
 import type { ChatMessage } from './WorkspaceWhatsAppMessages';
 import { sanitizeWhatsAppPhone } from './whatsappHelpers';
 import { useModalA11y } from '../../../hooks/useModalA11y';
+import type { WhatsAppDrawerTab } from './WorkspaceWhatsAppModeTabs';
+import { emitAgentActivity, publishOrderSnapshot } from './agentActivityBus';
+import { buildOrderSnapshot } from './useWorkspaceReEvaluation';
 
 export interface WhatsAppSession {
   id: string;
@@ -44,7 +47,7 @@ export const useWorkspaceWhatsAppController = ({
   const [loadingMessages, setLoadingMessages] = useState(false);
   const [templates, setTemplates] = useState<MetaTemplate[]>([]);
 
-  const [activeTab, setActiveTab] = useState<'chat' | 'templates'>('chat');
+  const [activeTab, setActiveTab] = useState<WhatsAppDrawerTab>('chat');
   const [messageText, setMessageText] = useState('');
   const [isSending, setIsSending] = useState(false);
   const [activeTemplate, setActiveTemplate] = useState<MetaTemplate | null>(null);
@@ -226,6 +229,16 @@ export const useWorkspaceWhatsAppController = ({
     setTemplateVars({});
   };
 
+  /**
+   * Message already went out — capture the fresh transcript (it now includes
+   * the sent message) and let the re-evaluation tab score it.
+   */
+  const publishAndSignalSend = (sent: ChatMessage, label: string) => {
+    if (!order) return;
+    publishOrderSnapshot(order.id, buildOrderSnapshot(order, [...messages, sent]));
+    emitAgentActivity({ orderId: order.id, kind: 'message_sent', label });
+  };
+
   const handleSendTemplate = async () => {
     if (!activeTemplate || !order) return;
     if (!standardPhone) {
@@ -268,6 +281,10 @@ export const useWorkspaceWhatsAppController = ({
           status: 'SENT',
         };
         setMessages((prev) => [...prev, optimisticMsg]);
+        publishAndSignalSend(
+          optimisticMsg,
+          isArabic ? `قالب: ${activeTemplate.name}` : `Template: ${activeTemplate.name}`,
+        );
         handleCancelTemplate();
       } else {
         toast.error(response.data?.error || (isArabic ? 'تعذر إرسال القالب' : 'Failed to send template'));
@@ -312,6 +329,10 @@ export const useWorkspaceWhatsAppController = ({
           status: 'SENT',
         };
         setMessages((prev) => [...prev, optimisticMsg]);
+        publishAndSignalSend(
+          optimisticMsg,
+          isArabic ? 'رسالة نصية للعميل' : 'Text message to customer',
+        );
         setMessageText('');
       } else {
         toast.error(response.data?.error || (isArabic ? 'تعذر إرسال الرسالة' : 'Failed to send'));

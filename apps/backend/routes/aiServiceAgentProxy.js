@@ -76,6 +76,71 @@ router.post('/agents/chat', async (req, res) => {
   }
 });
 
+// POST /agents/re-evaluate — post-action conversation re-evaluation (non-blocking)
+router.post('/agents/re-evaluate', async (req, res) => {
+  try {
+    const companyId = getCompanyId(req);
+    if (!companyId) return res.status(400).json({ success: false, error: 'companyId is required' });
+
+    const { orderId, trigger, activityLabel, messages, orderContext, agentName } = req.body || {};
+    if (!orderId) return res.status(400).json({ success: false, error: 'orderId is required' });
+
+    const normalizedMessages = (Array.isArray(messages) ? messages : [])
+      .filter(
+        (m) =>
+          m &&
+          (m.role === 'customer' || m.role === 'agent') &&
+          typeof m.text === 'string' &&
+          m.text.trim(),
+      )
+      .slice(-12)
+      .map((m) => ({
+        role: m.role,
+        text: m.text.trim().slice(0, 2000),
+        at: typeof m.at === 'string' ? m.at.slice(0, 40) : null,
+      }));
+
+    const result = await aiServiceAdminClient.reEvaluateConversation({
+      companyId,
+      orderId: String(orderId),
+      trigger: ['message_sent', 'site_action', 'manual'].includes(trigger) ? trigger : 'manual',
+      activityLabel: typeof activityLabel === 'string' ? activityLabel.slice(0, 200) : null,
+      messages: normalizedMessages,
+      orderContext,
+      agentName: typeof agentName === 'string' ? agentName.slice(0, 160) : null,
+      reviewerUserId: req.user?.id || null,
+    });
+    if (!result) {
+      return res.status(502).json({ success: false, error: 'ai-service unreachable or returned an error' });
+    }
+    return res.json(result);
+  } catch (error) {
+    console.error('[ai-proxy] re-evaluate failed:', error.message);
+    return res.status(502).json({ success: false, error: error.message });
+  }
+});
+
+// GET /agents/re-evaluate?orderId=... — recorded re-evaluations for one order
+router.get('/agents/re-evaluate', async (req, res) => {
+  try {
+    const companyId = getCompanyId(req);
+    if (!companyId) return res.status(400).json({ success: false, error: 'companyId is required' });
+
+    const orderId = typeof req.query.orderId === 'string' ? req.query.orderId : '';
+    if (!orderId) return res.status(400).json({ success: false, error: 'orderId is required' });
+
+    const limit = Math.min(50, Math.max(1, parseInt(req.query.limit, 10) || 10));
+    const result = await aiServiceAdminClient.listConversationReviews({ companyId, orderId, limit });
+    if (!result) {
+      return res.status(502).json({ success: false, error: 'ai-service unreachable or returned an error' });
+    }
+    return res.json(result);
+  } catch (error) {
+    console.error('[ai-proxy] list re-evaluations failed:', error.message);
+    return res.status(502).json({ success: false, error: error.message });
+  }
+});
+
 // POST /seed-template — re-seed medical-center-agent template from filesystem
 router.post('/seed-template', async (req, res) => {
   try {
