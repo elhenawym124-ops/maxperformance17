@@ -15,6 +15,8 @@ on:
           - purchase-history
           - set-price
           - reset-price
+          - approve-developer
+          - suspend-developer
       companyId:
         description: "Company id for company-scoped checks"
         required: false
@@ -23,6 +25,10 @@ on:
         description: "Theme id for company catalog check"
         required: false
         default: "community-qassab-noir"
+      developerUserId:
+        description: "Developer user id for approve/suspend checks"
+        required: false
+        default: "cmleybpg2002bjuo2m44y4kip"
 
 permissions:
   contents: read
@@ -44,7 +50,7 @@ jobs:
           script: |
             set -e
             cd /var/www/backend2
-            ACTION='${{ inputs.action }}' COMPANY_ID='${{ inputs.companyId }}' THEME_ID='${{ inputs.themeId }}' node -e "
+            ACTION='${{ inputs.action }}' COMPANY_ID='${{ inputs.companyId }}' THEME_ID='${{ inputs.themeId }}' DEVELOPER_USER_ID='${{ inputs.developerUserId }}' node -e "
               const action = process.env.ACTION;
               const companyId = process.env.COMPANY_ID;
               const themeId = process.env.THEME_ID;
@@ -67,6 +73,10 @@ jobs:
                   const { storefrontThemeCatalogService } = require('./services/storefrontThemeCatalogService');
                   const history = await storefrontThemeCatalogService.getCompanyPurchaseHistory({ companyId, limit: 20 });
                   console.log(JSON.stringify({ count: history.length, history }));
+                } else if (action === 'approve-developer' || action === 'suspend-developer') {
+                  const { themeDeveloperService } = require('./services/themeMarketplace/themeDeveloperService');
+                  const profile = await themeDeveloperService.updateStatus(process.env.DEVELOPER_USER_ID, action === 'approve-developer' ? 'ACTIVE' : 'SUSPENDED');
+                  console.log(JSON.stringify({ userId: profile.userId, displayName: profile.displayName, status: profile.status }));
                 } else if (action === 'set-price' || action === 'reset-price') {
                   const { storefrontThemeCatalogService } = require('./services/storefrontThemeCatalogService');
                   const isPaid = action === 'set-price';
