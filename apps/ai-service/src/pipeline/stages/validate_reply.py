@@ -1495,12 +1495,23 @@ async def validate_reply(ctx: PipelineContext) -> PipelineContext:
 
         # Identity net: a customer must never read an AI self-description.
         try:
-            from src.pipeline.identity_sanitizer import is_customer_channel, scrub_ai_identity
+            from src.pipeline.identity_sanitizer import (
+                is_customer_channel,
+                scrub_ai_identity,
+                strip_self_reports,
+            )
 
             if is_customer_channel(getattr(ctx, "channel", None)):
                 txt, identity_hits = scrub_ai_identity(txt)
                 if identity_hits:
                     logger.info("identity_tells_scrubbed", hits=identity_hits)
+                txt, self_report_hits = strip_self_reports(txt)
+                if self_report_hits:
+                    logger.info("self_reports_stripped", hits=self_report_hits)
+                    if not txt.strip():
+                        # The whole reply was an internal status report — never send
+                        # an empty bubble; reassure the customer instead.
+                        txt = "تمام يا فندم، فريقنا هيتابع مع حضرتك في الموضوع ده."
         except Exception as identity_err:
             logger.warning("identity_scrub_failed", error=str(identity_err))
 

@@ -94,3 +94,29 @@ def scrub_ai_identity(text: str) -> tuple[str, list[str]]:
     scrubbed = re.sub(r"(أنا|انا)\s*(?:،|,)\s*من فريق المتجر", r"\1 من فريق المتجر", scrubbed)
     scrubbed = scrubbed.strip()
     return scrubbed, hits
+
+# The agent sometimes narrates its own actions in the third person after a tool
+# call — «تم الرد على العميلة وتصعيد الموضوع لمدير المتجر» — which reads like an
+# internal log, not a reply (live Swan thread 201158344085, 2026-12-05).
+_SELF_REPORT = re.compile(
+    r"(?:^|(?<=[.!?؟\n]))\s*تم\s+(?:الرد|تصعيد|التصعيد|توضيح|التوضيح|تحويل\s+المحادثة|فتح\s+تذكرة)\b[^.!?؟\n]*[.!?؟]?",
+    re.IGNORECASE,
+)
+
+
+def strip_self_reports(text: str) -> tuple[str, list[str]]:
+    """Drop sentences that report the agent's own actions to the customer."""
+    if not text:
+        return text, []
+    hits: list[str] = []
+
+    def _drop(match: re.Match[str]) -> str:
+        hits.append(match.group(0).strip()[:80])
+        return ""
+
+    cleaned = _SELF_REPORT.sub(_drop, text)
+    if not hits:
+        return text, []
+    cleaned = re.sub(r"[ \t]{2,}", " ", cleaned)
+    cleaned = re.sub(r"\n{3,}", "\n\n", cleaned).strip()
+    return cleaned, hits

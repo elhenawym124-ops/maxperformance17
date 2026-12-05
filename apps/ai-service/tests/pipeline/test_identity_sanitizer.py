@@ -68,3 +68,25 @@ def test_product_sentence_survives_meta_stripping():
     out, hits = scrub_ai_identity("النعل بتاعه موصوف بأنه نعل منصّة سميك وثابت")
     assert hits
     assert "نعل منصّة سميك وثابت" in out
+
+
+def test_strips_agent_self_reports():
+    from src.pipeline.identity_sanitizer import strip_self_reports
+
+    live = "تم الرد على العميلة وتصعيد الموضوع لمدير المتجر لمتابعة إلغاء الشحنة بعد الشحن مع شركة الشحن."
+    cleaned, hits = strip_self_reports(live)
+    assert hits
+    assert cleaned == ""
+
+    mixed = "الأوردر ملغي يا فندم. تم تصعيد الموضوع للفريق. هنرجّع الشحنة."
+    cleaned, hits = strip_self_reports(mixed)
+    assert hits
+    assert "تصعيد" not in cleaned
+    assert "هنرجّع الشحنة" in cleaned
+
+
+def test_keeps_legitimate_order_status_claims():
+    from src.pipeline.identity_sanitizer import strip_self_reports
+
+    text = "تم إلغاء الأوردر يا فندم ومفيش مبلغ هيتحسب."
+    assert strip_self_reports(text) == (text, [])
