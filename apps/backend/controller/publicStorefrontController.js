@@ -293,6 +293,32 @@ const parseCompanySettings = (value) => {
   }
 };
 
+const PUBLIC_COMPANY_SETTINGS_ALLOWLIST = [
+  'description',
+  'currency',
+  'language',
+  'timezone',
+  'currencySymbol',
+  'dateFormat',
+  'numberFormat',
+  'whatsappNumber',
+  'supportEmail',
+  'email',
+];
+
+const pickPublicCompanySettings = (value) => {
+  const parsed = parseCompanySettings(value);
+  const picked = {};
+
+  for (const key of PUBLIC_COMPANY_SETTINGS_ALLOWLIST) {
+    if (Object.prototype.hasOwnProperty.call(parsed, key) && parsed[key] !== undefined) {
+      picked[key] = parsed[key];
+    }
+  }
+
+  return picked;
+};
+
 const resolveThemeId = ({
   companyDesignTokens,
   templateSettings,
@@ -616,7 +642,7 @@ exports.getStorefrontSettings = async (req, res) => {
           customDomain: company.customDomain || null,
           logo: company.logo,
           currency: company.currency,
-          settings: parsedCompanySettings,
+          settings: pickPublicCompanySettings(parsedCompanySettings),
           storePromotion: storePromotion || null,
         },
         storefront: storefrontConfig,
@@ -739,4 +765,7 @@ exports.detectCustomerGeo = async (req, res) => {
     ip: cleanIp,
   });
 };
+
+exports.PUBLIC_COMPANY_SETTINGS_ALLOWLIST = PUBLIC_COMPANY_SETTINGS_ALLOWLIST;
+exports.pickPublicCompanySettings = pickPublicCompanySettings;
 
