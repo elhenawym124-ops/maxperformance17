@@ -1,0 +1,17 @@
+const express = require('express');
+const router = express.Router();
+const controller = require('../controller/tiktokAdsController');
+const verifyToken = require('../utils/verifyToken');
+
+// All routes are tenant-scoped: the company is derived from the authenticated user.
+router.use(verifyToken.authenticateToken);
+
+router.get('/status', controller.status);
+router.post('/connect', controller.connect);
+router.post('/disconnect', controller.disconnect);
+router.get('/report', controller.report);
+router.get('/forms', controller.forms);
+router.get('/leads', controller.leads);
+router.post('/sync-leads', controller.syncLeads);
+
+module.exports = router;
