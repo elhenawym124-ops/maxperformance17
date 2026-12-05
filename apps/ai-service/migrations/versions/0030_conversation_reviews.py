@@ -25,7 +25,7 @@ def upgrade() -> None:
         CREATE TABLE IF NOT EXISTS ai.conversation_reviews (
             id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
             company_id TEXT NOT NULL,
-            order_id TEXT NOT NULL,
+            thread_id TEXT NOT NULL,
             reviewer_user_id TEXT,
             agent_name TEXT,
             trigger TEXT NOT NULL DEFAULT 'manual',
@@ -43,8 +43,8 @@ def upgrade() -> None:
         )
     """)
     op.execute(
-        "CREATE INDEX IF NOT EXISTS idx_conversation_reviews_company_order "
-        "ON ai.conversation_reviews (company_id, order_id, created_at DESC)"
+        "CREATE INDEX IF NOT EXISTS idx_conversation_reviews_company_thread "
+        "ON ai.conversation_reviews (company_id, thread_id, created_at DESC)"
     )
     op.execute(
         "CREATE INDEX IF NOT EXISTS idx_conversation_reviews_created_at "

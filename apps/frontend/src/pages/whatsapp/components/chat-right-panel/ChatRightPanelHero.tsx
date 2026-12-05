@@ -179,7 +179,7 @@ export const ChatRightPanelHero: React.FC<ChatRightPanelHeroProps> = ({
 
       {/* Tabs */}
       <div className="flex border-t border-border/50 bg-muted/10">
-        {(['info', 'orders', 'activity'] as RightPanelTab[]).map((tab) => (
+        {(['info', 'orders', 'activity', 'coach'] as RightPanelTab[]).map((tab) => (
           <button
             key={tab}
             type="button"
@@ -190,7 +190,13 @@ export const ChatRightPanelHero: React.FC<ChatRightPanelHeroProps> = ({
                 : 'text-muted-foreground hover:text-foreground'
             }`}
           >
-            {tab === 'info' ? 'معلومات' : tab === 'orders' ? 'الطلبات' : 'النشاط'}
+            {tab === 'info'
+              ? 'معلومات'
+              : tab === 'orders'
+                ? 'الطلبات'
+                : tab === 'activity'
+                  ? 'النشاط'
+                  : 'تقييم'}
           </button>
         ))}
       </div>

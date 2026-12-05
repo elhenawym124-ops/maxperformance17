@@ -116,7 +116,7 @@ export const useWorkspaceReEvaluation = ({
     setError(null);
     try {
       const response = await apiClient.get<ReviewsListResponse>(REVIEWS_ENDPOINT, {
-        params: { orderId: targetOrderId, limit: 10 },
+        params: { threadId: targetOrderId, limit: 10 },
       });
       setReviews(Array.isArray(response.data?.data) ? response.data.data : []);
     } catch {
@@ -148,7 +148,7 @@ export const useWorkspaceReEvaluation = ({
       setError(null);
       try {
         const response = await apiClient.post<ReviewCreateResponse>(REVIEWS_ENDPOINT, {
-          orderId: targetOrderId,
+          threadId: targetOrderId,
           trigger: kind,
           activityLabel: label,
           messages: snapshot.transcript,

@@ -1,9 +1,10 @@
-import type { Contact } from '../../../../hooks/useWhatsAppQueries';
+import type { Contact, Message } from '../../../../hooks/useWhatsAppQueries';
 
-export type RightPanelTab = 'info' | 'orders' | 'activity';
+export type RightPanelTab = 'info' | 'orders' | 'activity' | 'coach';
 
 export interface ChatRightPanelProps {
   contact: Contact | null;
+  messages?: Message[];
   onOpenOrder: () => void;
   onOpenServiceOrder?: () => void;
   onOpenTasks: () => void;

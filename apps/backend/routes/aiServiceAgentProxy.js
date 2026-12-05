@@ -13,6 +13,23 @@ router.use(verifyToken.authenticateToken);
 
 const getCompanyId = (req) => req.user?.companyId || req.companyId;
 
+/** Keep only well-formed transcript turns, newest last, capped for the judge. */
+const normalizeTranscript = (messages) =>
+  (Array.isArray(messages) ? messages : [])
+    .filter(
+      (m) =>
+        m &&
+        (m.role === 'customer' || m.role === 'agent') &&
+        typeof m.text === 'string' &&
+        m.text.trim(),
+    )
+    .slice(-12)
+    .map((m) => ({
+      role: m.role,
+      text: m.text.trim().slice(0, 2000),
+      at: typeof m.at === 'string' ? m.at.slice(0, 40) : null,
+    }));
+
 // GET /agents — list agents from ai-service
 router.get('/agents', async (req, res) => {
   try {
@@ -82,27 +99,14 @@ router.post('/agents/re-evaluate', async (req, res) => {
     const companyId = getCompanyId(req);
     if (!companyId) return res.status(400).json({ success: false, error: 'companyId is required' });
 
-    const { orderId, trigger, activityLabel, messages, orderContext, agentName } = req.body || {};
-    if (!orderId) return res.status(400).json({ success: false, error: 'orderId is required' });
+    const { threadId, trigger, activityLabel, messages, orderContext, agentName } = req.body || {};
+    if (!threadId) return res.status(400).json({ success: false, error: 'threadId is required' });
 
-    const normalizedMessages = (Array.isArray(messages) ? messages : [])
-      .filter(
-        (m) =>
-          m &&
-          (m.role === 'customer' || m.role === 'agent') &&
-          typeof m.text === 'string' &&
-          m.text.trim(),
-      )
-      .slice(-12)
-      .map((m) => ({
-        role: m.role,
-        text: m.text.trim().slice(0, 2000),
-        at: typeof m.at === 'string' ? m.at.slice(0, 40) : null,
-      }));
+    const normalizedMessages = normalizeTranscript(messages);
 
     const result = await aiServiceAdminClient.reEvaluateConversation({
       companyId,
-      orderId: String(orderId),
+      threadId: String(threadId),
       trigger: ['message_sent', 'site_action', 'manual'].includes(trigger) ? trigger : 'manual',
       activityLabel: typeof activityLabel === 'string' ? activityLabel.slice(0, 200) : null,
       messages: normalizedMessages,
@@ -120,23 +124,99 @@ router.post('/agents/re-evaluate', async (req, res) => {
   }
 });
 
-// GET /agents/re-evaluate?orderId=... — recorded re-evaluations for one order
+// GET /agents/re-evaluate?threadId=... — recorded re-evaluations for one thread
 router.get('/agents/re-evaluate', async (req, res) => {
   try {
     const companyId = getCompanyId(req);
     if (!companyId) return res.status(400).json({ success: false, error: 'companyId is required' });
 
-    const orderId = typeof req.query.orderId === 'string' ? req.query.orderId : '';
-    if (!orderId) return res.status(400).json({ success: false, error: 'orderId is required' });
+    const threadId = typeof req.query.threadId === 'string' ? req.query.threadId : '';
+    if (!threadId) return res.status(400).json({ success: false, error: 'threadId is required' });
 
     const limit = Math.min(50, Math.max(1, parseInt(req.query.limit, 10) || 10));
-    const result = await aiServiceAdminClient.listConversationReviews({ companyId, orderId, limit });
+    const result = await aiServiceAdminClient.listConversationReviews({ companyId, threadId, limit });
     if (!result) {
       return res.status(502).json({ success: false, error: 'ai-service unreachable or returned an error' });
     }
     return res.json(result);
   } catch (error) {
     console.error('[ai-proxy] list re-evaluations failed:', error.message);
+    return res.status(502).json({ success: false, error: error.message });
+  }
+});
+
+// POST /agents/re-evaluate/coach — merchant corrects the agent about this conversation
+router.post('/agents/re-evaluate/coach', async (req, res) => {
+  try {
+    const companyId = getCompanyId(req);
+    if (!companyId) return res.status(400).json({ success: false, error: 'companyId is required' });
+
+    const { threadId, message, messages, history, review, orderContext } = req.body || {};
+    if (!threadId) return res.status(400).json({ success: false, error: 'threadId is required' });
+    if (typeof message !== 'string' || !message.trim()) {
+      return res.status(400).json({ success: false, error: 'message is required' });
+    }
+
+    const normalizedHistory = (Array.isArray(history) ? history : [])
+      .filter(
+        (turn) =>
+          turn &&
+          (turn.role === 'merchant' || turn.role === 'agent') &&
+          typeof turn.text === 'string' &&
+          turn.text.trim(),
+      )
+      .slice(-20)
+      .map((turn) => ({ role: turn.role, text: turn.text.trim().slice(0, 2000) }));
+
+    const result = await aiServiceAdminClient.coachConversation({
+      companyId,
+      threadId: String(threadId),
+      message: message.trim().slice(0, 2000),
+      messages: normalizeTranscript(messages),
+      history: normalizedHistory,
+      review,
+      orderContext,
+    });
+    if (!result) {
+      return res.status(502).json({ success: false, error: 'ai-service unreachable or returned an error' });
+    }
+    return res.json(result);
+  } catch (error) {
+    console.error('[ai-proxy] coach failed:', error.message);
+    return res.status(502).json({ success: false, error: error.message });
+  }
+});
+
+// POST /agents/re-evaluate/learn — merchant approved the correction: store it as a tenant rule
+router.post('/agents/re-evaluate/learn', async (req, res) => {
+  try {
+    const companyId = getCompanyId(req);
+    if (!companyId) return res.status(400).json({ success: false, error: 'companyId is required' });
+
+    const { threadId, title, instructions, category, reviewId } = req.body || {};
+    if (!threadId) return res.status(400).json({ success: false, error: 'threadId is required' });
+    if (typeof title !== 'string' || title.trim().length < 3) {
+      return res.status(400).json({ success: false, error: 'title is required' });
+    }
+    if (typeof instructions !== 'string' || instructions.trim().length < 3) {
+      return res.status(400).json({ success: false, error: 'instructions is required' });
+    }
+
+    const result = await aiServiceAdminClient.learnFromConversation({
+      companyId,
+      threadId: String(threadId),
+      title: title.trim().slice(0, 120),
+      instructions: instructions.trim().slice(0, 1000),
+      category: typeof category === 'string' ? category.toUpperCase().slice(0, 40) : 'GENERAL',
+      reviewId: typeof reviewId === 'string' ? reviewId.slice(0, 64) : null,
+      reviewerUserId: req.user?.id || null,
+    });
+    if (!result) {
+      return res.status(502).json({ success: false, error: 'ai-service unreachable or returned an error' });
+    }
+    return res.json(result);
+  } catch (error) {
+    console.error('[ai-proxy] learn failed:', error.message);
     return res.status(502).json({ success: false, error: error.message });
   }
 });

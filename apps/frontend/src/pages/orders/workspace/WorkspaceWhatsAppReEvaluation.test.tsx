@@ -176,7 +176,7 @@ describe('useWorkspaceReEvaluation trigger wiring', () => {
     const [path, body] = apiPost.mock.calls[0];
     expect(path).toBe('/proxy/ai-service/agents/re-evaluate');
     expect(body).toMatchObject({
-      orderId: 'ord-1',
+      threadId: 'ord-1',
       trigger: 'message_sent',
       activityLabel: 'رسالة نصية للعميل',
       agentName: 'سارة',
@@ -203,7 +203,7 @@ describe('useWorkspaceReEvaluation trigger wiring', () => {
     });
 
     await waitFor(() => expect(apiPost).toHaveBeenCalledTimes(1));
-    expect(apiPost.mock.calls[0][1].orderId).toBe('ord-2');
+    expect(apiPost.mock.calls[0][1].threadId).toBe('ord-2');
     expect(apiPost.mock.calls[0][1].trigger).toBe('site_action');
     expect(screen.getByTestId('count')).toHaveTextContent('0');
   });

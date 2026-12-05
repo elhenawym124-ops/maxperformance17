@@ -2,6 +2,7 @@ import React from 'react';
 import { Activity, User } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ChatRightPanelActivityTab } from './chat-right-panel/ChatRightPanelActivityTab';
+import { ChatRightPanelCoachTab } from './chat-right-panel/ChatRightPanelCoachTab';
 import { ChatRightPanelHero } from './chat-right-panel/ChatRightPanelHero';
 import { ChatRightPanelInfoTab } from './chat-right-panel/ChatRightPanelInfoTab';
 import { ChatRightPanelOrderModals } from './chat-right-panel/ChatRightPanelOrderModals';
@@ -11,6 +12,7 @@ import type { ChatRightPanelProps } from './chat-right-panel/types';
 
 export const ChatRightPanel: React.FC<ChatRightPanelProps> = ({
   contact,
+  messages = [],
   onOpenOrder,
   onOpenServiceOrder,
   onOpenTasks,
@@ -105,7 +107,7 @@ export const ChatRightPanel: React.FC<ChatRightPanelProps> = ({
         onClose={onClose}
       />
 
-      <div className="flex-1 overflow-y-auto p-3">
+      <div className={activeTab === 'coach' ? 'flex-1 overflow-hidden' : 'flex-1 overflow-y-auto p-3'}>
         {loading ? (
           <div className="flex justify-center py-8">
             <div className="size-6 animate-spin rounded-full border-2 border-primary border-t-transparent" />
@@ -177,16 +179,26 @@ export const ChatRightPanel: React.FC<ChatRightPanelProps> = ({
             {activeTab === 'activity' && (
               <ChatRightPanelActivityTab activities={activities} />
             )}
+
+            {activeTab === 'coach' && (
+              <ChatRightPanelCoachTab
+                contact={contact}
+                messages={messages}
+                isArabic
+              />
+            )}
           </>
         )}
       </div>
 
-      <div className="border-t border-border/50 p-3">
-        <Button variant="outline" className="w-full gap-1.5 text-xs font-semibold" onClick={onOpenTasks}>
-          <Activity className="size-4" />
-          <span>مهمة جديدة</span>
-        </Button>
-      </div>
+      {activeTab !== 'coach' && (
+        <div className="border-t border-border/50 p-3">
+          <Button variant="outline" className="w-full gap-1.5 text-xs font-semibold" onClick={onOpenTasks}>
+            <Activity className="size-4" />
+            <span>مهمة جديدة</span>
+          </Button>
+        </div>
+      )}
 
       <ChatRightPanelOrderModals
         orderMenu={orderMenu}

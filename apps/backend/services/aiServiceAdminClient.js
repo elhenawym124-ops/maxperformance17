@@ -159,9 +159,9 @@ async function chatWithAgent({ companyId, agentId, message, threadId, conversati
  * Post-action conversation re-evaluation for the orders agent chat.
  * Non-blocking: the caller fires it after the action already succeeded.
  */
-async function reEvaluateConversation({ companyId, orderId, trigger, activityLabel, messages, orderContext, agentName, reviewerUserId }) {
+async function reEvaluateConversation({ companyId, threadId, trigger, activityLabel, messages, orderContext, agentName, reviewerUserId }) {
   const body = {
-    order_id: orderId,
+    thread_id: threadId,
     trigger: trigger || 'manual',
     activity_label: activityLabel || null,
     messages: Array.isArray(messages) ? messages : [],
@@ -172,12 +172,46 @@ async function reEvaluateConversation({ companyId, orderId, trigger, activityLab
   return request('POST', '/agents/re-evaluate', body, { 'X-Company-Id': String(companyId) });
 }
 
-async function listConversationReviews({ companyId, orderId, limit = 10 }) {
+async function listConversationReviews({ companyId, threadId, limit = 10 }) {
   const qs = new URLSearchParams({
-    order_id: String(orderId),
+    thread_id: String(threadId),
     limit: String(limit),
   }).toString();
   return request('GET', `/agents/re-evaluate?${qs}`, null, { 'X-Company-Id': String(companyId) });
+}
+
+/** Coaching turn: merchant corrects the agent about the current conversation. */
+async function coachConversation({ companyId, threadId, message, messages, history, review, orderContext }) {
+  return request(
+    'POST',
+    '/agents/re-evaluate/coach',
+    {
+      thread_id: threadId,
+      message,
+      messages: Array.isArray(messages) ? messages : [],
+      history: Array.isArray(history) ? history : [],
+      review: review && typeof review === 'object' ? review : null,
+      order_context: orderContext && typeof orderContext === 'object' ? orderContext : {},
+    },
+    { 'X-Company-Id': String(companyId) },
+  );
+}
+
+/** Persist a merchant-approved correction as a tenant rule (training). */
+async function learnFromConversation({ companyId, threadId, title, instructions, category, reviewId, reviewerUserId }) {
+  return request(
+    'POST',
+    '/agents/re-evaluate/learn',
+    {
+      thread_id: threadId,
+      title,
+      instructions,
+      category: category || 'GENERAL',
+      review_id: reviewId || null,
+      reviewer_user_id: reviewerUserId || null,
+    },
+    { 'X-Company-Id': String(companyId) },
+  );
 }
 
 async function evaluateSandboxResponse({ companyId, message, response, toolCalls, criteria, provider, model, keyId }) {
@@ -528,6 +562,7 @@ async function notifyOrderCreated(data) {
 }
 
 module.exports = {
+  request,
   sanitizeAgentChatAttachments,
   buildAgentChatRequestBody,
   listTools,
@@ -595,4 +630,6 @@ module.exports = {
   notifyOrderCreated,
   reEvaluateConversation,
   listConversationReviews,
+  coachConversation,
+  learnFromConversation,
 };

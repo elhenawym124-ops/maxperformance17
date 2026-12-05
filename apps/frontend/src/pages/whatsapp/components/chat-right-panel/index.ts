@@ -5,4 +5,5 @@ export * from './CustomerPhoneSection';
 export * from './ChatRightPanelInfoTab';
 export * from './ChatRightPanelOrdersTab';
 export * from './ChatRightPanelActivityTab';
+export * from './ChatRightPanelCoachTab';
 export * from './ChatRightPanelOrderModals';

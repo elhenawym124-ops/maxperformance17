@@ -207,6 +207,7 @@ const WhatsAppChatContent: React.FC = () => {
                     chatData.selectedContact.id || chatData.selectedContact.jid
                   }
                   contact={chatData.selectedContact}
+                  messages={chatData.visibleMessages}
                   labels={chatData.labels}
                   refreshToken={dialogs.ordersRefreshToken}
                   onOpenOrder={() => dialogs.setShowQuickOrderModal(true)}
