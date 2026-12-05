@@ -134,9 +134,17 @@ export default function AIHubLayout() {
   const tabsBarRef = useRef<HTMLDivElement | null>(null);
 
   // Keep the active tab in view — the strip scrolls horizontally on narrow headers.
+  // Scroll the strip itself (scrollIntoView also scrolls the page shell).
   useEffect(() => {
-    const node = tabsBarRef.current?.querySelector<HTMLElement>(`[data-aihub-tab="${currentTab}"]`);
-    node?.scrollIntoView({ block: "nearest", inline: "center", behavior: "auto" });
+    const strip = tabsBarRef.current;
+    if (!strip) return;
+    const node = strip.querySelector<HTMLElement>(`[data-aihub-tab="${currentTab}"]`);
+    if (!node) return;
+    const stripRect = strip.getBoundingClientRect();
+    const nodeRect = node.getBoundingClientRect();
+    const delta = nodeRect.left - stripRect.left - (stripRect.width - nodeRect.width) / 2;
+    if (!Number.isFinite(delta) || Math.abs(delta) < 2) return;
+    strip.scrollLeft += delta;
   }, [currentTab]);
 
   useLayoutEffect(() => {
