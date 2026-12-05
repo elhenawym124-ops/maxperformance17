@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { storefrontFetch } from "../../utils/storefrontApi";
 import type { StorefrontThemeCatalogItem } from "../../storefront/themes/catalog";
+import ThemePreviewFallback from "./ThemePreviewFallback";
 
 const Stars = ({ rating }: { rating: number }) => {
   const rounded = Math.round(rating);
@@ -73,7 +74,7 @@ export default function PublicThemes() {
             className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.03]"
           />
         ) : (
-          <div className="grid h-full place-items-center text-xs text-muted-foreground">معاينة</div>
+          <ThemePreviewFallback theme={theme} className="h-full w-full" />
         )}
         {theme.isDefaultTheme && (
           <span className="absolute top-3 start-3 rounded-full bg-black px-2.5 py-1 text-[10px] font-medium text-white">

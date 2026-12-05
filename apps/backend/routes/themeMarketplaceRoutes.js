@@ -21,6 +21,8 @@ adminRouter.post('/releases/:releaseId/request-changes', controller.requestChang
 
 const developerRouter = express.Router();
 developerRouter.use(verifyToken.authenticateToken);
+developerRouter.get('/profile', controller.getDeveloperProfile);
+developerRouter.put('/profile', controller.saveDeveloperProfile);
 developerRouter.get('/releases', controller.listDeveloperReleases);
 developerRouter.post('/releases', controller.createDeveloperRelease);
 developerRouter.post('/releases/:releaseId/submit', controller.submitForReview);

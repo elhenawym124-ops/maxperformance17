@@ -1632,6 +1632,9 @@ const ThemeDeveloperDashboard = React.lazy(
 const SubmitThemePage = React.lazy(
   () => import("./pages/theme-developer/SubmitThemePage"),
 );
+const ThemeDeveloperSettings = React.lazy(
+  () => import("./pages/theme-developer/ThemeDeveloperSettings"),
+);
 const MarketplaceCoverageCenter = React.lazy(
   () => import("./pages/super-admin/MarketplaceCoverageCenter"),
 );
@@ -3966,6 +3969,14 @@ const AppContent = () => {
                   element={
                     <Layout>
                       <SubmitThemePage />
+                    </Layout>
+                  }
+                />
+                <Route
+                  path="/theme-developer/settings"
+                  element={
+                    <Layout>
+                      <ThemeDeveloperSettings />
                     </Layout>
                   }
                 />

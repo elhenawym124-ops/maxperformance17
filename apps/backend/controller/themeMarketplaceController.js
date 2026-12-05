@@ -2,6 +2,7 @@
 
 const { themeReleaseService } = require('../services/themeMarketplace/themeReleaseService');
 const { themeReviewsService } = require('../services/themeMarketplace/themeReviewsService');
+const { themeDeveloperService } = require('../services/themeMarketplace/themeDeveloperService');
 const { storefrontThemeCatalogService } = require('../services/storefrontThemeCatalogService');
 
 const normalizeId = (req) => String(req.params?.releaseId || req.params?.id || '').trim();
@@ -157,6 +158,29 @@ const requestChanges = async (req, res) => {
   }
 };
 
+const getDeveloperProfile = async (req, res) => {
+  try {
+    const profile = await themeDeveloperService.getProfile(resolveReviewerId(req));
+    return res.json({ success: true, data: profile });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: 'Failed to load developer profile', error: error.message });
+  }
+};
+
+const saveDeveloperProfile = async (req, res) => {
+  try {
+    const profile = await themeDeveloperService.saveProfile(resolveReviewerId(req), req.body || {});
+    return res.json({ success: true, data: profile });
+  } catch (error) {
+    const status = ['DEVELOPER_REQUIRED', 'DEVELOPER_NAME_REQUIRED'].includes(error.code)
+      ? 400
+      : error.code === 'DEVELOPER_SLUG_TAKEN'
+        ? 409
+        : 500;
+    return res.status(status).json({ success: false, message: error.message || 'Failed to save developer profile' });
+  }
+};
+
 // Developer endpoints (company/merchant auth; developerId = the authenticated user id).
 const listDeveloperReleases = async (req, res) => {
   try {
@@ -216,6 +240,8 @@ module.exports = {
   approveRelease,
   rejectRelease,
   requestChanges,
+  getDeveloperProfile,
+  saveDeveloperProfile,
   listDeveloperReleases,
   createDeveloperRelease,
   submitForReview,

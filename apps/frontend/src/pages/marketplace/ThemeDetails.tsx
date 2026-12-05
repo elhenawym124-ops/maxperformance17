@@ -7,6 +7,7 @@ import {
   themeMarketplaceService,
   type ThemeReleaseVersion,
 } from "../../services/themeMarketplaceService";
+import ThemePreviewFallback from "./ThemePreviewFallback";
 
 export default function ThemeDetails() {
   const { slug } = useParams<{ slug: string }>();
@@ -110,7 +111,7 @@ export default function ThemeDetails() {
           {theme.preview?.imageUrl ? (
             <img src={theme.preview.imageUrl} alt={theme.name} className="w-full h-64 object-cover" />
           ) : (
-            <div className="h-64 bg-muted/40 grid place-items-center text-muted-foreground">معاينة</div>
+            <ThemePreviewFallback theme={theme} className="h-64 w-full" />
           )}
         </div>
 

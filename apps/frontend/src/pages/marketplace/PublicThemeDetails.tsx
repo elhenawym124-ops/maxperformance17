@@ -7,6 +7,7 @@ import {
   type ThemeReleaseVersion,
   type ThemeReview,
 } from "../../services/themeMarketplaceService";
+import ThemePreviewFallback from "./ThemePreviewFallback";
 import {
   buildThemeSeo,
   THEME_NOT_FOUND_TITLE,
@@ -128,7 +129,7 @@ export default function PublicThemeDetails() {
               {theme.preview?.imageUrl ? (
                 <img src={theme.preview.imageUrl} alt={theme.name} className="max-h-[560px] w-full object-cover" />
               ) : (
-                <div className="grid min-h-[360px] place-items-center text-sm text-muted-foreground">معاينة</div>
+                <ThemePreviewFallback theme={theme} className="min-h-[420px] w-full" />
               )}
             </div>
 
