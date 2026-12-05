@@ -175,6 +175,8 @@ _ACTION_TOOL_NAMES = {
 # moment it moves" is a promise the architecture cannot keep (live Swan case,
 # 2026-12-05: "أنا متابعة مع حضرتك وهقولك أول ما حالته تتغير").
 _PROACTIVE_FOLLOWUP_PATTERNS = [
+    # "قولي وأنا أبعت/أكلمه" — the channel agent cannot initiate a call or message
+    re.compile(r"(?:وأنا|و\s*أنا)\s*(?:[أه]بعت|[أه]كلم(?:ه)?|[أه]بلغ(?:ه)?|[أه]رتب|[أه]تابع|[أه]حاول)", re.IGNORECASE),
     re.compile(r"(?:هقولك|هبلغك|هبعتلك|هكلمك|هخبرك|هفكرك)\s+أول\s+ما", re.IGNORECASE),
     re.compile(r"أول\s+ما\s+(?:يتحرك|يتغير|يتحدّث|يتحدث|يوصل|يخرج|يتبعت)[^\n\.!]{0,40}(?:هقولك|هبلغك|هبعتلك|هكلمك)", re.IGNORECASE),
 ]
