@@ -110,16 +110,29 @@ def test_conversation_guard_blocks_repeating_the_last_question() -> None:
     assert "ممنوع" in guard
     assert "إيه اللي حصل مع الكابتن" in guard
 
+    # fetch_message_history strips the current user turn, so the last row is the
+    # assistant question itself — that must still trigger the guard.
+    assert "ممنوع" in sp._conversation_guard_from_history([
+        {"role": "user", "content": "كلمني"},
+        {"role": "assistant", "content": "خير يا فندم، إيه اللي حصل مع الكابتن؟"},
+    ])
+
+    # A customer asking a new question is not answering the previous one.
+    assert sp._conversation_guard_from_history([
+        {"role": "assistant", "content": "إيه اللي حصل مع الكابتن؟"},
+        {"role": "user", "content": "فين الأوردر؟"},
+    ], current_message="فين الأوردر؟") == ""
+
     # No previous question -> no guard.
     assert sp._conversation_guard_from_history([
         {"role": "assistant", "content": "تم شحن الأوردر"},
         {"role": "user", "content": "تمام"},
     ]) == ""
 
-    # Conversation does not end with a customer turn -> no guard.
+    # Last assistant turn was not a question -> no guard.
     assert sp._conversation_guard_from_history([
         {"role": "user", "content": "فين الأوردر؟"},
-        {"role": "assistant", "content": "تحب أتابعه؟"},
+        {"role": "assistant", "content": "الأوردر في الطريق"},
     ]) == ""
 
 

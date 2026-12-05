@@ -483,7 +483,9 @@ async def _build_active_order_block(ctx: PipelineContext) -> str:
         return ""
 
 
-def _conversation_guard_from_history(history: list[dict[str, Any]]) -> str:
+def _conversation_guard_from_history(
+    history: list[dict[str, Any]], current_message: str = ""
+) -> str:
     """Block a second clarifying question when the customer already answered one.
 
     Live Swan 2026-12-05: the agent asked «إيه اللي حصل مع الكابتن؟», the
@@ -491,15 +493,26 @@ def _conversation_guard_from_history(history: list[dict[str, Any]]) -> str:
     again («حصل إيه معاه بالظبط؟»). The last assistant question is surfaced to
     the model with an explicit ban on repeating it.
     """
-    if not history or str(history[-1].get("role") or "").lower() != "user":
+    if not history:
         return ""
-    last_assistant = next(
-        (m for m in reversed(history) if str(m.get("role") or "").lower() == "assistant"),
-        None,
-    )
-    if not last_assistant:
+    if current_message and ("?" in current_message or "؟" in current_message):
         return ""
-    question = str(last_assistant.get("content") or "").strip()
+    last = history[-1]
+    if str(last.get("role") or "").lower() == "assistant":
+        question = str(last.get("content") or "").strip()
+    elif str(last.get("role") or "").lower() == "user":
+        # fetch_message_history may still include the current customer turn;
+        # look at the assistant turn right before it.
+        question = next(
+            (
+                str(m.get("content") or "").strip()
+                for m in reversed(history[:-1])
+                if str(m.get("role") or "").lower() == "assistant"
+            ),
+            "",
+        )
+    else:
+        return ""
     if not question or ("?" not in question and "؟" not in question):
         return ""
     return (
@@ -516,7 +529,7 @@ async def _build_conversation_guard(ctx: PipelineContext) -> str:
         from src.context.assembler import ContextAssembler
 
         history = await ContextAssembler().fetch_message_history(ctx, limit=8)
-        return _conversation_guard_from_history(history)
+        return _conversation_guard_from_history(history, current_message=ctx.message or "")
     except Exception as exc:
         logger.debug("conversation_guard_skipped", error=str(exc))
         return ""
