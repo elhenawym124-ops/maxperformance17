@@ -518,8 +518,8 @@ def _conversation_guard_from_history(
     return (
         "<conversation_guard>\n"
         f"آخر سؤال سألته للعميل: «{question[:200]}»\n"
-        "العميل رد عليه بالفعل. ممنوع تعيد نفس السؤال أو تسأل سؤال تاني في نفس الموضوع.\n"
-        "كمّل بمعلومة أو إجراء (أداة) أو تصعيد. لو محتاج معلومة جديدة، اسأل عن حاجة مختلفة تمامًا.\n"
+        "العميل رد على السؤال ده بالفعل. ممنوع تسأل أي سؤال في هذا الرد — لا تعيد نفس السؤال ولا تصيغه بشكل تاني.\n"
+        "ردّ بمعلومة أو إجراء (أداة) أو تصعيد. لو محتاج معلومة جديدة، خدها من الأدوات/البيانات أو صعّد.\n"
         "</conversation_guard>"
     )
 
@@ -533,6 +533,43 @@ async def _build_conversation_guard(ctx: PipelineContext) -> str:
     except Exception as exc:
         logger.debug("conversation_guard_skipped", error=str(exc))
         return ""
+
+
+def _strip_question_sentences(reply: str) -> str:
+    """Drop question sentences from a reply, keeping the informative ones."""
+    parts = re.split(r"(?<=[.!?؟])\s+|\n+", reply or "")
+    kept: list[str] = []
+    for part in parts:
+        clean = part.strip()
+        if not clean:
+            continue
+        if clean.endswith(("?", "؟")):
+            continue
+        kept.append(clean)
+    return " ".join(kept).strip()
+
+
+async def strip_answered_question(ctx: PipelineContext) -> PipelineContext:
+    """Second line of defence: no question after the customer answered one.
+
+    The prompt guard asks the model not to ask again; this deterministic stage
+    guarantees it when the model ignores the instruction.
+    """
+    if not getattr(ctx, "conversation_guard_active", False):
+        return ctx
+    reply = (ctx.final_reply or "").strip()
+    if not reply or ("?" not in reply and "؟" not in reply):
+        return ctx
+    cleaned = _strip_question_sentences(reply)
+    if len(cleaned) < 12:
+        cleaned = "تمام يا فندم، شكرًا للتوضيح — وصلني اللي حضرتك ذكرته."
+    ctx.final_reply = cleaned
+    logger.warning(
+        "answered_question_stripped",
+        original=reply[:200],
+        cleaned=cleaned[:200],
+    )
+    return ctx
 
 
 def _filter_skills_for_agent(ctx: PipelineContext, registry: Any) -> list:
@@ -643,6 +680,7 @@ async def process_with_skills(ctx: PipelineContext) -> PipelineContext:
     conversation_guard = await _build_conversation_guard(ctx)
     if conversation_guard:
         system_prompt = f"{system_prompt}\n\n{conversation_guard}"
+        ctx.conversation_guard_active = True
     if not getattr(ctx, "prompt_hash", None):
         import hashlib
         ctx.prompt_hash = hashlib.sha256(system_prompt.encode()).hexdigest()[:16]

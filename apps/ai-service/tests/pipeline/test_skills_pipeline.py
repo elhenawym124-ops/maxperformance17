@@ -137,6 +137,24 @@ def test_conversation_guard_blocks_repeating_the_last_question() -> None:
 
 
 @pytest.mark.asyncio
+async def test_strip_answered_question_stage_removes_question(ctx: PipelineContext) -> None:
+    from src.pipeline.stages import skills_pipeline as sp
+
+    ctx.conversation_guard_active = True
+    ctx.final_reply = "حاضر يا فندم، الشحنة خرجت للتوصيل. حصل إيه معاه بالظبط؟"
+    out = await sp.strip_answered_question(ctx)
+    assert out.final_reply
+    assert "؟" not in out.final_reply
+    assert "الشحنة خرجت للتوصيل" in out.final_reply
+
+    # Without an answered question the stage leaves the reply untouched.
+    ctx.conversation_guard_active = False
+    ctx.final_reply = "تحب أتابع الأوردر؟"
+    out = await sp.strip_answered_question(ctx)
+    assert out.final_reply == "تحب أتابع الأوردر؟"
+
+
+@pytest.mark.asyncio
 async def test_build_user_content_without_attachments(ctx: PipelineContext) -> None:
     from src.context.multimodal import build_user_content
     result = build_user_content("test message", [])
