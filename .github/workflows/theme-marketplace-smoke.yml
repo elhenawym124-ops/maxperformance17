@@ -19,6 +19,7 @@ on:
           - suspend-developer
           - preview-check
           - server-status
+          - restart-backend
       companyId:
         description: "Company id for company-scoped checks"
         required: false
@@ -109,3 +110,42 @@ jobs:
                 process.exit(0);
               })().catch((error) => { console.error(error); process.exit(1); });
             "
+
+      - name: Server status
+        if: inputs.action == 'server-status'
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.SERVER_HOST }}
+          username: ${{ secrets.SERVER_USER }}
+          key: ${{ secrets.SERVER_SSH_KEY }}
+          port: ${{ secrets.SERVER_PORT || '22' }}
+          timeout: 300s
+          command_timeout: 5m
+          script: |
+            set -e
+            cd /var/www/backend2
+            echo "--- git ---"
+            git rev-parse --short HEAD
+            echo "--- pm2 ---"
+            pm2 list
+            echo "--- deploy procs ---"
+            ps -eo pid,etime,cmd | grep -E 'deploy-remote|npm|prisma|pm2' | grep -v grep | head -40 || true
+            echo "--- lock ---"
+            sudo fuser -v /tmp/maxp-production-deploy.lock || true
+
+      - name: Restart backend
+        if: inputs.action == 'restart-backend'
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.SERVER_HOST }}
+          username: ${{ secrets.SERVER_USER }}
+          key: ${{ secrets.SERVER_SSH_KEY }}
+          port: ${{ secrets.SERVER_PORT || '22' }}
+          timeout: 300s
+          command_timeout: 5m
+          script: |
+            set -e
+            cd /var/www/backend2
+            pm2 restart all --update-env
+            sleep 3
+            pm2 list
