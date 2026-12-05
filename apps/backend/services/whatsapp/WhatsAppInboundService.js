@@ -599,6 +599,23 @@ async function saveIncomingMessage(payload) {
             console.warn('⚠️ [WA-DEBOUNCE] Admin channel resolution failed, defaulting to WHATSAPP:', e.message);
           }
 
+          // ── AI handover: a team member answering a pending knowledge question ──
+          try {
+            const { tryCaptureInboundAnswer } = require('../knowledgeAnswerCapture');
+            const captureResult = await tryCaptureInboundAnswer({
+              companyId: first.companyId,
+              text: first.message,
+              phone: first.customerPhone || (first.normalizedJid || '').split('@')[0],
+              channel: 'WHATSAPP',
+            });
+            if (captureResult?.captured) {
+              console.log(`✅ [WA-HANDOVER] knowledge answer captured (${captureResult.questionCode})`);
+              return;
+            }
+          } catch (captureErr) {
+            console.warn('⚠️ [WA-HANDOVER] answer capture failed:', captureErr.message);
+          }
+
           if (first.conversationId) {
             const conversation = await prisma.conversation.findUnique({
               where: { id: first.conversationId },

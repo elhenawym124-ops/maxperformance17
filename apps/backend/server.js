@@ -1308,6 +1308,7 @@ app.use("/api/v1/ai/agent-config", agentConfigRoutes);
 // app.use("/api/v1/ai-bridge", agentServiceBridgeRoutes); // REMOVED: catalog-mcp now calls Python directly
 app.use("/api/v1/proxy/ai-service", aiServiceAgentProxy);
 app.use("/api/v1/ai-admin", aiAdminProxyRoute);
+app.use("/api/v1/ai-handover", require("./routes/aiHandoverRoutes"));
 // Merchant Developer Hub — credential management + internal verify bridge + public Ext API
 app.use("/api/v1/developer", developerRoutes);
 app.use("/api/v1/internal/developer", internalDeveloperRoutes);
@@ -1785,6 +1786,14 @@ try {
   startDeadTasksReportScheduler();
 } catch (error) {
   console.error("❌ [TASK-ESCALATION-CRON] Failed to start dead tasks report scheduler:", error);
+}
+
+// Start AI human-handover SLA cron (every 5 mins): bump escalations that nobody picked up
+try {
+  const { startHandoverSlaScheduler } = require("./cron/handoverSlaCron");
+  startHandoverSlaScheduler();
+} catch (error) {
+  console.error("❌ [HANDOVER-SLA-CRON] Failed to start handover SLA scheduler:", error);
 }
 
 // Start Recurring Tasks Cron Service

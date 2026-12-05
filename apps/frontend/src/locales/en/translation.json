@@ -7708,6 +7708,7 @@
       "scheduler": "Scheduler",
       "routing": "Channel Routing",
       "ignoreList": "Do-Not-Reply",
+      "handover": "Handover & Escalation",
       "test": "Test",
       "coverage": "Coverage"
     },

@@ -2922,7 +2922,7 @@ const flagConversationForHuman = async (req, res) => {
     const prisma = getSharedPrismaClient();
     const conversation = await prisma.conversation.findFirst({
       where: { id, companyId },
-      select: { id: true, metadata: true }
+      select: { id: true, metadata: true, assignedUserId: true, channel: true }
     });
     if (!conversation) return res.status(404).json({ success: false, error: 'المحادثة غير موجودة' });
 
@@ -2948,24 +2948,21 @@ const flagConversationForHuman = async (req, res) => {
         companyId,
         conversationId: id,
         reason: `agent_requested: ${reason}`,
-        channel: 'FACEBOOK',
+        channel: conversation.channel || 'WHATSAPP',
       });
     } catch (flagErr) {
       console.error('⚠️ [FLAG-HUMAN] takeover flag failed:', flagErr.message);
     }
     try {
       const socketService = require('../../services/socketService');
-      const io = socketService.getIO();
-      if (io) {
-        io.to(`company:${companyId}`).emit('ai:escalation', {
-          type: 'HUMAN_ESCALATION',
-          conversationId: id,
-          reason,
-          channel: 'FACEBOOK',
-          timestamp: new Date().toISOString(),
-          message: '🔔 الوكيل طلب متابعة بشرية للمحادثة دي'
-        });
-      }
+      socketService.emitToCompany(companyId, 'ai:escalation', {
+        type: 'HUMAN_ESCALATION',
+        conversationId: id,
+        reason,
+        channel: conversation.channel || 'WHATSAPP',
+        timestamp: new Date().toISOString(),
+        message: '🔔 الوكيل طلب متابعة بشرية للمحادثة دي'
+      });
       await prisma.activityLog.create({
         data: {
           userId: req.user?.id || null,
@@ -2980,6 +2977,17 @@ const flagConversationForHuman = async (req, res) => {
       });
     } catch (notifyErr) {
       console.error('⚠️ [FLAG-HUMAN] notify failed:', notifyErr.message);
+    }
+    // Person-level delivery (WhatsApp / Telegram / in-app) to the configured team.
+    try {
+      await require('../../services/handoverNotifier').notifyEscalation({
+        companyId,
+        conversationId: id,
+        reason,
+        assignedUserId: conversation.assignedUserId || null,
+      });
+    } catch (escalationErr) {
+      console.error('⚠️ [FLAG-HUMAN] handover delivery failed:', escalationErr.message);
     }
 
     return res.json({ success: true, flagged: true, conversationId: id });

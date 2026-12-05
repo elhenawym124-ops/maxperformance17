@@ -1196,6 +1196,7 @@ export const getSidebarConfig = (
                 { to: '/admin/agent-profiles', icon: Users, label: t('sidebar.agentProfiles') },
                 { to: '/admin/ai-catalog', icon: ShoppingBag, label: t('sidebar.aiCatalog') },
                 { to: '/admin/ai-knowledge-questions', icon: Lightbulb, label: t('sidebar.aiKnowledgeQuestions') },
+                { to: '/admin/ai-hub?tab=handover', icon: BellRing, label: t('sidebar.aiHandover', 'التصعيد والمتابعة'), requiredPermissions: [] },
                 { to: '/admin/ai-hub?tab=train', icon: GraduationCap, label: t('sidebar.agentTraining') },
                 { to: '/admin/ai-hub?tab=widget', icon: Globe, label: t('sidebar.webChatWidget') },
                 { to: '/admin/ai-hub?tab=routing', icon: RefreshCcw, label: t('sidebar.channelRouting') },

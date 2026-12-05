@@ -172,6 +172,24 @@ class TelegramBotService {
         try {
             const { id, first_name, last_name, username } = ctx.from;
             const text = ctx.message.text;
+
+            // AI handover: a team member answering a pending knowledge question.
+            try {
+                const { tryCaptureInboundAnswer } = require('./knowledgeAnswerCapture');
+                const captured = await tryCaptureInboundAnswer({
+                    companyId,
+                    text,
+                    telegramChatId: ctx.chat?.id ? String(ctx.chat.id) : null,
+                    channel: 'TELEGRAM',
+                });
+                if (captured?.captured) {
+                    console.log(`✅ [TG-HANDOVER] knowledge answer captured (${captured.questionCode})`);
+                    return;
+                }
+            } catch (captureErr) {
+                console.warn('⚠️ [TG-HANDOVER] answer capture failed:', captureErr.message);
+            }
+
             await this.processMessage(companyId, id.toString(), {
                 firstName: first_name || 'User',
                 lastName: last_name || '',

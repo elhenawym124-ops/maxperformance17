@@ -67,7 +67,7 @@ async function flagThreadForHumanTakeover({
 
     // 2. Emit Socket.IO event to company room for moderator notification
     if (io) {
-      io.to(`company:${companyId}`).emit('ai:escalation', {
+      io.to(`company_${companyId}`).emit('ai:escalation', {
         type: 'SILENT_ESCALATION',
         conversationId: conversationId || null,
         customerPhone: customerPhone || null,

@@ -886,6 +886,26 @@ class BackendClient:
             json_body={"companyId": company_id, "reason": reason},
         )
 
+    async def notify_knowledge_question(
+        self,
+        company_id: str,
+        question_id: str,
+        question: str = "",
+        conversation_id: str | None = None,
+    ) -> dict[str, Any]:
+        """Push a pending knowledge question to the company's configured team
+        members over WhatsApp / Telegram / in-app (non-blocking for the agent)."""
+        return await self._request(
+            "POST",
+            "/api/v1/ai-handover/notify-question",
+            json_body={
+                "companyId": company_id,
+                "questionId": question_id,
+                "question": question,
+                "conversationId": conversation_id,
+            },
+        )
+
     async def create_booking_appointment(
         self, company_id: str, data: dict[str, Any], agent_name: str | None = None
     ) -> dict[str, Any]:

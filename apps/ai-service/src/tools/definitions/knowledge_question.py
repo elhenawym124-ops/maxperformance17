@@ -59,7 +59,23 @@ async def knowledge_ask_merchant(input_data: KnowledgeAskMerchantInput) -> dict[
             })
             await sess.commit()
 
-        logger.info("knowledge_question_created", id=qid, company=company_id)
+        logger.info("knowledge_question_created", id=qid, company=company_id, channel=input_data.channel)
+
+        # Push the question to the company's configured answerers (WhatsApp /
+        # Telegram / in-app). Notification failures must never fail the tool —
+        # the question is already persisted and visible in the dashboard.
+        try:
+            from src.tools.backend_client import get_backend_client
+
+            await get_backend_client().notify_knowledge_question(
+                company_id=company_id,
+                question_id=qid,
+                question=question,
+                conversation_id=input_data.conversation_id,
+            )
+        except Exception as notify_exc:  # noqa: BLE001
+            logger.warning("knowledge_question_notify_failed", id=qid, error=str(notify_exc)[:200])
+
         return {
             "status": "success",
             "question_id": qid,
