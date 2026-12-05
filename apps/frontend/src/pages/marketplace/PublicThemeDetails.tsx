@@ -8,6 +8,7 @@ import {
   type ThemeReview,
 } from "../../services/themeMarketplaceService";
 import ThemePreviewFallback from "./ThemePreviewFallback";
+import { buildThemeDemoUrl } from "./themeDemoUrl";
 import {
   buildThemeSeo,
   THEME_NOT_FOUND_TITLE,
@@ -87,6 +88,12 @@ export default function PublicThemeDetails() {
   }, [loading, theme]);
 
   const isOfficial = !theme?.themeReleaseId;
+  const demoUrl = theme
+    ? buildThemeDemoUrl({ themeId: theme.themeId, releaseId: theme.themeReleaseId })
+    : "";
+  const activationUrl = theme
+    ? `/marketplace/themes/${encodeURIComponent(theme.themeId)}`
+    : "/themes";
 
   return (
     <div dir="rtl" className="min-h-screen bg-white pb-24 text-foreground">
@@ -289,14 +296,19 @@ export default function PublicThemeDetails() {
                       <span className="text-[11px] text-muted-foreground">جديد</span>
                     )}
                   </div>
-                  <Link
-                    to={`/marketplace/themes/${encodeURIComponent(theme.themeId)}`}
+                  <a
+                    href={demoUrl}
+                    target="_blank"
+                    rel="noreferrer"
                     className="mt-4 block rounded-lg bg-black px-4 py-2.5 text-center text-sm font-medium text-white"
                   >
-                    تجربة القالب
-                  </Link>
-                  <Link to="/login" className="mt-2 block rounded-lg border border-border/70 px-4 py-2.5 text-center text-sm">
-                    سجّل دخولك الأول
+                    معاينة مباشرة
+                  </a>
+                  <Link
+                    to={activationUrl}
+                    className="mt-2 block rounded-lg border border-border/70 px-4 py-2.5 text-center text-sm"
+                  >
+                    تفعيل على متجرك
                   </Link>
                   <p className="mt-3 text-[11px] leading-5 text-muted-foreground">
                     التفعيل يتم من لوحة المتجر بعد تسجيل الدخول. يمكنك الرجوع لأي إصدار لاحقًا.
@@ -330,15 +342,20 @@ export default function PublicThemeDetails() {
               </div>
             </div>
             <div className="flex items-center gap-2">
-              <Link to="/login" className="hidden rounded-lg border border-border/70 px-4 py-2 text-sm sm:block">
-                تسجيل الدخول
-              </Link>
               <Link
-                to={`/marketplace/themes/${encodeURIComponent(theme.themeId)}`}
+                to={activationUrl}
+                className="hidden rounded-lg border border-border/70 px-4 py-2 text-sm sm:block"
+              >
+                تفعيل
+              </Link>
+              <a
+                href={demoUrl}
+                target="_blank"
+                rel="noreferrer"
                 className="rounded-lg bg-black px-5 py-2 text-sm font-medium text-white"
               >
-                تجربة القالب
-              </Link>
+                معاينة مباشرة
+              </a>
             </div>
           </div>
         </div>

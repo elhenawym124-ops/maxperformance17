@@ -150,7 +150,7 @@ export const useCheckoutFormController = ({ section, settings }: CheckoutFormPro
   // Customer login (WhatsApp OTP) lives on the main app — NOT under /store.
   const loginParams = new URLSearchParams(location.search);
   const loginKeep = new URLSearchParams();
-  ['companyId', 'previewTheme', 'previewSource', 'previewAdminOrigin'].forEach((key) => {
+  ['companyId', 'previewTheme', 'previewSource', 'previewReleaseId', 'previewAdminOrigin'].forEach((key) => {
     const value = loginParams.get(key);
     if (value) loginKeep.set(key, value);
   });
