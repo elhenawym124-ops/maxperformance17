@@ -43,5 +43,6 @@ jobs:
                 if (!target) throw new Error('No matching release for ' + slug + ' ' + version);
                 const published = await themeReleaseService.publish(target.id);
                 console.log('PUBLISHED', published.id, published.slug, published.version);
+                process.exit(0);
               })().catch((error) => { console.error(error); process.exit(1); });
             "

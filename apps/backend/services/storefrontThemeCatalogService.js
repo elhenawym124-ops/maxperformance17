@@ -1017,6 +1017,7 @@ class StorefrontThemeCatalogService {
               trialEndsAt: true,
               validUntil: true,
               nextBillingAt: true,
+              settings: true,
             },
           });
         });
