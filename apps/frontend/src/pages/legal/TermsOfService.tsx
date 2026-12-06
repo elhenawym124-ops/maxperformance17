@@ -247,7 +247,39 @@ const TermsOfService: React.FC = () => {
 
               <section className="mb-8">
                 <h2 className="text-2xl font-semibold text-foreground mb-4">
-                  12. التواصل معنا
+                  12. شروط خدمة YouTube
+                </h2>
+                <p className="text-foreground leading-relaxed mb-4">
+                  يستخدم تطبيق MaxP واجهات YouTube API Services. باستخدامك
+                  لتطبيق MaxP وربط حساب YouTube، فإنك توافق على الالتزام
+                  بشروط خدمة YouTube (YouTube Terms of Service) المنشورة على{" "}
+                  <a
+                    href="https://www.youtube.com/t/terms"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-info"
+                  >
+                    https://www.youtube.com/t/terms
+                  </a>
+                  .
+                </p>
+                <p className="text-foreground leading-relaxed mb-4">
+                  يمكنك أيضاً مراجعة سياسة خصوصية Google على{" "}
+                  <a
+                    href="https://policies.google.com/privacy"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-info"
+                  >
+                    https://policies.google.com/privacy
+                  </a>
+                  .
+                </p>
+              </section>
+
+              <section className="mb-8">
+                <h2 className="text-2xl font-semibold text-foreground mb-4">
+                  13. التواصل معنا
                 </h2>
                 <p className="text-foreground leading-relaxed mb-4">
                   لأي استفسارات حول شروط الاستخدام، يرجى التواصل معنا:
