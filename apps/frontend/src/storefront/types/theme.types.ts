@@ -134,6 +134,7 @@ export interface StorefrontHeaderConfig {
     | 'marketplace-bazaar'
     | 'vela-fashion'
     | 'impact-sound'
+    | 'lines'
     | 'oceanwp';
   transparentOnHome?: boolean;
   logoUrl?: string;
@@ -194,6 +195,7 @@ export interface StorefrontFooterConfig {
     | 'butcher-atelier'
     | 'legacy-default-old'
     | 'vela-fashion'
+    | 'lines'
     | 'automotive-chassis'
     | 'oceanwp';
   description?: string;

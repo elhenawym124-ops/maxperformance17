@@ -2202,7 +2202,7 @@
   },
   {
     "id": "menswear-bazaar",
-    "name": "Souq Homme — أزياء رجالي",
+    "name": "DNK — Brandstore Clone",
     "description": "قالب أزياء رجالي كثيف للبيع السريع: عروض، تايلز فئات، شبكة منتجات كثيفة، وفلاتر.",
     "category": "general",
     "categoryMeta": {
@@ -2223,12 +2223,12 @@
     ],
     "previewImage": "/assets/themes/menswear-bazaar/preview.png",
     "pageStats": {
-      "homeSections": 8,
+      "homeSections": 1,
       "shopSections": 4,
       "checkoutSections": 3,
       "pdpSections": 8,
       "cartSections": 2,
-      "totalSections": 25
+      "totalSections": 18
     }
   },
   {
@@ -2357,7 +2357,7 @@
   },
   {
     "id": "menswear-noor",
-    "name": "Ragel — أزياء رجالي",
+    "name": "AVYRO — Activewear Clone",
     "description": "قالب أزياء رجالي دفع عند الاستلام: شريط خصم، فئات، صف منتجات، ومنتج مميز.",
     "category": "general",
     "categoryMeta": {
@@ -2376,14 +2376,14 @@
       "0 0% 96%",
       "0 72% 46%"
     ],
-    "previewImage": "https://images.unsplash.com/photo-1516257984-b1b4d707412e?auto=format&fit=crop&w=1000&q=80",
+    "previewImage": "/assets/themes/menswear-noor/preview.png",
     "pageStats": {
-      "homeSections": 6,
+      "homeSections": 1,
       "shopSections": 2,
       "checkoutSections": 3,
       "pdpSections": 8,
       "cartSections": 2,
-      "totalSections": 21
+      "totalSections": 16
     }
   },
   {
@@ -3411,7 +3411,7 @@
   },
   {
     "id": "tpl-001-bulk-commerce-women-fashion",
-    "name": "Wholesale House — أزياء حريمي",
+    "name": "HYPER — متجر أثاث",
     "description": "Wholesale House — قالب أزياء حريمي بمنطق الجملة: باقات كمية محسوبة، حد أدنى واضح، وشريط ثقة يجاوب سؤال الفاتورة والاستبدال قبل الشراء.",
     "category": "fashion",
     "categoryMeta": {
@@ -3426,23 +3426,23 @@
     },
     "direction": "rtl",
     "previewColors": [
-      "0 0% 12%",
-      "40 18% 90%",
-      "356 65% 48%"
+      "0 0% 9%",
+      "38 24% 90%",
+      "64 80% 68%"
     ],
     "previewImage": "/assets/themes/tpl-001-bulk-commerce-women-fashion/preview.png",
     "pageStats": {
-      "homeSections": 9,
+      "homeSections": 1,
       "shopSections": 5,
       "checkoutSections": 0,
       "pdpSections": 6,
       "cartSections": 2,
-      "totalSections": 22
+      "totalSections": 14
     }
   },
   {
     "id": "tpl-002-marketplace-multi-women-fashion",
-    "name": "Multi Department — أزياء حريمي",
+    "name": "MULTIDEPT — WoodMart Fashion Colors",
     "description": "Multi Department — قالب أزياء حريمي بكثافة متجر أقسام: أعمدة فئات، شبكة منتجات، عداد عرض، وقصة تحريرية تربط الأقسام بلغة بصرية واحدة.",
     "category": "fashion",
     "categoryMeta": {
@@ -3457,23 +3457,23 @@
     },
     "direction": "rtl",
     "previewColors": [
-      "222 42% 20%",
-      "45 30% 88%",
-      "40 60% 48%"
+      "145 100% 33%",
+      "0 0% 96%",
+      "48 100% 50%"
     ],
     "previewImage": "/assets/themes/tpl-002-marketplace-multi-women-fashion/preview.png",
     "pageStats": {
-      "homeSections": 10,
+      "homeSections": 7,
       "shopSections": 5,
       "checkoutSections": 0,
       "pdpSections": 6,
       "cartSections": 2,
-      "totalSections": 23
+      "totalSections": 20
     }
   },
   {
     "id": "tpl-003-local-market-women-fashion",
-    "name": "Quick Order — أزياء حريمي",
+    "name": "BELLA — أزياء نسائية محلية",
     "description": "Quick Order — قالب أزياء حريمي موبايل-أولًا: فئات أقراص، شبكة كثيفة، دفع عند الاستلام، ولوكات عملاء تقصّر طريق القرار.",
     "category": "fashion",
     "categoryMeta": {
@@ -3488,18 +3488,18 @@
     },
     "direction": "rtl",
     "previewColors": [
-      "160 30% 20%",
-      "28 40% 90%",
-      "20 70% 55%"
+      "0 0% 8%",
+      "40 22% 93%",
+      "356 65% 48%"
     ],
     "previewImage": "/assets/themes/tpl-003-local-market-women-fashion/preview.png",
     "pageStats": {
-      "homeSections": 9,
+      "homeSections": 11,
       "shopSections": 5,
       "checkoutSections": 0,
       "pdpSections": 6,
       "cartSections": 2,
-      "totalSections": 22
+      "totalSections": 24
     }
   },
   {
@@ -3597,8 +3597,8 @@
   },
   {
     "id": "tpl-011-local-market-kids-fashion",
-    "name": "HappyCart — أزياء أطفال",
-    "description": "HappyCart — قالب أزياء أطفال Dark Luxury للدفع عند الاستلام: بنفسجي ليلي وعنبري، فئات دوائر، شبكة كثيفة، وشريط توصيل صريح.",
+    "name": "Lines Kids — أزياء أطفال",
+    "description": "Lines Kids — نسخة مطابقة لقالب Lines / Glozin: هيدر تحريري أخضر كحلي، شريط إعلانات متحرك، بانرات مزدوجة، فئات دائرية، صفوف منتجات أفقية، فيديو ستوري، تقييمات، وفوتر كامل بالنيوزليتر.",
     "category": "fashion",
     "categoryMeta": {
       "primary": {
@@ -3607,23 +3607,23 @@
       },
       "secondary": {
         "id": "kids-cod",
-        "label": "أطفال — دفع عند الاستلام"
+        "label": "أطفال — Lines"
       }
     },
-    "direction": "rtl",
+    "direction": "ltr",
     "previewColors": [
-      "45 70% 55%",
-      "270 20% 16%",
-      "24 90% 55%"
+      "67 13% 27%",
+      "40 20% 97%",
+      "1 54% 54%"
     ],
     "previewImage": "/assets/themes/tpl-011-local-market-kids-fashion/preview.png",
     "pageStats": {
-      "homeSections": 9,
+      "homeSections": 1,
       "shopSections": 5,
       "checkoutSections": 0,
       "pdpSections": 6,
       "cartSections": 2,
-      "totalSections": 22
+      "totalSections": 14
     }
   },
   {
@@ -5264,9 +5264,9 @@
       "homeSections": 11,
       "shopSections": 5,
       "checkoutSections": 0,
-      "pdpSections": 6,
+      "pdpSections": 4,
       "cartSections": 2,
-      "totalSections": 24
+      "totalSections": 22
     }
   },
   {
@@ -5292,12 +5292,12 @@
     ],
     "previewImage": "/assets/themes/tpl-065-qassab-noir/preview.png",
     "pageStats": {
-      "homeSections": 14,
+      "homeSections": 12,
       "shopSections": 3,
       "checkoutSections": 1,
       "pdpSections": 4,
       "cartSections": 1,
-      "totalSections": 23
+      "totalSections": 21
     }
   },
   {
@@ -5472,18 +5472,18 @@
     },
     "direction": "rtl",
     "previewColors": [
-      "158 44% 26%",
-      "42 52% 92%",
-      "42 70% 50%"
+      "350 54% 37%",
+      "0 75% 95%",
+      "47 100% 62%"
     ],
     "previewImage": "/assets/themes/tpl-071-salama-pharmacy/preview.png",
     "pageStats": {
-      "homeSections": 9,
+      "homeSections": 14,
       "shopSections": 5,
       "checkoutSections": 0,
-      "pdpSections": 8,
+      "pdpSections": 5,
       "cartSections": 2,
-      "totalSections": 24
+      "totalSections": 26
     }
   },
   {
@@ -5550,8 +5550,8 @@
   },
   {
     "id": "tpl-074-sabah-cafe",
-    "name": "Sabah — مطعم وكافيه",
-    "description": "قالب مطعم وكافيه مستوحى من تصميم OceanWP Restaurant: هيرو داكن بعرض كامل، أقسام قصة وبارالاكس متناوبة مع الخلفية البيضاء، أبرز الأطباق المميزة، آراء العملاء، قسم معلومات الوصول وساعات العمل، وألوان عنابي وزيتوني أنيقة.",
+    "name": "Sabah — Restaurant & Café",
+    "description": "قالب كافيه بمنطق الفطار الصبح: شريط عرض، هيرو نصين بعرض الشهر، فئات كتالوج، باقات فطار، شبكة أصناف، شريط خدمات، صور عملاء ومجلة قهوة. أخضر مريمية وتراكوتا على كريمي — مبني لكافيه بيبيع فطار وقهوة مختصة أكتر من الوجبات.",
     "category": "food",
     "categoryMeta": {
       "primary": {
@@ -5563,20 +5563,20 @@
         "label": "مطاعم وكافيهات"
       }
     },
-    "direction": "rtl",
+    "direction": "ltr",
     "previewColors": [
-      "348 58% 34%",
-      "86 40% 38%",
-      "0 0% 100%"
+      "0 100% 19%",
+      "0 0% 98%",
+      "0 100% 19%"
     ],
     "previewImage": "/assets/themes/tpl-074-sabah-cafe/preview.png",
     "pageStats": {
-      "homeSections": 12,
+      "homeSections": 11,
       "shopSections": 5,
       "checkoutSections": 0,
       "pdpSections": 8,
       "cartSections": 2,
-      "totalSections": 27
+      "totalSections": 26
     }
   },
   {

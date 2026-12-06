@@ -4009,6 +4009,11 @@ export const STOREFRONT_SECTION_MANIFEST = {
     component: "hyper-home",
     note: "صفحة Hyper كاملة: هيرو سلايدر، وصل حديثًا، كولكشنات، أقسام دائرية، عروض، ستوديو، Gram، ونيوزليتر.",
   },
+  "lines-home": {
+    label: "Lines Home (Glozin Kids Clone)",
+    component: "lines-home",
+    note: "نسخة طبق الأصل من قالب Lines / Glozin: بانرات مزدوجة، شريط متحرك، دوائر فئات، صفوف منتجات أفقية، فيديو ستوري، تقييمات، وفوتر كامل.",
+  },
   "affiliate-toc": {
     label: "Table of Contents",
     component: "affiliate-toc",

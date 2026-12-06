@@ -13,6 +13,7 @@ import { VelaFashionFooter } from './storefrontFooter/VelaFashionFooter';
 import { PcHubFooter } from './storefrontFooter/PcHubFooter';
 import { AcademyStageFooter } from './storefrontFooter/AcademyStageFooter';
 import { StandardStorefrontFooter } from './storefrontFooter/StandardStorefrontFooter';
+import { LinesFooter } from './storefrontFooter/LinesFooter';
 import { OceanwpFooter } from './OceanwpFooter';
 
 const StorefrontFooter: React.FC<StorefrontFooterProps> = (props) => {
@@ -48,6 +49,10 @@ const StorefrontFooter: React.FC<StorefrontFooterProps> = (props) => {
 
   if (theme.footer?.variant === 'oceanwp') {
     return <OceanwpFooter controller={controller} />;
+  }
+
+  if (theme.footer?.variant === 'lines') {
+    return <LinesFooter controller={controller} />;
   }
 
   if (isAutomotiveChassis && !isMinimal) {

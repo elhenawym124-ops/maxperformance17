@@ -78,6 +78,8 @@ export const StorefrontLayout: React.FC<StorefrontLayoutProps> = (props) => {
   } = controller;
 
   const isOceanwpLanding = theme?.header?.variant === 'oceanwp';
+  const isLinesThemePreview =
+    previewThemeId === 'tpl-011-local-market-kids-fashion';
 
   if (legacyProductSlugAliasTarget) {
     return null;
@@ -120,13 +122,13 @@ export const StorefrontLayout: React.FC<StorefrontLayoutProps> = (props) => {
 
       {isGracefulTheme ? <GracefulScrollTop /> : null}
 
-      {!isOceanwpLanding && !isProductImageLandingPage && !isPostPurchaseOfferPage && !isAcademyStageTheme ? (
+      {!isOceanwpLanding && !isProductImageLandingPage && !isPostPurchaseOfferPage && !isAcademyStageTheme && !isLinesThemePreview ? (
         <FreeShippingBar />
       ) : null}
 
-      {!isOceanwpLanding && !isProductImageLandingPage ? <StorePromotionBar /> : null}
+      {!isOceanwpLanding && !isProductImageLandingPage && !isLinesThemePreview ? <StorePromotionBar /> : null}
 
-      {!isOceanwpLanding && !isProductImageLandingPage && !isFastlyTheme && !isGracefulTheme && canRenderConversionHosts ? (
+      {!isOceanwpLanding && !isProductImageLandingPage && !isFastlyTheme && !isGracefulTheme && !isLinesThemePreview && canRenderConversionHosts ? (
         <React.Suspense fallback={null}>
           {!isElessiPackTheme ? <GlobalConversionHost /> : null}
           <StickyAddToCartHost />
@@ -174,7 +176,7 @@ export const StorefrontLayout: React.FC<StorefrontLayoutProps> = (props) => {
         <DeferredCartDrawerHost />
       )}
 
-      {showMobileBottomNav && !isOceanwpLanding && (
+      {showMobileBottomNav && !isOceanwpLanding && theme.header?.variant !== 'lines' && (
         <MobileBottomNav onSearchOpen={() => search.setIsOpen(true)} />
       )}
 

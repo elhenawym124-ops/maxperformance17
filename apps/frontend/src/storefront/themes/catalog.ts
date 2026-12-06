@@ -727,7 +727,7 @@ export const STOREFRONT_THEME_CATEGORY_PRESETS: Record<
     "fashion",
     "أزياء",
     "kids-cod",
-    "أطفال — دفع عند الاستلام",
+    "أطفال — Lines",
   ),
   "tpl-012-original-kids-fashion": createThemeCategoryMeta(
     "fashion",
@@ -1274,7 +1274,7 @@ export const STOREFRONT_THEME_DESCRIPTIONS: Record<string, string> = {
   "tpl-010-multi-department-kids-fashion":
     "Crayon — قالب أزياء أطفال Dark Luxury بأقسام متعددة: خلفية إسبريسو ونحاسي، ريل فئات، عداد عرض أسبوعي، شبكة أطقم، ودفتر مقالات.",
   "tpl-011-local-market-kids-fashion":
-    "HappyCart — قالب أزياء أطفال Dark Luxury للدفع عند الاستلام: بنفسجي ليلي وعنبري، فئات دوائر، شبكة كثيفة، وشريط توصيل صريح.",
+    "Lines Kids — نسخة مطابقة لقالب Lines / Glozin: هيدر تحريري أخضر كحلي، شريط إعلانات متحرك، بانرات مزدوجة، فئات دائرية، صفوف منتجات أفقية، فيديو ستوري، تقييمات، وفوتر كامل بالنيوزليتر.",
   "tpl-012-original-kids-fashion":
     "Storybook — قالب أزياء أطفال أصلي Dark Luxury: كحلي ونحاسي، هيرو بارالاكس ناعم، مخطّط إطلالة، قصة خامات، وبنتو عروض يومي.",
   "redline-auto":
