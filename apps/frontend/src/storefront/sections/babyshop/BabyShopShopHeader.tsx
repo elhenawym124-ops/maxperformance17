@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { buildStorefrontPath } from '../../utils/paths';
+import { useCategories } from '../../hooks/useCategories';
 
 type SortValue = 'default' | 'newest' | 'price-asc' | 'price-desc' | 'popularity';
 
@@ -25,6 +26,8 @@ const resolveSortValue = (params: URLSearchParams): SortValue => {
 export const BabyShopShopHeader: React.FC = () => {
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
+  const { categories } = useCategories();
+  const [filterOpen, setFilterOpen] = useState(false);
   const sortValue = resolveSortValue(searchParams);
 
   const updateSort = (value: SortValue) => {
@@ -66,11 +69,8 @@ export const BabyShopShopHeader: React.FC = () => {
           <div className="flex flex-wrap items-center gap-3">
             <button
               type="button"
-              onClick={() => {
-                document
-                  .querySelector('[data-baby-shop-filters]')
-                  ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-              }}
+              onClick={() => setFilterOpen((current) => !current)}
+              aria-expanded={filterOpen}
               className="inline-flex items-center gap-2 text-[12px] font-semibold text-[var(--baby-ink)] hover:text-[var(--baby-mint-deep)]"
             >
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
@@ -125,6 +125,63 @@ export const BabyShopShopHeader: React.FC = () => {
             </select>
           </label>
         </div>
+
+        {filterOpen ? (
+          <div className="mt-3 border border-[#eeeeee] bg-white p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-[12px] font-bold text-[var(--baby-ink)]">الفئة</p>
+              <Link
+                to={buildStorefrontPath(location.pathname, '/shop', location.search)}
+                onClick={() => setFilterOpen(false)}
+                className="text-[11px] font-semibold text-[var(--baby-mint-deep)] underline underline-offset-4"
+              >
+                مسح الفلاتر
+              </Link>
+            </div>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Link
+                to={buildStorefrontPath(location.pathname, '/shop', location.search)}
+                onClick={() => setFilterOpen(false)}
+                className="inline-flex min-h-8 items-center border border-[var(--baby-line)] px-3 text-[11px] font-semibold text-[var(--baby-ink)] hover:bg-[var(--baby-mint-soft)]"
+              >
+                كل المنتجات
+              </Link>
+              {categories.map((category) => (
+                <Link
+                  key={category.id}
+                  to={buildStorefrontPath(
+                    location.pathname,
+                    `/shop?category=${encodeURIComponent(category.slug)}`,
+                    location.search,
+                  )}
+                  onClick={() => setFilterOpen(false)}
+                  className="inline-flex min-h-8 items-center border border-[var(--baby-line)] px-3 text-[11px] font-semibold text-[var(--baby-ink)] hover:bg-[var(--baby-mint-soft)]"
+                >
+                  {category.name}
+                </Link>
+              ))}
+            </div>
+
+            <p className="mt-4 text-[12px] font-bold text-[var(--baby-ink)]">السعر</p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {[
+                { label: 'أقل من 500 ج.م', query: 'minPrice=0&maxPrice=500' },
+                { label: '500 - 1500 ج.م', query: 'minPrice=500&maxPrice=1500' },
+                { label: '1500 - 3000 ج.م', query: 'minPrice=1500&maxPrice=3000' },
+                { label: 'أكثر من 3000 ج.م', query: 'minPrice=3000' },
+              ].map((price) => (
+                <Link
+                  key={price.label}
+                  to={buildStorefrontPath(location.pathname, `/shop?${price.query}`, location.search)}
+                  onClick={() => setFilterOpen(false)}
+                  className="inline-flex min-h-8 items-center border border-[var(--baby-line)] px-3 text-[11px] font-semibold text-[var(--baby-ink)] hover:bg-[var(--baby-mint-soft)]"
+                >
+                  {price.label}
+                </Link>
+              ))}
+            </div>
+          </div>
+        ) : null}
       </div>
     </section>
   );

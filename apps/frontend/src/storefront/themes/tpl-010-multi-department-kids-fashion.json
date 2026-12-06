@@ -128,9 +128,6 @@
           "type": "baby-shop-shop-header"
         },
         {
-          "type": "filters-sidebar"
-        },
-        {
           "type": "product-grid",
           "variant": "baby-shop-grid",
           "settings": {
@@ -162,7 +159,7 @@
         },
         {
           "type": "product-info",
-          "variant": "playful-story",
+          "variant": "standard",
           "settings": {
             "addToCartText": "أضيفي للسلة",
             "buyNowText": "اطلبي لطفلك الآن",

@@ -6,7 +6,7 @@ import { BabyShopBlog, BabyShopNewsletter, BabyShopTabs } from './babyshop/BabyS
 import { BabyShopBrands, BabyShopMarquee, BabyShopTestimonials } from './babyshop/BabyShopSocial';
 
 export const BabyShopHome: React.FC<{ section?: Record<string, unknown> }> = () => {
-  const { products, isLoading } = useProducts({ limit: 12 });
+  const { products, isLoading } = useProducts({ limit: 24 });
   const { settings } = useStorefrontSettings();
   const currency =
     settings?.storefront?.settings?.currency ||

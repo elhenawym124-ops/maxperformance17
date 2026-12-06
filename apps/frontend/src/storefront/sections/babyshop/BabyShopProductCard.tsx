@@ -57,7 +57,7 @@ export const BabyShopProductCard: React.FC<BabyShopProductCardProps> = ({
       <span className="mt-5 block text-[12px] leading-5 text-[var(--baby-muted)]">
         {categoryName}
       </span>
-      <span className="mt-0.5 block line-clamp-2 min-h-[2.5rem] text-[13px] font-bold leading-5 text-[var(--baby-ink)] transition-colors group-hover:text-[var(--baby-mint-deep)]">
+      <span className="mt-0.5 block line-clamp-2 text-[13px] font-bold leading-5 text-[var(--baby-ink)] transition-colors group-hover:text-[var(--baby-mint-deep)]">
         {product.name}
       </span>
       <span className="mt-1 block text-[12px] font-normal text-[var(--baby-muted)]">
