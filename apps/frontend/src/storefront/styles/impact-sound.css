@@ -177,7 +177,7 @@
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 24px;
-  width: min(100%, 1600px);
+  width: min(100%, 1800px);
   height: 86px;
   margin-inline: auto;
   padding-inline: 48px;
@@ -1214,7 +1214,7 @@
    -------------------------------------------------------------------------- */
 
 .storefront-shell[data-storefront-theme="tpl-009-modular-catalog-kids-fashion"] .storefront-page-composer:has([data-section-type="product-gallery"]) {
-  max-width: 1600px;
+  max-width: 1800px;
   padding: 0 48px 56px !important;
 }
 
