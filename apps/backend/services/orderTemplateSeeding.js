@@ -372,12 +372,18 @@ async function seedDefaultOrderTemplates(companyId, prisma = getSharedPrismaClie
 
     const allExistingTemplates = await prisma.whatsAppNotificationTemplate.findMany({
       where: { companyId, eventType: { in: allEvents.map(e => e.code) } },
-      select: { id: true, eventType: true, channel: true, metaTemplateName: true }
+      select: { id: true, eventType: true, channel: true, metaTemplateName: true, content: true }
     });
 
+    // 🚨 PRODUCTION-FIX (duplicate-template-factory): قبل كده الشرط كان "مفيش صف
+    // غير مربوط بميتا" — وأول ما الـ sync يربط الصف العادي بميتا، الصفحة تاني مرة
+    // تفتكره مش موجود وتعمل صف جديد… وهكذا نسخة كل فتحة (26 صف لـ CONFIRMED).
+    // المكتوب في صف مربوط بميتا content صالح للإرسال كـ free-text، فبقى أي صف
+    // فيه content غير فاضي = الحدث مغطّى، ومايتعملش صف جديد.
+    const hasUsableContent = (t) => String(t.content || '').trim().length > 0;
     const existingRegularEventTypes = new Set(
       allExistingTemplates
-        .filter(t => !t.metaTemplateName && String(t.channel || '').toUpperCase() !== 'META_CLOUD')
+        .filter(hasUsableContent)
         .map(t => t.eventType)
     );
 
