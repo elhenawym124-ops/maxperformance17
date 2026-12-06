@@ -98,7 +98,7 @@ export const useStorefrontHeaderController = (
     theme.id === "redline-auto" || headerVariant === "automotive-chassis";
   const isLegacyDefaultOldHeader = headerVariant === "legacy-default-old";
   const isVelaFashionHeader = headerVariant === "vela-fashion";
-  const isWarehouseMegaHeader = headerVariant === "warehouse-mega" || theme.id.includes("warehouse");
+  const isWarehouseMegaHeader = headerVariant === "warehouse-mega";
   const isPharmacyHeader =
     headerVariant === "pharmacy" ||
     headerVariant === "pharmacy-clinical" ||
