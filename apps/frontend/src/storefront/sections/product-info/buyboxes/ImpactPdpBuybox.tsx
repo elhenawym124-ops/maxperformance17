@@ -1,0 +1,155 @@
+import React from 'react';
+import type { ProductInfoController } from '../productInfoTypes';
+import QuantitySelector from '../../../components/QuantitySelector';
+import Accordion from '../components/Accordion';
+import ProductDescription from '../components/ProductDescription';
+import ConfigurableTrustBadges from '../components/ConfigurableTrustBadges';
+import { STOREFRONT_BUYBOX_ID } from '../productInfoHelpers';
+
+export const ImpactPdpBuybox: React.FC<{ ctrl: ProductInfoController }> = ({ ctrl }) => {
+  const {
+    product,
+    displayPrice,
+    originalPrice,
+    reviewsAverageRating,
+    reviewsCount,
+    quantity,
+    minQuantity = 1,
+    maxQuantity = 99,
+    setQuantity,
+    handleAddToCart,
+    handleBuyNow,
+    addToCartText,
+    buyNowText,
+    descriptionTitle,
+    safeDescription,
+    descriptionPreviewText,
+    shippingTitle,
+    shippingText,
+    commonVariantSelector,
+    isStrictlyOutOfStock,
+    showTrustBadges,
+    guaranteesTitle,
+    guaranteesSubtitle,
+    guaranteeItems,
+    guaranteeStyle,
+    sizeGuideDialog,
+    shippingPolicyDialog,
+    questionDialog,
+  } = ctrl;
+
+  if (!product) return null;
+
+  const vendor =
+    (product as { vendor?: string }).vendor ||
+    product.category?.name ||
+    'PLAYGROUND';
+
+  const rating =
+    reviewsAverageRating > 0
+      ? reviewsAverageRating.toFixed(1)
+      : null;
+
+  const trustItems = Array.isArray(guaranteeItems)
+    ? guaranteeItems
+        .map((item) => (typeof item === 'string' ? item : item?.title))
+        .filter((item): item is string => Boolean(item))
+    : [];
+
+  return (
+    <section id={STOREFRONT_BUYBOX_ID} className="impact-pdp-info" dir="rtl">
+      <p className="impact-pdp-vendor">{vendor}</p>
+      <h1 className="impact-pdp-title">{product.name}</h1>
+
+      <div className="impact-pdp-meta">
+        <div className="impact-pdp-price">
+          <span className="impact-pdp-price-current">{displayPrice}</span>
+          {originalPrice ? <span className="impact-pdp-price-compare">{originalPrice}</span> : null}
+        </div>
+        {rating ? (
+          <span className="impact-pdp-rating">
+            {rating}
+            <span className="impact-pdp-star" aria-hidden="true">★</span>
+            {reviewsCount > 0 ? <span className="impact-pdp-rating-count">({reviewsCount})</span> : null}
+          </span>
+        ) : null}
+      </div>
+
+      <div className="impact-pdp-divider" />
+
+      {commonVariantSelector ? (
+        <div className="impact-pdp-variants">{commonVariantSelector}</div>
+      ) : null}
+
+      <div className="impact-pdp-quantity">
+        <p>الكمية</p>
+        <QuantitySelector
+          value={quantity}
+          min={minQuantity}
+          max={maxQuantity}
+          onChange={setQuantity}
+        />
+      </div>
+
+      <p className={`impact-pdp-stock ${isStrictlyOutOfStock ? 'is-out' : ''}`}>
+        <span className="impact-pdp-stock-icon" aria-hidden="true">
+          {isStrictlyOutOfStock ? '×' : '✓'}
+        </span>
+        {isStrictlyOutOfStock ? 'غير متوفر' : 'متوفر'}
+      </p>
+
+      <div className="impact-pdp-actions">
+        <button
+          type="button"
+          className="impact-pdp-add"
+          onClick={handleAddToCart}
+          disabled={isStrictlyOutOfStock}
+        >
+          {addToCartText}
+        </button>
+        <button
+          type="button"
+          className="impact-pdp-buy"
+          onClick={handleBuyNow}
+          disabled={isStrictlyOutOfStock}
+        >
+          {buyNowText}
+        </button>
+      </div>
+
+      <div className="impact-pdp-shipping">
+        <p className="impact-pdp-shipping-title">شحن سريع</p>
+        <p className="impact-pdp-shipping-text">
+          {shippingText ||
+            'اطلبي قبل 12 الظهر ويوصلك في نفس اليوم داخل القاهرة والجيزة.'}
+        </p>
+      </div>
+
+      <div className="impact-pdp-accordions">
+        <Accordion title={descriptionTitle} defaultOpen={false}>
+          <ProductDescription
+            safeDescription={safeDescription}
+            emptyText={descriptionPreviewText}
+          />
+        </Accordion>
+        <Accordion title={shippingTitle} defaultOpen={false}>
+          <p className="impact-pdp-accordion-text">{shippingText}</p>
+        </Accordion>
+      </div>
+
+      {showTrustBadges && trustItems.length > 0 ? (
+        <ConfigurableTrustBadges
+          title={guaranteesTitle}
+          subtitle={guaranteesSubtitle}
+          items={trustItems}
+          variant={guaranteeStyle}
+          className="impact-pdp-trust"
+        />
+      ) : null}
+
+      {sizeGuideDialog}
+      {shippingPolicyDialog}
+      {questionDialog}
+    </section>
+  );
+};

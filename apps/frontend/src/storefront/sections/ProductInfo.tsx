@@ -24,6 +24,7 @@ import { ElessiDigitalBuybox } from './product-info/buyboxes/ElessiDigitalBuybox
 import { ElessiMainBuybox } from './product-info/buyboxes/ElessiMainBuybox';
 import { MarketplaceBuybox } from './product-info/buyboxes/MarketplaceBuybox';
 import { StandardBuybox } from './product-info/buyboxes/StandardBuybox';
+import { ImpactPdpBuybox } from './product-info/buyboxes/ImpactPdpBuybox';
 import { ShofyBuybox } from './product-info/buyboxes/ShofyBuybox';
 import { useRecordRecentlyViewed } from '../hooks/useRecentlyViewedProducts';
 
@@ -55,6 +56,10 @@ export const ProductInfo: React.FC<ProductInfoProps> = (props) => {
   }
 
   // Route to the appropriate modular buybox according to theme and variant
+  if (ctrl.theme?.id === 'tpl-009-modular-catalog-kids-fashion') {
+    return <ImpactPdpBuybox ctrl={ctrl} />;
+  }
+
   if (ctrl.isGracefulInfo) {
     return <SoftGracefulBuybox ctrl={ctrl} />;
   }

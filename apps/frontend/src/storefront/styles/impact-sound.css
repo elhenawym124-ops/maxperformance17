@@ -1196,6 +1196,19 @@
   }
 }
 
+.storefront-shell[data-storefront-theme="tpl-009-modular-catalog-kids-fashion"] [data-section-type="product-gallery"] button[aria-label*="صورة"],
+.storefront-shell[data-storefront-theme="tpl-009-modular-catalog-kids-fashion"] [data-section-type="product-gallery"] button[aria-label*="image"] {
+  padding-bottom: 7px;
+  border: 0 !important;
+  border-bottom: 2px solid transparent !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+.storefront-shell[data-storefront-theme="tpl-009-modular-catalog-kids-fashion"] [data-section-type="product-gallery"] button[class*="border-ring"] {
+  border-bottom-color: #1a1a1a !important;
+}
+
 /* --------------------------------------------------------------------------
    Product detail page
    -------------------------------------------------------------------------- */
@@ -1319,6 +1332,237 @@
 
 .storefront-shell[data-storefront-theme="tpl-009-modular-catalog-kids-fashion"] [data-section-type="product-info"] [id^="storefront-product-description"] {
   border-top: 1px solid var(--impact-line);
+}
+
+.storefront-shell[data-storefront-theme="tpl-009-modular-catalog-kids-fashion"] .impact-pdp-info {
+  padding: 4px 0 8px;
+}
+
+.storefront-shell[data-storefront-theme="tpl-009-modular-catalog-kids-fashion"] .impact-pdp-vendor {
+  margin: 0 0 10px;
+  color: #7a7a7a;
+  font-family: var(--font-sans, "Barlow", sans-serif);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.storefront-shell[data-storefront-theme="tpl-009-modular-catalog-kids-fashion"] [data-section-type="product-info"] .impact-pdp-title {
+  margin: 0 !important;
+  color: var(--impact-ink) !important;
+  font-family: var(--font-heading, "Barlow", sans-serif) !important;
+  font-size: clamp(2.4rem, 3.4vw, 3rem) !important;
+  font-weight: 700 !important;
+  line-height: 1.06 !important;
+  letter-spacing: -0.02em !important;
+}
+
+[dir="rtl"] .storefront-shell[data-storefront-theme="tpl-009-modular-catalog-kids-fashion"] [data-section-type="product-info"] .impact-pdp-title {
+  line-height: 1.16 !important;
+  letter-spacing: 0 !important;
+}
+
+.impact-pdp-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 18px;
+}
+
+.impact-pdp-price {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  direction: ltr;
+}
+
+.impact-pdp-price-current {
+  color: var(--impact-ink);
+  font-family: var(--font-sans, "Barlow", sans-serif);
+  font-size: 24px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.impact-pdp-price-compare {
+  color: #8a8a8a;
+  font-family: var(--font-sans, "Barlow", sans-serif);
+  font-size: 16px;
+  text-decoration: line-through;
+}
+
+.impact-pdp-rating {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #3d3d3d;
+  font-family: var(--font-sans, "Barlow", sans-serif);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.impact-pdp-star {
+  color: #f0a91b;
+  font-size: 16px;
+  line-height: 1;
+}
+
+.impact-pdp-rating-count {
+  color: #8a8a8a;
+  font-size: 12px;
+}
+
+.impact-pdp-divider {
+  height: 1px;
+  margin: 22px 0;
+  background: #e3e3e3;
+}
+
+.impact-pdp-variants {
+  margin-bottom: 6px;
+}
+
+.impact-pdp-quantity {
+  margin-top: 10px;
+}
+
+.impact-pdp-quantity > p {
+  margin: 0 0 8px;
+  color: #555555;
+  font-family: var(--font-sans, "Barlow", sans-serif);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.impact-pdp-stock {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 18px 0 0;
+  color: #1a7f37;
+  font-family: var(--font-sans, "Barlow", sans-serif);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.impact-pdp-stock.is-out {
+  color: #b42318;
+}
+
+.impact-pdp-stock-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #1a7f37;
+  color: #ffffff;
+  font-size: 11px;
+  line-height: 1;
+}
+
+.impact-pdp-stock.is-out .impact-pdp-stock-icon {
+  background: #b42318;
+}
+
+.impact-pdp-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.impact-pdp-add,
+.impact-pdp-buy {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 56px;
+  padding-inline: 24px;
+  border: 0;
+  border-radius: var(--impact-pill);
+  font-family: var(--font-sans, "Barlow", sans-serif);
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: opacity 180ms ease, transform 180ms ease;
+}
+
+.impact-pdp-add {
+  background: #4f5837;
+  color: #ffffff;
+}
+
+.impact-pdp-buy {
+  background: #1a1a1a;
+  color: #ffffff;
+}
+
+.impact-pdp-add:hover,
+.impact-pdp-buy:hover {
+  opacity: 0.9;
+  transform: translateY(-1px);
+}
+
+.impact-pdp-add:disabled,
+.impact-pdp-buy:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.impact-pdp-shipping {
+  margin-top: 20px;
+  padding: 15px 18px;
+  border-radius: 8px;
+  background: #fbf4df;
+  text-align: center;
+}
+
+.impact-pdp-shipping-title {
+  margin: 0;
+  color: var(--impact-ink);
+  font-family: var(--font-sans, "Barlow", sans-serif);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.impact-pdp-shipping-text {
+  margin: 4px 0 0;
+  color: #5c5c5c;
+  font-family: var(--font-sans, "Barlow", sans-serif);
+  font-size: 12px;
+  line-height: 1.65;
+}
+
+.impact-pdp-accordions {
+  margin-top: 26px;
+  border-top: 1px solid #e3e3e3;
+}
+
+.impact-pdp-accordion-text {
+  color: #5c5c5c;
+  font-family: var(--font-sans, "Barlow", sans-serif);
+  font-size: 14px;
+  line-height: 1.8;
+}
+
+.impact-pdp-trust {
+  margin-top: 18px;
+}
+
+@media (max-width: 600px) {
+  .impact-pdp-actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  [data-section-type="product-info"] .impact-pdp-title {
+    font-size: 2rem !important;
+  }
+
+  .impact-pdp-price-current {
+    font-size: 22px;
+  }
 }
 
 @media (max-width: 900px) {

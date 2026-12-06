@@ -120,7 +120,7 @@ export const ImpactSoundHeader: React.FC<ImpactSoundHeaderProps> = ({ controller
   return (
     <>
       <StorefrontHead />
-      {announcementTrack || announcementBarElement}
+      {!isProductPage ? announcementTrack || announcementBarElement : null}
       <header className={`impact-header ${isLightHeader ? "is-light" : ""} ${isProductPage ? "is-product" : ""}`} dir={theme.direction}>
         <div className="impact-header-grid">
           <div className="impact-header-start">
