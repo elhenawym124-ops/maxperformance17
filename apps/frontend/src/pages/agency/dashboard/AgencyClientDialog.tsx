@@ -1,4 +1,5 @@
 import React from "react";
+import { ChevronDown } from "lucide-react";
 import { Button } from "../../../components/ui/button";
 import {
   Dialog,
@@ -9,8 +10,17 @@ import {
 } from "../../../components/ui/dialog";
 import { Input } from "../../../components/ui/input";
 import { Label } from "../../../components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "../../../components/ui/select";
 import { Textarea } from "../../../components/ui/textarea";
-import { AgencyClient, HybridType, PricingModel, PRICING_MODEL_LABELS } from "./types";
+import { AgencyClient, HybridType, PricingModel } from "./types";
+import { calculateClientStatement } from "./invoiceCalculations";
+import { formatNumber } from "./money";
 
 interface AgencyClientDialogProps {
   open: boolean;
@@ -40,7 +50,24 @@ interface AgencyClientDialogProps {
   onFormChange: (data: any) => void;
   onSave: () => void;
   currency: string;
+  selectedMonth: string;
 }
+
+/** تسميات قصيرة عربية — بدون أرقام ولا أقواس إنجليزية. */
+const MODEL_OPTIONS: Array<{ value: PricingModel; label: string; hint: string }> = [
+  { value: "RETAINER", label: "اشتراك شهري ثابت", hint: "مبلغ مقطوع شهرياً بغض النظر عن الإنفاق أو المبيعات." },
+  { value: "PERCENT_SPEND", label: "نسبة من الإنفاق الإعلاني", hint: "نسبة من إجمالي ما تم صرفه على الإعلانات خلال الشهر." },
+  { value: "PERCENT_SALES", label: "نسبة من المبيعات", hint: "نسبة من إيراد المبيعات المحققة خلال الشهر." },
+  { value: "FIXED_ORDER", label: "مبلغ لكل أوردر", hint: "مبلغ ثابت لكل طلب مكتمل." },
+  { value: "FIXED_ITEM", label: "مبلغ لكل قطعة", hint: "مبلغ ثابت لكل وحدة أو قطعة مباعة." },
+  { value: "HYBRID", label: "ثابت + عمولة أداء", hint: "اشتراك شهري أساسي يُضاف إليه عمولة على الإنفاق أو المبيعات أو الأوردرات." },
+];
+
+const HYBRID_OPTIONS: Array<{ value: HybridType; label: string }> = [
+  { value: "PERCENT_SPEND", label: "نسبة من الإنفاق" },
+  { value: "PERCENT_SALES", label: "نسبة من المبيعات" },
+  { value: "FIXED_ORDER", label: "مبلغ لكل أوردر" },
+];
 
 export const AgencyClientDialog: React.FC<AgencyClientDialogProps> = ({
   open,
@@ -50,312 +77,403 @@ export const AgencyClientDialog: React.FC<AgencyClientDialogProps> = ({
   onFormChange,
   onSave,
   currency,
+  selectedMonth,
 }) => {
+  const [nameTouched, setNameTouched] = React.useState(false);
+
+  React.useEffect(() => {
+    if (open) setNameTouched(false);
+  }, [open]);
+
+  const nameMissing = !clientForm.name.trim();
+  const option = MODEL_OPTIONS.find((o) => o.value === clientForm.pricingModel) || MODEL_OPTIONS[0];
+
+  /** معاينة الفاتورة بنفس دالة حساب الفواتير — بدون منطق موازي. */
+  const preview = React.useMemo(() => {
+    const draft: AgencyClient = {
+      id: editingClient?.id || "__preview__",
+      name: clientForm.name || "عميل جديد",
+      pricingModel: clientForm.pricingModel,
+      pricingRate: clientForm.pricingRate || 0,
+      baseRetainer: clientForm.baseRetainer || 0,
+      feePerOrder: clientForm.feePerOrder || 0,
+      feePerItem: clientForm.feePerItem || 0,
+      hybridType: clientForm.hybridType,
+      monthlyBudget: clientForm.monthlyBudget || 0,
+      currentSpend: editingClient?.currentSpend ?? 0,
+      monthlySales: editingClient?.monthlySales ?? 0,
+      monthlyOrders: editingClient?.monthlyOrders ?? 0,
+      monthlyUnits: editingClient?.monthlyUnits ?? 0,
+      monthlyLogs: editingClient?.monthlyLogs,
+      extraServices: editingClient?.extraServices,
+      status: (clientForm.status || "active") as AgencyClient["status"],
+      isOffPlatform: clientForm.isOffPlatform,
+      createdAt: editingClient?.createdAt || new Date().toISOString(),
+    };
+    return calculateClientStatement(draft, selectedMonth, currency);
+  }, [clientForm, editingClient, selectedMonth, currency]);
+
+  // صيغة حسابية LTR بحتة (أرقام ورموز فقط) عشان السطر مايتقلبش في RTL.
+  const formula = React.useMemo(() => {
+    const { spend, sales, orders, units } = preview.performance;
+    const rate = clientForm.pricingRate || 0;
+    const retainer = formatNumber(clientForm.baseRetainer || 0);
+    switch (clientForm.pricingModel) {
+      case "PERCENT_SPEND":
+        return `${rate}% × ${formatNumber(spend)}`;
+      case "PERCENT_SALES":
+        return `${rate}% × ${formatNumber(sales)}`;
+      case "FIXED_ORDER":
+        return `${formatNumber(clientForm.feePerOrder || 0)} × ${formatNumber(orders)}`;
+      case "FIXED_ITEM":
+        return `${formatNumber(clientForm.feePerItem || 0)} × ${formatNumber(units)}`;
+      case "HYBRID":
+        return clientForm.hybridType === "FIXED_ORDER"
+          ? `${retainer} + ${formatNumber(clientForm.feePerOrder || 0)} × ${formatNumber(orders)}`
+          : `${retainer} + ${rate}% × ${formatNumber(clientForm.hybridType === "PERCENT_SALES" ? sales : spend)}`;
+      default:
+        return retainer;
+    }
+  }, [clientForm, preview]);
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
-        className="sm:max-w-xl max-h-[90dvh] flex flex-col p-0 overflow-hidden"
-        dir="rtl"
-      >
-        <DialogHeader className="p-4 sm:p-5 border-b border-border/60 bg-muted/20 shrink-0">
-          <DialogTitle className="font-black text-base sm:text-lg text-foreground">
-            {editingClient ? "تعديل بيانات العميل ونموذج التسعير" : "إضافة عميل وكالة جديد"}
+      <DialogContent className="flex max-h-[90dvh] flex-col p-0 sm:max-w-xl" dir="rtl">
+        <DialogHeader className="shrink-0 border-b border-border/70 p-4 pe-12 sm:p-5 sm:pe-12">
+          <DialogTitle className="text-base font-bold text-foreground sm:text-lg">
+            {editingClient ? "تعديل بيانات العميل" : "عميل وكالة جديد"}
           </DialogTitle>
         </DialogHeader>
-        <div className="overflow-y-auto p-4 sm:p-5 flex-1 space-y-4 text-xs">
-          {/* Basic Info */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-3.5">
+
+        <div className="flex-1 space-y-5 overflow-y-auto p-4 text-xs sm:p-5">
+          {/* بيانات العميل */}
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="sm:col-span-2">
-              <Label className="text-xs font-bold">اسم العميل أو العلامة التجارية *</Label>
+              <Label htmlFor="client-name" className="text-[12px] font-bold">
+                اسم العميل أو العلامة التجارية
+              </Label>
               <Input
-                className="mt-1 h-10 sm:h-9 text-base sm:text-xs rounded-xl"
-                placeholder="مثال: براند قمة الأناقة"
+                id="client-name"
+                className={`mt-1 h-10 rounded-lg text-base sm:h-9 sm:text-[13px] ${nameTouched && nameMissing ? "border-destructive" : ""}`}
+                placeholder="براند قمة الأناقة"
                 value={clientForm.name}
+                onBlur={() => setNameTouched(true)}
                 onChange={(e) => onFormChange({ ...clientForm, name: e.target.value })}
               />
+              {nameTouched && nameMissing && (
+                <p className="mt-1 text-[12px] font-semibold text-destructive">الاسم مطلوب</p>
+              )}
             </div>
             <div>
-              <Label className="text-xs font-bold">الشخص المسؤول (Contact Person)</Label>
+              <Label htmlFor="client-contact" className="text-[12px] font-bold">
+                الشخص المسؤول
+              </Label>
               <Input
-                className="mt-1 h-10 sm:h-9 text-base sm:text-xs rounded-xl"
+                id="client-contact"
+                className="mt-1 h-10 rounded-lg text-base sm:h-9 sm:text-[13px]"
                 placeholder="أحمد ممدوح"
                 value={clientForm.contactPerson}
-                onChange={(e) =>
-                  onFormChange({ ...clientForm, contactPerson: e.target.value })
-                }
+                onChange={(e) => onFormChange({ ...clientForm, contactPerson: e.target.value })}
               />
             </div>
             <div>
-              <Label className="text-xs font-bold">رقم الهاتف / الواتساب</Label>
+              <Label htmlFor="client-phone" className="text-[12px] font-bold">
+                الهاتف / واتساب
+              </Label>
               <Input
-                className="mt-1 h-10 sm:h-9 text-base sm:text-xs font-mono rounded-xl tabular-nums"
+                id="client-phone"
+                className="mt-1 h-10 rounded-lg text-base tabular-nums sm:h-9 sm:text-[13px]"
                 dir="ltr"
-                placeholder="010xxxxxxxx"
+                inputMode="tel"
+                placeholder="01012345678"
                 value={clientForm.phone}
                 onChange={(e) => onFormChange({ ...clientForm, phone: e.target.value })}
               />
             </div>
           </div>
 
-          {/* Pricing Model Selector */}
-          <div className="p-3.5 bg-primary/5 rounded-xl border border-primary/20 space-y-3">
+          {/* التسعير + المعاينة */}
+          <div className="space-y-3 rounded-lg bg-primary/5 p-3.5">
             <div>
-              <Label className="text-xs font-black text-primary">
-                طريقة احتساب أرباح الوكالة (Pricing Model) *
-              </Label>
-              <select
-                className="w-full mt-1.5 h-11 sm:h-10 px-3 rounded-xl border border-border bg-background text-base sm:text-xs font-bold text-foreground"
+              <Label className="text-[12px] font-bold text-primary">نموذج التسعير</Label>
+              <Select
                 value={clientForm.pricingModel}
-                onChange={(e) =>
-                  onFormChange({
-                    ...clientForm,
-                    pricingModel: e.target.value as PricingModel,
-                  })
+                onValueChange={(value) =>
+                  onFormChange({ ...clientForm, pricingModel: value as PricingModel })
                 }
               >
-                <option value="RETAINER">1. اشتراك شهري ثابت (Flat Retainer)</option>
-                <option value="PERCENT_SPEND">2. نسبة من ميزانية الإعلانات (% of Ad Spend)</option>
-                <option value="PERCENT_SALES">3. نسبة من المبيعات المحققة (% of Revenue)</option>
-                <option value="FIXED_ORDER">4. عمولة ثابتة لكل أوردر / طلب (Fixed per Order)</option>
-                <option value="FIXED_ITEM">5. عمولة ثابتة لكل قطعة مباعة (Fixed per Item)</option>
-                <option value="HYBRID">6. نموذج هجين: اشتراك ثابت + عمولة أداء (Hybrid)</option>
-              </select>
-              <p className="text-[11px] text-muted-foreground mt-1">
-                {PRICING_MODEL_LABELS[clientForm.pricingModel]?.desc}
-              </p>
+                <SelectTrigger className="mt-1 h-10 w-full rounded-lg bg-card text-[13px] font-semibold sm:h-9">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {MODEL_OPTIONS.map((o) => (
+                    <SelectItem key={o.value} value={o.value}>
+                      {o.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <p className="mt-1.5 text-[12px] leading-relaxed text-muted-foreground">{option.hint}</p>
             </div>
 
-            {/* Dynamic inputs according to selected pricing model */}
             {clientForm.pricingModel === "RETAINER" && (
               <div>
-                <Label className="text-xs font-bold">
-                  الاشتراك الشهري الثابت للوكالة ({currency})
+                <Label htmlFor="client-retainer" className="text-[12px] font-bold">
+                  الاشتراك الشهري ({currency})
                 </Label>
                 <Input
-                  className="mt-1 h-10 sm:h-9 text-base sm:text-xs rounded-xl font-mono tabular-nums"
+                  id="client-retainer"
+                  className="mt-1 h-10 rounded-lg text-base tabular-nums sm:h-9 sm:text-[13px]"
                   type="number"
-                  placeholder="10000"
+                  inputMode="decimal"
+                  placeholder="0"
                   value={clientForm.baseRetainer || ""}
-                  onChange={(e) =>
-                    onFormChange({ ...clientForm, baseRetainer: Number(e.target.value) })
-                  }
+                  onChange={(e) => onFormChange({ ...clientForm, baseRetainer: Number(e.target.value) })}
                 />
               </div>
             )}
 
-            {clientForm.pricingModel === "PERCENT_SPEND" && (
+            {(clientForm.pricingModel === "PERCENT_SPEND" ||
+              clientForm.pricingModel === "PERCENT_SALES") && (
               <div>
-                <Label className="text-xs font-bold">
-                  النسبة المئوية من ميزانية الإعلانات المصروفة (%)
+                <Label htmlFor="client-rate" className="text-[12px] font-bold">
+                  النسبة (%)
                 </Label>
                 <Input
-                  className="mt-1 h-10 sm:h-9 text-base sm:text-xs rounded-xl font-mono tabular-nums"
+                  id="client-rate"
+                  className="mt-1 h-10 rounded-lg text-base tabular-nums sm:h-9 sm:text-[13px]"
                   type="number"
-                  placeholder="10"
+                  inputMode="decimal"
+                  placeholder="0"
                   value={clientForm.pricingRate || ""}
-                  onChange={(e) =>
-                    onFormChange({ ...clientForm, pricingRate: Number(e.target.value) })
-                  }
-                />
-              </div>
-            )}
-
-            {clientForm.pricingModel === "PERCENT_SALES" && (
-              <div>
-                <Label className="text-xs font-bold">النسبة المئوية من إجمالي المبيعات (%)</Label>
-                <Input
-                  className="mt-1 h-10 sm:h-9 text-base sm:text-xs rounded-xl font-mono tabular-nums"
-                  type="number"
-                  placeholder="5"
-                  value={clientForm.pricingRate || ""}
-                  onChange={(e) =>
-                    onFormChange({ ...clientForm, pricingRate: Number(e.target.value) })
-                  }
+                  onChange={(e) => onFormChange({ ...clientForm, pricingRate: Number(e.target.value) })}
                 />
               </div>
             )}
 
             {clientForm.pricingModel === "FIXED_ORDER" && (
               <div>
-                <Label className="text-xs font-bold">
-                  القيمة الثابتة لكل أوردر / طلب ({currency})
+                <Label htmlFor="client-per-order" className="text-[12px] font-bold">
+                  المبلغ لكل أوردر ({currency})
                 </Label>
                 <Input
-                  className="mt-1 h-10 sm:h-9 text-base sm:text-xs rounded-xl font-mono tabular-nums"
+                  id="client-per-order"
+                  className="mt-1 h-10 rounded-lg text-base tabular-nums sm:h-9 sm:text-[13px]"
                   type="number"
-                  placeholder="25"
+                  inputMode="decimal"
+                  placeholder="0"
                   value={clientForm.feePerOrder || ""}
-                  onChange={(e) =>
-                    onFormChange({ ...clientForm, feePerOrder: Number(e.target.value) })
-                  }
+                  onChange={(e) => onFormChange({ ...clientForm, feePerOrder: Number(e.target.value) })}
                 />
               </div>
             )}
 
             {clientForm.pricingModel === "FIXED_ITEM" && (
               <div>
-                <Label className="text-xs font-bold">
-                  القيمة الثابتة لكل قطعة مباعة ({currency})
+                <Label htmlFor="client-per-item" className="text-[12px] font-bold">
+                  المبلغ لكل قطعة ({currency})
                 </Label>
                 <Input
-                  className="mt-1 h-10 sm:h-9 text-base sm:text-xs rounded-xl font-mono tabular-nums"
+                  id="client-per-item"
+                  className="mt-1 h-10 rounded-lg text-base tabular-nums sm:h-9 sm:text-[13px]"
                   type="number"
-                  placeholder="15"
+                  inputMode="decimal"
+                  placeholder="0"
                   value={clientForm.feePerItem || ""}
-                  onChange={(e) =>
-                    onFormChange({ ...clientForm, feePerItem: Number(e.target.value) })
-                  }
+                  onChange={(e) => onFormChange({ ...clientForm, feePerItem: Number(e.target.value) })}
                 />
               </div>
             )}
 
             {clientForm.pricingModel === "HYBRID" && (
-              <div className="space-y-3">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <Label className="text-xs font-bold">
-                      الاشتراك الأساسي الثابت ({currency})
-                    </Label>
-                    <Input
-                      className="mt-1 h-10 sm:h-9 text-base sm:text-xs rounded-xl font-mono tabular-nums"
-                      type="number"
-                      placeholder="5000"
-                      value={clientForm.baseRetainer || ""}
-                      onChange={(e) =>
-                        onFormChange({ ...clientForm, baseRetainer: Number(e.target.value) })
-                      }
-                    />
-                  </div>
-                  <div>
-                    <Label className="text-xs font-bold">نوع عمولة الأداء الإضافية</Label>
-                    <select
-                      className="w-full mt-1 h-10 sm:h-9 px-2 rounded-xl border border-border bg-background text-base sm:text-xs font-bold"
-                      value={clientForm.hybridType}
-                      onChange={(e) =>
-                        onFormChange({
-                          ...clientForm,
-                          hybridType: e.target.value as HybridType,
-                        })
-                      }
-                    >
-                      <option value="PERCENT_SPEND">نسبة من الإنفاق الإعلاني</option>
-                      <option value="PERCENT_SALES">نسبة من المبيعات</option>
-                      <option value="FIXED_ORDER">عمولة ثابتة لكل أوردر</option>
-                    </select>
-                  </div>
-                </div>
-
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
+                  <Label htmlFor="client-base" className="text-[12px] font-bold">
+                    الاشتراك الثابت ({currency})
+                  </Label>
+                  <Input
+                    id="client-base"
+                    className="mt-1 h-10 rounded-lg text-base tabular-nums sm:h-9 sm:text-[13px]"
+                    type="number"
+                    inputMode="decimal"
+                    placeholder="0"
+                    value={clientForm.baseRetainer || ""}
+                    onChange={(e) => onFormChange({ ...clientForm, baseRetainer: Number(e.target.value) })}
+                  />
+                </div>
+                <div>
+                  <Label className="text-[12px] font-bold">العمولة على</Label>
+                  <Select
+                    value={clientForm.hybridType}
+                    onValueChange={(value) =>
+                      onFormChange({ ...clientForm, hybridType: value as HybridType })
+                    }
+                  >
+                    <SelectTrigger className="mt-1 h-10 w-full rounded-lg bg-card text-[13px] font-semibold sm:h-9">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {HYBRID_OPTIONS.map((o) => (
+                        <SelectItem key={o.value} value={o.value}>
+                          {o.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="sm:col-span-2">
                   {clientForm.hybridType === "FIXED_ORDER" ? (
-                    <div>
-                      <Label className="text-xs font-bold">
-                        قيمة العمولة لكل أوردر ({currency})
+                    <>
+                      <Label htmlFor="client-hybrid-order" className="text-[12px] font-bold">
+                        المبلغ لكل أوردر ({currency})
                       </Label>
                       <Input
-                        className="mt-1 h-10 sm:h-9 text-base sm:text-xs rounded-xl font-mono tabular-nums"
+                        id="client-hybrid-order"
+                        className="mt-1 h-10 rounded-lg text-base tabular-nums sm:h-9 sm:text-[13px]"
                         type="number"
-                        placeholder="20"
+                        inputMode="decimal"
+                        placeholder="0"
                         value={clientForm.feePerOrder || ""}
-                        onChange={(e) =>
-                          onFormChange({ ...clientForm, feePerOrder: Number(e.target.value) })
-                        }
+                        onChange={(e) => onFormChange({ ...clientForm, feePerOrder: Number(e.target.value) })}
                       />
-                    </div>
+                    </>
                   ) : (
-                    <div>
-                      <Label className="text-xs font-bold">
-                        نسبة العمولة (
-                        {clientForm.hybridType === "PERCENT_SPEND"
-                          ? "من الإنفاق"
-                          : "من المبيعات"}
-                        ) (%)
+                    <>
+                      <Label htmlFor="client-hybrid-rate" className="text-[12px] font-bold">
+                        نسبة العمولة (%)
                       </Label>
                       <Input
-                        className="mt-1 h-10 sm:h-9 text-base sm:text-xs rounded-xl font-mono tabular-nums"
+                        id="client-hybrid-rate"
+                        className="mt-1 h-10 rounded-lg text-base tabular-nums sm:h-9 sm:text-[13px]"
                         type="number"
-                        placeholder="5"
+                        inputMode="decimal"
+                        placeholder="0"
                         value={clientForm.pricingRate || ""}
-                        onChange={(e) =>
-                          onFormChange({ ...clientForm, pricingRate: Number(e.target.value) })
-                        }
+                        onChange={(e) => onFormChange({ ...clientForm, pricingRate: Number(e.target.value) })}
                       />
-                    </div>
+                    </>
                   )}
                 </div>
               </div>
             )}
+
+            {/* المعاينة الحية */}
+            <div className="flex items-end justify-between gap-3 border-t border-primary/15 pt-3">
+              <div className="min-w-0">
+                <p className="text-[12px] text-muted-foreground">الفاتورة المتوقعة هذا الشهر</p>
+                <p className="mt-0.5 truncate text-[12px] text-muted-foreground/80" dir="ltr">
+                  {formula}
+                </p>
+              </div>
+              <p className="shrink-0 text-[18px] font-bold tabular-nums" dir="ltr">
+                {formatNumber(preview.totalAmount)}
+                <span className="ms-1 font-sans text-[12px] font-normal text-muted-foreground">
+                  {currency}
+                </span>
+              </p>
+            </div>
           </div>
 
-          {/* Ad Budget & Off-Platform Toggle */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-3.5">
+          {/* التتبع */}
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <Label className="text-xs font-bold">
+              <Label htmlFor="client-budget" className="text-[12px] font-bold">
                 ميزانية الإعلانات الشهرية ({currency})
               </Label>
               <Input
-                className="mt-1 h-10 sm:h-9 text-base sm:text-xs rounded-xl font-mono tabular-nums"
+                id="client-budget"
+                className="mt-1 h-10 rounded-lg text-base tabular-nums sm:h-9 sm:text-[13px]"
                 type="number"
-                placeholder="50000"
+                inputMode="decimal"
+                placeholder="0"
                 value={clientForm.monthlyBudget || ""}
-                onChange={(e) =>
-                  onFormChange({ ...clientForm, monthlyBudget: Number(e.target.value) })
-                }
+                onChange={(e) => onFormChange({ ...clientForm, monthlyBudget: Number(e.target.value) })}
               />
             </div>
             <div>
-              <Label className="text-xs font-bold">معرف الحساب الإعلاني (اختياري)</Label>
-              <Input
-                className="mt-1 h-10 sm:h-9 text-base sm:text-xs font-mono rounded-xl"
-                dir="ltr"
-                placeholder="act_123456789"
-                value={clientForm.adAccountId}
-                onChange={(e) =>
-                  onFormChange({ ...clientForm, adAccountId: e.target.value })
+              <Label className="text-[12px] font-bold">حالة العميل</Label>
+              <Select
+                value={clientForm.status}
+                onValueChange={(value) =>
+                  onFormChange({ ...clientForm, status: value as "active" | "lead" | "paused" | "completed" })
                 }
-              />
+              >
+                <SelectTrigger className="mt-1 h-10 w-full rounded-lg bg-card text-[13px] font-semibold sm:h-9">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="active">نشط</SelectItem>
+                  <SelectItem value="lead">محتمل</SelectItem>
+                  <SelectItem value="paused">متوقف</SelectItem>
+                  <SelectItem value="completed">مكتمل</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
           </div>
 
-          {/* Off-Platform Checkbox */}
-          <div className="flex items-center gap-2.5 p-3 bg-muted/20 rounded-xl border border-border/40">
+          <label className="flex cursor-pointer items-start gap-2.5 text-[12px]">
             <input
               type="checkbox"
-              id="isOffPlatformCheck"
-              className="size-4 rounded-sm accent-primary cursor-pointer"
+              className="mt-0.5 size-4 shrink-0 cursor-pointer rounded-sm accent-primary"
               checked={clientForm.isOffPlatform}
-              onChange={(e) =>
-                onFormChange({ ...clientForm, isOffPlatform: e.target.checked })
-              }
+              onChange={(e) => onFormChange({ ...clientForm, isOffPlatform: e.target.checked })}
             />
-            <label htmlFor="isOffPlatformCheck" className="text-xs font-bold cursor-pointer">
-              العميل يعمل خارج المنصة (إدخال أرقام الإنفاق والمبيعات والأوردرات يدوياً شهرياً)
-            </label>
-          </div>
+            <span className="font-semibold text-foreground/80">
+              العميل خارج المنصة — أرقام الإنفاق والمبيعات تُدخل يدوياً شهرياً
+            </span>
+          </label>
 
-          <div>
-            <Label className="text-xs font-bold">ملاحظات العقد</Label>
-            <Textarea
-              className="mt-1 text-base sm:text-xs rounded-xl"
-              placeholder="تفاصيل الاتفاق، بنود استثنائية، أو شروط دفع..."
-              rows={2}
-              value={clientForm.notes}
-              onChange={(e) => onFormChange({ ...clientForm, notes: e.target.value })}
-            />
-          </div>
+          {/* تفاصيل متقدمة */}
+          <details className="group">
+            <summary className="flex cursor-pointer list-none items-center gap-1.5 text-[12px] font-semibold text-muted-foreground hover:text-foreground">
+              <ChevronDown className="size-3.5 transition-transform group-open:rotate-180" />
+              تفاصيل متقدمة
+            </summary>
+            <div className="mt-3 space-y-3">
+              <div>
+                <Label htmlFor="client-ad-account" className="text-[12px] font-bold">
+                  معرف الحساب الإعلاني
+                </Label>
+                <Input
+                  id="client-ad-account"
+                  className="mt-1 h-10 rounded-lg text-base sm:h-9 sm:text-[13px]"
+                  dir="ltr"
+                  placeholder="act_123456789"
+                  value={clientForm.adAccountId}
+                  onChange={(e) => onFormChange({ ...clientForm, adAccountId: e.target.value })}
+                />
+              </div>
+              <div>
+                <Label htmlFor="client-notes" className="text-[12px] font-bold">
+                  ملاحظات العقد
+                </Label>
+                <Textarea
+                  id="client-notes"
+                  className="mt-1 rounded-lg text-base sm:text-[13px]"
+                  placeholder="بنود استثنائية أو شروط دفع…"
+                  rows={2}
+                  value={clientForm.notes}
+                  onChange={(e) => onFormChange({ ...clientForm, notes: e.target.value })}
+                />
+              </div>
+            </div>
+          </details>
         </div>
-        <DialogFooter className="p-3.5 sm:p-4 border-t border-border/60 bg-background/95 backdrop-blur-xs shrink-0 flex flex-col-reverse sm:flex-row gap-2 sm:justify-start">
+
+        <DialogFooter className="flex shrink-0 flex-col-reverse gap-2 border-t border-border/70 p-3.5 sm:flex-row sm:justify-start sm:p-4">
           <Button
             type="button"
             onClick={onSave}
-            className="font-bold h-11 sm:h-9 text-xs w-full sm:w-auto"
+            disabled={nameMissing}
+            className="h-11 w-full text-[13px] font-bold sm:h-9 sm:w-auto"
           >
-            حفظ العميل
+            {editingClient ? "حفظ التعديلات" : "حفظ العميل"}
           </Button>
           <Button
             type="button"
             variant="outline"
             onClick={() => onOpenChange(false)}
-            className="h-11 sm:h-9 text-xs w-full sm:w-auto"
+            className="h-11 w-full text-[13px] font-semibold sm:h-9 sm:w-auto"
           >
             إلغاء
           </Button>

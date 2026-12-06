@@ -128,6 +128,7 @@ export default function AgencyDashboard() {
         onFormChange={c.setClientForm}
         onSave={c.handleSaveClient}
         currency={c.currency}
+        selectedMonth={c.selectedMonth}
       />
 
       <AgencyPerformanceModal
