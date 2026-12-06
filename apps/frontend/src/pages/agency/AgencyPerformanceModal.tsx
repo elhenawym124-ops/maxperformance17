@@ -22,30 +22,12 @@ import { Label } from "../../components/ui/label";
 import { Badge } from "../../components/ui/badge";
 import { Textarea } from "../../components/ui/textarea";
 import { DateInput } from '../../components/ui/DateInput';
+import { calculateClientStatement } from "./dashboard/invoiceCalculations";
+import { AgencyClient, DailyLog, MonthlyLog, PRICING_MODEL_LABELS } from "./dashboard/types";
+import { AR_MONTHS, formatNumber } from "./dashboard/money";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../components/ui/select";
 
-export interface DailyLog {
-  id?: string;
-  date: string; // YYYY-MM-DD
-  month?: string; // YYYY-MM
-  adSpend: number;
-  salesRevenue: number;
-  ordersCount: number;
-  unitsSold: number;
-  notes?: string;
-  createdAt?: string;
-  updatedAt?: string;
-}
-
-export interface MonthlyLog {
-  month: string;
-  adSpend: number;
-  salesRevenue: number;
-  ordersCount: number;
-  unitsSold: number;
-  isPaid?: boolean;
-  paidAt?: string;
-  notes?: string;
-}
+export type { DailyLog, MonthlyLog };
 
 interface AgencyPerformanceModalProps {
   open: boolean;
@@ -64,6 +46,7 @@ export const AgencyPerformanceModal: React.FC<AgencyPerformanceModalProps> = ({
   currency,
   onSuccess,
 }) => {
+  const now = useMemo(() => new Date(), []);
   const [perfMode, setPerfMode] = useState<"daily" | "monthly">("daily");
   const [saving, setSaving] = useState(false);
   const [showDaysList, setShowDaysList] = useState(false);
@@ -168,40 +151,38 @@ export const AgencyPerformanceModal: React.FC<AgencyPerformanceModalProps> = ({
     return client.dailyLogs.some((d: DailyLog) => d.date === perfForm.date);
   }, [perfMode, client?.dailyLogs, perfForm.date]);
 
-  // Fee calculation preview
-  const previewCalculatedFee = useMemo(() => {
-    if (!client) return 0;
+  /**
+   * أتعاب الأداء — نفس دالة حساب الفواتير (صفر معادلات موازية).
+   * الوضع الشهري = أتعاب الشهر المحتسبة. الوضع اليومي = نسبة اليوم من نفس الأرقام.
+   */
+  const previewFee = useMemo(() => {
+    if (!client) return { amount: 0, extras: 0, model: "RETAINER" as const };
+    const draft: AgencyClient = {
+      ...(client as AgencyClient),
+      id: client.id || "__preview__",
+      currentSpend: Number(perfForm.adSpend) || 0,
+      monthlySales: Number(perfForm.salesRevenue) || 0,
+      monthlyOrders: Number(perfForm.ordersCount) || 0,
+      monthlyUnits: Number(perfForm.unitsSold) || 0,
+      monthlyLogs: undefined,
+    };
+    const statement = calculateClientStatement(draft, perfForm.month, currency);
     const model = client.pricingModel || "RETAINER";
-    const spend = Number(perfForm.adSpend) || 0;
-    const sales = Number(perfForm.salesRevenue) || 0;
-    const orders = Number(perfForm.ordersCount) || 0;
-    const units = Number(perfForm.unitsSold) || 0;
-    const rate = Number(client.pricingRate) || 0;
-    const base = Number(client.baseRetainer) || 0;
-    const perOrder = Number(client.feePerOrder) || 0;
-    const perItem = Number(client.feePerItem) || 0;
 
-    switch (model) {
-      case "PERCENT_SPEND":
-        return Math.round(spend * (rate / 100));
-      case "PERCENT_SALES":
-        return Math.round(sales * (rate / 100));
-      case "FIXED_ORDER":
-        return Math.round(orders * perOrder);
-      case "FIXED_ITEM":
-        return Math.round(units * perItem);
-      case "HYBRID": {
-        let comm = 0;
-        if (client.hybridType === "PERCENT_SPEND") comm = Math.round(spend * (rate / 100));
-        else if (client.hybridType === "PERCENT_SALES") comm = Math.round(sales * (rate / 100));
-        else if (client.hybridType === "FIXED_ORDER") comm = Math.round(orders * perOrder);
-        return (perfMode === "daily" ? 0 : base) + comm;
-      }
-      case "RETAINER":
-      default:
-        return perfMode === "daily" ? Math.round(base / 30) : base;
+    if (perfMode === "monthly") {
+      return { amount: statement.baseAgencyFee, extras: statement.extraServicesSum, model };
     }
-  }, [client, perfForm, perfMode]);
+
+    // يومي: الاشتراك الثابت يتقسّم على أيام الشهر، والعمولة تتقيس على أرقام اليوم نفسه
+    const isRetainerLike = model === "RETAINER";
+    const daysInMonth = new Date(Number(perfForm.month.slice(0, 4)), Number(perfForm.month.slice(5, 7)), 0).getDate() || 30;
+    const amount = isRetainerLike
+      ? Math.round((Number(client.baseRetainer) || 0) / daysInMonth)
+      : model === "HYBRID"
+        ? Math.round((Number(client.baseRetainer) || 0) / daysInMonth) + (statement.baseAgencyFee - (Number(client.baseRetainer) || 0))
+        : statement.baseAgencyFee;
+    return { amount, extras: 0, model };
+  }, [client, perfForm, perfMode, currency]);
 
   const handleSave = async () => {
     if (!client) return;
@@ -263,8 +244,8 @@ export const AgencyPerformanceModal: React.FC<AgencyPerformanceModalProps> = ({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md max-h-[92dvh] flex flex-col p-0 overflow-hidden" dir="rtl">
-        <DialogHeader className="p-4 sm:p-5 border-b border-border/60 bg-muted/20 shrink-0">
+      <DialogContent className="flex max-h-[92dvh] flex-col p-0 sm:max-w-md" dir="rtl">
+        <DialogHeader className="shrink-0 border-b border-border/70 p-4 sm:p-5 pe-12 sm:pe-12">
           <DialogTitle className="font-black text-base sm:text-lg flex items-center justify-between text-foreground">
             <div className="flex items-center gap-2">
               <FileSpreadsheet className="size-5 text-primary shrink-0" />
@@ -286,7 +267,7 @@ export const AgencyPerformanceModal: React.FC<AgencyPerformanceModalProps> = ({
               }`}
             >
               <Calendar className="size-3.5 text-primary" />
-              <span>تسجيل يومي (اليوم المستهدف)</span>
+              <span>يومي</span>
             </button>
             <button
               type="button"
@@ -298,7 +279,7 @@ export const AgencyPerformanceModal: React.FC<AgencyPerformanceModalProps> = ({
               }`}
             >
               <CalendarDays className="size-3.5 text-primary" />
-              <span>تسجيل شهري (الشهر المستهدف)</span>
+              <span>شهري</span>
             </button>
           </div>
 
@@ -311,11 +292,11 @@ export const AgencyPerformanceModal: React.FC<AgencyPerformanceModalProps> = ({
                   <span>اليوم المستهدف (تاريخ اليوم)</span>
                 </Label>
                 {isCurrentDayLogged ? (
-                  <Badge variant="outline" className="text-[10px] bg-success/10 text-success border-success/30 font-bold">
+                  <Badge variant="outline" className="text-[12px] bg-success/10 text-success border-success/30 font-bold">
                     <Check className="size-3 ms-0.5" /> مسجل مسبقاً
                   </Badge>
                 ) : (
-                  <span className="text-[10px] text-muted-foreground font-medium">يُجمع تلقائياً مع الشهر</span>
+                  <span className="text-[12px] text-muted-foreground font-medium">يُجمع تلقائياً مع الشهر</span>
                 )}
               </div>
               <div className="flex items-center gap-2">
@@ -330,7 +311,7 @@ export const AgencyPerformanceModal: React.FC<AgencyPerformanceModalProps> = ({
                   size="sm"
                   variant="outline"
                   onClick={() => handleDateChange(todayStr)}
-                  className="h-10 sm:h-9 px-2.5 text-[11px] font-bold shrink-0"
+                  className="h-10 sm:h-9 px-2.5 text-[12px] font-bold shrink-0"
                 >
                   اليوم
                 </Button>
@@ -343,7 +324,7 @@ export const AgencyPerformanceModal: React.FC<AgencyPerformanceModalProps> = ({
                     y.setDate(y.getDate() - 1);
                     handleDateChange(y.toISOString().slice(0, 10));
                   }}
-                  className="h-10 sm:h-9 px-2.5 text-[11px] font-bold shrink-0"
+                  className="h-10 sm:h-9 px-2.5 text-[12px] font-bold shrink-0"
                 >
                   أمس
                 </Button>
@@ -360,19 +341,53 @@ export const AgencyPerformanceModal: React.FC<AgencyPerformanceModalProps> = ({
                   <button
                     type="button"
                     onClick={handleFillFromDailyTotals}
-                    className="text-[11px] font-bold text-primary hover:underline flex items-center gap-1"
+                    className="text-[12px] font-bold text-primary hover:underline flex items-center gap-1"
                   >
                     <Sparkles className="size-3" />
                     تعبئة بمجموع الأيام ({activeMonthDays.length} يوم)
                   </button>
                 )}
               </div>
-              <Input
-                type="month"
-                className="h-10 sm:h-9 text-base sm:text-xs font-bold rounded-xl"
-                value={perfForm.month}
-                onChange={(e) => handleMonthChange(e.target.value)}
-              />
+              <div className="grid grid-cols-2 gap-2">
+                <Select
+                  value={String(Number(perfForm.month.slice(5, 7)) || 1)}
+                  onValueChange={(v) =>
+                    handleMonthChange(
+                      `${perfForm.month.slice(0, 4)}-${String(Number(v)).padStart(2, "0")}`,
+                    )
+                  }
+                >
+                  <SelectTrigger className="h-10 w-full rounded-lg bg-card text-[13px] font-semibold sm:h-9">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {AR_MONTHS.map((label, i) => (
+                      <SelectItem key={label} value={String(i + 1)}>
+                        {label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <Select
+                  value={perfForm.month.slice(0, 4)}
+                  onValueChange={(v) =>
+                    handleMonthChange(
+                      `${v}-${String(Number(perfForm.month.slice(5, 7)) || 1).padStart(2, "0")}`,
+                    )
+                  }
+                >
+                  <SelectTrigger className="h-10 w-full rounded-lg bg-card text-[13px] font-semibold tabular-nums sm:h-9">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {Array.from({ length: 5 }, (_, i) => String(now.getFullYear() - 2 + i)).map((y) => (
+                      <SelectItem key={y} value={y}>
+                        {y}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
           )}
 
@@ -382,7 +397,7 @@ export const AgencyPerformanceModal: React.FC<AgencyPerformanceModalProps> = ({
               <div className="flex items-center gap-1.5 text-info ">
                 <Megaphone className="size-4 shrink-0" />
                 <span className="font-bold">حساب إعلانات ميتا:</span>
-                <span className="font-mono text-[11px]">{client.adAccountId}</span>
+                <span className="font-mono text-[12px]">{client.adAccountId}</span>
               </div>
               <Button
                 type="button"
@@ -451,18 +466,26 @@ export const AgencyPerformanceModal: React.FC<AgencyPerformanceModalProps> = ({
           </div>
 
           {/* Instant Fee Preview */}
-          <div className="p-3 bg-success/10 rounded-xl border border-success/80 space-y-1">
-            <div className="flex items-center justify-between">
-              <span className="font-bold text-success ">
-                {perfMode === "daily" ? "أتعاب الوكالة المقدرة لليوم:" : "أتعاب الوكالة المحتسبة آلياً:"}
-              </span>
-              <span className="font-black text-sm sm:text-base text-success ">
-                {previewCalculatedFee.toLocaleString()} {currency}
-              </span>
+          <div className="rounded-lg bg-success/10 p-3">
+            <div className="flex items-end justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-[12px] font-semibold text-success">
+                  {perfMode === "daily" ? "أتعاب اليوم التقديرية" : "أتعاب الشهر المحتسبة"}
+                </p>
+                <p className="mt-0.5 text-[12px] text-muted-foreground">
+                  {PRICING_MODEL_LABELS[previewFee.model]?.label || "اشتراك شهري ثابت"}
+                </p>
+              </div>
+              <p className="shrink-0 text-base font-bold tabular-nums text-success" dir="ltr">
+                {formatNumber(previewFee.amount)}
+                <span className="ms-1 font-sans text-[12px] font-normal text-success/80">{currency}</span>
+              </p>
             </div>
-            <p className="text-[10px] text-success ">
-              بناءً على نموذج ({client?.pricingModel || "RETAINER"})
-            </p>
+            {previewFee.extras > 0 && (
+              <p className="mt-1.5 border-t border-success/20 pt-1.5 text-[12px] text-muted-foreground" dir="ltr">
+                + {formatNumber(previewFee.extras)} {currency}
+              </p>
+            )}
           </div>
 
           {/* If Monthly Mode: Show Invoice Paid Checkbox */}
@@ -489,12 +512,12 @@ export const AgencyPerformanceModal: React.FC<AgencyPerformanceModalProps> = ({
                 onClick={() => setShowDaysList(!showDaysList)}
                 className="w-full p-2.5 flex items-center justify-between text-right hover:bg-muted/40 transition-colors"
               >
-                <div className="flex items-center gap-1.5 font-bold text-[11px] text-foreground">
+                <div className="flex items-center gap-1.5 font-bold text-[12px] text-foreground">
                   <Clock className="size-3.5 text-primary" />
                   <span>سجل أيام الشهر ({activeMonthDays.length} يوم مسجل)</span>
                 </div>
-                <div className="flex items-center gap-2 text-[10px] text-muted-foreground">
-                  <span>مجموع الإنفاق: {monthDailyTotals.spend.toLocaleString()} {currency}</span>
+                <div className="flex items-center gap-2 text-[12px] text-muted-foreground">
+                  <span>مجموع الإنفاق: {formatNumber(monthDailyTotals.spend)} {currency}</span>
                   {showDaysList ? <ChevronUp className="size-3.5" /> : <ChevronDown className="size-3.5" />}
                 </div>
               </button>
@@ -504,7 +527,7 @@ export const AgencyPerformanceModal: React.FC<AgencyPerformanceModalProps> = ({
                   {activeMonthDays.map((d) => (
                     <div
                       key={d.date}
-                      className={`p-2 rounded-lg text-[11px] flex items-center justify-between border ${
+                      className={`p-2 rounded-lg text-[12px] flex items-center justify-between border ${
                         d.date === perfForm.date
                           ? "bg-primary/10 border-primary/30"
                           : "bg-background border-border/40"
@@ -512,10 +535,10 @@ export const AgencyPerformanceModal: React.FC<AgencyPerformanceModalProps> = ({
                     >
                       <div>
                         <span className="font-mono font-bold">{d.date}</span>
-                        <div className="text-[10px] text-muted-foreground flex items-center gap-2 mt-0.5">
-                          <span>إنفاق: {d.adSpend?.toLocaleString()} {currency}</span>
+                        <div className="text-[12px] text-muted-foreground flex items-center gap-2 mt-0.5">
+                          <span>إنفاق: {formatNumber(d.adSpend)} {currency}</span>
                           <span>•</span>
-                          <span>مبيعات: {d.salesRevenue?.toLocaleString()} {currency}</span>
+                          <span>مبيعات: {formatNumber(d.salesRevenue)} {currency}</span>
                           <span>•</span>
                           <span>طلبات: {d.ordersCount}</span>
                         </div>

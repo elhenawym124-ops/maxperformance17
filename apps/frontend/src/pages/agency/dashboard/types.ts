@@ -1,4 +1,26 @@
-import { DailyLog } from "../AgencyPerformanceModal";
+export interface DailyLog {
+  id?: string;
+  date: string; // YYYY-MM-DD
+  month?: string; // YYYY-MM
+  adSpend: number;
+  salesRevenue: number;
+  ordersCount: number;
+  unitsSold: number;
+  notes?: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface MonthlyLog {
+  month: string;
+  adSpend: number;
+  salesRevenue: number;
+  ordersCount: number;
+  unitsSold: number;
+  isPaid?: boolean;
+  paidAt?: string;
+  notes?: string;
+}
 
 export type PricingModel =
   | "RETAINER"

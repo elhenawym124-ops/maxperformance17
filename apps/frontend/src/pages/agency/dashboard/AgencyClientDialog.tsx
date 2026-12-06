@@ -361,15 +361,23 @@ export const AgencyClientDialog: React.FC<AgencyClientDialogProps> = ({
             <div className="flex items-end justify-between gap-3 border-t border-primary/15 pt-3">
               <div className="min-w-0">
                 <p className="text-[12px] text-muted-foreground">الفاتورة المتوقعة هذا الشهر</p>
-                <p className="mt-0.5 truncate text-[12px] text-muted-foreground/80" dir="ltr">
-                  {formula}
-                </p>
+                {preview.totalAmount > 0 && (
+                  <p className="mt-0.5 truncate text-[12px] text-muted-foreground/80" dir="ltr">
+                    {formula}
+                  </p>
+                )}
               </div>
               <p className="shrink-0 text-[18px] font-bold tabular-nums" dir="ltr">
-                {formatNumber(preview.totalAmount)}
-                <span className="ms-1 font-sans text-[12px] font-normal text-muted-foreground">
-                  {currency}
-                </span>
+                {preview.totalAmount > 0 ? (
+                  <>
+                    {formatNumber(preview.totalAmount)}
+                    <span className="ms-1 font-sans text-[12px] font-normal text-muted-foreground">
+                      {currency}
+                    </span>
+                  </>
+                ) : (
+                  <span className="text-muted-foreground">—</span>
+                )}
               </p>
             </div>
           </div>
