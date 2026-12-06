@@ -80,10 +80,19 @@ export const AgentUpdateBanner: React.FC<AgentUpdateBannerProps> = ({
           version: update.templateVersion || "",
         })}
       </p>
-      {parts.length > 0 && (
-        <p className="text-xs text-muted-foreground font-mono tabular-nums">
-          {parts.join(" · ")}
+      {confirming ? (
+        <p className="text-xs font-medium text-warning">
+          {t(
+            "agentProfiles.update.confirmWarning",
+            "هيتم استبدال الأدوات والمهارات والقنوات بنسخة القالب، وأي تعديل على الهوية هيرجع لأصل القالب.",
+          )}
         </p>
+      ) : (
+        parts.length > 0 && (
+          <p className="text-xs text-muted-foreground font-mono tabular-nums">
+            {parts.join(" · ")}
+          </p>
+        )
       )}
 
       <div className="flex items-center gap-1.5 ms-auto shrink-0">
@@ -108,7 +117,7 @@ export const AgentUpdateBanner: React.FC<AgentUpdateBannerProps> = ({
             </Button>
           </>
         ) : (
-          <Button size="sm" className="h-8 text-xs" onClick={() => setConfirming(true)}>
+          <Button size="sm" variant="outline" className="h-8 text-xs" onClick={() => setConfirming(true)}>
             {t("agentProfiles.update.action", "تحديث")}
           </Button>
         )}

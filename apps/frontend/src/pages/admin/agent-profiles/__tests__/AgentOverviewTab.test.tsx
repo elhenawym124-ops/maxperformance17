@@ -94,13 +94,21 @@ describe("AgentOverviewTab — anatomy sheet", () => {
     expect(screen.getByText("لمدير المتجر")).toBeInTheDocument();
   });
 
-  test("readiness chips warn about the pending template update", () => {
+  test("readiness chips state the instance truth instead of the empty fallback", () => {
     render(
       <MemoryRouter>
         <AgentOverviewTab profile={profile} onNavigate={() => {}} />
       </MemoryRouter>,
     );
-    const chip = screen.getByText("تحديث متاح");
+
+    // 3 tools · 1 skill · 2 channels — a ready agent must never read as empty
+    expect(screen.getByText("3 أداة جاهزة")).toBeInTheDocument();
+    expect(screen.getByText("1 مهارة جاهزة")).toBeInTheDocument();
+    expect(screen.getByText("2 قناة مربوطة")).toBeInTheDocument();
+    expect(screen.queryByText("بدون أدوات")).not.toBeInTheDocument();
+    expect(screen.queryByText("بدون مهارات")).not.toBeInTheDocument();
+
+    const chip = screen.getByText("تحديث القالب متاح");
     expect(chip.closest("span")).toHaveClass("text-warning");
   });
 });

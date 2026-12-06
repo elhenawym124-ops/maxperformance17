@@ -76,22 +76,37 @@ export default function AgentOverviewTab({ profile, onNavigate }: AgentOverviewT
   const reasoning = REASONING_LABELS[config["reasoning_effort"] || "none"] || null;
   const tone = TONE_LABELS[config["soul_tone"] || "friendly"] || null;
 
+  const updatePending = Boolean(profile.update?.available);
+
+  // Each chip states the current truth: the label must switch with the state,
+  // otherwise a ready agent reads as an empty one.
   const readiness: { ok: boolean; text: string }[] = [
     {
       ok: toolCount > 0,
-      text: t("agentProfiles.overview.readyTools", "بدون أدوات"),
+      text:
+        toolCount > 0
+          ? t("agentProfiles.overview.readyToolsOn", "{{count}} أداة جاهزة", { count: toolCount })
+          : t("agentProfiles.overview.readyToolsOff", "بدون أدوات"),
     },
     {
       ok: skillCount > 0,
-      text: t("agentProfiles.overview.readySkills", "بدون مهارات"),
+      text:
+        skillCount > 0
+          ? t("agentProfiles.overview.readySkillsOn", "{{count}} مهارة جاهزة", { count: skillCount })
+          : t("agentProfiles.overview.readySkillsOff", "بدون مهارات"),
     },
     {
       ok: channels.length > 0,
-      text: t("agentProfiles.overview.readyChannels", "بدون قنوات"),
+      text:
+        channels.length > 0
+          ? t("agentProfiles.overview.readyChannelsOn", "{{count}} قناة مربوطة", { count: channels.length })
+          : t("agentProfiles.overview.readyChannelsOff", "بدون قنوات"),
     },
     {
-      ok: profile.update ? !profile.update.available : true,
-      text: t("agentProfiles.overview.readyUpdate", "تحديث متاح"),
+      ok: !updatePending,
+      text: updatePending
+        ? t("agentProfiles.overview.readyUpdateOn", "تحديث القالب متاح")
+        : t("agentProfiles.overview.readyUpdateOff", "القالب محدّث"),
     },
   ];
 
