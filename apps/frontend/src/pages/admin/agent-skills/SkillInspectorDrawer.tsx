@@ -2,7 +2,6 @@ import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   X,
-  Sparkles,
   ExternalLink,
   Play,
   Zap,
@@ -11,18 +10,11 @@ import {
   Wrench,
   Users,
   ShieldAlert,
-  ShieldCheck,
-  Check,
+  ChevronDown,
   Loader2,
-  Copy,
-  Info,
+  Check,
 } from "lucide-react";
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
@@ -33,6 +25,7 @@ import {
   ToolDefinition,
   getSkillMeta,
   VERTICAL_CONFIG,
+  getErrorMessage,
 } from "./types";
 
 interface SkillInspectorDrawerProps {
@@ -45,7 +38,10 @@ interface SkillInspectorDrawerProps {
   companyId?: string;
 }
 
-// Lightweight custom markdown renderer
+const toolsCountLabel = (n: number) =>
+  n === 1 ? "أداة واحدة" : n === 2 ? "أداتان" : `${n} أدوات`;
+
+// Lightweight inline markdown renderer (bold + inline code)
 const parseInlineMarkdown = (text: string): React.ReactNode[] => {
   const parts = text.split(/(\*\*.*?\*\*|`.*?`)/g);
   return parts.map((part, index) => {
@@ -60,7 +56,7 @@ const parseInlineMarkdown = (text: string): React.ReactNode[] => {
       return (
         <code
           key={index}
-          className="px-1.5 py-0.5 rounded bg-muted font-mono text-[0.75rem] text-primary"
+          className="rounded bg-muted px-1.5 py-0.5 font-mono text-[0.75rem] text-primary"
           dir="ltr"
         >
           {part.slice(1, -1)}
@@ -74,8 +70,8 @@ const parseInlineMarkdown = (text: string): React.ReactNode[] => {
 const renderMarkdownInstructions = (text: string) => {
   if (!text) {
     return (
-      <div className="py-8 text-center text-xs text-muted-foreground">
-        لا يتوفر ملف SKILL.md مخصص لهذه المهارة بعد.
+      <div className="py-6 text-center text-xs text-muted-foreground">
+        لا توجد تعليمات مفصّلة لهذه المهارة.
       </div>
     );
   }
@@ -84,7 +80,6 @@ const renderMarkdownInstructions = (text: string) => {
   const renderedElements: React.ReactNode[] = [];
   let inCodeBlock = false;
   let codeContent: string[] = [];
-  let codeLang = "";
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
@@ -95,22 +90,15 @@ const renderMarkdownInstructions = (text: string) => {
         renderedElements.push(
           <div
             key={`code-${i}`}
-            className="my-3 rounded-xl bg-muted p-3.5 border border-border text-muted-foreground font-mono text-xs overflow-auto"
+            className="my-3 overflow-auto rounded-lg border border-border/70 bg-muted/60 p-3 font-mono text-xs text-muted-foreground"
             dir="ltr"
           >
-            {codeLang && (
-              <div className="text-[10px] text-muted-foreground uppercase font-bold border-b border-border pb-1 mb-2">
-                {codeLang}
-              </div>
-            )}
             <pre className="whitespace-pre-wrap">{codeContent.join("\n")}</pre>
           </div>
         );
         codeContent = [];
-        codeLang = "";
       } else {
         inCodeBlock = true;
-        codeLang = line.trim().substring(3);
       }
       continue;
     }
@@ -122,34 +110,37 @@ const renderMarkdownInstructions = (text: string) => {
 
     if (line.startsWith("# ")) {
       renderedElements.push(
-        <h1 key={`h1-${i}`} className="text-base font-extrabold text-foreground border-b border-border/60 pb-1.5 mt-4 mb-2">
+        <h3 key={`h1-${i}`} className="mb-2 mt-4 border-b border-border/60 pb-1.5 text-sm font-bold text-foreground">
           {parseInlineMarkdown(line.substring(2))}
-        </h1>
+        </h3>
       );
       continue;
     }
 
     if (line.startsWith("## ")) {
       renderedElements.push(
-        <h2 key={`h2-${i}`} className="text-sm font-bold text-foreground mt-3.5 mb-1.5 text-primary">
+        <h4 key={`h2-${i}`} className="mb-1.5 mt-3.5 text-xs font-semibold text-foreground">
           {parseInlineMarkdown(line.substring(3))}
-        </h2>
+        </h4>
       );
       continue;
     }
 
     if (line.startsWith("### ")) {
       renderedElements.push(
-        <h3 key={`h3-${i}`} className="text-xs font-bold text-foreground/90 mt-2.5 mb-1">
+        <h5 key={`h3-${i}`} className="mb-1 mt-2.5 text-xs font-semibold text-foreground/90">
           {parseInlineMarkdown(line.substring(4))}
-        </h3>
+        </h5>
       );
       continue;
     }
 
     if (line.startsWith("> ")) {
       renderedElements.push(
-        <blockquote key={`bq-${i}`} className="border-r-3 border-primary bg-primary/5 px-3 py-2 rounded-l-md my-2 text-xs text-muted-foreground italic">
+        <blockquote
+          key={`bq-${i}`}
+          className="my-2 rounded-e-md border-s-2 border-primary/60 bg-primary/5 px-3 py-2 text-xs text-muted-foreground"
+        >
           {parseInlineMarkdown(line.substring(2))}
         </blockquote>
       );
@@ -157,10 +148,9 @@ const renderMarkdownInstructions = (text: string) => {
     }
 
     if (line.trim().startsWith("- ") || line.trim().startsWith("* ")) {
-      const cleanLine = line.trim().substring(2);
       renderedElements.push(
-        <ul key={`ul-${i}`} className="list-disc list-inside me-2 my-1 text-xs text-muted-foreground leading-relaxed">
-          <li>{parseInlineMarkdown(cleanLine)}</li>
+        <ul key={`ul-${i}`} className="my-1 list-disc ps-4 text-xs leading-relaxed text-muted-foreground">
+          <li>{parseInlineMarkdown(line.trim().substring(2))}</li>
         </ul>
       );
       continue;
@@ -169,7 +159,7 @@ const renderMarkdownInstructions = (text: string) => {
     if (line.trim() === "") continue;
 
     renderedElements.push(
-      <p key={`p-${i}`} className="text-xs text-muted-foreground leading-relaxed mb-2">
+      <p key={`p-${i}`} className="mb-2 text-xs leading-relaxed text-muted-foreground">
         {parseInlineMarkdown(line)}
       </p>
     );
@@ -197,6 +187,7 @@ export const SkillInspectorDrawer: React.FC<SkillInspectorDrawerProps> = ({
   const verticalCfg = VERTICAL_CONFIG[meta.vertical] || VERTICAL_CONFIG.other;
   const isSupervised = skill.requiresHumanApproval || meta.isApprovalRequired;
   const allowedTools = skill.allowedTools || [];
+  const equippedCount = agents.filter((a) => (a.allowedSkills || []).includes(skill.id)).length;
 
   const handleToggleAgent = async (agent: AgentDefinition) => {
     const isCurrentlyAllowed = (agent.allowedSkills || []).includes(skill.id);
@@ -205,198 +196,142 @@ export const SkillInspectorDrawer: React.FC<SkillInspectorDrawerProps> = ({
       await onAgentToggled(agent.id, !isCurrentlyAllowed);
       toast.success(
         !isCurrentlyAllowed
-          ? `تم تزويد الوكيل "${agent.name}" بالمهارة بنجاح`
-          : `تم تعطيل المهارة عن الوكيل "${agent.name}"`
+          ? `تم تفعيل المهارة لـ "${agent.name}"`
+          : `تم إيقاف المهارة عن "${agent.name}"`
       );
-    } catch (err: any) {
-      toast.error(err.message || "حدث خطأ أثناء تعديل حالة الوكيل");
+    } catch (err) {
+      toast.error(getErrorMessage(err, "حدث خطأ أثناء تعديل حالة الوكيل"));
     } finally {
       setTogglingAgentId(null);
     }
   };
 
-  const handleOpenDedicatedPage = () => {
-    navigate(`/admin/ai-hub/skills/${skill.id}`, {
-      state: { skill, companyId },
-    });
-  };
-
-  const handleLaunchSandbox = () => {
-    navigate("/admin/agent-chat");
-  };
+  const tabs: { key: typeof activeTab; label: string; icon: React.ReactNode }[] = [
+    { key: "overview", label: "نظرة عامة", icon: <FileText className="size-3.5" /> },
+    { key: "tools", label: `الأدوات (${allowedTools.length})`, icon: <Wrench className="size-3.5" /> },
+    { key: "agents", label: `الوكلاء (${agents.length})`, icon: <Users className="size-3.5" /> },
+  ];
 
   return (
     <Sheet open={open} onOpenChange={(v) => !v && onClose()}>
       <SheetContent
         side="left"
-        className="w-full sm:max-w-xl p-0 flex flex-col bg-background border-r border-border/80 shadow-2xl"
+        className="flex w-full flex-col border-border/80 bg-background p-0 shadow-xl data-[side=left]:w-full sm:data-[side=left]:max-w-lg"
         dir="rtl"
       >
-        {/* Top Header */}
-        <SheetHeader className="border-b border-border/60 p-4 sm:p-5 bg-card/60 backdrop-blur-md">
+        <SheetHeader className="border-b border-border/60 bg-card p-4 sm:p-5">
           <div className="flex items-start justify-between gap-3">
-            <div className="flex items-center gap-2.5">
-              <span className="text-2xl">{verticalCfg.icon}</span>
-              <div>
-                <div className="flex items-center gap-2">
-                  <SheetTitle className="text-base sm:text-lg font-black text-foreground">
-                    {meta.titleAr}
-                  </SheetTitle>
-                  <span className="rounded-md bg-muted px-1.5 py-0.5 font-mono text-[0.65rem] text-muted-foreground">
-                    v{skill.version || "1.0"}
-                  </span>
-                </div>
-                <span className="font-mono text-xs text-muted-foreground block" dir="ltr">
-                  {skill.id}
-                </span>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <SheetTitle className="text-base font-bold text-foreground sm:text-lg">
+                  {meta.titleAr}
+                </SheetTitle>
+                {isSupervised && (
+                  <Badge
+                    variant="outline"
+                    className="gap-1 border-warning/30 bg-warning/10 text-[10px] font-medium text-warning"
+                  >
+                    <ShieldAlert className="size-2.5" />
+                    تحتاج موافقة
+                  </Badge>
+                )}
+              </div>
+              <div className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[11px] text-muted-foreground">
+                <span>{verticalCfg.labelAr}</span>
+                {allowedTools.length > 0 && <span>· {toolsCountLabel(allowedTools.length)}</span>}
+                {equippedCount > 0 && (
+                  <span className="text-success">· مفعّلة لدى {equippedCount}</span>
+                )}
               </div>
             </div>
 
             <Button
               variant="ghost"
-              size="icon-xs"
+              size="icon-sm"
               onClick={onClose}
-              className="text-muted-foreground hover:text-foreground rounded-lg"
+              aria-label="إغلاق"
+              className="cursor-pointer rounded-lg text-muted-foreground hover:text-foreground"
             >
               <X className="size-4" />
             </Button>
           </div>
 
-          {/* Quick Action Badges Bar */}
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-border/40">
-            <div className="flex items-center gap-1.5">
-              <span className="inline-flex items-center rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold text-muted-foreground">
-                {verticalCfg.labelAr}
-              </span>
-
-              {isSupervised ? (
-                <Badge
-                  variant="outline"
-                  className="gap-1 border-warning/30 bg-warning/10 text-xs text-warning dark:text-warning"
-                >
-                  <ShieldAlert className="size-3" />
-                  <span>تتطلب موافقة التاجر</span>
-                </Badge>
-              ) : (
-                <Badge
-                  variant="outline"
-                  className="gap-1 border-success/30 bg-success/10 text-xs text-success dark:text-success"
-                >
-                  <Zap className="size-3" />
-                  <span>تشغيل ذاتي (Autonomous)</span>
-                </Badge>
-              )}
-            </div>
-
-            <div className="flex items-center gap-1.5">
-              <Button
-                variant="outline"
-                size="xs"
-                onClick={handleOpenDedicatedPage}
-                className="h-7 text-xs gap-1 border-border/80 hover:bg-muted"
-                title="فتح الصفحة المخصصة للمهارة"
-              >
-                <ExternalLink className="size-3" />
-                <span>صفحة كاملة</span>
-              </Button>
-
-              <Button
-                variant="default"
-                size="xs"
-                onClick={handleLaunchSandbox}
-                className="h-7 text-xs gap-1 bg-success hover:bg-success text-white font-bold shadow-xs"
-                title="تجربة المهارة داخل الـ Sandbox"
-              >
-                <Play className="size-3 fill-current" />
-                <span>اختبار في الـ Sandbox</span>
-              </Button>
-            </div>
+          <div className="mt-3 flex items-center gap-2">
+            <Button
+              size="sm"
+              onClick={() => navigate(`/admin/ai-hub/skills/${skill.id}`, { state: { skill, companyId } })}
+              className="h-8 cursor-pointer gap-1 rounded-lg text-xs font-semibold"
+            >
+              <ExternalLink className="size-3.5" />
+              <span>التفاصيل الكاملة</span>
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => navigate("/admin/agent-chat")}
+              className="h-8 cursor-pointer gap-1 rounded-lg border-border/70 text-xs"
+            >
+              <Play className="size-3.5" />
+              <span>تجربة في المحادثة</span>
+            </Button>
           </div>
 
-          {/* Sub-Navigation Tabs */}
-          <div className="mt-4 flex rounded-xl bg-muted/60 p-1 border border-border/60">
-            <button
-              onClick={() => setActiveTab("overview")}
-              className={cn(
-                "flex-1 rounded-lg py-1.5 text-xs font-bold transition-all flex items-center justify-center gap-1.5",
-                activeTab === "overview"
-                  ? "bg-background text-foreground shadow-xs"
-                  : "text-muted-foreground hover:text-foreground"
-              )}
-            >
-              <FileText className="size-3.5" />
-              <span>التعليمات (SKILL.md)</span>
-            </button>
-            <button
-              onClick={() => setActiveTab("tools")}
-              className={cn(
-                "flex-1 rounded-lg py-1.5 text-xs font-bold transition-all flex items-center justify-center gap-1.5",
-                activeTab === "tools"
-                  ? "bg-background text-foreground shadow-xs"
-                  : "text-muted-foreground hover:text-foreground"
-              )}
-            >
-              <Wrench className="size-3.5" />
-              <span>الأدوات المسموحة ({allowedTools.length})</span>
-            </button>
-            <button
-              onClick={() => setActiveTab("agents")}
-              className={cn(
-                "flex-1 rounded-lg py-1.5 text-xs font-bold transition-all flex items-center justify-center gap-1.5",
-                activeTab === "agents"
-                  ? "bg-background text-foreground shadow-xs"
-                  : "text-muted-foreground hover:text-foreground"
-              )}
-            >
-              <Users className="size-3.5" />
-              <span>الوكلاء المجهزون</span>
-            </button>
+          <div className="mt-3 flex gap-0.5 rounded-lg border border-border/70 bg-muted/40 p-0.5">
+            {tabs.map((tab) => (
+              <button
+                key={tab.key}
+                type="button"
+                onClick={() => setActiveTab(tab.key)}
+                className={cn(
+                  "inline-flex flex-1 cursor-pointer items-center justify-center gap-1 rounded-md px-1.5 py-1.5 text-[11px] transition-colors sm:gap-1.5 sm:text-xs",
+                  activeTab === tab.key
+                    ? "bg-card font-semibold text-foreground shadow-2xs"
+                    : "text-muted-foreground hover:text-foreground"
+                )}
+              >
+                <span className="hidden sm:inline-flex">{tab.icon}</span>
+                <span className="whitespace-nowrap">{tab.label}</span>
+              </button>
+            ))}
           </div>
         </SheetHeader>
 
-        {/* Content Body */}
-        <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4">
+        <div className="flex-1 space-y-4 overflow-y-auto p-4 sm:p-5">
           {activeTab === "overview" && (
-            <div className="space-y-4">
-              {/* Trigger Alert */}
-              <div className="rounded-xl border border-primary/20 bg-primary/5 p-3 text-xs">
-                <div className="flex items-start gap-2">
-                  <span className="text-base">🎯</span>
-                  <div>
-                    <h4 className="font-bold text-primary mb-0.5">متى يستدعي الوكيل هذه المهارة تلقائياً؟</h4>
-                    <p className="text-muted-foreground">{meta.triggerAr}</p>
-                  </div>
-                </div>
-              </div>
-
-              {/* Commercial Description */}
-              <div>
-                <h4 className="text-xs font-bold text-foreground mb-1">الهدف التجاري والتشغيلي:</h4>
-                <p className="text-xs text-muted-foreground leading-relaxed">
-                  {meta.descAr}
-                </p>
-              </div>
-
-              {/* SKILL.md Markdown Content */}
-              <div className="rounded-xl border border-border/80 bg-card p-4">
-                <h4 className="text-xs font-mono font-bold text-foreground uppercase tracking-wider mb-3 flex items-center gap-2 border-b border-border/60 pb-2">
-                  <FileText className="size-3.5 text-primary" />
-                  <span>محتوى ملف التعليمات (Prompt Rules)</span>
+            <>
+              <div className="rounded-lg border border-border/70 bg-muted/30 p-3">
+                <h4 className="mb-0.5 flex items-center gap-1.5 text-xs font-semibold text-foreground">
+                  <Zap className="size-3.5 text-primary" />
+                  متى تُستخدم؟
                 </h4>
-                {renderMarkdownInstructions(skill.skillMd || "")}
+                <p className="text-xs leading-relaxed text-muted-foreground">{meta.triggerAr}</p>
               </div>
-            </div>
+
+              <div>
+                <h4 className="mb-1 text-xs font-semibold text-foreground">وصف المهارة</h4>
+                <p className="text-xs leading-relaxed text-muted-foreground">{meta.descAr}</p>
+              </div>
+
+              <details className="group rounded-lg border border-border/70 bg-card">
+                <summary className="flex cursor-pointer list-none items-center justify-between px-3 py-2.5 text-xs font-semibold text-foreground [&::-webkit-details-marker]:hidden">
+                  <span className="flex items-center gap-1.5">
+                    <FileText className="size-3.5 text-muted-foreground" />
+                    تعليمات التشغيل
+                  </span>
+                  <ChevronDown className="size-3.5 text-muted-foreground transition-transform group-open:rotate-180" />
+                </summary>
+                <div className="border-t border-border/60 px-3 py-2.5">
+                  {renderMarkdownInstructions(skill.skillMd || "")}
+                </div>
+              </details>
+            </>
           )}
 
           {activeTab === "tools" && (
-            <div className="space-y-3">
-              <p className="text-xs text-muted-foreground">
-                الأدوات التي يمتلك الوكيل صلاحية استدعائها عند تفعيل هذه المهارة:
-              </p>
-
+            <div className="space-y-2">
               {allowedTools.length === 0 ? (
-                <div className="rounded-xl border border-dashed p-6 text-center text-xs text-muted-foreground">
-                  لا تتطلب هذه المهارة استدعاء أدوات خارجية (توجيه سلوكي خالص).
+                <div className="rounded-lg border border-dashed border-border/80 p-6 text-center text-xs text-muted-foreground">
+                  هذه المهارة لا تستدعي أدوات خارجية.
                 </div>
               ) : (
                 allowedTools.map((tName) => {
@@ -407,42 +342,44 @@ export const SkillInspectorDrawer: React.FC<SkillInspectorDrawerProps> = ({
                   return (
                     <div
                       key={tName}
-                      className="flex flex-col gap-1.5 rounded-xl border border-border/70 bg-card p-3.5 hover:border-primary/40 transition-colors"
+                      className="flex flex-col gap-1 rounded-lg border border-border/70 bg-card p-3"
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-2">
-                          <div className={cn(
-                            "flex size-6 items-center justify-center rounded-lg text-xs",
-                            isWrite ? "bg-warning/10 text-warning" : "bg-primary/10 text-primary"
-                          )}>
+                        <div className="flex min-w-0 items-center gap-2">
+                          <span
+                            className={cn(
+                              "flex size-6 shrink-0 items-center justify-center rounded-md",
+                              isWrite ? "bg-warning/10 text-warning" : "bg-primary/10 text-primary"
+                            )}
+                          >
                             {isWrite ? <Zap className="size-3" /> : <Eye className="size-3" />}
-                          </div>
-                          <span className="font-mono text-xs font-bold text-foreground" dir="ltr">
+                          </span>
+                          <span className="truncate font-mono text-[11px] font-medium text-foreground" dir="ltr">
                             {tName}
                           </span>
                         </div>
 
-                        <div className="flex items-center gap-1">
-                          {isWrite ? (
-                            <Badge variant="outline" className="h-5 text-[0.65rem] border-warning/30 text-warning">
-                              إجراء وتنفيذ
-                            </Badge>
-                          ) : (
-                            <Badge variant="outline" className="h-5 text-[0.65rem] border-primary/30 text-primary">
-                              قراءة واستعلام
-                            </Badge>
-                          )}
-
+                        <div className="flex shrink-0 items-center gap-1">
+                          <span
+                            className={cn(
+                              "rounded px-1.5 py-px text-[10px]",
+                              isWrite
+                                ? "bg-warning/10 text-warning"
+                                : "bg-muted text-muted-foreground"
+                            )}
+                          >
+                            {isWrite ? "تنفيذ" : "قراءة"}
+                          </span>
                           {reqApproval && (
-                            <Badge variant="outline" className="h-5 text-[0.65rem] border-destructive/30 text-destructive">
-                              موافقة التاجر
-                            </Badge>
+                            <span className="rounded bg-destructive/10 px-1.5 py-px text-[10px] text-destructive">
+                              موافقة
+                            </span>
                           )}
                         </div>
                       </div>
 
-                      <p className="text-xs text-muted-foreground leading-relaxed mt-1">
-                        {toolDef?.description || "أداة ذكية مدمجة في مسار الذكاء الاصطناعي."}
+                      <p className="text-[11px] leading-relaxed text-muted-foreground">
+                        {toolDef?.description || "أداة مدمجة في مسار الوكلاء."}
                       </p>
                     </div>
                   );
@@ -452,14 +389,19 @@ export const SkillInspectorDrawer: React.FC<SkillInspectorDrawerProps> = ({
           )}
 
           {activeTab === "agents" && (
-            <div className="space-y-3">
-              <p className="text-xs text-muted-foreground">
-                قم بتفعيل أو تعطيل هذه المهارة لكل وكيل بنقرة واحدة:
-              </p>
-
+            <div className="space-y-2">
               {agents.length === 0 ? (
-                <div className="rounded-xl border border-dashed p-6 text-center text-xs text-muted-foreground">
-                  لا يوجد وكلاء مسجلون لهذه المنشأة بعد.
+                <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-border/80 p-6 text-center">
+                  <p className="text-xs text-muted-foreground">لا يوجد وكلاء بعد.</p>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => navigate("/admin/agent-profiles")}
+                    className="h-8 cursor-pointer gap-1 rounded-lg text-xs"
+                  >
+                    <Users className="size-3.5" />
+                    <span>إدارة الوكلاء</span>
+                  </Button>
                 </div>
               ) : (
                 agents.map((agent) => {
@@ -469,44 +411,37 @@ export const SkillInspectorDrawer: React.FC<SkillInspectorDrawerProps> = ({
                   return (
                     <div
                       key={agent.id}
-                      className={cn(
-                        "flex items-center justify-between gap-3 rounded-xl border p-3 transition-all",
-                        isEquipped
-                          ? "border-primary/40 bg-primary/5"
-                          : "border-border/70 bg-card hover:bg-muted/40"
-                      )}
+                      className="flex items-center justify-between gap-3 rounded-lg border border-border/70 bg-card p-2.5"
                     >
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <div className="flex size-9 items-center justify-center rounded-xl bg-background border text-lg shadow-2xs">
-                          {agent.icon || "🤖"}
-                        </div>
+                      <div className="flex min-w-0 items-center gap-2">
+                        <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-[11px] font-semibold text-muted-foreground">
+                          {agent.name.charAt(0)}
+                        </span>
                         <div className="min-w-0">
-                          <p className="font-bold text-xs text-foreground truncate">{agent.name}</p>
-                          <span className="text-[0.7rem] text-muted-foreground block truncate">{agent.role}</span>
+                          <p className="truncate text-xs font-semibold text-foreground">{agent.name}</p>
+                          <p className="truncate text-[10px] text-muted-foreground">{agent.role}</p>
                         </div>
                       </div>
 
                       <Button
                         size="sm"
-                        variant={isEquipped ? "default" : "outline"}
+                        variant={isEquipped ? "outline" : "default"}
                         disabled={isBusy}
                         onClick={() => handleToggleAgent(agent)}
                         className={cn(
-                          "h-8 text-xs font-bold transition-all",
-                          isEquipped
-                            ? "bg-primary text-primary-foreground shadow-xs"
-                            : "border-border/80 text-muted-foreground hover:text-foreground"
+                          "h-7 shrink-0 cursor-pointer gap-1 rounded-lg text-xs",
+                          isEquipped && "border-success/30 text-success"
                         )}
                       >
                         {isBusy ? (
                           <Loader2 className="size-3.5 animate-spin" />
                         ) : isEquipped ? (
                           <>
-                            <Check className="size-3.5 ms-1" />
-                            <span>مجهز بالمهارة</span>
+                            <Check className="size-3" />
+                            <span>مفعّلة</span>
                           </>
                         ) : (
-                          <span>تجهيز الوكيل</span>
+                          <span>تفعيل</span>
                         )}
                       </Button>
                     </div>

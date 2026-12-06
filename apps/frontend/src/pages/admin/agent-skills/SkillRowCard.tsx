@@ -1,21 +1,10 @@
 import React, { useState } from "react";
-import {
-  Eye,
-  ShieldAlert,
-  Zap,
-  CheckCircle2,
-  DownloadCloud,
-  Plus,
-  Play,
-  Layers,
-} from "lucide-react";
+import { ChevronLeft, Layers, ShieldAlert, Sparkles, Loader2 } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
-import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import {
   SkillDefinition,
   AgentDefinition,
-  ToolDefinition,
   getSkillMeta,
   VERTICAL_CONFIG,
 } from "./types";
@@ -23,28 +12,31 @@ import {
 interface SkillRowCardProps {
   skill: SkillDefinition;
   equippedAgents: AgentDefinition[];
-  toolsMap: Map<string, ToolDefinition>;
+  showVertical?: boolean;
+  canToggle?: boolean;
   onInspect: (skill: SkillDefinition) => void;
   onToggle: (skill: SkillDefinition, enabled: boolean) => Promise<void>;
-  onAssign: (skill: SkillDefinition) => void;
-  onTestSandbox: (skill: SkillDefinition) => void;
 }
+
+const agentsCountLabel = (n: number) =>
+  n === 1 ? "وكيل واحد" : n === 2 ? "وكيلين" : n <= 10 ? `${n} وكلاء` : `${n} وكيلاً`;
+
+const toolsCountLabel = (n: number) =>
+  n === 1 ? "أداة واحدة" : n === 2 ? "أداتان" : `${n} أدوات`;
 
 export const SkillRowCard: React.FC<SkillRowCardProps> = ({
   skill,
   equippedAgents,
-  toolsMap,
+  showVertical = true,
+  canToggle = true,
   onInspect,
   onToggle,
-  onAssign,
-  onTestSandbox,
 }) => {
   const meta = getSkillMeta(skill);
   const verticalCfg = VERTICAL_CONFIG[meta.vertical] || VERTICAL_CONFIG.other;
   const isSupervised = skill.requiresHumanApproval || meta.isApprovalRequired;
   const isEquipped = equippedAgents.length > 0;
   const allowedTools = skill.allowedTools || [];
-
   const [toggling, setToggling] = useState(false);
 
   const handleSwitchChange = async (checked: boolean) => {
@@ -56,162 +48,103 @@ export const SkillRowCard: React.FC<SkillRowCardProps> = ({
     }
   };
 
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      onInspect(skill);
+    }
+  };
+
   return (
     <div
+      role="button"
+      tabIndex={0}
+      data-skill-row={skill.id}
       onClick={() => onInspect(skill)}
-      className={cn(
-        "group relative flex items-center justify-between gap-3 rounded-xl border px-3.5 py-3 transition-all duration-200 cursor-pointer shadow-xs",
-        isEquipped
-          ? "border-border/80 border-s-4 border-s-emerald-500 bg-card hover:border-success/40"
-          : "border-border/50 border-s-4 border-s-muted-foreground/30 bg-card/40 opacity-85 hover:opacity-100 hover:border-border hover:bg-card/70"
-      )}
+      onKeyDown={handleKeyDown}
+      className="group flex cursor-pointer items-center gap-3 px-3 py-2.5 text-start transition-colors hover:bg-muted/40 focus-visible:bg-muted/40 focus-visible:outline-none sm:px-4"
     >
-      {/* Left: Icon Box + Title + Truncated Single-Line Description */}
-      <div className="flex items-center gap-3 min-w-0 flex-1">
-        <div
-          className={cn(
-            "flex size-9 shrink-0 items-center justify-center rounded-lg border text-xs shadow-2xs transition-transform group-hover:scale-105",
-            isEquipped
-              ? "border-success/30 bg-success/10 text-success dark:text-success"
-              : "border-border/60 bg-muted/30 text-muted-foreground"
+      <span
+        className={cn(
+          "flex size-8 shrink-0 items-center justify-center rounded-lg border",
+          isEquipped
+            ? "border-success/25 bg-success/10 text-success"
+            : "border-border/60 bg-muted/40 text-muted-foreground"
+        )}
+      >
+        {isEquipped ? <Layers className="size-3.5" /> : <Sparkles className="size-3.5" />}
+      </span>
+
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <span className="text-[13px] font-semibold leading-snug text-foreground sm:text-sm">
+            {meta.titleAr}
+          </span>
+          {isSupervised && (
+            <span className="inline-flex items-center gap-1 rounded border border-warning/30 bg-warning/10 px-1.5 py-px text-[10px] font-medium text-warning">
+              <ShieldAlert className="size-2.5" />
+              تحتاج موافقة
+            </span>
           )}
-        >
-          <Layers className="size-4" />
         </div>
 
-        {/* Text Container: ID in bold + Title + 1-Line Trigger Hint */}
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2 flex-wrap">
-            <span
-              className="font-mono text-xs sm:text-sm font-bold text-foreground group-hover:text-primary transition-colors tracking-tight"
-              dir="ltr"
-            >
-              {skill.id}
-            </span>
+        <p className="mt-0.5 truncate text-[11px] leading-relaxed text-muted-foreground sm:text-xs">
+          {meta.triggerAr}
+        </p>
 
-            <span className="text-xs font-semibold text-muted-foreground">
-              • {meta.titleAr}
-            </span>
-
-            {/* Installed vs Uninstalled Status Badge */}
-            {isEquipped ? (
-              <span className="inline-flex items-center gap-1 rounded-md bg-success/15 px-2 py-0.5 text-[10px] font-mono font-bold text-success dark:text-success border border-success/30">
-                <CheckCircle2 className="size-2.5 text-success" />
-                <span>مثبتة</span>
+        <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-muted-foreground sm:text-[11.5px]">
+          {showVertical && <span>{verticalCfg.labelAr}</span>}
+          {allowedTools.length > 0 && (
+            <>
+              {showVertical && (
+                <span className="hidden sm:inline" aria-hidden="true">
+                  ·
+                </span>
+              )}
+              <span>{toolsCountLabel(allowedTools.length)}</span>
+            </>
+          )}
+          {isEquipped && (
+            <>
+              {(showVertical || allowedTools.length > 0) && (
+                <span className="hidden sm:inline" aria-hidden="true">
+                  ·
+                </span>
+              )}
+              <span className="inline-flex items-center gap-1 text-success">
+                مفعّلة لدى {agentsCountLabel(equippedAgents.length)}
               </span>
-            ) : (
-              <span className="inline-flex items-center gap-1 rounded-md bg-muted/60 px-1.5 py-0.5 text-[10px] font-mono font-medium text-muted-foreground border border-border/60">
-                <DownloadCloud className="size-2.5 opacity-70" />
-                <span>متاحة للتثبيت</span>
-              </span>
-            )}
-
-            <span className="rounded-md bg-muted/60 px-1.5 py-0.5 text-[10px] font-mono text-muted-foreground hidden sm:inline-block border border-border/50">
-              {verticalCfg.labelAr}
-            </span>
-
-            {isSupervised ? (
-              <span className="inline-flex items-center gap-0.5 rounded-md bg-warning/10 px-1.5 py-0.5 text-[10px] font-mono font-bold text-warning dark:text-warning border border-warning/20">
-                <ShieldAlert className="size-2.5" />
-                <span>موافقة</span>
-              </span>
-            ) : (
-              <span className="inline-flex items-center gap-0.5 rounded-md bg-success/10 px-1.5 py-0.5 text-[10px] font-mono font-bold text-success dark:text-success border border-success/20">
-                <Zap className="size-2.5" />
-                <span>ذاتي</span>
-              </span>
-            )}
-          </div>
-
-          {/* Single-line truncated trigger description */}
-          <p className="mt-0.5 text-xs text-muted-foreground truncate leading-snug">
-            <span className="text-muted-foreground/80 font-medium">عندما:</span>{" "}
-            {meta.triggerAr}
-          </p>
+            </>
+          )}
         </div>
       </div>
 
-      {/* Right: Quick Badges + Install CTA / Toggle Switch + Action Icons */}
       <div
-        className="flex items-center gap-2.5 shrink-0"
+        className="flex shrink-0 items-center gap-1.5"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Tools Count Badge */}
-        <span
-          className="hidden md:inline-flex items-center gap-1 rounded-md bg-muted/60 px-2 py-0.5 text-[10px] font-mono text-muted-foreground border border-border/60"
-          title={`الأدوات: ${allowedTools.join(", ") || "لا توجد"}`}
-        >
-          <span>{allowedTools.length}</span>
-          <span className="text-[10px]">أدوات</span>
-        </span>
-
-        {/* Equipped Agents indicator */}
-        {equippedAgents.length > 0 && (
-          <div className="hidden lg:flex items-center gap-1" title={equippedAgents.map((a) => a.name).join(", ")}>
-            <div className="flex -space-x-1.5 space-x-reverse">
-              {equippedAgents.slice(0, 2).map((a) => (
-                <span
-                  key={a.id}
-                  className="size-5 rounded-full bg-primary/10 border border-background flex items-center justify-center text-[9px] font-mono font-bold text-primary"
-                >
-                  {a.name.charAt(0)}
-                </span>
-              ))}
-            </div>
-            <span className="text-xs font-mono font-semibold text-success dark:text-success me-0.5 tabular-nums">
-              {equippedAgents.length} {equippedAgents.length === 1 ? "وكيل" : "وكلاء"}
-            </span>
-          </div>
-        )}
-
-        {/* If NOT equipped, show direct 1-click Install Button */}
-        {!isEquipped && (
-          <Button
-            type="button"
-            size="sm"
-            disabled={toggling}
-            onClick={(e) => {
-              e.stopPropagation();
-              handleSwitchChange(true);
-            }}
-            className="h-7 px-2.5 text-xs font-bold gap-1 bg-primary text-primary-foreground hover:bg-primary/90 transition-all cursor-pointer rounded-lg shadow-xs active:scale-[0.98]"
-            title="تثبيت المهارة وتجهيزها للوكيل المناسب فوراً"
-          >
-            <Plus className="size-3" />
-            <span>تثبيت</span>
-          </Button>
-        )}
-
-        {/* Toggle Switch */}
-        <div className="flex items-center gap-1.5">
-          <Switch
-            checked={isEquipped}
-            disabled={toggling}
-            onCheckedChange={handleSwitchChange}
-            aria-label={`تفعيل ${skill.id}`}
-            title={isEquipped ? "مثبتة ومجهزة للوكلاء (انقر للتعطيل)" : "غير مثبتة (انقر للتثبيت)"}
-          />
-        </div>
-
-        {/* Quick Details / Inspect Icon Button */}
-        <button
-          type="button"
-          onClick={() => onInspect(skill)}
-          className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted/80 transition-colors cursor-pointer active:scale-[0.98]"
-          title="فحص محتوى المهارة وSKILL.md"
-        >
-          <Eye className="size-3.5" />
-        </button>
-
-        {/* Sandbox Quick Test Button */}
-        <button
-          type="button"
-          onClick={() => onTestSandbox(skill)}
-          className="p-1.5 rounded-lg text-muted-foreground hover:text-success hover:bg-success/10 transition-colors cursor-pointer active:scale-[0.98]"
-          title="اختبار في الـ Sandbox"
-        >
-          <Play className="size-3" />
-        </button>
+        {toggling && <Loader2 className="size-3.5 animate-spin text-muted-foreground" />}
+        <Switch
+          checked={isEquipped}
+          disabled={toggling || !canToggle}
+          onCheckedChange={handleSwitchChange}
+          aria-label={
+            canToggle
+              ? `${isEquipped ? "إيقاف" : "تفعيل"} مهارة ${meta.titleAr}`
+              : "أضف وكيلاً أولاً لتفعيل المهارات"
+          }
+          title={
+            !canToggle
+              ? "أنشئ وكيلاً أولاً من صفحة الوكلاء"
+              : isEquipped
+                ? "مفعّلة — اضغط للإيقاف"
+                : "غير مفعّلة — اضغط للتفعيل"
+          }
+        />
+        <ChevronLeft
+          className="size-4 shrink-0 text-muted-foreground/50 transition-colors group-hover:text-muted-foreground"
+          aria-hidden="true"
+        />
       </div>
     </div>
   );

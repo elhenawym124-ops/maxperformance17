@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import tokenManager from "../../../utils/tokenManager";
 import { buildApiUrl } from "../../../utils/urlHelper";
-import { ToolDefinition } from "./types";
+import { ToolDefinition, getErrorMessage } from "./types";
 
 interface CreateSkillModalProps {
   open: boolean;
@@ -106,8 +106,8 @@ export const CreateSkillModal: React.FC<CreateSkillModalProps> = ({
       toast.success("تم إنشاء المهارة بنجاح");
       onSaved();
       onClose();
-    } catch (err: any) {
-      setError(err.message || "حدث خطأ أثناء حفظ المهارة");
+    } catch (err) {
+      setError(getErrorMessage(err, "حدث خطأ أثناء حفظ المهارة"));
     } finally {
       setSaving(false);
     }
@@ -142,7 +142,7 @@ export const CreateSkillModal: React.FC<CreateSkillModalProps> = ({
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-bold text-foreground">الوصف التجاري</label>
+            <label className="mb-1 block text-xs font-bold text-foreground">وصف مختصر</label>
             <Input
               placeholder="وصف مختصر للغرض من تفعيل المهارة..."
               value={description}
@@ -152,10 +152,10 @@ export const CreateSkillModal: React.FC<CreateSkillModalProps> = ({
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-bold text-foreground">تعليمات الوكيل (Prompt Instructions)</label>
+            <label className="mb-1 block text-xs font-bold text-foreground">تعليمات التشغيل</label>
             <textarea
               className="min-h-[110px] w-full rounded-xl border border-border/80 bg-background p-3 text-xs outline-none focus:ring-1 focus:ring-primary leading-relaxed"
-              placeholder="اكتب القواعد والتوجيهات وممنوعات السلوك التي سينفذها الوكيل بدقة..."
+              placeholder="القواعد والتوجيهات التي يتبعها الوكيل عند استخدام المهارة..."
               value={instructions}
               onChange={(e) => setInstructions(e.target.value)}
             />
@@ -216,7 +216,7 @@ export const CreateSkillModal: React.FC<CreateSkillModalProps> = ({
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-bold text-foreground">أولوية الاستدعاء (Priority)</label>
+            <label className="mb-1 block text-xs font-bold text-foreground">أولوية الاستدعاء</label>
             <Input
               type="number"
               min={0}

@@ -1,5 +1,5 @@
 import React from "react";
-import { Search, X, Plus, RefreshCw, AlertTriangle, Layers } from "lucide-react";
+import { Search, X, Plus, RefreshCw } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -21,6 +21,24 @@ interface SkillFilterBarProps {
   loading: boolean;
 }
 
+const verticals: SkillVertical[] = [
+  "all",
+  "sales",
+  "support",
+  "medical",
+  "hotels",
+  "education",
+  "marketing",
+  "inventory",
+  "management",
+];
+
+const FILTERS: { key: "all" | "installed" | "uninstalled"; label: string }[] = [
+  { key: "all", label: "الكل" },
+  { key: "installed", label: "المفعّلة" },
+  { key: "uninstalled", label: "غير المفعّلة" },
+];
+
 export const SkillFilterBar: React.FC<SkillFilterBarProps> = ({
   totalCount,
   equippedCount,
@@ -36,139 +54,61 @@ export const SkillFilterBar: React.FC<SkillFilterBarProps> = ({
   onRefresh,
   loading,
 }) => {
-  const verticals: SkillVertical[] = [
-    "all",
-    "sales",
-    "support",
-    "medical",
-    "hotels",
-    "education",
-    "marketing",
-    "inventory",
-    "management",
-  ];
+  const filterCounts: Record<"all" | "installed" | "uninstalled", number> = {
+    all: totalCount,
+    installed: equippedCount,
+    uninstalled: uninstalledCount,
+  };
 
   return (
-    <div className="space-y-3">
-      {/* 1. Diagnostics Banner */}
-      <div className="flex items-center justify-between rounded-xl bg-card border border-border/70 px-3.5 py-2 text-xs font-mono shadow-xs">
-        <div className="flex items-center gap-2">
-          <AlertTriangle className="size-3.5 text-warning shrink-0" />
-          <span className="font-semibold text-foreground">
-            تشخيص المهارات: {totalCount} مهارة معتمدة ({equippedCount} مجهزة ومفعلة للوكلاء)
-          </span>
-        </div>
-        <span className="text-[10px] text-muted-foreground hidden sm:inline">
-          نواة MaxP Core 2026
+    <div className="flex flex-col gap-2.5">
+      {/* Title + search/actions */}
+      <div className="flex flex-wrap items-center gap-2">
+        <h2 className="text-base font-bold tracking-tight text-foreground sm:text-lg">
+          مهارات الوكلاء
+        </h2>
+        <span className="text-[11px] text-muted-foreground">
+          <span className="font-mono tabular-nums">{totalCount}</span> مهارة
         </span>
-      </div>
 
-      {/* 2. Top Header Row: Title + Installed/Uninstalled Switcher + Search + New */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pt-1">
-        {/* Title + Installed vs Uninstalled Segmented Pills */}
-        <div className="flex items-center gap-2.5 flex-wrap">
-          <div className="flex items-center gap-2">
-            <div className="size-7 rounded-lg border border-border/80 bg-muted/20 flex items-center justify-center text-foreground shrink-0 shadow-xs">
-              <Layers className="size-3.5 text-primary" />
-            </div>
-            <h2 className="text-base sm:text-lg font-bold tracking-tight text-foreground">
-              مستودع المهارات
-            </h2>
-          </div>
-
-          {/* Distinction Filter Pills: Installed vs Uninstalled vs All */}
-          <div className="flex items-center gap-1 p-0.5 rounded-lg bg-muted/40 border border-border/60 text-xs">
-            {/* Installed Pill */}
-            <button
-              type="button"
-              onClick={() => onInstallFilterChange("installed")}
-              className={cn(
-                "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium transition-all cursor-pointer active:scale-[0.98]",
-                installFilter === "installed"
-                  ? "bg-card text-success dark:text-success border border-success/30 shadow-xs font-semibold"
-                  : "text-muted-foreground hover:text-foreground"
-              )}
-            >
-              <span className="size-1.5 rounded-full bg-success" />
-              <span>المثبتة</span>
-              <span className="font-mono text-[10px] px-1 py-0.2 rounded bg-success/10 text-success dark:text-success tabular-nums">
-                {equippedCount}
-              </span>
-            </button>
-
-            {/* Uninstalled / Available Pill */}
-            <button
-              type="button"
-              onClick={() => onInstallFilterChange("uninstalled")}
-              className={cn(
-                "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium transition-all cursor-pointer active:scale-[0.98]",
-                installFilter === "uninstalled"
-                  ? "bg-card text-primary border border-primary/30 shadow-xs font-semibold"
-                  : "text-muted-foreground hover:text-foreground"
-              )}
-            >
-              <span>المتاحة للتثبيت</span>
-              <span className="font-mono text-[10px] px-1 py-0.2 rounded bg-primary/10 text-primary tabular-nums">
-                {uninstalledCount}
-              </span>
-            </button>
-
-            {/* All Pill */}
-            <button
-              type="button"
-              onClick={() => onInstallFilterChange("all")}
-              className={cn(
-                "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium transition-all cursor-pointer active:scale-[0.98]",
-                installFilter === "all"
-                  ? "bg-card text-foreground border border-border/80 shadow-xs font-semibold"
-                  : "text-muted-foreground hover:text-foreground"
-              )}
-            >
-              <span>الكل</span>
-              <span className="font-mono text-[10px] px-1 py-0.2 rounded bg-muted text-muted-foreground tabular-nums">
-                {totalCount}
-              </span>
-            </button>
-          </div>
-        </div>
-
-        {/* Right Actions: Search + Refresh + (+ New) */}
-        <div className="flex items-center gap-2">
-          {/* Search Box */}
-          <div className="relative w-48 sm:w-64">
-            <Search className="absolute right-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
+        <div className="ms-auto flex items-center gap-2">
+          <div className="relative hidden w-52 sm:block lg:w-72">
+            <Search className="absolute end-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
             <Input
               value={query}
               onChange={(e) => onQueryChange(e.target.value)}
               placeholder="بحث في المهارات..."
-              className="h-8 border-border/80 bg-background/50 pe-8 ps-7 text-xs focus-visible:ring-1 font-mono"
+              aria-label="بحث في المهارات"
+              className="h-9 border-border/70 bg-background pe-8 ps-8 text-xs focus-visible:ring-1"
             />
             {query && (
               <button
+                type="button"
                 onClick={() => onQueryChange("")}
-                className="absolute left-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                aria-label="مسح البحث"
+                className="absolute start-2 top-1/2 -translate-y-1/2 cursor-pointer text-muted-foreground hover:text-foreground"
               >
-                <X className="size-3" />
+                <X className="size-3.5" />
               </button>
             )}
           </div>
 
-          {/* Refresh Button */}
           <Button
             variant="outline"
             size="icon-sm"
             onClick={onRefresh}
             disabled={loading}
-            className="h-8 w-8 text-muted-foreground hover:text-foreground border-border/80 rounded-lg active:scale-[0.98]"
+            aria-label="تحديث القائمة"
             title="تحديث القائمة"
+            className="size-9 cursor-pointer rounded-lg border-border/70 text-muted-foreground hover:text-foreground"
           >
-            <RefreshCw className={`size-3.5 ${loading ? "animate-spin" : ""}`} />
+            <RefreshCw className={cn("size-3.5", loading && "animate-spin")} />
           </Button>
 
-          {/* + New Button */}
           <Button
             onClick={onNewSkill}
-            className="h-8 px-3 text-xs font-semibold gap-1 bg-primary text-primary-foreground hover:bg-primary/90 rounded-lg shadow-xs active:scale-[0.98]"
+            size="sm"
+            className="h-9 cursor-pointer gap-1 rounded-lg bg-primary px-3 text-xs font-semibold text-primary-foreground shadow-xs hover:bg-primary/90 active:scale-[0.98]"
           >
             <Plus className="size-3.5" />
             <span>مهارة جديدة</span>
@@ -176,8 +116,53 @@ export const SkillFilterBar: React.FC<SkillFilterBarProps> = ({
         </div>
       </div>
 
-      {/* 3. Category Tabs */}
-      <div className="flex items-center gap-3 overflow-x-auto border-b border-border/60 pb-1 scrollbar-none text-xs">
+      {/* Mobile search */}
+      <div className="relative sm:hidden">
+        <Search className="absolute end-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
+        <Input
+          value={query}
+          onChange={(e) => onQueryChange(e.target.value)}
+          placeholder="بحث في المهارات..."
+          aria-label="بحث في المهارات"
+          className="h-9 border-border/70 bg-background pe-9 ps-9 text-xs focus-visible:ring-1"
+        />
+        {query && (
+          <button
+            type="button"
+            onClick={() => onQueryChange("")}
+            aria-label="مسح البحث"
+            className="absolute start-2 top-1/2 -translate-y-1/2 cursor-pointer text-muted-foreground hover:text-foreground"
+          >
+            <X className="size-3.5" />
+          </button>
+        )}
+      </div>
+
+      {/* State filter */}
+      <div className="flex w-fit items-center gap-0.5 rounded-lg border border-border/70 bg-muted/40 p-0.5">
+        {FILTERS.map((f) => (
+          <button
+            key={f.key}
+            type="button"
+            onClick={() => onInstallFilterChange(f.key)}
+            aria-pressed={installFilter === f.key}
+            className={cn(
+              "inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2.5 py-1 text-xs transition-colors active:scale-[0.98]",
+              installFilter === f.key
+                ? "bg-card font-semibold text-foreground shadow-2xs"
+                : "text-muted-foreground hover:text-foreground"
+            )}
+          >
+            <span>{f.label}</span>
+            <span className="font-mono text-[10px] text-muted-foreground tabular-nums">
+              {filterCounts[f.key]}
+            </span>
+          </button>
+        ))}
+      </div>
+
+      {/* Categories */}
+      <div className="scrollbar-none flex items-center gap-3 overflow-x-auto border-b border-border/60 text-xs">
         {verticals.map((v) => {
           const cfg = VERTICAL_CONFIG[v];
           const isSelected = selectedVertical === v;
@@ -186,22 +171,19 @@ export const SkillFilterBar: React.FC<SkillFilterBarProps> = ({
           return (
             <button
               key={v}
+              type="button"
               onClick={() => onSelectVertical(v)}
+              aria-pressed={isSelected}
               className={cn(
-                "group inline-flex items-center gap-1.5 whitespace-nowrap pb-1.5 font-medium transition-all shrink-0 relative cursor-pointer",
+                "relative inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap pb-2 pt-0.5 transition-colors",
                 isSelected
-                  ? "text-foreground font-bold border-b-2 border-primary"
-                  : "text-muted-foreground hover:text-foreground"
+                  ? "border-b-2 border-primary font-semibold text-foreground"
+                  : "border-b-2 border-transparent text-muted-foreground hover:text-foreground"
               )}
             >
               <span>{cfg.labelAr}</span>
-              <span
-                className={cn(
-                  "font-mono text-[10px] tabular-nums",
-                  isSelected ? "text-foreground font-semibold" : "text-muted-foreground/70"
-                )}
-              >
-                ({count})
+              <span className="font-mono text-[10px] text-muted-foreground tabular-nums">
+                {count}
               </span>
             </button>
           );
