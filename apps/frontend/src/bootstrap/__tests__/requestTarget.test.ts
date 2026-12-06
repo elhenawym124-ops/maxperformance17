@@ -1,5 +1,5 @@
 import { describe, test, expect } from "vitest";
-import { shouldBootstrapStorefront } from "../requestTarget";
+import { shouldBootstrapStorefront, isDeveloperPortalHost } from "../requestTarget";
 
 describe("shouldBootstrapStorefront", () => {
   test("keeps storefront routing for subdomain shop pages", () => {
@@ -150,5 +150,19 @@ describe("shouldBootstrapStorefront", () => {
     expect(
       shouldBootstrapStorefront("maxp.online", "/checkout/messaging", "?previewTheme=1"),
     ).toBe(false);
+  });
+
+  test("isolates standalone developer portal paths and dedicated developer subdomains", () => {
+    expect(shouldBootstrapStorefront("swan.maxp.online", "/developer")).toBe(false);
+    expect(shouldBootstrapStorefront("swan.maxp.online", "/developer/login")).toBe(false);
+    expect(shouldBootstrapStorefront("swan.maxp.online", "/theme-developer")).toBe(false);
+    expect(shouldBootstrapStorefront("developers.maxp.online", "/")).toBe(false);
+    expect(shouldBootstrapStorefront("partners.maxp.online", "/")).toBe(false);
+
+    expect(isDeveloperPortalHost("developers.maxp.online")).toBe(true);
+    expect(isDeveloperPortalHost("partners.maxp.online")).toBe(true);
+    expect(isDeveloperPortalHost("developer.localhost")).toBe(true);
+    expect(isDeveloperPortalHost("swan.maxp.online")).toBe(false);
+    expect(isDeveloperPortalHost("maxp.online")).toBe(false);
   });
 });

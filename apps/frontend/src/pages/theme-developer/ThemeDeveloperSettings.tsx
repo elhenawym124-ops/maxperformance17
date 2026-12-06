@@ -5,6 +5,7 @@ import {
   themeMarketplaceService,
   type ThemeDeveloperProfile,
 } from "../../services/themeMarketplaceService";
+import DeveloperPortalLayout from "./DeveloperPortalLayout";
 
 export default function ThemeDeveloperSettings() {
   const navigate = useNavigate();
@@ -58,34 +59,19 @@ export default function ThemeDeveloperSettings() {
   };
 
   return (
-    <div dir="rtl" className="space-y-5">
-      <div className="rounded-xl bg-petrol px-6 py-5 text-white">
-        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-          <div className="flex items-center gap-8">
-            <div className="text-sm font-semibold tracking-tight">
-              MaxP <span className="font-normal text-white/60">partners</span>
-            </div>
-            <nav className="flex items-center gap-4 text-xs">
-              <button onClick={() => navigate("/theme-developer")} className="text-white/70 hover:text-white">Home</button>
-              <button onClick={() => navigate("/theme-developer")} className="text-white/70 hover:text-white">Themes</button>
-              <button onClick={() => navigate("/theme-developer/payouts")} className="text-white/70 hover:text-white">Payouts</button>
-              <button onClick={() => navigate("/theme-developer/settings")} className="text-white">Settings</button>
-            </nav>
-          </div>
-          <span className="text-xs text-white/80">{profile?.status === "ACTIVE" ? "Active" : "Pending review"}</span>
-        </div>
-      </div>
-
+    <DeveloperPortalLayout profile={loading ? undefined : profile}>
       <div className="mx-auto max-w-2xl">
         <div className="mb-4">
-          <h1 className="text-2xl font-semibold">Developer settings</h1>
-          <p className="mt-1 text-sm text-muted-foreground">بياناتك تظهر في صفحة القالب بجانب اسم المطور.</p>
+          <h1 className="text-2xl font-semibold">إعدادات المطور</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            بياناتك تظهر في صفحة القالب بجانب اسم المطور.
+          </p>
         </div>
 
         <div className="space-y-4 rounded-xl border border-border/70 bg-card p-6">
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <div>
-              <label className="mb-2 block text-sm font-medium">Display name</label>
+              <label className="mb-2 block text-sm font-medium">اسم العرض / الاستوديو</label>
               <input
                 value={displayName}
                 onChange={(event) => setDisplayName(event.target.value)}
@@ -94,8 +80,9 @@ export default function ThemeDeveloperSettings() {
               />
             </div>
             <div>
-              <label className="mb-2 block text-sm font-medium">Developer slug</label>
+              <label className="mb-2 block text-sm font-medium">المعرّف (Slug)</label>
               <input
+                dir="ltr"
                 value={slug}
                 onChange={(event) => setSlug(event.target.value)}
                 placeholder="maxp-studio"
@@ -103,8 +90,9 @@ export default function ThemeDeveloperSettings() {
               />
             </div>
             <div>
-              <label className="mb-2 block text-sm font-medium">Support email</label>
+              <label className="mb-2 block text-sm font-medium">بريد الدعم الفني</label>
               <input
+                dir="ltr"
                 value={supportEmail}
                 onChange={(event) => setSupportEmail(event.target.value)}
                 placeholder="support@example.com"
@@ -112,8 +100,9 @@ export default function ThemeDeveloperSettings() {
               />
             </div>
             <div>
-              <label className="mb-2 block text-sm font-medium">Website</label>
+              <label className="mb-2 block text-sm font-medium">الموقع الإلكتروني</label>
               <input
+                dir="ltr"
                 value={website}
                 onChange={(event) => setWebsite(event.target.value)}
                 placeholder="https://example.com"
@@ -123,7 +112,7 @@ export default function ThemeDeveloperSettings() {
           </div>
 
           <div>
-            <label className="mb-2 block text-sm font-medium">Bio</label>
+            <label className="mb-2 block text-sm font-medium">نبذة عن الاستوديو</label>
             <textarea
               value={bio}
               onChange={(event) => setBio(event.target.value)}
@@ -134,21 +123,23 @@ export default function ThemeDeveloperSettings() {
 
           <div className="flex items-center gap-2">
             <button
+              type="button"
               className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white active:scale-[0.97] disabled:opacity-60"
               disabled={busy || loading}
               onClick={save}
             >
-              {busy ? "…" : "Save"}
+              {busy ? "…" : "حفظ التغييرات"}
             </button>
             <button
+              type="button"
               className="rounded-lg border border-border/70 px-4 py-2 text-sm active:scale-[0.97]"
-              onClick={() => navigate("/theme-developer")}
+              onClick={() => navigate("/developer/themes")}
             >
-              Cancel
+              رجوع
             </button>
           </div>
         </div>
       </div>
-    </div>
+    </DeveloperPortalLayout>
   );
 }

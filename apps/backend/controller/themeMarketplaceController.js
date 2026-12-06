@@ -3,7 +3,69 @@
 const { themeReleaseService } = require('../services/themeMarketplace/themeReleaseService');
 const { themeReviewsService } = require('../services/themeMarketplace/themeReviewsService');
 const { themeDeveloperService } = require('../services/themeMarketplace/themeDeveloperService');
+const { getDeveloperSpec } = require('../services/themeMarketplace/themeValidator');
 const { storefrontThemeCatalogService } = require('../services/storefrontThemeCatalogService');
+
+const setRefreshCookie = (res, refreshToken) => {
+  if (typeof res.cookie === 'function' && refreshToken) {
+    res.cookie('refreshToken', refreshToken, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'strict',
+      maxAge: 7 * 24 * 60 * 60 * 1000,
+      path: '/',
+    });
+  }
+};
+
+const registerDeveloperAccount = async (req, res) => {
+  try {
+    const result = await themeDeveloperService.registerAccount(req.body || {});
+    setRefreshCookie(res, result.refreshToken);
+    return res.status(201).json({ success: true, data: result });
+  } catch (error) {
+    const statusMap = {
+      DEVELOPER_FULLNAME_REQUIRED: 400,
+      DEVELOPER_EMAIL_INVALID: 400,
+      DEVELOPER_PASSWORD_TOO_SHORT: 400,
+      DEVELOPER_NAME_REQUIRED: 400,
+      DEVELOPER_EMAIL_TAKEN: 409,
+      DEVELOPER_SLUG_TAKEN: 409,
+    };
+    const status = statusMap[error.code] || 500;
+    return res.status(status).json({
+      success: false,
+      code: error.code || 'DEVELOPER_REGISTER_FAILED',
+      message: error.message || 'تعذر إنشاء حساب المطور',
+    });
+  }
+};
+
+const loginDeveloperAccount = async (req, res) => {
+  try {
+    const result = await themeDeveloperService.loginAccount(req.body || {});
+    setRefreshCookie(res, result.refreshToken);
+    return res.json({ success: true, data: result });
+  } catch (error) {
+    const statusMap = {
+      DEVELOPER_CREDENTIALS_REQUIRED: 400,
+      DEVELOPER_INVALID_CREDENTIALS: 401,
+      DEVELOPER_ACCOUNT_INACTIVE: 403,
+      DEVELOPER_COMPANY_REQUIRED: 403,
+      DEVELOPER_COMPANY_INACTIVE: 403,
+    };
+    const status = statusMap[error.code] || 500;
+    return res.status(status).json({
+      success: false,
+      code: error.code || 'DEVELOPER_LOGIN_FAILED',
+      message: error.message || 'تعذر تسجيل الدخول',
+    });
+  }
+};
+
+const getPublicDeveloperSpec = (_req, res) => {
+  return res.json({ success: true, data: getDeveloperSpec() });
+};
 
 const normalizeId = (req) => String(req.params?.releaseId || req.params?.id || '').trim();
 
@@ -379,6 +441,9 @@ const submitForReview = async (req, res) => {
 };
 
 module.exports = {
+  registerDeveloperAccount,
+  loginDeveloperAccount,
+  getPublicDeveloperSpec,
   createRelease,
   publishRelease,
   listReleases,

@@ -274,11 +274,33 @@ function validateThemePayload(raw) {
   };
 }
 
+function getDeveloperSpec() {
+  return {
+    requiredRootKeys: [...REQUIRED_ROOT_KEYS],
+    requiredPages: [...REQUIRED_PAGES],
+    requiredColors: [...REQUIRED_COLORS],
+    requiredTypography: [...REQUIRED_TYPOGRAPHY],
+    requiredShape: [...REQUIRED_SHAPE],
+    sectionTypes: Array.from(SECTION_TYPES).sort(),
+    maxSectionsPerPage: MAX_SECTIONS_PER_PAGE,
+    warnJsonBytes: WARN_JSON_BYTES,
+    errorJsonBytes: ERROR_JSON_BYTES,
+    blockedHosts: [...BLOCKED_HOSTS],
+    brandTokens: [...BRAND_TOKENS],
+  };
+}
+
 module.exports = {
   validateThemePayload,
+  getDeveloperSpec,
   REQUIRED_ROOT_KEYS,
   REQUIRED_PAGES,
   REQUIRED_COLORS,
+  REQUIRED_TYPOGRAPHY,
+  REQUIRED_SHAPE,
+  MAX_SECTIONS_PER_PAGE,
+  WARN_JSON_BYTES,
+  ERROR_JSON_BYTES,
   SECTION_TYPES,
   BLOCKED_HOSTS,
   BRAND_TOKENS,

@@ -4,11 +4,12 @@ import { toast } from "sonner";
 import { supportsAppSettings, APP_SETTINGS_SLUGS } from "./config/appSettingsSupport";
 import { useAuth } from "./hooks/useAuthSimple";
 import tokenManager from "./utils/tokenManager";
-import { shouldBootstrapStorefront, isCustomDomain } from "./bootstrap/requestTarget";
+import { shouldBootstrapStorefront, isCustomDomain, isDeveloperPortalHost } from "./bootstrap/requestTarget";
 import {
   shouldRedirectAffiliateToDashboard,
   shouldRedirectMerchantToPortal,
 } from "./utils/merchantAccess";
+import { shouldRedirectDeveloperToPortal } from "./utils/developerAccess";
 import { saveLastPath } from "./utils/postAuthRouting";
 import { pushNotificationService } from "./services/pushNotificationService";
 import { isCapacitorNative } from "./config/environment";
@@ -1641,6 +1642,18 @@ const ThemeDeveloperSettings = React.lazy(
 const ThemeDeveloperPayouts = React.lazy(
   () => import("./pages/theme-developer/ThemeDeveloperPayouts"),
 );
+const DeveloperHomePage = React.lazy(
+  () => import("./pages/theme-developer/DeveloperHomePage"),
+);
+const DeveloperLoginPage = React.lazy(
+  () => import("./pages/theme-developer/DeveloperLoginPage"),
+);
+const DeveloperRegisterPage = React.lazy(
+  () => import("./pages/theme-developer/DeveloperRegisterPage"),
+);
+const DeveloperDocsPage = React.lazy(
+  () => import("./pages/theme-developer/DeveloperDocsPage"),
+);
 const MarketplaceCoverageCenter = React.lazy(
   () => import("./pages/super-admin/MarketplaceCoverageCenter"),
 );
@@ -2194,6 +2207,20 @@ const RedirectToLogin: React.FC = () => {
   );
 };
 
+const RedirectToDeveloperLogin: React.FC = () => {
+  const location = useLocation();
+  if (location.pathname.startsWith("/developer/login")) {
+    return null;
+  }
+  return (
+    <Navigate
+      to={`/developer/login?next=${encodeURIComponent(location.pathname + location.search)}`}
+      state={{ from: location }}
+      replace
+    />
+  );
+};
+
 // Create a separate component that uses auth
 const AppContent = () => {
   // Use real authentication state
@@ -2344,6 +2371,7 @@ const AppContent = () => {
 
   // Subdomain Detection Logic
   const hostname = window.location.hostname;
+  const isDeveloperHost = isDeveloperPortalHost(hostname);
   const isLocalhost = hostname === "localhost" || hostname === "127.0.0.1";
   let tenantSubdomain: string | null = null;
 
@@ -2431,6 +2459,10 @@ const AppContent = () => {
     currentPath.startsWith("/store") ||
     currentPath.startsWith("/cafe-demo") ||
     currentPath.startsWith("/book/") ||
+    currentPath === "/developer" ||
+    currentPath.startsWith("/developer/login") ||
+    currentPath.startsWith("/developer/register") ||
+    currentPath.startsWith("/developer/docs") ||
     currentPath === "/faq" ||
     currentPath === "/support/faq" ||
     currentPath === "/";
@@ -2478,6 +2510,18 @@ const AppContent = () => {
     })
   ) {
     return <Navigate to="/affiliates/dashboard" replace />;
+  }
+
+  if (
+    shouldRedirectDeveloperToPortal({
+      isAuthenticated,
+      isLoading,
+      isPublicRoute,
+      pathname: currentPath,
+      role: user?.role,
+    })
+  ) {
+    return <Navigate to="/developer/themes" replace />;
   }
 
   // Check if path is /products/reviews or /my-activity and log debug info
@@ -3827,6 +3871,54 @@ const AppContent = () => {
                 </Suspense>
               }
             />
+            {/* Standalone Developer Portal (Public landing, auth & docs — never wrapped in merchant Layout) */}
+            {isDeveloperHost && (
+              <>
+                <Route
+                  path="/"
+                  element={
+                    <Suspense fallback={<div className="min-h-screen flex items-center justify-center"><div className="animate-spin rounded-full h-10 w-10 border-b-2 border-primary"></div></div>}>
+                      <DeveloperHomePage />
+                    </Suspense>
+                  }
+                />
+                <Route path="/login" element={<Navigate to="/developer/login" replace />} />
+                <Route path="/register" element={<Navigate to="/developer/register" replace />} />
+                <Route path="/docs" element={<Navigate to="/developer/docs" replace />} />
+              </>
+            )}
+            <Route
+              path="/developer"
+              element={
+                <Suspense fallback={<div className="min-h-screen flex items-center justify-center"><div className="animate-spin rounded-full h-10 w-10 border-b-2 border-primary"></div></div>}>
+                  <DeveloperHomePage />
+                </Suspense>
+              }
+            />
+            <Route
+              path="/developer/login"
+              element={
+                <Suspense fallback={<div className="min-h-screen flex items-center justify-center"><div className="animate-spin rounded-full h-10 w-10 border-b-2 border-primary"></div></div>}>
+                  <DeveloperLoginPage />
+                </Suspense>
+              }
+            />
+            <Route
+              path="/developer/register"
+              element={
+                <Suspense fallback={<div className="min-h-screen flex items-center justify-center"><div className="animate-spin rounded-full h-10 w-10 border-b-2 border-primary"></div></div>}>
+                  <DeveloperRegisterPage />
+                </Suspense>
+              }
+            />
+            <Route
+              path="/developer/docs"
+              element={
+                <Suspense fallback={<div className="min-h-screen flex items-center justify-center"><div className="animate-spin rounded-full h-10 w-10 border-b-2 border-primary"></div></div>}>
+                  <DeveloperDocsPage />
+                </Suspense>
+              }
+            />
             {/* Protected Routes with ProtectedRoute component (handles auth internally) */}
             {/* Protected Routes - Only accessible when authenticated */}
             {isLoading ? (
@@ -3973,38 +4065,15 @@ const AppContent = () => {
                     </Layout>
                   }
                 />
-                <Route
-                  path="/theme-developer"
-                  element={
-                    <Layout>
-                      <ThemeDeveloperDashboard />
-                    </Layout>
-                  }
-                />
-                <Route
-                  path="/theme-developer/submit"
-                  element={
-                    <Layout>
-                      <SubmitThemePage />
-                    </Layout>
-                  }
-                />
-                <Route
-                  path="/theme-developer/settings"
-                  element={
-                    <Layout>
-                      <ThemeDeveloperSettings />
-                    </Layout>
-                  }
-                />
-                <Route
-                  path="/theme-developer/payouts"
-                  element={
-                    <Layout>
-                      <ThemeDeveloperPayouts />
-                    </Layout>
-                  }
-                />
+                {/* Standalone Developer Portal authenticated workspace (no merchant Layout) */}
+                <Route path="/developer/themes" element={<ThemeDeveloperDashboard />} />
+                <Route path="/developer/submit" element={<SubmitThemePage />} />
+                <Route path="/developer/settings" element={<ThemeDeveloperSettings />} />
+                <Route path="/developer/payouts" element={<ThemeDeveloperPayouts />} />
+                <Route path="/theme-developer" element={<Navigate to="/developer/themes" replace />} />
+                <Route path="/theme-developer/submit" element={<Navigate to="/developer/submit" replace />} />
+                <Route path="/theme-developer/settings" element={<Navigate to="/developer/settings" replace />} />
+                <Route path="/theme-developer/payouts" element={<Navigate to="/developer/payouts" replace />} />
                 <Route
                   path="/templates"
                   element={<Navigate to="/marketplace/themes" replace />}
@@ -10380,6 +10449,9 @@ const AppContent = () => {
                 <Route path="/plans" element={<Navigate to="/for-merchants" replace />} />
                 <Route path="/marketplace" element={<Navigate to="/for-merchants" replace />} />
                 <Route path="/marketplace/*" element={<Navigate to="/for-merchants" replace />} />
+                <Route path="/developer/*" element={<RedirectToDeveloperLogin />} />
+                <Route path="/theme-developer" element={<RedirectToDeveloperLogin />} />
+                <Route path="/theme-developer/*" element={<RedirectToDeveloperLogin />} />
                 <Route path="*" element={<RedirectToLogin />} />
               </>
             )}
@@ -10395,6 +10467,9 @@ const AppContent = () => {
 // Fallback redirect component for unmatched authenticated routes
 const AuthenticatedFallbackRedirect: React.FC = () => {
   const { user } = useAuth();
+  if (user?.role === "THEME_DEVELOPER") {
+    return <Navigate to="/developer/themes" replace />;
+  }
   if (user?.role === "SUPER_ADMIN") {
     return <Navigate to="/super-admin/dashboard" replace />;
   }
@@ -10415,7 +10490,9 @@ const RedirectToApps: React.FC = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
   React.useEffect(() => {
-    if (user?.role === "SUPER_ADMIN") {
+    if (user?.role === "THEME_DEVELOPER") {
+      navigate("/developer/themes", { replace: true });
+    } else if (user?.role === "SUPER_ADMIN") {
       navigate("/super-admin/dashboard", { replace: true });
     } else if (user?.role === "SHIPPING_CLIENT") {
       navigate("/client-portal/shipping", { replace: true });

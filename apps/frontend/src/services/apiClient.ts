@@ -200,6 +200,10 @@ class ApiClient {
               "api",
               "www",
               "dev",
+              "developer",
+              "developers",
+              "partner",
+              "partners",
               "staging",
               "mail",
             ];
@@ -214,7 +218,13 @@ class ApiClient {
             parts.length >= 2 &&
             hostname.includes("localhost")
           ) {
-            subdomain = parts[0] || "";
+            const devCandidate = parts[0]?.toLowerCase() || "";
+            if (
+              devCandidate &&
+              !["www", "app", "admin", "api", "dev", "developer", "developers", "partner", "partners", "staging", "mail"].includes(devCandidate)
+            ) {
+              subdomain = parts[0] || "";
+            }
           }
 
           if (subdomain) {
@@ -529,7 +539,11 @@ class ApiClient {
       currentPath.startsWith("/apply/") ||
       currentPath.startsWith("/payment/") ||
       currentPath.startsWith("/account/") ||
-      currentPath.startsWith("/account");
+      currentPath.startsWith("/account") ||
+      currentPath === "/developer" ||
+      currentPath.startsWith("/developer/login") ||
+      currentPath.startsWith("/developer/register") ||
+      currentPath.startsWith("/developer/docs");
 
     if (isPublicRoute) {
       return;

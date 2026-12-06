@@ -14,8 +14,38 @@ export type ThemeReleaseRecord = {
   status: string;
   checksum?: string | null;
   gateReport?: ThemeGateReport | null;
+  reviewNotes?: string | null;
   publishedAt?: string | null;
   createdAt?: string | null;
+};
+
+export type ThemeDeveloperSpec = {
+  requiredRootKeys: string[];
+  requiredPages: string[];
+  requiredColors: string[];
+  requiredTypography: string[];
+  requiredShape: string[];
+  sectionTypes: string[];
+  maxSectionsPerPage: number;
+  warnJsonBytes: number;
+  errorJsonBytes: number;
+  blockedHosts: string[];
+  brandTokens: string[];
+};
+
+export type ThemeDeveloperAuthResult = {
+  user: {
+    id: string;
+    email: string;
+    firstName: string;
+    lastName: string;
+    role: string;
+    companyId: string | null;
+    company: null;
+  };
+  profile: ThemeDeveloperProfile | null;
+  token: string;
+  refreshToken: string;
 };
 
 export type ThemeReleaseVersion = {
@@ -134,6 +164,43 @@ export const themeMarketplaceService = {
 
   requestChanges: async (releaseId: string, notes?: string): Promise<ThemeReleaseRecord> => {
     const response = await apiClient.post(`/super-admin/theme-marketplace/releases/${releaseId}/request-changes`, { notes });
+    return response?.data?.data;
+  },
+
+  // Developer Auth & Public Spec
+  registerDeveloperAccount: async (payload: {
+    firstName: string;
+    lastName: string;
+    email: string;
+    password: string;
+    displayName?: string;
+    slug?: string;
+    supportEmail?: string;
+    website?: string;
+    bio?: string;
+  }): Promise<ThemeDeveloperAuthResult> => {
+    const response = await apiClient.post<{ data: ThemeDeveloperAuthResult }>(
+      "/theme-developer/auth/register",
+      payload,
+    );
+    return response?.data?.data;
+  },
+
+  loginDeveloperAccount: async (payload: {
+    email: string;
+    password: string;
+  }): Promise<ThemeDeveloperAuthResult> => {
+    const response = await apiClient.post<{ data: ThemeDeveloperAuthResult }>(
+      "/theme-developer/auth/login",
+      payload,
+    );
+    return response?.data?.data;
+  },
+
+  getDeveloperSpec: async (): Promise<ThemeDeveloperSpec> => {
+    const response = await apiClient.get<{ data: ThemeDeveloperSpec }>(
+      "/public/themes/developer-spec",
+    );
     return response?.data?.data;
   },
 

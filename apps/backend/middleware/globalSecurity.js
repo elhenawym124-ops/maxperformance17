@@ -381,6 +381,10 @@ const PUBLIC_ROUTES = [
   // OAuth callbacks (browser redirects cannot send Authorization headers)
   'GET /api/v1/tiktok/auth/callback',
 
+  // Theme Developer Portal public auth routes
+  'POST /api/v1/theme-developer/auth/register',
+  'POST /api/v1/theme-developer/auth/login',
+
   // Courier Portal public routes
   'POST /api/v1/courier-portal/login',
   'POST /api/v1/courier-portal/logout',
@@ -858,6 +862,10 @@ const RESERVED_INFRA_SUBDOMAINS = new Set([
   'api',
   'dashboard',
   'dev',
+  'developer',
+  'developers',
+  'partner',
+  'partners',
   'staging',
   'mail',
 ]);

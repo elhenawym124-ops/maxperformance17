@@ -6,6 +6,7 @@ import {
   getLastPath,
 } from "../postAuthRouting";
 import { isPathAllowedForUser } from "../routeAccess";
+import { shouldRedirectDeveloperToPortal } from "../developerAccess";
 
 const installMemoryStorage = () => {
   const store = new Map<string, string>();
@@ -258,5 +259,40 @@ describe("SHIP-W13 isPathAllowedForUser route gating", () => {
   it("allows SUPER_ADMIN to access both surfaces", () => {
     expect(isPathAllowedForUser("/client-portal/shipping", { role: "SUPER_ADMIN" })).toBe(true);
     expect(isPathAllowedForUser("/shipping-ops", { role: "SUPER_ADMIN" })).toBe(true);
+  });
+});
+
+describe("THEME_DEVELOPER standalone portal routing", () => {
+  it("routes THEME_DEVELOPER to /developer/themes after auth and restricts non-developer paths", () => {
+    expect(getPostAuthDestination({ role: "THEME_DEVELOPER" })).toBe("/developer/themes");
+    expect(isAllowedPostAuthPath("/developer/login")).toBe(false);
+    expect(isAllowedPostAuthPath("/developer/register")).toBe(false);
+    expect(resolvePostAuthDestination({ id: "dev1", role: "THEME_DEVELOPER" }, "/orders")).toBe(
+      "/developer/themes",
+    );
+    expect(
+      resolvePostAuthDestination({ id: "dev1", role: "THEME_DEVELOPER" }, "/developer/submit"),
+    ).toBe("/developer/submit");
+  });
+
+  it("redirects authenticated THEME_DEVELOPER away from merchant backoffice pages", () => {
+    expect(
+      shouldRedirectDeveloperToPortal({
+        isAuthenticated: true,
+        isLoading: false,
+        isPublicRoute: false,
+        pathname: "/company-dashboard",
+        role: "THEME_DEVELOPER",
+      }),
+    ).toBe(true);
+    expect(
+      shouldRedirectDeveloperToPortal({
+        isAuthenticated: true,
+        isLoading: false,
+        isPublicRoute: false,
+        pathname: "/developer/themes",
+        role: "THEME_DEVELOPER",
+      }),
+    ).toBe(false);
   });
 });

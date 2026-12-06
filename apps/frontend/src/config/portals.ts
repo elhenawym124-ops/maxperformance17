@@ -37,6 +37,8 @@ export const PORTAL_CONNECT_PREFIXES = [
 const PORTAL_STOREFRONT_EXCLUSION_PREFIXES = [
   "/academy",
   "/client-portal/shipping",
+  "/developer",
+  "/theme-developer",
 ] as const;
 
 export type PortalRole =

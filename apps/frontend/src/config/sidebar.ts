@@ -2212,7 +2212,6 @@ export const getSidebarConfig = (
                 { to: '/marketplace/downloads', icon: Monitor, label: isEn ? 'Device & Mobile Apps' : 'تطبيقات الأجهزة والموبايل' },
                 { to: '/marketplace/agents', icon: Bot, label: isEn ? 'Agents Marketplace' : 'سوق الإيجنت (Workforce)' },
                 { to: '/marketplace/themes', icon: Palette, label: t('sidebar.storeThemes') },
-                { to: '/theme-developer', icon: Palette, label: isEn ? 'Theme Developer' : 'بوابة مطور القوالب' },
                 { to: '/marketplace/bundles', icon: Gift, label: t('sidebar.browseBundles') },
                 { to: '/payments', icon: Wallet, label: t('sidebar.myPayments') },
             ],

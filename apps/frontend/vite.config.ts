@@ -114,7 +114,7 @@ const APP_PROVIDERS_CORE_MODULE_PATTERN =
 
 // Route guards and post-auth navigation utilities (isolated from page chunks)
 const APP_ROUTE_GUARDS_MODULE_PATTERN =
-  /\/src\/(?:components\/protection\/(?:CompanyProtectedRoute|AppAccessRoute|AccessDenied)|components\/routing\/DefaultPageRedirect|components\/PerformanceOptimizer|components\/common\/(?:PageSkeleton|Skeleton|ErrorBoundary)|components\/mobile\/AndroidAppUpdateModal|utils\/(?:merchantAccess|postAuthRouting|routeAccess))\.tsx?$/;
+  /\/src\/(?:components\/protection\/(?:CompanyProtectedRoute|AppAccessRoute|AccessDenied)|components\/routing\/DefaultPageRedirect|components\/PerformanceOptimizer|components\/common\/(?:PageSkeleton|Skeleton|ErrorBoundary)|components\/mobile\/AndroidAppUpdateModal|utils\/(?:developerAccess|merchantAccess|postAuthRouting|routeAccess))\.tsx?$/;
 
 // Shared business-page shell components (BusinessPageShell, BusinessSurface,
 // BusinessFilters, BusinessMetrics).

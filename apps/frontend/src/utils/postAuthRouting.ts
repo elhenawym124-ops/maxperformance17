@@ -19,6 +19,7 @@ import {
   isMerchantPrivatePathAllowed,
   isAffiliatePrivatePathAllowed,
 } from "./merchantAccess";
+import { isDeveloperPortalPath } from "./developerAccess";
 
 export interface PostAuthUser extends RouteAccessUser {
   id?: string;
@@ -47,6 +48,8 @@ const readDefaultPage = (settings: unknown): string | null => {
 /** Paths that are public / auth / checkout and must never be a post-auth landing. */
 const NON_APP_PATH_PREFIXES = [
   "/auth/",
+  "/developer/login",
+  "/developer/register",
   "/register/",
   "/affiliate-register",
   "/payment/",
@@ -129,6 +132,9 @@ export const saveLastPath = (
   if (user?.role === "SHIPPING_CLIENT" && !pathname.startsWith("/client-portal/shipping")) {
     return;
   }
+  if (user?.role === "THEME_DEVELOPER" && !isDeveloperPortalPath(pathname)) {
+    return;
+  }
   try {
     localStorage.setItem(getLastPathKey(user), pathname);
   } catch {
@@ -164,6 +170,9 @@ const isResumePathAllowed = (
     return false;
   }
   if (user?.role === "SHIPPING_CLIENT" && !path.startsWith("/client-portal/shipping")) {
+    return false;
+  }
+  if (user?.role === "THEME_DEVELOPER" && !isDeveloperPortalPath(path)) {
     return false;
   }
   return true;
@@ -202,6 +211,7 @@ export const resolvePostAuthDestination = (
   }
 
   // 4) Role-based fallback.
+  if (user?.role === "THEME_DEVELOPER") return "/developer/themes";
   if (user?.role === "SHIPPING_CLIENT") return "/client-portal/shipping";
   if (user?.role === "MERCHANT") return "/merchant-portal";
   if (user?.role === "AFFILIATE") return "/affiliates/dashboard";

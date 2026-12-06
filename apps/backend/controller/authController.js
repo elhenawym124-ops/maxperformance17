@@ -1037,8 +1037,8 @@ const login = async (req, res) => {
       });
     }
 
-    // 4. Check for company association (except for system roles)
-    const isSystemRole = ['SUPER_ADMIN', 'Project Manager', 'Team Lead', 'Developer', 'Tester'].includes(user.role);
+    // 4. Check for company association (except for system roles and standalone theme developers)
+    const isSystemRole = ['SUPER_ADMIN', 'THEME_DEVELOPER', 'Project Manager', 'Team Lead', 'Developer', 'Tester'].includes(user.role);
     console.log('[AUTH-DEBUG] Checking company association:', {
       companyId: user.companyId,
       isSystemRole,
@@ -1056,11 +1056,11 @@ const login = async (req, res) => {
       });
     }
 
-    // 5. Check if user has a company (required for non-super-admin users)
+    // 5. Check if user has a company (required for non-super-admin / non-developer users)
     if (!user.company) {
       console.log('[AUTH] User has no company associated');
-      // Only allow login without company if user is SUPER_ADMIN
-      if (user.role !== 'SUPER_ADMIN') {
+      // Only allow login without company if user is SUPER_ADMIN or THEME_DEVELOPER
+      if (!['SUPER_ADMIN', 'THEME_DEVELOPER'].includes(user.role)) {
         return res.status(401).json({
           success: false,
           message: companyAssociationMessage

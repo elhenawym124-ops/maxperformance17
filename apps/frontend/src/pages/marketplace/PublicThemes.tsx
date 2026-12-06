@@ -117,6 +117,7 @@ export default function PublicThemes() {
             <nav className="hidden items-center gap-5 text-sm md:flex">
               <a href="#all-themes" className="text-muted-foreground hover:text-foreground">تصفح القوالب</a>
               <Link to="/pricing" className="text-muted-foreground hover:text-foreground">الأسعار</Link>
+              <Link to="/developer" className="text-muted-foreground hover:text-foreground">بوابة المطورين</Link>
             </nav>
           </div>
           <div className="flex items-center gap-2">
@@ -226,7 +227,12 @@ export default function PublicThemes() {
       <footer className="border-t border-border/60 bg-white">
         <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-10 text-xs text-muted-foreground md:flex-row md:items-center md:justify-between">
           <span>MaxP themes — قوالب متجر عربية.</span>
-          <span>كل قالب يخضع لفحص الجودة قبل النشر.</span>
+          <div className="flex flex-wrap items-center gap-4">
+            <Link to="/developer" className="hover:text-foreground">
+              هل أنت مطور؟ قدّم قالبك عبر بوابة المطورين
+            </Link>
+            <span>كل قالب يخضع لفحص الجودة قبل النشر.</span>
+          </div>
         </div>
       </footer>
     </div>

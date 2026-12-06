@@ -373,7 +373,11 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
           const isPublicPortalRoute = typeof window !== 'undefined' && (
             window.location.pathname.startsWith('/portal') ||
             window.location.pathname.startsWith('/academy') ||
-            window.location.pathname.startsWith('/p/')
+            window.location.pathname.startsWith('/p/') ||
+            window.location.pathname === '/developer' ||
+            window.location.pathname.startsWith('/developer/login') ||
+            window.location.pathname.startsWith('/developer/register') ||
+            window.location.pathname.startsWith('/developer/docs')
           );
           const hasStoredCredentials = Boolean(
             tokenManager.getAccessToken() ||

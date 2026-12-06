@@ -25,6 +25,10 @@ const RESERVED_INFRA_SUBDOMAINS = new Set([
   'admin',
   'api',
   'dev',
+  'developer',
+  'developers',
+  'partner',
+  'partners',
   'staging',
   'mail',
 ]);

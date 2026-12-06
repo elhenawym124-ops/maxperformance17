@@ -71,6 +71,10 @@ const ROLE_SYNONYMS: Record<string, string> = {
   "SHIPPING_CLIENT": "SHIPPING_CLIENT",
   "عميل شحن": "SHIPPING_CLIENT",
   "عميل": "SHIPPING_CLIENT",
+
+  // Theme Developer (Standalone Developer Portal)
+  "THEME_DEVELOPER": "THEME_DEVELOPER",
+  "مطور قوالب": "THEME_DEVELOPER",
 };
 
 export const normalizeRole = (role?: string | null): string => {
@@ -131,7 +135,8 @@ export const isCompanyRole = (role?: string | null): boolean => {
     normalized === "MERCHANT" ||
     normalized === "AFFILIATE" ||
     normalized === "CUSTOMER" ||
-    normalized === "SHIPPING_CLIENT"
+    normalized === "SHIPPING_CLIENT" ||
+    normalized === "THEME_DEVELOPER"
   ) {
     return false;
   }

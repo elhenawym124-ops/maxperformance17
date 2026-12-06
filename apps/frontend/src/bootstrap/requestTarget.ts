@@ -7,9 +7,35 @@ const RESERVED_PLATFORM_SUBDOMAINS = new Set([
   "api",
   "dashboard",
   "dev",
+  "developer",
+  "developers",
+  "partner",
+  "partners",
   "staging",
   "mail",
 ]);
+
+const DEVELOPER_PORTAL_SUBDOMAINS = new Set([
+  "developer",
+  "developers",
+  "partner",
+  "partners",
+]);
+
+export const isDeveloperPortalHost = (hostnameInput: string): boolean => {
+  const hostname = normalizeHostname(hostnameInput);
+  if (!hostname || IPV4_HOSTNAME_PATTERN.test(hostname) || isCustomDomain(hostname)) {
+    return false;
+  }
+
+  const parts = hostname.split(".");
+  const firstSegment = parts[0] ?? "";
+  if (hostname.endsWith(".localhost") || hostname.endsWith(".lvh.me")) {
+    return parts.length >= 2 && DEVELOPER_PORTAL_SUBDOMAINS.has(firstSegment);
+  }
+
+  return parts.length >= 3 && DEVELOPER_PORTAL_SUBDOMAINS.has(firstSegment);
+};
 
 const PLATFORM_BASE_DOMAINS = [
   "maxp.online",
