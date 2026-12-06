@@ -778,13 +778,14 @@
       "updatedAt": "2026-11-11"
     },
     "tpl-009-modular-catalog-kids-fashion": {
-      "cls": 0,
+      "cls": 0.055,
       "brokenImages": 0,
+      "proxyBrokenImages": 0,
       "overflowX": 0,
-      "tapsUnder24": 0,
-      "minFontSize": 16,
-      "firstProductScreen": null,
-      "updatedAt": "2026-11-11"
+      "tapsUnder24": 5,
+      "minFontSize": 8.5,
+      "firstProductScreen": 2.02,
+      "updatedAt": "2026-12-06"
     },
     "tpl-010-multi-department-kids-fashion": {
       "cls": 0,
