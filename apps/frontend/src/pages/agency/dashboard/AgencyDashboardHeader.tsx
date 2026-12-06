@@ -28,6 +28,32 @@ interface AgencyDashboardHeaderProps {
   onNavigateToMarketplace: () => void;
 }
 
+type TabKey =
+  | "overview"
+  | "proposals"
+  | "clients"
+  | "invoices"
+  | "approvals"
+  | "suite"
+  | "visual-identity";
+
+const TABS: Array<{
+  key: TabKey;
+  label: string;
+  icon: React.ElementType;
+  count?: "clients" | "approvals";
+  dot?: boolean;
+  warning?: boolean;
+}> = [
+  { key: "overview", label: "نظرة عامة", icon: BarChart3 },
+  { key: "proposals", label: "عروض وخطط النمو", icon: FileText },
+  { key: "clients", label: "العملاء والأسعار", icon: Users, count: "clients" },
+  { key: "invoices", label: "الفواتير والأرباح", icon: Receipt, dot: true },
+  { key: "approvals", label: "الموافقات", icon: CheckCircle2, count: "approvals" },
+  { key: "suite", label: "الأدوات المتكاملة", icon: Briefcase },
+  { key: "visual-identity", label: "الهوية البصرية", icon: Palette, warning: true },
+];
+
 export const AgencyDashboardHeader: React.FC<AgencyDashboardHeaderProps> = ({
   appInactiveNotice,
   loading,
@@ -40,25 +66,39 @@ export const AgencyDashboardHeader: React.FC<AgencyDashboardHeaderProps> = ({
   onTabChange,
   onNavigateToMarketplace,
 }) => {
+  const stripRef = React.useRef<HTMLDivElement>(null);
+
+  // على الموبايل الشريط بيتزحلق: خلّي التاب النشط في النص بدل ما يبقى مقصوص.
+  React.useEffect(() => {
+    const strip = stripRef.current;
+    if (!strip || strip.scrollWidth <= strip.clientWidth + 1) return;
+    const active = strip.querySelector<HTMLElement>('[aria-current="page"]');
+    active?.scrollIntoView({ inline: "center", block: "nearest" });
+  }, [activeTab]);
+
+  const counts: Record<string, number> = {
+    clients: clientsCount,
+    approvals: approvalsCount,
+  };
+
   return (
     <div className="space-y-3">
-      {/* App Inactive Alert Banner */}
       {appInactiveNotice && (
-        <div className="p-3.5 sm:p-4 rounded-2xl bg-warning/10 border border-warning/30 text-warning  flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-xs">
-          <div className="flex items-start sm:items-center gap-3">
-            <div className="p-2 bg-warning/20 text-warning  rounded-xl shrink-0 mt-0.5 sm:mt-0">
+        <div className="flex flex-col items-start justify-between gap-3 rounded-xl border border-warning/30 bg-warning/10 p-3.5 text-warning sm:flex-row sm:items-center sm:p-4">
+          <div className="flex items-start gap-3 sm:items-center">
+            <div className="mt-0.5 shrink-0 rounded-lg bg-warning/20 p-2 text-warning sm:mt-0">
               <AlertCircle className="size-5" />
             </div>
             <div>
-              <h3 className="font-black text-sm">{appInactiveNotice}</h3>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                يمكنك تفعيل تطبيق &ldquo;وكالة التسويق (Agency OS)&rdquo; من متجر التطبيقات للبدء في استخدام كافة الميزات.
+              <h3 className="text-[13px] font-bold">{appInactiveNotice}</h3>
+              <p className="mt-0.5 text-[12px] text-muted-foreground">
+                فعّل تطبيق الوكالة من متجر التطبيقات للبدء.
               </p>
             </div>
           </div>
           <Button
             size="sm"
-            className="font-bold bg-warning hover:bg-warning text-white shrink-0 h-9 text-xs w-full sm:w-auto"
+            className="h-9 w-full shrink-0 text-[12px] font-bold sm:w-auto"
             onClick={onNavigateToMarketplace}
           >
             تفعيل التطبيق من المتجر
@@ -66,159 +106,88 @@ export const AgencyDashboardHeader: React.FC<AgencyDashboardHeaderProps> = ({
         </div>
       )}
 
-      {/* 2026 Sleek Integrated Header & Sub-Navigation */}
-      <div className="border-b border-border/60 pb-3 space-y-3">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="space-y-3 border-b border-border/70 pb-3">
+        <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
           <div className="flex items-center gap-3">
-            <div className="p-2.5 bg-primary/10 text-primary rounded-xl border border-primary/20 shadow-xs shrink-0">
-              <Briefcase className="size-6" />
+            <div className="shrink-0 rounded-lg border border-primary/20 bg-primary/10 p-2 text-primary">
+              <Briefcase className="size-5" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h1 className="text-lg sm:text-2xl font-black tracking-tight">إدارة الوكالة</h1>
+                <h1 className="text-lg font-bold tracking-tight sm:text-xl">إدارة الوكالة</h1>
                 <Badge
                   variant="secondary"
-                  className="text-[10px] font-bold px-2 py-0.5 bg-primary/10 text-primary border border-primary/20"
+                  className="border border-primary/20 bg-primary/10 px-1.5 py-0 text-[12px] font-bold text-primary"
                 >
                   محرك الوكالات الاحترافي 2026
                 </Badge>
               </div>
-              <p className="text-xs text-muted-foreground font-medium mt-0.5">
-                متابعة العملاء، احتساب الأرباح ونماذج التسعير، وإدارة اعتمادات المحتوى
-              </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2 w-full sm:w-auto">
+          <div className="flex w-full items-center gap-2 sm:w-auto">
             <Button
               variant="outline"
               size="sm"
               onClick={onRefresh}
               disabled={loading}
-              className="h-10 sm:h-9 font-bold px-3 shrink-0"
+              className="h-10 shrink-0 px-3 font-bold sm:h-9"
               title="تحديث البيانات"
             >
-              <RefreshCw className={`size-3.5 ms-1.5 ${loading ? "animate-spin" : ""}`} />
-              <span className="inline">تحديث</span>
+              <RefreshCw className={`me-1.5 size-3.5 ${loading ? "animate-spin" : ""}`} />
+              تحديث
             </Button>
             <Button
               onClick={onOpenNewClient}
-              className="h-10 sm:h-9 font-bold shadow-md shadow-primary/20 flex-1 sm:flex-initial px-4 text-xs sm:text-sm"
+              className="h-10 flex-1 px-4 text-[13px] font-bold sm:h-9 sm:flex-initial"
             >
-              <Plus className="size-4 ms-1.5" />
+              <Plus className="me-1.5 size-4" />
               إضافة عميل جديد
             </Button>
           </div>
         </div>
 
-        {/* Minimal 2026 Integrated Tabs (Pill Bar with Horizontal Scroll & HIG >= 44px) */}
-        <div className="relative -mx-3 sm:mx-0 px-3 sm:px-0">
-          <div className="flex items-center gap-1.5 pt-2 pb-1 overflow-x-auto no-scrollbar scroll-smooth">
-            <button
-              type="button"
-              onClick={() => onTabChange("overview")}
-              className={`min-h-[44px] px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-black transition-all flex items-center gap-2 shrink-0 ${
-                activeTab === "overview"
-                  ? "bg-primary text-primary-foreground shadow-xs shadow-primary/20"
-                  : "text-muted-foreground hover:text-foreground hover:bg-muted/50 bg-muted/20"
-              }`}
-            >
-              <BarChart3 className="size-4" />
-              <span>نظرة عامة</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => onTabChange("proposals")}
-              className={`min-h-[44px] px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-black transition-all flex items-center gap-2 shrink-0 ${
-                activeTab === "proposals"
-                  ? "bg-primary text-primary-foreground shadow-xs shadow-primary/20"
-                  : "text-muted-foreground hover:text-foreground hover:bg-muted/50 bg-muted/20"
-              }`}
-            >
-              <FileText className="size-4" />
-              <span>عروض وخطط النمو</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => onTabChange("clients")}
-              className={`min-h-[44px] px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-black transition-all flex items-center gap-2 shrink-0 ${
-                activeTab === "clients"
-                  ? "bg-primary text-primary-foreground shadow-xs shadow-primary/20"
-                  : "text-muted-foreground hover:text-foreground hover:bg-muted/50 bg-muted/20"
-              }`}
-            >
-              <Users className="size-4" />
-              <span>العملاء والأسعار</span>
-              <span
-                className={`text-[11px] px-1.5 py-0.5 rounded-full font-mono font-bold ${
-                  activeTab === "clients"
-                    ? "bg-card/20 text-white"
-                    : "bg-muted text-muted-foreground"
-                }`}
-              >
-                {clientsCount}
-              </span>
-            </button>
-            <button
-              type="button"
-              onClick={() => onTabChange("invoices")}
-              className={`min-h-[44px] px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-black transition-all flex items-center gap-2 shrink-0 ${
-                activeTab === "invoices"
-                  ? "bg-primary text-primary-foreground shadow-xs shadow-primary/20"
-                  : "text-muted-foreground hover:text-foreground hover:bg-muted/50 bg-muted/20"
-              }`}
-            >
-              <Receipt className="size-4" />
-              <span>الفواتير والأرباح</span>
-              {unpaidInvoicesCount > 0 && (
-                <span className="size-2 rounded-full bg-warning animate-pulse" />
-              )}
-            </button>
-            <button
-              type="button"
-              onClick={() => onTabChange("approvals")}
-              className={`min-h-[44px] px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-black transition-all flex items-center gap-2 shrink-0 ${
-                activeTab === "approvals"
-                  ? "bg-primary text-primary-foreground shadow-xs shadow-primary/20"
-                  : "text-muted-foreground hover:text-foreground hover:bg-muted/50 bg-muted/20"
-              }`}
-            >
-              <CheckCircle2 className="size-4" />
-              <span>الموافقات</span>
-              <span
-                className={`text-[11px] px-1.5 py-0.5 rounded-full font-mono font-bold ${
-                  activeTab === "approvals"
-                    ? "bg-card/20 text-white"
-                    : "bg-muted text-muted-foreground"
-                }`}
-              >
-                {approvalsCount}
-              </span>
-            </button>
-            <button
-              type="button"
-              onClick={() => onTabChange("suite")}
-              className={`min-h-[44px] px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-black transition-all flex items-center gap-2 shrink-0 ${
-                activeTab === "suite"
-                  ? "bg-primary text-primary-foreground shadow-xs shadow-primary/20"
-                  : "text-muted-foreground hover:text-foreground hover:bg-muted/50 bg-muted/20"
-              }`}
-            >
-              <Briefcase className="size-4" />
-              <span>الأدوات المتكاملة</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => onTabChange("visual-identity")}
-              className={`min-h-[44px] px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-black transition-all flex items-center gap-2 shrink-0 ${
-                activeTab === "visual-identity"
-                  ? "bg-warning text-warning-foreground font-extrabold shadow-xs shadow-warning/20"
-                  : "text-muted-foreground hover:text-foreground hover:bg-muted/50 bg-muted/20"
-              }`}
-            >
-              <Palette className="size-4 text-warning" />
-              <span>الهوية البصرية (H2M)</span>
-            </button>
+        {/* التنقّل: سكرول على الموبايل، والتافات تلتف على الديسكتوب بدل ما تتقص */}
+        <div className="relative -mx-3 px-3 sm:mx-0 sm:px-0">
+          <div
+            ref={stripRef}
+            className="no-scrollbar mt-1 flex items-center gap-1.5 overflow-x-auto pb-1 md:flex-wrap md:overflow-visible"
+          >
+            {TABS.map(({ key, label, icon: Icon, count, dot, warning }) => {
+              const isActive = activeTab === key;
+              const base =
+                "min-h-[44px] shrink-0 rounded-lg px-3 py-2 text-[12px] font-bold transition-colors flex items-center gap-2";
+              const activeClass = warning
+                ? "bg-warning text-warning-foreground"
+                : "bg-primary text-primary-foreground";
+              const idleClass = "bg-muted/40 text-muted-foreground hover:bg-muted hover:text-foreground";
+              const badge = count !== undefined ? counts[count] : undefined;
+
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => onTabChange(key)}
+                  aria-current={isActive ? "page" : undefined}
+                  className={`${base} ${isActive ? activeClass : idleClass}`}
+                >
+                  <Icon className={`size-4 ${warning && !isActive ? "text-warning" : ""}`} />
+                  <span>{label}</span>
+                  {badge !== undefined && badge > 0 && (
+                    <span
+                      className={`rounded-full px-1.5 text-[11px] font-bold tabular-nums ${
+                        isActive ? "bg-card/25 text-white" : "bg-muted-foreground/15 text-muted-foreground"
+                      }`}
+                    >
+                      {badge}
+                    </span>
+                  )}
+                  {dot && unpaidInvoicesCount > 0 && (
+                    <span className="size-1.5 rounded-full bg-warning" />
+                  )}
+                </button>
+              );
+            })}
           </div>
         </div>
       </div>

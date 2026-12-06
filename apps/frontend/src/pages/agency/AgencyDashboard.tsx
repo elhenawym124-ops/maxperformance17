@@ -23,7 +23,7 @@ export default function AgencyDashboard() {
 
   return (
     <div
-      className="p-3 sm:p-6 space-y-4 sm:space-y-6 max-w-7xl mx-auto"
+      className="w-full min-w-0 max-w-7xl space-y-4 p-3 sm:space-y-6 sm:p-6"
       dir="rtl"
     >
       <AgencyDashboardHeader
@@ -64,6 +64,7 @@ export default function AgencyDashboard() {
           totalClientPages={c.totalClientPages}
           onPageChange={c.setClientPage}
           currency={c.currency}
+          feeByClient={c.feeByClient}
           selectedMonth={c.selectedMonth}
           onOpenPerfModal={c.handleOpenPerfModal}
           onOpenExtraModal={c.handleOpenExtraModal}

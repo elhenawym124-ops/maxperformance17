@@ -3,6 +3,8 @@ export * from "./useAgencyDashboardController";
 export * from "./AgencyDashboardHeader";
 export * from "./AgencyOverviewTab";
 export * from "./AgencyClientCard";
+export * from "./AgencyClientRow";
+export * from "./money";
 export * from "./AgencyClientsTab";
 export * from "./AgencyInvoiceCard";
 export * from "./AgencyInvoicesTab";

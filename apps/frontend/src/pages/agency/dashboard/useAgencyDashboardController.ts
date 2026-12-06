@@ -108,7 +108,7 @@ export const useAgencyDashboardController = () => {
 
   // Pagination for clients
   const [clientPage, setClientPage] = useState(1);
-  const CLIENTS_PER_PAGE = 6;
+  const CLIENTS_PER_PAGE = 50;
 
   // Media upload for approvals
   const [isUploadingMedia, setIsUploadingMedia] = useState(false);
@@ -578,16 +578,54 @@ export const useAgencyDashboardController = () => {
     toast.success("تم نسخ رابط بوابة العميل للموافقة!");
   }, []);
 
+  /**
+   * أجرة كل عميل للشهر المحدد — من calculateClientStatement نفسها
+   * (نفس مصدر أرقام الفواتير) عشان مايبقاش فيه معادلتين.
+   */
+  const feeByClient = useMemo(() => {
+    const map: Record<string, number> = {};
+    for (const client of clients) {
+      map[client.id] = calculateClientStatement(client, selectedMonth, currency).totalAmount;
+    }
+    return map;
+  }, [clients, selectedMonth, currency]);
+
+  /** ترتيب "الاحتياج للانتباه": متجاوز الميزانية ← نشط ← محتمل ← متوقف ← مكتمل. */
+  const attentionRank = useCallback(
+    (client: AgencyClient) => {
+      const budget = Number(client.monthlyBudget) || 0;
+      const spend = Number(client.currentSpend) || 0;
+      if (budget > 0 && spend > budget) return 0;
+      switch (client.status) {
+        case "active":
+          return 1;
+        case "lead":
+          return 2;
+        case "paused":
+          return 3;
+        case "completed":
+          return 4;
+        default:
+          return 5;
+      }
+    },
+    [],
+  );
+
   const filteredClients = useMemo(() => {
-    if (!searchTerm.trim()) return clients;
-    const q = searchTerm.toLowerCase();
-    return clients.filter(
-      (c) =>
-        c.name.toLowerCase().includes(q) ||
-        (c.email && c.email.toLowerCase().includes(q)) ||
-        (c.adAccountId && c.adAccountId.toLowerCase().includes(q)),
+    const q = searchTerm.trim().toLowerCase();
+    const matched = !q
+      ? clients
+      : clients.filter(
+          (c) =>
+            c.name.toLowerCase().includes(q) ||
+            (c.email && c.email.toLowerCase().includes(q)) ||
+            (c.adAccountId && c.adAccountId.toLowerCase().includes(q)),
+        );
+    return [...matched].sort(
+      (a, b) => attentionRank(a) - attentionRank(b) || a.name.localeCompare(b.name, "ar"),
     );
-  }, [clients, searchTerm]);
+  }, [clients, searchTerm, attentionRank]);
 
   const totalClientPages = Math.ceil(filteredClients.length / CLIENTS_PER_PAGE) || 1;
   const paginatedClients = useMemo(() => {
@@ -634,6 +672,7 @@ export const useAgencyDashboardController = () => {
     totalClientPages,
     paginatedClients,
     filteredClients,
+    feeByClient,
     isUploadingMedia,
     fileInputRef,
     getArabicMonthName,
