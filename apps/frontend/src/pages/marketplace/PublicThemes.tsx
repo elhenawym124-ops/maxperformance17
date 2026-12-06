@@ -1,8 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
+import { SlidersHorizontal, X } from "lucide-react";
 import { storefrontFetch } from "../../utils/storefrontApi";
 import type { StorefrontThemeCatalogItem } from "../../storefront/themes/catalog";
 import ThemePreviewFallback from "./ThemePreviewFallback";
+import {
+  filterAndSortPublicThemes,
+  type PublicThemeFeatureFilter,
+  type PublicThemePriceFilter,
+  type PublicThemeSortBy,
+} from "./utils/publicThemesCatalogFilter";
 
 const Stars = ({ rating }: { rating: number }) => {
   const rounded = Math.round(rating);
@@ -21,12 +28,53 @@ const Price = ({ theme }: { theme: StorefrontThemeCatalogItem }) => (
   </span>
 );
 
+const PRICE_OPTIONS: Array<{ id: PublicThemePriceFilter; label: string }> = [
+  { id: "all", label: "كل الأسعار" },
+  { id: "free", label: "مجاني" },
+  { id: "paid", label: "مدفوع" },
+];
+
+const FEATURE_OPTIONS: Array<{ id: PublicThemeFeatureFilter; label: string }> = [
+  { id: "all", label: "كل المميزات" },
+  { id: "presets", label: "أنماط متعددة (Presets)" },
+  { id: "highSections", label: "أقسام متكاملة (+12)" },
+  { id: "community", label: "قوالب المطورين" },
+];
+
+const SORT_OPTIONS: Array<{ id: PublicThemeSortBy; label: string }> = [
+  { id: "featured", label: "الأبرز" },
+  { id: "popular", label: "الأكثر تثبيتاً" },
+  { id: "rating", label: "الأعلى تقييماً" },
+  { id: "price-asc", label: "السعر: الأقل أولاً" },
+  { id: "price-desc", label: "السعر: الأعلى أولاً" },
+];
+
 export default function PublicThemes() {
+  const [searchParams, setSearchParams] = useSearchParams();
   const [themes, setThemes] = useState<StorefrontThemeCatalogItem[]>([]);
   const [loading, setLoading] = useState(true);
-  const [query, setQuery] = useState("");
-  const [category, setCategory] = useState("all");
+  const [activePresetsByTheme, setActivePresetsByTheme] = useState<Record<string, string>>({});
   const allThemesRef = useRef<HTMLDivElement>(null);
+
+  const query = searchParams.get("q") || "";
+  const category = searchParams.get("category") || "all";
+  const price = (searchParams.get("price") as PublicThemePriceFilter) || "all";
+  const feature = (searchParams.get("feature") as PublicThemeFeatureFilter) || "all";
+  const sortBy = (searchParams.get("sort") as PublicThemeSortBy) || "featured";
+
+  const updateFilterParam = (key: string, value: string, defaultValue = "all") => {
+    const next = new URLSearchParams(searchParams);
+    if (!value || value === defaultValue) {
+      next.delete(key);
+    } else {
+      next.set(key, value);
+    }
+    setSearchParams(next, { replace: true });
+  };
+
+  const resetAllFilters = () => {
+    setSearchParams(new URLSearchParams(), { replace: true });
+  };
 
   useEffect(() => {
     storefrontFetch("/themes/catalog")
@@ -39,72 +87,143 @@ export default function PublicThemes() {
   }, []);
 
   const categories = useMemo(() => {
-    const map = new Map<string, string>();
+    const map = new Map<string, { label: string; count: number }>();
     themes.forEach((theme) => {
       const id = theme.category?.primary?.id;
       const label = theme.category?.primary?.label;
-      if (id && label) map.set(id, label);
+      if (!id || !label) return;
+      const existing = map.get(id);
+      if (existing) {
+        existing.count += 1;
+      } else {
+        map.set(id, { label, count: 1 });
+      }
     });
     return Array.from(map.entries());
   }, [themes]);
 
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return themes.filter((theme) => {
-      if (category !== "all" && theme.category?.primary?.id !== category) return false;
-      if (!q) return true;
-      return `${theme.name} ${theme.description}`.toLowerCase().includes(q);
-    });
-  }, [themes, query, category]);
+  const filtered = useMemo(
+    () =>
+      filterAndSortPublicThemes(themes, {
+        query,
+        category,
+        price,
+        feature,
+        sortBy,
+      }),
+    [themes, query, category, price, feature, sortBy],
+  );
 
-  const topThemes = themes.slice(0, 3);
+  const hasActiveFilters =
+    Boolean(query.trim()) ||
+    category !== "all" ||
+    price !== "all" ||
+    feature !== "all" ||
+    sortBy !== "featured";
 
-  const card = (theme: StorefrontThemeCatalogItem, large = false) => (
-    <Link
-      key={theme.themeId}
-      to={`/themes/${encodeURIComponent(theme.themeId)}`}
-      className="group overflow-hidden rounded-lg border border-border/60 bg-white transition-shadow hover:shadow-[0_10px_40px_rgba(0,0,0,0.08)]"
-    >
-      <div className={`relative overflow-hidden bg-muted/40 ${large ? "aspect-[16/10]" : "aspect-[4/3]"}`}>
-        {theme.preview?.imageUrl ? (
-          <img
-            src={theme.preview.imageUrl}
-            alt={theme.name}
-            loading="lazy"
-            className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.03]"
-          />
-        ) : (
-          <ThemePreviewFallback theme={theme} className="h-full w-full" />
-        )}
-        {theme.isDefaultTheme && (
-          <span className="absolute top-3 start-3 rounded-full bg-black px-2.5 py-1 text-[10px] font-medium text-white">
-            الافتراضي
-          </span>
-        )}
-      </div>
-      <div className={large ? "p-5" : "p-4"}>
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <h3 className={`truncate font-medium ${large ? "text-lg" : "text-sm"}`}>{theme.name}</h3>
-            <p className="mt-1 line-clamp-2 text-xs leading-5 text-muted-foreground">{theme.description}</p>
-          </div>
-          <div className="shrink-0 text-end">
-            <Price theme={theme} />
-            <div className="mt-1 flex items-center justify-end gap-1">
-              {theme.rating && theme.rating > 0 ? (
-                <>
-                  <Stars rating={theme.rating} />
-                  <span className="text-[10px] text-muted-foreground">{theme.rating.toFixed(1)}</span>
-                </>
-              ) : (
-                <span className="text-[10px] text-muted-foreground">جديد</span>
-              )}
-            </div>
+  const topThemes = useMemo(() => themes.slice(0, 3), [themes]);
+
+  const card = (theme: StorefrontThemeCatalogItem, large = false) => {
+    const presets = Array.isArray(theme.presets) ? theme.presets : [];
+    const activePresetId = activePresetsByTheme[theme.themeId] || presets[0]?.id || "";
+    const activePreset = presets.find((p) => p.id === activePresetId) || null;
+    const cardImageUrl = activePreset?.previewImage || theme.preview?.imageUrl || "";
+    const detailHref = activePreset
+      ? `/themes/${encodeURIComponent(theme.themeId)}?preset=${encodeURIComponent(activePreset.id)}`
+      : `/themes/${encodeURIComponent(theme.themeId)}`;
+    const installs = Math.max(0, Number(theme.usageStats?.installCount ?? theme.installCount ?? 0));
+
+    return (
+      <Link
+        key={theme.themeId}
+        to={detailHref}
+        className="group flex flex-col overflow-hidden rounded-lg border border-border/60 bg-white transition-shadow hover:shadow-[0_10px_40px_rgba(0,0,0,0.08)]"
+      >
+        <div className={`relative overflow-hidden bg-muted/40 ${large ? "aspect-[16/10]" : "aspect-[4/3]"}`}>
+          {cardImageUrl ? (
+            <img
+              src={cardImageUrl}
+              alt={theme.name}
+              loading="lazy"
+              className="h-full w-full object-cover object-top transition-transform duration-700 group-hover:scale-[1.03]"
+            />
+          ) : (
+            <ThemePreviewFallback theme={theme} className="h-full w-full" />
+          )}
+          <div className="absolute top-3 start-3 flex flex-wrap gap-1.5">
+            {theme.isDefaultTheme && (
+              <span className="rounded-full bg-black px-2.5 py-1 text-[10px] font-medium text-white">
+                الافتراضي
+              </span>
+            )}
+            {presets.length > 0 && (
+              <span className="rounded-full bg-white/95 px-2.5 py-1 text-[10px] font-medium text-foreground shadow-sm">
+                {presets.length} أنماط
+              </span>
+            )}
           </div>
         </div>
-      </div>
-    </Link>
-  );
+        <div className={`flex flex-1 flex-col justify-between ${large ? "p-5" : "p-4"}`}>
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <h3 className={`truncate font-medium ${large ? "text-lg" : "text-sm"}`}>{theme.name}</h3>
+              <p className="mt-1 line-clamp-2 text-xs leading-5 text-muted-foreground">{theme.description}</p>
+            </div>
+            <div className="shrink-0 text-end">
+              <Price theme={theme} />
+              <div className="mt-1 flex items-center justify-end gap-1">
+                {theme.rating && theme.rating > 0 ? (
+                  <>
+                    <Stars rating={theme.rating} />
+                    <span className="text-[10px] text-muted-foreground">{theme.rating.toFixed(1)}</span>
+                  </>
+                ) : (
+                  <span className="text-[10px] text-muted-foreground">جديد</span>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {(presets.length > 0 || theme.developer?.displayName || installs > 0) && (
+            <div className="mt-3 flex items-center justify-between gap-2 border-t border-border/50 pt-2.5">
+              <span className="truncate text-[10px] text-muted-foreground">
+                {theme.developer?.displayName || "MaxP Official"}
+                {installs > 0 ? ` · ${installs} تثبيت` : ""}
+              </span>
+              {presets.length > 0 && (
+                <div className="flex shrink-0 items-center gap-1">
+                  {presets.slice(0, 6).map((preset) => {
+                    const dotColor = preset.colors?.[0] || preset.tokens?.colors?.["primary"];
+                    const isSelected = preset.id === activePreset?.id;
+                    return (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        title={preset.name}
+                        aria-label={preset.name}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          setActivePresetsByTheme((prev) => ({
+                            ...prev,
+                            [theme.themeId]: preset.id,
+                          }));
+                        }}
+                        className={`size-3.5 rounded-full border transition-transform ${
+                          isSelected ? "scale-110 border-black ring-1 ring-black/30" : "border-black/20 opacity-80 hover:opacity-100"
+                        }`}
+                        style={{ backgroundColor: dotColor ? `hsl(${dotColor})` : "#18181b" }}
+                      />
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      </Link>
+    );
+  };
 
   return (
     <div dir="rtl" className="min-h-screen bg-white text-foreground">
@@ -125,9 +244,9 @@ export default function PublicThemes() {
               <span className="text-xs text-muted-foreground">⌕</span>
               <input
                 value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                placeholder="ابحث عن قالب"
-                className="w-36 bg-transparent px-2 text-xs outline-none"
+                onChange={(event) => updateFilterParam("q", event.target.value, "")}
+                placeholder="ابحث بالاسم، النشاط، أو المطور"
+                className="w-44 bg-transparent px-2 text-xs outline-none"
               />
             </div>
             <Link to="/login" className="rounded-lg px-3 py-1.5 text-sm text-muted-foreground hover:text-foreground">
@@ -148,7 +267,7 @@ export default function PublicThemes() {
             لمتجرك.
           </h1>
           <p className="mt-5 max-w-xl text-sm leading-7 text-muted-foreground md:text-base">
-            تصاميم عربية أولاً، سريعة، ومتوافقة مع الجوال. عاين القالب، وابدأ البيع.
+            تصاميم عربية أولاً، سريعة، مع أنماط متعددة ومعاينة حية قبل التثبيت. عاين القالب على متجرك وابدأ البيع.
           </p>
           <div className="mt-7 flex flex-wrap items-center gap-3">
             <button
@@ -157,12 +276,18 @@ export default function PublicThemes() {
             >
               عرض كل القوالب
             </button>
+            <Link
+              to="/developer"
+              className="rounded-lg border border-border/70 px-5 py-2.5 text-sm font-medium hover:bg-muted/40"
+            >
+              بوابة المطورين والشركاء
+            </Link>
             <span className="text-xs text-muted-foreground">{themes.length} قالب متاح</span>
           </div>
         </div>
       </section>
 
-      {topThemes.length > 0 && (
+      {topThemes.length > 0 && !hasActiveFilters && (
         <section className="border-b border-border/60">
           <div className="mx-auto max-w-7xl px-4 py-12">
             <div className="mb-6 flex items-end justify-between">
@@ -179,44 +304,130 @@ export default function PublicThemes() {
       )}
 
       <main ref={allThemesRef} id="all-themes" className="mx-auto max-w-7xl px-4 py-12">
-        <div className="mb-6 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+        <div className="mb-5 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <div>
             <h2 className="text-2xl font-semibold tracking-tight">كل القوالب</h2>
-            <p className="mt-1 text-sm text-muted-foreground">تصفح حسب النشاط أو ابحث بالاسم.</p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              عرض {filtered.length} من أصل {themes.length} قالب — صمّم حسب صناعتك.
+            </p>
           </div>
-          <div className="flex items-center rounded-full border border-border/70 px-3 py-2 md:hidden">
-            <span className="text-xs text-muted-foreground">⌕</span>
-            <input
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="ابحث عن قالب"
-              className="w-full bg-transparent px-2 text-xs outline-none"
-            />
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-1 items-center rounded-lg border border-border/70 px-3 py-1.5 md:hidden">
+              <span className="text-xs text-muted-foreground">⌕</span>
+              <input
+                value={query}
+                onChange={(event) => updateFilterParam("q", event.target.value, "")}
+                placeholder="ابحث عن قالب"
+                className="w-full bg-transparent px-2 text-xs outline-none"
+              />
+            </div>
+
+            <div className="inline-flex items-center gap-1.5 rounded-lg border border-border/70 bg-white px-2.5 py-1.5 text-xs">
+              <SlidersHorizontal className="size-3.5 text-muted-foreground" />
+              <select
+                value={sortBy}
+                onChange={(e) => updateFilterParam("sort", e.target.value, "featured")}
+                aria-label="ترتيب القوالب"
+                className="bg-transparent font-medium outline-none"
+              >
+                {SORT_OPTIONS.map((opt) => (
+                  <option key={opt.id} value={opt.id}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {hasActiveFilters && (
+              <button
+                type="button"
+                onClick={resetAllFilters}
+                className="inline-flex items-center gap-1 rounded-lg border border-border/70 px-2.5 py-1.5 text-xs text-muted-foreground hover:text-foreground"
+              >
+                <X className="size-3.5" />
+                <span>مسح الفلاتر</span>
+              </button>
+            )}
           </div>
         </div>
 
-        <div className="mb-6 flex gap-2 overflow-x-auto pb-1 scrollbar-none">
+        {/* Industry Categories */}
+        <div className="mb-4 flex gap-2 overflow-x-auto pb-1 scrollbar-none">
           <button
-            onClick={() => setCategory("all")}
-            className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs ${category === "all" ? "bg-black text-white" : "border border-border/70 bg-white"}`}
+            onClick={() => updateFilterParam("category", "all")}
+            className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs ${
+              category === "all" ? "bg-black text-white" : "border border-border/70 bg-white hover:bg-muted/30"
+            }`}
           >
-            الكل
+            الكل ({themes.length})
           </button>
-          {categories.map(([id, label]) => (
+          {categories.map(([id, meta]) => (
             <button
               key={id}
-              onClick={() => setCategory(id)}
-              className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs ${category === id ? "bg-black text-white" : "border border-border/70 bg-white"}`}
+              onClick={() => updateFilterParam("category", id)}
+              className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs ${
+                category === id ? "bg-black text-white" : "border border-border/70 bg-white hover:bg-muted/30"
+              }`}
             >
-              {label}
+              {meta.label} ({meta.count})
             </button>
           ))}
+        </div>
+
+        {/* Shopify-style Price & Feature Filters */}
+        <div className="mb-7 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border/60 bg-muted/20 p-3">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="ms-1 text-[11px] font-medium text-muted-foreground">السعر:</span>
+            {PRICE_OPTIONS.map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => updateFilterParam("price", opt.id)}
+                className={`rounded-md px-2.5 py-1 text-xs transition-colors ${
+                  price === opt.id
+                    ? "bg-white font-medium text-foreground shadow-sm border border-border/80"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="ms-1 text-[11px] font-medium text-muted-foreground">المميزات:</span>
+            {FEATURE_OPTIONS.map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => updateFilterParam("feature", opt.id)}
+                className={`rounded-md px-2.5 py-1 text-xs transition-colors ${
+                  feature === opt.id
+                    ? "bg-white font-medium text-foreground shadow-sm border border-border/80"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
         </div>
 
         {loading ? (
           <div className="py-24 text-center text-sm text-muted-foreground">جارٍ التحميل…</div>
         ) : filtered.length === 0 ? (
-          <div className="py-24 text-center text-sm text-muted-foreground">لا توجد قوالب مطابقة.</div>
+          <div className="rounded-xl border border-dashed border-border py-20 text-center">
+            <div className="text-sm font-medium">لا توجد قوالب مطابقة للفلاتر الحالية</div>
+            {hasActiveFilters && (
+              <button
+                type="button"
+                onClick={resetAllFilters}
+                className="mt-3 rounded-lg bg-black px-4 py-2 text-xs font-medium text-white"
+              >
+                إعادة ضبط الفلاتر
+              </button>
+            )}
+          </div>
         ) : (
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {filtered.map((theme) => card(theme))}

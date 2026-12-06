@@ -7,10 +7,268 @@ const { getSharedPrismaClientAsync, executeWithRetry } = require('../sharedDatab
 const { getJwtSecret, getJwtRefreshSecret } = require('../../utils/jwtSecret');
 
 const THEME_DEVELOPER_ROLE = 'THEME_DEVELOPER';
+const THEME_CATEGORY = 'THEME';
+const PLATFORM_FEE_RATE = 0.15;
+const ESCROW_HOLD_DAYS = 14;
+const PAYOUT_METHODS = new Set(['BANK_TRANSFER', 'INSTAPAY', 'VODAFONE_CASH']);
+const ACTIVE_INSTALLATION_STATUSES = new Set(['ACTIVE', 'TRIAL']);
 const DUMMY_PASSWORD_HASH = '$2b$10$wT8m9Z1N/7ZfK5Z1V9oZe.O3.8z1k0r7N1hG.4iO8q9r5m1k2t4mK';
 
 const normalizeText = (value) => (typeof value === 'string' ? value.trim() : '');
 const normalizeEmail = (value) => normalizeText(value).toLowerCase();
+const isRecord = (value) => Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+const toSafeNumber = (value, fallback = 0) => {
+  const num = Number(value);
+  return Number.isFinite(num) ? num : fallback;
+};
+const roundMoney = (value) => Math.round((toSafeNumber(value, 0) + Number.EPSILON) * 100) / 100;
+
+const parseUserSettingsJson = (raw) => {
+  if (!raw) return {};
+  if (isRecord(raw)) return raw;
+  if (typeof raw === 'string') {
+    try {
+      const parsed = JSON.parse(raw);
+      return isRecord(parsed) ? parsed : {};
+    } catch {
+      return {};
+    }
+  }
+  return {};
+};
+
+const serializePayoutSettings = (settingsObj) => {
+  const payout = isRecord(settingsObj?.themeDeveloperPayout)
+    ? settingsObj.themeDeveloperPayout
+    : null;
+  if (!payout) {
+    return {
+      method: 'INSTAPAY',
+      accountHolder: '',
+      bankName: '',
+      accountNumber: '',
+      taxId: '',
+      notes: '',
+      configured: false,
+      updatedAt: null,
+    };
+  }
+  const method = PAYOUT_METHODS.has(String(payout.method || '').toUpperCase())
+    ? String(payout.method).toUpperCase()
+    : 'INSTAPAY';
+  const accountHolder = normalizeText(payout.accountHolder).slice(0, 120);
+  const accountNumber = normalizeText(payout.accountNumber).slice(0, 80);
+  return {
+    method,
+    accountHolder,
+    bankName: normalizeText(payout.bankName).slice(0, 120),
+    accountNumber,
+    taxId: normalizeText(payout.taxId).slice(0, 60),
+    notes: normalizeText(payout.notes).slice(0, 400),
+    configured: Boolean(accountHolder && accountNumber),
+    updatedAt: payout.updatedAt || null,
+  };
+};
+
+const buildDeveloperAnalyticsReport = ({
+  profile = null,
+  releases = [],
+  apps = [],
+  companyApps = [],
+  themeInstallations = [],
+  payoutSettings = null,
+  now = Date.now(),
+} = {}) => {
+  const appsById = new Map();
+  const appsBySlug = new Map();
+  for (const app of apps) {
+    if (app?.id) appsById.set(app.id, app);
+    if (app?.slug) appsBySlug.set(app.slug, app);
+  }
+
+  const releasesBySlug = new Map();
+  for (const release of releases) {
+    if (!release?.slug) continue;
+    const list = releasesBySlug.get(release.slug) || [];
+    list.push(release);
+    releasesBySlug.set(release.slug, list);
+  }
+
+  const installCountsBySlug = new Map();
+  for (const inst of themeInstallations) {
+    const matchedRelease = releases.find((r) => r.id === inst.releaseId);
+    const slug = matchedRelease?.slug || appsById.get(inst.appId)?.slug || '';
+    if (!slug) continue;
+    const bucket = installCountsBySlug.get(slug) || { total: 0, active: 0 };
+    bucket.total += 1;
+    if (ACTIVE_INSTALLATION_STATUSES.has(String(inst.status || '').toUpperCase())) {
+      bucket.active += 1;
+    }
+    installCountsBySlug.set(slug, bucket);
+  }
+
+  const ledger = [];
+  const purchasesBySlug = new Map();
+  const installsFromCompanyAppBySlug = new Map();
+
+  for (const ca of companyApps) {
+    const app = appsById.get(ca.appId);
+    const slug = app?.slug || '';
+    if (!slug) continue;
+    const appInstallBucket = installsFromCompanyAppBySlug.get(slug) || { total: 0, active: 0 };
+    appInstallBucket.total += 1;
+    if (ACTIVE_INSTALLATION_STATUSES.has(String(ca.status || '').toUpperCase())) {
+      appInstallBucket.active += 1;
+    }
+    installsFromCompanyAppBySlug.set(slug, appInstallBucket);
+
+    const caSettings = isRecord(ca.settings) ? ca.settings : {};
+    const purchaseAmount = toSafeNumber(
+      caSettings.purchaseAmount !== undefined ? caSettings.purchaseAmount : ca.totalSpent,
+      0,
+    );
+    const purchasedAt = caSettings.purchasedAt || (purchaseAmount > 0 ? ca.createdAt : null);
+    if (purchaseAmount > 0 && purchasedAt) {
+      const platformFee = roundMoney(purchaseAmount * PLATFORM_FEE_RATE);
+      const netAmount = roundMoney(purchaseAmount - platformFee);
+      const ageDays = (Number(now) - new Date(purchasedAt).getTime()) / (24 * 60 * 60 * 1000);
+      const escrowStatus = ageDays >= ESCROW_HOLD_DAYS ? 'AVAILABLE' : 'HOLD';
+
+      const prev = purchasesBySlug.get(slug) || { count: 0, gross: 0, net: 0 };
+      prev.count += 1;
+      prev.gross = roundMoney(prev.gross + purchaseAmount);
+      prev.net = roundMoney(prev.net + netAmount);
+      purchasesBySlug.set(slug, prev);
+
+      ledger.push({
+        id: ca.id,
+        themeSlug: slug,
+        themeName: app?.name || slug,
+        type: 'PURCHASE',
+        grossAmount: roundMoney(purchaseAmount),
+        platformFee,
+        netAmount,
+        currency: normalizeText(caSettings.purchaseCurrency) || 'EGP',
+        payoutStatus: escrowStatus,
+        createdAt: new Date(purchasedAt).toISOString(),
+      });
+    }
+  }
+
+  ledger.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+
+  let grossRevenue = 0;
+  let totalPurchases = 0;
+  let totalInstalls = 0;
+  let activeInstalls = 0;
+  let weightedRatingSum = 0;
+  let totalReviews = 0;
+
+  const themes = Array.from(releasesBySlug.entries()).map(([slug, group]) => {
+    const sorted = [...group].sort(
+      (a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime(),
+    );
+    const publishedVersion = sorted.find((r) => r.status === 'PUBLISHED') || sorted[0];
+    const latest = sorted[0];
+    const app = appsBySlug.get(slug) || null;
+    const relBucket = installCountsBySlug.get(slug) || { total: 0, active: 0 };
+    const caBucket = installsFromCompanyAppBySlug.get(slug) || { total: 0, active: 0 };
+    const purchaseStats = purchasesBySlug.get(slug) || { count: 0, gross: 0, net: 0 };
+
+    const installs = Math.max(
+      toSafeNumber(app?.installCount, 0),
+      relBucket.total,
+      caBucket.total,
+    );
+    const active = Math.max(relBucket.active, caBucket.active);
+    const themeReviews = Math.max(0, Math.floor(toSafeNumber(app?.reviewCount, 0)));
+    const themeRating = roundMoney(toSafeNumber(app?.rating, 0));
+
+    totalInstalls += installs;
+    activeInstalls += active;
+    totalPurchases += purchaseStats.count;
+    grossRevenue = roundMoney(grossRevenue + purchaseStats.gross);
+    if (themeReviews > 0 && themeRating > 0) {
+      weightedRatingSum += themeRating * themeReviews;
+      totalReviews += themeReviews;
+    }
+
+    const themeJson = isRecord(publishedVersion?.themeJson) ? publishedVersion.themeJson : {};
+    const manifest = isRecord(publishedVersion?.manifest) ? publishedVersion.manifest : {};
+    const presetsCount = Array.isArray(themeJson.presets)
+      ? themeJson.presets.length
+      : Array.isArray(manifest.presets)
+        ? manifest.presets.length
+        : 0;
+
+    return {
+      slug,
+      name: normalizeText(app?.name) || normalizeText(themeJson.name) || slug,
+      latestVersion: latest?.version || '1.0.0',
+      latestStatus: latest?.status || 'DRAFT',
+      publishedVersion: publishedVersion?.status === 'PUBLISHED' ? publishedVersion.version : null,
+      pricingModel: String(app?.pricingModel || 'FREE').toUpperCase() === 'ONE_TIME' ? 'ONE_TIME' : 'FREE',
+      price: roundMoney(toSafeNumber(app?.monthlyPrice, 0)),
+      currency: 'EGP',
+      rating: themeRating,
+      reviewCount: themeReviews,
+      installations: installs,
+      activeInstallations: active,
+      purchases: purchaseStats.count,
+      grossRevenue: purchaseStats.gross,
+      netEarnings: purchaseStats.net,
+      presetsCount,
+      previewImage: publishedVersion?.previewImage || latest?.previewImage || null,
+      publishedAt: publishedVersion?.publishedAt || null,
+      updatedAt: latest?.updatedAt || null,
+    };
+  });
+
+  const platformFee = roundMoney(grossRevenue * PLATFORM_FEE_RATE);
+  const netEarnings = roundMoney(grossRevenue - platformFee);
+  const availableBalance = roundMoney(
+    ledger
+      .filter((entry) => entry.payoutStatus === 'AVAILABLE')
+      .reduce((acc, entry) => acc + entry.netAmount, 0),
+  );
+  const pendingHoldBalance = roundMoney(
+    ledger
+      .filter((entry) => entry.payoutStatus === 'HOLD')
+      .reduce((acc, entry) => acc + entry.netAmount, 0),
+  );
+
+  return {
+    profile,
+    summary: {
+      totalThemes: themes.length,
+      publishedThemes: themes.filter((t) => Boolean(t.publishedVersion)).length,
+      totalReleases: releases.length,
+      publishedReleases: releases.filter((r) => r.status === 'PUBLISHED').length,
+      inReviewReleases: releases.filter((r) =>
+        ['IN_REVIEW', 'CHANGES_REQUESTED', 'APPROVED'].includes(r.status),
+      ).length,
+      draftReleases: releases.filter((r) => r.status === 'DRAFT').length,
+      rejectedReleases: releases.filter((r) => r.status === 'REJECTED').length,
+      totalInstalls,
+      activeInstalls,
+      totalPurchases,
+      grossRevenue,
+      platformFee,
+      netEarnings,
+      availableBalance,
+      pendingHoldBalance,
+      totalPaidOut: 0,
+      platformFeeRate: PLATFORM_FEE_RATE,
+      holdDays: ESCROW_HOLD_DAYS,
+      averageRating: totalReviews > 0 ? roundMoney(weightedRatingSum / totalReviews) : 0,
+      totalReviews,
+      currency: 'EGP',
+    },
+    themes,
+    recentLedger: ledger.slice(0, 30),
+    payoutSettings: serializePayoutSettings(payoutSettings),
+  };
+};
 const normalizeSlug = (value) =>
   normalizeText(value)
     .toLowerCase()
@@ -370,8 +628,197 @@ class ThemeDeveloperService {
       ...tokens,
     };
   }
+
+  async getPayoutSettings(userId) {
+    const normalizedUserId = normalizeText(userId);
+    if (!normalizedUserId) return serializePayoutSettings(null);
+    const user = await runQuery((prisma) =>
+      prisma.user.findUnique({
+        where: { id: normalizedUserId },
+        select: { settings: true },
+      }),
+    );
+    return serializePayoutSettings(parseUserSettingsJson(user?.settings));
+  }
+
+  async savePayoutSettings(userId, payload = {}) {
+    const normalizedUserId = normalizeText(userId);
+    if (!normalizedUserId) {
+      const error = new Error('Developer context is required');
+      error.code = 'DEVELOPER_REQUIRED';
+      throw error;
+    }
+
+    const method = normalizeText(payload.method).toUpperCase() || 'INSTAPAY';
+    if (!PAYOUT_METHODS.has(method)) {
+      const error = new Error('طريقة التحويل غير مدعومة (اختر InstaPay أو تحويل بنكي أو محفظة)');
+      error.code = 'PAYOUT_METHOD_INVALID';
+      throw error;
+    }
+
+    const accountHolder = normalizeText(payload.accountHolder).slice(0, 120);
+    const accountNumber = normalizeText(payload.accountNumber).slice(0, 80);
+    if (accountHolder.length < 2) {
+      const error = new Error('اسم المستفيد مطلوب');
+      error.code = 'PAYOUT_HOLDER_REQUIRED';
+      throw error;
+    }
+    if (accountNumber.length < 4) {
+      const error = new Error('رقم الحساب / الآيبان / حساب InstaPay غير صحيح');
+      error.code = 'PAYOUT_ACCOUNT_REQUIRED';
+      throw error;
+    }
+
+    const nextPayout = {
+      method,
+      accountHolder,
+      bankName: normalizeText(payload.bankName).slice(0, 120),
+      accountNumber,
+      taxId: normalizeText(payload.taxId).slice(0, 60),
+      notes: normalizeText(payload.notes).slice(0, 400),
+      updatedAt: new Date().toISOString(),
+    };
+
+    const updatedUser = await runQuery(async (prisma) => {
+      const existing = await prisma.user.findUnique({
+        where: { id: normalizedUserId },
+        select: { settings: true },
+      });
+      const currentSettings = parseUserSettingsJson(existing?.settings);
+      const nextSettings = {
+        ...currentSettings,
+        themeDeveloperPayout: nextPayout,
+      };
+      return prisma.user.update({
+        where: { id: normalizedUserId },
+        data: { settings: JSON.stringify(nextSettings) },
+        select: { settings: true },
+      });
+    });
+
+    return serializePayoutSettings(parseUserSettingsJson(updatedUser?.settings));
+  }
+
+  async getDeveloperAnalytics(userId) {
+    const normalizedUserId = normalizeText(userId);
+    if (!normalizedUserId) {
+      return buildDeveloperAnalyticsReport({});
+    }
+
+    const [profile, userRow, releases] = await Promise.all([
+      this.getProfile(normalizedUserId),
+      runQuery((prisma) =>
+        prisma.user.findUnique({
+          where: { id: normalizedUserId },
+          select: { settings: true },
+        }),
+      ),
+      runQuery((prisma) =>
+        prisma.themeRelease.findMany({
+          where: { developerId: normalizedUserId },
+          orderBy: { createdAt: 'desc' },
+          take: 250,
+          select: {
+            id: true,
+            appId: true,
+            slug: true,
+            version: true,
+            status: true,
+            previewImage: true,
+            manifest: true,
+            themeJson: true,
+            publishedAt: true,
+            createdAt: true,
+            updatedAt: true,
+          },
+        }),
+      ),
+    ]);
+
+    const slugs = Array.from(new Set(releases.map((r) => r.slug).filter(Boolean)));
+    const appIdsFromReleases = Array.from(new Set(releases.map((r) => r.appId).filter(Boolean)));
+    const releaseIds = releases.map((r) => r.id);
+
+    let apps = [];
+    if (slugs.length > 0 || appIdsFromReleases.length > 0) {
+      apps = await runQuery((prisma) =>
+        prisma.marketplaceApp.findMany({
+          where: {
+            category: THEME_CATEGORY,
+            OR: [
+              ...(slugs.length > 0 ? [{ slug: { in: slugs } }] : []),
+              ...(appIdsFromReleases.length > 0 ? [{ id: { in: appIdsFromReleases } }] : []),
+            ],
+          },
+          select: {
+            id: true,
+            slug: true,
+            name: true,
+            pricingModel: true,
+            monthlyPrice: true,
+            rating: true,
+            reviewCount: true,
+            installCount: true,
+          },
+        }),
+      );
+    }
+
+    const matchedAppIds = apps.map((a) => a.id);
+    const [companyApps, themeInstallations] = await Promise.all([
+      matchedAppIds.length > 0
+        ? runQuery((prisma) =>
+            prisma.companyApp.findMany({
+              where: { appId: { in: matchedAppIds } },
+              select: {
+                id: true,
+                appId: true,
+                status: true,
+                totalSpent: true,
+                settings: true,
+                createdAt: true,
+              },
+              orderBy: { createdAt: 'desc' },
+              take: 500,
+            }),
+          )
+        : Promise.resolve([]),
+      releaseIds.length > 0
+        ? runQuery((prisma) =>
+            prisma.themeInstallation.findMany({
+              where: { releaseId: { in: releaseIds } },
+              select: {
+                id: true,
+                appId: true,
+                releaseId: true,
+                status: true,
+                installedAt: true,
+              },
+              take: 500,
+            }),
+          )
+        : Promise.resolve([]),
+    ]);
+
+    return buildDeveloperAnalyticsReport({
+      profile,
+      releases,
+      apps,
+      companyApps,
+      themeInstallations,
+      payoutSettings: parseUserSettingsJson(userRow?.settings),
+    });
+  }
 }
 
 const themeDeveloperService = new ThemeDeveloperService();
 
-module.exports = { themeDeveloperService, ThemeDeveloperService, THEME_DEVELOPER_ROLE };
+module.exports = {
+  themeDeveloperService,
+  ThemeDeveloperService,
+  THEME_DEVELOPER_ROLE,
+  buildDeveloperAnalyticsReport,
+  serializePayoutSettings,
+  PLATFORM_FEE_RATE,
+  ESCROW_HOLD_DAYS,
+};

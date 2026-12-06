@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { strFromU8, unzipSync } from "fflate";
 import { ImagePlus, Plus, Trash2, UploadCloud } from "lucide-react";
@@ -10,6 +10,14 @@ import {
 } from "../../services/themeMarketplaceService";
 import type { StorefrontThemeStylePreset } from "../../storefront/themes/catalog";
 import DeveloperPortalLayout from "./DeveloperPortalLayout";
+
+const bumpPatchVersion = (rawVersion: string): string => {
+  const parts = rawVersion.trim().split(".").map((n) => Number.parseInt(n, 10));
+  if (parts.length === 3 && parts.every((n) => Number.isFinite(n) && n >= 0)) {
+    return `${parts[0]}.${parts[1]}.${(parts[2] ?? 0) + 1}`;
+  }
+  return "1.0.1";
+};
 
 const IMAGE_EXTENSIONS: Record<string, string> = {
   ".png": "image/png",
@@ -60,7 +68,12 @@ const replaceAssetPathsInJson = (
 
 export default function SubmitThemePage() {
   const navigate = useNavigate();
-  const [version, setVersion] = useState("1.0.0");
+  const [searchParams] = useSearchParams();
+  const prefillSlug = searchParams.get("slug")?.trim() || "";
+  const prefillBaseVersion = searchParams.get("baseVersion")?.trim() || "";
+  const [version, setVersion] = useState(() =>
+    prefillBaseVersion ? bumpPatchVersion(prefillBaseVersion) : "1.0.0",
+  );
   const [changelog, setChangelog] = useState("");
   const [category, setCategory] = useState("");
   const [highlightsText, setHighlightsText] = useState("");
@@ -347,6 +360,11 @@ export default function SubmitThemePage() {
         </div>
 
         <div className="space-y-6 rounded-xl border border-border/70 bg-card p-6">
+          {prefillSlug && (
+            <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs text-emerald-900">
+              تحديث إصدار جديد للقالب <strong dir="ltr">{prefillSlug}</strong> (الإصدار المقترح: <strong dir="ltr">v{version}</strong> — تأكد أن <code dir="ltr">theme.json.id</code> يطابق نفس المعرّف).
+            </div>
+          )}
           <div>
             <div className="text-sm font-medium">1. ملف القالب (.json أو .zip مع الصور)</div>
             <div className="mt-2 rounded-lg border border-dashed border-border bg-muted/20 p-7 text-center">

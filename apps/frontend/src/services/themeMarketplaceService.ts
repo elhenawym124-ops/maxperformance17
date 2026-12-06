@@ -105,6 +105,92 @@ export type ThemeReview = {
   updatedAt?: string | null;
 };
 
+export type ThemeDeveloperPayoutMethod = "BANK_TRANSFER" | "INSTAPAY" | "VODAFONE_CASH";
+
+export type ThemeDeveloperPayoutSettings = {
+  method: ThemeDeveloperPayoutMethod;
+  accountHolder: string;
+  bankName: string;
+  accountNumber: string;
+  taxId: string;
+  notes: string;
+  configured: boolean;
+  updatedAt: string | null;
+};
+
+export type ThemeDeveloperAnalyticsSummary = {
+  totalThemes: number;
+  publishedThemes: number;
+  totalReleases: number;
+  publishedReleases: number;
+  inReviewReleases: number;
+  draftReleases: number;
+  rejectedReleases: number;
+  totalInstalls: number;
+  activeInstalls: number;
+  totalPurchases: number;
+  grossRevenue: number;
+  platformFee: number;
+  netEarnings: number;
+  availableBalance: number;
+  pendingHoldBalance: number;
+  totalPaidOut: number;
+  platformFeeRate: number;
+  holdDays: number;
+  averageRating: number;
+  totalReviews: number;
+  currency: string;
+};
+
+export type ThemeDeveloperThemeMetric = {
+  slug: string;
+  name: string;
+  latestVersion: string;
+  latestStatus: string;
+  publishedVersion: string | null;
+  pricingModel: "FREE" | "ONE_TIME";
+  price: number;
+  currency: string;
+  rating: number;
+  reviewCount: number;
+  installations: number;
+  activeInstallations: number;
+  purchases: number;
+  grossRevenue: number;
+  netEarnings: number;
+  presetsCount: number;
+  previewImage: string | null;
+  publishedAt: string | null;
+  updatedAt: string | null;
+};
+
+export type ThemeDeveloperLedgerItem = {
+  id: string;
+  themeSlug: string;
+  themeName: string;
+  type: string;
+  grossAmount: number;
+  platformFee: number;
+  netAmount: number;
+  currency: string;
+  payoutStatus: "AVAILABLE" | "HOLD";
+  createdAt: string;
+};
+
+export type ThemeDeveloperAnalyticsReport = {
+  profile: ThemeDeveloperProfile | null;
+  summary: ThemeDeveloperAnalyticsSummary;
+  themes: ThemeDeveloperThemeMetric[];
+  recentLedger: ThemeDeveloperLedgerItem[];
+  payoutSettings: ThemeDeveloperPayoutSettings;
+};
+
+export type ThemeDeveloperPayoutsPayload = {
+  summary: ThemeDeveloperAnalyticsSummary;
+  ledger: ThemeDeveloperLedgerItem[];
+  payoutSettings: ThemeDeveloperPayoutSettings;
+};
+
 export const themeMarketplaceService = {
   // Public
   listPublishedVersions: async (slug: string): Promise<ThemeReleaseVersion[]> => {
@@ -262,6 +348,38 @@ export const themeMarketplaceService = {
 
   submitForReview: async (releaseId: string): Promise<ThemeReleaseRecord> => {
     const response = await apiClient.post(`/theme-developer/releases/${releaseId}/submit`);
+    return response?.data?.data;
+  },
+
+  withdrawDeveloperRelease: async (releaseId: string): Promise<ThemeReleaseRecord> => {
+    const response = await apiClient.post(`/theme-developer/releases/${releaseId}/withdraw`);
+    return response?.data?.data;
+  },
+
+  deleteDeveloperDraft: async (releaseId: string): Promise<{ id: string; deleted: boolean }> => {
+    const response = await apiClient.delete(`/theme-developer/releases/${releaseId}`);
+    return response?.data?.data;
+  },
+
+  getDeveloperAnalytics: async (): Promise<ThemeDeveloperAnalyticsReport> => {
+    const response = await apiClient.get("/theme-developer/analytics");
+    return response?.data?.data;
+  },
+
+  getDeveloperPayouts: async (): Promise<ThemeDeveloperPayoutsPayload> => {
+    const response = await apiClient.get("/theme-developer/payouts");
+    return response?.data?.data;
+  },
+
+  saveDeveloperPayoutSettings: async (payload: {
+    method: ThemeDeveloperPayoutMethod;
+    accountHolder: string;
+    bankName?: string;
+    accountNumber: string;
+    taxId?: string;
+    notes?: string;
+  }): Promise<ThemeDeveloperPayoutSettings> => {
+    const response = await apiClient.put("/theme-developer/payout-settings", payload);
     return response?.data?.data;
   },
 };

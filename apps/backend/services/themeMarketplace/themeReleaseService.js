@@ -264,6 +264,58 @@ class ThemeReleaseService {
     );
   }
 
+  async withdrawFromReview(releaseId, { developerId = '' } = {}) {
+    const release = await this.getById(releaseId);
+    if (!release) {
+      const error = new Error('Theme release not found');
+      error.code = 'THEME_RELEASE_NOT_FOUND';
+      throw error;
+    }
+    const normalizedDeveloperId = String(developerId || '').trim();
+    if (!release.developerId || release.developerId !== normalizedDeveloperId) {
+      const error = new Error('You can only withdraw your own theme release');
+      error.code = 'THEME_RELEASE_OWNERSHIP';
+      throw error;
+    }
+    if (release.status !== 'IN_REVIEW') {
+      const error = new Error('Only in-review releases can be withdrawn back to draft');
+      error.code = 'THEME_RELEASE_LOCKED';
+      throw error;
+    }
+    return runQuery((prisma) =>
+      prisma.themeRelease.update({
+        where: { id: releaseId },
+        data: { status: 'DRAFT' },
+      })
+    );
+  }
+
+  async deleteDraft(releaseId, { developerId = '' } = {}) {
+    const release = await this.getById(releaseId);
+    if (!release) {
+      const error = new Error('Theme release not found');
+      error.code = 'THEME_RELEASE_NOT_FOUND';
+      throw error;
+    }
+    const normalizedDeveloperId = String(developerId || '').trim();
+    if (!release.developerId || release.developerId !== normalizedDeveloperId) {
+      const error = new Error('You can only delete your own draft release');
+      error.code = 'THEME_RELEASE_OWNERSHIP';
+      throw error;
+    }
+    if (!['DRAFT', 'CHANGES_REQUESTED', 'REJECTED'].includes(release.status)) {
+      const error = new Error('Published or under-review releases cannot be deleted');
+      error.code = 'THEME_RELEASE_LOCKED';
+      throw error;
+    }
+    await runQuery((prisma) =>
+      prisma.themeRelease.delete({
+        where: { id: releaseId },
+      })
+    );
+    return { id: releaseId, deleted: true };
+  }
+
   async approve(releaseId, { reviewedBy = null } = {}) {
     const release = await this.getById(releaseId);
     if (!release) {

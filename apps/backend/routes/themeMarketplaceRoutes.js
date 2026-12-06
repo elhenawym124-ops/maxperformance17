@@ -101,12 +101,17 @@ developerRouter.post('/auth/login', developerAuthRateLimiter, controller.loginDe
 developerRouter.use(verifyToken.authenticateToken);
 developerRouter.get('/profile', controller.getDeveloperProfile);
 developerRouter.put('/profile', controller.saveDeveloperProfile);
+developerRouter.get('/analytics', controller.getDeveloperAnalytics);
+developerRouter.get('/payouts', controller.getDeveloperPayouts);
+developerRouter.put('/payout-settings', controller.saveDeveloperPayoutSettings);
 developerRouter.post('/uploads/image', handleDeveloperImageUpload, controller.uploadDeveloperAsset);
 developerRouter.get('/releases', controller.listDeveloperReleases);
 developerRouter.post('/releases', controller.createDeveloperRelease);
 developerRouter.get('/releases/:releaseId/preview', controller.developerPreviewRelease);
 developerRouter.post('/releases/:releaseId/preview-token', controller.createDeveloperPreviewToken);
 developerRouter.post('/releases/:releaseId/submit', controller.submitForReview);
+developerRouter.post('/releases/:releaseId/withdraw', controller.withdrawDeveloperRelease);
+developerRouter.delete('/releases/:releaseId', controller.deleteDeveloperDraft);
 
 const runtimeRouter = express.Router();
 runtimeRouter.get('/catalog', controller.getPublicCatalog);

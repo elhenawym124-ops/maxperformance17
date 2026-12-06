@@ -42,8 +42,13 @@ describe('globalSecurity Theme Developer Portal access & isolation', () => {
   test('keeps authenticated developer portal endpoints protected', () => {
     expect(isPublicRoute('GET', '/api/v1/theme-developer/profile')).toBe(false);
     expect(isPublicRoute('PUT', '/api/v1/theme-developer/profile')).toBe(false);
+    expect(isPublicRoute('GET', '/api/v1/theme-developer/analytics')).toBe(false);
+    expect(isPublicRoute('GET', '/api/v1/theme-developer/payouts')).toBe(false);
+    expect(isPublicRoute('PUT', '/api/v1/theme-developer/payout-settings')).toBe(false);
+    expect(isPublicRoute('POST', '/api/v1/theme-developer/uploads/image')).toBe(false);
     expect(isPublicRoute('GET', '/api/v1/theme-developer/releases')).toBe(false);
     expect(isPublicRoute('POST', '/api/v1/theme-developer/releases')).toBe(false);
+    expect(isPublicRoute('DELETE', '/api/v1/theme-developer/releases/rel-1')).toBe(false);
   });
 
   test('allows POST /api/v1/theme-developer/auth/register and /login without Authorization header', async () => {

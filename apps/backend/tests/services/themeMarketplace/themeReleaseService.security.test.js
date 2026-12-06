@@ -5,6 +5,8 @@ const mockPrisma = {
     findFirst: jest.fn(),
     findUnique: jest.fn(),
     upsert: jest.fn(),
+    update: jest.fn(),
+    delete: jest.fn(),
   },
 };
 
@@ -143,5 +145,40 @@ describe('themeReleaseService.createDraft guards', () => {
 
     expect(result.slug).toBe('community-safe-theme');
     expect(mockPrisma.themeRelease.upsert).toHaveBeenCalledTimes(1);
+  });
+
+  it('allows owning developer to withdraw IN_REVIEW and delete DRAFT, but blocks deleting PUBLISHED', async () => {
+    mockPrisma.themeRelease.findUnique.mockResolvedValue({
+      id: 'rel-review',
+      slug: 'community-safe-theme',
+      status: 'IN_REVIEW',
+      developerId: 'dev-a',
+    });
+    mockPrisma.themeRelease.update.mockResolvedValue({
+      id: 'rel-review',
+      status: 'DRAFT',
+    });
+
+    const withdrawn = await themeReleaseService.withdrawFromReview('rel-review', { developerId: 'dev-a' });
+    expect(withdrawn.status).toBe('DRAFT');
+
+    await expect(
+      themeReleaseService.deleteDraft('rel-review', { developerId: 'dev-a' }),
+    ).rejects.toMatchObject({ code: 'THEME_RELEASE_LOCKED' });
+
+    mockPrisma.themeRelease.findUnique.mockResolvedValue({
+      id: 'rel-draft',
+      slug: 'community-safe-theme',
+      status: 'DRAFT',
+      developerId: 'dev-a',
+    });
+    mockPrisma.themeRelease.delete.mockResolvedValue({ id: 'rel-draft' });
+
+    await expect(
+      themeReleaseService.deleteDraft('rel-draft', { developerId: 'dev-b' }),
+    ).rejects.toMatchObject({ code: 'THEME_RELEASE_OWNERSHIP' });
+
+    const deleted = await themeReleaseService.deleteDraft('rel-draft', { developerId: 'dev-a' });
+    expect(deleted).toEqual({ id: 'rel-draft', deleted: true });
   });
 });

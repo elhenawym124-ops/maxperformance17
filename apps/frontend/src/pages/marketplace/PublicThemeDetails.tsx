@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import { Monitor, Smartphone } from "lucide-react";
 import { storefrontFetch } from "../../utils/storefrontApi";
 import type { StorefrontThemeCatalogItem } from "../../storefront/themes/catalog";
@@ -32,12 +32,14 @@ const Check = () => (
 
 export default function PublicThemeDetails() {
   const { slug } = useParams<{ slug: string }>();
+  const [searchParams] = useSearchParams();
+  const initialPresetParam = searchParams.get("preset")?.trim() || "";
   const [theme, setTheme] = useState<StorefrontThemeCatalogItem | null>(null);
   const [loading, setLoading] = useState(true);
   const [versions, setVersions] = useState<ThemeReleaseVersion[]>([]);
   const [reviews, setReviews] = useState<ThemeReview[]>([]);
   const [tab, setTab] = useState<"overview" | "features" | "reviews" | "releases">("overview");
-  const [selectedPresetId, setSelectedPresetId] = useState<string>("");
+  const [selectedPresetId, setSelectedPresetId] = useState<string>(initialPresetParam);
   const [activeImageUrl, setActiveImageUrl] = useState<string>("");
   const [deviceView, setDeviceView] = useState<"desktop" | "mobile">("desktop");
 

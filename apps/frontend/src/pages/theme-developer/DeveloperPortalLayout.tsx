@@ -125,6 +125,15 @@ export default function DeveloperPortalLayout({
           </div>
 
           <div className="flex flex-wrap items-center justify-end gap-2 text-xs">
+            {isAuthenticated && (
+              <Link
+                to="/developer/submit"
+                className="inline-flex items-center gap-1 rounded-lg bg-emerald-500 px-3 py-1.5 font-medium text-white shadow-sm hover:bg-emerald-400"
+              >
+                <UploadCloud className="size-3.5" />
+                <span>رفع قالب</span>
+              </Link>
+            )}
             <Link
               to="/themes"
               className="inline-flex items-center gap-1 rounded-lg border border-white/15 px-2.5 py-1.5 text-white/85 hover:bg-white/10 hover:text-white"
