@@ -37,7 +37,7 @@ export const BabyShopProductCard: React.FC<BabyShopProductCardProps> = ({
         `/product/${product.slug || product.id}`,
         location.search,
       )}
-      className={`baby-shop-product group block text-center ${className}`}
+      className={`baby-shop-product group block bg-white text-center ${className}`}
     >
       <span className="relative block aspect-square w-full overflow-hidden bg-white">
         {image ? (

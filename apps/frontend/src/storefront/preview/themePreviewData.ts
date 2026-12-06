@@ -335,7 +335,7 @@ const BABY_SHOP_ASSETS =
 
 const BABY_SHOP_DATASET: ThemePreviewDataset = {
   themeId: 'tpl-010-multi-department-kids-fashion',
-  version: '1.0.0',
+  version: '1.1.0',
   companyName: 'SmartBaby',
   companySlug: 'smartbaby',
   storeName: 'SmartBaby',
