@@ -316,7 +316,7 @@ export const useProductGridController = ({ section, settings }: ProductGridProps
       ? 'butcher-black-label'
       : (theme.id.includes("perfume") || theme.id.includes("fragrance") || theme.id.includes("attar") || (theme.id.startsWith("tpl-02") && parseInt(theme.id.slice(4, 7) || "0") >= 25)) && cardVariant === 'standard'
       ? 'luxury'
-      : (theme.id.includes("warehouse") || theme.id.includes("atelier")) && cardVariant === 'standard'
+      : theme.id.includes("atelier") && cardVariant === 'standard'
       ? 'warehouse-wholesale'
       : isKhemetLuxe &&
         isShopPage &&

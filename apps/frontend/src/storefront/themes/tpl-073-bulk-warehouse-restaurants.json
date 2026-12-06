@@ -383,7 +383,7 @@
         },
         {
           "type": "product-grid",
-          "variant": "warehouse-wholesale",
+          "variant": "grocery-stepper-grid",
           "settings": {
             "eyebrow": "مختار من مستودع المطاعم",
             "title": "الأكثر طلبًا",
@@ -488,7 +488,7 @@
         },
         {
           "type": "product-grid",
-          "variant": "warehouse-wholesale",
+          "variant": "grocery-stepper-grid",
           "settings": {
             "title": "كل الأصناف والوجبات",
             "limit": 12
@@ -607,7 +607,7 @@
         },
         {
           "type": "product-grid",
-          "variant": "warehouse-wholesale",
+          "variant": "grocery-stepper-grid",
           "settings": {
             "title": "كل باقات وعروض الجملة",
             "limit": 12,
