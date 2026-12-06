@@ -110,7 +110,7 @@ export const AgencyClientRow: React.FC<AgencyClientRowProps> = ({
         : "bg-primary";
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 px-3 py-2.5 md:h-[60px] md:grid-cols-[minmax(0,1.6fr)_92px_minmax(0,1.15fr)_128px_88px_150px] md:items-center md:px-4 md:py-0 hover:bg-card transition-colors">
+    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 px-3 py-2.5 md:h-[60px] md:grid-cols-[minmax(0,1.5fr)_minmax(0,1.1fr)_124px_150px] xl:grid-cols-[minmax(0,1.6fr)_92px_minmax(0,1.15fr)_128px_88px_150px] md:items-center md:px-4 md:py-0 hover:bg-card transition-colors">
       {/* العميل */}
       <div className="col-span-2 flex items-start justify-between gap-3 min-w-0 md:col-span-1 md:block">
         <div className="min-w-0">
@@ -122,7 +122,7 @@ export const AgencyClientRow: React.FC<AgencyClientRowProps> = ({
             >
               {client.name}
             </p>
-            <span className={`flex items-center gap-1 text-[12px] md:hidden ${status.tone}`}>
+            <span className={`flex items-center gap-1 text-[12px] xl:hidden ${status.tone}`}>
               <span className={`size-1.5 shrink-0 rounded-full ${status.dot}`} />
               {status.label}
             </span>
@@ -143,7 +143,7 @@ export const AgencyClientRow: React.FC<AgencyClientRowProps> = ({
       </div>
 
       {/* الحالة — عمود مستقل على الديسكتوب فقط */}
-      <div className={`hidden items-center gap-1.5 text-[12px] md:flex ${status.tone}`}>
+      <div className={`hidden items-center gap-1.5 text-[12px] xl:flex ${status.tone}`}>
         <span className={`size-1.5 shrink-0 rounded-full ${status.dot}`} />
         <span>{status.label}</span>
       </div>
@@ -189,7 +189,7 @@ export const AgencyClientRow: React.FC<AgencyClientRowProps> = ({
       </div>
 
       {/* آخر سحب */}
-      <p className="hidden text-[12px] text-muted-foreground md:block">
+      <p className="hidden text-[12px] text-muted-foreground xl:block">
         {formatSyncAge(client.lastSyncedAt)}
       </p>
 

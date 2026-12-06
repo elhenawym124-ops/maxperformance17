@@ -91,12 +91,12 @@ export const AgencyClientsTab: React.FC<AgencyClientsTabProps> = ({
       ) : (
         <div>
           {/* Header — desktop only */}
-          <div className="hidden grid-cols-[minmax(0,1.6fr)_92px_minmax(0,1.15fr)_128px_88px_150px] items-center gap-x-3 border-b border-border/70 px-4 py-2 text-[12px] font-semibold text-muted-foreground md:grid">
+          <div className="hidden grid-cols-[minmax(0,1.5fr)_minmax(0,1.1fr)_124px_150px] items-center gap-x-3 border-b border-border/70 px-4 py-2 text-[12px] font-semibold text-muted-foreground md:grid xl:grid-cols-[minmax(0,1.6fr)_92px_minmax(0,1.15fr)_128px_88px_150px]">
             <span>العميل</span>
-            <span>الحالة</span>
+            <span className="hidden xl:block">الحالة</span>
             <span>الإنفاق / الميزانية</span>
             <span>أجرة الشهر</span>
-            <span>آخر سحب</span>
+            <span className="hidden xl:block">آخر سحب</span>
             <span />
           </div>
 
