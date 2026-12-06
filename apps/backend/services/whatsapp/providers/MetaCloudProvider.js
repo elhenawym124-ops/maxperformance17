@@ -35,6 +35,23 @@ function resolveConfig(session) {
   return { ...base, phoneNumberId };
 }
 
+/**
+ * 🆕 BSUID (Meta 2026-11-04): لما المستخدم يبقى عنده username ورقمه مش متاح،
+ * ميتا بتبعت user_id/from_user_id في الـ webhook ومابتقبلش الإرسال بـ to.
+ * الهوية الداخلية بتتخزن "bsuid:<BSUID>" والإرسال بيتم بـ recipient=<BSUID>.
+ */
+function extractBsuid(to) {
+  const raw = String(to == null ? '' : to).trim();
+  const match = raw.match(/^bsuid:(.+?)(?:@.*)?$/i);
+  return match ? (String(match[1]).trim() || null) : null;
+}
+
+function buildRecipientField(to) {
+  const bsuid = extractBsuid(to);
+  if (bsuid) return { recipient: bsuid };
+  return { to: normalizePhone(to) };
+}
+
 function normalizePhone(to) {
   if (!to) return '';
   let cleaned = String(to)
@@ -84,8 +101,8 @@ async function apiCall(fn) {
 }
 
 async function postMessage(session, payload) {
-  if (payload && 'to' in payload) {
-    const recipient = String(payload.to || '').trim();
+  if (payload && ('to' in payload || 'recipient' in payload)) {
+    const recipient = String(payload.to != null ? payload.to : (payload.recipient != null ? payload.recipient : '')).trim();
     if (!recipient || recipient.length < 6) {
       const err = new Error('رقم هاتف المستلم غير صحيح أو مفقود');
       err.statusCode = 400;
@@ -252,8 +269,9 @@ async function sendText(sessionId, to, text, options = {}) {
     throw new Error('Session not found');
   }
 
-  const normalizedPhone = normalizePhone(to);
-  if (!normalizedPhone || normalizedPhone.length < 6) {
+  const bsuidRecipient = extractBsuid(to);
+  const normalizedPhone = bsuidRecipient ? '' : normalizePhone(to);
+  if (!bsuidRecipient && (!normalizedPhone || normalizedPhone.length < 6)) {
     const error = new Error('رقم هاتف المستلم غير صحيح أو مفقود ولا يمكن إرسال الرسالة إليه');
     error.statusCode = 400;
     error.code = 'WA_INVALID_RECIPIENT';
@@ -263,7 +281,7 @@ async function sendText(sessionId, to, text, options = {}) {
   const payload = {
     messaging_product: 'whatsapp',
     recipient_type: 'individual',
-    to: normalizedPhone,
+    ...buildRecipientField(to),
     type: 'text',
     text: {
       body: text,
@@ -635,7 +653,7 @@ async function sendMedia(sessionId, to, media, kind, options = {}) {
   const payload = {
     messaging_product: 'whatsapp',
     recipient_type: 'individual',
-    to: normalizePhone(to),
+    ...buildRecipientField(to),
     type: kind,
     [kind]: mediaPayload
   };
@@ -652,7 +670,7 @@ async function sendLocation(sessionId, to, location) {
   const payload = {
     messaging_product: 'whatsapp',
     recipient_type: 'individual',
-    to: normalizePhone(to),
+    ...buildRecipientField(to),
     type: 'location',
     location: {
       latitude: location.latitude,
@@ -674,7 +692,7 @@ async function sendContacts(sessionId, to, contacts) {
   const payload = {
     messaging_product: 'whatsapp',
     recipient_type: 'individual',
-    to: normalizePhone(to),
+    ...buildRecipientField(to),
     type: 'contacts',
     contacts
   };
@@ -691,7 +709,7 @@ async function sendReaction(sessionId, to, messageId, emoji) {
   const payload = {
     messaging_product: 'whatsapp',
     recipient_type: 'individual',
-    to: normalizePhone(to),
+    ...buildRecipientField(to),
     type: 'reaction',
     reaction: {
       message_id: messageId,
@@ -723,7 +741,7 @@ async function sendTemplate(sessionId, to, templateName, languageCodeOrOptions, 
   const payload = {
     messaging_product: 'whatsapp',
     recipient_type: 'individual',
-    to: normalizePhone(to),
+    ...buildRecipientField(to),
     type: 'template',
     template: {
       name: templateName,
@@ -744,7 +762,7 @@ async function sendInteractive(sessionId, to, interactivePayload) {
   const payload = {
     messaging_product: 'whatsapp',
     recipient_type: 'individual',
-    to: normalizePhone(to),
+    ...buildRecipientField(to),
     type: 'interactive',
     interactive: interactivePayload
   };
@@ -1003,6 +1021,7 @@ async function deleteTemplate(sessionId, templateName) {
 module.exports = {
   resolveConfig,
   resolveBaseConfig,
+  extractBsuid,
   sendText,
   sendMedia,
   uploadMediaFile,

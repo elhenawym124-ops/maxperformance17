@@ -45,6 +45,19 @@ function normalizeWhatsAppContactIdentity(remoteJid) {
         };
     }
 
+    // 🆕 BSUID (Meta 2026-11-04): مستخدم عنده username ورقمه غير متاح.
+    // الهوية تصبح "bsuid:<BSUID>" (مش رقم) والإرسال بيتم بـ recipient مش to.
+    // ملاحظة: getBareJid بيقطع عند ':' فلازم ناخد الجزء قبل '@' مباشرة هنا.
+    const bsuidBare = String(jid).split('@')[0].trim();
+    const bsuidMatch = bsuidBare.match(/^bsuid:(.+)$/i) || bsuidBare.match(/^([A-Z]{2}\.[0-9]{6,})$/);
+    if (bsuidMatch) {
+        const bsuid = bsuidMatch[1].trim();
+        return {
+            normalizedJid: `bsuid:${bsuid}@s.whatsapp.net`,
+            phoneNumber: `bsuid:${bsuid}`
+        };
+    }
+
     const bareJid = getBareJid(jid);
     let cleaned = bareJid.replace(/\D/g, '');
 

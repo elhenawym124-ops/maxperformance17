@@ -20,6 +20,26 @@ const ACTIVE_METADATA_FILTER = {
   ]
 };
 
+/**
+ * 🆕 BSUID (Meta 2026-11-04): لو المستخدم عنده username ورقمه غير متاح، ميتا
+ * بتبعت user_id/from_user_id وتشيل from/wa_id. من غير المعالجة دي الرسالة
+ * كانت بتترمي من الـ Inbox ("invalid from"). الهوية الداخلية: "bsuid:<BSUID>".
+ */
+function resolveInboundIdentity(msg) {
+  const phone = msg && msg.from ? String(msg.from).replace(/\D/g, '') : '';
+  if (phone && phone.length >= 6) {
+    return { remoteJid: `${phone}@s.whatsapp.net`, phone, bsuid: null };
+  }
+
+  const rawBsuid = msg && (msg.from_user_id || msg.user_id || msg.sender_user_id);
+  const bsuid = rawBsuid ? String(rawBsuid).trim() : '';
+  if (bsuid) {
+    return { remoteJid: `bsuid:${bsuid}@s.whatsapp.net`, phone: `bsuid:${bsuid}`, bsuid };
+  }
+
+  return { remoteJid: null, phone: null, bsuid: null };
+}
+
 function buildMetaSessionLookup({ phoneNumberId, displayPhoneNumber }) {
   const cleanPhone = displayPhoneNumber
     ? String(displayPhoneNumber).replace(/[\u200e\u200f\u202a-\u202e\s]/g, '').trim()
@@ -396,12 +416,12 @@ async function postWebhook(req, res) {
         }
 
         for (const msg of messages) {
-          const cleanFrom = msg.from && String(msg.from).replace(/\D/g, '');
-          if (!cleanFrom || cleanFrom.length < 6) {
-            console.warn('⚠️ [META-WEBHOOK] Ignored incoming message with invalid from:', msg.from);
+          const identity = resolveInboundIdentity(msg);
+          if (!identity.remoteJid) {
+            console.warn('⚠️ [META-WEBHOOK] Ignored incoming message with invalid from:', msg.from, '| user_id:', msg.from_user_id || msg.user_id || null);
             continue;
           }
-          const remoteJid = `${cleanFrom}@s.whatsapp.net`;
+          const remoteJid = identity.remoteJid;
           const normalized = normalizeMetaMessage(msg);
 
           const savedMessage = await saveIncomingMessage({
@@ -526,6 +546,7 @@ module.exports = {
   getWebhook,
   postWebhook,
   buildMetaSessionLookup,
+  resolveInboundIdentity,
   getDebugLogs,
   registerPendingVerifyToken,
   isVerifyTokenValid

@@ -119,6 +119,26 @@ const WHATSAPP_ERROR_CODES = {
     reason: 'account_maintenance',
     retryable: true,
   },
+  // 2026-11-04: قوالب authentication/سعر أقصى مش بتتبعت لـ BSUID.
+  131062: {
+    reason: 'bsuid_recipient_unsupported',
+    retryable: false,
+  },
+  // 2026-10-05: رسالة بسعر أقصى في بلد مش مدعوم.
+  131065: {
+    reason: 'max_price_country_unsupported',
+    retryable: false,
+  },
+  // 2026-11-20: بديل 131049 لعدم تسليم رسائل التسويق (جودة/سعر) من مارس 2027.
+  131066: {
+    reason: 'marketing_quality_or_price_blocked',
+    retryable: true,
+  },
+  // 2026-10-08: إرسال Service message من غير thread ownership.
+  131070: {
+    reason: 'thread_control_not_owner',
+    retryable: false,
+  },
   131063: {
     reason: 'marketing_templates_disabled',
     retryable: false,

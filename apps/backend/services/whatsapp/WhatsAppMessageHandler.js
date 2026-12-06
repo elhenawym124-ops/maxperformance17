@@ -306,7 +306,11 @@ async function sendText(sessionId, to, text, options = {}) {
         }
 
         if (provider === 'META_CLOUD') {
-            const recipientPhone = targetPhone.replace(/\D/g, '');
+            // 🆕 BSUID: هوية "bsuid:<BSUID>" مش رقم — ميتا بتقبلها في recipient بدل to.
+            const isBsuidTarget = /^bsuid:/i.test(String(targetPhone || ''));
+            const recipientPhone = isBsuidTarget
+                ? String(targetPhone).replace(/^bsuid:/i, '')
+                : targetPhone.replace(/\D/g, '');
             if (!recipientPhone || recipientPhone.length < 6) {
                 const error = new Error('لا يمكن إرسال رسالة عبر Meta Cloud بدون رقم هاتف صالح للمستلم');
                 error.statusCode = 400;
