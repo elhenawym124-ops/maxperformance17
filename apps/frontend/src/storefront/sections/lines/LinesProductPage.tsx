@@ -99,8 +99,9 @@ const LinesProductPage: React.FC = () => {
 
   const name = demoProduct?.name || product?.name || 'Kids Fashion';
   const price = demoProduct?.price ?? (Number(product?.price) || 0);
-  const comparePrice =
-    demoProduct?.comparePrice ?? (Number(product?.comparePrice) || undefined);
+  const comparePrice = demoProduct
+    ? demoProduct.comparePrice
+    : Number(product?.comparePrice) || undefined;
   const description =
     demoProduct?.description ||
     product?.description ||
