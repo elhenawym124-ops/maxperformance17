@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { Check, Copy, Download, Search, ShieldAlert } from "lucide-react";
+import { Check, Copy, Download, Search, ShieldAlert, Terminal } from "lucide-react";
 import { toast } from "sonner";
 import {
   themeMarketplaceService,
@@ -311,6 +311,54 @@ export default function DeveloperDocsPage() {
               >
                 {starterJson}
               </pre>
+            </div>
+
+            <div className="rounded-xl border border-border/70 bg-card p-5 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2">
+                  <Terminal className="size-4 text-emerald-600" />
+                  <div>
+                    <h2 className="text-sm font-semibold">أداة سطر الأوامر (`maxp-theme-cli.js`) وربط GitHub</h2>
+                    <p className="text-xs text-muted-foreground">
+                      افحص وارفع قوالبك مباشرة من جهازك أو عبر GitHub Actions مثل Shopify CLI.
+                    </p>
+                  </div>
+                </div>
+                <a
+                  href="/api/v1/public/themes/cli-script"
+                  download="maxp-theme-cli.js"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-medium text-white hover:bg-emerald-700"
+                >
+                  <Download className="size-3.5" />
+                  <span>تحميل maxp-theme-cli.js</span>
+                </a>
+              </div>
+
+              <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+                <div>
+                  <div className="mb-1.5 text-xs font-medium text-muted-foreground">أوامر الـ CLI المحلية (Node.js 20+)</div>
+                  <pre dir="ltr" className="overflow-auto rounded-lg bg-zinc-950 p-3 text-[11px] leading-5 text-zinc-100">
+{`node maxp-theme-cli.js init my-store-theme
+node maxp-theme-cli.js login you@studio.com
+node maxp-theme-cli.js validate ./theme.json
+node maxp-theme-cli.js push ./theme.json --submit`}
+                  </pre>
+                </div>
+                <div>
+                  <div className="mb-1.5 text-xs font-medium text-muted-foreground">نموذج GitHub Action للنشر التلقائي</div>
+                  <pre dir="ltr" className="overflow-auto rounded-lg bg-zinc-950 p-3 text-[11px] leading-5 text-zinc-100">
+{`on: [push]
+jobs:
+  publish-theme:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: curl -fsSL https://maxp.online/api/v1/public/themes/cli-script -o maxp-theme-cli.js
+      - env: { MAXP_DEVELOPER_TOKEN: \${{ secrets.MAXP_DEV_TOKEN }} }
+        run: node maxp-theme-cli.js validate ./theme.json && node maxp-theme-cli.js push ./theme.json --submit`}
+                  </pre>
+                </div>
+              </div>
             </div>
           </>
         )}

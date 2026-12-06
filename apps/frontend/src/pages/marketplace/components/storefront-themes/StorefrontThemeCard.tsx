@@ -129,6 +129,11 @@ export const StorefrontThemeCard: React.FC<StorefrontThemeCardProps> = ({
               {t("storefrontThemes.activeBadge")}
             </span>
           )}
+          {themeItem.hasUpdate && (
+            <span className="bg-emerald-600 text-white text-[9px] font-black px-2 py-0.5 rounded-md shadow-lg uppercase tracking-tighter">
+              تحديث متاح
+            </span>
+          )}
           {themeItem.isFeatured && (
             <span className="bg-warning text-white text-[8px] font-black px-2 py-0.5 rounded-md shadow-lg flex items-center gap-1 uppercase tracking-tighter">
               <Sparkles className="size-2" />{" "}

@@ -1,6 +1,7 @@
 'use strict';
 
 const { getSharedPrismaClientAsync, executeWithRetry } = require('../sharedDatabase');
+const themeNotificationService = require('./themeNotificationService');
 
 const THEME_CATEGORY = 'THEME';
 const ACTIVE_INSTALLATION_STATUSES = ['ACTIVE', 'TRIAL'];
@@ -144,8 +145,14 @@ class ThemeReviewsService {
         },
       });
 
+      const serializedNew = serializeReview(nextReview);
+      void themeNotificationService.notifyNewReview({
+        slug: normalizedSlug,
+        review: serializedNew,
+      });
+
       return {
-        review: serializeReview(nextReview),
+        review: serializedNew,
         rating: roundedAverage,
         reviewCount: visible.length,
         reviews: visible.map(serializeReview),

@@ -37,7 +37,9 @@ describe('globalSecurity Theme Developer Portal access & isolation', () => {
     expect(isPublicRoute('POST', '/api/v1/theme-developer/auth/login')).toBe(true);
     expect(isPublicRoute('POST', '/api/theme-developer/auth/login')).toBe(true);
     expect(isPublicRoute('GET', '/api/v1/public/themes/developer-spec')).toBe(true);
+    expect(isPublicRoute('GET', '/api/v1/public/themes/cli-script')).toBe(true);
     expect(isPublicRoute('GET', '/api/v1/public/themes/developers/max-studio')).toBe(true);
+    expect(isPublicRoute('POST', '/api/v1/public/themes/atlas-commerce/support')).toBe(true);
   });
 
   test('keeps authenticated developer portal endpoints protected', () => {
@@ -49,6 +51,8 @@ describe('globalSecurity Theme Developer Portal access & isolation', () => {
     expect(isPublicRoute('PUT', '/api/v1/theme-developer/payout-settings')).toBe(false);
     expect(isPublicRoute('GET', '/api/v1/theme-developer/reviews')).toBe(false);
     expect(isPublicRoute('POST', '/api/v1/theme-developer/reviews/demo/rev-1/reply')).toBe(false);
+    expect(isPublicRoute('GET', '/api/v1/theme-developer/support-tickets')).toBe(false);
+    expect(isPublicRoute('POST', '/api/v1/theme-developer/support-tickets/tkt-1/reply')).toBe(false);
     expect(isPublicRoute('POST', '/api/v1/theme-developer/uploads/image')).toBe(false);
     expect(isPublicRoute('GET', '/api/v1/theme-developer/releases')).toBe(false);
     expect(isPublicRoute('POST', '/api/v1/theme-developer/releases')).toBe(false);

@@ -29,6 +29,8 @@ const ERROR_JSON_BYTES = 64 * 1024;
 const MAX_PRESETS = 6;
 const MAX_GALLERY_IMAGES = 6;
 const MAX_HIGHLIGHTS = 8;
+const MAX_SHOWCASE_URLS = 4;
+const MAX_CUSTOM_CSS_BYTES = 32 * 1024;
 const MAX_IMAGE_UPLOAD_BYTES = 10 * 1024 * 1024;
 const MIN_PAID_THEME_PRICE = 50;
 const MAX_PAID_THEME_PRICE = 50000;
@@ -212,6 +214,74 @@ const sanitizePresetList = (rawPresets, fallbackColors = {}) => {
   return out;
 };
 
+const FORBIDDEN_CUSTOM_CSS_PATTERNS = [
+  { re: /<\/?script/i, label: '<script tag' },
+  { re: /<\/?style/i, label: '<style tag' },
+  { re: /@import\b/i, label: '@import directive' },
+  { re: /expression\s*\(/i, label: 'CSS expression()' },
+  { re: /javascript\s*:/i, label: 'javascript: URI' },
+  { re: /vbscript\s*:/i, label: 'vbscript: URI' },
+  { re: /behavior\s*:/i, label: 'IE behavior directive' },
+  { re: /-moz-binding\s*:/i, label: '-moz-binding directive' },
+];
+
+const validateCustomCss = (rawCss) => {
+  if (rawCss === undefined || rawCss === null || rawCss === '') {
+    return { valid: true, errors: [], css: '' };
+  }
+  if (typeof rawCss !== 'string') {
+    return { valid: false, errors: ['Theme "customCss" must be a string.'], css: '' };
+  }
+  const trimmed = rawCss.trim();
+  const errors = [];
+  if (Buffer.byteLength(trimmed, 'utf8') > MAX_CUSTOM_CSS_BYTES) {
+    errors.push(`Theme "customCss" exceeds maximum size (${MAX_CUSTOM_CSS_BYTES / 1024}KB).`);
+  }
+  for (const { re, label } of FORBIDDEN_CUSTOM_CSS_PATTERNS) {
+    if (re.test(trimmed)) {
+      errors.push(`Security: ${label} is not allowed in "customCss".`);
+    }
+  }
+  const urlMatches = trimmed.match(/url\s*\(([^)]*)\)/gi) || [];
+  for (const match of urlMatches) {
+    const inner = match.replace(/^url\s*\(/i, '').replace(/\)$/, '').trim().replace(/^['"]|['"]$/g, '');
+    if (inner && !sanitizeThemeAssetUrl(inner)) {
+      errors.push(`Security: external or unsafe url() "${inner.slice(0, 80)}" is blocked in "customCss".`);
+    }
+  }
+  return { valid: errors.length === 0, errors, css: errors.length === 0 ? trimmed : '' };
+};
+
+const sanitizeCustomCss = (rawCss) => {
+  const result = validateCustomCss(rawCss);
+  return result.valid ? result.css : '';
+};
+
+const sanitizeShowcaseUrl = (rawUrl) => {
+  if (!isNonEmptyString(rawUrl)) return null;
+  const trimmed = rawUrl.trim();
+  if (trimmed.length > 300) return null;
+  try {
+    const parsed = new URL(trimmed);
+    const host = parsed.hostname.toLowerCase();
+    const isMaxpHost = host === 'maxp.online' || host.endsWith('.maxp.online');
+    if (parsed.protocol === 'https:' && isMaxpHost) {
+      return parsed.toString();
+    }
+    return null;
+  } catch {
+    return null;
+  }
+};
+
+const sanitizeShowcaseUrls = (rawUrls) => {
+  if (!Array.isArray(rawUrls)) return [];
+  return Array.from(new Set(rawUrls.map(sanitizeShowcaseUrl).filter(Boolean))).slice(
+    0,
+    MAX_SHOWCASE_URLS,
+  );
+};
+
 const sanitizeThemeManifest = (rawManifest, themeJson) => {
   const manifest = isRecord(rawManifest) ? rawManifest : {};
   const galleryImages = Array.isArray(manifest.galleryImages)
@@ -235,6 +305,7 @@ const sanitizeThemeManifest = (rawManifest, themeJson) => {
         ),
       ).slice(0, MAX_HIGHLIGHTS)
     : [];
+  const showcaseUrls = sanitizeShowcaseUrls(manifest.showcaseUrls);
   const category = isNonEmptyString(manifest.category)
     ? manifest.category.trim().slice(0, 60)
     : null;
@@ -244,6 +315,7 @@ const sanitizeThemeManifest = (rawManifest, themeJson) => {
     galleryImages.length === 0 &&
     presets.length === 0 &&
     highlights.length === 0 &&
+    showcaseUrls.length === 0 &&
     !category &&
     !pricing
   ) {
@@ -254,6 +326,7 @@ const sanitizeThemeManifest = (rawManifest, themeJson) => {
     ...(galleryImages.length > 0 ? { galleryImages } : {}),
     ...(presets.length > 0 ? { presets } : {}),
     ...(highlights.length > 0 ? { highlights } : {}),
+    ...(showcaseUrls.length > 0 ? { showcaseUrls } : {}),
     ...(category ? { category } : {}),
     ...(pricing ? { pricing } : {}),
   };
@@ -476,6 +549,14 @@ function validateThemePayload(raw) {
     }
   }
 
+  // 9b. Optional sandboxed customCss validation
+  if (raw.customCss !== undefined) {
+    const cssValidation = validateCustomCss(raw.customCss);
+    if (!cssValidation.valid) {
+      errors.push(...cssValidation.errors);
+    }
+  }
+
   // 10. Size budget
   const jsonBytes = Buffer.byteLength(JSON.stringify(raw), 'utf8');
   if (jsonBytes > ERROR_JSON_BYTES) {
@@ -518,6 +599,8 @@ function getDeveloperSpec() {
     maxPresets: MAX_PRESETS,
     maxGalleryImages: MAX_GALLERY_IMAGES,
     maxHighlights: MAX_HIGHLIGHTS,
+    maxShowcaseUrls: MAX_SHOWCASE_URLS,
+    maxCustomCssBytes: MAX_CUSTOM_CSS_BYTES,
     maxImageUploadBytes: MAX_IMAGE_UPLOAD_BYTES,
     supportedImageMimeTypes: [...SUPPORTED_IMAGE_MIME_TYPES],
     minPaidThemePrice: MIN_PAID_THEME_PRICE,
@@ -534,6 +617,12 @@ module.exports = {
   sanitizeThemeManifest,
   sanitizePricing,
   validateThemePricing,
+  validateCustomCss,
+  sanitizeCustomCss,
+  sanitizeShowcaseUrl,
+  sanitizeShowcaseUrls,
+  MAX_CUSTOM_CSS_BYTES,
+  MAX_SHOWCASE_URLS,
   MIN_PAID_THEME_PRICE,
   MAX_PAID_THEME_PRICE,
   THEME_CURRENCY,

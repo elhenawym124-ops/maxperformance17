@@ -38,6 +38,27 @@ router.get(
   storefrontThemeCatalogController.getPurchaseHistory,
 );
 
+router.get(
+  '/theme-catalog/draft',
+  verifyToken.authenticateToken,
+  verifyToken.requireCompanyAccess,
+  storefrontThemeCatalogController.getThemeDraft,
+);
+
+router.delete(
+  '/theme-catalog/draft',
+  verifyToken.authenticateToken,
+  verifyToken.requireCompanyAccess,
+  storefrontThemeCatalogController.discardThemeDraft,
+);
+
+router.post(
+  '/theme-catalog/:themeId/draft',
+  verifyToken.authenticateToken,
+  verifyToken.requireCompanyAccess,
+  storefrontThemeCatalogController.saveThemeDraft,
+);
+
 router.post(
   '/theme-catalog/:themeId/purchase',
   verifyToken.authenticateToken,

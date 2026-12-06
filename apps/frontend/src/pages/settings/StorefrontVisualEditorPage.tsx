@@ -7,6 +7,10 @@ import {
   StorefrontSettings,
   storefrontSettingsService,
 } from "../../services/storefrontSettingsService";
+import {
+  storefrontThemeCatalogService,
+  type StorefrontThemeDraftPayload,
+} from "../../services/storefrontThemeCatalogService";
 import { DEFAULT_STOREFRONT_THEME_ID, STOREFRONT_THEME_PRESETS } from "../../storefront/themes";
 import {
   getStorefrontContentOverridesFromDesignTokens,
@@ -66,6 +70,8 @@ const StorefrontVisualEditorPage: React.FC = () => {
   const [savedThemeId, setSavedThemeId] = useState(DEFAULT_STOREFRONT_THEME_ID);
   const [savedContentSignature, setSavedContentSignature] = useState("{}");
   const [savedPageSignature, setSavedPageSignature] = useState("{}");
+  const [themeDraft, setThemeDraft] = useState<StorefrontThemeDraftPayload | null>(null);
+  const [publishingDraft, setPublishingDraft] = useState(false);
 
   const isInitialMountRef = useRef(true);
   const isInitializingRef = useRef(false);
@@ -99,13 +105,32 @@ const StorefrontVisualEditorPage: React.FC = () => {
     if (!options?.silent) setLoading(true);
 
     try {
-      const response = await storefrontSettingsService.getSettings();
+      const [response, draftResult] = await Promise.all([
+        storefrontSettingsService.getSettings(),
+        storefrontThemeCatalogService.getThemeDraft().catch(() => null),
+      ]);
       const nextSettings = response.data;
-      setStorefrontSettings(nextSettings);
-      setSavedThemeId(resolveStorefrontThemeId(nextSettings));
-      setSavedTokensSignature(JSON.stringify(nextSettings?.designTokens || {}));
-      setSavedContentSignature(getStorefrontContentSignature(nextSettings));
-      setSavedPageSignature(getStorefrontPageSignature(nextSettings));
+      setThemeDraft(draftResult);
+      const isDraftQuery = new URLSearchParams(window.location.search).get("draft") === "1";
+      const useDraftTokens =
+        Boolean(isDraftQuery && draftResult?.draft?.themeId && draftResult.draft.customTokens) &&
+        Object.keys(draftResult?.draft?.customTokens || {}).length > 0;
+      const hydratedSettings = useDraftTokens
+        ? {
+            ...nextSettings,
+            themeId: draftResult!.draft.themeId,
+            designTokens: {
+              ...(nextSettings?.designTokens || {}),
+              ...(draftResult!.draft.customTokens || {}),
+              themeId: draftResult!.draft.themeId,
+            },
+          }
+        : nextSettings;
+      setStorefrontSettings(hydratedSettings);
+      setSavedThemeId(resolveStorefrontThemeId(hydratedSettings));
+      setSavedTokensSignature(JSON.stringify(hydratedSettings?.designTokens || {}));
+      setSavedContentSignature(getStorefrontContentSignature(hydratedSettings));
+      setSavedPageSignature(getStorefrontPageSignature(hydratedSettings));
     } catch (error) {
       toast.error(getErrorMessage(error, i18n.t("StorefrontVisualEditorPage.unable_load_eddf")));
     } finally {
@@ -122,11 +147,14 @@ const StorefrontVisualEditorPage: React.FC = () => {
   }, [loadSettings]);
 
   const queryThemeId = searchParams.get("theme")?.trim();
+  const isDraftMode = searchParams.get("draft") === "1" && Boolean(queryThemeId || themeDraft?.draft?.themeId);
   const activeStorefrontThemeId =
     selectedThemeId ||
-    (queryThemeId && STOREFRONT_THEME_PRESETS[queryThemeId]
-      ? queryThemeId
-      : resolveStorefrontThemeId(storefrontSettings));
+    (isDraftMode
+      ? queryThemeId || themeDraft?.draft?.themeId || DEFAULT_STOREFRONT_THEME_ID
+      : queryThemeId && STOREFRONT_THEME_PRESETS[queryThemeId]
+        ? queryThemeId
+        : resolveStorefrontThemeId(storefrontSettings));
   activeThemeIdRef.current = activeStorefrontThemeId;
 
   const currentTokensSignature = JSON.stringify(storefrontSettings?.designTokens || {});
@@ -187,6 +215,25 @@ const StorefrontVisualEditorPage: React.FC = () => {
       needsResaveRef.current = false;
 
       try {
+        if (isDraftMode) {
+          const savedDraft = await storefrontThemeCatalogService.saveThemeDraft(currentThemeId, {
+            releaseId: themeDraft?.draft?.releaseId,
+            presetId: themeDraft?.draft?.presetId,
+            customTokens: tokensToSave,
+          });
+          setThemeDraft(savedDraft);
+          savedThemeIdRef.current = currentThemeId;
+          savedTokensSignatureRef.current = payloadSignature;
+          setSavedThemeId(currentThemeId);
+          setSavedTokensSignature(payloadSignature);
+          setSavedContentSignature(getStorefrontContentSignature(currentSettings));
+          setSavedPageSignature(getStorefrontPageSignature(currentSettings));
+          if (!options?.silent) {
+            toast.success("تم حفظ تعديلات المسودة التجريبية — لن تظهر للعملاء قبل الشراء والنشر");
+          }
+          return;
+        }
+
         const baseRev = options?.baseRevision ?? (currentSettings as any)?.baseRevision;
         const payload: any = {
           themeId: currentThemeId,
@@ -247,7 +294,7 @@ const StorefrontVisualEditorPage: React.FC = () => {
         }
       }
     },
-    [],
+    [isDraftMode, themeDraft?.draft?.presetId, themeDraft?.draft?.releaseId],
   );
 
   const flushSave = useCallback(
@@ -381,62 +428,134 @@ const StorefrontVisualEditorPage: React.FC = () => {
     );
   }
 
+  const handlePublishDraftTheme = async () => {
+    const draftTheme = themeDraft?.theme;
+    const targetId = activeStorefrontThemeId;
+    setPublishingDraft(true);
+    try {
+      if (draftTheme?.canPurchase) {
+        await storefrontThemeCatalogService.purchaseTheme(targetId);
+      }
+      await storefrontThemeCatalogService.activateTheme(targetId, {
+        releaseId: themeDraft?.draft?.releaseId || undefined,
+        presetId: themeDraft?.draft?.presetId || undefined,
+      });
+      if (latestTokensRef.current && Object.keys(latestTokensRef.current).length > 0) {
+        await storefrontSettingsService.updateSettings({
+          themeId: targetId,
+          designTokens: { ...latestTokensRef.current, themeId: targetId },
+        });
+      }
+      await storefrontThemeCatalogService.discardThemeDraft().catch(() => {});
+      setThemeDraft(null);
+      setSearchParams({ theme: targetId }, { replace: true });
+      toast.success("تم شراء وتفعيل القالب بتعديلاتك على المتجر المباشر 🎉");
+      await loadSettings({ silent: true });
+    } catch (error: any) {
+      toast.error(error?.response?.data?.message ?? "تعذر شراء وتفعيل القالب — تحقق من رصيد المحفظة");
+    } finally {
+      setPublishingDraft(false);
+    }
+  };
+
+  const handleExitDraftMode = async () => {
+    await storefrontThemeCatalogService.discardThemeDraft().catch(() => {});
+    setThemeDraft(null);
+    setSearchParams({}, { replace: true });
+    await loadSettings();
+  };
+
   return (
-    <StorefrontStudioShell
-      themeId={activeStorefrontThemeId}
-      companyId={storefrontSettings?.companyId}
-      designTokens={(storefrontSettings?.designTokens as Record<string, unknown>) || {}}
-      storeName={storefrontSettings?.storeName || "متجري"}
-      hasPendingChanges={hasPendingChanges}
-      saving={saving}
-      baseRevision={(storefrontSettings as any)?.baseRevision}
-      previewUrl={storefrontPreviewUrl || undefined}
-      onSave={handleSave}
-      onDiscard={handleDiscard}
-      onBack={handleBack}
-      onOpenPreview={handleOpenPreview}
-      onReload={loadSettings}
-      onThemeIdChange={(newThemeId) => {
-        setSelectedThemeId(newThemeId);
-        setSearchParams(
-          (prev) => {
-            const next = new URLSearchParams(prev);
-            next.set("theme", newThemeId);
-            return next;
-          },
-          { replace: true }
-        );
-      }}
-      onChange={(nextDesignTokens) => {
-        latestTokensRef.current = nextDesignTokens;
-        const nextThemeId =
-          typeof nextDesignTokens?.themeId === "string"
-            ? nextDesignTokens.themeId.trim()
-            : "";
-        if (nextThemeId && nextThemeId !== activeStorefrontThemeId) {
-          setSelectedThemeId(nextThemeId);
+    <>
+      {isDraftMode && (
+        <div
+          dir="rtl"
+          className="sticky top-0 z-50 flex flex-wrap items-center justify-between gap-3 border-b border-amber-300 bg-amber-50 px-4 py-2.5 text-xs text-amber-950"
+        >
+          <div>
+            <strong>وضع المسودة التجريبية للقالب ({themeDraft?.theme?.name || activeStorefrontThemeId}):</strong>{" "}
+            تعديلاتك محفوظة للمعاينة ولا تظهر لزوار المتجر قبل الشراء والنشر.
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={publishingDraft}
+              onClick={() => void handlePublishDraftTheme()}
+              className="rounded-lg bg-emerald-600 px-3 py-1.5 font-medium text-white hover:bg-emerald-700 disabled:opacity-60"
+            >
+              {publishingDraft
+                ? "جارٍ التفعيل…"
+                : themeDraft?.theme?.canPurchase
+                  ? `شراء ونشر الآن (${themeDraft.theme.monthlyPrice} ${themeDraft.theme.currency})`
+                  : "نشر على المتجر الآن"}
+            </button>
+            <button
+              type="button"
+              disabled={publishingDraft}
+              onClick={() => void handleExitDraftMode()}
+              className="rounded-lg border border-amber-300 bg-white px-3 py-1.5 font-medium hover:bg-amber-100"
+            >
+              إلغاء المسودة
+            </button>
+          </div>
+        </div>
+      )}
+      <StorefrontStudioShell
+        themeId={activeStorefrontThemeId}
+        companyId={storefrontSettings?.companyId}
+        designTokens={(storefrontSettings?.designTokens as Record<string, unknown>) || {}}
+        storeName={storefrontSettings?.storeName || "متجري"}
+        hasPendingChanges={hasPendingChanges}
+        saving={saving}
+        baseRevision={(storefrontSettings as any)?.baseRevision}
+        previewUrl={storefrontPreviewUrl || undefined}
+        onSave={handleSave}
+        onDiscard={handleDiscard}
+        onBack={handleBack}
+        onOpenPreview={handleOpenPreview}
+        onReload={loadSettings}
+        onThemeIdChange={(newThemeId) => {
+          setSelectedThemeId(newThemeId);
           setSearchParams(
             (prev) => {
               const next = new URLSearchParams(prev);
-              next.set("theme", nextThemeId);
+              next.set("theme", newThemeId);
               return next;
             },
             { replace: true }
           );
-        }
-        setStorefrontSettings((cur) => {
-          const next = cur
-            ? {
-                ...cur,
-                themeId: nextThemeId || cur.themeId,
-                designTokens: nextDesignTokens,
-              }
-            : cur;
-          storefrontSettingsRef.current = next;
-          return next;
-        });
-      }}
-    />
+        }}
+        onChange={(nextDesignTokens) => {
+          latestTokensRef.current = nextDesignTokens;
+          const nextThemeId =
+            typeof nextDesignTokens?.themeId === "string"
+              ? nextDesignTokens.themeId.trim()
+              : "";
+          if (nextThemeId && nextThemeId !== activeStorefrontThemeId) {
+            setSelectedThemeId(nextThemeId);
+            setSearchParams(
+              (prev) => {
+                const next = new URLSearchParams(prev);
+                next.set("theme", nextThemeId);
+                return next;
+              },
+              { replace: true }
+            );
+          }
+          setStorefrontSettings((cur) => {
+            const next = cur
+              ? {
+                  ...cur,
+                  themeId: nextThemeId || cur.themeId,
+                  designTokens: nextDesignTokens,
+                }
+              : cur;
+            storefrontSettingsRef.current = next;
+            return next;
+          });
+        }}
+      />
+    </>
   );
 };
 

@@ -16,6 +16,9 @@ router.get('/bundles/:slug', verifyToken.optionalAuth, marketplaceController.get
 // Protected routes
 router.get('/themes', verifyToken.authenticateToken, storefrontThemeCatalogController.getCompanyCatalog);
 router.get('/themes/history', verifyToken.authenticateToken, storefrontThemeCatalogController.getPurchaseHistory);
+router.get('/themes/draft', verifyToken.authenticateToken, storefrontThemeCatalogController.getThemeDraft);
+router.delete('/themes/draft', verifyToken.authenticateToken, storefrontThemeCatalogController.discardThemeDraft);
+router.post('/themes/:themeId/draft', verifyToken.authenticateToken, storefrontThemeCatalogController.saveThemeDraft);
 router.post('/themes/:themeId/purchase', verifyToken.authenticateToken, storefrontThemeCatalogController.purchaseTheme);
 router.post('/themes/:themeId/apply', verifyToken.authenticateToken, storefrontThemeCatalogController.activateTheme);
 router.post('/themes/:themeId/reviews', verifyToken.authenticateToken, themeMarketplaceController.createThemeReview);

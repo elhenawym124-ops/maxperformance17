@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { MessageSquare, Search, Star, Trash2 } from "lucide-react";
+import { LifeBuoy, MessageSquare, Search, Star, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import {
   themeMarketplaceService,
   type ThemeDeveloperReviewItem,
   type ThemeDeveloperThemeMetric,
   type ThemeReleaseRecord,
+  type ThemeSupportTicket,
 } from "../../services/themeMarketplaceService";
 import { buildThemeDemoUrl } from "../marketplace/themeDemoUrl";
 import DeveloperPortalLayout from "./DeveloperPortalLayout";
@@ -38,19 +39,24 @@ export default function ThemeDeveloperDashboard() {
   const [reviews, setReviews] = useState<ThemeDeveloperReviewItem[]>([]);
   const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
   const [replyingId, setReplyingId] = useState<string | null>(null);
+  const [supportTickets, setSupportTickets] = useState<ThemeSupportTicket[]>([]);
+  const [ticketReplyDrafts, setTicketReplyDrafts] = useState<Record<string, string>>({});
+  const [ticketBusyId, setTicketBusyId] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<string>("ALL");
   const [searchQuery, setSearchQuery] = useState("");
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
 
   const loadData = async () => {
-    const [releaseList, analytics, reviewList] = await Promise.all([
+    const [releaseList, analytics, reviewList, ticketList] = await Promise.all([
       themeMarketplaceService.listDeveloperReleases(),
       themeMarketplaceService.getDeveloperAnalytics().catch(() => null),
       themeMarketplaceService.listDeveloperReviews().catch(() => []),
+      themeMarketplaceService.listDeveloperSupportTickets().catch(() => []),
     ]);
     setReleases(releaseList);
     setReviews(reviewList);
+    setSupportTickets(ticketList);
     if (analytics?.themes) {
       setThemeMetrics(new Map(analytics.themes.map((item) => [item.slug, item])));
     }
@@ -143,6 +149,34 @@ export default function ThemeDeveloperDashboard() {
       toast.error(error?.response?.data?.message ?? "تعذر إرسال الرد");
     } finally {
       setReplyingId(null);
+    }
+  };
+
+  const handleSupportReply = async (
+    ticket: ThemeSupportTicket,
+    status: "REPLIED" | "CLOSED",
+  ) => {
+    const replyBody = (ticketReplyDrafts[ticket.id] ?? ticket.replyBody ?? "").trim();
+    if (status === "REPLIED" && replyBody.length < 2) {
+      toast.error("اكتب نص الرد للتاجر أولاً");
+      return;
+    }
+    setTicketBusyId(ticket.id);
+    try {
+      const updated = await themeMarketplaceService.replyDeveloperSupportTicket(ticket.id, {
+        replyBody: replyBody || undefined,
+        status,
+      });
+      setSupportTickets((current) =>
+        current.map((entry) => (entry.id === ticket.id ? updated : entry)),
+      );
+      toast.success(
+        status === "CLOSED" ? "تم إغلاق تذكرة الدعم" : "تم إرسال الرد للتاجر بالبريد الإلكتروني",
+      );
+    } catch (error: any) {
+      toast.error(error?.response?.data?.message ?? "تعذر تحديث التذكرة");
+    } finally {
+      setTicketBusyId(null);
     }
   };
 
@@ -534,6 +568,98 @@ export default function ThemeDeveloperDashboard() {
                   </div>
                 );
               })}
+            </div>
+          )}
+        </div>
+
+        <div className="overflow-hidden rounded-xl border border-border/70 bg-card">
+          <div className="flex items-center justify-between border-b border-border/70 px-5 py-3">
+            <div className="flex items-center gap-2">
+              <LifeBuoy className="size-4 text-emerald-600" />
+              <h2 className="text-sm font-semibold">تذاكر دعم التجار المباشرة</h2>
+            </div>
+            <span className="text-xs text-muted-foreground">{supportTickets.length} تذكرة</span>
+          </div>
+
+          {supportTickets.length === 0 ? (
+            <div className="p-6 text-center text-xs text-muted-foreground">
+              لا توجد رسائل دعم من التجار حالياً.
+            </div>
+          ) : (
+            <div className="divide-y divide-border/70">
+              {supportTickets.map((ticket) => (
+                <div key={ticket.id} className="space-y-3 p-5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-2 text-xs">
+                      <span className="rounded bg-muted px-2 py-0.5 font-medium" dir="ltr">
+                        {ticket.slug}
+                      </span>
+                      <span className="font-semibold">{ticket.requesterName}</span>
+                      <span className="text-muted-foreground" dir="ltr">
+                        ({ticket.requesterEmail})
+                      </span>
+                      {ticket.storeName && (
+                        <span className="text-muted-foreground">· {ticket.storeName}</span>
+                      )}
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-[10px] ${
+                          ticket.status === "CLOSED"
+                            ? "bg-muted text-muted-foreground"
+                            : ticket.status === "REPLIED"
+                              ? "bg-emerald-50 text-emerald-700"
+                              : "bg-amber-50 text-amber-800"
+                        }`}
+                      >
+                        {ticket.status === "CLOSED"
+                          ? "مغلقة"
+                          : ticket.status === "REPLIED"
+                            ? "تم الرد"
+                            : "مفتوحة"}
+                      </span>
+                    </div>
+                    {ticket.createdAt && (
+                      <span className="text-[11px] text-muted-foreground tabular-nums">
+                        {new Date(ticket.createdAt).toLocaleDateString("ar-EG")}
+                      </span>
+                    )}
+                  </div>
+                  <div className="text-xs">
+                    <div className="font-semibold text-foreground">{ticket.subject}</div>
+                    <p className="mt-1 leading-6 text-muted-foreground">{ticket.message}</p>
+                  </div>
+                  {ticket.status !== "CLOSED" && (
+                    <div className="flex flex-col gap-2 sm:flex-row">
+                      <input
+                        value={ticketReplyDrafts[ticket.id] ?? ticket.replyBody ?? ""}
+                        onChange={(e) =>
+                          setTicketReplyDrafts((prev) => ({
+                            ...prev,
+                            [ticket.id]: e.target.value,
+                          }))
+                        }
+                        placeholder="اكتب ردك لإرساله لبريد التاجر..."
+                        className="flex-1 rounded-lg border border-border/70 bg-background px-3 py-2 text-xs"
+                      />
+                      <button
+                        type="button"
+                        disabled={ticketBusyId === ticket.id}
+                        onClick={() => void handleSupportReply(ticket, "REPLIED")}
+                        className="rounded-lg bg-emerald-600 px-4 py-2 text-xs font-medium text-white disabled:opacity-60"
+                      >
+                        إرسال الرد
+                      </button>
+                      <button
+                        type="button"
+                        disabled={ticketBusyId === ticket.id}
+                        onClick={() => void handleSupportReply(ticket, "CLOSED")}
+                        className="rounded-lg border border-border/70 px-3 py-2 text-xs hover:bg-muted/40"
+                      >
+                        إغلاق
+                      </button>
+                    </div>
+                  )}
+                </div>
+              ))}
             </div>
           )}
         </div>

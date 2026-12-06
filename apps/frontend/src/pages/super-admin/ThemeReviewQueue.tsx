@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   CheckCircle2,
+  Download,
   ExternalLink,
   Eye,
   Landmark,
@@ -1123,11 +1124,71 @@ export default function ThemeReviewQueue() {
 
       {section === "PAYOUTS" && (
         <div className="rounded-xl border border-border/70 bg-card">
-          <div className="flex items-center justify-between border-b border-border/70 px-5 py-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/70 px-5 py-3">
             <h2 className="text-sm font-semibold">طلبات سحب أرباح المطورين</h2>
-            <span className="text-xs text-muted-foreground">
-              {filteredPayoutRequests.length} طلب
-            </span>
+            <div className="flex items-center gap-3">
+              <span className="text-xs text-muted-foreground">
+                {filteredPayoutRequests.length} طلب
+              </span>
+              {filteredPayoutRequests.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const escapeCell = (val: unknown) => {
+                      const raw = String(val ?? "");
+                      const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+                      return `"${safe.replace(/"/g, '""')}"`;
+                    };
+                    const header = [
+                      "Request ID",
+                      "Developer",
+                      "Amount",
+                      "Currency",
+                      "Method",
+                      "Account Holder",
+                      "Bank",
+                      "Account Number",
+                      "Status",
+                      "Transfer Reference",
+                      "Requested At",
+                    ];
+                    const lines = [
+                      header.join(","),
+                      ...filteredPayoutRequests.map((r) =>
+                        [
+                          r.id,
+                          r.developerName,
+                          r.amount,
+                          r.currency,
+                          r.method,
+                          r.accountHolder,
+                          r.bankName,
+                          r.accountNumber,
+                          r.status,
+                          r.transferReference,
+                          r.requestedAt,
+                        ]
+                          .map(escapeCell)
+                          .join(","),
+                      ),
+                    ];
+                    const blob = new Blob(["\uFEFF" + lines.join("\n")], {
+                      type: "text/csv;charset=utf-8;",
+                    });
+                    const url = URL.createObjectURL(blob);
+                    const link = document.createElement("a");
+                    link.href = url;
+                    link.download = `maxp-developer-payouts-${new Date().toISOString().slice(0, 10)}.csv`;
+                    link.click();
+                    URL.revokeObjectURL(url);
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-border/70 px-3 py-1.5 text-xs hover:bg-muted/40"
+                >
+                  <Download className="size-3.5" />
+                  <span>تصدير CSV للحوالات</span>
+                </button>
+              )}
+            </div>
           </div>
           {filteredPayoutRequests.length === 0 ? (
             <div className="p-8 text-center text-sm text-muted-foreground">

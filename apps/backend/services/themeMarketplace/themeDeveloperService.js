@@ -5,6 +5,7 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const { getSharedPrismaClientAsync, executeWithRetry } = require('../sharedDatabase');
 const { getJwtSecret, getJwtRefreshSecret } = require('../../utils/jwtSecret');
+const themeNotificationService = require('./themeNotificationService');
 
 const THEME_DEVELOPER_ROLE = 'THEME_DEVELOPER';
 const THEME_CATEGORY = 'THEME';
@@ -13,6 +14,7 @@ const ESCROW_HOLD_DAYS = 14;
 const MIN_PAYOUT_AMOUNT = 200;
 const PAYOUT_METHODS = new Set(['BANK_TRANSFER', 'INSTAPAY', 'VODAFONE_CASH']);
 const PAYOUT_REQUEST_STATUSES = new Set(['PENDING', 'APPROVED', 'PAID', 'REJECTED']);
+const SUPPORT_TICKET_STATUSES = new Set(['OPEN', 'REPLIED', 'CLOSED']);
 const ACTIVE_INSTALLATION_STATUSES = new Set(['ACTIVE', 'TRIAL']);
 const DUMMY_PASSWORD_HASH = '$2b$10$wT8m9Z1N/7ZfK5Z1V9oZe.O3.8z1k0r7N1hG.4iO8q9r5m1k2t4mK';
 
@@ -101,6 +103,32 @@ const serializePayoutRequests = (settingsObj) => {
       };
     })
     .sort((a, b) => new Date(b.requestedAt || 0).getTime() - new Date(a.requestedAt || 0).getTime());
+};
+
+const serializeSupportTickets = (settingsObj) => {
+  const list = Array.isArray(settingsObj?.themeDeveloperSupportTickets)
+    ? settingsObj.themeDeveloperSupportTickets
+    : [];
+  return list
+    .filter((entry) => isRecord(entry) && normalizeText(entry.id))
+    .map((entry) => {
+      const rawStatus = String(entry.status || 'OPEN').trim().toUpperCase();
+      const status = SUPPORT_TICKET_STATUSES.has(rawStatus) ? rawStatus : 'OPEN';
+      return {
+        id: normalizeText(entry.id),
+        slug: normalizeText(entry.slug),
+        requesterName: normalizeText(entry.requesterName).slice(0, 120),
+        requesterEmail: normalizeEmail(entry.requesterEmail).slice(0, 200),
+        storeName: normalizeText(entry.storeName).slice(0, 120),
+        subject: normalizeText(entry.subject).slice(0, 160),
+        message: normalizeText(entry.message).slice(0, 2000),
+        status,
+        replyBody: normalizeText(entry.replyBody).slice(0, 2000),
+        repliedAt: entry.repliedAt || null,
+        createdAt: entry.createdAt || null,
+      };
+    })
+    .sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
 };
 
 const buildDeveloperAnalyticsReport = ({
@@ -422,7 +450,14 @@ class ThemeDeveloperService {
         data: { status: normalizedStatus },
       })
     );
-    return serializeProfile(profile);
+    const serialized = serializeProfile(profile);
+    void themeNotificationService.notifyDeveloperStatus({
+      developerUserId: normalizedUserId,
+      displayName: serialized.displayName,
+      status: serialized.status,
+      supportEmail: serialized.supportEmail,
+    });
+    return serialized;
   }
 
   async getProfile(userId) {
@@ -1044,7 +1079,194 @@ class ThemeDeveloperService {
         },
       });
 
+      void themeNotificationService.notifyPayoutUpdate({
+        developerUserId: normalizedUserId,
+        payoutRequest: updatedItem,
+      });
+
       return updatedItem;
+    });
+  }
+
+  async createSupportTicket({
+    slug,
+    requesterName,
+    requesterEmail,
+    storeName = '',
+    subject,
+    message,
+  } = {}) {
+    const normalizedSlug = normalizeSlug(slug);
+    const cleanName = normalizeText(requesterName).slice(0, 120);
+    const cleanEmail = normalizeEmail(requesterEmail).slice(0, 200);
+    const cleanStoreName = normalizeText(storeName).slice(0, 120);
+    const cleanSubject = normalizeText(subject).slice(0, 160);
+    const cleanMessage = normalizeText(message).slice(0, 2000);
+
+    if (!normalizedSlug) {
+      const error = new Error('معرّف القالب مطلوب');
+      error.code = 'THEME_SLUG_REQUIRED';
+      throw error;
+    }
+    if (cleanName.length < 2 || !isValidEmail(cleanEmail)) {
+      const error = new Error('الاسم والبريد الإلكتروني مطلوبان بشكل صحيح');
+      error.code = 'SUPPORT_REQUESTER_INVALID';
+      throw error;
+    }
+    if (cleanSubject.length < 3 || cleanMessage.length < 10) {
+      const error = new Error('أدخل عنواناً واضحاً وتفاصيل استفسارك (10 أحرف على الأقل)');
+      error.code = 'SUPPORT_MESSAGE_TOO_SHORT';
+      throw error;
+    }
+
+    return runQuery(async (prisma) => {
+      const ownerRelease = await prisma.themeRelease.findFirst({
+        where: { slug: normalizedSlug, status: 'PUBLISHED', developerId: { not: null } },
+        orderBy: { publishedAt: 'desc' },
+        select: { developerId: true },
+      });
+      if (!ownerRelease?.developerId) {
+        const error = new Error('هذا القالب رسمي من MaxP — يمكنك مراسلة دعم المنصة مباشرة');
+        error.code = 'THEME_SUPPORT_NO_DEVELOPER';
+        throw error;
+      }
+
+      const [developer, devUser] = await Promise.all([
+        prisma.themeDeveloper.findUnique({
+          where: { userId: ownerRelease.developerId },
+          select: { userId: true, displayName: true, supportEmail: true, status: true },
+        }),
+        prisma.user.findUnique({
+          where: { id: ownerRelease.developerId },
+          select: { id: true, settings: true },
+        }),
+      ]);
+      if (!devUser) {
+        const error = new Error('حساب المطوّر غير متاح حالياً');
+        error.code = 'DEVELOPER_NOT_FOUND';
+        throw error;
+      }
+
+      const ticket = {
+        id: `tkt_${crypto.randomBytes(6).toString('hex')}`,
+        slug: normalizedSlug,
+        requesterName: cleanName,
+        requesterEmail: cleanEmail,
+        storeName: cleanStoreName,
+        subject: cleanSubject,
+        message: cleanMessage,
+        status: 'OPEN',
+        replyBody: '',
+        repliedAt: null,
+        createdAt: new Date().toISOString(),
+      };
+
+      const currentSettings = parseUserSettingsJson(devUser.settings);
+      const currentTickets = Array.isArray(currentSettings.themeDeveloperSupportTickets)
+        ? currentSettings.themeDeveloperSupportTickets
+        : [];
+      await prisma.user.update({
+        where: { id: devUser.id },
+        data: {
+          settings: JSON.stringify({
+            ...currentSettings,
+            themeDeveloperSupportTickets: [ticket, ...currentTickets].slice(0, 150),
+          }),
+        },
+      });
+
+      void themeNotificationService.notifySupportTicket({ developer, ticket });
+      return ticket;
+    });
+  }
+
+  async listSupportTickets(developerUserId) {
+    const normalizedUserId = normalizeText(developerUserId);
+    if (!normalizedUserId) return [];
+    const user = await runQuery((prisma) =>
+      prisma.user.findUnique({
+        where: { id: normalizedUserId },
+        select: { settings: true },
+      }),
+    );
+    return serializeSupportTickets(parseUserSettingsJson(user?.settings));
+  }
+
+  async replyToSupportTicket({
+    developerUserId,
+    ticketId,
+    replyBody = '',
+    status = 'REPLIED',
+    developerName = '',
+  } = {}) {
+    const normalizedUserId = normalizeText(developerUserId);
+    const normalizedTicketId = normalizeText(ticketId);
+    const cleanReply = normalizeText(replyBody).slice(0, 2000);
+    const nextStatus = SUPPORT_TICKET_STATUSES.has(String(status || '').toUpperCase())
+      ? String(status).toUpperCase()
+      : 'REPLIED';
+
+    if (!normalizedUserId || !normalizedTicketId) {
+      const error = new Error('بيانات تذكرة الدعم غير مكتملة');
+      error.code = 'SUPPORT_TICKET_INVALID';
+      throw error;
+    }
+    if (nextStatus !== 'CLOSED' && cleanReply.length < 2) {
+      const error = new Error('نص الرد على التذكرة مطلوب');
+      error.code = 'SUPPORT_REPLY_REQUIRED';
+      throw error;
+    }
+
+    return runQuery(async (prisma) => {
+      const user = await prisma.user.findUnique({
+        where: { id: normalizedUserId },
+        select: { id: true, settings: true },
+      });
+      if (!user) {
+        const error = new Error('حساب المطوّر غير موجود');
+        error.code = 'DEVELOPER_NOT_FOUND';
+        throw error;
+      }
+
+      const currentSettings = parseUserSettingsJson(user.settings);
+      const currentTickets = Array.isArray(currentSettings.themeDeveloperSupportTickets)
+        ? [...currentSettings.themeDeveloperSupportTickets]
+        : [];
+      const idx = currentTickets.findIndex((t) => normalizeText(t?.id) === normalizedTicketId);
+      if (idx === -1) {
+        const error = new Error('التذكرة غير موجودة');
+        error.code = 'SUPPORT_TICKET_NOT_FOUND';
+        throw error;
+      }
+
+      const updatedTicket = {
+        ...currentTickets[idx],
+        status: nextStatus,
+        ...(cleanReply
+          ? { replyBody: cleanReply, repliedAt: new Date().toISOString() }
+          : {}),
+      };
+      currentTickets[idx] = updatedTicket;
+
+      await prisma.user.update({
+        where: { id: user.id },
+        data: {
+          settings: JSON.stringify({
+            ...currentSettings,
+            themeDeveloperSupportTickets: currentTickets,
+          }),
+        },
+      });
+
+      if (cleanReply) {
+        void themeNotificationService.notifyTicketReply({
+          ticket: updatedTicket,
+          developerName,
+          replyBody: cleanReply,
+        });
+      }
+
+      return serializeSupportTickets({ themeDeveloperSupportTickets: [updatedTicket] })[0];
     });
   }
 
@@ -1113,6 +1335,7 @@ module.exports = {
   buildDeveloperAnalyticsReport,
   serializePayoutSettings,
   serializePayoutRequests,
+  serializeSupportTickets,
   PLATFORM_FEE_RATE,
   ESCROW_HOLD_DAYS,
   MIN_PAYOUT_AMOUNT,

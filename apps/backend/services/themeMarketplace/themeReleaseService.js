@@ -7,9 +7,11 @@ const {
   sanitizeThemeAssetUrl,
   sanitizeThemeManifest,
   validateThemePricing,
+  sanitizeCustomCss,
 } = require('./themeValidator');
 const { createPreviewToken, verifyPreviewToken } = require('./themePreviewTokenService');
 const { storefrontThemeCatalogService } = require('../storefrontThemeCatalogService');
+const themeNotificationService = require('./themeNotificationService');
 
 const THEME_CATEGORY = 'THEME';
 const PUBLISHED_STATUSES = new Set(['PUBLISHED']);
@@ -124,11 +126,15 @@ class ThemeReleaseService {
         }
       }
       const sanitizedManifest = sanitizeThemeManifest(payload.manifest, themeJson);
+      const sanitizedThemeJson =
+        typeof themeJson.customCss === 'string'
+          ? { ...themeJson, customCss: sanitizeCustomCss(themeJson.customCss) }
+          : themeJson;
 
       return prisma.themeRelease.upsert({
         where: { slug_version: { slug, version } },
         update: {
-          themeJson,
+          themeJson: sanitizedThemeJson,
           manifest: sanitizedManifest,
           previewImage: sanitizedPreviewImage,
           assetBaseUrl: sanitizedAssetBaseUrl,
@@ -144,7 +150,7 @@ class ThemeReleaseService {
           slug,
           version,
           status: 'DRAFT',
-          themeJson,
+          themeJson: sanitizedThemeJson,
           manifest: sanitizedManifest,
           previewImage: sanitizedPreviewImage,
           assetBaseUrl: sanitizedAssetBaseUrl,
@@ -229,6 +235,15 @@ class ThemeReleaseService {
       console.warn('⚠️ [THEME-MARKETPLACE] failed to upsert listing:', listingError.message);
     }
 
+    if (published.developerId) {
+      void themeNotificationService.notifyReleaseDecision({
+        slug: published.slug,
+        version: published.version,
+        status: 'PUBLISHED',
+        developerId: published.developerId,
+      });
+    }
+
     return published;
   }
 
@@ -274,6 +289,15 @@ class ThemeReleaseService {
       } catch {
         // Best-effort listing hide when no live versions remain.
       }
+    }
+
+    if (updated.developerId) {
+      void themeNotificationService.notifyReleaseDecision({
+        slug: updated.slug,
+        version: updated.version,
+        status: 'YANKED',
+        developerId: updated.developerId,
+      });
     }
 
     return updated;
@@ -404,7 +428,7 @@ class ThemeReleaseService {
       error.code = 'THEME_RELEASE_LOCKED';
       throw error;
     }
-    return runQuery((prisma) =>
+    const updated = await runQuery((prisma) =>
       prisma.themeRelease.update({
         where: { id: releaseId },
         data: {
@@ -414,6 +438,15 @@ class ThemeReleaseService {
         },
       })
     );
+    if (updated.developerId) {
+      void themeNotificationService.notifyReleaseDecision({
+        slug: updated.slug,
+        version: updated.version,
+        status: 'APPROVED',
+        developerId: updated.developerId,
+      });
+    }
+    return updated;
   }
 
   async reject(releaseId, { reviewedBy = null, notes = '' } = {}) {
@@ -428,7 +461,7 @@ class ThemeReleaseService {
       error.code = 'THEME_RELEASE_LOCKED';
       throw error;
     }
-    return runQuery((prisma) =>
+    const updated = await runQuery((prisma) =>
       prisma.themeRelease.update({
         where: { id: releaseId },
         data: {
@@ -439,6 +472,16 @@ class ThemeReleaseService {
         },
       })
     );
+    if (updated.developerId) {
+      void themeNotificationService.notifyReleaseDecision({
+        slug: updated.slug,
+        version: updated.version,
+        status: 'REJECTED',
+        reviewNotes: notes || '',
+        developerId: updated.developerId,
+      });
+    }
+    return updated;
   }
 
   async requestChanges(releaseId, { reviewedBy = null, notes = '' } = {}) {
@@ -453,7 +496,7 @@ class ThemeReleaseService {
       error.code = 'THEME_RELEASE_LOCKED';
       throw error;
     }
-    return runQuery((prisma) =>
+    const updated = await runQuery((prisma) =>
       prisma.themeRelease.update({
         where: { id: releaseId },
         data: {
@@ -464,6 +507,16 @@ class ThemeReleaseService {
         },
       })
     );
+    if (updated.developerId) {
+      void themeNotificationService.notifyReleaseDecision({
+        slug: updated.slug,
+        version: updated.version,
+        status: 'CHANGES_REQUESTED',
+        reviewNotes: notes || '',
+        developerId: updated.developerId,
+      });
+    }
+    return updated;
   }
 
   async canPreviewRelease(release, { userId = '', isSuperAdmin = false } = {}) {

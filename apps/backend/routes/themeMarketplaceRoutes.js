@@ -110,6 +110,8 @@ developerRouter.post('/payout-requests', controller.createDeveloperPayoutRequest
 developerRouter.put('/payout-settings', controller.saveDeveloperPayoutSettings);
 developerRouter.get('/reviews', controller.listDeveloperReviews);
 developerRouter.post('/reviews/:slug/:reviewId/reply', controller.replyToThemeReview);
+developerRouter.get('/support-tickets', controller.listDeveloperSupportTickets);
+developerRouter.post('/support-tickets/:ticketId/reply', controller.replyDeveloperSupportTicket);
 developerRouter.post('/uploads/image', handleDeveloperImageUpload, controller.uploadDeveloperAsset);
 developerRouter.get('/releases', controller.listDeveloperReleases);
 developerRouter.post('/releases', controller.createDeveloperRelease);
@@ -123,9 +125,11 @@ developerRouter.delete('/releases/:releaseId', controller.deleteDeveloperDraft);
 const runtimeRouter = express.Router();
 runtimeRouter.get('/catalog', controller.getPublicCatalog);
 runtimeRouter.get('/developer-spec', controller.getPublicDeveloperSpec);
+runtimeRouter.get('/cli-script', controller.downloadCliScript);
 runtimeRouter.get('/developers/:slug', controller.getPublicDeveloperProfile);
 runtimeRouter.get('/:slug/releases', controller.getPublicThemeReleases);
 runtimeRouter.get('/:slug/reviews', controller.getPublicThemeReviews);
+runtimeRouter.post('/:slug/support', developerAuthRateLimiter, controller.createPublicThemeSupportTicket);
 runtimeRouter.get('/releases/:releaseId/theme.json', controller.getRuntimeTheme);
 
 module.exports = { adminRouter, developerRouter, runtimeRouter };

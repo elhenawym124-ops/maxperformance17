@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
-import { ArrowUpRight, CheckCircle2, Clock, Landmark, Wallet } from "lucide-react";
+import { ArrowUpRight, CheckCircle2, Clock, Landmark, Printer, Wallet, X } from "lucide-react";
 import { toast } from "sonner";
 import {
   themeMarketplaceService,
   type ThemeDeveloperPayoutMethod,
+  type ThemeDeveloperPayoutRequest,
   type ThemeDeveloperPayoutRequestStatus,
   type ThemeDeveloperPayoutsPayload,
 } from "../../services/themeMarketplaceService";
@@ -32,6 +33,7 @@ export default function ThemeDeveloperPayouts() {
   const [requesting, setRequesting] = useState(false);
   const [requestAmount, setRequestAmount] = useState("");
   const [requestNotes, setRequestNotes] = useState("");
+  const [statementItem, setStatementItem] = useState<ThemeDeveloperPayoutRequest | null>(null);
 
   const [method, setMethod] = useState<ThemeDeveloperPayoutMethod>("INSTAPAY");
   const [accountHolder, setAccountHolder] = useState("");
@@ -382,6 +384,7 @@ export default function ThemeDeveloperPayouts() {
                     <th className="py-2 font-medium">الحالة</th>
                     <th className="py-2 font-medium">مرجع التحويل / ملاحظات</th>
                     <th className="py-2 font-medium">التاريخ</th>
+                    <th className="py-2 font-medium">الفاتورة</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -415,6 +418,16 @@ export default function ThemeDeveloperPayouts() {
                             ? new Date(reqItem.requestedAt).toLocaleDateString("ar-EG")
                             : "—"}
                         </td>
+                        <td className="py-2">
+                          <button
+                            type="button"
+                            onClick={() => setStatementItem(reqItem)}
+                            className="inline-flex items-center gap-1 rounded border border-border/70 px-2 py-1 text-[11px] hover:bg-muted/40"
+                          >
+                            <Printer className="size-3" />
+                            <span>كشف تسوية</span>
+                          </button>
+                        </td>
                       </tr>
                     );
                   })}
@@ -427,6 +440,76 @@ export default function ThemeDeveloperPayouts() {
         <div className="rounded-xl border border-border/70 bg-card p-5 text-xs leading-6 text-muted-foreground">
           تُحسب أرباحك بنسبة 85% من قيمة كل عملية بيع بعد خصم عمولة المنصة (15%). تنتقل الأرباح من فترة الضمان ({summary?.holdDays ?? 14} يوماً) إلى الرصيد المتاح للسحب تلقائياً.
         </div>
+
+        {statementItem && (
+          <div className="fixed inset-0 z-50 grid place-items-center bg-black/50 p-4">
+            <div className="w-full max-w-lg rounded-2xl border border-border bg-white p-6 shadow-2xl space-y-4">
+              <div className="flex items-center justify-between border-b border-border/70 pb-3">
+                <div>
+                  <div className="text-xs text-muted-foreground">MaxP Theme Partners Statement</div>
+                  <h3 className="text-base font-semibold">فاتورة تسوية أرباح المطور</h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setStatementItem(null)}
+                  className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted"
+                >
+                  <X className="size-4" />
+                </button>
+              </div>
+              <div className="grid grid-cols-2 gap-3 text-xs">
+                <div>
+                  <span className="text-muted-foreground">رقم التسوية:</span>{" "}
+                  <strong className="font-mono" dir="ltr">{statementItem.id}</strong>
+                </div>
+                <div>
+                  <span className="text-muted-foreground">الحالة:</span>{" "}
+                  <strong>{PAYOUT_STATUS_META[statementItem.status]?.label ?? statementItem.status}</strong>
+                </div>
+                <div>
+                  <span className="text-muted-foreground">المستفيد:</span>{" "}
+                  <strong>{statementItem.accountHolder}</strong>
+                </div>
+                <div>
+                  <span className="text-muted-foreground">الوسيلة:</span>{" "}
+                  <strong>{METHOD_LABELS[statementItem.method] ?? statementItem.method}</strong>
+                </div>
+                <div>
+                  <span className="text-muted-foreground">الحساب:</span>{" "}
+                  <strong dir="ltr">{statementItem.accountNumber}</strong>
+                </div>
+                <div>
+                  <span className="text-muted-foreground">الرقم الضريبي:</span>{" "}
+                  <strong dir="ltr">{data?.payoutSettings?.taxId || "—"}</strong>
+                </div>
+                <div>
+                  <span className="text-muted-foreground">صافي المبلغ المحوّل (85%):</span>{" "}
+                  <strong className="text-emerald-700">{statementItem.amount} {statementItem.currency}</strong>
+                </div>
+                <div>
+                  <span className="text-muted-foreground">تقدير الإجمالي قبل عمولة 15%:</span>{" "}
+                  <strong>{Math.round((statementItem.amount / 0.85) * 100) / 100} {statementItem.currency}</strong>
+                </div>
+                {statementItem.transferReference && (
+                  <div className="col-span-2">
+                    <span className="text-muted-foreground">مرجع التحويل البنكي/المالي:</span>{" "}
+                    <strong className="font-mono" dir="ltr">{statementItem.transferReference}</strong>
+                  </div>
+                )}
+              </div>
+              <div className="flex justify-end gap-2 border-t border-border/70 pt-3">
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-petrol px-4 py-2 text-xs font-medium text-white"
+                >
+                  <Printer className="size-3.5" />
+                  <span>طباعة / حفظ PDF</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </DeveloperPortalLayout>
   );

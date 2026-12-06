@@ -8,6 +8,7 @@ const {
 const {
   sanitizePresetList,
   sanitizeThemeAssetUrl,
+  sanitizeShowcaseUrls,
 } = require('./themeMarketplace/themeValidator');
 
 const THEME_CATEGORY = 'THEME';
@@ -528,6 +529,9 @@ class StorefrontThemeCatalogService {
       ...(Array.isArray(manifest?.highlights) && manifest.highlights.length > 0
         ? { highlights: manifest.highlights }
         : {}),
+      ...(Array.isArray(manifest?.showcaseUrls) && manifest.showcaseUrls.length > 0
+        ? { showcaseUrls: manifest.showcaseUrls }
+        : {}),
       pageStats: manifest.pageStats,
     };
   }
@@ -670,6 +674,13 @@ class StorefrontThemeCatalogService {
         installationSnapshot?.themeReleaseId ||
         normalizeText(manifest.releaseId, '') ||
         null,
+      latestReleaseId: normalizeText(manifest.releaseId, '') || null,
+      hasUpdate: Boolean(
+        isCurrentTheme &&
+          installationSnapshot?.themeReleaseId &&
+          manifest.releaseId &&
+          installationSnapshot.themeReleaseId !== manifest.releaseId,
+      ),
       name: normalizeText(row?.name, manifest.name),
       description: normalizeText(row?.description, manifest.description),
       developer: manifest.developer || null,
@@ -722,6 +733,11 @@ class StorefrontThemeCatalogService {
         ? manifest.highlights
         : Array.isArray(safeFeatures.highlights)
           ? safeFeatures.highlights
+          : [],
+      showcaseUrls: Array.isArray(manifest.showcaseUrls)
+        ? manifest.showcaseUrls
+        : Array.isArray(safeFeatures.showcaseUrls)
+          ? safeFeatures.showcaseUrls
           : [],
       pageStats,
       usageStats: usageStats || {
@@ -982,6 +998,7 @@ class StorefrontThemeCatalogService {
     const highlights = Array.isArray(manifestMeta.highlights)
       ? manifestMeta.highlights.filter((item) => typeof item === 'string' && item.trim()).slice(0, 8)
       : [];
+    const showcaseUrls = sanitizeShowcaseUrls(manifestMeta.showcaseUrls);
 
     return {
       id: normalizeText(release?.slug, ''),
@@ -996,6 +1013,7 @@ class StorefrontThemeCatalogService {
       },
       presets,
       highlights,
+      showcaseUrls,
       pageStats: buildPageStats(theme),
       developer: developer
         ? {
@@ -2140,6 +2158,161 @@ class StorefrontThemeCatalogService {
 
   async activateThemeForCompany(themeId, options = {}) {
     return this.applyThemeForCompany(themeId, options);
+  }
+
+  async getThemeDraftForCompany(companyId = '') {
+    if (!companyId) {
+      const error = new Error('Company context is required');
+      error.code = 'COMPANY_REQUIRED';
+      throw error;
+    }
+    const prisma = await getSharedPrismaClientAsync();
+    const company = await executeWithRetry(async () =>
+      prisma.company.findUnique({
+        where: { id: companyId },
+        select: { id: true, settings: true },
+      }),
+    );
+    if (!company) return null;
+    let parsed = {};
+    try {
+      parsed = company.settings ? JSON.parse(company.settings) : {};
+    } catch {
+      parsed = {};
+    }
+    const draft = isRecord(parsed.themeDraft) ? parsed.themeDraft : null;
+    if (!draft?.themeId) return null;
+
+    const catalog = await this.getCompanyCatalog({
+      companyId,
+      includeUnavailable: true,
+    });
+    const theme = catalog.find((item) => item.themeId === draft.themeId) || null;
+    return { draft, theme };
+  }
+
+  async saveThemeDraftForCompany(
+    themeId,
+    { companyId = '', releaseId = '', presetId = '', customTokens = null } = {},
+  ) {
+    const normalizedThemeId = normalizeText(themeId);
+    if (!normalizedThemeId) {
+      const error = new Error('Theme id is required');
+      error.code = 'THEME_ID_REQUIRED';
+      throw error;
+    }
+    if (!companyId) {
+      const error = new Error('Company context is required');
+      error.code = 'COMPANY_REQUIRED';
+      throw error;
+    }
+
+    await this.ensureCatalogSynced();
+    const manifests = await this.loadCatalogManifests();
+    const manifest = manifests.find((item) => item.id === normalizedThemeId);
+    if (!manifest) {
+      const error = new Error('Theme preset not found');
+      error.code = 'THEME_NOT_FOUND';
+      throw error;
+    }
+
+    const prisma = await getSharedPrismaClientAsync();
+    const [company, app] = await Promise.all([
+      executeWithRetry(async () =>
+        prisma.company.findUnique({
+          where: { id: companyId },
+          select: { id: true, settings: true },
+        }),
+      ),
+      executeWithRetry(async () =>
+        prisma.marketplaceApp.findUnique({
+          where: { slug: normalizedThemeId },
+          select: { id: true, isActive: true, isPublic: true },
+        }),
+      ),
+    ]);
+    if (!company) {
+      const error = new Error('Company not found');
+      error.code = 'COMPANY_NOT_FOUND';
+      throw error;
+    }
+    if (app && (!app.isActive || !app.isPublic)) {
+      const error = new Error('Theme is not available for draft preview');
+      error.code = 'THEME_UNAVAILABLE';
+      throw error;
+    }
+
+    let parsed = {};
+    try {
+      parsed = company.settings ? JSON.parse(company.settings) : {};
+    } catch {
+      parsed = {};
+    }
+    const existingDraft =
+      isRecord(parsed.themeDraft) && parsed.themeDraft.themeId === normalizedThemeId
+        ? parsed.themeDraft
+        : null;
+    const now = new Date().toISOString();
+    const nextDraft = {
+      themeId: normalizedThemeId,
+      releaseId: normalizeText(releaseId, manifest.releaseId || '') || null,
+      presetId: normalizeText(presetId, existingDraft?.presetId || '') || null,
+      customTokens: isRecord(customTokens)
+        ? customTokens
+        : isRecord(existingDraft?.customTokens)
+          ? existingDraft.customTokens
+          : {},
+      startedAt: existingDraft?.startedAt || now,
+      updatedAt: now,
+    };
+
+    await executeWithRetry(async () =>
+      prisma.company.update({
+        where: { id: companyId },
+        data: {
+          settings: JSON.stringify({
+            ...parsed,
+            themeDraft: nextDraft,
+          }),
+        },
+      }),
+    );
+
+    const catalog = await this.getCompanyCatalog({ companyId, includeUnavailable: true });
+    const theme = catalog.find((item) => item.themeId === normalizedThemeId) || null;
+    return { draft: nextDraft, theme };
+  }
+
+  async discardThemeDraftForCompany(companyId = '') {
+    if (!companyId) {
+      const error = new Error('Company context is required');
+      error.code = 'COMPANY_REQUIRED';
+      throw error;
+    }
+    const prisma = await getSharedPrismaClientAsync();
+    const company = await executeWithRetry(async () =>
+      prisma.company.findUnique({
+        where: { id: companyId },
+        select: { id: true, settings: true },
+      }),
+    );
+    if (!company) return { cleared: false };
+    let parsed = {};
+    try {
+      parsed = company.settings ? JSON.parse(company.settings) : {};
+    } catch {
+      parsed = {};
+    }
+    if (parsed.themeDraft !== undefined) {
+      delete parsed.themeDraft;
+      await executeWithRetry(async () =>
+        prisma.company.update({
+          where: { id: companyId },
+          data: { settings: JSON.stringify(parsed) },
+        }),
+      );
+    }
+    return { cleared: true };
   }
 
   async ensureThemeSelection(themeId, { currentThemeId = '', companyId = '' } = {}) {

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
-import { Monitor, Smartphone } from "lucide-react";
+import { ExternalLink, MessageSquare, Monitor, Smartphone } from "lucide-react";
 import { storefrontFetch } from "../../utils/storefrontApi";
 import type { StorefrontThemeCatalogItem } from "../../storefront/themes/catalog";
 import {
@@ -42,6 +42,42 @@ export default function PublicThemeDetails() {
   const [selectedPresetId, setSelectedPresetId] = useState<string>(initialPresetParam);
   const [activeImageUrl, setActiveImageUrl] = useState<string>("");
   const [deviceView, setDeviceView] = useState<"desktop" | "mobile">("desktop");
+  const [supportOpen, setSupportOpen] = useState(false);
+  const [supportName, setSupportName] = useState("");
+  const [supportEmail, setSupportEmail] = useState("");
+  const [supportStore, setSupportStore] = useState("");
+  const [supportSubject, setSupportSubject] = useState("");
+  const [supportMessage, setSupportMessage] = useState("");
+  const [supportBusy, setSupportBusy] = useState(false);
+  const [supportFeedback, setSupportFeedback] = useState<{ type: "ok" | "err"; text: string } | null>(null);
+
+  const sendSupportTicket = async () => {
+    if (!theme?.themeId) return;
+    setSupportFeedback(null);
+    setSupportBusy(true);
+    try {
+      const created = await themeMarketplaceService.createSupportTicket(theme.themeId, {
+        requesterName: supportName,
+        requesterEmail: supportEmail,
+        storeName: supportStore,
+        subject: supportSubject,
+        message: supportMessage,
+      });
+      setSupportFeedback({
+        type: "ok",
+        text: `تم إرسال تذكرتك رقم ${created.id} إلى مطور القالب بنجاح.`,
+      });
+      setSupportSubject("");
+      setSupportMessage("");
+    } catch (error: any) {
+      setSupportFeedback({
+        type: "err",
+        text: error?.response?.data?.message ?? "تعذر إرسال تذكرة الدعم، تحقق من البيانات المدخلة",
+      });
+    } finally {
+      setSupportBusy(false);
+    }
+  };
 
   useEffect(() => {
     storefrontFetch("/themes/catalog")
@@ -302,6 +338,28 @@ export default function PublicThemeDetails() {
                           </div>
                         ))}
                       </div>
+                      {Array.isArray(theme.showcaseUrls) && theme.showcaseUrls.length > 0 && (
+                        <div className="rounded-xl border border-border/60 bg-muted/20 p-4">
+                          <div className="text-xs font-semibold text-foreground">
+                            متاجر حية تعمل بهذا القالب
+                          </div>
+                          <div className="mt-2.5 flex flex-wrap gap-2">
+                            {theme.showcaseUrls.map((url) => (
+                              <a
+                                key={url}
+                                href={url}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="inline-flex items-center gap-1.5 rounded-lg border border-border/70 bg-white px-3 py-1.5 text-xs text-foreground hover:bg-muted/30"
+                                dir="ltr"
+                              >
+                                <span>{url.replace(/^https?:\/\//i, "").replace(/\/$/, "")}</span>
+                                <ExternalLink className="size-3 text-muted-foreground" />
+                              </a>
+                            ))}
+                          </div>
+                        </div>
+                      )}
                     </div>
                   )}
 
@@ -333,8 +391,38 @@ export default function PublicThemeDetails() {
                         <p className="mt-1 text-sm text-muted-foreground">كن أول من يقيّم هذا القالب بعد استخدامه.</p>
                       </div>
                     ) : (
-                      <div className="space-y-3">
-                        {reviews.map((review) => (
+                      <div className="space-y-4">
+                        <div className="rounded-xl border border-border/60 bg-muted/20 p-4">
+                          <div className="mb-2 flex items-center justify-between text-xs">
+                            <span className="font-semibold text-foreground">ملخص تقييمات التجار</span>
+                            <span className="text-muted-foreground">
+                              متوسط {(theme.rating || 0).toFixed(1)} من 5 ({reviews.length} تقييم)
+                            </span>
+                          </div>
+                          <div className="space-y-1.5">
+                            {[5, 4, 3, 2, 1].map((star) => {
+                              const count = reviews.filter((r) => Math.round(r.rating) === star).length;
+                              const pct = Math.round((count / reviews.length) * 100);
+                              return (
+                                <div key={star} className="flex items-center gap-2 text-[11px]">
+                                  <span className="w-8 tabular-nums text-muted-foreground">{star} ★</span>
+                                  <div className="h-2 flex-1 overflow-hidden rounded-full bg-white">
+                                    <div
+                                      className="h-full rounded-full bg-amber-400"
+                                      style={{ width: `${pct}%` }}
+                                    />
+                                  </div>
+                                  <span className="w-10 text-end tabular-nums text-muted-foreground">
+                                    {pct}%
+                                  </span>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+
+                        <div className="space-y-3">
+                          {reviews.map((review) => (
                           <div key={review.id} className="rounded-lg border border-border/60 bg-white p-4">
                             <div className="flex items-center justify-between gap-3">
                               <div className="flex items-center gap-2">
@@ -366,6 +454,7 @@ export default function PublicThemeDetails() {
                             )}
                           </div>
                         ))}
+                        </div>
                       </div>
                     )
                   )}
@@ -400,7 +489,7 @@ export default function PublicThemeDetails() {
                 </div>
 
                 <div className="rounded-lg border border-border/60 bg-muted/20 p-5">
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
                       <div className="text-sm font-medium">المطوّر</div>
                       {theme.developer?.slug && !isOfficial ? (
@@ -415,10 +504,86 @@ export default function PublicThemeDetails() {
                         <div className="mt-1 text-sm text-muted-foreground">{developerName}</div>
                       )}
                     </div>
-                    <span className={`rounded-full px-2.5 py-1 text-[10px] ${isOfficial ? "bg-emerald-50 text-emerald-700" : "bg-muted text-muted-foreground"}`}>
-                      {isOfficial ? "قالب رسمي" : "قالب مجتمع"}
-                    </span>
+                    <div className="flex items-center gap-2">
+                      {!isOfficial && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSupportOpen((prev) => !prev);
+                            setSupportFeedback(null);
+                          }}
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-border/70 bg-white px-3 py-1.5 text-xs font-medium hover:bg-muted/40"
+                        >
+                          <MessageSquare className="size-3.5" />
+                          <span>تواصل مع المطور</span>
+                        </button>
+                      )}
+                      <span className={`rounded-full px-2.5 py-1 text-[10px] ${isOfficial ? "bg-emerald-50 text-emerald-700" : "bg-muted text-muted-foreground"}`}>
+                        {isOfficial ? "قالب رسمي" : "قالب مجتمع"}
+                      </span>
+                    </div>
                   </div>
+
+                  {supportOpen && !isOfficial && (
+                    <div className="mt-4 space-y-2.5 border-t border-border/60 pt-4">
+                      <div className="text-xs font-semibold text-foreground">
+                        إرسال تذكرة دعم مباشرة إلى {developerName}
+                      </div>
+                      <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                        <input
+                          value={supportName}
+                          onChange={(e) => setSupportName(e.target.value)}
+                          placeholder="اسمك الكامل *"
+                          className="rounded-lg border border-border/70 bg-white px-3 py-2 text-xs"
+                        />
+                        <input
+                          dir="ltr"
+                          type="email"
+                          value={supportEmail}
+                          onChange={(e) => setSupportEmail(e.target.value)}
+                          placeholder="email@store.com *"
+                          className="rounded-lg border border-border/70 bg-white px-3 py-2 text-xs"
+                        />
+                        <input
+                          value={supportStore}
+                          onChange={(e) => setSupportStore(e.target.value)}
+                          placeholder="اسم متجرك (اختياري)"
+                          className="rounded-lg border border-border/70 bg-white px-3 py-2 text-xs"
+                        />
+                      </div>
+                      <input
+                        value={supportSubject}
+                        onChange={(e) => setSupportSubject(e.target.value)}
+                        placeholder="موضوع الاستفسار أو المشكلة *"
+                        className="w-full rounded-lg border border-border/70 bg-white px-3 py-2 text-xs"
+                      />
+                      <textarea
+                        value={supportMessage}
+                        onChange={(e) => setSupportMessage(e.target.value)}
+                        placeholder="اشرح سؤالك للمطور (توافق، تخصيص، إصلاح)..."
+                        className="min-h-[76px] w-full rounded-lg border border-border/70 bg-white px-3 py-2 text-xs"
+                      />
+                      {supportFeedback && (
+                        <div
+                          className={`rounded-lg px-3 py-2 text-xs ${
+                            supportFeedback.type === "ok"
+                              ? "bg-emerald-50 text-emerald-800"
+                              : "bg-red-50 text-red-700"
+                          }`}
+                        >
+                          {supportFeedback.text}
+                        </div>
+                      )}
+                      <button
+                        type="button"
+                        disabled={supportBusy}
+                        onClick={() => void sendSupportTicket()}
+                        className="rounded-lg bg-black px-4 py-2 text-xs font-medium text-white disabled:opacity-60"
+                      >
+                        {supportBusy ? "جارٍ الإرسال…" : "إرسال التذكرة للمطور"}
+                      </button>
+                    </div>
+                  )}
                 </div>
               </div>
 

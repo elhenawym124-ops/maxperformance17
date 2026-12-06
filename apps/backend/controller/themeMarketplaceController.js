@@ -1,6 +1,7 @@
 'use strict';
 
 const crypto = require('crypto');
+const fs = require('fs');
 const path = require('path');
 const { themeReleaseService } = require('../services/themeMarketplace/themeReleaseService');
 const { themeReviewsService } = require('../services/themeMarketplace/themeReviewsService');
@@ -778,11 +779,104 @@ const getPublicDeveloperProfile = async (req, res) => {
   }
 };
 
+const createPublicThemeSupportTicket = async (req, res) => {
+  try {
+    const ticket = await themeDeveloperService.createSupportTicket({
+      slug: req.params?.slug,
+      requesterName: req.body?.requesterName || req.body?.name,
+      requesterEmail: req.body?.requesterEmail || req.body?.email,
+      storeName: req.body?.storeName,
+      subject: req.body?.subject,
+      message: req.body?.message,
+    });
+    return res.status(201).json({ success: true, data: ticket });
+  } catch (error) {
+    const status = [
+      'THEME_SLUG_REQUIRED',
+      'SUPPORT_REQUESTER_INVALID',
+      'SUPPORT_MESSAGE_TOO_SHORT',
+      'THEME_SUPPORT_NO_DEVELOPER',
+    ].includes(error.code)
+      ? 400
+      : error.code === 'DEVELOPER_NOT_FOUND'
+        ? 404
+        : 500;
+    return res.status(status).json({
+      success: false,
+      code: error.code || 'SUPPORT_TICKET_FAILED',
+      message: error.message || 'تعذر إرسال تذكرة الدعم للمطور',
+    });
+  }
+};
+
+const listDeveloperSupportTickets = async (req, res) => {
+  try {
+    const tickets = await themeDeveloperService.listSupportTickets(resolveReviewerId(req));
+    return res.json({ success: true, data: tickets });
+  } catch (error) {
+    return res.status(500).json({
+      success: false,
+      message: 'تعذر تحميل تذاكر الدعم',
+      error: error.message,
+    });
+  }
+};
+
+const replyDeveloperSupportTicket = async (req, res) => {
+  try {
+    const developerUserId = resolveReviewerId(req);
+    const profile = await themeDeveloperService.getProfile(developerUserId);
+    const developerName =
+      profile?.displayName ||
+      [req.user?.firstName, req.user?.lastName].filter(Boolean).join(' ').trim() ||
+      'مطوّر القالب';
+    const updated = await themeDeveloperService.replyToSupportTicket({
+      developerUserId,
+      ticketId: req.params?.ticketId,
+      replyBody: req.body?.reply || req.body?.replyBody || req.body?.body || '',
+      status: req.body?.status || 'REPLIED',
+      developerName,
+    });
+    return res.json({ success: true, data: updated });
+  } catch (error) {
+    const status = ['SUPPORT_TICKET_INVALID', 'SUPPORT_REPLY_REQUIRED'].includes(error.code)
+      ? 400
+      : ['DEVELOPER_NOT_FOUND', 'SUPPORT_TICKET_NOT_FOUND'].includes(error.code)
+        ? 404
+        : 500;
+    return res.status(status).json({
+      success: false,
+      code: error.code || 'SUPPORT_REPLY_FAILED',
+      message: error.message || 'تعذر إرسال الرد على تذكرة الدعم',
+    });
+  }
+};
+
+const downloadCliScript = async (_req, res) => {
+  try {
+    const scriptPath = path.resolve(__dirname, '../scripts/maxp-theme-cli.js');
+    const source = await fs.promises.readFile(scriptPath, 'utf8');
+    res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
+    res.setHeader('Content-Disposition', 'attachment; filename="maxp-theme-cli.js"');
+    return res.send(source);
+  } catch (error) {
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to load CLI script',
+      error: error.message,
+    });
+  }
+};
+
 module.exports = {
   registerDeveloperAccount,
   loginDeveloperAccount,
   getPublicDeveloperSpec,
   getPublicDeveloperProfile,
+  downloadCliScript,
+  createPublicThemeSupportTicket,
+  listDeveloperSupportTickets,
+  replyDeveloperSupportTicket,
   uploadDeveloperAsset,
   getDeveloperAnalytics,
   getDeveloperPayouts,

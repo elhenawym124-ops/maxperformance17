@@ -31,10 +31,12 @@ const {
   buildDeveloperAnalyticsReport,
   serializePayoutSettings,
   serializePayoutRequests,
+  serializeSupportTickets,
   PLATFORM_FEE_RATE,
   ESCROW_HOLD_DAYS,
   MIN_PAYOUT_AMOUNT,
 } = require('../../../services/themeMarketplace/themeDeveloperService');
+const themeNotificationService = require('../../../services/themeMarketplace/themeNotificationService');
 
 describe('themeDeveloperService analytics & payouts ledger', () => {
   it('computes net earnings (85%), escrow hold split, ratings, and installs accurately', () => {
@@ -230,5 +232,47 @@ describe('themeDeveloperService analytics & payouts ledger', () => {
     expect(report.summary.totalPaidOut).toBe(200);
     expect(report.summary.availableBalance).toBe(350);
     expect(serializePayoutRequests({ themeDeveloperPayoutRequests: report.payoutRequests })).toHaveLength(3);
+  });
+
+  it('serializes developer support tickets and gracefully skips notification emails when SMTP is unset', async () => {
+    const tickets = serializeSupportTickets({
+      themeDeveloperSupportTickets: [
+        {
+          id: 'tkt_1',
+          slug: 'atlas-commerce',
+          requesterName: 'Tariq',
+          requesterEmail: 'tariq@store.com',
+          subject: 'تعديل حجم اللوجو',
+          message: 'محتاج أصغر حجم اللوجو في الهيدر',
+          status: 'OPEN',
+          createdAt: '2026-12-05T10:00:00.000Z',
+        },
+        {
+          id: 'tkt_2',
+          slug: 'atlas-commerce',
+          requesterName: 'Nour',
+          requesterEmail: 'nour@store.com',
+          subject: 'مشكلة في الكاروسيل',
+          message: 'تم الحل شكرًا',
+          status: 'INVALID_STATE',
+          replyBody: 'أهلاً بك',
+          createdAt: '2026-12-06T10:00:00.000Z',
+        },
+      ],
+    });
+    expect(tickets).toHaveLength(2);
+    expect(tickets[0].id).toBe('tkt_2');
+    expect(tickets[0].status).toBe('OPEN');
+    expect(tickets[1].status).toBe('OPEN');
+
+    const prevUser = process.env.SMTP_USER;
+    delete process.env.SMTP_USER;
+    const notifyResult = await themeNotificationService.notifyTicketReply({
+      ticket: { requesterEmail: 'tariq@store.com', requesterName: 'Tariq', slug: 'atlas-commerce', subject: 'Hi' },
+      developerName: 'Studio',
+      replyBody: 'تم الحل',
+    });
+    expect(notifyResult.success).toBe(false);
+    if (prevUser !== undefined) process.env.SMTP_USER = prevUser;
   });
 });

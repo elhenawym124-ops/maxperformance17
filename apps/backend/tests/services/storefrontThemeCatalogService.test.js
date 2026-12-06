@@ -811,4 +811,56 @@ describe("storefrontThemeCatalogService", () => {
       "smart-bazaar",
     ]);
   });
+
+  test("saveThemeDraftForCompany, getThemeDraftForCompany, and discardThemeDraftForCompany manage paid draft customization safely", async () => {
+    let savedCompanySettings = JSON.stringify({ currency: "EGP" });
+    mockPrisma.company.findUnique.mockImplementation(async () => ({
+      id: "cmp_1",
+      settings: savedCompanySettings,
+    }));
+    mockPrisma.company.update = jest.fn(async ({ data }) => {
+      savedCompanySettings = data.settings;
+      return { id: "cmp_1", settings: savedCompanySettings };
+    });
+    mockPrisma.marketplaceApp.findUnique.mockResolvedValue({
+      id: "app_theme_1",
+      slug: "bold-fashion",
+      isActive: true,
+      isPublic: true,
+    });
+    mockPrisma.marketplaceApp.findMany.mockResolvedValue([
+      {
+        id: "app_theme_1",
+        slug: "bold-fashion",
+        name: "Bold Fashion",
+        description: "Theme",
+        pricingModel: "SUBSCRIPTION",
+        monthlyPrice: 490,
+        yearlyPrice: 490,
+        isActive: true,
+        isPublic: true,
+        isFeatured: false,
+        trialDays: 0,
+        installCount: 0,
+        features: {},
+      },
+    ]);
+    mockPrisma.companyApp.findMany.mockResolvedValue([]);
+
+    const saved = await storefrontThemeCatalogService.saveThemeDraftForCompany("bold-fashion", {
+      companyId: "cmp_1",
+      presetId: "noir",
+      customTokens: { colors: { primary: "0 0% 10%" } },
+    });
+    expect(saved.draft.themeId).toBe("bold-fashion");
+    expect(saved.draft.presetId).toBe("noir");
+    expect(saved.theme.canPurchase).toBe(true);
+
+    const loaded = await storefrontThemeCatalogService.getThemeDraftForCompany("cmp_1");
+    expect(loaded.draft.customTokens).toEqual({ colors: { primary: "0 0% 10%" } });
+
+    const discarded = await storefrontThemeCatalogService.discardThemeDraftForCompany("cmp_1");
+    expect(discarded.cleared).toBe(true);
+    expect(await storefrontThemeCatalogService.getThemeDraftForCompany("cmp_1")).toBeNull();
+  });
 });

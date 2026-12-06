@@ -18,6 +18,7 @@ export type ThemeReleaseManifest = {
   galleryImages?: string[];
   presets?: StorefrontThemeStylePreset[];
   highlights?: string[];
+  showcaseUrls?: string[];
   category?: string | null;
   pricing?: ThemeReleasePricing | null;
 };
@@ -55,6 +56,8 @@ export type ThemeDeveloperSpec = {
   maxPresets?: number;
   maxGalleryImages?: number;
   maxHighlights?: number;
+  maxShowcaseUrls?: number;
+  maxCustomCssBytes?: number;
   maxImageUploadBytes?: number;
   supportedImageMimeTypes?: string[];
   minPaidThemePrice?: number;
@@ -128,6 +131,22 @@ export type ThemeReview = {
 export type ThemeDeveloperReviewItem = ThemeReview & {
   slug: string;
   themeName: string;
+};
+
+export type ThemeSupportTicketStatus = "OPEN" | "REPLIED" | "CLOSED";
+
+export type ThemeSupportTicket = {
+  id: string;
+  slug: string;
+  requesterName: string;
+  requesterEmail: string;
+  storeName: string;
+  subject: string;
+  message: string;
+  status: ThemeSupportTicketStatus;
+  replyBody: string;
+  repliedAt: string | null;
+  createdAt: string | null;
 };
 
 export type ThemeDeveloperPayoutMethod = "BANK_TRANSFER" | "INSTAPAY" | "VODAFONE_CASH";
@@ -480,6 +499,39 @@ export const themeMarketplaceService = {
   listDeveloperReviews: async (): Promise<ThemeDeveloperReviewItem[]> => {
     const response = await apiClient.get("/theme-developer/reviews");
     return Array.isArray(response?.data?.data) ? response.data.data : [];
+  },
+
+  createSupportTicket: async (
+    slug: string,
+    payload: {
+      requesterName: string;
+      requesterEmail: string;
+      storeName?: string;
+      subject: string;
+      message: string;
+    },
+  ): Promise<ThemeSupportTicket> => {
+    const response = await apiClient.post(
+      `/public/themes/${encodeURIComponent(slug)}/support`,
+      payload,
+    );
+    return response?.data?.data;
+  },
+
+  listDeveloperSupportTickets: async (): Promise<ThemeSupportTicket[]> => {
+    const response = await apiClient.get("/theme-developer/support-tickets");
+    return Array.isArray(response?.data?.data) ? response.data.data : [];
+  },
+
+  replyDeveloperSupportTicket: async (
+    ticketId: string,
+    payload: { replyBody?: string; status?: ThemeSupportTicketStatus },
+  ): Promise<ThemeSupportTicket> => {
+    const response = await apiClient.post(
+      `/theme-developer/support-tickets/${encodeURIComponent(ticketId)}/reply`,
+      payload,
+    );
+    return response?.data?.data;
   },
 
   replyToThemeReview: async (

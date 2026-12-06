@@ -524,6 +524,36 @@ export const StorefrontThemeProvider: React.FC<{
     resolvedPageVars['--store-font-family'],
   ]);
 
+  useEffect(() => {
+    const rawCss = (theme as unknown as { customCss?: unknown })?.customCss;
+    const STYLE_ID = 'maxp-theme-custom-css';
+    const existingEl = document.getElementById(STYLE_ID);
+    const css = typeof rawCss === 'string' ? rawCss.trim() : '';
+    const isSafeCss =
+      Boolean(css) &&
+      !/<\/?script|<\/?style|javascript\s*:|vbscript\s*:|@import\b|expression\s*\(/i.test(css);
+
+    if (!isSafeCss) {
+      if (existingEl) existingEl.remove();
+      return;
+    }
+
+    let styleEl = existingEl as HTMLStyleElement | null;
+    if (!styleEl) {
+      styleEl = document.createElement('style');
+      styleEl.id = STYLE_ID;
+      document.head.appendChild(styleEl);
+    }
+    if (styleEl.textContent !== css) {
+      styleEl.textContent = css;
+    }
+
+    return () => {
+      const currentEl = document.getElementById(STYLE_ID);
+      if (currentEl) currentEl.remove();
+    };
+  }, [(theme as unknown as { customCss?: unknown })?.customCss]);
+
   if (!theme) {
     return <StorefrontSkeleton />;
   }

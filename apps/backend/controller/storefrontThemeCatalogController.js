@@ -360,6 +360,77 @@ const purchaseTheme = async (req, res) => {
   }
 };
 
+const getThemeDraft = async (req, res) => {
+  try {
+    const companyId = resolveCompanyId(req);
+    if (!companyId) {
+      return res.status(400).json({ success: false, message: 'Company context is required' });
+    }
+    const result = await runWithoutTenantContext(() =>
+      storefrontThemeCatalogService.getThemeDraftForCompany(companyId),
+    );
+    return res.json({ success: true, data: result });
+  } catch (error) {
+    return res.status(500).json({
+      success: false,
+      message: 'تعذر تحميل مسودة القالب',
+      error: error.message,
+    });
+  }
+};
+
+const saveThemeDraft = async (req, res) => {
+  try {
+    const companyId = resolveCompanyId(req);
+    if (!companyId) {
+      return res.status(400).json({ success: false, message: 'Company context is required' });
+    }
+    const { themeId } = req.params;
+    const result = await runWithoutTenantContext(() =>
+      storefrontThemeCatalogService.saveThemeDraftForCompany(themeId, {
+        companyId,
+        releaseId: typeof req.body?.releaseId === 'string' ? req.body.releaseId : '',
+        presetId: typeof req.body?.presetId === 'string' ? req.body.presetId : '',
+        customTokens: req.body?.customTokens || null,
+      }),
+    );
+    return res.json({
+      success: true,
+      message: 'تم حفظ القالب في وضع المسودة التجريبية — يمكنك تخصيصه قبل الشراء',
+      data: result,
+    });
+  } catch (error) {
+    const status = error.code === 'THEME_NOT_FOUND' || error.code === 'COMPANY_NOT_FOUND'
+      ? 404
+      : ['THEME_ID_REQUIRED', 'COMPANY_REQUIRED', 'THEME_UNAVAILABLE'].includes(error.code)
+        ? 400
+        : 500;
+    return res.status(status).json({
+      success: false,
+      message: error.message || 'تعذر حفظ مسودة القالب',
+    });
+  }
+};
+
+const discardThemeDraft = async (req, res) => {
+  try {
+    const companyId = resolveCompanyId(req);
+    if (!companyId) {
+      return res.status(400).json({ success: false, message: 'Company context is required' });
+    }
+    const result = await runWithoutTenantContext(() =>
+      storefrontThemeCatalogService.discardThemeDraftForCompany(companyId),
+    );
+    return res.json({ success: true, data: result });
+  } catch (error) {
+    return res.status(500).json({
+      success: false,
+      message: 'تعذر إزالة مسودة القالب',
+      error: error.message,
+    });
+  }
+};
+
 module.exports = {
   getAdminCatalog,
   updateTheme,
@@ -368,4 +439,7 @@ module.exports = {
   getPurchaseHistory,
   activateTheme,
   purchaseTheme,
+  getThemeDraft,
+  saveThemeDraft,
+  discardThemeDraft,
 };

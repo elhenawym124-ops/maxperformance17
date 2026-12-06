@@ -95,6 +95,8 @@ export default function SubmitThemePage() {
   const [newPresetAccent, setNewPresetAccent] = useState("160 84% 39%");
   const [pricingModel, setPricingModel] = useState<"FREE" | "ONE_TIME">("FREE");
   const [paidPriceInput, setPaidPriceInput] = useState("490");
+  const [customCss, setCustomCss] = useState("");
+  const [showcaseUrlsText, setShowcaseUrlsText] = useState("");
 
   const readThemeFile = async (file: File) => {
     if (file.name.toLowerCase().endsWith(".zip")) {
@@ -294,7 +296,7 @@ export default function SubmitThemePage() {
     }
     setBusy(true);
     try {
-      const payloadThemeJson =
+      const baseTheme =
         presets.length > 0
           ? { ...themeJson, presets }
           : (() => {
@@ -302,11 +304,19 @@ export default function SubmitThemePage() {
               delete copy["presets"];
               return copy;
             })();
+      const payloadThemeJson = customCss.trim()
+        ? { ...baseTheme, customCss: customCss.trim() }
+        : baseTheme;
       const highlights = highlightsText
         .split("\n")
         .map((line) => line.trim())
         .filter(Boolean)
         .slice(0, 8);
+      const showcaseUrls = showcaseUrlsText
+        .split("\n")
+        .map((line) => line.trim())
+        .filter(Boolean)
+        .slice(0, 4);
       const release = await themeMarketplaceService.createDeveloperRelease({
         themeJson: payloadThemeJson,
         version,
@@ -316,6 +326,7 @@ export default function SubmitThemePage() {
           ...(galleryImages.length > 0 ? { galleryImages } : {}),
           ...(presets.length > 0 ? { presets } : {}),
           ...(highlights.length > 0 ? { highlights } : {}),
+          ...(showcaseUrls.length > 0 ? { showcaseUrls } : {}),
           ...(category.trim() ? { category: category.trim() } : {}),
           pricing: {
             pricingModel,
@@ -687,6 +698,36 @@ export default function SubmitThemePage() {
                 />
               </div>
             )}
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 rounded-lg border border-border/70 bg-background p-4 md:grid-cols-2">
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold">
+                أمثلة متاجر حية تعمل بالقالب (اختياري — حتى 4 روابط `https://*.maxp.online`)
+              </label>
+              <textarea
+                dir="ltr"
+                value={showcaseUrlsText}
+                onChange={(e) => setShowcaseUrlsText(e.target.value)}
+                placeholder={"https://swan.maxp.online/shop\nhttps://demo2.maxp.online/shop"}
+                className="min-h-[84px] w-full rounded-lg border border-border/70 bg-background px-3 py-2 font-mono text-xs"
+              />
+            </div>
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold">
+                تنسيقات CSS مخصصة ومحكومة (`customCss` — اختياري حتى 32KB)
+              </label>
+              <textarea
+                dir="ltr"
+                value={customCss}
+                onChange={(e) => setCustomCss(e.target.value)}
+                placeholder={".hero-heading { letter-spacing: -0.02em; }"}
+                className="min-h-[84px] w-full rounded-lg border border-border/70 bg-background px-3 py-2 font-mono text-xs"
+              />
+              <p className="mt-1 text-[10px] text-muted-foreground">
+                يُفحص آلياً لمنع `@import` و`expression()` و`&lt;script&gt;` وأي روابط خارجية غير مصرح بها.
+              </p>
+            </div>
           </div>
 
           <div className="rounded-lg border border-border/70 bg-background p-4 text-xs leading-6 text-muted-foreground">

@@ -54,6 +54,8 @@ export interface StorefrontThemeCatalogItem {
   slug: string;
   appId?: string | null;
   themeReleaseId?: string | null;
+  latestReleaseId?: string | null;
+  hasUpdate?: boolean;
   name: string;
   description: string;
   category: StorefrontThemeCategoryMeta;
@@ -94,6 +96,7 @@ export interface StorefrontThemeCatalogItem {
   };
   presets?: StorefrontThemeStylePreset[];
   highlights?: string[];
+  showcaseUrls?: string[];
   pageStats: {
     homeSections: number;
     shopSections: number;
@@ -1578,7 +1581,7 @@ export const STOREFRONT_THEME_PREVIEW_IMAGES: Record<string, string> = {
   "tpl-004-original-women-fashion":
     "/assets/themes/tpl-004-original-women-fashion/preview.png",
   "tpl-009-modular-catalog-kids-fashion":
-    "/assets/themes/tpl-009-modular-catalog-kids-fashion/preview.png",
+    "/assets/themes/tpl-009-modular-catalog-kids-fashion/preview.jpg",
   "tpl-010-multi-department-kids-fashion":
     "/assets/themes/tpl-010-multi-department-kids-fashion/preview.png",
   "tpl-011-local-market-kids-fashion":
@@ -2343,6 +2346,19 @@ export const normalizeStorefrontThemeCatalogItem = (
           .filter((item): item is string => typeof item === "string" && Boolean(item.trim()))
       : Array.isArray((payload.features as Record<string, unknown> | undefined)?.["highlights"])
         ? ((payload.features as Record<string, unknown>)["highlights"] as unknown[]).filter(
+            (item): item is string => typeof item === "string" && Boolean(item.trim()),
+          )
+        : [],
+    latestReleaseId:
+      typeof payload.latestReleaseId === "string" && payload.latestReleaseId.trim()
+        ? payload.latestReleaseId.trim()
+        : null,
+    hasUpdate: payload.hasUpdate === true,
+    showcaseUrls: Array.isArray(payload.showcaseUrls)
+      ? (payload.showcaseUrls as unknown[])
+          .filter((item): item is string => typeof item === "string" && Boolean(item.trim()))
+      : Array.isArray((payload.features as Record<string, unknown> | undefined)?.["showcaseUrls"])
+        ? ((payload.features as Record<string, unknown>)["showcaseUrls"] as unknown[]).filter(
             (item): item is string => typeof item === "string" && Boolean(item.trim()),
           )
         : [],

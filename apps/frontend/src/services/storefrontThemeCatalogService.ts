@@ -54,6 +54,20 @@ type ThemeHistoryResponse = {
   data: ThemePurchaseHistoryItem[];
 };
 
+export type StorefrontThemeDraftRecord = {
+  themeId: string;
+  releaseId: string | null;
+  presetId: string | null;
+  customTokens: Record<string, unknown>;
+  startedAt: string;
+  updatedAt: string;
+};
+
+export type StorefrontThemeDraftPayload = {
+  draft: StorefrontThemeDraftRecord;
+  theme: StorefrontThemeCatalogItem | null;
+};
+
 type ThemeRequestOptions = {
   companyId?: string;
   /** Published ThemeRelease id — pins the exact version being activated. */
@@ -331,6 +345,62 @@ export const storefrontThemeCatalogService = {
           }
         : null,
     };
+  },
+
+  getThemeDraft: async (
+    options?: { companyId?: string },
+  ): Promise<StorefrontThemeDraftPayload | null> => {
+    const response = await apiClient.get(
+      "/marketplace/themes/draft",
+      buildCompanyScopedRequestConfig(options?.companyId),
+    );
+    const payload = response?.data?.data as StorefrontThemeDraftPayload | null | undefined;
+    if (!payload?.draft?.themeId) return null;
+    return {
+      draft: payload.draft,
+      theme: payload.theme
+        ? normalizeStorefrontThemeCatalogItem(
+            payload.theme as Partial<StorefrontThemeCatalogItem> & Record<string, unknown>,
+          )
+        : null,
+    };
+  },
+
+  saveThemeDraft: async (
+    themeId: string,
+    body?: {
+      releaseId?: string | null;
+      presetId?: string | null;
+      customTokens?: Record<string, unknown> | null;
+      companyId?: string;
+    },
+  ): Promise<StorefrontThemeDraftPayload | null> => {
+    const response = await apiClient.post(
+      `/marketplace/themes/${encodeURIComponent(themeId)}/draft`,
+      {
+        ...(body?.releaseId ? { releaseId: body.releaseId } : {}),
+        ...(body?.presetId ? { presetId: body.presetId } : {}),
+        ...(body?.customTokens ? { customTokens: body.customTokens } : {}),
+      },
+      buildCompanyScopedRequestConfig(body?.companyId),
+    );
+    const payload = response?.data?.data as StorefrontThemeDraftPayload | null | undefined;
+    if (!payload?.draft?.themeId) return null;
+    return {
+      draft: payload.draft,
+      theme: payload.theme
+        ? normalizeStorefrontThemeCatalogItem(
+            payload.theme as Partial<StorefrontThemeCatalogItem> & Record<string, unknown>,
+          )
+        : null,
+    };
+  },
+
+  discardThemeDraft: async (options?: { companyId?: string }): Promise<void> => {
+    await apiClient.delete(
+      "/marketplace/themes/draft",
+      buildCompanyScopedRequestConfig(options?.companyId),
+    );
   },
 };
 

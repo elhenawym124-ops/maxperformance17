@@ -105,6 +105,30 @@ class EmailService {
       return { success: false, error: error.message };
     }
   }
+
+  async sendHtmlEmail({ to, subject, html, replyTo = '' } = {}) {
+    const recipient = typeof to === 'string' ? to.trim() : '';
+    if (!recipient) {
+      return { success: false, reason: 'no_recipient' };
+    }
+    if (!process.env.SMTP_USER || !process.env.SMTP_PASS) {
+      return { success: false, reason: 'smtp_not_configured' };
+    }
+    const mailOptions = {
+      from: process.env.SMTP_FROM || process.env.SMTP_USER || 'noreply@maxp.online',
+      to: recipient,
+      subject: String(subject || '').trim() || 'MaxP Theme Store Notification',
+      html: String(html || ''),
+      ...(replyTo && typeof replyTo === 'string' && replyTo.trim() ? { replyTo: replyTo.trim() } : {}),
+    };
+    try {
+      const result = await this.transporter.sendMail(mailOptions);
+      return { success: true, messageId: result.messageId };
+    } catch (error) {
+      console.error('[EMAIL] Notification email failed:', error.message);
+      return { success: false, error: error.message };
+    }
+  }
 }
 
 module.exports = new EmailService();

@@ -4,6 +4,9 @@ const {
   validateThemePayload,
   validateThemePricing,
   sanitizePricing,
+  validateCustomCss,
+  sanitizeCustomCss,
+  sanitizeShowcaseUrls,
   sanitizeThemeAssetUrl,
   sanitizeThemeManifest,
   getDeveloperSpec,
@@ -168,5 +171,38 @@ describe('themeValidator presets & asset manifest sanitization', () => {
     const spec = getDeveloperSpec();
     expect(spec.minPaidThemePrice).toBe(MIN_PAID_THEME_PRICE);
     expect(spec.maxPaidThemePrice).toBe(MAX_PAID_THEME_PRICE);
+  });
+
+  it('validates sandboxed customCss and showcaseUrls safely', () => {
+    expect(validateCustomCss('.hero { border-radius: 16px; }').valid).toBe(true);
+    expect(validateCustomCss('@import url("https://evil.com/x.css");').valid).toBe(false);
+    expect(validateCustomCss('.x { width: expression(alert(1)); }').valid).toBe(false);
+    expect(validateCustomCss('.x { background: url(https://cdn.shopify.com/bg.png); }').valid).toBe(false);
+    expect(sanitizeCustomCss('<script>alert(1)</script>')).toBe('');
+
+    const reportWithCustomCss = validateThemePayload(
+      buildValidTheme({ customCss: '.storefront-btn { font-weight: 700; }' }),
+    );
+    expect(reportWithCustomCss.valid).toBe(true);
+
+    const reportWithBadCss = validateThemePayload(
+      buildValidTheme({ customCss: 'body { behavior: url(evil.htc); }' }),
+    );
+    expect(reportWithBadCss.valid).toBe(false);
+
+    expect(
+      sanitizeShowcaseUrls([
+        'https://swan.maxp.online/shop',
+        'http://swan.maxp.online/shop',
+        'https://myshopify.com/demo',
+        'https://swfy.maxp.online/shop',
+      ]),
+    ).toEqual(['https://swan.maxp.online/shop', 'https://swfy.maxp.online/shop']);
+
+    const manifestWithShowcase = sanitizeThemeManifest(
+      { showcaseUrls: ['https://swan.maxp.online/shop', 'https://evil.com/phish'] },
+      buildValidTheme(),
+    );
+    expect(manifestWithShowcase.showcaseUrls).toEqual(['https://swan.maxp.online/shop']);
   });
 });

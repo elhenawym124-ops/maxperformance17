@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { Eye } from "lucide-react";
+import { Eye, MessageSquare, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { storefrontThemeCatalogService } from "../../services/storefrontThemeCatalogService";
 import type { StorefrontThemeCatalogItem } from "../../services/storefrontThemeCatalogService";
@@ -28,6 +28,13 @@ export default function ThemeDetails() {
   const [resetPages, setResetPages] = useState(false);
   const [selectedPresetId, setSelectedPresetId] = useState("");
   const [activeImageUrl, setActiveImageUrl] = useState("");
+  const [draftBusy, setDraftBusy] = useState(false);
+  const [supportOpen, setSupportOpen] = useState(false);
+  const [supportName, setSupportName] = useState("");
+  const [supportEmail, setSupportEmail] = useState("");
+  const [supportSubject, setSupportSubject] = useState("");
+  const [supportMessage, setSupportMessage] = useState("");
+  const [supportBusy, setSupportBusy] = useState(false);
 
   const presets = useMemo(
     () => (theme && Array.isArray(theme.presets) ? theme.presets : []),
@@ -114,6 +121,44 @@ export default function ThemeDetails() {
     }
     if (!openUrlInNewTab(previewUrl)) {
       toast.error("يرجى السماح بالنوافذ المنبثقة لفتح تجربة القالب");
+    }
+  };
+
+  const customizeAsDraft = async () => {
+    if (!theme) return;
+    setDraftBusy(true);
+    try {
+      await storefrontThemeCatalogService.saveThemeDraft(theme.themeId, {
+        releaseId: selectedRelease || theme.themeReleaseId,
+        presetId: selectedPreset?.id || undefined,
+      });
+      toast.success("تم حفظ القالب في وضع المسودة — عدّل التصميم قبل الشراء");
+      navigate(`/settings/storefront/editor?theme=${encodeURIComponent(theme.themeId)}&draft=1`);
+    } catch (error: any) {
+      toast.error(error?.response?.data?.message ?? "تعذر فتح وضع المسودة التجريبية");
+    } finally {
+      setDraftBusy(false);
+    }
+  };
+
+  const sendSupport = async () => {
+    if (!theme) return;
+    setSupportBusy(true);
+    try {
+      await themeMarketplaceService.createSupportTicket(theme.themeId, {
+        requesterName: supportName,
+        requesterEmail: supportEmail,
+        subject: supportSubject,
+        message: supportMessage,
+      });
+      toast.success("تم إرسال رسالتك إلى مطور القالب بنجاح");
+      setSupportSubject("");
+      setSupportMessage("");
+      setSupportOpen(false);
+    } catch (error: any) {
+      toast.error(error?.response?.data?.message ?? "تعذر إرسال التذكرة");
+    } finally {
+      setSupportBusy(false);
     }
   };
 
@@ -261,13 +306,24 @@ export default function ThemeDetails() {
             </button>
 
             {theme.canPurchase ? (
-              <button
-                className="rounded-lg bg-accent px-5 py-2.5 text-sm font-medium text-white active:scale-[0.97]"
-                disabled={busy}
-                onClick={purchase}
-              >
-                {busy ? "جارٍ…" : `شراء القالب — ${theme.monthlyPrice} ${theme.currency}`}
-              </button>
+              <>
+                <button
+                  className="rounded-lg bg-accent px-5 py-2.5 text-sm font-medium text-white active:scale-[0.97]"
+                  disabled={busy}
+                  onClick={purchase}
+                >
+                  {busy ? "جارٍ…" : `شراء القالب — ${theme.monthlyPrice} ${theme.currency}`}
+                </button>
+                <button
+                  type="button"
+                  disabled={draftBusy}
+                  onClick={customizeAsDraft}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-primary/40 bg-primary/5 px-4 py-2.5 text-sm font-medium text-primary hover:bg-primary/10 active:scale-[0.97] disabled:opacity-60"
+                >
+                  <Sparkles className="size-4" />
+                  <span>{draftBusy ? "جارٍ الفتح…" : "تخصيص كمسودة قبل الشراء"}</span>
+                </button>
+              </>
             ) : (
               <button
                 className="rounded-lg bg-accent px-5 py-2.5 text-sm font-medium text-white active:scale-[0.97]"
@@ -356,6 +412,65 @@ export default function ThemeDetails() {
                   {reviewBusy ? "جارٍ الإرسال…" : "إرسال المراجعة"}
                 </button>
               </div>
+            </div>
+          )}
+
+          {theme.developer?.slug && (
+            <div className="rounded-lg border border-border/70 bg-card p-4">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <div className="text-sm font-medium">دعم مطوّر القالب ({theme.developer.displayName})</div>
+                  <div className="text-xs text-muted-foreground">هل تحتاج مساعدة في إعداد هذا القالب؟</div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSupportOpen((prev) => !prev)}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-border/70 px-3 py-1.5 text-xs hover:bg-muted/40"
+                >
+                  <MessageSquare className="size-3.5" />
+                  <span>تواصل مع المطور</span>
+                </button>
+              </div>
+              {supportOpen && (
+                <div className="mt-3 grid gap-2 border-t border-border/60 pt-3">
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    <input
+                      value={supportName}
+                      onChange={(e) => setSupportName(e.target.value)}
+                      placeholder="الاسم الكامل"
+                      className="rounded-lg border border-border/70 bg-background px-3 py-2 text-xs"
+                    />
+                    <input
+                      dir="ltr"
+                      type="email"
+                      value={supportEmail}
+                      onChange={(e) => setSupportEmail(e.target.value)}
+                      placeholder="بريدك الإلكتروني للرد"
+                      className="rounded-lg border border-border/70 bg-background px-3 py-2 text-xs"
+                    />
+                  </div>
+                  <input
+                    value={supportSubject}
+                    onChange={(e) => setSupportSubject(e.target.value)}
+                    placeholder="عنوان التذكرة"
+                    className="rounded-lg border border-border/70 bg-background px-3 py-2 text-xs"
+                  />
+                  <textarea
+                    value={supportMessage}
+                    onChange={(e) => setSupportMessage(e.target.value)}
+                    placeholder="تفاصيل الاستفسار..."
+                    className="min-h-[70px] rounded-lg border border-border/70 bg-background px-3 py-2 text-xs"
+                  />
+                  <button
+                    type="button"
+                    disabled={supportBusy}
+                    onClick={sendSupport}
+                    className="rounded-lg bg-primary px-4 py-2 text-xs font-medium text-white disabled:opacity-60"
+                  >
+                    {supportBusy ? "جارٍ الإرسال…" : "إرسال تذكرة الدعم"}
+                  </button>
+                </div>
+              )}
             </div>
           )}
         </div>
