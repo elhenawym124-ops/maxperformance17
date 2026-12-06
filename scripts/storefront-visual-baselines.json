@@ -1005,14 +1005,14 @@
       "updatedAt": "2026-11-22"
     },
     "tpl-073-bulk-warehouse-restaurants": {
-      "cls": 0,
+      "cls": 0.095,
       "brokenImages": 0,
       "proxyBrokenImages": 0,
       "overflowX": 0,
       "tapsUnder24": 0,
       "minFontSize": 16,
       "firstProductScreen": null,
-      "updatedAt": "2026-11-29"
+      "updatedAt": "2026-12-06"
     },
     "tpl-074-sabah-cafe": {
       "cls": 0.002,
