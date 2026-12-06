@@ -122,8 +122,6 @@ export const LinesFooter: React.FC<{ controller: StorefrontFooterController }> =
     settings,
     location,
     displayStoreName,
-    footerLinksData,
-    socialIcons,
     shouldForceDocumentNavigation,
   } = controller;
 
@@ -168,23 +166,21 @@ export const LinesFooter: React.FC<{ controller: StorefrontFooterController }> =
     theme.footer?.copyrightText ||
     `© ${new Date().getFullYear()} ${displayStoreName}. All Rights Reserved`;
 
-  const groups: FooterLinkGroup[] = useMemo(() => {
-    if (Array.isArray(footerLinksData) && footerLinksData.length > 0) {
-      return footerLinksData;
-    }
-
-    return (theme.footer?.navigation || []).map((group) => ({
-      title: group.title,
-      links: group.links.map((link) => ({
-        label: link.label,
-        to: buildStorefrontPath(location.pathname, link.to, location.search),
+  const groups: FooterLinkGroup[] = useMemo(
+    () =>
+      (theme.footer?.navigation || []).map((group) => ({
+        title: group.title,
+        links: group.links.map((link) => ({
+          label: link.label,
+          to: buildStorefrontPath(location.pathname, link.to, location.search),
+        })),
       })),
-    }));
-  }, [footerLinksData, location.pathname, location.search, theme.footer?.navigation]);
+    [location.pathname, location.search, theme.footer?.navigation],
+  );
 
   const resolvedGroups: FooterLinkGroup[] = groups.length > 0 ? groups : DEFAULT_FOOTER_LINKS;
 
-  const resolvedSocialIcons = (socialIcons || {}) as Record<string, string>;
+  const resolvedSocialIcons = (theme.footer?.socialLinks || {}) as Record<string, string>;
   const socialEntries = SOCIAL_ORDER.flatMap((key) => {
     const href =
       resolvedSocialIcons[key] ||
@@ -215,7 +211,7 @@ export const LinesFooter: React.FC<{ controller: StorefrontFooterController }> =
             <div className="ab-footer-col ab-footer-col--info">
               <Link to={buildStorefrontPath(location.pathname, '/', location.search)} className="ab-footer-logo">
                 {logoSrc ? (
-                  <img src={logoSrc} alt={displayStoreName} />
+                  <img src={logoSrc} alt={displayStoreName} width={89} height={40} />
                 ) : (
                   <span className="lines-wordmark">{displayStoreName}</span>
                 )}
@@ -339,7 +335,7 @@ export const LinesFooter: React.FC<{ controller: StorefrontFooterController }> =
             </p>
 
             <div className="ab-footer-payment">
-              <img src={paymentImage} alt="Accepted payment methods" loading="lazy" />
+              <img src={paymentImage} alt="Accepted payment methods" width={220} height={32} loading="lazy" />
             </div>
           </div>
         </div>

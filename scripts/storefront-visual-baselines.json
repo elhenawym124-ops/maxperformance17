@@ -799,11 +799,12 @@
     "tpl-011-local-market-kids-fashion": {
       "cls": 0,
       "brokenImages": 0,
+      "proxyBrokenImages": 0,
       "overflowX": 0,
-      "tapsUnder24": 0,
-      "minFontSize": 16,
+      "tapsUnder24": 22,
+      "minFontSize": 10,
       "firstProductScreen": null,
-      "updatedAt": "2026-11-11"
+      "updatedAt": "2026-12-06"
     },
     "tpl-012-original-kids-fashion": {
       "cls": 0,
@@ -1594,5 +1595,5 @@
       "updatedAt": "2026-11-29"
     }
   },
-  "updatedAt": "2026-12-03"
+  "updatedAt": "2026-12-06"
 }

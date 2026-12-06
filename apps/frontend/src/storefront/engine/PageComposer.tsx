@@ -144,6 +144,13 @@ export const getSectionSkeletonClassName = (
     return 'min-h-0 md:min-h-[32rem]';
   }
 
+  if (key.includes('lines-home')) {
+    // Lines/Glozin single-section home is ~4,300px tall on both mobile and desktop.
+    // Reserving its real height prevents the footer from painting high in the
+    // viewport and then jumping down when the lazy section resolves.
+    return 'min-h-[269rem]';
+  }
+
   if (key.includes('hero-banner') || key.includes('hero-sidebar')) {
     if (getSectionVariant(sectionEntry) === 'easyorders-image-banner') {
       // native 1140x641 banner: 390px mobile ≈ 219px, 1140px desktop = 641px

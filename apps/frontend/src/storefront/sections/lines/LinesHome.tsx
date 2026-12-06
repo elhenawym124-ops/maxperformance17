@@ -603,7 +603,15 @@ const StoryBanner: React.FC = () => (
           className={`custom-static-banner-media custom-static-banner-media--${kind}`}
           aria-hidden="true"
         >
-          <video src={LINES_STORY.video} autoPlay muted loop playsInline preload="metadata" />
+          <video
+            src={LINES_STORY.video}
+            poster={linesAsset('story-poster.jpg')}
+            autoPlay
+            muted
+            loop
+            playsInline
+            preload="metadata"
+          />
         </div>
       ))}
 

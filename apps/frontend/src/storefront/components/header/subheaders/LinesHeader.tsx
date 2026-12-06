@@ -273,7 +273,7 @@ export const LinesHeader: React.FC<LinesHeaderProps> = ({ controller }) => {
                     className="ab-logo"
                   >
                     {logoSrc ? (
-                      <img src={logoSrc} alt={displayStoreName} />
+                      <img src={logoSrc} alt={displayStoreName} width={89} height={40} />
                     ) : (
                       <span className="ab-logo-text">{displayStoreName}</span>
                     )}
