@@ -489,7 +489,7 @@ export const STOREFRONT_THEME_CATEGORY_PRESETS: Record<
     "pharmacy",
     "صيدلية",
   ),
-  "tpl-073-shawaya-grill": createThemeCategoryMeta(
+  "tpl-073-bulk-warehouse-restaurants": createThemeCategoryMeta(
     "food",
     "مطاعم وأغذية",
     "restaurants",
@@ -1235,8 +1235,8 @@ export const STOREFRONT_THEME_DESCRIPTIONS: Record<string, string> = {
     "قالب صيدلية عربي موبايل-أولًا بمنطق الواتساب: هيرو صيدلية، دوائر أقسام، شبكة أصناف، شريط ثقة بالدفع عند الاستلام، صور عملاء، وتقييمات وزر واتساب لرفع الروشتة. أخضر زمردي وذهبي على كريمي — مبني لصيدلية بتستقبل الروشتة على واتساب وبتوصّل بالدفع عند الاستلام.",
   "tpl-072-sehaty-pharmacy":
     "قالب صيدلية أصلي بمنطق «اشتراك الدوا الشهري»: هيرو لوحة اشتراك، مخطّط مدة وعدد الأدوية، بوكسات شهرية، فئات تحريرية، تذكير قبل الميعاد، ودفتر نصائح للمرض المزمن. نيلي ومرجاني على أبيض بارد — مبني لصيدلية بتشتغل على الرفيل الشهري والروشتة الواحدة.",
-  "tpl-073-shawaya-grill":
-    "قالب مشويات بمنطق المحل اللي بيشوي على الفحم: هيرو غامق بصورة الشواية، شريط أقسام سريع، شبكة أطباق، موزايك «الأكثر طلبًا»، تقييمات مختصرة وشريط توصيل. أسود فحمي وبرتقالي جمر على خلفية كريمي — مبني لمشويات بتوصّل في ٤٥ دقيقة.",
+  "tpl-073-bulk-warehouse-restaurants":
+    "قالب مطاعم وقوائم وجبات كبيرة بمنطق المستودع وتخطيط Bento: هيرو غامق بصورة السفرة، شريط تنقّل سريع لخمسة أقسام، فسيفساء Bento للعروض والوجبات العائلية، شبكة أصناف كثيفة بأسعار الجملة، تقييمات موثقة وشريط توصيل خلال ٤٥ دقيقة.",
   "tpl-074-sabah-cafe":
     "قالب كافيه بمنطق الفطار الصبح: شريط عرض، هيرو نصين بعرض الشهر، فئات كتالوج، باقات فطار، شبكة أصناف، شريط خدمات، صور عملاء ومجلة قهوة. أخضر مريمية وتراكوتا على كريمي — مبني لكافيه بيبيع فطار وقهوة مختصة أكتر من الوجبات.",
   "tpl-075-layali-dining":
@@ -1546,8 +1546,8 @@ export const STOREFRONT_THEME_PREVIEW_IMAGES: Record<string, string> = {
     "/assets/themes/tpl-071-salama-pharmacy/preview.png",
   "tpl-072-sehaty-pharmacy":
     "/assets/themes/tpl-072-sehaty-pharmacy/preview.png",
-  "tpl-073-shawaya-grill":
-    "/assets/themes/tpl-073-shawaya-grill/preview.png",
+  "tpl-073-bulk-warehouse-restaurants":
+    "/assets/themes/tpl-073-bulk-warehouse-restaurants/preview.png",
   "tpl-074-sabah-cafe":
     "/assets/themes/tpl-074-sabah-cafe/preview.png",
   "tpl-075-layali-dining":

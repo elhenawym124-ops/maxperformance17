@@ -1,0 +1,647 @@
+{
+  "id": "tpl-073-bulk-warehouse-restaurants",
+  "name": "مستودع المطاعم — وجبات وقوائم كبيرة",
+  "description": "قالب مطاعم وقوائم وجبات كبيرة بمنطق المستودع وتخطيط Bento: هيرو غامق بصورة السفرة، شريط تنقّل سريع لخمسة أقسام، فسيفساء Bento للعروض والوجبات العائلية، شبكة أصناف كثيفة بأسعار الجملة، تقييمات موثقة وشريط توصيل خلال ٤٥ دقيقة.",
+  "direction": "rtl",
+  "tokens": {
+    "colors": {
+      "primary": "0 0% 13%",
+      "primaryForeground": "0 0% 100%",
+      "secondary": "30 32% 92%",
+      "secondaryForeground": "16 28% 14%",
+      "accent": "18 88% 50%",
+      "accentForeground": "0 0% 100%",
+      "background": "30 28% 97%",
+      "foreground": "16 18% 12%",
+      "muted": "30 20% 92%",
+      "mutedForeground": "20 10% 38%",
+      "border": "28 18% 84%",
+      "card": "0 0% 100%",
+      "cardForeground": "16 18% 12%",
+      "ring": "18 88% 50%"
+    },
+    "typography": {
+      "headingFont": "Cairo, Tajawal, sans-serif",
+      "bodyFont": "Tajawal, Cairo, sans-serif",
+      "baseSize": "16px",
+      "direction": "rtl"
+    },
+    "shape": {
+      "borderRadius": "0.5rem",
+      "buttonRadius": "0.375rem"
+    },
+    "productCard": {
+      "borderRadius": "0.5rem",
+      "boxShadow": "0 6px 22px hsl(20 18% 13% / .07)",
+      "hoverShadow": "0 22px 40px -24px hsl(20 18% 13% / .26)"
+    },
+    "layout": {
+      "contentAlign": "center"
+    }
+  },
+  "seo": {
+    "titleTemplate": "%s | مستودع المطاعم",
+    "description": "مستودع المطاعم — وجبات عائلية وقوائم كبيرة بأسعار الجملة، تحضير طازج وتوصيل ساخن في بوكسات حرارية خلال ٤٥ دقيقة مع الدفع عند الاستلام."
+  },
+  "preview": {
+    "colors": [
+      "0 0% 13%",
+      "18 88% 50%",
+      "30 28% 97%"
+    ],
+    "imageUrl": "/assets/themes/tpl-073-bulk-warehouse-restaurants/preview.png"
+  },
+  "header": {
+    "variant": "marketplace-bazaar",
+    "brandName": "مستودع المطاعم",
+    "transparentOnHome": true,
+    "showSearch": true,
+    "showCart": true,
+    "announcementText": "توصيل ٤٥ دقيقة · وجبات عائلية وعروض جملة · الدفع عند الاستلام",
+    "announcementLinkText": "عروض الجملة",
+    "announcementLinkTo": "/collections",
+    "navigation": [
+      {
+        "label": "القائمة",
+        "to": "/shop"
+      },
+      {
+        "label": "وجبات عائلية",
+        "to": "/shop?category=family"
+      },
+      {
+        "label": "صواني وطواجن",
+        "to": "/shop?category=grill"
+      },
+      {
+        "label": "عروض الجملة",
+        "to": "/collections"
+      },
+      {
+        "label": "كلمنا",
+        "to": "/contact"
+      }
+    ],
+    "dropdowns": [
+      {
+        "label": "وجبات وصواني عائلية",
+        "to": "/shop?category=family",
+        "items": [
+          {
+            "label": "صينية اللمة العائلية (٤–٦ أفراد)",
+            "to": "/shop?category=family"
+          },
+          {
+            "label": "بوكس العزومة الكبير (٨–١٠ أفراد)",
+            "to": "/collections"
+          },
+          {
+            "label": "سفرة الشركات والمناسبات بالجملة",
+            "to": "/collections"
+          }
+        ]
+      },
+      {
+        "label": "صواني وطواجن ساخنة",
+        "to": "/shop?category=grill",
+        "items": [
+          {
+            "label": "طاجن عكاوي ولحمة بالبصل المكرمل",
+            "to": "/shop?category=grill"
+          },
+          {
+            "label": "صينية كفتة وريش متبلة بالفرن مع أرز بسمتي",
+            "to": "/shop?category=grill"
+          },
+          {
+            "label": "فراخ بلدي محمرة ومحشية فريك وأرز مبهر",
+            "to": "/shop?category=grill"
+          }
+        ]
+      },
+      {
+        "label": "ساندوتشات وبوكسات سريعة",
+        "to": "/shop?category=sandwiches",
+        "items": [
+          {
+            "label": "بوكس ١٢ ساندوتش حواوشي وكفتة وشيش",
+            "to": "/shop?category=sandwiches"
+          },
+          {
+            "label": "ساندوتشات شاورما وبرجر لحم بلدي",
+            "to": "/shop?category=sandwiches"
+          }
+        ]
+      },
+      {
+        "label": "مقبلات ومشروبات",
+        "to": "/shop?category=appetizers",
+        "items": [
+          {
+            "label": "أطباق طحينة وتومية وسلطة بلدي بالحجم العائلي",
+            "to": "/shop?category=appetizers"
+          },
+          {
+            "label": "ورق عنب وممبار وسمبوسك بالصينية",
+            "to": "/shop?category=appetizers"
+          },
+          {
+            "label": "مشروبات غازية وعصائر طبيعية بالعبوات العائلية",
+            "to": "/shop?category=beverages"
+          }
+        ]
+      }
+    ]
+  },
+  "footer": {
+    "variant": "default",
+    "description": "مستودع المطاعم — وجبات عائلية وقوائم كبيرة بأسعار الجملة وتوصيل ساخن خلال ٤٥ دقيقة.",
+    "copyrightText": "© 2026 مستودع المطاعم",
+    "socialLinks": {
+      "instagram": "https://instagram.com",
+      "facebook": "https://facebook.com"
+    },
+    "navigation": [
+      {
+        "title": "القائمة",
+        "links": [
+          {
+            "label": "كل الأصناف",
+            "to": "/shop"
+          },
+          {
+            "label": "وجبات عائلية",
+            "to": "/shop?category=family"
+          },
+          {
+            "label": "عروض الجملة",
+            "to": "/collections"
+          }
+        ]
+      },
+      {
+        "title": "خدمة العملاء",
+        "links": [
+          {
+            "label": "طلبات الجملة والمناسبات",
+            "to": "/contact"
+          },
+          {
+            "label": "التوصيل السريع",
+            "to": "/contact"
+          },
+          {
+            "label": "كلمنا",
+            "to": "/contact"
+          }
+        ]
+      }
+    ],
+    "legalLinks": [
+      {
+        "label": "الخصوصية",
+        "to": "/contact"
+      },
+      {
+        "label": "الشروط",
+        "to": "/contact"
+      }
+    ]
+  },
+  "pages": {
+    "home": {
+      "pageGoal": "discovery",
+      "sections": [
+        {
+          "type": "promo-strip",
+          "variant": "benefit-ribbon",
+          "settings": {
+            "badge": "أسعار الجملة",
+            "message": "توصيل سخن في ٤٥ دقيقة · خصومات تلقائية لطلبات الجملة والعزومات · الدفع عند الاستلام",
+            "saleLabel": "عروض الجملة",
+            "shippingLabel": "توصيل ٤٥ دقيقة",
+            "returnLabel": "دفع عند الاستلام",
+            "ctaText": "شوف عروض الجملة",
+            "ctaLink": "/collections"
+          }
+        },
+        {
+          "type": "hero-banner",
+          "variant": "cinematic-plinth",
+          "settings": {
+            "eyebrow": "مستودع المطاعم · قوائم كبيرة وأحجام عائلية",
+            "title": "من المستودع للسفرة — وجبات كبيرة تكفي العيلة",
+            "subtitle": "صواني عزومات، بوكسات شركات، وقائمة طويلة بأوزان مكتوبة وأسعار جملة واضحة — بتوصلك سخنة في ٤٥ دقيقة.",
+            "ctaText": "اطلب دلوقتي",
+            "ctaLink": "/shop",
+            "secondaryCtaText": "عروض الجملة",
+            "secondaryCtaLink": "/collections",
+            "backgroundImage": "/assets/themes/tpl-073-bulk-warehouse-restaurants/hero.jpg",
+            "panelImage": "/assets/themes/tpl-073-bulk-warehouse-restaurants/hero.jpg",
+            "highlights": [
+              {
+                "label": "توصيل",
+                "value": "٤٥ دقيقة"
+              },
+              {
+                "label": "الأحجام",
+                "value": "عائلية وجملة"
+              },
+              {
+                "label": "الدفع",
+                "value": "عند الاستلام"
+              }
+            ],
+            "panelEyebrow": "مستودع المطاعم",
+            "panelTitle": "من المستودع للسفرة — وجبات كبيرة تكفي العيلة",
+            "panelSubtitle": "كل صينية ووجبة بتتوزن قبل التغليف الحراري والسعر مكتوب على القائمة بدون مفاجآت.",
+            "panelMetricValue": "توصيل ٤٥ دقيقة"
+          }
+        },
+        {
+          "type": "featured-collections",
+          "variant": "fast-nav-grid",
+          "settings": {
+            "title": "أقسام القائمة الكبيرة",
+            "subtitle": "وجبات عائلية · صواني وطواجن · ساندوتشات · مقبلات · مشروبات",
+            "ctaText": "شوف كل العروض",
+            "ctaLink": "/collections",
+            "limit": 5,
+            "collections": [
+              {
+                "title": "وجبات عائلية",
+                "description": "صواني وبوكسات تكفي من ٤ إلى ١٢ فرد مع أرز بسمتي وخبز بلدي وسلطات.",
+                "image": "/assets/themes/tpl-073-bulk-warehouse-restaurants/hero.jpg",
+                "link": "/shop?category=family"
+              },
+              {
+                "title": "صواني وطواجن",
+                "description": "طواجن لحمة وعكاوي، كفتة حاتي بالفرن، وفراخ بلدي محمرة بالوزن.",
+                "image": "/assets/themes/tpl-073-bulk-warehouse-restaurants/aisle-1.jpg",
+                "link": "/shop?category=grill"
+              },
+              {
+                "title": "ساندوتشات",
+                "description": "بوكسات ساندوتشات حواوشي وكفتة وشاورما وبرجر للصحبة والشغل.",
+                "image": "/assets/themes/tpl-073-bulk-warehouse-restaurants/aisle-2.jpg",
+                "link": "/shop?category=sandwiches"
+              },
+              {
+                "title": "مقبلات",
+                "description": "ورق عنب، ممبار، سمبوسك، طحينة وتومية وسلطة بلدي بعبوات كبيرة.",
+                "image": "/assets/themes/tpl-073-bulk-warehouse-restaurants/aisle-1.jpg",
+                "link": "/shop?category=appetizers"
+              },
+              {
+                "title": "مشروبات",
+                "description": "عبوات عائلية من العصائر الطبيعية والمشروبات الغازية والمياه المبردة.",
+                "image": "/assets/themes/tpl-073-bulk-warehouse-restaurants/aisle-2.jpg",
+                "link": "/shop?category=beverages"
+              }
+            ],
+            "preferRuntimeCategories": false
+          }
+        },
+        {
+          "type": "look-mosaic",
+          "settings": {
+            "title": "تشكيلات Bento للعزومات والجملة",
+            "subtitle": "أكبر الصواني والباقات العائلية بأسعار المستودع",
+            "ctaText": "شوف كل الباقات",
+            "ctaLink": "/collections",
+            "looks": [
+              {
+                "image": "/assets/themes/tpl-073-bulk-warehouse-restaurants/hero.jpg",
+                "title": "صينية اللمة الملكية (٦–٨ أفراد)",
+                "subtitle": "٢ كيلو لحوم وطيور متنوعة مع أرز بسمتي بالخلطة و٦ سلطات وخبز طازج",
+                "priceLabel": "١٬٣٥٠ ج.م",
+                "pieces": [
+                  "كفتة بلدي",
+                  "فراخ متبلة",
+                  "أرز بسمتي"
+                ],
+                "link": "/shop?category=family"
+              },
+              {
+                "image": "/assets/themes/tpl-073-bulk-warehouse-restaurants/aisle-1.jpg",
+                "title": "بوكس الشركات والمكاتب (١٠ وجبات)",
+                "subtitle": "١٠ وجبات ساخنة مغلفة فرديًا مع مقبلات ومشروبات بخصم الجملة",
+                "priceLabel": "١٬٦٥٠ ج.م",
+                "pieces": [
+                  "١٠ وجبات",
+                  "تغليف حراري",
+                  "خصم جملة"
+                ],
+                "link": "/collections"
+              },
+              {
+                "image": "/assets/themes/tpl-073-bulk-warehouse-restaurants/aisle-2.jpg",
+                "title": "طاجن عكاوي وبصل مكرمل عائلي",
+                "subtitle": "يكفي ٤ أفراد مع أرز بالشعرية",
+                "priceLabel": "٥٩٠ ج.م",
+                "pieces": [
+                  "وزن ١.٥ كيلو",
+                  "أرز شعرية"
+                ],
+                "link": "/shop?category=grill"
+              },
+              {
+                "image": "/assets/themes/tpl-073-bulk-warehouse-restaurants/aisle-1.jpg",
+                "title": "بوكس ١٢ ساندوتش حواوشي وكفتة",
+                "subtitle": "تشكيلة سريعة مع بطاطس وطحينة وتومية",
+                "priceLabel": "٦٨٠ ج.م",
+                "pieces": [
+                  "١٢ ساندوتش",
+                  "بطاطس عائلية"
+                ],
+                "link": "/shop?category=sandwiches"
+              },
+              {
+                "image": "/assets/themes/tpl-073-bulk-warehouse-restaurants/aisle-2.jpg",
+                "title": "صينية مقبلات السفرة",
+                "subtitle": "ورق عنب وممبار وسمبوسك وكبيبة",
+                "priceLabel": "٤٤٠ ج.م",
+                "pieces": [
+                  "٤٠ قطعة",
+                  "٣ صوصات"
+                ],
+                "link": "/shop?category=appetizers"
+              },
+              {
+                "image": "/assets/themes/tpl-073-bulk-warehouse-restaurants/hero.jpg",
+                "title": "باقة مشروبات العيلة المبردة",
+                "subtitle": "٣ لتر عصائر طبيعية ومشروبات غازية",
+                "priceLabel": "٢١٠ ج.م",
+                "pieces": [
+                  "مانجو وتمر",
+                  "مبردة"
+                ],
+                "link": "/shop?category=beverages"
+              }
+            ]
+          }
+        },
+        {
+          "type": "product-grid",
+          "variant": "warehouse-wholesale",
+          "settings": {
+            "eyebrow": "مختار من مستودع المطاعم",
+            "title": "الأكثر طلبًا",
+            "limit": 8,
+            "ctaText": "شوف كل الأصناف",
+            "ctaLink": "/shop"
+          }
+        },
+        {
+          "type": "reviews",
+          "variant": "compact",
+          "settings": {
+            "title": "آراء عملائنا في الوجبات الكبيرة",
+            "intro": "تقييمات موثقة من طلبات عائلية وطلبات شركات بعد التوصيل.",
+            "reviews": [
+              {
+                "author": "أحمد م.",
+                "text": "طلبنا صينية اللمة لـ٧ أفراد — وصلت سخنة في ٤٠ دقيقة والوزن مظبوط بالجرام.",
+                "rating": 5
+              },
+              {
+                "author": "سارة هـ.",
+                "text": "أحسن سعر جملة لطلبات المكتب، كل وجبة متغلفة لوحدها والسلطات والعيش طازة.",
+                "rating": 5
+              },
+              {
+                "author": "طارق ع.",
+                "text": "طاجن العكاوي وبوكس الساندوتشات كانوا ممتازين، والدفع عند الاستلام سهل جدًا.",
+                "rating": 5
+              }
+            ]
+          }
+        },
+        {
+          "type": "features-bar",
+          "variant": "delivery-clarity",
+          "settings": {
+            "title": "ليه تطلب من مستودع المطاعم",
+            "subtitle": "نظام واضح للكميات والأسعار والتوصيل",
+            "items": [
+              {
+                "title": "توصيل ٤٥ دقيقة",
+                "description": "أوردراتك بتطلع في بوكسات حرارية محكمة عشان توصلك سخنة على الميعاد"
+              },
+              {
+                "title": "أحجام عائلية",
+                "description": "صواني ووجبات مصممة من ٤ إلى ٢٠ فرد بأوزان واضحة قبل التغليف"
+              },
+              {
+                "title": "أسعار جملة",
+                "description": "كل ما زاد عدد الصواني أو الوجبات بتاخد خصم جملة مباشر بدون وسيط"
+              },
+              {
+                "title": "دفع عند الاستلام",
+                "description": "ادفع كاش أو إنستاباي عند الباب بعد ما تستلم طلبك كامل"
+              }
+            ]
+          }
+        },
+        {
+          "id": "quick-whatsapp-order",
+          "type": "whatsapp-cta",
+          "variant": "green",
+          "settings": {
+            "label": "اطلب الجملة والمناسبات على واتساب",
+            "subtitle": "فريقنا جاهز لتنسيق العزومات، طلبات الشركات، والكميات الكبيرة بنفس اليوم",
+            "phone": "+201000000000",
+            "message": "مرحباً مستودع المطاعم، أود الاستفسار عن طلب جملة / وجبة عائلية"
+          }
+        },
+        {
+          "type": "newsletter",
+          "variant": "split-panel",
+          "settings": {
+            "title": "عروض الجملة الأسبوعية في بريدك",
+            "subtitle": "اشترك لتصلك قوائم العزومات الجديدة وخصومات الصواني العائلية كل أسبوع.",
+            "buttonText": "اشترك",
+            "placeholder": "بريدك الإلكتروني"
+          }
+        }
+      ]
+    },
+    "shop": {
+      "pageGoal": "discovery",
+      "layoutHint": "sidebar-right",
+      "sections": [
+        {
+          "type": "shop-hero",
+          "settings": {
+            "title": "قائمة مستودع المطاعم الكاملة",
+            "subtitle": "وجبات عائلية، صواني وطواجن، ساندوتشات، ومقبلات بأسعار الجملة وتوصيل ساخن خلال ٤٥ دقيقة",
+            "ctaText": "الأكثر طلبًا",
+            "ctaLink": "/shop?sort=popular"
+          }
+        },
+        {
+          "type": "shop-command-bar",
+          "variant": "menu-quick-order"
+        },
+        {
+          "type": "filters-sidebar"
+        },
+        {
+          "type": "product-grid",
+          "variant": "warehouse-wholesale",
+          "settings": {
+            "title": "كل الأصناف والوجبات",
+            "limit": 12
+          }
+        },
+        {
+          "type": "shop-promo-rail",
+          "variant": "trust-rail"
+        }
+      ]
+    },
+    "pdp": {
+      "pageGoal": "conversion",
+      "layoutHint": "product-detail",
+      "sections": [
+        {
+          "type": "product-gallery",
+          "variant": "standard"
+        },
+        {
+          "type": "product-info",
+          "variant": "marketplace-bazaar",
+          "settings": {
+            "addToCartText": "أضف للطلب",
+            "buyNowText": "اطلب الوجبة ساخنة الآن",
+            "descriptionTitle": "مكونات الوجبة والوزن والتفاصيل",
+            "shippingTitle": "توصيل ساخن وسريع في بوكسات حرارية",
+            "shippingText": "تحضير طازج فور تأكيد الطلب داخل مطابخ مجهزة، مع تغليف حراري محكم وتوصيل مباشر لباب بيتك أو شركتك خلال ٣٠–٤٥ دقيقة.",
+            "guaranteesTitle": "جودة مطبخ معتمدة ووزن مضمون",
+            "guaranteesSubtitle": "مكونات طازجة يوميًا، لحوم ودواجن بلدية وأوزان مكتوبة بوضوح لكل صينية ووجبة.",
+            "guaranteeItems": "[{\"title\": \"تحضير طازج عند الطلب\", \"description\": \"طهي مباشر فور تأكيد الطلب بدون تسخين مسبق.\"}, {\"title\": \"تغليف حراري للكميات الكبيرة\", \"description\": \"عبوات وصواني محكمة تحفظ السخونة والطعم حتى لحظة التقديم.\"}, {\"title\": \"توصيل مضمون في ٤٥ دقيقة\", \"description\": \"أسطول توصيل مخصص للطلبات العائلية وطلبات الجملة.\"}]"
+          }
+        },
+        {
+          "type": "quantity-offers",
+          "variant": "selection-rail",
+          "settings": {
+            "title": "وفّر أكتر مع عروض الكميات والجملة",
+            "subtitle": "اطلب صينيتين أو أكثر أو كمية للمناسبات والشركات واحصل على خصم فوري وتوصيل مجاني.",
+            "placement": "inline-buybox",
+            "decisionMode": "primary",
+            "addOfferLabel": "أضف عرض الجملة للسلة",
+            "freeShippingLabel": "توصيل مجاني",
+            "bestValueLabel": "الأكثر توفيرًا"
+          }
+        },
+        {
+          "type": "pdp-checkout"
+        },
+        {
+          "type": "reviews",
+          "variant": "standard"
+        },
+        {
+          "type": "related-products",
+          "variant": "compact"
+        }
+      ]
+    },
+    "cart": {
+      "layoutHint": "sidebar-right",
+      "sections": [
+        {
+          "type": "cart-items",
+          "variant": "market-basket",
+          "settings": {
+            "title": "سلة الطلب",
+            "subtitle": "راجع الأصناف والكميات — التوصيل الساخن خلال ٤٥ دقيقة والدفع عند الاستلام.",
+            "emptyText": "السلة فاضية لسه — ابدأ بإضافة وجبتك أو صينيتك من القائمة.",
+            "continueLabel": "كمّل تصفح القائمة"
+          }
+        },
+        {
+          "type": "order-summary",
+          "variant": "market-summary"
+        }
+      ]
+    },
+    "collections": {
+      "pageGoal": "discovery",
+      "sections": [
+        {
+          "type": "collection-tab",
+          "variant": "pills",
+          "settings": {
+            "badge": "عروض الجملة والعزومات",
+            "title": "اختر الباقة حسب حجم السفرة",
+            "subtitle": "تشكيلات جاهزة للعائلات والمناسبات والشركات بأسعار المستودع المباشرة",
+            "ctaText": "تصفح القائمة",
+            "ctaLink": "/shop",
+            "columns": 3,
+            "tabs": [
+              {
+                "label": "وجبات عائلية",
+                "title": "صواني اللمة (٤–٨ أفراد)",
+                "subtitle": "لحوم وطيور وأرز بسمتي وسلطات كاملة",
+                "image": "/assets/themes/tpl-073-bulk-warehouse-restaurants/hero.jpg",
+                "link": "/shop?category=family"
+              },
+              {
+                "label": "طلبات شركات",
+                "title": "بوكسات الجملة والمكاتب",
+                "subtitle": "من ١٠ إلى ٥٠ وجبة مغلفة فرديًا بخصم مباشر",
+                "image": "/assets/themes/tpl-073-bulk-warehouse-restaurants/aisle-1.jpg",
+                "link": "/shop?category=sandwiches"
+              },
+              {
+                "label": "طواجن ومقبلات",
+                "title": "طواجن السفرة والمقبلات",
+                "subtitle": "عكاوي، ورق عنب، ممبار وسلطات بالحجم الكبير",
+                "image": "/assets/themes/tpl-073-bulk-warehouse-restaurants/aisle-2.jpg",
+                "link": "/shop?category=appetizers"
+              }
+            ]
+          }
+        },
+        {
+          "type": "product-grid",
+          "variant": "warehouse-wholesale",
+          "settings": {
+            "title": "كل باقات وعروض الجملة",
+            "limit": 12,
+            "ctaText": "شوف كل الأصناف",
+            "ctaLink": "/shop"
+          }
+        },
+        {
+          "type": "shop-promo-rail",
+          "variant": "campaign-rail"
+        }
+      ]
+    },
+    "contact": {
+      "pageGoal": "support",
+      "sections": [
+        {
+          "type": "contact-form",
+          "settings": {
+            "title": "تواصل مع مستودع المطاعم",
+            "subtitle": "احجز طلبات العزومات، اسأل عن خصومات الجملة والشركات، أو تابع ميعاد التوصيل — بنرد عليك فورًا."
+          }
+        },
+        {
+          "type": "whatsapp-cta",
+          "variant": "green",
+          "settings": {
+            "label": "تواصل مباشر لطلبات الجملة على واتساب",
+            "subtitle": "تنسيق سريع لطلبات العزومات والشركات والمناسبات",
+            "phone": "+201000000000",
+            "message": "مرحباً مستودع المطاعم، أحتاج تنسيق طلب جملة أو عزومة"
+          }
+        }
+      ]
+    }
+  }
+}

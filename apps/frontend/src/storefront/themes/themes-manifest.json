@@ -5518,9 +5518,9 @@
     }
   },
   {
-    "id": "tpl-073-shawaya-grill",
-    "name": "Shawaya — مشويات",
-    "description": "قالب مشويات بمنطق المحل اللي بيشوي على الفحم: هيرو غامق بصورة الشواية، شريط أقسام سريع، شبكة أطباق، موزايك «الأكثر طلبًا»، تقييمات مختصرة وشريط توصيل. أسود فحمي وبرتقالي جمر على خلفية كريمي — مبني لمشويات بتوصّل في ٤٥ دقيقة.",
+    "id": "tpl-073-bulk-warehouse-restaurants",
+    "name": "مستودع المطاعم — وجبات وقوائم كبيرة",
+    "description": "قالب مطاعم وقوائم وجبات كبيرة بمنطق المستودع وتخطيط Bento: هيرو غامق بصورة السفرة، شريط تنقّل سريع لخمسة أقسام، فسيفساء Bento للعروض والوجبات العائلية، شبكة أصناف كثيفة بأسعار الجملة، تقييمات موثقة وشريط توصيل خلال ٤٥ دقيقة.",
     "category": "food",
     "categoryMeta": {
       "primary": {
@@ -5538,14 +5538,14 @@
       "30 32% 92%",
       "18 88% 50%"
     ],
-    "previewImage": "/assets/themes/tpl-073-shawaya-grill/preview.png",
+    "previewImage": "/assets/themes/tpl-073-bulk-warehouse-restaurants/preview.png",
     "pageStats": {
       "homeSections": 9,
       "shopSections": 5,
       "checkoutSections": 0,
-      "pdpSections": 8,
+      "pdpSections": 6,
       "cartSections": 2,
-      "totalSections": 24
+      "totalSections": 22
     }
   },
   {

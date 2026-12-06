@@ -80,7 +80,7 @@ export const TPL_PREFIX_TO_CANONICAL_ID: Record<string, string> = {
   'tpl-070': 'tpl-070-afia-pharmacy',
   'tpl-071': 'tpl-071-salama-pharmacy',
   'tpl-072': 'tpl-072-sehaty-pharmacy',
-  'tpl-073': 'tpl-073-shawaya-grill',
+  'tpl-073': 'tpl-073-bulk-warehouse-restaurants',
   'tpl-074': 'tpl-074-sabah-cafe',
   'tpl-075': 'tpl-075-layali-dining',
   'tpl-076': 'tpl-076-wasla-cloud-kitchen',
