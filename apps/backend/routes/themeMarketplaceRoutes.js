@@ -25,9 +25,12 @@ adminRouter.post('/developers/:userId/reject', controller.rejectThemeDeveloper);
 adminRouter.get('/releases/:releaseId/preview', controller.adminPreviewRelease);
 adminRouter.post('/releases/:releaseId/preview-token', controller.createAdminPreviewToken);
 adminRouter.post('/releases/:releaseId/publish', controller.publishRelease);
+adminRouter.post('/releases/:releaseId/yank', controller.adminYankRelease);
 adminRouter.post('/releases/:releaseId/approve', controller.approveRelease);
 adminRouter.post('/releases/:releaseId/reject', controller.rejectRelease);
 adminRouter.post('/releases/:releaseId/request-changes', controller.requestChanges);
+adminRouter.get('/payout-requests', controller.adminListPayoutRequests);
+adminRouter.post('/payout-requests/:userId/:requestId', controller.adminUpdatePayoutRequest);
 
 const DEVELOPER_AUTH_WINDOW_MS = 60_000;
 const DEVELOPER_AUTH_MAX = 15;
@@ -103,7 +106,10 @@ developerRouter.get('/profile', controller.getDeveloperProfile);
 developerRouter.put('/profile', controller.saveDeveloperProfile);
 developerRouter.get('/analytics', controller.getDeveloperAnalytics);
 developerRouter.get('/payouts', controller.getDeveloperPayouts);
+developerRouter.post('/payout-requests', controller.createDeveloperPayoutRequest);
 developerRouter.put('/payout-settings', controller.saveDeveloperPayoutSettings);
+developerRouter.get('/reviews', controller.listDeveloperReviews);
+developerRouter.post('/reviews/:slug/:reviewId/reply', controller.replyToThemeReview);
 developerRouter.post('/uploads/image', handleDeveloperImageUpload, controller.uploadDeveloperAsset);
 developerRouter.get('/releases', controller.listDeveloperReleases);
 developerRouter.post('/releases', controller.createDeveloperRelease);
@@ -111,11 +117,13 @@ developerRouter.get('/releases/:releaseId/preview', controller.developerPreviewR
 developerRouter.post('/releases/:releaseId/preview-token', controller.createDeveloperPreviewToken);
 developerRouter.post('/releases/:releaseId/submit', controller.submitForReview);
 developerRouter.post('/releases/:releaseId/withdraw', controller.withdrawDeveloperRelease);
+developerRouter.post('/releases/:releaseId/yank', controller.yankDeveloperRelease);
 developerRouter.delete('/releases/:releaseId', controller.deleteDeveloperDraft);
 
 const runtimeRouter = express.Router();
 runtimeRouter.get('/catalog', controller.getPublicCatalog);
 runtimeRouter.get('/developer-spec', controller.getPublicDeveloperSpec);
+runtimeRouter.get('/developers/:slug', controller.getPublicDeveloperProfile);
 runtimeRouter.get('/:slug/releases', controller.getPublicThemeReleases);
 runtimeRouter.get('/:slug/reviews', controller.getPublicThemeReviews);
 runtimeRouter.get('/releases/:releaseId/theme.json', controller.getRuntimeTheme);

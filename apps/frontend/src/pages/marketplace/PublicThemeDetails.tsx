@@ -138,6 +138,11 @@ export default function PublicThemeDetails() {
         demoStoreHost,
       })
     : "";
+  const liveDemoRoute = theme
+    ? `/themes/${encodeURIComponent(theme.themeId)}/demo${
+        selectedPreset ? `?preset=${encodeURIComponent(selectedPreset.id)}` : ""
+      }`
+    : "/themes";
   const activationUrl = theme
     ? `/marketplace/themes/${encodeURIComponent(theme.themeId)}`
     : "/themes";
@@ -342,6 +347,23 @@ export default function PublicThemeDetails() {
                             </div>
                             {review.title && <div className="mt-2 text-sm font-medium">{review.title}</div>}
                             {review.body && <p className="mt-1 text-sm leading-6 text-muted-foreground">{review.body}</p>}
+                            {review.reply?.body && (
+                              <div className="mt-3 rounded-lg border border-border/60 bg-muted/30 p-3">
+                                <div className="flex items-center justify-between gap-2 text-[11px]">
+                                  <span className="font-semibold text-foreground">
+                                    رد {review.reply.developerName || "المطوّر"}
+                                  </span>
+                                  {review.reply.repliedAt && (
+                                    <span className="text-muted-foreground">
+                                      {new Date(review.reply.repliedAt).toLocaleDateString("ar-EG")}
+                                    </span>
+                                  )}
+                                </div>
+                                <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                                  {review.reply.body}
+                                </p>
+                              </div>
+                            )}
                           </div>
                         ))}
                       </div>
@@ -381,7 +403,17 @@ export default function PublicThemeDetails() {
                   <div className="flex items-center justify-between">
                     <div>
                       <div className="text-sm font-medium">المطوّر</div>
-                      <div className="mt-1 text-sm text-muted-foreground">{developerName}</div>
+                      {theme.developer?.slug && !isOfficial ? (
+                        <Link
+                          to={`/themes/developers/${encodeURIComponent(theme.developer.slug)}`}
+                          className="mt-1 inline-flex items-center gap-1.5 text-sm font-medium text-foreground hover:underline"
+                        >
+                          <span>{developerName}</span>
+                          <span className="text-xs text-muted-foreground">← عرض كل أعمال المطور</span>
+                        </Link>
+                      ) : (
+                        <div className="mt-1 text-sm text-muted-foreground">{developerName}</div>
+                      )}
                     </div>
                     <span className={`rounded-full px-2.5 py-1 text-[10px] ${isOfficial ? "bg-emerald-50 text-emerald-700" : "bg-muted text-muted-foreground"}`}>
                       {isOfficial ? "قالب رسمي" : "قالب مجتمع"}
@@ -450,13 +482,19 @@ export default function PublicThemeDetails() {
                       <span className="text-[11px] text-muted-foreground">جديد</span>
                     )}
                   </div>
+                  <Link
+                    to={liveDemoRoute}
+                    className="mt-4 block rounded-lg bg-black px-4 py-2.5 text-center text-sm font-medium text-white"
+                  >
+                    معاينة مباشرة
+                  </Link>
                   <a
                     href={demoUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="mt-4 block rounded-lg bg-black px-4 py-2.5 text-center text-sm font-medium text-white"
+                    className="mt-2 block text-center text-[11px] text-muted-foreground hover:text-foreground hover:underline"
                   >
-                    معاينة مباشرة
+                    أو افتح المعاينة في نافذة مستقلة ↗
                   </a>
                   <Link
                     to={activationUrl}
@@ -502,14 +540,12 @@ export default function PublicThemeDetails() {
               >
                 تفعيل
               </Link>
-              <a
-                href={demoUrl}
-                target="_blank"
-                rel="noreferrer"
+              <Link
+                to={liveDemoRoute}
                 className="rounded-lg bg-black px-5 py-2 text-sm font-medium text-white"
               >
                 معاينة مباشرة
-              </a>
+              </Link>
             </div>
           </div>
         </div>

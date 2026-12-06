@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Search, Trash2 } from "lucide-react";
+import { MessageSquare, Search, Star, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import {
   themeMarketplaceService,
+  type ThemeDeveloperReviewItem,
   type ThemeDeveloperThemeMetric,
   type ThemeReleaseRecord,
 } from "../../services/themeMarketplaceService";
@@ -34,17 +35,22 @@ export default function ThemeDeveloperDashboard() {
   const navigate = useNavigate();
   const [releases, setReleases] = useState<ThemeReleaseRecord[]>([]);
   const [themeMetrics, setThemeMetrics] = useState<Map<string, ThemeDeveloperThemeMetric>>(new Map());
+  const [reviews, setReviews] = useState<ThemeDeveloperReviewItem[]>([]);
+  const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
+  const [replyingId, setReplyingId] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<string>("ALL");
   const [searchQuery, setSearchQuery] = useState("");
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
 
   const loadData = async () => {
-    const [releaseList, analytics] = await Promise.all([
+    const [releaseList, analytics, reviewList] = await Promise.all([
       themeMarketplaceService.listDeveloperReleases(),
       themeMarketplaceService.getDeveloperAnalytics().catch(() => null),
+      themeMarketplaceService.listDeveloperReviews().catch(() => []),
     ]);
     setReleases(releaseList);
+    setReviews(reviewList);
     if (analytics?.themes) {
       setThemeMetrics(new Map(analytics.themes.map((item) => [item.slug, item])));
     }
@@ -95,6 +101,48 @@ export default function ThemeDeveloperDashboard() {
       toast.error(error?.response?.data?.message ?? "تعذر حذف المسودة");
     } finally {
       setBusyId(null);
+    }
+  };
+
+  const yankRelease = async (release: ThemeReleaseRecord) => {
+    if (
+      !window.confirm(
+        `هل تريد إيقاف نشر الإصدار ${release.slug} v${release.version} وسحبه من المتجر العام؟`,
+      )
+    ) {
+      return;
+    }
+    setBusyId(release.id);
+    try {
+      await themeMarketplaceService.yankDeveloperRelease(release.id);
+      toast.success("تم إيقاف نشر الإصدار وسحبه من المتجر");
+      await loadData();
+    } catch (error: any) {
+      toast.error(error?.response?.data?.message ?? "تعذر سحب القالب المنشور");
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const submitReviewReply = async (item: ThemeDeveloperReviewItem) => {
+    const draft = (replyDrafts[item.id] ?? item.reply?.body ?? "").trim();
+    if (!draft) {
+      toast.error("اكتب نص الرد أولاً");
+      return;
+    }
+    setReplyingId(item.id);
+    try {
+      const updated = await themeMarketplaceService.replyToThemeReview(item.slug, item.id, draft);
+      setReviews((current) =>
+        current.map((entry) =>
+          entry.id === item.id ? { ...entry, reply: updated.reply ?? null } : entry,
+        ),
+      );
+      toast.success("تم نشر الرد الرسمي على التقييم");
+    } catch (error: any) {
+      toast.error(error?.response?.data?.message ?? "تعذر إرسال الرد");
+    } finally {
+      setReplyingId(null);
     }
   };
 
@@ -302,7 +350,19 @@ export default function ThemeDeveloperDashboard() {
                               />
                             )}
                             <div>
-                              <div dir="ltr" className="text-right">{release.slug}</div>
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span dir="ltr" className="text-right">{release.slug}</span>
+                                {release.manifest?.pricing?.pricingModel === "ONE_TIME" &&
+                                release.manifest.pricing.monthlyPrice > 0 ? (
+                                  <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-medium text-amber-800">
+                                    {release.manifest.pricing.monthlyPrice} ج.م
+                                  </span>
+                                ) : (
+                                  <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-normal text-muted-foreground">
+                                    مجاني
+                                  </span>
+                                )}
+                              </div>
                               {presetsCount > 0 && (
                                 <div className="text-[11px] font-normal text-muted-foreground">
                                   {presetsCount} أنماط مرفقة
@@ -342,17 +402,27 @@ export default function ThemeDeveloperDashboard() {
                             معاينة
                           </button>
                           {isPublished && (
-                            <button
-                              type="button"
-                              className="me-1.5 rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] text-emerald-700 hover:bg-emerald-100"
-                              onClick={() =>
-                                navigate(
-                                  `/developer/submit?slug=${encodeURIComponent(release.slug)}&baseVersion=${encodeURIComponent(release.version)}`,
-                                )
-                              }
-                            >
-                              إصدار جديد
-                            </button>
+                            <>
+                              <button
+                                type="button"
+                                className="me-1.5 rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] text-emerald-700 hover:bg-emerald-100"
+                                onClick={() =>
+                                  navigate(
+                                    `/developer/submit?slug=${encodeURIComponent(release.slug)}&baseVersion=${encodeURIComponent(release.version)}`,
+                                  )
+                                }
+                              >
+                                إصدار جديد
+                              </button>
+                              <button
+                                type="button"
+                                className="me-1.5 rounded-md border border-red-200 bg-red-50 px-2.5 py-1 text-[11px] text-red-700 hover:bg-red-100"
+                                disabled={busyId === release.id}
+                                onClick={() => yankRelease(release)}
+                              >
+                                سحب من المتجر
+                              </button>
+                            </>
                           )}
                           {release.status === "IN_REVIEW" && (
                             <button
@@ -393,6 +463,79 @@ export default function ThemeDeveloperDashboard() {
               </tbody>
             </table>
           </div>
+        </div>
+
+        <div className="overflow-hidden rounded-xl border border-border/70 bg-card">
+          <div className="flex items-center justify-between border-b border-border/70 px-5 py-3">
+            <div className="flex items-center gap-2">
+              <MessageSquare className="size-4 text-petrol" />
+              <h2 className="text-sm font-semibold">تقييمات التجار والرد الرسمي</h2>
+            </div>
+            <span className="text-xs text-muted-foreground">{reviews.length} تقييم</span>
+          </div>
+
+          {reviews.length === 0 ? (
+            <div className="p-6 text-center text-xs text-muted-foreground">
+              لا توجد تقييمات على قوالبك حتى الآن. عند تقييم أي تاجر لقوالبك يمكنك الرد عليه علناً من هنا.
+            </div>
+          ) : (
+            <div className="divide-y divide-border/70">
+              {reviews.map((rev) => {
+                const draftValue = replyDrafts[rev.id] ?? rev.reply?.body ?? "";
+                return (
+                  <div key={rev.id} className="space-y-3 p-5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="rounded bg-muted px-2 py-0.5 text-[11px] font-medium" dir="ltr">
+                          {rev.slug}
+                        </span>
+                        <span className="text-xs font-semibold">
+                          {rev.companyName || "تاجر"}
+                        </span>
+                        <span className="inline-flex items-center gap-1 text-xs font-medium text-amber-600">
+                          <Star className="size-3.5 fill-amber-400 text-amber-400" />
+                          {rev.rating}
+                        </span>
+                      </div>
+                      {rev.createdAt && (
+                        <span className="text-[11px] text-muted-foreground tabular-nums">
+                          {new Date(rev.createdAt).toLocaleDateString("ar-EG")}
+                        </span>
+                      )}
+                    </div>
+                    {(rev.title || rev.body) && (
+                      <div className="text-xs leading-6 text-foreground">
+                        {rev.title && <div className="font-semibold">{rev.title}</div>}
+                        {rev.body && <p className="text-muted-foreground">{rev.body}</p>}
+                      </div>
+                    )}
+                    <div className="flex flex-col gap-2 sm:flex-row">
+                      <input
+                        value={draftValue}
+                        onChange={(e) =>
+                          setReplyDrafts((prev) => ({ ...prev, [rev.id]: e.target.value }))
+                        }
+                        placeholder="اكتب ردك الرسمي للتاجر..."
+                        className="flex-1 rounded-lg border border-border/70 bg-background px-3 py-2 text-xs"
+                      />
+                      <button
+                        type="button"
+                        disabled={replyingId === rev.id}
+                        onClick={() => submitReviewReply(rev)}
+                        className="shrink-0 rounded-lg bg-petrol px-4 py-2 text-xs font-medium text-white active:scale-[0.98] disabled:opacity-60"
+                      >
+                        {replyingId === rev.id
+                          ? "جارٍ الحفظ…"
+                          : rev.reply
+                            ? "تحديث الرد"
+                            : "نشر الرد"}
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       </div>
     </DeveloperPortalLayout>

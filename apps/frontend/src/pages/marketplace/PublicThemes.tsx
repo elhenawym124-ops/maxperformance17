@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { SlidersHorizontal, X } from "lucide-react";
 import { storefrontFetch } from "../../utils/storefrontApi";
 import type { StorefrontThemeCatalogItem } from "../../storefront/themes/catalog";
@@ -50,6 +50,7 @@ const SORT_OPTIONS: Array<{ id: PublicThemeSortBy; label: string }> = [
 ];
 
 export default function PublicThemes() {
+  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const [themes, setThemes] = useState<StorefrontThemeCatalogItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -187,7 +188,21 @@ export default function PublicThemes() {
           {(presets.length > 0 || theme.developer?.displayName || installs > 0) && (
             <div className="mt-3 flex items-center justify-between gap-2 border-t border-border/50 pt-2.5">
               <span className="truncate text-[10px] text-muted-foreground">
-                {theme.developer?.displayName || "MaxP Official"}
+                {theme.developer?.slug ? (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      navigate(`/themes/developers/${encodeURIComponent(theme.developer!.slug)}`);
+                    }}
+                    className="hover:text-foreground hover:underline"
+                  >
+                    {theme.developer.displayName}
+                  </button>
+                ) : (
+                  theme.developer?.displayName || "MaxP Official"
+                )}
                 {installs > 0 ? ` · ${installs} تثبيت` : ""}
               </span>
               {presets.length > 0 && (

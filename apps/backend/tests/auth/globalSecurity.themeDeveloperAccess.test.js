@@ -32,11 +32,12 @@ describe('globalSecurity Theme Developer Portal access & isolation', () => {
     jest.clearAllMocks();
   });
 
-  test('treats standalone developer auth endpoints and public spec as public routes', () => {
+  test('treats standalone developer auth endpoints, public spec, and public developer portfolio as public routes', () => {
     expect(isPublicRoute('POST', '/api/v1/theme-developer/auth/register')).toBe(true);
     expect(isPublicRoute('POST', '/api/v1/theme-developer/auth/login')).toBe(true);
     expect(isPublicRoute('POST', '/api/theme-developer/auth/login')).toBe(true);
     expect(isPublicRoute('GET', '/api/v1/public/themes/developer-spec')).toBe(true);
+    expect(isPublicRoute('GET', '/api/v1/public/themes/developers/max-studio')).toBe(true);
   });
 
   test('keeps authenticated developer portal endpoints protected', () => {
@@ -44,10 +45,14 @@ describe('globalSecurity Theme Developer Portal access & isolation', () => {
     expect(isPublicRoute('PUT', '/api/v1/theme-developer/profile')).toBe(false);
     expect(isPublicRoute('GET', '/api/v1/theme-developer/analytics')).toBe(false);
     expect(isPublicRoute('GET', '/api/v1/theme-developer/payouts')).toBe(false);
+    expect(isPublicRoute('POST', '/api/v1/theme-developer/payout-requests')).toBe(false);
     expect(isPublicRoute('PUT', '/api/v1/theme-developer/payout-settings')).toBe(false);
+    expect(isPublicRoute('GET', '/api/v1/theme-developer/reviews')).toBe(false);
+    expect(isPublicRoute('POST', '/api/v1/theme-developer/reviews/demo/rev-1/reply')).toBe(false);
     expect(isPublicRoute('POST', '/api/v1/theme-developer/uploads/image')).toBe(false);
     expect(isPublicRoute('GET', '/api/v1/theme-developer/releases')).toBe(false);
     expect(isPublicRoute('POST', '/api/v1/theme-developer/releases')).toBe(false);
+    expect(isPublicRoute('POST', '/api/v1/theme-developer/releases/rel-1/yank')).toBe(false);
     expect(isPublicRoute('DELETE', '/api/v1/theme-developer/releases/rel-1')).toBe(false);
   });
 

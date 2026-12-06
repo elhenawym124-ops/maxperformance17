@@ -6,6 +6,7 @@ const {
   validateThemePayload,
   sanitizeThemeAssetUrl,
   sanitizeThemeManifest,
+  validateThemePricing,
 } = require('./themeValidator');
 const { createPreviewToken, verifyPreviewToken } = require('./themePreviewTokenService');
 const { storefrontThemeCatalogService } = require('../storefrontThemeCatalogService');
@@ -113,6 +114,15 @@ class ThemeReleaseService {
         sanitizeThemeAssetUrl(themeJson.previewImage) ||
         null;
       const sanitizedAssetBaseUrl = sanitizeThemeAssetUrl(payload.assetBaseUrl) || null;
+      const rawPricing = payload.manifest?.pricing || themeJson.pricing;
+      if (rawPricing !== undefined) {
+        const pricingCheck = validateThemePricing(rawPricing);
+        if (!pricingCheck.valid) {
+          const error = new Error(pricingCheck.error);
+          error.code = 'THEME_PRICING_INVALID';
+          throw error;
+        }
+      }
       const sanitizedManifest = sanitizeThemeManifest(payload.manifest, themeJson);
 
       return prisma.themeRelease.upsert({
@@ -149,7 +159,7 @@ class ThemeReleaseService {
     });
   }
 
-  async publish(releaseId, { reviewedBy = null } = {}) {
+  async publish(releaseId, { reviewedBy = null, pricingOverride = null } = {}) {
     const release = await runQuery((prisma) =>
       prisma.themeRelease.findUnique({ where: { id: releaseId } })
     );
@@ -172,20 +182,39 @@ class ThemeReleaseService {
     );
 
     // Keep the catalog listing visible for the merchant gallery (upsert so a
-    // brand-new external theme gets its listing row on first publish).
+    // brand-new external theme gets its listing row on first publish, honoring developer/admin pricing).
     const themeJson = isRecord(release.themeJson) ? release.themeJson : {};
+    const manifestPricing = isRecord(release.manifest?.pricing) ? release.manifest.pricing : null;
+    const requestedPricing = pricingOverride || manifestPricing;
+    const pricingCheck = requestedPricing ? validateThemePricing(requestedPricing) : { valid: true, pricing: null };
+    const effectivePricing = pricingCheck.valid && pricingCheck.pricing ? pricingCheck.pricing : null;
+    const isPaid = Boolean(effectivePricing && effectivePricing.pricingModel === 'ONE_TIME' && effectivePricing.monthlyPrice > 0);
+    const storedPricingModel = isPaid ? 'SUBSCRIPTION' : 'FREE';
+    const priceValue = isPaid ? effectivePricing.monthlyPrice : 0;
+
     try {
       await runQuery((prisma) =>
         prisma.marketplaceApp.upsert({
           where: { slug: release.slug },
-          update: { category: THEME_CATEGORY, isActive: true, isPublic: true },
+          update: {
+            category: THEME_CATEGORY,
+            isActive: true,
+            isPublic: true,
+            ...(effectivePricing
+              ? {
+                  pricingModel: storedPricingModel,
+                  monthlyPrice: priceValue,
+                  yearlyPrice: priceValue,
+                }
+              : {}),
+          },
           create: {
             slug: release.slug,
             name: themeJson.name || release.slug,
             description: themeJson.description || '',
-            monthlyPrice: 0,
-            yearlyPrice: 0,
-            pricingModel: 'FREE',
+            monthlyPrice: priceValue,
+            yearlyPrice: priceValue,
+            pricingModel: storedPricingModel,
             trialDays: 0,
             category: THEME_CATEGORY,
             isActive: true,
@@ -201,6 +230,53 @@ class ThemeReleaseService {
     }
 
     return published;
+  }
+
+  async yankRelease(releaseId, { developerId = '', isSuperAdmin = false } = {}) {
+    const release = await this.getById(releaseId);
+    if (!release) {
+      const error = new Error('Theme release not found');
+      error.code = 'THEME_RELEASE_NOT_FOUND';
+      throw error;
+    }
+    const normalizedDeveloperId = String(developerId || '').trim();
+    if (!isSuperAdmin && (!release.developerId || release.developerId !== normalizedDeveloperId)) {
+      const error = new Error('You can only unpublish your own theme release');
+      error.code = 'THEME_RELEASE_OWNERSHIP';
+      throw error;
+    }
+    if (release.status !== 'PUBLISHED') {
+      const error = new Error('Only published releases can be unpublished');
+      error.code = 'THEME_RELEASE_LOCKED';
+      throw error;
+    }
+
+    const updated = await runQuery((prisma) =>
+      prisma.themeRelease.update({
+        where: { id: releaseId },
+        data: { status: 'YANKED' },
+      }),
+    );
+
+    const remainingPublished = await runQuery((prisma) =>
+      prisma.themeRelease.count({
+        where: { slug: release.slug, status: 'PUBLISHED' },
+      }),
+    );
+    if (remainingPublished === 0) {
+      try {
+        await runQuery((prisma) =>
+          prisma.marketplaceApp.updateMany({
+            where: { slug: release.slug, category: THEME_CATEGORY },
+            data: { isActive: false, isPublic: false },
+          }),
+        );
+      } catch {
+        // Best-effort listing hide when no live versions remain.
+      }
+    }
+
+    return updated;
   }
 
   async getById(releaseId) {

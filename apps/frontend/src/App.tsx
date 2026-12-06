@@ -1800,6 +1800,9 @@ const StorefrontThemesMarketplace = React.lazy(
 const PublicThemes = React.lazy(
   () => import("./pages/marketplace/PublicThemes"),
 );
+const PublicDeveloperProfile = React.lazy(
+  () => import("./pages/marketplace/PublicDeveloperProfile"),
+);
 const PublicThemeDetails = React.lazy(
   () => import("./pages/marketplace/PublicThemeDetails"),
 );
@@ -3852,6 +3855,14 @@ const AppContent = () => {
               element={
                 <Suspense fallback={<div className="min-h-screen flex items-center justify-center"><div className="animate-spin rounded-full h-10 w-10 border-b-2 border-primary"></div></div>}>
                   <PublicThemes />
+                </Suspense>
+              }
+            />
+            <Route
+              path="/themes/developers/:slug"
+              element={
+                <Suspense fallback={<div className="min-h-screen flex items-center justify-center"><div className="animate-spin rounded-full h-10 w-10 border-b-2 border-primary"></div></div>}>
+                  <PublicDeveloperProfile />
                 </Suspense>
               }
             />

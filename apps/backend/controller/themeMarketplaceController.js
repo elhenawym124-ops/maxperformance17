@@ -88,7 +88,11 @@ const createRelease = async (req, res) => {
         gateReport: error.gateReport,
       });
     }
-    const status = ['THEME_JSON_REQUIRED', 'THEME_SLUG_VERSION_REQUIRED'].includes(error.code)
+    const status = [
+      'THEME_JSON_REQUIRED',
+      'THEME_SLUG_VERSION_REQUIRED',
+      'THEME_PRICING_INVALID',
+    ].includes(error.code)
       ? 400
       : ['THEME_SLUG_RESERVED', 'THEME_RELEASE_OWNERSHIP'].includes(error.code)
         ? 403
@@ -103,6 +107,7 @@ const publishRelease = async (req, res) => {
   try {
     const release = await themeReleaseService.publish(normalizeId(req), {
       reviewedBy: req.user?.id || req.user?.sub || null,
+      pricingOverride: req.body?.pricingOverride || null,
     });
     return res.json({ success: true, data: release });
   } catch (error) {
@@ -405,7 +410,11 @@ const createDeveloperRelease = async (req, res) => {
     if (error.code === 'THEME_VALIDATION_FAILED') {
       return res.status(422).json({ success: false, message: 'فشل التحقق من القالب', gateReport: error.gateReport });
     }
-    const status = ['THEME_JSON_REQUIRED', 'THEME_SLUG_VERSION_REQUIRED'].includes(error.code)
+    const status = [
+      'THEME_JSON_REQUIRED',
+      'THEME_SLUG_VERSION_REQUIRED',
+      'THEME_PRICING_INVALID',
+    ].includes(error.code)
       ? 400
       : ['THEME_SLUG_RESERVED', 'THEME_RELEASE_OWNERSHIP'].includes(error.code)
         ? 403
@@ -523,6 +532,7 @@ const getDeveloperPayouts = async (req, res) => {
         summary: analytics.summary,
         ledger: analytics.recentLedger,
         payoutSettings: analytics.payoutSettings,
+        payoutRequests: analytics.payoutRequests || [],
       },
     });
   } catch (error) {
@@ -599,16 +609,193 @@ const withdrawDeveloperRelease = async (req, res) => {
   }
 };
 
+const yankDeveloperRelease = async (req, res) => {
+  try {
+    const release = await themeReleaseService.yankRelease(normalizeId(req), {
+      developerId: resolveReviewerId(req),
+    });
+    return res.json({ success: true, data: release });
+  } catch (error) {
+    const status = error.code === 'THEME_RELEASE_NOT_FOUND'
+      ? 404
+      : error.code === 'THEME_RELEASE_OWNERSHIP'
+        ? 403
+        : error.code === 'THEME_RELEASE_LOCKED'
+          ? 409
+          : 500;
+    return res.status(status).json({
+      success: false,
+      message: error.message || 'تعذر إيقاف نشر القالب',
+    });
+  }
+};
+
+const adminYankRelease = async (req, res) => {
+  try {
+    const release = await themeReleaseService.yankRelease(normalizeId(req), {
+      isSuperAdmin: true,
+    });
+    return res.json({ success: true, data: release });
+  } catch (error) {
+    const status = error.code === 'THEME_RELEASE_NOT_FOUND'
+      ? 404
+      : error.code === 'THEME_RELEASE_LOCKED'
+        ? 409
+        : 500;
+    return res.status(status).json({
+      success: false,
+      message: error.message || 'Failed to unpublish theme release',
+    });
+  }
+};
+
+const createDeveloperPayoutRequest = async (req, res) => {
+  try {
+    const requestRecord = await themeDeveloperService.requestPayout(
+      resolveReviewerId(req),
+      req.body || {},
+    );
+    return res.status(201).json({ success: true, data: requestRecord });
+  } catch (error) {
+    const status = [
+      'DEVELOPER_REQUIRED',
+      'PAYOUT_SETTINGS_REQUIRED',
+      'PAYOUT_BELOW_MINIMUM',
+      'PAYOUT_INSUFFICIENT_BALANCE',
+    ].includes(error.code)
+      ? 400
+      : 500;
+    return res.status(status).json({
+      success: false,
+      code: error.code || 'PAYOUT_REQUEST_FAILED',
+      message: error.message || 'تعذر إرسال طلب سحب الأرباح',
+    });
+  }
+};
+
+const adminListPayoutRequests = async (req, res) => {
+  try {
+    const items = await themeDeveloperService.listAllPayoutRequestsForAdmin({
+      status: typeof req.query?.status === 'string' ? req.query.status : '',
+    });
+    return res.json({ success: true, data: items });
+  } catch (error) {
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to load developer payout requests',
+      error: error.message,
+    });
+  }
+};
+
+const adminUpdatePayoutRequest = async (req, res) => {
+  try {
+    const updated = await themeDeveloperService.updatePayoutRequestStatusForAdmin({
+      developerUserId: req.params?.userId,
+      requestId: req.params?.requestId,
+      status: req.body?.status,
+      transferReference: req.body?.transferReference || '',
+      adminNotes: req.body?.adminNotes || '',
+    });
+    return res.json({ success: true, data: updated });
+  } catch (error) {
+    const status = error.code === 'PAYOUT_UPDATE_INVALID'
+      ? 400
+      : ['DEVELOPER_NOT_FOUND', 'PAYOUT_REQUEST_NOT_FOUND'].includes(error.code)
+        ? 404
+        : error.code === 'PAYOUT_REQUEST_LOCKED'
+          ? 409
+          : 500;
+    return res.status(status).json({
+      success: false,
+      code: error.code || 'PAYOUT_UPDATE_FAILED',
+      message: error.message || 'تعذر تحديث حالة طلب السحب',
+    });
+  }
+};
+
+const listDeveloperReviews = async (req, res) => {
+  try {
+    const reviews = await themeReviewsService.listDeveloperReviews(resolveReviewerId(req));
+    return res.json({ success: true, data: reviews });
+  } catch (error) {
+    return res.status(500).json({
+      success: false,
+      message: 'تعذر تحميل تقييمات التجار',
+      error: error.message,
+    });
+  }
+};
+
+const replyToThemeReview = async (req, res) => {
+  try {
+    const developerId = resolveReviewerId(req);
+    const profile = await themeDeveloperService.getProfile(developerId);
+    const developerName =
+      profile?.displayName ||
+      [req.user?.firstName, req.user?.lastName].filter(Boolean).join(' ').trim() ||
+      'مطوّر القالب';
+    const updated = await themeReviewsService.replyToReview({
+      slug: req.params?.slug,
+      reviewId: req.params?.reviewId,
+      developerId,
+      developerName,
+      replyBody: req.body?.reply || req.body?.body || '',
+    });
+    return res.json({ success: true, data: updated });
+  } catch (error) {
+    const status = ['REVIEW_ID_REQUIRED', 'REVIEW_REPLY_EMPTY'].includes(error.code)
+      ? 400
+      : error.code === 'REVIEW_REPLY_FORBIDDEN'
+        ? 403
+        : ['THEME_NOT_FOUND', 'REVIEW_NOT_FOUND'].includes(error.code)
+          ? 404
+          : 500;
+    return res.status(status).json({
+      success: false,
+      code: error.code || 'REVIEW_REPLY_FAILED',
+      message: error.message || 'تعذر إرسال الرد على التقييم',
+    });
+  }
+};
+
+const getPublicDeveloperProfile = async (req, res) => {
+  try {
+    const portfolio = await themeDeveloperService.getPublicDeveloperPortfolio(req.params?.slug);
+    if (!portfolio) {
+      return res.status(404).json({
+        success: false,
+        message: 'ملف المطور غير موجود أو غير نشط',
+      });
+    }
+    return res.json({ success: true, data: portfolio });
+  } catch (error) {
+    return res.status(500).json({
+      success: false,
+      message: 'تعذر تحميل ملف المطور',
+      error: error.message,
+    });
+  }
+};
+
 module.exports = {
   registerDeveloperAccount,
   loginDeveloperAccount,
   getPublicDeveloperSpec,
+  getPublicDeveloperProfile,
   uploadDeveloperAsset,
   getDeveloperAnalytics,
   getDeveloperPayouts,
   saveDeveloperPayoutSettings,
+  createDeveloperPayoutRequest,
+  adminListPayoutRequests,
+  adminUpdatePayoutRequest,
+  listDeveloperReviews,
+  replyToThemeReview,
   deleteDeveloperDraft,
   withdrawDeveloperRelease,
+  yankDeveloperRelease,
+  adminYankRelease,
   createRelease,
   publishRelease,
   listReleases,

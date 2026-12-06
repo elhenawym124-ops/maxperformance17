@@ -2,9 +2,13 @@
 
 const {
   validateThemePayload,
+  validateThemePricing,
+  sanitizePricing,
   sanitizeThemeAssetUrl,
   sanitizeThemeManifest,
   getDeveloperSpec,
+  MIN_PAID_THEME_PRICE,
+  MAX_PAID_THEME_PRICE,
 } = require('../../../services/themeMarketplace/themeValidator');
 
 const buildValidTheme = (overrides = {}) => ({
@@ -135,5 +139,34 @@ describe('themeValidator presets & asset manifest sanitization', () => {
     expect(sanitized.highlights).toEqual(['دعم RTL', 'سريع التحميل']);
     expect(sanitized.presets).toHaveLength(1);
     expect(sanitized.presets[0].id).toBe('noir');
+  });
+
+  it('validates developer-controlled theme pricing (FREE vs ONE_TIME within EGP bounds)', () => {
+    const freeRes = validateThemePricing({ pricingModel: 'FREE', monthlyPrice: 200 });
+    expect(freeRes.valid).toBe(true);
+    expect(freeRes.pricing).toEqual({ pricingModel: 'FREE', monthlyPrice: 0, currency: 'EGP' });
+
+    const paidRes = validateThemePricing({ pricingModel: 'ONE_TIME', monthlyPrice: 490 });
+    expect(paidRes.valid).toBe(true);
+    expect(paidRes.pricing).toEqual({ pricingModel: 'ONE_TIME', monthlyPrice: 490, currency: 'EGP' });
+
+    expect(validateThemePricing({ pricingModel: 'ONE_TIME', monthlyPrice: 20 }).valid).toBe(false);
+    expect(validateThemePricing({ pricingModel: 'ONE_TIME', monthlyPrice: 90000 }).valid).toBe(false);
+    expect(validateThemePricing({ pricingModel: 'RENTAL' }).valid).toBe(false);
+    expect(sanitizePricing({ pricingModel: 'ONE_TIME', monthlyPrice: 20 })).toBeNull();
+
+    const manifestWithPricing = sanitizeThemeManifest(
+      { pricing: { pricingModel: 'ONE_TIME', monthlyPrice: 650 } },
+      buildValidTheme(),
+    );
+    expect(manifestWithPricing.pricing).toEqual({
+      pricingModel: 'ONE_TIME',
+      monthlyPrice: 650,
+      currency: 'EGP',
+    });
+
+    const spec = getDeveloperSpec();
+    expect(spec.minPaidThemePrice).toBe(MIN_PAID_THEME_PRICE);
+    expect(spec.maxPaidThemePrice).toBe(MAX_PAID_THEME_PRICE);
   });
 });

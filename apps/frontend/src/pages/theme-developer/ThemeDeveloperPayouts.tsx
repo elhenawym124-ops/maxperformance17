@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
-import { CheckCircle2, Clock, Landmark, Wallet } from "lucide-react";
+import { ArrowUpRight, CheckCircle2, Clock, Landmark, Wallet } from "lucide-react";
 import { toast } from "sonner";
 import {
   themeMarketplaceService,
   type ThemeDeveloperPayoutMethod,
+  type ThemeDeveloperPayoutRequestStatus,
   type ThemeDeveloperPayoutsPayload,
 } from "../../services/themeMarketplaceService";
 import DeveloperPortalLayout from "./DeveloperPortalLayout";
@@ -14,10 +15,23 @@ const METHOD_LABELS: Record<ThemeDeveloperPayoutMethod, string> = {
   VODAFONE_CASH: "فودافون كاش (Vodafone Cash)",
 };
 
+const PAYOUT_STATUS_META: Record<
+  ThemeDeveloperPayoutRequestStatus,
+  { label: string; cls: string }
+> = {
+  PENDING: { label: "قيد المراجعة", cls: "bg-amber-50 text-amber-800" },
+  APPROVED: { label: "معتمد للتحويل", cls: "bg-sky-50 text-sky-800" },
+  PAID: { label: "تم التحويل", cls: "bg-emerald-50 text-emerald-700" },
+  REJECTED: { label: "مرفوض", cls: "bg-red-50 text-red-700" },
+};
+
 export default function ThemeDeveloperPayouts() {
   const [data, setData] = useState<ThemeDeveloperPayoutsPayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [requesting, setRequesting] = useState(false);
+  const [requestAmount, setRequestAmount] = useState("");
+  const [requestNotes, setRequestNotes] = useState("");
 
   const [method, setMethod] = useState<ThemeDeveloperPayoutMethod>("INSTAPAY");
   const [accountHolder, setAccountHolder] = useState("");
@@ -26,23 +40,50 @@ export default function ThemeDeveloperPayouts() {
   const [taxId, setTaxId] = useState("");
   const [notes, setNotes] = useState("");
 
+  const reloadPayouts = async () => {
+    const payload = await themeMarketplaceService.getDeveloperPayouts();
+    setData(payload);
+    if (payload?.summary?.availableBalance && !requestAmount) {
+      setRequestAmount(String(payload.summary.availableBalance));
+    }
+    if (payload?.payoutSettings) {
+      setMethod(payload.payoutSettings.method);
+      setAccountHolder(payload.payoutSettings.accountHolder);
+      setBankName(payload.payoutSettings.bankName);
+      setAccountNumber(payload.payoutSettings.accountNumber);
+      setTaxId(payload.payoutSettings.taxId);
+      setNotes(payload.payoutSettings.notes);
+    }
+  };
+
   useEffect(() => {
-    themeMarketplaceService
-      .getDeveloperPayouts()
-      .then((payload) => {
-        setData(payload);
-        if (payload?.payoutSettings) {
-          setMethod(payload.payoutSettings.method);
-          setAccountHolder(payload.payoutSettings.accountHolder);
-          setBankName(payload.payoutSettings.bankName);
-          setAccountNumber(payload.payoutSettings.accountNumber);
-          setTaxId(payload.payoutSettings.taxId);
-          setNotes(payload.payoutSettings.notes);
-        }
-      })
+    reloadPayouts()
       .catch(() => toast.error("تعذر تحميل سجل الأرباح"))
       .finally(() => setLoading(false));
   }, []);
+
+  const submitPayoutRequest = async () => {
+    const minAmount = summary?.minPayoutAmount ?? 200;
+    const numericAmount = requestAmount.trim() ? Number(requestAmount) : summary?.availableBalance ?? 0;
+    if (!Number.isFinite(numericAmount) || numericAmount < minAmount) {
+      toast.error(`الحد الأدنى للسحب هو ${minAmount} ${currency}`);
+      return;
+    }
+    setRequesting(true);
+    try {
+      await themeMarketplaceService.requestDeveloperPayout({
+        amount: numericAmount,
+        notes: requestNotes.trim() || undefined,
+      });
+      toast.success("تم إرسال طلب سحب الأرباح للمراجعة المالية");
+      setRequestNotes("");
+      await reloadPayouts();
+    } catch (error: any) {
+      toast.error(error?.response?.data?.message ?? "تعذر إرسال طلب السحب");
+    } finally {
+      setRequesting(false);
+    }
+  };
 
   const savePayoutSettings = async () => {
     if (accountHolder.trim().length < 2 || accountNumber.trim().length < 4) {
@@ -70,7 +111,9 @@ export default function ThemeDeveloperPayouts() {
 
   const summary = data?.summary;
   const ledger = data?.ledger || [];
+  const payoutRequests = data?.payoutRequests || [];
   const currency = summary?.currency || "EGP";
+  const minPayoutAmount = summary?.minPayoutAmount ?? 200;
 
   return (
     <DeveloperPortalLayout>
@@ -83,6 +126,10 @@ export default function ThemeDeveloperPayouts() {
             </div>
             <div className="mt-1 text-2xl font-semibold tabular-nums text-emerald-700">
               {loading ? "…" : `${summary?.availableBalance ?? 0} ${currency}`}
+            </div>
+            <div className="mt-1 text-[11px] text-muted-foreground">
+              محول فعلياً: {summary?.totalPaidOut ?? 0} {currency} · طلبات معلقة:{" "}
+              {summary?.pendingPayoutBalance ?? 0} {currency}
             </div>
           </div>
 
@@ -272,6 +319,109 @@ export default function ThemeDeveloperPayouts() {
               </button>
             </div>
           </div>
+        </div>
+
+        <div className="rounded-xl border border-border/70 bg-card p-5">
+          <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+            <div>
+              <div className="flex items-center gap-2 text-sm font-semibold">
+                <ArrowUpRight className="size-4 text-emerald-600" />
+                <span>طلب سحب الرصيد المتاح</span>
+              </div>
+              <p className="mt-1 text-xs text-muted-foreground">
+                الحد الأدنى للسحب {minPayoutAmount} {currency}. تُحول الأرباح إلى طريقة الاستلام المفعّلة أدناه.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-end gap-2">
+              <div>
+                <label className="mb-1 block text-[11px] font-medium">المبلغ ({currency})</label>
+                <input
+                  dir="ltr"
+                  type="number"
+                  min={minPayoutAmount}
+                  step={10}
+                  value={requestAmount}
+                  onChange={(e) => setRequestAmount(e.target.value)}
+                  placeholder={String(summary?.availableBalance ?? minPayoutAmount)}
+                  className="w-32 rounded-lg border border-border/70 bg-background px-3 py-1.5 text-xs tabular-nums"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-[11px] font-medium">ملاحظة (اختياري)</label>
+                <input
+                  value={requestNotes}
+                  onChange={(e) => setRequestNotes(e.target.value)}
+                  placeholder="ملاحظة لفريق المالية"
+                  className="w-44 rounded-lg border border-border/70 bg-background px-3 py-1.5 text-xs"
+                />
+              </div>
+              <button
+                type="button"
+                disabled={
+                  requesting ||
+                  loading ||
+                  !data?.payoutSettings?.configured ||
+                  (summary?.availableBalance ?? 0) < minPayoutAmount
+                }
+                onClick={submitPayoutRequest}
+                className="rounded-lg bg-emerald-600 px-4 py-1.5 text-xs font-medium text-white active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {requesting ? "جارٍ الإرسال…" : "إرسال طلب سحب"}
+              </button>
+            </div>
+          </div>
+
+          {payoutRequests.length > 0 && (
+            <div className="mt-4 overflow-x-auto border-t border-border/70 pt-3">
+              <table className="w-full text-xs">
+                <thead>
+                  <tr className="text-right text-[11px] text-muted-foreground">
+                    <th className="py-2 font-medium">رقم الطلب</th>
+                    <th className="py-2 font-medium">المبلغ</th>
+                    <th className="py-2 font-medium">الوسيلة</th>
+                    <th className="py-2 font-medium">الحالة</th>
+                    <th className="py-2 font-medium">مرجع التحويل / ملاحظات</th>
+                    <th className="py-2 font-medium">التاريخ</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {payoutRequests.map((reqItem) => {
+                    const meta = PAYOUT_STATUS_META[reqItem.status] ?? PAYOUT_STATUS_META.PENDING;
+                    return (
+                      <tr key={reqItem.id} className="border-t border-border/50">
+                        <td className="py-2 font-mono text-[11px]" dir="ltr">
+                          {reqItem.id}
+                        </td>
+                        <td className="py-2 font-semibold tabular-nums">
+                          {reqItem.amount} {reqItem.currency}
+                        </td>
+                        <td className="py-2">{METHOD_LABELS[reqItem.method] ?? reqItem.method}</td>
+                        <td className="py-2">
+                          <span className={`inline-flex rounded-full px-2 py-0.5 text-[10px] ${meta.cls}`}>
+                            {meta.label}
+                          </span>
+                        </td>
+                        <td className="py-2 text-muted-foreground">
+                          {reqItem.transferReference ? (
+                            <span className="font-mono text-foreground" dir="ltr">
+                              {reqItem.transferReference}
+                            </span>
+                          ) : (
+                            reqItem.adminNotes || "—"
+                          )}
+                        </td>
+                        <td className="py-2 tabular-nums text-muted-foreground">
+                          {reqItem.requestedAt
+                            ? new Date(reqItem.requestedAt).toLocaleDateString("ar-EG")
+                            : "—"}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
 
         <div className="rounded-xl border border-border/70 bg-card p-5 text-xs leading-6 text-muted-foreground">

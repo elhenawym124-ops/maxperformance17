@@ -7,6 +7,11 @@ const mockPrisma = {
     upsert: jest.fn(),
     update: jest.fn(),
     delete: jest.fn(),
+    count: jest.fn(),
+  },
+  marketplaceApp: {
+    upsert: jest.fn(),
+    updateMany: jest.fn(),
   },
 };
 
@@ -180,5 +185,62 @@ describe('themeReleaseService.createDraft guards', () => {
 
     const deleted = await themeReleaseService.deleteDraft('rel-draft', { developerId: 'dev-a' });
     expect(deleted).toEqual({ id: 'rel-draft', deleted: true });
+  });
+
+  it('rejects invalid pricing on createDraft, stores Prisma SUBSCRIPTION on publish for ONE_TIME pricing, and hides listing on yankRelease', async () => {
+    await expect(
+      themeReleaseService.createDraft({
+        themeJson: buildTheme(),
+        version: '1.0.0',
+        developerId: 'dev-a',
+        manifest: { pricing: { pricingModel: 'ONE_TIME', monthlyPrice: 10 } },
+      }),
+    ).rejects.toMatchObject({ code: 'THEME_PRICING_INVALID' });
+
+    mockPrisma.themeRelease.findUnique.mockResolvedValue({
+      id: 'rel-paid',
+      slug: 'community-safe-theme',
+      version: '1.0.0',
+      status: 'APPROVED',
+      developerId: 'dev-a',
+      themeJson: { name: 'Paid Studio', description: 'Nice theme' },
+      manifest: { pricing: { pricingModel: 'ONE_TIME', monthlyPrice: 490, currency: 'EGP' } },
+    });
+    mockPrisma.themeRelease.update.mockResolvedValue({
+      id: 'rel-paid',
+      slug: 'community-safe-theme',
+      status: 'PUBLISHED',
+    });
+    mockPrisma.marketplaceApp.upsert.mockResolvedValue({ id: 'app-paid' });
+
+    await themeReleaseService.publish('rel-paid', { reviewedBy: 'admin-1' });
+    expect(mockPrisma.marketplaceApp.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        update: expect.objectContaining({
+          pricingModel: 'SUBSCRIPTION',
+          monthlyPrice: 490,
+          yearlyPrice: 490,
+        }),
+      }),
+    );
+
+    mockPrisma.themeRelease.findUnique.mockResolvedValue({
+      id: 'rel-paid',
+      slug: 'community-safe-theme',
+      status: 'PUBLISHED',
+      developerId: 'dev-a',
+    });
+    await expect(
+      themeReleaseService.yankRelease('rel-paid', { developerId: 'dev-b' }),
+    ).rejects.toMatchObject({ code: 'THEME_RELEASE_OWNERSHIP' });
+
+    mockPrisma.themeRelease.update.mockResolvedValue({ id: 'rel-paid', status: 'YANKED' });
+    mockPrisma.themeRelease.count.mockResolvedValue(0);
+    const yanked = await themeReleaseService.yankRelease('rel-paid', { developerId: 'dev-a' });
+    expect(yanked.status).toBe('YANKED');
+    expect(mockPrisma.marketplaceApp.updateMany).toHaveBeenCalledWith({
+      where: { slug: 'community-safe-theme', category: 'THEME' },
+      data: { isActive: false, isPublic: false },
+    });
   });
 });

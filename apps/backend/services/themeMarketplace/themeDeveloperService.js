@@ -10,7 +10,9 @@ const THEME_DEVELOPER_ROLE = 'THEME_DEVELOPER';
 const THEME_CATEGORY = 'THEME';
 const PLATFORM_FEE_RATE = 0.15;
 const ESCROW_HOLD_DAYS = 14;
+const MIN_PAYOUT_AMOUNT = 200;
 const PAYOUT_METHODS = new Set(['BANK_TRANSFER', 'INSTAPAY', 'VODAFONE_CASH']);
+const PAYOUT_REQUEST_STATUSES = new Set(['PENDING', 'APPROVED', 'PAID', 'REJECTED']);
 const ACTIVE_INSTALLATION_STATUSES = new Set(['ACTIVE', 'TRIAL']);
 const DUMMY_PASSWORD_HASH = '$2b$10$wT8m9Z1N/7ZfK5Z1V9oZe.O3.8z1k0r7N1hG.4iO8q9r5m1k2t4mK';
 
@@ -68,6 +70,37 @@ const serializePayoutSettings = (settingsObj) => {
     configured: Boolean(accountHolder && accountNumber),
     updatedAt: payout.updatedAt || null,
   };
+};
+
+const serializePayoutRequests = (settingsObj) => {
+  const list = Array.isArray(settingsObj?.themeDeveloperPayoutRequests)
+    ? settingsObj.themeDeveloperPayoutRequests
+    : [];
+  return list
+    .filter((entry) => isRecord(entry) && normalizeText(entry.id))
+    .map((entry) => {
+      const rawStatus = String(entry.status || 'PENDING').trim().toUpperCase();
+      const status = PAYOUT_REQUEST_STATUSES.has(rawStatus) ? rawStatus : 'PENDING';
+      const method = PAYOUT_METHODS.has(String(entry.method || '').toUpperCase())
+        ? String(entry.method).toUpperCase()
+        : 'INSTAPAY';
+      return {
+        id: normalizeText(entry.id),
+        amount: roundMoney(toSafeNumber(entry.amount, 0)),
+        currency: normalizeText(entry.currency) || 'EGP',
+        method,
+        accountHolder: normalizeText(entry.accountHolder).slice(0, 120),
+        bankName: normalizeText(entry.bankName).slice(0, 120),
+        accountNumber: normalizeText(entry.accountNumber).slice(0, 80),
+        status,
+        transferReference: normalizeText(entry.transferReference).slice(0, 120),
+        notes: normalizeText(entry.notes).slice(0, 400),
+        adminNotes: normalizeText(entry.adminNotes).slice(0, 400),
+        requestedAt: entry.requestedAt || null,
+        processedAt: entry.processedAt || null,
+      };
+    })
+    .sort((a, b) => new Date(b.requestedAt || 0).getTime() - new Date(a.requestedAt || 0).getTime());
 };
 
 const buildDeveloperAnalyticsReport = ({
@@ -195,6 +228,15 @@ const buildDeveloperAnalyticsReport = ({
 
     const themeJson = isRecord(publishedVersion?.themeJson) ? publishedVersion.themeJson : {};
     const manifest = isRecord(publishedVersion?.manifest) ? publishedVersion.manifest : {};
+    const manifestPricing = isRecord(manifest.pricing) ? manifest.pricing : null;
+    const resolvedPrice = app
+      ? roundMoney(toSafeNumber(app.monthlyPrice, 0))
+      : roundMoney(toSafeNumber(manifestPricing?.monthlyPrice, 0));
+    const resolvedPricingModel =
+      resolvedPrice > 0 ||
+      String(app?.pricingModel || manifestPricing?.pricingModel || 'FREE').toUpperCase() !== 'FREE'
+        ? 'ONE_TIME'
+        : 'FREE';
     const presetsCount = Array.isArray(themeJson.presets)
       ? themeJson.presets.length
       : Array.isArray(manifest.presets)
@@ -207,8 +249,8 @@ const buildDeveloperAnalyticsReport = ({
       latestVersion: latest?.version || '1.0.0',
       latestStatus: latest?.status || 'DRAFT',
       publishedVersion: publishedVersion?.status === 'PUBLISHED' ? publishedVersion.version : null,
-      pricingModel: String(app?.pricingModel || 'FREE').toUpperCase() === 'ONE_TIME' ? 'ONE_TIME' : 'FREE',
-      price: roundMoney(toSafeNumber(app?.monthlyPrice, 0)),
+      pricingModel: resolvedPricingModel,
+      price: resolvedPrice,
       currency: 'EGP',
       rating: themeRating,
       reviewCount: themeReviews,
@@ -226,10 +268,25 @@ const buildDeveloperAnalyticsReport = ({
 
   const platformFee = roundMoney(grossRevenue * PLATFORM_FEE_RATE);
   const netEarnings = roundMoney(grossRevenue - platformFee);
-  const availableBalance = roundMoney(
+  const payoutRequests = serializePayoutRequests(payoutSettings);
+  const pendingPayoutBalance = roundMoney(
+    payoutRequests
+      .filter((req) => req.status === 'PENDING' || req.status === 'APPROVED')
+      .reduce((acc, req) => acc + req.amount, 0),
+  );
+  const totalPaidOut = roundMoney(
+    payoutRequests
+      .filter((req) => req.status === 'PAID')
+      .reduce((acc, req) => acc + req.amount, 0),
+  );
+  const earnedAvailable = roundMoney(
     ledger
       .filter((entry) => entry.payoutStatus === 'AVAILABLE')
       .reduce((acc, entry) => acc + entry.netAmount, 0),
+  );
+  const availableBalance = Math.max(
+    0,
+    roundMoney(earnedAvailable - pendingPayoutBalance - totalPaidOut),
   );
   const pendingHoldBalance = roundMoney(
     ledger
@@ -256,8 +313,10 @@ const buildDeveloperAnalyticsReport = ({
       platformFee,
       netEarnings,
       availableBalance,
+      pendingPayoutBalance,
       pendingHoldBalance,
-      totalPaidOut: 0,
+      totalPaidOut,
+      minPayoutAmount: MIN_PAYOUT_AMOUNT,
       platformFeeRate: PLATFORM_FEE_RATE,
       holdDays: ESCROW_HOLD_DAYS,
       averageRating: totalReviews > 0 ? roundMoney(weightedRatingSum / totalReviews) : 0,
@@ -267,6 +326,7 @@ const buildDeveloperAnalyticsReport = ({
     themes,
     recentLedger: ledger.slice(0, 30),
     payoutSettings: serializePayoutSettings(payoutSettings),
+    payoutRequests,
   };
 };
 const normalizeSlug = (value) =>
@@ -809,6 +869,239 @@ class ThemeDeveloperService {
       payoutSettings: parseUserSettingsJson(userRow?.settings),
     });
   }
+
+  async requestPayout(userId, payload = {}) {
+    const normalizedUserId = normalizeText(userId);
+    if (!normalizedUserId) {
+      const error = new Error('Developer context is required');
+      error.code = 'DEVELOPER_REQUIRED';
+      throw error;
+    }
+
+    const report = await this.getDeveloperAnalytics(normalizedUserId);
+    const { payoutSettings, summary } = report;
+    if (!payoutSettings?.configured) {
+      const error = new Error('أكمل بيانات استلام الأرباح (InstaPay أو الحساب البنكي) أولاً');
+      error.code = 'PAYOUT_SETTINGS_REQUIRED';
+      throw error;
+    }
+
+    const available = roundMoney(summary.availableBalance);
+    const requestedAmount =
+      payload.amount !== undefined && payload.amount !== null && payload.amount !== ''
+        ? roundMoney(toSafeNumber(payload.amount, 0))
+        : available;
+
+    if (!Number.isFinite(requestedAmount) || requestedAmount < MIN_PAYOUT_AMOUNT) {
+      const error = new Error(`الحد الأدنى لطلب السحب هو ${MIN_PAYOUT_AMOUNT} ج.م`);
+      error.code = 'PAYOUT_BELOW_MINIMUM';
+      throw error;
+    }
+    if (requestedAmount > available) {
+      const error = new Error(`المبلغ المطلوب يتجاوز الرصيد المتاح للسحب (${available} ج.م)`);
+      error.code = 'PAYOUT_INSUFFICIENT_BALANCE';
+      throw error;
+    }
+
+    const nextRequest = {
+      id: `pay_${crypto.randomBytes(6).toString('hex')}`,
+      amount: requestedAmount,
+      currency: 'EGP',
+      method: payoutSettings.method,
+      accountHolder: payoutSettings.accountHolder,
+      bankName: payoutSettings.bankName,
+      accountNumber: payoutSettings.accountNumber,
+      status: 'PENDING',
+      notes: normalizeText(payload.notes).slice(0, 400),
+      adminNotes: '',
+      transferReference: '',
+      requestedAt: new Date().toISOString(),
+      processedAt: null,
+    };
+
+    await runQuery(async (prisma) => {
+      const existing = await prisma.user.findUnique({
+        where: { id: normalizedUserId },
+        select: { settings: true },
+      });
+      const currentSettings = parseUserSettingsJson(existing?.settings);
+      const currentList = Array.isArray(currentSettings.themeDeveloperPayoutRequests)
+        ? currentSettings.themeDeveloperPayoutRequests
+        : [];
+      const nextSettings = {
+        ...currentSettings,
+        themeDeveloperPayoutRequests: [nextRequest, ...currentList].slice(0, 100),
+      };
+      await prisma.user.update({
+        where: { id: normalizedUserId },
+        data: { settings: JSON.stringify(nextSettings) },
+      });
+    });
+
+    return nextRequest;
+  }
+
+  async listAllPayoutRequestsForAdmin({ status = '' } = {}) {
+    const developers = await this.list();
+    if (developers.length === 0) return [];
+    const devByUserId = new Map(developers.map((d) => [d.userId, d]));
+    const userIds = developers.map((d) => d.userId).filter(Boolean);
+
+    const users = await runQuery((prisma) =>
+      prisma.user.findMany({
+        where: { id: { in: userIds } },
+        select: { id: true, settings: true },
+      }),
+    );
+
+    const normalizedFilter = normalizeText(status).toUpperCase();
+    const flattened = [];
+    for (const user of users) {
+      const dev = devByUserId.get(user.id);
+      if (!dev) continue;
+      const requests = serializePayoutRequests(parseUserSettingsJson(user.settings));
+      for (const reqItem of requests) {
+        if (normalizedFilter && reqItem.status !== normalizedFilter) continue;
+        flattened.push({
+          ...reqItem,
+          developerUserId: dev.userId,
+          developerSlug: dev.slug,
+          developerName: dev.displayName,
+          developerSupportEmail: dev.supportEmail || '',
+        });
+      }
+    }
+
+    return flattened.sort(
+      (a, b) => new Date(b.requestedAt || 0).getTime() - new Date(a.requestedAt || 0).getTime(),
+    );
+  }
+
+  async updatePayoutRequestStatusForAdmin({
+    developerUserId,
+    requestId,
+    status,
+    transferReference = '',
+    adminNotes = '',
+  }) {
+    const normalizedUserId = normalizeText(developerUserId);
+    const normalizedReqId = normalizeText(requestId);
+    const nextStatus = normalizeText(status).toUpperCase();
+    if (!normalizedUserId || !normalizedReqId || !['APPROVED', 'PAID', 'REJECTED'].includes(nextStatus)) {
+      const error = new Error('بيانات تحديث طلب السحب غير صالحة');
+      error.code = 'PAYOUT_UPDATE_INVALID';
+      throw error;
+    }
+
+    return runQuery(async (prisma) => {
+      const user = await prisma.user.findUnique({
+        where: { id: normalizedUserId },
+        select: { settings: true },
+      });
+      if (!user) {
+        const error = new Error('حساب المطور غير موجود');
+        error.code = 'DEVELOPER_NOT_FOUND';
+        throw error;
+      }
+
+      const currentSettings = parseUserSettingsJson(user.settings);
+      const currentList = Array.isArray(currentSettings.themeDeveloperPayoutRequests)
+        ? [...currentSettings.themeDeveloperPayoutRequests]
+        : [];
+      const index = currentList.findIndex((item) => normalizeText(item?.id) === normalizedReqId);
+      if (index === -1) {
+        const error = new Error('طلب السحب غير موجود');
+        error.code = 'PAYOUT_REQUEST_NOT_FOUND';
+        throw error;
+      }
+
+      const current = currentList[index];
+      if (['PAID', 'REJECTED'].includes(String(current?.status || '').toUpperCase())) {
+        const error = new Error('تم حسم طلب السحب مسبقاً ولا يمكن تعديله');
+        error.code = 'PAYOUT_REQUEST_LOCKED';
+        throw error;
+      }
+
+      const updatedItem = {
+        ...current,
+        status: nextStatus,
+        transferReference:
+          normalizeText(transferReference).slice(0, 120) ||
+          normalizeText(current.transferReference),
+        adminNotes:
+          normalizeText(adminNotes).slice(0, 400) || normalizeText(current.adminNotes),
+        processedAt: new Date().toISOString(),
+      };
+      currentList[index] = updatedItem;
+
+      await prisma.user.update({
+        where: { id: normalizedUserId },
+        data: {
+          settings: JSON.stringify({
+            ...currentSettings,
+            themeDeveloperPayoutRequests: currentList,
+          }),
+        },
+      });
+
+      return updatedItem;
+    });
+  }
+
+  async getPublicDeveloperPortfolio(slug) {
+    const normalizedSlug = normalizeSlug(slug);
+    if (!normalizedSlug) return null;
+
+    const developer = await runQuery((prisma) =>
+      prisma.themeDeveloper.findUnique({
+        where: { slug: normalizedSlug },
+      }),
+    );
+    if (!developer || developer.status !== 'ACTIVE') {
+      return null;
+    }
+
+    const { storefrontThemeCatalogService } = require('../storefrontThemeCatalogService');
+    const catalog = await storefrontThemeCatalogService.getCompanyCatalog({
+      companyId: '',
+      currentThemeId: '',
+      includeUnavailable: false,
+    });
+    const themes = catalog.filter(
+      (item) => item?.developer?.slug === developer.slug,
+    );
+
+    const totalInstalls = themes.reduce(
+      (sum, item) => sum + Math.max(0, Number(item.usageStats?.installCount ?? item.installCount ?? 0)),
+      0,
+    );
+    const totalReviews = themes.reduce(
+      (sum, item) => sum + Math.max(0, Number(item.reviewCount ?? 0)),
+      0,
+    );
+    const weightedRating = themes.reduce(
+      (sum, item) => sum + Math.max(0, Number(item.rating ?? 0)) * Math.max(0, Number(item.reviewCount ?? 0)),
+      0,
+    );
+
+    return {
+      developer: {
+        slug: developer.slug,
+        displayName: developer.displayName,
+        bio: developer.bio || '',
+        website: developer.website || '',
+        supportEmail: developer.supportEmail || '',
+        joinedAt: developer.createdAt,
+      },
+      stats: {
+        themesCount: themes.length,
+        totalInstalls,
+        totalReviews,
+        averageRating: totalReviews > 0 ? roundMoney(weightedRating / totalReviews) : 0,
+      },
+      themes,
+    };
+  }
 }
 
 const themeDeveloperService = new ThemeDeveloperService();
@@ -819,6 +1112,8 @@ module.exports = {
   THEME_DEVELOPER_ROLE,
   buildDeveloperAnalyticsReport,
   serializePayoutSettings,
+  serializePayoutRequests,
   PLATFORM_FEE_RATE,
   ESCROW_HOLD_DAYS,
+  MIN_PAYOUT_AMOUNT,
 };

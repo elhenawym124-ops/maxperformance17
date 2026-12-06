@@ -30,6 +30,9 @@ const MAX_PRESETS = 6;
 const MAX_GALLERY_IMAGES = 6;
 const MAX_HIGHLIGHTS = 8;
 const MAX_IMAGE_UPLOAD_BYTES = 10 * 1024 * 1024;
+const MIN_PAID_THEME_PRICE = 50;
+const MAX_PAID_THEME_PRICE = 50000;
+const THEME_CURRENCY = 'EGP';
 const SUPPORTED_IMAGE_MIME_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
 const SAFE_PRESET_ID_RE = /^[a-z0-9][a-z0-9-]{0,63}$/i;
 
@@ -235,12 +238,14 @@ const sanitizeThemeManifest = (rawManifest, themeJson) => {
   const category = isNonEmptyString(manifest.category)
     ? manifest.category.trim().slice(0, 60)
     : null;
+  const pricing = sanitizePricing(manifest.pricing || themeJson?.pricing);
 
   if (
     galleryImages.length === 0 &&
     presets.length === 0 &&
     highlights.length === 0 &&
-    !category
+    !category &&
+    !pricing
   ) {
     return null;
   }
@@ -250,6 +255,65 @@ const sanitizeThemeManifest = (rawManifest, themeJson) => {
     ...(presets.length > 0 ? { presets } : {}),
     ...(highlights.length > 0 ? { highlights } : {}),
     ...(category ? { category } : {}),
+    ...(pricing ? { pricing } : {}),
+  };
+};
+
+const sanitizePricing = (rawPricing) => {
+  if (!isRecord(rawPricing)) return null;
+  const rawModel = String(rawPricing.pricingModel || '').trim().toUpperCase();
+  const numericPrice = Number(rawPricing.monthlyPrice ?? rawPricing.price ?? 0);
+  if (rawModel === 'FREE' || !rawModel) {
+    return {
+      pricingModel: 'FREE',
+      monthlyPrice: 0,
+      currency: THEME_CURRENCY,
+    };
+  }
+  if (['ONE_TIME', 'PAID', 'SUBSCRIPTION'].includes(rawModel)) {
+    const rounded = Math.round(numericPrice * 100) / 100;
+    if (!Number.isFinite(rounded) || rounded < MIN_PAID_THEME_PRICE || rounded > MAX_PAID_THEME_PRICE) {
+      return null;
+    }
+    return {
+      pricingModel: 'ONE_TIME',
+      monthlyPrice: rounded,
+      currency: THEME_CURRENCY,
+    };
+  }
+  return null;
+};
+
+const validateThemePricing = (rawPricing) => {
+  if (rawPricing === undefined || rawPricing === null) {
+    return { valid: true, error: null, pricing: null };
+  }
+  if (!isRecord(rawPricing)) {
+    return { valid: false, error: 'بيانات تسعير القالب غير صالحة', pricing: null };
+  }
+  const rawModel = String(rawPricing.pricingModel || 'FREE').trim().toUpperCase();
+  if (rawModel === 'FREE') {
+    return {
+      valid: true,
+      error: null,
+      pricing: { pricingModel: 'FREE', monthlyPrice: 0, currency: THEME_CURRENCY },
+    };
+  }
+  if (!['ONE_TIME', 'PAID', 'SUBSCRIPTION'].includes(rawModel)) {
+    return { valid: false, error: 'نوع تسعير القالب غير مدعوم', pricing: null };
+  }
+  const amount = Math.round(Number(rawPricing.monthlyPrice ?? rawPricing.price ?? 0) * 100) / 100;
+  if (!Number.isFinite(amount) || amount < MIN_PAID_THEME_PRICE || amount > MAX_PAID_THEME_PRICE) {
+    return {
+      valid: false,
+      error: `سعر القالب المدفوع يجب أن يكون بين ${MIN_PAID_THEME_PRICE} و ${MAX_PAID_THEME_PRICE} ج.م`,
+      pricing: null,
+    };
+  }
+  return {
+    valid: true,
+    error: null,
+    pricing: { pricingModel: 'ONE_TIME', monthlyPrice: amount, currency: THEME_CURRENCY },
   };
 };
 
@@ -456,6 +520,9 @@ function getDeveloperSpec() {
     maxHighlights: MAX_HIGHLIGHTS,
     maxImageUploadBytes: MAX_IMAGE_UPLOAD_BYTES,
     supportedImageMimeTypes: [...SUPPORTED_IMAGE_MIME_TYPES],
+    minPaidThemePrice: MIN_PAID_THEME_PRICE,
+    maxPaidThemePrice: MAX_PAID_THEME_PRICE,
+    currency: THEME_CURRENCY,
   };
 }
 
@@ -465,6 +532,11 @@ module.exports = {
   sanitizeThemeAssetUrl,
   sanitizePresetList,
   sanitizeThemeManifest,
+  sanitizePricing,
+  validateThemePricing,
+  MIN_PAID_THEME_PRICE,
+  MAX_PAID_THEME_PRICE,
+  THEME_CURRENCY,
   REQUIRED_ROOT_KEYS,
   REQUIRED_PAGES,
   REQUIRED_COLORS,

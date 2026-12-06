@@ -8,15 +8,23 @@ export type ThemeGateReport = {
   score: number;
 };
 
+export type ThemeReleasePricing = {
+  pricingModel: "FREE" | "ONE_TIME";
+  monthlyPrice: number;
+  currency?: string;
+};
+
 export type ThemeReleaseManifest = {
   galleryImages?: string[];
   presets?: StorefrontThemeStylePreset[];
   highlights?: string[];
   category?: string | null;
+  pricing?: ThemeReleasePricing | null;
 };
 
 export type ThemeReleaseRecord = {
   id: string;
+  developerId?: string | null;
   slug: string;
   version: string;
   status: string;
@@ -27,6 +35,7 @@ export type ThemeReleaseRecord = {
   checksum?: string | null;
   gateReport?: ThemeGateReport | null;
   reviewNotes?: string | null;
+  reviewedAt?: string | null;
   publishedAt?: string | null;
   createdAt?: string | null;
 };
@@ -48,6 +57,9 @@ export type ThemeDeveloperSpec = {
   maxHighlights?: number;
   maxImageUploadBytes?: number;
   supportedImageMimeTypes?: string[];
+  minPaidThemePrice?: number;
+  maxPaidThemePrice?: number;
+  currency?: string;
 };
 
 export type UploadedThemeImage = {
@@ -95,6 +107,13 @@ export type ThemeDeveloperProfile = {
   status: string;
 };
 
+export type ThemeReviewReply = {
+  body: string;
+  developerName: string;
+  repliedAt?: string | null;
+  updatedAt?: string | null;
+};
+
 export type ThemeReview = {
   id: string;
   companyName?: string;
@@ -103,6 +122,12 @@ export type ThemeReview = {
   body?: string;
   createdAt?: string | null;
   updatedAt?: string | null;
+  reply?: ThemeReviewReply | null;
+};
+
+export type ThemeDeveloperReviewItem = ThemeReview & {
+  slug: string;
+  themeName: string;
 };
 
 export type ThemeDeveloperPayoutMethod = "BANK_TRANSFER" | "INSTAPAY" | "VODAFONE_CASH";
@@ -134,9 +159,11 @@ export type ThemeDeveloperAnalyticsSummary = {
   netEarnings: number;
   availableBalance: number;
   pendingHoldBalance: number;
+  pendingPayoutBalance?: number;
   totalPaidOut: number;
   platformFeeRate: number;
   holdDays: number;
+  minPayoutAmount?: number;
   averageRating: number;
   totalReviews: number;
   currency: string;
@@ -177,18 +204,63 @@ export type ThemeDeveloperLedgerItem = {
   createdAt: string;
 };
 
+export type ThemeDeveloperPayoutRequestStatus = "PENDING" | "APPROVED" | "PAID" | "REJECTED";
+
+export type ThemeDeveloperPayoutRequest = {
+  id: string;
+  amount: number;
+  currency: string;
+  method: ThemeDeveloperPayoutMethod;
+  accountHolder: string;
+  bankName: string;
+  accountNumber: string;
+  status: ThemeDeveloperPayoutRequestStatus;
+  notes: string;
+  adminNotes: string;
+  transferReference: string;
+  requestedAt: string | null;
+  processedAt: string | null;
+};
+
+export type AdminPayoutRequestItem = ThemeDeveloperPayoutRequest & {
+  developerUserId: string;
+  developerSlug: string;
+  developerName: string;
+  developerSupportEmail?: string;
+};
+
+export type PublicDeveloperPortfolio = {
+  developer: {
+    slug: string;
+    displayName: string;
+    bio: string;
+    website: string;
+    supportEmail: string;
+    joinedAt?: string | null;
+  };
+  stats: {
+    themesCount: number;
+    totalInstalls: number;
+    totalReviews: number;
+    averageRating: number;
+  };
+  themes: Array<Record<string, unknown>>;
+};
+
 export type ThemeDeveloperAnalyticsReport = {
   profile: ThemeDeveloperProfile | null;
   summary: ThemeDeveloperAnalyticsSummary;
   themes: ThemeDeveloperThemeMetric[];
   recentLedger: ThemeDeveloperLedgerItem[];
   payoutSettings: ThemeDeveloperPayoutSettings;
+  payoutRequests?: ThemeDeveloperPayoutRequest[];
 };
 
 export type ThemeDeveloperPayoutsPayload = {
   summary: ThemeDeveloperAnalyticsSummary;
   ledger: ThemeDeveloperLedgerItem[];
   payoutSettings: ThemeDeveloperPayoutSettings;
+  payoutRequests?: ThemeDeveloperPayoutRequest[];
 };
 
 export const themeMarketplaceService = {
@@ -258,9 +330,48 @@ export const themeMarketplaceService = {
     return response?.data?.data;
   },
 
-  publishRelease: async (releaseId: string): Promise<ThemeReleaseRecord> => {
-    const response = await apiClient.post(`/super-admin/theme-marketplace/releases/${releaseId}/publish`);
+  publishRelease: async (
+    releaseId: string,
+    pricingOverride?: ThemeReleasePricing | null,
+  ): Promise<ThemeReleaseRecord> => {
+    const response = await apiClient.post(
+      `/super-admin/theme-marketplace/releases/${releaseId}/publish`,
+      pricingOverride ? { pricingOverride } : undefined,
+    );
     return response?.data?.data;
+  },
+
+  yankAdminRelease: async (releaseId: string): Promise<ThemeReleaseRecord> => {
+    const response = await apiClient.post(`/super-admin/theme-marketplace/releases/${releaseId}/yank`);
+    return response?.data?.data;
+  },
+
+  listAdminPayoutRequests: async (status?: string): Promise<AdminPayoutRequestItem[]> => {
+    const response = await apiClient.get("/super-admin/theme-marketplace/payout-requests", {
+      params: status ? { status } : undefined,
+    });
+    return Array.isArray(response?.data?.data) ? response.data.data : [];
+  },
+
+  updateAdminPayoutRequest: async (
+    developerUserId: string,
+    requestId: string,
+    payload: {
+      status: "APPROVED" | "PAID" | "REJECTED";
+      transferReference?: string;
+      adminNotes?: string;
+    },
+  ): Promise<ThemeDeveloperPayoutRequest> => {
+    const response = await apiClient.post(
+      `/super-admin/theme-marketplace/payout-requests/${encodeURIComponent(developerUserId)}/${encodeURIComponent(requestId)}`,
+      payload,
+    );
+    return response?.data?.data;
+  },
+
+  getPublicDeveloperPortfolio: async (slug: string): Promise<PublicDeveloperPortfolio | null> => {
+    const response = await apiClient.get(`/public/themes/developers/${encodeURIComponent(slug)}`);
+    return response?.data?.data ?? null;
   },
 
   approveRelease: async (releaseId: string): Promise<ThemeReleaseRecord> => {
@@ -356,8 +467,30 @@ export const themeMarketplaceService = {
     return response?.data?.data;
   },
 
+  yankDeveloperRelease: async (releaseId: string): Promise<ThemeReleaseRecord> => {
+    const response = await apiClient.post(`/theme-developer/releases/${releaseId}/yank`);
+    return response?.data?.data;
+  },
+
   deleteDeveloperDraft: async (releaseId: string): Promise<{ id: string; deleted: boolean }> => {
     const response = await apiClient.delete(`/theme-developer/releases/${releaseId}`);
+    return response?.data?.data;
+  },
+
+  listDeveloperReviews: async (): Promise<ThemeDeveloperReviewItem[]> => {
+    const response = await apiClient.get("/theme-developer/reviews");
+    return Array.isArray(response?.data?.data) ? response.data.data : [];
+  },
+
+  replyToThemeReview: async (
+    slug: string,
+    reviewId: string,
+    reply: string,
+  ): Promise<ThemeReview> => {
+    const response = await apiClient.post(
+      `/theme-developer/reviews/${encodeURIComponent(slug)}/${encodeURIComponent(reviewId)}/reply`,
+      { reply },
+    );
     return response?.data?.data;
   },
 
@@ -368,6 +501,14 @@ export const themeMarketplaceService = {
 
   getDeveloperPayouts: async (): Promise<ThemeDeveloperPayoutsPayload> => {
     const response = await apiClient.get("/theme-developer/payouts");
+    return response?.data?.data;
+  },
+
+  requestDeveloperPayout: async (payload: {
+    amount?: number;
+    notes?: string;
+  }): Promise<ThemeDeveloperPayoutRequest> => {
+    const response = await apiClient.post("/theme-developer/payout-requests", payload);
     return response?.data?.data;
   },
 

@@ -93,6 +93,8 @@ export default function SubmitThemePage() {
   const [newPresetPrimary, setNewPresetPrimary] = useState("222 47% 11%");
   const defaultPresetSecondary = "210 40% 96%";
   const [newPresetAccent, setNewPresetAccent] = useState("160 84% 39%");
+  const [pricingModel, setPricingModel] = useState<"FREE" | "ONE_TIME">("FREE");
+  const [paidPriceInput, setPaidPriceInput] = useState("490");
 
   const readThemeFile = async (file: File) => {
     if (file.name.toLowerCase().endsWith(".zip")) {
@@ -283,6 +285,13 @@ export default function SubmitThemePage() {
       toast.error("لازم توافق على الشروط أولاً");
       return;
     }
+    const parsedPrice = Number(paidPriceInput);
+    if (pricingModel === "ONE_TIME") {
+      if (!Number.isFinite(parsedPrice) || parsedPrice < 50 || parsedPrice > 50000) {
+        toast.error("سعر القالب المدفوع يجب أن يكون بين 50 و 50,000 ج.م");
+        return;
+      }
+    }
     setBusy(true);
     try {
       const payloadThemeJson =
@@ -308,6 +317,11 @@ export default function SubmitThemePage() {
           ...(presets.length > 0 ? { presets } : {}),
           ...(highlights.length > 0 ? { highlights } : {}),
           ...(category.trim() ? { category: category.trim() } : {}),
+          pricing: {
+            pricingModel,
+            monthlyPrice: pricingModel === "ONE_TIME" ? Math.round(parsedPrice * 100) / 100 : 0,
+            currency: "EGP",
+          },
         },
       });
       setCreated(release);
@@ -612,6 +626,67 @@ export default function SubmitThemePage() {
               placeholder={"مخصص لمتاجر الأزياء والملابس\nدعم الدفع عند الاستلام بضغطة زر\nتوافق كامل مع الجوال و RTL"}
               className="min-h-[72px] w-full rounded-lg border border-border/70 bg-background px-3 py-2 text-xs leading-6"
             />
+          </div>
+
+          <div className="space-y-3 rounded-lg border border-border/70 bg-background p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-sm font-semibold">4. تسعير القالب في المتجر</h2>
+                <p className="text-xs text-muted-foreground">
+                  للقوالب المدفوعة تحصل على <strong className="text-foreground">85%</strong> صافي من كل عملية بيع (عمولة المنصة 15%).
+                </p>
+              </div>
+              {pricingModel === "ONE_TIME" && Number(paidPriceInput) >= 50 && (
+                <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-medium text-emerald-700">
+                  صافي ربحك: ~{Math.round(Number(paidPriceInput) * 0.85)} ج.م / عملية بيع
+                </span>
+              )}
+            </div>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <button
+                type="button"
+                onClick={() => setPricingModel("FREE")}
+                className={`rounded-lg border px-4 py-3 text-right transition-colors ${
+                  pricingModel === "FREE"
+                    ? "border-emerald-600 bg-emerald-50/70"
+                    : "border-border/70 hover:bg-muted/40"
+                }`}
+              >
+                <div className="text-xs font-semibold">مجاني (Free)</div>
+                <div className="mt-0.5 text-[11px] text-muted-foreground">
+                  أسرع انتشار وبناء قاعدة تثبيتات وتقييمات في السوق
+                </div>
+              </button>
+              <button
+                type="button"
+                onClick={() => setPricingModel("ONE_TIME")}
+                className={`rounded-lg border px-4 py-3 text-right transition-colors ${
+                  pricingModel === "ONE_TIME"
+                    ? "border-emerald-600 bg-emerald-50/70"
+                    : "border-border/70 hover:bg-muted/40"
+                }`}
+              >
+                <div className="text-xs font-semibold">شراء لمرة واحدة (Paid — EGP)</div>
+                <div className="mt-0.5 text-[11px] text-muted-foreground">
+                  سعر من 50 إلى 50,000 ج.م يدفعها التاجر مرة واحدة
+                </div>
+              </button>
+            </div>
+            {pricingModel === "ONE_TIME" && (
+              <div className="max-w-xs">
+                <label className="mb-1 block text-xs font-medium">سعر القالب (جنيه مصري EGP)</label>
+                <input
+                  dir="ltr"
+                  type="number"
+                  min={50}
+                  max={50000}
+                  step={10}
+                  value={paidPriceInput}
+                  onChange={(e) => setPaidPriceInput(e.target.value)}
+                  className="w-full rounded-lg border border-border/70 bg-background px-3 py-2 text-sm tabular-nums"
+                />
+              </div>
+            )}
           </div>
 
           <div className="rounded-lg border border-border/70 bg-background p-4 text-xs leading-6 text-muted-foreground">

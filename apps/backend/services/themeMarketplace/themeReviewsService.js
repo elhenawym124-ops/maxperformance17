@@ -20,6 +20,15 @@ const serializeReview = (review) => ({
   rating: Math.max(1, Math.min(5, Math.round(Number(review?.rating) || 0))),
   title: normalizeText(review?.title).slice(0, 120),
   body: normalizeText(review?.body).slice(0, 1200),
+  reply:
+    isRecord(review?.reply) && normalizeText(review.reply.body)
+      ? {
+          body: normalizeText(review.reply.body).slice(0, 1200),
+          developerName: normalizeText(review.reply.developerName),
+          repliedAt: review.reply.repliedAt || null,
+          updatedAt: review.reply.updatedAt || null,
+        }
+      : null,
   createdAt: review?.createdAt || null,
   updatedAt: review?.updatedAt || null,
 });
@@ -141,6 +150,108 @@ class ThemeReviewsService {
         reviewCount: visible.length,
         reviews: visible.map(serializeReview),
       };
+    });
+  }
+
+  async replyToReview({ slug, reviewId, developerId, developerName = '', replyBody = '' }) {
+    const normalizedSlug = normalizeText(slug);
+    const normalizedReviewId = normalizeText(reviewId);
+    const normalizedDeveloperId = normalizeText(developerId);
+    const normalizedReply = normalizeText(replyBody).slice(0, 1200);
+    if (!normalizedSlug || !normalizedReviewId) {
+      const error = new Error('معرّف القالب والتقييم مطلوبان');
+      error.code = 'REVIEW_ID_REQUIRED';
+      throw error;
+    }
+    if (!normalizedReply) {
+      const error = new Error('نص الرد مطلوب');
+      error.code = 'REVIEW_REPLY_EMPTY';
+      throw error;
+    }
+
+    return runQuery(async (prisma) => {
+      const ownsTheme = await prisma.themeRelease.findFirst({
+        where: { slug: normalizedSlug, developerId: normalizedDeveloperId },
+        select: { id: true },
+      });
+      if (!ownsTheme) {
+        const error = new Error('لا تملك صلاحية الرد على تقييمات هذا القالب');
+        error.code = 'REVIEW_REPLY_FORBIDDEN';
+        throw error;
+      }
+
+      const app = await prisma.marketplaceApp.findFirst({
+        where: { slug: normalizedSlug, category: THEME_CATEGORY },
+        select: { id: true, features: true },
+      });
+      if (!app?.id) {
+        const error = new Error('القالب غير موجود');
+        error.code = 'THEME_NOT_FOUND';
+        throw error;
+      }
+
+      const features = isRecord(app.features) ? app.features : {};
+      const reviews = Array.isArray(features.reviews) ? [...features.reviews] : [];
+      const index = reviews.findIndex((r) => normalizeText(r?.id) === normalizedReviewId);
+      if (index === -1) {
+        const error = new Error('التقييم غير موجود');
+        error.code = 'REVIEW_NOT_FOUND';
+        throw error;
+      }
+
+      const now = new Date().toISOString();
+      const existingReply = isRecord(reviews[index]?.reply) ? reviews[index].reply : null;
+      reviews[index] = {
+        ...reviews[index],
+        reply: {
+          body: normalizedReply,
+          developerName: normalizeText(developerName) || 'مطوّر القالب',
+          developerId: normalizedDeveloperId,
+          repliedAt: existingReply?.repliedAt || now,
+          updatedAt: now,
+        },
+      };
+
+      await prisma.marketplaceApp.update({
+        where: { id: app.id },
+        data: { features: { ...features, reviews } },
+      });
+
+      return serializeReview(reviews[index]);
+    });
+  }
+
+  async listDeveloperReviews(developerId) {
+    const normalizedDeveloperId = normalizeText(developerId);
+    if (!normalizedDeveloperId) return [];
+
+    return runQuery(async (prisma) => {
+      const releases = await prisma.themeRelease.findMany({
+        where: { developerId: normalizedDeveloperId },
+        select: { slug: true },
+      });
+      const slugs = Array.from(new Set(releases.map((r) => normalizeText(r.slug)).filter(Boolean)));
+      if (slugs.length === 0) return [];
+
+      const apps = await prisma.marketplaceApp.findMany({
+        where: { slug: { in: slugs }, category: THEME_CATEGORY },
+        select: { slug: true, name: true, features: true },
+      });
+
+      const items = [];
+      for (const app of apps) {
+        const visible = publishedReviews(app.features);
+        for (const rev of visible) {
+          items.push({
+            slug: app.slug,
+            themeName: normalizeText(app.name) || app.slug,
+            ...serializeReview(rev),
+          });
+        }
+      }
+      return items.sort(
+        (left, right) => new Date(right.createdAt || 0).getTime() - new Date(left.createdAt || 0).getTime(),
+      );
     });
   }
 }

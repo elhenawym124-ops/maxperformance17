@@ -30,8 +30,10 @@ jest.mock('../../../services/sharedDatabase', () => ({
 const {
   buildDeveloperAnalyticsReport,
   serializePayoutSettings,
+  serializePayoutRequests,
   PLATFORM_FEE_RATE,
   ESCROW_HOLD_DAYS,
+  MIN_PAYOUT_AMOUNT,
 } = require('../../../services/themeMarketplace/themeDeveloperService');
 
 describe('themeDeveloperService analytics & payouts ledger', () => {
@@ -170,5 +172,63 @@ describe('themeDeveloperService analytics & payouts ledger', () => {
     });
     expect(invalidMethod.method).toBe('INSTAPAY');
     expect(invalidMethod.configured).toBe(true);
+  });
+
+  it('deducts PENDING, APPROVED, and PAID payout requests from availableBalance while ignoring REJECTED', () => {
+    const now = new Date('2026-12-06T00:00:00.000Z').getTime();
+    const olderPurchaseDate = new Date(now - (ESCROW_HOLD_DAYS + 5) * 86400_000).toISOString();
+
+    const report = buildDeveloperAnalyticsReport({
+      profile: { userId: 'dev-1', slug: 'max-studio', displayName: 'Max Studio', status: 'ACTIVE' },
+      releases: [
+        {
+          id: 'rel-1',
+          appId: 'app-1',
+          slug: 'atlas-commerce',
+          version: '1.0.0',
+          status: 'PUBLISHED',
+          manifest: {},
+          themeJson: { name: 'Atlas Commerce' },
+          publishedAt: olderPurchaseDate,
+          createdAt: olderPurchaseDate,
+          updatedAt: olderPurchaseDate,
+        },
+      ],
+      apps: [
+        {
+          id: 'app-1',
+          slug: 'atlas-commerce',
+          name: 'Atlas Commerce',
+          pricingModel: 'SUBSCRIPTION',
+          monthlyPrice: 1000,
+        },
+      ],
+      companyApps: [
+        {
+          id: 'ca-1',
+          appId: 'app-1',
+          status: 'ACTIVE',
+          totalSpent: 1000,
+          settings: { purchasedAt: olderPurchaseDate, purchaseAmount: 1000 },
+          createdAt: olderPurchaseDate,
+        },
+      ],
+      payoutSettings: {
+        themeDeveloperPayoutRequests: [
+          { id: 'pay_pending', amount: 300, method: 'INSTAPAY', status: 'PENDING', requestedAt: olderPurchaseDate },
+          { id: 'pay_paid', amount: 200, method: 'INSTAPAY', status: 'PAID', transferReference: 'TX-99', requestedAt: olderPurchaseDate },
+          { id: 'pay_rej', amount: 500, method: 'INSTAPAY', status: 'REJECTED', requestedAt: olderPurchaseDate },
+        ],
+      },
+      now,
+    });
+
+    expect(MIN_PAYOUT_AMOUNT).toBe(200);
+    expect(report.themes[0].pricingModel).toBe('ONE_TIME');
+    expect(report.summary.netEarnings).toBe(850);
+    expect(report.summary.pendingPayoutBalance).toBe(300);
+    expect(report.summary.totalPaidOut).toBe(200);
+    expect(report.summary.availableBalance).toBe(350);
+    expect(serializePayoutRequests({ themeDeveloperPayoutRequests: report.payoutRequests })).toHaveLength(3);
   });
 });
