@@ -190,7 +190,7 @@ export const ImpactSoundHeader: React.FC<ImpactSoundHeaderProps> = ({ controller
                 }
               >
                 <BagIcon />
-                <span className="impact-cart-count">{totalItems}</span>
+                {totalItems > 0 ? <span className="impact-cart-count">{totalItems}</span> : null}
               </button>
             ) : null}
           </div>
