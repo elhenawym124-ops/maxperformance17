@@ -1,8 +1,9 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { StorefrontSearchResults as SearchResults } from '../../StorefrontSearchResults';
 import { StorefrontHomeLink } from '../storefrontHeaderHelpers';
 import type { StorefrontHeaderController } from '../storefrontHeaderTypes';
+import { buildStorefrontPath } from '../../../utils/paths';
 import '../../../styles/baby-shop.css';
 
 interface BabyShopHeaderProps {
@@ -22,6 +23,7 @@ export const BabyShopHeader: React.FC<BabyShopHeaderProps> = ({ controller }) =>
     totalItems,
     navLinks,
     isActive,
+    location,
     brandHomeLinkProps,
     displayStoreName,
     displayLogoUrl,
@@ -36,6 +38,7 @@ export const BabyShopHeader: React.FC<BabyShopHeaderProps> = ({ controller }) =>
   const isThemePreview =
     typeof window !== 'undefined' &&
     new URLSearchParams(window.location.search).has('previewTheme');
+  const navigate = useNavigate();
   const logoUrl = isThemePreview
     ? (typeof theme.header?.logoUrl === 'string' && theme.header.logoUrl.trim()) ||
       displayLogoUrl
@@ -43,7 +46,92 @@ export const BabyShopHeader: React.FC<BabyShopHeaderProps> = ({ controller }) =>
 
   return (
     <header dir={theme.direction} className="baby-shop-header sticky top-0 z-50 w-full">
-      <div className="mx-auto flex h-[62px] w-full max-w-[1280px] items-center justify-between gap-3 px-4 md:px-6">
+      <div className="hidden border-b border-[var(--baby-line)] bg-white lg:block">
+        <div className="mx-auto flex h-[78px] w-full max-w-[1280px] items-center gap-6 px-6">
+          <StorefrontHomeLink
+            {...(brandHomeLinkProps as React.ComponentProps<typeof StorefrontHomeLink>)}
+            className="flex shrink-0 items-center"
+          >
+            {logoUrl ? (
+              <img
+                src={logoUrl}
+                alt={displayStoreName || 'SmartBaby'}
+                className="h-9 w-auto max-w-[210px] object-contain"
+              />
+            ) : (
+              <span className="baby-shop-display text-2xl text-[var(--baby-mint-deep)]">
+                {displayStoreName || 'SmartBaby'}
+              </span>
+            )}
+          </StorefrontHomeLink>
+
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              navigate(moreResultsPath);
+            }}
+            className="flex min-w-0 flex-1 items-center gap-2"
+          >
+            <label className="sr-only" htmlFor="baby-shop-category-select">
+              الأقسام
+            </label>
+            <select
+              id="baby-shop-category-select"
+              value=""
+              onChange={(event) => {
+                if (event.target.value) navigate(event.target.value);
+              }}
+              className="h-10 min-w-[150px] border border-[#dddddd] bg-white px-3 text-[12px] text-[var(--baby-ink)] outline-none focus:border-[var(--baby-mint)]"
+            >
+              <option value={buildStorefrontPath(location.pathname, '/shop', location.search)}>
+                كل الأقسام
+              </option>
+              {navLinks.map((link: { label: string; to: string }) => (
+                <option key={`baby-search-cat-${link.label}`} value={link.to}>
+                  {link.label}
+                </option>
+              ))}
+            </select>
+
+            <div className="flex h-10 min-w-0 flex-1 items-center border border-[#dddddd] bg-white">
+              <input
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder="ابحثي عن منتج..."
+                className="h-full min-w-0 flex-1 border-none bg-transparent px-4 text-[13px] text-[var(--baby-ink)] outline-none placeholder:text-[var(--baby-muted)]"
+              />
+              <button
+                type="submit"
+                aria-label="بحث"
+                className="inline-flex h-full w-12 items-center justify-center bg-[var(--baby-mint)] text-white transition-colors hover:bg-[var(--baby-mint-deep)]"
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                  <circle cx="11" cy="11" r="8" />
+                  <path d="m21 21-4.3-4.3" />
+                </svg>
+              </button>
+            </div>
+          </form>
+
+          {showCart ? (
+            <button
+              type="button"
+              onClick={() => setIsOpen(true)}
+              className="relative inline-flex h-10 items-center justify-center gap-1.5 rounded-full px-2 text-[var(--baby-ink)] transition-colors hover:bg-[var(--baby-mint-soft)]"
+              aria-label={`السلة (${totalItems})`}
+            >
+              <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" />
+                <path d="M3 6h18" />
+                <path d="M16 10a4 4 0 0 1-8 0" />
+              </svg>
+              <span className="text-xs font-bold tabular-nums">{totalItems}</span>
+            </button>
+          ) : null}
+        </div>
+      </div>
+
+      <div className="mx-auto flex h-[62px] w-full max-w-[1280px] items-center justify-between gap-3 px-4 md:px-6 lg:hidden">
         <div className="flex items-center gap-1">
           <button
             type="button"

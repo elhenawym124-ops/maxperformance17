@@ -1,5 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { Heart } from 'lucide-react';
 import type { ProductInfoController } from '../productInfoTypes';
 import StickyMobileCTA from '../components/StickyMobileCTA';
 import ConfigurableTrustBadges from '../components/ConfigurableTrustBadges';
@@ -8,6 +9,7 @@ import QuantitySelector from '../../../components/QuantitySelector';
 import Accordion from '../components/Accordion';
 import ProductDescription from '../components/ProductDescription';
 import Button from '../../../components/Button';
+import { useWishlistStore } from '../../../store/useWishlistStore';
 import {
   STOREFRONT_BUYBOX_ID,
   STOREFRONT_PRODUCT_DESCRIPTION_ID,
@@ -69,6 +71,12 @@ export const StandardBuybox: React.FC<StandardBuyboxProps> = ({ ctrl }) => {
     shouldRenderStandaloneBuyBox,
     mergedInlinePdpQuickOrder,
   } = ctrl;
+
+  const isBabyShopTheme =
+    ctrl.theme?.id === 'tpl-010-multi-department-kids-fashion';
+  const toggleWishlist = useWishlistStore((state) => state.toggleItem);
+  const hasWishlistItem = useWishlistStore((state) => state.hasItem);
+  const isWishlisted = product ? hasWishlistItem(product.id) : false;
 
   if (!product) return null;
 
@@ -178,13 +186,29 @@ export const StandardBuybox: React.FC<StandardBuyboxProps> = ({ ctrl }) => {
                   >
                     {addToCartText}
                   </Button>
-                  <button
-                    type="button"
-                    onClick={handleBuyNow}
-                    className={buyNowButtonClassName}
-                  >
-                    {buyNowText}
-                  </button>
+                  {isBabyShopTheme ? (
+                    <button
+                      type="button"
+                      onClick={() => toggleWishlist(product.id)}
+                      aria-label={prefersArabicCopy ? 'أضيفي للمفضلة' : 'Add to wishlist'}
+                      aria-pressed={isWishlisted}
+                      className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-border bg-background px-4 text-sm font-bold text-foreground transition-colors hover:bg-muted"
+                    >
+                      <Heart
+                        size={18}
+                        className={isWishlisted ? 'fill-current text-[var(--baby-pink)]' : ''}
+                      />
+                      {prefersArabicCopy ? 'المفضلة' : 'Wishlist'}
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={handleBuyNow}
+                      className={buyNowButtonClassName}
+                    >
+                      {buyNowText}
+                    </button>
+                  )}
                 </div>
               </div>
               {showExternalAffiliateCta ? renderExternalPurchaseCta('block') : null}
@@ -209,20 +233,24 @@ export const StandardBuybox: React.FC<StandardBuyboxProps> = ({ ctrl }) => {
             />
           </Accordion>
 
-          <Accordion title={shippingTitle} defaultOpen={false}>
-            <p className="text-sm leading-7 text-muted-foreground">{shippingText}</p>
-          </Accordion>
+          {!isBabyShopTheme ? (
+            <Accordion title={shippingTitle} defaultOpen={false}>
+              <p className="text-sm leading-7 text-muted-foreground">{shippingText}</p>
+            </Accordion>
+          ) : null}
         </div>
 
         {/* Trust Badges */}
-        <div className="pt-2">
-          <ConfigurableTrustBadges
-            title={guaranteesTitle}
-            subtitle={guaranteesSubtitle}
-            items={guaranteeItems?.length ? guaranteeItems : undefined}
-            variant={guaranteeStyle}
-          />
-        </div>
+        {!isBabyShopTheme ? (
+          <div className="pt-2">
+            <ConfigurableTrustBadges
+              title={guaranteesTitle}
+              subtitle={guaranteesSubtitle}
+              items={guaranteeItems?.length ? guaranteeItems : undefined}
+              variant={guaranteeStyle}
+            />
+          </div>
+        ) : null}
       </div>
 
       {isStickyAddToCartEnabled && (

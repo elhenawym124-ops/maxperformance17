@@ -335,7 +335,7 @@ const BABY_SHOP_ASSETS =
 
 const BABY_SHOP_DATASET: ThemePreviewDataset = {
   themeId: 'tpl-010-multi-department-kids-fashion',
-  version: '1.1.0',
+  version: '1.2.0',
   companyName: 'SmartBaby',
   companySlug: 'smartbaby',
   storeName: 'SmartBaby',
@@ -595,6 +595,25 @@ const BABY_SHOP_DATASET: ThemePreviewDataset = {
     },
   ],
 };
+
+const BABY_GALLERY_FALLBACKS: Record<string, string[]> = {
+  monitors: ['1.0-4-300x300.jpg', '1.1-2-300x300.jpg', '2.1-3-300x300.jpg', '6.1-2-300x300.jpg'],
+  bottles: ['2.1-1-300x300.jpg', '1.0-1-300x300.jpg', '8.0-1-300x300.jpg', '7.0-1-300x300.jpg'],
+  strollers: ['3.0-6-300x300.jpg', '4.1-3-300x300.jpg', '4.0-6-300x300.jpg', '8.0-6-300x300.jpg'],
+  highchairs: ['1.0-5-300x300.jpg', '3.0-5-300x300.jpg', '4.0-5-300x300.jpg', '3.1-3-300x300.jpg'],
+  'baby-sets': ['16-600x550.jpg'],
+  toys: ['18-600x550.jpg'],
+};
+
+BABY_SHOP_DATASET.products = BABY_SHOP_DATASET.products.map((product) => {
+  const fallbacks = (BABY_GALLERY_FALLBACKS[product.categoryId || ''] || []).map(
+    (file) => `${BABY_SHOP_ASSETS}/${file}`,
+  );
+  return {
+    ...product,
+    images: Array.from(new Set([...product.images, ...fallbacks])).slice(0, 4),
+  };
+});
 
 const THEME_PREVIEW_DATASETS: Record<string, ThemePreviewDataset> = {
   'tpl-001-bulk-commerce-women-fashion': WHOLESALE_FASHION_DATASET,
