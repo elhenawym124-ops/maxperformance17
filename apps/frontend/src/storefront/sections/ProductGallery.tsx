@@ -356,7 +356,10 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({ section }) => {
           swipeHandlers={ctrl.swipeHandlers}
           prefersArabicCopy={ctrl.prefersArabicCopy}
           compactMobile={ctrl.isMenShoesEg}
-          thumbnailsBottom={ctrl.isMarketplaceAvenue}
+          thumbnailsBottom={
+            ctrl.isMarketplaceAvenue ||
+            ctrl.theme?.id === 'tpl-010-multi-department-kids-fashion'
+          }
           discountPct={ctrl.galleryDiscountPct}
         />
       )}

@@ -172,39 +172,6 @@
           }
         },
         {
-          "type": "quantity-offers",
-          "variant": "selection-rail",
-          "settings": {
-            "title": "وفّري أكتر مع عروض البيبي",
-            "subtitle": "اختاري الكمية المناسبة واستفيدي من سعر أفضل.",
-            "decisionMode": "primary",
-            "continueToFormLabel": "أكملي بيانات الطلب",
-            "placement": "inline-buybox"
-          }
-        },
-        {
-          "type": "pdp-checkout",
-          "settings": {
-            "title": "بيانات استلام الطلب",
-            "subtitle": "اكتبي العنوان ورقم الهاتف وهنأكد الشحن فورًا — الدفع عند الاستلام.",
-            "emptyStateText": "اختاري العرض أولاً.",
-            "scrollToBuyBoxText": "اختيار العرض",
-            "submitButtonText": "تأكيد الطلب",
-            "formVariant": "khemet-luxe-eg",
-            "placement": "before-description",
-            "surfaceMode": "merged-buybox",
-            "showQuantity": false,
-            "showAddToCartButton": false,
-            "showOrderSummary": true,
-            "fields": {
-              "alternatePhone": {
-                "enabled": false,
-                "required": false
-              }
-            }
-          }
-        },
-        {
           "type": "reviews",
           "variant": "standard",
           "settings": {
