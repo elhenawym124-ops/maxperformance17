@@ -288,6 +288,7 @@ export const useProductInfoController = ({
 
   const supportsInlineQuickOrderPlacement =
     !isIntruderNft &&
+    theme.id !== 'tpl-009-modular-catalog-kids-fashion' &&
     (theme.id === 'zen-organic' ||
       variant === 'standard' ||
       variant === 'accordion' ||

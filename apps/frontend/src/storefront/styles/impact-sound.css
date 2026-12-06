@@ -108,9 +108,73 @@
   border-bottom: 1px solid rgba(255, 255, 255, 0.14);
 }
 
+.impact-header.is-light {
+  background: #ffffff;
+  color: #1a1a1a;
+  border-bottom-color: #e3e3e3;
+}
+
+.impact-header.is-light .impact-nav-link {
+  color: #5f5f5f;
+}
+
+.impact-header.is-light .impact-nav-link:hover,
+.impact-header.is-light .impact-nav-link.is-active {
+  color: #1a1a1a;
+}
+
+.impact-header.is-light .impact-logo {
+  color: #1a1a1a;
+}
+
+.impact-header.is-light .impact-logo-image {
+  filter: none;
+}
+
+.impact-header.is-light .impact-icon-button {
+  color: #1a1a1a;
+}
+
+.impact-header.is-light .impact-icon-button:hover {
+  background: #f2f2f2;
+}
+
+.impact-header.is-light .impact-cart-count {
+  background: #1a1a1a;
+  color: #ffffff;
+}
+
+.impact-header.is-light .impact-language button,
+.impact-header.is-light .impact-language a {
+  color: #1a1a1a !important;
+  border-color: #e0e0e0 !important;
+}
+
+.impact-header.is-light + .impact-mobile-menu,
+.impact-header.is-light .impact-mobile-menu {
+  background: #ffffff;
+  border-top-color: #e6e6e6;
+}
+
+.impact-header.is-light .impact-mobile-link {
+  color: #555555;
+}
+
+.impact-header.is-light .impact-mobile-link.is-active {
+  color: #1a1a1a;
+}
+
+.impact-header.is-light .impact-mobile-meta {
+  border-top-color: #e6e6e6;
+}
+
+.impact-header.is-light .impact-mobile-meta a {
+  color: #777777;
+}
+
 .impact-header-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 24px;
   width: min(100%, 1600px);
@@ -123,6 +187,22 @@
   display: flex;
   align-items: center;
   min-width: 0;
+  grid-column: 2;
+  grid-row: 1;
+  justify-self: center;
+  padding-inline-start: 0;
+}
+
+.impact-logo {
+  grid-column: 1;
+  grid-row: 1;
+  justify-self: start;
+}
+
+.impact-header-end {
+  grid-column: 3;
+  grid-row: 1;
+  justify-self: end;
 }
 
 .impact-nav {
@@ -1056,6 +1136,206 @@
   border-radius: 0 !important;
 }
 
+.storefront-shell[data-storefront-theme="tpl-009-modular-catalog-kids-fashion"] main > div > div[class*="bg-background/96"] {
+  display: none !important;
+}
+
+.storefront-shell[data-storefront-theme="tpl-009-modular-catalog-kids-fashion"] [data-section-type="product-gallery"] button[aria-label*="المفضلة"] {
+  display: none !important;
+}
+
+/* --------------------------------------------------------------------------
+   Product detail page
+   -------------------------------------------------------------------------- */
+
+.storefront-shell[data-storefront-theme="tpl-009-modular-catalog-kids-fashion"] .storefront-page-composer:has([data-section-type="product-gallery"]) {
+  max-width: 1600px;
+  padding: 0 48px 56px !important;
+}
+
+.storefront-shell[data-storefront-theme="tpl-009-modular-catalog-kids-fashion"] .storefront-page-composer > div.grid:has([data-section-type="product-gallery"]) {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  align-items: start;
+  gap: 48px;
+  width: 100%;
+  margin: 12px 0 0;
+  padding: 28px 32px 32px;
+  border-radius: 20px;
+  background: #ffffff;
+}
+
+.storefront-shell[data-storefront-theme="tpl-009-modular-catalog-kids-fashion"] .storefront-page-composer > div.grid:has([data-section-type="product-gallery"]) > div:first-child {
+  position: static !important;
+}
+
+.storefront-shell[data-storefront-theme="tpl-009-modular-catalog-kids-fashion"] [data-section-type="product-gallery"] > section {
+  padding: 0 !important;
+  background: transparent !important;
+}
+
+.storefront-shell[data-storefront-theme="tpl-009-modular-catalog-kids-fashion"] [data-section-type="product-gallery"] .relative.-mx-4 {
+  margin-inline: 0 !important;
+  border-bottom: 0 !important;
+  padding-bottom: 0 !important;
+}
+
+.storefront-shell[data-storefront-theme="tpl-009-modular-catalog-kids-fashion"] [data-section-type="product-gallery"] [class*="aspect-[1/1.04]"] {
+  aspect-ratio: 1 / 1 !important;
+  border-radius: 0 !important;
+  background: #ffffff !important;
+}
+
+.storefront-shell[data-storefront-theme="tpl-009-modular-catalog-kids-fashion"] [data-section-type="product-gallery"] img {
+  object-fit: cover;
+}
+
+.storefront-shell[data-storefront-theme="tpl-009-modular-catalog-kids-fashion"] [data-section-type="product-gallery"] span[class*="bg-red-600"] {
+  display: none !important;
+}
+
+.storefront-shell[data-storefront-theme="tpl-009-modular-catalog-kids-fashion"] [data-section-type="product-info"] {
+  margin-top: 0 !important;
+}
+
+.storefront-shell[data-storefront-theme="tpl-009-modular-catalog-kids-fashion"] [data-section-type="product-info"] > section {
+  padding: 0 !important;
+  background: transparent !important;
+}
+
+.storefront-shell[data-storefront-theme="tpl-009-modular-catalog-kids-fashion"] [data-section-type="product-info"] nav {
+  display: none !important;
+}
+
+.storefront-shell[data-storefront-theme="tpl-009-modular-catalog-kids-fashion"] [data-section-type="product-info"] h1 {
+  margin-top: 10px !important;
+  color: var(--impact-ink) !important;
+  font-family: var(--font-heading, "Barlow", sans-serif) !important;
+  font-size: clamp(2.1rem, 3.4vw, 3.1rem) !important;
+  font-weight: 700 !important;
+  line-height: 1.06 !important;
+  letter-spacing: -0.02em !important;
+}
+
+[dir="rtl"] .storefront-shell[data-storefront-theme="tpl-009-modular-catalog-kids-fashion"] [data-section-type="product-info"] h1 {
+  line-height: 1.18 !important;
+  letter-spacing: 0 !important;
+}
+
+.storefront-shell[data-storefront-theme="tpl-009-modular-catalog-kids-fashion"] [data-section-type="product-info"] span[class*="bg-primary/10"] {
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  color: #7a7a7a !important;
+  font-family: var(--font-sans, "Barlow", sans-serif) !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+}
+
+.storefront-shell[data-storefront-theme="tpl-009-modular-catalog-kids-fashion"] [data-section-type="product-info"] span[class*="bg-red-600"] {
+  display: none !important;
+}
+
+.storefront-shell[data-storefront-theme="tpl-009-modular-catalog-kids-fashion"] [data-section-type="product-info"] span[class*="text-3xl"] {
+  font-size: 1.5rem !important;
+  font-weight: 600 !important;
+}
+
+.storefront-shell[data-storefront-theme="tpl-009-modular-catalog-kids-fashion"] [data-section-type="product-info"] button:not([aria-label]) {
+  border-radius: var(--impact-pill) !important;
+}
+
+.storefront-shell[data-storefront-theme="tpl-009-modular-catalog-kids-fashion"] [data-section-type="product-info"] button.h-14 {
+  height: 54px !important;
+  background: #1a1a1a !important;
+  color: #ffffff !important;
+  font-size: 14px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0 !important;
+}
+
+.storefront-shell[data-storefront-theme="tpl-009-modular-catalog-kids-fashion"] [data-section-type="product-info"] button[class*="bg-primary"] {
+  min-height: 52px;
+  border-radius: var(--impact-pill) !important;
+  background: #1a1a1a !important;
+  color: #ffffff !important;
+  font-size: 14px !important;
+  font-weight: 700 !important;
+}
+
+.storefront-shell[data-storefront-theme="tpl-009-modular-catalog-kids-fashion"] [data-section-type="product-info"] [id^="storefront-product-description"] {
+  border-top: 1px solid var(--impact-line);
+}
+
+@media (max-width: 900px) {
+  .storefront-shell[data-storefront-theme="tpl-009-modular-catalog-kids-fashion"] .storefront-page-composer:has([data-section-type="product-gallery"]) {
+    padding: 0 12px 40px !important;
+  }
+
+  .storefront-shell[data-storefront-theme="tpl-009-modular-catalog-kids-fashion"] .storefront-page-composer > div.grid:has([data-section-type="product-gallery"]) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+    margin-top: 12px;
+    padding: 14px 14px 24px;
+    border-radius: 16px;
+  }
+
+  .storefront-shell[data-storefront-theme="tpl-009-modular-catalog-kids-fashion"] [data-section-type="product-info"] h1 {
+    font-size: 2rem !important;
+  }
+}
+
+.storefront-shell[data-storefront-theme="tpl-009-modular-catalog-kids-fashion"] [data-section-type="related-products"] {
+  padding: 48px 0 24px !important;
+  background: var(--impact-canvas) !important;
+}
+
+.storefront-shell[data-storefront-theme="tpl-009-modular-catalog-kids-fashion"] [data-section-type="related-products"] .container {
+  max-width: 1600px !important;
+  padding-inline: 0 !important;
+}
+
+.storefront-shell[data-storefront-theme="tpl-009-modular-catalog-kids-fashion"] [data-section-type="related-products"] h2 {
+  font-family: var(--font-heading, "Barlow", sans-serif) !important;
+  font-size: clamp(1.8rem, 2.6vw, 2.35rem) !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.02em !important;
+}
+
+.storefront-shell[data-storefront-theme="tpl-009-modular-catalog-kids-fashion"] [data-section-type="related-products"] .grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 24px 20px !important;
+}
+
+.storefront-shell[data-storefront-theme="tpl-009-modular-catalog-kids-fashion"] [data-section-type="related-products"] a.group {
+  overflow: hidden;
+  background: #ffffff !important;
+  padding-bottom: 14px;
+  text-align: start;
+}
+
+.storefront-shell[data-storefront-theme="tpl-009-modular-catalog-kids-fashion"] [data-section-type="related-products"] a.group > div:first-child {
+  border-radius: 0 !important;
+  margin-bottom: 0 !important;
+}
+
+.storefront-shell[data-storefront-theme="tpl-009-modular-catalog-kids-fashion"] [data-section-type="related-products"] a.group > div:last-child {
+  padding: 12px 14px 0;
+}
+
+@media (max-width: 900px) {
+  .storefront-shell[data-storefront-theme="tpl-009-modular-catalog-kids-fashion"] [data-section-type="related-products"] {
+    padding-inline: 12px !important;
+  }
+
+  .storefront-shell[data-storefront-theme="tpl-009-modular-catalog-kids-fashion"] [data-section-type="related-products"] .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 20px 12px !important;
+  }
+}
+
 /* --------------------------------------------------------------------------
    Footer
    -------------------------------------------------------------------------- */
@@ -1108,6 +1388,73 @@
 /* --------------------------------------------------------------------------
    Responsive
    -------------------------------------------------------------------------- */
+
+@media (max-width: 1199px) {
+  .impact-header-start {
+    grid-column: 1;
+    justify-self: start;
+    padding-inline-start: 0;
+  }
+
+  .impact-logo {
+    grid-column: 2;
+    justify-self: center;
+  }
+
+  .impact-header-end {
+    grid-column: 3;
+  }
+
+  .impact-nav {
+    display: none;
+  }
+
+  .impact-menu-button {
+    display: inline-flex;
+    margin-inline-start: -6px;
+  }
+
+  .impact-header-start {
+    gap: 0;
+  }
+
+  .impact-mobile-menu {
+    display: block;
+    padding: 10px 18px 18px;
+    border-top: 1px solid rgba(255, 255, 255, 0.14);
+    background: #1a1a1a;
+  }
+
+  .impact-mobile-link {
+    display: block;
+    padding-block: 11px;
+    color: rgba(255, 255, 255, 0.78);
+    font-family: var(--font-sans, "Barlow", sans-serif);
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .impact-mobile-link.is-active {
+    color: #ffffff;
+  }
+
+  .impact-mobile-meta {
+    display: flex;
+    gap: 18px;
+    margin-top: 8px;
+    padding-top: 12px;
+    border-top: 1px solid rgba(255, 255, 255, 0.14);
+  }
+
+  .impact-mobile-meta a {
+    color: rgba(255, 255, 255, 0.62);
+    font-family: var(--font-sans, "Barlow", sans-serif);
+    font-size: 12px;
+    font-weight: 600;
+    text-decoration: none;
+  }
+}
 
 @media (max-width: 1023px) {
   .impact-header-grid {

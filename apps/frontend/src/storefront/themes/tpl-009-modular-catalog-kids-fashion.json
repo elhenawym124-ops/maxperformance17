@@ -471,7 +471,7 @@
         },
         {
           "type": "product-info",
-          "variant": "playful-story",
+          "variant": "standard",
           "settings": {
             "addToCartText": "ضيفيه للسلة",
             "buyNowText": "اطلبي لطفلك الآن",
@@ -484,59 +484,40 @@
           }
         },
         {
-          "type": "quantity-offers",
-          "variant": "selection-rail",
-          "settings": {
-            "title": "وفّري مع عروض ملابس الأطفال",
-            "subtitle": "اختاري المقاسات والألوان المناسبة لكل طفل بوفر إضافي.",
-            "decisionMode": "primary",
-            "continueToFormLabel": "أكملي بيانات الطلب",
-            "placement": "inline-buybox"
-          }
-        },
-        {
-          "type": "pdp-checkout",
-          "settings": {
-            "title": "بيانات استلام الطلب",
-            "subtitle": "اكتبي العنوان ورقم الهاتف وسنؤكد الشحن فوراً — الدفع عند الاستلام.",
-            "emptyStateText": "اختاري العرض أولاً.",
-            "scrollToBuyBoxText": "اختيار العرض",
-            "submitButtonText": "تأكيد طلب طفلك الآن",
-            "formVariant": "khemet-luxe-eg",
-            "placement": "before-description",
-            "surfaceMode": "merged-buybox",
-            "showQuantity": false,
-            "showAddToCartButton": false,
-            "showOrderSummary": true,
-            "fields": {
-              "alternatePhone": {
-                "enabled": false,
-                "required": false
-              }
-            }
-          }
-        },
-        {
-          "type": "reviews",
-          "variant": "elessi-story-grid",
-          "settings": {
-            "title": "تجارب وتقييمات الأمهات",
-            "listTitle": "كل التقييمات",
-            "writeReviewText": "شاركي رأيك",
-            "emptyText": "لسه ما فيش تقييمات على المنتج ده. كوني أول واحدة تشاركي رأيك.",
-            "verifiedLabel": "شراء موثق",
-            "reviewsLabel": "تقييمات",
-            "reviewLimit": 4,
-            "showMediaFeed": true
-          }
-        },
-        {
           "type": "related-products",
-          "variant": "elessi-complete-set",
+          "variant": "minimal",
           "settings": {
-            "title": "تشكيلة أطفال مميزة",
-            "subtitle": "ملابس وإكسسوارات أطفال ناعمة لتكمل طقم طفلك.",
+            "title": "أكمل اللوك",
+            "subtitle": "قطع مختارة تكمل طقم طفلك.",
             "limit": 4
+          }
+        },
+        {
+          "type": "features-bar",
+          "variant": "impact-features",
+          "settings": {
+            "items": [
+              {
+                "title": "شحن سريع",
+                "description": "توصيل 48 ساعة داخل القاهرة والجيزة",
+                "icon": "truck"
+              },
+              {
+                "title": "استبدال سهل",
+                "description": "خلال 14 يوم لو المقاس مش مظبوط",
+                "icon": "refresh"
+              },
+              {
+                "title": "قطن آمن",
+                "description": "أقمشة مسامية مناسبة لبشرة الأطفال",
+                "icon": "shield-check"
+              },
+              {
+                "title": "دعم يومي",
+                "description": "فريقنا معاك من 9 صباحًا لـ 9 مساءً",
+                "icon": "headset"
+              }
+            ]
           }
         }
       ]

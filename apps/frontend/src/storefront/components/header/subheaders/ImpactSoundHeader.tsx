@@ -60,6 +60,7 @@ export const ImpactSoundHeader: React.FC<ImpactSoundHeaderProps> = ({ controller
     displayStoreName,
     navLinks,
     isActive,
+    location,
     showSearch,
     setSearchOpen,
     showCart,
@@ -83,6 +84,14 @@ export const ImpactSoundHeader: React.FC<ImpactSoundHeaderProps> = ({ controller
     : [];
   const announcementLinkText = theme.header?.announcementLinkText?.trim();
   const announcementLinkTo = theme.header?.announcementLinkTo?.trim();
+
+  const normalizedPath = location.pathname.replace(/\/+$/, "") || "/";
+  const isHome =
+    normalizedPath === "/" ||
+    normalizedPath.endsWith("/store") ||
+    normalizedPath === "/store";
+  const isProductPage = normalizedPath.includes("/product/");
+  const isLightHeader = !isHome;
 
   if (isMinimal) {
     return null;
@@ -112,7 +121,7 @@ export const ImpactSoundHeader: React.FC<ImpactSoundHeaderProps> = ({ controller
     <>
       <StorefrontHead />
       {announcementTrack || announcementBarElement}
-      <header className="impact-header" dir={theme.direction}>
+      <header className={`impact-header ${isLightHeader ? "is-light" : ""} ${isProductPage ? "is-product" : ""}`} dir={theme.direction}>
         <div className="impact-header-grid">
           <div className="impact-header-start">
             <button
