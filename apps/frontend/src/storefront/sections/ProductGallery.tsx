@@ -23,6 +23,7 @@ import {
 } from './product-gallery/TechAndNicheGalleries';
 import { FarmisonGallery } from './product-gallery/FarmisonGallery';
 import { WoodMartOrganicGallery } from './product-gallery/WoodMartOrganicGallery';
+import { ImpactShowroomGallery } from './product-gallery/ImpactShowroomGallery';
 import { formatStorefrontCurrency } from '../utils/currency';
 
 export * from './product-gallery';
@@ -63,6 +64,10 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({ section }) => {
         {ctrl.prefersArabicCopy ? 'لا توجد صور متاحة' : 'No images available'}
       </div>
     );
+  }
+
+  if (ctrl.theme?.id === 'tpl-009-modular-catalog-kids-fashion') {
+    return <ImpactShowroomGallery ctrl={ctrl} />;
   }
 
   return (

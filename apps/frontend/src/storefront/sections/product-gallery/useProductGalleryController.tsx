@@ -394,6 +394,7 @@ export const useProductGalleryController = (
 
   return {
     product,
+    theme,
     isLoading,
     images,
     variant,
