@@ -89,9 +89,9 @@ export const AgencyClientsTab: React.FC<AgencyClientsTabProps> = ({
           )}
         </div>
       ) : (
-        <div className="overflow-hidden rounded-xl border border-border/70 bg-card">
+        <div>
           {/* Header — desktop only */}
-          <div className="hidden grid-cols-[minmax(0,1.6fr)_92px_minmax(0,1.15fr)_128px_88px_150px] items-center gap-x-3 border-b border-border/70 bg-muted/40 px-4 py-2 text-[12px] font-semibold text-muted-foreground md:grid">
+          <div className="hidden grid-cols-[minmax(0,1.6fr)_92px_minmax(0,1.15fr)_128px_88px_150px] items-center gap-x-3 border-b border-border/70 px-4 py-2 text-[12px] font-semibold text-muted-foreground md:grid">
             <span>العميل</span>
             <span>الحالة</span>
             <span>الإنفاق / الميزانية</span>
@@ -119,7 +119,7 @@ export const AgencyClientsTab: React.FC<AgencyClientsTabProps> = ({
           </div>
 
           {/* Footer totals */}
-          <div className="flex items-center justify-between gap-3 border-t border-border/70 bg-muted/40 px-3 py-2.5 md:px-4">
+          <div className="flex items-center justify-between gap-3 border-t border-border/70 px-3 py-2.5 md:px-4">
             <span className="text-[12px] font-semibold text-muted-foreground">
               إجمالي أجرة الشهر · {filteredClients.length} عميل
             </span>

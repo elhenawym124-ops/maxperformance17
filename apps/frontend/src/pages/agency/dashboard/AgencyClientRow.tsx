@@ -110,7 +110,7 @@ export const AgencyClientRow: React.FC<AgencyClientRowProps> = ({
         : "bg-primary";
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 px-3 py-2.5 md:h-[60px] md:grid-cols-[minmax(0,1.6fr)_92px_minmax(0,1.15fr)_128px_88px_150px] md:items-center md:px-4 md:py-0 hover:bg-muted/30 transition-colors">
+    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 px-3 py-2.5 md:h-[60px] md:grid-cols-[minmax(0,1.6fr)_92px_minmax(0,1.15fr)_128px_88px_150px] md:items-center md:px-4 md:py-0 hover:bg-card transition-colors">
       {/* العميل */}
       <div className="col-span-2 flex items-start justify-between gap-3 min-w-0 md:col-span-1 md:block">
         <div className="min-w-0">
@@ -131,11 +131,15 @@ export const AgencyClientRow: React.FC<AgencyClientRowProps> = ({
             {client.contactPerson || "بدون مسؤول"} · {source}
           </p>
         </div>
-        <Money
-          value={fee}
-          currency={currency}
-          className="shrink-0 text-[15px] font-bold md:hidden"
-        />
+        {fee > 0 ? (
+          <Money
+            value={fee}
+            currency={currency}
+            className="shrink-0 text-[15px] font-bold md:hidden"
+          />
+        ) : (
+          <span className="shrink-0 text-[14px] text-muted-foreground md:hidden">—</span>
+        )}
       </div>
 
       {/* الحالة — عمود مستقل على الديسكتوب فقط */}
@@ -177,7 +181,11 @@ export const AgencyClientRow: React.FC<AgencyClientRowProps> = ({
 
       {/* أجرة الشهر */}
       <div className="hidden md:block">
-        <Money value={fee} currency={currency} className="text-[15px] font-bold text-foreground" />
+        {fee > 0 ? (
+          <Money value={fee} currency={currency} className="text-[15px] font-bold text-foreground" />
+        ) : (
+          <span className="text-[14px] text-muted-foreground">—</span>
+        )}
       </div>
 
       {/* آخر سحب */}

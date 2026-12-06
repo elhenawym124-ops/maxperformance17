@@ -23,7 +23,7 @@ export default function AgencyDashboard() {
 
   return (
     <div
-      className="w-full min-w-0 max-w-7xl space-y-4 p-3 sm:space-y-6 sm:p-6"
+      className="mx-auto w-full min-w-0 max-w-7xl space-y-4 p-3 sm:space-y-6 sm:p-6 2xl:max-w-[1440px]"
       dir="rtl"
     >
       <AgencyDashboardHeader
