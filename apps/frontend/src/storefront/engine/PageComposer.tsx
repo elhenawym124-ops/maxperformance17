@@ -1116,7 +1116,11 @@ export const PageComposer: React.FC<PageComposerProps> = ({
       }
 
       return (
-        <div className={productDetailComposerClassName}>
+        <div
+          className={`${productDetailComposerClassName} ${
+            activeThemeId === 'tpl-010-multi-department-kids-fashion' ? 'baby-shop-pdp' : ''
+          }`}
+        >
           <div
             className={`${productDetailGridClassName} ${
               shouldStabilizeExpandedBuyboxGrid ? 'lg:min-h-[111rem]' : ''

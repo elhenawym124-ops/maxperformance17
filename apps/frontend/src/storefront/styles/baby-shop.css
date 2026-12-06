@@ -319,6 +319,12 @@
   accent-color: var(--baby-mint-deep);
 }
 
+[data-storefront-theme='tpl-010-multi-department-kids-fashion'] .baby-shop-pdp {
+  width: 100%;
+  max-width: 1170px;
+  margin-inline: auto;
+}
+
 [data-storefront-theme='tpl-010-multi-department-kids-fashion'] .baby-shop-main .bg-muted {
   background-color: #ffffff;
 }

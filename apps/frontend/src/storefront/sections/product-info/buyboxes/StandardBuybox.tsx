@@ -109,7 +109,7 @@ export const StandardBuybox: React.FC<StandardBuyboxProps> = ({ ctrl }) => {
             <span className="text-3xl font-black text-foreground tabular-nums">
               {displayPrice}
             </span>
-            {originalPrice && (
+            {!isBabyShopTheme && originalPrice && (
               <div className="flex items-center gap-2">
                 <span className="text-lg text-muted-foreground line-through decoration-muted-foreground/40 tabular-nums">
                   {originalPrice}
@@ -178,7 +178,11 @@ export const StandardBuybox: React.FC<StandardBuyboxProps> = ({ ctrl }) => {
                   max={maxQuantity}
                   onChange={setQuantity}
                 />
-                <div className="grid flex-1 grid-cols-1 gap-2 sm:grid-cols-2">
+                <div
+                  className={`grid flex-1 gap-2 ${
+                    isBabyShopTheme ? 'grid-cols-[1fr_auto]' : 'grid-cols-1 sm:grid-cols-2'
+                  }`}
+                >
                   <Button
                     size="lg"
                     className={addToCartButtonClassName}
@@ -192,13 +196,12 @@ export const StandardBuybox: React.FC<StandardBuyboxProps> = ({ ctrl }) => {
                       onClick={() => toggleWishlist(product.id)}
                       aria-label={prefersArabicCopy ? 'أضيفي للمفضلة' : 'Add to wishlist'}
                       aria-pressed={isWishlisted}
-                      className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-border bg-background px-4 text-sm font-bold text-foreground transition-colors hover:bg-muted"
+                      className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-border bg-background text-foreground transition-colors hover:bg-muted"
                     >
                       <Heart
-                        size={18}
+                        size={20}
                         className={isWishlisted ? 'fill-current text-[var(--baby-pink)]' : ''}
                       />
-                      {prefersArabicCopy ? 'المفضلة' : 'Wishlist'}
                     </button>
                   ) : (
                     <button
