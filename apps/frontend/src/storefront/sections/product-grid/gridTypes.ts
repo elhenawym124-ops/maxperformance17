@@ -70,7 +70,8 @@ export type ProductGridVariant =
   | 'pharmacy-clinical-grid'
   | 'pharmacy-carousel'
   | 'grocery-stepper-grid'
-  | 'playful-toybox';
+  | 'playful-toybox'
+  | 'baby-shop-grid';
 
 export type CardImagePriorityMode = 'default' | 'mobile-first';
 

@@ -11,6 +11,7 @@ import { LegacyDefaultOldHeader } from "./subheaders/LegacyDefaultOldHeader";
 import { PcHubHeader } from "./subheaders/PcHubHeader";
 import { DigitalCommandHeader } from "./subheaders/DigitalCommandHeader";
 import { VelaFashionHeader } from "./subheaders/VelaFashionHeader";
+import { BabyShopHeader } from "./subheaders/BabyShopHeader";
 import { AcademyStageHeader } from "./subheaders/AcademyStageHeader";
 import { StandardStorefrontHeader } from "./subheaders/StandardStorefrontHeader";
 import { ImpactSoundHeader } from "./subheaders/ImpactSoundHeader";
@@ -125,6 +126,11 @@ export const StorefrontHeader: React.FC<StorefrontHeaderProps> = (props) => {
 
   if (controller.isImpactSoundHeader && !isMinimal) {
     return <ImpactSoundHeader controller={controller} />;
+  }
+
+  // 9b. Baby Shop playful header
+  if (controller.theme?.header?.variant === "baby-shop" && !isMinimal) {
+    return <BabyShopHeader controller={controller} />;
   }
 
   // 10. Standard storefront multi-theme responsive header

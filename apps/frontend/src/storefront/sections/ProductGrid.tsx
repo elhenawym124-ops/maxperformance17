@@ -2,6 +2,7 @@ import React from 'react';
 import type { ProductGridProps } from './product-grid/gridTypes';
 import { MarketplaceTabsGrid } from './product-grid/MarketplaceTabsGrid';
 import { MarketplaceRailGrid } from './product-grid/MarketplaceRailGrid';
+import { BabyShopGrid } from './product-grid/BabyShopGrid';
 import {
   useProductGridController,
   ProductGridLoadingSection,
@@ -28,6 +29,10 @@ export const ProductGrid: React.FC<ProductGridProps> = (props) => {
 
   if (controller.error) {
     return <ProductGridErrorSection error={controller.error} />;
+  }
+
+  if (controller.variant === 'baby-shop-grid') {
+    return <BabyShopGrid controller={controller} />;
   }
 
   if (controller.isButcherAtelierGrid) {

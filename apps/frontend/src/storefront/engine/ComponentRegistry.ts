@@ -29,6 +29,7 @@ const WarehouseBrandsStrip = React.lazy(() => import('../sections/WarehouseBrand
 const PromoStrip = React.lazy(() => import('../sections/PromoStrip'));
 const HyperHome = React.lazy(() => import('../sections/hyper/HyperHome'));
 const BazaarHome = React.lazy(() => import('../sections/bazaar/BazaarHome'));
+const BabyShopHome = React.lazy(() => import('../sections/BabyShopHome'));
 const NoorHome = React.lazy(() => import('../sections/noor/NoorHome'));
 const LinesHome = React.lazy(() => import('../sections/lines/LinesHome'));
 const ShopCommandBar = React.lazy(() => import('../sections/ShopCommandBar'));
@@ -270,6 +271,7 @@ const baseComponentRegistry: Record<
   'academy-story-stage': AcademyStoryStage,
   'hyper-home': HyperHome,
   'bazaar-home': BazaarHome,
+  'baby-shop-home': BabyShopHome,
   'noor-home': NoorHome,
   'lines-home': LinesHome,
 

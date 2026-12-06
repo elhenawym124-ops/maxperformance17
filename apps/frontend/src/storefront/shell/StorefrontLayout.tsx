@@ -80,6 +80,7 @@ export const StorefrontLayout: React.FC<StorefrontLayoutProps> = (props) => {
   const isOceanwpLanding = theme?.header?.variant === 'oceanwp';
   const isLinesThemePreview =
     previewThemeId === 'tpl-011-local-market-kids-fashion';
+  const isBabyShopTheme = theme?.id === 'tpl-010-multi-department-kids-fashion';
 
   if (legacyProductSlugAliasTarget) {
     return null;
@@ -122,21 +123,21 @@ export const StorefrontLayout: React.FC<StorefrontLayoutProps> = (props) => {
 
       {isGracefulTheme ? <GracefulScrollTop /> : null}
 
-      {!isOceanwpLanding && !isProductImageLandingPage && !isPostPurchaseOfferPage && !isAcademyStageTheme && !isLinesThemePreview ? (
+      {!isOceanwpLanding && !isProductImageLandingPage && !isPostPurchaseOfferPage && !isAcademyStageTheme && !isLinesThemePreview && !isBabyShopTheme ? (
         <FreeShippingBar />
       ) : null}
 
-      {!isOceanwpLanding && !isProductImageLandingPage && !isLinesThemePreview ? <StorePromotionBar /> : null}
+      {!isOceanwpLanding && !isProductImageLandingPage && !isLinesThemePreview && !isBabyShopTheme ? <StorePromotionBar /> : null}
 
       {!isOceanwpLanding && !isProductImageLandingPage && !isFastlyTheme && !isGracefulTheme && !isLinesThemePreview && canRenderConversionHosts ? (
         <React.Suspense fallback={null}>
-          {!isElessiPackTheme ? <GlobalConversionHost /> : null}
+          {!isElessiPackTheme && !isBabyShopTheme ? <GlobalConversionHost /> : null}
           <StickyAddToCartHost />
         </React.Suspense>
       ) : null}
 
       <main
-        className="flex-1"
+        className={`flex-1 ${isBabyShopTheme ? 'baby-shop-main' : ''}`}
         style={{
           ...pageStyleVars,
           '--accent': 'var(--store-accent)',
@@ -180,7 +181,7 @@ export const StorefrontLayout: React.FC<StorefrontLayoutProps> = (props) => {
         <MobileBottomNav onSearchOpen={() => search.setIsOpen(true)} />
       )}
 
-      {!isOceanwpLanding && !isProductImageLandingPage && (
+      {!isOceanwpLanding && !isProductImageLandingPage && !isBabyShopTheme && (
         <FloatingContactWidget
           designTokens={{
             ...((theme as any)?.designTokens || {}),

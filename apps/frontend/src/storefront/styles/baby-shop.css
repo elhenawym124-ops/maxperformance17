@@ -1,0 +1,329 @@
+/* Baby Shop theme (tpl-010) — xStore Baby-Shop inspired visual language. */
+
+[data-storefront-theme='tpl-010-multi-department-kids-fashion'] {
+  --baby-mint: #8ad6cc;
+  --baby-mint-deep: #5ec7b8;
+  --baby-mint-soft: #d9f4f0;
+  --baby-pink: #f48fb1;
+  --baby-pink-soft: #fde4ee;
+  --baby-yellow: #ffe082;
+  --baby-yellow-soft: #fff6d6;
+  --baby-cyan: #80deea;
+  --baby-green: #a5d6a7;
+  --baby-purple: #b39ddb;
+  --baby-coral: #ffab91;
+  --baby-ink: #3e3e3e;
+  --baby-muted: #9a9a9a;
+  --baby-price: #f2648c;
+  --baby-line: #e8f3f1;
+  --baby-service-1: #60c762;
+  --baby-service-2: #ff9811;
+  --baby-service-3: #804a09;
+  --baby-service-4: #00d7df;
+  --baby-service-5: #af2768;
+  --baby-cat-cyan: #80deea;
+  --baby-cat-pink: #ef9a9a;
+  --baby-cat-yellow: #ffe082;
+  --baby-cat-green: #a5d6a7;
+  --baby-cat-purple: #b39ddb;
+  --baby-cat-coral: #ffab91;
+  --baby-heading-soft: #7e7bb5;
+  --baby-body: #4a4a4a;
+  --baby-sky: #4fc3f7;
+}
+
+[data-storefront-theme='tpl-010-multi-department-kids-fashion'] .baby-shop-display {
+  font-family: var(--font-heading);
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+}
+
+[data-storefront-theme='tpl-010-multi-department-kids-fashion'] .baby-shop-eyebrow {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+
+/* Header */
+[data-storefront-theme='tpl-010-multi-department-kids-fashion'] .baby-shop-header {
+  background: #ffffff;
+  border-bottom: 1px solid var(--baby-line);
+  box-shadow: 0 12px 28px -30px rgba(62, 62, 62, 0.45);
+}
+
+[data-storefront-theme='tpl-010-multi-department-kids-fashion'] .baby-shop-header__drawer {
+  animation: baby-shop-slide-down 0.25s ease-out both;
+}
+
+@keyframes baby-shop-slide-down {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Hero */
+[data-storefront-theme='tpl-010-multi-department-kids-fashion'] .baby-shop-hero__big {
+  background-color: #e9f6f4;
+}
+
+[data-storefront-theme='tpl-010-multi-department-kids-fashion'] .baby-shop-hero__pink {
+  background-color: var(--baby-pink);
+}
+
+[data-storefront-theme='tpl-010-multi-department-kids-fashion'] .baby-shop-hero__cyan {
+  background-color: #77d7e7;
+  background-image: url('/assets/themes/tpl-010-multi-department-kids-fashion/slide-3.jpg');
+  background-size: cover;
+  background-position: center;
+}
+
+[data-storefront-theme='tpl-010-multi-department-kids-fashion'] .baby-shop-hero__title-a {
+  background: linear-gradient(90deg, var(--baby-mint-deep) 0%, #47b8e0 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+[data-storefront-theme='tpl-010-multi-department-kids-fashion'] .baby-shop-hero__cta {
+  background: var(--baby-mint);
+  color: #ffffff;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  box-shadow: 0 12px 24px -18px rgba(94, 199, 184, 0.8);
+  transition: transform 0.2s ease, background 0.2s ease;
+}
+
+[data-storefront-theme='tpl-010-multi-department-kids-fashion'] .baby-shop-hero__cta:hover {
+  background: var(--baby-mint-deep);
+  transform: translateY(-1px);
+}
+
+[data-storefront-theme='tpl-010-multi-department-kids-fashion'] .baby-shop-hero__cta--white {
+  background: #ffffff;
+  color: var(--baby-mint-deep);
+}
+
+[data-storefront-theme='tpl-010-multi-department-kids-fashion'] .baby-shop-hero__cta--white:hover {
+  background: #fff7fb;
+  color: var(--baby-pink);
+}
+
+/* Decorative patterns */
+[data-storefront-theme='tpl-010-multi-department-kids-fashion'] .baby-shop-pattern-sides::before,
+[data-storefront-theme='tpl-010-multi-department-kids-fashion'] .baby-shop-pattern-sides::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: min(22vw, 21rem);
+  pointer-events: none;
+  background-image: url('/assets/themes/tpl-010-multi-department-kids-fashion/bg-first-section-home.png');
+  background-size: 16rem auto;
+  background-repeat: repeat-y;
+  opacity: 0.5;
+}
+
+[data-storefront-theme='tpl-010-multi-department-kids-fashion'] .baby-shop-pattern-sides::before {
+  inset-inline-start: 0;
+  background-position: left top;
+}
+
+[data-storefront-theme='tpl-010-multi-department-kids-fashion'] .baby-shop-pattern-sides::after {
+  inset-inline-end: 0;
+  background-position: right top;
+}
+
+@media (max-width: 767px) {
+  [data-storefront-theme='tpl-010-multi-department-kids-fashion'] .baby-shop-pattern-sides::before,
+  [data-storefront-theme='tpl-010-multi-department-kids-fashion'] .baby-shop-pattern-sides::after {
+    display: none;
+  }
+}
+
+[data-storefront-theme='tpl-010-multi-department-kids-fashion'] .baby-shop-confetti-categories {
+  background-image: url('/assets/themes/tpl-010-multi-department-kids-fashion/categories-bg.png');
+  background-repeat: repeat-y;
+  opacity: 0.55;
+}
+
+[data-storefront-theme='tpl-010-multi-department-kids-fashion'] .baby-shop-confetti-shop {
+  background-image: url('/assets/themes/tpl-010-multi-department-kids-fashion/shop-bg.png');
+  background-repeat: repeat-y;
+  background-size: 9rem auto;
+  opacity: 0.55;
+}
+
+[data-storefront-theme='tpl-010-multi-department-kids-fashion'] .baby-shop-confetti-blog {
+  background-image: url('/assets/themes/tpl-010-multi-department-kids-fashion/planets-left.jpg');
+  background-repeat: repeat-y;
+  background-size: 10rem auto;
+  opacity: 0.4;
+  mix-blend-mode: multiply;
+}
+
+[data-storefront-theme='tpl-010-multi-department-kids-fashion'] .baby-shop-confetti-newsletter {
+  background-image: url('/assets/themes/tpl-010-multi-department-kids-fashion/categories-bg.png');
+  background-repeat: repeat;
+  background-size: 18rem auto;
+  opacity: 0.22;
+}
+
+[data-storefront-theme='tpl-010-multi-department-kids-fashion'] .baby-shop-confetti-testimonials::before,
+[data-storefront-theme='tpl-010-multi-department-kids-fashion'] .baby-shop-confetti-testimonials::after {
+  content: '';
+  position: absolute;
+  top: 3rem;
+  bottom: 3rem;
+  width: min(14vw, 12rem);
+  pointer-events: none;
+  background-image: url('/assets/themes/tpl-010-multi-department-kids-fashion/planets-left.jpg');
+  background-repeat: repeat-y;
+  background-size: 9rem auto;
+  opacity: 0.5;
+}
+
+[data-storefront-theme='tpl-010-multi-department-kids-fashion'] .baby-shop-confetti-testimonials::before {
+  inset-inline-start: 0;
+}
+
+[data-storefront-theme='tpl-010-multi-department-kids-fashion'] .baby-shop-confetti-testimonials::after {
+  inset-inline-end: 0;
+  transform: scaleX(-1);
+}
+
+@media (max-width: 767px) {
+  [data-storefront-theme='tpl-010-multi-department-kids-fashion'] .baby-shop-confetti-testimonials::before,
+  [data-storefront-theme='tpl-010-multi-department-kids-fashion'] .baby-shop-confetti-testimonials::after {
+    display: none;
+  }
+}
+
+/* Headings */
+[data-storefront-theme='tpl-010-multi-department-kids-fashion'] .baby-shop-section-title {
+  position: relative;
+  font-family: var(--font-heading);
+  font-size: clamp(2rem, 5vw, 2.9rem);
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: var(--baby-ink);
+  text-align: center;
+  text-transform: uppercase;
+}
+
+[data-storefront-theme='tpl-010-multi-department-kids-fashion'] .baby-shop-section-title__deco {
+  width: 5.2rem;
+  height: auto;
+  margin-inline: auto;
+  margin-bottom: -0.35rem;
+}
+
+/* Category tiles */
+[data-storefront-theme='tpl-010-multi-department-kids-fashion'] .baby-shop-cat-tile {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 0;
+  padding: 1.5rem;
+  text-align: center;
+  transition: transform 0.35s ease, filter 0.35s ease;
+}
+
+[data-storefront-theme='tpl-010-multi-department-kids-fashion'] .baby-shop-cat-tile::before {
+  content: '';
+  position: absolute;
+  inset: 0.7rem;
+  border: 1px dashed rgba(255, 255, 255, 0.55);
+  pointer-events: none;
+}
+
+[data-storefront-theme='tpl-010-multi-department-kids-fashion'] .baby-shop-cat-tile:hover {
+  transform: translateY(-3px);
+  filter: saturate(1.05) brightness(1.02);
+}
+
+/* Marquee */
+[data-storefront-theme='tpl-010-multi-department-kids-fashion'] .baby-shop-marquee {
+  display: flex;
+  width: max-content;
+  animation: baby-shop-marquee 28s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-storefront-theme='tpl-010-multi-department-kids-fashion'] .baby-shop-marquee {
+    animation: none;
+  }
+}
+
+@keyframes baby-shop-marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+[dir='ltr'][data-storefront-theme='tpl-010-multi-department-kids-fashion'] .baby-shop-marquee {
+  animation-name: baby-shop-marquee-ltr;
+}
+
+@keyframes baby-shop-marquee-ltr {
+  from {
+    transform: translateX(-50%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+/* Testimonials */
+[data-storefront-theme='tpl-010-multi-department-kids-fashion'] .baby-shop-testimonial-avatar {
+  width: 6rem;
+  height: 6rem;
+  object-fit: cover;
+  border-radius: 0;
+  box-shadow: 0 18px 30px -26px rgba(62, 62, 62, 0.55);
+}
+
+/* Floating badges / consistency on inner pages */
+[data-storefront-theme='tpl-010-multi-department-kids-fashion'] .baby-shop-page-banner {
+  background: var(--baby-mint);
+  background-image: url('/assets/themes/tpl-010-multi-department-kids-fashion/categories-bg.png');
+  background-repeat: repeat;
+  background-size: 22rem auto;
+}
+
+[data-storefront-theme='tpl-010-multi-department-kids-fashion'] .baby-shop-main .btn,
+[data-storefront-theme='tpl-010-multi-department-kids-fashion'] .baby-shop-main button[type='submit'] {
+  border-radius: 999px;
+}
+
+[data-storefront-theme='tpl-010-multi-department-kids-fashion'] .baby-shop-main input,
+[data-storefront-theme='tpl-010-multi-department-kids-fashion'] .baby-shop-main select,
+[data-storefront-theme='tpl-010-multi-department-kids-fashion'] .baby-shop-main textarea {
+  border-radius: 1rem;
+}
+
+[data-storefront-theme='tpl-010-multi-department-kids-fashion'] .baby-shop-main input[type='checkbox'],
+[data-storefront-theme='tpl-010-multi-department-kids-fashion'] .baby-shop-main input[type='radio'] {
+  accent-color: var(--baby-mint-deep);
+}
+
+[data-storefront-theme='tpl-010-multi-department-kids-fashion'] .baby-shop-main .bg-sky-100 {
+  background-color: var(--baby-mint-soft);
+}
+
+[data-storefront-theme='tpl-010-multi-department-kids-fashion'] .baby-shop-main ::selection {
+  background: var(--baby-mint-soft);
+  color: var(--baby-ink);
+}

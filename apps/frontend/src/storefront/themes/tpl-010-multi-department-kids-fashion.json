@@ -1,211 +1,113 @@
 {
   "id": "tpl-010-multi-department-kids-fashion",
-  "name": "Crayon — أزياء أطفال",
-  "description": "قالب أزياء أطفال باتجاه Dark Luxury بنسخة أقسام متعددة: خلفية إسبريسو داكنة ونحاسي، شريط خدمة واضح، ريل فئات، عداد عرض أسبوعي، شبكة أطقم كثيفة، ودفتر مقالات للأمهات.",
+  "name": "SmartBaby — عالم البيبي",
+  "description": "قالب مستلزمات مواليد بستايل xStore Baby Shop: ألوان باستيل مبهجة، هيرو متعدد البانلات، خدمات، أقسام ملوّنة، تبويبات منتجات، مدونة، نشرة بريدية، آراء أمهات وبراندات.",
   "direction": "rtl",
   "tokens": {
     "colors": {
-      "primary": "30 45% 55%",
-      "primaryForeground": "24 30% 8%",
-      "secondary": "24 18% 15%",
-      "secondaryForeground": "34 40% 90%",
-      "accent": "18 65% 50%",
+      "primary": "172 46% 69%",
+      "primaryForeground": "0 0% 100%",
+      "secondary": "45 100% 75%",
+      "secondaryForeground": "24 14% 20%",
+      "accent": "340 82% 76%",
       "accentForeground": "0 0% 100%",
-      "background": "24 20% 9%",
-      "foreground": "34 25% 93%",
-      "muted": "24 14% 15%",
-      "mutedForeground": "34 12% 66%",
-      "border": "24 12% 21%",
-      "card": "24 18% 12%",
-      "cardForeground": "34 25% 93%",
-      "ring": "30 45% 55%"
+      "background": "0 0% 100%",
+      "foreground": "0 0% 24%",
+      "muted": "172 40% 96%",
+      "mutedForeground": "0 0% 55%",
+      "border": "172 35% 89%",
+      "card": "0 0% 100%",
+      "cardForeground": "0 0% 24%",
+      "ring": "172 46% 60%"
     },
     "typography": {
-      "headingFont": "Noto Kufi Arabic, Cairo, sans-serif",
-      "bodyFont": "Almarai, sans-serif",
+      "headingFont": "Baloo Bhaijaan 2, Cairo, sans-serif",
+      "bodyFont": "Tajawal, IBM Plex Sans Arabic, sans-serif",
       "baseSize": "16px",
       "direction": "rtl"
     },
     "shape": {
-      "borderRadius": "0.6rem",
-      "buttonRadius": "0.4rem"
+      "borderRadius": "1.35rem",
+      "buttonRadius": "999px"
     },
     "productCard": {
-      "borderRadius": "0.6rem",
-      "boxShadow": "0 6px 22px hsl(0 0% 0% / .38)",
-      "hoverShadow": "0 16px 32px -18px hsl(30 45% 55% / .30)"
+      "borderRadius": "1.35rem",
+      "boxShadow": "0 18px 40px -34px rgba(62, 62, 62, 0.3)",
+      "hoverShadow": "0 22px 44px -30px rgba(94, 199, 184, 0.38)",
+      "badgeRadius": "999px",
+      "buttonRadius": "999px",
+      "surfaceOpacity": "1"
     },
     "layout": {
       "contentAlign": "center"
     }
   },
   "seo": {
-    "titleTemplate": "%s | CRAYON",
-    "description": "قالب أزياء أطفال باتجاه Dark Luxury بنسخة أقسام متعددة: خلفية إسبريسو داكنة ونحاسي، شريط خدمة واضح، ريل فئات، عداد عرض أسبوعي، شبكة أطقم كثيفة، ودفتر مقالات للأمهات."
+    "titleTemplate": "%s | SmartBaby",
+    "description": "مستلزمات وأجهزة البيبي بألوان مبهجة: أجهزة مراقبة، زجاجات، عربيات أطفال، وكراسي طعام مع شحن لكل المحافظات."
   },
   "preview": {
     "colors": [
-      "30 45% 55%",
-      "18 65% 50%",
-      "24 20% 9%"
+      "172 46% 69%",
+      "340 82% 76%",
+      "45 100% 75%"
     ],
     "imageUrl": "/assets/themes/tpl-010-multi-department-kids-fashion/preview.png"
   },
   "header": {
-    "variant": "fashion-retail",
-    "brandName": "CRAYON",
-    "transparentOnHome": false,
+    "variant": "baby-shop",
+    "logoUrl": "/assets/themes/tpl-010-multi-department-kids-fashion/header-logo.png",
+    "brandName": "SmartBaby",
+    "tagline": "عالم البيبي",
     "showSearch": true,
     "showCart": true,
-    "announcementText": "الدفع عند الاستلام متاح · شحن لكل المحافظات",
-    "announcementLinkText": "مناطق الشحن",
-    "announcementLinkTo": "/shipping",
     "navigation": [
-      {
-        "label": "الرئيسية",
-        "to": "/"
-      },
-      {
-        "label": "ولادي",
-        "to": "/shop?category=boys"
-      },
-      {
-        "label": "بناتي",
-        "to": "/shop?category=girls"
-      },
-      {
-        "label": "أطقم",
-        "to": "/shop?category=sets"
-      },
-      {
-        "label": "العروض",
-        "to": "/sale"
-      }
-    ],
-    "dropdowns": [
-      {
-        "label": "أولادي (1-12 سنة)",
-        "to": "/shop?category=boys",
-        "items": [
-          {
-            "label": "تيشيرتات وبناطيل أولادي",
-            "to": "/shop?category=boys-sets"
-          },
-          {
-            "label": "قمصان وجينز",
-            "to": "/shop?category=boys-shirts"
-          },
-          {
-            "label": "ترنجات ألعاب",
-            "to": "/shop?category=boys-sport"
-          }
-        ]
-      },
-      {
-        "label": "بناتي (1-12 سنة)",
-        "to": "/shop?category=girls",
-        "items": [
-          {
-            "label": "فساتين بناتي كيوت",
-            "to": "/shop?category=girls-dresses"
-          },
-          {
-            "label": "سلوبيتات وأطقم قطن",
-            "to": "/shop?category=girls-sets"
-          },
-          {
-            "label": "تنورات وتوبات",
-            "to": "/shop?category=girls-skirts"
-          }
-        ]
-      },
-      {
-        "label": "مواليد وبيبي (0-24 شهر)",
-        "to": "/shop?category=baby",
-        "items": [
-          {
-            "label": "سالوبيتات قطن ناعم",
-            "to": "/shop?category=onesies"
-          },
-          {
-            "label": "بطانيات ولفات بيبي",
-            "to": "/shop?category=swaddles"
-          },
-          {
-            "label": "أطقم سبوع وهدايا",
-            "to": "/shop?category=newborn-sets"
-          }
-        ]
-      },
-      {
-        "label": "ملابس نوم وبيجامات",
-        "to": "/shop?category=sleepwear",
-        "items": [
-          {
-            "label": "بيجامات شتوي دافية",
-            "to": "/shop?category=winter-pajamas"
-          },
-          {
-            "label": "بيجامات صيفي خفيفة",
-            "to": "/shop?category=summer-pajamas"
-          }
-        ]
-      }
+      { "label": "الرئيسية", "to": "/" },
+      { "label": "المتجر", "to": "/shop" },
+      { "label": "الأقسام", "to": "/collections" },
+      { "label": "العروض", "to": "/sale" },
+      { "label": "تواصل معنا", "to": "/contact" }
     ]
   },
   "footer": {
-    "variant": "retail-direct",
-    "description": "CRAYON — أطقم ومقاسات لكل مرحلة، بأسعار واضحة وشحن يغطي مصر كلها.",
-    "copyrightText": "© 2026 CRAYON",
+    "variant": "baby-shop",
+    "description": "SmartBaby — كل مستلزمات البيبي في مكان واحد: أجهزة مراقبة، زجاجات، عربيات، وكراسي طعام بأسعار واضحة وشحن لكل المحافظات.",
+    "copyrightText": "© 2026 SmartBaby. جميع الحقوق محفوظة.",
+    "contactRows": [
+      { "label": "الهاتف", "value": "+20 100 000 0000", "href": "tel:+201000000000" },
+      { "label": "البريد الإلكتروني", "value": "hello@smartbaby.eg", "href": "mailto:hello@smartbaby.eg" },
+      { "label": "العنوان", "value": "القاهرة، مدينة نصر، شارع 12" }
+    ],
     "socialLinks": {
       "instagram": "https://instagram.com",
-      "facebook": "https://facebook.com"
+      "facebook": "https://facebook.com",
+      "tiktok": "https://tiktok.com"
     },
     "navigation": [
       {
-        "title": "المتجر",
+        "title": "روابط سريعة",
         "links": [
-          {
-            "label": "ولادي",
-            "to": "/shop?category=boys"
-          },
-          {
-            "label": "بناتي",
-            "to": "/shop?category=girls"
-          },
-          {
-            "label": "العروض",
-            "to": "/sale"
-          }
+          { "label": "الرئيسية", "to": "/" },
+          { "label": "المتجر", "to": "/shop" },
+          { "label": "الأقسام", "to": "/collections" },
+          { "label": "العروض", "to": "/sale" },
+          { "label": "تواصل معنا", "to": "/contact" }
         ]
       },
       {
-        "title": "المساعدة",
+        "title": "خدماتنا",
         "links": [
-          {
-            "label": "الشحن",
-            "to": "/shipping"
-          },
-          {
-            "label": "الاستبدال",
-            "to": "/returns"
-          },
-          {
-            "label": "تواصل",
-            "to": "/contact"
-          }
+          { "label": "أجهزة مراقبة", "to": "/shop?category=monitors" },
+          { "label": "زجاجات", "to": "/shop?category=bottles" },
+          { "label": "عربيات أطفال", "to": "/shop?category=strollers" },
+          { "label": "كراسي طعام", "to": "/shop?category=highchairs" },
+          { "label": "أطقم مواليد", "to": "/shop?category=baby-sets" }
         ]
       }
     ],
     "legalLinks": [
-      {
-        "label": "الخصوصية",
-        "to": "/privacy"
-      },
-      {
-        "label": "الشروط",
-        "to": "/terms"
-      }
+      { "label": "الخصوصية", "to": "/privacy" },
+      { "label": "الشروط", "to": "/terms" }
     ]
   },
   "pages": {
@@ -213,78 +115,8 @@
       "pageGoal": "discovery",
       "sections": [
         {
-          "type": "promo-strip",
-          "variant": "benefit-ribbon",
-          "settings": {
-            "badge": "خدمة العملاء",
-            "message": "استبدال مقاس مجاني خلال 14 يوم · شحن 48 ساعة",
-            "saleLabel": "خصم 15% على أول أوردر",
-            "shippingLabel": "دفع عند الاستلام"
-          }
-        },
-        {
-          "type": "hero-banner",
-          "variant": "warm-cozy",
-          "settings": {
-            "eyebrow": "أطقم المدرسة",
-            "title": "طقم واحد… يوم كامل",
-            "subtitle": "أطقم قطن جاهزة، من 2 لـ 12 سنة، بأسعار تبدأ من 249 جنيه.",
-            "ctaText": "اتسوق دلوقتي",
-            "ctaLink": "/shop"
-          }
-        },
-        {
-          "type": "featured-collections",
-          "variant": "pastel-category-lane",
-          "settings": {
-            "title": "تسوّق بالتصنيف",
-            "subtitle": "ولادي · بناتي · أطقم · أحذية"
-          }
-        },
-        {
-          "type": "countdown-banner",
-          "variant": "inline",
-          "settings": {
-            "title": "عرض الأسبوع",
-            "subtitle": "خصم 15% ينتهي يوم الجمعة"
-          }
-        },
-        {
-          "type": "featured-products",
-          "settings": {
-            "title": "الأكثر مبيعًا",
-            "subtitle": "أوردرات النهاردة"
-          }
-        },
-        {
-          "type": "features-bar",
-          "variant": "service-clarity"
-        },
-        {
-          "type": "journal-strip",
-          "variant": "editorial-cards",
-          "settings": {
-            "title": "دفتر الأمهات"
-          }
-        },
-        {
-          "id": "quick-whatsapp-order",
-          "type": "whatsapp-cta",
-          "variant": "green",
-          "settings": {
-            "label": "طلب سريع ومباشر عبر واتساب",
-            "subtitle": "تواصل مباشر مع المتجر لتأكيد الطلب والتوصيل السريع",
-            "phone": "+201000000000",
-            "message": "مرحباً، أود الاستفسار والطلب من متجركم"
-          }
-        },
-        {
-          "type": "newsletter",
-          "variant": "minimal",
-          "settings": {
-            "title": "كوبون 10% على أول أوردر",
-            "subtitle": "سيب بريدك ووصلك الكوبون."
-          }
+          "id": "baby-shop-home",
+          "type": "baby-shop-home"
         }
       ]
     },
@@ -293,11 +125,13 @@
       "layoutHint": "sidebar-right",
       "sections": [
         {
-          "type": "shop-hero",
+          "type": "hero-banner",
+          "variant": "baby-shop-banner",
           "settings": {
-            "title": "عالم أزياء وملابس الأطفال",
-            "subtitle": "قطن 100% ناعم على بشرة طفلك · تصاميم مريحة للأولاد والبنات · استبدال سهل",
-            "ctaText": "الأحدث",
+            "eyebrow": "SMARTBABY",
+            "title": "المتجر",
+            "subtitle": "كل مستلزمات البيبي في مكان واحد — اختاري من أجهزة المراقبة، الزجاجات، العربيات وكراسي الطعام.",
+            "ctaText": "تصفحي الأحدث",
             "ctaLink": "/shop?sort=new"
           }
         },
@@ -309,7 +143,14 @@
           "type": "filters-sidebar"
         },
         {
-          "type": "shop-product-grid"
+          "type": "product-grid",
+          "variant": "baby-shop-grid",
+          "settings": {
+            "title": "كل منتجات البيبي",
+            "emptyStateTitle": "مفيش منتجات في القسم ده",
+            "emptyStateDescription": "جرّبي قسم تاني أو ارجعي لكل المنتجات.",
+            "clearButtonText": "كل المنتجات"
+          }
         },
         {
           "type": "shop-promo-rail",
@@ -328,28 +169,28 @@
       "sections": [
         {
           "type": "product-gallery",
-          "variant": "elessi-showroom"
+          "variant": "standard"
         },
         {
           "type": "product-info",
           "variant": "playful-story",
           "settings": {
-            "addToCartText": "ضيفيه للسلة",
+            "addToCartText": "أضيفي للسلة",
             "buyNowText": "اطلبي لطفلك الآن",
-            "descriptionTitle": "مواصفات القطعة والمقاسات العمرية",
-            "shippingTitle": "التوصيل السريع والمعاينة مع المندوب",
-            "shippingText": "توصيل لباب بيتك مع حق فتح الشحنة والتأكد من المقاس ونعومة القماش قبل الدفع.",
-            "guaranteesTitle": "قطن طبيعي 100% آمن على بشرة طفلك",
-            "guaranteesSubtitle": "أقمشة صحية ومسامية خالية من أي صبغات كيميائية تسبب الحساسية.",
-            "guaranteeItems": "[{\"title\": \"قطن ناعم مسامي\", \"description\": \"نسيج مريح لا يسبب التعرق أو الحساسية للأطفال.\"}, {\"title\": \"مقاسات مضبوطة بالسنتيمتر\", \"description\": \"جدول مقاسات دقيق يغطي كل المراحل العمرية.\"}, {\"title\": \"ألوان ثابتة\", \"description\": \"تتحمل الغسيل المتكرر دون بهتان أو وبرة.\"}]"
+            "descriptionTitle": "مواصفات المنتج",
+            "shippingTitle": "التوصيل والمعاينة",
+            "shippingText": "توصيل لباب البيت مع حق فتح الشحنة والتأكد من المنتج قبل الدفع.",
+            "guaranteesTitle": "منتجات أصلية وآمنة على طفلك",
+            "guaranteesSubtitle": "كل المنتجات مختارة بعناية ومطابقة للمواصفات.",
+            "guaranteeItems": "[{\"title\": \"خامات آمنة\", \"description\": \"مواد مطابقة للمعايير وآمنة على بشرة الطفل.\"}, {\"title\": \"ضمان واستبدال\", \"description\": \"استبدال سهل خلال 14 يوم لو المقاس أو المنتج مش مناسب.\"}, {\"title\": \"دعم سريع\", \"description\": \"فريق خدمة العملاء جاهز يساعدك تختاري المناسب.\"}]"
           }
         },
         {
           "type": "quantity-offers",
           "variant": "selection-rail",
           "settings": {
-            "title": "وفّري مع عروض ملابس الأطفال",
-            "subtitle": "اختاري المقاسات والألوان المناسبة لكل طفل بوفر إضافي.",
+            "title": "وفّري أكتر مع عروض البيبي",
+            "subtitle": "اختاري الكمية المناسبة واستفيدي من سعر أفضل.",
             "decisionMode": "primary",
             "continueToFormLabel": "أكملي بيانات الطلب",
             "placement": "inline-buybox"
@@ -359,10 +200,10 @@
           "type": "pdp-checkout",
           "settings": {
             "title": "بيانات استلام الطلب",
-            "subtitle": "اكتبي العنوان ورقم الهاتف وسنؤكد الشحن فوراً — الدفع عند الاستلام.",
+            "subtitle": "اكتبي العنوان ورقم الهاتف وهنأكد الشحن فورًا — الدفع عند الاستلام.",
             "emptyStateText": "اختاري العرض أولاً.",
             "scrollToBuyBoxText": "اختيار العرض",
-            "submitButtonText": "تأكيد طلب طفلك الآن",
+            "submitButtonText": "تأكيد الطلب",
             "formVariant": "khemet-luxe-eg",
             "placement": "before-description",
             "surfaceMode": "merged-buybox",
@@ -379,9 +220,9 @@
         },
         {
           "type": "reviews",
-          "variant": "elessi-story-grid",
+          "variant": "standard",
           "settings": {
-            "title": "تجارب وتقييمات الأمهات",
+            "title": "آراء الأمهات",
             "listTitle": "كل التقييمات",
             "writeReviewText": "شاركي رأيك",
             "emptyText": "لسه ما فيش تقييمات على المنتج ده. كوني أول واحدة تشاركي رأيك.",
@@ -393,10 +234,10 @@
         },
         {
           "type": "related-products",
-          "variant": "elessi-complete-set",
+          "variant": "standard",
           "settings": {
-            "title": "تشكيلة أطفال مميزة",
-            "subtitle": "ملابس وإكسسوارات أطفال ناعمة لتكمل طقم طفلك.",
+            "title": "منتجات ممكن تعجبك",
+            "subtitle": "اختيارات تانية من نفس القسم.",
             "limit": 4
           }
         }
@@ -407,17 +248,52 @@
       "sections": [
         {
           "type": "cart-items",
-          "variant": "market-basket",
+          "variant": "playful-basket",
           "settings": {
             "title": "سلة الطلب",
-            "subtitle": "راجع القطع والمقاسات قبل الدفع.",
-            "emptyText": "لسه ما اخترتش حاجة.",
-            "continueLabel": "كمّل تسوّق"
+            "subtitle": "راجعي المنتجات قبل الدفع.",
+            "emptyText": "لسه ما اخترتيش حاجة.",
+            "continueLabel": "كمّلي تسوّق"
           }
         },
         {
           "type": "order-summary",
-          "variant": "market-summary"
+          "variant": "standard"
+        }
+      ]
+    },
+    "checkout": {
+      "layoutHint": "sidebar-right",
+      "sections": [
+        {
+          "type": "cart-items",
+          "variant": "playful-basket"
+        },
+        {
+          "type": "checkout-form",
+          "variant": "safe-adventure"
+        },
+        {
+          "type": "payment"
+        },
+        {
+          "type": "order-summary",
+          "variant": "standard"
+        }
+      ]
+    },
+    "thank-you": {
+      "sections": [
+        {
+          "type": "order-confirmation",
+          "settings": {
+            "title": "تم تأكيد طلبك بنجاح",
+            "description": "بدأنا تجهيز الطلب، وهنتواصل معاك لتأكيد العنوان والمقاس قبل الشحن.",
+            "continueShoppingText": "العودة للمتجر",
+            "orderNumberPrefix": "رقم الطلب:",
+            "supportText": "محتاجة مساعدة أو متابعة أسرع؟ كلمينا",
+            "showTimeline": true
+          }
         }
       ]
     },
@@ -425,15 +301,65 @@
       "pageGoal": "discovery",
       "sections": [
         {
+          "type": "hero-banner",
+          "variant": "baby-shop-banner",
+          "settings": {
+            "eyebrow": "COLLECTIONS",
+            "title": "أقسام البيبي",
+            "subtitle": "كل احتياجات البيبي مرتبة في أقسام سهلة تختاري منها.",
+            "ctaText": "كل المنتجات",
+            "ctaLink": "/shop"
+          }
+        },
+        {
           "type": "collection-tab",
           "variant": "split"
         },
         {
-          "type": "product-grid"
+          "type": "product-grid",
+          "variant": "baby-shop-grid",
+          "settings": {
+            "title": "منتجات مختارة",
+            "limit": 12
+          }
         },
         {
           "type": "shop-promo-rail",
           "variant": "trust-rail"
+        }
+      ]
+    },
+    "sale": {
+      "pageGoal": "conversion",
+      "sections": [
+        {
+          "type": "promo-strip",
+          "variant": "benefit-ribbon",
+          "settings": {
+            "badge": "عروض البيبي",
+            "message": "خصومات على مختارات من مستلزمات البيبي — لفترة محدودة.",
+            "saleLabel": "خصم يصل إلى 80%",
+            "shippingLabel": "شحن سريع",
+            "returnLabel": "استبدال 14 يوم"
+          }
+        },
+        {
+          "type": "product-grid",
+          "variant": "baby-shop-grid",
+          "settings": {
+            "title": "العروض الحالية",
+            "saleOnly": true,
+            "limit": 12
+          }
+        },
+        {
+          "type": "newsletter",
+          "variant": "minimal",
+          "settings": {
+            "title": "اشتركي ونوصلك العروض الجديدة",
+            "subtitle": "سيب بريدك وهنوصلك أقوى خصومات البيبي أول بأول.",
+            "buttonText": "اشتراك"
+          }
         }
       ]
     },
@@ -443,11 +369,98 @@
         {
           "type": "info-content",
           "settings": {
-            "title": "كلمنا",
-            "subtitle": "واتساب، تليفون، وعنوان الفرع."
+            "badge": "تواصل معنا",
+            "title": "كلمينا",
+            "subtitle": "واتساب، تليفون، والبريد — فريقنا جاهز يساعدك.",
+            "body": "لو عندك استفسار عن منتج، مقاس، أو طلب، ابعتي لنا وهنرد عليك في أسرع وقت.\n\nمواعيد العمل: من السبت للخميس من 10 ص إلى 6 م.",
+            "detailsTitle": "قنوات التواصل",
+            "details": "واتساب|+20 100 000 0000\nالبريد|hello@smartbaby.eg\nالعنوان|القاهرة، مدينة نصر، شارع 12",
+            "ctaText": "ابدأي التسوق",
+            "ctaLink": "/shop"
+          }
+        }
+      ]
+    },
+    "shipping": {
+      "sections": [
+        {
+          "type": "info-content",
+          "settings": {
+            "badge": "الشحن",
+            "title": "الشحن والتوصيل",
+            "subtitle": "كل ما تحتاجي تعرفيه قبل تأكيد الطلب.",
+            "body": "بنجهز الطلبات خلال 24 إلى 48 ساعة عمل، والتوصيل لكل محافظات مصر.\n\nالشحن مجاني للطلبات فوق حد معين، وتقدري تتابعي حالة الشحنة مع فريق الدعم.",
+            "detailsTitle": "معلومات سريعة",
+            "details": "مدة التجهيز|24 إلى 48 ساعة عمل\nمناطق التغطية|كل محافظات مصر\nالدفع|عند الاستلام",
+            "ctaText": "العودة للمتجر",
+            "ctaLink": "/shop"
+          }
+        }
+      ]
+    },
+    "returns": {
+      "sections": [
+        {
+          "type": "info-content",
+          "settings": {
+            "badge": "الاستبدال",
+            "title": "سياسة الاستبدال والاسترجاع",
+            "subtitle": "راجعي الشروط قبل طلب الاستبدال.",
+            "body": "تقدري تطلبي استبدال أو استرجاع خلال 14 يوم من الاستلام، بشرط أن المنتج بحالته الأصلية وعلبته كاملة.\n\nالمنتجات الشخصية والزجاجات المستخدمة لا يمكن استبدالها لأسباب صحية.",
+            "detailsTitle": "أهم البنود",
+            "details": "المدة|14 يوم من الاستلام\nالحالة|المنتج بحالته الأصلية وبكامل ملحقاته\nالاستثناءات|المنتجات الشخصية والمستخدمة",
+            "ctaText": "تواصل معنا",
+            "ctaLink": "/contact"
+          }
+        }
+      ]
+    },
+    "privacy": {
+      "sections": [
+        {
+          "type": "info-content",
+          "settings": {
+            "badge": "الخصوصية",
+            "title": "سياسة الخصوصية",
+            "subtitle": "كيف نتعامل مع بياناتك.",
+            "body": "بنستخدم بياناتك لتنفيذ الطلب والتواصل معاك بخصوص التوصيل والخدمة.\n\nما بنشاركش بياناتك مع أي طرف خارج أغراض تشغيل المتجر.",
+            "detailsTitle": "البيانات التي نجمعها",
+            "details": "بيانات التواصل|الاسم ورقم الهاتف والبريد\nبيانات الطلب|العنوان وتفاصيل المنتجات\nالغرض|تنفيذ الطلب وخدمة ما بعد البيع",
+            "ctaText": "العودة للرئيسية",
+            "ctaLink": "/"
+          }
+        }
+      ]
+    },
+    "terms": {
+      "sections": [
+        {
+          "type": "info-content",
+          "settings": {
+            "badge": "الشروط",
+            "title": "الشروط والأحكام",
+            "subtitle": "باستخدامك للمتجر فأنت موافقة على سياسات الشراء.",
+            "body": "تأكيد الطلب مرتبط بتوفر المنتج وصحة البيانات المدخلة.\n\nقد يتم التواصل معاك لتأكيد العنوان أو المنتج قبل الشحن.",
+            "detailsTitle": "يشمل ذلك",
+            "details": "الطلبات|مرتبطة بالتوفر وصحة البيانات\nالدفع|الدفع عند الاستلام\nالخدمة|قد يتم التواصل للتأكيد قبل الشحن",
+            "ctaText": "سياسة الشحن",
+            "ctaLink": "/shipping"
           }
         }
       ]
     }
+  },
+  "activePageKey": "home",
+  "pageStyleVars": {
+    "--store-accent": "340 82% 76%",
+    "--store-bg": "hsl(0 0% 100%)",
+    "--store-font-family": "'Tajawal', 'IBM Plex Sans Arabic', sans-serif",
+    "--store-density-gap": "1.5rem",
+    "--store-radius": "1.35rem",
+    "--store-font-size-base": "16px",
+    "--store-line-height": "1.7",
+    "--store-heading-weight": "800",
+    "--store-body-weight": "400",
+    "--store-letter-spacing": "0"
   }
 }

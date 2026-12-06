@@ -10,6 +10,7 @@ import { WoodMartOrganicFooter } from './storefrontFooter/WoodMartOrganicFooter'
 import { LegacyDefaultFooter } from './storefrontFooter/LegacyDefaultFooter';
 import { AtelierNovaCommerceFooter } from './storefrontFooter/AtelierNovaCommerceFooter';
 import { VelaFashionFooter } from './storefrontFooter/VelaFashionFooter';
+import { BabyShopFooter } from './storefrontFooter/BabyShopFooter';
 import { PcHubFooter } from './storefrontFooter/PcHubFooter';
 import { AcademyStageFooter } from './storefrontFooter/AcademyStageFooter';
 import { StandardStorefrontFooter } from './storefrontFooter/StandardStorefrontFooter';
@@ -97,6 +98,10 @@ const StorefrontFooter: React.FC<StorefrontFooterProps> = (props) => {
 
   if (isVelaFashionFooter) {
     return <VelaFashionFooter controller={controller} />;
+  }
+
+  if (theme.footer?.variant === 'baby-shop' && !isMinimal) {
+    return <BabyShopFooter controller={controller} />;
   }
 
   if (isPcHub && !isMinimal) {

@@ -58,6 +58,7 @@ import { EasyOrdersMasonryHero } from './hero-banner/EasyOrdersMasonryHero';
 import { DawnImageBanner } from './hero-banner/DawnImageBanner';
 import { ShofyBannerHero } from './hero-banner/ShofyBannerHero';
 import { MarketplaceSliderHero } from './hero-banner/MarketplaceSliderHero';
+import { BabyShopBanner } from './hero-banner/BabyShopBanner';
 import { WoodMartOrganicHero } from './hero-banner/WoodMartOrganicHero';
 import { ImpactSoundHero } from './hero-banner/ImpactSoundHero';
 
@@ -172,6 +173,7 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({ section, settings }) => 
   if (variant === 'dawn-image-banner' || variant === 'full-bleed') return <DawnImageBanner {...props} />;
   if (variant === 'shofy-banner') return <ShofyBannerHero {...props} />;
   if (variant === 'marketplace-slider') return <MarketplaceSliderHero {...props} />;
+  if (variant === 'baby-shop-banner') return <BabyShopBanner {...props} />;
   if (variant === 'woodmart-organic-slider') return <WoodMartOrganicHero {...props} />;
   if (variant === 'impact-sound-slider') return <ImpactSoundHero {...props} />;
   if (variant === 'easyorders-image-banner') return <EasyOrdersImageBanner {...props} />;

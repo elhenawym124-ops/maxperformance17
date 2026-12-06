@@ -135,6 +135,7 @@ export interface StorefrontHeaderConfig {
     | 'vela-fashion'
     | 'impact-sound'
     | 'lines'
+    | 'baby-shop'
     | 'oceanwp';
   transparentOnHome?: boolean;
   logoUrl?: string;
@@ -197,6 +198,7 @@ export interface StorefrontFooterConfig {
     | 'vela-fashion'
     | 'lines'
     | 'automotive-chassis'
+    | 'baby-shop'
     | 'oceanwp';
   description?: string;
   copyrightText?: string;

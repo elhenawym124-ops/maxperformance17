@@ -3566,8 +3566,8 @@
   },
   {
     "id": "tpl-010-multi-department-kids-fashion",
-    "name": "Crayon — أزياء أطفال",
-    "description": "Crayon — قالب أزياء أطفال Dark Luxury بأقسام متعددة: خلفية إسبريسو ونحاسي، ريل فئات، عداد عرض أسبوعي، شبكة أطقم، ودفتر مقالات.",
+    "name": "SmartBaby — عالم البيبي",
+    "description": "SmartBaby — قالب مستلزمات مواليد بستايل xStore Baby Shop: ألوان باستيل مبهجة، هيرو ثلاث بانلات، خدمات، أقسام ملوّنة، تبويبات منتجات، مدونة، نشرة بريدية، آراء أمهات وبراندات.",
     "category": "fashion",
     "categoryMeta": {
       "primary": {
@@ -3576,23 +3576,23 @@
       },
       "secondary": {
         "id": "kids-school",
-        "label": "أطفال — مدرسة"
+        "label": "أطفال — مستلزمات بيبي"
       }
     },
     "direction": "rtl",
     "previewColors": [
-      "30 45% 55%",
-      "24 18% 15%",
-      "18 65% 50%"
+      "172 46% 69%",
+      "45 100% 75%",
+      "340 82% 76%"
     ],
     "previewImage": "/assets/themes/tpl-010-multi-department-kids-fashion/preview.png",
     "pageStats": {
-      "homeSections": 9,
+      "homeSections": 1,
       "shopSections": 5,
-      "checkoutSections": 0,
+      "checkoutSections": 4,
       "pdpSections": 6,
       "cartSections": 2,
-      "totalSections": 22
+      "totalSections": 18
     }
   },
   {

@@ -119,6 +119,7 @@ export const STOREFRONT_SECTION_COMPONENT_MAP: Readonly<Record<string, string>> 
   'affiliate-faq': 'affiliate-faq',
   'hyper-home': 'hyper-home',
   'bazaar-home': 'bazaar-home',
+  'baby-shop-home': 'baby-shop-home',
   'noor-home': 'noor-home',
   'lines-home': 'lines-home',
   'affiliate-toc': 'affiliate-toc',

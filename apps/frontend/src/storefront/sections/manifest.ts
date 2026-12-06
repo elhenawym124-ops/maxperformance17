@@ -90,6 +90,7 @@ export const STOREFRONT_PRODUCT_GRID_VARIANTS = [
   { value: "grocery-stepper-grid", label: "شبكة بقالة وسوبر ماركت سريعة (عداد كميات مباشر)" },
   { value: "grid", label: "شبكة افتراضية" },
   { value: "playful-toybox", label: "صندوق ألعاب مرح (أطفال)" },
+  { value: "baby-shop-grid", label: "شبكة بيبي شوب (مواليد)" },
 ] as const satisfies readonly StorefrontSectionVariantDefinition[];
 
 export const STOREFRONT_CONVERSION_SECTION_VARIANTS = [
@@ -853,6 +854,7 @@ export const STOREFRONT_SECTION_MANIFEST = {
       { value: "organic-bloom", label: "تزهر عضوي" },
       { value: "speed-banner", label: "شريط سرعة" },
       { value: "warm-cozy", label: "دافئ ومريح" },
+      { value: "baby-shop-banner", label: "بانر بيبي شوب (مواليد)" },
       { value: "cyber-glitch", label: "سايبر جليتش" },
       { value: "drop-board", label: "لوحة دروب" },
       { value: "runway-grid", label: "شبكة رانواي" },
@@ -4003,6 +4005,11 @@ export const STOREFRONT_SECTION_MANIFEST = {
     label: "Bazaar Home (DNK Clone)",
     component: "bazaar-home",
     note: "???? DNK ?????: ????? ???????? 3 ??????? ???? ??????? ???? Special Edition? ?????? ?????.",
+  },
+  "baby-shop-home": {
+    label: "Baby Shop Home (xStore Clone)",
+    component: "baby-shop-home",
+    note: "صفحة رئيسية كاملة بستايل xStore Baby Shop: هيرو 3 بانلات، خدمات، أقسام ملوّنة، تبويبات منتجات، مدونة، نشرة، آراء وبراندات.",
   },
   "hyper-home": {
     label: "Hyper Home (Furniture Clone)",

@@ -1,41 +1,31 @@
 import React from 'react';
-import type { Product } from '../../../hooks/useProducts';
-import type { StorefrontTheme } from '../../../types/theme.types';
+import type { ProductInfoController } from '../productInfoTypes';
 import PlayfulStory from '../components/PlayfulStory';
 import ProductDescription from '../components/ProductDescription';
 
 export interface PlayfulStoryBuyboxProps {
-  product: Product;
-  theme: StorefrontTheme;
-  displayPrice: string;
-  originalPrice: string | null;
-  commonVariantSelector: React.ReactNode;
-  inlinePdpQuickOrderBeforeDescription?: React.ReactNode;
-  inlinePdpQuickOrderAfterDescription?: React.ReactNode;
-  commonActions: React.ReactNode;
-  safeDescription: string;
-  prefersArabicCopy: boolean;
+  ctrl: ProductInfoController;
 }
 
-export const PlayfulStoryBuybox: React.FC<PlayfulStoryBuyboxProps> = ({
-  product,
-  theme,
-  displayPrice,
-  originalPrice,
-  commonVariantSelector,
-  inlinePdpQuickOrderBeforeDescription,
-  inlinePdpQuickOrderAfterDescription,
-  commonActions,
-  safeDescription,
-  prefersArabicCopy,
-}) => {
+export const PlayfulStoryBuybox: React.FC<PlayfulStoryBuyboxProps> = ({ ctrl }) => {
+  const {
+    product,
+    displayPrice,
+    originalPrice,
+    commonVariantSelector,
+    commonActions,
+    mergedInlinePdpQuickOrder,
+    safeDescription,
+    prefersArabicCopy,
+  } = ctrl;
+
   return (
     <section className="w-full py-4 px-1">
       <PlayfulStory
         header={
           <div className="space-y-2">
             <span className="inline-flex rounded-full bg-primary/10 px-3 py-1 text-[10px] font-black uppercase tracking-[0.2em] text-primary">
-              {product.category?.name || 'Playtime'}
+              {product.category?.name || 'مستلزمات البيبي'}
             </span>
             <h1 className="font-heading text-3xl font-black tracking-tight text-foreground md:text-5xl">
               {product.name}
@@ -55,21 +45,21 @@ export const PlayfulStoryBuybox: React.FC<PlayfulStoryBuyboxProps> = ({
         variants={commonVariantSelector}
         description={
           <div className="space-y-6">
-            {inlinePdpQuickOrderBeforeDescription}
             <div className="prose prose-sm dark:prose-invert">
               <ProductDescription
                 safeDescription={safeDescription}
                 emptyText={
                   prefersArabicCopy
-                    ? '?? ???? ??? ???? ???? ?????? ??? ????.'
+                    ? 'لا يوجد وصف تفصيلي لهذا المنتج حتى الآن.'
                     : 'No description is available for this product yet.'
                 }
               />
             </div>
-            {inlinePdpQuickOrderAfterDescription}
+            {mergedInlinePdpQuickOrder}
           </div>
         }
         actions={commonActions}
+        storyLabel={prefersArabicCopy ? 'تفاصيل المنتج' : 'The Story'}
       />
     </section>
   );

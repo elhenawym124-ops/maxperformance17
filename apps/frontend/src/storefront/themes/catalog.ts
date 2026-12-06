@@ -721,7 +721,7 @@ export const STOREFRONT_THEME_CATEGORY_PRESETS: Record<
     "fashion",
     "أزياء",
     "kids-school",
-    "أطفال — مدرسة",
+    "أطفال — مستلزمات بيبي",
   ),
   "tpl-011-local-market-kids-fashion": createThemeCategoryMeta(
     "fashion",
@@ -1272,7 +1272,7 @@ export const STOREFRONT_THEME_DESCRIPTIONS: Record<string, string> = {
   "tpl-009-modular-catalog-kids-fashion":
     "Playground — قالب أزياء أطفال باتجاه Dark Luxury: خلفية فحمية وذهبي/نحاسي، هيرو مقسوم، فئات فقاعات، بنتو لوكات مدرسية، وآراء أمهات.",
   "tpl-010-multi-department-kids-fashion":
-    "Crayon — قالب أزياء أطفال Dark Luxury بأقسام متعددة: خلفية إسبريسو ونحاسي، ريل فئات، عداد عرض أسبوعي، شبكة أطقم، ودفتر مقالات.",
+    "SmartBaby — قالب مستلزمات مواليد بستايل xStore Baby Shop: ألوان باستيل مبهجة، هيرو ثلاث بانلات، خدمات، أقسام ملوّنة، تبويبات منتجات، مدونة، نشرة بريدية، آراء أمهات وبراندات.",
   "tpl-011-local-market-kids-fashion":
     "Lines Kids — نسخة مطابقة لقالب Lines / Glozin: هيدر تحريري أخضر كحلي، شريط إعلانات متحرك، بانرات مزدوجة، فئات دائرية، صفوف منتجات أفقية، فيديو ستوري، تقييمات، وفوتر كامل بالنيوزليتر.",
   "tpl-012-original-kids-fashion":

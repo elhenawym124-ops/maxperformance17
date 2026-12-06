@@ -7,12 +7,14 @@ export const PlayfulStory = ({
   actions,
   variants,
   description,
+  storyLabel = 'The Story',
 }: {
   header: React.ReactNode;
   price: React.ReactNode;
   actions: React.ReactNode;
   variants: React.ReactNode;
   description: React.ReactNode;
+  storyLabel?: string;
 }) => (
   <div className="relative flex flex-col gap-6">
     <StaticMotionDiv
@@ -31,7 +33,7 @@ export const PlayfulStory = ({
         {variants && <div className="space-y-2">{variants}</div>}
         <div className="space-y-4">
           <div className="inline-flex rounded-full bg-secondary/80 px-4 py-1 text-xs font-black uppercase tracking-widest text-secondary-foreground">
-            The Story
+            {storyLabel}
           </div>
           <div className="text-base leading-relaxed text-foreground/80">
             {description}
@@ -55,7 +57,7 @@ export const PlayfulStory = ({
         repeat: Infinity,
         ease: "easeInOut",
       }}
-      className="absolute -right-8 -top-8 h-20 w-20 opacity-20 drop-shadow-xl"
+      className="absolute -end-8 -top-8 h-20 w-20 opacity-20 drop-shadow-xl"
     >
       <svg viewBox="0 0 100 100" className="h-full w-full fill-primary">
         <path d="M50 0 L100 50 L50 100 L0 50 Z" />
