@@ -1215,6 +1215,7 @@
   align-items: start;
   gap: 16px;
   width: 100%;
+  direction: ltr;
 }
 
 .impact-gallery-thumbs {
