@@ -115,7 +115,7 @@ export const StorefrontLayout: React.FC<StorefrontLayoutProps> = (props) => {
         />
       ) : null}
 
-      {isProductPreview ? (
+      {isProductPreview && !isLinesThemePreview ? (
         <React.Suspense fallback={null}>
           <StorefrontProductPreviewBanner previewProductId={previewProductId} />
         </React.Suspense>

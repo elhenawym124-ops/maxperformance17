@@ -12,6 +12,8 @@ export const LINES_ASSET_BASE =
 
 export const linesAsset = (file: string) => `${LINES_ASSET_BASE}/${file}`;
 
+export const linesGallery = (files: string[]) => files.map(linesAsset);
+
 export interface LinesDemoProduct {
   id: string;
   slug: string;
@@ -20,6 +22,10 @@ export interface LinesDemoProduct {
   comparePrice?: number;
   image: string;
   hoverImage?: string;
+  gallery?: string[];
+  description?: string;
+  stock?: number;
+  watchers?: number;
   badge?: string;
   discountPercent?: number;
   swatches?: string[];
@@ -63,6 +69,16 @@ export const LINES_DEMO_PRODUCTS: LinesDemoProduct[] = [
     comparePrice: 749,
     image: linesAsset('1790172422424470891.webp'),
     hoverImage: linesAsset('1790172461904186625.webp'),
+    gallery: linesGallery([
+      '1790172422424470891.webp',
+      '1790172461904186625.webp',
+      '1790172475657913518.jpg',
+      '1790172480668798866.webp',
+    ]),
+    description:
+      'The cotton long-sleeved striped t-shirt features a classic crew neckline, easy short sleeves.',
+    stock: 20,
+    watchers: 10,
     badge: '-33%',
     discountPercent: 33,
     swatches: ['S (Small)', 'M (Medium)', 'L (Large)'],
@@ -75,6 +91,16 @@ export const LINES_DEMO_PRODUCTS: LinesDemoProduct[] = [
     price: 349,
     image: linesAsset('1790172660883784877.jpg'),
     hoverImage: linesAsset('1790172664080826640.webp'),
+    gallery: linesGallery([
+      '1790172660883784877.jpg',
+      '1790172664080826640.webp',
+      '1790172700337318059.webp',
+      '1790172701680409005.webp',
+    ]),
+    description:
+      'The cotton long-sleeved striped t-shirt features a classic crew neckline, easy short sleeves.',
+    stock: 20,
+    watchers: 31,
     swatches: ['S (Small)', 'M (Medium)', 'L (Large)'],
     categoryId: 'boys',
   },
@@ -85,6 +111,14 @@ export const LINES_DEMO_PRODUCTS: LinesDemoProduct[] = [
     price: 349,
     image: linesAsset('1790173307117846666.webp'),
     hoverImage: linesAsset('1790173311833466646.jpg'),
+    gallery: linesGallery([
+      '1790173307117846666.webp',
+      '1790173311833466646.jpg',
+    ]),
+    description:
+      'The cotton long-sleeved striped t-shirt features a classic crew neckline, easy short sleeves.',
+    stock: 20,
+    watchers: 23,
     swatches: ['S (Small)', 'M (Medium)', 'L (Large)'],
     categoryId: 'girls',
   },
@@ -96,6 +130,16 @@ export const LINES_DEMO_PRODUCTS: LinesDemoProduct[] = [
     comparePrice: 649,
     image: linesAsset('1790172995888064979.webp'),
     hoverImage: linesAsset('1790173019559746455.webp'),
+    gallery: linesGallery([
+      '1790172995888064979.webp',
+      '1790173019559746455.webp',
+      '1790173025154819501.jpg',
+      '1790173028285433384.webp',
+    ]),
+    description:
+      'The cotton long-sleeved striped t-shirt features a classic crew neckline, easy short sleeves.',
+    stock: 20,
+    watchers: 17,
     badge: '-46%',
     discountPercent: 46,
     swatches: ['S (Small)', 'M (Medium)', 'L (Large)'],
@@ -108,6 +152,16 @@ export const LINES_DEMO_PRODUCTS: LinesDemoProduct[] = [
     price: 349,
     image: linesAsset('1790173359887504726.webp'),
     hoverImage: linesAsset('1790173364725987158.webp'),
+    gallery: linesGallery([
+      '1790173359887504726.webp',
+      '1790173364725987158.webp',
+      '1790173392379318155.webp',
+      '1790173394748160613.webp',
+    ]),
+    description:
+      'The cotton long-sleeved striped t-shirt features a classic crew neckline, easy short sleeves.',
+    stock: 20,
+    watchers: 19,
     swatches: ['S (Small)', 'M (Medium)', 'L (Large)'],
     categoryId: 'boys',
   },
@@ -118,6 +172,16 @@ export const LINES_DEMO_PRODUCTS: LinesDemoProduct[] = [
     price: 349,
     image: linesAsset('1790172857960639869.webp'),
     hoverImage: linesAsset('1790172910968448517.webp'),
+    gallery: linesGallery([
+      '1790172857960639869.webp',
+      '1790172910968448517.webp',
+      '1790172936525295386.webp',
+      '1790172946986427792.webp',
+    ]),
+    description:
+      'The cotton long-sleeved striped t-shirt features a classic crew neckline, easy short sleeves.',
+    stock: 20,
+    watchers: 13,
     swatches: ['S (Small)', 'M (Medium)', 'L (Large)'],
     categoryId: 'boys',
   },
@@ -129,6 +193,16 @@ export const LINES_DEMO_PRODUCTS: LinesDemoProduct[] = [
     comparePrice: 749,
     image: linesAsset('1790172191602146214.webp'),
     hoverImage: linesAsset('1790172195403093680.jpg'),
+    gallery: linesGallery([
+      '1790172191602146214.webp',
+      '1790172195403093680.jpg',
+      '1790172197285716009.webp',
+      '1790172202059902368.webp',
+    ]),
+    description:
+      'The cotton long-sleeved striped t-shirt features a classic crew neckline, easy short sleeves.',
+    stock: 20,
+    watchers: 31,
     badge: '-33%',
     discountPercent: 33,
     swatches: ['S (Small)', 'M (Medium)', 'L (Large)'],
@@ -142,6 +216,15 @@ export const LINES_DEMO_PRODUCTS: LinesDemoProduct[] = [
     comparePrice: 749,
     image: linesAsset('1790172269038727558.webp'),
     hoverImage: linesAsset('1790172363948282629.webp'),
+    gallery: linesGallery([
+      '1790172269038727558.webp',
+      '1790172363948282629.webp',
+      '1790172375169490401.webp',
+    ]),
+    description:
+      'The cotton long-sleeved striped t-shirt features a classic crew neckline, easy short sleeves.',
+    stock: 20,
+    watchers: 18,
     badge: '-33%',
     discountPercent: 33,
     swatches: ['S (Small)', 'M (Medium)', 'L (Large)'],
@@ -281,8 +364,71 @@ export const LINES_DEMO_REVIEWS: LinesDemoReview[] = [
   },
 ];
 
-export const LINES_FEATURES = [
+export const LINES_PDP_DESCRIPTION_HTML = `
+  <p>Product are cut from ripstop that boasts a comfortable, stretchy quality and detailed with an oversized take on utility pockets.</p>
+  <p><strong>Features Product:</strong></p>
+  <ul>
+    <li>Tonal stitching: 97% cotton, 3% elastane.</li>
+    <li>Supple and stretch knit with a rich touch of wool.</li>
+    <li>Model: Model is 6′1″, wearing a size S.</li>
+    <li>Caring for your clothes is caring for the environment.</li>
+  </ul>
+  <p><strong>Care Instructions:</strong></p>
+  <p><img src="${linesAsset('care-icons.jpg')}" alt="Care instructions" width="220" height="34" loading="lazy" /></p>
+  <ul>
+    <li>Machine wash in cold water at 30°C / 85 °F.</li>
+    <li>Do not bleach.</li>
+    <li>Do not tumble dry.</li>
+    <li>Do not dry clean. Iron at low temperature.</li>
+  </ul>
+  <p>Product feature front slash pockets, oversized zipped utility-pockets and two zipped back pockets. This design is cut from lightweight, breathable nylon-ripstop blended with stretch for optimal comfort.</p>
+`;
+
+export const LINES_PDP_POLICIES = [
   {
+    title: 'Shipping & Delivery Policy',
+    html: `
+      <p>Orders are processed within <strong>1–2 business days</strong> after payment confirmation. Delivery time depends on the shipping location within Egypt.</p>
+      <p><strong>Estimated delivery times:</strong></p>
+      <ul>
+        <li>Cairo &amp; Giza: 1–2 business days</li>
+        <li>Alexandria &amp; Delta: 2–3 business days</li>
+        <li>Upper Egypt &amp; remote areas: 3–5 business days</li>
+      </ul>
+      <p>Shipping fees are calculated at checkout based on the delivery location.</p>
+      <p>Customers will receive a <strong>tracking number</strong> via SMS or email once the order is shipped.</p>
+    `,
+  },
+  {
+    title: 'Returns & Refund Policy',
+    html: `
+      <p>Customers may request a return within <strong>7 days</strong> of receiving the product.</p>
+      <p>Return conditions:</p>
+      <ul>
+        <li>Item must be unused and in its original packaging.</li>
+        <li>Proof of purchase (order number or invoice) is required.</li>
+        <li>Items damaged due to misuse are not eligible for return.</li>
+      </ul>
+      <p>If the return is approved, customers can choose between a replacement product, store credit, or a refund via the original payment method.</p>
+      <p>Refund processing may take <strong>3–7 business days</strong> after the returned item is received and inspected.</p>
+    `,
+  },
+  {
+    title: 'Cash on Delivery (COD) Policy',
+    html: `
+      <p>We offer <strong>Cash on Delivery (COD)</strong> for customers across Egypt.</p>
+      <p>COD terms:</p>
+      <ul>
+        <li>Customers pay the order amount directly to the delivery representative upon receiving the package.</li>
+        <li>Please prepare the <strong>exact amount</strong> when possible.</li>
+        <li>Orders may be confirmed by phone before shipment.</li>
+      </ul>
+      <p>If an order is refused upon delivery without a valid reason, future COD orders may be restricted.</p>
+    `,
+  },
+];
+
+export const LINES_FEATURES = [  {
     title: 'Free Shipping',
     description:
       'Enjoy free worldwide shipping and returns, with customs and duties taxes included.',

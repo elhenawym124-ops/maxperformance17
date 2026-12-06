@@ -3536,7 +3536,7 @@
   {
     "id": "tpl-009-modular-catalog-kids-fashion",
     "name": "Playground — أزياء أطفال",
-    "description": "Playground — قالب أزياء أطفال بروح تحريرية واسعة: هيدر داكن ومركز، هيرو سينمائي واسع، شريط صور أقسام، شبكة منتجات نظيفة، ومساحات تحريرية واسعة.",
+    "description": "Playground — قالب أزياء أطفال باتجاه Dark Luxury: خلفية فحمية وذهبي/نحاسي، هيرو مقسوم، فئات فقاعات، بنتو لوكات مدرسية، وآراء أمهات.",
     "category": "fashion",
     "categoryMeta": {
       "primary": {
@@ -3621,9 +3621,9 @@
       "homeSections": 1,
       "shopSections": 5,
       "checkoutSections": 0,
-      "pdpSections": 6,
+      "pdpSections": 1,
       "cartSections": 2,
-      "totalSections": 14
+      "totalSections": 9
     }
   },
   {

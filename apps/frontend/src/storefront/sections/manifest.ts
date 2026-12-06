@@ -4021,6 +4021,11 @@ export const STOREFRONT_SECTION_MANIFEST = {
     component: "lines-home",
     note: "نسخة طبق الأصل من قالب Lines / Glozin: بانرات مزدوجة، شريط متحرك، دوائر فئات، صفوف منتجات أفقية، فيديو ستوري، تقييمات، وفوتر كامل.",
   },
+  "lines-product": {
+    label: "Lines Product Page (Glozin Clone)",
+    component: "lines-product",
+    note: "صفحة منتج مطابقة للمرجع: جاليري مربعات، تفاصيل المنتج، مقاسات، عداد خصم، مخزون، مشاهدة، شراء، ملخص تقييمات، ومنتجات مشابهة.",
+  },
   "affiliate-toc": {
     label: "Table of Contents",
     component: "affiliate-toc",

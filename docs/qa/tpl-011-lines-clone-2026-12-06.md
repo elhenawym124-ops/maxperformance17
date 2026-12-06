@@ -18,6 +18,14 @@
 | Reviews | 2-up card slider, 43% image panel, stars, verified buyer, product row | `LinesHome` `CustomerSay` |
 | Features | Three circular icon/value props | `LinesHome` `IconFeatures` |
 | Footer | Four-column white footer, social circles, newsletter pill, payment strip | `LinesFooter` (`variant: "lines"`) |
+| Product page | Two-column gallery, sticky details, size pills, discount countdown, stock/watchers, add-to-cart/buy-now, safe checkout, accordions, reviews summary, similar products, fixed buy bar | `LinesProductPage` (`lines-product`) |
+
+## Round 2 fixes
+
+- The selling-point marquee now runs even when the OS has `prefers-reduced-motion` enabled (the reference does the same).
+- Hero/story overlay copy is forced visible and no longer depends on a JS reveal class.
+- The product page is a dedicated `lines-product` section, not the platform commerce sections.
+- Platform product-preview breadcrumb/dock is suppressed for this theme's marketplace preview so the replica is clean.
 
 ## Implementation notes
 

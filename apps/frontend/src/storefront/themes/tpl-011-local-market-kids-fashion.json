@@ -252,85 +252,9 @@
     "pdp": {
       "layoutHint": "product-detail",
       "pageGoal": "trust",
-      "compositionPolicy": {
-        "pageGoal": "trust",
-        "preserveManualOrder": true,
-        "enforceTrustSignals": true
-      },
       "sections": [
         {
-          "type": "product-gallery",
-          "variant": "elessi-showroom"
-        },
-        {
-          "type": "product-info",
-          "variant": "playful-story",
-          "settings": {
-            "addToCartText": "Add to bag",
-            "buyNowText": "Order for your child",
-            "descriptionTitle": "Product details & size guide",
-            "shippingTitle": "Fast delivery and inspection on arrival",
-            "shippingText": "Delivery to your door with the right to open the parcel and check the size and fabric before payment.",
-            "guaranteesTitle": "100% natural cotton, gentle on delicate skin",
-            "guaranteesSubtitle": "Breathable, skin-friendly fabrics with no harsh chemical dyes.",
-            "guaranteeItems": "[{\"title\": \"Soft breathable cotton\", \"description\": \"A comfortable weave that helps prevent sweating and irritation.\"}, {\"title\": \"Accurate centimetre sizing\", \"description\": \"A precise size chart covering every age stage.\"}, {\"title\": \"Colour-fast finishes\", \"description\": \"Made to survive repeated washing without fading or pilling.\"}]"
-          }
-        },
-        {
-          "type": "quantity-offers",
-          "variant": "selection-rail",
-          "settings": {
-            "title": "Save more on kids' outfits",
-            "subtitle": "Pick the right size and colour for each child with extra savings.",
-            "decisionMode": "primary",
-            "continueToFormLabel": "Continue to order details",
-            "placement": "inline-buybox"
-          }
-        },
-        {
-          "type": "pdp-checkout",
-          "settings": {
-            "title": "Delivery details",
-            "subtitle": "Enter your address and phone number and we will confirm the shipment — cash on delivery.",
-            "emptyStateText": "Choose an offer first.",
-            "scrollToBuyBoxText": "Choose an offer",
-            "submitButtonText": "Confirm your child's order",
-            "formVariant": "khemet-luxe-eg",
-            "placement": "before-description",
-            "surfaceMode": "merged-buybox",
-            "showQuantity": false,
-            "showAddToCartButton": false,
-            "showOrderSummary": true,
-            "fields": {
-              "alternatePhone": {
-                "enabled": false,
-                "required": false
-              }
-            }
-          }
-        },
-        {
-          "type": "reviews",
-          "variant": "elessi-story-grid",
-          "settings": {
-            "title": "What parents say",
-            "listTitle": "All reviews",
-            "writeReviewText": "Share your review",
-            "emptyText": "There are no reviews for this product yet. Be the first to share your experience.",
-            "verifiedLabel": "Verified purchase",
-            "reviewsLabel": "reviews",
-            "reviewLimit": 4,
-            "showMediaFeed": true
-          }
-        },
-        {
-          "type": "related-products",
-          "variant": "elessi-complete-set",
-          "settings": {
-            "title": "Complete the look",
-            "subtitle": "Soft kids' clothing and accessories to finish the outfit.",
-            "limit": 4
-          }
+          "type": "lines-product"
         }
       ]
     },

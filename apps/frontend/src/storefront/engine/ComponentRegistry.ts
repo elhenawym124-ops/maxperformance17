@@ -32,6 +32,7 @@ const BazaarHome = React.lazy(() => import('../sections/bazaar/BazaarHome'));
 const BabyShopHome = React.lazy(() => import('../sections/BabyShopHome'));
 const NoorHome = React.lazy(() => import('../sections/noor/NoorHome'));
 const LinesHome = React.lazy(() => import('../sections/lines/LinesHome'));
+const LinesProductPage = React.lazy(() => import('../sections/lines/LinesProductPage'));
 const ShopCommandBar = React.lazy(() => import('../sections/ShopCommandBar'));
 const ProductGrid = React.lazy(() => import('../sections/ProductGrid'));
 const Newsletter = React.lazy(() => import('../sections/Newsletter'));
@@ -274,6 +275,7 @@ const baseComponentRegistry: Record<
   'baby-shop-home': BabyShopHome,
   'noor-home': NoorHome,
   'lines-home': LinesHome,
+  'lines-product': LinesProductPage,
 
   // Independent element primitives
   heading: HeadingElement,

@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useStorefrontSettings } from '../../hooks/useStorefrontSettings';
-import { useProducts, type Product } from '../../hooks/useProducts';
+import { useProducts } from '../../hooks/useProducts';
 import { useCategories } from '../../hooks/useCategories';
 import { useCartStore } from '../../store/useCartStore';
 import { useWishlistStore } from '../../store/useWishlistStore';
@@ -18,95 +18,12 @@ import {
   LINES_MARQUEE_ITEMS,
   LINES_STORY,
   linesAsset,
-  type LinesDemoProduct,
 } from './linesData';
+import { toDemoCard, toLiveCard, type LinesCard } from './linesCards';
 import './lines.css';
 
-interface LinesCard {
-  id: string;
-  name: string;
-  price: number;
-  comparePrice?: number;
-  image: string;
-  hoverImage?: string;
-  badge?: string;
-  discountPercent?: number;
-  swatches: string[];
-  href: string;
-  product?: Product;
-}
-
-const IMAGE_FALLBACK = linesAsset('1790172422424470891.webp');
 const HERO_ROW_ONE = LINES_DEMO_HERO_ROWS[0] ?? [];
 const HERO_ROW_TWO = LINES_DEMO_HERO_ROWS[1] ?? LINES_DEMO_HERO_ROWS[0] ?? [];
-
-const resolveProductSwatches = (product: Product): string[] => {
-  const variants = product.variants || product.productVariants || [];
-  const sizes = new Set<string>();
-
-  variants.forEach((variant) => {
-    const attributes = variant.attributes && typeof variant.attributes === 'object'
-      ? Object.entries(variant.attributes)
-      : [];
-    attributes.forEach(([key, value]) => {
-      if (/size|مقاس/i.test(key) && value) {
-        sizes.add(String(value));
-      }
-    });
-
-    const rawValues = variant.attributeValues;
-    if (rawValues && typeof rawValues === 'object' && !Array.isArray(rawValues)) {
-      Object.entries(rawValues).forEach(([key, value]) => {
-        if (/size|مقاس/i.test(key) && value) {
-          sizes.add(String(value));
-        }
-      });
-    }
-
-    if (sizes.size === 0 && variant.name && /^(s|m|l|xl|xxl|xs)\b/i.test(variant.name.trim())) {
-      sizes.add(variant.name.trim());
-    }
-  });
-
-  return Array.from(sizes).slice(0, 4);
-};
-
-const toDemoCard = (product: LinesDemoProduct, isPreview: boolean, previewHref: (route: string) => string): LinesCard => ({
-  id: product.id,
-  name: product.name,
-  price: product.price,
-  comparePrice: product.comparePrice,
-  image: product.image,
-  hoverImage: product.hoverImage,
-  badge: product.badge,
-  discountPercent: product.discountPercent,
-  swatches: product.swatches || [],
-  href: isPreview ? previewHref('/shop') : previewHref(`/product/${product.slug}`),
-});
-
-const toLiveCard = (product: Product, previewHref: (route: string) => string): LinesCard => {
-  const price = Number(product.price) || 0;
-  const comparePrice = Number(product.comparePrice) || undefined;
-  const discountPercent =
-    comparePrice && comparePrice > price
-      ? Math.round(100 - (price / comparePrice) * 100)
-      : undefined;
-  const image = getPrimaryProductImage(product) || IMAGE_FALLBACK;
-
-  return {
-    id: product.id,
-    name: product.name,
-    price,
-    comparePrice,
-    image,
-    hoverImage: image,
-    badge: discountPercent ? `-${discountPercent}%` : undefined,
-    discountPercent,
-    swatches: resolveProductSwatches(product),
-    href: previewHref(`/product/${product.slug}`),
-    product,
-  };
-};
 
 const LinesHome: React.FC = () => {
   const location = useLocation();
@@ -143,7 +60,7 @@ const LinesHome: React.FC = () => {
 
   const cards = useMemo<LinesCard[]>(() => {
     if (isPreview) {
-      return LINES_DEMO_PRODUCTS.map((product) => toDemoCard(product, true, previewHref));
+      return LINES_DEMO_PRODUCTS.map((product) => toDemoCard(product, previewHref));
     }
 
     return liveProducts.map((product) => toLiveCard(product, previewHref));
@@ -435,7 +352,7 @@ const CategoryCircles: React.FC<{
   );
 };
 
-const ProductList: React.FC<{
+export const ProductList: React.FC<{
   title: string;
   cards: LinesCard[];
   viewAllHref: string;
