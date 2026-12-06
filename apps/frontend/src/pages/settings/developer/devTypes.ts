@@ -6,6 +6,7 @@ export interface DevCredential {
   keyPrefix: string;
   maskedKey: string;
   credentialType: "API" | "MCP";
+  environment?: "LIVE" | "TEST";
   scopes: string[];
   rateLimitPerMin: number;
   isActive: boolean;
@@ -15,6 +16,36 @@ export interface DevCredential {
   updatedAt: string;
 }
 
+export interface DevOAuthApp {
+  id: string;
+  name: string;
+  description: string;
+  clientId: string;
+  maskedClientSecret: string;
+  clientSecretOnce?: string;
+  redirectUris: string[];
+  scopes: string[];
+  webhookUrl?: string | null;
+  isActive: boolean;
+  createdAt: string;
+}
+
+export interface DevOAuthInstallation {
+  id: string;
+  clientId: string;
+  appName: string;
+  description: string;
+  scopes: string[];
+  expiresAt: string;
+  createdAt: string;
+}
+
+export interface PartnerEcosystemOverview {
+  merchantApi: { credentialsCount: number; liveKeys: number; testKeys: number; portalPath: string };
+  agentPartner: { registered: boolean; status: string | null; revenueSharePct: number; portalPath: string };
+  themeDeveloper: { registered: boolean; status: string | null; studioName: string | null; slug: string | null; portalPath: string };
+}
+
 export interface DevScopeDef {
   key: string;
   group: string;
@@ -22,8 +53,24 @@ export interface DevScopeDef {
   label_en: string;
 }
 
+export interface DevCredentialAuditLog {
+  id: string;
+  credentialId: string | null;
+  companyId: string;
+  actorUserId: string | null;
+  actorEmail: string | null;
+  actorRole: string | null;
+  action: "CREATED" | "UPDATED" | "ENABLED" | "DISABLED" | "ROTATED" | "DELETED" | string;
+  keyName: string | null;
+  keyPrefix: string | null;
+  metadata?: Record<string, unknown> | null;
+  createdAt: string;
+}
+
 export interface DevUsageSummary {
   windowDays: number;
+  retentionDays?: number;
+  aggregatedInDb?: boolean;
   totals: { requests: number; ok: number; errors: number };
   daily: Array<{ date: string; count: number }>;
   byCredential: Array<{

@@ -11,6 +11,9 @@ interface WebhookLog {
   responseStatus: number | null;
   durationMs: number | null;
   isSuccess: boolean;
+  attemptCount?: number;
+  status?: string;
+  nextRetryAt?: string | null;
   error: string | null;
   createdAt: string;
 }
@@ -111,6 +114,16 @@ export const OrderWebhookLogsModal: React.FC<OrderWebhookLogsModalProps> = ({
                     <span className="text-muted-foreground text-[10px] bg-muted px-2 py-0.5 rounded-md">
                       {log.event}
                     </span>
+                    {log.attemptCount && log.attemptCount > 1 && (
+                      <span className="text-[10px] px-1.5 py-0.5 rounded bg-warning/10 text-warning border border-warning/30">
+                        محاولة #{log.attemptCount}
+                      </span>
+                    )}
+                    {log.status === "RETRY_SCHEDULED" && (
+                      <span className="text-[10px] px-1.5 py-0.5 rounded bg-primary/10 text-primary border border-primary/30">
+                        إعادة مجدولة
+                      </span>
+                    )}
                   </div>
 
                   <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground font-mono tabular-nums">

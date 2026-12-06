@@ -57,7 +57,14 @@ const UsageTab: React.FC = () => {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="text-base font-semibold text-foreground">{s.usage.title}</h2>
-          <p className="mt-0.5 text-sm text-muted-foreground text-pretty">{s.usage.description}</p>
+          <p className="mt-0.5 text-sm text-muted-foreground text-pretty">
+            {s.usage.description}
+            {usage?.retentionDays ? (
+              <span className="ms-2 inline-block text-xs text-muted-foreground/80">
+                · {lang === "en" ? `Retention: ${usage.retentionDays}d (full DB aggregation)` : `فترة الاحتفاظ: ${usage.retentionDays} يوماً (تجميع كامل)`}
+              </span>
+            ) : null}
+          </p>
         </div>
         <div className="flex items-center gap-2">
           <span className="text-xs text-muted-foreground">{s.usage.window}</span>

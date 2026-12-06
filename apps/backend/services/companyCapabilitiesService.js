@@ -57,11 +57,17 @@ const MODULE_CATALOG = [
  */
 const DEVELOPER_SCOPE_APP_MAP = {
   'products:read': ['ecommerce-basic', 'store-basic', 'store-pro', 'store'],
+  'products:write': ['ecommerce-basic', 'store-basic', 'store-pro', 'store'],
   'inventory:read': ['inventory-pro', 'multi-warehouse-pro', 'store-pro', 'ecommerce-basic'],
+  'inventory:write': ['inventory-pro', 'multi-warehouse-pro', 'store-pro', 'ecommerce-basic'],
   'orders:read': ['order-core', 'ecommerce-basic', 'store-basic', 'store-pro', 'store'],
+  'orders:write': ['order-core', 'ecommerce-basic', 'store-basic', 'store-pro', 'store'],
   'customers:read': ['crm-basic', 'crm-lite', 'crm', 'store-pro', 'ecommerce-basic'],
+  'customers:write': ['crm-basic', 'crm-lite', 'crm', 'store-pro', 'ecommerce-basic'],
   'coupons:read': ['coupons-pro', 'store-pro', 'ecommerce-basic'],
   'analytics:read': [], // core dashboard/analytics
+  'webhooks:read': [],
+  'webhooks:write': [],
   'video:read': ['ai-operator', 'video-studio', 'ai-tools'],
   'video:create': ['ai-operator', 'video-studio', 'ai-tools'],
   'agents:read': ['ai-operator', 'ai-agents', 'ai-tools'],

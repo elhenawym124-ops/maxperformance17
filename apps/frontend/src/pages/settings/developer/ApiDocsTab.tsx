@@ -139,6 +139,30 @@ const ApiDocsTab: React.FC = () => {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <a
+            href={`${tryBase}/openapi.json`}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-3 py-1.5 text-xs font-medium text-foreground hover:bg-muted"
+          >
+            <span>OpenAPI URL</span>
+          </a>
+          <a
+            href={`${tryBase}/status`}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-3 py-1.5 text-xs font-medium text-foreground hover:bg-muted"
+          >
+            <span>API Status</span>
+          </a>
+          <a
+            href={`${tryBase}/changelog`}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-3 py-1.5 text-xs font-medium text-foreground hover:bg-muted"
+          >
+            <span>Changelog</span>
+          </a>
           <Button
             variant="outline"
             size="sm"
@@ -156,6 +180,17 @@ const ApiDocsTab: React.FC = () => {
             <span className="ms-1">{s.docs.downloadOpenApi}</span>
           </Button>
         </div>
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border/70 bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
+        <span>
+          {lang === "en"
+            ? "Version: 2026-10 (Quarterly cadence · 12-month support · X-MaxP-API-Version)"
+            : "إصدار الـ API: 2026-10 (إصدارات ربع سنوية · دعم 12 شهراً · هيدر X-MaxP-API-Version)"}
+        </span>
+        <span dir="ltr" className="font-mono text-[11px]">
+          GET {API_BASE_PATH}/errors · cursor limit &lt;= 250
+        </span>
       </div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[280px_1fr]">
@@ -284,7 +319,7 @@ const ApiDocsTab: React.FC = () => {
             </div>
           )}
 
-          {selected.requestBodyExample && (
+          {selected.requestBodyExample !== undefined && (
             <div className="rounded-md border border-border">
               <div className="border-b border-border px-2.5 py-2">
                 <p className="text-xs font-medium text-muted-foreground">{s.docs.requestBodyTitle}</p>

@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ClipboardDocumentIcon, ExclamationTriangleIcon, PlusIcon, TrashIcon } from "@heroicons/react/24/outline";
+import { ArrowPathIcon, ClipboardDocumentIcon, ExclamationTriangleIcon, PlusIcon, TrashIcon } from "@heroicons/react/24/outline";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -163,6 +163,21 @@ const McpTab: React.FC = () => {
     if (!window.confirm(s.common.confirmDelete)) return;
     try {
       await devFetch(`/credentials/${credential.id}`, { method: "DELETE" });
+      await load();
+    } catch (err) {
+      toast.error((err as Error).message || s.common.loadFailed);
+    }
+  };
+
+  const handleRotate = async (credential: DevCredential) => {
+    if (!window.confirm(s.keys.rotateImmediate)) return;
+    try {
+      const res = await devFetch<{ credential: DevCredential; key: string }>(
+        `/credentials/${credential.id}/rotate`,
+        { method: "POST", body: JSON.stringify({ graceHours: 0 }) },
+      );
+      setRevealedKey(res.key);
+      toast.success(s.keys.rotatedToast);
       await load();
     } catch (err) {
       toast.error((err as Error).message || s.common.loadFailed);
@@ -378,6 +393,10 @@ const McpTab: React.FC = () => {
                   </div>
                 </div>
                 <div className="flex gap-2">
+                  <Button variant="outline" size="sm" onClick={() => void handleRotate(credential)}>
+                    <ArrowPathIcon className="h-3.5 w-3.5 me-1" />
+                    {s.keys.rotate}
+                  </Button>
                   <Button variant="outline" size="sm" onClick={() => void handleToggleActive(credential)}>
                     {credential.isActive ? s.keys.revoke : s.keys.enable}
                   </Button>

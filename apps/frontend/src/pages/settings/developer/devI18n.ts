@@ -44,6 +44,17 @@ export interface DevStrings {
     inactive: string;
     revoke: string;
     enable: string;
+    rotate: string;
+    rotateTitle: string;
+    rotateNote: string;
+    rotateImmediate: string;
+    rotateGrace24: string;
+    rotatedToast: string;
+    auditTitle: string;
+    auditEmpty: string;
+    auditAction: string;
+    auditActor: string;
+    auditTime: string;
     lastUsed: string;
     neverUsed: string;
     createdAt: string;
@@ -168,6 +179,17 @@ const ar: DevStrings = {
     inactive: "معطّل",
     revoke: "تعطيل",
     enable: "تفعيل",
+    rotate: "تدوير",
+    rotateTitle: "تدوير مفتاح API",
+    rotateNote: "اختر التدوير الفوري لإلغاء المفتاح القديم فوراً، أو مهلة 24 ساعة للانتقال بدون توقف.",
+    rotateImmediate: "تدوير فوري (إلغاء القديم الآن)",
+    rotateGrace24: "تدوير بمهلة 24 ساعة للقديم",
+    rotatedToast: "تم تدوير المفتاح بنجاح",
+    auditTitle: "سجل أحداث المفاتيح",
+    auditEmpty: "لا توجد أحداث مسجلة بعد.",
+    auditAction: "الإجراء",
+    auditActor: "بواسطة",
+    auditTime: "الوقت",
     lastUsed: "آخر استخدام",
     neverUsed: "لم يُستخدم بعد",
     createdAt: "تاريخ الإنشاء",
@@ -296,6 +318,17 @@ const en: DevStrings = {
     inactive: "Disabled",
     revoke: "Disable",
     enable: "Enable",
+    rotate: "Rotate",
+    rotateTitle: "Rotate API key",
+    rotateNote: "Choose immediate rotation to invalidate the old key right away, or a 24h grace window for zero-downtime migration.",
+    rotateImmediate: "Rotate immediately",
+    rotateGrace24: "Rotate with 24h grace period",
+    rotatedToast: "Key rotated successfully",
+    auditTitle: "Key lifecycle audit log",
+    auditEmpty: "No key events recorded yet.",
+    auditAction: "Action",
+    auditActor: "Actor",
+    auditTime: "Timestamp",
     lastUsed: "Last used",
     neverUsed: "Never used",
     createdAt: "Created",

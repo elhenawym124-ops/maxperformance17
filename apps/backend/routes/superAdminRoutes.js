@@ -1037,15 +1037,25 @@ router.post("/agents/:slug/company/:agentId/reconcile", async (req, res) => {
 
 const agentPartnerService = require("../services/agentPartnerService");
 
-// GET /agent-partners — partner registry + all submissions
+// GET /agent-partners — partner registry + all submissions + payout requests
 router.get("/agent-partners", async (req, res) => {
   try {
-    const partners = await agentPartnerService.listPartners();
-    const submissions = await agentPartnerService.listSubmissions();
+    const [partners, submissions, payouts] = await Promise.all([
+      agentPartnerService.listPartners(),
+      agentPartnerService.listSubmissions(),
+      agentPartnerService.listPayoutRequests(),
+    ]);
+    const partnerMap = new Map(partners.map((p) => [p.companyId, p]));
+    const payoutRequests = payouts.map((p) => ({
+      ...p,
+      companyName: partnerMap.get(p.companyId)?.companyName || '',
+      contactName: partnerMap.get(p.companyId)?.contactName || '',
+    }));
     return res.json({
       success: true,
       partners,
       submissions: submissions.map(agentPartnerService.publicSubmission),
+      payoutRequests,
     });
   } catch (error) {
     console.error('[SA-AGENTS] list partners error:', error.message);
@@ -1105,6 +1115,21 @@ router.post("/agent-partners/submissions/:id/decide", async (req, res) => {
       notes: req.body?.notes,
     });
     return res.json({ success: true, submission });
+  } catch (error) {
+    return res.status(error.statusCode || 500).json({ success: false, error: error.message });
+  }
+});
+
+// POST /agent-partners/payouts/:id/decide — approve / mark paid / reject partner payout
+router.post("/agent-partners/payouts/:id/decide", async (req, res) => {
+  try {
+    const payout = await agentPartnerService.decidePayoutRequest({
+      id: req.params.id,
+      status: req.body?.status,
+      transactionRef: req.body?.transactionRef,
+      notes: req.body?.notes,
+    });
+    return res.json({ success: true, payout });
   } catch (error) {
     return res.status(error.statusCode || 500).json({ success: false, error: error.message });
   }

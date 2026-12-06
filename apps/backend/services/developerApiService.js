@@ -13,17 +13,32 @@ const crypto = require('crypto');
 // mxp_live_<48 hex>  → REST API key usable on /api/v1/ext/*
 // mxp_mcp_<48 hex>   → MCP token usable by MCP clients (Cursor/Claude/…)
 const API_KEY_PREFIX = 'mxp_live_';
+const TEST_API_KEY_PREFIX = 'mxp_test_';
 const MCP_KEY_PREFIX = 'mxp_mcp_';
-const VISIBLE_PREFIX_LENGTH = 16; // e.g. "mxp_live_a1b2c3d4"
+const OAUTH_ACCESS_PREFIX = 'mxp_oat_';
+const VISIBLE_PREFIX_LENGTH = 16; // e.g. "mxp_live_a1b2c3d4" or "mxp_test_a1b2c3d4"
+const USAGE_RETENTION_DAYS = Math.min(
+  Math.max(parseInt(process.env.API_USAGE_RETENTION_DAYS || '90', 10) || 90, 7),
+  365,
+);
+const PRUNE_INTERVAL_MS = 12 * 60 * 60 * 1000; // throttle automatic retention pruning
+let _lastPruneAt = 0;
+let _auditTableEnsured = false;
 
 // ─── Scopes ─────────────────────────────────────────────────────────────────
 const SCOPE_DEFINITIONS = [
   { key: 'products:read', group: 'products', label_ar: 'قراءة المنتجات', label_en: 'Read products' },
+  { key: 'products:write', group: 'products', label_ar: 'إنشاء وتعديل المنتجات', label_en: 'Create & update products' },
   { key: 'inventory:read', group: 'inventory', label_ar: 'قراءة المخزون', label_en: 'Read inventory' },
+  { key: 'inventory:write', group: 'inventory', label_ar: 'تحديث أرصدة المخزون', label_en: 'Adjust inventory levels' },
   { key: 'orders:read', group: 'orders', label_ar: 'قراءة الطلبات', label_en: 'Read orders' },
+  { key: 'orders:write', group: 'orders', label_ar: 'إنشاء وتحديث الطلبات', label_en: 'Create & update orders' },
   { key: 'customers:read', group: 'customers', label_ar: 'قراءة العملاء', label_en: 'Read customers' },
+  { key: 'customers:write', group: 'customers', label_ar: 'إنشاء وتعديل العملاء', label_en: 'Create & update customers' },
   { key: 'coupons:read', group: 'coupons', label_ar: 'قراءة الكوبونات', label_en: 'Read coupons' },
   { key: 'analytics:read', group: 'analytics', label_ar: 'قراءة التحليلات', label_en: 'Read analytics' },
+  { key: 'webhooks:read', group: 'webhooks', label_ar: 'قراءة اشتراكات الويب هوك', label_en: 'Read webhook subscriptions' },
+  { key: 'webhooks:write', group: 'webhooks', label_ar: 'إدارة اشتراكات الويب هوك', label_en: 'Manage webhook subscriptions' },
   { key: 'video:read', group: 'video', label_ar: 'قراءة مهام الفيديو', label_en: 'Read video tasks' },
   { key: 'video:create', group: 'video', label_ar: 'إنشاء فيديوهات Veo', label_en: 'Create Veo videos' },
   { key: 'agents:read', group: 'agents', label_ar: 'قراءة وكلاء الشركة', label_en: 'Read company agents' },
@@ -104,8 +119,9 @@ const gcMemoryWindows = (nowBucket) => {
 // ─── Helpers ────────────────────────────────────────────────────────────────
 const nowBucket = () => Math.floor(Date.now() / 60000);
 
-const generateRawKey = (credentialType) => {
-  const prefix = credentialType === 'MCP' ? MCP_KEY_PREFIX : API_KEY_PREFIX;
+const generateRawKey = (credentialType, environment = 'LIVE') => {
+  if (credentialType === 'MCP') return `${MCP_KEY_PREFIX}${crypto.randomBytes(24).toString('hex')}`;
+  const prefix = String(environment || '').toUpperCase() === 'TEST' ? TEST_API_KEY_PREFIX : API_KEY_PREFIX;
   return `${prefix}${crypto.randomBytes(24).toString('hex')}`;
 };
 
@@ -116,9 +132,12 @@ const maskKey = (keyPrefix) => `${keyPrefix}••••••••`;
 const detectTypeFromKey = (rawKey) => {
   const value = String(rawKey || '');
   if (value.startsWith(MCP_KEY_PREFIX)) return 'MCP';
-  if (value.startsWith(API_KEY_PREFIX)) return 'API';
+  if (value.startsWith(API_KEY_PREFIX) || value.startsWith(TEST_API_KEY_PREFIX)) return 'API';
   return null;
 };
+
+const detectEnvironmentFromKey = (rawKey) =>
+  String(rawKey || '').startsWith(TEST_API_KEY_PREFIX) ? 'TEST' : 'LIVE';
 
 const serializeCredential = (credential) => ({
   id: credential.id,
@@ -126,6 +145,7 @@ const serializeCredential = (credential) => ({
   keyPrefix: credential.keyPrefix,
   maskedKey: maskKey(credential.keyPrefix),
   credentialType: credential.credentialType,
+  environment: credential.environment || (String(credential.keyPrefix || '').startsWith(TEST_API_KEY_PREFIX) ? 'TEST' : 'LIVE'),
   scopes: credential.scopes || [],
   rateLimitPerMin: credential.rateLimitPerMin,
   isActive: credential.isActive,
@@ -135,6 +155,125 @@ const serializeCredential = (credential) => ({
   createdAt: credential.createdAt,
   updatedAt: credential.updatedAt,
 });
+
+// ─── Lifecycle Audit Logging ────────────────────────────────────────────────
+async function ensureAuditTable(prisma) {
+  if (_auditTableEnsured || typeof prisma?.$executeRawUnsafe !== 'function') return;
+  try {
+    await prisma.$executeRawUnsafe(`
+      CREATE TABLE IF NOT EXISTS "merchant_api_credential_audits" (
+        "id" TEXT PRIMARY KEY,
+        "credentialId" TEXT,
+        "companyId" TEXT NOT NULL,
+        "actorUserId" TEXT,
+        "actorEmail" TEXT,
+        "actorRole" TEXT,
+        "action" TEXT NOT NULL,
+        "keyName" TEXT,
+        "keyPrefix" TEXT,
+        "metadata" JSONB,
+        "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+      )
+    `);
+    await prisma.$executeRawUnsafe(
+      `CREATE INDEX IF NOT EXISTS "merchant_api_credential_audits_companyId_createdAt_idx" ON "merchant_api_credential_audits"("companyId", "createdAt")`,
+    );
+    _auditTableEnsured = true;
+  } catch (err) {
+    console.warn('[developer-api] audit table check failed:', err?.message || err);
+  }
+}
+
+async function recordCredentialAudit({
+  credentialId = null,
+  companyId,
+  actor = null,
+  action,
+  keyName = null,
+  keyPrefix = null,
+  metadata = null,
+}) {
+  if (!companyId || !action) return;
+  try {
+    const prisma = await getPrisma();
+    const row = {
+      id: `audit_${crypto.randomBytes(10).toString('hex')}`,
+      credentialId: credentialId || null,
+      companyId: String(companyId),
+      actorUserId: actor?.userId ? String(actor.userId) : null,
+      actorEmail: actor?.email ? String(actor.email).slice(0, 160) : null,
+      actorRole: actor?.role ? String(actor.role).slice(0, 60) : null,
+      action: String(action).toUpperCase().slice(0, 40),
+      keyName: keyName ? String(keyName).slice(0, 120) : null,
+      keyPrefix: keyPrefix ? String(keyPrefix).slice(0, 32) : null,
+      metadata: metadata || null,
+    };
+
+    if (typeof prisma?.merchantApiCredentialAudit?.create === 'function') {
+      await prisma.merchantApiCredentialAudit.create({ data: row });
+      return;
+    }
+
+    if (typeof prisma?.$executeRawUnsafe === 'function') {
+      await ensureAuditTable(prisma);
+      await prisma.$executeRawUnsafe(
+        `INSERT INTO "merchant_api_credential_audits"
+         ("id", "credentialId", "companyId", "actorUserId", "actorEmail", "actorRole", "action", "keyName", "keyPrefix", "metadata", "createdAt")
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::jsonb, NOW())`,
+        row.id,
+        row.credentialId,
+        row.companyId,
+        row.actorUserId,
+        row.actorEmail,
+        row.actorRole,
+        row.action,
+        row.keyName,
+        row.keyPrefix,
+        row.metadata ? JSON.stringify(row.metadata) : null,
+      );
+    }
+  } catch (error) {
+    console.warn('[developer-api] credential audit failed:', error?.message || error);
+  }
+}
+
+async function listCredentialAudits(companyId, { limit = 50, credentialId = null } = {}) {
+  const prisma = await getPrisma();
+  const safeLimit = Math.min(Math.max(parseInt(limit, 10) || 50, 1), 200);
+
+  if (typeof prisma?.merchantApiCredentialAudit?.findMany === 'function') {
+    const where = { companyId };
+    if (credentialId) where.credentialId = String(credentialId);
+    return prisma.merchantApiCredentialAudit.findMany({
+      where,
+      orderBy: { createdAt: 'desc' },
+      take: safeLimit,
+    });
+  }
+
+  if (typeof prisma?.$queryRawUnsafe === 'function') {
+    await ensureAuditTable(prisma);
+    if (credentialId) {
+      return prisma.$queryRawUnsafe(
+        `SELECT * FROM "merchant_api_credential_audits"
+         WHERE "companyId" = $1 AND "credentialId" = $2
+         ORDER BY "createdAt" DESC LIMIT $3`,
+        companyId,
+        String(credentialId),
+        safeLimit,
+      );
+    }
+    return prisma.$queryRawUnsafe(
+      `SELECT * FROM "merchant_api_credential_audits"
+       WHERE "companyId" = $1
+       ORDER BY "createdAt" DESC LIMIT $2`,
+      companyId,
+      safeLimit,
+    );
+  }
+
+  return [];
+}
 
 // ─── CRUD ───────────────────────────────────────────────────────────────────
 
@@ -157,8 +296,10 @@ async function assertCanGrantAgentWrite(companyId, scopes) {
 async function createCredential({
   companyId,
   userId = null,
+  actor = null,
   name,
   credentialType = 'API',
+  environment = 'LIVE',
   scopes = [],
   rateLimitPerMin = 60,
   expiresInDays = null,
@@ -167,26 +308,67 @@ async function createCredential({
   if (!name || !String(name).trim()) throw new Error('name is required');
 
   const type = credentialType === 'MCP' ? 'MCP' : 'API';
+  const env = type === 'API' && String(environment || '').toUpperCase() === 'TEST' ? 'TEST' : 'LIVE';
   const cleanedScopes = normalizeScopes(
     scopes.length ? scopes : DEFAULT_SCOPE_KEYS,
   );
   await assertCanGrantAgentWrite(companyId, cleanedScopes);
-  const rawKey = generateRawKey(type);
+  const rawKey = generateRawKey(type, env);
   const prisma = await getPrisma();
 
-  const created = await prisma.merchantApiCredential.create({
-    data: {
-      companyId,
-      name: String(name).trim().slice(0, 120),
-      keyPrefix: rawKey.slice(0, VISIBLE_PREFIX_LENGTH),
-      keyHash: hashKey(rawKey),
+  let created;
+  try {
+    created = await prisma.merchantApiCredential.create({
+      data: {
+        companyId,
+        name: String(name).trim().slice(0, 120),
+        keyPrefix: rawKey.slice(0, VISIBLE_PREFIX_LENGTH),
+        keyHash: hashKey(rawKey),
+        credentialType: type,
+        environment: env,
+        scopes: cleanedScopes,
+        rateLimitPerMin: Math.min(Math.max(parseInt(rateLimitPerMin, 10) || 60, 10), 600),
+        createdByUserId: actor?.userId || userId || null,
+        expiresAt: expiresInDays
+          ? new Date(Date.now() + Math.max(parseInt(expiresInDays, 10) || 0, 1) * 86400000)
+          : null,
+      },
+    });
+  } catch (err) {
+    // Fallback if Prisma schema/DB column migration hasn't run yet
+    if (String(err?.message || '').includes('environment')) {
+      created = await prisma.merchantApiCredential.create({
+        data: {
+          companyId,
+          name: String(name).trim().slice(0, 120),
+          keyPrefix: rawKey.slice(0, VISIBLE_PREFIX_LENGTH),
+          keyHash: hashKey(rawKey),
+          credentialType: type,
+          scopes: cleanedScopes,
+          rateLimitPerMin: Math.min(Math.max(parseInt(rateLimitPerMin, 10) || 60, 10), 600),
+          createdByUserId: actor?.userId || userId || null,
+          expiresAt: expiresInDays
+            ? new Date(Date.now() + Math.max(parseInt(expiresInDays, 10) || 0, 1) * 86400000)
+            : null,
+        },
+      });
+    } else {
+      throw err;
+    }
+  }
+
+  await recordCredentialAudit({
+    credentialId: created.id,
+    companyId,
+    actor: actor || (userId ? { userId } : null),
+    action: 'CREATED',
+    keyName: created.name,
+    keyPrefix: created.keyPrefix,
+    metadata: {
       credentialType: type,
       scopes: cleanedScopes,
-      rateLimitPerMin: Math.min(Math.max(parseInt(rateLimitPerMin, 10) || 60, 10), 600),
-      createdByUserId: userId || null,
-      expiresAt: expiresInDays
-        ? new Date(Date.now() + Math.max(parseInt(expiresInDays, 10) || 0, 1) * 86400000)
-        : null,
+      rateLimitPerMin: created.rateLimitPerMin,
+      expiresAt: created.expiresAt,
     },
   });
 
@@ -206,11 +388,11 @@ async function listCredentials(companyId, { credentialType } = {}) {
   return rows.map(serializeCredential);
 }
 
-async function updateCredential(companyId, id, patch = {}) {
+async function updateCredential(companyId, id, patch = {}, actor = null) {
   const prisma = await getPrisma();
   const existing = await prisma.merchantApiCredential.findFirst({
     where: { id, companyId },
-    select: { id: true },
+    select: { id: true, name: true, keyPrefix: true, isActive: true, scopes: true, rateLimitPerMin: true },
   });
   if (!existing) return null;
 
@@ -233,12 +415,145 @@ async function updateCredential(companyId, id, patch = {}) {
   }
 
   const updated = await prisma.merchantApiCredential.update({ where: { id }, data });
+
+  let action = 'UPDATED';
+  if (typeof patch.isActive === 'boolean' && patch.isActive !== existing.isActive) {
+    action = patch.isActive ? 'ENABLED' : 'DISABLED';
+  }
+  await recordCredentialAudit({
+    credentialId: updated.id,
+    companyId,
+    actor,
+    action,
+    keyName: updated.name,
+    keyPrefix: updated.keyPrefix,
+    metadata: {
+      changedFields: Object.keys(data),
+      isActive: updated.isActive,
+    },
+  });
+
   return serializeCredential(updated);
 }
 
-async function deleteCredential(companyId, id) {
+/**
+ * Rotate a credential either immediately (replacing its hash & prefix in place)
+ * or with a grace window (creating a replacement key and scheduling expiry on the old key).
+ */
+async function rotateCredential(companyId, id, { graceHours = 0, actor = null } = {}) {
   const prisma = await getPrisma();
+  const existing = await prisma.merchantApiCredential.findFirst({
+    where: { id, companyId },
+  });
+  if (!existing) return null;
+
+  const safeGraceHours = Math.min(Math.max(parseInt(graceHours, 10) || 0, 0), 168);
+  const env = existing.environment || detectEnvironmentFromKey(existing.keyPrefix);
+  const rawKey = generateRawKey(existing.credentialType, env);
+  const newPrefix = rawKey.slice(0, VISIBLE_PREFIX_LENGTH);
+
+  if (safeGraceHours > 0) {
+    const graceExpiry = new Date(Date.now() + safeGraceHours * 3600000);
+    const oldExpiry = existing.expiresAt && new Date(existing.expiresAt) < graceExpiry
+      ? existing.expiresAt
+      : graceExpiry;
+
+    const created = await prisma.merchantApiCredential.create({
+      data: {
+        companyId,
+        name: existing.name,
+        keyPrefix: newPrefix,
+        keyHash: hashKey(rawKey),
+        credentialType: existing.credentialType,
+        scopes: existing.scopes || [],
+        rateLimitPerMin: existing.rateLimitPerMin || 60,
+        createdByUserId: actor?.userId || existing.createdByUserId || null,
+        expiresAt: existing.expiresAt || null,
+      },
+    });
+
+    await prisma.merchantApiCredential.update({
+      where: { id: existing.id },
+      data: { expiresAt: oldExpiry },
+    });
+
+    await recordCredentialAudit({
+      credentialId: created.id,
+      companyId,
+      actor,
+      action: 'ROTATED',
+      keyName: created.name,
+      keyPrefix: created.keyPrefix,
+      metadata: {
+        mode: 'grace',
+        graceHours: safeGraceHours,
+        previousCredentialId: existing.id,
+        previousKeyPrefix: existing.keyPrefix,
+        oldKeyExpiresAt: oldExpiry,
+      },
+    });
+
+    return {
+      credential: serializeCredential(created),
+      rawKey,
+      graceHours: safeGraceHours,
+      mode: 'grace',
+      previousCredentialId: existing.id,
+    };
+  }
+
+  const updated = await prisma.merchantApiCredential.update({
+    where: { id: existing.id },
+    data: {
+      keyPrefix: newPrefix,
+      keyHash: hashKey(rawKey),
+      isActive: true,
+    },
+  });
+
+  await recordCredentialAudit({
+    credentialId: updated.id,
+    companyId,
+    actor,
+    action: 'ROTATED',
+    keyName: updated.name,
+    keyPrefix: updated.keyPrefix,
+    metadata: {
+      mode: 'immediate',
+      graceHours: 0,
+      previousKeyPrefix: existing.keyPrefix,
+    },
+  });
+
+  return {
+    credential: serializeCredential(updated),
+    rawKey,
+    graceHours: 0,
+    mode: 'immediate',
+    previousCredentialId: existing.id,
+  };
+}
+
+async function deleteCredential(companyId, id, actor = null) {
+  const prisma = await getPrisma();
+  const existing = await prisma.merchantApiCredential.findFirst({
+    where: { id, companyId },
+    select: { id: true, name: true, keyPrefix: true, credentialType: true },
+  });
+  if (!existing) return false;
+
   const result = await prisma.merchantApiCredential.deleteMany({ where: { id, companyId } });
+  if (result.count > 0) {
+    await recordCredentialAudit({
+      credentialId: existing.id,
+      companyId,
+      actor,
+      action: 'DELETED',
+      keyName: existing.name,
+      keyPrefix: existing.keyPrefix,
+      metadata: { credentialType: existing.credentialType },
+    });
+  }
   return result.count > 0;
 }
 
@@ -342,10 +657,25 @@ function logUsage({
           data: { lastUsedAt: new Date() },
         });
       }
+      if (Date.now() - _lastPruneAt > PRUNE_INTERVAL_MS) {
+        _lastPruneAt = Date.now();
+        await pruneExpiredUsageLogs().catch(() => 0);
+      }
     })
     .catch((error) => {
       console.warn('[developer-api] usage log failed:', error?.message || error);
     });
+}
+
+async function pruneExpiredUsageLogs(retentionDays = USAGE_RETENTION_DAYS) {
+  const safeDays = Math.min(Math.max(parseInt(retentionDays, 10) || USAGE_RETENTION_DAYS, 7), 365);
+  const cutoff = new Date(Date.now() - safeDays * 86400000);
+  const prisma = await getPrisma();
+  if (typeof prisma?.apiUsageLog?.deleteMany !== 'function') return 0;
+  const result = await prisma.apiUsageLog.deleteMany({
+    where: { createdAt: { lt: cutoff } },
+  });
+  return result?.count || 0;
 }
 
 /**
@@ -393,31 +723,110 @@ const hasScope = (scopes, required) => {
   return list.includes(required) || list.includes('*');
 };
 
-// ─── Usage summary ──────────────────────────────────────────────────────────
+// ─── Usage summary (DB aggregation — no 5,000-row cap) ──────────────────────
 async function getUsageSummary(companyId, days = 30) {
   const safeDays = Math.min(Math.max(parseInt(days, 10) || 30, 1), 90);
   const since = new Date(Date.now() - safeDays * 86400000);
   const prisma = await getPrisma();
 
-  const [rows, credentials] = await Promise.all([
-    prisma.apiUsageLog.findMany({
-      where: { companyId, createdAt: { gte: since } },
-      select: {
-        credentialId: true,
-        source: true,
-        tool: true,
-        path: true,
-        statusCode: true,
-        createdAt: true,
+  const credentials = await prisma.merchantApiCredential.findMany({
+    where: { companyId },
+    select: { id: true, name: true, keyPrefix: true, credentialType: true },
+  });
+  const credentialIndex = new Map(credentials.map((c) => [c.id, c]));
+
+  // Primary path: direct PostgreSQL aggregation so counts are accurate past 5,000 rows
+  if (typeof prisma?.$queryRawUnsafe === 'function') {
+    const [totalsRows, dailyRows, credRows, endpointRows] = await Promise.all([
+      prisma.$queryRawUnsafe(
+        `SELECT
+           COUNT(*)::int AS "requests",
+           COUNT(*) FILTER (WHERE COALESCE("statusCode", 200) < 400)::int AS "ok",
+           COUNT(*) FILTER (WHERE COALESCE("statusCode", 200) >= 400)::int AS "errors"
+         FROM "api_usage_logs"
+         WHERE "companyId" = $1 AND "createdAt" >= $2`,
+        companyId,
+        since,
+      ),
+      prisma.$queryRawUnsafe(
+        `SELECT
+           TO_CHAR("createdAt" AT TIME ZONE 'UTC', 'YYYY-MM-DD') AS "date",
+           COUNT(*)::int AS "count"
+         FROM "api_usage_logs"
+         WHERE "companyId" = $1 AND "createdAt" >= $2
+         GROUP BY 1
+         ORDER BY 1 ASC`,
+        companyId,
+        since,
+      ),
+      prisma.$queryRawUnsafe(
+        `SELECT "credentialId", COUNT(*)::int AS "count"
+         FROM "api_usage_logs"
+         WHERE "companyId" = $1 AND "createdAt" >= $2
+         GROUP BY "credentialId"
+         ORDER BY "count" DESC
+         LIMIT 20`,
+        companyId,
+        since,
+      ),
+      prisma.$queryRawUnsafe(
+        `SELECT
+           CASE
+             WHEN "tool" IS NOT NULL AND "tool" <> '' THEN ('tool:' || "tool")
+             ELSE COALESCE(NULLIF("path", ''), 'unknown')
+           END AS "label",
+           COUNT(*)::int AS "count"
+         FROM "api_usage_logs"
+         WHERE "companyId" = $1 AND "createdAt" >= $2
+         GROUP BY 1
+         ORDER BY "count" DESC
+         LIMIT 15`,
+        companyId,
+        since,
+      ),
+    ]);
+
+    const t = (totalsRows && totalsRows[0]) || {};
+    return {
+      windowDays: safeDays,
+      retentionDays: USAGE_RETENTION_DAYS,
+      aggregatedInDb: true,
+      totals: {
+        requests: Number(t.requests) || 0,
+        ok: Number(t.ok) || 0,
+        errors: Number(t.errors) || 0,
       },
-      orderBy: { createdAt: 'desc' },
-      take: 5000,
-    }),
-    prisma.merchantApiCredential.findMany({
-      where: { companyId },
-      select: { id: true, name: true, keyPrefix: true, credentialType: true },
-    }),
-  ]);
+      daily: (dailyRows || []).map((r) => ({ date: String(r.date), count: Number(r.count) || 0 })),
+      byCredential: (credRows || []).map((r) => {
+        const meta = credentialIndex.get(r.credentialId);
+        return {
+          credentialId: r.credentialId,
+          count: Number(r.count) || 0,
+          name: meta?.name || 'Deleted key',
+          maskedKey: meta ? maskKey(meta.keyPrefix) : null,
+          credentialType: meta?.credentialType || null,
+        };
+      }),
+      topEndpoints: (endpointRows || []).map((r) => ({
+        label: String(r.label || 'unknown'),
+        count: Number(r.count) || 0,
+      })),
+    };
+  }
+
+  // Fallback for lightweight unit-test mocks without $queryRawUnsafe
+  const rows = await prisma.apiUsageLog.findMany({
+    where: { companyId, createdAt: { gte: since } },
+    select: {
+      credentialId: true,
+      source: true,
+      tool: true,
+      path: true,
+      statusCode: true,
+      createdAt: true,
+    },
+    orderBy: { createdAt: 'desc' },
+  });
 
   const daily = new Map();
   const byCredential = new Map();
@@ -435,10 +844,10 @@ async function getUsageSummary(companyId, days = 30) {
     else okCount += 1;
   }
 
-  const credentialIndex = new Map(credentials.map((c) => [c.id, c]));
-
   return {
     windowDays: safeDays,
+    retentionDays: USAGE_RETENTION_DAYS,
+    aggregatedInDb: false,
     totals: { requests: rows.length, ok: okCount, errors: errorCount },
     daily: [...daily.entries()]
       .map(([date, count]) => ({ date, count }))
@@ -465,20 +874,27 @@ async function getUsageSummary(companyId, days = 30) {
 
 module.exports = {
   API_KEY_PREFIX,
+  TEST_API_KEY_PREFIX,
   MCP_KEY_PREFIX,
+  OAUTH_ACCESS_PREFIX,
+  USAGE_RETENTION_DAYS,
   SCOPE_DEFINITIONS,
   ALL_SCOPE_KEYS,
   DEFAULT_SCOPE_KEYS,
   detectTypeFromKey,
+  detectEnvironmentFromKey,
   createCredential,
   listCredentials,
   updateCredential,
+  rotateCredential,
   deleteCredential,
+  listCredentialAudits,
   verifyCredential,
   consumeRateLimit,
   verifyAndConsume,
   hasScope,
   logUsage,
+  pruneExpiredUsageLogs,
   getUsageSummary,
   maskKey,
   serializeCredential,

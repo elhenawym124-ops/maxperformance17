@@ -1,20 +1,24 @@
 model OrderWebhookConfig {
-  id              String            @id @default(cuid())
-  companyId       String
-  name            String?           @default("Webhook Endpoint")
-  url             String
-  secret          String
-  isActive        Boolean           @default(true)
-  events          String            @default("order.created")
-  createdAt       DateTime          @default(now())
-  updatedAt       DateTime          @updatedAt
-  lastTriggeredAt DateTime?
-  lastStatusCode  Int?
-  lastError       String?
-  failureCount    Int               @default(0)
-  successCount    Int               @default(0)
-  company         Company           @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  logs            OrderWebhookLog[]
+  id                  String            @id @default(cuid())
+  companyId           String
+  name                String?           @default("Webhook Endpoint")
+  url                 String
+  secret              String
+  isActive            Boolean           @default(true)
+  events              String            @default("order.created")
+  includeFields       String?
+  filters             Json?
+  consecutiveFailures Int               @default(0)
+  autoDisabledReason  String?
+  createdAt           DateTime          @default(now())
+  updatedAt           DateTime          @updatedAt
+  lastTriggeredAt     DateTime?
+  lastStatusCode      Int?
+  lastError           String?
+  failureCount        Int               @default(0)
+  successCount        Int               @default(0)
+  company             Company           @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  logs                OrderWebhookLog[]
 
   @@index([companyId])
   @@index([companyId, isActive])
@@ -34,6 +38,9 @@ model OrderWebhookLog {
   responseBody   String?
   durationMs     Int?
   isSuccess      Boolean            @default(false)
+  attemptCount   Int                @default(1)
+  nextRetryAt    DateTime?
+  status         String             @default("DELIVERED")
   error          String?
   createdAt      DateTime           @default(now())
   webhook        OrderWebhookConfig @relation(fields: [webhookId], references: [id], onDelete: Cascade)
@@ -41,6 +48,7 @@ model OrderWebhookLog {
   @@index([webhookId, createdAt])
   @@index([companyId, createdAt])
   @@index([orderId])
+  @@index([status, nextRetryAt])
   @@map("order_webhook_logs")
 }
 

@@ -1,43 +1,42 @@
-import React, { useState } from "react";
+import React from "react";
 import {
   Play,
-  Copy,
-  Check,
-  Eye,
-  EyeOff,
   Trash2,
   Pencil,
   RefreshCw,
   Clock,
   ShieldCheck,
   FileText,
+  KeyRound,
 } from "lucide-react";
 import { WebhookConfig } from "./OrderWebhookFormModal";
 
 interface OrderWebhookItemCardProps {
   webhook: WebhookConfig;
   isTesting: boolean;
+  isRotating?: boolean;
   onToggleActive: (wh: WebhookConfig) => void;
   onTest: (wh: WebhookConfig) => void;
+  onRotateSecret: (wh: WebhookConfig) => void;
   onOpenLogs: (wh: WebhookConfig) => void;
   onEdit: (wh: WebhookConfig) => void;
   onDelete: (id: string) => void;
-  onCopySecret: (secret: string, id: string) => void;
-  isCopied: boolean;
 }
 
 export const OrderWebhookItemCard: React.FC<OrderWebhookItemCardProps> = ({
   webhook: wh,
   isTesting,
+  isRotating = false,
   onToggleActive,
   onTest,
+  onRotateSecret,
   onOpenLogs,
   onEdit,
   onDelete,
-  onCopySecret,
-  isCopied,
 }) => {
-  const [isVisible, setIsVisible] = useState(false);
+  const maskedDisplay =
+    wh.maskedSecret ||
+    (wh.secretLast4 ? `whsec_••••••••${wh.secretLast4}` : "whsec_••••••••");
 
   return (
     <div className="bg-card border border-border/80 rounded-xl p-4 sm:p-5 space-y-3.5 transition-all hover:border-primary/40 shadow-xs font-sans">
@@ -115,38 +114,30 @@ export const OrderWebhookItemCard: React.FC<OrderWebhookItemCardProps> = ({
         </div>
       </div>
 
-      {/* Secret Key Row */}
+      {/* Secret Key Row (Masked — Rotate only, never exposed after creation) */}
       <div className="flex flex-wrap items-center justify-between gap-2 bg-muted/20 border border-border/60 rounded-xl px-3 py-2 text-xs">
         <div className="flex items-center gap-2 font-mono text-[11px] min-w-0" dir="ltr">
           <ShieldCheck className="w-3.5 h-3.5 text-primary shrink-0" />
           <span className="text-muted-foreground font-sans">Secret:</span>
-          <span className="text-foreground truncate select-all">
-            {isVisible
-              ? wh.secret
-              : `${wh.secret.slice(0, 10)}${"•".repeat(Math.max(0, wh.secret.length - 14))}${wh.secret.slice(-4)}`}
+          <span className="text-foreground truncate select-all">{maskedDisplay}</span>
+          <span className="font-sans text-[10px] px-1.5 py-0.5 rounded bg-muted text-muted-foreground border border-border/50">
+            محمي
           </span>
         </div>
         <div className="flex items-center gap-1 shrink-0">
           <button
             type="button"
-            onClick={() => setIsVisible(!isVisible)}
-            className="p-1 rounded-md text-muted-foreground hover:text-foreground transition"
-            title={isVisible ? "إخفاء" : "إظهار"}
+            disabled={isRotating}
+            onClick={() => onRotateSecret(wh)}
+            className="inline-flex items-center gap-1 text-[11px] px-2.5 py-0.5 rounded-md border border-border/60 bg-card hover:bg-muted text-foreground transition disabled:opacity-50"
+            title="توليد سر توقيع جديد وإلغاء القديم"
           >
-            {isVisible ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-          </button>
-          <button
-            type="button"
-            onClick={() => onCopySecret(wh.secret, wh.id)}
-            className="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground transition"
-            title="نسخ السيكريت"
-          >
-            {isCopied ? (
-              <Check className="w-3.5 h-3.5 text-success" />
+            {isRotating ? (
+              <RefreshCw className="w-3 h-3 animate-spin" />
             ) : (
-              <Copy className="w-3.5 h-3.5" />
+              <KeyRound className="w-3 h-3 text-primary" />
             )}
-            <span>{isCopied ? "تم النسخ" : "نسخ"}</span>
+            <span>تدوير السر</span>
           </button>
         </div>
       </div>
@@ -190,6 +181,30 @@ export const OrderWebhookItemCard: React.FC<OrderWebhookItemCardProps> = ({
       {wh.lastError && (
         <div className="p-2 rounded-xl border border-destructive/20 bg-destructive/10 text-destructive text-[11px] font-mono break-all">
           {wh.lastError}
+        </div>
+      )}
+      {(wh.autoDisabledReason || wh.includeFields || wh.filters) && (
+        <div className="flex flex-wrap gap-1.5 text-[10px]">
+          {wh.autoDisabledReason && (
+            <span className="px-2 py-0.5 rounded bg-destructive/10 text-destructive border border-destructive/30">
+              {wh.autoDisabledReason}
+            </span>
+          )}
+          {wh.includeFields && (
+            <span className="px-2 py-0.5 rounded bg-muted text-muted-foreground font-mono" dir="ltr">
+              fields: {wh.includeFields}
+            </span>
+          )}
+          {wh.filters?.statuses?.length ? (
+            <span className="px-2 py-0.5 rounded bg-muted text-muted-foreground font-mono" dir="ltr">
+              statuses: {wh.filters.statuses.join(",")}
+            </span>
+          ) : null}
+          {wh.filters?.minTotal !== undefined ? (
+            <span className="px-2 py-0.5 rounded bg-muted text-muted-foreground font-mono" dir="ltr">
+              minTotal &gt;= {wh.filters.minTotal}
+            </span>
+          ) : null}
         </div>
       )}
     </div>

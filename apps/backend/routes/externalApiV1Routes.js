@@ -23,36 +23,223 @@ const {
   formatExternalOrderListRow,
   formatExternalOrderDetail,
 } = require('../utils/externalOrderPayload');
+const externalApiWriteService = require('../services/externalApiWriteService');
+const orderWebhookService = require('../services/orderWebhookService');
+const {
+  CURRENT_API_VERSION,
+  MAX_CURSOR_LIMIT,
+  API_VERSIONS,
+  DEPRECATION_POLICY,
+  API_CHANGELOG,
+  ERROR_CATALOG,
+  buildExternalOpenApiSpec,
+} = require('../config/externalApiSpec');
 
 const getPrisma = () => getSharedPrismaClientAsync();
 
-const MAX_PAGE_SIZE = 100;
+const MAX_PAGE_SIZE = MAX_CURSOR_LIMIT;
 
-const parsePagination = (query) => {
-  const page = Math.max(parseInt(query.page, 10) || 1, 1);
-  const limit = Math.min(Math.max(parseInt(query.limit, 10) || 20, 1), MAX_PAGE_SIZE);
-  return { page, limit, skip: (page - 1) * limit };
+// ─── API Versioning Middleware (URL prefix /2026-10/... or X-MaxP-API-Version) ─
+router.use((req, res, next) => {
+  let requestedVersion = null;
+  const pathMatch = String(req.url || '').match(/^\/(20\d{2}-\d{2})(?=\/|$|\?)(.*)$/);
+  if (pathMatch) {
+    requestedVersion = pathMatch[1];
+    req.url = pathMatch[2] || '/';
+  } else if (req.headers['x-maxp-api-version'] || req.headers['x-api-version']) {
+    requestedVersion = String(req.headers['x-maxp-api-version'] || req.headers['x-api-version']).trim();
+  }
+
+  const resolvedVersion = requestedVersion || CURRENT_API_VERSION;
+  const meta = API_VERSIONS[resolvedVersion];
+  if (!meta) {
+    return res.status(400).json({
+      success: false,
+      code: 'UNSUPPORTED_API_VERSION',
+      message: `إصدار الـ API (${resolvedVersion}) غير مدعوم`,
+      supportedVersions: Object.keys(API_VERSIONS),
+    });
+  }
+
+  req.apiVersion = resolvedVersion;
+  res.setHeader('X-MaxP-API-Version', resolvedVersion);
+  if (meta.deprecated) {
+    res.setHeader('Deprecation', 'true');
+    if (meta.sunsetAt) res.setHeader('Sunset', meta.sunsetAt);
+  }
+  return next();
+});
+
+const encodeCursor = (row, sortKey = 'createdAt') => {
+  if (!row?.id) return null;
+  const rawVal = row[sortKey];
+  const val = rawVal instanceof Date ? rawVal.toISOString() : (rawVal ?? null);
+  return Buffer.from(JSON.stringify({ id: row.id, k: sortKey, v: val }), 'utf8').toString('base64url');
 };
 
-const paginated = (res, { data, total, page, limit }) =>
-  res.json({
+const decodeCursor = (raw, expectedSortKey = 'createdAt') => {
+  if (!raw || typeof raw !== 'string') return null;
+  try {
+    const parsed = JSON.parse(Buffer.from(raw, 'base64url').toString('utf8'));
+    if (!parsed?.id || parsed.k !== expectedSortKey) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+};
+
+const parsePagination = (query) => {
+  const cursorRaw = typeof query.cursor === 'string' && query.cursor.trim() ? query.cursor.trim() : null;
+  const page = Math.max(parseInt(query.page, 10) || 1, 1);
+  const limit = Math.min(Math.max(parseInt(query.limit, 10) || 20, 1), MAX_PAGE_SIZE);
+  return { page, limit, skip: (page - 1) * limit, cursorRaw };
+};
+
+const buildCursorWhere = (baseWhere, cursorObj, sortKey = 'createdAt', dir = 'desc') => {
+  if (!cursorObj) return baseWhere;
+  const op = dir === 'asc' ? 'gt' : 'lt';
+  const sortValue = sortKey === 'stock' ? Number(cursorObj.v) : new Date(cursorObj.v);
+  const cursorClause = {
+    OR: [
+      { [sortKey]: { [op]: sortValue } },
+      { [sortKey]: sortValue, id: { [op]: String(cursorObj.id) } },
+    ],
+  };
+  return { ...baseWhere, AND: [...(baseWhere.AND || []), cursorClause] };
+};
+
+async function executePaginatedList({
+  req,
+  res,
+  findMany,
+  count,
+  where,
+  select,
+  orderBy,
+  sortKey = 'createdAt',
+  sortDir = 'desc',
+  transformRow = (r) => r,
+  extraBody = {},
+}) {
+  const { page, limit, skip, cursorRaw } = parsePagination(req.query);
+  if (cursorRaw) {
+    const decoded = decodeCursor(cursorRaw, sortKey);
+    if (!decoded) {
+      return res.status(400).json({ success: false, code: 'INVALID_CURSOR', message: 'مؤشر التصفح cursor غير صالح' });
+    }
+    const cursorWhere = buildCursorWhere(where, decoded, sortKey, sortDir);
+    const rows = await findMany({
+      where: cursorWhere,
+      take: limit + 1,
+      orderBy,
+      select,
+    });
+    const hasMore = rows.length > limit;
+    const sliced = hasMore ? rows.slice(0, limit) : rows;
+    const last = sliced[sliced.length - 1];
+    const nextCursor = hasMore && last ? encodeCursor(last, sortKey) : null;
+    if (nextCursor) {
+      res.setHeader('Link', `<${req.baseUrl}${req.path}?limit=${limit}&cursor=${encodeURIComponent(nextCursor)}>; rel="next"`);
+    }
+    return res.json({
+      success: true,
+      data: sliced.map(transformRow),
+      ...extraBody,
+      pagination: { mode: 'cursor', limit, hasMore, nextCursor },
+    });
+  }
+
+  const [rows, total] = await Promise.all([
+    findMany({ where, skip, take: limit, orderBy, select }),
+    count({ where }),
+  ]);
+  const hasMore = skip + rows.length < total;
+  const last = rows[rows.length - 1];
+  const nextCursor = hasMore && last ? encodeCursor(last, sortKey) : null;
+  if (nextCursor) {
+    res.setHeader('Link', `<${req.baseUrl}${req.path}?limit=${limit}&cursor=${encodeURIComponent(nextCursor)}>; rel="next"`);
+  }
+  return res.json({
     success: true,
-    data,
-    pagination: { page, limit, total, pages: Math.ceil(total / Math.max(limit, 1)) },
+    data: rows.map(transformRow),
+    ...extraBody,
+    pagination: {
+      page,
+      limit,
+      total,
+      pages: Math.ceil(total / Math.max(limit, 1)),
+      hasMore,
+      nextCursor,
+    },
   });
+}
 
 const degrade = (res, context, error) => {
+  if (error?.statusCode) {
+    return res.status(error.statusCode).json({
+      success: false,
+      code: error.code || 'BAD_REQUEST',
+      message: error.message,
+    });
+  }
   console.error(`[ext-api] ${context} failed:`, error?.message || error);
   return res.status(503).json({ success: false, code: 'DATA_UNAVAILABLE', message: 'البيانات غير متاحة حالياً' });
 };
 
+// ─── Public Meta, OpenAPI, Status & Changelog (credential-free) ──────────────
+router.get('/openapi.json', (req, res) => {
+  const proto = req.headers['x-forwarded-proto'] || req.protocol || 'https';
+  const host = req.get('host');
+  const baseUrl = host ? `${proto}://${host}` : '';
+  return res.json(buildExternalOpenApiSpec({ baseUrl }));
+});
+
+router.get('/errors', (_req, res) => {
+  return res.json({
+    success: true,
+    currentVersion: CURRENT_API_VERSION,
+    rateLimitHeaders: ['X-RateLimit-Limit', 'X-RateLimit-Remaining', 'X-RateLimit-Reset', 'Retry-After'],
+    errors: ERROR_CATALOG,
+  });
+});
+
+router.get('/status', async (_req, res) => {
+  let dbHealthy = false;
+  try {
+    const prisma = await getPrisma();
+    if (typeof prisma?.$queryRawUnsafe === 'function') {
+      await prisma.$queryRawUnsafe('SELECT 1');
+    }
+    dbHealthy = true;
+  } catch {
+    dbHealthy = false;
+  }
+  return res.json({
+    success: true,
+    status: dbHealthy ? 'operational' : 'degraded',
+    timestamp: new Date().toISOString(),
+    currentVersion: CURRENT_API_VERSION,
+    supportedVersions: Object.values(API_VERSIONS),
+    pagination: {
+      defaultLimit: 20,
+      maxLimit: MAX_CURSOR_LIMIT,
+      modes: ['cursor', 'offset'],
+    },
+    checks: { database: dbHealthy ? 'ok' : 'unavailable' },
+  });
+});
+
+router.get('/changelog', (_req, res) => {
+  return res.json({
+    success: true,
+    currentVersion: CURRENT_API_VERSION,
+    deprecationPolicy: DEPRECATION_POLICY,
+    versions: API_VERSIONS,
+    changelog: API_CHANGELOG,
+  });
+});
+
 // ─── MCP availability probe (public, no credential) ─────────────────────────
-// Registered BEFORE the REST-key gate below on purpose: the Developer Hub must
-// be able to learn whether the MCP servers exist before it owns a valid key,
-// and the answer is the same for everyone. Values come from real deployment
-// configuration (`config/mcpDeployment`), never hardcoded — deploying the
-// servers (MCP_SERVERS_DEPLOYED=true) flips the Developer Hub back to the
-// copy-ready config with no code change.
 router.get('/mcp/status', (_req, res) => {
   res.set('Cache-Control', 'no-store, max-age=0');
   return res.json({ success: true, ...getMcpDeploymentStatus() });
@@ -87,7 +274,16 @@ router.get('/me', (req, res) => {
   const c = req.merchantCredential;
   return res.json({
     success: true,
-    key: { id: c.id, name: c.name, maskedKey: c.maskedKey, scopes: c.scopes, rateLimitPerMin: c.rateLimitPerMin },
+    apiVersion: req.apiVersion || CURRENT_API_VERSION,
+    key: {
+      id: c.id,
+      name: c.name,
+      maskedKey: c.maskedKey,
+      environment: c.environment || 'LIVE',
+      authType: c.authType || 'API_KEY',
+      scopes: c.scopes,
+      rateLimitPerMin: c.rateLimitPerMin,
+    },
     companyId: c.companyId,
   });
 });
@@ -96,7 +292,6 @@ router.get('/me', (req, res) => {
 router.get('/products', requireScope('products:read'), async (req, res) => {
   try {
     const prisma = await getPrisma();
-    const { page, limit, skip } = parsePagination(req.query);
     const where = { companyId: req.merchantCredential.companyId, deletedAt: null };
     if (req.query.search) {
       const q = String(req.query.search).trim();
@@ -108,21 +303,21 @@ router.get('/products', requireScope('products:read'), async (req, res) => {
     if (req.query.active === 'true') where.isActive = true;
     if (req.query.active === 'false') where.isActive = false;
 
-    const [rows, total] = await Promise.all([
-      prisma.product.findMany({
-        where,
-        skip,
-        take: limit,
-        orderBy: { createdAt: 'desc' },
-        select: {
-          id: true, name: true, sku: true, price: true, comparePrice: true,
-          stock: true, isActive: true, mainImage: true, categoryId: true,
-          createdAt: true, updatedAt: true,
-        },
-      }),
-      prisma.product.count({ where }),
-    ]);
-    return paginated(res, { data: rows, total, page, limit });
+    return await executePaginatedList({
+      req,
+      res,
+      findMany: (args) => prisma.product.findMany(args),
+      count: (args) => prisma.product.count(args),
+      where,
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      sortKey: 'createdAt',
+      sortDir: 'desc',
+      select: {
+        id: true, name: true, sku: true, price: true, comparePrice: true,
+        stock: true, isActive: true, mainImage: true, categoryId: true,
+        createdAt: true, updatedAt: true,
+      },
+    });
   } catch (error) {
     return degrade(res, 'products list', error);
   }
@@ -148,44 +343,98 @@ router.get('/products/:id', requireScope('products:read'), async (req, res) => {
   }
 });
 
+router.post('/products', requireScope('products:write'), async (req, res) => {
+  try {
+    const prisma = await getPrisma();
+    const data = await externalApiWriteService.createProduct(prisma, {
+      companyId: req.merchantCredential.companyId,
+      actorKeyId: req.merchantCredential.id,
+      body: req.body,
+    });
+    return res.status(201).json({ success: true, data });
+  } catch (error) {
+    return degrade(res, 'product create', error);
+  }
+});
+
+const handleProductUpdate = async (req, res) => {
+  try {
+    const prisma = await getPrisma();
+    const data = await externalApiWriteService.updateProduct(prisma, {
+      companyId: req.merchantCredential.companyId,
+      id: req.params.id,
+      actorKeyId: req.merchantCredential.id,
+      body: req.body,
+    });
+    return res.json({ success: true, data });
+  } catch (error) {
+    return degrade(res, 'product update', error);
+  }
+};
+router.put('/products/:id', requireScope('products:write'), handleProductUpdate);
+router.patch('/products/:id', requireScope('products:write'), handleProductUpdate);
+
+router.delete('/products/:id', requireScope('products:write'), async (req, res) => {
+  try {
+    const prisma = await getPrisma();
+    const data = await externalApiWriteService.deleteProduct(prisma, {
+      companyId: req.merchantCredential.companyId,
+      id: req.params.id,
+    });
+    return res.json({ success: true, data });
+  } catch (error) {
+    return degrade(res, 'product delete', error);
+  }
+});
+
 // ─── Inventory ──────────────────────────────────────────────────────────────
 router.get('/inventory', requireScope('inventory:read'), async (req, res) => {
   try {
     const prisma = await getPrisma();
     const companyId = req.merchantCredential.companyId;
-    const { page, limit, skip } = parsePagination(req.query);
     const threshold = Math.max(parseInt(req.query.lowStockThreshold, 10) || 5, 0);
     const where = { companyId, deletedAt: null, trackInventory: true };
     if (req.query.lowStock === 'true') where.stock = { lte: threshold };
 
-    const [rows, total, aggregates] = await Promise.all([
-      prisma.product.findMany({
-        where,
-        skip,
-        take: limit,
-        orderBy: { stock: 'asc' },
-        select: { id: true, name: true, sku: true, stock: true, isActive: true, trackInventory: true },
-      }),
-      prisma.product.count({ where }),
-      prisma.product.aggregate({
-        where: { companyId, deletedAt: null },
-        _sum: { stock: true },
-        _count: { id: true },
-      }),
-    ]);
+    const aggregates = await prisma.product.aggregate({
+      where: { companyId, deletedAt: null },
+      _sum: { stock: true },
+      _count: { id: true },
+    });
 
-    return res.json({
-      success: true,
-      data: rows,
-      summary: {
-        totalProducts: aggregates._count.id,
-        totalStock: aggregates._sum.stock || 0,
-        lowStockThreshold: threshold,
+    return await executePaginatedList({
+      req,
+      res,
+      findMany: (args) => prisma.product.findMany(args),
+      count: (args) => prisma.product.count(args),
+      where,
+      orderBy: [{ stock: 'asc' }, { id: 'asc' }],
+      sortKey: 'stock',
+      sortDir: 'asc',
+      select: { id: true, name: true, sku: true, stock: true, isActive: true, trackInventory: true },
+      extraBody: {
+        summary: {
+          totalProducts: aggregates._count.id,
+          totalStock: aggregates._sum.stock || 0,
+          lowStockThreshold: threshold,
+        },
       },
-      pagination: { page, limit, total, pages: Math.ceil(total / Math.max(limit, 1)) },
     });
   } catch (error) {
     return degrade(res, 'inventory list', error);
+  }
+});
+
+router.post('/inventory/adjust', requireScope('inventory:write'), async (req, res) => {
+  try {
+    const prisma = await getPrisma();
+    const data = await externalApiWriteService.adjustInventory(prisma, {
+      companyId: req.merchantCredential.companyId,
+      body: req.body,
+    });
+    return res.json({ success: true, data });
+  } catch (error) {
+    return degrade(res, 'inventory adjust', error);
   }
 });
 
@@ -193,7 +442,6 @@ router.get('/inventory', requireScope('inventory:read'), async (req, res) => {
 router.get('/orders', requireScope('orders:read'), async (req, res) => {
   try {
     const prisma = await getPrisma();
-    const { page, limit, skip } = parsePagination(req.query);
     const where = { companyId: req.merchantCredential.companyId };
     if (req.query.status) where.status = String(req.query.status).toUpperCase();
     if (req.query.paymentStatus) where.paymentStatus = String(req.query.paymentStatus).toUpperCase();
@@ -203,43 +451,44 @@ router.get('/orders', requireScope('orders:read'), async (req, res) => {
       if (req.query.to) where.createdAt.lte = new Date(String(req.query.to));
     }
 
-    const [rows, total] = await Promise.all([
-      prisma.order.findMany({
-        where,
-        skip,
-        take: limit,
-        orderBy: { createdAt: 'desc' },
-        select: {
-          id: true, orderNumber: true, status: true, customStatusCode: true, paymentStatus: true, paymentMethod: true,
-          subtotal: true, shipping: true, discount: true, total: true, currency: true,
-          customerName: true, customerPhone: true, city: true, governorate: true,
-          confirmedAt: true, createdAt: true, metadata: true,
-          orderItems: { select: { quantity: true } },
-          shipments: {
-            select: { collectedAt: true, collectedAmount: true, createdAt: true },
-            orderBy: { createdAt: 'desc' },
-          },
-          statusHistory: {
-            where: { status: { in: ['DELIVERED', 'delivered', 'Delivered'] } },
-            select: { status: true, createdAt: true },
-            orderBy: { createdAt: 'desc' },
-            take: 1,
-          },
-          returnRequests: {
-            select: {
-              rejectionReason: true,
-              reasonId: true,
-              adminNotes: true,
-              customerNotes: true,
-              returnReason: { select: { reason: true } },
-            },
-            take: 1,
-          },
+    return await executePaginatedList({
+      req,
+      res,
+      findMany: (args) => prisma.order.findMany(args),
+      count: (args) => prisma.order.count(args),
+      where,
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      sortKey: 'createdAt',
+      sortDir: 'desc',
+      transformRow: formatExternalOrderListRow,
+      select: {
+        id: true, orderNumber: true, status: true, customStatusCode: true, paymentStatus: true, paymentMethod: true,
+        subtotal: true, shipping: true, discount: true, total: true, currency: true,
+        customerName: true, customerPhone: true, city: true, governorate: true,
+        confirmedAt: true, createdAt: true, metadata: true,
+        orderItems: { select: { quantity: true } },
+        shipments: {
+          select: { collectedAt: true, collectedAmount: true, createdAt: true },
+          orderBy: { createdAt: 'desc' },
         },
-      }),
-      prisma.order.count({ where }),
-    ]);
-    return paginated(res, { data: rows.map(formatExternalOrderListRow), total, page, limit });
+        statusHistory: {
+          where: { status: { in: ['DELIVERED', 'delivered', 'Delivered'] } },
+          select: { status: true, createdAt: true },
+          orderBy: { createdAt: 'desc' },
+          take: 1,
+        },
+        returnRequests: {
+          select: {
+            rejectionReason: true,
+            reasonId: true,
+            adminNotes: true,
+            customerNotes: true,
+            returnReason: { select: { reason: true } },
+          },
+          take: 1,
+        },
+      },
+    });
   } catch (error) {
     if (String(error?.name || '').includes('PrismaClientValidationError')) {
       return res.status(400).json({ success: false, code: 'INVALID_FILTER', message: 'قيمة فلتر غير صالحة' });
@@ -247,6 +496,36 @@ router.get('/orders', requireScope('orders:read'), async (req, res) => {
     return degrade(res, 'orders list', error);
   }
 });
+
+router.post('/orders', requireScope('orders:write'), async (req, res) => {
+  try {
+    const prisma = await getPrisma();
+    const data = await externalApiWriteService.createOrder(prisma, {
+      companyId: req.merchantCredential.companyId,
+      actorKeyId: req.merchantCredential.id,
+      body: req.body,
+    });
+    return res.status(201).json({ success: true, data });
+  } catch (error) {
+    return degrade(res, 'order create', error);
+  }
+});
+
+const handleOrderUpdate = async (req, res) => {
+  try {
+    const prisma = await getPrisma();
+    const data = await externalApiWriteService.updateOrder(prisma, {
+      companyId: req.merchantCredential.companyId,
+      id: req.params.id,
+      body: req.body,
+    });
+    return res.json({ success: true, data });
+  } catch (error) {
+    return degrade(res, 'order update', error);
+  }
+};
+router.put('/orders/:id', requireScope('orders:write'), handleOrderUpdate);
+router.patch('/orders/:id/status', requireScope('orders:write'), handleOrderUpdate);
 
 router.get('/orders/:id', requireScope('orders:read'), async (req, res) => {
   try {
@@ -303,7 +582,6 @@ router.get('/orders/:id', requireScope('orders:read'), async (req, res) => {
 router.get('/customers', requireScope('customers:read'), async (req, res) => {
   try {
     const prisma = await getPrisma();
-    const { page, limit, skip } = parsePagination(req.query);
     const where = { companyId: req.merchantCredential.companyId };
     if (req.query.search) {
       const q = String(req.query.search).trim();
@@ -316,22 +594,49 @@ router.get('/customers', requireScope('customers:read'), async (req, res) => {
     }
     if (req.query.status) where.status = String(req.query.status).toUpperCase();
 
-    const [rows, total] = await Promise.all([
-      prisma.customer.findMany({
-        where,
-        skip,
-        take: limit,
-        orderBy: { createdAt: 'desc' },
-        select: {
-          id: true, firstName: true, lastName: true, email: true, phone: true,
-          status: true, createdAt: true,
-        },
-      }),
-      prisma.customer.count({ where }),
-    ]);
-    return paginated(res, { data: rows, total, page, limit });
+    return await executePaginatedList({
+      req,
+      res,
+      findMany: (args) => prisma.customer.findMany(args),
+      count: (args) => prisma.customer.count(args),
+      where,
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      sortKey: 'createdAt',
+      sortDir: 'desc',
+      select: {
+        id: true, firstName: true, lastName: true, email: true, phone: true,
+        status: true, createdAt: true,
+      },
+    });
   } catch (error) {
     return degrade(res, 'customers list', error);
+  }
+});
+
+router.post('/customers', requireScope('customers:write'), async (req, res) => {
+  try {
+    const prisma = await getPrisma();
+    const data = await externalApiWriteService.createCustomer(prisma, {
+      companyId: req.merchantCredential.companyId,
+      body: req.body,
+    });
+    return res.status(201).json({ success: true, data });
+  } catch (error) {
+    return degrade(res, 'customer create', error);
+  }
+});
+
+router.patch('/customers/:id', requireScope('customers:write'), async (req, res) => {
+  try {
+    const prisma = await getPrisma();
+    const data = await externalApiWriteService.updateCustomer(prisma, {
+      companyId: req.merchantCredential.companyId,
+      id: req.params.id,
+      body: req.body,
+    });
+    return res.json({ success: true, data });
+  } catch (error) {
+    return degrade(res, 'customer update', error);
   }
 });
 
@@ -339,26 +644,126 @@ router.get('/customers', requireScope('customers:read'), async (req, res) => {
 router.get('/coupons', requireScope('coupons:read'), async (req, res) => {
   try {
     const prisma = await getPrisma();
-    const { page, limit, skip } = parsePagination(req.query);
     const where = { companyId: req.merchantCredential.companyId };
     if (req.query.active === 'true') where.isActive = true;
 
-    const [rows, total] = await Promise.all([
-      prisma.coupon.findMany({
-        where,
-        skip,
-        take: limit,
-        orderBy: { createdAt: 'desc' },
-        select: {
-          id: true, code: true, name: true, type: true, value: true, minOrderAmount: true,
-          usageLimit: true, usageCount: true, isActive: true, validFrom: true, validTo: true,
-        },
-      }),
-      prisma.coupon.count({ where }),
-    ]);
-    return paginated(res, { data: rows, total, page, limit });
+    return await executePaginatedList({
+      req,
+      res,
+      findMany: (args) => prisma.coupon.findMany(args),
+      count: (args) => prisma.coupon.count(args),
+      where,
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      sortKey: 'createdAt',
+      sortDir: 'desc',
+      select: {
+        id: true, code: true, name: true, type: true, value: true, minOrderAmount: true,
+        usageLimit: true, usageCount: true, isActive: true, validFrom: true, validTo: true,
+      },
+    });
   } catch (error) {
     return degrade(res, 'coupons list', error);
+  }
+});
+
+// ─── Programmatic Webhooks Subscription API (webhooks:read / webhooks:write) ─
+router.get('/webhooks/topics', requireScope(['webhooks:read', 'webhooks:write']), (_req, res) => {
+  return res.json({ success: true, data: orderWebhookService.WEBHOOK_TOPICS });
+});
+
+router.get('/webhooks', requireScope('webhooks:read'), async (req, res) => {
+  try {
+    const data = await orderWebhookService.listWebhookConfigs(req.merchantCredential.companyId);
+    return res.json({ success: true, data });
+  } catch (error) {
+    return degrade(res, 'webhooks list', error);
+  }
+});
+
+router.get('/webhooks/:id/logs', requireScope('webhooks:read'), async (req, res) => {
+  try {
+    const data = await orderWebhookService.listWebhookLogs({
+      companyId: req.merchantCredential.companyId,
+      webhookId: req.params.id,
+      limit: req.query.limit,
+    });
+    return res.json({ success: true, data });
+  } catch (error) {
+    return degrade(res, 'webhook logs', error);
+  }
+});
+
+router.post('/webhooks', requireScope('webhooks:write'), async (req, res) => {
+  try {
+    const { url, secret, name, events, isActive, includeFields, filters } = req.body || {};
+    const data = await orderWebhookService.createWebhookConfig({
+      companyId: req.merchantCredential.companyId,
+      url,
+      secret,
+      name,
+      events,
+      isActive,
+      includeFields,
+      filters,
+    });
+    return res.status(201).json({ success: true, data });
+  } catch (error) {
+    return degrade(res, 'webhook create', error);
+  }
+});
+
+const handleWebhookApiUpdate = async (req, res) => {
+  try {
+    const { url, secret, name, events, isActive, includeFields, filters } = req.body || {};
+    const data = await orderWebhookService.updateWebhookConfig({
+      companyId: req.merchantCredential.companyId,
+      id: req.params.id,
+      url,
+      secret,
+      name,
+      events,
+      isActive,
+      includeFields,
+      filters,
+    });
+    if (!data) {
+      return res.status(404).json({ success: false, code: 'NOT_FOUND', message: 'الويب هوك غير موجود' });
+    }
+    return res.json({ success: true, data });
+  } catch (error) {
+    return degrade(res, 'webhook update', error);
+  }
+};
+router.put('/webhooks/:id', requireScope('webhooks:write'), handleWebhookApiUpdate);
+router.patch('/webhooks/:id', requireScope('webhooks:write'), handleWebhookApiUpdate);
+
+router.post('/webhooks/:id/rotate-secret', requireScope('webhooks:write'), async (req, res) => {
+  try {
+    const data = await orderWebhookService.rotateWebhookSecret({
+      companyId: req.merchantCredential.companyId,
+      id: req.params.id,
+    });
+    if (!data) {
+      return res.status(404).json({ success: false, code: 'NOT_FOUND', message: 'الويب هوك غير موجود' });
+    }
+    return res.json({ success: true, data });
+  } catch (error) {
+    return degrade(res, 'webhook rotate secret', error);
+  }
+});
+
+router.delete('/webhooks/:id', requireScope('webhooks:write'), async (req, res) => {
+  try {
+    const deleted = await orderWebhookService.deleteWebhookConfig({
+      companyId: req.merchantCredential.companyId,
+      id: req.params.id,
+    });
+    if (!deleted) {
+      return res.status(404).json({ success: false, code: 'NOT_FOUND', message: 'الويب هوك غير موجود' });
+    }
+    return res.json({ success: true, deleted: true });
+  } catch (error) {
+    return degrade(res, 'webhook delete', error);
   }
 });
 
@@ -403,6 +808,141 @@ router.get('/analytics/summary', requireScope('analytics:read'), async (req, res
 
 // ─── AI Agents ─────────────────────────────────────────────────────────────
 const externalAgentChatService = require('../services/externalAgentChatService');
+const agentPartnerService = require('../services/agentPartnerService');
+
+const requireApprovedAgentPartner = async (req, res, next) => {
+  try {
+    const partner = await agentPartnerService.getPartnerByCompany(req.merchantCredential.companyId);
+    if (!agentPartnerService.isApprovedAgentPartner(partner)) {
+      return res.status(403).json({
+        success: false,
+        code: 'NOT_AN_AGENT_PARTNER',
+        message: 'هذه الواجهة متاحة لشركاء الإيجنت المعتمدين فقط',
+      });
+    }
+    req.agentPartner = partner;
+    return next();
+  } catch (error) {
+    return degrade(res, 'partner access check', error);
+  }
+};
+
+// ─── Partner Agent Submissions (agents:write) ───────────────────────────────
+router.get('/partner/agents', requireScope('agents:write'), requireApprovedAgentPartner, async (req, res) => {
+  try {
+    const list = await agentPartnerService.listSubmissions({
+      companyId: req.merchantCredential.companyId,
+      status: req.query.status || null,
+    });
+    return res.json({ success: true, data: list.map(agentPartnerService.publicSubmission) });
+  } catch (error) {
+    return res.status(error.statusCode || 503).json({ success: false, code: 'PARTNER_AGENT_ERROR', message: error.message });
+  }
+});
+
+router.get('/partner/agents/:id', requireScope('agents:write'), requireApprovedAgentPartner, async (req, res) => {
+  try {
+    const submission = await agentPartnerService.getSubmission(req.params.id);
+    if (!submission || submission.companyId !== String(req.merchantCredential.companyId)) {
+      return res.status(404).json({ success: false, code: 'NOT_FOUND', message: 'التقديم غير موجود' });
+    }
+    return res.json({ success: true, data: submission });
+  } catch (error) {
+    return res.status(error.statusCode || 503).json({ success: false, code: 'PARTNER_AGENT_ERROR', message: error.message });
+  }
+});
+
+router.post('/partner/agents/validate', requireScope('agents:write'), requireApprovedAgentPartner, async (req, res) => {
+  try {
+    const validation = await agentPartnerService.validateContract(req.body?.contract || req.body || {});
+    return res.json({ success: true, validation });
+  } catch (error) {
+    return res.status(error.statusCode || 503).json({ success: false, code: 'CONTRACT_VALIDATION_FAILED', message: error.message });
+  }
+});
+
+router.post('/partner/agents', requireScope('agents:write'), requireApprovedAgentPartner, async (req, res) => {
+  try {
+    const contract = req.body?.contract || req.body;
+    const result = await agentPartnerService.createSubmission({
+      companyId: req.merchantCredential.companyId,
+      contract,
+    });
+    if (!result.ok) {
+      return res.status(400).json({
+        success: false,
+        code: 'INVALID_AGENT_CONTRACT',
+        message: 'عقد الإيجنت يحتوي على أخطاء تحقق',
+        validation: result.validation,
+      });
+    }
+    return res.status(201).json({
+      success: true,
+      validation: result.validation,
+      data: agentPartnerService.publicSubmission(result.submission),
+    });
+  } catch (error) {
+    return res.status(error.statusCode || 503).json({ success: false, code: 'PARTNER_AGENT_ERROR', message: error.message });
+  }
+});
+
+router.put('/partner/agents/:id', requireScope('agents:write'), requireApprovedAgentPartner, async (req, res) => {
+  try {
+    const contract = req.body?.contract || req.body;
+    const result = await agentPartnerService.updateSubmission({
+      companyId: req.merchantCredential.companyId,
+      id: req.params.id,
+      contract,
+    });
+    if (!result.ok) {
+      return res.status(400).json({
+        success: false,
+        code: 'INVALID_AGENT_CONTRACT',
+        message: 'عقد الإيجنت يحتوي على أخطاء تحقق',
+        validation: result.validation,
+      });
+    }
+    return res.json({
+      success: true,
+      validation: result.validation,
+      data: agentPartnerService.publicSubmission(result.submission),
+    });
+  } catch (error) {
+    return res.status(error.statusCode || 503).json({ success: false, code: 'PARTNER_AGENT_ERROR', message: error.message });
+  }
+});
+
+router.post('/partner/agents/:id/submit', requireScope('agents:write'), requireApprovedAgentPartner, async (req, res) => {
+  try {
+    const result = await agentPartnerService.submitForReview({
+      companyId: req.merchantCredential.companyId,
+      id: req.params.id,
+    });
+    if (!result.ok) {
+      return res.status(400).json({
+        success: false,
+        code: 'INVALID_AGENT_CONTRACT',
+        message: 'عقد الإيجنت غير مكتمل للمراجعة',
+        validation: result.validation || null,
+      });
+    }
+    return res.json({ success: true, data: result.submission });
+  } catch (error) {
+    return res.status(error.statusCode || 503).json({ success: false, code: 'PARTNER_AGENT_ERROR', message: error.message });
+  }
+});
+
+router.delete('/partner/agents/:id', requireScope('agents:write'), requireApprovedAgentPartner, async (req, res) => {
+  try {
+    await agentPartnerService.deleteSubmission({
+      companyId: req.merchantCredential.companyId,
+      id: req.params.id,
+    });
+    return res.json({ success: true });
+  } catch (error) {
+    return res.status(error.statusCode || 503).json({ success: false, code: 'PARTNER_AGENT_ERROR', message: error.message });
+  }
+});
 
 /**
  * GET /api/v1/public/ext/agents

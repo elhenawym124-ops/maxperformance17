@@ -333,6 +333,7 @@ const agentConfigRoutes = require("./routes/agentConfigRoutes");
 const aiServiceAgentProxy = require("./routes/aiServiceAgentProxy");
 const aiAdminProxyRoute = require("./routes/aiAdminProxyRoute");
 const developerRoutes = require("./routes/developerRoutes");
+const oauthAppRoutes = require("./routes/oauthAppRoutes");
 const internalDeveloperRoutes = require("./routes/internalDeveloperRoutes");
 const externalApiV1Routes = require("./routes/externalApiV1Routes");
 const easyOrdersRoutes = require("./routes/easyOrdersRoutes");
@@ -1310,7 +1311,9 @@ app.use("/api/v1/ai/agent-config", agentConfigRoutes);
 app.use("/api/v1/proxy/ai-service", aiServiceAgentProxy);
 app.use("/api/v1/ai-admin", aiAdminProxyRoute);
 app.use("/api/v1/ai-handover", require("./routes/aiHandoverRoutes"));
-// Merchant Developer Hub — credential management + internal verify bridge + public Ext API
+// Merchant Developer Hub — credential management, OAuth apps + internal verify bridge + public Ext API
+app.use("/api/v1/developer/apps", oauthAppRoutes.appManagerRouter);
+app.use("/api/v1/oauth", oauthAppRoutes.oauthPublicRouter);
 app.use("/api/v1/developer", developerRoutes);
 app.use("/api/v1/internal/developer", internalDeveloperRoutes);
 app.use("/api/v1/public/ext", externalApiV1Routes);

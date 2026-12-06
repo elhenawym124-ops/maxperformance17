@@ -31,7 +31,8 @@ interface TestResult {
 export const OrderWebhookSettings: React.FC = () => {
   const [webhooks, setWebhooks] = useState<WebhookConfig[]>([]);
   const [loading, setLoading] = useState(true);
-  const [copiedSecretId, setCopiedSecretId] = useState<string | null>(null);
+  const [revealedSecret, setRevealedSecret] = useState<string | null>(null);
+  const [rotatingId, setRotatingId] = useState<string | null>(null);
 
   // Modal states
   const [isFormModalOpen, setIsFormModalOpen] = useState(false);
@@ -115,11 +116,30 @@ export const OrderWebhookSettings: React.FC = () => {
     }
   };
 
-  const copyToClipboard = (text: string, id: string) => {
-    navigator.clipboard.writeText(text);
-    setCopiedSecretId(id);
-    toast.success("تم نسخ السيكريت إلى الحافظة");
-    setTimeout(() => setCopiedSecretId(null), 2000);
+  const handleRotateSecret = async (webhook: WebhookConfig) => {
+    if (!window.confirm("سيتم إلغاء مفتاح التوقيع القديم فوراً وإصدار مفتاح جديد. هل تريد المتابعة؟")) return;
+    try {
+      setRotatingId(webhook.id);
+      const res = await apiClient.post<{ data?: WebhookConfig }>(`/order-webhooks/${webhook.id}/rotate-secret`);
+      const nextSecret = res.data?.data?.secretOnce || res.data?.data?.secret;
+      if (nextSecret) {
+        setRevealedSecret(nextSecret);
+      }
+      toast.success("تم تدوير مفتاح التوقيع بنجاح — انسخه الآن");
+      void fetchWebhooks();
+    } catch (err: any) {
+      toast.error(err.response?.data?.error || err.response?.data?.message || "فشل تدوير مفتاح التوقيع");
+    } finally {
+      setRotatingId(null);
+    }
+  };
+
+  const handleModalSuccess = (result?: WebhookConfig) => {
+    const oneTimeSecret = result?.secretOnce || result?.secret;
+    if (oneTimeSecret && !oneTimeSecret.includes("•")) {
+      setRevealedSecret(oneTimeSecret);
+    }
+    void fetchWebhooks();
   };
 
   const activeWebhooksCount = webhooks.filter((w) => w.isActive).length;
@@ -250,15 +270,55 @@ export const OrderWebhookSettings: React.FC = () => {
               key={wh.id}
               webhook={wh}
               isTesting={testingId === wh.id}
+              isRotating={rotatingId === wh.id}
               onToggleActive={handleToggleActive}
               onTest={handleTestWebhook}
+              onRotateSecret={handleRotateSecret}
               onOpenLogs={setLogsModalWebhook}
               onEdit={handleOpenEdit}
               onDelete={handleDeleteWebhook}
-              onCopySecret={copyToClipboard}
-              isCopied={copiedSecretId === wh.id}
             />
           ))}
+        </div>
+      )}
+
+      {/* One-time secret reveal alert */}
+      {revealedSecret && (
+        <div className="border border-primary/40 bg-primary/5 rounded-xl p-4 space-y-2 text-xs">
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-bold text-foreground">
+              مفتاح التوقيع السري الجديد (يُعرض مرة واحدة فقط)
+            </span>
+            <button
+              type="button"
+              onClick={() => setRevealedSecret(null)}
+              className="text-muted-foreground hover:text-foreground font-bold text-sm"
+            >
+              ×
+            </button>
+          </div>
+          <p className="text-[11px] text-muted-foreground">
+            انسخ المفتاح واحفظه الآن في نظامك — بعد إغلاق هذه الرسالة سيظهر مشفّراً فقط.
+          </p>
+          <div className="flex items-center gap-2">
+            <code
+              dir="ltr"
+              className="flex-1 rounded-lg border border-border bg-background px-3 py-1.5 font-mono text-[11px] text-foreground select-all break-all"
+            >
+              {revealedSecret}
+            </code>
+            <button
+              type="button"
+              onClick={() => {
+                navigator.clipboard.writeText(revealedSecret);
+                toast.success("تم نسخ مفتاح التوقيع بنجاح");
+              }}
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-primary text-primary-foreground text-[11px] font-medium hover:bg-primary/90"
+            >
+              <Copy className="w-3.5 h-3.5" />
+              <span>نسخ</span>
+            </button>
+          </div>
         </div>
       )}
 
@@ -305,7 +365,7 @@ export const OrderWebhookSettings: React.FC = () => {
         isOpen={isFormModalOpen}
         onClose={() => setIsFormModalOpen(false)}
         editingWebhook={editingWebhook}
-        onSuccess={fetchWebhooks}
+        onSuccess={handleModalSuccess}
       />
 
       <OrderWebhookLogsModal

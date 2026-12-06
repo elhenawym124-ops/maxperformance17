@@ -1,12 +1,13 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { PlusIcon, TrashIcon } from "@heroicons/react/24/outline";
+import { ArrowPathIcon, PlusIcon, TrashIcon } from "@heroicons/react/24/outline";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -26,7 +27,7 @@ import { toast } from "sonner";
 import { getDirection } from "../../../i18n";
 import { getDevStrings } from "./devI18n";
 import { devFetch } from "./devApi";
-import { DevCredential, DevScopeDef, formatDateTime } from "./devTypes";
+import { DevCredential, DevCredentialAuditLog, DevScopeDef, formatDateTime } from "./devTypes";
 import KeyRevealDialog from "./KeyRevealDialog";
 
 const DEFAULT_READ_SCOPES = [
@@ -46,13 +47,17 @@ const ApiKeysTab: React.FC = () => {
   const s = useMemo(() => getDevStrings(lang), [lang]);
 
   const [credentials, setCredentials] = useState<DevCredential[]>([]);
+  const [auditLogs, setAuditLogs] = useState<DevCredentialAuditLog[]>([]);
   const [scopeDefs, setScopeDefs] = useState<DevScopeDef[]>([]);
   const [unavailableScopesCount, setUnavailableScopesCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const [createOpen, setCreateOpen] = useState(false);
+  const [rotateTarget, setRotateTarget] = useState<DevCredential | null>(null);
+  const [rotating, setRotating] = useState(false);
   const [name, setName] = useState("");
+  const [environment, setEnvironment] = useState<"LIVE" | "TEST">("LIVE");
   const [selectedScopes, setSelectedScopes] = useState<string[]>(DEFAULT_READ_SCOPES);
   const [rateLimit, setRateLimit] = useState("60");
   const [expiresInDays, setExpiresInDays] = useState("");
@@ -65,12 +70,14 @@ const ApiKeysTab: React.FC = () => {
     setLoading(true);
     setError(null);
     try {
-      const [credentialsResponse, scopesResponse] = await Promise.all([
+      const [credentialsResponse, scopesResponse, auditsResponse] = await Promise.all([
         devFetch<{ credentials: DevCredential[] }>("/credentials?type=API"),
         devFetch<{ scopes: DevScopeDef[]; unavailableScopes?: DevScopeDef[] }>("/scopes"),
+        devFetch<{ logs: DevCredentialAuditLog[] }>("/audit-logs?limit=30").catch(() => ({ logs: [] })),
       ]);
       const availableScopes = scopesResponse.scopes || [];
       setCredentials(credentialsResponse.credentials || []);
+      setAuditLogs(auditsResponse.logs || []);
       setScopeDefs(availableScopes);
       setUnavailableScopesCount((scopesResponse.unavailableScopes || []).length);
       const availableKeys = new Set(availableScopes.map((item) => item.key));
@@ -104,6 +111,7 @@ const ApiKeysTab: React.FC = () => {
         body: JSON.stringify({
           name: name.trim(),
           credentialType: "API",
+          environment,
           scopes: selectedScopes,
           rateLimitPerMin: Number(rateLimit) || 60,
           expiresInDays: expiresInDays ? Number(expiresInDays) : null,
@@ -141,6 +149,28 @@ const ApiKeysTab: React.FC = () => {
       await load();
     } catch (err) {
       toast.error((err as Error).message || s.common.loadFailed);
+    }
+  };
+
+  const handleRotate = async (graceHours: number) => {
+    if (!rotateTarget) return;
+    setRotating(true);
+    try {
+      const res = await devFetch<{ credential: DevCredential; key: string }>(
+        `/credentials/${rotateTarget.id}/rotate`,
+        {
+          method: "POST",
+          body: JSON.stringify({ graceHours }),
+        },
+      );
+      setRotateTarget(null);
+      setRevealedKey(res.key);
+      toast.success(s.keys.rotatedToast);
+      await load();
+    } catch (err) {
+      toast.error((err as Error).message || s.common.loadFailed);
+    } finally {
+      setRotating(false);
     }
   };
 
@@ -192,7 +222,14 @@ const ApiKeysTab: React.FC = () => {
               {credentials.map((credential) => (
                 <TableRow key={credential.id}>
                   <TableCell>
-                    <div className="font-medium text-foreground">{credential.name}</div>
+                    <div className="flex items-center gap-1.5">
+                      <span className="font-medium text-foreground">{credential.name}</span>
+                      {credential.environment === "TEST" && (
+                        <Badge variant="outline" className="text-[10px] border-warning text-warning">
+                          SANDBOX
+                        </Badge>
+                      )}
+                    </div>
                     <div className="mt-0.5 flex flex-wrap gap-1">
                       {credential.scopes.slice(0, 3).map((scope) => (
                         <Badge key={scope} variant="secondary" className="text-[10px]">
@@ -221,6 +258,10 @@ const ApiKeysTab: React.FC = () => {
                   </TableCell>
                   <TableCell className="text-end">
                     <div className="flex justify-end gap-2">
+                      <Button variant="outline" size="sm" onClick={() => setRotateTarget(credential)}>
+                        <ArrowPathIcon className="h-3.5 w-3.5 me-1" />
+                        {s.keys.rotate}
+                      </Button>
                       <Button variant="outline" size="sm" onClick={() => void handleToggleActive(credential)}>
                         {credential.isActive ? s.keys.revoke : s.keys.enable}
                       </Button>
@@ -242,6 +283,73 @@ const ApiKeysTab: React.FC = () => {
         </div>
       )}
 
+      <section className="space-y-2 pt-2">
+        <h3 className="text-sm font-semibold text-foreground">{s.keys.auditTitle}</h3>
+        {auditLogs.length === 0 ? (
+          <p className="rounded-lg border border-dashed border-border py-5 text-center text-xs text-muted-foreground">
+            {s.keys.auditEmpty}
+          </p>
+        ) : (
+          <div className="rounded-lg border border-border overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>{s.keys.auditAction}</TableHead>
+                  <TableHead>{s.keys.nameColumn}</TableHead>
+                  <TableHead>{s.keys.prefixColumn}</TableHead>
+                  <TableHead>{s.keys.auditActor}</TableHead>
+                  <TableHead>{s.keys.auditTime}</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {auditLogs.slice(0, 15).map((log) => (
+                  <TableRow key={log.id}>
+                    <TableCell>
+                      <Badge variant="outline" className="text-[10px] font-mono">
+                        {log.action}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="text-xs text-foreground">{log.keyName || "—"}</TableCell>
+                    <TableCell>
+                      <code dir="ltr" className="rounded bg-muted px-1.5 py-0.5 font-mono text-[11px]">
+                        {log.keyPrefix ? `${log.keyPrefix}•••` : "—"}
+                      </code>
+                    </TableCell>
+                    <TableCell className="text-xs text-muted-foreground">
+                      {log.actorEmail || log.actorUserId || "—"}
+                      {log.actorRole ? ` (${log.actorRole})` : ""}
+                    </TableCell>
+                    <TableCell className="text-xs text-muted-foreground tabular-nums">
+                      {formatDateTime(log.createdAt, lang)}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        )}
+      </section>
+
+      <Dialog open={Boolean(rotateTarget)} onOpenChange={(open) => !open && setRotateTarget(null)}>
+        <DialogContent dir={getDirection()} className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>{s.keys.rotateTitle}</DialogTitle>
+            <DialogDescription>{s.keys.rotateNote}</DialogDescription>
+          </DialogHeader>
+          <div className="text-xs text-muted-foreground">
+            {rotateTarget?.name} (<code dir="ltr">{rotateTarget?.maskedKey}</code>)
+          </div>
+          <DialogFooter className="flex-col sm:flex-row gap-2">
+            <Button variant="outline" disabled={rotating} onClick={() => void handleRotate(24)}>
+              {s.keys.rotateGrace24}
+            </Button>
+            <Button disabled={rotating} onClick={() => void handleRotate(0)}>
+              {s.keys.rotateImmediate}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
         <DialogContent dir={getDirection()} className="max-w-lg">
           <DialogHeader>
@@ -258,6 +366,31 @@ const ApiKeysTab: React.FC = () => {
                 placeholder={s.keys.namePlaceholder}
                 maxLength={120}
               />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label>{lang === "en" ? "Environment" : "البيئة (Environment)"}</Label>
+              <div className="grid grid-cols-2 gap-2">
+                {(["LIVE", "TEST"] as const).map((env) => (
+                  <button
+                    key={env}
+                    type="button"
+                    onClick={() => setEnvironment(env)}
+                    className={`rounded-md border px-3 py-2 text-start text-xs transition ${
+                      environment === env
+                        ? "border-primary bg-primary/10 text-foreground font-semibold"
+                        : "border-border text-muted-foreground hover:bg-muted/40"
+                    }`}
+                  >
+                    <div className="font-mono">{env === "LIVE" ? "LIVE (mxp_live_*)" : "SANDBOX (mxp_test_*)"}</div>
+                    <div className="mt-0.5 text-[10px] text-muted-foreground">
+                      {env === "LIVE"
+                        ? (lang === "en" ? "Production store writes" : "يعمل على بيانات المتجر الفعلية")
+                        : (lang === "en" ? "Dry-run writes (safe testing)" : "يحاكي عمليات الكتابة بدون تعديل المتجر")}
+                    </div>
+                  </button>
+                ))}
+              </div>
             </div>
 
             <div className="space-y-2">

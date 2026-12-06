@@ -21,7 +21,29 @@ const requireCompany = (req, res, next) => {
   return next();
 };
 
-router.use(verifyToken.authenticateToken, requireCompany);
+const requireDeveloperAccess = verifyToken.requireRole(
+  ['OWNER', 'COMPANY_ADMIN'],
+  'settings.manage',
+);
+
+const forbidScopedUserKeyMutation = (req, res, next) => {
+  if (req.user?.permissionMode === 'SCOPED') {
+    return res.status(403).json({
+      success: false,
+      code: 'SCOPED_KEY_FORBIDDEN',
+      message: 'لا يمكن لمفتاح مقيّد الصلاحيات إنشاء أو تعديل مفاتيح المطورين',
+    });
+  }
+  return next();
+};
+
+const getActorMeta = (req) => ({
+  userId: req.user?.id || req.user?.userId || null,
+  email: req.user?.email || null,
+  role: req.user?.role || null,
+});
+
+router.use(verifyToken.authenticateToken, verifyToken.requireCompanyAccess, requireCompany, requireDeveloperAccess);
 
 // GET /api/v1/developer/scopes — available scopes filtered by the company's active apps.
 // agents:write is only offered to approved agent partners.
@@ -68,9 +90,9 @@ router.get('/credentials', async (req, res) => {
 
 // POST /api/v1/developer/credentials
 // Body: { name, credentialType: 'API'|'MCP', scopes?, rateLimitPerMin?, expiresInDays? }
-router.post('/credentials', async (req, res) => {
+router.post('/credentials', forbidScopedUserKeyMutation, async (req, res) => {
   try {
-    const { name, credentialType, scopes, rateLimitPerMin, expiresInDays } = req.body || {};
+    const { name, credentialType, environment, scopes, rateLimitPerMin, expiresInDays } = req.body || {};
     if (!name || !String(name).trim()) {
       return res.status(400).json({ success: false, message: 'اسم المفتاح مطلوب' });
     }
@@ -79,8 +101,10 @@ router.post('/credentials', async (req, res) => {
     const { credential, rawKey } = await developerApiService.createCredential({
       companyId: resolveCompanyId(req),
       userId: req.user?.id || null,
+      actor: getActorMeta(req),
       name,
       credentialType: type,
+      environment: environment === 'TEST' ? 'TEST' : 'LIVE',
       scopes: Array.isArray(scopes) ? scopes : [],
       rateLimitPerMin,
       expiresInDays,
@@ -89,6 +113,13 @@ router.post('/credentials', async (req, res) => {
     // rawKey is returned exactly once — it is never stored in plaintext.
     return res.status(201).json({ success: true, credential, key: rawKey });
   } catch (error) {
+    if (error?.statusCode) {
+      return res.status(error.statusCode).json({
+        success: false,
+        code: error.code || 'BAD_REQUEST',
+        message: error.message,
+      });
+    }
     if (/name is required|companyId is required/.test(String(error?.message))) {
       return res.status(400).json({ success: false, message: 'بيانات غير مكتملة' });
     }
@@ -98,27 +129,69 @@ router.post('/credentials', async (req, res) => {
 });
 
 // PATCH /api/v1/developer/credentials/:id
-router.patch('/credentials/:id', async (req, res) => {
+router.patch('/credentials/:id', forbidScopedUserKeyMutation, async (req, res) => {
   try {
     const updated = await developerApiService.updateCredential(
       resolveCompanyId(req),
       req.params.id,
       req.body || {},
+      getActorMeta(req),
     );
     if (!updated) {
       return res.status(404).json({ success: false, message: 'المفتاح غير موجود' });
     }
     return res.json({ success: true, credential: updated });
   } catch (error) {
+    if (error?.statusCode) {
+      return res.status(error.statusCode).json({
+        success: false,
+        code: error.code || 'BAD_REQUEST',
+        message: error.message,
+      });
+    }
     console.error('[developer] update credential failed:', error?.message || error);
     return res.status(503).json({ success: false, message: 'تعذر تحديث المفتاح حالياً' });
   }
 });
 
-// DELETE /api/v1/developer/credentials/:id
-router.delete('/credentials/:id', async (req, res) => {
+// POST /api/v1/developer/credentials/:id/rotate
+// Body: { graceHours?: number } — 0 = immediate key rotation, >0 = create replacement & expire old key
+router.post('/credentials/:id/rotate', forbidScopedUserKeyMutation, async (req, res) => {
   try {
-    const removed = await developerApiService.deleteCredential(resolveCompanyId(req), req.params.id);
+    const graceHours = Number(req.body?.graceHours || 0);
+    const rotated = await developerApiService.rotateCredential(
+      resolveCompanyId(req),
+      req.params.id,
+      {
+        graceHours: Number.isFinite(graceHours) ? graceHours : 0,
+        actor: getActorMeta(req),
+      },
+    );
+    if (!rotated) {
+      return res.status(404).json({ success: false, message: 'المفتاح غير موجود' });
+    }
+    return res.json({
+      success: true,
+      credential: rotated.credential,
+      key: rotated.rawKey,
+      graceHours: rotated.graceHours,
+      mode: rotated.mode,
+      previousCredentialId: rotated.previousCredentialId || null,
+    });
+  } catch (error) {
+    console.error('[developer] rotate credential failed:', error?.message || error);
+    return res.status(503).json({ success: false, message: 'تعذر تدوير المفتاح حالياً' });
+  }
+});
+
+// DELETE /api/v1/developer/credentials/:id
+router.delete('/credentials/:id', forbidScopedUserKeyMutation, async (req, res) => {
+  try {
+    const removed = await developerApiService.deleteCredential(
+      resolveCompanyId(req),
+      req.params.id,
+      getActorMeta(req),
+    );
     if (!removed) {
       return res.status(404).json({ success: false, message: 'المفتاح غير موجود' });
     }
@@ -126,6 +199,70 @@ router.delete('/credentials/:id', async (req, res) => {
   } catch (error) {
     console.error('[developer] delete credential failed:', error?.message || error);
     return res.status(503).json({ success: false, message: 'تعذر حذف المفتاح حالياً' });
+  }
+});
+
+// GET /api/v1/developer/audit-logs?limit=50&credentialId=...
+router.get('/audit-logs', async (req, res) => {
+  try {
+    const logs = await developerApiService.listCredentialAudits(resolveCompanyId(req), {
+      limit: req.query.limit,
+      credentialId: req.query.credentialId || null,
+    });
+    return res.json({ success: true, logs });
+  } catch (error) {
+    console.error('[developer] audit-logs failed:', error?.message || error);
+    return res.status(503).json({ success: false, message: 'تعذر تحميل سجل الأحداث حالياً' });
+  }
+});
+
+// GET /api/v1/developer/partner-overview — Unified ecosystem view across Merchant API + Agent Partner + Theme Studio
+router.get('/partner-overview', async (req, res) => {
+  try {
+    const companyId = resolveCompanyId(req);
+    const email = req.user?.email ? String(req.user.email).toLowerCase() : null;
+    const { getSharedPrismaClientAsync } = require('../services/sharedDatabase');
+    const prisma = await getSharedPrismaClientAsync();
+    const agentPartnerService = require('../services/agentPartnerService');
+
+    const [credentials, partner, themeDev] = await Promise.all([
+      developerApiService.listCredentials(companyId),
+      agentPartnerService.getPartnerByCompany(companyId).catch(() => null),
+      email && typeof prisma?.themeDeveloper?.findFirst === 'function'
+        ? prisma.themeDeveloper.findFirst({
+            where: { email },
+            select: { id: true, studioName: true, slug: true, status: true },
+          }).catch(() => null)
+        : Promise.resolve(null),
+    ]);
+
+    return res.json({
+      success: true,
+      overview: {
+        merchantApi: {
+          credentialsCount: credentials.length,
+          liveKeys: credentials.filter((c) => c.environment !== 'TEST').length,
+          testKeys: credentials.filter((c) => c.environment === 'TEST').length,
+          portalPath: '/settings/developer',
+        },
+        agentPartner: {
+          registered: Boolean(partner),
+          status: partner?.status || null,
+          revenueSharePct: partner?.revenueSharePct ?? agentPartnerService.DEFAULT_REVENUE_SHARE_PCT,
+          portalPath: '/partner',
+        },
+        themeDeveloper: {
+          registered: Boolean(themeDev),
+          status: themeDev?.status || null,
+          studioName: themeDev?.studioName || null,
+          slug: themeDev?.slug || null,
+          portalPath: '/developer',
+        },
+      },
+    });
+  } catch (error) {
+    console.error('[developer] partner-overview failed:', error?.message || error);
+    return res.status(503).json({ success: false, message: 'تعذر تحميل ملخص الشريك حالياً' });
   }
 });
 

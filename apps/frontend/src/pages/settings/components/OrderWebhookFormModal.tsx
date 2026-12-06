@@ -7,9 +7,18 @@ export interface WebhookConfig {
   id: string;
   name: string | null;
   url: string;
-  secret: string;
+  secret?: string;
+  secretOnce?: string;
+  secretPrefix?: string | null;
+  secretLast4?: string | null;
+  maskedSecret?: string;
+  hasSecret?: boolean;
   isActive: boolean;
   events: string;
+  includeFields?: string | null;
+  filters?: { statuses?: string[]; minTotal?: number } | null;
+  consecutiveFailures?: number;
+  autoDisabledReason?: string | null;
   lastTriggeredAt: string | null;
   lastStatusCode: number | null;
   lastError: string | null;
@@ -18,11 +27,26 @@ export interface WebhookConfig {
   createdAt: string;
 }
 
+const WEBHOOK_TOPIC_OPTIONS = [
+  { key: "order.created", label: "طلب جديد" },
+  { key: "order.status_updated", label: "تحديث حالة الطلب" },
+  { key: "orders/paid", label: "دفع الطلب" },
+  { key: "orders/cancelled", label: "إلغاء الطلب" },
+  { key: "fulfillments/create", label: "شحن / تنفيذ" },
+  { key: "refunds/create", label: "مرتجع / استرداد" },
+  { key: "products/create", label: "إضافة منتج" },
+  { key: "products/update", label: "تعديل منتج" },
+  { key: "products/delete", label: "حذف منتج" },
+  { key: "inventory_levels/update", label: "تحديث المخزون" },
+  { key: "customers/create", label: "إضافة عميل" },
+  { key: "customers/update", label: "تحديث عميل" },
+];
+
 interface OrderWebhookFormModalProps {
   isOpen: boolean;
   onClose: () => void;
   editingWebhook: WebhookConfig | null;
-  onSuccess: () => void;
+  onSuccess: (createdOrUpdated?: WebhookConfig) => void;
 }
 
 export const OrderWebhookFormModal: React.FC<OrderWebhookFormModalProps> = ({
@@ -35,8 +59,10 @@ export const OrderWebhookFormModal: React.FC<OrderWebhookFormModalProps> = ({
   const [formUrl, setFormUrl] = useState("");
   const [formSecret, setFormSecret] = useState("");
   const [formIsActive, setFormIsActive] = useState(true);
-  const [subscribeCreated, setSubscribeCreated] = useState(true);
-  const [subscribeStatusUpdated, setSubscribeStatusUpdated] = useState(true);
+  const [selectedEventsList, setSelectedEventsList] = useState<string[]>(["order.created", "order.status_updated"]);
+  const [formIncludeFields, setFormIncludeFields] = useState("");
+  const [formStatusFilter, setFormStatusFilter] = useState("");
+  const [formMinTotal, setFormMinTotal] = useState("");
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -45,40 +71,52 @@ export const OrderWebhookFormModal: React.FC<OrderWebhookFormModalProps> = ({
     if (editingWebhook) {
       setFormName(editingWebhook.name || "");
       setFormUrl(editingWebhook.url);
-      setFormSecret(editingWebhook.secret);
+      setFormSecret(editingWebhook.maskedSecret || "");
       setFormIsActive(editingWebhook.isActive);
-      const evts = (editingWebhook.events || "").toLowerCase();
-      setSubscribeCreated(
-        evts.includes("order.created") || evts.includes("*") || evts.includes("all")
-      );
-      setSubscribeStatusUpdated(
-        evts.includes("order.status_updated") || evts.includes("*") || evts.includes("all")
+      const rawEvents = (editingWebhook.events || "")
+        .split(",")
+        .map((e) => e.trim())
+        .filter(Boolean);
+      const expand = rawEvents.includes("*") || rawEvents.includes("all")
+        ? WEBHOOK_TOPIC_OPTIONS.map((t) => t.key)
+        : rawEvents;
+      setSelectedEventsList(expand.length > 0 ? expand : ["order.created"]);
+      setFormIncludeFields(editingWebhook.includeFields || "");
+      setFormStatusFilter((editingWebhook.filters?.statuses || []).join(","));
+      setFormMinTotal(
+        editingWebhook.filters?.minTotal !== undefined ? String(editingWebhook.filters.minTotal) : "",
       );
     } else {
       setFormName("");
       setFormUrl("");
       setFormIsActive(true);
-      setSubscribeCreated(true);
-      setSubscribeStatusUpdated(true);
+      setSelectedEventsList(["order.created", "order.status_updated"]);
+      setFormIncludeFields("");
+      setFormStatusFilter("");
+      setFormMinTotal("");
       apiClient
         .post("/order-webhooks/generate-secret")
-        .then((res) => {
+        .then((res: { data?: { data?: { secret?: string } } }) => {
           setFormSecret(res.data?.data?.secret || "");
         })
         .catch(() => {
-          setFormSecret(
-            "whsec_" + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2)
-          );
+          setFormSecret("");
         });
     }
   }, [isOpen, editingWebhook]);
 
   if (!isOpen) return null;
 
+  const toggleTopic = (key: string) => {
+    setSelectedEventsList((prev) =>
+      prev.includes(key) ? prev.filter((item) => item !== key) : [...prev, key],
+    );
+  };
+
   const handleGenerateNewSecret = async () => {
     try {
       const res = await apiClient.post("/order-webhooks/generate-secret");
-      setFormSecret(res.data?.data?.secret || "");
+      setFormSecret((res.data as { data?: { secret?: string } })?.data?.secret || "");
       toast.success("تم توليد سيكريت أمان جديد بنجاح");
     } catch {
       toast.error("فشل توليد السيكريت");
@@ -97,37 +135,51 @@ export const OrderWebhookFormModal: React.FC<OrderWebhookFormModalProps> = ({
       return;
     }
 
-    const selectedEvents: string[] = [];
-    if (subscribeCreated) selectedEvents.push("order.created");
-    if (subscribeStatusUpdated) selectedEvents.push("order.status_updated");
-
-    if (selectedEvents.length === 0) {
+    if (selectedEventsList.length === 0) {
       toast.error("يرجى اختيار حدث واحد على الأقل للاشتراك به");
       return;
     }
 
+    const statuses = formStatusFilter
+      .split(",")
+      .map((s) => s.trim().toUpperCase())
+      .filter(Boolean);
+    const minTotalNum = formMinTotal.trim() ? Number(formMinTotal.trim()) : undefined;
+    const filtersPayload =
+      statuses.length > 0 || (minTotalNum !== undefined && Number.isFinite(minTotalNum))
+        ? {
+            ...(statuses.length > 0 ? { statuses } : {}),
+            ...(minTotalNum !== undefined && Number.isFinite(minTotalNum) ? { minTotal: minTotalNum } : {}),
+          }
+        : null;
+
     try {
       setSaving(true);
-      const payload = {
+      const payload: Record<string, unknown> = {
         name: formName.trim() || "Webhook Endpoint",
         url: formUrl.trim(),
-        secret: formSecret.trim(),
         isActive: formIsActive,
-        events: selectedEvents.join(","),
+        events: selectedEventsList.join(","),
+        includeFields: formIncludeFields.trim() || null,
+        filters: filtersPayload,
       };
-
-      if (editingWebhook) {
-        await apiClient.put(`/order-webhooks/${editingWebhook.id}`, payload);
-        toast.success("تم تحديث الويب هوك بنجاح");
-      } else {
-        await apiClient.post("/order-webhooks", payload);
-        toast.success("تم إنشاء الويب هوك بنجاح");
+      if (!editingWebhook && formSecret.trim()) {
+        payload["secret"] = formSecret.trim();
       }
 
-      onSuccess();
+      if (editingWebhook) {
+        const res = await apiClient.put<{ data?: WebhookConfig }>(`/order-webhooks/${editingWebhook.id}`, payload);
+        toast.success("تم تحديث الويب هوك بنجاح");
+        onSuccess(res.data?.data);
+      } else {
+        const res = await apiClient.post<{ data?: WebhookConfig }>("/order-webhooks", payload);
+        toast.success("تم إنشاء الويب هوك بنجاح");
+        onSuccess(res.data?.data);
+      }
+
       onClose();
     } catch (err: any) {
-      toast.error(err.response?.data?.error || "حدث خطأ أثناء حفظ الويب هوك");
+      toast.error(err.response?.data?.error || err.response?.data?.message || "حدث خطأ أثناء حفظ الويب هوك");
     } finally {
       setSaving(false);
     }
@@ -194,91 +246,132 @@ export const OrderWebhookFormModal: React.FC<OrderWebhookFormModalProps> = ({
             <div className="flex items-center justify-between">
               <label className="font-semibold text-foreground flex items-center gap-1">
                 <ShieldCheck className="w-3.5 h-3.5 text-primary" />
-                <span>مفتاح التوقيع المشفر (Secret Key) *</span>
+                <span>مفتاح التوقيع المشفر (Secret Key)</span>
               </label>
-              <button
-                type="button"
-                onClick={handleGenerateNewSecret}
-                className="text-primary hover:underline text-[11px] inline-flex items-center gap-1 font-medium"
-              >
-                <RefreshCw className="w-3 h-3" />
-                <span>توليد مفتاح جديد</span>
-              </button>
+              {!editingWebhook && (
+                <button
+                  type="button"
+                  onClick={handleGenerateNewSecret}
+                  className="text-primary hover:underline text-[11px] inline-flex items-center gap-1 font-medium"
+                >
+                  <RefreshCw className="w-3 h-3" />
+                  <span>توليد مفتاح جديد</span>
+                </button>
+              )}
             </div>
-            <div className="relative">
-              <input
-                type="text"
-                required
-                value={formSecret}
-                onChange={(e) => setFormSecret(e.target.value)}
-                dir="ltr"
-                className="w-full ps-8 pe-3 py-2 rounded-xl border border-border/70 bg-card text-foreground focus:ring-1 focus:ring-primary/40 focus:border-primary/50 focus:outline-none font-mono text-[11px] shadow-xs"
-              />
-              <button
-                type="button"
-                onClick={handleCopySecret}
-                className="absolute left-2.5 top-2 text-muted-foreground hover:text-foreground p-0.5 rounded transition-colors"
-                title="نسخ"
-              >
-                <Copy className="w-3.5 h-3.5" />
-              </button>
-            </div>
+            {editingWebhook ? (
+              <div className="px-3 py-2 rounded-xl border border-border/70 bg-muted/30 text-muted-foreground font-mono text-[11px]" dir="ltr">
+                {editingWebhook.maskedSecret || (editingWebhook.secretLast4 ? `whsec_••••••••${editingWebhook.secretLast4}` : "••••••••")}
+              </div>
+            ) : (
+              <div className="relative">
+                <input
+                  type="text"
+                  value={formSecret}
+                  onChange={(e) => setFormSecret(e.target.value)}
+                  placeholder="سيتم توليده تلقائياً وإظهاره مرة واحدة بعد الحفظ"
+                  dir="ltr"
+                  className="w-full ps-8 pe-3 py-2 rounded-xl border border-border/70 bg-card text-foreground focus:ring-1 focus:ring-primary/40 focus:border-primary/50 focus:outline-none font-mono text-[11px] shadow-xs"
+                />
+                {formSecret && (
+                  <button
+                    type="button"
+                    onClick={handleCopySecret}
+                    className="absolute left-2.5 top-2 text-muted-foreground hover:text-foreground p-0.5 rounded transition-colors"
+                    title="نسخ"
+                  >
+                    <Copy className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+            )}
             <p className="text-[11px] text-muted-foreground">
-              يُستخدم هذا المفتاح للتحقق من صحة التوقيع عبر رأس <code>X-Webhook-Signature</code>.
+              {editingWebhook
+                ? "السر محفوظ ومخفي بعد الإنشاء لأسباب أمنية؛ يمكنك تدويره من بطاقة الويب هوك."
+                : "يُستخدم للتحقق من صحة التوقيع عبر X-Webhook-Signature، وسيُعرض لك مرة واحدة فقط عند الحفظ."}
             </p>
           </div>
 
           {/* Event Subscription Checkboxes */}
           <div className="space-y-2 pt-2 border-t border-border/60">
             <label className="font-semibold text-foreground block">
-              الأحداث المشترك بها:
+              الأحداث المشترك بها ({selectedEventsList.length}):
             </label>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <label
-                className={`flex items-center gap-2 p-2.5 rounded-xl border cursor-pointer transition select-none ${
-                  subscribeCreated
-                    ? "bg-primary/10 border-primary/40 text-primary"
-                    : "border-border/70 bg-card text-muted-foreground hover:bg-muted/40"
-                }`}
-              >
-                <input
-                  type="checkbox"
-                  checked={subscribeCreated}
-                  onChange={(e) => setSubscribeCreated(e.target.checked)}
-                  className="rounded border-border text-primary focus:ring-primary/40 accent-primary"
-                />
-                <div className="min-w-0">
-                  <span className="font-medium text-foreground block text-xs">
-                    طلب جديد
-                  </span>
-                  <span className="text-[10px] text-muted-foreground font-mono block truncate">
-                    order.created
-                  </span>
-                </div>
-              </label>
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5 max-h-44 overflow-y-auto pe-1">
+              {WEBHOOK_TOPIC_OPTIONS.map((topic) => {
+                const checked = selectedEventsList.includes(topic.key);
+                return (
+                  <label
+                    key={topic.key}
+                    className={`flex items-center gap-1.5 p-2 rounded-lg border cursor-pointer transition select-none ${
+                      checked
+                        ? "bg-primary/10 border-primary/40 text-primary"
+                        : "border-border/70 bg-card text-muted-foreground hover:bg-muted/40"
+                    }`}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={() => toggleTopic(topic.key)}
+                      className="rounded border-border text-primary focus:ring-primary/40 accent-primary"
+                    />
+                    <div className="min-w-0">
+                      <span className="font-medium text-foreground block text-[11px] truncate">
+                        {topic.label}
+                      </span>
+                      <span className="text-[9px] text-muted-foreground font-mono block truncate" dir="ltr">
+                        {topic.key}
+                      </span>
+                    </div>
+                  </label>
+                );
+              })}
+            </div>
+          </div>
 
-              <label
-                className={`flex items-center gap-2 p-2.5 rounded-xl border cursor-pointer transition select-none ${
-                  subscribeStatusUpdated
-                    ? "bg-primary/10 border-primary/40 text-primary"
-                    : "border-border/70 bg-card text-muted-foreground hover:bg-muted/40"
-                }`}
-              >
-                <input
-                  type="checkbox"
-                  checked={subscribeStatusUpdated}
-                  onChange={(e) => setSubscribeStatusUpdated(e.target.checked)}
-                  className="rounded border-border text-primary focus:ring-primary/40 accent-primary"
-                />
-                <div className="min-w-0">
-                  <span className="font-medium text-foreground block text-xs">
-                    تحديث حالة الطلب
-                  </span>
-                  <span className="text-[10px] text-muted-foreground font-mono block truncate">
-                    order.status_updated
-                  </span>
-                </div>
+          {/* Payload Projection & Topic Filters */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1 border-t border-border/60">
+            <div className="space-y-1">
+              <label className="font-semibold text-foreground block text-[11px]">
+                تحديد حقول الإرسال (includeFields — اختياري)
               </label>
+              <input
+                type="text"
+                value={formIncludeFields}
+                onChange={(e) => setFormIncludeFields(e.target.value)}
+                placeholder="orderNumber,status,customer.phone"
+                dir="ltr"
+                className="w-full px-2.5 py-1.5 rounded-lg border border-border/70 bg-card text-foreground font-mono text-[11px]"
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <div className="space-y-1">
+                <label className="font-semibold text-foreground block text-[11px]">
+                  فلتر الحالات
+                </label>
+                <input
+                  type="text"
+                  value={formStatusFilter}
+                  onChange={(e) => setFormStatusFilter(e.target.value)}
+                  placeholder="CONFIRMED,DELIVERED"
+                  dir="ltr"
+                  className="w-full px-2 py-1.5 rounded-lg border border-border/70 bg-card text-foreground font-mono text-[11px]"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="font-semibold text-foreground block text-[11px]">
+                  حد أدنى للإجمالي
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  value={formMinTotal}
+                  onChange={(e) => setFormMinTotal(e.target.value)}
+                  placeholder="0"
+                  dir="ltr"
+                  className="w-full px-2 py-1.5 rounded-lg border border-border/70 bg-card text-foreground font-mono text-[11px]"
+                />
+              </div>
             </div>
           </div>
 

@@ -49,7 +49,10 @@ const createMerchantApiAuth = ({ credentialType = 'API' } = {}) => async (req, r
     });
   }
 
-  const detectedType = developerApiService.detectTypeFromKey(rawKey);
+  const isOAuthToken =
+    credentialType === 'API' && rawKey.startsWith(developerApiService.OAUTH_ACCESS_PREFIX || 'mxp_oat_');
+
+  const detectedType = isOAuthToken ? 'API' : developerApiService.detectTypeFromKey(rawKey);
   if (!detectedType || detectedType !== credentialType) {
     return res.status(401).json({
       success: false,
@@ -59,9 +62,10 @@ const createMerchantApiAuth = ({ credentialType = 'API' } = {}) => async (req, r
   }
 
   try {
-    const { ok, reason, credential } = await developerApiService.verifyCredential(rawKey, {
-      requiredType: credentialType,
-    });
+    const authResult = isOAuthToken
+      ? await require('../services/oauthAppService').verifyOAuthAccessToken(rawKey)
+      : await developerApiService.verifyCredential(rawKey, { requiredType: credentialType });
+    const { ok, reason, credential } = authResult;
 
     if (!ok) {
       const statusMap = { inactive: 403, expired: 403, invalid: 401 };
@@ -125,23 +129,27 @@ const createMerchantApiAuth = ({ credentialType = 'API' } = {}) => async (req, r
     const serialized = {
       ...developerApiService.serializeCredential(credential),
       companyId: credential.companyId,
+      authType: isOAuthToken ? 'OAUTH' : 'API_KEY',
     };
     req.merchantCredential = serialized;
+    res.setHeader('X-MaxP-Environment', serialized.environment || 'LIVE');
 
     // Log after the response finishes so status/duration reflect reality.
-    res.on('finish', () => {
-      developerApiService.logUsage({
-        credentialId: serialized.id,
-        companyId: credential.companyId,
-        source: credential.credentialType === 'MCP' ? 'MCP' : 'API',
-        method: req.method,
-        path: req.originalUrl?.split('?')[0],
-        statusCode: res.statusCode,
-        durationMs: Date.now() - startedAt,
-        ip: getClientIp(req),
-        credentialLastUsedAt: credential.lastUsedAt,
+    if (!isOAuthToken) {
+      res.on('finish', () => {
+        developerApiService.logUsage({
+          credentialId: serialized.id,
+          companyId: credential.companyId,
+          source: credential.credentialType === 'MCP' ? 'MCP' : 'API',
+          method: req.method,
+          path: req.originalUrl?.split('?')[0],
+          statusCode: res.statusCode,
+          durationMs: Date.now() - startedAt,
+          ip: getClientIp(req),
+          credentialLastUsedAt: credential.lastUsedAt,
+        });
       });
-    });
+    }
 
     // Attach tenant context for downstream Prisma RLS, matching verifyToken.
     try {
@@ -180,6 +188,25 @@ const requireScope = (scope) => (req, res, next) => {
       success: false,
       code: 'SCOPE_REQUIRED',
       message: `هذا المفتاح لا يملك صلاحية ${requiredStr}`,
+    });
+  }
+  // Sandbox / Test-mode keys (`mxp_test_*`): verify permissions & payload, simulate mutations without modifying live data
+  if (
+    credential.environment === 'TEST' &&
+    ['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method) &&
+    !String(req.path || '').startsWith('/agents/') &&
+    !String(req.path || '').startsWith('/video/')
+  ) {
+    const status = req.method === 'POST' && !req.path.includes('/adjust') && !req.path.includes('/rotate') ? 201 : 200;
+    return res.status(status).json({
+      success: true,
+      sandbox: true,
+      simulated: true,
+      message: 'وضع التجربة Sandbox — تم محاكاة العملية بنجاح دون تعديل بيانات المتجر الحقيقية',
+      data: {
+        id: req.params?.id || `sandbox_${Date.now()}`,
+        ...(req.body && typeof req.body === 'object' ? req.body : {}),
+      },
     });
   }
   return next();

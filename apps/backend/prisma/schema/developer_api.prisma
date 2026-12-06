@@ -10,9 +10,10 @@ model MerchantApiCredential {
   id              String                 @id @default(cuid())
   companyId       String
   name            String
-  keyPrefix       String // e.g. mxp_live_ab12 — the only part ever shown again in the UI
+  keyPrefix       String // e.g. mxp_live_ab12 or mxp_test_ab12
   keyHash         String                 @unique // SHA-256 hex of the full raw key
   credentialType  MerchantCredentialType @default(API)
+  environment     String                 @default("LIVE") // "LIVE" | "TEST"
   scopes          String[]               @default([])
   rateLimitPerMin Int                    @default(60)
   isActive        Boolean                @default(true)
@@ -79,4 +80,145 @@ model UserApiKey {
   @@index([companyId, isActive])
   @@index([expiresAt])
   @@map("user_api_keys")
+}
+
+// Lifecycle audit log for Merchant API/MCP credentials (retained even after key deletion)
+model MerchantApiCredentialAudit {
+  id           String   @id @default(cuid())
+  credentialId String?
+  companyId    String
+  actorUserId  String?
+  actorEmail   String?
+  actorRole    String?
+  action       String // CREATED | UPDATED | ENABLED | DISABLED | ROTATED | DELETED
+  keyName      String?
+  keyPrefix    String?
+  metadata     Json?
+  createdAt    DateTime @default(now())
+
+  @@index([companyId, createdAt])
+  @@index([credentialId, createdAt])
+  @@map("merchant_api_credential_audits")
+}
+
+// Relational registry for Agent Partners (replacing monolithic SystemSettings JSON)
+model AgentPartner {
+  companyId       String    @id
+  userId          String?
+  contactName     String    @default("")
+  contactEmail    String    @default("")
+  companyName     String    @default("")
+  portfolio       String    @default("")
+  revenueSharePct Int       @default(20)
+  status          String    @default("PENDING") // PENDING | ACTIVE | REJECTED | SUSPENDED
+  notes           String    @default("")
+  requestedAt     DateTime  @default(now())
+  decidedAt       DateTime?
+  updatedAt       DateTime  @updatedAt
+
+  @@index([status])
+  @@map("agent_partners")
+}
+
+model AgentPartnerSubmission {
+  id              String    @id
+  companyId       String
+  slug            String?
+  name            String?
+  role            String?
+  contract        Json
+  validation      Json?
+  status          String    @default("DRAFT") // DRAFT | PENDING_REVIEW | APPROVED | REJECTED
+  reviewNotes     String    @default("")
+  pricing         Json?
+  revenueSharePct Int?
+  templateCreated Boolean   @default(false)
+  testAgentId     String?
+  testError       String?
+  submittedAt     DateTime?
+  decidedAt       DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@index([companyId, status])
+  @@index([slug])
+  @@map("agent_partner_submissions")
+}
+
+model AgentPartnerPayout {
+  id             String    @id
+  companyId      String
+  userId         String?
+  amount         Int
+  currency       String    @default("EGP")
+  payoutMethod   String
+  payoutDetails  Json?
+  status         String    @default("PENDING") // PENDING | APPROVED | PROCESSING | PAID | REJECTED
+  transactionRef String    @default("")
+  reviewNotes    String    @default("")
+  decidedAt      DateTime?
+  paidAt         DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@index([companyId, status])
+  @@index([status, createdAt])
+  @@map("agent_partner_payouts")
+}
+
+// Third-party Developer OAuth Applications + Consent Codes + Merchant Installations
+model DeveloperOAuthApp {
+  id                 String    @id @default(cuid())
+  ownerCompanyId     String?
+  ownerUserId        String?
+  name               String
+  description        String    @default("")
+  clientId           String    @unique
+  clientSecretHash   String
+  clientSecretPrefix String
+  redirectUris       String[]  @default([])
+  scopes             String[]  @default([])
+  webhookUrl         String?
+  isActive           Boolean   @default(true)
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  @@index([ownerCompanyId])
+  @@map("developer_oauth_apps")
+}
+
+model DeveloperOAuthCode {
+  codeHash    String    @id
+  clientId    String
+  companyId   String
+  userId      String?
+  redirectUri String
+  scopes      String[]  @default([])
+  expiresAt   DateTime
+  consumedAt  DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([clientId, companyId])
+  @@index([expiresAt])
+  @@map("developer_oauth_codes")
+}
+
+model DeveloperOAuthInstallation {
+  id                 String    @id @default(cuid())
+  appId              String
+  clientId           String
+  companyId          String
+  installedByUserId  String?
+  scopes             String[]  @default([])
+  accessTokenHash    String    @unique
+  refreshTokenHash   String    @unique
+  accessTokenPrefix  String
+  expiresAt          DateTime
+  revokedAt          DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  @@index([companyId, revokedAt])
+  @@index([clientId, companyId])
+  @@map("developer_oauth_installations")
 }

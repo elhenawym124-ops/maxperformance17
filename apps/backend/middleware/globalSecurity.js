@@ -378,8 +378,9 @@ const PUBLIC_ROUTES = [
   'POST /api/v1/auth/reset-password',
   'POST /api/v1/auth/send-verification',
 
-  // OAuth callbacks (browser redirects cannot send Authorization headers)
+  // OAuth callbacks & public token exchange
   'GET /api/v1/tiktok/auth/callback',
+  'POST /api/v1/oauth/token',
 
   // Theme Developer Portal public auth routes
   'POST /api/v1/theme-developer/auth/register',

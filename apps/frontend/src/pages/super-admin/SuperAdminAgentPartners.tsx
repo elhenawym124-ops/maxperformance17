@@ -44,6 +44,20 @@ interface ReviewContract {
   files?: Record<string, string>;
 }
 
+interface PartnerPayoutRow {
+  id: string;
+  companyId: string;
+  companyName?: string;
+  contactName?: string;
+  amount: number;
+  currency: string;
+  payoutMethod: string;
+  payoutDetails?: Record<string, string>;
+  status: string;
+  transactionRef?: string;
+  createdAt: string;
+}
+
 const STATUS_STYLES: Record<string, string> = {
   PENDING: "border-warning/30 bg-warning/10 text-warning",
   ACTIVE: "border-primary/25 bg-primary/10 text-primary",
@@ -69,6 +83,7 @@ export default function SuperAdminAgentPartners() {
   const { t } = useTranslation();
   const [partners, setPartners] = useState<PartnerRow[]>([]);
   const [submissions, setSubmissions] = useState<SubmissionRow[]>([]);
+  const [payoutRequests, setPayoutRequests] = useState<PartnerPayoutRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [deciding, setDeciding] = useState<string | null>(null);
   const [reviewTarget, setReviewTarget] = useState<SubmissionRow | null>(null);
@@ -98,9 +113,11 @@ export default function SuperAdminAgentPartners() {
       const res = await apiClient.get<{
         partners?: PartnerRow[];
         submissions?: SubmissionRow[];
+        payoutRequests?: PartnerPayoutRow[];
       }>("/super-admin/agent-partners");
       setPartners(res?.data?.partners || []);
       setSubmissions(res?.data?.submissions || []);
+      setPayoutRequests(res?.data?.payoutRequests || []);
     } catch {
       toast.error(t("saPartners.loadFailed", "فشل تحميل بيانات الشركاء"));
     } finally {
@@ -153,6 +170,26 @@ export default function SuperAdminAgentPartners() {
           ? (err as { response?: { data?: { error?: string } } }).response?.data?.error
           : null;
       toast.error(msg || t("saPartners.decideFailed", "فشل تنفيذ القرار"));
+    } finally {
+      setDeciding(null);
+    }
+  };
+
+  const decidePayout = async (id: string, status: "APPROVED" | "PAID" | "REJECTED") => {
+    let transactionRef = "";
+    if (status === "PAID") {
+      transactionRef = window.prompt("أدخل مرجع التحويل المالي (اختياري):") || "";
+    }
+    setDeciding(id);
+    try {
+      await apiClient.post(`/super-admin/agent-partners/payouts/${id}/decide`, {
+        status,
+        transactionRef,
+      });
+      toast.success("تم تحديث حالة طلب السحب");
+      await load();
+    } catch {
+      toast.error("تعذر تحديث حالة طلب السحب");
     } finally {
       setDeciding(null);
     }
@@ -292,6 +329,57 @@ export default function SuperAdminAgentPartners() {
                     <span className={`text-[11px] font-semibold px-2 py-0.5 rounded border ${STATUS_STYLES[s.status] || ""}`}>
                       {STATUS_LABELS[s.status] || s.status}
                     </span>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {payoutRequests.length > 0 && (
+            <section>
+              <h2 className="text-sm font-bold text-foreground mb-2">
+                طلبات سحب أرباح الشركاء ({payoutRequests.length})
+              </h2>
+              <div className="rounded-xl border border-border/60 bg-card overflow-hidden">
+                {payoutRequests.map((p, idx) => (
+                  <div
+                    key={p.id}
+                    className={`flex flex-wrap items-center gap-2 px-4 py-3 ${idx > 0 ? "border-t border-border/40" : ""}`}
+                  >
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs font-semibold text-foreground">
+                        {p.companyName || p.contactName || p.companyId} ·{" "}
+                        <span className="font-mono">{Number(p.amount).toLocaleString("ar-EG")} {p.currency}</span>
+                      </p>
+                      <p className="text-[11px] text-muted-foreground font-mono">
+                        {p.payoutMethod} · {p.payoutDetails?.["accountNumber"] || ""}
+                        {p.transactionRef ? ` · Ref: ${p.transactionRef}` : ""}
+                      </p>
+                    </div>
+                    <span className="text-[11px] font-semibold px-2 py-0.5 rounded border border-border/60">
+                      {p.status}
+                    </span>
+                    {p.status !== "PAID" && p.status !== "REJECTED" && (
+                      <div className="flex gap-1.5">
+                        <Button
+                          size="sm"
+                          className="h-7 text-[11px]"
+                          disabled={deciding === p.id}
+                          onClick={() => decidePayout(p.id, "PAID")}
+                        >
+                          تأكيد الصرف
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="h-7 text-[11px]"
+                          disabled={deciding === p.id}
+                          onClick={() => decidePayout(p.id, "REJECTED")}
+                        >
+                          رفض
+                        </Button>
+                      </div>
+                    )}
                   </div>
                 ))}
               </div>

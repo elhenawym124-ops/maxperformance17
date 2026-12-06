@@ -258,3 +258,59 @@ describe('agents:write scope gate', () => {
     expect(credential.scopes).toContain('agents:write');
   });
 });
+
+describe('program terms & partner payouts', () => {
+  test('getProgramTerms publishes 20% share and 500 EGP minimum payout', () => {
+    const terms = agentPartnerService.getProgramTerms();
+    expect(terms.revenueSharePct).toBe(20);
+    expect(terms.minPayoutAmount).toBe(500);
+    expect(terms.payoutMethods).toContain('INSTAPAY');
+  });
+
+  test('enforces balance & threshold and settles payout via decidePayoutRequest', async () => {
+    await approvePartner('c1'); // 25%
+    await agentPartnerService.createSubmission({ companyId: 'c1', contract: CONTRACT });
+    const [created] = await agentPartnerService.listSubmissions({ companyId: 'c1' });
+    await agentPartnerService.submitForReview({ companyId: 'c1', id: created.id });
+    await agentPartnerService.decideSubmission({ id: created.id, approve: true });
+
+    subscriptions = [
+      { companyId: 'm1', templateSlug: 'partner-helper', monthlyPrice: 1200, status: 'ACTIVE', agentName: 'A1' },
+      { companyId: 'm2', templateSlug: 'partner-helper', monthlyPrice: 1200, status: 'ACTIVE', agentName: 'A2' },
+    ];
+    // 2 * 1200 * 25% = 600 EGP available
+    await expect(
+      agentPartnerService.createPayoutRequest({
+        companyId: 'c1',
+        amount: 200,
+        payoutMethod: 'INSTAPAY',
+        payoutDetails: { accountNumber: 'dev@instapay' },
+      }),
+    ).rejects.toMatchObject({ statusCode: 400 });
+
+    const payout = await agentPartnerService.createPayoutRequest({
+      companyId: 'c1',
+      amount: 550,
+      payoutMethod: 'INSTAPAY',
+      payoutDetails: { accountName: 'Dev', accountNumber: 'dev@instapay' },
+    });
+    expect(payout.status).toBe('PENDING');
+
+    let earnings = await agentPartnerService.getPartnerEarnings('c1');
+    expect(earnings.pendingPayout).toBe(550);
+    expect(earnings.availableBalance).toBe(50);
+
+    const paid = await agentPartnerService.decidePayoutRequest({
+      id: payout.id,
+      status: 'PAID',
+      transactionRef: 'TX-9001',
+    });
+    expect(paid.status).toBe('PAID');
+    expect(paid.transactionRef).toBe('TX-9001');
+
+    earnings = await agentPartnerService.getPartnerEarnings('c1');
+    expect(earnings.totalPaid).toBe(550);
+    expect(earnings.pendingPayout).toBe(0);
+    expect(earnings.availableBalance).toBe(50);
+  });
+});

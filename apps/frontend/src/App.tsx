@@ -1743,6 +1743,9 @@ const SuperAdminAgentPartners = React.lazy(
 const PartnerPortalPage = React.lazy(
   () => import("./pages/partner/PartnerPortalPage"),
 );
+const OAuthAuthorizePage = React.lazy(
+  () => import("./pages/settings/developer/OAuthAuthorizePage"),
+);
 const TemplateSettingsPage = React.lazy(
   () => import("./pages/super-admin/TemplateSettings"),
 );
@@ -3951,6 +3954,8 @@ const AppContent = () => {
                 <Route path="/" element={<DefaultPageRedirect />} />
                 {/* Partner portal (external agent builders) — standalone shell, no merchant Layout */}
                 <Route path="/partner" element={<PartnerPortalPage />} />
+                {/* OAuth 2.0 third-party app consent screen */}
+                <Route path="/oauth/authorize" element={<OAuthAuthorizePage />} />
                 {/* App Dashboard Routes */}
                 <Route
                   path="/company-dashboard"

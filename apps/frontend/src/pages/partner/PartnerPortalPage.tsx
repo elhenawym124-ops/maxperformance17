@@ -21,12 +21,29 @@ export interface PartnerInfo {
   decidedAt?: string;
 }
 
+export interface PartnerPayoutRequest {
+  id: string;
+  amount: number;
+  currency: string;
+  payoutMethod: string;
+  status: string;
+  transactionRef?: string;
+  reviewNotes?: string;
+  createdAt: string;
+  paidAt?: string | null;
+}
+
 export interface PartnerEarnings {
   revenueSharePct: number;
   activeAgents: number;
   activeMerchants: number;
   monthlyEarnings: number;
   lifetimeEarnings: number;
+  totalPaid?: number;
+  pendingPayout?: number;
+  availableBalance?: number;
+  minPayoutAmount?: number;
+  payoutRequests?: PartnerPayoutRequest[];
   rows: Array<{
     companyId: string;
     agentName: string;
@@ -94,11 +111,25 @@ export default function PartnerPortalPage() {
               )}
             </div>
           </div>
-          {partner?.status === "ACTIVE" && (
-            <span className="text-xs font-semibold text-primary bg-primary/10 border border-primary/20 px-2.5 py-1 rounded-md shrink-0">
-              {t("partner.status.active", "شريك معتمد")}
-            </span>
-          )}
+          <div className="flex items-center gap-2 shrink-0">
+            <a
+              href="/settings/developer"
+              className="text-xs font-medium text-muted-foreground hover:text-foreground border border-border/60 rounded-md px-2.5 py-1"
+            >
+              {t("partner.switchHub", "المفاتيح و OAuth")}
+            </a>
+            <a
+              href="/developer"
+              className="text-xs font-medium text-muted-foreground hover:text-foreground border border-border/60 rounded-md px-2.5 py-1"
+            >
+              {t("partner.switchThemeStudio", "استوديو القوالب")}
+            </a>
+            {partner?.status === "ACTIVE" && (
+              <span className="text-xs font-semibold text-primary bg-primary/10 border border-primary/20 px-2.5 py-1 rounded-md shrink-0">
+                {t("partner.status.active", "شريك معتمد")}
+              </span>
+            )}
+          </div>
         </div>
       </header>
 
@@ -149,7 +180,7 @@ export default function PartnerPortalPage() {
                 <McpTab />
               </div>
             )}
-            {tab === "earnings" && <PartnerEarningsTab earnings={earnings} />}
+            {tab === "earnings" && <PartnerEarningsTab earnings={earnings} onChanged={loadMe} />}
             {tab === "profile" && <PartnerProfileTab partner={partner} earnings={earnings} />}
           </>
         )}

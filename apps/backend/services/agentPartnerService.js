@@ -19,10 +19,25 @@ const aiServiceAdminClient = require('./aiServiceAdminClient');
 
 const PARTNERS_SETTINGS_NAME = 'agent_partners';
 const SUBMISSIONS_SETTINGS_NAME = 'agent_partner_submissions';
+const PAYOUTS_SETTINGS_NAME = 'agent_partner_payouts';
 const DEFAULT_REVENUE_SHARE_PCT = 20;
+const MIN_PAYOUT_AMOUNT = 500;
 
 const PARTNER_STATUSES = ['PENDING', 'ACTIVE', 'REJECTED', 'SUSPENDED'];
 const SUBMISSION_STATUSES = ['DRAFT', 'PENDING_REVIEW', 'APPROVED', 'REJECTED'];
+const PAYOUT_METHODS = ['BANK_TRANSFER', 'INSTAPAY', 'VODAFONE_CASH', 'PAYPAL'];
+const PAYOUT_STATUSES = ['PENDING', 'APPROVED', 'PROCESSING', 'PAID', 'REJECTED'];
+
+function getProgramTerms() {
+  return {
+    revenueSharePct: DEFAULT_REVENUE_SHARE_PCT,
+    minPayoutAmount: MIN_PAYOUT_AMOUNT,
+    currency: 'EGP',
+    payoutMethods: PAYOUT_METHODS,
+    summaryAr: `يحصل الشريك المعتمد على ${DEFAULT_REVENUE_SHARE_PCT}% من قيمة اشتراكات التجار في الإيجنتات المنشورة، ويمكن طلب سحب الأرباح فور بلوغ الحد الأدنى (${MIN_PAYOUT_AMOUNT} ج.م).`,
+    summaryEn: `Approved partners earn ${DEFAULT_REVENUE_SHARE_PCT}% of merchant subscriptions for published agents and can request payouts starting from ${MIN_PAYOUT_AMOUNT} EGP.`,
+  };
+}
 const CHANNEL_LABELS = {
   whatsapp: 'واتساب',
   facebook: 'فيسبوك وإنستغرام',
@@ -32,7 +47,170 @@ const CHANNEL_LABELS = {
   browser: 'إضافة المتصفح',
 };
 
-// ─── Settings store helpers (same pattern as agentMarketplaceCatalogService) ──
+// ─── Relational PG persistence + automatic legacy JSON backfill ───────────────
+
+let _partnerBackfillDone = false;
+
+function hasRelationalModels(prisma = getSharedPrismaClient()) {
+  return Boolean(
+    prisma?.agentPartner?.findUnique &&
+      prisma?.agentPartner?.findMany &&
+      prisma?.agentPartner?.upsert &&
+      prisma?.agentPartnerSubmission?.findMany &&
+      prisma?.agentPartnerSubmission?.upsert &&
+      prisma?.agentPartnerPayout?.findMany &&
+      prisma?.agentPartnerPayout?.upsert,
+  );
+}
+
+const serializePartnerRow = (row) => {
+  if (!row) return null;
+  return {
+    companyId: String(row.companyId),
+    userId: row.userId || null,
+    contactName: row.contactName || '',
+    contactEmail: row.contactEmail || '',
+    companyName: row.companyName || '',
+    portfolio: row.portfolio || '',
+    revenueSharePct: Number(row.revenueSharePct ?? DEFAULT_REVENUE_SHARE_PCT),
+    status: row.status || 'PENDING',
+    requestedAt: row.requestedAt instanceof Date ? row.requestedAt.toISOString() : row.requestedAt,
+    decidedAt: row.decidedAt instanceof Date ? row.decidedAt.toISOString() : (row.decidedAt || null),
+    notes: row.notes || '',
+  };
+};
+
+const serializeSubmissionRow = (row) => {
+  if (!row) return null;
+  const contract = row.contract || {};
+  return {
+    id: String(row.id),
+    companyId: String(row.companyId),
+    contract,
+    validation: row.validation || null,
+    status: row.status || 'DRAFT',
+    reviewNotes: row.reviewNotes || '',
+    pricing: row.pricing || {
+      category: contract.marketplace?.category || null,
+      tier: contract.marketplace?.tier || 'free',
+      priceMonthly: contract.marketplace?.priceMonthly || 0,
+    },
+    revenueSharePct: row.revenueSharePct ?? null,
+    templateCreated: Boolean(row.templateCreated),
+    testAgentId: row.testAgentId || null,
+    testError: row.testError || null,
+    createdAt: row.createdAt instanceof Date ? row.createdAt.toISOString() : row.createdAt,
+    updatedAt: row.updatedAt instanceof Date ? row.updatedAt.toISOString() : row.updatedAt,
+    submittedAt: row.submittedAt instanceof Date ? row.submittedAt.toISOString() : (row.submittedAt || null),
+    decidedAt: row.decidedAt instanceof Date ? row.decidedAt.toISOString() : (row.decidedAt || null),
+  };
+};
+
+const serializePayoutRow = (row) => {
+  if (!row) return null;
+  return {
+    id: String(row.id),
+    companyId: String(row.companyId),
+    userId: row.userId || null,
+    amount: Number(row.amount || 0),
+    currency: row.currency || 'EGP',
+    payoutMethod: row.payoutMethod,
+    payoutDetails: row.payoutDetails || {},
+    status: row.status || 'PENDING',
+    transactionRef: row.transactionRef || '',
+    reviewNotes: row.reviewNotes || '',
+    createdAt: row.createdAt instanceof Date ? row.createdAt.toISOString() : row.createdAt,
+    updatedAt: row.updatedAt instanceof Date ? row.updatedAt.toISOString() : row.updatedAt,
+    decidedAt: row.decidedAt instanceof Date ? row.decidedAt.toISOString() : (row.decidedAt || null),
+    paidAt: row.paidAt instanceof Date ? row.paidAt.toISOString() : (row.paidAt || null),
+  };
+};
+
+async function ensureRelationalBackfill(prisma = getSharedPrismaClient()) {
+  if (_partnerBackfillDone || !hasRelationalModels(prisma)) return;
+  _partnerBackfillDone = true;
+  try {
+    const [legacyPartners, legacySubs, legacyPayouts] = await Promise.all([
+      readSettings(PARTNERS_SETTINGS_NAME, null, prisma),
+      readSettings(SUBMISSIONS_SETTINGS_NAME, null, prisma),
+      readSettings(PAYOUTS_SETTINGS_NAME, null, prisma),
+    ]);
+    if (legacyPartners?.partners && typeof legacyPartners.partners === 'object') {
+      for (const p of Object.values(legacyPartners.partners)) {
+        if (!p?.companyId) continue;
+        await prisma.agentPartner.upsert({
+          where: { companyId: String(p.companyId) },
+          update: {},
+          create: {
+            companyId: String(p.companyId),
+            userId: p.userId || null,
+            contactName: String(p.contactName || ''),
+            contactEmail: String(p.contactEmail || ''),
+            companyName: String(p.companyName || ''),
+            portfolio: String(p.portfolio || ''),
+            revenueSharePct: Number(p.revenueSharePct ?? DEFAULT_REVENUE_SHARE_PCT),
+            status: p.status || 'PENDING',
+            notes: String(p.notes || ''),
+            requestedAt: p.requestedAt ? new Date(p.requestedAt) : new Date(),
+            decidedAt: p.decidedAt ? new Date(p.decidedAt) : null,
+          },
+        }).catch(() => null);
+      }
+    }
+    if (legacySubs?.submissions && typeof legacySubs.submissions === 'object') {
+      for (const s of Object.values(legacySubs.submissions)) {
+        if (!s?.id || !s?.companyId) continue;
+        await prisma.agentPartnerSubmission.upsert({
+          where: { id: String(s.id) },
+          update: {},
+          create: {
+            id: String(s.id),
+            companyId: String(s.companyId),
+            slug: s.contract?.slug ? String(s.contract.slug) : null,
+            name: s.contract?.name ? String(s.contract.name) : null,
+            role: s.contract?.role ? String(s.contract.role) : null,
+            contract: s.contract || {},
+            validation: s.validation || null,
+            status: s.status || 'DRAFT',
+            reviewNotes: String(s.reviewNotes || ''),
+            pricing: s.pricing || null,
+            revenueSharePct: typeof s.revenueSharePct === 'number' ? s.revenueSharePct : null,
+            templateCreated: Boolean(s.templateCreated),
+            testAgentId: s.testAgentId || null,
+            testError: s.testError || null,
+            submittedAt: s.submittedAt ? new Date(s.submittedAt) : null,
+            decidedAt: s.decidedAt ? new Date(s.decidedAt) : null,
+          },
+        }).catch(() => null);
+      }
+    }
+    if (legacyPayouts?.payouts && typeof legacyPayouts.payouts === 'object') {
+      for (const pay of Object.values(legacyPayouts.payouts)) {
+        if (!pay?.id || !pay?.companyId) continue;
+        await prisma.agentPartnerPayout.upsert({
+          where: { id: String(pay.id) },
+          update: {},
+          create: {
+            id: String(pay.id),
+            companyId: String(pay.companyId),
+            userId: pay.userId || null,
+            amount: Number(pay.amount || 0),
+            currency: pay.currency || 'EGP',
+            payoutMethod: pay.payoutMethod || 'INSTAPAY',
+            payoutDetails: pay.payoutDetails || {},
+            status: pay.status || 'PENDING',
+            transactionRef: String(pay.transactionRef || ''),
+            reviewNotes: String(pay.reviewNotes || ''),
+            decidedAt: pay.decidedAt ? new Date(pay.decidedAt) : null,
+            paidAt: pay.paidAt ? new Date(pay.paidAt) : null,
+          },
+        }).catch(() => null);
+      }
+    }
+  } catch (err) {
+    console.warn('[AGENT-PARTNER] relational backfill skipped:', err?.message);
+  }
+}
 
 async function readSettings(name, fallback, prisma = getSharedPrismaClient()) {
   if (!prisma?.systemSettings?.findUnique) return fallback;
@@ -71,12 +249,51 @@ const httpError = (message, statusCode) => Object.assign(new Error(message), { s
 
 // ─── Partners registry ───────────────────────────────────────────────────────
 
-async function getPartnersStore(prisma) {
+async function getPartnersStore(prisma = getSharedPrismaClient()) {
+  if (hasRelationalModels(prisma)) {
+    await ensureRelationalBackfill(prisma);
+    const rows = await prisma.agentPartner.findMany({ orderBy: { requestedAt: 'asc' } });
+    const partners = {};
+    for (const r of rows) partners[String(r.companyId)] = serializePartnerRow(r);
+    return { partners };
+  }
   const doc = await readSettings(PARTNERS_SETTINGS_NAME, { partners: {} }, prisma);
   return { partners: doc.partners && typeof doc.partners === 'object' ? doc.partners : {} };
 }
 
-async function savePartnersStore(store, prisma) {
+async function savePartnersStore(store, prisma = getSharedPrismaClient()) {
+  if (hasRelationalModels(prisma)) {
+    for (const p of Object.values(store.partners || {})) {
+      await prisma.agentPartner.upsert({
+        where: { companyId: String(p.companyId) },
+        create: {
+          companyId: String(p.companyId),
+          userId: p.userId || null,
+          contactName: String(p.contactName || ''),
+          contactEmail: String(p.contactEmail || ''),
+          companyName: String(p.companyName || ''),
+          portfolio: String(p.portfolio || ''),
+          revenueSharePct: Number(p.revenueSharePct ?? DEFAULT_REVENUE_SHARE_PCT),
+          status: p.status || 'PENDING',
+          notes: String(p.notes || ''),
+          requestedAt: p.requestedAt ? new Date(p.requestedAt) : new Date(),
+          decidedAt: p.decidedAt ? new Date(p.decidedAt) : null,
+        },
+        update: {
+          userId: p.userId || null,
+          contactName: String(p.contactName || ''),
+          contactEmail: String(p.contactEmail || ''),
+          companyName: String(p.companyName || ''),
+          portfolio: String(p.portfolio || ''),
+          revenueSharePct: Number(p.revenueSharePct ?? DEFAULT_REVENUE_SHARE_PCT),
+          status: p.status || 'PENDING',
+          notes: String(p.notes || ''),
+          decidedAt: p.decidedAt ? new Date(p.decidedAt) : null,
+        },
+      });
+    }
+    return store;
+  }
   await writeSettings(
     PARTNERS_SETTINGS_NAME,
     'Agent Partners Registry',
@@ -204,12 +421,68 @@ async function assertSlugAvailable(slug, { ownSubmissionId = null } = {}, prisma
 
 // ─── Submissions ─────────────────────────────────────────────────────────────
 
-async function getSubmissionsStore(prisma) {
+async function getSubmissionsStore(prisma = getSharedPrismaClient()) {
+  if (hasRelationalModels(prisma)) {
+    await ensureRelationalBackfill(prisma);
+    const rows = await prisma.agentPartnerSubmission.findMany({ orderBy: { updatedAt: 'desc' } });
+    const submissions = {};
+    for (const r of rows) submissions[String(r.id)] = serializeSubmissionRow(r);
+    return { submissions };
+  }
   const doc = await readSettings(SUBMISSIONS_SETTINGS_NAME, { submissions: {} }, prisma);
   return { submissions: doc.submissions && typeof doc.submissions === 'object' ? doc.submissions : {} };
 }
 
-async function saveSubmissionsStore(store, prisma) {
+async function saveSubmissionsStore(store, prisma = getSharedPrismaClient()) {
+  if (hasRelationalModels(prisma)) {
+    const entries = store.submissions || {};
+    const keepIds = Object.keys(entries);
+    for (const s of Object.values(entries)) {
+      await prisma.agentPartnerSubmission.upsert({
+        where: { id: String(s.id) },
+        create: {
+          id: String(s.id),
+          companyId: String(s.companyId),
+          slug: s.contract?.slug ? String(s.contract.slug) : null,
+          name: s.contract?.name ? String(s.contract.name) : null,
+          role: s.contract?.role ? String(s.contract.role) : null,
+          contract: s.contract || {},
+          validation: s.validation || null,
+          status: s.status || 'DRAFT',
+          reviewNotes: String(s.reviewNotes || ''),
+          pricing: s.pricing || null,
+          revenueSharePct: typeof s.revenueSharePct === 'number' ? s.revenueSharePct : null,
+          templateCreated: Boolean(s.templateCreated),
+          testAgentId: s.testAgentId || null,
+          testError: s.testError || null,
+          submittedAt: s.submittedAt ? new Date(s.submittedAt) : null,
+          decidedAt: s.decidedAt ? new Date(s.decidedAt) : null,
+        },
+        update: {
+          slug: s.contract?.slug ? String(s.contract.slug) : null,
+          name: s.contract?.name ? String(s.contract.name) : null,
+          role: s.contract?.role ? String(s.contract.role) : null,
+          contract: s.contract || {},
+          validation: s.validation || null,
+          status: s.status || 'DRAFT',
+          reviewNotes: String(s.reviewNotes || ''),
+          pricing: s.pricing || null,
+          revenueSharePct: typeof s.revenueSharePct === 'number' ? s.revenueSharePct : null,
+          templateCreated: Boolean(s.templateCreated),
+          testAgentId: s.testAgentId || null,
+          testError: s.testError || null,
+          submittedAt: s.submittedAt ? new Date(s.submittedAt) : null,
+          decidedAt: s.decidedAt ? new Date(s.decidedAt) : null,
+        },
+      });
+    }
+    if (typeof prisma.agentPartnerSubmission?.deleteMany === 'function') {
+      await prisma.agentPartnerSubmission.deleteMany({
+        where: keepIds.length > 0 ? { id: { notIn: keepIds } } : {},
+      }).catch(() => null);
+    }
+    return store;
+  }
   await writeSettings(
     SUBMISSIONS_SETTINGS_NAME,
     'Agent Partner Submissions',
@@ -600,13 +873,76 @@ async function listApprovedCatalogEntries(prisma) {
   });
 }
 
+async function getPayoutsStore(prisma = getSharedPrismaClient()) {
+  if (hasRelationalModels(prisma)) {
+    await ensureRelationalBackfill(prisma);
+    const rows = await prisma.agentPartnerPayout.findMany({ orderBy: { createdAt: 'desc' } });
+    const payouts = {};
+    for (const r of rows) payouts[String(r.id)] = serializePayoutRow(r);
+    return { payouts };
+  }
+  const doc = await readSettings(PAYOUTS_SETTINGS_NAME, { payouts: {} }, prisma);
+  return { payouts: doc.payouts && typeof doc.payouts === 'object' ? doc.payouts : {} };
+}
+
+async function savePayoutsStore(store, prisma = getSharedPrismaClient()) {
+  if (hasRelationalModels(prisma)) {
+    for (const p of Object.values(store.payouts || {})) {
+      await prisma.agentPartnerPayout.upsert({
+        where: { id: String(p.id) },
+        create: {
+          id: String(p.id),
+          companyId: String(p.companyId),
+          userId: p.userId || null,
+          amount: Number(p.amount || 0),
+          currency: p.currency || 'EGP',
+          payoutMethod: p.payoutMethod || 'INSTAPAY',
+          payoutDetails: p.payoutDetails || {},
+          status: p.status || 'PENDING',
+          transactionRef: String(p.transactionRef || ''),
+          reviewNotes: String(p.reviewNotes || ''),
+          decidedAt: p.decidedAt ? new Date(p.decidedAt) : null,
+          paidAt: p.paidAt ? new Date(p.paidAt) : null,
+        },
+        update: {
+          status: p.status || 'PENDING',
+          transactionRef: String(p.transactionRef || ''),
+          reviewNotes: String(p.reviewNotes || ''),
+          decidedAt: p.decidedAt ? new Date(p.decidedAt) : null,
+          paidAt: p.paidAt ? new Date(p.paidAt) : null,
+        },
+      });
+    }
+    return store;
+  }
+  await writeSettings(
+    PAYOUTS_SETTINGS_NAME,
+    'Agent Partner Payouts',
+    'Withdrawal requests and settlement history for agent partners',
+    store,
+    prisma,
+  );
+  return store;
+}
+
+async function listPayoutRequests({ companyId = null, status = null } = {}, prisma) {
+  const { payouts } = await getPayoutsStore(prisma);
+  let list = Object.values(payouts);
+  if (companyId) list = list.filter((p) => p.companyId === String(companyId));
+  if (status && PAYOUT_STATUSES.includes(status)) {
+    list = list.filter((p) => p.status === status);
+  }
+  return list.sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+}
+
 async function getPartnerEarnings(companyId, prisma) {
   const partner = await getPartnerByCompany(companyId, prisma);
   if (!partner) return null;
   const catalogService = require('./agentMarketplaceCatalogService');
-  const [subscriptions, approved] = await Promise.all([
+  const [subscriptions, approved, payoutRequests] = await Promise.all([
     catalogService.getSubscriptionsStore(prisma),
     listSubmissions({ status: 'APPROVED', companyId }, prisma),
+    listPayoutRequests({ companyId }, prisma),
   ]);
   const partnerSlugs = new Set(approved.map((s) => s.contract?.slug).filter(Boolean));
   const pct = Number(partner.revenueSharePct ?? DEFAULT_REVENUE_SHARE_PCT);
@@ -625,20 +961,126 @@ async function getPartnerEarnings(companyId, prisma) {
     }));
 
   const active = rows.filter((r) => String(r.status).toUpperCase() === 'ACTIVE');
+  const lifetimeEarnings = rows.reduce((sum, r) => sum + r.shareAmount, 0);
+  const totalPaid = payoutRequests
+    .filter((p) => p.status === 'PAID')
+    .reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
+  const pendingPayout = payoutRequests
+    .filter((p) => p.status === 'PENDING' || p.status === 'APPROVED' || p.status === 'PROCESSING')
+    .reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
+  const availableBalance = Math.max(0, lifetimeEarnings - totalPaid - pendingPayout);
+
   return {
     revenueSharePct: pct,
     activeAgents: active.length,
     activeMerchants: new Set(active.map((r) => r.companyId)).size,
     monthlyEarnings: active.reduce((sum, r) => sum + r.shareAmount, 0),
-    lifetimeEarnings: rows.reduce((sum, r) => sum + r.shareAmount, 0),
+    lifetimeEarnings,
+    totalPaid,
+    pendingPayout,
+    availableBalance,
+    minPayoutAmount: MIN_PAYOUT_AMOUNT,
+    payoutRequests,
     rows,
   };
 }
 
+function sanitizePayoutDetails(details) {
+  if (!details || typeof details !== 'object') return {};
+  const allowed = ['accountName', 'accountNumber', 'bankName', 'walletPhone', 'iban', 'notes'];
+  const out = {};
+  for (const k of allowed) {
+    if (details[k] !== undefined && details[k] !== null && String(details[k]).trim()) {
+      out[k] = String(details[k]).trim().slice(0, 200);
+    }
+  }
+  return out;
+}
+
+async function createPayoutRequest({ companyId, userId = null, amount, payoutMethod, payoutDetails = {} }, prisma) {
+  if (!companyId) throw httpError('companyId is required', 400);
+  const partner = await getPartnerByCompany(companyId, prisma);
+  if (!isApprovedAgentPartner(partner)) {
+    throw httpError('سحب الأرباح متاح للشركاء المعتمدين فقط', 403);
+  }
+
+  const normalizedMethod = String(payoutMethod || '').trim().toUpperCase();
+  if (!PAYOUT_METHODS.includes(normalizedMethod)) {
+    throw httpError('طريقة الصرف غير صالحة', 400);
+  }
+
+  const numAmount = Math.round(Number(amount));
+  if (!Number.isFinite(numAmount) || numAmount < MIN_PAYOUT_AMOUNT) {
+    throw httpError(`الحد الأدنى لطلب السحب هو ${MIN_PAYOUT_AMOUNT} ج.م`, 400);
+  }
+
+  const earnings = await getPartnerEarnings(companyId, prisma);
+  if (!earnings || numAmount > earnings.availableBalance) {
+    throw httpError(`الرصيد المتاح للسحب (${earnings?.availableBalance || 0} ج.م) غير كافٍ`, 400);
+  }
+
+  const cleanDetails = sanitizePayoutDetails(payoutDetails);
+  if (Object.keys(cleanDetails).length === 0) {
+    throw httpError('يرجى إدخال بيانات الحساب أو المحفظة المستلمة', 400);
+  }
+
+  const store = await getPayoutsStore(prisma);
+  const now = new Date().toISOString();
+  const id = `pay_${crypto.randomBytes(8).toString('hex')}`;
+  const payout = {
+    id,
+    companyId: String(companyId),
+    userId: userId || null,
+    amount: numAmount,
+    currency: 'EGP',
+    payoutMethod: normalizedMethod,
+    payoutDetails: cleanDetails,
+    status: 'PENDING',
+    transactionRef: '',
+    reviewNotes: '',
+    createdAt: now,
+    updatedAt: now,
+    decidedAt: null,
+    paidAt: null,
+  };
+  store.payouts[id] = payout;
+  await savePayoutsStore(store, prisma);
+  return payout;
+}
+
+async function decidePayoutRequest({ id, status, transactionRef = '', notes = '' }, prisma) {
+  const normalizedStatus = String(status || '').trim().toUpperCase();
+  if (!['APPROVED', 'PROCESSING', 'PAID', 'REJECTED'].includes(normalizedStatus)) {
+    throw httpError('حالة قرار الصرف غير صالحة', 400);
+  }
+
+  const store = await getPayoutsStore(prisma);
+  const payout = store.payouts[String(id)];
+  if (!payout) throw httpError('طلب السحب غير موجود', 404);
+  if (payout.status === 'PAID' || payout.status === 'REJECTED') {
+    throw httpError('تم إغلاق طلب السحب مسبقاً ولا يمكن تعديله', 400);
+  }
+
+  const now = new Date().toISOString();
+  payout.status = normalizedStatus;
+  if (transactionRef) payout.transactionRef = String(transactionRef).trim().slice(0, 160);
+  if (notes) payout.reviewNotes = String(notes).trim().slice(0, 500);
+  payout.decidedAt = payout.decidedAt || now;
+  payout.updatedAt = now;
+  if (normalizedStatus === 'PAID') payout.paidAt = now;
+
+  await savePayoutsStore(store, prisma);
+  return payout;
+}
+
 module.exports = {
   DEFAULT_REVENUE_SHARE_PCT,
+  MIN_PAYOUT_AMOUNT,
   PARTNER_STATUSES,
   SUBMISSION_STATUSES,
+  PAYOUT_METHODS,
+  PAYOUT_STATUSES,
+  getProgramTerms,
   isApprovedAgentPartner,
   getPartnerByCompany,
   listPartners,
@@ -656,5 +1098,8 @@ module.exports = {
   publicSubmission,
   listApprovedCatalogEntries,
   getPartnerEarnings,
+  listPayoutRequests,
+  createPayoutRequest,
+  decidePayoutRequest,
   validateContract,
 };

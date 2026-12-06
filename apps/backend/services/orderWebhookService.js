@@ -4,8 +4,163 @@ const { safeJsonParse } = require('../utils/jsonUtils');
 
 let _tablesEnsured = false;
 
+const MAX_WEBHOOK_ATTEMPTS = 8;
+const MAX_CONSECUTIVE_FAILURES = 25;
+// 7 retry intervals after initial attempt = 8 total attempts (~4 hours span)
+const DEFAULT_RETRY_DELAYS_MS = [15000, 60000, 300000, 900000, 1800000, 3600000, 7200000];
+
+const WEBHOOK_TOPICS = [
+  { key: 'order.created', aliases: ['orders/create'], category: 'orders', labelAr: 'طلب جديد', labelEn: 'Order created' },
+  { key: 'order.status_updated', aliases: ['orders/updated'], category: 'orders', labelAr: 'تحديث حالة الطلب', labelEn: 'Order status updated' },
+  { key: 'orders/paid', aliases: ['order.paid'], category: 'orders', labelAr: 'دفع الطلب', labelEn: 'Order paid' },
+  { key: 'orders/cancelled', aliases: ['order.cancelled'], category: 'orders', labelAr: 'إلغاء الطلب', labelEn: 'Order cancelled' },
+  { key: 'fulfillments/create', aliases: ['fulfillment.created'], category: 'fulfillments', labelAr: 'إنشاء شحنة / تنفيذ', labelEn: 'Fulfillment created' },
+  { key: 'refunds/create', aliases: ['refund.created'], category: 'orders', labelAr: 'استرداد / مرتجع', labelEn: 'Refund created' },
+  { key: 'products/create', aliases: ['product.created'], category: 'products', labelAr: 'إضافة منتج', labelEn: 'Product created' },
+  { key: 'products/update', aliases: ['product.updated'], category: 'products', labelAr: 'تعديل منتج', labelEn: 'Product updated' },
+  { key: 'products/delete', aliases: ['product.deleted'], category: 'products', labelAr: 'حذف منتج', labelEn: 'Product deleted' },
+  { key: 'inventory_levels/update', aliases: ['inventory.updated'], category: 'inventory', labelAr: 'تحديث رصيد المخزون', labelEn: 'Inventory level updated' },
+  { key: 'customers/create', aliases: ['customer.created'], category: 'customers', labelAr: 'إضافة عميل', labelEn: 'Customer created' },
+  { key: 'customers/update', aliases: ['customer.updated'], category: 'customers', labelAr: 'تحديث بيانات عميل', labelEn: 'Customer updated' },
+];
+
+function getRetryDelaysMs() {
+  const raw = process.env.WEBHOOK_RETRY_DELAYS_MS;
+  if (raw) {
+    const parsed = String(raw)
+      .split(',')
+      .map((x) => parseInt(x.trim(), 10))
+      .filter((n) => Number.isFinite(n) && n >= 0);
+    if (parsed.length > 0) return parsed;
+  }
+  return DEFAULT_RETRY_DELAYS_MS;
+}
+
+function getTopicAliases(eventName) {
+  const normalized = String(eventName || '').trim().toLowerCase();
+  const topic = WEBHOOK_TOPICS.find(
+    (t) => t.key.toLowerCase() === normalized || (t.aliases || []).some((a) => a.toLowerCase() === normalized),
+  );
+  if (!topic) return [normalized];
+  return [topic.key.toLowerCase(), ...(topic.aliases || []).map((a) => a.toLowerCase())];
+}
+
+function webhookMatchesEvent(webhook, eventName) {
+  const subscribed = String(webhook?.events || '')
+    .split(',')
+    .map((e) => e.trim().toLowerCase())
+    .filter(Boolean);
+  if (subscribed.includes('*') || subscribed.includes('all')) return true;
+  const targets = new Set(getTopicAliases(eventName));
+  return subscribed.some((ev) => targets.has(ev));
+}
+
+function sanitizeWebhookFilters(filters) {
+  if (!filters || typeof filters !== 'object' || Array.isArray(filters)) return null;
+  const out = {};
+  if (Array.isArray(filters.statuses) && filters.statuses.length > 0) {
+    out.statuses = [...new Set(filters.statuses.map((s) => String(s || '').trim().toUpperCase()).filter(Boolean))].slice(0, 30);
+  }
+  if (Array.isArray(filters.paymentMethods) && filters.paymentMethods.length > 0) {
+    out.paymentMethods = [...new Set(filters.paymentMethods.map((s) => String(s || '').trim().toUpperCase()).filter(Boolean))].slice(0, 20);
+  }
+  if (Array.isArray(filters.sourceTypes) && filters.sourceTypes.length > 0) {
+    out.sourceTypes = [...new Set(filters.sourceTypes.map((s) => String(s || '').trim().toLowerCase()).filter(Boolean))].slice(0, 20);
+  }
+  if (filters.minTotal !== undefined && filters.minTotal !== null && filters.minTotal !== '') {
+    const min = Number(filters.minTotal);
+    if (Number.isFinite(min) && min >= 0) out.minTotal = min;
+  }
+  if (filters.maxTotal !== undefined && filters.maxTotal !== null && filters.maxTotal !== '') {
+    const max = Number(filters.maxTotal);
+    if (Number.isFinite(max) && max >= 0) out.maxTotal = max;
+  }
+  return Object.keys(out).length > 0 ? out : null;
+}
+
+function sanitizeIncludeFields(includeFields) {
+  if (!includeFields) return null;
+  const list = Array.isArray(includeFields)
+    ? includeFields
+    : String(includeFields)
+        .split(',')
+        .map((s) => s.trim());
+  const cleaned = [...new Set(list.filter((s) => /^[a-zA-Z0-9_.-]+$/.test(s)))].slice(0, 50);
+  return cleaned.length > 0 ? cleaned.join(',') : null;
+}
+
+function matchesWebhookFilters(payload, filters) {
+  const clean = sanitizeWebhookFilters(
+    typeof filters === 'string' ? safeJsonParse(filters, null) : filters,
+  );
+  if (!clean) return true;
+  const order = payload?.order || payload?.data || {};
+  const total = Number(order?.financials?.total ?? order?.total ?? NaN);
+  const status = String(order?.status || '').toUpperCase();
+  const payMethod = String(order?.financials?.paymentMethod ?? order?.paymentMethod ?? '').toUpperCase();
+  const source = String(order?.sourceType || '').toLowerCase();
+
+  if (clean.statuses && status && !clean.statuses.includes(status)) return false;
+  if (clean.paymentMethods && payMethod && !clean.paymentMethods.includes(payMethod)) return false;
+  if (clean.sourceTypes && source && !clean.sourceTypes.includes(source)) return false;
+  if (clean.minTotal !== undefined && Number.isFinite(total) && total < clean.minTotal) return false;
+  if (clean.maxTotal !== undefined && Number.isFinite(total) && total > clean.maxTotal) return false;
+  return true;
+}
+
+function getNestedValue(obj, pathStr) {
+  const parts = String(pathStr || '').split('.').filter(Boolean);
+  let cur = obj;
+  for (const p of parts) {
+    if (cur == null || typeof cur !== 'object') return undefined;
+    cur = cur[p];
+  }
+  return cur;
+}
+
+function setNestedValue(target, pathStr, value) {
+  if (value === undefined) return;
+  const parts = String(pathStr || '').split('.').filter(Boolean);
+  let cur = target;
+  for (let i = 0; i < parts.length - 1; i += 1) {
+    const k = parts[i];
+    if (!cur[k] || typeof cur[k] !== 'object' || Array.isArray(cur[k])) {
+      cur[k] = {};
+    }
+    cur = cur[k];
+  }
+  cur[parts[parts.length - 1]] = value;
+}
+
+function projectWebhookPayload(payload, includeFields) {
+  const clean = sanitizeIncludeFields(includeFields);
+  if (!clean || !payload || typeof payload !== 'object') return payload;
+  const fields = clean.split(',');
+  const out = {
+    event: payload.event,
+    eventId: payload.eventId,
+    timestamp: payload.timestamp,
+    ...(payload.company ? { company: payload.company } : {}),
+  };
+  for (const field of fields) {
+    let val = getNestedValue(payload, field);
+    let targetPath = field;
+    if (val === undefined && payload.order && getNestedValue(payload.order, field) !== undefined) {
+      val = getNestedValue(payload.order, field);
+      targetPath = `order.${field}`;
+    } else if (val === undefined && payload.data && getNestedValue(payload.data, field) !== undefined) {
+      val = getNestedValue(payload.data, field);
+      targetPath = `data.${field}`;
+    }
+    if (val !== undefined) {
+      setNestedValue(out, targetPath, val);
+    }
+  }
+  return out;
+}
+
 /**
- * 🛡️ Self-healing DDL: Ensure order webhook tables exist in PostgreSQL
+ * 🛡️ Self-healing DDL: Ensure order webhook tables and retry/filter columns exist in PostgreSQL
  * even before `prisma db push` runs on production.
  */
 async function ensureTablesExist() {
@@ -21,6 +176,10 @@ async function ensureTablesExist() {
         "secret" TEXT NOT NULL,
         "isActive" BOOLEAN NOT NULL DEFAULT true,
         "events" TEXT NOT NULL DEFAULT 'order.created',
+        "includeFields" TEXT,
+        "filters" JSONB,
+        "consecutiveFailures" INTEGER NOT NULL DEFAULT 0,
+        "autoDisabledReason" TEXT,
         "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
         "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
         "lastTriggeredAt" TIMESTAMP(3),
@@ -30,6 +189,10 @@ async function ensureTablesExist() {
         "successCount" INTEGER NOT NULL DEFAULT 0
       )
     `);
+    await prisma.$executeRawUnsafe(`ALTER TABLE "order_webhook_configs" ADD COLUMN IF NOT EXISTS "includeFields" TEXT`);
+    await prisma.$executeRawUnsafe(`ALTER TABLE "order_webhook_configs" ADD COLUMN IF NOT EXISTS "filters" JSONB`);
+    await prisma.$executeRawUnsafe(`ALTER TABLE "order_webhook_configs" ADD COLUMN IF NOT EXISTS "consecutiveFailures" INTEGER NOT NULL DEFAULT 0`);
+    await prisma.$executeRawUnsafe(`ALTER TABLE "order_webhook_configs" ADD COLUMN IF NOT EXISTS "autoDisabledReason" TEXT`);
     await prisma.$executeRawUnsafe(`CREATE INDEX IF NOT EXISTS "order_webhook_configs_companyId_idx" ON "order_webhook_configs"("companyId")`);
     await prisma.$executeRawUnsafe(`CREATE INDEX IF NOT EXISTS "order_webhook_configs_companyId_isActive_idx" ON "order_webhook_configs"("companyId", "isActive")`);
 
@@ -47,13 +210,20 @@ async function ensureTablesExist() {
         "responseBody" TEXT,
         "durationMs" INTEGER,
         "isSuccess" BOOLEAN NOT NULL DEFAULT false,
+        "attemptCount" INTEGER NOT NULL DEFAULT 1,
+        "nextRetryAt" TIMESTAMP(3),
+        "status" TEXT NOT NULL DEFAULT 'DELIVERED',
         "error" TEXT,
         "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
       )
     `);
+    await prisma.$executeRawUnsafe(`ALTER TABLE "order_webhook_logs" ADD COLUMN IF NOT EXISTS "attemptCount" INTEGER NOT NULL DEFAULT 1`);
+    await prisma.$executeRawUnsafe(`ALTER TABLE "order_webhook_logs" ADD COLUMN IF NOT EXISTS "nextRetryAt" TIMESTAMP(3)`);
+    await prisma.$executeRawUnsafe(`ALTER TABLE "order_webhook_logs" ADD COLUMN IF NOT EXISTS "status" TEXT NOT NULL DEFAULT 'DELIVERED'`);
     await prisma.$executeRawUnsafe(`CREATE INDEX IF NOT EXISTS "order_webhook_logs_webhookId_createdAt_idx" ON "order_webhook_logs"("webhookId", "createdAt")`);
     await prisma.$executeRawUnsafe(`CREATE INDEX IF NOT EXISTS "order_webhook_logs_companyId_createdAt_idx" ON "order_webhook_logs"("companyId", "createdAt")`);
     await prisma.$executeRawUnsafe(`CREATE INDEX IF NOT EXISTS "order_webhook_logs_orderId_idx" ON "order_webhook_logs"("orderId")`);
+    await prisma.$executeRawUnsafe(`CREATE INDEX IF NOT EXISTS "order_webhook_logs_status_nextRetryAt_idx" ON "order_webhook_logs"("status", "nextRetryAt")`);
     _tablesEnsured = true;
   } catch (err) {
     console.warn('⚠️ [ORDER-WEBHOOK] Auto-migration check:', err.message);
@@ -65,6 +235,40 @@ async function ensureTablesExist() {
  */
 function generateSecret() {
   return 'whsec_' + crypto.randomBytes(32).toString('hex');
+}
+
+/**
+ * Mask a webhook secret so raw secrets are never re-exposed after creation.
+ */
+function maskWebhookSecret(secret) {
+  const raw = String(secret || '');
+  if (!raw) return '';
+  if (raw.length <= 10) return '••••••••';
+  const prefix = raw.startsWith('whsec_') ? raw.slice(0, 10) : raw.slice(0, 4);
+  const last4 = raw.slice(-4);
+  return `${prefix}••••••••${last4}`;
+}
+
+/**
+ * Serialize webhook config without plaintext secret (unless exposeSecret is explicitly true).
+ */
+function serializeWebhook(webhook, { exposeSecret = false } = {}) {
+  if (!webhook || typeof webhook !== 'object') return webhook;
+  const { secret, filters, ...rest } = webhook;
+  const rawSecret = String(secret || '');
+  const parsedFilters = typeof filters === 'string' ? safeJsonParse(filters, null) : (filters || null);
+  return {
+    ...rest,
+    filters: parsedFilters,
+    includeFields: webhook.includeFields || null,
+    consecutiveFailures: Number(webhook.consecutiveFailures || 0),
+    autoDisabledReason: webhook.autoDisabledReason || null,
+    secretPrefix: rawSecret ? (rawSecret.startsWith('whsec_') ? rawSecret.slice(0, 10) : rawSecret.slice(0, 4)) : null,
+    secretLast4: rawSecret.length >= 4 ? rawSecret.slice(-4) : null,
+    maskedSecret: maskWebhookSecret(rawSecret),
+    hasSecret: Boolean(rawSecret),
+    ...(exposeSecret ? { secret: rawSecret, secretOnce: rawSecret } : {}),
+  };
 }
 
 /**
@@ -354,10 +558,21 @@ function buildFullOrderPayload({ order, company, event = 'order.created', delive
 /**
  * Dispatch HTTP POST request to a single webhook endpoint
  */
-async function sendWebhook(webhook, event, payload, orderId = null, orderNumber = null) {
+async function sendWebhook(
+  webhook,
+  event,
+  payload,
+  orderId = null,
+  orderNumber = null,
+  retryContext = {},
+) {
   const deliveryId = crypto.randomUUID();
   const timestamp = Math.floor(Date.now() / 1000);
-  const payloadString = JSON.stringify(payload);
+  const cleanPayload = payload && typeof payload === 'object' ? { ...payload } : payload;
+  if (cleanPayload && typeof cleanPayload === 'object' && '_meta' in cleanPayload) {
+    delete cleanPayload._meta;
+  }
+  const payloadString = JSON.stringify(cleanPayload);
   const signature = signPayload(payloadString, webhook.secret);
 
   const headers = {
@@ -406,50 +621,108 @@ async function sendWebhook(webhook, event, payload, orderId = null, orderNumber 
   }
 
   const durationMs = Date.now() - startTime;
+  const attemptCount = Number(retryContext.attempt || payload?._meta?.attempt || 1);
+  const existingLogId = retryContext.logId || payload?._meta?.logId || null;
+  const isTest = event === 'test.ping' || Boolean(retryContext.noRetry || payload?._meta?.noRetry);
+  const delays = getRetryDelaysMs();
+  const canRetry = !isSuccess && !isTest && attemptCount < Math.min(MAX_WEBHOOK_ATTEMPTS, delays.length + 1);
+  const nextDelayMs = canRetry ? delays[Math.max(0, attemptCount - 1)] : null;
+  const nextRetryAt = canRetry ? new Date(Date.now() + nextDelayMs) : null;
+  const deliveryStatus = isSuccess ? 'DELIVERED' : canRetry ? 'RETRY_SCHEDULED' : 'FAILED';
+  const cleanOrderNumber = typeof orderNumber === 'string' ? orderNumber : null;
 
-  // Record log in database
+  // Record/update delivery log & stats in database
   try {
     const prisma = getSharedPrismaClient();
     await ensureTablesExist();
 
-    await prisma.$executeRawUnsafe(`
-      INSERT INTO "order_webhook_logs" 
-      ("id", "webhookId", "companyId", "event", "orderId", "orderNumber", "payload", "requestHeaders", "responseStatus", "responseBody", "durationMs", "isSuccess", "error", "createdAt")
-      VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8::jsonb, $9, $10, $11, $12, $13, NOW())
-    `,
-      crypto.randomUUID(),
-      webhook.id,
-      webhook.companyId,
-      event,
-      orderId,
-      orderNumber,
-      payloadString,
-      JSON.stringify(headers),
-      responseStatus,
-      responseBody,
-      durationMs,
-      isSuccess,
-      errorMessage
-    );
+    const logId = existingLogId || crypto.randomUUID();
+    if (existingLogId) {
+      await prisma.$executeRawUnsafe(`
+        UPDATE "order_webhook_logs"
+        SET "responseStatus" = $1,
+            "responseBody" = $2,
+            "durationMs" = $3,
+            "isSuccess" = $4,
+            "attemptCount" = $5,
+            "nextRetryAt" = $6,
+            "status" = $7,
+            "error" = $8
+        WHERE "id" = $9 AND "companyId" = $10
+      `,
+        responseStatus,
+        responseBody,
+        durationMs,
+        isSuccess,
+        attemptCount,
+        nextRetryAt,
+        deliveryStatus,
+        errorMessage,
+        logId,
+        webhook.companyId,
+      );
+    } else {
+      await prisma.$executeRawUnsafe(`
+        INSERT INTO "order_webhook_logs"
+        ("id", "webhookId", "companyId", "event", "orderId", "orderNumber", "payload", "requestHeaders", "responseStatus", "responseBody", "durationMs", "isSuccess", "attemptCount", "nextRetryAt", "status", "error", "createdAt")
+        VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8::jsonb, $9, $10, $11, $12, $13, $14, $15, $16, NOW())
+      `,
+        logId,
+        webhook.id,
+        webhook.companyId,
+        event,
+        orderId,
+        cleanOrderNumber,
+        payloadString,
+        JSON.stringify(headers),
+        responseStatus,
+        responseBody,
+        durationMs,
+        isSuccess,
+        attemptCount,
+        nextRetryAt,
+        deliveryStatus,
+        errorMessage,
+      );
+    }
 
-    // Update config stats
+    // Update config stats (+ auto-disable guard on chronic failures)
+    const nextConsecutive = isSuccess ? 0 : (Number(webhook.consecutiveFailures || 0) + 1);
+    const shouldAutoDisable = !isSuccess && !isTest && deliveryStatus === 'FAILED' && nextConsecutive >= MAX_CONSECUTIVE_FAILURES;
     await prisma.$executeRawUnsafe(`
       UPDATE "order_webhook_configs"
-      SET 
+      SET
         "lastTriggeredAt" = NOW(),
         "lastStatusCode" = $1,
         "lastError" = $2,
         "successCount" = "successCount" + $3,
         "failureCount" = "failureCount" + $4,
+        "consecutiveFailures" = CASE WHEN $5::boolean THEN 0 ELSE "consecutiveFailures" + 1 END,
+        "isActive" = CASE WHEN $6::boolean THEN false ELSE "isActive" END,
+        "autoDisabledReason" = CASE WHEN $6::boolean THEN $7 WHEN $5::boolean THEN NULL ELSE "autoDisabledReason" END,
         "updatedAt" = NOW()
-      WHERE "id" = $5
+      WHERE "id" = $8
     `,
       responseStatus,
       errorMessage,
       isSuccess ? 1 : 0,
       isSuccess ? 0 : 1,
-      webhook.id
+      isSuccess,
+      shouldAutoDisable,
+      shouldAutoDisable ? `تم التعطيل تلقائياً بعد ${MAX_CONSECUTIVE_FAILURES} محاولة فاشلة متتالية` : null,
+      webhook.id,
     );
+
+    // Schedule asynchronous exponential backoff retry if recoverable
+    if (canRetry && nextDelayMs !== null && typeof setTimeout === 'function') {
+      const timer = setTimeout(() => {
+        sendWebhook(webhook, event, cleanPayload, orderId, cleanOrderNumber, {
+          attempt: attemptCount + 1,
+          logId,
+        }).catch(() => null);
+      }, nextDelayMs);
+      if (typeof timer.unref === 'function') timer.unref();
+    }
   } catch (dbErr) {
     console.warn('⚠️ [ORDER-WEBHOOK] Error saving delivery log:', dbErr.message);
   }
@@ -463,6 +736,9 @@ async function sendWebhook(webhook, event, payload, orderId = null, orderNumber 
     responseBody,
     signature,
     headers,
+    attemptCount,
+    status: deliveryStatus,
+    nextRetryAt,
   };
 }
 
@@ -489,11 +765,8 @@ function triggerOrderCreated(orderId, companyId) {
         return;
       }
 
-      // Filter webhooks that listen to order.created or *
-      const matchedWebhooks = activeWebhooks.filter((wh) => {
-        const events = (wh.events || '').split(',').map(e => e.trim().toLowerCase());
-        return events.includes('order.created') || events.includes('*') || events.includes('all');
-      });
+      // Filter webhooks that listen to order.created (or alias / *)
+      const matchedWebhooks = activeWebhooks.filter((wh) => webhookMatchesEvent(wh, 'order.created'));
 
       if (matchedWebhooks.length === 0) return;
 
@@ -516,15 +789,17 @@ function triggerOrderCreated(orderId, companyId) {
 
       if (!order) return;
 
-      const payload = buildFullOrderPayload({
+      const fullPayload = buildFullOrderPayload({
         order,
         company: order.company,
         event: 'order.created',
       });
 
-      // Dispatch to each matched webhook
+      // Dispatch to each matched webhook applying filters & includeFields
       for (const webhook of matchedWebhooks) {
-        sendWebhook(webhook, 'order.created', payload, order.id, order.orderNumber).catch(err => {
+        if (!matchesWebhookFilters(fullPayload, webhook.filters)) continue;
+        const outboundPayload = projectWebhookPayload(fullPayload, webhook.includeFields);
+        sendWebhook(webhook, 'order.created', outboundPayload, order.id, order.orderNumber).catch(err => {
           console.warn(`⚠️ [ORDER-WEBHOOK] Webhook delivery failed for ${webhook.url}:`, err.message);
         });
       }
@@ -553,15 +828,7 @@ function triggerOrderStatusUpdated(orderId, companyId, previousStatus, currentSt
 
       if (!activeWebhooks || activeWebhooks.length === 0) return;
 
-      const matchedWebhooks = activeWebhooks.filter((wh) => {
-        const events = (wh.events || '').split(',').map(e => e.trim().toLowerCase());
-        return (
-          events.includes('order.status_updated') ||
-          events.includes('order.updated') ||
-          events.includes('*') ||
-          events.includes('all')
-        );
-      });
+      const matchedWebhooks = activeWebhooks.filter((wh) => webhookMatchesEvent(wh, 'order.status_updated'));
 
       if (matchedWebhooks.length === 0) return;
 
@@ -583,7 +850,7 @@ function triggerOrderStatusUpdated(orderId, companyId, previousStatus, currentSt
 
       if (!order) return;
 
-      const payload = buildFullOrderPayload({
+      const fullPayload = buildFullOrderPayload({
         order,
         company: order.company,
         event: 'order.status_updated',
@@ -595,7 +862,9 @@ function triggerOrderStatusUpdated(orderId, companyId, previousStatus, currentSt
       });
 
       for (const webhook of matchedWebhooks) {
-        sendWebhook(webhook, 'order.status_updated', payload, order.id, order.orderNumber).catch(err => {
+        if (!matchesWebhookFilters(fullPayload, webhook.filters)) continue;
+        const outboundPayload = projectWebhookPayload(fullPayload, webhook.includeFields);
+        sendWebhook(webhook, 'order.status_updated', outboundPayload, order.id, order.orderNumber).catch(err => {
           console.warn(`⚠️ [ORDER-WEBHOOK] Status update webhook failed for ${webhook.url}:`, err.message);
         });
       }
@@ -748,13 +1017,313 @@ async function testWebhook(webhookId, companyId) {
   return await sendWebhook(webhook, 'test.ping', payload, sampleOrder.id, sampleOrder.orderNumber);
 }
 
+/**
+ * Trigger a generic domain webhook event (products/*, inventory_levels/update, customers/*, fulfillments/create, refunds/create, orders/paid, orders/cancelled).
+ */
+function triggerDomainWebhook({ event, companyId, entityId = null, entityRef = null, data = {} }) {
+  if (!event || !companyId) return;
+  setImmediate(async () => {
+    try {
+      await ensureTablesExist();
+      const prisma = getSharedPrismaClient();
+      const activeWebhooks = await prisma.$queryRawUnsafe(
+        `SELECT * FROM "order_webhook_configs" WHERE "companyId" = $1 AND "isActive" = true`,
+        companyId,
+      );
+      if (!activeWebhooks || activeWebhooks.length === 0) return;
+      const matched = activeWebhooks.filter((wh) => webhookMatchesEvent(wh, event));
+      if (matched.length === 0) return;
+
+      const envelope = {
+        event,
+        eventId: crypto.randomUUID(),
+        timestamp: new Date().toISOString(),
+        data,
+      };
+      for (const webhook of matched) {
+        if (!matchesWebhookFilters(envelope, webhook.filters)) continue;
+        const projected = projectWebhookPayload(envelope, webhook.includeFields);
+        sendWebhook(webhook, event, projected, entityId, entityRef).catch(() => null);
+      }
+    } catch (err) {
+      console.warn(`⚠️ [ORDER-WEBHOOK] triggerDomainWebhook(${event}) error:`, err?.message);
+    }
+  });
+}
+
+/**
+ * Sweep and re-dispatch due retries from `order_webhook_logs` (crash/restart recovery).
+ */
+async function processDueWebhookRetries(limit = 25) {
+  await ensureTablesExist();
+  const prisma = getSharedPrismaClient();
+  if (typeof prisma?.$queryRawUnsafe !== 'function') return 0;
+
+  const dueLogs = await prisma.$queryRawUnsafe(
+    `SELECT l."id", l."webhookId", l."companyId", l."event", l."orderId", l."orderNumber", l."payload", l."attemptCount",
+            w."url", w."secret", w."isActive", w."consecutiveFailures"
+     FROM "order_webhook_logs" l
+     INNER JOIN "order_webhook_configs" w ON w."id" = l."webhookId" AND w."companyId" = l."companyId"
+     WHERE l."status" = 'RETRY_SCHEDULED' AND l."nextRetryAt" <= NOW() AND w."isActive" = true
+     ORDER BY l."nextRetryAt" ASC
+     LIMIT $1`,
+    Math.min(Math.max(parseInt(limit, 10) || 25, 1), 100),
+  );
+
+  let processed = 0;
+  for (const row of dueLogs || []) {
+    const parsedPayload = typeof row.payload === 'string' ? safeJsonParse(row.payload, {}) : (row.payload || {});
+    const webhook = {
+      id: row.webhookId,
+      companyId: row.companyId,
+      url: row.url,
+      secret: row.secret,
+      isActive: row.isActive,
+      consecutiveFailures: row.consecutiveFailures || 0,
+    };
+    await sendWebhook(webhook, row.event, parsedPayload, row.orderId, row.orderNumber, {
+      attempt: (Number(row.attemptCount) || 1) + 1,
+      logId: row.id,
+    });
+    processed += 1;
+  }
+  return processed;
+}
+
+// ─── Shared CRUD helpers (reused by both /order-webhooks and /public/ext/webhooks) ──
+
+async function listWebhookConfigs(companyId) {
+  await ensureTablesExist();
+  const prisma = getSharedPrismaClient();
+  let webhooks = [];
+  try {
+    webhooks = await prisma.orderWebhookConfig.findMany({
+      where: { companyId },
+      orderBy: { createdAt: 'desc' },
+    });
+  } catch (_) {
+    webhooks = await prisma.$queryRawUnsafe(
+      `SELECT * FROM "order_webhook_configs" WHERE "companyId" = $1 ORDER BY "createdAt" DESC`,
+      companyId,
+    );
+  }
+  return (webhooks || []).map((wh) => serializeWebhook(wh));
+}
+
+async function createWebhookConfig({ companyId, url, secret, name, events, isActive = true, includeFields = null, filters = null }) {
+  const cleanUrl = String(url || '').trim();
+  if (!cleanUrl || (!cleanUrl.startsWith('http://') && !cleanUrl.startsWith('https://'))) {
+    throw Object.assign(new Error('رابط الويب هوك غير صالح، يجب أن يبدأ بـ http:// أو https://'), { statusCode: 400 });
+  }
+  const finalSecret = secret && String(secret).trim() ? String(secret).trim() : generateSecret();
+  await ensureTablesExist();
+  const prisma = getSharedPrismaClient();
+  const webhookId = 'whk_' + crypto.randomBytes(12).toString('hex');
+  const webhookName = name && String(name).trim() ? String(name).trim().slice(0, 120) : 'Webhook Endpoint';
+  const webhookEvents = events && String(events).trim() ? String(events).trim() : 'order.created';
+  const webhookIsActive = isActive !== undefined ? Boolean(isActive) : true;
+  const cleanIncludeFields = sanitizeIncludeFields(includeFields);
+  const cleanFilters = sanitizeWebhookFilters(filters);
+
+  let created = null;
+  try {
+    created = await prisma.orderWebhookConfig.create({
+      data: {
+        id: webhookId,
+        companyId,
+        name: webhookName,
+        url: cleanUrl,
+        secret: finalSecret,
+        events: webhookEvents,
+        isActive: webhookIsActive,
+        includeFields: cleanIncludeFields,
+        filters: cleanFilters,
+      },
+    });
+  } catch (_) {
+    await prisma.$executeRawUnsafe(
+      `INSERT INTO "order_webhook_configs"
+       ("id", "companyId", "name", "url", "secret", "events", "includeFields", "filters", "isActive", "createdAt", "updatedAt")
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9, NOW(), NOW())`,
+      webhookId,
+      companyId,
+      webhookName,
+      cleanUrl,
+      finalSecret,
+      webhookEvents,
+      cleanIncludeFields,
+      cleanFilters ? JSON.stringify(cleanFilters) : null,
+      webhookIsActive,
+    );
+    const rows = await prisma.$queryRawUnsafe(
+      `SELECT * FROM "order_webhook_configs" WHERE "id" = $1 AND "companyId" = $2 LIMIT 1`,
+      webhookId,
+      companyId,
+    );
+    created = rows[0];
+  }
+  return serializeWebhook(created, { exposeSecret: true });
+}
+
+async function updateWebhookConfig({ companyId, id, url, secret, name, events, isActive, includeFields, filters }) {
+  if (url !== undefined && !String(url).trim().startsWith('http')) {
+    throw Object.assign(new Error('رابط الويب هوك غير صالح، يجب أن يبدأ بـ http:// أو https://'), { statusCode: 400 });
+  }
+  await ensureTablesExist();
+  const prisma = getSharedPrismaClient();
+  const cleanSecret = typeof secret === 'string' && secret.trim() && !secret.includes('•') ? secret.trim() : undefined;
+  const cleanIncludeFields = includeFields !== undefined ? sanitizeIncludeFields(includeFields) : undefined;
+  const cleanFilters = filters !== undefined ? sanitizeWebhookFilters(filters) : undefined;
+
+  let updated = null;
+  try {
+    const existing = await prisma.orderWebhookConfig.findFirst({ where: { id, companyId }, select: { id: true } });
+    if (!existing) return null;
+    updated = await prisma.orderWebhookConfig.update({
+      where: { id },
+      data: {
+        ...(url !== undefined && { url: String(url).trim() }),
+        ...(cleanSecret !== undefined && { secret: cleanSecret }),
+        ...(name !== undefined && { name: String(name).trim() }),
+        ...(events !== undefined && { events: String(events).trim() }),
+        ...(isActive !== undefined && { isActive: Boolean(isActive), ...(isActive ? { consecutiveFailures: 0, autoDisabledReason: null } : {}) }),
+        ...(cleanIncludeFields !== undefined && { includeFields: cleanIncludeFields }),
+        ...(cleanFilters !== undefined && { filters: cleanFilters }),
+      },
+    });
+  } catch (_) {
+    const existingRows = await prisma.$queryRawUnsafe(
+      `SELECT "id" FROM "order_webhook_configs" WHERE "id" = $1 AND "companyId" = $2 LIMIT 1`,
+      id,
+      companyId,
+    );
+    if (!existingRows || existingRows.length === 0) return null;
+
+    const updates = [];
+    const values = [id, companyId];
+    let idx = 3;
+    if (url !== undefined) { updates.push(`"url" = $${idx++}`); values.push(String(url).trim()); }
+    if (cleanSecret !== undefined) { updates.push(`"secret" = $${idx++}`); values.push(cleanSecret); }
+    if (name !== undefined) { updates.push(`"name" = $${idx++}`); values.push(String(name).trim()); }
+    if (events !== undefined) { updates.push(`"events" = $${idx++}`); values.push(String(events).trim()); }
+    if (isActive !== undefined) {
+      updates.push(`"isActive" = $${idx++}`); values.push(Boolean(isActive));
+      if (isActive) { updates.push(`"consecutiveFailures" = 0`); updates.push(`"autoDisabledReason" = NULL`); }
+    }
+    if (cleanIncludeFields !== undefined) { updates.push(`"includeFields" = $${idx++}`); values.push(cleanIncludeFields); }
+    if (cleanFilters !== undefined) {
+      updates.push(`"filters" = $${idx++}::jsonb`);
+      values.push(cleanFilters ? JSON.stringify(cleanFilters) : null);
+    }
+    updates.push(`"updatedAt" = NOW()`);
+
+    await prisma.$executeRawUnsafe(
+      `UPDATE "order_webhook_configs" SET ${updates.join(', ')} WHERE "id" = $1 AND "companyId" = $2`,
+      ...values,
+    );
+    const rows = await prisma.$queryRawUnsafe(
+      `SELECT * FROM "order_webhook_configs" WHERE "id" = $1 AND "companyId" = $2 LIMIT 1`,
+      id,
+      companyId,
+    );
+    updated = rows[0];
+  }
+  return updated ? serializeWebhook(updated) : null;
+}
+
+async function rotateWebhookSecret({ companyId, id }) {
+  const nextSecret = generateSecret();
+  await ensureTablesExist();
+  const prisma = getSharedPrismaClient();
+  let updated = null;
+  try {
+    const existing = await prisma.orderWebhookConfig.findFirst({ where: { id, companyId }, select: { id: true } });
+    if (!existing) return null;
+    updated = await prisma.orderWebhookConfig.update({ where: { id }, data: { secret: nextSecret } });
+  } catch (_) {
+    const existingRows = await prisma.$queryRawUnsafe(
+      `SELECT "id" FROM "order_webhook_configs" WHERE "id" = $1 AND "companyId" = $2 LIMIT 1`,
+      id,
+      companyId,
+    );
+    if (!existingRows || existingRows.length === 0) return null;
+    await prisma.$executeRawUnsafe(
+      `UPDATE "order_webhook_configs" SET "secret" = $1, "updatedAt" = NOW() WHERE "id" = $2 AND "companyId" = $3`,
+      nextSecret,
+      id,
+      companyId,
+    );
+    const rows = await prisma.$queryRawUnsafe(
+      `SELECT * FROM "order_webhook_configs" WHERE "id" = $1 AND "companyId" = $2 LIMIT 1`,
+      id,
+      companyId,
+    );
+    updated = rows[0];
+  }
+  return serializeWebhook(updated, { exposeSecret: true });
+}
+
+async function deleteWebhookConfig({ companyId, id }) {
+  await ensureTablesExist();
+  const prisma = getSharedPrismaClient();
+  try {
+    const res = await prisma.orderWebhookConfig.deleteMany({ where: { id, companyId } });
+    if (res.count > 0 && typeof prisma.orderWebhookLog?.deleteMany === 'function') {
+      await prisma.orderWebhookLog.deleteMany({ where: { webhookId: id, companyId } }).catch(() => null);
+    }
+    return res.count > 0;
+  } catch (_) {
+    await prisma.$executeRawUnsafe(`DELETE FROM "order_webhook_logs" WHERE "webhookId" = $1 AND "companyId" = $2`, id, companyId);
+    const count = await prisma.$executeRawUnsafe(`DELETE FROM "order_webhook_configs" WHERE "id" = $1 AND "companyId" = $2`, id, companyId);
+    return Number(count) > 0;
+  }
+}
+
+async function listWebhookLogs({ companyId, webhookId, limit = 30 }) {
+  await ensureTablesExist();
+  const prisma = getSharedPrismaClient();
+  const safeLimit = Math.min(100, Math.max(parseInt(limit, 10) || 30, 1));
+  try {
+    return await prisma.orderWebhookLog.findMany({
+      where: { webhookId, companyId },
+      orderBy: { createdAt: 'desc' },
+      take: safeLimit,
+    });
+  } catch (_) {
+    return prisma.$queryRawUnsafe(
+      `SELECT * FROM "order_webhook_logs" WHERE "webhookId" = $1 AND "companyId" = $2 ORDER BY "createdAt" DESC LIMIT $3`,
+      webhookId,
+      companyId,
+      safeLimit,
+    );
+  }
+}
+
 module.exports = {
   ensureTablesExist,
+  WEBHOOK_TOPICS,
+  MAX_WEBHOOK_ATTEMPTS,
+  MAX_CONSECUTIVE_FAILURES,
   generateSecret,
+  maskWebhookSecret,
+  serializeWebhook,
+  webhookMatchesEvent,
+  sanitizeWebhookFilters,
+  sanitizeIncludeFields,
+  matchesWebhookFilters,
+  projectWebhookPayload,
   signPayload,
   buildFullOrderPayload,
   sendWebhook,
   triggerOrderCreated,
   triggerOrderStatusUpdated,
+  triggerDomainWebhook,
+  processDueWebhookRetries,
+  listWebhookConfigs,
+  createWebhookConfig,
+  updateWebhookConfig,
+  rotateWebhookSecret,
+  deleteWebhookConfig,
+  listWebhookLogs,
   testWebhook,
 };
