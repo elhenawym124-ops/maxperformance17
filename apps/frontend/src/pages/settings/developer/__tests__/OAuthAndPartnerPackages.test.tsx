@@ -48,6 +48,7 @@ vi.mock("../../../../services/apiClient", () => ({
 
 import OAuthAppsTab from "../OAuthAppsTab";
 import OAuthAuthorizePage from "../OAuthAuthorizePage";
+import PartnerEarningsTab from "../../../partner/PartnerEarningsTab";
 
 describe("Package 3 Frontend: OAuthAppsTab & OAuthAuthorizePage", () => {
   beforeEach(() => {
@@ -95,11 +96,12 @@ describe("Package 3 Frontend: OAuthAppsTab & OAuthAuthorizePage", () => {
 
     expect(await screen.findByText("Shopify Sync Bridge")).toBeInTheDocument();
     expect(screen.getByText(/Client ID:\s*mxp_app_123456/)).toBeInTheDocument();
+    expect(screen.getByText("تدوير المفتاح السري")).toBeInTheDocument();
     expect(screen.getByText("orders:write")).toBeInTheDocument();
     expect(screen.getByText(/Consent URL:\s*\/oauth\/authorize\?client_id=mxp_app_123456/)).toBeInTheDocument();
   });
 
-  it("renders OAuth merchant consent page and posts approval to /oauth/authorize", async () => {
+  it("renders OAuth merchant consent page with MaxP petrol branding and posts approval", async () => {
     mockApiGet.mockResolvedValueOnce({
       data: {
         app: { name: "Warehouse Connector", description: "Auto stock updates", clientId: "mxp_app_wh_1" },
@@ -111,13 +113,14 @@ describe("Package 3 Frontend: OAuthAppsTab & OAuthAuthorizePage", () => {
       data: { redirectUrl: "https://wh.example.com/cb?code=mxp_code_1&state=s1" },
     });
 
-    render(
+    const { container } = render(
       <MemoryRouter initialEntries={["/oauth/authorize?client_id=mxp_app_wh_1&redirect_uri=https%3A%2F%2Fwh.example.com%2Fcb&scope=inventory%3Aread&state=s1"]}>
         <OAuthAuthorizePage />
       </MemoryRouter>,
     );
 
     expect(await screen.findByText("Warehouse Connector")).toBeInTheDocument();
+    expect(container.querySelector(".bg-petrol")).toBeInTheDocument();
     expect(screen.getByText("inventory:write")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "موافقة وتثبيت التطبيق" }));
@@ -126,6 +129,36 @@ describe("Package 3 Frontend: OAuthAppsTab & OAuthAuthorizePage", () => {
       expect(mockApiPost).toHaveBeenCalledWith("/oauth/authorize", expect.objectContaining({
         client_id: "mxp_app_wh_1",
         state: "s1",
+      }));
+    });
+  });
+
+  it("renders PartnerEarningsTab with shadcn Select payout method and submits payout", async () => {
+    mockApiPost.mockResolvedValueOnce({ data: { success: true } });
+    render(
+      <PartnerEarningsTab
+        earnings={{
+          revenueSharePct: 20,
+          activeAgents: 2,
+          activeMerchants: 3,
+          monthlyEarnings: 1200,
+          lifetimeEarnings: 1200,
+          availableBalance: 900,
+          minPayoutAmount: 500,
+          rows: [],
+        }}
+      />,
+    );
+
+    expect(screen.getByText("طلب سحب أرباح الشريك")).toBeInTheDocument();
+    fireEvent.change(screen.getByPlaceholderText("المبلغ (الحد الأدنى 500)"), { target: { value: "600" } });
+    fireEvent.change(screen.getByPlaceholderText("رقم المحفظة / IBAN / InstaPay"), { target: { value: "@shrouk" } });
+    fireEvent.click(screen.getByRole("button", { name: "إرسال طلب السحب" }));
+
+    await waitFor(() => {
+      expect(mockApiPost).toHaveBeenCalledWith("/agent-partner/payouts", expect.objectContaining({
+        amount: 600,
+        payoutMethod: "INSTAPAY",
       }));
     });
   });

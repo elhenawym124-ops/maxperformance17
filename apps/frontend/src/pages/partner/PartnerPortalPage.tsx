@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { apiClient } from "../../services/apiClient";
-import { Bot, Building2, KeyRound, Wallet, UserRound } from "lucide-react";
+import { Bot, CheckCircle2, Code2, ExternalLink, KeyRound, UserRound, Wallet } from "lucide-react";
 import { cn } from "@/lib/utils";
 import PartnerJoinRequest from "./PartnerJoinRequest";
 import PartnerAgentsTab from "./PartnerAgentsTab";
@@ -95,37 +95,46 @@ export default function PartnerPortalPage() {
   ];
 
   return (
-    <div dir="rtl" className="min-h-screen bg-background">
-      <header className="border-b border-border/70 bg-card">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6 py-4 flex items-center justify-between gap-3">
+    <div dir="rtl" className="flex min-h-screen flex-col bg-muted/25 text-foreground">
+      <header className="sticky top-0 z-30 border-b border-white/10 bg-petrol text-white">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 sm:px-6 py-3.5">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-              <Building2 className="size-5 stroke-[1.5]" />
-            </div>
+            <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-white/10 text-emerald-300">
+              <Code2 className="size-4" />
+            </span>
             <div className="min-w-0">
-              <h1 className="text-base sm:text-lg font-bold text-foreground truncate">
-                {t("partner.title", "بوابة شركاء الإيجنت")}
-              </h1>
+              <div className="flex items-center gap-2">
+                <span className="text-sm font-semibold tracking-tight">
+                  MaxP <span className="font-normal text-white/70">partners</span>
+                </span>
+                <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-normal text-white/85">
+                  {t("partner.title", "بوابة شركاء الإيجنت")}
+                </span>
+              </div>
               {partner?.companyName && (
-                <p className="text-xs text-muted-foreground truncate">{partner.companyName}</p>
+                <p className="text-[11px] text-white/70 truncate">{partner.companyName}</p>
               )}
             </div>
           </div>
-          <div className="flex items-center gap-2 shrink-0">
+
+          <div className="flex flex-wrap items-center gap-2 shrink-0 text-xs">
             <a
               href="/settings/developer"
-              className="text-xs font-medium text-muted-foreground hover:text-foreground border border-border/60 rounded-md px-2.5 py-1"
+              className="inline-flex items-center gap-1 rounded-lg border border-white/15 px-2.5 py-1.5 text-white/85 hover:bg-white/10 hover:text-white transition-colors"
             >
-              {t("partner.switchHub", "المفاتيح و OAuth")}
+              <span>{t("partner.switchHub", "المفاتيح و OAuth")}</span>
+              <ExternalLink className="size-3" />
             </a>
             <a
               href="/developer"
-              className="text-xs font-medium text-muted-foreground hover:text-foreground border border-border/60 rounded-md px-2.5 py-1"
+              className="inline-flex items-center gap-1 rounded-lg border border-white/15 px-2.5 py-1.5 text-white/85 hover:bg-white/10 hover:text-white transition-colors"
             >
-              {t("partner.switchThemeStudio", "استوديو القوالب")}
+              <span>{t("partner.switchThemeStudio", "استوديو القوالب")}</span>
+              <ExternalLink className="size-3" />
             </a>
             {partner?.status === "ACTIVE" && (
-              <span className="text-xs font-semibold text-primary bg-primary/10 border border-primary/20 px-2.5 py-1 rounded-md shrink-0">
+              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/20 px-2.5 py-1 text-[11px] font-medium text-emerald-200 shrink-0">
+                <CheckCircle2 className="size-3" />
                 {t("partner.status.active", "شريك معتمد")}
               </span>
             )}
@@ -133,7 +142,7 @@ export default function PartnerPortalPage() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-4 sm:px-6 py-5">
+      <main className="mx-auto w-full max-w-6xl px-4 sm:px-6 py-5">
         {loading ? (
           <div className="space-y-3">
             <div className="h-10 w-64 rounded-lg bg-muted animate-pulse" />
@@ -142,8 +151,8 @@ export default function PartnerPortalPage() {
         ) : !partner || partner.status === "REJECTED" ? (
           <PartnerJoinRequest partner={partner} onSubmitted={loadMe} />
         ) : partner.status === "PENDING" ? (
-          <div className="max-w-xl rounded-xl border border-border/60 bg-card p-5 text-center">
-            <Building2 className="size-8 text-primary mx-auto mb-3 stroke-[1.5]" />
+          <div className="max-w-xl rounded-xl border border-border/60 bg-card p-5 text-center shadow-xs">
+            <Bot className="size-8 text-primary mx-auto mb-3 stroke-[1.5]" />
             <h2 className="text-sm font-bold text-foreground">
               {t("partner.pending.title", "طلبك قيد المراجعة")}
             </h2>

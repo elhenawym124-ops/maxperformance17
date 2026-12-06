@@ -75,6 +75,7 @@ const ERROR_CATALOG = [
   { status: 403, code: 'API_KEY_INACTIVE', title: 'Disabled Key', retryable: false, description: 'تم تعطيل أو انتهاء صلاحية المفتاح.' },
   { status: 404, code: 'NOT_FOUND', title: 'Resource Not Found', retryable: false, description: 'المورد غير موجود أو لا يخص المتجر الحالي.' },
   { status: 409, code: 'DUPLICATE_PRODUCT', title: 'Conflict', retryable: false, description: 'تعارض في معرف فريد مثل SKU أو slug.' },
+  { status: 409, code: 'IDEMPOTENCY_CONFLICT', title: 'Idempotency Key Conflict', retryable: false, description: 'تم استخدام نفس مفتاح Idempotency-Key مع جسم طلب مختلف.' },
   { status: 422, code: 'VALIDATION_ERROR', title: 'Unprocessable Entity', retryable: false, description: 'قيمة حقل غير صالحة أو رصيد مخزون غير كافٍ.' },
   {
     status: 429,
@@ -104,11 +105,19 @@ const standardErrorResponses = {
   '503': { description: 'Service temporarily unavailable (retryable)' },
 };
 
+const idempotencyHeaderParam = {
+  name: 'Idempotency-Key',
+  in: 'header',
+  required: false,
+  schema: { type: 'string', maxLength: 255 },
+  description: 'Optional idempotency key (24h dedupe on LIVE writes; returns X-Idempotency-Replayed: true)',
+};
+
 const op = (tag, summary, { scope = '', params = [], hasBody = false, statusOk = '200' } = {}) => ({
   tags: [tag],
   summary,
   ...(scope ? { 'x-required-scope': scope } : {}),
-  parameters: params,
+  parameters: hasBody ? [idempotencyHeaderParam, ...params] : params,
   ...(hasBody
     ? {
         requestBody: {
@@ -165,10 +174,13 @@ function buildExternalOpenApiSpec({ baseUrl = '' } = {}) {
         delete: op('Products', 'Archive / soft-delete product', { scope: 'products:write', params: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }] }),
       },
       '/inventory': {
-        get: op('Inventory', 'List inventory levels', { scope: 'inventory:read', params: cursorParams }),
+        get: op('Inventory', 'List inventory levels (optional ?warehouseId= filter)', {
+          scope: 'inventory:read',
+          params: [...cursorParams, { name: 'warehouseId', in: 'query', schema: { type: 'string' }, description: 'Optional warehouse/location ID' }],
+        }),
       },
       '/inventory/adjust': {
-        post: op('Inventory', 'Set or adjust product/variant stock', { scope: 'inventory:write', hasBody: true }),
+        post: op('Inventory', 'Set or adjust product/variant or warehouse stock', { scope: 'inventory:write', hasBody: true }),
       },
       '/orders': {
         get: op('Orders', 'List orders (cursor up to 250 or offset)', { scope: 'orders:read', params: cursorParams }),

@@ -132,6 +132,22 @@ const makeInMemoryPrisma = () => {
   const oauthInstalls = new Map();
   const webhooks = new Map();
   const webhookLogs = [];
+  const idempotencyStore = new Map();
+  const warehouses = new Map([
+    ['wh-alex', { id: 'wh-alex', companyId: 'comp-1', name: 'Alexandria Hub', location: 'Alexandria', isActive: true }],
+  ]);
+  const inventories = new Map([
+    ['prod-1:wh-alex', {
+      id: 'inv-1',
+      productId: 'prod-1',
+      warehouseId: 'wh-alex',
+      batchNumber: null,
+      quantity: 12,
+      reserved: 2,
+      available: 10,
+      product: { id: 'prod-1', companyId: 'comp-1', name: 'Product 1', sku: 'SKU-1', isActive: true, trackInventory: true },
+    }],
+  ]);
 
   const allScopes = [
     'products:read', 'products:write',
@@ -176,6 +192,46 @@ const makeInMemoryPrisma = () => {
   return {
     $executeRawUnsafe: jest.fn(async () => 0),
     $queryRawUnsafe: jest.fn(async () => []),
+    externalApiIdempotencyKey: {
+      findUnique: jest.fn(async ({ where }) => idempotencyStore.get(`${where.companyId_keyHash.companyId}:${where.companyId_keyHash.keyHash}`) || null),
+      upsert: jest.fn(async ({ where, create, update }) => {
+        const k = `${where.companyId_keyHash.companyId}:${where.companyId_keyHash.keyHash}`;
+        const existing = idempotencyStore.get(k);
+        const next = existing ? { ...existing, ...update } : { id: `idem-${seq++}`, ...create };
+        idempotencyStore.set(k, next);
+        return next;
+      }),
+    },
+    warehouse: {
+      findFirst: jest.fn(async ({ where }) => {
+        const w = warehouses.get(where.id);
+        if (!w || w.companyId !== where.companyId) return null;
+        if (where.isActive !== undefined && w.isActive !== where.isActive) return null;
+        return w;
+      }),
+    },
+    inventory: {
+      findFirst: jest.fn(async ({ where }) => inventories.get(`${where.productId}:${where.warehouseId}`) || null),
+      findMany: jest.fn(async ({ where }) => [...inventories.values()].filter((r) => r.warehouseId === where.warehouseId)),
+      count: jest.fn(async ({ where }) => [...inventories.values()].filter((r) => r.warehouseId === where.warehouseId).length),
+      create: jest.fn(async ({ data }) => {
+        const row = { id: `inv-${seq++}`, ...data };
+        inventories.set(`${data.productId}:${data.warehouseId}`, row);
+        return row;
+      }),
+      update: jest.fn(async ({ where, data }) => {
+        const row = [...inventories.values()].find((r) => r.id === where.id);
+        Object.assign(row, data);
+        return row;
+      }),
+      aggregate: jest.fn(async ({ where }) => {
+        const list = [...inventories.values()].filter((r) => (!where?.productId || r.productId === where.productId));
+        return {
+          _sum: { quantity: list.reduce((s, r) => s + Number(r.quantity || 0), 0) },
+          _count: { id: list.length },
+        };
+      }),
+    },
     merchantApiCredential: {
       findUnique: jest.fn(async ({ where }) => credentials.get(where.keyHash) || null),
       update: jest.fn(async () => ({})),
@@ -463,5 +519,70 @@ describe('Package 2 & 3: Public External API CRUD, Versioning, OpenAPI, Sandbox,
       headers: { authorization: `Bearer ${refreshed.access_token}` },
     });
     expect(afterRevoke.statusCode).toBe(403);
+  });
+
+  it('replays Idempotency-Key responses identically and returns 409 on mismatched payload', async () => {
+    const first = await extRouter.dispatch({
+      method: 'POST',
+      url: '/products',
+      headers: { 'x-api-key': mockLiveKey, 'idempotency-key': 'req-idem-001' },
+      body: { name: 'Idempotent Coat', price: 950, stock: 4 },
+    });
+    expect(first.statusCode).toBe(201);
+    expect(first.headersMap['X-Idempotency-Replayed']).toBeUndefined();
+    expect(mockPrisma.product.create).toHaveBeenCalledTimes(1);
+
+    await new Promise((r) => setImmediate(r));
+
+    const replay = await extRouter.dispatch({
+      method: 'POST',
+      url: '/products',
+      headers: { 'x-api-key': mockLiveKey, 'idempotency-key': 'req-idem-001' },
+      body: { stock: 4, price: 950, name: 'Idempotent Coat' },
+    });
+    expect(replay.statusCode).toBe(201);
+    expect(replay.headersMap['X-Idempotency-Replayed']).toBe('true');
+    expect(replay.body.data.name).toBe('Idempotent Coat');
+    expect(mockPrisma.product.create).toHaveBeenCalledTimes(1);
+
+    const conflict = await extRouter.dispatch({
+      method: 'POST',
+      url: '/products',
+      headers: { 'x-api-key': mockLiveKey, 'idempotency-key': 'req-idem-001' },
+      body: { name: 'Different Item', price: 100 },
+    });
+    expect(conflict.statusCode).toBe(409);
+    expect(conflict.body.code).toBe('IDEMPOTENCY_CONFLICT');
+  });
+
+  it('supports optional warehouseId for multi-location inventory reads and adjustments', async () => {
+    const listWh = await extRouter.dispatch({
+      method: 'GET',
+      url: '/inventory?warehouseId=wh-alex',
+      headers: { 'x-api-key': mockLiveKey },
+    });
+    expect(listWh.statusCode).toBe(200);
+    expect(listWh.body.warehouse.name).toBe('Alexandria Hub');
+    expect(listWh.body.data[0].stock).toBe(12);
+
+    const adjustWh = await extRouter.dispatch({
+      method: 'POST',
+      url: '/inventory/adjust',
+      headers: { 'x-api-key': mockLiveKey },
+      body: { productId: 'prod-1', warehouseId: 'wh-alex', delta: 5, reason: 'restock' },
+    });
+    expect(adjustWh.statusCode).toBe(200);
+    expect(adjustWh.body.data.warehouseId).toBe('wh-alex');
+    expect(adjustWh.body.data.previousStock).toBe(12);
+    expect(adjustWh.body.data.stock).toBe(17);
+
+    const missingWh = await extRouter.dispatch({
+      method: 'POST',
+      url: '/inventory/adjust',
+      headers: { 'x-api-key': mockLiveKey },
+      body: { productId: 'prod-1', warehouseId: 'wh-missing', delta: 2 },
+    });
+    expect(missingWh.statusCode).toBe(404);
+    expect(missingWh.body.code).toBe('WAREHOUSE_NOT_FOUND');
   });
 });

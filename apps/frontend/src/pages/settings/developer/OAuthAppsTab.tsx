@@ -172,7 +172,7 @@ const OAuthAppsTab: React.FC = () => {
                       <div className="flex gap-2">
                         <Button variant="outline" size="sm" onClick={() => void handleRotateSecret(app)}>
                           <ArrowPathIcon className="h-3.5 w-3.5 me-1" />
-                          Rotate Secret
+                          {lang === "en" ? "Rotate Secret" : "تدوير المفتاح السري"}
                         </Button>
                         <Button variant="ghost" size="sm" className="text-destructive" onClick={() => void handleDeleteApp(app.id)}>
                           <TrashIcon className="h-4 w-4" />
@@ -241,7 +241,11 @@ const OAuthAppsTab: React.FC = () => {
               <Input value={description} onChange={(e) => setDescription(e.target.value)} placeholder="ERP & warehouse connector" />
             </div>
             <div className="space-y-1">
-              <Label>Redirect URIs (comma or newline separated)</Label>
+              <Label>
+                {lang === "en"
+                  ? "Redirect URIs (comma or newline separated)"
+                  : "روابط إعادة التوجيه Redirect URIs (مفصولة بسطر أو فاصلة)"}
+              </Label>
               <Input
                 value={redirectUrisText}
                 onChange={(e) => setRedirectUrisText(e.target.value)}
@@ -284,8 +288,8 @@ const OAuthAppsTab: React.FC = () => {
         open={Boolean(revealedSecret)}
         onOpenChange={(open) => !open && setRevealedSecret(null)}
         rawKey={revealedSecret || ""}
-        title="Client Secret (يُعرض مرة واحدة)"
-        note="انسخ Client Secret واحفظه في سيرفر تطبيقك الآن."
+        title={lang === "en" ? "Client Secret (shown once)" : "المفتاح السري للتطبيق (يُعرض مرة واحدة)"}
+        note={lang === "en" ? "Copy and store this Client Secret on your app server now." : "انسخ المفتاح السري واحفظه في خادم تطبيقك الآن."}
       />
     </div>
   );

@@ -16,6 +16,7 @@ const express = require('express');
 const router = express.Router();
 
 const { merchantApiAuth, requireScope, createMerchantApiAuth } = require('../middleware/merchantApiAuth');
+const { externalApiIdempotency } = require('../middleware/externalApiIdempotency');
 const { getMcpDeploymentStatus } = require('../config/mcpDeployment');
 const videoGenerationController = require('../controller/videoGenerationController');
 const { getSharedPrismaClientAsync } = require('../services/sharedDatabase');
@@ -98,7 +99,7 @@ const parsePagination = (query) => {
 const buildCursorWhere = (baseWhere, cursorObj, sortKey = 'createdAt', dir = 'desc') => {
   if (!cursorObj) return baseWhere;
   const op = dir === 'asc' ? 'gt' : 'lt';
-  const sortValue = sortKey === 'stock' ? Number(cursorObj.v) : new Date(cursorObj.v);
+  const sortValue = ['stock', 'quantity'].includes(sortKey) ? Number(cursorObj.v) : new Date(cursorObj.v);
   const cursorClause = {
     OR: [
       { [sortKey]: { [op]: sortValue } },
@@ -268,6 +269,7 @@ router.get('/video/history', requireScope('video:read'), (req, res) =>
 );
 
 router.use(merchantApiAuth);
+router.use(externalApiIdempotency);
 
 // GET /api/v1/ext/me — identity probe for the presented key
 router.get('/me', (req, res) => {
@@ -393,6 +395,65 @@ router.get('/inventory', requireScope('inventory:read'), async (req, res) => {
     const prisma = await getPrisma();
     const companyId = req.merchantCredential.companyId;
     const threshold = Math.max(parseInt(req.query.lowStockThreshold, 10) || 5, 0);
+    const warehouseId = req.query.warehouseId ? String(req.query.warehouseId).trim() : null;
+
+    if (warehouseId) {
+      const warehouse = await prisma.warehouse?.findFirst({
+        where: { id: warehouseId, companyId },
+        select: { id: true, name: true, location: true, isActive: true },
+      });
+      if (!warehouse) {
+        return res.status(404).json({ success: false, code: 'WAREHOUSE_NOT_FOUND', message: 'المستودع غير موجود' });
+      }
+      const invWhere = {
+        warehouseId,
+        product: { companyId, deletedAt: null },
+        ...(req.query.lowStock === 'true' ? { quantity: { lte: threshold } } : {}),
+      };
+      const agg = typeof prisma.inventory?.aggregate === 'function'
+        ? await prisma.inventory.aggregate({ where: invWhere, _sum: { quantity: true }, _count: { id: true } })
+        : { _sum: { quantity: 0 }, _count: { id: 0 } };
+
+      return await executePaginatedList({
+        req,
+        res,
+        findMany: (args) => prisma.inventory.findMany(args),
+        count: (args) => prisma.inventory.count(args),
+        where: invWhere,
+        orderBy: [{ quantity: 'asc' }, { id: 'asc' }],
+        sortKey: 'quantity',
+        sortDir: 'asc',
+        select: {
+          id: true,
+          warehouseId: true,
+          quantity: true,
+          reserved: true,
+          available: true,
+          product: { select: { id: true, name: true, sku: true, isActive: true, trackInventory: true } },
+        },
+        transformRow: (r) => ({
+          id: r.product?.id || r.id,
+          inventoryId: r.id,
+          warehouseId: r.warehouseId,
+          name: r.product?.name || '',
+          sku: r.product?.sku || null,
+          stock: r.quantity,
+          reserved: r.reserved,
+          available: r.available,
+          isActive: r.product?.isActive ?? true,
+          trackInventory: r.product?.trackInventory ?? true,
+        }),
+        extraBody: {
+          warehouse,
+          summary: {
+            totalProducts: agg._count.id,
+            totalStock: agg._sum.quantity || 0,
+            lowStockThreshold: threshold,
+          },
+        },
+      });
+    }
+
     const where = { companyId, deletedAt: null, trackInventory: true };
     if (req.query.lowStock === 'true') where.stock = { lte: threshold };
 

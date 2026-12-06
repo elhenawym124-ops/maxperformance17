@@ -1064,7 +1064,9 @@ async function processDueWebhookRetries(limit = 25) {
             w."url", w."secret", w."isActive", w."consecutiveFailures"
      FROM "order_webhook_logs" l
      INNER JOIN "order_webhook_configs" w ON w."id" = l."webhookId" AND w."companyId" = l."companyId"
-     WHERE l."status" = 'RETRY_SCHEDULED' AND l."nextRetryAt" <= NOW() AND w."isActive" = true
+     WHERE (l."status" = 'RETRY_SCHEDULED' OR l."status" = 'RETRY_PROCESSING')
+       AND l."nextRetryAt" <= NOW()
+       AND w."isActive" = true
      ORDER BY l."nextRetryAt" ASC
      LIMIT $1`,
     Math.min(Math.max(parseInt(limit, 10) || 25, 1), 100),
@@ -1072,6 +1074,17 @@ async function processDueWebhookRetries(limit = 25) {
 
   let processed = 0;
   for (const row of dueLogs || []) {
+    // Atomic row claim prevents duplicate dispatch across clustered PM2 instances
+    const claimed = await prisma.$queryRawUnsafe(
+      `UPDATE "order_webhook_logs"
+       SET "status" = 'RETRY_PROCESSING', "nextRetryAt" = NOW() + INTERVAL '5 minutes'
+       WHERE "id" = $1
+         AND ("status" = 'RETRY_SCHEDULED' OR ("status" = 'RETRY_PROCESSING' AND "nextRetryAt" <= NOW()))
+       RETURNING "id"`,
+      row.id,
+    );
+    if (!Array.isArray(claimed) || claimed.length === 0) continue;
+
     const parsedPayload = typeof row.payload === 'string' ? safeJsonParse(row.payload, {}) : (row.payload || {});
     const webhook = {
       id: row.webhookId,

@@ -6,6 +6,7 @@ import { Loader2, Send, Wallet } from "lucide-react";
 import { apiClient } from "../../services/apiClient";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { PartnerEarnings } from "./PartnerPortalPage";
 
 const METHOD_LABELS: Record<string, string> = {
@@ -147,17 +148,18 @@ export default function PartnerEarningsTab({
             className="h-9 text-xs font-mono"
             dir="ltr"
           />
-          <select
-            value={payoutMethod}
-            onChange={(e) => setPayoutMethod(e.target.value)}
-            className="h-9 rounded-md border border-border bg-background px-2.5 text-xs text-foreground"
-          >
-            {Object.entries(METHOD_LABELS).map(([k, label]) => (
-              <option key={k} value={k}>
-                {label}
-              </option>
-            ))}
-          </select>
+          <Select value={payoutMethod} onValueChange={setPayoutMethod}>
+            <SelectTrigger className="h-9 text-xs bg-background">
+              <SelectValue placeholder="طريقة الصرف" />
+            </SelectTrigger>
+            <SelectContent>
+              {Object.entries(METHOD_LABELS).map(([k, label]) => (
+                <SelectItem key={k} value={k}>
+                  {label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
           <Input
             placeholder="الاسم المستفيد"
             value={accountName}

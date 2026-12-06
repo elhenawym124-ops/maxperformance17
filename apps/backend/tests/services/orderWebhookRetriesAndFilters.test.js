@@ -30,7 +30,16 @@ describe('Package 2: Order Webhooks Filters, includeFields Projection, Retries &
     ]);
 
     mockPrisma = {
-      $queryRawUnsafe: jest.fn(async (sql) => {
+      $queryRawUnsafe: jest.fn(async (sql, ...args) => {
+        if (sql.includes('UPDATE "order_webhook_logs"') && sql.includes('RETURNING "id"')) {
+          const id = args[0];
+          const row = logs.get(id);
+          if (row && row.status === 'RETRY_SCHEDULED') {
+            row.status = 'RETRY_PROCESSING';
+            return [{ id }];
+          }
+          return [];
+        }
         if (sql.includes('FROM "order_webhook_configs"')) {
           return [...configs.values()].filter((c) => c.isActive);
         }
@@ -172,5 +181,33 @@ describe('Package 2: Order Webhooks Filters, includeFields Projection, Retries &
     expect(logs.get('log-final').status).toBe('FAILED');
     expect(cfg.isActive).toBe(false);
     expect(cfg.autoDisabledReason).toBeTruthy();
+  });
+
+  it('prevents duplicate retry execution via atomic claim and webhookRetryCron.tick guard', async () => {
+    const cron = require('../../cron/webhookRetryCron');
+    logs.set('log-race', {
+      id: 'log-race',
+      webhookId: 'wh-1',
+      companyId: 'comp-1',
+      event: 'orders/create',
+      orderId: 'ord-3',
+      orderNumber: 'ORD-300',
+      payload: JSON.stringify({ event: 'orders/create', data: { id: 'ord-3' } }),
+      attemptCount: 1,
+      status: 'RETRY_SCHEDULED',
+      nextRetryAt: new Date(Date.now() - 1000),
+    });
+
+    global.fetch = jest.fn().mockResolvedValue({ ok: true, status: 200, text: async () => 'ok' });
+
+    const [c1, c2] = await Promise.all([
+      service.processDueWebhookRetries(),
+      service.processDueWebhookRetries(),
+    ]);
+    expect(c1 + c2).toBe(1);
+    expect(global.fetch).toHaveBeenCalledTimes(1);
+
+    const zeroMore = await cron.tick();
+    expect(zeroMore).toBe(0);
   });
 });

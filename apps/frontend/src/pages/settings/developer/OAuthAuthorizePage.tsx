@@ -69,17 +69,24 @@ export default function OAuthAuthorizePage() {
   };
 
   return (
-    <div dir="rtl" className="min-h-screen flex items-center justify-center bg-background p-4">
-      <div className="w-full max-w-md rounded-2xl border border-border bg-card p-6 shadow-lg space-y-5">
-        <div className="flex items-center gap-3">
-          <div className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
-            <ShieldCheck className="size-5" />
+    <div dir="rtl" className="min-h-screen flex items-center justify-center bg-muted/25 p-4">
+      <div className="w-full max-w-md rounded-2xl border border-border bg-card shadow-lg overflow-hidden">
+        <div className="bg-petrol text-white px-5 py-4 flex items-center justify-between gap-3 border-b border-white/10">
+          <div className="flex items-center gap-3">
+            <div className="flex size-9 items-center justify-center rounded-xl bg-white/10 text-emerald-300">
+              <ShieldCheck className="size-5" />
+            </div>
+            <div>
+              <h1 className="text-sm sm:text-base font-bold">طلب ربط تطبيق بمتجرك</h1>
+              <p className="text-[11px] text-white/70">تفويض الوصول الآمن OAuth 2.0</p>
+            </div>
           </div>
-          <div>
-            <h1 className="text-base font-bold text-foreground">طلب ربط تطبيق بمتجرك</h1>
-            <p className="text-xs text-muted-foreground">OAuth 2.0 Authorization</p>
-          </div>
+          <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-[10px] font-medium text-white/90">
+            MaxP
+          </span>
         </div>
+
+        <div className="p-6 space-y-5">
 
         {loading ? (
           <p className="py-6 text-center text-sm text-muted-foreground">جاري فحص التطبيق…</p>
@@ -123,6 +130,7 @@ export default function OAuthAuthorizePage() {
             </div>
           </>
         )}
+        </div>
       </div>
     </div>
   );

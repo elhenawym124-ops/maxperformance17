@@ -222,3 +222,18 @@ model DeveloperOAuthInstallation {
   @@index([clientId, companyId])
   @@map("developer_oauth_installations")
 }
+
+model ExternalApiIdempotencyKey {
+  id           String   @id @default(cuid())
+  companyId    String
+  keyHash      String
+  requestHash  String
+  statusCode   Int
+  responseBody Json
+  expiresAt    DateTime
+  createdAt    DateTime @default(now())
+
+  @@unique([companyId, keyHash])
+  @@index([expiresAt])
+  @@map("external_api_idempotency_keys")
+}

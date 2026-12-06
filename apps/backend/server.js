@@ -1568,6 +1568,14 @@ if (shouldOwnSingletonWork()) {
     );
   }
 
+  // Start Order Webhook Persistent Retry Cron (every 60s, cluster-safe atomic claim)
+  try {
+    const webhookRetryCron = require("./cron/webhookRetryCron");
+    webhookRetryCron.start();
+  } catch (error) {
+    console.error("❌ [WEBHOOK-RETRY-CRON] Failed to start:", error);
+  }
+
   // Start Broadcast Scheduler Service (idempotent, background crons & stuck campaign reaper)
   try {
     const broadcastSchedulerService = require("./services/broadcastSchedulerService");

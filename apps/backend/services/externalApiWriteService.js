@@ -162,6 +162,7 @@ async function adjustInventory(prisma, { companyId, body = {} }) {
   const productId = String(body.productId || '').trim();
   if (!productId) throw apiError(422, 'VALIDATION_ERROR', 'معرّف المنتج productId مطلوب');
 
+  const warehouseId = body.warehouseId ? String(body.warehouseId).trim() : null;
   const mode = String(body.mode || (body.delta !== undefined ? 'delta' : 'set')).toLowerCase();
   const rawQty = mode === 'delta' ? (body.delta ?? body.quantity) : (body.stock ?? body.quantity);
   const parsedQty = parseInt(rawQty, 10);
@@ -178,19 +179,71 @@ async function adjustInventory(prisma, { companyId, body = {} }) {
   });
   if (!product) throw apiError(404, 'NOT_FOUND', 'المنتج غير موجود');
 
-  const previousStock = Number(product.stock) || 0;
-  const nextStock = mode === 'delta' ? previousStock + parsedQty : parsedQty;
+  let warehouse = null;
+  if (warehouseId) {
+    warehouse = await prisma.warehouse?.findFirst({
+      where: { id: warehouseId, companyId, isActive: true },
+      select: { id: true, name: true },
+    });
+    if (!warehouse) throw apiError(404, 'WAREHOUSE_NOT_FOUND', 'المستودع غير موجود أو غير نشط');
+  }
+
+  const productPrevStock = Number(product.stock) || 0;
+  let previousStock = productPrevStock;
+  let nextStock = mode === 'delta' ? previousStock + parsedQty : parsedQty;
+  let existingInv = null;
+
+  if (warehouseId) {
+    existingInv = await prisma.inventory.findFirst({
+      where: { productId: product.id, warehouseId, batchNumber: null },
+      select: { id: true, quantity: true, reserved: true },
+    });
+    previousStock = Number(existingInv?.quantity) || 0;
+    nextStock = mode === 'delta' ? previousStock + parsedQty : parsedQty;
+  }
+
   if (nextStock < 0) {
     throw apiError(422, 'INSUFFICIENT_STOCK', `لا يمكن خصم الكمية: الرصيد الحالي ${previousStock}`);
   }
 
   const runUpdate = async (tx) => {
+    let targetTotalStock = nextStock;
+    if (warehouseId) {
+      const reservedQty = Number(existingInv?.reserved) || 0;
+      const nextAvailable = Math.max(0, nextStock - reservedQty);
+      if (existingInv) {
+        await tx.inventory.update({
+          where: { id: existingInv.id },
+          data: { quantity: nextStock, available: nextAvailable },
+        });
+      } else {
+        await tx.inventory.create({
+          data: {
+            productId: product.id,
+            warehouseId,
+            quantity: nextStock,
+            reserved: 0,
+            available: nextAvailable,
+          },
+        });
+      }
+      if (typeof tx.inventory?.aggregate === 'function') {
+        const agg = await tx.inventory.aggregate({
+          where: { productId: product.id },
+          _sum: { quantity: true },
+        });
+        targetTotalStock = Number(agg?._sum?.quantity ?? nextStock);
+      } else {
+        targetTotalStock = Math.max(0, productPrevStock + (nextStock - previousStock));
+      }
+    }
+
     const updatedProduct = await tx.product.update({
       where: { id: product.id },
-      data: { stock: nextStock },
+      data: { stock: targetTotalStock },
       select: { id: true, name: true, sku: true, stock: true, trackInventory: true, isActive: true },
     });
-    if (body.variantId && typeof tx.productVariant?.updateMany === 'function') {
+    if (!warehouseId && body.variantId && typeof tx.productVariant?.updateMany === 'function') {
       await tx.productVariant.updateMany({
         where: { id: String(body.variantId), productId: product.id },
         data: { stock: nextStock },
@@ -206,10 +259,11 @@ async function adjustInventory(prisma, { companyId, body = {} }) {
   const payload = {
     productId: updated.id,
     variantId: body.variantId ? String(body.variantId) : null,
+    ...(warehouseId ? { warehouseId, warehouseName: warehouse.name, totalProductStock: updated.stock } : {}),
     sku: updated.sku,
     previousStock,
-    stock: updated.stock,
-    delta: updated.stock - previousStock,
+    stock: warehouseId ? nextStock : updated.stock,
+    delta: (warehouseId ? nextStock : updated.stock) - previousStock,
     reason: body.reason ? String(body.reason).slice(0, 120) : 'external_api',
   };
 

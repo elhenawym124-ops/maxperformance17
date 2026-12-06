@@ -2,6 +2,8 @@ import React, { useState, useEffect } from "react";
 import { toast } from "sonner";
 import { apiClient } from "../../../services/api";
 import { Copy, X, Webhook, RefreshCw, CheckCircle2, ShieldCheck, Link2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 
 export interface WebhookConfig {
   id: string;
@@ -217,12 +219,12 @@ export const OrderWebhookFormModal: React.FC<OrderWebhookFormModalProps> = ({
             <label className="font-semibold text-foreground block">
               الاسم التعريفي (اختياري)
             </label>
-            <input
+            <Input
               type="text"
               value={formName}
               onChange={(e) => setFormName(e.target.value)}
               placeholder="مثال: الربط مع شيت جوجل أو برنامج المحاسبة"
-              className="w-full px-3 py-2 rounded-xl border border-border/70 bg-card text-foreground focus:ring-1 focus:ring-primary/40 focus:border-primary/50 focus:outline-none shadow-xs"
+              className="h-9 rounded-xl bg-card"
             />
           </div>
 
@@ -231,14 +233,14 @@ export const OrderWebhookFormModal: React.FC<OrderWebhookFormModalProps> = ({
               <Link2 className="w-3.5 h-3.5 text-primary" />
               <span>رابط الويب هوك (Endpoint URL) *</span>
             </label>
-            <input
+            <Input
               type="url"
               required
               value={formUrl}
               onChange={(e) => setFormUrl(e.target.value)}
               placeholder="https://api.example.com/webhooks/orders"
               dir="ltr"
-              className="w-full px-3 py-2 rounded-xl border border-border/70 bg-card text-foreground focus:ring-1 focus:ring-primary/40 focus:border-primary/50 focus:outline-none font-mono text-xs shadow-xs"
+              className="h-9 rounded-xl bg-card font-mono text-xs"
             />
           </div>
 
@@ -331,48 +333,48 @@ export const OrderWebhookFormModal: React.FC<OrderWebhookFormModalProps> = ({
 
           {/* Payload Projection & Topic Filters */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1 border-t border-border/60">
-            <div className="space-y-1">
-              <label className="font-semibold text-foreground block text-[11px]">
-                تحديد حقول الإرسال (includeFields — اختياري)
-              </label>
-              <input
-                type="text"
-                value={formIncludeFields}
-                onChange={(e) => setFormIncludeFields(e.target.value)}
-                placeholder="orderNumber,status,customer.phone"
-                dir="ltr"
-                className="w-full px-2.5 py-1.5 rounded-lg border border-border/70 bg-card text-foreground font-mono text-[11px]"
-              />
-            </div>
-            <div className="grid grid-cols-2 gap-2">
               <div className="space-y-1">
                 <label className="font-semibold text-foreground block text-[11px]">
-                  فلتر الحالات
+                  تحديد حقول الإرسال (includeFields — اختياري)
                 </label>
-                <input
+                <Input
                   type="text"
-                  value={formStatusFilter}
-                  onChange={(e) => setFormStatusFilter(e.target.value)}
-                  placeholder="CONFIRMED,DELIVERED"
+                  value={formIncludeFields}
+                  onChange={(e) => setFormIncludeFields(e.target.value)}
+                  placeholder="orderNumber,status,customer.phone"
                   dir="ltr"
-                  className="w-full px-2 py-1.5 rounded-lg border border-border/70 bg-card text-foreground font-mono text-[11px]"
+                  className="h-8 rounded-lg bg-card font-mono text-[11px]"
                 />
               </div>
-              <div className="space-y-1">
-                <label className="font-semibold text-foreground block text-[11px]">
-                  حد أدنى للإجمالي
-                </label>
-                <input
-                  type="number"
-                  min={0}
-                  value={formMinTotal}
-                  onChange={(e) => setFormMinTotal(e.target.value)}
-                  placeholder="0"
-                  dir="ltr"
-                  className="w-full px-2 py-1.5 rounded-lg border border-border/70 bg-card text-foreground font-mono text-[11px]"
-                />
+              <div className="grid grid-cols-2 gap-2">
+                <div className="space-y-1">
+                  <label className="font-semibold text-foreground block text-[11px]">
+                    فلتر الحالات
+                  </label>
+                  <Input
+                    type="text"
+                    value={formStatusFilter}
+                    onChange={(e) => setFormStatusFilter(e.target.value)}
+                    placeholder="CONFIRMED,DELIVERED"
+                    dir="ltr"
+                    className="h-8 rounded-lg bg-card font-mono text-[11px]"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="font-semibold text-foreground block text-[11px]">
+                    حد أدنى للإجمالي
+                  </label>
+                  <Input
+                    type="number"
+                    min={0}
+                    value={formMinTotal}
+                    onChange={(e) => setFormMinTotal(e.target.value)}
+                    placeholder="0"
+                    dir="ltr"
+                    className="h-8 rounded-lg bg-card font-mono text-[11px]"
+                  />
+                </div>
               </div>
-            </div>
           </div>
 
           {/* Active status checkbox */}
@@ -393,20 +395,12 @@ export const OrderWebhookFormModal: React.FC<OrderWebhookFormModalProps> = ({
 
           {/* Footer Actions */}
           <div className="flex justify-end gap-2.5 pt-3.5 border-t border-border/60">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-4 py-2 rounded-xl border border-border/70 bg-card hover:bg-muted/60 text-foreground font-medium transition shadow-xs"
-            >
+            <Button type="button" variant="outline" onClick={onClose} className="rounded-xl">
               إلغاء
-            </button>
-            <button
-              type="submit"
-              disabled={saving}
-              className="px-4 py-2 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground font-semibold transition disabled:opacity-50 shadow-sm"
-            >
+            </Button>
+            <Button type="submit" disabled={saving} className="rounded-xl">
               {saving ? "جاري الحفظ..." : "حفظ الويب هوك"}
-            </button>
+            </Button>
           </div>
         </form>
       </div>
