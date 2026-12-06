@@ -40,6 +40,32 @@ const buildStarterThemeJson = () => ({
       buttonRadius: "10px",
     },
   },
+  presets: [
+    {
+      id: "classic-noir",
+      name: "كلاسيك داكن",
+      description: "تباين قوي وأنيق للمتاجر الفاخرة.",
+      tokens: {
+        colors: {
+          primary: "222 47% 11%",
+          secondary: "210 40% 96%",
+          accent: "38 92% 50%",
+        },
+      },
+    },
+    {
+      id: "emerald-fresh",
+      name: "زمردي حديث",
+      description: "أسلوب هادئ وسريع التحويل.",
+      tokens: {
+        colors: {
+          primary: "160 84% 25%",
+          secondary: "152 38% 95%",
+          accent: "160 84% 39%",
+        },
+      },
+    },
+  ],
   pages: {
     home: {
       sections: [
@@ -168,13 +194,14 @@ export default function DeveloperDocsPage() {
               </div>
 
               <div className="rounded-xl border border-border/70 bg-card p-5">
-                <div className="text-xs font-semibold text-muted-foreground">ميزانية الحجم</div>
+                <div className="text-xs font-semibold text-muted-foreground">الأصول والـ Presets</div>
                 <div className="mt-2 text-lg font-semibold tabular-nums">
-                  {Math.round((spec?.errorJsonBytes ?? 65536) / 1024)} KB كحد أقصى
+                  {spec?.maxPresets ?? 6} Presets · {spec?.maxGalleryImages ?? 6} صور
                 </div>
                 <p className="mt-1 text-[11px] text-muted-foreground">
-                  يظهر تحذير إذا تجاوز حجم الـ JSON قيمة{" "}
-                  {Math.round((spec?.warnJsonBytes ?? 16384) / 1024)} KB.
+                  يدعم <code dir="ltr">PNG / JPG / WebP</code> حتى{" "}
+                  {Math.round((spec?.maxImageUploadBytes ?? 10 * 1024 * 1024) / (1024 * 1024))}MB لكل صورة وتُحول تلقائياً لـ WebP. JSON حتى{" "}
+                  {Math.round((spec?.errorJsonBytes ?? 65536) / 1024)} KB.
                 </p>
               </div>
             </div>

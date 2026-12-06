@@ -1,4 +1,5 @@
 import { apiClient } from "./apiClient";
+import type { StorefrontThemeStylePreset } from "../storefront/themes/catalog";
 
 export type ThemeGateReport = {
   valid: boolean;
@@ -7,11 +8,22 @@ export type ThemeGateReport = {
   score: number;
 };
 
+export type ThemeReleaseManifest = {
+  galleryImages?: string[];
+  presets?: StorefrontThemeStylePreset[];
+  highlights?: string[];
+  category?: string | null;
+};
+
 export type ThemeReleaseRecord = {
   id: string;
   slug: string;
   version: string;
   status: string;
+  previewImage?: string | null;
+  assetBaseUrl?: string | null;
+  changelog?: string | null;
+  manifest?: ThemeReleaseManifest | null;
   checksum?: string | null;
   gateReport?: ThemeGateReport | null;
   reviewNotes?: string | null;
@@ -31,6 +43,19 @@ export type ThemeDeveloperSpec = {
   errorJsonBytes: number;
   blockedHosts: string[];
   brandTokens: string[];
+  maxPresets?: number;
+  maxGalleryImages?: number;
+  maxHighlights?: number;
+  maxImageUploadBytes?: number;
+  supportedImageMimeTypes?: string[];
+};
+
+export type UploadedThemeImage = {
+  url: string;
+  webp?: Record<number, string>;
+  width: number;
+  height: number;
+  bytes: number;
 };
 
 export type ThemeDeveloperAuthResult = {
@@ -222,6 +247,16 @@ export const themeMarketplaceService = {
 
   createDeveloperRelease: async (payload: unknown): Promise<ThemeReleaseRecord> => {
     const response = await apiClient.post("/theme-developer/releases", payload);
+    return response?.data?.data;
+  },
+
+  uploadDeveloperImage: async (file: File): Promise<UploadedThemeImage> => {
+    const formData = new FormData();
+    formData.append("file", file);
+    const response = await apiClient.post<{ data: UploadedThemeImage }>(
+      "/theme-developer/uploads/image",
+      formData,
+    );
     return response?.data?.data;
   },
 

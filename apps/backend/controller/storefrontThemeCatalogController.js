@@ -224,10 +224,12 @@ const activateTheme = async (req, res) => {
       req.body?.resetPages === true || req.body?.resetPages === 'true';
     const releaseId =
       typeof req.body?.releaseId === 'string' ? req.body.releaseId.trim() : '';
+    const presetId =
+      typeof req.body?.presetId === 'string' ? req.body.presetId.trim() : '';
     const activation = await runWithoutTenantContext(() =>
       storefrontThemeCatalogService.applyThemeForCompany(
         themeId,
-        { companyId, resetPages, releaseId },
+        { companyId, resetPages, releaseId, presetId },
       )
     );
 

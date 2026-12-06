@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import { Monitor, Smartphone } from "lucide-react";
 import { storefrontFetch } from "../../utils/storefrontApi";
 import type { StorefrontThemeCatalogItem } from "../../storefront/themes/catalog";
 import {
@@ -36,6 +37,9 @@ export default function PublicThemeDetails() {
   const [versions, setVersions] = useState<ThemeReleaseVersion[]>([]);
   const [reviews, setReviews] = useState<ThemeReview[]>([]);
   const [tab, setTab] = useState<"overview" | "features" | "reviews" | "releases">("overview");
+  const [selectedPresetId, setSelectedPresetId] = useState<string>("");
+  const [activeImageUrl, setActiveImageUrl] = useState<string>("");
+  const [deviceView, setDeviceView] = useState<"desktop" | "mobile">("desktop");
 
   useEffect(() => {
     storefrontFetch("/themes/catalog")
@@ -87,6 +91,35 @@ export default function PublicThemeDetails() {
     };
   }, [loading, theme]);
 
+  const presets = useMemo(
+    () => (theme && Array.isArray(theme.presets) ? theme.presets : []),
+    [theme],
+  );
+  const selectedPreset = useMemo(
+    () => presets.find((p) => p.id === selectedPresetId) || null,
+    [presets, selectedPresetId],
+  );
+  const galleryImages = useMemo(() => {
+    const urls = [
+      selectedPreset?.previewImage,
+      theme?.preview?.imageUrl,
+      ...(theme && Array.isArray(theme.preview?.galleryImages) ? theme.preview.galleryImages : []),
+    ].filter((u): u is string => typeof u === "string" && Boolean(u.trim()));
+    return Array.from(new Set(urls));
+  }, [selectedPreset?.previewImage, theme]);
+
+  useEffect(() => {
+    if (presets.length > 0 && presets[0] && !presets.some((p) => p.id === selectedPresetId)) {
+      setSelectedPresetId(presets[0].id);
+    } else if (presets.length === 0 && selectedPresetId) {
+      setSelectedPresetId("");
+    }
+  }, [presets, selectedPresetId]);
+
+  useEffect(() => {
+    setActiveImageUrl(galleryImages[0] || "");
+  }, [galleryImages]);
+
   const isOfficial = !theme?.themeReleaseId;
   const developerName =
     theme?.developer?.displayName ||
@@ -99,6 +132,7 @@ export default function PublicThemeDetails() {
     ? buildThemeDemoUrl({
         themeId: theme.themeId,
         releaseId: theme.themeReleaseId,
+        presetId: selectedPreset?.id || undefined,
         demoStoreHost,
       })
     : "";
@@ -143,11 +177,73 @@ export default function PublicThemeDetails() {
           </div>
         ) : (
           <>
-            <div className="overflow-hidden rounded-xl border border-border/60 bg-muted/30">
-              {theme.preview?.imageUrl ? (
-                <img src={theme.preview.imageUrl} alt={theme.name} className="max-h-[560px] w-full object-cover" />
-              ) : (
-                <ThemePreviewFallback theme={theme} className="min-h-[420px] w-full" />
+            <div className="space-y-3">
+              <div className="flex items-center justify-between gap-3">
+                <div className="text-xs text-muted-foreground">
+                  {galleryImages.length > 1 ? `${galleryImages.length} لقطات معاينة متاحة` : "معاينة القالب"}
+                </div>
+                <div className="inline-flex rounded-lg border border-border/70 bg-white p-0.5 text-xs">
+                  <button
+                    type="button"
+                    onClick={() => setDeviceView("desktop")}
+                    className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 ${
+                      deviceView === "desktop" ? "bg-black text-white" : "text-muted-foreground"
+                    }`}
+                  >
+                    <Monitor className="size-3.5" />
+                    <span>ديسكتوب</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDeviceView("mobile")}
+                    className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 ${
+                      deviceView === "mobile" ? "bg-black text-white" : "text-muted-foreground"
+                    }`}
+                  >
+                    <Smartphone className="size-3.5" />
+                    <span>جوال</span>
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex justify-center overflow-hidden rounded-xl border border-border/60 bg-muted/30 p-2 md:p-4">
+                {activeImageUrl ? (
+                  <img
+                    src={activeImageUrl}
+                    alt={theme.name}
+                    className={`rounded-lg border border-border/40 bg-white object-cover object-top transition-all ${
+                      deviceView === "mobile" ? "h-[520px] w-[320px] shadow-lg" : "max-h-[540px] w-full"
+                    }`}
+                  />
+                ) : (
+                  <ThemePreviewFallback
+                    theme={theme}
+                    className={`transition-all ${
+                      deviceView === "mobile" ? "min-h-[460px] w-[320px] rounded-xl shadow-lg" : "min-h-[420px] w-full"
+                    }`}
+                  />
+                )}
+              </div>
+
+              {galleryImages.length > 1 && (
+                <div className="flex gap-2.5 overflow-x-auto pb-1">
+                  {galleryImages.map((imgUrl, idx) => (
+                    <button
+                      key={imgUrl}
+                      type="button"
+                      onClick={() => setActiveImageUrl(imgUrl)}
+                      className={`shrink-0 overflow-hidden rounded-lg border-2 transition-all ${
+                        activeImageUrl === imgUrl ? "border-black" : "border-border/60 opacity-75 hover:opacity-100"
+                      }`}
+                    >
+                      <img
+                        src={imgUrl}
+                        alt={`${theme.name} screenshot ${idx + 1}`}
+                        className="h-16 w-28 object-cover object-top"
+                      />
+                    </button>
+                  ))}
+                </div>
               )}
             </div>
 
@@ -204,14 +300,17 @@ export default function PublicThemeDetails() {
 
                   {tab === "features" && (
                     <ul className="grid gap-3 sm:grid-cols-2">
-                      {[
-                        "متوافق مع RTL والعربية",
-                        "متوافق مع الجوال والتابلت",
-                        "صفحات: الرئيسية / المتجر / المنتج / السلة",
-                        "أقسام قابلة للتخصيص من محرر المتجر",
-                        "صور محسّنة وسريعة التحميل",
-                        "بدون أكواد خارجية أو تتبع",
-                      ].map((feature) => (
+                      {(theme.highlights && theme.highlights.length > 0
+                        ? theme.highlights
+                        : [
+                            "متوافق مع RTL والعربية",
+                            "متوافق مع الجوال والتابلت",
+                            "صفحات: الرئيسية / المتجر / المنتج / السلة",
+                            "أقسام قابلة للتخصيص من محرر المتجر",
+                            "صور محسّنة وسريعة التحميل",
+                            "بدون أكواد خارجية أو تتبع",
+                          ]
+                      ).map((feature) => (
                         <li key={feature} className="flex gap-2 text-sm text-muted-foreground">
                           <Check />
                           <span>{feature}</span>
@@ -290,6 +389,48 @@ export default function PublicThemeDetails() {
               </div>
 
               <aside className="space-y-4">
+                {presets.length > 0 && (
+                  <div className="rounded-xl border border-border/60 bg-white p-5">
+                    <div className="text-sm font-medium">أنماط القالب (Presets)</div>
+                    <p className="mt-0.5 text-xs text-muted-foreground">
+                      اختر النمط قبل المعاينة المباشرة
+                    </p>
+                    <div className="mt-3 space-y-2">
+                      {presets.map((preset) => {
+                        const active = preset.id === selectedPreset?.id;
+                        return (
+                          <button
+                            key={preset.id}
+                            type="button"
+                            onClick={() => setSelectedPresetId(preset.id)}
+                            className={`flex w-full items-center justify-between gap-3 rounded-lg border px-3 py-2 text-start text-xs transition-colors ${
+                              active ? "border-black bg-muted/40 font-medium" : "border-border/70 hover:bg-muted/20"
+                            }`}
+                          >
+                            <div className="min-w-0">
+                              <div className="truncate">{preset.name}</div>
+                              {preset.description && (
+                                <div className="truncate text-[10px] text-muted-foreground">
+                                  {preset.description}
+                                </div>
+                              )}
+                            </div>
+                            <div className="flex shrink-0 gap-1">
+                              {(preset.colors || []).slice(0, 3).map((c, idx) => (
+                                <span
+                                  key={idx}
+                                  className="size-3.5 rounded-full border border-black/15"
+                                  style={{ backgroundColor: `hsl(${c})` }}
+                                />
+                              ))}
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
                 <div className="rounded-xl border border-border/60 bg-white p-5">
                   <div className="flex items-end justify-between">
                     <div>

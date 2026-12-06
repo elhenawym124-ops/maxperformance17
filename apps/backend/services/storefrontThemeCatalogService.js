@@ -5,6 +5,10 @@ const {
   getSharedPrismaClientAsync,
   executeWithRetry,
 } = require('./sharedDatabase');
+const {
+  sanitizePresetList,
+  sanitizeThemeAssetUrl,
+} = require('./themeMarketplace/themeValidator');
 
 const THEME_CATEGORY = 'THEME';
 const DEFAULT_STOREFRONT_THEME_ID = 'modern-minimal';
@@ -277,8 +281,9 @@ const normalizeThemeDesignTokens = (
   for (const key of THEME_OWNED_DESIGN_KEYS) {
     delete next[key];
   }
-  // An external release pin must never leak into the next theme.
+  // An external release pin or style preset must never leak into the next theme.
   delete next.themeReleaseId;
+  delete next.themePresetId;
 
   if (resetPages) {
     for (const key of RESET_PAGES_KEYS) {
@@ -295,8 +300,9 @@ const normalizeThemeDesignTokens = (
   next.storeName = normalizeText(current.storeName || company?.name, 'Storefront');
   next.currency = normalizeText(current.currency || company?.currency, DEFAULT_THEME_CURRENCY);
 
-  // Keep the merchant's typography unless they explicitly reset the pages.
-  if (!resetPages && current.typography !== undefined) {
+  // Keep the merchant's typography unless they explicitly reset the pages
+  // or selected a style preset defining typography.
+  if (!resetPages && current.typography !== undefined && !manifest?._hasPresetTypography) {
     next.typography = current.typography;
   }
 
@@ -497,6 +503,12 @@ class StorefrontThemeCatalogService {
   mergeFeatures(existingFeatures, manifest) {
     const safeExisting = isRecord(existingFeatures) ? existingFeatures : {};
     const preview = isRecord(safeExisting.preview) ? safeExisting.preview : {};
+    const manifestGallery = Array.isArray(manifest?.preview?.galleryImages)
+      ? manifest.preview.galleryImages
+      : [];
+    const existingGallery = Array.isArray(preview.galleryImages)
+      ? preview.galleryImages
+      : [];
 
     return {
       ...safeExisting,
@@ -506,7 +518,16 @@ class StorefrontThemeCatalogService {
         ...preview,
         imageUrl: manifest.preview.imageUrl || preview.imageUrl || '',
         colors: manifest.preview.colors,
+        ...(manifestGallery.length > 0 || existingGallery.length > 0
+          ? { galleryImages: manifestGallery.length > 0 ? manifestGallery : existingGallery }
+          : {}),
       },
+      ...(Array.isArray(manifest?.presets) && manifest.presets.length > 0
+        ? { presets: manifest.presets }
+        : {}),
+      ...(Array.isArray(manifest?.highlights) && manifest.highlights.length > 0
+        ? { highlights: manifest.highlights }
+        : {}),
       pageStats: manifest.pageStats,
     };
   }
@@ -686,7 +707,22 @@ class StorefrontThemeCatalogService {
           preview.imageUrl || safeFeatures.previewImage || manifest.preview.imageUrl,
           "",
         ),
+        galleryImages: Array.isArray(manifest.preview?.galleryImages)
+          ? manifest.preview.galleryImages
+          : Array.isArray(preview.galleryImages)
+            ? preview.galleryImages
+            : [],
       },
+      presets: Array.isArray(manifest.presets)
+        ? manifest.presets
+        : Array.isArray(safeFeatures.presets)
+          ? safeFeatures.presets
+          : [],
+      highlights: Array.isArray(manifest.highlights)
+        ? manifest.highlights
+        : Array.isArray(safeFeatures.highlights)
+          ? safeFeatures.highlights
+          : [],
       pageStats,
       usageStats: usageStats || {
         installations: 0,
@@ -934,17 +970,32 @@ class StorefrontThemeCatalogService {
 
   buildReleaseManifest(release, developer = null) {
     const theme = isRecord(release?.themeJson) ? release.themeJson : {};
+    const manifestMeta = isRecord(release?.manifest) ? release.manifest : {};
     const colors = isRecord(theme?.tokens?.colors) ? theme.tokens.colors : {};
+    const galleryImages = Array.isArray(manifestMeta.galleryImages)
+      ? manifestMeta.galleryImages.map(sanitizeThemeAssetUrl).filter(Boolean)
+      : [];
+    const presets = sanitizePresetList(
+      Array.isArray(theme?.presets) ? theme.presets : manifestMeta.presets,
+      colors,
+    );
+    const highlights = Array.isArray(manifestMeta.highlights)
+      ? manifestMeta.highlights.filter((item) => typeof item === 'string' && item.trim()).slice(0, 8)
+      : [];
 
     return {
       id: normalizeText(release?.slug, ''),
       releaseId: normalizeText(release?.id, ''),
       name: normalizeText(theme?.name, release?.slug || ''),
       description: normalizeText(theme?.description, ''),
+      category: normalizeText(manifestMeta.category, ''),
       preview: {
         colors: [colors.primary, colors.secondary, colors.accent].filter(Boolean),
         imageUrl: normalizeText(release?.previewImage, ''),
+        galleryImages,
       },
+      presets,
+      highlights,
       pageStats: buildPageStats(theme),
       developer: developer
         ? {
@@ -1720,6 +1771,7 @@ class StorefrontThemeCatalogService {
       companyId = '',
       resetPages = false,
       releaseId = '',
+      presetId = '',
     } = {},
   ) {
     const normalizedThemeId = normalizeText(themeId);
@@ -1876,10 +1928,56 @@ class StorefrontThemeCatalogService {
         return {};
       }
     })();
+    const requestedPresetId = normalizeText(presetId);
+    const availablePresets = sanitizePresetList(
+      Array.isArray(manifest?.presets)
+        ? manifest.presets
+        : Array.isArray(externalRelease?.manifest?.presets)
+          ? externalRelease.manifest.presets
+          : [],
+      isRecord(manifest?.tokens?.colors) ? manifest.tokens.colors : {},
+    );
+    const matchedPreset = requestedPresetId
+      ? availablePresets.find((preset) => preset.id === requestedPresetId) || null
+      : null;
+    const effectiveManifest = matchedPreset && isRecord(matchedPreset.tokens)
+      ? {
+          ...manifest,
+          _hasPresetTypography: isRecord(matchedPreset.tokens.typography),
+          tokens: {
+            ...(isRecord(manifest?.tokens) ? manifest.tokens : {}),
+            ...(isRecord(matchedPreset.tokens.colors)
+              ? {
+                  colors: {
+                    ...(isRecord(manifest?.tokens?.colors) ? manifest.tokens.colors : {}),
+                    ...matchedPreset.tokens.colors,
+                  },
+                }
+              : {}),
+            ...(isRecord(matchedPreset.tokens.typography)
+              ? {
+                  typography: {
+                    ...(isRecord(manifest?.tokens?.typography) ? manifest.tokens.typography : {}),
+                    ...matchedPreset.tokens.typography,
+                  },
+                }
+              : {}),
+            ...(isRecord(matchedPreset.tokens.shape)
+              ? {
+                  shape: {
+                    ...(isRecord(manifest?.tokens?.shape) ? manifest.tokens.shape : {}),
+                    ...matchedPreset.tokens.shape,
+                  },
+                }
+              : {}),
+          },
+        }
+      : manifest;
+
     const nextDesignTokens = normalizeThemeDesignTokens(currentDesignTokens, {
       themeId: normalizedThemeId,
       company,
-      manifest,
+      manifest: effectiveManifest,
       resetPages: resetPages === true || resetPages === 'true',
     });
     const normalizedReleaseId = normalizeText(
@@ -1887,6 +1985,9 @@ class StorefrontThemeCatalogService {
     );
     if (normalizedReleaseId) {
       nextDesignTokens.themeReleaseId = normalizedReleaseId;
+    }
+    if (matchedPreset?.id) {
+      nextDesignTokens.themePresetId = matchedPreset.id;
     }
     const shouldStartTrial =
       finalPricingModel === 'FREE' &&
@@ -1932,6 +2033,7 @@ class StorefrontThemeCatalogService {
           source: existingCompanyApp ? 'storefront-theme-catalog' : 'storefront-theme-free',
           themeId: normalizedThemeId,
           ...(normalizedReleaseId ? { themeReleaseId: normalizedReleaseId } : {}),
+          ...(matchedPreset?.id ? { themePresetId: matchedPreset.id } : {}),
           activatedAt: new Date().toISOString(),
         };
 

@@ -2,7 +2,11 @@
 
 const crypto = require('crypto');
 const { getSharedPrismaClientAsync, executeWithRetry } = require('../sharedDatabase');
-const { validateThemePayload } = require('./themeValidator');
+const {
+  validateThemePayload,
+  sanitizeThemeAssetUrl,
+  sanitizeThemeManifest,
+} = require('./themeValidator');
 const { createPreviewToken, verifyPreviewToken } = require('./themePreviewTokenService');
 const { storefrontThemeCatalogService } = require('../storefrontThemeCatalogService');
 
@@ -104,13 +108,20 @@ class ThemeReleaseService {
         }
       }
 
+      const sanitizedPreviewImage =
+        sanitizeThemeAssetUrl(payload.previewImage) ||
+        sanitizeThemeAssetUrl(themeJson.previewImage) ||
+        null;
+      const sanitizedAssetBaseUrl = sanitizeThemeAssetUrl(payload.assetBaseUrl) || null;
+      const sanitizedManifest = sanitizeThemeManifest(payload.manifest, themeJson);
+
       return prisma.themeRelease.upsert({
         where: { slug_version: { slug, version } },
         update: {
           themeJson,
-          manifest: isRecord(payload.manifest) ? payload.manifest : null,
-          previewImage: payload.previewImage || null,
-          assetBaseUrl: payload.assetBaseUrl || null,
+          manifest: sanitizedManifest,
+          previewImage: sanitizedPreviewImage,
+          assetBaseUrl: sanitizedAssetBaseUrl,
           changelog: payload.changelog || null,
           minPlatformVersion: payload.minPlatformVersion || null,
           schemaVersion: payload.schemaVersion || null,
@@ -124,9 +135,9 @@ class ThemeReleaseService {
           version,
           status: 'DRAFT',
           themeJson,
-          manifest: isRecord(payload.manifest) ? payload.manifest : null,
-          previewImage: payload.previewImage || null,
-          assetBaseUrl: payload.assetBaseUrl || null,
+          manifest: sanitizedManifest,
+          previewImage: sanitizedPreviewImage,
+          assetBaseUrl: sanitizedAssetBaseUrl,
           checksum,
           changelog: payload.changelog || null,
           minPlatformVersion: payload.minPlatformVersion || null,
@@ -362,11 +373,19 @@ class ThemeReleaseService {
   }
 
   serializeRuntimePayload(release) {
+    const presets = Array.isArray(release.themeJson?.presets)
+      ? release.themeJson.presets
+      : Array.isArray(release.manifest?.presets)
+        ? release.manifest.presets
+        : [];
     return {
       themeId: release.slug,
       version: release.version,
       status: release.status,
+      previewImage: release.previewImage || null,
       assetBaseUrl: release.assetBaseUrl || null,
+      manifest: release.manifest || null,
+      presets,
       theme: release.themeJson,
     };
   }

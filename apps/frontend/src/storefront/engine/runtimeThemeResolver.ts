@@ -154,10 +154,21 @@ export const preloadRuntimeStorefrontTheme = async (
   }
 };
 
+export type RemoteThemePreset = {
+  id?: string;
+  name?: string;
+  tokens?: {
+    colors?: Record<string, string>;
+    typography?: Record<string, string>;
+    shape?: Record<string, string>;
+  };
+};
+
 export type RemoteThemePayload = {
   themeId: string;
   version?: string;
   assetBaseUrl?: string | null;
+  presets?: RemoteThemePreset[];
   theme: StorefrontTheme;
 };
 
@@ -187,11 +198,72 @@ export const loadRemoteThemeRelease = async (
       themeId: data.themeId,
       version: data.version,
       assetBaseUrl: data.assetBaseUrl ?? null,
+      presets: Array.isArray(data.presets) ? data.presets : [],
       theme: data.theme as StorefrontTheme,
     };
   } catch {
     return null;
   }
+};
+
+const extractThemePresetId = (input?: StorefrontThemeInput): string => {
+  const root = input as Record<string, unknown> | undefined;
+  if (!root) return '';
+  const designTokens = root['designTokens'] as Record<string, unknown> | undefined;
+  const settings = root['settings'] as Record<string, unknown> | undefined;
+  const storefront = root['storefront'] as Record<string, unknown> | undefined;
+  const candidates = [
+    root['themePresetId'],
+    designTokens?.['themePresetId'],
+    (settings?.['designTokens'] as Record<string, unknown> | undefined)?.['themePresetId'],
+    settings?.['themePresetId'],
+    (storefront?.['designTokens'] as Record<string, unknown> | undefined)?.['themePresetId'],
+    storefront?.['themePresetId'],
+  ];
+  for (const candidate of candidates) {
+    if (typeof candidate === 'string' && candidate.trim()) {
+      return candidate.trim();
+    }
+  }
+  return '';
+};
+
+const applyStylePresetToTheme = (
+  theme: StorefrontTheme,
+  presetId: string,
+  extraPresets?: RemoteThemePreset[],
+): StorefrontTheme => {
+  if (!presetId) return theme;
+  const rawTheme = theme as unknown as {
+    presets?: RemoteThemePreset[];
+    tokens?: Record<string, unknown>;
+  };
+  const candidates = Array.isArray(extraPresets) && extraPresets.length > 0
+    ? extraPresets
+    : Array.isArray(rawTheme.presets)
+      ? rawTheme.presets
+      : [];
+  const matched = candidates.find((p) => p?.id === presetId);
+  if (!matched?.tokens || typeof matched.tokens !== 'object') {
+    return theme;
+  }
+  const cloned = cloneThemePresetData(theme) as StorefrontTheme & {
+    tokens?: Record<string, Record<string, unknown>>;
+  };
+  cloned.tokens = cloned.tokens || {};
+  if (matched.tokens.colors) {
+    cloned.tokens.colors = { ...(cloned.tokens.colors || {}), ...matched.tokens.colors };
+  }
+  if (matched.tokens.typography) {
+    cloned.tokens.typography = {
+      ...(cloned.tokens.typography || {}),
+      ...matched.tokens.typography,
+    };
+  }
+  if (matched.tokens.shape) {
+    cloned.tokens.shape = { ...(cloned.tokens.shape || {}), ...matched.tokens.shape };
+  }
+  return cloned;
 };
 
 /**
@@ -201,7 +273,12 @@ export const resolveRemoteStorefrontTheme = (
   payload: RemoteThemePayload,
   input?: StorefrontThemeInput,
 ): StorefrontTheme => {
-  return resolveStorefrontThemeFromPreset(input, payload.theme, {
+  const themedBase = applyStylePresetToTheme(
+    payload.theme,
+    extractThemePresetId(input),
+    payload.presets,
+  );
+  return resolveStorefrontThemeFromPreset(input, themedBase, {
     presetId: payload.themeId,
     normalizeTheme: normalizeStorefrontThemeCommercePages,
   });
@@ -259,7 +336,11 @@ export const resolveRuntimeStorefrontTheme = async (
   try {
     const baseTheme = await loadRuntimeThemePreset(presetId);
     if (baseTheme) {
-      return resolveStorefrontThemeFromPreset(input, baseTheme, { presetId, normalizeTheme: normalizeStorefrontThemeCommercePages });
+      return resolveStorefrontThemeFromPreset(
+        input,
+        applyStylePresetToTheme(baseTheme, extractThemePresetId(input)),
+        { presetId, normalizeTheme: normalizeStorefrontThemeCommercePages },
+      );
     }
   } catch {
     // Fall back to the default theme asset below if the requested preset is unavailable.

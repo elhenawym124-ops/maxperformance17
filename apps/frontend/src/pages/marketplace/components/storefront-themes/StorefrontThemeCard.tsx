@@ -23,8 +23,8 @@ interface StorefrontThemeCardProps {
   isBusy: boolean;
   onPurchase: (theme: StorefrontThemeCatalogItem) => void;
   onApply: (theme: StorefrontThemeCatalogItem) => void;
-  onPreview: (themeId: string) => void;
-  onCopyLink: (themeId: string) => void;
+  onPreview: (themeId: string, releaseId?: string | null) => void;
+  onCopyLink: (themeId: string, releaseId?: string | null) => void;
   onCustomize: (themeId: string) => void;
   t: (key: string) => string;
 }
@@ -44,7 +44,7 @@ export const StorefrontThemeCard: React.FC<StorefrontThemeCardProps> = ({
   const [imgFailed, setImgFailed] = useState(false);
 
   const handleCopyClick = () => {
-    onCopyLink(themeItem.themeId);
+    onCopyLink(themeItem.themeId, themeItem.themeReleaseId);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
@@ -194,7 +194,7 @@ export const StorefrontThemeCard: React.FC<StorefrontThemeCardProps> = ({
         {/* ACTIONS */}
         <div className="grid grid-cols-[1fr_auto_1fr] gap-2 mt-3">
           <button
-            onClick={() => onPreview(themeItem.themeId)}
+            onClick={() => onPreview(themeItem.themeId, themeItem.themeReleaseId)}
             className="flex items-center justify-center gap-1.5 h-8 rounded-lg text-[10px] font-black uppercase tracking-widest border border-border dark:border-border text-foreground dark:text-muted-foreground hover:bg-muted dark:hover:bg-muted transition-colors"
           >
             <Eye className="size-3" /> {t("storefrontThemes.preview")}

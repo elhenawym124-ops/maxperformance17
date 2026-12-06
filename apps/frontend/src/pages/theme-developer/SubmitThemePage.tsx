@@ -2,59 +2,263 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { strFromU8, unzipSync } from "fflate";
+import { ImagePlus, Plus, Trash2, UploadCloud } from "lucide-react";
 import {
   themeMarketplaceService,
   type ThemeGateReport,
   type ThemeReleaseRecord,
 } from "../../services/themeMarketplaceService";
+import type { StorefrontThemeStylePreset } from "../../storefront/themes/catalog";
 import DeveloperPortalLayout from "./DeveloperPortalLayout";
+
+const IMAGE_EXTENSIONS: Record<string, string> = {
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".webp": "image/webp",
+};
+
+const MAX_GALLERY = 6;
+const MAX_PRESETS = 6;
+
+const normalizePresetSlug = (value: string) =>
+  value
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9-]/g, "-")
+    .replace(/-+/g, "-")
+    .replace(/^-|-$/g, "")
+    .slice(0, 64);
+
+const getImageMimeType = (filename: string): string | null => {
+  const lower = filename.toLowerCase();
+  const dot = lower.lastIndexOf(".");
+  if (dot === -1) return null;
+  return IMAGE_EXTENSIONS[lower.slice(dot)] || null;
+};
+
+const replaceAssetPathsInJson = (
+  value: unknown,
+  urlMap: Map<string, string>,
+): unknown => {
+  if (typeof value === "string") {
+    const cleaned = value.trim().replace(/^\.\//, "").replace(/^\/+/, "");
+    return urlMap.get(cleaned) || urlMap.get(value.trim()) || value;
+  }
+  if (Array.isArray(value)) {
+    return value.map((item) => replaceAssetPathsInJson(item, urlMap));
+  }
+  if (value && typeof value === "object") {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+      out[k] = replaceAssetPathsInJson(v, urlMap);
+    }
+    return out;
+  }
+  return value;
+};
 
 export default function SubmitThemePage() {
   const navigate = useNavigate();
   const [version, setVersion] = useState("1.0.0");
   const [changelog, setChangelog] = useState("");
+  const [category, setCategory] = useState("");
+  const [highlightsText, setHighlightsText] = useState("");
   const [fileName, setFileName] = useState("");
-  const [themeJson, setThemeJson] = useState<unknown>(null);
+  const [themeJson, setThemeJson] = useState<Record<string, unknown> | null>(null);
+  const [previewImage, setPreviewImage] = useState("");
+  const [galleryImages, setGalleryImages] = useState<string[]>([]);
+  const [presets, setPresets] = useState<StorefrontThemeStylePreset[]>([]);
   const [report, setReport] = useState<ThemeGateReport | null>(null);
   const [created, setCreated] = useState<ThemeReleaseRecord | null>(null);
   const [accepted, setAccepted] = useState(false);
+  const [uploadingAssets, setUploadingAssets] = useState(false);
   const [busy, setBusy] = useState(false);
+
+  const [newPresetName, setNewPresetName] = useState("");
+  const [newPresetId, setNewPresetId] = useState("");
+  const [newPresetPrimary, setNewPresetPrimary] = useState("222 47% 11%");
+  const defaultPresetSecondary = "210 40% 96%";
+  const [newPresetAccent, setNewPresetAccent] = useState("160 84% 39%");
 
   const readThemeFile = async (file: File) => {
     if (file.name.toLowerCase().endsWith(".zip")) {
       const entries = unzipSync(new Uint8Array(await file.arrayBuffer()));
-      const entryNames = Object.keys(entries).filter((name) => !name.endsWith("/"));
-      const candidates = Object.entries(entries)
+      const fileEntries = Object.entries(entries).filter(
+        ([name]) => !name.endsWith("/") && !name.startsWith("__MACOSX/"),
+      );
+      const jsonCandidates = fileEntries
         .filter(([name]) => name.toLowerCase().endsWith(".json"))
         .map(([name, data]) => ({ name, text: strFromU8(data) }));
       const themeEntry =
-        candidates.find(({ text }) => text.includes('"pages"') && text.includes('"id"')) ||
-        candidates[0];
+        jsonCandidates.find(({ text }) => text.includes('"pages"') && text.includes('"id"')) ||
+        jsonCandidates[0];
       if (!themeEntry) {
         throw new Error("ZIP does not contain a theme JSON file");
       }
+
+      let parsedJson = JSON.parse(themeEntry.text) as Record<string, unknown>;
+      const imageEntries = fileEntries.filter(([name]) => Boolean(getImageMimeType(name)));
+      const nonImageSkipped = fileEntries.filter(
+        ([name]) => !name.toLowerCase().endsWith(".json") && !getImageMimeType(name),
+      ).length;
+
+      const uploadedMap = new Map<string, string>();
+      const uploadedGallery: string[] = [];
+      let detectedCover = "";
+
+      if (imageEntries.length > 0) {
+        setUploadingAssets(true);
+        try {
+          for (const [entryPath, bytes] of imageEntries.slice(0, 10)) {
+            const mime = getImageMimeType(entryPath) || "image/png";
+            const baseName = entryPath.split("/").pop() || "asset.png";
+            const copiedBytes = new Uint8Array(bytes.byteLength);
+            copiedBytes.set(bytes);
+            const imageFile = new File([copiedBytes], baseName, { type: mime });
+            const uploaded = await themeMarketplaceService.uploadDeveloperImage(imageFile);
+            const cleanPath = entryPath.replace(/^\.\//, "").replace(/^\/+/, "");
+            uploadedMap.set(entryPath, uploaded.url);
+            uploadedMap.set(cleanPath, uploaded.url);
+            uploadedMap.set(baseName, uploaded.url);
+
+            if (!detectedCover && /cover|preview|hero|thumb/i.test(baseName)) {
+              detectedCover = uploaded.url;
+            } else if (uploadedGallery.length < MAX_GALLERY) {
+              uploadedGallery.push(uploaded.url);
+            }
+          }
+          parsedJson = replaceAssetPathsInJson(parsedJson, uploadedMap) as Record<
+            string,
+            unknown
+          >;
+        } finally {
+          setUploadingAssets(false);
+        }
+      }
+
       return {
-        json: JSON.parse(themeEntry.text),
-        ignoredAssets: entryNames.filter((name) => !name.toLowerCase().endsWith(".json")).length,
+        json: parsedJson,
+        detectedCover,
+        uploadedGallery,
+        uploadedCount: uploadedMap.size > 0 ? imageEntries.slice(0, 10).length : 0,
+        nonImageSkipped,
       };
     }
-    return { json: JSON.parse(await file.text()), ignoredAssets: 0 };
+
+    const parsed = JSON.parse(await file.text()) as Record<string, unknown>;
+    return {
+      json: parsed,
+      detectedCover: "",
+      uploadedGallery: [] as string[],
+      uploadedCount: 0,
+      nonImageSkipped: 0,
+    };
   };
 
   const onFile = async (file: File | undefined) => {
     if (!file) return;
     setFileName(file.name);
     try {
-      const { json, ignoredAssets } = await readThemeFile(file);
+      const { json, detectedCover, uploadedGallery, uploadedCount, nonImageSkipped } =
+        await readThemeFile(file);
       setThemeJson(json);
+      const importedPresets = json["presets"];
+      if (Array.isArray(importedPresets)) {
+        setPresets((importedPresets as StorefrontThemeStylePreset[]).slice(0, MAX_PRESETS));
+      }
+      if (detectedCover && !previewImage) {
+        setPreviewImage(detectedCover);
+      }
+      if (uploadedGallery.length > 0) {
+        setGalleryImages((current) =>
+          Array.from(new Set([...current, ...uploadedGallery])).slice(0, MAX_GALLERY),
+        );
+      }
       setReport(null);
       setCreated(null);
-      if (ignoredAssets > 0) {
-        toast.warning("تم تجاهل ملفات الصور/CSS داخل ZIP — رفع الأصول غير مدعوم بعد.");
+      if (uploadedCount > 0) {
+        toast.success(`تم رفع وتحويل ${uploadedCount} صورة من الحزمة إلى WebP وربطها تلقائياً.`);
+      }
+      if (nonImageSkipped > 0) {
+        toast.warning(`تم تجاهل ${nonImageSkipped} ملف غير مدعوم (يُدعم JSON والصور فقط).`);
       }
     } catch {
-      toast.error("ملف القالب غير صالح");
+      toast.error("ملف القالب غير صالح أو تعذر قراءة الأصول");
     }
+  };
+
+  const uploadCover = async (file: File | undefined) => {
+    if (!file) return;
+    setUploadingAssets(true);
+    try {
+      const uploaded = await themeMarketplaceService.uploadDeveloperImage(file);
+      setPreviewImage(uploaded.url);
+      toast.success("تم رفع صورة الغلاف بنجاح");
+    } catch (error: any) {
+      toast.error(error?.response?.data?.message ?? "تعذر رفع صورة الغلاف");
+    } finally {
+      setUploadingAssets(false);
+    }
+  };
+
+  const uploadGalleryFiles = async (files: FileList | null) => {
+    if (!files || files.length === 0) return;
+    const remaining = MAX_GALLERY - galleryImages.length;
+    if (remaining <= 0) {
+      toast.warning(`الحد الأقصى لصور المعرض هو ${MAX_GALLERY} صور`);
+      return;
+    }
+    setUploadingAssets(true);
+    try {
+      const urls: string[] = [];
+      for (const file of Array.from(files).slice(0, remaining)) {
+        const uploaded = await themeMarketplaceService.uploadDeveloperImage(file);
+        urls.push(uploaded.url);
+      }
+      setGalleryImages((current) =>
+        Array.from(new Set([...current, ...urls])).slice(0, MAX_GALLERY),
+      );
+      toast.success(`تم رفع ${urls.length} صورة للمعرض`);
+    } catch (error: any) {
+      toast.error(error?.response?.data?.message ?? "تعذر رفع صور المعرض");
+    } finally {
+      setUploadingAssets(false);
+    }
+  };
+
+  const addPreset = () => {
+    if (presets.length >= MAX_PRESETS) {
+      toast.warning(`الحد الأقصى ${MAX_PRESETS} أنماط (Presets)`);
+      return;
+    }
+    const cleanName = newPresetName.trim();
+    const cleanId = normalizePresetSlug(newPresetId || cleanName) || `preset-${presets.length + 1}`;
+    if (!cleanName) {
+      toast.error("أدخل اسم الـ Preset أولاً");
+      return;
+    }
+    if (presets.some((item) => item.id === cleanId)) {
+      toast.error("معرّف الـ Preset مستخدم بالفعل");
+      return;
+    }
+    const nextPreset: StorefrontThemeStylePreset = {
+      id: cleanId,
+      name: cleanName,
+      colors: [newPresetPrimary.trim(), defaultPresetSecondary, newPresetAccent.trim()].filter(
+        Boolean,
+      ),
+      tokens: {
+        colors: {
+          primary: newPresetPrimary.trim(),
+          secondary: defaultPresetSecondary,
+          accent: newPresetAccent.trim(),
+        },
+      },
+    };
+    setPresets((current) => [...current, nextPreset]);
+    setNewPresetName("");
+    setNewPresetId("");
   };
 
   const upload = async () => {
@@ -68,14 +272,34 @@ export default function SubmitThemePage() {
     }
     setBusy(true);
     try {
+      const payloadThemeJson =
+        presets.length > 0
+          ? { ...themeJson, presets }
+          : (() => {
+              const copy = { ...themeJson };
+              delete copy["presets"];
+              return copy;
+            })();
+      const highlights = highlightsText
+        .split("\n")
+        .map((line) => line.trim())
+        .filter(Boolean)
+        .slice(0, 8);
       const release = await themeMarketplaceService.createDeveloperRelease({
-        themeJson,
+        themeJson: payloadThemeJson,
         version,
         changelog,
+        ...(previewImage ? { previewImage } : {}),
+        manifest: {
+          ...(galleryImages.length > 0 ? { galleryImages } : {}),
+          ...(presets.length > 0 ? { presets } : {}),
+          ...(highlights.length > 0 ? { highlights } : {}),
+          ...(category.trim() ? { category: category.trim() } : {}),
+        },
       });
       setCreated(release);
       setReport(release.gateReport ?? null);
-      toast.success("تم رفع القالب بنجاح");
+      toast.success("تم رفع القالب وفحصه بنجاح");
     } catch (error: any) {
       const gateReport = error?.response?.data?.gateReport as ThemeGateReport | undefined;
       if (gateReport) {
@@ -105,12 +329,12 @@ export default function SubmitThemePage() {
 
   return (
     <DeveloperPortalLayout>
-      <div className="mx-auto max-w-3xl">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+      <div className="mx-auto max-w-4xl space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h1 className="text-2xl font-semibold">تقديم قالب للمراجعة</h1>
             <p className="mt-1 text-sm text-muted-foreground">
-              ارفع ملف القالب، وسيتم فحصه آليًا قبل إرساله للجنة المراجعة.
+              ارفع حزمة القالب وصور المعاينة والـ Presets، وسيتم فحصها وتحسينها آلياً.
             </p>
           </div>
           <button
@@ -122,10 +346,10 @@ export default function SubmitThemePage() {
           </button>
         </div>
 
-        <div className="space-y-4 rounded-xl border border-border/70 bg-card p-6">
+        <div className="space-y-6 rounded-xl border border-border/70 bg-card p-6">
           <div>
-            <div className="text-sm font-medium">ملف القالب (.json أو .zip)</div>
-            <div className="mt-2 rounded-lg border border-dashed border-border bg-muted/20 p-8 text-center">
+            <div className="text-sm font-medium">1. ملف القالب (.json أو .zip مع الصور)</div>
+            <div className="mt-2 rounded-lg border border-dashed border-border bg-muted/20 p-7 text-center">
               <input
                 type="file"
                 accept="application/json,.json,.zip,application/zip"
@@ -133,22 +357,35 @@ export default function SubmitThemePage() {
                 id="theme-file"
                 onChange={(e) => onFile(e.target.files?.[0])}
               />
-              <label htmlFor="theme-file" className="cursor-pointer text-sm font-medium text-foreground">
-                {fileName || "اختر ملف القالب من جهازك"}
+              <label
+                htmlFor="theme-file"
+                className="inline-flex cursor-pointer items-center gap-2 text-sm font-medium text-foreground"
+              >
+                <UploadCloud className="size-4 text-emerald-600" />
+                <span>{fileName || "اختر ملف .json أو حزمة .zip من جهازك"}</span>
               </label>
               <div className="mt-1 text-[11px] text-muted-foreground">
-                يدعم ملف .json مباشر أو حزمة .zip تحتوي على JSON القالب
+                عند رفع ملف .zip يحتوي على صور (PNG / JPG / WebP)، يتم تحويلها وربط روابطها داخل JSON القالب تلقائياً.
               </div>
             </div>
           </div>
 
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
             <div>
               <label className="mb-2 block text-sm font-medium">رقم الإصدار (Version)</label>
               <input
                 dir="ltr"
                 value={version}
                 onChange={(e) => setVersion(e.target.value)}
+                className="w-full rounded-lg border border-border/70 bg-background px-3 py-2 text-sm"
+              />
+            </div>
+            <div>
+              <label className="mb-2 block text-sm font-medium">التصنيف (اختياري)</label>
+              <input
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
+                placeholder="مثال: أزياء، إلكترونيات، عطور"
                 className="w-full rounded-lg border border-border/70 bg-background px-3 py-2 text-sm"
               />
             </div>
@@ -161,6 +398,202 @@ export default function SubmitThemePage() {
                 className="w-full rounded-lg border border-border/70 bg-background px-3 py-2 text-sm"
               />
             </div>
+          </div>
+
+          {/* 2. Cover & Gallery Screenshots */}
+          <div className="space-y-4 rounded-lg border border-border/70 bg-background p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-sm font-semibold">2. صورة الغلاف ومعرض الشاشات (Screenshots)</h2>
+                <p className="text-xs text-muted-foreground">
+                  تظهر للتاجر في سوق القوالب وصفحة التفاصيل (تُحفظ بصيغة WebP تلقائياً).
+                </p>
+              </div>
+              {uploadingAssets && (
+                <span className="text-xs text-emerald-700">جارٍ رفع الصور…</span>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <div>
+                <div className="mb-2 text-xs font-medium text-muted-foreground">صورة الغلاف الرئيسية</div>
+                {previewImage ? (
+                  <div className="relative overflow-hidden rounded-lg border border-border/70">
+                    <img
+                      src={previewImage}
+                      alt="Cover preview"
+                      className="h-36 w-full object-cover object-top"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setPreviewImage("")}
+                      className="absolute start-2 top-2 rounded-md bg-black/70 p-1.5 text-white hover:bg-black"
+                      title="إزالة صورة الغلاف"
+                    >
+                      <Trash2 className="size-3.5" />
+                    </button>
+                  </div>
+                ) : (
+                  <label className="flex h-36 cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed border-border bg-muted/20 text-xs text-muted-foreground hover:bg-muted/40">
+                    <ImagePlus className="mb-1.5 size-5" />
+                    <span>رفع صورة الغلاف (PNG / JPG / WebP)</span>
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp"
+                      className="hidden"
+                      onChange={(e) => uploadCover(e.target.files?.[0])}
+                    />
+                  </label>
+                )}
+              </div>
+
+              <div>
+                <div className="mb-2 flex items-center justify-between text-xs font-medium text-muted-foreground">
+                  <span>صور إضافية للمعرض ({galleryImages.length}/{MAX_GALLERY})</span>
+                  <label className="cursor-pointer font-medium text-emerald-700 hover:underline">
+                    + إضافة صور
+                    <input
+                      type="file"
+                      multiple
+                      accept="image/png,image/jpeg,image/webp"
+                      className="hidden"
+                      onChange={(e) => uploadGalleryFiles(e.target.files)}
+                    />
+                  </label>
+                </div>
+                {galleryImages.length === 0 ? (
+                  <div className="flex h-36 items-center justify-center rounded-lg border border-dashed border-border bg-muted/10 text-xs text-muted-foreground">
+                    أضف لقطات للديسكتوب والموبايل (حتى {MAX_GALLERY} صور)
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-3 gap-2">
+                    {galleryImages.map((url) => (
+                      <div key={url} className="relative overflow-hidden rounded-md border border-border/70">
+                        <img src={url} alt="Gallery" className="h-16 w-full object-cover object-top" />
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setGalleryImages((current) => current.filter((item) => item !== url))
+                          }
+                          className="absolute start-1 top-1 rounded bg-black/70 p-1 text-white"
+                        >
+                          <Trash2 className="size-3" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* 3. Multi-Presets Builder */}
+          <div className="space-y-3 rounded-lg border border-border/70 bg-background p-4">
+            <div>
+              <h2 className="text-sm font-semibold">
+                3. أنماط متعددة للقالب — Theme Presets ({presets.length}/{MAX_PRESETS})
+              </h2>
+              <p className="text-xs text-muted-foreground">
+                مثل شوبي فاي: قدّم نفس القالب بعدة ألوان/ستايلات جاهزة ليختار التاجر بينها أثناء المعاينة والتفعيل.
+              </p>
+            </div>
+
+            {presets.length > 0 && (
+              <div className="grid gap-2 sm:grid-cols-2">
+                {presets.map((preset) => (
+                  <div
+                    key={preset.id}
+                    className="flex items-center justify-between gap-2 rounded-lg border border-border/70 px-3 py-2"
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="flex shrink-0 gap-1">
+                        {(
+                          preset.colors ||
+                          [
+                            preset.tokens?.colors?.["primary"],
+                            preset.tokens?.colors?.["secondary"],
+                            preset.tokens?.colors?.["accent"],
+                          ].filter(Boolean)
+                        )
+                          .slice(0, 3)
+                          .map((c, idx) => (
+                            <span
+                              key={idx}
+                              className="size-3.5 rounded-full border border-black/15"
+                              style={{ backgroundColor: `hsl(${c})` }}
+                            />
+                          ))}
+                      </div>
+                      <div className="min-w-0">
+                        <div className="truncate text-xs font-medium">{preset.name}</div>
+                        <div className="truncate text-[10px] text-muted-foreground" dir="ltr">
+                          {preset.id}
+                        </div>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setPresets((current) => current.filter((p) => p.id !== preset.id))
+                      }
+                      className="rounded p-1 text-muted-foreground hover:text-red-600"
+                    >
+                      <Trash2 className="size-3.5" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 gap-2 pt-1 sm:grid-cols-6">
+              <input
+                value={newPresetName}
+                onChange={(e) => setNewPresetName(e.target.value)}
+                placeholder="اسم النمط (مثلاً: ذهبي فاخر)"
+                className="sm:col-span-2 rounded-lg border border-border/70 bg-background px-2.5 py-1.5 text-xs"
+              />
+              <input
+                dir="ltr"
+                value={newPresetId}
+                onChange={(e) => setNewPresetId(e.target.value)}
+                placeholder="preset-slug"
+                className="rounded-lg border border-border/70 bg-background px-2.5 py-1.5 text-xs"
+              />
+              <input
+                dir="ltr"
+                value={newPresetPrimary}
+                onChange={(e) => setNewPresetPrimary(e.target.value)}
+                placeholder="Primary HSL"
+                title="Primary color HSL"
+                className="rounded-lg border border-border/70 bg-background px-2.5 py-1.5 text-xs"
+              />
+              <input
+                dir="ltr"
+                value={newPresetAccent}
+                onChange={(e) => setNewPresetAccent(e.target.value)}
+                placeholder="Accent HSL"
+                title="Accent color HSL"
+                className="rounded-lg border border-border/70 bg-background px-2.5 py-1.5 text-xs"
+              />
+              <button
+                type="button"
+                onClick={addPreset}
+                className="inline-flex items-center justify-center gap-1 rounded-lg border border-border/70 px-3 py-1.5 text-xs font-medium hover:bg-muted/40"
+              >
+                <Plus className="size-3.5" />
+                <span>إضافة نمط</span>
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <label className="mb-2 block text-sm font-medium">أهم مميزات القالب (سطر لكل ميزة — اختياري)</label>
+            <textarea
+              value={highlightsText}
+              onChange={(e) => setHighlightsText(e.target.value)}
+              placeholder={"مخصص لمتاجر الأزياء والملابس\nدعم الدفع عند الاستلام بضغطة زر\nتوافق كامل مع الجوال و RTL"}
+              className="min-h-[72px] w-full rounded-lg border border-border/70 bg-background px-3 py-2 text-xs leading-6"
+            />
           </div>
 
           <div className="rounded-lg border border-border/70 bg-background p-4 text-xs leading-6 text-muted-foreground">
@@ -210,16 +643,16 @@ export default function SubmitThemePage() {
             <button
               type="button"
               className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white active:scale-[0.97] disabled:opacity-60"
-              disabled={busy || !accepted}
+              disabled={busy || uploadingAssets || !accepted}
               onClick={upload}
             >
-              {busy ? "…" : "رفع وفحص القالب"}
+              {busy ? "جارٍ الحفظ…" : "رفع وفحص القالب"}
             </button>
             {created && report?.valid && (
               <button
                 type="button"
                 className="rounded-lg bg-petrol px-4 py-2 text-sm font-medium text-white active:scale-[0.97]"
-                disabled={busy}
+                disabled={busy || uploadingAssets}
                 onClick={submit}
               >
                 إرسال للمراجعة الآن

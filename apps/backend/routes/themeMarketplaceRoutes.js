@@ -1,11 +1,16 @@
 'use strict';
 
 const express = require('express');
+const multer = require('multer');
 const verifyToken = require('../utils/verifyToken');
 const {
   authenticateToken,
   requireSuperAdmin,
 } = require('../middleware/superAdminMiddleware');
+const {
+  MAX_IMAGE_UPLOAD_BYTES,
+  SUPPORTED_IMAGE_MIME_TYPES,
+} = require('../services/themeMarketplace/themeValidator');
 const controller = require('../controller/themeMarketplaceController');
 
 const adminRouter = express.Router();
@@ -66,12 +71,37 @@ const developerAuthRateLimiter = (req, res, next) => {
   return next();
 };
 
+const developerAssetUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: MAX_IMAGE_UPLOAD_BYTES },
+  fileFilter: (_req, file, cb) => {
+    if (SUPPORTED_IMAGE_MIME_TYPES.includes(String(file?.mimetype || '').toLowerCase())) {
+      cb(null, true);
+    } else {
+      cb(new Error('الصيغ المدعومة فقط هي PNG و JPG و WebP'));
+    }
+  },
+});
+
+const handleDeveloperImageUpload = (req, res, next) => {
+  developerAssetUpload.single('file')(req, res, (err) => {
+    if (err) {
+      return res.status(400).json({
+        success: false,
+        message: err.message || 'فشل رفع الصورة',
+      });
+    }
+    return next();
+  });
+};
+
 const developerRouter = express.Router();
 developerRouter.post('/auth/register', developerAuthRateLimiter, controller.registerDeveloperAccount);
 developerRouter.post('/auth/login', developerAuthRateLimiter, controller.loginDeveloperAccount);
 developerRouter.use(verifyToken.authenticateToken);
 developerRouter.get('/profile', controller.getDeveloperProfile);
 developerRouter.put('/profile', controller.saveDeveloperProfile);
+developerRouter.post('/uploads/image', handleDeveloperImageUpload, controller.uploadDeveloperAsset);
 developerRouter.get('/releases', controller.listDeveloperReleases);
 developerRouter.post('/releases', controller.createDeveloperRelease);
 developerRouter.get('/releases/:releaseId/preview', controller.developerPreviewRelease);

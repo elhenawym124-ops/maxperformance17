@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
+import { Eye } from "lucide-react";
 import { toast } from "sonner";
 import { storefrontThemeCatalogService } from "../../services/storefrontThemeCatalogService";
 import type { StorefrontThemeCatalogItem } from "../../services/storefrontThemeCatalogService";
@@ -8,6 +9,9 @@ import {
   type ThemeReleaseVersion,
 } from "../../services/themeMarketplaceService";
 import ThemePreviewFallback from "./ThemePreviewFallback";
+import { getCurrentPreviewStoreTarget } from "./types/storefrontThemesTypes";
+import { buildStorefrontThemePreviewUrl } from "./utils/storefrontThemesPreviewUtils";
+import { openUrlInNewTab } from "../../utils/openUrlInNewTab";
 
 export default function ThemeDetails() {
   const { slug } = useParams<{ slug: string }>();
@@ -22,6 +26,37 @@ export default function ThemeDetails() {
   const [reviewBody, setReviewBody] = useState("");
   const [reviewBusy, setReviewBusy] = useState(false);
   const [resetPages, setResetPages] = useState(false);
+  const [selectedPresetId, setSelectedPresetId] = useState("");
+  const [activeImageUrl, setActiveImageUrl] = useState("");
+
+  const presets = useMemo(
+    () => (theme && Array.isArray(theme.presets) ? theme.presets : []),
+    [theme],
+  );
+  const selectedPreset = useMemo(
+    () => presets.find((p) => p.id === selectedPresetId) || null,
+    [presets, selectedPresetId],
+  );
+  const galleryImages = useMemo(() => {
+    const urls = [
+      selectedPreset?.previewImage,
+      theme?.preview?.imageUrl,
+      ...(theme && Array.isArray(theme.preview?.galleryImages) ? theme.preview.galleryImages : []),
+    ].filter((u): u is string => typeof u === "string" && Boolean(u.trim()));
+    return Array.from(new Set(urls));
+  }, [selectedPreset?.previewImage, theme]);
+
+  useEffect(() => {
+    if (presets.length > 0 && presets[0] && !presets.some((p) => p.id === selectedPresetId)) {
+      setSelectedPresetId(presets[0].id);
+    } else if (presets.length === 0 && selectedPresetId) {
+      setSelectedPresetId("");
+    }
+  }, [presets, selectedPresetId]);
+
+  useEffect(() => {
+    setActiveImageUrl(galleryImages[0] || "");
+  }, [galleryImages]);
 
   useEffect(() => {
     if (!slug) return;
@@ -50,6 +85,7 @@ export default function ThemeDetails() {
     try {
       await storefrontThemeCatalogService.activateTheme(theme.themeId, {
         releaseId: releaseId || theme.themeReleaseId || undefined,
+        presetId: selectedPreset?.id || undefined,
         resetPages,
       });
       toast.success(`تم تفعيل «${theme.name}»`);
@@ -59,6 +95,25 @@ export default function ThemeDetails() {
       toast.error("تعذر تفعيل القالب");
     } finally {
       setBusy(false);
+    }
+  };
+
+  const tryThemeOnStore = () => {
+    if (!theme) return;
+    const previewUrl = buildStorefrontThemePreviewUrl({
+      themeId: theme.themeId,
+      releaseId: selectedRelease || theme.themeReleaseId,
+      presetId: selectedPreset?.id || undefined,
+      previewSource: "try",
+      previewStoreTarget: getCurrentPreviewStoreTarget(),
+      origin: window.location.origin,
+    });
+    if (!previewUrl) {
+      toast.error("حدد متجرك الحالي أولاً لتجربة القالب عليه");
+      return;
+    }
+    if (!openUrlInNewTab(previewUrl)) {
+      toast.error("يرجى السماح بالنوافذ المنبثقة لفتح تجربة القالب");
     }
   };
 
@@ -124,11 +179,29 @@ export default function ThemeDetails() {
       </button>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div className="rounded-lg border border-border/70 bg-card overflow-hidden">
-          {theme.preview?.imageUrl ? (
-            <img src={theme.preview.imageUrl} alt={theme.name} className="w-full h-64 object-cover" />
-          ) : (
-            <ThemePreviewFallback theme={theme} className="h-64 w-full" />
+        <div className="space-y-3">
+          <div className="rounded-lg border border-border/70 bg-card overflow-hidden">
+            {activeImageUrl ? (
+              <img src={activeImageUrl} alt={theme.name} className="w-full h-72 object-cover object-top" />
+            ) : (
+              <ThemePreviewFallback theme={theme} className="h-72 w-full" />
+            )}
+          </div>
+          {galleryImages.length > 1 && (
+            <div className="flex gap-2 overflow-x-auto pb-1">
+              {galleryImages.map((imgUrl, idx) => (
+                <button
+                  key={imgUrl}
+                  type="button"
+                  onClick={() => setActiveImageUrl(imgUrl)}
+                  className={`shrink-0 overflow-hidden rounded-md border-2 ${
+                    activeImageUrl === imgUrl ? "border-primary" : "border-border/60 opacity-75"
+                  }`}
+                >
+                  <img src={imgUrl} alt={`${theme.name} ${idx + 1}`} className="h-14 w-24 object-cover object-top" />
+                </button>
+              ))}
+            </div>
           )}
         </div>
 
@@ -145,23 +218,66 @@ export default function ThemeDetails() {
             )}
           </div>
 
-          {theme.canPurchase ? (
-            <button
-              className="rounded-lg bg-accent px-5 py-2.5 text-sm font-medium text-white active:scale-[0.97]"
-              disabled={busy}
-              onClick={purchase}
-            >
-              {busy ? "جارٍ…" : `شراء القالب — ${theme.monthlyPrice} ${theme.currency}`}
-            </button>
-          ) : (
-            <button
-              className="rounded-lg bg-accent px-5 py-2.5 text-sm font-medium text-white active:scale-[0.97]"
-              disabled={busy || !theme.canActivate}
-              onClick={() => activate()}
-            >
-              {busy ? "جارٍ…" : theme.canActivate ? "تفعيل القالب" : "مفعّل بالفعل"}
-            </button>
+          {presets.length > 0 && (
+            <div className="rounded-lg border border-border/70 bg-card p-4">
+              <div className="mb-2 text-sm font-medium">نمط القالب (Preset)</div>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {presets.map((preset) => {
+                  const active = preset.id === selectedPreset?.id;
+                  return (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      onClick={() => setSelectedPresetId(preset.id)}
+                      className={`flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-xs transition-colors ${
+                        active ? "border-primary bg-primary/5 font-medium" : "border-border/70 hover:bg-muted/30"
+                      }`}
+                    >
+                      <span className="truncate">{preset.name}</span>
+                      <div className="flex shrink-0 gap-1">
+                        {(preset.colors || []).slice(0, 3).map((c, idx) => (
+                          <span
+                            key={idx}
+                            className="size-3 rounded-full border border-black/15"
+                            style={{ backgroundColor: `hsl(${c})` }}
+                          />
+                        ))}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
           )}
+
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={tryThemeOnStore}
+              className="inline-flex items-center gap-2 rounded-lg border border-border/70 bg-card px-4 py-2.5 text-sm font-medium hover:bg-muted/40 active:scale-[0.97]"
+            >
+              <Eye className="size-4" />
+              <span>جرّب القالب على متجرك مجاناً</span>
+            </button>
+
+            {theme.canPurchase ? (
+              <button
+                className="rounded-lg bg-accent px-5 py-2.5 text-sm font-medium text-white active:scale-[0.97]"
+                disabled={busy}
+                onClick={purchase}
+              >
+                {busy ? "جارٍ…" : `شراء القالب — ${theme.monthlyPrice} ${theme.currency}`}
+              </button>
+            ) : (
+              <button
+                className="rounded-lg bg-accent px-5 py-2.5 text-sm font-medium text-white active:scale-[0.97]"
+                disabled={busy || !theme.canActivate}
+                onClick={() => activate()}
+              >
+                {busy ? "جارٍ…" : theme.canActivate ? "تفعيل القالب" : "مفعّل بالفعل"}
+              </button>
+            )}
+          </div>
 
           {theme.themeReleaseId && (
             <label className="flex items-start gap-2 text-xs leading-5 text-muted-foreground">

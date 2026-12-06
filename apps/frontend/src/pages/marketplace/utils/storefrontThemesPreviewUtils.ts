@@ -4,10 +4,16 @@ import { STOREFRONT_READY_MARKETPLACE_PREVIEWS } from "../types/storefrontThemes
 
 export function buildStorefrontThemePreviewUrl({
   themeId,
+  releaseId,
+  presetId,
+  previewSource = "marketplace",
   previewStoreTarget,
   origin,
 }: {
   themeId: string;
+  releaseId?: string | null;
+  presetId?: string | null;
+  previewSource?: string | null;
   previewStoreTarget: {
     companyId: string | null;
     companySlug: string | null;
@@ -29,7 +35,9 @@ export function buildStorefrontThemePreviewUrl({
     companySlug: previewStoreTarget.companySlug,
     customDomain: previewStoreTarget.customDomain,
     previewTheme: canonicalThemeId,
-    previewSource: "marketplace",
+    ...(releaseId ? { previewReleaseId: releaseId } : {}),
+    ...(presetId ? { previewPreset: presetId } : {}),
+    previewSource,
     previewAdminOrigin: origin,
   });
 }

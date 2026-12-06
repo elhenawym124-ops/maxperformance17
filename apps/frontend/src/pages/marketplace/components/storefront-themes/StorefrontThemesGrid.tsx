@@ -11,8 +11,8 @@ interface StorefrontThemesGridProps {
   processingThemeId: string;
   onPurchase: (theme: StorefrontThemeCatalogItem) => void;
   onApply: (theme: StorefrontThemeCatalogItem) => void;
-  onPreview: (themeId: string) => void;
-  onCopyLink: (themeId: string) => void;
+  onPreview: (themeId: string, releaseId?: string | null) => void;
+  onCopyLink: (themeId: string, releaseId?: string | null) => void;
   onCustomize: (themeId: string) => void;
   onClearFocus: () => void;
   onResetFilters: () => void;

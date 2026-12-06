@@ -26,6 +26,12 @@ const REQUIRED_SHAPE = ['borderRadius', 'buttonRadius'];
 const MAX_SECTIONS_PER_PAGE = 20;
 const WARN_JSON_BYTES = 16 * 1024;
 const ERROR_JSON_BYTES = 64 * 1024;
+const MAX_PRESETS = 6;
+const MAX_GALLERY_IMAGES = 6;
+const MAX_HIGHLIGHTS = 8;
+const MAX_IMAGE_UPLOAD_BYTES = 10 * 1024 * 1024;
+const SUPPORTED_IMAGE_MIME_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
+const SAFE_PRESET_ID_RE = /^[a-z0-9][a-z0-9-]{0,63}$/i;
 
 // Section types registered in the MaxP storefront section registry.
 // Keep in sync with apps/frontend/src/storefront/sections/manifest.ts.
@@ -120,6 +126,132 @@ function walkStrings(value, visit, path = '') {
     Object.entries(value).forEach(([k, v]) => walkStrings(v, visit, path ? `${path}.${k}` : k));
   }
 }
+
+const sanitizeThemeAssetUrl = (value) => {
+  if (!isNonEmptyString(value)) return null;
+  const trimmed = value.trim().slice(0, 600);
+  if (trimmed.includes('..') || /\s/.test(trimmed)) return null;
+  const lower = trimmed.toLowerCase();
+  for (const { re } of DANGEROUS_PATTERNS) {
+    if (re.test(trimmed)) return null;
+  }
+  for (const host of BLOCKED_HOSTS) {
+    if (lower.includes(host)) return null;
+  }
+  if (
+    trimmed.startsWith('/uploads/') ||
+    trimmed.startsWith('/assets/') ||
+    /^https:\/\//i.test(trimmed) ||
+    /^http:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?\//i.test(trimmed)
+  ) {
+    return trimmed;
+  }
+  return null;
+};
+
+const sanitizePresetTokens = (rawTokens) => {
+  if (!isRecord(rawTokens)) return undefined;
+  const next = {};
+  if (isRecord(rawTokens.colors)) {
+    const colors = {};
+    for (const [k, v] of Object.entries(rawTokens.colors)) {
+      if (isNonEmptyString(v)) colors[k] = v.trim().slice(0, 80);
+    }
+    if (Object.keys(colors).length > 0) next.colors = colors;
+  }
+  if (isRecord(rawTokens.typography)) {
+    const typography = {};
+    for (const [k, v] of Object.entries(rawTokens.typography)) {
+      if (isNonEmptyString(v)) typography[k] = v.trim().slice(0, 80);
+    }
+    if (Object.keys(typography).length > 0) next.typography = typography;
+  }
+  if (isRecord(rawTokens.shape)) {
+    const shape = {};
+    for (const [k, v] of Object.entries(rawTokens.shape)) {
+      if (isNonEmptyString(v)) shape[k] = v.trim().slice(0, 40);
+    }
+    if (Object.keys(shape).length > 0) next.shape = shape;
+  }
+  return Object.keys(next).length > 0 ? next : undefined;
+};
+
+const sanitizePresetList = (rawPresets, fallbackColors = {}) => {
+  if (!Array.isArray(rawPresets)) return [];
+  const seen = new Set();
+  const out = [];
+  for (const entry of rawPresets) {
+    if (!isRecord(entry)) continue;
+    const id = isNonEmptyString(entry.id) ? entry.id.trim() : '';
+    const name = isNonEmptyString(entry.name) ? entry.name.trim().slice(0, 80) : '';
+    if (!SAFE_PRESET_ID_RE.test(id) || !name || seen.has(id)) continue;
+    seen.add(id);
+    const tokens = sanitizePresetTokens(entry.tokens);
+    const mergedColors = isRecord(tokens?.colors) ? { ...fallbackColors, ...tokens.colors } : fallbackColors;
+    const previewColors = [
+      mergedColors.primary,
+      mergedColors.secondary,
+      mergedColors.accent,
+    ].filter(isNonEmptyString);
+    const previewImage = sanitizeThemeAssetUrl(entry.previewImage);
+    out.push({
+      id,
+      name,
+      ...(isNonEmptyString(entry.description)
+        ? { description: entry.description.trim().slice(0, 240) }
+        : {}),
+      ...(previewImage ? { previewImage } : {}),
+      ...(previewColors.length > 0 ? { colors: previewColors } : {}),
+      ...(tokens ? { tokens } : {}),
+    });
+    if (out.length >= MAX_PRESETS) break;
+  }
+  return out;
+};
+
+const sanitizeThemeManifest = (rawManifest, themeJson) => {
+  const manifest = isRecord(rawManifest) ? rawManifest : {};
+  const galleryImages = Array.isArray(manifest.galleryImages)
+    ? Array.from(
+        new Set(
+          manifest.galleryImages.map(sanitizeThemeAssetUrl).filter(Boolean),
+        ),
+      ).slice(0, MAX_GALLERY_IMAGES)
+    : [];
+  const fallbackColors = isRecord(themeJson?.tokens?.colors) ? themeJson.tokens.colors : {};
+  const rawPresets = Array.isArray(themeJson?.presets)
+    ? themeJson.presets
+    : manifest.presets;
+  const presets = sanitizePresetList(rawPresets, fallbackColors);
+  const highlights = Array.isArray(manifest.highlights)
+    ? Array.from(
+        new Set(
+          manifest.highlights
+            .filter(isNonEmptyString)
+            .map((h) => h.trim().slice(0, 120)),
+        ),
+      ).slice(0, MAX_HIGHLIGHTS)
+    : [];
+  const category = isNonEmptyString(manifest.category)
+    ? manifest.category.trim().slice(0, 60)
+    : null;
+
+  if (
+    galleryImages.length === 0 &&
+    presets.length === 0 &&
+    highlights.length === 0 &&
+    !category
+  ) {
+    return null;
+  }
+
+  return {
+    ...(galleryImages.length > 0 ? { galleryImages } : {}),
+    ...(presets.length > 0 ? { presets } : {}),
+    ...(highlights.length > 0 ? { highlights } : {}),
+    ...(category ? { category } : {}),
+  };
+};
 
 function validateThemePayload(raw) {
   const errors = [];
@@ -248,7 +380,39 @@ function validateThemePayload(raw) {
     }
   }
 
-  // 9. Size budget
+  // 9. Optional style presets validation (Shopify-style multi-preset support)
+  if (raw.presets !== undefined) {
+    if (!Array.isArray(raw.presets)) {
+      errors.push('Theme "presets" must be an array.');
+    } else {
+      if (raw.presets.length > MAX_PRESETS) {
+        errors.push(`Theme defines ${raw.presets.length} presets (max ${MAX_PRESETS}).`);
+      }
+      const seenPresets = new Set();
+      raw.presets.forEach((preset, idx) => {
+        if (!isRecord(preset)) {
+          errors.push(`Preset at index ${idx} must be an object.`);
+          return;
+        }
+        const presetId = isNonEmptyString(preset.id) ? preset.id.trim() : '';
+        if (!SAFE_PRESET_ID_RE.test(presetId)) {
+          errors.push(`Preset at index ${idx} must have a valid slug "id".`);
+        } else if (seenPresets.has(presetId)) {
+          errors.push(`Duplicate preset id "${presetId}".`);
+        } else {
+          seenPresets.add(presetId);
+        }
+        if (!isNonEmptyString(preset.name)) {
+          errors.push(`Preset "${presetId || idx}" must define a non-empty "name".`);
+        }
+        if (preset.previewImage !== undefined && !sanitizeThemeAssetUrl(preset.previewImage)) {
+          errors.push(`Preset "${presetId || idx}" has an invalid "previewImage" URL.`);
+        }
+      });
+    }
+  }
+
+  // 10. Size budget
   const jsonBytes = Buffer.byteLength(JSON.stringify(raw), 'utf8');
   if (jsonBytes > ERROR_JSON_BYTES) {
     errors.push(`Theme JSON is ${(jsonBytes / 1024).toFixed(1)}KB (> ${ERROR_JSON_BYTES / 1024}KB).`);
@@ -287,18 +451,31 @@ function getDeveloperSpec() {
     errorJsonBytes: ERROR_JSON_BYTES,
     blockedHosts: [...BLOCKED_HOSTS],
     brandTokens: [...BRAND_TOKENS],
+    maxPresets: MAX_PRESETS,
+    maxGalleryImages: MAX_GALLERY_IMAGES,
+    maxHighlights: MAX_HIGHLIGHTS,
+    maxImageUploadBytes: MAX_IMAGE_UPLOAD_BYTES,
+    supportedImageMimeTypes: [...SUPPORTED_IMAGE_MIME_TYPES],
   };
 }
 
 module.exports = {
   validateThemePayload,
   getDeveloperSpec,
+  sanitizeThemeAssetUrl,
+  sanitizePresetList,
+  sanitizeThemeManifest,
   REQUIRED_ROOT_KEYS,
   REQUIRED_PAGES,
   REQUIRED_COLORS,
   REQUIRED_TYPOGRAPHY,
   REQUIRED_SHAPE,
   MAX_SECTIONS_PER_PAGE,
+  MAX_PRESETS,
+  MAX_GALLERY_IMAGES,
+  MAX_HIGHLIGHTS,
+  MAX_IMAGE_UPLOAD_BYTES,
+  SUPPORTED_IMAGE_MIME_TYPES,
   WARN_JSON_BYTES,
   ERROR_JSON_BYTES,
   SECTION_TYPES,

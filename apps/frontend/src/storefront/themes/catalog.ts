@@ -35,6 +35,19 @@ const THEMES_MANIFEST_MAP = new Map<string, StorefrontThemeManifestItem>(
   THEMES_MANIFEST.map((item) => [item.id, item]),
 );
 
+export interface StorefrontThemeStylePreset {
+  id: string;
+  name: string;
+  description?: string;
+  previewImage?: string;
+  colors?: string[];
+  tokens?: {
+    colors?: Record<string, string>;
+    typography?: Record<string, string>;
+    shape?: Record<string, string>;
+  };
+}
+
 export interface StorefrontThemeCatalogItem {
   id: string;
   themeId: string;
@@ -77,7 +90,10 @@ export interface StorefrontThemeCatalogItem {
   preview: {
     colors: string[];
     imageUrl?: string;
+    galleryImages?: string[];
   };
+  presets?: StorefrontThemeStylePreset[];
+  highlights?: string[];
   pageStats: {
     homeSections: number;
     shopSections: number;
@@ -2310,7 +2326,26 @@ export const normalizeStorefrontThemeCatalogItem = (
         : isRasterThemePreviewImage(normalizedPreviewImageUrl)
           ? normalizedPreviewImageUrl
           : normalizedPreviewImageUrl || defaults.preview.imageUrl,
+      galleryImages:
+        preview && Array.isArray(preview["galleryImages"])
+          ? (preview["galleryImages"] as unknown[])
+              .filter((img): img is string => typeof img === "string" && Boolean(img.trim()))
+              .map((img) => img.trim())
+          : [],
     },
+    presets: Array.isArray(payload.presets)
+      ? (payload.presets as StorefrontThemeStylePreset[])
+      : Array.isArray((payload.features as Record<string, unknown> | undefined)?.["presets"])
+        ? ((payload.features as Record<string, unknown>)["presets"] as StorefrontThemeStylePreset[])
+        : [],
+    highlights: Array.isArray(payload.highlights)
+      ? (payload.highlights as unknown[])
+          .filter((item): item is string => typeof item === "string" && Boolean(item.trim()))
+      : Array.isArray((payload.features as Record<string, unknown> | undefined)?.["highlights"])
+        ? ((payload.features as Record<string, unknown>)["highlights"] as unknown[]).filter(
+            (item): item is string => typeof item === "string" && Boolean(item.trim()),
+          )
+        : [],
     pageStats: {
       homeSections: toSafeNumber(
         pageStats?.["homeSections"],

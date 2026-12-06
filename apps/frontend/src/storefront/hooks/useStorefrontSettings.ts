@@ -6,6 +6,7 @@ import {
   type StorefrontSettings as PublicStorefrontSettings,
 } from '../../services/storefrontSettingsService';
 import {
+  resolvePreviewPresetId,
   resolvePreviewReleaseId,
   resolvePreviewSource,
   resolvePreviewThemeId,
@@ -102,20 +103,20 @@ const applyPreviewTheme = (
   };
 
   const previewReleaseId = resolvePreviewReleaseId();
+  const previewPresetId = resolvePreviewPresetId();
   const previewToken = resolvePreviewToken();
-  const previewSettings = {
+  const previewDesignTokens: Record<string, string> = {};
+  if (previewReleaseId) previewDesignTokens['themeReleaseId'] = previewReleaseId;
+  if (previewPresetId) previewDesignTokens['themePresetId'] = previewPresetId;
+  if (previewToken) previewDesignTokens['previewToken'] = previewToken;
+  const previewSettings: StorefrontSettings = {
     ...settings,
     storefront: {
       ...settings.storefront,
       themeId: previewThemeId,
       // Clear out stale design tokens and pages to let the preset theme values shine through.
       // External themes need their pinned release so the runtime can load theme.json.
-      designTokens: previewReleaseId
-        ? {
-            themeReleaseId: previewReleaseId,
-            ...(previewToken ? { previewToken } : {}),
-          }
-        : {},
+      designTokens: previewDesignTokens,
       pages: undefined,
       sections: undefined,
       settings: previewStorefrontSettings,
@@ -195,7 +196,18 @@ export const getStorefrontSettingsQueryKey = (
   previewSource = resolvePreviewSource(),
   previewReleaseId = resolvePreviewReleaseId(),
   previewToken = resolvePreviewToken(),
-) => ['storefront', 'settings', storefrontScope, previewSource, previewThemeId, previewReleaseId, previewToken] as const;
+  previewPresetId = resolvePreviewPresetId(),
+) =>
+  [
+    'storefront',
+    'settings',
+    storefrontScope,
+    previewSource,
+    previewThemeId,
+    previewReleaseId,
+    previewToken,
+    previewPresetId,
+  ] as const;
 
 export const fetchStorefrontSettings = async (
   previewThemeId = resolvePreviewThemeId(),
@@ -318,6 +330,7 @@ export const useStorefrontSettings = (
   const previewThemeId = resolvePreviewThemeId();
   const previewSource = resolvePreviewSource();
   const previewReleaseId = resolvePreviewReleaseId();
+  const previewPresetId = resolvePreviewPresetId();
   const previewToken = resolvePreviewToken();
 
   const { data: settings, isLoading, error } = useQuery<StorefrontSettings>({
@@ -327,6 +340,7 @@ export const useStorefrontSettings = (
       previewSource,
       previewReleaseId,
       previewToken,
+      previewPresetId,
     ),
     queryFn: () => fetchStorefrontSettings(previewThemeId, previewSource),
     placeholderData: () => {

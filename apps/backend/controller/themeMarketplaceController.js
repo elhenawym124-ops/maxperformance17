@@ -1,10 +1,17 @@
 'use strict';
 
+const crypto = require('crypto');
+const path = require('path');
 const { themeReleaseService } = require('../services/themeMarketplace/themeReleaseService');
 const { themeReviewsService } = require('../services/themeMarketplace/themeReviewsService');
 const { themeDeveloperService } = require('../services/themeMarketplace/themeDeveloperService');
-const { getDeveloperSpec } = require('../services/themeMarketplace/themeValidator');
+const {
+  getDeveloperSpec,
+  SUPPORTED_IMAGE_MIME_TYPES,
+  MAX_IMAGE_UPLOAD_BYTES,
+} = require('../services/themeMarketplace/themeValidator');
 const { storefrontThemeCatalogService } = require('../services/storefrontThemeCatalogService');
+const { processStorefrontImage } = require('../services/storefrontImageService');
 
 const setRefreshCookie = (res, refreshToken) => {
   if (typeof res.cookie === 'function' && refreshToken) {
@@ -440,10 +447,65 @@ const submitForReview = async (req, res) => {
   }
 };
 
+const uploadDeveloperAsset = async (req, res) => {
+  try {
+    const developerId = resolveReviewerId(req);
+    const profile = await themeDeveloperService.getProfile(developerId);
+    if (!profile) {
+      return res.status(403).json({
+        success: false,
+        message: 'أنشئ ملف المطور قبل رفع ملفات القالب',
+      });
+    }
+    if (profile.status !== 'ACTIVE') {
+      return res.status(403).json({
+        success: false,
+        message: 'حساب المطور قيد المراجعة — يلزم التفعيل أولاً قبل رفع الصور والأصول',
+      });
+    }
+
+    const file = (req.files && req.files[0]) || req.file;
+    if (!file || !Buffer.isBuffer(file.buffer)) {
+      return res.status(400).json({
+        success: false,
+        message: 'اختر صورة صالحة للرفع',
+      });
+    }
+    if (!SUPPORTED_IMAGE_MIME_TYPES.includes(String(file.mimetype || '').toLowerCase())) {
+      return res.status(400).json({
+        success: false,
+        message: 'الصيغ المدعومة فقط هي PNG و JPG و WebP',
+      });
+    }
+    if (file.size > MAX_IMAGE_UPLOAD_BYTES) {
+      return res.status(400).json({
+        success: false,
+        message: 'حجم الصورة يتجاوز الحد الأقصى (10 ميجابايت)',
+      });
+    }
+
+    const safePrefix = String(developerId || 'dev').replace(/[^a-z0-9_-]/gi, '').slice(-8) || 'dev';
+    const uniqueName = `theme-${safePrefix}-${Date.now()}-${crypto.randomBytes(4).toString('hex')}`;
+    const result = await processStorefrontImage(file.buffer, {
+      outputDir: path.resolve(__dirname, '../uploads/theme-marketplace'),
+      baseUrl: '/uploads/theme-marketplace',
+      filename: uniqueName,
+    });
+
+    return res.status(201).json({ success: true, data: result });
+  } catch (error) {
+    return res.status(500).json({
+      success: false,
+      message: error.message || 'تعذر معالجة ورفع الصورة',
+    });
+  }
+};
+
 module.exports = {
   registerDeveloperAccount,
   loginDeveloperAccount,
   getPublicDeveloperSpec,
+  uploadDeveloperAsset,
   createRelease,
   publishRelease,
   listReleases,

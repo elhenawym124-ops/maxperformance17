@@ -16,11 +16,13 @@ const resolveDemoStoreHost = (override?: string | null) => {
 export const buildThemeDemoUrl = ({
   themeId,
   releaseId,
+  presetId,
   previewToken,
   demoStoreHost,
 }: {
   themeId: string;
   releaseId?: string | null;
+  presetId?: string | null;
   previewToken?: string | null;
   demoStoreHost?: string | null;
 }): string => {
@@ -29,6 +31,9 @@ export const buildThemeDemoUrl = ({
   url.searchParams.set("previewSource", "marketplace");
   if (releaseId) {
     url.searchParams.set("previewReleaseId", releaseId);
+  }
+  if (presetId) {
+    url.searchParams.set("previewPreset", presetId);
   }
   if (previewToken) {
     url.searchParams.set("previewToken", previewToken);

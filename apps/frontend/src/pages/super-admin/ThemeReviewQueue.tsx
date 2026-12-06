@@ -201,6 +201,60 @@ export default function ThemeReviewQueue() {
                 </div>
               ) : null}
 
+              {(selected.previewImage ||
+                (selected.manifest?.galleryImages && selected.manifest.galleryImages.length > 0) ||
+                (selected.manifest?.presets && selected.manifest.presets.length > 0)) && (
+                <div className="space-y-3 rounded-lg border border-border/70 bg-muted/20 p-4">
+                  <div className="text-xs font-semibold text-foreground">
+                    معرض الصور والـ Presets المرفقة
+                  </div>
+                  {(selected.previewImage ||
+                    (selected.manifest?.galleryImages && selected.manifest.galleryImages.length > 0)) && (
+                    <div className="flex flex-wrap gap-2">
+                      {selected.previewImage && (
+                        <img
+                          src={selected.previewImage}
+                          alt="Cover preview"
+                          className="h-20 w-32 rounded-md border border-border/70 object-cover"
+                        />
+                      )}
+                      {(selected.manifest?.galleryImages || []).map((imgUrl) => (
+                        <img
+                          key={imgUrl}
+                          src={imgUrl}
+                          alt="Gallery screenshot"
+                          className="h-20 w-28 rounded-md border border-border/70 object-cover"
+                        />
+                      ))}
+                    </div>
+                  )}
+                  {selected.manifest?.presets && selected.manifest.presets.length > 0 && (
+                    <div className="flex flex-wrap gap-2">
+                      {selected.manifest.presets.map((preset) => (
+                        <div
+                          key={preset.id}
+                          className="flex items-center gap-2 rounded-md border border-border/70 bg-background px-2.5 py-1.5 text-xs"
+                        >
+                          <div className="flex gap-1">
+                            {(preset.colors || []).slice(0, 3).map((c, idx) => (
+                              <span
+                                key={idx}
+                                className="size-3 rounded-full border border-black/10"
+                                style={{ backgroundColor: `hsl(${c})` }}
+                              />
+                            ))}
+                          </div>
+                          <span className="font-medium">{preset.name}</span>
+                          <code className="text-[10px] text-muted-foreground" dir="ltr">
+                            {preset.id}
+                          </code>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+
               <div>
                 <label className="mb-2 block text-sm font-medium">Review notes</label>
                 <textarea

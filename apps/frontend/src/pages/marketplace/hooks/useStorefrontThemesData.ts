@@ -212,16 +212,17 @@ export function useStorefrontThemesData() {
     }
   };
 
-  const getPreviewUrl = (themeId: string): string => {
+  const getPreviewUrl = (themeId: string, releaseId?: string | null): string => {
     return buildStorefrontThemePreviewUrl({
       themeId,
+      releaseId,
       previewStoreTarget,
       origin: window.location.origin,
     });
   };
 
-  const handleCopyLink = (themeId: string) => {
-    const url = getPreviewUrl(themeId);
+  const handleCopyLink = (themeId: string, releaseId?: string | null) => {
+    const url = getPreviewUrl(themeId, releaseId);
     if (!url) {
       toast.error(t("storefrontThemes.copyNoCompany"));
       return;
@@ -232,7 +233,7 @@ export function useStorefrontThemesData() {
     );
   };
 
-  const handlePreview = (themeId: string) => {
+  const handlePreview = (themeId: string, releaseId?: string | null) => {
     const openPreviewOrWarn = (targetUrl: string) => {
       if (openUrlInNewTab(targetUrl)) {
         return;
@@ -240,7 +241,7 @@ export function useStorefrontThemesData() {
       toast.error(t("storefrontThemes.previewBlocked"));
     };
 
-    const url = getPreviewUrl(themeId);
+    const url = getPreviewUrl(themeId, releaseId);
     if (!url) {
       toast.error(t("storefrontThemes.previewNoCompany"));
       return;

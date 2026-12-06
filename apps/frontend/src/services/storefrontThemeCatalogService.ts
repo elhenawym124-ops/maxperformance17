@@ -58,6 +58,8 @@ type ThemeRequestOptions = {
   companyId?: string;
   /** Published ThemeRelease id — pins the exact version being activated. */
   releaseId?: string;
+  /** Optional style preset id within the theme (overrides palette/typography tokens). */
+  presetId?: string;
   /**
    * When true, the theme's own pages / page overrides / header-footer / typography
    * replace the merchant's saved layout instead of being preserved.
@@ -213,6 +215,7 @@ export const storefrontThemeCatalogService = {
       {
         resetPages: options?.resetPages === true,
         ...(options?.releaseId ? { releaseId: options.releaseId } : {}),
+        ...(options?.presetId ? { presetId: options.presetId } : {}),
       },
       buildCompanyScopedRequestConfig(options?.companyId),
     );
@@ -256,6 +259,7 @@ export const storefrontThemeCatalogService = {
       {
         resetPages: options?.resetPages === true,
         ...(options?.releaseId ? { releaseId: options.releaseId } : {}),
+        ...(options?.presetId ? { presetId: options.presetId } : {}),
       },
       buildCompanyScopedRequestConfig(options?.companyId),
     );
