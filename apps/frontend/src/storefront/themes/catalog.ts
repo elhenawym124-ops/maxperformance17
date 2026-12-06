@@ -1583,7 +1583,7 @@ export const STOREFRONT_THEME_PREVIEW_IMAGES: Record<string, string> = {
   "tpl-009-modular-catalog-kids-fashion":
     "/assets/themes/tpl-009-modular-catalog-kids-fashion/preview.jpg",
   "tpl-010-multi-department-kids-fashion":
-    "/assets/themes/tpl-010-multi-department-kids-fashion/preview.png",
+    "/assets/themes/tpl-010-multi-department-kids-fashion/preview.jpg",
   "tpl-011-local-market-kids-fashion":
     "/assets/themes/tpl-011-local-market-kids-fashion/preview.png",
   "tpl-012-original-kids-fashion":
