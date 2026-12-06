@@ -1354,6 +1354,11 @@
   padding: 28px 32px 32px;
   border-radius: 20px;
   background: #ffffff;
+  direction: ltr;
+}
+
+.storefront-shell[data-storefront-theme="tpl-009-modular-catalog-kids-fashion"] .storefront-page-composer > div.grid:has([data-section-type="product-gallery"]) > div:last-child {
+  direction: rtl;
 }
 
 .storefront-shell[data-storefront-theme="tpl-009-modular-catalog-kids-fashion"] .storefront-page-composer > div.grid:has([data-section-type="product-gallery"]) > div:first-child {
