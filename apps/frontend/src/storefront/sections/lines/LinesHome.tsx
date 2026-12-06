@@ -19,7 +19,7 @@ import {
   LINES_STORY,
   linesAsset,
 } from './linesData';
-import { toDemoCard, toLiveCard, type LinesCard } from './linesCards';
+import { LINES_IMAGE_FALLBACK, toDemoCard, toLiveCard, type LinesCard } from './linesCards';
 import './lines.css';
 
 const HERO_ROW_ONE = LINES_DEMO_HERO_ROWS[0] ?? [];
@@ -86,7 +86,7 @@ const LinesHome: React.FC = () => {
       image:
         category.image ||
         LINES_DEMO_CATEGORIES[index % LINES_DEMO_CATEGORIES.length]?.image ||
-        IMAGE_FALLBACK,
+        LINES_IMAGE_FALLBACK,
       href: previewHref(`/shop?category=${encodeURIComponent(category.slug)}`),
     }));
   }, [isPreview, liveCategories, previewHref]);
