@@ -17,7 +17,13 @@ interface RichTextProps {
   };
 }
 
-const RICHTEXT_VARIANTS = new Set(['standard', 'centered', 'split']);
+const RICHTEXT_VARIANTS = new Set([
+  'standard',
+  'centered',
+  'split',
+  'impact-statement',
+  'impact-split',
+]);
 
 const normalizeVariant = (value: unknown): string => {
   const normalizedValue = String(value || '').trim().toLowerCase();
@@ -45,6 +51,56 @@ const RichText: React.FC<RichTextProps> = ({ section, settings }) => {
   const ctaResolved = ctaLink
     ? buildStorefrontPath(location.pathname, ctaLink, location.search)
     : '';
+
+  if (variant === 'impact-statement') {
+    return (
+      <section className="impact-statement">
+        <div className="impact-statement-inner">
+          {badge ? <p className="impact-statement-badge">{badge}</p> : null}
+          <h2 className="impact-statement-title">{title}</h2>
+          {subtitle ? <p className="impact-statement-subtitle">{subtitle}</p> : null}
+          {body ? <p className="impact-statement-body">{body}</p> : null}
+          {ctaText && ctaResolved ? (
+            <Link to={ctaResolved} className="impact-text-link">
+              {ctaText}
+            </Link>
+          ) : null}
+        </div>
+      </section>
+    );
+  }
+
+  if (variant === 'impact-split') {
+    return (
+      <section className="impact-split">
+        <div className="impact-split-inner">
+          <div className="impact-split-media">
+            {image ? (
+              <div className="impact-split-image is-primary">
+                <img src={image} alt={title} loading="lazy" />
+              </div>
+            ) : null}
+            {secondaryImage ? (
+              <div className="impact-split-image is-secondary">
+                <img src={secondaryImage} alt="" loading="lazy" />
+              </div>
+            ) : null}
+          </div>
+          <div className="impact-split-copy">
+            {badge ? <p className="impact-statement-badge">{badge}</p> : null}
+            <h2 className="impact-split-title">{title}</h2>
+            {subtitle ? <p className="impact-split-subtitle">{subtitle}</p> : null}
+            {body ? <p className="impact-statement-body">{body}</p> : null}
+            {ctaText && ctaResolved ? (
+              <Link to={ctaResolved} className="impact-text-link">
+                {ctaText}
+              </Link>
+            ) : null}
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   const renderTextBlock = () => (
     <div className={`flex flex-col gap-4 ${alignClass}`}>

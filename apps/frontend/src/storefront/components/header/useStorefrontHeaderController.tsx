@@ -88,6 +88,7 @@ export const useStorefrontHeaderController = (
   const isMarketplaceBazaarHeader = headerVariant === "marketplace-bazaar";
   const isDigitalCommandHeader = headerVariant === "digital-command";
   const isFashionRetailHeader = headerVariant === "fashion-retail";
+  const isImpactSoundHeader = headerVariant === "impact-sound";
   const isButcherAtelierHeader = headerVariant === "butcher-atelier";
   const isFarmisonButcherHeader = headerVariant === "farmison-butcher";
   const isWoodMartOrganicHeader =
@@ -517,6 +518,7 @@ export const useStorefrontHeaderController = (
     isRetailDirectHeader,
     isMarketplaceBazaarHeader,
     isFashionRetailHeader,
+    isImpactSoundHeader,
     isWarehouseMegaHeader,
     isPharmacyHeader,
     isGroceryHeader,

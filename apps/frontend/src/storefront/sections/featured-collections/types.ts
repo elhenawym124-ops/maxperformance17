@@ -110,6 +110,7 @@ export type FeaturedCollectionsVariant =
   | 'oceanwp-about-circles'
   | 'oceanwp-specialties'
   | 'legacy-circle-categories'
+  | 'impact-image-links'
   | 'glazier-tracks';
 
 export const FEATURED_COLLECTIONS_FAMILY = 'FeaturedCollections';
@@ -154,6 +155,7 @@ export const normalizeFeaturedCollectionsVariant = (
       value === 'oceanwp-about-circles' ||
       value === 'oceanwp-specialties' ||
       value === 'legacy-circle-categories' ||
+      value === 'impact-image-links' ||
       value === 'glazier-tracks') &&
     hasRegisteredVariant(FEATURED_COLLECTIONS_FAMILY, value)
   ) {

@@ -133,6 +133,7 @@ export interface StorefrontHeaderConfig {
     | 'legacy-default-old'
     | 'marketplace-bazaar'
     | 'vela-fashion'
+    | 'impact-sound'
     | 'oceanwp';
   transparentOnHome?: boolean;
   logoUrl?: string;

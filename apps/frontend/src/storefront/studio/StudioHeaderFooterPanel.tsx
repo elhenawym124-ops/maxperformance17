@@ -323,6 +323,7 @@ export const StudioHeaderFooterPanel: React.FC<StudioHeaderFooterPanelProps> = (
                 <option value="digital-command">لوحة رقمية متقدمة (Digital Command)</option>
                 <option value="butcher-atelier">أتيليه تخصصي (Butcher Atelier)</option>
                 <option value="vela-fashion">فيلا فاشون الراقي (Vela Fashion)</option>
+                <option value="impact-sound">تحريري داكن مركز (Editorial Dark)</option>
               </select>
             </div>
 

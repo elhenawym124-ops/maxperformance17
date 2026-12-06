@@ -1,0 +1,1501 @@
+/* ==========================================================================
+   Impact Sound — storefront skin for tpl-009
+   Scoped to the template only; every rule is prefixed with the theme id.
+   ========================================================================== */
+
+.storefront-shell[data-storefront-theme="tpl-009-modular-catalog-kids-fashion"] {
+  --impact-ink: #1a1a1a;
+  --impact-canvas: #f0f0f0;
+  --impact-line: #d8d8d8;
+  --impact-muted: #6f6f6f;
+  --impact-radius: 12px;
+  --impact-pill: 999px;
+  background: var(--impact-canvas);
+  color: var(--impact-ink);
+}
+
+.storefront-shell[data-storefront-theme="tpl-009-modular-catalog-kids-fashion"] .storefront-page-composer {
+  background: var(--impact-canvas);
+}
+
+.storefront-shell[data-storefront-theme="tpl-009-modular-catalog-kids-fashion"] .storefront-page-composer > * + * {
+  margin-top: 0 !important;
+}
+
+/* Hide marketplace conversion rails that break the Impact composition. */
+.storefront-shell[data-storefront-theme="tpl-009-modular-catalog-kids-fashion"] > div[role="region"][aria-label*="الشحن"] {
+  display: none !important;
+}
+
+.storefront-shell[data-storefront-theme="tpl-009-modular-catalog-kids-fashion"] > section[class*="conversion-stagger"] {
+  display: none !important;
+}
+
+.storefront-shell[data-storefront-theme="tpl-009-modular-catalog-kids-fashion"] > div[class*="fixed"][class*="bottom-24"] {
+  display: none !important;
+}
+
+.storefront-shell[data-storefront-theme="tpl-009-modular-catalog-kids-fashion"] [data-testid="floating-contact-widget"] {
+  display: none !important;
+}
+
+.storefront-shell[data-storefront-theme="tpl-009-modular-catalog-kids-fashion"] > nav[class*="fixed"][class*="bottom-0"] {
+  display: none !important;
+}
+
+.storefront-shell[data-storefront-theme="tpl-009-modular-catalog-kids-fashion"] > div[class*="fixed"][class*="z-[76]"] {
+  display: none !important;
+}
+
+.storefront-shell[data-storefront-theme="tpl-009-modular-catalog-kids-fashion"] > div.h-24.md\:hidden {
+  display: none !important;
+}
+
+/* --------------------------------------------------------------------------
+   Announcement + header
+   -------------------------------------------------------------------------- */
+
+.impact-announcement {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 44px;
+  overflow: hidden;
+  background: #1a1a1a;
+  color: #ffffff;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.impact-announcement-track {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+}
+
+.impact-announcement-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 28px;
+  padding-inline-start: 28px;
+  white-space: nowrap;
+  font-family: var(--font-sans, "Barlow", sans-serif);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.015em;
+}
+
+.impact-announcement-item:first-child {
+  padding-inline-start: 0;
+}
+
+.impact-announcement-dot {
+  opacity: 0.55;
+  font-size: 12px;
+}
+
+.impact-announcement-link {
+  display: none !important;
+}
+
+.impact-header {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  width: 100%;
+  background: #1a1a1a;
+  color: #ffffff;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.impact-header-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 24px;
+  width: min(100%, 1600px);
+  height: 86px;
+  margin-inline: auto;
+  padding-inline: 48px;
+}
+
+.impact-header-start {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.impact-nav {
+  display: flex;
+  align-items: center;
+  gap: 26px;
+  min-width: 0;
+}
+
+.impact-nav-link {
+  display: inline-flex;
+  align-items: center;
+  height: 36px;
+  color: rgba(255, 255, 255, 0.78);
+  font-family: var(--font-sans, "Barlow", sans-serif);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color 180ms ease;
+}
+
+.impact-nav-link:hover,
+.impact-nav-link.is-active {
+  color: #ffffff;
+}
+
+.impact-logo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  font-family: var(--font-heading, "Barlow", sans-serif);
+  font-size: 27px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  text-transform: uppercase;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.impact-logo-image {
+  display: block;
+  width: auto;
+  height: 26px;
+  max-width: 200px;
+  object-fit: contain;
+  filter: brightness(0) invert(1);
+}
+
+.impact-logo > span {
+  max-width: 420px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.impact-header-end {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px;
+}
+
+.impact-icon-button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--impact-pill);
+  background: transparent;
+  color: #ffffff;
+  cursor: pointer;
+  transition: background-color 180ms ease;
+}
+
+.impact-icon-button:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.impact-icon-button svg {
+  width: 20px;
+  height: 20px;
+}
+
+.impact-menu-button {
+  display: none;
+}
+
+.impact-cart-count {
+  position: absolute;
+  top: 3px;
+  inset-inline-end: 2px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 16px;
+  height: 16px;
+  padding-inline: 4px;
+  border-radius: var(--impact-pill);
+  background: #ffffff;
+  color: #1a1a1a;
+  font-family: var(--font-sans, "Barlow", sans-serif);
+  font-size: 9px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.impact-language {
+  display: inline-flex;
+  align-items: center;
+}
+
+.impact-language button,
+.impact-language a {
+  color: #ffffff !important;
+  border-color: rgba(255, 255, 255, 0.22) !important;
+  background: transparent !important;
+}
+
+.impact-mobile-menu {
+  display: none;
+}
+
+/* --------------------------------------------------------------------------
+   Hero
+   -------------------------------------------------------------------------- */
+
+.impact-hero {
+  width: 100%;
+  background: var(--impact-canvas);
+  padding: 24px 48px 56px;
+}
+
+.impact-hero-frame {
+  position: relative;
+  height: clamp(520px, 52vw, 760px);
+  overflow: hidden;
+  border-radius: var(--impact-radius);
+  background: #1a1a1a;
+  isolation: isolate;
+}
+
+.impact-hero-image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  opacity: 0;
+  transform: scale(1.02);
+  transition: opacity 900ms ease, transform 900ms ease;
+}
+
+.impact-hero-image.is-active {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.impact-hero-overlay {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, rgba(0, 0, 0, 0.32) 0%, rgba(0, 0, 0, 0.05) 34%, rgba(0, 0, 0, 0.62) 100%),
+    linear-gradient(270deg, rgba(0, 0, 0, 0.64) 0%, rgba(0, 0, 0, 0.24) 42%, rgba(0, 0, 0, 0) 74%);
+}
+
+.impact-hero-content {
+  position: absolute;
+  inset-inline-start: 0;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: min(100%, 720px);
+  padding: 56px;
+  color: #ffffff;
+  text-align: start;
+}
+
+.impact-hero-eyebrow {
+  margin: 0 0 14px;
+  color: rgba(255, 255, 255, 0.84);
+  font-family: var(--font-sans, "Barlow", sans-serif);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.impact-hero-title {
+  margin: 0;
+  color: #ffffff;
+  font-family: var(--font-heading, "Barlow", sans-serif);
+  font-size: clamp(2.6rem, 5vw, 4.3rem);
+  font-weight: 700;
+  line-height: 0.98;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+[dir="rtl"] .impact-hero-title {
+  letter-spacing: 0;
+  line-height: 1.08;
+}
+
+.impact-hero-subtitle {
+  max-width: 470px;
+  margin: 16px 0 0;
+  color: rgba(255, 255, 255, 0.86);
+  font-family: var(--font-sans, "Barlow", sans-serif);
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 1.75;
+}
+
+.impact-hero-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 56px;
+  margin-top: 28px;
+  padding-inline: 34px;
+  border-radius: var(--impact-pill);
+  background: #ffffff;
+  color: #1a1a1a;
+  font-family: var(--font-sans, "Barlow", sans-serif);
+  font-size: 15px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background-color 180ms ease, transform 180ms ease;
+}
+
+.impact-hero-cta:hover {
+  background: #f1f1f1;
+  transform: translateY(-1px);
+}
+
+.impact-hero-dots {
+  position: absolute;
+  inset-inline-end: 32px;
+  bottom: 28px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.impact-hero-dot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  border-radius: var(--impact-pill);
+  background: transparent;
+  color: #ffffff;
+  font-family: var(--font-sans, "Barlow", sans-serif);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease;
+}
+
+.impact-hero-dot.is-active {
+  background: #ffffff;
+  border-color: #ffffff;
+  color: #1a1a1a;
+}
+
+/* --------------------------------------------------------------------------
+   Category image links
+   -------------------------------------------------------------------------- */
+
+.impact-image-links {
+  width: 100%;
+  background: var(--impact-canvas);
+  padding: 0 48px;
+}
+
+.impact-image-links-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--impact-count, 5), minmax(0, 1fr));
+  gap: 4px;
+  width: min(100%, 1600px);
+  margin-inline: auto;
+}
+
+.impact-image-link {
+  position: relative;
+  display: block;
+  aspect-ratio: 4 / 5.4;
+  overflow: hidden;
+  border-radius: 2px;
+  background: #dedede;
+  text-decoration: none;
+}
+
+.impact-image-link-media {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 700ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.impact-image-link:hover .impact-image-link-media {
+  transform: scale(1.04);
+}
+
+.impact-image-link-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0) 52%, rgba(0, 0, 0, 0.5) 100%);
+}
+
+.impact-image-link-label {
+  position: absolute;
+  inset-inline: 12px;
+  bottom: 16px;
+  color: #ffffff;
+  font-family: var(--font-sans, "Barlow", sans-serif);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-align: center;
+  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.35);
+}
+
+/* --------------------------------------------------------------------------
+   Marquee
+   -------------------------------------------------------------------------- */
+
+.storefront-shell[data-storefront-theme="tpl-009-modular-catalog-kids-fashion"] .storefront-marquee-root {
+  margin-block: 32px 0;
+  padding-block: 34px;
+  border-block: 1px solid var(--impact-ink);
+  background: var(--impact-canvas) !important;
+  color: var(--impact-ink) !important;
+}
+
+.storefront-shell[data-storefront-theme="tpl-009-modular-catalog-kids-fashion"] .storefront-marquee-track {
+  font-family: var(--font-heading, "Barlow", sans-serif);
+  font-size: clamp(2rem, 4.4vw, 3.6rem);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.025em;
+}
+
+.storefront-shell[data-storefront-theme="tpl-009-modular-catalog-kids-fashion"] .storefront-marquee-track span {
+  font-weight: 700;
+}
+
+.storefront-shell[data-storefront-theme="tpl-009-modular-catalog-kids-fashion"] .storefront-marquee-track span[aria-hidden="true"] {
+  opacity: 0.35;
+  font-size: 0.38em;
+  vertical-align: middle;
+}
+
+/* --------------------------------------------------------------------------
+   Product grid
+   -------------------------------------------------------------------------- */
+
+.storefront-shell[data-storefront-theme="tpl-009-modular-catalog-kids-fashion"] .impact-product-grid {
+  padding: 56px 48px 80px !important;
+  background: var(--impact-canvas) !important;
+}
+
+.impact-products-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 32px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--impact-line);
+}
+
+.impact-products-eyebrow {
+  margin: 0 0 8px;
+  color: var(--impact-muted);
+  font-family: var(--font-sans, "Barlow", sans-serif);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.impact-products-title {
+  margin: 0;
+  color: var(--impact-ink);
+  font-family: var(--font-heading, "Barlow", sans-serif);
+  font-size: clamp(2rem, 3vw, 2.65rem);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+.impact-text-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 3px;
+  border-bottom: 1px solid currentColor;
+  color: var(--impact-ink);
+  font-family: var(--font-sans, "Barlow", sans-serif);
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: opacity 180ms ease;
+}
+
+.impact-text-link:hover {
+  opacity: 0.6;
+}
+
+.storefront-shell[data-storefront-theme="tpl-009-modular-catalog-kids-fashion"] .impact-product-grid [class*="grid-cols-2"] {
+  gap: 28px 22px;
+}
+
+@media (min-width: 900px) {
+  .storefront-shell[data-storefront-theme="tpl-009-modular-catalog-kids-fashion"] .impact-product-grid [class*="grid-cols-2"] {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.storefront-shell[data-storefront-theme="tpl-009-modular-catalog-kids-fashion"] .impact-product-grid a.group {
+  overflow: hidden;
+  background: #ffffff;
+  padding-bottom: 16px;
+  text-align: start;
+}
+
+.storefront-shell[data-storefront-theme="tpl-009-modular-catalog-kids-fashion"] .impact-product-grid a.group > div:first-child {
+  border-radius: 0 !important;
+  margin-bottom: 0 !important;
+  background: #e6e6e6;
+  aspect-ratio: 4 / 5;
+}
+
+.storefront-shell[data-storefront-theme="tpl-009-modular-catalog-kids-fashion"] .impact-product-grid a.group > div:last-child {
+  padding: 12px 14px 0;
+}
+
+.storefront-shell[data-storefront-theme="tpl-009-modular-catalog-kids-fashion"] .impact-product-grid a.group > div:first-child img {
+  object-position: center top;
+}
+
+.storefront-shell[data-storefront-theme="tpl-009-modular-catalog-kids-fashion"] .impact-product-grid a.group h3 {
+  margin-top: 12px;
+  color: var(--impact-ink);
+  font-family: var(--font-sans, "Barlow", sans-serif);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.storefront-shell[data-storefront-theme="tpl-009-modular-catalog-kids-fashion"] .impact-product-grid a.group p {
+  font-family: var(--font-sans, "Barlow", sans-serif);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+/* --------------------------------------------------------------------------
+   Editorial sections
+   -------------------------------------------------------------------------- */
+
+.impact-statement {
+  width: 100%;
+  padding: 88px 48px 96px;
+  background: var(--impact-canvas);
+  border-top: 1px solid var(--impact-line);
+}
+
+.impact-statement-inner {
+  max-width: 980px;
+  margin-inline: auto;
+  text-align: center;
+}
+
+.impact-statement-badge {
+  margin: 0 0 18px;
+  color: var(--impact-muted);
+  font-family: var(--font-sans, "Barlow", sans-serif);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.impact-statement-title {
+  margin: 0;
+  color: var(--impact-ink);
+  font-family: var(--font-heading, "Barlow", sans-serif);
+  font-size: clamp(2.6rem, 4.9vw, 4.6rem);
+  font-weight: 700;
+  line-height: 1.02;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+[dir="rtl"] .impact-statement-title {
+  line-height: 1.12;
+  letter-spacing: 0;
+}
+
+.impact-statement-subtitle {
+  margin: 18px 0 0;
+  color: #4f4f4f;
+  font-family: var(--font-sans, "Barlow", sans-serif);
+  font-size: 18px;
+  font-weight: 500;
+}
+
+.impact-statement-body {
+  max-width: 700px;
+  margin: 22px auto 0;
+  color: #5c5c5c;
+  font-family: var(--font-sans, "Barlow", sans-serif);
+  font-size: 15px;
+  line-height: 1.9;
+}
+
+.impact-statement .impact-text-link,
+.impact-newsletter .impact-text-link {
+  margin-top: 28px;
+}
+
+.impact-split {
+  width: 100%;
+  padding: 88px 48px;
+  background: #f8f8f8;
+  border-top: 1px solid var(--impact-line);
+}
+
+.impact-split-inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  align-items: center;
+  gap: 64px;
+  width: min(100%, 1400px);
+  margin-inline: auto;
+}
+
+.impact-split-media {
+  position: relative;
+  min-height: 540px;
+}
+
+.impact-split-image {
+  overflow: hidden;
+  background: #dedede;
+}
+
+.impact-split-image img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.impact-split-image.is-primary {
+  width: 82%;
+  aspect-ratio: 4 / 5;
+  margin-inline-start: auto;
+  border-radius: 2px;
+}
+
+.impact-split-image.is-secondary {
+  position: absolute;
+  inset-inline-start: 0;
+  bottom: -24px;
+  width: 46%;
+  aspect-ratio: 1 / 1;
+  border: 8px solid #f8f8f8;
+  border-radius: 2px;
+}
+
+.impact-split-copy {
+  max-width: 560px;
+  text-align: start;
+}
+
+.impact-split-title {
+  margin: 0;
+  color: var(--impact-ink);
+  font-family: var(--font-heading, "Barlow", sans-serif);
+  font-size: clamp(2.2rem, 3.6vw, 3.4rem);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+}
+
+[dir="rtl"] .impact-split-title {
+  line-height: 1.16;
+  letter-spacing: 0;
+}
+
+.impact-split-subtitle {
+  margin: 16px 0 0;
+  color: #4f4f4f;
+  font-family: var(--font-sans, "Barlow", sans-serif);
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.impact-split-copy .impact-statement-body {
+  margin-inline: 0;
+}
+
+/* --------------------------------------------------------------------------
+   Look media grid
+   -------------------------------------------------------------------------- */
+
+.impact-media-grid {
+  width: 100%;
+  padding: 40px 48px 88px;
+  background: var(--impact-canvas);
+}
+
+.impact-media-grid-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  max-width: 1600px;
+  margin: 0 auto 28px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--impact-line);
+}
+
+.impact-media-grid-title {
+  margin: 0;
+  color: var(--impact-ink);
+  font-family: var(--font-heading, "Barlow", sans-serif);
+  font-size: clamp(1.9rem, 2.8vw, 2.5rem);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+.impact-media-grid-track {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  max-width: 1600px;
+  margin-inline: auto;
+}
+
+.impact-media-card {
+  position: relative;
+  display: block;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  background: #dedede;
+  text-decoration: none;
+}
+
+.impact-media-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 800ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.impact-media-card:hover .impact-media-image {
+  transform: scale(1.04);
+}
+
+.impact-media-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0) 52%, rgba(0, 0, 0, 0.42) 100%);
+}
+
+.impact-media-copy {
+  position: absolute;
+  inset-inline: 24px;
+  bottom: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: #ffffff;
+  text-align: start;
+}
+
+.impact-media-title {
+  font-family: var(--font-heading, "Barlow", sans-serif);
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.impact-media-subtitle {
+  font-family: var(--font-sans, "Barlow", sans-serif);
+  font-size: 12px;
+  font-weight: 500;
+  opacity: 0.84;
+}
+
+/* --------------------------------------------------------------------------
+   Reviews / press
+   -------------------------------------------------------------------------- */
+
+.storefront-shell[data-storefront-theme="tpl-009-modular-catalog-kids-fashion"] .impact-reviews {
+  padding: 80px 48px 88px !important;
+  background: var(--impact-canvas) !important;
+  border-top: 1px solid var(--impact-line) !important;
+  color: var(--impact-ink) !important;
+}
+
+.impact-reviews > div {
+  max-width: 1600px !important;
+  padding: 0 !important;
+}
+
+.impact-reviews .impact-review-card {
+  padding: 24px 24px 8px 0 !important;
+  border: 0 !important;
+  border-top: 1px solid var(--impact-ink) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+[dir="rtl"] .impact-reviews .impact-review-card {
+  padding: 24px 0 8px 24px !important;
+}
+
+.impact-reviews .impact-review-card > div[aria-label="5 stars"] {
+  display: none !important;
+}
+
+.impact-reviews .impact-review-card p {
+  margin-top: 0 !important;
+  color: #3c3c3c !important;
+  font-family: var(--font-sans, "Barlow", sans-serif) !important;
+  font-size: 19px !important;
+  font-weight: 400 !important;
+  line-height: 1.65 !important;
+}
+
+.impact-reviews .impact-review-card p.text-sm.font-bold,
+.impact-reviews .impact-review-card .text-sm.font-bold {
+  color: var(--impact-ink) !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+}
+
+.impact-reviews .impact-review-card p.text-xs {
+  color: var(--impact-muted) !important;
+  font-size: 11px !important;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+/* --------------------------------------------------------------------------
+   Newsletter
+   -------------------------------------------------------------------------- */
+
+.impact-newsletter {
+  width: 100%;
+  padding: 64px 48px 76px;
+  background: var(--impact-canvas);
+  border-top: 1px solid var(--impact-line);
+}
+
+.impact-newsletter-inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 48px;
+  width: min(100%, 1400px);
+  margin-inline: auto;
+}
+
+.impact-newsletter-copy h2 {
+  margin: 0;
+  color: var(--impact-ink);
+  font-family: var(--font-heading, "Barlow", sans-serif);
+  font-size: clamp(2rem, 3.2vw, 2.8rem);
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+}
+
+[dir="rtl"] .impact-newsletter-copy h2 {
+  line-height: 1.2;
+  letter-spacing: 0;
+}
+
+.impact-newsletter-copy p {
+  max-width: 520px;
+  margin: 14px 0 0;
+  color: #5c5c5c;
+  font-family: var(--font-sans, "Barlow", sans-serif);
+  font-size: 15px;
+  line-height: 1.8;
+}
+
+.impact-newsletter-form {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid var(--impact-ink);
+  padding-bottom: 10px;
+}
+
+.impact-newsletter-form input {
+  flex: 1;
+  min-width: 0;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--impact-ink);
+  font-family: var(--font-sans, "Barlow", sans-serif);
+  font-size: 15px;
+  outline: none;
+}
+
+.impact-newsletter-form input::placeholder {
+  color: #8a8a8a;
+}
+
+.impact-newsletter-form button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 46px;
+  padding-inline: 26px;
+  border: 0;
+  border-radius: var(--impact-pill);
+  background: #1a1a1a;
+  color: #ffffff;
+  font-family: var(--font-sans, "Barlow", sans-serif);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 180ms ease;
+}
+
+.impact-newsletter-form button:hover {
+  background: #333333;
+}
+
+/* --------------------------------------------------------------------------
+   Feature row
+   -------------------------------------------------------------------------- */
+
+.impact-features {
+  width: 100%;
+  padding: 0 48px 64px;
+  background: var(--impact-canvas);
+}
+
+.impact-features-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0;
+  width: min(100%, 1600px);
+  margin-inline: auto;
+  padding-top: 34px;
+  border-top: 1px solid var(--impact-line);
+}
+
+.impact-feature {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding-inline: 24px;
+  border-inline-start: 1px solid var(--impact-line);
+}
+
+.impact-feature:first-child {
+  padding-inline-start: 0;
+  border-inline-start: 0;
+}
+
+.impact-feature-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  color: var(--impact-ink);
+}
+
+.impact-feature-title {
+  margin: 0;
+  color: var(--impact-ink);
+  font-family: var(--font-sans, "Barlow", sans-serif);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.impact-feature-description {
+  margin: 4px 0 0;
+  color: var(--impact-muted);
+  font-family: var(--font-sans, "Barlow", sans-serif);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+/* Shop page: keep the editorial grid, drop the promo rails that fight it. */
+.storefront-shell[data-storefront-theme="tpl-009-modular-catalog-kids-fashion"] .storefront-page-composer section.sticky.top-20,
+.storefront-shell[data-storefront-theme="tpl-009-modular-catalog-kids-fashion"] .storefront-page-composer aside.sticky.top-28 {
+  display: none !important;
+}
+
+.storefront-shell[data-storefront-theme="tpl-009-modular-catalog-kids-fashion"] .storefront-page-composer aside.order-first section {
+  border-color: var(--impact-line) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.storefront-shell[data-storefront-theme="tpl-009-modular-catalog-kids-fashion"] .storefront-page-composer aside.order-first [class*="rounded-"] {
+  border-radius: 0 !important;
+}
+
+/* --------------------------------------------------------------------------
+   Footer
+   -------------------------------------------------------------------------- */
+
+.storefront-shell[data-storefront-theme="tpl-009-modular-catalog-kids-fashion"] footer {
+  background: var(--impact-canvas) !important;
+  border-top: 1px solid var(--impact-line) !important;
+  color: var(--impact-ink) !important;
+  padding-block: 64px 26px !important;
+}
+
+.storefront-shell[data-storefront-theme="tpl-009-modular-catalog-kids-fashion"] footer .container {
+  max-width: 1600px !important;
+  padding-inline: 48px !important;
+}
+
+.storefront-shell[data-storefront-theme="tpl-009-modular-catalog-kids-fashion"] footer .grid {
+  gap: 40px !important;
+}
+
+.storefront-shell[data-storefront-theme="tpl-009-modular-catalog-kids-fashion"] footer h3 {
+  margin-bottom: 18px !important;
+  color: var(--impact-ink) !important;
+  font-family: var(--font-sans, "Barlow", sans-serif) !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.18em !important;
+}
+
+.storefront-shell[data-storefront-theme="tpl-009-modular-catalog-kids-fashion"] footer a,
+.storefront-shell[data-storefront-theme="tpl-009-modular-catalog-kids-fashion"] footer p {
+  font-family: var(--font-sans, "Barlow", sans-serif) !important;
+  font-size: 13px !important;
+}
+
+.storefront-shell[data-storefront-theme="tpl-009-modular-catalog-kids-fashion"] footer .space-y-4 > span {
+  color: var(--impact-ink) !important;
+  font-family: var(--font-heading, "Barlow", sans-serif) !important;
+  font-size: 26px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.02em !important;
+}
+
+.storefront-shell[data-storefront-theme="tpl-009-modular-catalog-kids-fashion"] footer .border-t {
+  margin-top: 48px !important;
+  padding-top: 22px !important;
+  border-color: var(--impact-line) !important;
+}
+
+/* --------------------------------------------------------------------------
+   Responsive
+   -------------------------------------------------------------------------- */
+
+@media (max-width: 1023px) {
+  .impact-header-grid {
+    padding-inline: 24px;
+  }
+
+  .impact-nav {
+    gap: 18px;
+  }
+
+  .impact-hero {
+    padding-inline: 24px;
+  }
+
+  .impact-image-links {
+    padding-inline: 24px;
+  }
+
+  .impact-product-grid {
+    padding-inline: 24px !important;
+  }
+
+  .impact-statement,
+  .impact-split,
+  .impact-media-grid,
+  .impact-newsletter,
+  .impact-features {
+    padding-inline: 24px;
+  }
+
+  .impact-split-inner {
+    gap: 36px;
+  }
+
+  .impact-split-media {
+    min-height: 420px;
+  }
+
+  .storefront-shell[data-storefront-theme="tpl-009-modular-catalog-kids-fashion"] footer .container {
+    padding-inline: 24px !important;
+  }
+}
+
+@media (max-width: 767px) {
+  .impact-announcement {
+    height: 36px;
+  }
+
+  .impact-announcement-link {
+    display: none;
+  }
+
+  .impact-announcement-item {
+    font-size: 10px;
+    gap: 20px;
+    padding-inline-start: 20px;
+  }
+
+  .impact-announcement-item:nth-child(n + 2) {
+    display: none;
+  }
+
+  .impact-header-grid {
+    grid-template-columns: auto 1fr auto;
+    gap: 8px;
+    height: 62px;
+    padding-inline: 14px;
+  }
+
+  .impact-header-start {
+    min-width: 0;
+  }
+
+  .impact-menu-button {
+    display: inline-flex;
+    margin-inline-start: -6px;
+  }
+
+  .impact-nav,
+  .impact-language,
+  .impact-account-button {
+    display: none;
+  }
+
+  .impact-logo {
+    justify-content: center;
+    font-size: 19px;
+  }
+
+  .impact-header-end {
+    gap: 0;
+  }
+
+  .impact-icon-button {
+    width: 38px;
+    height: 38px;
+  }
+
+  .impact-mobile-menu {
+    display: block;
+    padding: 10px 18px 18px;
+    border-top: 1px solid rgba(255, 255, 255, 0.14);
+    background: #1a1a1a;
+  }
+
+  .impact-mobile-link {
+    display: block;
+    padding-block: 11px;
+    color: rgba(255, 255, 255, 0.78);
+    font-family: var(--font-sans, "Barlow", sans-serif);
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .impact-mobile-link.is-active {
+    color: #ffffff;
+  }
+
+  .impact-mobile-meta {
+    display: flex;
+    gap: 18px;
+    margin-top: 8px;
+    padding-top: 12px;
+    border-top: 1px solid rgba(255, 255, 255, 0.14);
+  }
+
+  .impact-mobile-meta a {
+    color: rgba(255, 255, 255, 0.62);
+    font-family: var(--font-sans, "Barlow", sans-serif);
+    font-size: 12px;
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .impact-hero {
+    padding: 12px 12px 36px;
+  }
+
+  .impact-hero-frame {
+    height: 72vh;
+    min-height: 460px;
+    max-height: 620px;
+  }
+
+  .impact-hero-overlay {
+    background:
+      linear-gradient(180deg, rgba(0, 0, 0, 0.18) 0%, rgba(0, 0, 0, 0.06) 32%, rgba(0, 0, 0, 0.66) 100%);
+  }
+
+  .impact-hero-content {
+    width: 100%;
+    padding: 22px 20px 64px;
+  }
+
+  .impact-hero-title {
+    font-size: clamp(2.25rem, 9vw, 3rem);
+  }
+
+  [dir="rtl"] .impact-hero-title {
+    line-height: 1.16;
+  }
+
+  .impact-hero-subtitle {
+    max-width: 100%;
+    margin-top: 12px;
+    font-size: 13px;
+    line-height: 1.7;
+  }
+
+  .impact-hero-cta {
+    height: 50px;
+    margin-top: 20px;
+    padding-inline: 26px;
+    font-size: 13px;
+  }
+
+  .impact-hero-dots {
+    inset-inline-end: 14px;
+    bottom: 16px;
+  }
+
+  .impact-hero-dot {
+    width: 28px;
+    height: 28px;
+    font-size: 10px;
+  }
+
+  .impact-image-links {
+    padding-inline: 12px;
+  }
+
+  .impact-image-links-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2px;
+  }
+
+  .impact-image-link {
+    aspect-ratio: 3 / 4;
+  }
+
+  .impact-image-link-label {
+    bottom: 12px;
+    font-size: 12px;
+  }
+
+  .impact-image-link:last-child:nth-child(odd) {
+    grid-column: span 2;
+    aspect-ratio: 16 / 10;
+  }
+
+  .storefront-shell[data-storefront-theme="tpl-009-modular-catalog-kids-fashion"] .storefront-marquee-root {
+    margin-top: 18px;
+    padding-block: 24px;
+  }
+
+  .storefront-shell[data-storefront-theme="tpl-009-modular-catalog-kids-fashion"] .storefront-marquee-track {
+    font-size: 28px;
+  }
+
+  .storefront-shell[data-storefront-theme="tpl-009-modular-catalog-kids-fashion"] .impact-product-grid {
+    padding: 36px 14px 56px !important;
+  }
+
+  .impact-products-head {
+    align-items: flex-end;
+    margin-bottom: 22px;
+    padding-bottom: 14px;
+  }
+
+  .impact-products-title {
+    font-size: 28px;
+  }
+
+  .impact-text-link {
+    font-size: 12px;
+  }
+
+  .storefront-shell[data-storefront-theme="tpl-009-modular-catalog-kids-fashion"] .impact-product-grid [class*="grid-cols-2"] {
+    gap: 22px 12px;
+  }
+
+  .impact-statement {
+    padding: 56px 18px 64px;
+  }
+
+  .impact-statement-title {
+    font-size: 2.2rem;
+  }
+
+  .impact-statement-subtitle {
+    font-size: 15px;
+  }
+
+  .impact-statement-body {
+    font-size: 14px;
+    line-height: 1.8;
+  }
+
+  .impact-split {
+    padding: 56px 18px 64px;
+  }
+
+  .impact-split-inner {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+  }
+
+  .impact-split-media {
+    min-height: 0;
+  }
+
+  .impact-split-image.is-primary {
+    width: 100%;
+    aspect-ratio: 4 / 4.6;
+  }
+
+  .impact-split-image.is-secondary {
+    bottom: -14px;
+    width: 42%;
+    border-width: 5px;
+  }
+
+  .impact-split-title {
+    font-size: 2rem;
+  }
+
+  .impact-media-grid {
+    padding: 28px 14px 56px;
+  }
+
+  .impact-media-grid-head {
+    margin-bottom: 18px;
+  }
+
+  .impact-media-grid-title {
+    font-size: 26px;
+  }
+
+  .impact-media-grid-track {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+
+  .impact-media-card {
+    aspect-ratio: 4 / 3.4;
+  }
+
+  .impact-media-copy {
+    inset-inline: 18px;
+    bottom: 16px;
+  }
+
+  .impact-media-title {
+    font-size: 20px;
+  }
+
+  .storefront-shell[data-storefront-theme="tpl-009-modular-catalog-kids-fashion"] .impact-reviews {
+    padding: 52px 18px 56px !important;
+  }
+
+  .impact-reviews .impact-review-card {
+    padding: 18px 0 4px !important;
+  }
+
+  .impact-reviews .impact-review-card p {
+    font-size: 17px !important;
+  }
+
+  .impact-newsletter {
+    padding: 48px 18px 56px;
+  }
+
+  .impact-newsletter-inner {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+
+  .impact-newsletter-copy h2 {
+    font-size: 28px;
+  }
+
+  .impact-newsletter-form {
+    gap: 8px;
+  }
+
+  .impact-newsletter-form button {
+    padding-inline: 20px;
+  }
+
+  .impact-features {
+    padding: 0 18px 48px;
+  }
+
+  .impact-features-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 22px 0;
+    padding-top: 26px;
+  }
+
+  .impact-feature {
+    padding-inline: 14px;
+  }
+
+  .impact-feature:nth-child(odd) {
+    padding-inline-start: 0;
+    border-inline-start: 0;
+  }
+
+  .storefront-shell[data-storefront-theme="tpl-009-modular-catalog-kids-fashion"] footer {
+    padding-block: 44px 22px !important;
+  }
+
+  .storefront-shell[data-storefront-theme="tpl-009-modular-catalog-kids-fashion"] footer .container {
+    padding-inline: 18px !important;
+  }
+
+  .storefront-shell[data-storefront-theme="tpl-009-modular-catalog-kids-fashion"] footer .grid {
+    gap: 26px !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .impact-announcement-track,
+  .impact-hero-image,
+  .impact-image-link-media,
+  .impact-media-image {
+    animation: none !important;
+    transition: none !important;
+  }
+}

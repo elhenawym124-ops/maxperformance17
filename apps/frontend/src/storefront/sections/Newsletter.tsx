@@ -319,7 +319,25 @@ const BellaSaleNewsletter = ({
   </section>
 );
 
-const normalizeNewsletterVariant = (rawVariant: unknown): 'standard' | 'minimal' | 'split-panel' | 'dark' | 'editorial-strip' | 'farmison-newsletter' =>
+const ImpactNewsletter = ({ title, subtitle, emailInputId, buttonText, placeholder, direction }: any) => (
+  <section className="impact-newsletter" dir={direction}>
+    <div className="impact-newsletter-inner">
+      <div className="impact-newsletter-copy">
+        <h2>{title}</h2>
+        {subtitle ? <p>{subtitle}</p> : null}
+      </div>
+      <form className="impact-newsletter-form" onSubmit={(event) => event.preventDefault()}>
+        <label htmlFor={emailInputId} className="sr-only">
+          {placeholder}
+        </label>
+        <input id={emailInputId} name="email" type="email" placeholder={placeholder} required autoComplete="email" />
+        <button type="submit">{buttonText}</button>
+      </form>
+    </div>
+  </section>
+);
+
+const normalizeNewsletterVariant = (rawVariant: unknown): 'standard' | 'minimal' | 'split-panel' | 'dark' | 'editorial-strip' | 'farmison-newsletter' | 'impact-newsletter' =>
   resolveSectionVariant('Newsletter', rawVariant, 'standard');
 
 const Newsletter: React.FC<NewsletterProps> = ({ section, settings }) => {
@@ -389,6 +407,17 @@ const Newsletter: React.FC<NewsletterProps> = ({ section, settings }) => {
           weeklyUpdatesText={weeklyUpdatesText}
           unsubscribeText={unsubscribeText}
           contentAlign={contentAlign}
+        />
+      );
+    case 'impact-newsletter':
+      return (
+        <ImpactNewsletter
+          title={title}
+          direction={theme.direction}
+          subtitle={subtitle}
+          emailInputId={emailInputId}
+          buttonText={buttonText}
+          placeholder={placeholder}
         />
       );
     case 'farmison-newsletter':

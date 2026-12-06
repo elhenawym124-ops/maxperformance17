@@ -744,6 +744,7 @@ export const STOREFRONT_SECTION_MANIFEST = {
     variants: [
       { value: "bento", label: "بنتو" },
       { value: "masonry", label: "ماسونري" },
+      { value: "impact-media-grid", label: "شبكة صور 2×2 (تحريرية)" },
     ],
     fields: [
       { key: "title", label: "العنوان", type: "text" },
@@ -889,6 +890,7 @@ export const STOREFRONT_SECTION_MANIFEST = {
       { value: "shofy-banner", label: "بانر بصري بأسلوب شوفاي (سلايدر + CTA أصفر)" },
       { value: "easyorders-image-banner", label: "بانر صورة EasyOrders (بالصورة الأصلية)" },
       { value: "hyper-editorial", label: "بانر Hyper تحريري (صورة كبيرة + بطاقة منتج)" },
+      { value: "impact-sound-slider", label: "سلايدر تحريري واسع (إطار مدوّر)" },
     ],
     fields: [
       {
@@ -1210,6 +1212,7 @@ export const STOREFRONT_SECTION_MANIFEST = {
       { value: "marketplace-tiles", label: "بلاطات أقسام ماركت بليس (شريط صور)" },
       { value: "floating-bubbles", label: "فقاعات عائمة (أطفال)" },
       { value: "glazier-tracks", label: "خريطة المسارات والأعمار (Glazier)" },
+      { value: "impact-image-links", label: "شريط صور أقسام (تحريري)" },
     ],
     fields: [
       {
@@ -1364,6 +1367,7 @@ export const STOREFRONT_SECTION_MANIFEST = {
       { value: "minimal", label: "مبسط" },
       { value: "editorial-strip", label: "شريط تحريري هادئ" },
       { value: "farmison-newsletter", label: "شريط Farmison وردي ترابي" },
+      { value: "impact-newsletter", label: "نشرة هادئة (عنوان كبير + حقل واحد)" },
     ],
     fields: [
       {
@@ -3610,6 +3614,7 @@ export const STOREFRONT_SECTION_MANIFEST = {
       { value: "vela-store-advantages", label: "مزايا متجر Vela" },
       { value: "automotive-bento", label: "مواصفات هندسية Bento (2026)" },
       { value: "marketplace-utility-strip", label: "شريط خدمات داكن بلا عنوان (ماركت بليس)" },
+      { value: "impact-features", label: "صف أيقونات هادئ" },
     ],
     fields: [
       {
@@ -3939,6 +3944,9 @@ export const STOREFRONT_SECTION_MANIFEST = {
     note: "راجع إعدادات product-grid",
     pages: ["shop"],
     legacy: true,
+    variants: [
+      { value: "minimal-card", label: "Minimal Cards (شبكة منتجات هادئة)" },
+    ],
   },
   "affiliate-disclosure": {
     label: "Affiliate Disclosure Bar",
@@ -4214,6 +4222,8 @@ export const STOREFRONT_SECTION_MANIFEST = {
       { value: "standard", label: "قياسي" },
       { value: "centered", label: "مركز" },
       { value: "split", label: "مقسّم" },
+      { value: "impact-statement", label: "نص تحريري كبير" },
+      { value: "impact-split", label: "صور + نص (تحريري)" },
     ],
     fields: [
       { key: "badge", label: "الشارة", type: "text", placeholder: "The Collection" },

@@ -85,6 +85,7 @@ export interface StorefrontHeaderController {
   isUtilityFrameHeader: boolean;
   isRetailDirectHeader: boolean;
   isFashionRetailHeader: boolean;
+  isImpactSoundHeader: boolean;
   isWarehouseMegaHeader: boolean;
   isFloatingDarkHeader: boolean;
   isKhemetFloatingDarkHeader: boolean;

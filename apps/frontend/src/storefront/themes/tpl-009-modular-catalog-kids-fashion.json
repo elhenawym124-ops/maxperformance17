@@ -1,65 +1,65 @@
 {
   "id": "tpl-009-modular-catalog-kids-fashion",
   "name": "Playground — أزياء أطفال",
-  "description": "قالب أزياء أطفال باتجاه Dark Luxury: خلفية فحمية دافئة وذهبي/نحاسي بتباين عالي، هيرو مقسوم بلونين، ريل فئات فقاعات، بنتو لوك تحريري، وآراء بأصوات أهالي — ومكوّنات مرنة تستحمل كتالوج كبير.",
+  "description": "قالب أزياء أطفال بروح تحريرية واسعة: هيدر داكن ومركز، هيرو سينمائي واسع، شريط صور أقسام، شبكة منتجات نظيفة، ومساحات تحريرية واسعة.",
   "direction": "rtl",
   "tokens": {
     "colors": {
-      "primary": "42 55% 58%",
-      "primaryForeground": "220 25% 8%",
-      "secondary": "220 18% 16%",
-      "secondaryForeground": "42 40% 90%",
-      "accent": "28 62% 52%",
+      "primary": "0 0% 10%",
+      "primaryForeground": "0 0% 100%",
+      "secondary": "0 0% 96%",
+      "secondaryForeground": "0 0% 10%",
+      "accent": "134 12% 33%",
       "accentForeground": "0 0% 100%",
-      "background": "220 26% 8%",
-      "foreground": "40 25% 94%",
-      "muted": "220 16% 14%",
-      "mutedForeground": "40 10% 68%",
-      "border": "220 14% 20%",
-      "card": "220 22% 11%",
-      "cardForeground": "40 25% 94%",
-      "ring": "42 55% 58%"
+      "background": "0 0% 94%",
+      "foreground": "0 0% 10%",
+      "muted": "0 0% 91%",
+      "mutedForeground": "0 0% 42%",
+      "border": "0 0% 85%",
+      "card": "0 0% 100%",
+      "cardForeground": "0 0% 10%",
+      "ring": "0 0% 10%"
     },
     "typography": {
-      "headingFont": "Cairo, sans-serif",
-      "bodyFont": "Tajawal, sans-serif",
+      "headingFont": "Barlow, Alexandria, sans-serif",
+      "bodyFont": "Barlow, Alexandria, sans-serif",
       "baseSize": "16px",
       "direction": "rtl"
     },
     "shape": {
-      "borderRadius": "1.25rem",
+      "borderRadius": "0.75rem",
       "buttonRadius": "999px"
     },
     "productCard": {
-      "borderRadius": "1.25rem",
-      "boxShadow": "0 8px 28px hsl(0 0% 0% / .40)",
-      "hoverShadow": "0 22px 44px -22px hsl(42 55% 58% / .30)"
+      "borderRadius": "0px",
+      "boxShadow": "none",
+      "hoverShadow": "none"
     },
     "layout": {
-      "contentAlign": "center"
+      "contentAlign": "start"
     }
   },
   "seo": {
     "titleTemplate": "%s | PLAYGROUND",
-    "description": "قالب أزياء أطفال باتجاه Dark Luxury: خلفية فحمية دافئة وذهبي/نحاسي بتباين عالي، هيرو مقسوم بلونين، ريل فئات فقاعات، بنتو لوك تحريري، وآراء بأصوات أهالي — ومكوّنات مرنة تستحمل كتالوج كبير."
+    "description": "PLAYGROUND — ملابس أطفال قطنية بتصميم بسيط ومريح، بأسعار واضحة وتوصيل سريع واستبدال سهل."
   },
   "preview": {
     "colors": [
-      "42 55% 58%",
-      "28 62% 52%",
-      "220 26% 8%"
+      "0 0% 10%",
+      "0 0% 94%",
+      "134 12% 33%"
     ],
-    "imageUrl": "/assets/themes/tpl-009-modular-catalog-kids-fashion/preview.png"
+    "imageUrl": "/assets/themes/tpl-009-modular-catalog-kids-fashion/preview.jpg"
   },
   "header": {
-    "variant": "fashion-retail",
+    "variant": "impact-sound",
     "brandName": "PLAYGROUND",
-    "transparentOnHome": true,
+    "transparentOnHome": false,
     "showSearch": true,
     "showCart": true,
-    "announcementText": "شحن مجاني فوق 1500 جنيه · استبدال المقاس خلال 14 يوم",
-    "announcementLinkText": "دليل المقاسات",
-    "announcementLinkTo": "/size-guide",
+    "announcementText": "شحن مجاني على كل الطلبات · خصم 20% بكود PLAY20 · استبدال المقاس خلال 14 يوم",
+    "announcementLinkText": "تسوقي الآن",
+    "announcementLinkTo": "/shop",
     "navigation": [
       {
         "label": "الجديد",
@@ -106,7 +106,7 @@
         "to": "/shop?category=girls",
         "items": [
           {
-            "label": "فساتين بناتي كيوت",
+            "label": "فساتين بناتي",
             "to": "/shop?category=girls-dresses"
           },
           {
@@ -155,7 +155,7 @@
   },
   "footer": {
     "variant": "fashion-retail",
-    "description": "PLAYGROUND — هدوم أطفال تتحرك معاهم: قطن يتنفس، مقاسات واضحة، وألوان تفرح.",
+    "description": "PLAYGROUND — ملابس أطفال تتحرك معاهم: قطن يتنفس، مقاسات واضحة، وألوان تفرح.",
     "copyrightText": "© 2026 PLAYGROUND",
     "socialLinks": {
       "instagram": "https://instagram.com",
@@ -222,81 +222,205 @@
       "pageGoal": "discovery",
       "sections": [
         {
-          "type": "promo-strip",
-          "variant": "standard",
-          "settings": {
-            "badge": "خريف 2026",
-            "message": "تشكيلة المدرسة وصلت — مقاسات من 2 لـ 10 سنين",
-            "saleLabel": "خصم حتى 25%",
-            "shippingLabel": "شحن 48 ساعة"
-          }
-        },
-        {
           "type": "hero-banner",
-          "variant": "playful-split",
+          "variant": "impact-sound-slider",
           "settings": {
-            "eyebrow": "تشكيلة الخريف",
-            "title": "هدوم تتحرك معاهم",
-            "subtitle": "قطن 100% يتحمّل اللعب والغسيل، ومقاسات مبنية على سنّهم مش على التخمين.",
-            "ctaText": "اتفرج على التشكيلة",
-            "ctaLink": "/shop",
-            "secondaryCtaText": "دليل المقاسات",
-            "secondaryCtaLink": "/size-guide"
+            "compact": false,
+            "slides": [
+              {
+                "image": "/assets/themes/tpl-009-modular-catalog-kids-fashion/hero-1.jpg",
+                "eyebrow": "تشكيلة الخريف 2026",
+                "title": "هدوم تتحرك معاهم",
+                "subtitle": "قطن 100% يتحمّل اللعب والغسيل، ومقاسات مبنية على سنّهم مش على التخمين.",
+                "ctaText": "اتفرج على التشكيلة",
+                "ctaLink": "/shop"
+              },
+              {
+                "image": "/assets/themes/tpl-009-modular-catalog-kids-fashion/hero-2.jpg",
+                "eyebrow": "الأكثر مبيعًا",
+                "title": "لوك المدرسة جاهز",
+                "subtitle": "أطقم كاملة من 2 لـ 10 سنين — اختاري المقاس ووصلي لباب البيت.",
+                "ctaText": "تسوقي الجديد",
+                "ctaLink": "/shop?sort=new"
+              },
+              {
+                "image": "/assets/themes/tpl-009-modular-catalog-kids-fashion/hero-3.jpg",
+                "eyebrow": "هدايا المواليد",
+                "title": "نعومة من أول يوم",
+                "subtitle": "سالوبيتات قطن عضوي ولفات هدايا، جاهزة للتغليف.",
+                "ctaText": "شوف هدايا البيبي",
+                "ctaLink": "/shop?category=baby"
+              }
+            ]
           }
         },
         {
           "type": "featured-collections",
-          "variant": "playful-bubbles",
+          "variant": "impact-image-links",
           "settings": {
-            "title": "ابدأ منين",
-            "subtitle": "ولادي · بناتي · حديثي الولادة"
+            "hideHeader": true,
+            "limit": 5,
+            "collections": [
+              {
+                "title": "ولادي",
+                "image": "/assets/themes/tpl-009-modular-catalog-kids-fashion/cat-boys.jpg",
+                "link": "/shop?category=boys"
+              },
+              {
+                "title": "بناتي",
+                "image": "/assets/themes/tpl-009-modular-catalog-kids-fashion/cat-girls.jpg",
+                "link": "/shop?category=girls"
+              },
+              {
+                "title": "مواليد",
+                "image": "/assets/themes/tpl-009-modular-catalog-kids-fashion/cat-baby.jpg",
+                "link": "/shop?category=baby"
+              },
+              {
+                "title": "أحذية",
+                "image": "/assets/themes/tpl-009-modular-catalog-kids-fashion/cat-shoes.jpg",
+                "link": "/shop?category=shoes"
+              },
+              {
+                "title": "لعب وألوان",
+                "image": "/assets/themes/tpl-009-modular-catalog-kids-fashion/cat-play.jpg",
+                "link": "/shop?sort=new"
+              }
+            ]
+          }
+        },
+        {
+          "type": "marquee",
+          "settings": {
+            "items": [
+              "لعب، قطن، وراحة… كل يوم",
+              "مقاسات مظبوطة",
+              "ألوان تفرح"
+            ],
+            "speed": 26,
+            "direction": "left",
+            "pauseOnHover": true,
+            "gap": 48
           }
         },
         {
           "type": "product-grid",
+          "variant": "minimal-card",
           "settings": {
             "title": "الأكثر مبيعًا",
-            "subtitle": "مختار من فريق التنسيق"
-          },
-          "variant": "quick-view-fashion-grid"
-        },
-        {
-          "type": "look-mosaic",
-          "variant": "bento",
-          "settings": {
-            "title": "لوكات المدرسة",
-            "subtitle": "تنسيقات كاملة من غير ما تفكر"
+            "subtitle": "مختار من فريق التنسيق",
+            "ctaText": "عرض الكل",
+            "ctaLink": "/shop"
           }
         },
         {
-          "type": "reviews",
-          "variant": "editorial",
+          "type": "richtext",
+          "variant": "impact-statement",
           "settings": {
-            "title": "آراء الأمهات"
+            "badge": "PLAYGROUND",
+            "title": "أكثر من مجرد ملابس",
+            "subtitle": "قطن ينمو معاهم",
+            "body": "بنختار أقمشة ناعمة، خياطة تتحمل الحركة والغسيل، ومقاسات واضحة عشان تختاري مرة واحدة وتوصلك صح. كل قطعة مصممة إنها تعيش مع الطفل مش تخلص بعد أول لبسة.",
+            "ctaText": "اعرف القصة",
+            "ctaLink": "/about"
+          }
+        },
+        {
+          "type": "look-mosaic",
+          "variant": "impact-media-grid",
+          "settings": {
+            "title": "لوكات البيت",
+            "subtitle": "تنسيقات جاهزة",
+            "ctaText": "كل اللوكات",
+            "ctaLink": "/shop",
+            "looks": [
+              {
+                "title": "بويز سكول",
+                "subtitle": "قميص + شورت + سنيكرز",
+                "image": "/assets/themes/tpl-009-modular-catalog-kids-fashion/look-1.jpg",
+                "link": "/shop?category=boys"
+              },
+              {
+                "title": "أوت دوور",
+                "subtitle": "جاكيت خفيف + بيكاب",
+                "image": "/assets/themes/tpl-009-modular-catalog-kids-fashion/look-2.jpg",
+                "link": "/shop?category=boys"
+              },
+              {
+                "title": "بناتي كيوت",
+                "subtitle": "فستان + صندل",
+                "image": "/assets/themes/tpl-009-modular-catalog-kids-fashion/look-3.jpg",
+                "link": "/shop?category=girls"
+              },
+              {
+                "title": "بيبي سوفت",
+                "subtitle": "سالوبيت + لفّة",
+                "image": "/assets/themes/tpl-009-modular-catalog-kids-fashion/look-4.jpg",
+                "link": "/shop?category=baby"
+              }
+            ]
+          }
+        },
+        {
+          "type": "richtext",
+          "variant": "impact-split",
+          "settings": {
+            "badge": "حكايتنا",
+            "title": "من أول يوم، بنختار القطن اللي يستاهل",
+            "subtitle": "راحة من أول لبسة",
+            "body": "بنشتغل مع موردين بيختاروا أقمشة مسامية وخالية من الصبغات القاسية، وكل تشكيلة بتتفحص قبل الشحن. هدفنا ملابس تلبسها كل يوم من غير ما تفكري.",
+            "ctaText": "اعرف أكتر",
+            "ctaLink": "/about",
+            "image": "/assets/themes/tpl-009-modular-catalog-kids-fashion/look-4.jpg",
+            "secondaryImage": "/assets/themes/tpl-009-modular-catalog-kids-fashion/cat-play.jpg"
+          }
+        },
+        {
+          "type": "review-circle",
+          "variant": "cards",
+          "settings": {
+            "title": "آراء الأهل",
+            "intro": "قطن ناعم، مقاسات مظبوطة، وتوصيل أسرع من المتوقع.",
+            "reviews": "منة|أم لطفلين|الخامة قطن ناعم جدًا والمقاس طلع مظبوط من أول مرة.||5\nسارة|أم لبنت|الفستان خفيف ومريح وبنتي رفضت تقلعه.||5\nأحمد|أب|الطلب وصل في يومين والتغليف كان مرتب جدًا.||5"
           }
         },
         {
           "type": "newsletter",
-          "variant": "split-panel",
+          "variant": "impact-newsletter",
           "settings": {
-            "title": "خصم 10% على أول أوردر",
-            "subtitle": "سيب بريدك، ووصلك كوبون + دليل مقاسات مطبوع."
-          }
-        },
-        {
-          "id": "quick-whatsapp-order",
-          "type": "whatsapp-cta",
-          "variant": "green",
-          "settings": {
-            "label": "طلب سريع ومباشر عبر واتساب",
-            "subtitle": "تواصل مباشر مع المتجر لتأكيد الطلب والتوصيل السريع",
-            "phone": "+201000000000",
-            "message": "مرحباً، أود الاستفسار والطلب من متجركم"
+            "title": "اشتركي واستلمي 10% على أول أوردر",
+            "subtitle": "تحديثات التشكيلات الجديدة، دليل المقاسات، وخصومات للأهل فقط.",
+            "buttonText": "اشترك",
+            "placeholder": "بريدك الإلكتروني"
           }
         },
         {
           "type": "features-bar",
-          "variant": "kids-guarantee"
+          "variant": "impact-features",
+          "settings": {
+            "items": [
+              {
+                "title": "شحن سريع",
+                "description": "توصيل 48 ساعة داخل القاهرة والجيزة",
+                "icon": "truck"
+              },
+              {
+                "title": "استبدال سهل",
+                "description": "خلال 14 يوم لو المقاس مش مظبوط",
+                "icon": "refresh"
+              },
+              {
+                "title": "قطن آمن",
+                "description": "أقمشة مسامية مناسبة لبشرة الأطفال",
+                "icon": "shield-check"
+              },
+              {
+                "title": "دعم يومي",
+                "description": "فريقنا معاك من 9 صباحًا لـ 9 مساءً",
+                "icon": "headset"
+              }
+            ]
+          }
         }
       ]
     },
@@ -321,7 +445,10 @@
           "type": "filters-sidebar"
         },
         {
-          "type": "shop-product-grid"
+          "type": "shop-product-grid",
+          "settings": {
+            "variant": "minimal-card"
+          }
         },
         {
           "type": "shop-promo-rail",
@@ -441,7 +568,8 @@
           "variant": "split"
         },
         {
-          "type": "product-grid"
+          "type": "product-grid",
+          "variant": "minimal-card"
         },
         {
           "type": "shop-promo-rail",

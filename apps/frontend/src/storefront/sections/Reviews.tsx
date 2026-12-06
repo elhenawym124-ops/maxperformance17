@@ -500,10 +500,11 @@ const Reviews: React.FC<ReviewsProps> = ({ section, settings }) => {
 
   const isCards = variant === 'cards';
   const isOrganicButchery = theme?.id === 'tpl-065-qassab-noir';
+  const isImpactSound = theme?.id === 'tpl-009-modular-catalog-kids-fashion';
 
   if (isCards) {
     return (
-      <section className={`w-full ${isOrganicButchery ? 'py-8' : 'py-14 md:py-16'} ${isDark ? 'bg-[#0b0908] border-t border-[#37312c] text-[#f4ead8]' : 'bg-white border-t border-[#e5e1d8] text-[#1c1c1c]'}`}>
+      <section className={`${isImpactSound ? 'impact-reviews' : ''} w-full ${isOrganicButchery ? 'py-8' : 'py-14 md:py-16'} ${isDark ? 'bg-[#0b0908] border-t border-[#37312c] text-[#f4ead8]' : 'bg-white border-t border-[#e5e1d8] text-[#1c1c1c]'}`}>
         <div className="mx-auto max-w-[1440px] px-6 md:px-10">
           <div className={`text-center ${isOrganicButchery ? 'mb-8' : 'mb-10'}`}>
             <span className={`inline-block border-b pb-2 text-[11px] font-bold uppercase tracking-[0.26em] ${isDark ? 'border-[#8b6b3e] text-[#d7b674]' : 'border-[#4a5338] text-[#8d683b]'}`}>
@@ -516,7 +517,7 @@ const Reviews: React.FC<ReviewsProps> = ({ section, settings }) => {
             {resolvedReviews.map((review, index) => (
               <div
                 key={`${review.name}-${index}`}
-                className={`border p-6 transition-shadow duration-300 ${
+                className={`${isImpactSound ? 'impact-review-card ' : ''}border p-6 transition-shadow duration-300 ${
                   isDark
                     ? 'rounded-[15px] border-[#37312c] bg-[#15110f] shadow-lg hover:border-[#8b6b3e]'
                     : 'rounded-none border-[#e6e1d6] bg-[#faf8f5] hover:shadow-sm'

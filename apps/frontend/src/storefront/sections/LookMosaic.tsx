@@ -39,7 +39,7 @@ const toPieces = (value: unknown): string[] => {
 const LookMosaic: React.FC<{
   section?: { variant?: string; [key: string]: unknown };
   settings?: LookMosaicSettings;
-}> = ({ settings }) => {
+}> = ({ section, settings }) => {
   const location = useLocation();
   const title = settings?.title || 'لوكات اليوم';
   const subtitle = settings?.subtitle || '';
@@ -48,6 +48,42 @@ const LookMosaic: React.FC<{
   const looks = (settings?.looks || []).filter((l) => l && (l.image || l.title)).slice(0, 6);
 
   if (looks.length === 0) return null;
+
+  if (section?.variant === 'impact-media-grid') {
+    return (
+      <section className="impact-media-grid" dir="rtl">
+        <div className="impact-media-grid-head">
+          <div>
+            {subtitle ? <p className="impact-statement-badge">{subtitle}</p> : null}
+            <h2 className="impact-media-grid-title">{title}</h2>
+          </div>
+          {ctaHref ? (
+            <Link to={ctaHref} className="impact-text-link">
+              {ctaText}
+            </Link>
+          ) : null}
+        </div>
+        <div className="impact-media-grid-track">
+          {looks.map((look, index) => (
+            <Link
+              key={`${look.title || 'look'}-${index}`}
+              to={toHref(location.pathname, location.search, look.link) || '#'}
+              className="impact-media-card"
+            >
+              {look.image ? (
+                <img src={look.image} alt={look.title || ''} loading="lazy" className="impact-media-image" />
+              ) : null}
+              <span className="impact-media-scrim" aria-hidden="true" />
+              <span className="impact-media-copy">
+                {look.title ? <span className="impact-media-title">{look.title}</span> : null}
+                {look.subtitle ? <span className="impact-media-subtitle">{look.subtitle}</span> : null}
+              </span>
+            </Link>
+          ))}
+        </div>
+      </section>
+    );
+  }
 
   const lead = looks[0];
   const rest = looks.slice(1);

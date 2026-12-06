@@ -73,6 +73,7 @@ export const ProductGridHeader: React.FC<ProductGridHeaderProps> = ({ controller
   } = controller;
 
   const headerRenderedAtTop = useMarketplaceHeaderRendered();
+  const isImpactSoundGrid = theme.id === 'tpl-009-modular-catalog-kids-fashion' && variant === 'minimal-card';
 
   return (
     <>
@@ -750,7 +751,19 @@ export const ProductGridHeader: React.FC<ProductGridHeaderProps> = ({ controller
         </div>
       ) : hideHeader ? null : (
         <div className="mb-8 flex flex-col space-y-2">
-          {isVelaQuickViewFashionGrid ? (
+          {isImpactSoundGrid ? (
+            <div className="impact-products-head">
+              <div>
+                {sectionEyebrow ? <p className="impact-products-eyebrow">{sectionEyebrow}</p> : null}
+                <h2 className="impact-products-title">{heading}</h2>
+              </div>
+              {sectionCtaHref ? (
+                <Link to={sectionCtaHref} className="impact-text-link">
+                  {sectionCtaText || (theme.direction === 'rtl' ? 'عرض الكل' : 'View all')}
+                </Link>
+              ) : null}
+            </div>
+          ) : isVelaQuickViewFashionGrid ? (
             isShopPage ? null : (
               <div className="border-b border-[#eadad4] pb-3">
                 <div className="flex flex-wrap items-end justify-between gap-3">

@@ -3,6 +3,18 @@ import type { StorefrontVariantRegistry } from './types';
 export const storefrontVariantRegistry = {
   HeroBanner: [
     {
+      id: 'impact-sound-slider',
+      section: 'HeroBanner',
+      purpose:
+        'Impact-style boxed editorial slider: rounded photo stage with a dark scrim, bottom-aligned eyebrow/headline/white pill CTA and numbered dots',
+      bestPages: ['home'],
+      bestArchetypes: ['kids-fashion', 'editorial-commerce', 'premium'],
+      rtlSuitability: 'high',
+      density: 'low',
+      tone: 'editorial',
+      status: 'implemented-now',
+    },
+    {
       id: 'hyper-editorial',
       section: 'HeroBanner',
       purpose: 'Hyper-style editorial hero: large fashion photograph with top-left serif headline and floating white product card, plus two stacked collection tiles',
@@ -1428,6 +1440,17 @@ export const storefrontVariantRegistry = {
   ],
   Newsletter: [
     {
+      id: 'impact-newsletter',
+      section: 'Newsletter',
+      purpose: 'Impact-style quiet newsletter: oversized left-aligned headline with a single inline email field on the storefront canvas',
+      bestPages: ['home', 'footer-adjacent'],
+      bestArchetypes: ['kids-fashion', 'premium', 'editorial-commerce'],
+      rtlSuitability: 'high',
+      density: 'low',
+      tone: 'editorial',
+      status: 'implemented-now',
+    },
+    {
       id: 'standard',
       section: 'Newsletter',
       purpose: 'Default high-visibility signup block',
@@ -2583,6 +2606,18 @@ export const storefrontVariantRegistry = {
   ],
   FeaturedCollections: [
     {
+      id: 'impact-image-links',
+      section: 'FeaturedCollections',
+      purpose:
+        'Impact-style category image links: five tall portrait tiles with a dark caption scrim and centered lowercase label, no section chrome',
+      bestPages: ['home'],
+      bestArchetypes: ['kids-fashion', 'editorial-commerce', 'premium'],
+      rtlSuitability: 'high',
+      density: 'low',
+      tone: 'editorial',
+      status: 'implemented-now',
+    },
+    {
       id: 'marketplace-tiles',
       section: 'FeaturedCollections',
       purpose: 'Single horizontal rail of tall photo category tiles (108px photo + 15px label), matching the department-store category strip',
@@ -2914,6 +2949,17 @@ export const storefrontVariantRegistry = {
     },
   ],
   FeaturesBar: [
+    {
+      id: 'impact-features',
+      section: 'FeaturesBar',
+      purpose: 'Impact-style quiet icon row: four hairline-separated promises with small outline icons on the storefront canvas',
+      bestPages: ['home', 'footer-adjacent'],
+      bestArchetypes: ['kids-fashion', 'premium', 'editorial-commerce'],
+      rtlSuitability: 'high',
+      density: 'low',
+      tone: 'editorial',
+      status: 'implemented-now',
+    },
     {
       id: 'marketplace-utility-strip',
       section: 'FeaturesBar',

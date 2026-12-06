@@ -26,6 +26,7 @@ import {
 
 import './styles/conversion-animations.css';
 import './styles/storefront-layout.css';
+import './styles/impact-sound.css';
 
 export const shouldStorefrontHeaderForceDocumentNavigation =
   shouldStorefrontForceDocumentNavigation;

@@ -210,6 +210,7 @@ type FeaturesBarVariant =
   | 'woodmart-organic-steps'
   | 'vela-store-advantages'
   | 'marketplace-utility-strip'
+  | 'impact-features'
   | 'automotive-bento';
 
 const FEATURES_BAR_FAMILY = 'FeaturesBar';
@@ -233,6 +234,7 @@ const normalizeFeaturesBarVariant = (rawVariant: unknown): FeaturesBarVariant =>
       value === 'woodmart-organic-steps' ||
       value === 'vela-store-advantages' ||
       value === 'marketplace-utility-strip' ||
+      value === 'impact-features' ||
       value === 'automotive-bento'
     ) &&
     hasRegisteredVariant(FEATURES_BAR_FAMILY, value)
@@ -360,6 +362,31 @@ const FeaturesBar: React.FC<FeaturesBarProps> = ({ section, settings }) => {
   const items    = configuredItems.length > 0
     ? configuredItems
     : DEFAULT_ITEMS;
+
+  if (variant === 'impact-features') {
+    return (
+      <section className="impact-features" dir={theme.direction}>
+        <div className="impact-features-grid">
+          {items.slice(0, 4).map((item, index) => {
+            const Icon = resolveFeatureIcon(item, index);
+            return (
+              <div className="impact-feature" key={`${item.title}-${index}`}>
+                <span className="impact-feature-icon">
+                  <Icon className="h-6 w-6" />
+                </span>
+                <div>
+                  <p className="impact-feature-title">{item.title}</p>
+                  {item.description ? (
+                    <p className="impact-feature-description">{item.description}</p>
+                  ) : null}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+    );
+  }
 
   if (variant === 'woodmart-organic-how-it-works') {
     const isRtl = theme.direction === 'rtl';

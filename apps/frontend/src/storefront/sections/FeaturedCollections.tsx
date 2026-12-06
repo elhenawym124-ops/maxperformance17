@@ -7,6 +7,7 @@ import { OceanWpAboutCirclesVariant } from './featured-collections/variants/Ocea
 import { OceanwpSpecialtiesVariant } from './featured-collections/variants/OceanwpSpecialtiesVariant';
 import { FeaturedCollectionsLayout } from './featured-collections/variants/FeaturedCollectionsLayout';
 import { MarketplaceCategoryTiles } from './featured-collections/variants/MarketplaceCategoryTiles';
+import { ImpactImageLinks } from './featured-collections/variants/ImpactImageLinks';
 import { GlazierTracksSection } from './glazier/GlazierTracksSection';
 
 export * from './featured-collections';
@@ -35,6 +36,10 @@ const StandardFeaturedCollections: React.FC<FeaturedCollectionsProps> = ({
 
   if (ctrl.variant === 'marketplace-tiles') {
     return <MarketplaceCategoryTiles ctrl={ctrl} settings={settings as Record<string, unknown>} />;
+  }
+
+  if (ctrl.variant === 'impact-image-links') {
+    return <ImpactImageLinks ctrl={ctrl} />;
   }
 
   return <FeaturedCollectionsLayout ctrl={ctrl} />;

@@ -69,10 +69,11 @@ export const ProductGrid: React.FC<ProductGridProps> = (props) => {
   });
 
   const paddingClass = controller.isMarketplaceAvenue && controller.isShopPage ? 'pt-0 pb-12' : 'pt-1 pb-24 md:py-12';
+  const isImpactSoundGrid = controller.theme?.id === 'tpl-009-modular-catalog-kids-fashion';
 
   return (
     <section
-      className={`w-full ${paddingClass} ${backgroundClass} ${controller.stableCatalogMinHeightClassName}`}
+      className={`${isImpactSoundGrid ? 'impact-product-grid' : ''} w-full ${paddingClass} ${backgroundClass} ${controller.stableCatalogMinHeightClassName}`}
     >
       <div className={controller.containerClassName}>
         <ProductGridHeader controller={controller} />

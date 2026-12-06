@@ -59,6 +59,7 @@ import { DawnImageBanner } from './hero-banner/DawnImageBanner';
 import { ShofyBannerHero } from './hero-banner/ShofyBannerHero';
 import { MarketplaceSliderHero } from './hero-banner/MarketplaceSliderHero';
 import { WoodMartOrganicHero } from './hero-banner/WoodMartOrganicHero';
+import { ImpactSoundHero } from './hero-banner/ImpactSoundHero';
 
 const HyperEditorialHero: React.FC<HeroVariantProps> = (props) => {
   const main = props.slides?.[0];
@@ -172,6 +173,7 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({ section, settings }) => 
   if (variant === 'shofy-banner') return <ShofyBannerHero {...props} />;
   if (variant === 'marketplace-slider') return <MarketplaceSliderHero {...props} />;
   if (variant === 'woodmart-organic-slider') return <WoodMartOrganicHero {...props} />;
+  if (variant === 'impact-sound-slider') return <ImpactSoundHero {...props} />;
   if (variant === 'easyorders-image-banner') return <EasyOrdersImageBanner {...props} />;
   if (variant === 'hyper-editorial') return <HyperEditorialHero {...props} />;
   if (variant === 'style-ledger') return <StyleLedgerHero {...props} />;

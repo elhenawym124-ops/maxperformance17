@@ -13,6 +13,7 @@ import { DigitalCommandHeader } from "./subheaders/DigitalCommandHeader";
 import { VelaFashionHeader } from "./subheaders/VelaFashionHeader";
 import { AcademyStageHeader } from "./subheaders/AcademyStageHeader";
 import { StandardStorefrontHeader } from "./subheaders/StandardStorefrontHeader";
+import { ImpactSoundHeader } from "./subheaders/ImpactSoundHeader";
 import { MarketplaceHeader } from "./subheaders/MarketplaceHeader";
 import { WarehouseMegaHeader } from "./subheaders/WarehouseMegaHeader";
 import { PharmacyHeader } from "./subheaders/PharmacyHeader";
@@ -114,6 +115,10 @@ export const StorefrontHeader: React.FC<StorefrontHeaderProps> = (props) => {
   // 9. Vela Fashion editorial header
   if (isVelaFashionHeader && !isMinimal) {
     return <VelaFashionHeader controller={controller} />;
+  }
+
+  if (controller.isImpactSoundHeader && !isMinimal) {
+    return <ImpactSoundHeader controller={controller} />;
   }
 
   // 10. Standard storefront multi-theme responsive header
