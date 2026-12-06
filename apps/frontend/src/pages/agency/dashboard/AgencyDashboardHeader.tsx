@@ -69,11 +69,26 @@ export const AgencyDashboardHeader: React.FC<AgencyDashboardHeaderProps> = ({
   const stripRef = React.useRef<HTMLDivElement>(null);
 
   // على الموبايل الشريط بيتزحلق: خلّي التاب النشط في النص بدل ما يبقى مقصوص.
+  // ResizeObserver لازم لأن الشريط بياخد عرضه الحقيقي بعد تحميل الهيكل.
   React.useEffect(() => {
     const strip = stripRef.current;
-    if (!strip || strip.scrollWidth <= strip.clientWidth + 1) return;
-    const active = strip.querySelector<HTMLElement>('[aria-current="page"]');
-    active?.scrollIntoView({ inline: "center", block: "nearest" });
+    if (!strip) return;
+
+    const centerActive = () => {
+      if (strip.scrollWidth <= strip.clientWidth + 1) return;
+      const active = strip.querySelector<HTMLElement>('[aria-current="page"]');
+      active?.scrollIntoView({ inline: "center", block: "nearest" });
+    };
+
+    const frame = window.setTimeout(centerActive, 0);
+    const observer =
+      typeof ResizeObserver !== "undefined" ? new ResizeObserver(centerActive) : null;
+    observer?.observe(strip);
+
+    return () => {
+      window.clearTimeout(frame);
+      observer?.disconnect();
+    };
   }, [activeTab]);
 
   const counts: Record<string, number> = {
