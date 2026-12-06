@@ -4,6 +4,7 @@ const { getSharedPrismaClient } = require('../services/sharedDatabase');
 const tenantContext = require('../services/tenantContext');
 const aiServiceAdminClient = require('../services/aiServiceAdminClient');
 const aiSandboxService = require('../services/aiSandboxService');
+const agentChangeLogService = require('../services/agentChangeLogService');
 const { getCategoryForRole } = require('../services/agentCategoryService');
 const { calculateCost, getModelCost } = require('../config/modelCosts');
 const MAX_SANDBOX_MESSAGE_CHARS = 12000;
@@ -1986,7 +1987,19 @@ async function saveAgentFiles(req, res) {
     const companyId = req.user?.companyId || req.companyId;
     const { agentId } = req.params;
     const data = req.body;
+    // Snapshot before the write so the change log carries a real before→after
+    // diff; a failed snapshot must never block the save itself.
+    const before = await aiServiceAdminClient.getAgentFiles(agentId, companyId).catch(() => null);
     const result = await aiServiceAdminClient.saveAgentFiles(agentId, companyId, data);
+    await agentChangeLogService.recordAgentConfigChange({
+      prisma: getSharedPrismaClient(),
+      companyId,
+      agentId,
+      userId: req.user?.id,
+      before,
+      body: data,
+      source: 'agent-profile',
+    });
     return res.json({ success: true, ...result });
   } catch (error) {
     console.error('[AI-SANDBOX] saveAgentFiles error:', error);

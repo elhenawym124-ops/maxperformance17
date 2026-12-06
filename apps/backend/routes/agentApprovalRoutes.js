@@ -23,6 +23,11 @@ const SENSITIVE_APPROVAL_TOOLS = new Set([
   'discount_create',
   'payment_execute',
   'returns_request_review',
+  // Agent self-edit surfaces: these rewrite the agent's own behaviour, so an
+  // employee must never be the one who approves them (owner/admin only).
+  'manage_agent_skill',
+  'update_agent_identity',
+  'record_learned_rule',
 ]);
 
 const APPROVER_ROLES = new Set(['OWNER', 'COMPANY_ADMIN', 'ADMIN', 'MANAGER', 'SUPER_ADMIN']);
@@ -180,7 +185,7 @@ router.post('/:id/approve', async (req, res) => {
       return res.status(403).json({
         success: false,
         error: 'APPROVAL_FORBIDDEN',
-        message: 'اعتماد إلغاء الأوردر أو تعديل السعر متاح للمالك أو المدير فقط.',
+        message: 'هذا الإجراء الحسّاس (أوردر/سعر/تعديل مهارات أو هوية الوكيل) متاح للمالك أو المدير فقط.',
       });
     }
 

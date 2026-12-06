@@ -10,6 +10,7 @@ const { getSharedPrismaClient } = require('../services/sharedDatabase');
 const aiServiceAdminClient = require('../services/aiServiceAdminClient');
 const agentMarketplaceCatalogService = require('../services/agentMarketplaceCatalogService');
 const { getCategoryForRole } = require('../services/agentCategoryService');
+const agentChangeLogService = require('../services/agentChangeLogService');
 
 const router = express.Router();
 router.use(verifyToken.authenticateToken);
@@ -411,14 +412,43 @@ router.put('/agents/:id/files', async (req, res) => {
       model_policy: req.body?.modelPolicy || req.body?.model_policy,
       custom_instructions: req.body?.customInstructions,
     };
+    // Snapshot before the write so the change log carries a real before→after
+    // diff; a failed snapshot must never block the save itself.
+    const before = await aiServiceAdminClient.getAgentFiles(req.params.id, companyId).catch(() => null);
     const result = await aiServiceAdminClient.updateAgent(req.params.id, companyId, payload);
     // 2026: ai-service manages agents; no dual-write to public.company_agents
     if (result && result.id) {
       console.log('[AGENT] Agent updated via ai-service:', result.id);
     }
+    await agentChangeLogService.recordAgentConfigChange({
+      prisma: getSharedPrismaClient(),
+      companyId,
+      agentId: req.params.id,
+      userId: req.user?.id,
+      before,
+      body: req.body,
+      source: 'agent-control',
+    });
     return res.json(result || { success: true, agent: {}, files: {}, tools: [], skills: [] });
   } catch (error) {
     return res.status(502).json({ success: false, error: 'AI service unreachable: ' + (error.message || 'connection failed') });
+  }
+});
+
+// GET /agents/:id/changelog — append-only change history for one agent
+router.get('/agents/:id/changelog', async (req, res) => {
+  try {
+    const companyId = getCompanyId(req);
+    if (!companyId) return res.status(400).json({ error: 'companyId is required' });
+    const entries = await agentChangeLogService.listAgentChangelog({
+      prisma: getSharedPrismaClient(),
+      companyId,
+      agentId: req.params.id,
+      take: req.query.take,
+    });
+    return res.json({ success: true, entries, count: entries.length });
+  } catch (error) {
+    return res.status(500).json({ success: false, error: error.message });
   }
 });
 

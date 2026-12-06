@@ -1,0 +1,200 @@
+/**
+ * @module agentChangeLogService
+ * @description Merchant-facing agent config change log.
+ *
+ * Writes structured before/after diffs into public.activity_logs so the agent
+ * profile "سجل التغييرات" tab can answer: who changed what, when, and from
+ * which surface. Rows are append-only — the merchant never rewrites them.
+ *
+ * Every helper is best-effort: a logging failure must never fail the save that
+ * triggered it.
+ */
+
+const TRACKED_FILES = ['SOUL.md', 'AGENTS.md', 'TOOLS.md', 'PERSONA.md'];
+const TRACKED_FIELDS = ['name', 'description', 'icon', 'model'];
+const TRACKED_LISTS = ['allowedSkills', 'allowedTools', 'allowedChannels'];
+const MAX_VALUE_CHARS = 4000;
+
+function clip(value) {
+  const text = typeof value === 'string' ? value : JSON.stringify(value ?? null);
+  if (text == null) return { value: '', truncated: false };
+  if (text.length <= MAX_VALUE_CHARS) return { value: text, truncated: false };
+  return { value: text.slice(0, MAX_VALUE_CHARS), truncated: true };
+}
+
+function pushChange(changes, field, before, after) {
+  if (before === after) return;
+  const next = clip(after);
+  const entry = { field, before: clip(before).value, after: next.value };
+  if (next.truncated) entry.truncated = true;
+  changes.push(entry);
+}
+
+/**
+ * Diff the four prompt files + the agent's identity fields + config keys.
+ * `before` is the payload returned by aiServiceAdminClient.getAgentFiles.
+ */
+function computeChanges(before = {}, body = {}) {
+  const changes = [];
+  const beforeFiles = before.files || {};
+  const beforeAgent = before.agent || {};
+  const afterFiles = body.files || {};
+
+  for (const file of TRACKED_FILES) {
+    if (afterFiles[file] === undefined) continue;
+    pushChange(changes, file, beforeFiles[file] || '', afterFiles[file] || '');
+  }
+
+  for (const field of TRACKED_FIELDS) {
+    if (body[field] === undefined) continue;
+    pushChange(changes, field, beforeAgent[field] || '', body[field] || '');
+  }
+
+  if (body.config && typeof body.config === 'object') {
+    const beforeConfig = beforeAgent.config && typeof beforeAgent.config === 'object' ? beforeAgent.config : {};
+    const keys = new Set([...Object.keys(beforeConfig), ...Object.keys(body.config)]);
+    for (const key of keys) {
+      pushChange(changes, `config.${key}`, beforeConfig[key] ?? '', body.config[key] ?? '');
+    }
+  }
+
+  // Skills/tools/channels are licence changes, not prose: track them as lists.
+  for (const list of TRACKED_LISTS) {
+    if (!Array.isArray(body[list])) continue;
+    if (!Array.isArray(beforeAgent[list])) continue; // no baseline → cannot diff
+    const beforeList = beforeAgent[list];
+    const nextList = body[list];
+    const added = nextList.filter((item) => !beforeList.includes(item));
+    const removed = beforeList.filter((item) => !nextList.includes(item));
+    if (!added.length && !removed.length) continue;
+    changes.push({
+      field: list,
+      before: beforeList.join(', '),
+      after: nextList.join(', '),
+      added,
+      removed,
+    });
+  }
+
+  return changes;
+}
+
+const FIELD_LABELS = {
+  'SOUL.md': 'الهوية',
+  'AGENTS.md': 'قواعد التنسيق',
+  'TOOLS.md': 'تعليمات الأدوات',
+  'PERSONA.md': 'تعليمات المتجر',
+  name: 'الاسم',
+  description: 'الوصف',
+  icon: 'الأيقونة',
+  model: 'الموديل',
+  allowedSkills: 'المهارات',
+  allowedTools: 'الأدوات',
+  allowedChannels: 'قنوات الرد',
+};
+
+function describeChanges(changes) {
+  if (!changes.length) return 'تعديل إعدادات الوكيل';
+  const labels = [...new Set(changes.map((c) => FIELD_LABELS[c.field] || c.field))];
+  return `تعديل إعدادات الوكيل: ${labels.join('، ')}`;
+}
+
+/**
+ * Append one change-log row. Returns true when a row was written.
+ * Never throws.
+ */
+async function recordAgentConfigChange({ prisma, companyId, agentId, userId, before, body, source = 'ui' }) {
+  try {
+    if (!prisma || !companyId || !agentId || !body) return false;
+    const changes = computeChanges(before || {}, body);
+    if (!changes.length) return false;
+
+    await prisma.activityLog.create({
+      data: {
+        companyId,
+        userId: userId || null,
+        category: 'AI_AGENT',
+        action: 'AGENT_CONFIG_UPDATED',
+        description: describeChanges(changes),
+        targetType: 'AGENT',
+        targetId: agentId,
+        severity: 'MEDIUM',
+        isSuccess: true,
+        metadata: JSON.stringify({
+          agentId,
+          source,
+          count: changes.length,
+          fields: changes.map((c) => c.field),
+          changes,
+        }),
+      },
+    });
+    return true;
+  } catch (error) {
+    console.warn('[AgentChangeLog] failed to record change:', error.message);
+    return false;
+  }
+}
+
+/**
+ * Read the agent's history, newest first. `activity_logs.userId` is resolved
+ * through the User relation so the UI can name the actor without extra calls.
+ */
+async function listAgentChangelog({ prisma, companyId, agentId, take = 50 }) {
+  if (!prisma || !companyId || !agentId) return [];
+  const limit = Math.min(Math.max(Number(take) || 50, 1), 200);
+
+  let rows = [];
+  try {
+    rows = await prisma.$queryRaw`
+      SELECT l.id, l."userId", l.action, l.description, l."targetType", l."targetId",
+             l.metadata, l.severity, l."isSuccess", l."createdAt",
+             u."name" AS "userName", u."email" AS "userEmail"
+      FROM activity_logs l
+      LEFT JOIN users u ON u.id = l."userId"
+      WHERE l."companyId" = ${companyId}
+        AND l.category IN ('AI_AGENT', 'GOVERNANCE')
+        AND (
+          (l."targetType" = 'AGENT' AND l."targetId" = ${agentId})
+          OR l.metadata LIKE ${`%${agentId}%`}
+        )
+      ORDER BY l."createdAt" DESC
+      LIMIT ${limit}
+    `;
+  } catch (error) {
+    console.warn('[AgentChangeLog] changelog query failed:', error.message);
+    return [];
+  }
+
+  return (rows || []).map((row) => {
+    let meta = {};
+    try {
+      meta = typeof row.metadata === 'string' ? JSON.parse(row.metadata) : row.metadata || {};
+    } catch (_) {
+      meta = {};
+    }
+    return {
+      id: row.id,
+      action: row.action,
+      description: row.description,
+      severity: row.severity,
+      success: row.isSuccess,
+      createdAt: row.createdAt instanceof Date ? row.createdAt.toISOString() : row.createdAt,
+      actor: {
+        id: row.userId || null,
+        name: row.userName || null,
+        email: row.userEmail || null,
+      },
+      source: meta.source || null,
+      changes: Array.isArray(meta.changes) ? meta.changes : [],
+    };
+  });
+}
+
+module.exports = {
+  TRACKED_FILES,
+  TRACKED_FIELDS,
+  computeChanges,
+  recordAgentConfigChange,
+  listAgentChangelog,
+};
