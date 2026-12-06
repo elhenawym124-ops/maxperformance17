@@ -1544,6 +1544,64 @@
   background: #e3e3e3;
 }
 
+.impact-pdp-colors {
+  margin-bottom: 18px;
+}
+
+.impact-pdp-colors > p {
+  margin: 0 0 8px;
+  color: #555555;
+  font-family: var(--font-sans, "Barlow", sans-serif);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.impact-pdp-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.impact-pdp-swatch {
+  width: 58px;
+  height: 58px;
+  padding: 2px;
+  border: 1px solid #d8d8d8;
+  border-radius: 2px;
+  background: #ffffff;
+  cursor: pointer;
+}
+
+.impact-pdp-swatch.is-active {
+  padding: 1px;
+  border: 2px solid #1a1a1a;
+}
+
+.impact-pdp-swatch.is-color {
+  padding: 0;
+  border: 1px solid #d8d8d8;
+}
+
+.impact-pdp-swatch.is-color.is-active {
+  border: 2px solid #1a1a1a;
+  box-shadow: inset 0 0 0 2px #ffffff;
+}
+
+.impact-pdp-swatch img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+  object-fit: cover;
+}
+
+@media (max-width: 600px) {
+  .impact-pdp-swatch {
+    width: 50px;
+    height: 50px;
+  }
+}
+
 .impact-pdp-variants {
   margin-bottom: 6px;
 }
