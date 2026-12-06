@@ -10,6 +10,7 @@ import { isMarketplaceThemePreview } from '../../../preview/previewContext';
 export const ImpactPdpBuybox: React.FC<{ ctrl: ProductInfoController }> = ({ ctrl }) => {
   const {
     product,
+    theme,
     displayPrice,
     originalPrice,
     reviewsAverageRating,
@@ -76,7 +77,7 @@ export const ImpactPdpBuybox: React.FC<{ ctrl: ProductInfoController }> = ({ ctr
     : [];
 
   return (
-    <section id={STOREFRONT_BUYBOX_ID} className="impact-pdp-info" dir="rtl">
+    <section id={STOREFRONT_BUYBOX_ID} className="impact-pdp-info" dir={theme?.direction || 'rtl'}>
       <p className="impact-pdp-vendor">{vendor}</p>
       <h1 className="impact-pdp-title">{product.name}</h1>
 
