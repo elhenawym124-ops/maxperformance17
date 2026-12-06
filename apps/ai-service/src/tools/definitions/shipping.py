@@ -696,7 +696,7 @@ async def shipping_ticket_get(input_data: ShippingTicketGetInput) -> dict[str, A
             "success": True,
             "ticketId": str(ticket_id),
             "code": str(ticket.get("code") or ""),
-            "status": str(ticket.get("status") or ""),
+            "status": _carrier_label(ticket.get("status") or ticket.get("ticket_status") or ""),
             "content": str(ticket.get("content") or ""),
             "messages": messages,
             "matchedOrder": ticket.get("matchedOrderSummary") or ticket.get("matchedOrder"),
