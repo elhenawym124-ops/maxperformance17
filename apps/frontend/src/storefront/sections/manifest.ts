@@ -4011,6 +4011,11 @@ export const STOREFRONT_SECTION_MANIFEST = {
     component: "baby-shop-home",
     note: "صفحة رئيسية كاملة بستايل xStore Baby Shop: هيرو 3 بانلات، خدمات، أقسام ملوّنة، تبويبات منتجات، مدونة، نشرة، آراء وبراندات.",
   },
+  "baby-shop-shop-header": {
+    label: "Baby Shop Header/Toolbar",
+    component: "baby-shop-shop-header",
+    note: "مسار تنقل وشريط أدوات صفحة المتجر بستايل xStore Baby Shop.",
+  },
   "hyper-home": {
     label: "Hyper Home (Furniture Clone)",
     component: "hyper-home",

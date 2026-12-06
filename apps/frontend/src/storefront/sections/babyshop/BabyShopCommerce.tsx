@@ -22,7 +22,7 @@ export const BabyShopTabs: React.FC<BabyShopTabsProps> = ({ products, isLoading,
       ),
     );
     if (names.length >= 2) {
-      return products.length >= 5 ? ['كل المنتجات', ...names.slice(0, 4)] : names.slice(0, 4);
+      return names.slice(0, 4);
     }
     return BABY_FALLBACK_TABS;
   }, [products]);
@@ -31,7 +31,6 @@ export const BabyShopTabs: React.FC<BabyShopTabsProps> = ({ products, isLoading,
   const resolvedTab = activeTab && tabs.includes(activeTab) ? activeTab : tabs[0];
   const visibleProducts = useMemo(() => {
     if (!products.length) return [];
-    if (resolvedTab === 'كل المنتجات') return products.slice(0, 8);
     const filtered = products.filter(
       (product) => (product.category?.name || '').trim() === resolvedTab,
     );
@@ -40,10 +39,12 @@ export const BabyShopTabs: React.FC<BabyShopTabsProps> = ({ products, isLoading,
 
   return (
     <section className="relative w-full overflow-hidden bg-white pb-14 pt-6 md:pb-16">
-      <div className="baby-shop-confetti-shop pointer-events-none absolute inset-y-0 start-0 w-12 md:w-24" aria-hidden="true" />
-      <div className="baby-shop-confetti-shop pointer-events-none absolute inset-y-0 end-0 w-12 md:w-24" aria-hidden="true" />
+      <div
+        className="baby-shop-confetti-shop pointer-events-none absolute inset-y-0 end-0 hidden w-[22%] max-w-[320px] md:block"
+        aria-hidden="true"
+      />
 
-      <div className="relative z-10 mx-auto w-full max-w-[1280px] px-5 md:px-8">
+      <div className="relative z-10 mx-auto w-full max-w-[1170px] px-5 md:px-6">
         <div className="text-center">
           <img
             src={`${BABY_SHOP_ASSETS}/title-img.png`}
@@ -54,7 +55,7 @@ export const BabyShopTabs: React.FC<BabyShopTabsProps> = ({ products, isLoading,
           <h2 className="baby-shop-section-title">المتجر</h2>
         </div>
 
-        <div className="mt-7 flex flex-wrap items-stretch justify-center gap-x-8 gap-y-2 border-b border-[var(--baby-line)]">
+        <div className="mt-7 flex flex-wrap items-stretch justify-start gap-x-2 gap-y-2">
           {tabs.map((tab) => {
             const active = tab === resolvedTab;
             return (
@@ -62,9 +63,9 @@ export const BabyShopTabs: React.FC<BabyShopTabsProps> = ({ products, isLoading,
                 key={tab}
                 type="button"
                 onClick={() => setActiveTab(tab)}
-                className={`relative min-h-12 px-6 text-[12px] font-bold uppercase tracking-[0.12em] transition-colors ${
+                className={`relative min-h-14 px-6 text-[12px] font-bold uppercase tracking-[0.12em] transition-colors ${
                   active
-                    ? 'bg-[var(--baby-mint)] text-white'
+                    ? 'bg-[var(--baby-mint)] px-10 text-white'
                     : 'text-[var(--baby-ink)] hover:text-[var(--baby-mint-deep)]'
                 }`}
               >
@@ -75,17 +76,17 @@ export const BabyShopTabs: React.FC<BabyShopTabsProps> = ({ products, isLoading,
         </div>
 
         {isLoading ? (
-          <div className="mt-10 grid grid-cols-2 gap-x-5 gap-y-10 md:grid-cols-4">
+          <div className="mt-10 grid grid-cols-2 gap-x-6 gap-y-12 lg:grid-cols-3 xl:grid-cols-4">
             {Array.from({ length: 8 }).map((_, index) => (
               <div key={`baby-skeleton-${index}`} className="animate-pulse">
-                <div className="aspect-square rounded-[1.35rem] bg-[var(--baby-mint-soft)]" />
-                <div className="mx-auto mt-4 h-2.5 w-20 rounded-full bg-[var(--baby-mint-soft)]" />
-                <div className="mx-auto mt-2 h-3 w-32 rounded-full bg-[var(--baby-mint-soft)]" />
+                <div className="aspect-square bg-[var(--baby-mint-soft)]" />
+                <div className="mx-auto mt-5 h-2.5 w-20 bg-[var(--baby-mint-soft)]" />
+                <div className="mx-auto mt-2 h-3 w-32 bg-[var(--baby-mint-soft)]" />
               </div>
             ))}
           </div>
         ) : (
-          <div className="mt-8 grid grid-cols-2 gap-x-5 gap-y-10 md:grid-cols-4 md:gap-x-7">
+          <div className="mt-10 grid grid-cols-2 gap-x-6 gap-y-12 lg:grid-cols-3 lg:gap-x-8 xl:grid-cols-4">
             {visibleProducts.map((product) => (
               <BabyShopProductCard key={product.id} product={product} currency={currency} />
             ))}

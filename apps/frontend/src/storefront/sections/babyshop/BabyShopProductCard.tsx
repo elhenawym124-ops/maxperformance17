@@ -26,17 +26,9 @@ export const BabyShopProductCard: React.FC<BabyShopProductCardProps> = ({
   const location = useLocation();
   const image = resolveImage(product);
   const categoryName =
-    (product.category && typeof product.category.name === 'string'
+    product.category && typeof product.category.name === 'string'
       ? product.category.name
-      : '') || 'مستلزمات البيبي';
-  const comparePrice =
-    typeof product.comparePrice === 'number' && product.comparePrice > product.price
-      ? product.comparePrice
-      : 0;
-  const hasDiscount = comparePrice > 0;
-  const discountPercent = hasDiscount
-    ? Math.round(((comparePrice - product.price) / comparePrice) * 100)
-    : 0;
+      : 'مستلزمات البيبي';
 
   return (
     <Link
@@ -47,39 +39,29 @@ export const BabyShopProductCard: React.FC<BabyShopProductCardProps> = ({
       )}
       className={`baby-shop-product group block text-center ${className}`}
     >
-      <span className="relative flex aspect-square w-full items-center justify-center overflow-hidden rounded-[1.35rem] bg-white transition-transform duration-500 group-hover:-translate-y-1 group-hover:shadow-[0_18px_40px_-30px_rgba(62,62,62,0.5)]">
+      <span className="relative block aspect-square w-full overflow-hidden bg-white">
         {image ? (
           <img
             src={image}
             alt={product.name}
             loading="lazy"
-            className="h-full w-full object-contain p-4 transition-transform duration-500 group-hover:scale-105"
+            className="h-full w-full object-contain transition-transform duration-500 group-hover:scale-[1.03]"
           />
         ) : (
-          <span className="text-xs text-[var(--baby-muted)]">صورة قريبًا</span>
-        )}
-        {hasDiscount ? (
-          <span className="absolute end-3 top-3 rounded-full bg-[var(--baby-pink)] px-2.5 py-1 text-[10px] font-extrabold text-white">
-            -{discountPercent}%
+          <span className="flex h-full w-full items-center justify-center text-xs text-[var(--baby-muted)]">
+            صورة قريبًا
           </span>
-        ) : null}
+        )}
       </span>
 
-      <span className="mt-4 block text-[11px] font-semibold uppercase tracking-[0.18em] text-[var(--baby-muted)]">
+      <span className="mt-5 block text-[12px] leading-5 text-[var(--baby-muted)]">
         {categoryName}
       </span>
-      <span className="mt-1 block line-clamp-2 min-h-[2.6rem] text-[13px] font-bold leading-5 text-[var(--baby-ink)] transition-colors group-hover:text-[var(--baby-mint-deep)]">
+      <span className="mt-0.5 block line-clamp-2 min-h-[2.5rem] text-[13px] font-bold leading-5 text-[var(--baby-ink)] transition-colors group-hover:text-[var(--baby-mint-deep)]">
         {product.name}
       </span>
-      <span className="mt-1 flex items-center justify-center gap-2 text-[12px] font-semibold text-[var(--baby-ink)]">
-        <span className={hasDiscount ? 'text-[var(--baby-price)]' : ''}>
-          {formatStorefrontCurrency(product.price, currency)}
-        </span>
-        {hasDiscount ? (
-          <span className="text-[11px] font-normal text-[var(--baby-muted)] line-through">
-            {formatStorefrontCurrency(comparePrice, currency)}
-          </span>
-        ) : null}
+      <span className="mt-1 block text-[12px] font-normal text-[var(--baby-muted)]">
+        {formatStorefrontCurrency(product.price, currency)}
       </span>
     </Link>
   );

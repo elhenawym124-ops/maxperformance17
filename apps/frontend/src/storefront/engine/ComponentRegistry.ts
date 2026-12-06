@@ -30,6 +30,7 @@ const PromoStrip = React.lazy(() => import('../sections/PromoStrip'));
 const HyperHome = React.lazy(() => import('../sections/hyper/HyperHome'));
 const BazaarHome = React.lazy(() => import('../sections/bazaar/BazaarHome'));
 const BabyShopHome = React.lazy(() => import('../sections/BabyShopHome'));
+const BabyShopShopHeader = React.lazy(() => import('../sections/babyshop/BabyShopShopHeader'));
 const NoorHome = React.lazy(() => import('../sections/noor/NoorHome'));
 const LinesHome = React.lazy(() => import('../sections/lines/LinesHome'));
 const LinesProductPage = React.lazy(() => import('../sections/lines/LinesProductPage'));
@@ -273,6 +274,7 @@ const baseComponentRegistry: Record<
   'hyper-home': HyperHome,
   'bazaar-home': BazaarHome,
   'baby-shop-home': BabyShopHome,
+  'baby-shop-shop-header': BabyShopShopHeader,
   'noor-home': NoorHome,
   'lines-home': LinesHome,
   'lines-product': LinesProductPage,

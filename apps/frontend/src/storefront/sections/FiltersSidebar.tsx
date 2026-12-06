@@ -118,6 +118,7 @@ export const FiltersSidebar: React.FC<FiltersSidebarProps> = ({ settings }) => {
 
   return (
     <section
+      data-baby-shop-filters=""
       className={`w-full border p-1 ${
         ctrl.isPcHub
           ? 'rounded-[1.85rem] border-[#dfe4ea] bg-[linear-gradient(180deg,#fffdf8,#f7f0dd)] shadow-[0_30px_90px_-62px_rgba(31,36,44,0.24)] lg:sticky lg:top-24'

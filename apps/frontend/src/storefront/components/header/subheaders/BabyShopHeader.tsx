@@ -144,6 +144,27 @@ export const BabyShopHeader: React.FC<BabyShopHeaderProps> = ({ controller }) =>
         </div>
       </div>
 
+      <div className="hidden border-y border-dashed border-white/70 bg-[var(--baby-mint)] lg:block">
+        <nav className="mx-auto flex w-full max-w-[1170px] flex-wrap items-center justify-center gap-x-1 gap-y-1 px-5 py-3.5 md:px-6">
+          {navLinks.map((link: { label: string; to: string }, index: number) => (
+            <React.Fragment key={`baby-nav-${link.label}-${link.to}`}>
+              {index > 0 ? (
+                <span aria-hidden="true" className="mx-3 inline-block h-1 w-1 rounded-full bg-white/80" />
+              ) : null}
+              <Link
+                to={link.to}
+                onClick={() => setMobileMenuOpen(false)}
+                className={`text-[12px] font-bold uppercase tracking-[0.08em] transition-opacity hover:opacity-80 ${
+                  isActive(link.to) ? 'text-white' : 'text-white/90'
+                }`}
+              >
+                {link.label}
+              </Link>
+            </React.Fragment>
+          ))}
+        </nav>
+      </div>
+
       {mobileMenuOpen ? (
         <div className="baby-shop-header__drawer border-t border-[var(--baby-line)] bg-white shadow-[0_24px_40px_-30px_rgba(62,62,62,0.35)]">
           <nav className="mx-auto w-full max-w-[1280px] px-4 py-3 md:px-6">

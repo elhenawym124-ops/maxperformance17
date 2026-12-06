@@ -14,13 +14,15 @@ export const BabyShopGrid: React.FC<{ controller: ProductGridController }> = ({ 
   const page = controller.pagination?.page || 1;
 
   return (
-    <section className="relative w-full overflow-hidden bg-white pb-14 pt-6 md:pb-16">
-      <div className="baby-shop-confetti-shop pointer-events-none absolute inset-y-0 start-0 w-10 md:w-20" aria-hidden="true" />
-      <div className="baby-shop-confetti-shop pointer-events-none absolute inset-y-0 end-0 w-10 md:w-20" aria-hidden="true" />
+    <section className="relative w-full overflow-hidden bg-white pb-16 pt-4 md:pb-20">
+      <div
+        className="baby-shop-confetti-shop pointer-events-none absolute inset-y-0 end-0 hidden w-[18%] max-w-[280px] md:block"
+        aria-hidden="true"
+      />
 
-      <div className={controller.containerClassName}>
+      <div className="relative z-10 mx-auto w-full max-w-[1170px] px-5 md:px-6">
         {controller.hideHeader ? null : (
-          <div className="mb-6 flex flex-col items-start justify-between gap-3 md:flex-row md:items-end">
+          <div className="mb-8 flex flex-col items-start justify-between gap-3 md:flex-row md:items-end">
             <div>
               {controller.sectionEyebrow ? (
                 <p className="baby-shop-eyebrow text-[var(--baby-mint-deep)]">
@@ -39,18 +41,18 @@ export const BabyShopGrid: React.FC<{ controller: ProductGridController }> = ({ 
 
         {controller.filteredProducts.length ? (
           <>
-            <div className="grid grid-cols-2 gap-x-5 gap-y-10 md:grid-cols-3 md:gap-x-7 xl:grid-cols-4">
+            <div className="grid grid-cols-2 gap-x-6 gap-y-14 lg:grid-cols-3 lg:gap-x-8 xl:grid-cols-4">
               {controller.filteredProducts.map((product) => (
                 <BabyShopProductCard key={product.id} product={product} currency={currency} />
               ))}
             </div>
 
             {pages > 1 ? (
-              <nav className="mt-10 flex flex-wrap items-center justify-center gap-2" aria-label="ترقيم الصفحات">
+              <nav className="mt-12 flex flex-wrap items-center justify-center gap-2" aria-label="ترقيم الصفحات">
                 {page > 1 ? (
                   <Link
                     to={controller.buildPageUrl(page - 1)}
-                    className="inline-flex h-10 items-center justify-center rounded-full border border-[var(--baby-line)] px-5 text-xs font-semibold text-[var(--baby-ink)] hover:bg-[var(--baby-mint-soft)]"
+                    className="inline-flex h-10 items-center justify-center border border-[var(--baby-line)] px-5 text-xs font-semibold text-[var(--baby-ink)] hover:bg-[var(--baby-mint-soft)]"
                   >
                     السابق
                   </Link>
@@ -65,7 +67,7 @@ export const BabyShopGrid: React.FC<{ controller: ProductGridController }> = ({ 
                         key={`baby-page-${pageNumber}`}
                         to={controller.buildPageUrl(pageNumber)}
                         aria-current={pageNumber === page}
-                        className={`inline-flex h-10 w-10 items-center justify-center rounded-full text-xs font-bold ${
+                        className={`inline-flex h-10 w-10 items-center justify-center text-xs font-bold ${
                           pageNumber === page
                             ? 'bg-[var(--baby-mint)] text-white'
                             : 'border border-[var(--baby-line)] text-[var(--baby-ink)] hover:bg-[var(--baby-mint-soft)]'
@@ -78,7 +80,7 @@ export const BabyShopGrid: React.FC<{ controller: ProductGridController }> = ({ 
                 {page < pages ? (
                   <Link
                     to={controller.buildPageUrl(page + 1)}
-                    className="inline-flex h-10 items-center justify-center rounded-full border border-[var(--baby-line)] px-5 text-xs font-semibold text-[var(--baby-ink)] hover:bg-[var(--baby-mint-soft)]"
+                    className="inline-flex h-10 items-center justify-center border border-[var(--baby-line)] px-5 text-xs font-semibold text-[var(--baby-ink)] hover:bg-[var(--baby-mint-soft)]"
                   >
                     التالي
                   </Link>

@@ -125,19 +125,7 @@
       "layoutHint": "sidebar-right",
       "sections": [
         {
-          "type": "hero-banner",
-          "variant": "baby-shop-banner",
-          "settings": {
-            "eyebrow": "SMARTBABY",
-            "title": "المتجر",
-            "subtitle": "كل مستلزمات البيبي في مكان واحد — اختاري من أجهزة المراقبة، الزجاجات، العربيات وكراسي الطعام.",
-            "ctaText": "تصفحي الأحدث",
-            "ctaLink": "/shop?sort=new"
-          }
-        },
-        {
-          "type": "shop-command-bar",
-          "variant": "menu-quick-order"
+          "type": "baby-shop-shop-header"
         },
         {
           "type": "filters-sidebar"
@@ -147,6 +135,7 @@
           "variant": "baby-shop-grid",
           "settings": {
             "title": "كل منتجات البيبي",
+            "hideHeader": true,
             "emptyStateTitle": "مفيش منتجات في القسم ده",
             "emptyStateDescription": "جرّبي قسم تاني أو ارجعي لكل المنتجات.",
             "clearButtonText": "كل المنتجات"
