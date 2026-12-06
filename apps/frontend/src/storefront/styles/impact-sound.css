@@ -1144,6 +1144,58 @@
   display: none !important;
 }
 
+/* Shop / collection landing: compact centered title + 3-up catalog at tablet. */
+.storefront-shell[data-storefront-theme="tpl-009-modular-catalog-kids-fashion"] [data-section-type="shop-hero"] > section {
+  padding: 36px 48px 34px !important;
+  background: var(--impact-canvas) !important;
+}
+
+.storefront-shell[data-storefront-theme="tpl-009-modular-catalog-kids-fashion"] [data-section-type="shop-hero"] h1 {
+  color: var(--impact-ink) !important;
+  font-family: var(--font-heading, "Barlow", sans-serif) !important;
+  font-size: clamp(2.6rem, 4.4vw, 3.4rem) !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.02em !important;
+}
+
+.storefront-shell[data-storefront-theme="tpl-009-modular-catalog-kids-fashion"] [data-section-type="shop-hero"] p,
+.storefront-shell[data-storefront-theme="tpl-009-modular-catalog-kids-fashion"] [data-section-type="shop-hero"] a {
+  display: none !important;
+}
+
+.storefront-shell[data-storefront-theme="tpl-009-modular-catalog-kids-fashion"] [data-section-type="shop-command-bar"] {
+  display: none !important;
+  margin: 0 !important;
+}
+
+.storefront-shell[data-storefront-theme="tpl-009-modular-catalog-kids-fashion"] [data-section-type="filters-sidebar"] {
+  margin-top: 24px !important;
+}
+
+.storefront-shell[data-storefront-theme="tpl-009-modular-catalog-kids-fashion"] .storefront-page-composer:has(aside) .impact-product-grid [class*="grid-cols-2"] {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+}
+
+@media (min-width: 1280px) {
+  .storefront-shell[data-storefront-theme="tpl-009-modular-catalog-kids-fashion"] .storefront-page-composer:has(aside) .impact-product-grid [class*="grid-cols-2"] {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  }
+}
+
+@media (max-width: 767px) {
+  .storefront-shell[data-storefront-theme="tpl-009-modular-catalog-kids-fashion"] [data-section-type="shop-hero"] > section {
+    padding: 28px 18px 26px !important;
+  }
+
+  .storefront-shell[data-storefront-theme="tpl-009-modular-catalog-kids-fashion"] [data-section-type="shop-hero"] h1 {
+    font-size: 2rem !important;
+  }
+
+  .storefront-shell[data-storefront-theme="tpl-009-modular-catalog-kids-fashion"] .storefront-page-composer:has(aside) .impact-product-grid [class*="grid-cols-2"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+
 /* --------------------------------------------------------------------------
    Product detail page
    -------------------------------------------------------------------------- */
