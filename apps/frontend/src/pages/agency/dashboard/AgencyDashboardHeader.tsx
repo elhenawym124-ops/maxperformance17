@@ -137,6 +137,24 @@ export const AgencyDashboardHeader: React.FC<AgencyDashboardHeaderProps> = ({
                   محرك الوكالات الاحترافي 2026
                 </Badge>
               </div>
+              {/* عدّادات التنقّل على الديسكتوب — التنقّل نفسه في القائمة الجانبية */}
+              <p className="mt-0.5 hidden items-center gap-1.5 text-[12px] text-muted-foreground lg:flex">
+                <span>
+                  <span className="font-bold tabular-nums text-foreground">{clientsCount}</span> عميل
+                </span>
+                <span className="text-border">·</span>
+                <span>
+                  <span className="font-bold tabular-nums text-foreground">{approvalsCount}</span> موافقة
+                </span>
+                {unpaidInvoicesCount > 0 && (
+                  <>
+                    <span className="text-border">·</span>
+                    <span className="text-warning">
+                      <span className="font-bold tabular-nums">{unpaidInvoicesCount}</span> فاتورة غير مسددة
+                    </span>
+                  </>
+                )}
+              </p>
             </div>
           </div>
 
@@ -163,7 +181,8 @@ export const AgencyDashboardHeader: React.FC<AgencyDashboardHeaderProps> = ({
         </div>
 
         {/* التنقّل: سكرول على الموبايل، والتافات تلتف على الديسكتوب بدل ما تتقص */}
-        <div className="relative -mx-3 px-3 sm:mx-0 sm:px-0">
+        {/* التنقّل: القائمة الجانبية على الديسكتوب (≥1024) — الشريط ده للموبايل/التابلت فقط */}
+        <div className="relative -mx-3 px-3 sm:mx-0 sm:px-0 lg:hidden">
           <div
             ref={stripRef}
             className="no-scrollbar mt-1 flex items-center gap-1.5 overflow-x-auto pb-1 md:flex-wrap md:overflow-visible"
