@@ -2061,6 +2061,51 @@ async function getTemplatesDeliveryPreview(req, res) {
 
 
 /**
+ * 🔎 تقرير صفوف القوالب المكررة (Read-Only).
+ * GET /templates/duplicates-report
+ */
+async function getTemplateDuplicatesReport(req, res) {
+  try {
+    const { companyId } = req.user;
+    const { buildCompanyDuplicatesReport } = require('../services/whatsapp/templateDuplicatesService');
+    const report = await buildCompanyDuplicatesReport(companyId);
+    res.json({ success: true, ...report });
+  } catch (error) {
+    console.error('❌ Error building template duplicates report:', error);
+    res.status(500).json({ error: 'فشل بناء تقرير القوالب المكررة' });
+  }
+}
+
+/**
+ * 🧹 تعطيل الصفوف المكررة **المتطابقة فقط** (dryRun افتراضيًا — بدون حذف).
+ * POST /templates/duplicates-cleanup { apply?: boolean }
+ */
+async function cleanupTemplateDuplicates(req, res) {
+  try {
+    const { companyId, role } = req.user;
+    const apply = req.body?.apply === true;
+
+    if (apply && !['OWNER', 'COMPANY_ADMIN', 'SUPER_ADMIN', 'ADMIN'].includes(String(role || '').toUpperCase())) {
+      return res.status(403).json({ error: 'صلاحية غير كافية لتنفيذ التنظيف' });
+    }
+
+    const { cleanupCompanyDuplicateTemplates } = require('../services/whatsapp/templateDuplicatesService');
+    const result = await cleanupCompanyDuplicateTemplates(companyId, { apply });
+
+    res.json({
+      success: true,
+      dryRun: result.dryRun,
+      applied: result.applied,
+      summary: result.report.summary,
+      toDeactivate: result.toDeactivate
+    });
+  } catch (error) {
+    console.error('❌ Error cleaning up duplicate templates:', error);
+    res.status(500).json({ error: 'فشل تنظيف القوالب المكررة' });
+  }
+}
+
+/**
  * 🏥 فحص صحة القوالب (Template Health Check - Read Only)
  * يتحقق لكل حدث إشعار من:
  * 1) القالب المختار قانونياً (findCanonicalNotificationTemplate)
@@ -2233,5 +2278,7 @@ module.exports = {
   listAvailableMetaTemplates,
   bindMetaTemplate,
   getTemplatesDeliveryPreview,
-  getTemplateHealth
+  getTemplateHealth,
+  getTemplateDuplicatesReport,
+  cleanupTemplateDuplicates
 };

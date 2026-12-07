@@ -35,6 +35,12 @@ router.get('/templates/meta-available', verifyToken.authenticateToken, whatsappN
 // مصير الإشعار المتوقع لكل قالب (قبل /templates/:id — مش :id)
 router.get('/templates/delivery-preview', verifyToken.authenticateToken, whatsappNotificationController.getTemplatesDeliveryPreview);
 
+// 🔎 تقرير صفوف القوالب المكررة (Read-Only) — قبل /templates/:id
+router.get('/templates/duplicates-report', verifyToken.authenticateToken, whatsappNotificationController.getTemplateDuplicatesReport);
+
+// 🧹 تعطيل الصفوف المكررة المتطابقة فقط (dryRun افتراضيًا، بدون حذف)
+router.post('/templates/duplicates-cleanup', verifyToken.authenticateToken, whatsappNotificationController.cleanupTemplateDuplicates);
+
 // إرسال قوالب الطلبات الجاهزة دفعة واحدة إلى ميتا (قبل /templates/:id)
 router.post('/templates/batch-publish-meta', verifyToken.authenticateToken, whatsappNotificationController.batchPublishOrderTemplatesToMeta);
 
