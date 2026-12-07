@@ -456,7 +456,7 @@ async function scanOverdueCases(companyId = null) {
 
           if (!existingInternal) {
             const notificationService = require('./notificationService');
-            await notificationService.createNotification({
+            const created = await notificationService.createNotification({
               companyId: dentalCase.companyId,
               title: `⚠️ تأخير حالة معمل: ${cNum}`,
               message: `الحالة رقم ${cNum} للمريض (${patName}) - د. ${docName} متأخرة ${daysOverdue} يوم عن موعد التسليم.`,
@@ -471,7 +471,7 @@ async function scanOverdueCases(companyId = null) {
                 url: `/dental-lab/cases/${dentalCase.id}`,
               },
             });
-            internalNotifsCreated++;
+            if (created) internalNotifsCreated++;
           }
         } catch (inAppErr) {
           console.error(`[DentalNotification] in-app notification error for case ${dentalCase.id}:`, inAppErr.message);
@@ -675,7 +675,7 @@ async function scanUninvoicedBillingCycle(companyId = null, options = {}) {
         if (!existingNotif) {
           const dayLabel = dayOfGrace === 0 ? 'يوم الفوترة (30 في الشهر)' : `اليوم ${dayOfGrace} من 5 في مهلة الفوترة`;
           const notificationService = require('./notificationService');
-          await notificationService.createNotification({
+          const created = await notificationService.createNotification({
             companyId: cid,
             title: `📅 دورة الفوترة الشهرية (${dayLabel})`,
             message: `تنبيه الفوترة: يوجد ${casesCount} حالة غير مفوترة لـ ${doctorsCount} طبيب بقيمة إجمالية ${totalAmount} ج.م بانتظار إصدار الفواتير.`,
@@ -688,8 +688,11 @@ async function scanUninvoicedBillingCycle(companyId = null, options = {}) {
               maxGraceDays: 5,
               url: '/dental-lab/invoices?tab=uninvoiced',
             },
-          }).catch((err) => console.error('[DentalNotification] billing notification create error:', err.message));
-          internalNotifsCreated++;
+          }).catch((err) => {
+            console.error('[DentalNotification] billing notification create error:', err.message);
+            return null;
+          });
+          if (created) internalNotifsCreated++;
         }
       }
     }

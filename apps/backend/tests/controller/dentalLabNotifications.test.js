@@ -55,6 +55,13 @@ const createPrisma = (overrides = {}) => {
       create: jest.fn(),
       count: jest.fn().mockResolvedValue(0),
     },
+    user: {
+      findMany: jest.fn().mockResolvedValue([]),
+      findFirst: jest.fn().mockResolvedValue(null),
+    },
+    company: {
+      findUnique: jest.fn().mockResolvedValue(null),
+    },
     $transaction: jest.fn((fn) => fn(prisma)),
     ...overrides,
   };
@@ -374,6 +381,7 @@ describe('dentalLabNotificationService', () => {
           create: jest.fn().mockResolvedValue({ id: 'notif-1' }),
         },
       });
+      prisma.user.findMany.mockResolvedValue([{ id: 'user-1' }]);
       prisma.dentalLabCase.findMany.mockResolvedValue([
         makeCase({ id: 'case-1', caseNumber: 'DL-20260809-0001', companyId: 'company-1' }),
       ]);
@@ -389,15 +397,46 @@ describe('dentalLabNotificationService', () => {
       const result = await service.scanOverdueCases('company-1');
 
       expect(result.internalNotifsCreated).toBe(1);
+      expect(prisma.notification.create).toHaveBeenCalledTimes(1);
       expect(prisma.notification.create).toHaveBeenCalledWith(
         expect.objectContaining({
           data: expect.objectContaining({
             companyId: 'company-1',
+            userId: 'user-1',
             type: 'DENTAL_CASE_OVERDUE',
             title: expect.stringContaining('DL-20260809-0001'),
           }),
         })
       );
+    });
+
+    test('suppresses internal notification when no recipient user is resolved', async () => {
+      const prisma = createPrisma({
+        notification: {
+          findFirst: jest.fn().mockResolvedValue(null),
+          create: jest.fn().mockResolvedValue({ id: 'notif-1' }),
+        },
+      });
+      prisma.user.findMany.mockResolvedValue([]);
+      prisma.user.findFirst.mockResolvedValue(null);
+      prisma.company.findUnique.mockResolvedValue(null);
+      prisma.dentalLabCase.findMany.mockResolvedValue([
+        makeCase({ id: 'case-1', caseNumber: 'DL-20260809-0001', companyId: 'company-1' }),
+      ]);
+      prisma.dentalCaseStatusHistory.findFirst.mockResolvedValue(null);
+      prisma.dentalCaseStatusHistory.create.mockResolvedValue({});
+      prisma.dentalLabCase.findUnique.mockResolvedValue(makeCase({ id: 'case-1', companyId: 'company-1' }));
+      prisma.dentalSetting.findFirst.mockResolvedValue({ key: 'notificationSchedule', value: [] });
+      prisma.dentalSetting.upsert.mockImplementation(({ create }) => Promise.resolve({ value: create.value }));
+      prisma.whatsAppNotificationTemplate.findMany.mockResolvedValue([]);
+      getSharedPrismaClient.mockReturnValue(prisma);
+      sendNotification.mockResolvedValue({ success: true });
+
+      const result = await service.scanOverdueCases('company-1');
+
+      expect(result.internalNotifsCreated).toBe(0);
+      expect(result.sent).toBe(1);
+      expect(prisma.notification.create).not.toHaveBeenCalled();
     });
 
     test('skips cases that already have an OVERDUE_NOTIFIED history row', async () => {
