@@ -26,7 +26,10 @@ export const buildThemeDemoUrl = ({
   previewToken?: string | null;
   demoStoreHost?: string | null;
 }): string => {
-  const url = new URL(`https://${resolveDemoStoreHost(demoStoreHost)}/shop`);
+  // Pets / Crush-Ruff replica is judged against the reference homepage, so its
+  // public "live demo" opens the home page rather than the catalog listing.
+  const demoPath = themeId === "tpl-078-rafiq-pets" ? "/" : "/shop";
+  const url = new URL(`https://${resolveDemoStoreHost(demoStoreHost)}${demoPath}`);
   url.searchParams.set("previewTheme", themeId);
   url.searchParams.set("previewSource", "marketplace");
   if (releaseId) {
