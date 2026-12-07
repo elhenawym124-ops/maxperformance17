@@ -243,6 +243,12 @@ export const SkillInspectorDrawer: React.FC<SkillInspectorDrawerProps> = ({
                   <span className="text-success">· مفعّلة لدى {equippedCount}</span>
                 )}
               </div>
+              <div className="mt-1 flex items-center gap-1 text-[10px] text-muted-foreground/70">
+                <span>المعرّف:</span>
+                <code dir="ltr" className="truncate font-mono text-[10px] text-muted-foreground">
+                  {skill.id}
+                </code>
+              </div>
             </div>
 
             <Button
