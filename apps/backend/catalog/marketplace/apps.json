@@ -35,7 +35,7 @@
       }
     },
     "isActive": true,
-    "isPublic": true,
+    "isPublic": false,
     "isFeatured": false,
     "isPopular": false,
     "icon": "👋",
@@ -5025,7 +5025,7 @@
       }
     },
     "isActive": true,
-    "isPublic": true,
+    "isPublic": false,
     "isFeatured": false,
     "isPopular": false,
     "icon": "file-text",
