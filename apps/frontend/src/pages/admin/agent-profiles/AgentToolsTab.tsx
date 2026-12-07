@@ -11,7 +11,6 @@ import {
   FileCode,
   Layers,
 } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
@@ -103,6 +102,8 @@ export default function AgentToolsTab({
         toolName.includes("update") ||
         toolName.includes("delete") ||
         toolName.includes("send") ||
+        toolName.includes("reply") ||
+        toolName.includes("draft") ||
         toolName.includes("cancel") ||
         toolName.includes("refund") ||
         toolName.includes("post") ||
@@ -118,7 +119,7 @@ export default function AgentToolsTab({
       return {
         name: toolName,
         label: getAgentToolLabel(toolName),
-        description: meta?.description || getAgentToolDescription(toolName) || undefined,
+        description: getAgentToolDescription(toolName) || meta?.description || undefined,
         sideEffects,
         group,
       };
@@ -303,14 +304,9 @@ export default function AgentToolsTab({
                 </div>
 
                 {groupName && (
-                  <div className="pt-2 border-t border-border/40 flex items-center justify-between text-[11px] text-muted-foreground">
-                    <span className="flex items-center gap-1">
-                      <Layers className="size-3 opacity-60" />
-                      <span>{groupName}</span>
-                    </span>
-                    <Badge variant="outline" className="text-[10px] font-mono py-0 h-4">
-                      {tItem.group}
-                    </Badge>
+                  <div className="pt-2 border-t border-border/40 flex items-center gap-1 text-[11px] text-muted-foreground">
+                    <Layers className="size-3 opacity-60" />
+                    <span>{groupName}</span>
                   </div>
                 )}
               </div>
