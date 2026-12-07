@@ -366,17 +366,15 @@ export const TurboTicketsCockpit: React.FC = () => {
   useEffect(() => {
     if (!turboEnabled) return;
 
+    // القائمة + العدّاد كل 60 ثانية: كل نداء بيضرب API تربو مباشرة (بدون كاش)،
+    // فالتقليل هنا يخفّض الحمل على كوتة المزوّد لثلث ما كان عليه.
     const poll = () => {
       if (document.hidden) return;
       loadUnreadCount();
       loadTickets(page, statusFilter, searchQuery, selectedAccount, categoryFilter, true);
-      const curId = selectedTicketIdRef.current;
-      if (curId) {
-        loadActiveTicketDetails(curId, true);
-      }
     };
 
-    const interval = setInterval(poll, 20000);
+    const interval = setInterval(poll, 60000);
 
     const handleVisibilityChange = () => {
       if (!document.hidden) {
@@ -399,8 +397,21 @@ export const TurboTicketsCockpit: React.FC = () => {
     categoryFilter,
     loadUnreadCount,
     loadTickets,
-    loadActiveTicketDetails,
   ]);
+
+  // التذكرة المفتوحة فقط كل 20 ثانية — هي اللي المستخدم مستني يحدّثها فعليًا
+  useEffect(() => {
+    if (!turboEnabled) return;
+
+    const pollActive = () => {
+      if (document.hidden) return;
+      const curId = selectedTicketIdRef.current;
+      if (curId) loadActiveTicketDetails(curId, true);
+    };
+
+    const interval = setInterval(pollActive, 20000);
+    return () => clearInterval(interval);
+  }, [turboEnabled, loadActiveTicketDetails]);
 
   const handleSelectTicket = (t: TurboTicketItem) => {
     setSelectedTicketId(t.id);

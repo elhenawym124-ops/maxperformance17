@@ -168,8 +168,9 @@ const getTickets = async (req, res) => {
         : [{ id: currentCompanyId, name: 'الحساب الحالي', turboMainClientCode: null }];
     }
 
-    const p = parseInt(page) || 1;
-    const pp = parseInt(per_page) || 15;
+    // 🛡️ clamp: page/per_page تُمرَّر حرفياً لـ API تربو — بدون سقف تبقى ناقل إساءة للمزوّد
+    const p = Math.max(1, parseInt(page, 10) || 1);
+    const pp = Math.min(50, Math.max(1, parseInt(per_page, 10) || 15));
 
     let allTickets = [];
     let combinedTotal = 0;
