@@ -1,0 +1,244 @@
+import React from "react";
+import { toast } from "sonner";
+import { apiClient } from "../../../services/apiClient";
+import {
+  AgencyApproval,
+  AgencyClient,
+  ClientInvoiceStatement,
+  EXTRA_SERVICE_PRESETS,
+  InvoicesResponse,
+} from "../dashboard/types";
+import { calculateClientStatement } from "../dashboard/invoiceCalculations";
+
+const currentMonth = () => new Date().toISOString().slice(0, 7);
+export const AGENCY_CURRENCY = "ج.م";
+
+export interface ExtraForm {
+  month: string;
+  category: string;
+  title: string;
+  amount: number;
+  date: string;
+  notes: string;
+}
+
+const blankExtraForm = (month: string): ExtraForm => ({
+  month,
+  category: "LOGO_DESIGN",
+  title: "",
+  amount: 0,
+  date: "",
+  notes: "",
+});
+
+export function useAgencyClientDetail(clientId: string | undefined) {
+  const [loading, setLoading] = React.useState(true);
+  const [clients, setClients] = React.useState<AgencyClient[]>([]);
+  const [approvals, setApprovals] = React.useState<AgencyApproval[]>([]);
+  const [invoicesData, setInvoicesData] = React.useState<InvoicesResponse | null>(null);
+  const [selectedMonth, setSelectedMonth] = React.useState(currentMonth());
+  const [perfOpen, setPerfOpen] = React.useState(false);
+  const [extraOpen, setExtraOpen] = React.useState(false);
+  const [extraForm, setExtraForm] = React.useState<ExtraForm>(blankExtraForm(currentMonth()));
+  const [savingExtra, setSavingExtra] = React.useState(false);
+
+  const client = React.useMemo(
+    () => clients.find((c) => c.id === clientId) || null,
+    [clients, clientId],
+  );
+
+  const load = React.useCallback(async () => {
+    try {
+      setLoading(true);
+      const [clRes, apRes] = await Promise.all([
+        apiClient.get("/agency/clients", { _skipErrorToast: true } as any),
+        apiClient.get("/agency/approvals", { _skipErrorToast: true } as any),
+      ]);
+      if (clRes.data?.success && Array.isArray(clRes.data.data)) {
+        setClients(
+          clRes.data.data.map((c: any) => ({
+            ...c,
+            pricingModel: c.pricingModel || "RETAINER",
+            baseRetainer: Number(c.baseRetainer ?? c.monthlyRetainer) || 0,
+            monthlyBudget: Number(c.monthlyBudget) || 0,
+            currentSpend: Number(c.currentSpend) || 0,
+            status: (c.status || "active").toLowerCase(),
+          })),
+        );
+      }
+      if (apRes.data?.success && Array.isArray(apRes.data.data)) {
+        setApprovals(apRes.data.data);
+      }
+    } catch (err: any) {
+      toast.error(err.response?.data?.message || "تعذر تحميل بيانات العميل");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  const loadInvoices = React.useCallback(async (month: string) => {
+    try {
+      const res = await apiClient.get(`/agency/invoices?month=${month}`, {
+        _skipErrorToast: true,
+      } as any);
+      if (res.data?.success) setInvoicesData(res.data.data);
+    } catch {
+      setInvoicesData(null);
+    }
+  }, []);
+
+  React.useEffect(() => {
+    load();
+  }, [load]);
+
+  React.useEffect(() => {
+    if (client) loadInvoices(selectedMonth);
+  }, [client, selectedMonth, loadInvoices]);
+
+  /** من واجهة الفواتير لو موجودة، وإلا من نفس دالة الحساب. */
+  const statement: ClientInvoiceStatement | null = React.useMemo(() => {
+    if (!client) return null;
+    const fromApi = invoicesData?.statements?.find((s) => s.clientId === client.id);
+    return fromApi || calculateClientStatement(client, selectedMonth, AGENCY_CURRENCY);
+  }, [client, invoicesData, selectedMonth]);
+
+  const clientApprovals = React.useMemo(
+    () => approvals.filter((a) => a.clientId === clientId),
+    [approvals, clientId],
+  );
+
+  const refresh = React.useCallback(async () => {
+    await load();
+    await loadInvoices(selectedMonth);
+  }, [load, loadInvoices, selectedMonth]);
+
+  const deleteDailyLog = React.useCallback(
+    async (date: string) => {
+      if (!client) return;
+      try {
+        const res = await apiClient.delete(`/agency/clients/${client.id}/daily-logs/${date}`);
+        if (res.data?.success) {
+          toast.success("تم حذف سجل اليوم");
+          await refresh();
+        }
+      } catch (err: any) {
+        toast.error(err.response?.data?.message || "فشل حذف سجل اليوم");
+      }
+    },
+    [client, refresh],
+  );
+
+  const deleteExtraService = React.useCallback(
+    async (serviceId: string) => {
+      if (!client) return;
+      try {
+        const res = await apiClient.delete(
+          `/agency/clients/${client.id}/extra-services/${serviceId}`,
+        );
+        if (res.data?.success) {
+          toast.success("تم حذف البند الإضافي");
+          await refresh();
+        }
+      } catch (err: any) {
+        toast.error(err.response?.data?.message || "فشل حذف البند");
+      }
+    },
+    [client, refresh],
+  );
+
+  const togglePaid = React.useCallback(
+    async (isPaid: boolean) => {
+      if (!client) return;
+      try {
+        const res = await apiClient.put(
+          `/agency/clients/${client.id}/invoices/${selectedMonth}/status`,
+          { isPaid },
+        );
+        if (res.data?.success) {
+          toast.success(isPaid ? "تم تحصيل الفاتورة" : "تم إرجاع الفاتورة لغير مسددة");
+          await loadInvoices(selectedMonth);
+          await load();
+        }
+      } catch (err: any) {
+        toast.error(err.response?.data?.message || "فشل تحديث حالة السداد");
+      }
+    },
+    [client, selectedMonth, loadInvoices, load],
+  );
+
+  const openExtraDialog = React.useCallback(() => {
+    setExtraForm({ ...blankExtraForm(selectedMonth), title: EXTRA_SERVICE_PRESETS[0].title,
+      category: EXTRA_SERVICE_PRESETS[0].category,
+      amount: EXTRA_SERVICE_PRESETS[0].defaultAmount });
+    setExtraOpen(true);
+  }, [selectedMonth]);
+
+  const selectPresetCategory = React.useCallback((category: string) => {
+    const preset = EXTRA_SERVICE_PRESETS.find((p) => p.category === category);
+    setExtraForm((prev) => ({
+      ...prev,
+      category,
+      title: preset ? preset.title : prev.title,
+      amount: preset ? preset.defaultAmount : prev.amount,
+    }));
+  }, []);
+
+  const saveExtraService = React.useCallback(async () => {
+    if (!client) return;
+    if (!extraForm.title.trim()) {
+      toast.error("عنوان الخدمة أو المصروف مطلوب");
+      return;
+    }
+    if (Number(extraForm.amount) <= 0) {
+      toast.error("المبلغ يجب أن يكون أكبر من صفر");
+      return;
+    }
+    try {
+      setSavingExtra(true);
+      const res = await apiClient.post(`/agency/clients/${client.id}/extra-services`, {
+        ...extraForm,
+        amount: Number(extraForm.amount),
+      });
+      if (res.data?.success) {
+        toast.success("تم إضافة البند الإضافي");
+        setExtraOpen(false);
+        await refresh();
+      }
+    } catch (err: any) {
+      toast.error(err.response?.data?.message || "فشل إضافة البند");
+    } finally {
+      setSavingExtra(false);
+    }
+  }, [client, extraForm, refresh]);
+
+  const copyApprovalLink = React.useCallback((token?: string) => {
+    if (!token) return;
+    navigator.clipboard.writeText(`${window.location.origin}/agency/client-portal/${token}`);
+    toast.success("تم نسخ رابط بوابة العميل");
+  }, []);
+
+  return {
+    loading,
+    client,
+    statement,
+    clientApprovals,
+    selectedMonth,
+    setSelectedMonth,
+    perfOpen,
+    setPerfOpen,
+    extraOpen,
+    setExtraOpen,
+    extraForm,
+    setExtraForm,
+    savingExtra,
+    openExtraDialog,
+    selectPresetCategory,
+    saveExtraService,
+    deleteDailyLog,
+    deleteExtraService,
+    togglePaid,
+    copyApprovalLink,
+    refresh,
+  };
+}
+

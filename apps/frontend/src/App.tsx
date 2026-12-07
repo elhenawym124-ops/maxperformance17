@@ -776,6 +776,7 @@ const AdLibraryResearch = React.lazy(
   () => import("./pages/advertising/AdLibraryResearch"),
 );
 
+const AgencyClientDetailRoute = React.lazy(() => import("./pages/agency/client-detail/AgencyClientDetailPage"));
 const AgencyDashboard = React.lazy(
   () => import("./pages/agency/AgencyDashboard"),
 );
@@ -4031,6 +4032,18 @@ const AppContent = () => {
                       <AppAccessRoute requiredAppSlugs={['marketing-agency-pro']}>
                         <React.Suspense fallback={<div className="flex items-center justify-center min-h-[400px]"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600" /></div>}>
                           <AgencyDashboard />
+                        </React.Suspense>
+                      </AppAccessRoute>
+                    </Layout>
+                  }
+                />
+                <Route
+                  path="/agency/clients/:id"
+                  element={
+                    <Layout>
+                      <AppAccessRoute requiredAppSlugs={['marketing-agency-pro']}>
+                        <React.Suspense fallback={<div className="flex items-center justify-center min-h-[400px]"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600" /></div>}>
+                          <AgencyClientDetailRoute />
                         </React.Suspense>
                       </AppAccessRoute>
                     </Layout>

@@ -1,0 +1,423 @@
+import React from "react";
+import { useNavigate, useParams } from "react-router-dom";
+import {
+  ArrowRight,
+  CalendarDays,
+  CheckCircle2,
+  Copy,
+  FileSpreadsheet,
+  Megaphone,
+  MessageCircle,
+  Plus,
+  Printer,
+  Trash2,
+} from "lucide-react";
+import { Button } from "../../../components/ui/button";
+import { AgencyPerformanceModal } from "../AgencyPerformanceModal";
+import { AgencyExtraServiceDialog } from "../dashboard/AgencyExtraServiceDialog";
+import { MonthPicker } from "../dashboard/MonthPicker";
+import { useAgencyClientDetail, AGENCY_CURRENCY } from "./useAgencyClientDetail";
+import { AgencyClient, PRICING_MODEL_LABELS } from "../dashboard/types";
+import { formatNumber, formatDayMonth, formatSyncAge } from "../dashboard/money";
+
+interface Props {
+  clientId?: string;
+  onBack: () => void;
+}
+
+const STATUS: Record<string, { label: string; dot: string }> = {
+  active: { label: "نشط", dot: "bg-success" },
+  lead: { label: "محتمل", dot: "bg-primary" },
+  paused: { label: "متوقف", dot: "bg-warning" },
+  completed: { label: "مكتمل", dot: "bg-muted-foreground" },
+};
+
+const CHANNEL_LABEL: Record<string, string> = {
+  instagram: "إنستجرام",
+  facebook: "فيسبوك",
+  tiktok: "تيك توك",
+  snapchat: "سناب شات",
+  whatsapp: "واتساب",
+  youtube: "يوتيوب",
+  x: "إكس",
+};
+
+const APPROVAL_STATUS: Record<string, { label: string; className: string }> = {
+  CLIENT_REVIEW: { label: "بانتظار العميل", className: "text-warning" },
+  APPROVED: { label: "معتمد", className: "text-success" },
+  CHANGES_REQUESTED: { label: "تعديلات مطلوبة", className: "text-destructive" },
+  pending: { label: "بانتظار العميل", className: "text-warning" },
+  approved: { label: "معتمد", className: "text-success" },
+  changes_requested: { label: "تعديلات مطلوبة", className: "text-destructive" },
+};
+
+/** زر حذف بتأكيد على خطوتين — بدون window.confirm. */
+const ConfirmDelete: React.FC<{ onConfirm: () => void; label: string }> = ({ onConfirm, label }) => {
+  const [armed, setArmed] = React.useState(false);
+  React.useEffect(() => {
+    if (!armed) return;
+    const t = window.setTimeout(() => setArmed(false), 4000);
+    return () => window.clearTimeout(t);
+  }, [armed]);
+  return (
+    <button
+      type="button"
+      onClick={() => (armed ? onConfirm() : setArmed(true))}
+      className={`flex items-center gap-1 rounded-md px-1.5 py-1 text-[12px] font-semibold ${
+        armed ? "bg-destructive/10 text-destructive" : "text-muted-foreground hover:text-destructive"
+      }`}
+      aria-label={label}
+    >
+      <Trash2 className="size-3.5" />
+      {armed ? "تأكيد?" : ""}
+    </button>
+  );
+};
+
+export const AgencyClientDetailPage: React.FC<Props> = ({ clientId, onBack }) => {
+  const d = useAgencyClientDetail(clientId);
+  const { client, statement } = d;
+
+  if (d.loading) {
+    return (
+      <div dir="rtl" className="mx-auto w-full min-w-0 max-w-7xl p-3 sm:p-6">
+        <p className="text-[13px] text-muted-foreground">جاري التحميل…</p>
+      </div>
+    );
+  }
+
+  if (!client) {
+    return (
+      <div dir="rtl" className="mx-auto w-full min-w-0 max-w-7xl space-y-3 p-3 sm:p-6">
+        <button
+          type="button"
+          onClick={onBack}
+          className="flex items-center gap-1.5 text-[12px] font-semibold text-muted-foreground hover:text-foreground"
+        >
+          <ArrowRight className="size-3.5" />
+          العملاء
+        </button>
+        <div className="space-y-3 rounded-xl border border-dashed border-border/70 px-4 py-12 text-center">
+          <h2 className="text-[15px] font-bold">العميل غير موجود</h2>
+          <p className="text-[12px] text-muted-foreground">
+            ممكن يكون اتحذف أو الرابط غلط.
+          </p>
+          <Button type="button" size="sm" onClick={onBack} className="h-9 text-[12px] font-bold">
+            الرجوع لقائمة العملاء
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  const status = STATUS[client.status] || { label: client.status || "—", dot: "bg-muted-foreground" };
+  const model = PRICING_MODEL_LABELS[client.pricingModel]?.label || "—";
+  const perf = statement?.performance;
+  const budget = Number(client.monthlyBudget) || 0;
+  const pacing = budget > 0 ? Math.round(((perf?.spend || 0) / budget) * 100) : 0;
+
+  const days = (client.dailyLogs || [])
+    .filter((l) => l.date?.startsWith(d.selectedMonth))
+    .sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+  const extras = (client.extraServices || []).filter(
+    (s) => !s.month || s.month === d.selectedMonth,
+  );
+
+  return (
+    <div dir="rtl" className="mx-auto w-full min-w-0 max-w-7xl space-y-4 p-3 sm:space-y-5 sm:p-6 2xl:max-w-[1440px]">
+      {/* رجوع */}
+      <button
+        type="button"
+        onClick={onBack}
+        className="flex items-center gap-1.5 text-[12px] font-semibold text-muted-foreground hover:text-foreground"
+      >
+        <ArrowRight className="size-3.5" />
+        العملاء
+      </button>
+
+      {/* هيدر العميل */}
+      <div className="flex flex-col justify-between gap-3 border-b border-border/70 pb-3 sm:flex-row sm:items-start">
+        <div className="min-w-0 space-y-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="truncate text-xl font-bold">{client.name}</h1>
+            <span className="flex items-center gap-1.5 text-[12px] text-foreground/80">
+              <span className={`size-1.5 rounded-full ${status.dot}`} />
+              {status.label}
+            </span>
+          </div>
+          <p className="text-[12px] text-muted-foreground">
+            {client.contactPerson || "بدون مسؤول"}
+            {client.phone ? ` · ${client.phone}` : ""} · {model}
+          </p>
+          <p className="text-[12px] text-muted-foreground">
+            آخر سحب من ميتا: {formatSyncAge(client.lastSyncedAt)}
+            {client.adAccountId ? ` · ${client.adAccountId}` : ""}
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <Button size="sm" className="h-9 px-3 text-[12px] font-bold" onClick={() => d.setPerfOpen(true)}>
+            <FileSpreadsheet className="me-1 size-3.5" />
+            تسجيل الأداء
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            className="h-9 px-3 text-[12px] font-semibold"
+            onClick={d.openExtraDialog}
+          >
+            <Plus className="me-1 size-3.5" />
+            بند إضافي
+          </Button>
+          {client.phone && (
+            <Button size="sm" variant="outline" className="h-9 px-3 text-[12px] font-semibold"
+              onClick={() => window.open(`https://wa.me/${client.phone?.replace(/[^0-9]/g, "")}`, "_blank")}
+            >
+              <MessageCircle className="me-1 size-3.5" />
+              واتساب
+            </Button>
+          )}
+          {client.adAccountId && (
+            <Button size="sm" variant="outline" className="h-9 px-3 text-[12px] font-semibold"
+              onClick={() => window.open(`/advertising/facebook-ads?adAccountId=${encodeURIComponent(client.adAccountId!)}`, "_blank")}
+            >
+              <Megaphone className="me-1 size-3.5" />
+              ميتا ادز
+            </Button>
+          )}
+        </div>
+      </div>
+
+      {/* اختيار الشهر */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <MonthPicker value={d.selectedMonth} onChange={d.setSelectedMonth} className="w-[210px]" />
+        <p className="text-[12px] text-muted-foreground">
+          الشهور والأرقام بنفس مصدر الفواتير
+        </p>
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        {/* أجرة الشهر */}
+        <section className="space-y-2">
+          <h2 className="text-[13px] font-bold text-foreground">أجرة الشهر</h2>
+          <div className="divide-y divide-border/70 rounded-lg border border-border/70 bg-card">
+            <div className="flex items-center justify-between gap-3 px-3 py-2 text-[12px]">
+              <span className="text-muted-foreground">{model}</span>
+              <span className="tabular-nums">{formatNumber(statement?.baseAgencyFee)}</span>
+            </div>
+            {(statement?.extraServicesSum || 0) > 0 && (
+              <div className="flex items-center justify-between gap-3 px-3 py-2 text-[12px]">
+                <span className="text-muted-foreground">
+                  بنود إضافية ({statement?.extraServices.length})
+                </span>
+                <span className="tabular-nums">{formatNumber(statement?.extraServicesSum)}</span>
+              </div>
+            )}
+            <div className="flex items-center justify-between gap-3 px-3 py-2.5 text-[13px] font-bold">
+              <span>الإجمالي</span>
+              <span className="tabular-nums">
+                {formatNumber(statement?.totalAmount)}
+                <span className="ms-1 font-sans text-[12px] font-normal text-muted-foreground">
+                  {AGENCY_CURRENCY}
+                </span>
+              </span>
+            </div>
+          </div>
+          <p className="text-[12px] leading-relaxed text-muted-foreground">
+            {statement?.calculationExplanation}
+          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              size="sm"
+              variant="outline"
+              className="h-8 px-2.5 text-[12px] font-bold"
+              onClick={() => d.togglePaid(!statement?.isPaid)}
+            >
+              <CheckCircle2 className={`me-1 size-3.5 ${statement?.isPaid ? "text-success" : ""}`} />
+              {statement?.isPaid ? "محصّلة — إرجاع لغير مسددة" : "تحديد كمحصّلة"}
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              className="h-8 px-2.5 text-[12px] font-semibold"
+              onClick={() => statement && window.print()}
+              disabled={!statement}
+            >
+              <Printer className="me-1 size-3.5" />
+              طباعة
+            </Button>
+          </div>
+        </section>
+
+        {/* أداء الشهر */}
+        <section className="space-y-2">
+          <h2 className="text-[13px] font-bold text-foreground">أداء الشهر</h2>
+          <div className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border/70 bg-border/70 sm:grid-cols-3">
+            {[
+              { label: "الإنفاق", value: formatNumber(perf?.spend) },
+              { label: "المبيعات", value: formatNumber(perf?.sales) },
+              { label: "الأوردرات", value: formatNumber(perf?.orders) },
+              { label: "ROAS", value: perf?.roas ? String(perf.roas) : "—" },
+              { label: "CPA", value: perf?.cpa ? formatNumber(perf.cpa) : "—" },
+              { label: "AOV", value: perf?.aov ? formatNumber(perf.aov) : "—" },
+            ].map((kpi) => (
+              <div key={kpi.label} className="bg-card px-3 py-2">
+                <p className="text-[12px] text-muted-foreground">{kpi.label}</p>
+                <p className="tabular-nums text-[14px] font-bold text-foreground">{kpi.value}</p>
+              </div>
+            ))}
+          </div>
+          <div className="space-y-1">
+            <div className="flex items-center justify-between text-[12px]">
+              <span className="text-muted-foreground">استهلاك الميزانية</span>
+              <span className="tabular-nums text-muted-foreground">
+                {formatNumber(perf?.spend)} / {formatNumber(budget)}
+              </span>
+            </div>
+            <div className="h-1.5 overflow-hidden rounded-full bg-muted">
+              <div
+                className={`h-full rounded-full ${
+                  pacing > 100 ? "bg-destructive" : pacing >= 90 ? "bg-warning" : "bg-primary"
+                }`}
+                style={{ width: `${Math.min(pacing, 100)}%` }}
+              />
+            </div>
+            {budget > 0 && (
+              <p className={`text-[12px] font-semibold ${pacing > 100 ? "text-destructive" : "text-muted-foreground"}`}>
+                {pacing > 100 ? `تجاوز ${pacing - 100}%` : `${pacing}% من الميزانية`}
+              </p>
+            )}
+          </div>
+        </section>
+
+        {/* الأيام المسجلة */}
+        <section className="space-y-2">
+          <div className="flex items-center justify-between">
+            <h2 className="text-[13px] font-bold text-foreground">الأيام المسجلة ({days.length})</h2>
+          </div>
+          {days.length === 0 ? (
+            <p className="rounded-lg border border-dashed border-border/70 px-3 py-6 text-center text-[12px] text-muted-foreground">
+              مفيش أيام مسجلة في الشهر ده
+            </p>
+          ) : (
+            <div className="max-h-64 divide-y divide-border/70 overflow-y-auto rounded-lg border border-border/70">
+              {days.map((day) => (
+                <div key={day.date} className="flex items-center justify-between gap-2 px-3 py-2 text-[12px]">
+                  <span className="flex items-center gap-1.5 text-muted-foreground">
+                    <CalendarDays className="size-3.5" />
+                    <span className="tabular-nums">{formatDayMonth(day.date)}</span>
+                  </span>
+                  <span className="tabular-nums text-foreground/85">
+                    {formatNumber(day.adSpend)} / {formatNumber(day.salesRevenue)} · {formatNumber(day.ordersCount)} أوردر
+                  </span>
+                  <ConfirmDelete label={`حذف يوم ${day.date}`} onConfirm={() => d.deleteDailyLog(day.date)} />
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+
+        {/* البنود الإضافية */}
+        <section className="space-y-2">
+          <div className="flex items-center justify-between">
+            <h2 className="text-[13px] font-bold text-foreground">البنود الإضافية</h2>
+            <Button size="sm" variant="outline" className="h-7 px-2 text-[12px] font-semibold" onClick={d.openExtraDialog}>
+              <Plus className="me-1 size-3.5" />
+              إضافة
+            </Button>
+          </div>
+          {extras.length === 0 ? (
+            <p className="rounded-lg border border-dashed border-border/70 px-3 py-6 text-center text-[12px] text-muted-foreground">
+              مفيش بنود إضافية في الشهر ده
+            </p>
+          ) : (
+            <div className="divide-y divide-border/70 rounded-lg border border-border/70">
+              {extras.map((extra) => (
+                <div key={extra.id} className="flex items-center justify-between gap-2 px-3 py-2 text-[12px]">
+                  <span className="min-w-0 truncate text-foreground/90">{extra.title}</span>
+                  <span className="shrink-0 tabular-nums">{formatNumber(extra.amount)}</span>
+                  <ConfirmDelete label={`حذف ${extra.title}`} onConfirm={() => d.deleteExtraService(extra.id)} />
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+
+        {/* الموافقات */}
+        <section className="space-y-2 lg:col-span-2">
+          <div className="flex items-center justify-between">
+            <h2 className="text-[13px] font-bold text-foreground">الموافقات والمحتوى ({d.clientApprovals.length})</h2>
+          </div>
+          {d.clientApprovals.length === 0 ? (
+            <p className="rounded-lg border border-dashed border-border/70 px-3 py-6 text-center text-[12px] text-muted-foreground">
+              مفيش موافقات مرتبطة بالعميل ده
+            </p>
+          ) : (
+            <div className="divide-y divide-border/70 rounded-lg border border-border/70">
+              {d.clientApprovals.map((approval) => {
+                const st = APPROVAL_STATUS[approval.status] || {
+                  label: approval.status,
+                  className: "text-muted-foreground",
+                };
+                return (
+                  <div key={approval.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
+                    <div className="min-w-0">
+                      <p className="truncate text-[13px] font-semibold text-foreground">{approval.title}</p>
+                      <p className="text-[12px] text-muted-foreground">
+                        {CHANNEL_LABEL[String(approval.channel || "").toLowerCase()] || approval.channel} · <span className={st.className}>{st.label}</span>
+                        {approval.deadline ? ` · ${formatDayMonth(approval.deadline)}` : ""}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      {(approval.shareToken || approval.publicToken) && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="h-7 px-2 text-[12px] font-semibold"
+                          onClick={() => d.copyApprovalLink(approval.shareToken || approval.publicToken)}
+                        >
+                          <Copy className="me-1 size-3.5" />
+                          نسخ الرابط
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      </div>
+
+      {/* المودالات */}
+      <AgencyPerformanceModal
+        open={d.perfOpen}
+        onOpenChange={d.setPerfOpen}
+        client={client as AgencyClient}
+        selectedMonth={d.selectedMonth}
+        currency={AGENCY_CURRENCY}
+        onSuccess={() => void d.refresh()}
+      />
+
+      <AgencyExtraServiceDialog
+        open={d.extraOpen}
+        onOpenChange={d.setExtraOpen}
+        selectedClient={client as AgencyClient}
+        extraForm={d.extraForm}
+        onFormChange={d.setExtraForm}
+        onSelectPresetCategory={d.selectPresetCategory}
+        onSave={d.saveExtraService}
+        currency={AGENCY_CURRENCY}
+      />
+    </div>
+  );
+};
+
+/** wrapper بتاع الراوت: بيقرأ :id ويرجّع للتاب بتاع العملاء. */
+export const AgencyClientDetailRoute: React.FC = () => {
+  const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
+  return <AgencyClientDetailPage clientId={id} onBack={() => navigate("/agency/clients")} />;
+};
+
+export default AgencyClientDetailRoute;

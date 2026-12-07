@@ -1,4 +1,5 @@
 import React from "react";
+import { Link } from "react-router-dom";
 import {
   ChevronDown,
   Edit2,
@@ -125,21 +126,18 @@ export const AgencyClientRow: React.FC<AgencyClientRowProps> = ({
               onClick={() => onToggleExpand(client)}
               aria-expanded={expanded}
               aria-label={`تفاصيل ${client.name}`}
-              className="flex min-w-0 items-center gap-1 text-start"
+              className="shrink-0 rounded p-0.5 text-muted-foreground hover:text-foreground"
             >
-              <ChevronDown
-                className={`size-3.5 shrink-0 text-muted-foreground transition-transform ${
-                  expanded ? "rotate-180" : ""
-                }`}
-              />
-              <span
-                className={`truncate text-[14px] font-bold ${
-                  client.status === "completed" ? "text-foreground/60" : "text-foreground"
-                }`}
-              >
-                {client.name}
-              </span>
+              <ChevronDown className={`size-3.5 transition-transform ${expanded ? "rotate-180" : ""}`} />
             </button>
+            <Link
+              to={`/agency/clients/${client.id}`}
+              className={`min-w-0 truncate text-[14px] font-bold hover:underline ${
+                client.status === "completed" ? "text-foreground/60" : "text-foreground"
+              }`}
+            >
+              {client.name}
+            </Link>
             <span className={`flex items-center gap-1 text-[12px] xl:hidden ${status.tone}`}>
               <span className={`size-1.5 shrink-0 rounded-full ${status.dot}`} />
               {status.label}
