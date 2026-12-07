@@ -598,8 +598,10 @@
   .floril-theme .fl-hero-cta { margin-top: 60px; padding: 15px 35px; font-size: 14px; }
   .fl-services-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .fl-service:nth-child(-n + 2) { display: none; }
+  .fl-banners { margin-top: 60px; }
+  .fl-trending { margin-top: 100px; }
   .fl-product-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .fl-shop-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .fl-shop-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .fl-instagram-box { padding: 20px; }
   .fl-footer-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .fl-pdp-top { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
@@ -614,7 +616,7 @@
   .fl-product-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 20px; }
   .floril-theme .fl-section-title { padding-bottom: 36px; font-size: 19px; }
   .fl-footer-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 34px 30px; }
-  .fl-shop-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+  .fl-shop-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; }
   .fl-shop-layout.with-filters { grid-template-columns: 1fr; }
   .fl-filter-panel { position: fixed; inset: 0 auto 0 0; width: min(330px, calc(100% - 30px)); z-index: 90; background: #ffffff; overflow-y: auto; transform: translateX(-105%); transition: transform 0.3s ease; }
   .fl-filter-panel.is-open { transform: translateX(0); }
