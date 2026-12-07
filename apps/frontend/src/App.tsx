@@ -1151,6 +1151,9 @@ const StoreCompleteBundleLanding = React.lazy(
 const StorePpuOnePoundLanding = React.lazy(
   () => import("./pages/landing/StorePpuOnePoundLanding"),
 );
+const WhatsAppBusinessApiLanding = React.lazy(
+  () => import("./pages/landing/WhatsAppBusinessApiLanding"),
+);
 const PlatformLandingPreviewPage = React.lazy(
   () => import("./pages/landing/PlatformLandingPreviewPage"),
 );
@@ -2972,6 +2975,7 @@ const AppContent = () => {
             <Route path="/lp/complete-store-bundle" element={<StoreCompleteBundleLanding />} />
             <Route path="/bundle/complete-store-bundle" element={<StoreCompleteBundleLanding />} />
             <Route path="/lp/store-ppu" element={<StorePpuOnePoundLanding />} />
+            <Route path="/lp/whatsapp-business-api" element={<WhatsAppBusinessApiLanding />} />
             <Route
               path="/preview/platform-home/:variantId"
               element={<PlatformLandingPreviewPage />}

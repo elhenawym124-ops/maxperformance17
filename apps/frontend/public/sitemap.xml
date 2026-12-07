@@ -21,14 +21,14 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://maxp.online/lp/whatsapp-business-api</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://maxp.online/lp/medical</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://maxp.online/lp/mg</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
   </url>
   <url>
     <loc>https://maxp.online/lp/mg-agency</loc>
@@ -59,6 +59,11 @@
     <loc>https://maxp.online/app-explanations</loc>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://maxp.online/themes</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
   </url>
   <url>
     <loc>https://maxp.online/privacy</loc>

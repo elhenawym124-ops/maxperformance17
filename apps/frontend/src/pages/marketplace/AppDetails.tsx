@@ -125,6 +125,18 @@ export default function AppDetails() {
           <main className="min-w-0 space-y-9">
             <AppDetailsHeader app={app} onBack={() => navigate("/marketplace")} />
 
+            {app.slug === "whatsapp-business" && (
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border/70 bg-card px-4 py-3.5 sm:px-5">
+                <Link
+                  to="/lp/whatsapp-business-api"
+                  data-testid="whatsapp-lp-link"
+                  className="inline-flex items-center gap-2 text-sm font-bold text-petrol hover:underline"
+                >
+                  <span>اعرف كل حاجة عن WhatsApp Business API على MaxP</span>
+                </Link>
+              </div>
+            )}
+
             <AppDetailsVideo app={app} explanation={appExplanation} />
 
             <AppDetailsPositioning app={app} />

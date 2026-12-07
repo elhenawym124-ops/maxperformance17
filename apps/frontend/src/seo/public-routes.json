@@ -34,6 +34,12 @@
       "sitemap": { "include": true, "changefreq": "monthly", "priority": "0.8" }
     },
     {
+      "path": "/lp/whatsapp-business-api",
+      "title": "WhatsApp Business API على MaxP — رسائل وردود عملاء في مكان واحد",
+      "description": "تكامل رسمي مع WhatsApp Business API: استقبال وإرسال الرسائل، ردود سريعة، قوالب معتمدة، وردود تلقائية — من منصة MaxP التي تدير طلباتك ومتجرك.",
+      "sitemap": { "include": true, "changefreq": "monthly", "priority": "0.7" }
+    },
+    {
       "path": "/lp/medical",
       "title": "Max P الباقة الطبية | النظام الطبي + واتساب + AI Agents",
       "description": "نظام طبي متكامل يضم إدارة المواعيد، سجلات المرضى الإلكترونية، تأكيد الحجوزات عبر واتساب، وأعوان الذكاء الاصطناعي للعيادات.",
