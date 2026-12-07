@@ -314,10 +314,10 @@ const RuffComparison: React.FC = () => {
       <p className="ruff-compare__intro">
         Put our leashes and collars side by side with store-bought gear and compare.
       </p>
-      <div className="ruff-compare__table" role="table" aria-label="Ruff versus the rest">
+      <div className="ruff-compare__table" role="table" aria-label={`${brandName} versus the rest`}>
         <div className="ruff-compare__row ruff-compare__row--head" role="row">
           <span className="ruff-compare__label" />
-          <span className="ruff-compare__headcell ruff-compare__headcell--ruff">RUFF</span>
+          <span className="ruff-compare__headcell ruff-compare__headcell--ruff">{brandName.toUpperCase()}</span>
           <span className="ruff-compare__headcell">Mass Market</span>
           <span className="ruff-compare__headcell">Pet Superstore</span>
         </div>
@@ -334,7 +334,8 @@ const RuffComparison: React.FC = () => {
       </div>
     </div>
   </section>
-);
+  );
+};
 
 const RuffFeaturedCollection: React.FC = () => {
   const products = RUFF_FEATURED_COLLECTION_SLUGS.map(bySlug).filter(Boolean);
@@ -483,7 +484,8 @@ const RuffImageText: React.FC = () => {
       </div>
     </div>
   </section>
-);
+  );
+};
 
 const RuffBlog: React.FC = () => (
   <section className="ruff-section ruff-blog">

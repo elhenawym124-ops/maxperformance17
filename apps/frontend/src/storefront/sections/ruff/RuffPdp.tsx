@@ -258,7 +258,7 @@ export const RuffPdp: React.FC = () => {
 
       <section className="ruff-section ruff-pdp__details">
         <div className="ruff-container">
-          <p className="ruff-pdp__eyebrow">The Ruff Standard</p>
+          <p className="ruff-pdp__eyebrow">The {brandName} Standard</p>
           <h2 className="ruff-heading ruff-pdp__details-title">
             <span className="ruff-mark ruff-mark--pink">Details</span> That Matter
           </h2>
