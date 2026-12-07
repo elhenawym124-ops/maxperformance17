@@ -4021,6 +4021,46 @@ export const STOREFRONT_SECTION_MANIFEST = {
     component: "hyper-home",
     note: "صفحة Hyper كاملة: هيرو سلايدر، وصل حديثًا، كولكشنات، أقسام دائرية، عروض، ستوديو، Gram، ونيوزليتر.",
   },
+  "azimuth-home": {
+    label: "Azimuth Home (Workout Clone)",
+    component: "azimuth-home",
+    note: "نسخة مطابقة لقالب Azimuth / Workout: هيرو سلايدر، فئات متحركة، بانرات تحريرية، صفوف منتجات، قصة العلامة، Flex & Flow، مجلة، ونيوزليتر.",
+  },
+  "azimuth-shop": {
+    label: "Azimuth Shop (Collection Clone)",
+    component: "azimuth-shop",
+    note: "صفحة مجموعة بهوية Azimuth: عنوان كبير، فلاتر أقراص، ترتيب، شبكة منتجات 3 أعمدة، وترقيم صفحات.",
+  },
+  "azimuth-product": {
+    label: "Azimuth Product (PDP Clone)",
+    component: "azimuth-product",
+    note: "صفحة منتج بهوية Azimuth: جاليري لاصق، اختيار لون ومقاس، شراء سريع، مميزات، إحصائيات، مواصفات، أسئلة، ومنتجات مقترحة.",
+  },
+  "ruff-home": {
+    label: "Rafiq Home (Crush Ruff Clone)",
+    component: "ruff-home",
+    note: "صفحة رئيسية مطابقة لقالب Crush Ruff: هيرو سلايدر، منتجات متبوّبة، منتجات مميزة، كولكشنات تفاعلية، جدول مقارنة، فيديوهات، شريط متحرك، قصة العلامة، مدونة وبراندات.",
+  },
+  "ruff-collection-hero": {
+    label: "Rafiq Collection Hero",
+    component: "ruff-collection-hero",
+    note: "عنوان Products الكبير مع عدّاد المنتجات وروابط أنواع المنتجات.",
+  },
+  "ruff-toolbar": {
+    label: "Rafiq Shop Toolbar",
+    component: "ruff-toolbar",
+    note: "شريط Filter & Sort مع عدّاد النتائج وأزرار عرض الشبكة.",
+  },
+  "ruff-product-grid": {
+    label: "Rafiq Product Grid",
+    component: "ruff-product-grid",
+    note: "شبكة منتجات 4 أعمدة بستايل Ruff مع زر Load more.",
+  },
+  "ruff-pdp": {
+    label: "Rafiq Product Page",
+    component: "ruff-pdp",
+    note: "صفحة منتج مطابقة لقالب Crush Ruff: جاليري صورتين، تفاصيل المنتج، المقاسات، الشراء، Pairs Well With، قسم Details That Matter وأسئلة FAQ.",
+  },
   "lines-home": {
     label: "Lines Home (Glozin Kids Clone)",
     component: "lines-home",

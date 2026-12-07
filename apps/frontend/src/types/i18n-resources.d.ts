@@ -7219,7 +7219,14 @@ declare module 'react-i18next' {
         channel: {
           facebook: string;
           whatsapp: string;
+          instagram: string;
+          telegram: string;
           dashboard: string;
+          storefront: string;
+          browser: string;
+          voice: string;
+          email: string;
+          sms: string;
         };
         create: {
           title: string;
@@ -7700,6 +7707,7 @@ declare module 'react-i18next' {
           incidents: string;
           scheduler: string;
           routing: string;
+          handover: string;
           ignoreList: string;
           test: string;
           coverage: string;
@@ -10120,6 +10128,45 @@ declare module 'react-i18next' {
           history: string;
           noData: string;
         };
+        folders: {
+          pinned: string;
+        };
+        markAllRead: string;
+        markAllReadSuccess: string;
+        retry: string;
+        noSearchResults: string;
+        mode: {
+          messages: string;
+          comments: string;
+        };
+        selectedCount: string;
+        clearSelection: string;
+        bulkResolve: string;
+        bulkPending: string;
+        shortcuts: {
+          title: string;
+          search: string;
+          send: string;
+          next: string;
+          prev: string;
+          close: string;
+          help: string;
+        };
+        loadMore: string;
+        loadOlder: string;
+        noOrdersYet: string;
+        noTimelineYet: string;
+        openProfile: string;
+        statusLabel: string;
+        assign: string;
+        unassigned: string;
+        searchUsers: string;
+        blocked: string;
+        markAsRead: string;
+        moreActions: string;
+        messageActions: string;
+        clearSearch: string;
+        today: string;
       };
       whatsapp: {
         sidebar: {
@@ -18641,6 +18688,7 @@ declare module 'react-i18next' {
         aiAgentTools: string;
         aiOperatorSection: string;
         aiKnowledgeQuestions: string;
+        aiHandover: string;
         aiRagLab: string;
         aiSubAgents: string;
         aiAgentSandbox: string;
@@ -20414,6 +20462,7 @@ declare module 'react-i18next' {
           payoutRequests: string;
           billingActivity: string;
           externalApi: string;
+          developerHub: string;
           aiIncidents: string;
           appVersion: string;
           metaApps: string;
@@ -20970,6 +21019,18 @@ declare module 'react-i18next' {
         sessionCheck: string;
         businessOs: string;
         brandName: string;
+        trialDisclosure: {
+          title: string;
+          trialPeriod: string;
+          monthlyTotalLabel: string;
+          pricePerMonth: string;
+          freeLabel: string;
+          payPerUseBadge: string;
+          loading: string;
+          pricesUnavailable: string;
+          consentLabel: string;
+          consentRequired: string;
+        };
       };
       common: {
         loading: string;

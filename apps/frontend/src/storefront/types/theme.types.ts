@@ -135,6 +135,8 @@ export interface StorefrontHeaderConfig {
     | 'vela-fashion'
     | 'impact-sound'
     | 'lines'
+    | 'azimuth'
+    | 'ruff'
     | 'baby-shop'
     | 'oceanwp'
     | 'floril';
@@ -198,6 +200,8 @@ export interface StorefrontFooterConfig {
     | 'legacy-default-old'
     | 'vela-fashion'
     | 'lines'
+    | 'azimuth'
+    | 'ruff'
     | 'automotive-chassis'
     | 'baby-shop'
     | 'oceanwp'

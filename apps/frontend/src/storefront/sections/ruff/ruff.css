@@ -1,0 +1,3308 @@
+/* RAFIQ pets — Crush "Ruff" reference clone. Scoped to the RAFIQ theme only. */
+
+[data-storefront-theme="tpl-078-rafiq-pets"] {
+  direction: ltr;
+  --ruff-cream: #fdfbf6;
+  --ruff-maroon: #2a0202;
+  --ruff-beige: #f4f1ec;
+  --ruff-border: #dbd8d0;
+  --ruff-pink: #fbc1dd;
+  --ruff-blue: #c9e0ff;
+  --ruff-yellow: #ffd467;
+  --ruff-muted: #4f4541;
+  --ruff-tertiary: #746c65;
+  --ruff-star: #f2c100;
+  --ruff-font-heading: Poppins, sans-serif;
+  --ruff-font-body: "Instrument Sans", sans-serif;
+  --ruff-font-product: Figtree, "Instrument Sans", sans-serif;
+  background: var(--ruff-cream);
+  color: var(--ruff-maroon);
+  font-family: var(--ruff-font-body);
+  font-size: 14px;
+  letter-spacing: -0.01em;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .storefront-shell,
+[data-storefront-theme="tpl-078-rafiq-pets"] main {
+  background: var(--ruff-cream);
+  color: var(--ruff-maroon);
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] [data-storefront-section] {
+  margin-top: 0 !important;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] img {
+  display: block;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-home {
+  width: 100%;
+  overflow: hidden;
+  background: var(--ruff-cream);
+  color: var(--ruff-maroon);
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-container {
+  width: 100%;
+  padding-inline: 24px !important;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .storefront-page-composer > * + *,
+[data-storefront-theme="tpl-078-rafiq-pets"] .storefront-page-composer > div {
+  margin-top: 0 !important;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-section {
+  padding-bottom: 156px;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-mark {
+  display: inline;
+  padding: 4px 6px;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  color: var(--ruff-maroon);
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-mark--pink {
+  background: var(--ruff-pink);
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-mark--blue {
+  background: var(--ruff-blue);
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-heading {
+  margin: 0;
+  font-family: var(--ruff-font-heading);
+  font-weight: 500;
+  font-size: 48.3px;
+  line-height: 1.266;
+  letter-spacing: -0.07em;
+  text-align: center;
+  color: var(--ruff-maroon);
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-eyebrow {
+  margin: 0 0 4px;
+  font-family: var(--ruff-font-product);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  padding: 0 24px;
+  border: 0;
+  border-radius: 0;
+  font-family: var(--ruff-font-heading);
+  font-size: 14.4px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.06em;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 180ms ease, color 180ms ease;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-button--primary {
+  background: var(--ruff-yellow);
+  color: var(--ruff-maroon);
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-hero .ruff-button--primary {
+  color: var(--ruff-cream);
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-button--primary:hover {
+  background: #f7c94f;
+  color: var(--ruff-maroon);
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  border: 0;
+  border-radius: 0;
+  background: var(--ruff-yellow);
+  color: var(--ruff-maroon);
+  cursor: pointer;
+  transition: background-color 160ms ease;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-icon-button:hover {
+  background: #f7c94f;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-icon {
+  width: 22px;
+  height: 22px;
+}
+
+/* ------------------------------- Hero ------------------------------- */
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-hero {
+  position: relative;
+  height: 780px;
+  margin: 0 24px 24px;
+  overflow: hidden;
+  background: #e9e2d8;
+  color: var(--ruff-cream);
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-hero__frames,
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-hero__frame {
+  position: absolute;
+  inset: 0;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-hero__frame {
+  opacity: 0;
+  transition: opacity 700ms ease;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-hero__frame.is-active {
+  opacity: 1;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-hero__frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-hero__content {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 30px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  z-index: 2;
+  text-align: center;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-hero__rating {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 40px;
+  font-size: 14px;
+  line-height: 1.1;
+  color: var(--ruff-cream);
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-hero__stars {
+  display: inline-flex;
+  gap: 0;
+  color: var(--ruff-star);
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-hero__star {
+  width: 16px;
+  height: 16px;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-hero__title {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 0;
+  font-family: var(--ruff-font-heading);
+  font-size: 70px;
+  font-weight: 500;
+  line-height: 1.27;
+  letter-spacing: -0.07em;
+  color: var(--ruff-cream);
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-hero__line {
+  display: block;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-hero__title .ruff-mark {
+  padding: 4px 14px;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-hero__actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: 22px;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-hero__actions .ruff-button {
+  min-width: 141px;
+  color: var(--ruff-cream);
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-hero__next {
+  margin-top: -6px;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-hero__counter {
+  position: absolute;
+  z-index: 2;
+  inset-inline-end: 24px;
+  bottom: 24px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--ruff-font-heading);
+  font-size: 14.4px;
+  font-weight: 500;
+  letter-spacing: -0.06em;
+  color: var(--ruff-cream);
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-hero__counter-arrow {
+  width: 13px;
+  height: 13px;
+  transform: rotate(-45deg);
+}
+
+/* ---------------------------- Popular products --------------------------- */
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-popular {
+  padding-top: 156px;
+  padding-bottom: 156px;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-popular__head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-trustpilot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 20px;
+  font-family: var(--ruff-font-product);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-trustpilot__star {
+  color: #219653;
+  font-size: 17px;
+  line-height: 1;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-trustpilot__name {
+  font-weight: 600;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-popular__head .ruff-heading {
+  margin-bottom: 32px;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-tabs {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 48px;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-tab {
+  position: relative;
+  padding: 4px 0 6px;
+  border: 0;
+  background: transparent;
+  color: var(--ruff-maroon);
+  font-family: var(--ruff-font-body);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-tab::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 1px;
+  background: var(--ruff-maroon);
+  transform: scaleX(0);
+  transition: transform 180ms ease;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-tab.is-active::after {
+  transform: scaleX(1);
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-grid-4 {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-card__media {
+  position: relative;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  background: var(--ruff-beige);
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-card__media-link {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-card__img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: opacity 500ms ease;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-card__img--hover {
+  opacity: 0;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-card:hover .ruff-card__img--hover {
+  opacity: 1;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-card__badges {
+  position: absolute;
+  top: 12px;
+  inset-inline-start: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  z-index: 2;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-badge {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 8px;
+  font-family: var(--ruff-font-body);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--ruff-maroon);
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-badge--sale {
+  background: var(--ruff-yellow);
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-badge--info {
+  background: var(--ruff-blue);
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-card__quick {
+  position: absolute;
+  inset-inline: 50%;
+  bottom: 12px;
+  transform: translateX(-50%);
+  z-index: 2;
+  min-width: 119px;
+  height: 46px;
+  padding: 0 18px;
+  border: 0;
+  background: var(--ruff-beige);
+  color: #000;
+  font-family: var(--ruff-font-heading);
+  font-size: 14.4px;
+  font-weight: 500;
+  letter-spacing: -0.06em;
+  white-space: nowrap;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 180ms ease;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-card__quick {
+  opacity: 1;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-popular__grid {
+  display: flex;
+  overflow-x: auto;
+  gap: 16px;
+  scrollbar-width: none;
+  scroll-snap-type: x mandatory;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-popular__grid::-webkit-scrollbar {
+  display: none;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-popular__grid .ruff-card {
+  flex: 0 0 calc((100% - 48px) / 4);
+  scroll-snap-align: start;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-card__info {
+  padding: 15px 8px 0;
+  text-align: center;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-card__name {
+  margin: 0;
+  font-family: var(--ruff-font-product);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-card__name a {
+  color: inherit;
+  text-decoration: none;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-card__tags {
+  margin: 2px 0 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--ruff-muted);
+  text-transform: capitalize;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-card__price {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 8px;
+  margin: 8px 0 0;
+  font-family: var(--ruff-font-product);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-card__price-old {
+  color: var(--ruff-tertiary);
+  font-weight: 500;
+  text-decoration: line-through;
+}
+
+/* --------------------------- Featured products --------------------------- */
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-featured-products__inner {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-featured-products__media {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+  background: var(--ruff-beige);
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-featured-products__media img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 600ms ease;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-featured-products__media img.is-active {
+  opacity: 1;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-featured-products__media-arrow {
+  position: absolute;
+  inset-inline-start: 24px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 2;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-featured-products__content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 40px;
+  padding: 0 24px;
+  text-align: center;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-featured-products__content .ruff-heading {
+  max-width: 600px;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-mini-rail {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  width: 100%;
+  justify-content: center;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-mini-rail__viewport {
+  width: 260px;
+  overflow: hidden;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-mini-rail__track {
+  display: flex;
+  transition: transform 400ms ease;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-mini-rail__item {
+  flex: 0 0 100%;
+  width: 100%;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-mini-card__media {
+  display: block;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  background: var(--ruff-beige);
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-mini-card__media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-mini-card__name {
+  margin: 12px 0 0;
+  font-family: var(--ruff-font-product);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-mini-card__tags {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: var(--ruff-muted);
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-mini-card__price {
+  margin: 8px 0 0;
+  font-family: var(--ruff-font-product);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* --------------------------- Featured collections ------------------------ */
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-collections__stage {
+  position: relative;
+  aspect-ratio: 1377 / 588.5;
+  overflow: hidden;
+  background: var(--ruff-maroon);
+  color: var(--ruff-cream);
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-collections__stage > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 650ms ease;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-collections__stage > img.is-active {
+  opacity: 1;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-collections__scrim {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.16);
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-collections__grid {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  height: 100%;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-collections__card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 32px;
+  border-inline-end: 1px solid rgba(255, 255, 255, 0.25);
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-collections__card:last-child {
+  border-inline-end: 0;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-collections__hit {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-collections__title {
+  position: relative;
+  z-index: 2;
+  margin: 0;
+  font-family: var(--ruff-font-heading);
+  font-size: 26.28px;
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.07em;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-collections__details {
+  position: relative;
+  z-index: 2;
+  display: none;
+  margin-top: 4px;
+  max-width: 280px;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-collections__card.is-active .ruff-collections__details {
+  display: block;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-collections__details p {
+  margin: 0 0 16px;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-collections__details .ruff-button {
+  background: var(--ruff-yellow);
+  color: var(--ruff-maroon);
+}
+
+/* ------------------------------ Comparison ------------------------------ */
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-compare {
+  padding-top: 0;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-compare__eyebrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 24px;
+  font-family: var(--ruff-font-product);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.1;
+  color: var(--ruff-muted);
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-compare__eyebrow img {
+  width: 18px;
+  height: auto;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-compare .ruff-heading {
+  margin-bottom: 16px;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-compare__intro {
+  max-width: 360px;
+  margin: 0 auto 24px;
+  font-size: 14px;
+  line-height: 1.4;
+  text-align: center;
+  color: var(--ruff-muted);
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-compare__table {
+  display: flex;
+  flex-direction: column;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-compare__row {
+  display: grid;
+  grid-template-columns: 1.06fr 1.06fr 1.06fr 1.06fr;
+  align-items: stretch;
+  min-height: 78px;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-compare__row--head {
+  min-height: 70px;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-compare__label,
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-compare__cell,
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-compare__headcell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px 24px;
+  background: var(--ruff-beige);
+  font-size: 16px;
+  line-height: 1.2;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-compare__label {
+  justify-content: flex-start;
+  font-weight: 500;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-compare__headcell {
+  background: transparent;
+  font-family: var(--ruff-font-heading);
+  font-size: 24px;
+  font-weight: 500;
+  letter-spacing: -0.05em;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-compare__headcell--ruff {
+  background: var(--ruff-pink);
+  font-size: 36px;
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  text-transform: uppercase;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-compare__cell--ruff,
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-compare__row--head .ruff-compare__headcell--ruff {
+  background: var(--ruff-cream);
+  box-shadow: inset 1px 0 0 var(--ruff-pink), inset -1px 0 0 var(--ruff-pink);
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-compare__row:last-child .ruff-compare__cell--ruff {
+  box-shadow: inset 1px 0 0 var(--ruff-pink), inset -1px 0 0 var(--ruff-pink), inset 0 -2px 0 var(--ruff-pink);
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-compare__cell {
+  font-size: 14px;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-compare__badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-compare__badge--yes {
+  background: var(--ruff-yellow);
+  color: var(--ruff-maroon);
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-compare__badge--no {
+  background: #f4f1ec;
+  color: var(--ruff-maroon);
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-compare__badge-icon {
+  width: 18px;
+  height: 18px;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-compare__text {
+  font-size: 14px;
+  color: var(--ruff-maroon);
+}
+
+/* -------------------------- Featured collection -------------------------- */
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-featured-collection__stage {
+  position: relative;
+  overflow: hidden;
+  min-height: 775px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 74px 24px 60px;
+  background: #d9d5cf;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-featured-collection__bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-featured-collection__title {
+  position: relative;
+  z-index: 2;
+  font-size: 70px;
+  line-height: 1.27;
+  color: var(--ruff-maroon);
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-featured-collection__cards {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 16px;
+  margin-top: 64px;
+  width: 100%;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-product-pop {
+  width: 228px;
+  background: #fff;
+  padding: 12px;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-product-pop__media {
+  display: block;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  background: var(--ruff-beige);
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-product-pop__media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-product-pop__body {
+  padding-top: 12px;
+  text-align: center;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-product-pop__body h3 {
+  margin: 0;
+  font-family: var(--ruff-font-product);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-product-pop__tags {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: var(--ruff-muted);
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-product-pop__price {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin: 8px 0 0;
+  font-family: var(--ruff-font-product);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-product-pop__old {
+  color: var(--ruff-tertiary);
+  text-decoration: line-through;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-featured-collection__arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 3;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-featured-collection__arrow--prev {
+  inset-inline-start: 0;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-featured-collection__arrow--next {
+  inset-inline-end: 0;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-featured-collection__cta {
+  position: relative;
+  z-index: 2;
+  margin-top: 40px;
+}
+
+/* ----------------------------- Video testimonials ------------------------ */
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-videos__eyebrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 24px;
+  font-family: var(--ruff-font-product);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-videos__avatars {
+  display: inline-flex;
+  align-items: center;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-videos__avatars img {
+  width: 22px;
+  height: 22px;
+  margin-inline-start: -6px;
+  border-radius: 999px;
+  object-fit: cover;
+  background: var(--ruff-beige);
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-videos__avatars img:first-child {
+  margin-inline-start: 0;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-videos .ruff-heading {
+  margin-bottom: 16px;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-videos__intro {
+  max-width: 390px;
+  margin: 0 auto 56px;
+  font-size: 14px;
+  line-height: 1.4;
+  text-align: center;
+  color: var(--ruff-muted);
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-videos__rail {
+  display: flex;
+  gap: 16px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-videos__rail::-webkit-scrollbar {
+  display: none;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-video-card {
+  position: relative;
+  flex: 0 0 calc((100% - 64px) / 5.4);
+  aspect-ratio: 9 / 16;
+  overflow: hidden;
+  background: var(--ruff-maroon);
+  color: var(--ruff-cream);
+  scroll-snap-align: start;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-video-card__poster {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-video-card__scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.35), transparent 28%, transparent 70%, rgba(0, 0, 0, 0.3));
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-video-card__head {
+  position: absolute;
+  inset-inline: 14px;
+  top: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-video-card__handle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 600;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-video-card__verified {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 13px;
+  height: 13px;
+  border-radius: 999px;
+  background: #1d9bf0;
+  color: #fff;
+  font-size: 9px;
+  line-height: 1;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-video-card__controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-video-card__icon {
+  width: 14px;
+  height: 14px;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-video-card__product {
+  position: absolute;
+  inset-inline: 14px;
+  bottom: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  opacity: 0;
+  transition: opacity 180ms ease;
+  font-family: var(--ruff-font-product);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-video-card:hover .ruff-video-card__product {
+  opacity: 1;
+}
+
+/* -------------------------------- Ticker -------------------------------- */
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-ticker {
+  position: relative;
+  overflow: hidden;
+  padding: 156px 0;
+  background: var(--ruff-cream);
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-ticker__track {
+  display: flex;
+  width: max-content;
+  animation: ruff-ticker 30s linear infinite;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-ticker__group {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 64px;
+  padding-inline-end: 64px;
+  white-space: nowrap;
+  font-family: var(--ruff-font-heading);
+  font-size: 200px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.07em;
+  color: var(--ruff-maroon);
+}
+
+@keyframes ruff-ticker {
+  from { transform: translateX(0); }
+  to { transform: translateX(-33.333%); }
+}
+
+/* ------------------------------ Image + text ----------------------------- */
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-image-text__inner {
+  display: grid;
+  grid-template-columns: 342px minmax(0, 1fr);
+  gap: 0;
+  align-items: stretch;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-image-text__content {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding-bottom: 40px;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-image-text__title {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+  width: 580px;
+  max-width: none;
+  margin: 24px 0 0;
+  font-family: var(--ruff-font-heading);
+  font-size: 96.6px;
+  font-weight: 500;
+  line-height: 1.224;
+  letter-spacing: -0.07em;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-image-text__title .ruff-mark {
+  padding: 2px 8px;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-image-text__body {
+  max-width: 272px;
+  margin: 24px 0 32px;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--ruff-muted);
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-image-text__media {
+  aspect-ratio: 1050 / 730.7;
+  overflow: hidden;
+  background: var(--ruff-beige);
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-image-text__media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* --------------------------------- Blog -------------------------------- */
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-blog .ruff-heading {
+  margin-bottom: 48px;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-blog__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-blog-card {
+  position: relative;
+  aspect-ratio: 680.5 / 481.2;
+  overflow: hidden;
+  background: var(--ruff-maroon);
+  color: var(--ruff-cream);
+  text-decoration: none;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-blog-card > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 700ms cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-blog-card:hover > img {
+  transform: scale(1.03);
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-blog-card__scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 45%, rgba(0, 0, 0, 0.35));
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-blog-card__tag {
+  position: absolute;
+  inset-inline-start: 25%;
+  bottom: 108px;
+  font-size: 12px;
+  line-height: 1;
+  color: var(--ruff-cream);
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-blog-card__title {
+  position: absolute;
+  inset-inline-start: 24px;
+  inset-inline-end: 24px;
+  bottom: 24px;
+  max-width: 500px;
+  font-family: var(--ruff-font-heading);
+  font-size: 32px;
+  font-weight: 500;
+  line-height: 1.27;
+  letter-spacing: -0.06em;
+  color: var(--ruff-cream);
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-blog-card__title .ruff-mark {
+  padding: 2px 6px;
+  color: var(--ruff-maroon);
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-blog__cta {
+  display: flex;
+  justify-content: center;
+  margin-top: 52px;
+}
+
+/* --------------------------------- Brands ------------------------------- */
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-brands {
+  padding: 17px 0 16px;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-brands__inner {
+  display: flex;
+  align-items: center;
+  gap: 40px;
+  overflow: hidden;
+  min-height: 50px;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-brands__label {
+  flex: 0 0 auto;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-brands__marquee {
+  position: relative;
+  flex: 1 1 auto;
+  overflow: hidden;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-brands__track {
+  display: flex;
+  width: max-content;
+  animation: ruff-brands 32s linear infinite;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-brands__group {
+  display: flex;
+  align-items: center;
+  gap: 80px;
+  padding-inline-end: 80px;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-brands__group img {
+  height: 26px;
+  width: auto;
+  opacity: 0.9;
+}
+
+@keyframes ruff-brands {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+/* ------------------------------ Responsive ------------------------------- */
+
+@media (max-width: 1160px) {
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-heading {
+    font-size: 42px;
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-hero {
+    height: 680px;
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-hero__title {
+    font-size: 58px;
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-featured-collection__title {
+    font-size: 58px;
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-image-text__title {
+    font-size: 78px;
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-ticker__group {
+    font-size: 160px;
+  }
+}
+
+@media (max-width: 989px) {
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-section {
+    padding-bottom: 112px;
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-popular {
+    padding-top: 112px;
+    padding-bottom: 112px;
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-heading {
+    font-size: 36px;
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-hero {
+    height: 620px;
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-hero__title {
+    font-size: 46px;
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-featured-products__inner {
+    grid-template-columns: 1fr;
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-featured-products__content {
+    padding: 48px 0 0;
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-grid-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-compare__row {
+    grid-template-columns: 1.2fr 1fr 1fr 1fr;
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-compare__label,
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-compare__cell,
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-compare__headcell {
+    padding: 12px;
+    font-size: 13px;
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-compare__headcell {
+    font-size: 18px;
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-compare__headcell--ruff {
+    font-size: 26px;
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-image-text__inner {
+    grid-template-columns: 1fr;
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-image-text__title {
+    width: auto;
+    font-size: 62px;
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-image-text__content {
+    padding-bottom: 0;
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-image-text__media {
+    order: -1;
+    aspect-ratio: 4 / 3;
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-blog-card__title {
+    font-size: 24px;
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-ticker {
+    padding: 112px 0;
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-ticker__group {
+    font-size: 130px;
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-video-card {
+    flex-basis: calc((100% - 32px) / 3.3);
+  }
+}
+
+@media (max-width: 749px) {
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-container {
+    padding-inline: 16px !important;
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-section {
+    padding-bottom: 80px;
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-popular {
+    padding-top: 80px;
+    padding-bottom: 80px;
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-heading {
+    font-size: 30px;
+    line-height: 1.2;
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-hero {
+    height: 560px;
+    margin: 0 16px 16px;
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-hero__content {
+    bottom: 26px;
+    padding-inline: 16px;
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-hero__rating {
+    margin-bottom: 18px;
+    font-size: 12px;
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-hero__star {
+    width: 13px;
+    height: 13px;
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-hero__title {
+    font-size: 38px;
+    line-height: 1.22;
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-hero__title .ruff-mark {
+    padding: 2px 6px;
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-hero__actions {
+    margin-top: 18px;
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-hero__counter {
+    inset-inline-end: 16px;
+    bottom: 18px;
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-trustpilot {
+    font-size: 12px;
+    gap: 6px;
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-popular__head .ruff-heading {
+    margin-bottom: 24px;
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-tabs {
+    margin-bottom: 32px;
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-grid-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-card__quick {
+    opacity: 1;
+    min-width: 0;
+    width: calc(100% - 24px);
+    height: 38px;
+    font-size: 12px;
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-popular__grid .ruff-card {
+    flex-basis: calc((100% - 12px) / 2);
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-card__info {
+    padding-top: 10px;
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-card__name {
+    font-size: 13px;
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-card__tags {
+    font-size: 11px;
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-card__price {
+    font-size: 13px;
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-mini-rail {
+    gap: 10px;
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-mini-rail__viewport {
+    width: 210px;
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-collections__stage {
+    aspect-ratio: auto;
+    min-height: 520px;
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-collections__stage > img {
+    object-position: 58% center;
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-collections__grid {
+    grid-template-columns: 1fr;
+    height: auto;
+    padding-block: 24px;
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-collections__card {
+    min-height: 74px;
+    padding: 18px 24px;
+    border-inline-end: 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.25);
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-collections__title {
+    font-size: 24px;
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-compare__intro {
+    margin-bottom: 32px;
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-compare__table {
+    overflow-x: auto;
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-compare__row {
+    min-width: 560px;
+    min-height: 58px;
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-featured-collection__stage {
+    min-height: 580px;
+    padding: 40px 16px 40px;
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-featured-collection__title {
+    font-size: 36px;
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-featured-collection__cards {
+    margin-top: 28px;
+    gap: 8px;
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-product-pop {
+    width: calc(50% - 4px);
+    padding: 8px;
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-featured-collection__arrow {
+    display: none;
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-videos__intro {
+    margin-bottom: 32px;
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-video-card {
+    flex-basis: 72%;
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-ticker {
+    padding: 80px 0;
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-ticker__group {
+    gap: 28px;
+    padding-inline-end: 28px;
+    font-size: 86px;
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-image-text__title {
+    width: auto;
+    font-size: 48px;
+    line-height: 1.16;
+    margin-top: 16px;
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-blog .ruff-heading {
+    margin-bottom: 28px;
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-blog__grid {
+    grid-template-columns: 1fr;
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-blog-card {
+    aspect-ratio: 4 / 3;
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-blog-card__tag {
+    inset-inline-start: 24px;
+    bottom: 92px;
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-blog-card__title {
+    max-width: none;
+    font-size: 22px;
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-brands__inner {
+    gap: 20px;
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-brands__group {
+    gap: 48px;
+    padding-inline-end: 48px;
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-brands__group img {
+    height: 20px;
+  }
+}
+
+@font-face {
+  font-family: "Figtree";
+  src: url("/assets/themes/tpl-078-rafiq-pets/ruff/figtree.woff2") format("woff2");
+  font-weight: 300 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* -------------------------------- Header -------------------------------- */
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-header-shell {
+  position: relative;
+  z-index: 50;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-announcement {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 4px 24px;
+  background: var(--ruff-beige);
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--ruff-maroon);
+  text-align: center;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-announcement__link {
+  color: inherit;
+  text-underline-offset: 3px;
+  text-decoration: underline;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-header {
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  background: var(--ruff-cream);
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-header__inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  height: 60px;
+  padding: 0 24px;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-header__left,
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-header__actions {
+  display: flex;
+  align-items: center;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-header__left {
+  gap: 24px;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-logo {
+  display: inline-flex;
+  align-items: center;
+  font-family: var(--ruff-font-heading);
+  font-size: 25px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.085em;
+  color: var(--ruff-maroon);
+  text-decoration: none;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-nav {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-nav__item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 60px;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-nav__link,
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-header__action {
+  position: relative;
+  border: 0;
+  background: transparent;
+  padding: 4px 0;
+  font-family: var(--ruff-font-body);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  text-decoration: none;
+  color: var(--ruff-maroon);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-nav__link::after,
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-header__action::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 1px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 180ms ease;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-nav__link:hover::after,
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-header__action:hover::after,
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-nav__item.is-active .ruff-nav__link::after {
+  transform: scaleX(1);
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-header__actions {
+  gap: 16px;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-header__region {
+  position: relative;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-header__region .ruff-header__action {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-header__region img {
+  width: 18px;
+  height: 12px;
+  object-fit: cover;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-region-pop {
+  position: absolute;
+  top: 34px;
+  inset-inline-end: 0;
+  z-index: 80;
+  width: 250px;
+  padding: 16px;
+  background: var(--ruff-cream);
+  border: 1px solid var(--ruff-border);
+  box-shadow: 0 20px 50px -30px rgba(42, 2, 2, 0.3);
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-region-pop p {
+  margin: 0 0 10px;
+  font-family: var(--ruff-font-product);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-region-pop button {
+  display: block;
+  width: 100%;
+  padding: 8px 0;
+  border: 0;
+  border-top: 1px solid var(--ruff-border);
+  background: transparent;
+  text-align: start;
+  font-family: var(--ruff-font-body);
+  font-size: 13px;
+  color: var(--ruff-muted);
+  cursor: pointer;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-region-pop button.is-active {
+  color: var(--ruff-maroon);
+  font-weight: 600;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-mega {
+  position: absolute;
+  top: 60px;
+  inset-inline-start: -24px;
+  z-index: 80;
+  display: grid;
+  grid-template-columns: minmax(220px, 1fr) 300px;
+  gap: 40px;
+  width: 640px;
+  padding: 32px;
+  background: var(--ruff-cream);
+  border: 1px solid var(--ruff-border);
+  box-shadow: 0 30px 60px -30px rgba(42, 2, 2, 0.25);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(8px);
+  transition: opacity 180ms ease, transform 180ms ease, visibility 180ms;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-mega.is-open {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-mega--wide {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  width: 860px;
+  inset-inline-start: -140px;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-mega--small {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 220px;
+  grid-template-columns: none;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-mega__links {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-mega__title {
+  font-family: var(--ruff-font-heading);
+  font-size: 26px;
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.06em;
+  color: var(--ruff-maroon);
+  text-decoration: none;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-mega__media {
+  display: block;
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+  background: var(--ruff-beige);
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-mega__media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-mega__column {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-mega__eyebrow {
+  margin: 0 0 6px;
+  font-family: var(--ruff-font-product);
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ruff-tertiary);
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-mega__link {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--ruff-maroon);
+  text-decoration: none;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-mega__link:hover,
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-mega__title:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-header__mobile-trigger,
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-header__mobile-actions {
+  display: none;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-header__icon {
+  width: 20px;
+  height: 20px;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-search {
+  position: absolute;
+  inset-inline: 0;
+  top: 100%;
+  z-index: 70;
+  padding: 24px;
+  background: var(--ruff-cream);
+  border-top: 1px solid var(--ruff-border);
+  box-shadow: 0 30px 60px -40px rgba(42, 2, 2, 0.3);
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-search__form {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 720px;
+  margin: 0 auto;
+  border-bottom: 1px solid var(--ruff-maroon);
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-search__icon {
+  width: 20px;
+  height: 20px;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-search__form input {
+  flex: 1;
+  min-width: 0;
+  height: 48px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font-family: var(--ruff-font-body);
+  font-size: 18px;
+  color: var(--ruff-maroon);
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-search__form button {
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  color: var(--ruff-maroon);
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-search__close {
+  width: 20px;
+  height: 20px;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-search__results {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 720px;
+  margin: 12px auto 0;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-search__hint {
+  margin: 12px 0;
+  font-size: 14px;
+  color: var(--ruff-muted);
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-search__result {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px;
+  color: var(--ruff-maroon);
+  text-decoration: none;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-search__result:hover {
+  background: var(--ruff-beige);
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-search__result img {
+  width: 44px;
+  height: 55px;
+  object-fit: cover;
+  background: var(--ruff-beige);
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-search__result span {
+  font-family: var(--ruff-font-product);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-mobile-menu {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  padding: 20px;
+  background: var(--ruff-cream);
+  overflow-y: auto;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-mobile-menu__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 28px;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-mobile-menu__head button {
+  border: 0;
+  background: transparent;
+  color: var(--ruff-maroon);
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-mobile-menu nav {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-mobile-menu nav a {
+  font-family: var(--ruff-font-heading);
+  font-size: 30px;
+  font-weight: 500;
+  letter-spacing: -0.06em;
+  color: var(--ruff-maroon);
+  text-decoration: none;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-mobile-menu__sub {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  margin-top: 28px;
+  padding-top: 20px;
+  border-top: 1px solid var(--ruff-border);
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-mobile-menu__sub a {
+  font-size: 14px;
+  color: var(--ruff-muted);
+  text-decoration: none;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-mobile-menu__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 28px;
+  padding-top: 20px;
+  border-top: 1px solid var(--ruff-border);
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-mobile-menu__actions button,
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-mobile-menu__actions a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  font-family: var(--ruff-font-body);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ruff-maroon);
+  text-decoration: none;
+}
+
+/* -------------------------------- Footer -------------------------------- */
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-footer {
+  padding: 96px 0 24px;
+  background: var(--ruff-cream);
+  color: var(--ruff-maroon);
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-footer__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 40px;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-footer__heading {
+  max-width: 360px;
+  margin: 0;
+  font-family: var(--ruff-font-heading);
+  font-size: 34px;
+  font-weight: 500;
+  line-height: 1.335;
+  letter-spacing: -0.07em;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-footer__heading .ruff-mark {
+  padding: 2px 6px;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-footer__form {
+  display: flex;
+  width: 360px;
+  max-width: 100%;
+  margin-top: 32px;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-footer__form input {
+  flex: 1;
+  min-width: 0;
+  height: 46px;
+  padding: 0 16px;
+  border: 0;
+  outline: 0;
+  background: var(--ruff-beige);
+  font-family: var(--ruff-font-body);
+  font-size: 14px;
+  color: var(--ruff-maroon);
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-footer__form button {
+  flex: 0 0 124px;
+  height: 46px;
+  border: 0;
+  background: var(--ruff-yellow);
+  font-family: var(--ruff-font-heading);
+  font-size: 14.4px;
+  font-weight: 500;
+  letter-spacing: -0.06em;
+  color: var(--ruff-maroon);
+  cursor: pointer;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-footer__thanks {
+  margin-top: 32px;
+  font-size: 14px;
+  color: var(--ruff-muted);
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-footer__links {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+  gap: 24px;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-footer__group {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-footer__group-title {
+  margin: 0 0 10px;
+  font-family: var(--ruff-font-product);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-footer__link {
+  padding: 4px 0;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--ruff-maroon);
+  text-decoration: none;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-footer__link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-footer__region {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--ruff-font-body);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-footer__region img {
+  width: 18px;
+  height: 12px;
+  object-fit: cover;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-footer__instagram {
+  position: relative;
+  width: 312px;
+  max-width: 100%;
+  margin-top: 48px;
+  margin-inline-start: auto;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-footer__instagram > img {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-footer__instagram-title {
+  position: absolute;
+  top: 6px;
+  inset-inline: 0;
+  margin: 0;
+  text-align: center;
+  font-family: var(--ruff-font-product);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ruff-maroon);
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-footer__instagram-title .ruff-mark {
+  padding: 2px 6px;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-footer__instagram-link {
+  position: absolute;
+  inset-inline-end: 20px;
+  bottom: 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 46px;
+  padding: 0 20px;
+  background: var(--ruff-yellow);
+  font-family: var(--ruff-font-heading);
+  font-size: 14.4px;
+  font-weight: 500;
+  letter-spacing: -0.06em;
+  color: var(--ruff-maroon);
+  text-decoration: none;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-footer__wordmark {
+  margin-top: 242px;
+  width: 125%;
+  transform: scaleX(0.8);
+  transform-origin: left top;
+  font-family: var(--ruff-font-heading);
+  font-size: 330px;
+  font-weight: 600;
+  line-height: 0.73;
+  letter-spacing: -0.09em;
+  color: var(--ruff-maroon);
+  white-space: nowrap;
+  user-select: none;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-footer__bottom {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 24px;
+  margin-top: 40px;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-footer__copyright {
+  margin: 0;
+  font-size: 14px;
+  color: var(--ruff-muted);
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-footer__social {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-footer__social a {
+  display: inline-flex;
+  width: 24px;
+  height: 24px;
+  color: var(--ruff-maroon);
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-footer__social svg {
+  width: 24px;
+  height: 24px;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-footer__payments {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-footer__payments svg {
+  width: 38px;
+  height: 24px;
+  display: block;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (max-width: 1160px) {
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-nav {
+    display: none;
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-header__mobile-trigger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border: 0;
+    background: transparent;
+    color: var(--ruff-maroon);
+    cursor: pointer;
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-header__left {
+    gap: 10px;
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-header__actions > .ruff-header__region,
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-header__actions > .ruff-header__action {
+    display: none;
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-header__mobile-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-header__mobile-actions button {
+    border: 0;
+    background: transparent;
+    padding: 0;
+    color: var(--ruff-maroon);
+    cursor: pointer;
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-footer__wordmark {
+    margin-top: 160px;
+    font-size: 250px;
+  }
+}
+
+@media (max-width: 749px) {
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-announcement {
+    padding-inline: 16px;
+    font-size: 11px;
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-header__inner {
+    height: 56px;
+    padding-inline: 16px;
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-logo {
+    font-size: 22px;
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-footer {
+    padding-top: 64px;
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-footer__grid {
+    grid-template-columns: 1fr;
+    gap: 48px;
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-footer__heading {
+    font-size: 28px;
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-footer__links {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 28px 20px;
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-footer__region {
+    grid-column: 1 / -1;
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-footer__instagram {
+    margin-inline-start: 0;
+    margin-top: 32px;
+    width: 100%;
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-footer__wordmark {
+    margin-top: 48px;
+    font-size: 150px;
+    width: 125%;
+    transform: scaleX(0.8);
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-footer__bottom {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    gap: 20px;
+    margin-top: 32px;
+    text-align: center;
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-footer__payments {
+    justify-content: center;
+  }
+}
+
+/* -------------------------------- Shop ---------------------------------- */
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-collection-hero {
+  padding: 134px 0 178px;
+  background: var(--ruff-cream);
+  text-align: center;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-collection-hero__title {
+  position: relative;
+  display: inline-block;
+  margin: 0;
+  font-family: var(--ruff-font-heading);
+  font-size: 96.6px;
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.07em;
+  color: var(--ruff-maroon);
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-collection-hero__title sup {
+  position: absolute;
+  top: 0.08em;
+  inset-inline-start: 100%;
+  margin-inline-start: 4px;
+  font-family: var(--ruff-font-heading);
+  font-size: 24px;
+  font-weight: 500;
+  letter-spacing: -0.03em;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-collection-hero__nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin-top: 56px;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-collection-hero__nav a {
+  position: relative;
+  padding-bottom: 2px;
+  font-family: var(--ruff-font-body);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--ruff-maroon);
+  text-decoration: none;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-collection-hero__nav a::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 1px;
+  background: currentColor;
+  transform: scaleX(0);
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-collection-hero__nav a.is-active::after {
+  transform: scaleX(1);
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-shop-toolbar {
+  position: relative;
+  padding: 0;
+  background: var(--ruff-cream);
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-shop-toolbar__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 40px;
+  border-bottom: 1px solid var(--ruff-border);
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-shop-toolbar__left,
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-shop-toolbar__right {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-shop-toolbar__filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  font-family: var(--ruff-font-body);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ruff-maroon);
+  cursor: pointer;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-shop-toolbar__filter svg {
+  width: 18px;
+  height: 18px;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-shop-toolbar__count {
+  font-size: 14px;
+  color: var(--ruff-tertiary);
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-shop-toolbar__grid-label {
+  font-size: 14px;
+  color: var(--ruff-maroon);
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-shop-toolbar__grid-icons {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-shop-toolbar__grid-icons > span {
+  display: grid;
+  grid-template-columns: repeat(2, 8px);
+  grid-template-rows: repeat(2, 8px);
+  gap: 2px;
+  opacity: 0.35;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-shop-toolbar__grid-icons > span.is-active {
+  opacity: 1;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-shop-toolbar__grid-icons i {
+  display: block;
+  width: 8px;
+  height: 8px;
+  background: var(--ruff-maroon);
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-shop-toolbar__panel {
+  position: absolute;
+  top: 100%;
+  inset-inline-start: 24px;
+  z-index: 40;
+  display: flex;
+  gap: 56px;
+  min-width: 520px;
+  padding: 24px;
+  background: var(--ruff-cream);
+  border: 1px solid var(--ruff-border);
+  box-shadow: 0 24px 50px -30px rgba(42, 2, 2, 0.3);
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-shop-toolbar__group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-shop-toolbar__group p {
+  margin: 0 0 6px;
+  font-family: var(--ruff-font-product);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ruff-tertiary);
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-shop-toolbar__group button {
+  border: 0;
+  background: transparent;
+  padding: 2px 0;
+  text-align: start;
+  font-family: var(--ruff-font-body);
+  font-size: 14px;
+  color: var(--ruff-muted);
+  cursor: pointer;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-shop-toolbar__group button.is-active,
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-shop-toolbar__group button:hover {
+  color: var(--ruff-maroon);
+  font-weight: 600;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-shop-grid {
+  padding: 0 0 156px;
+  background: var(--ruff-cream);
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-shop-grid__grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-shop-grid__skeleton {
+  aspect-ratio: 4 / 6.3;
+  background: var(--ruff-beige);
+  animation: ruff-pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes ruff-pulse {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-shop-grid__more {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  margin-top: 48px;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-shop-grid__more p {
+  margin: 0;
+  font-size: 14px;
+  color: var(--ruff-tertiary);
+}
+
+@media (max-width: 989px) {
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-collection-hero {
+    padding-top: 96px;
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-collection-hero__title {
+    font-size: 64px;
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-collection-hero__nav {
+    margin-top: 36px;
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-shop-grid__grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 749px) {
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-collection-hero {
+    padding: 64px 0 40px;
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-collection-hero__title {
+    font-size: 48px;
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-collection-hero__title sup {
+    font-size: 16px;
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-collection-hero__nav {
+    margin-top: 24px;
+    gap: 8px 16px;
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-shop-toolbar__bar {
+    min-height: 46px;
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-shop-toolbar__count,
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-shop-toolbar__grid-label {
+    display: none;
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-shop-toolbar__panel {
+    inset-inline: 16px;
+    min-width: 0;
+    gap: 28px;
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-shop-grid {
+    padding: 24px 0 80px;
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-shop-grid__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+}
+
+/* --------------------------------- PDP ---------------------------------- */
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-mark--cream {
+  background: var(--ruff-cream);
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-pdp {
+  background: var(--ruff-cream);
+  color: var(--ruff-maroon);
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-pdp__main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 0.9fr);
+  gap: 16px;
+  padding-top: 8px;
+  align-items: start;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-pdp__gallery {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  grid-column: 1 / span 2;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-pdp__gallery-frame {
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+  background: var(--ruff-beige);
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-pdp__gallery-frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-pdp__info {
+  grid-column: 3;
+  padding: 10px 24px 0;
+  text-align: center;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-pdp__vendor {
+  margin: 0 0 18px;
+  font-family: var(--ruff-font-product);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-pdp__title {
+  margin: 0;
+  font-family: var(--ruff-font-heading);
+  font-size: 48.3px;
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.07em;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-pdp__price {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 10px;
+  margin: 18px 0 6px;
+  font-family: var(--ruff-font-product);
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-pdp__price-old {
+  font-size: 20px;
+  color: var(--ruff-tertiary);
+  text-decoration: line-through;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-pdp__taxes {
+  margin: 0;
+  font-size: 12px;
+  color: var(--ruff-muted);
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-pdp__description {
+  max-width: 350px;
+  margin: 26px auto 24px;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--ruff-muted);
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-pdp__qualities {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  font-family: var(--ruff-font-product);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-pdp__qualities span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-pdp__qualities svg {
+  width: 18px;
+  height: 18px;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-pdp__qualities i {
+  font-style: normal;
+  color: var(--ruff-tertiary);
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-pdp__divider {
+  height: 1px;
+  margin: 26px 0 20px;
+  background: var(--ruff-border);
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-pdp__size-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-pdp__size-head button {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  font-size: 12px;
+  color: var(--ruff-maroon);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-pdp__sizes {
+  display: flex;
+  gap: 8px;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-pdp__sizes button {
+  flex: 1;
+  height: 46px;
+  border: 1px solid var(--ruff-border);
+  background: var(--ruff-beige);
+  font-family: var(--ruff-font-body);
+  font-size: 14px;
+  color: var(--ruff-maroon);
+  cursor: pointer;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-pdp__sizes button.is-active {
+  background: #fff;
+  border-color: var(--ruff-maroon);
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-pdp__stock {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 26px 0 12px;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-pdp__stock-icon {
+  width: 17px;
+  height: 17px;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-pdp__buy-row {
+  display: flex;
+  gap: 8px;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-pdp__qty {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 140px;
+  height: 46px;
+  background: var(--ruff-beige);
+  font-family: var(--ruff-font-heading);
+  font-size: 14px;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-pdp__qty button {
+  width: 44px;
+  height: 46px;
+  border: 0;
+  background: transparent;
+  font-size: 20px;
+  color: var(--ruff-maroon);
+  cursor: pointer;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-pdp__add {
+  flex: 1;
+  height: 46px;
+  border: 0;
+  background: var(--ruff-yellow);
+  font-family: var(--ruff-font-heading);
+  font-size: 14.4px;
+  font-weight: 500;
+  letter-spacing: -0.06em;
+  color: var(--ruff-maroon);
+  cursor: pointer;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-pdp__buy-now {
+  width: 100%;
+  height: 46px;
+  margin-top: 8px;
+  border: 0;
+  background: var(--ruff-yellow);
+  font-family: var(--ruff-font-heading);
+  font-size: 14.4px;
+  font-weight: 500;
+  letter-spacing: -0.06em;
+  color: var(--ruff-maroon);
+  cursor: pointer;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-pdp__benefits {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 10px;
+  margin-top: 14px;
+  font-size: 12px;
+  color: var(--ruff-muted);
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-pdp__benefits span + span::before {
+  content: "·";
+  margin-inline-end: 8px;
+  color: var(--ruff-tertiary);
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-pdp__accordions {
+  margin-top: 34px;
+  border-top: 1px solid var(--ruff-border);
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-pdp__acc {
+  border-bottom: 1px solid var(--ruff-border);
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-pdp__acc > button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 14px 0;
+  border: 0;
+  background: transparent;
+  font-family: var(--ruff-font-body);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--ruff-maroon);
+  text-align: start;
+  cursor: pointer;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-pdp__acc-icon {
+  font-size: 16px;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-pdp__acc p {
+  margin: 0 0 14px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ruff-muted);
+  text-align: start;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-pdp__pairs {
+  margin-top: 34px;
+  text-align: start;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-pdp__pairs h2 {
+  margin: 0 0 12px;
+  font-family: var(--ruff-font-product);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-pdp__pair {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px;
+  border: 1px solid var(--ruff-border);
+  border-top: 0;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-pdp__pair:first-of-type {
+  border-top: 1px solid var(--ruff-border);
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-pdp__pair-media {
+  flex: 0 0 62px;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  background: var(--ruff-beige);
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-pdp__pair-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-pdp__pair-info {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 13px;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-pdp__pair-info a {
+  color: var(--ruff-maroon);
+  text-decoration: none;
+  font-weight: 500;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-pdp__pair-info span {
+  font-family: var(--ruff-font-product);
+  font-size: 12px;
+  color: var(--ruff-muted);
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-pdp__pair > button {
+  width: 32px;
+  height: 32px;
+  border: 0;
+  background: var(--ruff-yellow);
+  font-size: 18px;
+  color: var(--ruff-maroon);
+  cursor: pointer;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-pdp__breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 48px;
+  padding-bottom: 40px;
+  font-size: 12px;
+  color: var(--ruff-tertiary);
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-pdp__breadcrumb a {
+  color: var(--ruff-tertiary);
+  text-decoration: none;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-pdp__details {
+  padding-top: 80px;
+  padding-bottom: 156px;
+  text-align: center;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-pdp__eyebrow {
+  margin: 0 0 16px;
+  font-family: var(--ruff-font-product);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-pdp__details-title {
+  margin-bottom: 48px;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-pdp__details-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  text-align: start;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-pdp__details-grid img {
+  width: 100%;
+  aspect-ratio: 1 / 1.12;
+  object-fit: cover;
+  background: var(--ruff-beige);
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-pdp__details-grid h3 {
+  margin: 24px 0 12px;
+  font-family: var(--ruff-font-product);
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-pdp__details-grid p {
+  max-width: 370px;
+  margin: 0 auto;
+  font-size: 14px;
+  line-height: 1.55;
+  text-align: center;
+  color: var(--ruff-muted);
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-pdp__faq {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  min-height: 590px;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-pdp__faq-image {
+  overflow: hidden;
+  background: var(--ruff-beige);
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-pdp__faq-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-pdp__faq-panel {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 56px 72px;
+  background: #e5d5fc;
+  color: var(--ruff-maroon);
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-pdp__faq-panel h2 {
+  margin: 0 0 26px;
+  text-align: center;
+  font-family: var(--ruff-font-heading);
+  font-size: 48.3px;
+  font-weight: 500;
+  letter-spacing: -0.07em;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-pdp__faq-panel h2 .ruff-mark {
+  padding: 0 10px;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-pdp__faq-item {
+  border-top: 1px solid rgba(42, 2, 2, 0.22);
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-pdp__faq-item:last-child {
+  border-bottom: 1px solid rgba(42, 2, 2, 0.22);
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-pdp__faq-item > button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 14px 0;
+  border: 0;
+  background: transparent;
+  font-family: var(--ruff-font-body);
+  font-size: 16px;
+  color: var(--ruff-maroon);
+  text-align: start;
+  cursor: pointer;
+}
+
+[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-pdp__faq-item p {
+  margin: 0 0 16px;
+  max-width: 420px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--ruff-muted);
+}
+
+@media (max-width: 1160px) {
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-pdp__main {
+    grid-template-columns: 1fr 1fr 0.9fr;
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-pdp__info {
+    padding-inline: 8px;
+  }
+}
+
+@media (max-width: 989px) {
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-pdp__main {
+    grid-template-columns: 1fr;
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-pdp__gallery {
+    grid-column: 1;
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-pdp__info {
+    grid-column: 1;
+    padding: 32px 0 0;
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-pdp__details-grid {
+    grid-template-columns: 1fr;
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-pdp__faq {
+    grid-template-columns: 1fr;
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-pdp__faq-image {
+    aspect-ratio: 4 / 3;
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-pdp__faq-panel {
+    padding: 40px 24px;
+  }
+}
+
+@media (max-width: 749px) {
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-pdp__gallery {
+    grid-template-columns: 1fr;
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-pdp__title {
+    font-size: 34px;
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-pdp__details {
+    padding-top: 56px;
+    padding-bottom: 80px;
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-pdp__details-grid h3 {
+    font-size: 20px;
+  }
+
+  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-pdp__faq-panel h2 {
+    font-size: 38px;
+  }
+}

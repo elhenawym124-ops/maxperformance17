@@ -20,6 +20,8 @@ import { WarehouseMegaHeader } from "./subheaders/WarehouseMegaHeader";
 import { PharmacyHeader } from "./subheaders/PharmacyHeader";
 import { GroceryHeader } from "./subheaders/GroceryHeader";
 import { LinesHeader } from "./subheaders/LinesHeader";
+import { AzimuthHeader } from "./AzimuthHeader";
+import { RuffHeader } from "./RuffHeader";
 import { OceanwpHeader } from "./OceanwpHeader";
 import { FlorilHeader } from "./subheaders/FlorilHeader";
 import {
@@ -50,6 +52,16 @@ export const StorefrontHeader: React.FC<StorefrontHeaderProps> = (props) => {
   // Lines / Glozin editorial kids-fashion header
   if (controller.theme?.header?.variant === "lines") {
     return <LinesHeader controller={controller} />;
+  }
+
+  // Azimuth / Workout editorial activewear header
+  if (controller.theme?.header?.variant === "azimuth") {
+    return <AzimuthHeader controller={controller} />;
+  }
+
+  // Rafiq / Crush-Ruff pets header
+  if (controller.theme?.header?.variant === "ruff") {
+    return <RuffHeader controller={controller} />;
   }
 
   // 0. WoodMart Organic transparent-overlay-to-dark-sticky header

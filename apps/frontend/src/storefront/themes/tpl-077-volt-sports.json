@@ -1,41 +1,45 @@
 {
   "id": "tpl-077-volt-sports",
-  "name": "VOLT — Sports & Fitness",
-  "description": "قالب رياضي جريء بهوية فحمية ولمسة ليمونية: هيرو أداء عالي، شبكة معدات، عروض تحديات، وطبقة ثقة ما قبل الشراء — جاهز لمتاجر اللياقة والمكملات والأجهزة الرياضية.",
-  "direction": "rtl",
+  "name": "Azimuth — Workout",
+  "description": "قالب Azimuth بنسخة Workout: هيرو رياضي غامر، فئات متحركة، بانرات تحريرية، صفوف منتجات، قصة العلامة، Flex & Flow، مجلة، ونيوزليتر — بهوية Inter وحواف ناعمة ومساحات مفتوحة.",
+  "direction": "ltr",
+  "defaultLocale": "en",
+  "supportedLocales": [
+    "en"
+  ],
   "tokens": {
     "colors": {
-      "primary": "74 90% 46%",
-      "primaryForeground": "210 30% 8%",
-      "secondary": "210 18% 92%",
-      "secondaryForeground": "210 24% 12%",
-      "accent": "210 24% 11%",
+      "primary": "0 0% 18%",
+      "primaryForeground": "0 0% 100%",
+      "secondary": "220 20% 96%",
+      "secondaryForeground": "0 0% 18%",
+      "accent": "0 0% 18%",
       "accentForeground": "0 0% 100%",
-      "background": "60 12% 97%",
-      "foreground": "210 24% 10%",
-      "muted": "210 14% 93%",
-      "mutedForeground": "210 8% 38%",
-      "border": "210 12% 84%",
+      "background": "0 0% 100%",
+      "foreground": "0 0% 18%",
+      "muted": "220 20% 96%",
+      "mutedForeground": "0 0% 42%",
+      "border": "0 0% 84%",
       "card": "0 0% 100%",
-      "cardForeground": "210 24% 10%",
-      "ring": "74 90% 46%"
+      "cardForeground": "0 0% 18%",
+      "ring": "0 0% 18%"
     },
     "typography": {
-      "headingFont": "\"IBM Plex Sans Arabic\", Cairo, Tajawal, sans-serif",
-      "bodyFont": "\"IBM Plex Sans Arabic\", Tajawal, Cairo, sans-serif",
+      "headingFont": "Inter, sans-serif",
+      "bodyFont": "Inter, sans-serif",
       "baseSize": "16px",
-      "direction": "rtl"
+      "direction": "ltr"
     },
     "shape": {
-      "borderRadius": "0.4rem",
-      "buttonRadius": "999px"
+      "borderRadius": "1.5rem",
+      "buttonRadius": "60px"
     },
     "productCard": {
-      "borderRadius": "0.5rem",
+      "borderRadius": "1.5rem",
       "boxShadow": "none",
-      "hoverShadow": "0 24px 40px -30px hsl(210 20% 10% / .32)",
-      "badgeRadius": "999px",
-      "buttonRadius": "999px",
+      "hoverShadow": "none",
+      "badgeRadius": "60px",
+      "buttonRadius": "60px",
       "surfaceOpacity": "1"
     },
     "layout": {
@@ -43,136 +47,181 @@
     }
   },
   "seo": {
-    "titleTemplate": "%s | VOLT",
-    "description": "VOLT — معدات وملابس رياضية مختارة لتمرين أقوى: أوزان، كارديو، ملابس تمرين، وإكسسوارات من براندات موثوقة."
+    "titleTemplate": "%s | Azimuth Workout",
+    "description": "Azimuth Workout — sports bras, leggings, shorts, jackets and one-pieces made from recycled stretch fabric for running, lifting, yoga and court days."
   },
   "preview": {
     "colors": [
-      "74 90% 46%",
-      "210 24% 11%",
-      "60 12% 97%"
+      "0 0% 18%",
+      "0 0% 100%",
+      "220 20% 96%"
     ],
     "imageUrl": "/assets/themes/tpl-077-volt-sports/preview.png"
   },
   "header": {
-    "variant": "default",
-    "brandName": "VOLT",
-    "transparentOnHome": false,
+    "variant": "azimuth",
+    "brandName": "Azimuth Workout",
+    "transparentOnHome": true,
     "showSearch": true,
     "showCart": true,
-    "announcementText": "أسبوع اللياقة · خصم يصل إلى 30% على المعدات والملابس",
-    "announcementLinkText": "تسوق العرض",
-    "announcementLinkTo": "/shop?sale=true",
+    "announcementText": "15% Free Shipping Over $200",
     "navigation": [
       {
-        "label": "الجديد",
-        "to": "/shop?sort=new"
+        "label": "Products",
+        "to": "/shop"
       },
       {
-        "label": "أوزان وأجهزة",
-        "to": "/shop?category=strength"
-      },
-      {
-        "label": "كارديو",
-        "to": "/shop?category=cardio"
-      },
-      {
-        "label": "ملابس رياضية",
-        "to": "/shop?category=wear"
-      },
-      {
-        "label": "المدونة",
+        "label": "Collections",
         "to": "/collections"
+      },
+      {
+        "label": "Bestsellers",
+        "to": "/shop?sort=best-selling"
+      },
+      {
+        "label": "Sale",
+        "to": "/shop?sale=true"
+      },
+      {
+        "label": "Company",
+        "to": "/contact"
       }
     ],
     "dropdowns": [
       {
-        "label": "معدات التمرين",
-        "to": "/shop?category=strength",
+        "label": "Bottoms",
+        "to": "/shop?category=legging",
         "items": [
           {
-            "label": "دمبل وأوزان حرة",
-            "to": "/shop?category=strength"
+            "label": "Honeycomb Knit Short",
+            "to": "/shop?category=short"
           },
           {
-            "label": "أجهزة كارديو منزلية",
-            "to": "/shop?category=cardio"
+            "label": "Flatlock Legging",
+            "to": "/shop?category=legging"
           },
           {
-            "label": "ملابس وأحذية تمرين",
-            "to": "/shop?category=wear"
+            "label": "Cinch Waist Legging",
+            "to": "/shop?category=legging"
+          },
+          {
+            "label": "Rib Pocket Legging",
+            "to": "/shop?category=legging"
           }
         ]
       },
       {
-        "label": "التغذية والاستشفاء",
-        "to": "/shop?category=recovery",
+        "label": "Tops",
+        "to": "/shop?category=bra",
         "items": [
           {
-            "label": "مكملات ما بعد التمرين",
-            "to": "/shop?category=recovery"
+            "label": "Knit Zone Bra",
+            "to": "/shop?category=bra"
           },
           {
-            "label": "أحزمة ودعامات",
-            "to": "/shop?category=accessories"
+            "label": "Anchor Racer Bra",
+            "to": "/shop?category=bra"
           },
           {
-            "label": "زجاجات وشنط جيم",
-            "to": "/shop?category=accessories"
+            "label": "Mesh Sleeve Crop",
+            "to": "/shop?category=top"
+          },
+          {
+            "label": "Vent V Bra",
+            "to": "/shop?category=bra"
+          }
+        ]
+      },
+      {
+        "label": "Jumpsuits & Dresses",
+        "to": "/shop?category=jumpsuit",
+        "items": [
+          {
+            "label": "Scoop Long Unitard",
+            "to": "/shop?category=unitard"
+          },
+          {
+            "label": "Zip Raglan Unitard",
+            "to": "/shop?category=unitard"
+          },
+          {
+            "label": "Piped Twist Jumpsuit",
+            "to": "/shop?category=jumpsuit"
+          },
+          {
+            "label": "Vent Racer Dress",
+            "to": "/shop?category=dress"
           }
         ]
       }
     ]
   },
   "footer": {
-    "variant": "default",
-    "description": "VOLT — معدات وملابس تمرين مختارة، بضمان أصلي وتوصيل سريع.",
-    "copyrightText": "© 2026 VOLT. جميع الحقوق محفوظة.",
+    "variant": "azimuth",
+    "description": "Azimuth Workout",
+    "copyrightText": "© 2026 Azimuth Workout. Powered by MaxP.",
     "socialLinks": {
       "instagram": "https://instagram.com",
-      "facebook": "https://facebook.com",
-      "tiktok": "https://tiktok.com",
-      "whatsapp": "https://wa.me/201000000000"
+      "pinterest": "https://pinterest.com",
+      "youtube": "https://youtube.com",
+      "x": "https://x.com"
     },
     "navigation": [
       {
-        "title": "المتجر",
+        "title": "Shop",
         "links": [
           {
-            "label": "كل المعدات",
+            "label": "Bottoms",
+            "to": "/shop?category=legging"
+          },
+          {
+            "label": "Tops",
+            "to": "/shop?category=top"
+          },
+          {
+            "label": "Jumpsuits & Dresses",
+            "to": "/shop?category=jumpsuit"
+          },
+          {
+            "label": "Shop All",
             "to": "/shop"
-          },
-          {
-            "label": "أوزان وأجهزة",
-            "to": "/shop?category=strength"
-          },
-          {
-            "label": "ملابس رياضية",
-            "to": "/shop?category=wear"
-          },
-          {
-            "label": "العروض",
-            "to": "/shop?sale=true"
           }
         ]
       },
       {
-        "title": "المساعدة",
+        "title": "Company",
         "links": [
           {
-            "label": "الشحن والتوصيل",
+            "label": "About",
             "to": "/contact"
           },
           {
-            "label": "الاستبدال والإرجاع",
-            "to": "/contact"
-          },
-          {
-            "label": "دليل المقاسات",
+            "label": "Blog",
             "to": "/collections"
           },
           {
-            "label": "تواصل معنا",
+            "label": "Stores",
+            "to": "/contact"
+          },
+          {
+            "label": "Contacts",
+            "to": "/contact"
+          }
+        ]
+      },
+      {
+        "title": "Legal",
+        "links": [
+          {
+            "label": "Terms of Service",
+            "to": "/contact"
+          },
+          {
+            "label": "Privacy Policy",
+            "to": "/contact"
+          },
+          {
+            "label": "Refund Policy",
             "to": "/contact"
           }
         ]
@@ -180,11 +229,15 @@
     ],
     "legalLinks": [
       {
-        "label": "سياسة الخصوصية",
+        "label": "Privacy policy",
         "to": "/contact"
       },
       {
-        "label": "الشروط والأحكام",
+        "label": "Refund policy",
+        "to": "/contact"
+      },
+      {
+        "label": "Terms of service",
         "to": "/contact"
       }
     ]
@@ -194,303 +247,28 @@
       "pageGoal": "discovery",
       "sections": [
         {
-          "type": "promo-strip",
-          "variant": "standard",
-          "settings": {
-            "badge": "عرض الأسبوع",
-            "message": "خصم 15% على الملابس الرياضية بكود VOLT15",
-            "saleLabel": "عرض محدود",
-            "shippingLabel": "شحن مجاني فوق 1500 ج.م",
-            "returnLabel": "استبدال 14 يوم",
-            "ctaText": "تسوق العرض",
-            "ctaLink": "/shop?sale=true"
-          }
-        },
-        {
-          "type": "hero-banner",
-          "variant": "speed-banner",
-          "settings": {
-            "eyebrow": "أداء بلا أعذار",
-            "title": "قوّي تمرينك. ارجع أسرع.",
-            "subtitle": "أوزان، كارديو، وملابس تمرين مختارة من براندات موثوقة — مع توصيل داخل القاهرة في 48 ساعة وضمان أصلي على كل جهاز.",
-            "ctaText": "اتسوق المعدات",
-            "ctaLink": "/shop",
-            "secondaryCtaText": "شوف برامج التمرين",
-            "secondaryCtaLink": "/collections",
-            "backgroundImage": "/assets/themes/tpl-077-volt-sports/hero.jpg",
-            "panelImage": "/assets/themes/tpl-077-volt-sports/hero.jpg",
-            "highlights": [
-              {
-                "label": "قطع أصلية",
-                "value": "100%"
-              },
-              {
-                "label": "توصيل",
-                "value": "48 ساعة"
-              },
-              {
-                "label": "تقسيط",
-                "value": "0% فائدة"
-              }
-            ],
-            "panelEyebrow": "أسبوع اللياقة",
-            "panelTitle": "خصم يصل إلى 30%",
-            "panelSubtitle": "على أوزان المنزل وأجهزة الكارديو حتى آخر الشهر.",
-            "panelMetricValue": "30%"
-          }
-        },
-        {
-          "type": "features-bar",
-          "variant": "trust-strip",
-          "settings": {
-            "title": "خدمة من أول تكرار",
-            "subtitle": "كل حاجة واضحة قبل ما تدفع.",
-            "items": [
-              {
-                "title": "ضمان أصلي",
-                "description": "كل جهاز بضمان الوكيل وفاتورة رسمية."
-              },
-              {
-                "title": "شحن سريع",
-                "description": "توصيل داخل القاهرة في 48 ساعة."
-              },
-              {
-                "title": "استبدال 14 يوم",
-                "description": "لو المقاس أو الجهاز مش مناسب."
-              },
-              {
-                "title": "دعم تمرين",
-                "description": "فريق يجاوبك على اختيار المعدات."
-              }
-            ]
-          }
-        },
-        {
-          "type": "featured-collections",
-          "variant": "standard-showcase",
-          "settings": {
-            "title": "اختار حسب تمرينك",
-            "subtitle": "كل حاجة ليك — من أول دمبل لحد يوم الاستشفاء.",
-            "ctaText": "كل الأقسام",
-            "ctaLink": "/collections",
-            "collections": [
-              {
-                "title": "أوزان وأجهزة",
-                "description": "دمبل، بارات، وأجهزة مقاومة لتمرين كامل في البيت.",
-                "image": "/assets/themes/tpl-077-volt-sports/strength.jpg",
-                "link": "/shop?category=strength"
-              },
-              {
-                "title": "كارديو",
-                "description": "مشايات، دراجات، وأجهزة حرق لتمارين القلب.",
-                "image": "/assets/themes/tpl-077-volt-sports/cardio.jpg",
-                "link": "/shop?category=cardio"
-              },
-              {
-                "title": "ملابس وأحذية",
-                "description": "أداء وتهوية وراحة من أول لفة لآخر سيت.",
-                "image": "/assets/themes/tpl-077-volt-sports/wear.jpg",
-                "link": "/shop?category=wear"
-              }
-            ],
-            "preferRuntimeCategories": false
-          }
-        },
-        {
-          "type": "product-grid",
-          "variant": "standard",
-          "settings": {
-            "eyebrow": "مختار للمدرب",
-            "title": "معدات تستاهل التمرين",
-            "ctaText": "كل المعدات",
-            "ctaLink": "/shop",
-            "limit": 8
-          }
-        },
-        {
-          "type": "offer-bento",
-          "variant": "campaign-stack",
-          "settings": {
-            "badge": "عروض الأسبوع",
-            "title": "وفّر أكتر وتمرّن أطول",
-            "subtitle": "باقات جاهزة بأسعار واضحة — بدون شروط مخفية.",
-            "cards": [
-              {
-                "label": "باقة البداية",
-                "title": "STARTER KIT",
-                "subtitle": "دمبلين + حبل مقاومة + مات تمرين",
-                "link": "/shop?category=strength",
-                "ctaText": "شوف الباقة",
-                "stat": "1,890 ج.م"
-              },
-              {
-                "label": "عرض الأحذية",
-                "title": "خصم 20%",
-                "subtitle": "على أحذية التمرين والجري المختارة",
-                "link": "/shop?category=wear",
-                "ctaText": "شوف المقاسات",
-                "stat": "لفترة محدودة"
-              },
-              {
-                "label": "شحن مجاني",
-                "title": "فوق 1500 ج.م",
-                "subtitle": "توصيل لكل المحافظات في 48 ساعة",
-                "link": "/shop",
-                "ctaText": "اتسوق الآن",
-                "stat": "0 ج.م شحن"
-              }
-            ]
-          }
-        },
-        {
-          "type": "reviews",
-          "variant": "command-proof",
-          "settings": {
-            "title": "تقييمات من ناس بتتمرن",
-            "intro": "تقييمات موثقة من أوردرات حقيقية بعد الاستلام.",
-            "reviews": [
-              {
-                "author": "كريم م.",
-                "text": "الدمبلز وصلت متغلفة كويس والوزن مظبوط. استخدمتها نفس اليوم.",
-                "rating": 5
-              },
-              {
-                "author": "سارة ع.",
-                "text": "الحذاء مقاسه مظبوط والتهوية ممتازة للجري الصبح.",
-                "rating": 5
-              },
-              {
-                "author": "محمود ط.",
-                "text": "طلبت مشاية ووصلت في يومين، والتركيب كان سهل.",
-                "rating": 4
-              }
-            ]
-          }
-        },
-        {
-          "type": "newsletter",
-          "variant": "standard",
-          "settings": {
-            "title": "خطط تمرين أسبوعية في بريدك",
-            "subtitle": "تمرين واحد وعرض واحد كل أسبوع — بدون إزعاج.",
-            "buttonText": "اشترك",
-            "placeholder": "بريدك الإلكتروني"
-          }
-        },
-        {
-          "type": "whatsapp-cta",
-          "variant": "green",
-          "settings": {
-            "label": "محتاج مساعدة في اختيار المعدات؟",
-            "subtitle": "كلّمنا على واتساب وهنساعدك تختار حسب هدفك وميزانيتك.",
-            "phone": "+201000000000",
-            "message": "مرحباً، محتاج مساعدة في اختيار معدات رياضية"
-          }
+          "type": "azimuth-home",
+          "settings": {}
         }
       ]
     },
     "shop": {
       "pageGoal": "discovery",
-      "layoutHint": "sidebar-right",
+      "layoutHint": "stack",
       "sections": [
         {
-          "type": "shop-hero",
-          "settings": {
-            "title": "كل المعدات في مكان واحد",
-            "subtitle": "فلتر حسب النوع، الوزن، والميزانية — ووصل للي يناسب تمرينك.",
-            "ctaText": "الأحدث",
-            "ctaLink": "/shop?sort=new"
-          }
-        },
-        {
-          "type": "shop-command-bar",
-          "variant": "minimal-toolbar"
-        },
-        {
-          "type": "filters-sidebar"
-        },
-        {
-          "type": "shop-product-grid",
-          "settings": {
-            "title": "المعدات",
-            "limit": 12
-          }
-        },
-        {
-          "type": "features-bar",
-          "variant": "trust-strip",
-          "settings": {
-            "title": "خدمة من أول تكرار",
-            "subtitle": "كل حاجة واضحة قبل ما تدفع.",
-            "items": [
-              {
-                "title": "ضمان أصلي",
-                "description": "كل جهاز بضمان الوكيل وفاتورة رسمية."
-              },
-              {
-                "title": "شحن سريع",
-                "description": "توصيل داخل القاهرة في 48 ساعة."
-              },
-              {
-                "title": "استبدال 14 يوم",
-                "description": "لو المقاس أو الجهاز مش مناسب."
-              },
-              {
-                "title": "دعم تمرين",
-                "description": "فريق يجاوبك على اختيار المعدات."
-              }
-            ]
-          }
-        },
-        {
-          "type": "shop-promo-rail",
-          "variant": "trust-rail"
+          "type": "azimuth-shop",
+          "settings": {}
         }
       ]
     },
     "pdp": {
       "pageGoal": "conversion",
-      "layoutHint": "product-detail",
+      "layoutHint": "stack",
       "sections": [
         {
-          "type": "product-gallery",
-          "variant": "standard"
-        },
-        {
-          "type": "product-info",
-          "variant": "standard",
-          "settings": {
-            "addToCartText": "أضف للسلة",
-            "buyNowText": "اطلب الآن",
-            "descriptionTitle": "المواصفات والاستخدام",
-            "shippingTitle": "الشحن والاستبدال",
-            "shippingText": "شحن داخل القاهرة في 48 ساعة، وباقي المحافظات من 2 إلى 4 أيام. استبدال خلال 14 يوم لو المنتج بحالته الأصلية.",
-            "guaranteesTitle": "ضمان أصلي وفحص قبل الشحن",
-            "guaranteesSubtitle": "كل جهاز بيتفحص ويتغلف قبل الخروج من المخزن.",
-            "guaranteeItems": "[{\"title\":\"فحص قبل الشحن\",\"description\":\"اختبار سريع لكل جهاز وتأكيد محتويات الكرتونة.\"},{\"title\":\"ضمان الوكيل\",\"description\":\"فاتورة رسمية وضمان معتمد على كل المعدات.\"},{\"title\":\"دعم بعد البيع\",\"description\":\"فريق دعم متاح لمساعدتك في التركيب والاستخدام.\"}]"
-          }
-        },
-        {
-          "type": "conversion-stack",
-          "variant": "editorial"
-        },
-        {
-          "type": "delivery-proof"
-        },
-        {
-          "type": "trusted-badges"
-        },
-        {
-          "type": "reviews",
-          "variant": "compact"
-        },
-        {
-          "type": "bought-together",
-          "variant": "compact"
-        },
-        {
-          "type": "related-products",
-          "variant": "compact"
+          "type": "azimuth-product",
+          "settings": {}
         }
       ]
     },
@@ -501,11 +279,11 @@
           "type": "cart-items",
           "variant": "command-cart",
           "settings": {
-            "title": "سلة التمرين",
-            "subtitle": "راجع معداتك قبل الشحن.",
-            "emptyTitle": "السلة فاضية",
-            "emptyText": "ابدأ من قسم المعدات واختار اللي يناسب تمرينك.",
-            "continueLabel": "كمّل تسوق"
+            "title": "Shopping Bag",
+            "subtitle": "Review your pieces before checkout.",
+            "emptyTitle": "Your bag is empty",
+            "emptyText": "Start with the new arrivals and build your training set.",
+            "continueLabel": "Continue Shopping"
           }
         },
         {
@@ -519,17 +297,6 @@
       "layoutHint": "stack",
       "sections": [
         {
-          "type": "promo-strip",
-          "variant": "standard",
-          "settings": {
-            "badge": "شحن مجاني",
-            "message": "شحن مجاني على الأوردرات فوق 1500 ج.م",
-            "saleLabel": "لفترة محدودة",
-            "shippingLabel": "توصيل 48 ساعة",
-            "returnLabel": "استبدال 14 يوم"
-          }
-        },
-        {
           "type": "checkout-form",
           "variant": "split"
         },
@@ -541,47 +308,11 @@
     },
     "collections": {
       "pageGoal": "discovery",
+      "layoutHint": "stack",
       "sections": [
         {
-          "type": "collection-tab",
-          "variant": "pills",
-          "settings": {
-            "badge": "الأقسام",
-            "title": "اختار حسب هدفك",
-            "subtitle": "قوة، كارديو، لبس، أو استشفاء — كل قسم جاهز.",
-            "ctaText": "كل المنتجات",
-            "ctaLink": "/shop",
-            "columns": 4,
-            "tabs": [
-              {
-                "label": "أوزان",
-                "to": "/shop?category=strength"
-              },
-              {
-                "label": "كارديو",
-                "to": "/shop?category=cardio"
-              },
-              {
-                "label": "ملابس",
-                "to": "/shop?category=wear"
-              },
-              {
-                "label": "إكسسوارات",
-                "to": "/shop?category=accessories"
-              }
-            ]
-          }
-        },
-        {
-          "type": "product-grid",
-          "variant": "standard",
-          "settings": {
-            "limit": 12
-          }
-        },
-        {
-          "type": "shop-promo-rail",
-          "variant": "trust-rail"
+          "type": "azimuth-shop",
+          "settings": {}
         }
       ]
     },
@@ -591,18 +322,8 @@
         {
           "type": "contact-form",
           "settings": {
-            "title": "كلمنا",
-            "subtitle": "سؤال عن مقاس، جهاز، أو أوردر — هنرد عليك في نفس اليوم."
-          }
-        },
-        {
-          "type": "whatsapp-cta",
-          "variant": "green",
-          "settings": {
-            "label": "واتساب أسرع",
-            "subtitle": "ابعتلنا صورة الجهاز أو اسمه وهنساعدك تختار.",
-            "phone": "+201000000000",
-            "message": "مرحباً، عندي استفسار عن منتج رياضي"
+            "title": "Contact Us",
+            "subtitle": "Questions about fit, fabric or an order — we usually reply the same day."
           }
         }
       ]

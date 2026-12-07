@@ -5643,8 +5643,8 @@
   },
   {
     "id": "tpl-077-volt-sports",
-    "name": "VOLT — Sports & Fitness",
-    "description": "قالب رياضي جريء بهوية فحمية ولمسة ليمونية: هيرو أداء عالي، شبكة معدات، عروض تحديات، وطبقة ثقة ما قبل الشراء — جاهز لمتاجر اللياقة والمكملات والأجهزة الرياضية.",
+    "name": "Azimuth — Workout",
+    "description": "نسخة مطابقة لقالب Azimuth / Workout: هيرو رياضي غامر، فئات متحركة، بانرات تحريرية، صفوف منتجات، قصة العلامة، Flex & Flow، مجلة، ونيوزليتر بهوية Inter ومساحات مفتوحة — جاهز لمتاجر الأكتيف وير واللياقة.",
     "category": "sports",
     "categoryMeta": {
       "primary": {
@@ -5656,20 +5656,20 @@
         "label": "معدات وأجهزة لياقة"
       }
     },
-    "direction": "rtl",
+    "direction": "ltr",
     "previewColors": [
-      "74 90% 46%",
-      "210 18% 92%",
-      "210 24% 11%"
+      "0 0% 18%",
+      "220 20% 96%",
+      "0 0% 18%"
     ],
     "previewImage": "/assets/themes/tpl-077-volt-sports/preview.png",
     "pageStats": {
-      "homeSections": 9,
-      "shopSections": 6,
-      "checkoutSections": 3,
-      "pdpSections": 8,
+      "homeSections": 1,
+      "shopSections": 1,
+      "checkoutSections": 2,
+      "pdpSections": 1,
       "cartSections": 2,
-      "totalSections": 28
+      "totalSections": 7
     }
   },
   {
@@ -5687,20 +5687,20 @@
         "label": "متجر حيوانات أليفة"
       }
     },
-    "direction": "rtl",
+    "direction": "ltr",
     "previewColors": [
-      "16 55% 42%",
-      "150 28% 90%",
-      "170 38% 32%"
+      "44 100% 70%",
+      "36 27% 92%",
+      "338 84% 87%"
     ],
     "previewImage": "/assets/themes/tpl-078-rafiq-pets/preview.png",
     "pageStats": {
-      "homeSections": 9,
-      "shopSections": 6,
+      "homeSections": 1,
+      "shopSections": 3,
       "checkoutSections": 3,
-      "pdpSections": 7,
+      "pdpSections": 1,
       "cartSections": 2,
-      "totalSections": 27
+      "totalSections": 10
     }
   },
   {

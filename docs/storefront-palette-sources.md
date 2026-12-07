@@ -16,6 +16,7 @@ their existing category-appropriate palette.
 | `tpl-058-souq-grocery` | WoodMart — Grocery / Supermarket | `#d12c2c` | `#fbbc34` | `--wd-primary-color`, `--wd-alternative-color` |
 | `tpl-060-makhzan-grocery` | Shopify Warehouse | `#557b97` | `#436076` | `<meta name="theme-color">`, primary/hover |
 | `tpl-062-khudra-produce` | Elessi — Organic Farm | `#6bad0d` | `#e42e2d` | demo CSS primary + sale accent |
+| `tpl-065-qassab-noir` | The Organic Butchery (organicbutchery.co.uk) | `#4A5338` | `#b8a356` | `--gf-green` / `--gf-green-dark` CTA, `--gold` accent, `--bone` rail; display face `--display: 'Fraunces'` mapped to Arabic-first `Amiri` |
 | `tpl-066-lahma-fresh` | Farmison (farmison.com) | `#945d5e` | `#648381` | `--color-primary-button-background`, accent |
 
 ## Untouched (reference not publicly verifiable)

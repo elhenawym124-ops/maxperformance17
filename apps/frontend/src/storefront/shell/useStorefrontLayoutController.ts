@@ -44,8 +44,8 @@ export const useStorefrontLayoutController = ({
   );
 
   const currentLocale = useMemo(
-    () => getStorefrontLocale(location.search),
-    [location.search],
+    () => getStorefrontLocale(location.search, theme?.defaultLocale),
+    [location.search, theme?.defaultLocale],
   );
 
   const currentDirection = useMemo(
@@ -345,7 +345,8 @@ export const useStorefrontLayoutController = ({
     !isFastlyTheme &&
     !isGracefulTheme &&
     !isAcademyStageTheme &&
-    !isFlorilTheme;
+    !isFlorilTheme &&
+    theme?.header?.variant !== 'ruff';
 
   const showPreviewThemeBanner =
     Boolean(previewThemeId) &&

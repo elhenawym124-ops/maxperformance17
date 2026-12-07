@@ -28,6 +28,20 @@ const WarehouseCollectionList = React.lazy(() => import('../sections/WarehouseCo
 const WarehouseBrandsStrip = React.lazy(() => import('../sections/WarehouseBrandsStrip'));
 const PromoStrip = React.lazy(() => import('../sections/PromoStrip'));
 const HyperHome = React.lazy(() => import('../sections/hyper/HyperHome'));
+const AzimuthHome = React.lazy(() => import('../sections/azimuth/AzimuthHome'));
+const AzimuthShop = React.lazy(() => import('../sections/azimuth/AzimuthShop'));
+const AzimuthProduct = React.lazy(() => import('../sections/azimuth/AzimuthProduct'));
+const RuffHome = React.lazy(() => import('../sections/ruff/RuffHome'));
+const RuffCollectionHero = React.lazy(() =>
+  import('../sections/ruff/RuffShop').then((module) => ({ default: module.RuffCollectionHero })),
+);
+const RuffToolbar = React.lazy(() =>
+  import('../sections/ruff/RuffShop').then((module) => ({ default: module.RuffShopToolbar })),
+);
+const RuffProductGrid = React.lazy(() =>
+  import('../sections/ruff/RuffShop').then((module) => ({ default: module.RuffShopGrid })),
+);
+const RuffPdp = React.lazy(() => import('../sections/ruff/RuffPdp'));
 const BazaarHome = React.lazy(() => import('../sections/bazaar/BazaarHome'));
 const BabyShopHome = React.lazy(() => import('../sections/BabyShopHome'));
 const BabyShopShopHeader = React.lazy(() => import('../sections/babyshop/BabyShopShopHeader'));
@@ -275,6 +289,14 @@ const baseComponentRegistry: Record<
   'academy-interactive-lab': AcademyInteractiveLab,
   'academy-story-stage': AcademyStoryStage,
   'hyper-home': HyperHome,
+'azimuth-home': AzimuthHome,
+'azimuth-shop': AzimuthShop,
+'azimuth-product': AzimuthProduct,
+  'ruff-home': RuffHome,
+  'ruff-collection-hero': RuffCollectionHero,
+  'ruff-toolbar': RuffToolbar,
+  'ruff-product-grid': RuffProductGrid,
+  'ruff-pdp': RuffPdp,
   'bazaar-home': BazaarHome,
   'baby-shop-home': BabyShopHome,
   'baby-shop-shop-header': BabyShopShopHeader,

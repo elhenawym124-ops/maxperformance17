@@ -1,5 +1,7 @@
 // Auto-generated archetype datasets for authentic storefront theme previews
 import type { ThemePreviewDataset, ThemePreviewCategory, ThemePreviewProduct } from './themePreviewData';
+import { AZIMUTH_CATEGORIES, AZIMUTH_PRODUCTS } from '../sections/azimuth/azimuthData';
+import { RUFF_CATEGORIES, RUFF_PRODUCTS } from '../sections/ruff/ruffData';
 
 const unsplash = (id: string, w = 800) => `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=${w}&q=80`;
 
@@ -930,6 +932,74 @@ export const SPORTS_CATALOG: ArchetypeCatalog = {
       tags: ['شيكر', 'مكملات', 'جيم'],
     },
   ],
+};
+
+export const AZIMUTH_CATALOG: ArchetypeCatalog = {
+  categories: AZIMUTH_CATEGORIES.map((category) => ({
+    id: category.id,
+    name: category.name,
+    slug: category.slug,
+    description: category.description,
+    image: category.image,
+  })),
+  products: AZIMUTH_PRODUCTS.map((product) => ({
+    id: product.id,
+    slug: product.slug,
+    name: product.name,
+    description: product.description,
+    price: product.price,
+    comparePrice: product.comparePrice,
+    images: [
+      product.image,
+      ...(product.hoverImage ? [product.hoverImage] : []),
+      ...(product.colors?.map((color) => color.swatch) || []),
+    ].filter((image, index, list) => image && list.indexOf(image) === index),
+    mainImage: product.image,
+    categoryId: product.categoryId,
+    tags: product.tags,
+    productVariants: (product.colors?.length ? product.colors : [{ name: 'Default', swatch: product.image }]).map(
+      (variant, index) => ({
+        id: `${product.id}-${index}`,
+        name: variant.name,
+        price: product.price,
+        comparePrice: product.comparePrice,
+        image: variant.swatch,
+        attributes: { Color: variant.name },
+        attributeValues: { Color: variant.name },
+      }),
+    ),
+  })),
+};
+
+export const RUFF_CATALOG: ArchetypeCatalog = {
+  categories: RUFF_CATEGORIES.map((category) => ({
+    id: category.id,
+    name: category.name,
+    slug: category.slug,
+    description: category.description,
+    image: category.image,
+  })),
+  products: RUFF_PRODUCTS.map((product) => ({
+    id: product.id,
+    slug: product.slug,
+    name: product.name,
+    description: product.description,
+    price: product.price,
+    comparePrice: product.comparePrice,
+    images: product.images,
+    mainImage: product.images[0],
+    categoryId: product.type.toLowerCase(),
+    tags: product.tags.split(' + '),
+    productVariants: [
+      {
+        id: `${product.id}-default`,
+        name: product.sizes?.[0] || product.colors?.[0] || 'Default',
+        price: product.price,
+        comparePrice: product.comparePrice,
+        image: product.images[0],
+      },
+    ],
+  })),
 };
 
 export const PETS_CATALOG: ArchetypeCatalog = {
@@ -2014,11 +2084,11 @@ export const resolveArchetypeCatalog = (themeId: string): ArchetypeCatalog => {
   const tid = themeId.toLowerCase();
 
   if (tid.startsWith('tpl-077') || tid.includes('volt-sports')) {
-    return SPORTS_CATALOG;
+    return AZIMUTH_CATALOG;
   }
 
   if (tid.startsWith('tpl-078') || tid.includes('rafiq-pets')) {
-    return PETS_CATALOG;
+    return RUFF_CATALOG;
   }
 
   if (tid.startsWith('tpl-079') || tid.includes('hadiya-gifts')) {
