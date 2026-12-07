@@ -4181,3 +4181,36 @@
     padding-inline: 24px;
   }
 }
+
+.azh-announcement {
+  background: #000;
+}
+
+@media (min-width: 990px) {
+  .azp-stats {
+    display: flex;
+    min-height: 840px;
+    align-items: center;
+    padding: 120px 0;
+  }
+
+  .azp-details {
+    display: flex;
+    min-height: 691px;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .azp-faq {
+    min-height: 964px;
+    align-items: center;
+  }
+
+  .azp-hotspots {
+    min-height: 1132px;
+  }
+
+  .azp-compare {
+    min-height: 1600px;
+  }
+}
