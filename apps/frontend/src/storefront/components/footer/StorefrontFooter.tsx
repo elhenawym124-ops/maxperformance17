@@ -16,6 +16,7 @@ import { AcademyStageFooter } from './storefrontFooter/AcademyStageFooter';
 import { StandardStorefrontFooter } from './storefrontFooter/StandardStorefrontFooter';
 import { LinesFooter } from './storefrontFooter/LinesFooter';
 import { OceanwpFooter } from './OceanwpFooter';
+import { FlorilFooter } from './storefrontFooter/FlorilFooter';
 
 const StorefrontFooter: React.FC<StorefrontFooterProps> = (props) => {
   const controller = useStorefrontFooterController(props);
@@ -54,6 +55,10 @@ const StorefrontFooter: React.FC<StorefrontFooterProps> = (props) => {
 
   if (theme.footer?.variant === 'lines') {
     return <LinesFooter controller={controller} />;
+  }
+
+  if (theme.footer?.variant === 'floril') {
+    return <FlorilFooter controller={controller} />;
   }
 
   if (isAutomotiveChassis && !isMinimal) {

@@ -336,6 +336,7 @@ export const useStorefrontLayoutController = ({
   const isDistrictMarketShopRoute =
     theme.id === 'district-market' && normalizedPath.endsWith('/shop');
 
+  const isFlorilTheme = theme?.header?.variant === 'floril';
   const showMobileBottomNav =
     !isMinimal &&
     !isProductDetailPage &&
@@ -343,7 +344,8 @@ export const useStorefrontLayoutController = ({
     !isElessiPackTheme &&
     !isFastlyTheme &&
     !isGracefulTheme &&
-    !isAcademyStageTheme;
+    !isAcademyStageTheme &&
+    !isFlorilTheme;
 
   const showPreviewThemeBanner =
     Boolean(previewThemeId) &&

@@ -136,7 +136,8 @@ export interface StorefrontHeaderConfig {
     | 'impact-sound'
     | 'lines'
     | 'baby-shop'
-    | 'oceanwp';
+    | 'oceanwp'
+    | 'floril';
   transparentOnHome?: boolean;
   logoUrl?: string;
   brandName?: string;
@@ -199,7 +200,9 @@ export interface StorefrontFooterConfig {
     | 'lines'
     | 'automotive-chassis'
     | 'baby-shop'
-    | 'oceanwp';
+    | 'oceanwp'
+    | 'floril';
+  backgroundImage?: string;
   description?: string;
   copyrightText?: string;
   addressText?: string;

@@ -21,6 +21,7 @@ import { PharmacyHeader } from "./subheaders/PharmacyHeader";
 import { GroceryHeader } from "./subheaders/GroceryHeader";
 import { LinesHeader } from "./subheaders/LinesHeader";
 import { OceanwpHeader } from "./OceanwpHeader";
+import { FlorilHeader } from "./subheaders/FlorilHeader";
 import {
   StorefrontHomeLink,
   resolveStorefrontDocumentLanguage,
@@ -40,6 +41,10 @@ export const StorefrontHeader: React.FC<StorefrontHeaderProps> = (props) => {
 
   if (controller.theme?.header?.variant === "oceanwp") {
     return <OceanwpHeader controller={controller} />;
+  }
+
+  if (controller.theme?.header?.variant === "floril") {
+    return <FlorilHeader controller={controller} />;
   }
 
   // Lines / Glozin editorial kids-fashion header

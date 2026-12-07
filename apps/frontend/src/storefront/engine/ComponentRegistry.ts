@@ -34,6 +34,9 @@ const BabyShopShopHeader = React.lazy(() => import('../sections/babyshop/BabySho
 const NoorHome = React.lazy(() => import('../sections/noor/NoorHome'));
 const LinesHome = React.lazy(() => import('../sections/lines/LinesHome'));
 const LinesProductPage = React.lazy(() => import('../sections/lines/LinesProductPage'));
+const FlorilHome = React.lazy(() => import('../sections/floril/FlorilHome'));
+const FlorilShop = React.lazy(() => import('../sections/floril/FlorilShop'));
+const FlorilProduct = React.lazy(() => import('../sections/floril/FlorilProduct'));
 const ShopCommandBar = React.lazy(() => import('../sections/ShopCommandBar'));
 const ProductGrid = React.lazy(() => import('../sections/ProductGrid'));
 const Newsletter = React.lazy(() => import('../sections/Newsletter'));
@@ -278,6 +281,9 @@ const baseComponentRegistry: Record<
   'noor-home': NoorHome,
   'lines-home': LinesHome,
   'lines-product': LinesProductPage,
+  'floril-home': FlorilHome,
+  'floril-shop': FlorilShop,
+  'floril-product': FlorilProduct,
 
   // Independent element primitives
   heading: HeadingElement,

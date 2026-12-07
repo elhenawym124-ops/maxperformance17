@@ -10,3 +10,4 @@ export * from './AtelierNovaCommerceFooter';
 export * from './VelaFashionFooter';
 export * from './PcHubFooter';
 export * from './StandardStorefrontFooter';
+export * from './FlorilFooter';

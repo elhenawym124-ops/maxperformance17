@@ -78,6 +78,7 @@ export const StorefrontLayout: React.FC<StorefrontLayoutProps> = (props) => {
   } = controller;
 
   const isOceanwpLanding = theme?.header?.variant === 'oceanwp';
+  const isFlorilLanding = theme?.header?.variant === 'floril';
   const isLinesThemePreview =
     previewThemeId === 'tpl-011-local-market-kids-fashion';
   const isBabyShopTheme = theme?.id === 'tpl-010-multi-department-kids-fashion';
@@ -123,13 +124,13 @@ export const StorefrontLayout: React.FC<StorefrontLayoutProps> = (props) => {
 
       {isGracefulTheme ? <GracefulScrollTop /> : null}
 
-      {!isOceanwpLanding && !isProductImageLandingPage && !isPostPurchaseOfferPage && !isAcademyStageTheme && !isLinesThemePreview && !isBabyShopTheme ? (
+      {!isOceanwpLanding && !isFlorilLanding && !isProductImageLandingPage && !isPostPurchaseOfferPage && !isAcademyStageTheme && !isLinesThemePreview && !isBabyShopTheme ? (
         <FreeShippingBar />
       ) : null}
 
-      {!isOceanwpLanding && !isProductImageLandingPage && !isLinesThemePreview && !isBabyShopTheme ? <StorePromotionBar /> : null}
+      {!isOceanwpLanding && !isFlorilLanding && !isProductImageLandingPage && !isLinesThemePreview && !isBabyShopTheme ? <StorePromotionBar /> : null}
 
-      {!isOceanwpLanding && !isProductImageLandingPage && !isFastlyTheme && !isGracefulTheme && !isLinesThemePreview && canRenderConversionHosts ? (
+      {!isOceanwpLanding && !isFlorilLanding && !isProductImageLandingPage && !isFastlyTheme && !isGracefulTheme && !isLinesThemePreview && canRenderConversionHosts ? (
         <React.Suspense fallback={null}>
           {!isElessiPackTheme && !isBabyShopTheme ? <GlobalConversionHost /> : null}
           <StickyAddToCartHost />

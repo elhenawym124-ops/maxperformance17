@@ -5705,8 +5705,8 @@
   },
   {
     "id": "tpl-079-hadiya-gifts",
-    "name": "HADIYA — Gifts & Occasions",
-    "description": "قالب هدايا ومناسبات راقٍ: هيرو تحريري، تصفح حسب المناسبة، تغليف وبطاقة إهداء، وتجربة شراء هادئة تناسب متاجر الهدايا والورد والهدايا الشخصية.",
+    "name": "FLORIL — Florist Boutique & Decoration",
+    "description": "نسخة مطابقة لقالب Floril لبيوت الورد: هيرو ورد بعرض الشاشة مع سلايدر، شريط خدمات، بانرين تحريريين، شبكة بوكيهات Trending بثلاثة أعمدة، فسيفساء إنستجرام بإطار وردي، وفوتر داكن بنشرة بريدية — أبيض ووردي وأسود بخط Lato.",
     "category": "gifts",
     "categoryMeta": {
       "primary": {
@@ -5718,20 +5718,20 @@
         "label": "ورد وهدايا"
       }
     },
-    "direction": "rtl",
+    "direction": "ltr",
     "previewColors": [
-      "345 45% 30%",
-      "350 30% 94%",
-      "38 60% 34%"
+      "340 80% 52%",
+      "340 50% 94%",
+      "340 80% 52%"
     ],
     "previewImage": "/assets/themes/tpl-079-hadiya-gifts/preview.png",
     "pageStats": {
-      "homeSections": 9,
-      "shopSections": 5,
+      "homeSections": 1,
+      "shopSections": 1,
       "checkoutSections": 3,
-      "pdpSections": 7,
+      "pdpSections": 1,
       "cartSections": 2,
-      "totalSections": 26
+      "totalSections": 8
     }
   },
   {

@@ -1,41 +1,43 @@
 {
   "id": "tpl-079-hadiya-gifts",
-  "name": "HADIYA — Gifts & Occasions",
-  "description": "قالب هدايا ومناسبات راقٍ: هيرو تحريري، تصفح حسب المناسبة، تغليف وبطاقة إهداء، وتجربة شراء هادئة تناسب متاجر الهدايا والورد والهدايا الشخصية.",
-  "direction": "rtl",
+  "name": "FLORIL — Florist Boutique & Decoration",
+  "description": "Floril florist boutique replica: full-width floral hero, service strip, twin editorial banners, trending bouquet grid, Instagram mosaic, and a dark newsletter footer.",
+  "direction": "ltr",
+  "defaultLocale": "en",
+  "supportedLocales": ["en", "ar"],
   "tokens": {
     "colors": {
-      "primary": "345 45% 30%",
-      "primaryForeground": "40 30% 97%",
-      "secondary": "350 30% 94%",
-      "secondaryForeground": "345 35% 22%",
-      "accent": "38 60% 34%",
-      "accentForeground": "40 30% 97%",
-      "background": "38 35% 97%",
-      "foreground": "345 25% 14%",
-      "muted": "38 25% 92%",
-      "mutedForeground": "345 9% 42%",
-      "border": "35 20% 86%",
+      "primary": "340 80% 52%",
+      "primaryForeground": "0 0% 100%",
+      "secondary": "340 50% 94%",
+      "secondaryForeground": "340 40% 25%",
+      "accent": "340 80% 52%",
+      "accentForeground": "0 0% 100%",
+      "background": "0 0% 100%",
+      "foreground": "210 11% 17%",
+      "muted": "0 0% 96%",
+      "mutedForeground": "0 0% 53%",
+      "border": "0 0% 88%",
       "card": "0 0% 100%",
-      "cardForeground": "345 25% 14%",
-      "ring": "38 60% 34%"
+      "cardForeground": "210 11% 17%",
+      "ring": "340 80% 52%"
     },
     "typography": {
-      "headingFont": "Amiri, El Messiri, serif",
-      "bodyFont": "Tajawal, Almarai, sans-serif",
+      "headingFont": "Lato, sans-serif",
+      "bodyFont": "Lato, sans-serif",
       "baseSize": "16px",
-      "direction": "rtl"
+      "direction": "ltr"
     },
     "shape": {
-      "borderRadius": "1rem",
-      "buttonRadius": "999px"
+      "borderRadius": "0px",
+      "buttonRadius": "0px"
     },
     "productCard": {
-      "borderRadius": "1.25rem",
-      "boxShadow": "0 8px 28px -20px hsl(345 25% 14% / .16)",
-      "hoverShadow": "0 22px 42px -24px hsl(345 25% 14% / .24)",
-      "badgeRadius": "999px",
-      "buttonRadius": "999px",
+      "borderRadius": "0px",
+      "boxShadow": "none",
+      "hoverShadow": "none",
+      "badgeRadius": "0px",
+      "buttonRadius": "0px",
       "surfaceOpacity": "1"
     },
     "layout": {
@@ -43,154 +45,74 @@
     }
   },
   "seo": {
-    "titleTemplate": "%s | HADIYA",
-    "description": "HADIYA — هدايا وورد وتغليف وبطاقات إهداء لكل مناسبة: عيد ميلاد، زفاف، تخرج، وشكر."
+    "titleTemplate": "%s | FLORIL",
+    "description": "FLORIL — Florist Boutique & Decoration. Fresh flowers, bouquets and event styling.",
+    "faviconUrl": "/assets/themes/tpl-079-hadiya-gifts/floril/favicon.png"
   },
   "preview": {
-    "colors": [
-      "345 45% 30%",
-      "38 60% 34%",
-      "38 35% 97%"
-    ],
+    "colors": ["340 80% 52%", "340 50% 94%", "0 0% 100%"],
     "imageUrl": "/assets/themes/tpl-079-hadiya-gifts/preview.png"
   },
   "header": {
-    "variant": "default",
-    "brandName": "HADIYA",
-    "transparentOnHome": false,
+    "variant": "floril",
+    "brandName": "FLORIL",
+    "logoUrl": "/assets/themes/tpl-079-hadiya-gifts/floril/logo.png",
+    "transparentOnHome": true,
     "showSearch": true,
     "showCart": true,
-    "announcementText": "تغليف هدية مجاني + بطاقة إهداء بخط اليد على كل طلب",
-    "announcementLinkText": "اختار هديتك",
-    "announcementLinkTo": "/shop",
     "navigation": [
-      {
-        "label": "الهدايا",
-        "to": "/shop"
-      },
-      {
-        "label": "عيد ميلاد",
-        "to": "/shop?category=birthday"
-      },
-      {
-        "label": "زفاف",
-        "to": "/shop?category=wedding"
-      },
-      {
-        "label": "ورد",
-        "to": "/shop?category=flowers"
-      },
-      {
-        "label": "كلمنا",
-        "to": "/contact"
-      }
-    ],
-    "dropdowns": [
-      {
-        "label": "المناسبات",
-        "to": "/collections",
-        "items": [
-          {
-            "label": "عيد ميلاد",
-            "to": "/shop?category=birthday"
-          },
-          {
-            "label": "زفاف وخطوبة",
-            "to": "/shop?category=wedding"
-          },
-          {
-            "label": "تخرج ونجاح",
-            "to": "/shop?category=graduation"
-          },
-          {
-            "label": "شكر وتقدير",
-            "to": "/shop?category=thank-you"
-          }
-        ]
-      },
-      {
-        "label": "الهدايا",
-        "to": "/shop",
-        "items": [
-          {
-            "label": "بوكسات هدايا",
-            "to": "/shop?category=gift-boxes"
-          },
-          {
-            "label": "ورد وتنسيقات",
-            "to": "/shop?category=flowers"
-          },
-          {
-            "label": "هدايا شخصية",
-            "to": "/shop?category=personalized"
-          }
-        ]
-      }
+      { "label": "Home", "to": "/" },
+      { "label": "Shop", "to": "/shop" },
+      { "label": "Featured", "to": "/collections" },
+      { "label": "Pages", "to": "/contact" },
+      { "label": "Element", "to": "/shop" }
     ]
   },
   "footer": {
-    "variant": "default",
-    "description": "HADIYA — هدايا تفضل في الذاكرة، بتغليف وبطاقة إهداء.",
-    "copyrightText": "© 2026 HADIYA. جميع الحقوق محفوظة.",
+    "variant": "floril",
+    "backgroundImage": "/assets/themes/tpl-079-hadiya-gifts/floril/footer-bg.jpg",
+    "description": "Floril florist boutique — fresh flowers and decoration for every occasion.",
+    "copyrightText": "Website by EngoTheme. Copyright Floril",
     "socialLinks": {
+      "twitter": "https://twitter.com",
       "instagram": "https://instagram.com",
-      "facebook": "https://facebook.com",
       "pinterest": "https://pinterest.com",
-      "whatsapp": "https://wa.me/201000000000"
+      "facebook": "https://facebook.com"
     },
     "navigation": [
       {
-        "title": "الهدايا",
+        "title": "INFORMATION",
         "links": [
-          {
-            "label": "كل الهدايا",
-            "to": "/shop"
-          },
-          {
-            "label": "بوكسات",
-            "to": "/shop?category=gift-boxes"
-          },
-          {
-            "label": "ورد",
-            "to": "/shop?category=flowers"
-          },
-          {
-            "label": "هدايا شخصية",
-            "to": "/shop?category=personalized"
-          }
+          { "label": "Help", "to": "/contact" },
+          { "label": "Track Order", "to": "/contact" },
+          { "label": "Delivery & Returns", "to": "/contact" },
+          { "label": "10% Student Discount", "to": "/contact" }
         ]
       },
       {
-        "title": "المساعدة",
+        "title": "About us",
         "links": [
-          {
-            "label": "التوصيل",
-            "to": "/contact"
-          },
-          {
-            "label": "التغليف والبطاقة",
-            "to": "/collections"
-          },
-          {
-            "label": "الاستبدال",
-            "to": "/contact"
-          },
-          {
-            "label": "تواصل معنا",
-            "to": "/contact"
-          }
+          { "label": "Help Center", "to": "/contact" },
+          { "label": "Store Locations", "to": "/contact" },
+          { "label": "Registry", "to": "/contact" },
+          { "label": "Privacy Policy", "to": "/contact" },
+          { "label": "Terms of Service", "to": "/contact" }
+        ]
+      },
+      {
+        "title": "Categories",
+        "links": [
+          { "label": "Sitemap", "to": "/shop" },
+          { "label": "Contact Us", "to": "/contact" },
+          { "label": "Support Center", "to": "/contact" },
+          { "label": "Delivery & Returns", "to": "/contact" },
+          { "label": "Investors Site", "to": "/contact" }
         ]
       }
     ],
     "legalLinks": [
-      {
-        "label": "سياسة الخصوصية",
-        "to": "/contact"
-      },
-      {
-        "label": "الشروط والأحكام",
-        "to": "/contact"
-      }
+      { "label": "Privacy Policy", "to": "/contact" },
+      { "label": "Terms of Service", "to": "/contact" }
     ]
   },
   "pages": {
@@ -198,309 +120,66 @@
       "pageGoal": "discovery",
       "sections": [
         {
-          "type": "promo-strip",
-          "variant": "standard",
-          "settings": {
-            "badge": "لمسة HADIYA",
-            "message": "تغليف هدية مجاني + بطاقة إهداء بخط اليد",
-            "saleLabel": "على كل طلب",
-            "shippingLabel": "توصيل في نفس اليوم",
-            "returnLabel": "استبدال 48 ساعة",
-            "ctaText": "اختار هديتك",
-            "ctaLink": "/shop"
-          }
-        },
-        {
-          "type": "hero-banner",
-          "variant": "drop-board",
-          "settings": {
-            "eyebrow": "لمسة تفضل في الذاكرة",
-            "title": "هدية تحكي عن اللي جواك",
-            "subtitle": "بوكسات هدايا، ورد، وبطاقات مكتوبة بخط اليد — لكل مناسبة لمسة تفضل في الذاكرة، وتوصيل في نفس اليوم داخل القاهرة.",
-            "ctaText": "اختار هديتك",
-            "ctaLink": "/shop",
-            "secondaryCtaText": "تصفح بالمناسبة",
-            "secondaryCtaLink": "/collections",
-            "backgroundImage": "/assets/themes/tpl-079-hadiya-gifts/hero.jpg",
-            "panelImage": "/assets/themes/tpl-079-hadiya-gifts/boxes.jpg",
-            "panelEyebrow": "هدية الشهر",
-            "panelTitle": "بوكس العناية",
-            "panelSubtitle": "شمعة، قهوة مختصة، وبطاقة إهداء."
-          }
-        },
-        {
-          "type": "featured-collections",
-          "variant": "marketplace-tiles",
-          "settings": {
-            "title": "اختار المناسبة",
-            "subtitle": "كل مناسبة ليها هدية تليق بيها.",
-            "ctaText": "كل المناسبات",
-            "ctaLink": "/collections",
-            "collections": [
-              {
-                "title": "عيد ميلاد",
-                "description": "هدايا بسيطة بفرحة كبيرة.",
-                "image": "/assets/themes/tpl-079-hadiya-gifts/boxes.jpg",
-                "link": "/shop?category=birthday"
-              },
-              {
-                "title": "زفاف وخطوبة",
-                "description": "هدايا راقية للبداية الجديدة.",
-                "image": "/assets/themes/tpl-079-hadiya-gifts/flowers.jpg",
-                "link": "/shop?category=wedding"
-              },
-              {
-                "title": "تخرج ونجاح",
-                "description": "احتفل باللحظة مع هدية تفضل.",
-                "image": "/assets/themes/tpl-079-hadiya-gifts/personal.jpg",
-                "link": "/shop?category=graduation"
-              },
-              {
-                "title": "شكر وتقدير",
-                "description": "قولها بهدايا مدروسة.",
-                "image": "/assets/themes/tpl-079-hadiya-gifts/hero.jpg",
-                "link": "/shop?category=thank-you"
-              }
-            ],
-            "preferRuntimeCategories": false
-          }
-        },
-        {
-          "type": "offer-bento",
-          "variant": "editorial-columns",
-          "settings": {
-            "badge": "باقات HADIYA",
-            "title": "هدايا بتفاصيل كاملة",
-            "subtitle": "تغليف، بطاقة، وتوصيل — إحنا مسؤولين عن كل تفصيلة.",
-            "cards": [
-              {
-                "label": "باقة كاملة",
-                "title": "بوكس العناية",
-                "subtitle": "شمعة + قهوة + شوكولاتة + بطاقة",
-                "link": "/shop?category=gift-boxes",
-                "ctaText": "شوف البوكس",
-                "stat": "750 ج.م"
-              },
-              {
-                "label": "ورد طازج",
-                "title": "بوكيه اليوم",
-                "subtitle": "تنسيق طازج بيتجهز قبل التوصيل",
-                "link": "/shop?category=flowers",
-                "ctaText": "اختار البوكيه",
-                "stat": "من 450 ج.م"
-              },
-              {
-                "label": "لمسة شخصية",
-                "title": "هدية باسمه",
-                "subtitle": "طباعة اسم أو رسالة قصيرة",
-                "link": "/shop?category=personalized",
-                "ctaText": "اطلب التخصيص",
-                "stat": "+100 ج.م"
-              }
-            ]
-          }
-        },
-        {
-          "type": "product-grid",
-          "variant": "standard",
-          "settings": {
-            "eyebrow": "مختار بعناية",
-            "title": "هدايا جاهزة للتوصيل",
-            "ctaText": "كل الهدايا",
-            "ctaLink": "/shop",
-            "limit": 8
-          }
-        },
-        {
-          "type": "features-bar",
-          "variant": "system-assurance",
-          "settings": {
-            "title": "كل تفصيلة في الهدية",
-            "subtitle": "من اختيار الهدية لحد ما توصل لباب البيت.",
-            "items": [
-              {
-                "title": "تغليف مجاني",
-                "description": "تغليف أنيق ورباط في كل طلب."
-              },
-              {
-                "title": "بطاقة إهداء",
-                "description": "رسالتك مكتوبة بخط اليد."
-              },
-              {
-                "title": "توصيل سريع",
-                "description": "نفس اليوم داخل القاهرة والجيزة."
-              },
-              {
-                "title": "ورد يومي",
-                "description": "تنسيقات طازجة كل صباح."
-              }
-            ]
-          }
-        },
-        {
-          "type": "reviews",
-          "variant": "editorial",
-          "settings": {
-            "title": "لحظات وصلت",
-            "intro": "تقييمات من ناس استلموا هداياهم في وقتها.",
-            "reviews": [
-              {
-                "author": "ليلى ص.",
-                "text": "البوكس وصل بتغليف أحلى من الصور، وبطاقة الإهداء كانت مكتوبة بخط جميل.",
-                "rating": 5
-              },
-              {
-                "author": "عمر ف.",
-                "text": "طلبت بوكيه الصبح ووصل قبل الغدا. التنسيق كان طازج.",
-                "rating": 5
-              },
-              {
-                "author": "هبة م.",
-                "text": "التخصيص بالاسم كان لمسة مميزة جداً في هدية التخرج.",
-                "rating": 4
-              }
-            ]
-          }
-        },
-        {
-          "type": "whatsapp-cta",
-          "variant": "green",
-          "settings": {
-            "label": "محتاج مساعدة تختار؟",
-            "subtitle": "قولنا المناسبة والميزانية وهنجهزلك اقتراح كامل.",
-            "phone": "+201000000000",
-            "message": "مرحباً، محتاج مساعدة في اختيار هدية"
-          }
-        },
-        {
-          "type": "newsletter",
-          "variant": "editorial-strip",
-          "settings": {
-            "title": "أفكار هدايا في بريدك",
-            "subtitle": "أفكار موسمية وعروض هادئة كل أسبوع.",
-            "buttonText": "اشترك",
-            "placeholder": "بريدك الإلكتروني"
-          }
+          "type": "floril-home",
+          "settings": {}
         }
       ]
     },
     "shop": {
       "pageGoal": "discovery",
-      "layoutHint": "sidebar-right",
       "sections": [
         {
-          "type": "shop-hero",
-          "settings": {
-            "title": "هدايا لكل مناسبة",
-            "subtitle": "فلتر حسب المناسبة، النوع، والميزانية — واختار اللي يشبه اللي بتحبه.",
-            "ctaText": "الأكثر طلباً",
-            "ctaLink": "/shop?sort=popular"
-          }
-        },
-        {
-          "type": "shop-command-bar",
-          "variant": "minimal-toolbar"
-        },
-        {
-          "type": "shop-product-grid",
-          "settings": {
-            "title": "الهدايا",
-            "limit": 12
-          }
-        },
-        {
-          "type": "filters-sidebar"
-        },
-        {
-          "type": "shop-promo-rail",
-          "variant": "trust-rail"
+          "type": "floril-shop",
+          "settings": {}
         }
       ]
     },
     "pdp": {
       "pageGoal": "conversion",
-      "layoutHint": "product-detail",
+      "layoutHint": "stack",
       "sections": [
         {
-          "type": "product-gallery",
-          "variant": "standard"
-        },
-        {
-          "type": "product-info",
-          "variant": "elessi-gift-buybox",
-          "settings": {
-            "addToCartText": "أضف الهدية",
-            "buyNowText": "اطلب الهدية الآن",
-            "descriptionTitle": "تفاصيل الهدية",
-            "shippingTitle": "التغليف والتوصيل",
-            "shippingText": "تغليف هدية مجاني وبطاقة إهداء بخط اليد. توصيل في نفس اليوم داخل القاهرة والجيزة للطلبات قبل 2 الظهر، ومن 2 إلى 3 أيام لباقي المحافظات.",
-            "guaranteesTitle": "هدية توصل بحالة ممتازة",
-            "guaranteesSubtitle": "كل هدية بتتجهز وتتغلف قبل التوصيل.",
-            "guaranteeItems": "[{\"title\":\"تغليف أنيق\",\"description\":\"تغليف هدية محكم بشريطة بسيطة.\"},{\"title\":\"بطاقة إهداء\",\"description\":\"رسالتك مكتوبة بخط اليد وبدون مقابل.\"},{\"title\":\"متابعة التوصيل\",\"description\":\"بنبلغك لحظة خروج الهدية للتوصيل.\"}]"
-          }
-        },
-        {
-          "type": "delivery-proof"
-        },
-        {
-          "type": "trusted-badges"
-        },
-        {
-          "type": "reviews",
-          "variant": "compact"
-        },
-        {
-          "type": "bought-together",
-          "variant": "compact"
-        },
-        {
-          "type": "related-products",
-          "variant": "compact"
+          "type": "floril-product",
+          "settings": {}
         }
       ]
     },
     "cart": {
-      "layoutHint": "sidebar-right",
+      "pageGoal": "conversion",
+      "layoutHint": "stack",
       "sections": [
         {
           "type": "cart-items",
-          "variant": "editorial",
-          "settings": {
-            "title": "سلة الهدايا",
-            "subtitle": "راجع هداياك ورسائل الإهداء قبل التوصيل.",
-            "emptyTitle": "السلة فاضية",
-            "emptyText": "ابدأ من قسم المناسبات واختار هدية.",
-            "continueLabel": "كمّل تسوق"
-          }
+          "variant": "standard",
+          "settings": {}
         },
         {
           "type": "order-summary",
-          "variant": "boutique-summary"
+          "variant": "highlighted",
+          "settings": {}
         }
       ]
     },
     "checkout": {
       "pageGoal": "conversion",
-      "layoutHint": "stack",
       "sections": [
         {
           "type": "promo-strip",
           "variant": "standard",
           "settings": {
-            "badge": "تغليف مجاني",
-            "message": "بطاقة إهداء بخط اليد على كل طلب",
-            "saleLabel": "دائماً",
-            "shippingLabel": "توصيل نفس اليوم",
-            "returnLabel": "استبدال 48 ساعة"
+            "message": "Free shipping on orders over $200",
+            "ctaText": "Shop flowers",
+            "ctaLink": "/shop"
           }
         },
         {
           "type": "checkout-form",
-          "variant": "split"
+          "variant": "standard",
+          "settings": {}
         },
         {
           "type": "payment",
-          "variant": "cards"
+          "settings": {}
         }
       ]
     },
@@ -508,45 +187,8 @@
       "pageGoal": "discovery",
       "sections": [
         {
-          "type": "collection-tab",
-          "variant": "pills",
-          "settings": {
-            "badge": "المناسبات",
-            "title": "لكل مناسبة هدية",
-            "subtitle": "اختار المناسبة وابدأ من مجموعة جاهزة.",
-            "ctaText": "كل الهدايا",
-            "ctaLink": "/shop",
-            "columns": 4,
-            "tabs": [
-              {
-                "label": "عيد ميلاد",
-                "to": "/shop?category=birthday"
-              },
-              {
-                "label": "زفاف",
-                "to": "/shop?category=wedding"
-              },
-              {
-                "label": "تخرج",
-                "to": "/shop?category=graduation"
-              },
-              {
-                "label": "شكر",
-                "to": "/shop?category=thank-you"
-              }
-            ]
-          }
-        },
-        {
-          "type": "product-grid",
-          "variant": "standard",
-          "settings": {
-            "limit": 12
-          }
-        },
-        {
-          "type": "features-bar",
-          "variant": "system-assurance"
+          "type": "floril-shop",
+          "settings": {}
         }
       ]
     },
@@ -555,20 +197,7 @@
       "sections": [
         {
           "type": "contact-form",
-          "settings": {
-            "title": "كلمنا",
-            "subtitle": "سؤال عن هدية أو مناسبة — هنرد عليك في نفس اليوم."
-          }
-        },
-        {
-          "type": "whatsapp-cta",
-          "variant": "green",
-          "settings": {
-            "label": "واتساب أسرع",
-            "subtitle": "ابعتلنا المناسبة والميزانية وهنجهز اقتراح.",
-            "phone": "+201000000000",
-            "message": "مرحباً، محتاج مساعدة في هدية لمناسبة"
-          }
+          "settings": {}
         }
       ]
     }

@@ -4031,6 +4031,21 @@ export const STOREFRONT_SECTION_MANIFEST = {
     component: "lines-product",
     note: "صفحة منتج مطابقة للمرجع: جاليري مربعات، تفاصيل المنتج، مقاسات، عداد خصم، مخزون، مشاهدة، شراء، ملخص تقييمات، ومنتجات مشابهة.",
   },
+  "floril-home": {
+    label: "Floril Home (Florist Boutique Clone)",
+    component: "floril-home",
+    note: "نسخة مطابقة لصفحة Floril الرئيسية: سلايدر ورد بعرض الشاشة، شريط خدمات، بانرين تحريريين، شبكة بوكيهات Trending، فسيفساء إنستجرام، وفوتر داكن بنشرة بريدية.",
+  },
+  "floril-shop": {
+    label: "Floril Shop (Florist Boutique Clone)",
+    component: "floril-shop",
+    note: "صفحة متجر Floril: بريدكرامب بصورة ورد، شريط فلترة وترتيب، تاب أزرار، شبكة منتجات ٤ أعمدة، وفلاتر جانبية.",
+  },
+  "floril-product": {
+    label: "Floril Product Page (Florist Boutique Clone)",
+    component: "floril-product",
+    note: "صفحة منتج Floril: جاليري بصور مصغرة، تفاصيل البوكيه، عمود ثقة، تابات وصف/معلومات/تقييمات، بلوكات تحريرية، وأحدث المنتجات.",
+  },
   "affiliate-toc": {
     label: "Table of Contents",
     component: "affiliate-toc",
