@@ -100,8 +100,8 @@ export default function DeveloperPortalLayout({
   return (
     <div dir="rtl" className="flex min-h-screen flex-col bg-muted/25 text-foreground">
       <header className="sticky top-0 z-30 border-b border-white/10 bg-petrol text-white">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 md:px-6">
-          <div className="flex min-w-0 items-center gap-4">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-3 sm:px-4 2xl:px-6">
+          <div className="flex min-w-0 items-center gap-2 xl:gap-3">
             <Link
               to="/developer"
               className="flex shrink-0 items-center gap-2 text-sm font-semibold tracking-tight"
@@ -112,7 +112,7 @@ export default function DeveloperPortalLayout({
               <span dir="ltr" className="whitespace-nowrap">
                 MaxP <span className="font-normal text-white/70">partners</span>
               </span>
-              <span className="hidden rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-normal text-white/80 sm:inline-block">
+              <span className="hidden rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-normal text-white/80 2xl:inline-block">
                 بوابة المطورين
               </span>
             </Link>
@@ -125,7 +125,7 @@ export default function DeveloperPortalLayout({
                   <Link
                     key={item.to}
                     to={item.to}
-                    className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1.5 transition-colors ${
+                    className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-2 py-1.5 transition-colors 2xl:gap-1.5 2xl:px-2.5 ${
                       active
                         ? "bg-white/15 font-medium text-white"
                         : "text-white/75 hover:bg-white/10 hover:text-white"
@@ -139,12 +139,12 @@ export default function DeveloperPortalLayout({
             </nav>
           </div>
 
-          <div className="flex shrink-0 items-center gap-2 text-xs">
-            <div className="hidden items-center gap-2 lg:flex">
+          <div className="flex shrink-0 items-center gap-1.5 text-xs">
+            <div className="hidden items-center gap-1.5 lg:flex 2xl:gap-2">
               {isAuthenticated && (
                 <Link
                   to="/developer/submit"
-                  className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg bg-emerald-500 px-2.5 py-1.5 font-medium text-white shadow-sm hover:bg-emerald-400"
+                  className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg bg-emerald-500 px-2 py-1.5 font-medium text-white shadow-sm hover:bg-emerald-400 2xl:px-2.5"
                 >
                   <UploadCloud className="size-3.5" />
                   <span>رفع قالب</span>
@@ -152,7 +152,7 @@ export default function DeveloperPortalLayout({
               )}
               <Link
                 to="/themes"
-                className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border border-white/15 px-2.5 py-1.5 text-white/85 hover:bg-white/10 hover:text-white"
+                className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border border-white/15 px-2 py-1.5 text-white/85 hover:bg-white/10 hover:text-white 2xl:px-2.5"
               >
                 <span>معرض القوالب</span>
                 <ExternalLink className="size-3" />
@@ -163,7 +163,7 @@ export default function DeveloperPortalLayout({
                   {!isStandaloneDev && (
                     <Link
                       to={backToPlatformPath}
-                      className="shrink-0 whitespace-nowrap rounded-lg border border-white/15 px-2.5 py-1.5 text-white/85 hover:bg-white/10 hover:text-white"
+                      className="shrink-0 whitespace-nowrap rounded-lg border border-white/15 px-2 py-1.5 text-white/85 hover:bg-white/10 hover:text-white 2xl:px-2.5"
                     >
                       العودة للمنصة
                     </Link>
@@ -188,8 +188,8 @@ export default function DeveloperPortalLayout({
                     </span>
                   )}
 
-                  <div className="flex shrink-0 items-center gap-2 rounded-lg bg-white/10 px-2 py-1">
-                    <span className="max-w-[110px] truncate text-white/90">{displayName}</span>
+                  <div className="flex shrink-0 items-center gap-1.5 rounded-lg bg-white/10 px-2 py-1">
+                    <span className="max-w-[92px] truncate text-white/90 2xl:max-w-[120px]">{displayName}</span>
                     <span className="grid size-6 shrink-0 place-items-center rounded-full bg-white/15 text-[11px] font-semibold">
                       {initial}
                     </span>
@@ -199,7 +199,7 @@ export default function DeveloperPortalLayout({
                     type="button"
                     onClick={handleLogout}
                     title="تسجيل الخروج"
-                    className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border border-white/15 px-2.5 py-1.5 text-white/85 hover:bg-white/10 hover:text-white"
+                    className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border border-white/15 px-2 py-1.5 text-white/85 hover:bg-white/10 hover:text-white 2xl:px-2.5"
                   >
                     <LogOut className="size-3.5" />
                     <span>خروج</span>
@@ -245,7 +245,8 @@ export default function DeveloperPortalLayout({
                 onClick={() => setMobileMenuOpen((prev) => !prev)}
                 aria-label={mobileMenuOpen ? "إغلاق القائمة" : "فتح القائمة"}
                 aria-expanded={mobileMenuOpen}
-                className="inline-flex size-8 items-center justify-center rounded-lg border border-white/20 text-white hover:bg-white/10"
+                aria-controls="developer-mobile-drawer"
+                className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg border border-white/20 text-white hover:bg-white/10"
               >
                 {mobileMenuOpen ? <X className="size-4" /> : <Menu className="size-4" />}
               </button>
@@ -254,7 +255,11 @@ export default function DeveloperPortalLayout({
         </div>
 
         {mobileMenuOpen && (
-          <div className="border-t border-white/10 bg-petrol px-4 py-3 text-xs lg:hidden">
+          <div
+            id="developer-mobile-drawer"
+            data-testid="mobile-nav-drawer"
+            className="border-t border-white/15 bg-petrol px-4 py-3 text-xs shadow-lg lg:hidden"
+          >
             <nav className="grid grid-cols-2 gap-1.5">
               {visibleNavItems.map((item) => {
                 const Icon = item.icon;

@@ -24,6 +24,7 @@ const { authState, mockService } = vi.hoisted(() => ({
     createDeveloperCliToken: vi.fn(),
     revokeDeveloperCliToken: vi.fn(),
     saveDeveloperProfile: vi.fn(),
+    getDeveloperPayouts: vi.fn(),
   },
 }));
 
@@ -49,6 +50,7 @@ import DeveloperLoginPage from "../DeveloperLoginPage";
 import ThemeDeveloperDashboard from "../ThemeDeveloperDashboard";
 import SubmitThemePage from "../SubmitThemePage";
 import ThemeDeveloperSettings from "../ThemeDeveloperSettings";
+import ThemeDeveloperPayouts from "../ThemeDeveloperPayouts";
 
 describe("Theme Developer Portal QA regressions", () => {
   beforeEach(() => {
@@ -138,6 +140,7 @@ describe("Theme Developer Portal QA regressions", () => {
     const toggle = screen.getByRole("button", { name: "فتح القائمة" });
     fireEvent.click(toggle);
     expect(screen.getByRole("button", { name: "إغلاق القائمة" })).toBeInTheDocument();
+    expect(screen.getByTestId("mobile-nav-drawer")).toBeInTheDocument();
   });
 
   it("renders forgot-password link on DeveloperLoginPage", () => {
@@ -304,5 +307,60 @@ describe("Theme Developer Portal QA regressions", () => {
       expect(mockService.revokeDeveloperCliToken).toHaveBeenCalledWith("tdv_123");
     });
     confirmSpy.mockRestore();
+  });
+
+  it("isolates EGP currency values with dir=ltr on ThemeDeveloperPayouts", async () => {
+    authState.isAuthenticated = true;
+    authState.user = {
+      id: "user-1",
+      email: "sofy@gmail.com",
+      firstName: "Sofy",
+      lastName: "Owner",
+      role: "OWNER",
+    };
+    mockService.getDeveloperProfile.mockResolvedValue({
+      id: "dev-1",
+      userId: "user-1",
+      slug: "sofy-studio",
+      displayName: "Sofy Studio QA",
+      bio: "",
+      website: "",
+      supportEmail: "sofy@gmail.com",
+      status: "ACTIVE",
+    });
+    mockService.getDeveloperPayouts.mockResolvedValue({
+      summary: {
+        availableBalance: 250,
+        totalPaidOut: 100,
+        pendingPayoutBalance: 0,
+        pendingHoldBalance: 50,
+        netEarnings: 400,
+        grossRevenue: 470,
+        currency: "EGP",
+        holdDays: 14,
+        minPayoutAmount: 200,
+      },
+      ledger: [],
+      payoutRequests: [],
+      payoutSettings: {
+        configured: false,
+        method: "INSTAPAY",
+        accountHolder: "",
+        bankName: "",
+        accountNumber: "",
+        taxId: "",
+        notes: "",
+      },
+    });
+
+    render(
+      <MemoryRouter initialEntries={["/developer/payouts"]}>
+        <ThemeDeveloperPayouts />
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByText("250 EGP")).toHaveAttribute("dir", "ltr");
+    expect(screen.getByText("400 EGP")).toHaveAttribute("dir", "ltr");
+    expect(screen.getByText("470 EGP")).toHaveAttribute("dir", "ltr");
   });
 });

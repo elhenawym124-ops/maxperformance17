@@ -127,11 +127,17 @@ export default function ThemeDeveloperPayouts() {
               <Wallet className="size-4 text-emerald-600" />
             </div>
             <div className="mt-1 text-2xl font-semibold tabular-nums text-emerald-700">
-              {loading ? "…" : `${summary?.availableBalance ?? 0} ${currency}`}
+              {loading ? "…" : <span dir="ltr" className="inline-block">{summary?.availableBalance ?? 0} {currency}</span>}
             </div>
             <div className="mt-1 text-[11px] text-muted-foreground">
-              محول فعلياً: {summary?.totalPaidOut ?? 0} {currency} · طلبات معلقة:{" "}
-              {summary?.pendingPayoutBalance ?? 0} {currency}
+              محول فعلياً:{" "}
+              <span dir="ltr" className="inline-block tabular-nums">
+                {summary?.totalPaidOut ?? 0} {currency}
+              </span>{" "}
+              · طلبات معلقة:{" "}
+              <span dir="ltr" className="inline-block tabular-nums">
+                {summary?.pendingPayoutBalance ?? 0} {currency}
+              </span>
             </div>
           </div>
 
@@ -141,21 +147,21 @@ export default function ThemeDeveloperPayouts() {
               <Clock className="size-4 text-amber-600" />
             </div>
             <div className="mt-1 text-2xl font-semibold tabular-nums">
-              {loading ? "…" : `${summary?.pendingHoldBalance ?? 0} ${currency}`}
+              {loading ? "…" : <span dir="ltr" className="inline-block">{summary?.pendingHoldBalance ?? 0} {currency}</span>}
             </div>
           </div>
 
           <div className="rounded-xl border border-border/70 bg-card p-4">
             <div className="text-xs text-muted-foreground">صافي أرباحك الإجمالي (85%)</div>
             <div className="mt-1 text-2xl font-semibold tabular-nums">
-              {loading ? "…" : `${summary?.netEarnings ?? 0} ${currency}`}
+              {loading ? "…" : <span dir="ltr" className="inline-block">{summary?.netEarnings ?? 0} {currency}</span>}
             </div>
           </div>
 
           <div className="rounded-xl border border-border/70 bg-card p-4">
             <div className="text-xs text-muted-foreground">إجمالي مبيعات قوالبك</div>
             <div className="mt-1 text-2xl font-semibold tabular-nums">
-              {loading ? "…" : `${summary?.grossRevenue ?? 0} ${currency}`}
+              {loading ? "…" : <span dir="ltr" className="inline-block">{summary?.grossRevenue ?? 0} {currency}</span>}
             </div>
           </div>
         </div>
@@ -191,13 +197,19 @@ export default function ThemeDeveloperPayouts() {
                       <tr key={row.id} className="border-b border-border/70 last:border-0">
                         <td className="px-4 py-3 font-medium">{row.themeName}</td>
                         <td className="px-4 py-3 text-xs tabular-nums">
-                          {row.grossAmount} {row.currency}
+                          <span dir="ltr" className="inline-block">
+                            {row.grossAmount} {row.currency}
+                          </span>
                         </td>
                         <td className="px-4 py-3 text-xs tabular-nums text-muted-foreground">
-                          -{row.platformFee} {row.currency}
+                          <span dir="ltr" className="inline-block">
+                            -{row.platformFee} {row.currency}
+                          </span>
                         </td>
                         <td className="px-4 py-3 text-xs font-semibold tabular-nums text-emerald-700">
-                          +{row.netAmount} {row.currency}
+                          <span dir="ltr" className="inline-block">
+                            +{row.netAmount} {row.currency}
+                          </span>
                         </td>
                         <td className="px-4 py-3">
                           <span
@@ -396,7 +408,9 @@ export default function ThemeDeveloperPayouts() {
                           {reqItem.id}
                         </td>
                         <td className="py-2 font-semibold tabular-nums">
-                          {reqItem.amount} {reqItem.currency}
+                          <span dir="ltr" className="inline-block">
+                            {reqItem.amount} {reqItem.currency}
+                          </span>
                         </td>
                         <td className="py-2">{METHOD_LABELS[reqItem.method] ?? reqItem.method}</td>
                         <td className="py-2">
@@ -484,11 +498,15 @@ export default function ThemeDeveloperPayouts() {
                 </div>
                 <div>
                   <span className="text-muted-foreground">صافي المبلغ المحوّل (85%):</span>{" "}
-                  <strong className="text-emerald-700">{statementItem.amount} {statementItem.currency}</strong>
+                  <strong dir="ltr" className="inline-block text-emerald-700">
+                    {statementItem.amount} {statementItem.currency}
+                  </strong>
                 </div>
                 <div>
                   <span className="text-muted-foreground">تقدير الإجمالي قبل عمولة 15%:</span>{" "}
-                  <strong>{Math.round((statementItem.amount / 0.85) * 100) / 100} {statementItem.currency}</strong>
+                  <strong dir="ltr" className="inline-block">
+                    {Math.round((statementItem.amount / 0.85) * 100) / 100} {statementItem.currency}
+                  </strong>
                 </div>
                 {statementItem.transferReference && (
                   <div className="col-span-2">

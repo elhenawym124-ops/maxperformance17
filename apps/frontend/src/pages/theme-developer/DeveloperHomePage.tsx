@@ -299,16 +299,30 @@ export default function DeveloperHomePage() {
                           </div>
                         </td>
                         <td className="px-5 py-3 text-xs">
-                          {item.pricingModel === "FREE" ? "مجاني" : `${item.price} ${item.currency}`}
+                          {item.pricingModel === "FREE" ? (
+                            "مجاني"
+                          ) : (
+                            <span dir="ltr" className="inline-block tabular-nums">
+                              {item.price} {item.currency}
+                            </span>
+                          )}
                         </td>
                         <td className="px-5 py-3 text-xs tabular-nums">
                           {item.installations} <span className="text-muted-foreground">({item.activeInstallations} نشط)</span>
                         </td>
                         <td className="px-5 py-3 text-xs tabular-nums">
-                          {item.rating > 0 ? `★ ${item.rating.toFixed(1)} (${item.reviewCount})` : "—"}
+                          {item.rating > 0 ? (
+                            <span dir="ltr" className="inline-block">
+                              ★ {item.rating.toFixed(1)} ({item.reviewCount})
+                            </span>
+                          ) : (
+                            "—"
+                          )}
                         </td>
                         <td className="px-5 py-3 text-xs font-semibold tabular-nums text-emerald-700">
-                          {item.netEarnings} {item.currency}
+                          <span dir="ltr" className="inline-block">
+                            {item.netEarnings} {item.currency}
+                          </span>
                         </td>
                       </tr>
                     ))}
