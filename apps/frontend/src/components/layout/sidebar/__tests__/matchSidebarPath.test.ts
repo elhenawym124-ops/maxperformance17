@@ -34,4 +34,14 @@ describe("isSidebarPathActive helper", () => {
     expect(isSidebarPathActive("/orders?tab=active", "/orders")).toBe(true); // target has no search params, so it matches parent
     expect(isSidebarPathActive("/orders?tab=inactive", "/orders?tab=active")).toBe(false);
   });
+
+  it("does not activate every tab link on a page nested under the same base", () => {
+    // /agency/clients/:id كان بينوّر كل تابات الوكالة (?tab=…) في السايدبار
+    expect(isSidebarPathActive("/agency/clients/c1", "/agency?tab=clients")).toBe(false);
+    expect(isSidebarPathActive("/agency/clients/c1", "/agency?tab=invoices")).toBe(false);
+    // لكن رابط القسم نفسه (بدون تاب) يفضل نشط
+    expect(isSidebarPathActive("/agency/clients/c1", "/agency")).toBe(true);
+    // والتاب نفسه يفضل شغال على مساره الطبيعي
+    expect(isSidebarPathActive("/agency?tab=clients", "/agency?tab=clients")).toBe(true);
+  });
 });

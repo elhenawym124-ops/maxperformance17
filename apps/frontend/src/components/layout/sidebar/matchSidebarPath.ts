@@ -46,8 +46,11 @@ export const isSidebarPathActive = (
 
   const isBaseDashboard = baseDashboardPaths.includes(target.pathname);
 
+  // رابط بيفتح تاب معيّن (?tab=) مايتفعّلش بالبادئة، وإلا أي مسار أعمق
+  // تحت /agency كان بينوّر كل تابات الوكالة مرة واحدة.
   if (
     !isBaseDashboard &&
+    !target.search &&
     current.pathname.startsWith(target.pathname + "/")
   ) {
     return true;
