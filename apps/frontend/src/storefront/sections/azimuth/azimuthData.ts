@@ -655,6 +655,14 @@ export interface AzimuthHeroSlide {
 
 export const AZIMUTH_HERO_SLIDES: AzimuthHeroSlide[] = [
   {
+    eyebrow: 'Strength Series',
+    title: 'Strength That Holds Its Line',
+    cta: 'Shop Core Pieces',
+    href: '/shop?category=bra',
+    image: azimuthAsset('demo-02-hero-03.webp'),
+    position: '18% 32%',
+  },
+  {
     eyebrow: 'Studio Essentials',
     title: 'Stretch Higher, Breathe Deeper',
     cta: 'Explore Yoga Sets',
@@ -663,20 +671,12 @@ export const AZIMUTH_HERO_SLIDES: AzimuthHeroSlide[] = [
     position: '44.6% 13%',
   },
   {
-    eyebrow: 'Strength Series',
-    title: 'Strength That Holds Its Line',
-    cta: 'Shop Core Pieces',
-    href: '/shop?category=bra',
-    image: azimuthAsset('demo-02-hero-01.webp'),
-    position: '62% 13%',
-  },
-  {
     eyebrow: 'New Collection',
     title: 'Train Where the City Moves',
     cta: 'Shop the Collection',
     href: '/shop',
-    image: azimuthAsset('demo-02-hero-03.webp'),
-    position: '18% 32%',
+    image: azimuthAsset('demo-02-hero-01.webp'),
+    position: '62% 13%',
   },
 ];
 
