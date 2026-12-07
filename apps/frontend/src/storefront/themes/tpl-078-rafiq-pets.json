@@ -325,9 +325,10 @@
         {
           "type": "info-content",
           "settings": {
-            "eyebrow": "About Us",
+            "badge": "About Us",
             "title": "We make the leash we wanted for our own dog",
-            "subtitle": "Soft in the hand, solid at the clip, and ready for whatever the walk brings. Designed in Portland and made in small runs."
+            "subtitle": "Soft in the hand, solid at the clip, and ready for whatever the walk brings.",
+            "body": "RAFIQ started at one sewing table in Portland, with a dog who wrecked every cheap leash. We still sew every piece in small runs, testing each strap, clip and seam on real pets before it ships.\n\nToday we make harnesses, leashes, collars, toys and bowls for dogs and cats — gear that works on city blocks, muddy trails and the living-room floor."
           }
         }
       ]
@@ -339,9 +340,10 @@
         {
           "type": "info-content",
           "settings": {
-            "eyebrow": "Help",
+            "badge": "Help",
             "title": "FAQ",
-            "subtitle": "Shipping, sizing, care and returns — the answers pet parents ask us most."
+            "subtitle": "Shipping, sizing, care and returns — the answers pet parents ask us most.",
+            "body": "Do you ship internationally?\nYes. We ship worldwide and delivery is calculated at checkout.\n\nHow do I find the right size?\nMeasure the widest part of the chest and the base of the neck, then check the size guide. If your pet is between sizes, size up for comfort.\n\nCan I machine wash the gear?\nMost nylon and rope pieces can be hand-washed or machine-washed cold and air-dried.\n\nCan I cancel or change my order?\nMessage us before your order ships and we will do our best."
           }
         }
       ]
@@ -353,9 +355,10 @@
         {
           "type": "info-content",
           "settings": {
-            "eyebrow": "Journal",
+            "badge": "Journal",
             "title": "Field Notes From the Pack",
-            "subtitle": "Walks, training, grooming and the small things that make life with a pet easier."
+            "subtitle": "Walks, training, grooming and the small things that make life with a pet easier.",
+            "body": "How to Wash a Big Dog Without a Flooded Floor\nA calm, step-by-step bath routine for big dogs who would rather be anywhere else.\n\nFitting a Cat Harness She Can’t Wriggle Out Of\nHow to check the fit, adjust the straps and make outdoor time safe for a determined cat."
           }
         }
       ]
@@ -367,9 +370,10 @@
         {
           "type": "info-content",
           "settings": {
-            "eyebrow": "Why RAFIQ",
+            "badge": "Why RAFIQ",
             "title": "Made for the park, the trail and the city",
-            "subtitle": "Thoughtful materials, tested hardware and a fit that keeps up with real pets."
+            "subtitle": "Thoughtful materials, tested hardware and a fit that keeps up with real pets.",
+            "body": "Solid brass hardware, reflective trim, four points of adjustment and recycled nylon webbing — the details that make everyday walks easier.\n\nEvery piece is tested on real dogs and cats for a month or more before it joins the collection."
           }
         }
       ]
