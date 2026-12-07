@@ -22,6 +22,7 @@ export interface RuffProduct {
   badges?: Array<{ label: string; tone: 'sale' | 'info' }>;
   sizes?: string[];
   colors?: string[];
+  stock?: number;
 }
 
 export const RUFF_PRODUCTS: RuffProduct[] = [
@@ -65,6 +66,7 @@ export const RUFF_PRODUCTS: RuffProduct[] = [
     type: 'Harness',
     tags: 'Dogs + Outdoor',
     sizes: ['S', 'M', 'L'],
+    stock: 20,
   },
   {
     id: 'cat-harness-leash-set',
@@ -78,6 +80,7 @@ export const RUFF_PRODUCTS: RuffProduct[] = [
     type: 'Harness',
     tags: 'Cats + Outdoor',
     sizes: ['S', 'M'],
+    stock: 32,
   },
   {
     id: 'padded-dog-harness',

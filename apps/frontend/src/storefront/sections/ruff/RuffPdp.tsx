@@ -80,6 +80,7 @@ export const RuffPdp: React.FC = () => {
   const price = Number(product?.price ?? fallback?.price ?? 0);
   const comparePrice = Number(product?.comparePrice ?? fallback?.comparePrice ?? 0);
   const description = product?.description || fallback?.description || '';
+  const stock = Number((product as any)?.stock ?? fallback?.stock ?? 20) || 20;
   const images = (product?.images?.length ? product.images : fallback?.images) || [];
   const gallery = images.length > 1 ? images.slice(0, 2) : [images[0] || ruffAsset('product-outdoor-dog-harness-1.webp')];
   const pairs = ['waterproof-leash', 'waterproof-dog-collar', 'rubber-dog-ball']
@@ -170,7 +171,7 @@ export const RuffPdp: React.FC = () => {
           </div>
 
           <p className="ruff-pdp__stock">
-            <CheckIcon className="ruff-pdp__stock-icon" /> 20 in Stock
+            <CheckIcon className="ruff-pdp__stock-icon" /> {stock} in Stock
           </p>
 
           <div className="ruff-pdp__buy-row">
