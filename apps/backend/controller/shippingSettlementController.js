@@ -50,7 +50,8 @@ const buildShipmentInclude = () => ({
       customerPhone: true,
       total: true,
       shipping: true,
-      status: true
+      status: true,
+      turboMetadata: true
     }
   },
   shippingCompany: {
@@ -69,6 +70,10 @@ const mapCompany = (company) =>
 
 const mapShipmentEntry = (shipment) => {
   const delivered = isDelivered(shipment.order?.status, shipment.status);
+  // Legacy Turbo settlements live on the Order. Shipments that predate the Shipment
+  // ledger must still read as settled, otherwise they silently fall back to PENDING.
+  const legacyMeta = parseTurboMetadata(shipment.order?.turboMetadata);
+  const settled = shipment.settlementStatus === 'SETTLED' || legacyMeta.settlementStatus === 'SETTLED';
   return {
     id: shipment.id,
     trackingNumber: shipment.trackingNumber,
@@ -77,8 +82,8 @@ const mapShipmentEntry = (shipment) => {
     shippingCompany: mapCompany(shipment.shippingCompany),
     cost: normalizeAmount(shipment.cost),
     createdAt: shipment.createdAt,
-    settlementStatus: shipment.settlementStatus || 'PENDING',
-    settledAt: shipment.settledAt,
+    settlementStatus: settled ? 'SETTLED' : shipment.settlementStatus || 'PENDING',
+    settledAt: shipment.settledAt || legacyMeta.settledAt || null,
     delivered,
     sourceType: 'SHIPMENT',
     order: shipment.order
@@ -148,7 +153,7 @@ const getSummary = async (req, res) => {
         shippingCompanyId: true,
         status: true,
         settlementStatus: true,
-        order: { select: { total: true, status: true } }
+        order: { select: { total: true, status: true, turboMetadata: true } }
       }
     });
 
@@ -162,8 +167,11 @@ const getSummary = async (req, res) => {
       for (const shipment of companyShipments) {
         const delivered = isDelivered(shipment.order?.status, shipment.status);
         const amount = normalizeAmount(shipment.order?.total);
+        const settled =
+          shipment.settlementStatus === 'SETTLED' ||
+          parseTurboMetadata(shipment.order?.turboMetadata).settlementStatus === 'SETTLED';
         if (delivered) {
-          if (shipment.settlementStatus === 'SETTLED') {
+          if (settled) {
             settledShipments += 1;
             settledAmount += amount;
           } else {
@@ -456,11 +464,44 @@ const unsettle = async (req, res) => {
     }
 
     if (Array.isArray(shipmentIds) && shipmentIds.length > 0) {
+      // A shipment can be marked settled in the Shipment ledger or (legacy) on its
+      // order's turboMetadata. Reverting must clear whichever store holds it.
+      const targets = (await prisma.shipment.findMany({
+        where: { companyId, id: { in: shipmentIds } },
+        select: { id: true, order: { select: { id: true, turboMetadata: true } } }
+      })) || [];
+
+      const legacyOrderIds = [];
+      for (const target of targets) {
+        if (!target.order) continue;
+        if (parseTurboMetadata(target.order.turboMetadata).settlementStatus !== 'SETTLED') continue;
+        if (!legacyOrderIds.includes(target.order.id)) legacyOrderIds.push(target.order.id);
+      }
+
+      if (legacyOrderIds.length) {
+        const legacyOrders = (await prisma.order.findMany({
+          where: { companyId, id: { in: legacyOrderIds } },
+          select: { id: true, turboMetadata: true }
+        })) || [];
+
+        for (const order of legacyOrders) {
+          const meta = parseTurboMetadata(order.turboMetadata);
+          if (meta.settlementStatus !== 'SETTLED') continue;
+          meta.settlementStatus = 'PENDING';
+          delete meta.settledAt;
+          delete meta.settledBy;
+          await prisma.order.update({
+            where: { id: order.id },
+            data: { turboMetadata: JSON.stringify(meta) }
+          });
+        }
+      }
+
       const result = await prisma.shipment.updateMany({
         where: { companyId, id: { in: shipmentIds }, settlementStatus: 'SETTLED' },
         data: { settlementStatus: 'PENDING', settledAt: null, settledBy: null }
       });
-      updated += result.count;
+      updated += Math.max(result.count, legacyOrderIds.length);
     }
 
     if (updated === 0 && !Array.isArray(turboOrderIds) && !Array.isArray(shipmentIds)) {

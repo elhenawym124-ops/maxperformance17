@@ -239,6 +239,39 @@ describe('shippingSettlementController', () => {
       });
     });
 
+    test('reads a legacy Turbo settlement as settled on the shipment row', async () => {
+      mockPrisma.shipment.findMany.mockResolvedValue([
+        {
+          id: 's-legacy',
+          trackingNumber: 'TRK-LEGACY',
+          externalShipmentId: null,
+          status: 'DELIVERED',
+          cost: 70,
+          createdAt: new Date('2026-08-01T00:00:00.000Z'),
+          settlementStatus: 'PENDING',
+          settledAt: null,
+          shippingCompany: { id: 'sc-1', name: 'Turbo', providerKey: 'TURBO' },
+          order: {
+            orderNumber: 'ORD-LEGACY',
+            customerName: 'Legacy',
+            customerPhone: null,
+            total: 400,
+            shipping: 70,
+            status: 'DELIVERED',
+            turboMetadata: JSON.stringify({ settlementStatus: 'SETTLED', settledAt: '2026-08-12T10:35:42.164Z' }),
+          },
+        },
+      ]);
+      mockPrisma.order.findMany.mockResolvedValue([]);
+
+      const res = mockRes();
+      await listOrders(baseReq({ query: { page: '1', limit: '20' } }), res);
+
+      const entry = res.json.mock.calls[0][0].data[0];
+      expect(entry.settlementStatus).toBe('SETTLED');
+      expect(entry.settledAt).toBe('2026-08-12T10:35:42.164Z');
+    });
+
     test('shippingCompanyId=TURBO loads only Turbo orders (skips Shipment query)', async () => {
       const res = mockRes();
       await listOrders(
@@ -405,6 +438,26 @@ describe('shippingSettlementController', () => {
         }),
       );
       expect(res.json.mock.calls[0][0].data.updated).toBe(2);
+    });
+
+    test('reverts a legacy Turbo settlement held on the order', async () => {
+      const legacyMeta = JSON.stringify({ settlementStatus: 'SETTLED', settledAt: '2026-08-12T10:35:42.164Z' });
+      mockPrisma.shipment.findMany.mockResolvedValue([
+        { id: 's-5', order: { id: 'o-5', turboMetadata: legacyMeta } },
+      ]);
+      mockPrisma.order.findMany.mockResolvedValue([{ id: 'o-5', turboMetadata: legacyMeta }]);
+      mockPrisma.shipment.updateMany.mockResolvedValue({ count: 0 });
+
+      const res = mockRes();
+      await unsettle(baseReq({ body: { shipmentIds: ['s-5'] } }), res);
+
+      expect(mockPrisma.order.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 'o-5' },
+          data: { turboMetadata: expect.stringContaining('"settlementStatus":"PENDING"') },
+        }),
+      );
+      expect(res.json.mock.calls[0][0].data.updated).toBe(1);
     });
   });
 });
