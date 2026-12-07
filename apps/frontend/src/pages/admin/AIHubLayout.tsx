@@ -1,4 +1,4 @@
-import React, { useLayoutEffect, useRef, useState, useEffect } from "react";
+import React, { useLayoutEffect, useRef, useState, useEffect, useCallback } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Bot, Building2, Send, Loader2, Sparkles, Layers } from "lucide-react";
@@ -34,9 +34,16 @@ const TABS = [
 
 interface Company { id: string; name: string }
 
+interface SandboxAgent {
+  id?: string;
+  agentId?: string;
+  name?: string;
+  label?: string;
+}
+
 function AgentTestTab({ companyId }: { companyId: string }) {
   const { t: t2 } = useTranslation();
-  const [agents, setAgents] = useState<any[]>([]);
+  const [agents, setAgents] = useState<SandboxAgent[]>([]);
   const [selectedAgent, setSelectedAgent] = useState("");
   const [message, setMessage] = useState("");
   const [response, setResponse] = useState("");
@@ -51,7 +58,9 @@ function AgentTestTab({ companyId }: { companyId: string }) {
         });
         const data = await res.json();
         if (data.success) setAgents(data.agents || []);
-      } catch {}
+      } catch {
+        // Sandbox agent list is optional; the tab still renders a manual selector.
+      }
     })();
   }, [companyId]);
 
@@ -70,7 +79,7 @@ function AgentTestTab({ companyId }: { companyId: string }) {
       });
       const data = await res.json();
       setResponse(data.response || data.message || JSON.stringify(data, null, 2));
-    } catch (err: any) { setResponse("Error: " + err.message); }
+    } catch (err) { setResponse("Error: " + (err instanceof Error ? err.message : String(err))); }
     finally { setLoading(false); }
   };
 
@@ -81,7 +90,7 @@ function AgentTestTab({ companyId }: { companyId: string }) {
         <select value={selectedAgent} onChange={(e) => setSelectedAgent(e.target.value)}
           className="h-9 rounded-lg border border-border/80 bg-background px-3 text-xs min-w-[220px] text-foreground focus:outline-hidden focus:ring-1 focus:ring-primary">
           <option value="">{t2("aiHub.test.selectAgent", "-- اختر الوكيل --")}</option>
-          {agents.map((a: any) => (
+          {agents.map((a) => (
             <option key={a.id || a.agentId} value={a.id || a.agentId}>
               {a.name || a.label || a.agentId}
             </option>
@@ -125,13 +134,44 @@ export default function AIHubLayout() {
         const { data }: { data: { success: boolean; companies?: Company[] } } =
           await apiClient.get("/super-admin/companies/quick-list");
         if (data.success) setCompanies(data.companies || []);
-      } catch {}
+      } catch {
+        // Company quick-list is only needed for super-admin scoping.
+      }
     })();
   }, [isSuper]);
 
   const availableTabs = TABS.filter((t) => !("superOnly" in t && t.superOnly) || isSuper);
   const currentTab = availableTabs.find((t) => t.key === activeTab) ? activeTab : availableTabs[0]?.key || "coverage";
   const tabsBarRef = useRef<HTMLDivElement | null>(null);
+  const [tabEdges, setTabEdges] = useState({ start: false, end: false });
+
+  // Reveal scroll fades only when the tab strip actually overflows.
+  const updateTabEdges = useCallback(() => {
+    const el = tabsBarRef.current;
+    if (!el) return;
+    const max = el.scrollWidth - el.clientWidth;
+    if (max <= 1) {
+      setTabEdges((prev) => (prev.start || prev.end ? { start: false, end: false } : prev));
+      return;
+    }
+    // RTL browsers report scrollLeft as 0 (inline start) down to -max (inline end).
+    const pos = Math.abs(el.scrollLeft);
+    const next = { start: pos > 2, end: pos < max - 2 };
+    setTabEdges((prev) => (prev.start === next.start && prev.end === next.end ? prev : next));
+  }, []);
+
+  useEffect(() => {
+    const el = tabsBarRef.current;
+    if (!el) return;
+    updateTabEdges();
+    el.addEventListener("scroll", updateTabEdges, { passive: true });
+    const observer = new ResizeObserver(updateTabEdges);
+    observer.observe(el);
+    return () => {
+      el.removeEventListener("scroll", updateTabEdges);
+      observer.disconnect();
+    };
+  }, [updateTabEdges, isSuper, availableTabs.length]);
 
   // Keep the active tab in view — the strip scrolls horizontally on narrow headers.
   // Scroll the strip itself (scrollIntoView also scrolls the page shell).
@@ -143,9 +183,10 @@ export default function AIHubLayout() {
     const stripRect = strip.getBoundingClientRect();
     const nodeRect = node.getBoundingClientRect();
     const delta = nodeRect.left - stripRect.left - (stripRect.width - nodeRect.width) / 2;
-    if (!Number.isFinite(delta) || Math.abs(delta) < 2) return;
+    if (!Number.isFinite(delta) || Math.abs(delta) < 2) { updateTabEdges(); return; }
     strip.scrollLeft += delta;
-  }, [currentTab]);
+    updateTabEdges();
+  }, [currentTab, updateTabEdges]);
 
   useLayoutEffect(() => {
     const el = document.querySelector<HTMLElement>(".app-shell-content");
@@ -167,13 +208,13 @@ export default function AIHubLayout() {
   return (
     <div className="w-full flex flex-col flex-1 min-h-0 overflow-hidden pb-16 lg:pb-0 bg-background text-foreground font-sans">
       {/* Top Cockpit Control Bar */}
-      <div className="border-b border-border/80 bg-card sticky top-0 z-40 px-3 sm:px-6 py-2.5 sm:py-3 shadow-xs">
-        <div className="flex flex-col gap-2.5 md:flex-row md:items-center md:justify-between">
-          <div className="flex items-center gap-2.5 shrink-0">
+      <div className="border-b border-border/80 bg-card sticky top-0 z-40 shadow-xs">
+        <div className="px-3 pt-2.5 sm:px-6 sm:pt-3">
+          <div className="flex flex-wrap items-center gap-2.5">
             <div className="w-7 h-7 rounded-lg bg-primary/10 text-primary flex items-center justify-center border border-primary/20 shrink-0">
               <Bot className="w-4 h-4" />
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-sm sm:text-base font-bold tracking-tight text-foreground">
                 منظومة وكلاء الذكاء الاصطناعي
               </h1>
@@ -188,27 +229,48 @@ export default function AIHubLayout() {
             </div>
           </div>
 
-          {/* Clean Linear Tabs Bar */}
-          <div ref={tabsBarRef} className="flex items-center gap-1 overflow-x-auto no-scrollbar py-0.5 shrink-0 -mx-1 px-1">
-            {availableTabs.map((tab) => (
-              <button
-                key={tab.key}
-                data-aihub-tab={tab.key}
-                onClick={() => setSearchParams({ tab: tab.key })}
-                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap shrink-0 active:scale-97 cursor-pointer ${
-                  currentTab === tab.key
-                    ? "bg-primary text-primary-foreground shadow-xs font-semibold"
-                    : "text-muted-foreground hover:bg-muted/60 hover:text-foreground"
-                }`}
-              >
-                {t(tab.labelKey)}
-              </button>
-            ))}
+          {/* Tabs strip: full-width row so every section stays visible/reachable */}
+          <div className="relative mt-2">
+            <div
+              ref={tabsBarRef}
+              role="tablist"
+              aria-label="أقسام منظومة الوكلاء"
+              className="no-scrollbar flex items-center gap-1 overflow-x-auto pb-1"
+            >
+              {availableTabs.map((tab) => (
+                <button
+                  key={tab.key}
+                  data-aihub-tab={tab.key}
+                  role="tab"
+                  aria-selected={currentTab === tab.key}
+                  onClick={() => setSearchParams({ tab: tab.key })}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap shrink-0 active:scale-97 cursor-pointer ${
+                    currentTab === tab.key
+                      ? "bg-primary text-primary-foreground shadow-xs font-semibold"
+                      : "text-muted-foreground hover:bg-muted/60 hover:text-foreground"
+                  }`}
+                >
+                  {t(tab.labelKey)}
+                </button>
+              ))}
+            </div>
+            {tabEdges.start && (
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-y-0 start-0 w-8 bg-gradient-to-l from-card to-transparent"
+              />
+            )}
+            {tabEdges.end && (
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-y-0 end-0 w-8 bg-gradient-to-r from-card to-transparent"
+              />
+            )}
           </div>
         </div>
 
         {isSuper && (
-          <div className="flex flex-wrap items-center gap-2 sm:gap-3 mt-2.5 pt-2.5 border-t border-border/70">
+          <div className="flex flex-wrap items-center gap-2 border-t border-border/70 px-3 py-2 sm:gap-3 sm:px-6">
             <div className="flex items-center gap-1.5 shrink-0">
               <Building2 className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
               <span className="text-xs font-medium text-foreground">{t("aiHub.company", "الشركة:")}:</span>
