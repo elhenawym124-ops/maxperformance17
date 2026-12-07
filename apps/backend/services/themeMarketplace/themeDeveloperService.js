@@ -583,6 +583,17 @@ class ThemeDeveloperService {
       error.code = 'DEVELOPER_STATUS_INVALID';
       throw error;
     }
+    const existing = await runQuery((prisma) =>
+      prisma.themeDeveloper.findUnique({
+        where: { userId: normalizedUserId },
+        select: { id: true },
+      })
+    );
+    if (!existing) {
+      const error = new Error('حساب المطوّر غير موجود');
+      error.code = 'DEVELOPER_NOT_FOUND';
+      throw error;
+    }
     const profile = await runQuery((prisma) =>
       prisma.themeDeveloper.update({
         where: { userId: normalizedUserId },

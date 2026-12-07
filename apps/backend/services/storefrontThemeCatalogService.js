@@ -46,6 +46,47 @@ const DEFAULT_THEME_DESCRIPTIONS = {
   'academy-stage-3d': 'قالب مسرح الأكاديمية 3D بموجة بطاقات مشاريع ثلاثية الأبعاد تفاعلية بالـ Three.js ومعمل تجربة حي للذكاء الاصطناعي والفيزياء.'
 };
 
+const EXTERNAL_CATEGORY_ALIASES = {
+  fashion: { id: 'fashion', label: 'أزياء' },
+  'أزياء': { id: 'fashion', label: 'أزياء' },
+  'ملابس': { id: 'fashion', label: 'أزياء' },
+  electronics: { id: 'electronics', label: 'إلكترونيات' },
+  'إلكترونيات': { id: 'electronics', label: 'إلكترونيات' },
+  beauty: { id: 'beauty', label: 'جمال وعناية' },
+  'جمال': { id: 'beauty', label: 'جمال وعناية' },
+  'جمال وعناية': { id: 'beauty', label: 'جمال وعناية' },
+  luxury: { id: 'luxury', label: 'فخامة' },
+  'فخامة': { id: 'luxury', label: 'فخامة' },
+  grocery: { id: 'grocery', label: 'بقالة' },
+  'بقالة': { id: 'grocery', label: 'بقالة' },
+  sports: { id: 'sports', label: 'رياضة وفيتنس' },
+  'رياضة': { id: 'sports', label: 'رياضة وفيتنس' },
+  general: { id: 'general', label: 'عام' },
+  'عام': { id: 'general', label: 'عام' },
+};
+
+const buildExternalCategoryMeta = (rawCategory) => {
+  const label = normalizeText(rawCategory, '');
+  if (!label) return null;
+  const matched = EXTERNAL_CATEGORY_ALIASES[label.toLowerCase()];
+  if (matched) {
+    return {
+      primary: { ...matched },
+      secondary: { id: 'community', label: 'قوالب المطورين' },
+    };
+  }
+  const slugId =
+    label
+      .toLowerCase()
+      .replace(/[^a-z0-9\u0600-\u06ff-]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 48) || 'community';
+  return {
+    primary: { id: slugId, label },
+    secondary: { id: 'community', label: 'قوالب المطورين' },
+  };
+};
+
 const isRecord = (value) =>
   Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 
@@ -665,6 +706,10 @@ class StorefrontThemeCatalogService {
       ? availability && !isOwned && pricingModel === 'ONE_TIME'
       : availability && pricingModel === 'ONE_TIME';
 
+    const externalCategory = manifest.releaseId
+      ? buildExternalCategoryMeta(manifest.category)
+      : null;
+
     return {
       id: manifest.id,
       themeId: manifest.id,
@@ -683,6 +728,7 @@ class StorefrontThemeCatalogService {
       ),
       name: normalizeText(row?.name, manifest.name),
       description: normalizeText(row?.description, manifest.description),
+      ...(externalCategory ? { category: externalCategory } : {}),
       developer: manifest.developer || null,
       pricingModel,
       monthlyPrice: normalizePrice(row?.monthlyPrice, 0),

@@ -44,6 +44,28 @@ export type ThemeReleaseRecord = {
   createdAt?: string | null;
 };
 
+export type AdminReleasePreviewPayload = {
+  themeId: string;
+  version: string;
+  status: string;
+  previewImage?: string | null;
+  assetBaseUrl?: string | null;
+  manifest?: ThemeReleaseManifest | null;
+  presets?: StorefrontThemeStylePreset[];
+  theme: Record<string, unknown> & {
+    name?: string;
+    description?: string;
+    direction?: string;
+    customCss?: string;
+    tokens?: {
+      colors?: Record<string, string>;
+      typography?: Record<string, string>;
+      shape?: Record<string, string>;
+    };
+    pages?: Record<string, { sections?: unknown[] }>;
+  };
+};
+
 export type ThemeDeveloperSpec = {
   requiredRootKeys: string[];
   requiredPages: string[];
@@ -342,9 +364,16 @@ export const themeMarketplaceService = {
     return response?.data?.data;
   },
 
-  listReleases: async (params?: { slug?: string; status?: string }): Promise<ThemeReleaseRecord[]> => {
+  listReleases: async (params?: { slug?: string; status?: string; limit?: number }): Promise<ThemeReleaseRecord[]> => {
     const response = await apiClient.get("/super-admin/theme-marketplace/releases", { params });
     return Array.isArray(response?.data?.data) ? response.data.data : [];
+  },
+
+  getAdminReleasePreview: async (releaseId: string): Promise<AdminReleasePreviewPayload | null> => {
+    const response = await apiClient.get(
+      `/super-admin/theme-marketplace/releases/${encodeURIComponent(releaseId)}/preview`,
+    );
+    return response?.data?.data ?? null;
   },
 
   createRelease: async (payload: unknown): Promise<ThemeReleaseRecord> => {

@@ -1,20 +1,26 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
+  AlertTriangle,
   CheckCircle2,
   Download,
   ExternalLink,
   Eye,
+  FileText,
   Landmark,
   RefreshCw,
   Search,
+  UploadCloud,
   Users,
+  X,
 } from "lucide-react";
 import { toast } from "sonner";
 import {
   themeMarketplaceService,
   type AdminPayoutRequestItem,
+  type AdminReleasePreviewPayload,
   type ThemeDeveloperProfile,
+  type ThemeReleasePricing,
   type ThemeReleaseRecord,
 } from "../../services/themeMarketplaceService";
 import { buildThemeDemoUrl } from "../marketplace/themeDemoUrl";
@@ -24,8 +30,82 @@ type ConsoleSection =
   | "APPROVED"
   | "PUBLISHED"
   | "REJECTED"
+  | "DRAFTS"
   | "DEVELOPERS"
   | "PAYOUTS";
+
+const QA_STORAGE_KEY = "maxp_theme_review_qa_checks_v1";
+const MIN_PAID_PRICE = 50;
+const MAX_PAID_PRICE = 50000;
+
+type QaCheckState = { designUx: boolean; preLaunch: boolean };
+
+const loadStoredQaChecks = (): Record<string, QaCheckState> => {
+  if (typeof window === "undefined") return {};
+  try {
+    const raw = window.sessionStorage.getItem(QA_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as unknown;
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed)
+      ? (parsed as Record<string, QaCheckState>)
+      : {};
+  } catch {
+    return {};
+  }
+};
+
+const persistQaChecks = (checks: Record<string, QaCheckState>) => {
+  if (typeof window === "undefined") return;
+  try {
+    window.sessionStorage.setItem(QA_STORAGE_KEY, JSON.stringify(checks));
+  } catch {
+    // Ignore storage quota or private-mode errors
+  }
+};
+
+const isSafeShowcaseUrl = (value: string): boolean => {
+  try {
+    const parsed = new URL(value);
+    const host = parsed.hostname.toLowerCase();
+    return parsed.protocol === "https:" && (host === "maxp.online" || host.endsWith(".maxp.online"));
+  } catch {
+    return false;
+  }
+};
+
+const isSecurityGateError = (message: string): boolean =>
+  /^Security:/i.test(message.trim());
+
+const resolveValidatedPriceOverride = (
+  enabled: boolean,
+  model: "FREE" | "ONE_TIME",
+  rawPrice: string,
+): { valid: true; pricing: ThemeReleasePricing | null } | { valid: false; error: string } => {
+  if (!enabled) {
+    return { valid: true, pricing: null };
+  }
+  if (model === "FREE") {
+    return {
+      valid: true,
+      pricing: { pricingModel: "FREE", monthlyPrice: 0, currency: "EGP" },
+    };
+  }
+  const parsed = Number(rawPrice.trim());
+  if (!Number.isFinite(parsed) || parsed < MIN_PAID_PRICE || parsed > MAX_PAID_PRICE) {
+    return {
+      valid: false,
+      error: `سعر القالب المدفوع يجب أن يكون بين ${MIN_PAID_PRICE} و ${MAX_PAID_PRICE.toLocaleString("en-US")} ج.م`,
+    };
+  }
+  return {
+    valid: true,
+    pricing: {
+      pricingModel: "ONE_TIME",
+      monthlyPrice: Math.round(parsed * 100) / 100,
+      currency: "EGP",
+    },
+  };
+};
 
 const RELEASE_STATUS_META: Record<string, { label: string; cls: string }> = {
   DRAFT: { label: "مسودة", cls: "bg-muted text-muted-foreground" },
@@ -76,21 +156,56 @@ export default function ThemeReviewQueue() {
   const [overrideModel, setOverrideModel] = useState<"FREE" | "ONE_TIME">("FREE");
   const [overridePrice, setOverridePrice] = useState("490");
   const [qaChecksByRelease, setQaChecksByRelease] = useState<
-    Record<string, { designUx: boolean; preLaunch: boolean }>
-  >({});
+    Record<string, QaCheckState>
+  >(loadStoredQaChecks);
+  const [loadErrors, setLoadErrors] = useState<string[]>([]);
+  const [brokenImages, setBrokenImages] = useState<Record<string, boolean>>({});
+  const [showInspector, setShowInspector] = useState(false);
+  const [inspectorLoading, setInspectorLoading] = useState(false);
+  const [inspectorPayload, setInspectorPayload] = useState<AdminReleasePreviewPayload | null>(null);
+  const [showRawJson, setShowRawJson] = useState(false);
+  const [uploadOpen, setUploadOpen] = useState(false);
+  const [uploadFileName, setUploadFileName] = useState("");
+  const [uploadThemeJson, setUploadThemeJson] = useState<Record<string, unknown> | null>(null);
+  const [uploadVersion, setUploadVersion] = useState("1.0.0");
+  const [uploadChangelog, setUploadChangelog] = useState("");
+  const [uploadBusy, setUploadBusy] = useState(false);
 
   const loadAll = async () => {
     setLoading(true);
+    setLoadErrors([]);
     try {
-      const [releaseList, devList, payoutList] = await Promise.all([
-        themeMarketplaceService.listReleases(),
+      const [releaseRes, devRes, payoutRes] = await Promise.allSettled([
+        themeMarketplaceService.listReleases({ limit: 200 }),
         themeMarketplaceService.listDevelopers(),
-        themeMarketplaceService.listAdminPayoutRequests().catch(() => []),
+        themeMarketplaceService.listAdminPayoutRequests(),
       ]);
-      setReleases(releaseList);
-      setDevelopers(devList);
-      setPayoutRequests(payoutList);
+
+      const nextErrors: string[] = [];
+      if (releaseRes.status === "fulfilled") {
+        setReleases(releaseRes.value);
+      } else {
+        nextErrors.push("تعذر تحميل قائمة إصدارات القوالب");
+      }
+
+      if (devRes.status === "fulfilled") {
+        setDevelopers(devRes.value);
+      } else {
+        nextErrors.push("تعذر تحميل قائمة المطورين");
+      }
+
+      if (payoutRes.status === "fulfilled") {
+        setPayoutRequests(payoutRes.value);
+      } else {
+        nextErrors.push("تعذر تحميل طلبات سحب الأرباح");
+      }
+
+      setLoadErrors(nextErrors);
+      if (nextErrors.length > 0) {
+        toast.error(nextErrors[0] || "تعذر تحميل بعض البيانات");
+      }
     } catch {
+      setLoadErrors(["تعذر تحميل بيانات مراجعة القوالب والمطورين"]);
       toast.error("تعذر تحميل بيانات مراجعة القوالب والمطورين");
     } finally {
       setLoading(false);
@@ -112,6 +227,7 @@ export default function ThemeReviewQueue() {
       approved: releases.filter((r) => r.status === "APPROVED").length,
       published: releases.filter((r) => r.status === "PUBLISHED").length,
       rejected: releases.filter((r) => ["REJECTED", "YANKED"].includes(r.status)).length,
+      drafts: releases.filter((r) => r.status === "DRAFT").length,
     }),
     [releases],
   );
@@ -125,6 +241,7 @@ export default function ThemeReviewQueue() {
       if (section === "APPROVED" && r.status !== "APPROVED") return false;
       if (section === "PUBLISHED" && r.status !== "PUBLISHED") return false;
       if (section === "REJECTED" && !["REJECTED", "YANKED"].includes(r.status)) return false;
+      if (section === "DRAFTS" && r.status !== "DRAFT") return false;
       if (!q) return true;
       const dev = r.developerId ? developersByUserId.get(r.developerId) : undefined;
       return `${r.slug} ${r.version} ${dev?.displayName ?? ""} ${dev?.slug ?? ""}`
@@ -134,7 +251,7 @@ export default function ThemeReviewQueue() {
   }, [releases, section, searchQuery, developersByUserId]);
 
   useEffect(() => {
-    if (["REVIEW_QUEUE", "APPROVED", "PUBLISHED", "REJECTED"].includes(section)) {
+    if (["REVIEW_QUEUE", "APPROVED", "PUBLISHED", "REJECTED", "DRAFTS"].includes(section)) {
       const existsInTab = filteredReleases.some((r) => r.id === selectedId);
       if (!existsInTab) {
         setSelectedId(filteredReleases[0]?.id ?? null);
@@ -148,6 +265,10 @@ export default function ThemeReviewQueue() {
   );
 
   useEffect(() => {
+    setNotes("");
+    setShowInspector(false);
+    setInspectorPayload(null);
+    setShowRawJson(false);
     setOverrideEnabled(false);
     const p = selected?.manifest?.pricing;
     if (p?.pricingModel === "ONE_TIME" && Number(p.monthlyPrice) > 0) {
@@ -227,6 +348,10 @@ export default function ThemeReviewQueue() {
       toast.error("أدخل رقم مرجع التحويل أولاً قبل التأكيد كمدفوع");
       return;
     }
+    if (status === "REJECTED" && !adminNotes) {
+      toast.error("اكتب سبب رفض طلب السحب في خانة الملاحظة أولاً");
+      return;
+    }
     setBusy(true);
     try {
       const updated = await themeMarketplaceService.updateAdminPayoutRequest(
@@ -248,7 +373,7 @@ export default function ThemeReviewQueue() {
   };
 
   const refreshReleases = async () => {
-    const all = await themeMarketplaceService.listReleases();
+    const all = await themeMarketplaceService.listReleases({ limit: 200 });
     setReleases(all);
   };
 
@@ -325,7 +450,11 @@ export default function ThemeReviewQueue() {
 
   const stageStatus = (index: number) => {
     if (!gate) return "pending";
-    if (index === 0 || index === 2) return gate.valid ? "pass" : "fail";
+    const errors = Array.isArray(gate.errors) ? gate.errors : [];
+    const hasSecurityErrors = errors.some(isSecurityGateError);
+    const hasStructureErrors = errors.some((error) => !isSecurityGateError(error));
+    if (index === 0) return hasStructureErrors ? "fail" : "pass";
+    if (index === 2) return hasSecurityErrors ? "fail" : "pass";
     if (index === 1) return gate.warnings.length === 0 ? "pass" : "warn";
     if (index === 3) return currentChecks.designUx ? "pass" : "pending";
     if (index === 4) return currentChecks.preLaunch ? "pass" : "pending";
@@ -334,16 +463,121 @@ export default function ThemeReviewQueue() {
 
   const toggleQaCheck = (field: "designUx" | "preLaunch") => {
     if (!selected) return;
-    setQaChecksByRelease((prev) => ({
-      ...prev,
-      [selected.id]: {
-        ...currentChecks,
-        [field]: !currentChecks[field],
-      },
-    }));
+    setQaChecksByRelease((prev) => {
+      const next = {
+        ...prev,
+        [selected.id]: {
+          ...currentChecks,
+          [field]: !currentChecks[field],
+        },
+      };
+      persistQaChecks(next);
+      return next;
+    });
   };
 
-  const isThemesSection = ["REVIEW_QUEUE", "APPROVED", "PUBLISHED", "REJECTED"].includes(
+  const toggleInspector = async () => {
+    if (!selected) return;
+    if (showInspector) {
+      setShowInspector(false);
+      return;
+    }
+    setShowInspector(true);
+    if (inspectorPayload) return;
+    setInspectorLoading(true);
+    try {
+      const payload = await themeMarketplaceService.getAdminReleasePreview(selected.id);
+      setInspectorPayload(payload);
+    } catch {
+      toast.error("تعذر تحميل تفاصيل theme.json للفحص");
+    } finally {
+      setInspectorLoading(false);
+    }
+  };
+
+  const handleUploadFileSelect = async (file: File | undefined) => {
+    if (!file) return;
+    setUploadFileName(file.name);
+    try {
+      const parsed = JSON.parse(await file.text()) as unknown;
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+        throw new Error("invalid");
+      }
+      setUploadThemeJson(parsed as Record<string, unknown>);
+    } catch {
+      setUploadThemeJson(null);
+      toast.error("ملف JSON غير صالح");
+    }
+  };
+
+  const submitOfficialRelease = async () => {
+    if (!uploadThemeJson) {
+      toast.error("اختر ملف theme.json صالحاً أولاً");
+      return;
+    }
+    if (!uploadVersion.trim()) {
+      toast.error("أدخل رقم الإصدار (مثل 1.0.0)");
+      return;
+    }
+    setUploadBusy(true);
+    try {
+      const created = await themeMarketplaceService.createRelease({
+        themeJson: uploadThemeJson,
+        version: uploadVersion.trim(),
+        changelog: uploadChangelog.trim() || undefined,
+      });
+      toast.success(`تم رفع القالب الرسمي ${created.slug} (v${created.version}) كمسودة`);
+      setUploadOpen(false);
+      setUploadFileName("");
+      setUploadThemeJson(null);
+      setUploadChangelog("");
+      await refreshReleases();
+      setSection("DRAFTS");
+      setSelectedId(created.id);
+    } catch (error: any) {
+      toast.error(error?.response?.data?.message ?? "تعذر رفع القالب الرسمي");
+    } finally {
+      setUploadBusy(false);
+    }
+  };
+
+  const publishWithValidatedOverride = async (targetRelease: ThemeReleaseRecord) => {
+    const resolved = resolveValidatedPriceOverride(
+      overrideEnabled,
+      overrideModel,
+      overridePrice,
+    );
+    if (!resolved.valid) {
+      toast.error(resolved.error);
+      return;
+    }
+    await actOnRelease(
+      () => themeMarketplaceService.publishRelease(targetRelease.id, resolved.pricing),
+      "تم نشر القالب في السوق العام بنجاح",
+    );
+  };
+
+  const republishYanked = async () => {
+    if (!selected) return;
+    if (selectedDeveloper?.status === "SUSPENDED") {
+      toast.error("لا يمكن نشر قالب لمطور موقوف — أعد تفعيل حساب المطور أولاً");
+      return;
+    }
+    if (
+      !window.confirm(
+        `هل تريد إعادة نشر القالب ${selected.slug} (v${selected.version}) في المتجر العام؟`,
+      )
+    ) {
+      return;
+    }
+    await actOnRelease(
+      () => themeMarketplaceService.publishRelease(selected.id),
+      "تمت إعادة نشر القالب في المتجر العام",
+    );
+  };
+
+  const isDeveloperSuspended = selectedDeveloper?.status === "SUSPENDED";
+  const isThemesSection = ["REVIEW_QUEUE", "APPROVED", "PUBLISHED", "REJECTED", "DRAFTS"].includes(
     section,
   );
 
@@ -357,6 +591,7 @@ export default function ThemeReviewQueue() {
     { id: "APPROVED", label: "معتمد للنشر", count: releaseCountsByStatus.approved },
     { id: "PUBLISHED", label: "منشور بالمتجر", count: releaseCountsByStatus.published },
     { id: "REJECTED", label: "مرفوض / مسحوب", count: releaseCountsByStatus.rejected },
+    { id: "DRAFTS", label: "المسودات", count: releaseCountsByStatus.drafts },
     {
       id: "DEVELOPERS",
       label: "المطورون",
@@ -385,6 +620,15 @@ export default function ThemeReviewQueue() {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setUploadOpen((prev) => !prev)}
+              disabled={busy}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-white/25 bg-white/10 px-3 py-1.5 text-xs text-white hover:bg-white/20 disabled:opacity-60"
+            >
+              <UploadCloud className="size-3.5" />
+              <span>رفع قالب رسمي</span>
+            </button>
             <Link
               to="/super-admin/storefront-themes"
               className="inline-flex items-center gap-1.5 rounded-lg border border-white/25 bg-white/10 px-3 py-1.5 text-xs text-white hover:bg-white/20"
@@ -435,6 +679,98 @@ export default function ThemeReviewQueue() {
           })}
         </nav>
       </div>
+
+      {loadErrors.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-800">
+          <div className="flex items-center gap-2">
+            <AlertTriangle className="size-4 shrink-0 text-red-600" />
+            <div>
+              <strong>تنبيه تحميل جزئي:</strong> {loadErrors.join(" · ")}
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => void loadAll()}
+            disabled={loading}
+            className="rounded-lg border border-red-300 bg-white px-3 py-1 font-medium text-red-700 hover:bg-red-100 disabled:opacity-60"
+          >
+            إعادة المحاولة
+          </button>
+        </div>
+      )}
+
+      {uploadOpen && (
+        <div className="rounded-xl border border-border/70 bg-card p-5 space-y-4">
+          <div className="flex items-center justify-between border-b border-border/70 pb-3">
+            <div>
+              <h2 className="text-sm font-semibold">رفع إصدار قالب رسمي جديد (MaxP Official)</h2>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                ارفع ملف theme.json ليتم فحصه آلياً وحفظه كمسودة جاهزة للمعاينة والنشر.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setUploadOpen(false)}
+              className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted/40"
+              aria-label="إغلاق نافذة الرفع"
+            >
+              <X className="size-4" />
+            </button>
+          </div>
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+            <div>
+              <label className="mb-1.5 block text-xs font-medium">ملف القالب (.json)</label>
+              <input
+                type="file"
+                accept="application/json,.json"
+                onChange={(e) => void handleUploadFileSelect(e.target.files?.[0])}
+                className="block w-full rounded-lg border border-border/70 bg-background px-3 py-1.5 text-xs"
+              />
+              {uploadFileName && (
+                <div className="mt-1 text-[11px] text-muted-foreground" dir="ltr">
+                  {uploadFileName}
+                </div>
+              )}
+            </div>
+            <div>
+              <label className="mb-1.5 block text-xs font-medium">رقم الإصدار</label>
+              <input
+                dir="ltr"
+                value={uploadVersion}
+                onChange={(e) => setUploadVersion(e.target.value)}
+                placeholder="1.0.0"
+                className="h-9 w-full rounded-lg border border-border/70 bg-background px-3 text-xs"
+              />
+            </div>
+            <div>
+              <label className="mb-1.5 block text-xs font-medium">سجل التغييرات (اختياري)</label>
+              <input
+                value={uploadChangelog}
+                onChange={(e) => setUploadChangelog(e.target.value)}
+                placeholder="إطلاق رسمي جديد..."
+                className="h-9 w-full rounded-lg border border-border/70 bg-background px-3 text-xs"
+              />
+            </div>
+          </div>
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setUploadOpen(false)}
+              className="rounded-lg border border-border/70 px-4 py-1.5 text-xs"
+            >
+              إلغاء
+            </button>
+            <button
+              type="button"
+              disabled={uploadBusy || !uploadThemeJson}
+              onClick={() => void submitOfficialRelease()}
+              className="rounded-lg bg-petrol px-4 py-1.5 text-xs font-medium text-white disabled:opacity-50"
+            >
+              {uploadBusy ? "جارٍ الفحص والرفع..." : "فحص ورفع المسودة"}
+            </button>
+          </div>
+        </div>
+      )}
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <div className="rounded-xl border border-border/70 bg-card p-4">
@@ -699,7 +1035,8 @@ export default function ThemeReviewQueue() {
 
                 {(selected.changelog ||
                   selected.reviewNotes ||
-                  (selected.manifest?.highlights && selected.manifest.highlights.length > 0)) && (
+                  (selected.manifest?.highlights && selected.manifest.highlights.length > 0) ||
+                  (selected.manifest?.showcaseUrls && selected.manifest.showcaseUrls.length > 0)) && (
                   <div className="space-y-2 rounded-lg border border-border/70 p-4 text-xs">
                     {selected.changelog && (
                       <div>
@@ -715,11 +1052,38 @@ export default function ThemeReviewQueue() {
                         </span>
                       </div>
                     )}
+                    {selected.manifest?.showcaseUrls && selected.manifest.showcaseUrls.length > 0 && (
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-semibold text-foreground">متاجر نموذجية (Showcase):</span>
+                        {selected.manifest.showcaseUrls.filter(isSafeShowcaseUrl).map((url) => (
+                          <a
+                            key={url}
+                            href={url}
+                            target="_blank"
+                            rel="noreferrer"
+                            dir="ltr"
+                            className="inline-flex items-center gap-1 rounded border border-border/70 bg-muted/30 px-2 py-0.5 text-[11px] text-foreground hover:bg-muted/60"
+                          >
+                            <span>{url.replace(/^https?:\/\//i, "")}</span>
+                            <ExternalLink className="size-3" />
+                          </a>
+                        ))}
+                      </div>
+                    )}
                     {selected.reviewNotes && (
                       <div className="rounded-md bg-amber-50 px-3 py-2 text-amber-900">
                         <strong>آخر ملاحظة مراجعة:</strong> {selected.reviewNotes}
                       </div>
                     )}
+                  </div>
+                )}
+
+                {isDeveloperSuspended && (
+                  <div className="flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-xs text-red-800">
+                    <AlertTriangle className="size-4 shrink-0 text-red-600" />
+                    <span>
+                      حساب المطوّر <strong>{selectedDeveloper?.displayName}</strong> موقوف حالياً — لا يمكن اعتماد أو نشر هذا الإصدار قبل إعادة تفعيل حساب المطوّر من تبويب «المطورون».
+                    </span>
                   </div>
                 )}
 
@@ -802,21 +1166,44 @@ export default function ThemeReviewQueue() {
                       (selected.manifest?.galleryImages &&
                         selected.manifest.galleryImages.length > 0)) && (
                       <div className="flex flex-wrap gap-2">
-                        {selected.previewImage && (
-                          <img
-                            src={selected.previewImage}
-                            alt="Cover preview"
-                            className="h-20 w-32 rounded-md border border-border/70 object-cover object-top"
-                          />
+                        {selected.previewImage &&
+                          (brokenImages[selected.previewImage] ? (
+                            <div className="grid h-20 w-32 place-items-center rounded-md border border-dashed border-border/70 bg-background px-2 text-center text-[10px] text-muted-foreground">
+                              تعذر تحميل صورة الغلاف
+                            </div>
+                          ) : (
+                            <img
+                              src={selected.previewImage}
+                              alt="Cover preview"
+                              onError={() =>
+                                setBrokenImages((prev) => ({
+                                  ...prev,
+                                  [selected.previewImage as string]: true,
+                                }))
+                              }
+                              className="h-20 w-32 rounded-md border border-border/70 object-cover object-top"
+                            />
+                          ))}
+                        {(selected.manifest?.galleryImages || []).map((imgUrl) =>
+                          brokenImages[imgUrl] ? (
+                            <div
+                              key={imgUrl}
+                              className="grid h-20 w-28 place-items-center rounded-md border border-dashed border-border/70 bg-background px-2 text-center text-[10px] text-muted-foreground"
+                            >
+                              صورة غير متاحة
+                            </div>
+                          ) : (
+                            <img
+                              key={imgUrl}
+                              src={imgUrl}
+                              alt="Gallery screenshot"
+                              onError={() =>
+                                setBrokenImages((prev) => ({ ...prev, [imgUrl]: true }))
+                              }
+                              className="h-20 w-28 rounded-md border border-border/70 object-cover object-top"
+                            />
+                          ),
                         )}
-                        {(selected.manifest?.galleryImages || []).map((imgUrl) => (
-                          <img
-                            key={imgUrl}
-                            src={imgUrl}
-                            alt="Gallery screenshot"
-                            className="h-20 w-28 rounded-md border border-border/70 object-cover object-top"
-                          />
-                        ))}
                       </div>
                     )}
                     {selected.manifest?.presets && selected.manifest.presets.length > 0 && (
@@ -909,6 +1296,87 @@ export default function ThemeReviewQueue() {
                   </div>
                 )}
 
+                {showInspector && (
+                  <div className="space-y-3 rounded-lg border border-border/70 bg-muted/20 p-4 text-xs">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-semibold text-foreground">
+                        فحص محتوى الحزمة (theme.json &amp; customCss)
+                      </span>
+                      {inspectorPayload && (
+                        <button
+                          type="button"
+                          onClick={() => setShowRawJson((prev) => !prev)}
+                          className="rounded border border-border/70 bg-background px-2.5 py-1 text-[11px] hover:bg-muted/40"
+                        >
+                          {showRawJson ? "إخفاء JSON الخام" : "عرض JSON الخام"}
+                        </button>
+                      )}
+                    </div>
+                    {inspectorLoading ? (
+                      <div className="text-muted-foreground">جارٍ تحميل محتوى الحزمة…</div>
+                    ) : !inspectorPayload ? (
+                      <div className="text-muted-foreground">تعذر قراءة بيانات القالب.</div>
+                    ) : (
+                      <div className="space-y-3">
+                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                          <div className="rounded border border-border/60 bg-background p-2.5">
+                            <div className="text-[11px] text-muted-foreground">الاسم والاتجاه</div>
+                            <div className="mt-1 font-medium">
+                              {inspectorPayload.theme.name || selected.slug} ·{" "}
+                              <span dir="ltr">{inspectorPayload.theme.direction || "—"}</span>
+                            </div>
+                          </div>
+                          <div className="rounded border border-border/60 bg-background p-2.5">
+                            <div className="text-[11px] text-muted-foreground">الخطوط</div>
+                            <div className="mt-1 font-medium" dir="ltr">
+                              {inspectorPayload.theme.tokens?.typography?.headingFont || "—"} /{" "}
+                              {inspectorPayload.theme.tokens?.typography?.bodyFont || "—"}
+                            </div>
+                          </div>
+                          <div className="rounded border border-border/60 bg-background p-2.5">
+                            <div className="text-[11px] text-muted-foreground">الصفحات والأقسام</div>
+                            <div className="mt-1 font-medium">
+                              {Object.entries(inspectorPayload.theme.pages || {})
+                                .map(
+                                  ([key, page]) =>
+                                    `${key}: ${Array.isArray(page?.sections) ? page.sections.length : 0}`,
+                                )
+                                .join(" · ") || "—"}
+                            </div>
+                          </div>
+                        </div>
+
+                        {inspectorPayload.theme.customCss ? (
+                          <div>
+                            <div className="mb-1 text-[11px] font-semibold text-foreground">
+                              التنسيقات المخصصة (customCss):
+                            </div>
+                            <pre
+                              dir="ltr"
+                              className="max-h-48 overflow-auto rounded border border-border/60 bg-background p-3 font-mono text-[11px]"
+                            >
+                              {inspectorPayload.theme.customCss}
+                            </pre>
+                          </div>
+                        ) : (
+                          <div className="text-[11px] text-muted-foreground">
+                            لا يحتوي هذا الإصدار على customCss إضافية.
+                          </div>
+                        )}
+
+                        {showRawJson && (
+                          <pre
+                            dir="ltr"
+                            className="max-h-72 overflow-auto rounded border border-border/60 bg-background p-3 font-mono text-[11px]"
+                          >
+                            {JSON.stringify(inspectorPayload.theme, null, 2)}
+                          </pre>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                )}
+
                 <div className="flex flex-wrap gap-2">
                   <button
                     type="button"
@@ -919,13 +1387,22 @@ export default function ThemeReviewQueue() {
                     <Eye className="size-3.5" />
                     <span>معاينة حية</span>
                   </button>
+                  <button
+                    type="button"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-border/70 px-4 py-2 text-xs font-medium hover:bg-muted/40 active:scale-[0.97]"
+                    disabled={busy}
+                    onClick={() => void toggleInspector()}
+                  >
+                    <FileText className="size-3.5" />
+                    <span>{showInspector ? "إخفاء فحص الحزمة" : "فحص theme.json و CSS"}</span>
+                  </button>
 
                   {["IN_REVIEW", "CHANGES_REQUESTED"].includes(selected.status) && (
                     <>
                       <button
                         type="button"
-                        className="rounded-lg bg-emerald-600 px-4 py-2 text-xs font-medium text-white active:scale-[0.97]"
-                        disabled={busy}
+                        className="rounded-lg bg-emerald-600 px-4 py-2 text-xs font-medium text-white active:scale-[0.97] disabled:opacity-50"
+                        disabled={busy || isDeveloperSuspended}
                         onClick={() =>
                           actOnRelease(
                             () => themeMarketplaceService.approveRelease(selected.id),
@@ -970,27 +1447,9 @@ export default function ThemeReviewQueue() {
                     <>
                       <button
                         type="button"
-                        className="rounded-lg bg-black px-4 py-2 text-xs font-medium text-white active:scale-[0.97]"
-                        disabled={busy}
-                        onClick={() =>
-                          actOnRelease(
-                            () =>
-                              themeMarketplaceService.publishRelease(
-                                selected.id,
-                                overrideEnabled
-                                  ? {
-                                      pricingModel: overrideModel,
-                                      monthlyPrice:
-                                        overrideModel === "ONE_TIME"
-                                          ? Number(overridePrice) || 50
-                                          : 0,
-                                      currency: "EGP",
-                                    }
-                                  : null,
-                              ),
-                            "تم نشر القالب في السوق العام بنجاح",
-                          )
-                        }
+                        className="rounded-lg bg-black px-4 py-2 text-xs font-medium text-white active:scale-[0.97] disabled:opacity-50"
+                        disabled={busy || isDeveloperSuspended}
+                        onClick={() => void publishWithValidatedOverride(selected)}
                       >
                         نشر في المتجر العام (Publish)
                       </button>
@@ -1023,6 +1482,33 @@ export default function ThemeReviewQueue() {
                         رفض
                       </button>
                     </>
+                  )}
+
+                  {selected.status === "DRAFT" && !selected.developerId && (
+                    <button
+                      type="button"
+                      className="rounded-lg bg-black px-4 py-2 text-xs font-medium text-white active:scale-[0.97] disabled:opacity-50"
+                      disabled={busy || gate?.valid === false}
+                      onClick={() =>
+                        actOnRelease(
+                          () => themeMarketplaceService.publishRelease(selected.id),
+                          "تم نشر القالب الرسمي في المتجر العام بنجاح",
+                        )
+                      }
+                    >
+                      نشر القالب الرسمي (Publish)
+                    </button>
+                  )}
+
+                  {selected.status === "YANKED" && (
+                    <button
+                      type="button"
+                      className="rounded-lg bg-emerald-600 px-4 py-2 text-xs font-medium text-white active:scale-[0.97] disabled:opacity-50"
+                      disabled={busy || isDeveloperSuspended}
+                      onClick={() => void republishYanked()}
+                    >
+                      إعادة نشر في المتجر العام (Republish)
+                    </button>
                   )}
 
                   {selected.status === "PUBLISHED" && (
@@ -1086,6 +1572,30 @@ export default function ThemeReviewQueue() {
                       )}
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const devReleases = releases.filter((r) => r.developerId === developer.userId);
+                          const targetSection: ConsoleSection = devReleases.some((r) =>
+                            ["IN_REVIEW", "CHANGES_REQUESTED"].includes(r.status),
+                          )
+                            ? "REVIEW_QUEUE"
+                            : devReleases.some((r) => r.status === "APPROVED")
+                              ? "APPROVED"
+                              : devReleases.some((r) => r.status === "PUBLISHED")
+                                ? "PUBLISHED"
+                                : devReleases.some((r) => ["REJECTED", "YANKED"].includes(r.status))
+                                  ? "REJECTED"
+                                  : devReleases.some((r) => r.status === "DRAFT")
+                                    ? "DRAFTS"
+                                    : "REVIEW_QUEUE";
+                          setSearchQuery(developer.slug);
+                          setSection(targetSection);
+                        }}
+                        className="rounded-lg border border-border/70 px-3 py-1.5 text-xs hover:bg-muted/40"
+                      >
+                        عرض القوالب
+                      </button>
                       {developer.status === "ACTIVE" && (
                         <Link
                           to={`/themes/developers/${encodeURIComponent(developer.slug)}`}

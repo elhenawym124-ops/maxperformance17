@@ -79,7 +79,10 @@ const normalizeId = (req) => String(req.params?.releaseId || req.params?.id || '
 
 const createRelease = async (req, res) => {
   try {
-    const release = await themeReleaseService.createDraft(req.body || {});
+    const release = await themeReleaseService.createDraft({
+      ...(req.body || {}),
+      createdBy: resolveReviewerId(req),
+    });
     return res.status(201).json({ success: true, data: release });
   } catch (error) {
     if (error.code === 'THEME_VALIDATION_FAILED') {
@@ -112,11 +115,13 @@ const publishRelease = async (req, res) => {
     });
     return res.json({ success: true, data: release });
   } catch (error) {
-    const status = error.code === 'THEME_RELEASE_NOT_FOUND'
-      ? 404
-      : error.code === 'THEME_RELEASE_LOCKED'
-        ? 409
-        : 500;
+    const status = error.code === 'THEME_PRICING_INVALID'
+      ? 400
+      : error.code === 'THEME_RELEASE_NOT_FOUND'
+        ? 404
+        : error.code === 'THEME_RELEASE_LOCKED'
+          ? 409
+          : 500;
     return res.status(status).json({ success: false, message: error.message || 'Failed to publish release' });
   }
 };
@@ -333,7 +338,11 @@ const updateThemeDeveloperStatus = async (req, res, status) => {
     );
     return res.json({ success: true, data: profile });
   } catch (error) {
-    const code = error.code === 'DEVELOPER_STATUS_INVALID' ? 400 : 500;
+    const code = error.code === 'DEVELOPER_STATUS_INVALID'
+      ? 400
+      : error.code === 'DEVELOPER_NOT_FOUND'
+        ? 404
+        : 500;
     return res.status(code).json({ success: false, message: error.message || 'Failed to update developer' });
   }
 };

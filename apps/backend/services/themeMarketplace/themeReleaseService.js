@@ -175,6 +175,35 @@ class ThemeReleaseService {
       throw error;
     }
 
+    let validatedOverride = null;
+    if (pricingOverride !== null && pricingOverride !== undefined) {
+      const overrideCheck = validateThemePricing(pricingOverride);
+      if (!overrideCheck.valid || !overrideCheck.pricing) {
+        const error = new Error(overrideCheck.error || 'بيانات تسعير القالب غير صالحة');
+        error.code = 'THEME_PRICING_INVALID';
+        throw error;
+      }
+      validatedOverride = overrideCheck.pricing;
+    }
+
+    // Keep the catalog listing visible for the merchant gallery (upsert so a
+    // brand-new external theme gets its listing row on first publish, honoring developer/admin pricing).
+    const themeJson = isRecord(release.themeJson) ? release.themeJson : {};
+    const manifestPricing = isRecord(release.manifest?.pricing) ? release.manifest.pricing : null;
+    const requestedPricing = validatedOverride || manifestPricing;
+    const pricingCheck = requestedPricing ? validateThemePricing(requestedPricing) : { valid: true, pricing: null };
+    const effectivePricing = pricingCheck.valid && pricingCheck.pricing ? pricingCheck.pricing : null;
+    const isPaid = Boolean(effectivePricing && effectivePricing.pricingModel === 'ONE_TIME' && effectivePricing.monthlyPrice > 0);
+    const storedPricingModel = isPaid ? 'SUBSCRIPTION' : 'FREE';
+    const priceValue = isPaid ? effectivePricing.monthlyPrice : 0;
+
+    const nextManifest = validatedOverride
+      ? {
+          ...(isRecord(release.manifest) ? release.manifest : {}),
+          pricing: validatedOverride,
+        }
+      : undefined;
+
     const published = await runQuery((prisma) =>
       prisma.themeRelease.update({
         where: { id: releaseId },
@@ -183,20 +212,17 @@ class ThemeReleaseService {
           publishedAt: new Date(),
           reviewedAt: new Date(),
           reviewedBy: reviewedBy || release.reviewedBy || null,
+          ...(nextManifest ? { manifest: nextManifest } : {}),
         },
       })
     );
 
-    // Keep the catalog listing visible for the merchant gallery (upsert so a
-    // brand-new external theme gets its listing row on first publish, honoring developer/admin pricing).
-    const themeJson = isRecord(release.themeJson) ? release.themeJson : {};
-    const manifestPricing = isRecord(release.manifest?.pricing) ? release.manifest.pricing : null;
-    const requestedPricing = pricingOverride || manifestPricing;
-    const pricingCheck = requestedPricing ? validateThemePricing(requestedPricing) : { valid: true, pricing: null };
-    const effectivePricing = pricingCheck.valid && pricingCheck.pricing ? pricingCheck.pricing : null;
-    const isPaid = Boolean(effectivePricing && effectivePricing.pricingModel === 'ONE_TIME' && effectivePricing.monthlyPrice > 0);
-    const storedPricingModel = isPaid ? 'SUBSCRIPTION' : 'FREE';
-    const priceValue = isPaid ? effectivePricing.monthlyPrice : 0;
+    const resolvedName = typeof themeJson.name === 'string' && themeJson.name.trim()
+      ? themeJson.name.trim()
+      : '';
+    const resolvedDescription = typeof themeJson.description === 'string' && themeJson.description.trim()
+      ? themeJson.description.trim()
+      : '';
 
     try {
       await runQuery((prisma) =>
@@ -206,6 +232,8 @@ class ThemeReleaseService {
             category: THEME_CATEGORY,
             isActive: true,
             isPublic: true,
+            ...(resolvedName ? { name: resolvedName } : {}),
+            ...(resolvedDescription ? { description: resolvedDescription } : {}),
             ...(effectivePricing
               ? {
                   pricingModel: storedPricingModel,
@@ -216,8 +244,8 @@ class ThemeReleaseService {
           },
           create: {
             slug: release.slug,
-            name: themeJson.name || release.slug,
-            description: themeJson.description || '',
+            name: resolvedName || release.slug,
+            description: resolvedDescription,
             monthlyPrice: priceValue,
             yearlyPrice: priceValue,
             pricingModel: storedPricingModel,
@@ -318,7 +346,7 @@ class ThemeReleaseService {
           ...(developerId ? { developerId } : {}),
         },
         orderBy: { createdAt: 'desc' },
-        take: Math.min(Math.max(Number(limit) || 50, 1), 200),
+        take: Math.min(Math.max(Number(limit) || 50, 1), 500),
       })
     );
   }

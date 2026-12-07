@@ -243,4 +243,57 @@ describe('themeReleaseService.createDraft guards', () => {
       data: { isActive: false, isPublic: false },
     });
   });
+
+  it('rejects invalid pricingOverride on publish and persists valid override into manifest', async () => {
+    mockPrisma.themeRelease.findUnique.mockResolvedValue({
+      id: 'rel-override',
+      slug: 'community-safe-theme',
+      version: '1.0.1',
+      status: 'APPROVED',
+      developerId: 'dev-a',
+      themeJson: { name: 'Override Studio', description: 'Updated desc' },
+      manifest: { pricing: { pricingModel: 'FREE', monthlyPrice: 0, currency: 'EGP' } },
+    });
+
+    await expect(
+      themeReleaseService.publish('rel-override', {
+        reviewedBy: 'admin-1',
+        pricingOverride: { pricingModel: 'ONE_TIME', monthlyPrice: 15, currency: 'EGP' },
+      }),
+    ).rejects.toMatchObject({ code: 'THEME_PRICING_INVALID' });
+    expect(mockPrisma.themeRelease.update).not.toHaveBeenCalled();
+
+    mockPrisma.themeRelease.update.mockResolvedValue({
+      id: 'rel-override',
+      slug: 'community-safe-theme',
+      status: 'PUBLISHED',
+    });
+    mockPrisma.marketplaceApp.upsert.mockResolvedValue({ id: 'app-override' });
+
+    await themeReleaseService.publish('rel-override', {
+      reviewedBy: 'admin-1',
+      pricingOverride: { pricingModel: 'ONE_TIME', monthlyPrice: 750, currency: 'EGP' },
+    });
+
+    expect(mockPrisma.themeRelease.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          manifest: expect.objectContaining({
+            pricing: { pricingModel: 'ONE_TIME', monthlyPrice: 750, currency: 'EGP' },
+          }),
+        }),
+      }),
+    );
+    expect(mockPrisma.marketplaceApp.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        update: expect.objectContaining({
+          name: 'Override Studio',
+          description: 'Updated desc',
+          pricingModel: 'SUBSCRIPTION',
+          monthlyPrice: 750,
+          yearlyPrice: 750,
+        }),
+      }),
+    );
+  });
 });
