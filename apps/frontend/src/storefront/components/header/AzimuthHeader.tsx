@@ -48,7 +48,6 @@ const CaretGlyph = () => (
   </svg>
 );
 
-const MEGA_PROMO = '/theme-assets/tpl-077-azimuth/demo-02-categories-alternative-03.webp';
 const LOGO_LIGHT = '/theme-assets/tpl-077-azimuth/2type_type2.svg';
 const LOGO_DARK = '/theme-assets/tpl-077-azimuth/type_type2.svg';
 
@@ -79,7 +78,6 @@ export const AzimuthHeader: React.FC<AzimuthHeaderProps> = ({ controller }) => {
   } = controller;
 
   const [floating, setFloating] = useState(false);
-  const [megaOpen, setMegaOpen] = useState(false);
   const lastScrollY = useRef(0);
 
   const isHome = location.pathname === '/' || location.pathname === '';
@@ -122,38 +120,6 @@ export const AzimuthHeader: React.FC<AzimuthHeaderProps> = ({ controller }) => {
     [],
   );
 
-  const megaGroups = headerTheme.dropdowns?.length
-    ? headerTheme.dropdowns
-    : [
-        {
-          label: 'Bottoms',
-          to: '/shop?category=legging',
-          items: [
-            { label: 'Flatlock Legging', to: '/shop?category=legging' },
-            { label: 'Cinch Waist Legging', to: '/shop?category=legging' },
-            { label: 'Rib Pocket Legging', to: '/shop?category=legging' },
-          ],
-        },
-        {
-          label: 'Tops',
-          to: '/shop?category=bra',
-          items: [
-            { label: 'Anchor Racer Bra', to: '/shop?category=bra' },
-            { label: 'Vent V Bra', to: '/shop?category=bra' },
-            { label: 'Mesh Sleeve Crop', to: '/shop?category=top' },
-          ],
-        },
-        {
-          label: 'Jumpsuits & Dresses',
-          to: '/shop?category=jumpsuit',
-          items: [
-            { label: 'Zip Raglan Unitard', to: '/shop?category=unitard' },
-            { label: 'Piped Twist Jumpsuit', to: '/shop?category=jumpsuit' },
-            { label: 'Vent Racer Dress', to: '/shop?category=dress' },
-          ],
-        },
-      ];
-
   return (
     <>
       <div className={`azh-root${isHome ? '' : ' azh-root--static'}${floating ? ' azh-floating' : ''}`}>
@@ -171,39 +137,18 @@ export const AzimuthHeader: React.FC<AzimuthHeaderProps> = ({ controller }) => {
           </div>
         </div>
 
-        <div
-          className="azh-shell"
-          onMouseLeave={() => setMegaOpen(false)}
-          onMouseEnter={() => setMegaOpen(false)}
-        >
+        <div className="azh-shell">
           <div className="azh-bar">
             <div className="azh-left">
               <button
                 type="button"
-                className="azh-icon-btn azh-menu-icon"
+                className="azh-menu-button"
                 aria-label="Open menu"
                 onClick={() => setMobileMenuOpen(true)}
               >
                 <MenuDotsGlyph />
+                <span>Menu</span>
               </button>
-
-              <nav className="azh-nav" aria-label="Main menu">
-                {navLinks.map((link) => {
-                  const isProducts = link.label.toLowerCase() === 'products';
-                  return (
-                    <Link
-                      key={`${link.label}-${link.to}`}
-                      to={link.to}
-                      className="azh-nav__link"
-                      onMouseEnter={() => setMegaOpen(isProducts)}
-                      onFocus={() => setMegaOpen(isProducts)}
-                    >
-                      {link.label}
-                      {isProducts ? <CaretGlyph /> : null}
-                    </Link>
-                  );
-                })}
-              </nav>
             </div>
 
             <Link className="azh-logo" to={brandHomeLinkProps.to || '/'} aria-label={theme.header?.brandName || 'Home'}>
@@ -212,10 +157,15 @@ export const AzimuthHeader: React.FC<AzimuthHeaderProps> = ({ controller }) => {
             </Link>
 
             <div className="azh-right">
+              <button type="button" className="azh-action azh-region" aria-label="Region">
+                <MenuDotsGlyph />
+                <span>Region</span>
+              </button>
+
               {showSearch ? (
                 <button
                   type="button"
-                  className="azh-icon-btn"
+                  className="azh-action"
                   aria-label="Search"
                   onClick={() => {
                     setSearchOpen(!searchOpen);
@@ -223,48 +173,27 @@ export const AzimuthHeader: React.FC<AzimuthHeaderProps> = ({ controller }) => {
                   }}
                 >
                   <SearchGlyph />
+                  <span>Search</span>
                 </button>
               ) : null}
 
-              <Link to={previewHref('/auth/login')} className="azh-icon-btn" aria-label="Account">
+              <Link to={previewHref('/auth/login')} className="azh-action" aria-label="Account">
                 <AccountGlyph />
+                <span>Account</span>
               </Link>
 
               {showCart ? (
-                <span className="azh-cart-wrap">
-                  <button
-                    type="button"
-                    className="azh-icon-btn"
-                    aria-label={`Cart, ${totalItems} items`}
-                    onClick={() => setIsOpen(true)}
-                  >
-                    <BagGlyph />
-                  </button>
-                  {totalItems > 0 ? <span className="azh-count">{totalItems}</span> : null}
-                </span>
+                <button
+                  type="button"
+                  className="azh-action azh-cart-action"
+                  aria-label={`Cart, ${totalItems} items`}
+                  onClick={() => setIsOpen(true)}
+                >
+                  <BagGlyph />
+                  <span className="azh-cart-label">Cart</span>
+                  <span className="azh-count">{totalItems}</span>
+                </button>
               ) : null}
-            </div>
-          </div>
-
-          <div className={`azh-mega${megaOpen ? ' is-open' : ''}`}>
-            <div className="azh-mega__inner">
-              {megaGroups.map((group) => (
-                <div className="azh-mega__col" key={group.label}>
-                  <h4>{group.label}</h4>
-                  <ul>
-                    {(group.items || []).map((item) => (
-                      <li key={`${item.label}-${item.to}`}>
-                        <Link to={buildStorefrontPath(location.pathname, item.to, location.search)}>
-                          {item.label}
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ))}
-              <Link className="azh-mega__promo" to={previewHref('/shop')}>
-                <img src={MEGA_PROMO} alt="" />
-              </Link>
             </div>
           </div>
         </div>

@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useParams } from 'react-router-dom';
 import { useProduct } from '../../hooks/useProduct';
 import { useProducts } from '../../hooks/useProducts';
 import { useStorefrontSettings } from '../../hooks/useStorefrontSettings';
@@ -61,6 +61,14 @@ const FAQ = [
     q: 'When will my order arrive?',
     a: 'Orders placed before 2pm ship the same day. Delivery takes 2–4 working days.',
   },
+  {
+    q: 'How should I care for my set?',
+    a: 'Machine wash cold with like colours, lay flat to dry and avoid fabric softener to keep the stretch and finish.',
+  },
+  {
+    q: 'Is the fabric squat-proof?',
+    a: 'Yes. The dense, opaque knit is tested through deep squats, lunges and long holds.',
+  },
 ];
 
 const toCard = (product: AzimuthProductData): AzimuthCardModel => ({
@@ -78,7 +86,6 @@ const toCard = (product: AzimuthProductData): AzimuthCardModel => ({
 const AzimuthProduct: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const location = useLocation();
-  const navigate = useNavigate();
   const { settings } = useStorefrontSettings();
   const addItem = useCartStore((state) => state.addItem);
 
@@ -149,7 +156,7 @@ const AzimuthProduct: React.FC = () => {
   const [activeImage, setActiveImage] = useState(0);
   const [activeColor, setActiveColor] = useState(0);
   const [openSection, setOpenSection] = useState('details');
-  const [countdown, setCountdown] = useState(2 * 3600 + 58 * 60 + 59);
+  const [countdown, setCountdown] = useState(2 * 86400 + 2 * 3600 + 58 * 60 + 59);
 
   useEffect(() => {
     setSelectedSize(sizes[0] || 'S');
@@ -164,7 +171,7 @@ const AzimuthProduct: React.FC = () => {
 
   useEffect(() => {
     const timer = window.setInterval(() => {
-      setCountdown((current) => (current > 0 ? current - 1 : 3 * 3600));
+      setCountdown((current) => (current > 0 ? current - 1 : 3 * 86400));
     }, 1000);
     return () => window.clearInterval(timer);
   }, []);
@@ -177,11 +184,6 @@ const AzimuthProduct: React.FC = () => {
   const price = demoProduct?.price ?? (Number(liveProduct?.price) || 0);
   const comparePrice =
     demoProduct?.comparePrice ?? (Number(liveProduct?.comparePrice) || undefined);
-  const categoryName =
-    demoProduct?.categoryId
-      ? demoProduct.categoryId.charAt(0).toUpperCase() + demoProduct.categoryId.slice(1)
-      : 'Activewear';
-
   useEffect(() => {
     if (name) {
       document.title = `${name} – Azimuth Workout`;
@@ -190,7 +192,8 @@ const AzimuthProduct: React.FC = () => {
 
   const colors = demoProduct?.colors || [];
   const currentImage = images[activeImage] || images[0] || '';
-  const hours = Math.floor(countdown / 3600);
+  const days = Math.floor(countdown / 86400);
+  const hours = Math.floor((countdown % 86400) / 3600);
   const minutes = Math.floor((countdown % 3600) / 60);
   const seconds = countdown % 60;
 
@@ -228,63 +231,44 @@ const AzimuthProduct: React.FC = () => {
   });
 
   const addToCart = () => addItem(buildCartItem(), { openCart: true });
-  const buyNow = () => {
-    addItem(buildCartItem(), { openCart: false });
-    navigate(previewHref('/checkout'));
-  };
 
   const toggleSection = (key: string) =>
     setOpenSection((current) => (current === key ? '' : key));
 
   return (
     <div className="azm-root" dir="ltr" lang="en">
-      <div className="azm-container">
-        <nav className="azp-breadcrumb" aria-label="Breadcrumb">
-          <Link to={previewHref('/')}>Home</Link>
-          <span>/</span>
-          <Link to={previewHref('/shop')}>Shop</Link>
-          <span>/</span>
-          <span>{categoryName}</span>
-        </nav>
-
-        <div className="azp-top">
-          <div className="azp-gallery">
-            <div className="azp-gallery__main">
+      <div className="azp-top">
+        <div className="azp-gallery">
+          <div className="azp-gallery__grid">
+            <div className="azp-gallery__panel">
               {currentImage ? <img src={currentImage} alt={name} /> : null}
             </div>
-            {images.length > 1 ? (
-              <div className="azp-gallery__thumbs">
-                {images.map((image, index) => (
-                  <button
-                    key={`${image}-${index}`}
-                    type="button"
-                    className={`azp-gallery__thumb${index === activeImage ? ' is-active' : ''}`}
-                    onClick={() => setActiveImage(index)}
-                    aria-label={`View image ${index + 1}`}
-                  >
-                    <img src={image} alt="" />
-                  </button>
-                ))}
-              </div>
-            ) : null}
+            <div className="azp-gallery__panel azp-gallery__panel--model">
+              <img src={images[1] || currentImage} alt={`${name} worn`} />
+            </div>
           </div>
+        </div>
 
-          <div className="azp-info">
-            <span className="azp-stock">In Stock</span>
-            <h1 className="azp-title">{name}</h1>
-            <div className="azp-price">
-              <span>{priceLabel(price)}</span>
-              {comparePrice ? <span className="azp-compare">{priceLabel(comparePrice)}</span> : null}
-            </div>
-            <p className="azp-description">{description}</p>
+        <div className="azp-info">
+          <span className="azp-stock">In Stock</span>
+          <h1 className="azp-title">{name}</h1>
+          <div className="azp-price">
+            <span>{priceLabel(price)}</span>
+            {comparePrice ? <span className="azp-compare">{priceLabel(comparePrice)}</span> : null}
+          </div>
+          <p className="azp-description">{description}</p>
 
-            <div className="azp-countdown">
-              <span className="azp-countdown__label">Sale ends in:</span>
-              <span className="azp-countdown__time">
-                {String(hours).padStart(2, '0')} hrs {String(minutes).padStart(2, '0')} min{' '}
-                {String(seconds).padStart(2, '0')} sec
-              </span>
-            </div>
+          <div className="azp-countdown">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.5" />
+              <path d="M12 7v5l3 2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+            <span className="azp-countdown__label">Sale ends in:</span>
+            <span className="azp-countdown__time">
+              {String(days).padStart(2, '0')} d : {String(hours).padStart(2, '0')} hrs :{' '}
+              {String(minutes).padStart(2, '0')} min : {String(seconds).padStart(2, '0')} sec
+            </span>
+          </div>
 
             {colors.length ? (
               <div className="azp-option">
@@ -336,20 +320,45 @@ const AzimuthProduct: React.FC = () => {
                 </button>
               </div>
               <button type="button" className="azm-btn azm-btn--dark azp-add" onClick={addToCart}>
-                Add to Bag
-              </button>
-              <button type="button" className="azm-btn azm-btn--secondary azp-buy-now" onClick={buyNow}>
-                Buy It Now
+                Add to Cart
               </button>
             </div>
 
-            <p className="azp-pickup">Pickup available at Shop location — usually ready in 24 hours.</p>
+            <div className="azp-pickup">
+              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" aria-hidden="true">
+                <path d="M4 7.5 12 3l8 4.5v9L12 21l-8-4.5v-9Z" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
+                <path d="m4 7.5 8 4.5 8-4.5M12 12v9" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
+              </svg>
+              <div>
+                <strong>Pickup available at Shop location</strong>
+                <span>Usually ready in 24 hours</span>
+                <Link to={previewHref('/contact')}>Check Details</Link>
+              </div>
+            </div>
 
             <div className="azp-tags">
               {FEATURE_TAGS.map((tag) => (
                 <span key={tag}>{tag}</span>
               ))}
             </div>
+
+            {related.length ? (
+              <div className="azp-pairs">
+                <div className="azp-pairs__head">
+                  <span>Pairs Well With</span>
+                  <Link to={previewHref('/shop')}>Shop all</Link>
+                </div>
+                <div className="azp-pairs__grid">
+                  {related.slice(0, 3).map((item) => (
+                    <Link key={item.id} to={previewHref(`/product/${item.slug}`)} className="azp-pair">
+                      <img src={item.image} alt={item.name} loading="lazy" />
+                      <span>{item.name}</span>
+                      <small>{priceLabel(item.price)}</small>
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            ) : null}
 
             <div className="azp-accordions">
               {[
@@ -373,13 +382,14 @@ const AzimuthProduct: React.FC = () => {
             </div>
           </div>
         </div>
-      </div>
 
-      <section className="azp-feature">
+      <section className="azp-media-banner" aria-label="Campaign">
         <img src="/theme-assets/tpl-077-azimuth/demo-02-slider-02.webp" alt="" />
-        <div className="azp-feature__overlay" />
-        <div className="azm-container azp-feature__inner">
-          <div className="azp-feature__head">
+      </section>
+
+      <section className="azp-multicolumn">
+        <div className="azm-container azp-multicolumn__inner">
+          <div className="azp-multicolumn__head">
             <span className="azm-eyebrow">Made to move</span>
             <h2 className="azm-title">Built for Every Session</h2>
           </div>
@@ -400,12 +410,123 @@ const AzimuthProduct: React.FC = () => {
         </div>
       </section>
 
+      <section className="azm-container azp-hotspots" aria-label="Inside the rib set">
+        <div className="azp-hotspots__head">
+          <span className="azm-eyebrow">Inside the rib set</span>
+          <h2 className="azm-title">A closer look at the details</h2>
+          <p className="azm-copy">
+            A soft ribbed knit, double straps and flat contrast seams, each chosen to support you
+            through long sessions and everyday wear.
+          </p>
+        </div>
+        <div className="azp-hotspots__stage">
+          <img src="/theme-assets/tpl-077-azimuth/demo-02-hotspots-01.webp" alt="" loading="lazy" />
+          <span className="azp-hotspot" style={{ left: '38%', top: '46%' }}><i>+</i></span>
+          <span className="azp-hotspot" style={{ left: '62%', top: '56%' }}><i>+</i></span>
+        </div>
+      </section>
+
+      <section className="azp-showcase">
+        <div className="azp-showcase__media">
+          <img src="/theme-assets/tpl-077-azimuth/demo-02-advantages-02.webp" alt="" loading="lazy" />
+        </div>
+        <div className="azp-showcase__body">
+          <span className="azm-eyebrow">Made for the long run</span>
+          <h2 className="azm-title">Tested by women who train daily</h2>
+          <p className="azm-copy">
+            Every Azimuth piece starts with recycled stretch fabric and is finished with flat seams,
+            so it feels as good in the last rep as the first.
+          </p>
+          <Link className="azm-btn azm-btn--secondary" to={previewHref('/shop')}>
+            <span>Shop the Collection</span>
+            <ArrowGlyph />
+          </Link>
+        </div>
+      </section>
+
+      <section className="azm-container azp-details" aria-label="Every detail up close">
+        <div className="azp-details__head">
+          <span className="azm-eyebrow">Every detail, up close</span>
+          <h2 className="azm-title">The small details that make it work</h2>
+        </div>
+        <div className="azp-details__list">
+          {[
+            ['Flatlock seams', 'Smooth, chafe-free seams sit flat against the skin under leggings and layers.'],
+            ['Supportive underband', 'A wide, firm underband keeps everything steady through sprints and jumps.'],
+            ['Recycled stretch', 'Soft, quick-dry yarns with four-way stretch that recovers after every wash.'],
+          ].map(([title, body], index) => (
+            <div key={title} className="azp-details__item">
+              <span>0{index + 1}</span>
+              <div>
+                <h3>{title}</h3>
+                <p>{body}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="azp-social-strip" aria-label="Follow us">
+        <div className="azm-container azp-social-strip__grid">
+          <div>
+            <span className="azm-eyebrow">Follow, tag, train together</span>
+            <h2 className="azm-title">Move with the Azimuth community</h2>
+            <p>Follow us for new drops, real training ideas and styling notes from women who move in Azimuth.</p>
+          </div>
+          <div className="azp-social-strip__images">
+            <img src="/theme-assets/tpl-077-azimuth/demo-02-social-media-01.webp" alt="" loading="lazy" />
+            <img src="/theme-assets/tpl-077-azimuth/demo-02-social-media-02.webp" alt="" loading="lazy" />
+          </div>
+        </div>
+      </section>
+
+      <section className="azp-compare">
+        <div className="azm-container">
+          <div className="azp-compare__head">
+            <span className="azm-eyebrow">Find your one-piece</span>
+            <h2 className="azm-title">Compare the fits</h2>
+            <p className="azm-copy">
+              Three silhouettes made for different sessions. Compare stretch, weight, support and
+              airflow side by side.
+            </p>
+          </div>
+          <div className="azp-compare__grid">
+            {related.slice(0, 3).map((item) => (
+              <article key={item.id} className="azp-compare__card">
+                <Link to={previewHref(`/product/${item.slug}`)}>
+                  <img src={item.image} alt={item.name} loading="lazy" />
+                  <h3>{item.name}</h3>
+                  <span className="azp-compare__price">{priceLabel(item.price)}</span>
+                </Link>
+                <dl>
+                  <div><dt>Fabric</dt><dd>Recycled stretch</dd></div>
+                  <div><dt>Support</dt><dd>Medium</dd></div>
+                  <div><dt>Stretch</dt><dd>Four-way</dd></div>
+                  <div><dt>Best for</dt><dd>Studio & gym</dd></div>
+                  <div><dt>Airflow</dt><dd>Breathable panels</dd></div>
+                </dl>
+                <Link className="azm-btn azm-btn--secondary" to={previewHref(`/product/${item.slug}`)}>
+                  <span>View Product</span>
+                  <ArrowGlyph />
+                </Link>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
       <section className="azp-stats">
-        <div className="azm-container azp-stats__grid">
-          <div><strong>100+</strong><span>Five-star reviews</span></div>
-          <div><strong>24H</strong><span>Dispatch on in-stock orders</span></div>
-          <div><strong>99%</strong><span>Would recommend to a friend</span></div>
-          <div><strong>10K</strong><span>Women training in Azimuth</span></div>
+        <div className="azm-container">
+          <div className="azp-stats__head">
+            <span className="azm-eyebrow">Our results in numbers</span>
+            <h2 className="azm-title">Built to keep up</h2>
+          </div>
+          <div className="azp-stats__grid">
+            <div><strong>100+</strong><span>Wash cycles every fabric is tested through</span></div>
+            <div><strong>24H</strong><span>Dispatch on in-stock orders</span></div>
+            <div><strong>99%</strong><span>Would recommend to a friend</span></div>
+            <div><strong>10K</strong><span>Women training in Azimuth</span></div>
+          </div>
         </div>
       </section>
 
