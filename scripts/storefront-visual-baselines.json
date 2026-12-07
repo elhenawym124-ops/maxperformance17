@@ -1623,6 +1623,46 @@
       "minFontSize": 8.5,
       "firstProductScreen": 2.85,
       "updatedAt": "2026-12-07"
+    },
+    "tpl-113-calm-clean-tools": {
+      "cls": 0,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 2,
+      "minFontSize": 8.5,
+      "firstProductScreen": 3.67,
+      "updatedAt": "2026-12-07"
+    },
+    "tpl-114-flex-store-tools": {
+      "cls": 0.214,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 0,
+      "minFontSize": 10,
+      "firstProductScreen": 6.58,
+      "updatedAt": "2026-12-07"
+    },
+    "tpl-115-gulf-market-tools": {
+      "cls": 0.005,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 0,
+      "minFontSize": 8.5,
+      "firstProductScreen": 3.96,
+      "updatedAt": "2026-12-07"
+    },
+    "tpl-116-original-tools": {
+      "cls": 0.002,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 0,
+      "minFontSize": 8.5,
+      "firstProductScreen": 5.72,
+      "updatedAt": "2026-12-07"
     }
   },
   "updatedAt": "2026-12-07"
