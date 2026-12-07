@@ -2840,10 +2840,10 @@
 }
 
 [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-pdp__description {
-  max-width: 350px;
+  max-width: 400px;
   margin: 26px auto 24px;
   font-size: 14px;
-  line-height: 1.55;
+  line-height: 1.4;
   color: var(--ruff-muted);
 }
 
