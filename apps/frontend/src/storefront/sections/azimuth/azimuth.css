@@ -4179,16 +4179,16 @@
 
 @media (min-width: 1160px) {
   .azh-shell {
-    padding: 12px;
+    padding: 12px 0;
   }
 
   .azh-root--static .azh-shell {
-    padding: 12px;
+    padding: 12px 0;
   }
 
   .azh-bar {
     min-height: 60px;
-    padding-inline: 24px;
+    padding-inline: 20px;
   }
 }
 
@@ -4434,4 +4434,10 @@
 .azp-accordion__head {
   padding: 2px 0;
   font-size: 16px;
+}
+
+@media (min-width: 1600px) {
+  .azm-shop__grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 }
