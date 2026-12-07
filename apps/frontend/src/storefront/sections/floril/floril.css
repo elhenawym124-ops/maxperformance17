@@ -671,7 +671,7 @@
   .fl-services-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .fl-service:nth-child(-n + 2) { display: none; }
   .fl-banners { margin-top: 60px; }
-  .fl-trending { margin-top: 100px; }
+  .fl-trending { margin-top: 35px; }
   .fl-product-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .fl-shop-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .fl-instagram-box { padding: 20px; }
