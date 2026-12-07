@@ -1,0 +1,147 @@
+/* Unified Inbox — page-scoped styles (Wave 1). Tokens only; scoped under .mp-inbox. */
+/* Responsive chassis + motion preferences. */
+/* ── Responsive chassis ────────────────────────────────────────────── */
+
+@media (max-width: 1279px) {
+  .mp-inbox__profile-pane {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: 0;
+    width: min(340px, 92vw);
+    z-index: 35;
+    box-shadow: -18px 0 48px -32px color-mix(in srgb, black 50%, transparent);
+    border-inline-start: 1px solid var(--mp-line);
+  }
+
+  .mp-inbox__profile-backdrop {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: 34;
+    background: color-mix(in srgb, black 26%, transparent);
+    border: 0;
+    cursor: default;
+    animation: mp-fade-in 0.14s ease-out both;
+  }
+}
+
+@media (max-width: 1023px) {
+  .mp-inbox__list-pane {
+    flex-basis: 320px;
+    width: 320px;
+    min-width: 280px;
+  }
+}
+
+@media (max-width: 900px) {
+  .mp-inbox__list-pane {
+    flex: 1 1 100%;
+    width: 100%;
+    min-width: 0;
+    border-inline-end: 0;
+  }
+
+  .mp-inbox__chat-pane {
+    flex: 1 1 100%;
+  }
+
+  .mp-inbox[data-pane='list'] .mp-inbox__chat-pane {
+    display: none;
+  }
+
+  .mp-inbox[data-pane='chat'] .mp-inbox__list-pane {
+    display: none;
+  }
+
+  .mp-inbox[data-pane='chat'] .mp-inbox__profile-pane {
+    width: min(360px, 94vw);
+  }
+
+  .mp-inbox__topbar-title {
+    font-size: 15px;
+  }
+}
+
+@media (max-width: 640px) {
+  .mp-inbox {
+    --mp-radius: 12px;
+  }
+
+  .mp-inbox__topbar-actions .mp-icon-btn {
+    width: 32px;
+    height: 32px;
+  }
+}
+
+/* ── Motion ────────────────────────────────────────────────────────── */
+
+@keyframes mp-shimmer {
+  0% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0 50%;
+  }
+}
+
+@keyframes mp-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes mp-panel-in {
+  from {
+    opacity: 0;
+    transform: translateX(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+[dir='rtl'] .mp-inbox__profile-pane {
+  animation-name: mp-panel-in-rtl;
+}
+
+@keyframes mp-panel-in-rtl {
+  from {
+    opacity: 0;
+    transform: translateX(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes mp-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mp-inbox *,
+  .mp-inbox *::before,
+  .mp-inbox *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+/* Ensure chat-active body state still hides app chrome on mobile (existing contract). */
+.mp-inbox--mobile-chat .mp-inbox__list-pane {
+  display: none;
+}
+

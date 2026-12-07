@@ -1,0 +1,202 @@
+/*
+ * Unified Inbox — page-scoped chassis (Wave 1).
+ * Everything here lives under `.mp-inbox`; no global selector is modified.
+ * Colors are MaxP tokens only (Petrol & Persimmon law).
+ */
+
+.mp-inbox {
+  /* Page variables (light) */
+  --mp-surface: var(--color-card);
+  --mp-canvas: var(--color-background);
+  --mp-ink: var(--color-foreground);
+  --mp-ink-muted: var(--color-muted-foreground);
+  --mp-line: color-mix(in srgb, var(--color-border) 70%, transparent);
+  --mp-line-strong: var(--color-border);
+  --mp-hover: color-mix(in srgb, var(--color-muted) 55%, transparent);
+  --mp-pressed: color-mix(in srgb, var(--color-muted) 78%, transparent);
+  --mp-selected: var(--petrol-tint);
+  --mp-selected-border: color-mix(in srgb, var(--petrol) 28%, transparent);
+  --mp-accent: var(--accent);
+  --mp-accent-tint: var(--accent-tint);
+  --mp-accent-ink: var(--accent-ink);
+  --mp-out-bubble: var(--petrol);
+  --mp-out-text: var(--on-petrol);
+  --mp-in-bubble: color-mix(in srgb, var(--color-muted) 72%, var(--color-card));
+  --mp-in-text: var(--color-foreground);
+  --mp-tick: color-mix(in srgb, var(--color-muted-foreground) 70%, transparent);
+  --mp-radius: 14px;
+  --mp-radius-sm: 10px;
+  --mp-shadow-pop: 0 12px 32px -18px color-mix(in srgb, black 45%, transparent);
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
+  background: var(--mp-surface);
+  color: var(--mp-ink);
+}
+
+.dark .mp-inbox {
+  --mp-surface: var(--color-card);
+  --mp-canvas: color-mix(in srgb, var(--color-card) 82%, black 18%);
+  --mp-line: color-mix(in srgb, var(--color-border) 45%, transparent);
+  --mp-hover: color-mix(in srgb, var(--color-muted) 22%, transparent);
+  --mp-pressed: color-mix(in srgb, var(--color-muted) 32%, transparent);
+  --mp-selected: color-mix(in srgb, var(--petrol) 46%, var(--color-card));
+  --mp-selected-border: color-mix(in srgb, var(--petrol) 62%, transparent);
+  --mp-in-bubble: color-mix(in srgb, var(--color-muted) 26%, var(--color-card));
+  --mp-in-text: var(--color-foreground);
+  --mp-tick: color-mix(in srgb, var(--color-muted-foreground) 60%, transparent);
+}
+
+.mp-inbox * {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--color-muted-foreground) 32%, transparent) transparent;
+}
+
+.mp-inbox *::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+.mp-inbox *::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--color-muted-foreground) 30%, transparent);
+  border-radius: 999px;
+}
+
+.mp-inbox *::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.mp-inbox__stage {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+  position: relative;
+}
+
+.mp-inbox__list-pane {
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 360px;
+  width: 360px;
+  min-width: 300px;
+  min-height: 0;
+  background: var(--mp-surface);
+  border-inline-end: 1px solid var(--mp-line);
+}
+
+.mp-inbox__chat-pane {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+  background: var(--mp-canvas);
+}
+
+.mp-inbox__profile-pane {
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 320px;
+  width: 320px;
+  min-height: 0;
+  background: var(--mp-surface);
+  border-inline-start: 1px solid var(--mp-line);
+  animation: mp-panel-in 0.16s ease-out both;
+}
+
+.mp-inbox__pane-host {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.mp-inbox__profile-backdrop {
+  display: none;
+}
+
+/* Shortcuts sheet (lead-owned, rendered from the shell) */
+.mp-inbox-shortcuts-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: color-mix(in srgb, black 42%, transparent);
+  animation: mp-fade-in 0.14s ease-out both;
+}
+
+.mp-inbox-shortcuts {
+  width: min(420px, 100%);
+  border-radius: 16px;
+  border: 1px solid var(--mp-line-strong);
+  background: var(--color-popover);
+  color: var(--color-popover-foreground);
+  box-shadow: 0 28px 70px -34px color-mix(in srgb, black 60%, transparent);
+  padding: 14px 16px 10px;
+}
+
+.mp-inbox-shortcuts__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--mp-line);
+}
+
+.mp-inbox-shortcuts__head h2 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.mp-inbox-shortcuts__list {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mp-inbox-shortcuts__list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  font-size: 12.5px;
+  color: var(--mp-ink-muted);
+}
+
+.mp-inbox-shortcuts__keys {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.mp-inbox-shortcuts__keys kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding-inline: 6px;
+  border-radius: 6px;
+  border: 1px solid var(--mp-line-strong);
+  background: var(--mp-hover);
+  color: var(--mp-ink);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+

@@ -1,0 +1,189 @@
+/*
+ * Unified Inbox — message composer (Wave 1, Builder D).
+ * Tokens only: var(--mp-*). Logical properties; dark mode inherits base overrides.
+ */
+
+.mp-composer {
+  display: flex; flex-direction: column; gap: 8px; flex: 0 0 auto; min-width: 0;
+  padding: 10px 12px 12px; border-top: 1px solid var(--mp-line); background: var(--mp-surface);
+}
+
+/* Error banner */
+.mp-composer__error {
+  display: flex; align-items: center; gap: 6px; padding: 6px 6px 6px 10px;
+  border-radius: 10px; background: var(--mp-accent-tint); color: var(--mp-accent-ink);
+  font-size: 12px; line-height: 1.5;
+}
+.mp-composer__error-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.mp-composer__error .mp-icon-btn { width: 24px; height: 24px; color: inherit; }
+
+/* Field shell */
+.mp-composer__field {
+  position: relative; display: flex; flex-direction: column; min-width: 0;
+  padding: 2px 6px 6px; border: 1px solid var(--mp-line-strong); border-radius: 16px;
+  background: var(--mp-canvas); transition: border-color 0.14s ease, box-shadow 0.14s ease;
+}
+.mp-composer__field:focus-within {
+  border-color: var(--petrol);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--petrol) 22%, transparent);
+}
+/* `!important` beats the platform global textarea zoom-guard (styles/index.css). */
+.mp-composer__input {
+  width: 100%; min-height: 33px; max-height: 132px; padding: 8px 8px 4px;
+  border: 0; outline: none; background: transparent; color: var(--mp-ink);
+  font: inherit; font-size: 13.5px !important; line-height: 1.55;
+  resize: none; overflow-y: hidden;
+}
+.mp-composer__input::placeholder { color: var(--mp-ink-muted); }
+.mp-composer__bar {
+  display: flex; align-items: flex-end; gap: 6px; min-width: 0; padding-inline-start: 2px;
+}
+.mp-composer__tools {
+  display: flex; align-items: center; gap: 2px; flex: 1; min-width: 0;
+  overflow-x: auto; scrollbar-width: none;
+}
+.mp-composer__tools::-webkit-scrollbar { display: none; }
+.mp-composer__tool-wrap { position: relative; display: inline-flex; flex: 0 0 auto; }
+.mp-composer__tool { width: 32px; height: 32px; }
+.mp-composer__file-input { display: none; }
+.mp-composer__badge {
+  position: absolute; inset-block-start: -2px; inset-inline-end: -3px;
+  min-width: 15px; height: 15px; padding-inline: 4px; font-size: 9.5px; pointer-events: none;
+}
+
+/* Send button */
+.mp-composer__send {
+  display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto;
+  width: 38px; height: 38px; margin-inline-start: auto; border: 0; border-radius: 999px;
+  background: var(--petrol); color: var(--on-petrol); cursor: pointer;
+  transition: opacity 0.14s ease, transform 0.12s ease;
+}
+.mp-composer__send:hover:not(:disabled) { opacity: 0.92; }
+.mp-composer__send:active:not(:disabled) { transform: scale(0.94); }
+.mp-composer__send:disabled { opacity: 0.38; cursor: not-allowed; }
+.mp-composer__icon { width: 18px; height: 18px; flex: 0 0 auto; }
+.mp-composer__icon-sm { width: 16px; height: 16px; flex: 0 0 auto; }
+.mp-composer__spinner {
+  width: 16px; height: 16px; flex: 0 0 auto; border-radius: 999px;
+  border: 2px solid color-mix(in srgb, currentColor 25%, transparent);
+  border-block-start-color: currentColor; animation: mp-composer-spin 0.7s linear infinite;
+}
+.mp-composer__spinner--sm { width: 14px; height: 14px; }
+@keyframes mp-composer-spin { to { transform: rotate(360deg); } }
+
+/* Reply preview */
+.mp-composer-reply {
+  display: flex; align-items: center; gap: 8px; min-width: 0;
+  padding: 5px 6px 5px 10px; border-inline-start: 2px solid var(--petrol);
+  border-radius: 8px; background: var(--mp-hover);
+}
+.mp-composer-reply__body {
+  display: flex; flex-direction: column; gap: 1px; flex: 1; min-width: 0;
+}
+.mp-composer-reply__label { font-size: 10.5px; font-weight: 600; color: var(--petrol); }
+.mp-composer-reply__sender { font-size: 11.5px; font-weight: 600; color: var(--mp-ink); }
+.mp-composer-reply__text {
+  margin: 0; font-size: 11.5px; color: var(--mp-ink-muted);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.mp-composer-reply__close { width: 24px; height: 24px; }
+
+/* Attachment strip */
+.mp-attach {
+  display: flex; align-items: center; gap: 8px; padding-block: 2px;
+  overflow-x: auto; scrollbar-width: none;
+}
+.mp-attach::-webkit-scrollbar { display: none; }
+.mp-attach__item {
+  position: relative; display: flex; flex: 0 0 auto; width: 56px; height: 56px;
+  border-radius: 10px; overflow: hidden; background: var(--mp-hover);
+}
+.mp-attach__img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.mp-attach__file {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 3px; min-width: 56px; max-width: 132px; height: 100%; padding: 4px;
+  color: var(--mp-ink-muted);
+}
+.mp-attach__name {
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  overflow: hidden; font-size: 10px; line-height: 1.3; text-align: center;
+  color: var(--mp-ink); overflow-wrap: anywhere;
+}
+.mp-attach__remove {
+  position: absolute; inset-block-start: 3px; inset-inline-end: 3px;
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 18px; height: 18px; padding: 0; border: 1px solid var(--mp-line-strong);
+  border-radius: 999px; background: var(--mp-surface); color: var(--mp-ink); cursor: pointer;
+}
+.mp-attach__remove svg { width: 11px; height: 11px; }
+.mp-attach__remove:hover { background: var(--mp-pressed); }
+.mp-attach__uploading {
+  align-items: center; justify-content: center; border: 1px dashed var(--mp-line-strong);
+  background: transparent; color: var(--mp-ink-muted);
+}
+
+/* Attach menu (sibling of the scrolling tools row, anchored to the field) */
+.mp-composer__menu {
+  bottom: calc(100% + 6px); inset-inline-start: 8px; width: 200px; padding: 4px;
+}
+
+/* Emoji popover */
+.mp-emoji-pop {
+  bottom: calc(100% + 10px); inset-inline-start: 4px;
+  width: min(300px, calc(100vw - 24px)); padding: 0; overflow: hidden;
+}
+.mp-emoji-pop__loading {
+  display: flex; align-items: center; justify-content: center;
+  height: 320px; color: var(--mp-ink-muted);
+}
+
+/* Quick reply popover */
+.mp-quick {
+  bottom: calc(100% + 10px); inset-inline-start: 4px;
+  width: min(320px, calc(100vw - 24px)); padding: 0; overflow: hidden;
+}
+.mp-quick__search {
+  display: flex; align-items: center; gap: 6px; padding: 8px 10px;
+  border-bottom: 1px solid var(--mp-line); color: var(--mp-ink-muted);
+}
+.mp-quick .mp-quick__search input {
+  flex: 1; min-width: 0; border: 0; outline: none; background: transparent;
+  color: var(--mp-ink); font: inherit; font-size: 12.5px !important;
+}
+.mp-quick__list {
+  display: flex; flex-direction: column; gap: 2px; max-height: 280px;
+  overflow-y: auto; padding: 6px;
+}
+.mp-quick__item {
+  display: flex; flex-direction: column; gap: 2px; width: 100%; padding: 8px 10px;
+  border: 0; border-radius: 8px; background: transparent; color: inherit;
+  text-align: start; cursor: pointer;
+}
+.mp-quick__item:hover { background: var(--mp-hover); }
+.mp-quick__title { font-size: 12.5px; font-weight: 600; color: var(--mp-ink); }
+.mp-quick__content {
+  font-size: 11.5px; color: var(--mp-ink-muted);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.mp-quick__empty {
+  margin: 0; padding: 20px 14px; text-align: center;
+  font-size: 12px; color: var(--mp-ink-muted);
+}
+
+/* Platform zoom-guard parity: 16px minimum on touch widths (global uses 18px). */
+@media (max-width: 768px) {
+  .mp-composer .mp-composer__input { font-size: 16px !important; }
+  .mp-quick .mp-quick__search input { font-size: 16px !important; }
+}
+
+/* Mobile (MOB-015: compact, single surface, safe area) */
+@media (max-width: 640px) {
+  .mp-composer {
+    padding: 8px; padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px)); gap: 6px;
+  }
+  .mp-composer__field { padding: 2px 4px 4px; border-radius: 14px; }
+  .mp-composer__input { padding: 7px 6px 3px; }
+  .mp-composer__send { width: 36px; height: 36px; }
+  .mp-attach__item { width: 50px; height: 50px; }
+  .mp-composer__error { padding-inline: 8px; }
+}

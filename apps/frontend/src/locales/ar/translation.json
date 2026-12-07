@@ -10275,7 +10275,46 @@
       "notes": "ملاحظات",
       "history": "سجل المحادثات",
       "noData": "لا توجد بيانات عميل"
-    }
+    },
+    "folders": {
+      "pinned": "مثبتة"
+    },
+    "markAllRead": "تحديد الكل كمقروء",
+    "markAllReadSuccess": "تم تحديد المحادثات كمقروءة",
+    "retry": "إعادة المحاولة",
+    "noSearchResults": "لا توجد نتائج مطابقة",
+    "mode": {
+      "messages": "الرسائل",
+      "comments": "التعليقات"
+    },
+    "selectedCount": "{{count}} محددة",
+    "clearSelection": "إلغاء التحديد",
+    "bulkResolve": "تحديد كمحلولة",
+    "bulkPending": "تحديد كمعلقة",
+    "shortcuts": {
+      "title": "اختصارات لوحة المفاتيح",
+      "search": "التركيز على البحث",
+      "send": "إرسال الرسالة",
+      "next": "المحادثة التالية",
+      "prev": "المحادثة السابقة",
+      "close": "إغلاق",
+      "help": "اختصارات لوحة المفاتيح"
+    },
+    "loadMore": "تحميل المزيد",
+    "loadOlder": "تحميل الرسائل الأقدم",
+    "noOrdersYet": "لا توجد طلبات بعد",
+    "noTimelineYet": "لا يوجد سجل بعد",
+    "openProfile": "عرض الملف",
+    "statusLabel": "الحالة",
+    "assign": "تعيين",
+    "unassigned": "بدون تعيين",
+    "searchUsers": "ابحث عن موظف...",
+    "blocked": "محظور",
+    "markAsRead": "تحديد كمقروء",
+    "moreActions": "إجراءات أخرى",
+    "messageActions": "إجراءات الرسالة",
+    "clearSearch": "مسح البحث",
+    "today": "اليوم"
   },
   "whatsapp": {
     "sidebar": {

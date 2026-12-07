@@ -8,48 +8,67 @@ const router = express.Router();
 const verifyToken = require('../utils/verifyToken');
 const { checkAppAccess } = require('../middleware/checkAppAccess');
 const { conversationAccessGuard } = require('../middleware/numberAccessGuard');
-const { requireDbPermission } = require('../middleware/rbacMiddleware');
 const unifiedInboxController = require('../controller/unifiedInboxController');
 const whatsappInboxController = require('../controller/whatsappInboxController');
+
+// Auth stack shared by every unified-inbox route.
+const auth = [
+    verifyToken.authenticateToken,
+    checkAppAccess('unified-inbox')
+];
+
+// `conversationAccessGuard` reads `req.params.conversationId`; adapt `:id`
+// routes that want number-level access checks to it without touching the
+// guard (or the existing /:conversationId/correct route).
+const conversationAccessGuardById = (req, res, next) => {
+    if (!req.params.conversationId && req.params.id && !String(req.params.id).startsWith('wa_')) {
+        req.params.conversationId = req.params.id;
+    }
+    return conversationAccessGuard(req, res, next);
+};
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // 📋 المحادثات
 // ═══════════════════════════════════════════════════════════════════════════════
 
 // Get unified conversations (all platforms)
-router.get('/conversations',
-    verifyToken.authenticateToken,
-    checkAppAccess('unified-inbox'),
-    unifiedInboxController.getUnifiedConversations
-);
+router.get('/conversations', ...auth, unifiedInboxController.getUnifiedConversations);
 
-// Get messages for a specific conversation
-router.get('/conversations/:id/messages',
-    verifyToken.authenticateToken,
-    checkAppAccess('unified-inbox'),
-    unifiedInboxController.getConversationMessages
-);
+// ⚠️ Static routes MUST stay before the `/:id` routes below.
+// Get per-folder / per-channel counts
+router.get('/folders/counts', ...auth, unifiedInboxController.getFolderCounts);
 
-// Send a message to a conversation
-router.post('/conversations/:id/messages',
-    verifyToken.authenticateToken,
-    checkAppAccess('unified-inbox'),
-    unifiedInboxController.sendUnifiedMessage
-);
+// Mark all conversations in scope as read
+router.post('/conversations/read-all', ...auth, unifiedInboxController.markAllConversationsRead);
 
-// Update conversation (status, assignment, etc.)
-router.put('/conversations/:id',
-    verifyToken.authenticateToken,
-    checkAppAccess('unified-inbox'),
-    unifiedInboxController.updateUnifiedConversation
-);
+// Get a single conversation (supports `wa_<contactId>` ids)
+router.get('/conversations/:id', ...auth, unifiedInboxController.getConversationById);
+
+// Update conversation (status, assignment, AI, pin, mute, ...)
+router.put('/conversations/:id', ...auth, unifiedInboxController.updateUnifiedConversation);
 
 // Delete conversation
-router.delete('/conversations/:id',
-    verifyToken.authenticateToken,
-    checkAppAccess('unified-inbox'),
-    unifiedInboxController.deleteUnifiedConversation
-);
+router.delete('/conversations/:id', ...auth, unifiedInboxController.deleteUnifiedConversation);
+
+// Mark a conversation as read
+router.post('/conversations/:id/read', ...auth, unifiedInboxController.markConversationRead);
+
+// Snooze conversation
+router.post('/conversations/:id/snooze', ...auth, unifiedInboxController.snoozeConversation);
+
+// Get messages for a specific conversation
+router.get('/conversations/:id/messages', ...auth, unifiedInboxController.getConversationMessages);
+
+// Send a message to a conversation
+router.post('/conversations/:id/messages', ...auth, unifiedInboxController.sendUnifiedMessage);
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// ⭐ إجراءات الرسائل
+// ═══════════════════════════════════════════════════════════════════════════════
+
+router.put('/conversations/:id/messages/:messageId/star', ...auth, unifiedInboxController.toggleUnifiedMessageStar);
+router.put('/conversations/:id/messages/:messageId/reaction', ...auth, unifiedInboxController.toggleUnifiedMessageReaction);
+router.delete('/conversations/:id/messages/:messageId', ...auth, unifiedInboxController.deleteUnifiedMessage);
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // ✏️ تصحيح رد الوكيل AI (يعمل على جميع المنصات)
@@ -57,47 +76,30 @@ router.delete('/conversations/:id',
 
 // Correct an AI-generated message (works for all platforms)
 router.post('/conversations/:conversationId/messages/:messageId/correct',
-    verifyToken.authenticateToken,
-    checkAppAccess('unified-inbox'),
-    conversationAccessGuard,
+    ...auth,
+    conversationAccessGuardById,
     whatsappInboxController.correctMessage
-);
-
-// ═══════════════════════════════════════════════════════════════════════════════
-// 📊 إحصائيات
-// ═══════════════════════════════════════════════════════════════════════════════
-
-// Get unified inbox stats
-router.get('/stats',
-    verifyToken.authenticateToken,
-    checkAppAccess('unified-inbox'),
-    unifiedInboxController.getUnifiedStats
 );
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // 👤 العملاء
 // ═══════════════════════════════════════════════════════════════════════════════
 
+// Block / unblock a customer (page-block + WhatsApp fallback, tenant-scoped)
+router.put('/customer/:customerId/block', ...auth, unifiedInboxController.blockUnifiedCustomer);
+
 // Get customer profile
-router.get('/customer/:customerId',
-    verifyToken.authenticateToken,
-    checkAppAccess('unified-inbox'),
-    unifiedInboxController.getCustomerProfile
-);
+router.get('/customer/:customerId', ...auth, unifiedInboxController.getCustomerProfile);
 
 // Update customer (notes, etc.)
-router.put('/customer/:customerId',
-    verifyToken.authenticateToken,
-    checkAppAccess('unified-inbox'),
-    unifiedInboxController.updateCustomer
-);
+router.put('/customer/:customerId', ...auth, unifiedInboxController.updateCustomer);
 
-// Snooze conversation
-router.post('/conversations/:id/snooze',
-    verifyToken.authenticateToken,
-    checkAppAccess('unified-inbox'),
-    unifiedInboxController.snoozeConversation
-);
+// ═══════════════════════════════════════════════════════════════════════════════
+// 📊 إحصائيات
+// ═══════════════════════════════════════════════════════════════════════════════
+
+// Get unified inbox stats
+router.get('/stats', ...auth, unifiedInboxController.getUnifiedStats);
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // ⚡ الردود السريعة
@@ -105,7 +107,7 @@ router.post('/conversations/:id/snooze',
 
 // Get quick replies
 router.get('/quick-replies',
-    verifyToken.authenticateToken,
+    ...auth,
     unifiedInboxController.getQuickReplies
 );
 
@@ -114,12 +116,6 @@ router.get('/quick-replies',
 // ═══════════════════════════════════════════════════════════════════════════════
 
 // Get unified inbox settings
-router.get('/settings',
-    verifyToken.authenticateToken,
-    checkAppAccess('unified-inbox'),
-    unifiedInboxController.getSettings
-);
-
-console.log('✅ [DEBUG-ROUTE] All routes defined in unifiedInboxRoutes');
+router.get('/settings', ...auth, unifiedInboxController.getSettings);
 
 module.exports = router;

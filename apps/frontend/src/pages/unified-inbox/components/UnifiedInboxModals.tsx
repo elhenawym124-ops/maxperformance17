@@ -80,7 +80,9 @@ export const UnifiedInboxModals: React.FC<UnifiedInboxModalsProps> = ({
           setShowForwardModal(false);
           setForwardMessage(null);
         }}
-        onForward={onForwardMessage}
+        onForward={async (targetConversationId) => {
+          onForwardMessage(targetConversationId);
+        }}
         conversations={conversations}
       />
     </>

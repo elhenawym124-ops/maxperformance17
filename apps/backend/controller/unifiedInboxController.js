@@ -25,6 +25,263 @@ const sanitizeWhatsAppPreview = (preview) => {
 };
 
 // ═══════════════════════════════════════════════════════════════════════════════
+// 🧩 Wave-1 shared helpers (thread cards, tenant-scoped WhatsApp access, socket)
+// ═══════════════════════════════════════════════════════════════════════════════
+
+// Conversation-backed inbox channels. WhatsApp threads are served from
+// WhatsAppContact, so shadow Conversation rows with channel='WHATSAPP' must not
+// be merged into the unified list (they would duplicate every WhatsApp thread).
+const CONVERSATION_CARD_CHANNELS = ['FACEBOOK', 'INSTAGRAM', 'TELEGRAM'];
+const INBOX_PLATFORM_TO_CHANNEL = {
+    facebook: 'FACEBOOK',
+    instagram: 'INSTAGRAM',
+    whatsapp: 'WHATSAPP',
+    telegram: 'TELEGRAM'
+};
+const CONVERSATION_STATUS_INPUT_MAP = {
+    active: 'ACTIVE',
+    open: 'ACTIVE',
+    pending: 'PENDING',
+    resolved: 'RESOLVED',
+    done: 'RESOLVED',
+    closed: 'CLOSED'
+};
+
+const parseJsonObject = (value) => {
+    if (!value) return {};
+    if (typeof value === 'object') return value;
+    try {
+        const parsed = JSON.parse(value);
+        return parsed && typeof parsed === 'object' ? parsed : {};
+    } catch (e) {
+        return {};
+    }
+};
+
+// Additive socket fan-out; never blocks or fails the HTTP request.
+const emitCompanyEvent = (companyId, eventName, payload) => {
+    try {
+        const socketService = require('../services/socketService');
+        if (socketService && typeof socketService.emitToCompany === 'function') {
+            socketService.emitToCompany(companyId, eventName, payload);
+        }
+    } catch (e) {
+        // Sockets are an additive enhancement; the API must stay functional.
+    }
+};
+
+// WhatsAppContact has no companyId column: ownership is resolved through the
+// parent WhatsAppSession, which is the tenant anchor.
+const findWhatsAppContactForCompany = (prisma, contactId, companyId, args = {}) =>
+    prisma.whatsAppContact.findFirst({
+        where: { id: contactId, whatsAppSession: { companyId } },
+        ...args
+    });
+
+const conversationCardInclude = {
+    customer: {
+        select: {
+            id: true,
+            firstName: true,
+            lastName: true,
+            email: true,
+            phone: true,
+            avatar: true,
+            facebookId: true,
+            orders: {
+                orderBy: { createdAt: 'desc' },
+                take: 1,
+                select: { orderNumber: true, status: true }
+            },
+            _count: { select: { orders: true } }
+        }
+    },
+    user: {
+        select: { id: true, firstName: true, lastName: true, avatar: true }
+    },
+    messages: {
+        orderBy: { createdAt: 'desc' },
+        take: 1,
+        select: { content: true, type: true, isFromCustomer: true, isRead: true, createdAt: true }
+    }
+};
+
+const whatsAppContactCardSelect = {
+    id: true,
+    sessionId: true,
+    jid: true,
+    phoneNumber: true,
+    name: true,
+    pushName: true,
+    profilePicUrl: true,
+    isGroup: true,
+    category: true,
+    unreadCount: true,
+    lastMessageAt: true,
+    lastMessagePreview: true,
+    isPinned: true,
+    isMuted: true,
+    whatsAppSession: {
+        select: { name: true, phoneNumber: true }
+    },
+    customer: {
+        select: {
+            id: true,
+            firstName: true,
+            lastName: true,
+            status: true,
+            conversations: {
+                where: {
+                    channel: 'WHATSAPP',
+                    status: { in: ['ACTIVE', 'PENDING'] }
+                },
+                select: { id: true, aiEnabled: true },
+                take: 1
+            },
+            orders: {
+                orderBy: { createdAt: 'desc' },
+                take: 1,
+                select: { orderNumber: true, status: true }
+            },
+            _count: { select: { orders: true } }
+        }
+    }
+};
+
+const normalizeConversationCard = (conv) => {
+    const lastMsg = conv.messages?.[0];
+    const metadata = parseJsonObject(conv.metadata);
+
+    return {
+        id: conv.id,
+        platform: conv.channel?.toLowerCase() || 'facebook',
+        platformIcon: getPlatformIcon(conv.channel),
+        contactName: conv.customer
+            ? `${conv.customer.firstName || ''} ${conv.customer.lastName || ''}`.trim()
+            : 'Unknown',
+        contactAvatar: conv.customer?.avatar || null,
+        contactId: conv.customerId,
+        contactEmail: conv.customer?.email || null,
+        contactPhone: conv.customer?.phone || null,
+        lastMessage: sanitizeWhatsAppPreview(lastMsg?.content || conv.lastMessagePreview || ''),
+        lastMessageType: lastMsg?.type || 'TEXT',
+        lastMessageTime: conv.lastMessageAt || conv.updatedAt,
+        lastMessageIsFromCustomer: lastMsg?.isFromCustomer ?? conv.lastMessageIsFromCustomer,
+        unreadCount: conv.unreadCount || 0,
+        status: conv.status?.toLowerCase() || 'active',
+        assignedTo: conv.user ? {
+            id: conv.user.id,
+            name: `${conv.user.firstName || ''} ${conv.user.lastName || ''}`.trim(),
+            avatar: conv.user.avatar
+        } : null,
+        isPinned: conv.isPinned || false,
+        isMuted: false,
+        tags: conv.tags ? conv.tags.split(',').map(t => t.trim()) : [],
+        aiEnabled: conv.aiEnabled !== false,
+        lastOrderNumber: conv.customer?.orders?.[0]?.orderNumber || null,
+        lastOrderStatus: conv.customer?.orders?.[0]?.status || null,
+        totalOrders: conv.customer?._count?.orders || 0,
+        metadata: {
+            pageId: metadata.pageId,
+            pageName: metadata.pageName,
+            conversationId: conv.id,
+            channel: conv.channel
+        }
+    };
+};
+
+const normalizeWhatsAppContactCard = (contact) => ({
+    id: `wa_${contact.id}`,
+    platform: 'whatsapp',
+    platformIcon: '📱',
+    contactName: contact.name || contact.pushName || contact.phoneNumber,
+    contactAvatar: contact.profilePicUrl || null,
+    contactId: contact.customer?.id || contact.id,
+    contactEmail: null,
+    contactPhone: contact.phoneNumber,
+    lastMessage: sanitizeWhatsAppPreview(contact.lastMessagePreview),
+    lastMessageType: 'TEXT',
+    lastMessageTime: contact.lastMessageAt,
+    lastMessageIsFromCustomer: contact.lastMessageIsFromMe !== undefined ? !contact.lastMessageIsFromMe : true,
+    unreadCount: contact.unreadCount || 0,
+    status: 'active',
+    assignedTo: null,
+    isPinned: contact.isPinned,
+    isMuted: contact.isMuted,
+    tags: [],
+    aiEnabled: contact.customer?.conversations?.[0]?.aiEnabled !== false,
+    lastOrderNumber: contact.customer?.orders?.[0]?.orderNumber || null,
+    lastOrderStatus: contact.customer?.orders?.[0]?.status || null,
+    totalOrders: contact.customer?._count?.orders || 0,
+    metadata: {
+        sessionId: contact.sessionId,
+        jid: contact.jid,
+        sessionName: contact.whatsAppSession?.name,
+        isGroup: contact.isGroup,
+        category: contact.category,
+        channel: 'WHATSAPP'
+    }
+});
+
+// Resolve a unified thread id (`cuid` for Conversation rows, `wa_<id>` for
+// WhatsApp contacts) scoped to the caller's company. Returns null when the
+// thread does not exist for that tenant (caller responds 404).
+const resolveUnifiedThread = async (prisma, companyId, id) => {
+    if (!id || typeof id !== 'string') return null;
+
+    if (id.startsWith('wa_')) {
+        const contact = await findWhatsAppContactForCompany(prisma, id.slice(3), companyId, {
+            select: { id: true, sessionId: true, jid: true, customerId: true, isPinned: true }
+        });
+        return contact ? { type: 'whatsapp', contact } : null;
+    }
+
+    const conversation = await prisma.conversation.findFirst({
+        where: { id, companyId },
+        select: { id: true, channel: true, metadata: true, assignedUserId: true }
+    });
+    return conversation ? { type: 'conversation', conversation } : null;
+};
+
+const applyMessageMetadataUpdate = async (prisma, thread, messageId, updater) => {
+    if (thread.type === 'whatsapp') {
+        const message = await prisma.whatsAppMessage.findFirst({
+            where: {
+                id: messageId,
+                sessionId: thread.contact.sessionId,
+                remoteJid: thread.contact.jid
+            },
+            select: { id: true, metadata: true }
+        });
+        if (!message) return null;
+
+        const metadata = parseJsonObject(message.metadata);
+        if (updater(metadata) === false) return null;
+
+        await prisma.whatsAppMessage.update({
+            where: { id: message.id },
+            data: { metadata: JSON.stringify(metadata) }
+        });
+        return metadata;
+    }
+
+    const message = await prisma.message.findFirst({
+        where: { id: messageId, conversationId: thread.conversation.id },
+        select: { id: true, metadata: true }
+    });
+    if (!message) return null;
+
+    const metadata = parseJsonObject(message.metadata);
+    if (updater(metadata) === false) return null;
+
+    await prisma.message.update({
+        where: { id: message.id },
+        data: { metadata: JSON.stringify(metadata) }
+    });
+    return metadata;
+};
+
+// ═══════════════════════════════════════════════════════════════════════════════
 // 📋 جلب جميع المحادثات الموحدة
 // ═══════════════════════════════════════════════════════════════════════════════
 
@@ -46,7 +303,8 @@ const getUnifiedConversations = async (req, res) => {
             search,
             status,        // 'active' | 'pending' | 'resolved' | 'closed'
             unreadOnly,
-            tab,           // 'all' | 'unreplied' | 'done' | 'main' | 'general' | 'requests' | 'spam'
+            tab,           // 'all' | 'unreplied' | 'done' | 'main' | 'general' | 'requests' | 'spam' (legacy)
+            folder,        // 'all' | 'unread' | 'unreplied' | 'done' | 'pinned' (canonical)
             sortBy = 'lastMessageAt',
             sortOrder = 'desc',
             isPinned         // 'true' | undefined
@@ -54,6 +312,7 @@ const getUnifiedConversations = async (req, res) => {
 
         const skip = (parseInt(page) - 1) * parseInt(limit);
         const take = parseInt(limit);
+        const folderParam = typeof folder === 'string' ? folder.toLowerCase() : '';
 
         // ──────────────────────────────────────────────────────────
         // 1. Fetch Facebook/Messenger conversations (from Conversation model)
@@ -63,7 +322,9 @@ const getUnifiedConversations = async (req, res) => {
         const hasAll = selectedPlatforms.length === 0 || selectedPlatforms.includes('ALL');
 
         if (hasAll) {
-            fbWhere.channel = { in: ['FACEBOOK', 'INSTAGRAM', 'WHATSAPP', 'TELEGRAM', 'WEBSITE', 'TEST'] };
+            // WhatsApp is served from WhatsAppContact below; shadow Conversation
+            // rows with channel='WHATSAPP' are excluded to avoid duplicate threads.
+            fbWhere.channel = { in: ['FACEBOOK', 'INSTAGRAM', 'TELEGRAM', 'WEBSITE', 'TEST'] };
         } else {
             const nonWaSelected = selectedPlatforms.filter(p => p !== 'WHATSAPP');
             if (nonWaSelected.length > 0) {
@@ -73,6 +334,8 @@ const getUnifiedConversations = async (req, res) => {
             }
         }
 
+        const isDoneScope = folderParam === 'done' || tab === 'done';
+
         if (status) {
             const statusMap = {
                 'active': 'ACTIVE',
@@ -81,11 +344,13 @@ const getUnifiedConversations = async (req, res) => {
                 'closed': 'CLOSED'
             };
             fbWhere.status = statusMap[status.toLowerCase()] || status.toUpperCase();
+        } else if (isDoneScope) {
+            fbWhere.status = { in: ['RESOLVED', 'CLOSED'] };
         } else {
             fbWhere.status = { in: ['ACTIVE', 'PENDING'] };
         }
 
-        // Handle tab-based filtering (mirrors what useInboxConversations does)
+        // Handle tab-based filtering (legacy; kept for back-compat)
         if (tab && tab !== 'all') {
             const tabMap = {
                 'done': { status: { in: ['RESOLVED', 'CLOSED'] } },
@@ -113,9 +378,28 @@ const getUnifiedConversations = async (req, res) => {
             }
         }
 
-        if (unreadOnly === 'true') {
-            fbWhere.lastMessageIsFromCustomer = true;
+        // Canonical folder mapping (wave-1 contract). WA follows the same folder
+        // semantics on WhatsAppContact (no status column: done is Conversation-only).
+        let waFolderFilter = null;
+        if (folderParam === 'unread') {
             fbWhere.unreadCount = { gt: 0 };
+            waFolderFilter = { unreadCount: { gt: 0 } };
+        } else if (folderParam === 'unreplied') {
+            fbWhere.lastMessageIsFromCustomer = true;
+            waFolderFilter = { lastMessageIsFromMe: false };
+        } else if (folderParam === 'done') {
+            fbWhere.status = { in: ['RESOLVED', 'CLOSED'] };
+        } else if (folderParam === 'pinned') {
+            fbWhere.isPinned = true;
+            waFolderFilter = { isPinned: true };
+        }
+
+        if (unreadOnly === 'true') {
+            // Unread = stored unread counter only (see audit P0-14; the previous
+            // `lastMessageIsFromCustomer` guard hid unread threads whose last
+            // message was outbound).
+            fbWhere.unreadCount = { gt: 0 };
+            waFolderFilter = { ...(waFolderFilter || {}), unreadCount: { gt: 0 } };
         }
 
         if (isPinned === 'true') {
@@ -145,50 +429,7 @@ const getUnifiedConversations = async (req, res) => {
             executeWithRetry(async () => {
                 return await prisma.conversation.findMany({
                     where: fbWhere,
-                    include: {
-                        customer: {
-                            select: {
-                                id: true,
-                                firstName: true,
-                                lastName: true,
-                                email: true,
-                                phone: true,
-                                avatar: true,
-                                facebookId: true,
-                                // 📦 Fetch last order number and total order count
-                                orders: {
-                                    orderBy: { createdAt: 'desc' },
-                                    take: 1,
-                                    select: {
-                                        orderNumber: true,
-                                        status: true
-                                    }
-                                },
-                                _count: {
-                                    select: { orders: true }
-                                }
-                            }
-                        },
-                        user: {
-                            select: {
-                                id: true,
-                                firstName: true,
-                                lastName: true,
-                                avatar: true
-                            }
-                        },
-                        messages: {
-                            orderBy: { createdAt: 'desc' },
-                            take: 1,
-                            select: {
-                                content: true,
-                                type: true,
-                                isFromCustomer: true,
-                                isRead: true,
-                                createdAt: true
-                            }
-                        }
-                    },
+                    include: conversationCardInclude,
                     orderBy: { [sortBy]: sortOrder },
                     skip,
                     take: fbTake
@@ -203,25 +444,32 @@ const getUnifiedConversations = async (req, res) => {
         // 2. Also fetch WhatsApp contacts if platform includes whatsapp
         // ──────────────────────────────────────────────────────────
         let whatsappContacts = [];
+        let waContactTotal = 0;
+        let waSessionIds = null;
         const warnings = [];
-        const shouldFetchWhatsApp = hasAll || selectedPlatforms.includes('WHATSAPP');
+        // "done" is a Conversation-only folder (WhatsAppContact has no status).
+        const shouldFetchWhatsApp = (hasAll || selectedPlatforms.includes('WHATSAPP')) && !isDoneScope;
         const isWhatsAppOnly = !hasAll && selectedPlatforms.includes('WHATSAPP') && selectedPlatforms.length === 1;
 
         const waTake = isWhatsAppOnly ? take : (hasAll ? take * mergeTakeMultiplier : take);
 
         if (shouldFetchWhatsApp) {
             try {
-                const sessionIds = (await prisma.whatsAppSession.findMany({
+                waSessionIds = (await prisma.whatsAppSession.findMany({
                     where: { companyId },
                     select: { id: true }
                 })).map(s => s.id);
 
-                if (sessionIds.length > 0) {
+                if (waSessionIds.length > 0) {
                     const waWhere = {
-                        sessionId: { in: sessionIds },
+                        sessionId: { in: waSessionIds },
                         isArchived: false,
                         totalMessages: { gt: 0 }
                     };
+
+                    if (waFolderFilter) {
+                        Object.assign(waWhere, waFolderFilter);
+                    }
 
                     if (isPinned === 'true') {
                         waWhere.isPinned = true;
@@ -237,64 +485,22 @@ const getUnifiedConversations = async (req, res) => {
                         ];
                     }
 
-                    whatsappContacts = await prisma.whatsAppContact.findMany({
-                        where: waWhere,
-                        orderBy: [
-                            { isPinned: 'desc' },
-                            { lastMessageAt: 'desc' }
-                        ],
-                        skip: isWhatsAppOnly ? skip : 0,
-                        take: waTake,
-                        select: {
-                            id: true,
-                            sessionId: true,
-                            jid: true,
-                            phoneNumber: true,
-                            name: true,
-                            pushName: true,
-                            profilePicUrl: true,
-                            isGroup: true,
-                            category: true,
-                            unreadCount: true,
-                            lastMessageAt: true,
-                            lastMessagePreview: true,
-                            isPinned: true,
-                            isMuted: true,
-                            whatsAppSession: {
-                                select: { name: true, phoneNumber: true }
-                            },
-                            customer: {
-                                select: { 
-                                    id: true, 
-                                    firstName: true, 
-                                    lastName: true, 
-                                    status: true,
-                                    conversations: {
-                                        where: {
-                                            channel: 'WHATSAPP',
-                                            status: { in: ['ACTIVE', 'PENDING'] }
-                                        },
-                                        select: {
-                                            id: true,
-                                            aiEnabled: true
-                                        },
-                                        take: 1
-                                    },
-                                    orders: {
-                                        orderBy: { createdAt: 'desc' },
-                                        take: 1,
-                                        select: {
-                                            orderNumber: true,
-                                            status: true
-                                        }
-                                    },
-                                    _count: {
-                                        select: { orders: true }
-                                    }
-                                }
-                            }
-                        }
-                    });
+                    const [waRows, waCount] = await Promise.all([
+                        prisma.whatsAppContact.findMany({
+                            where: waWhere,
+                            orderBy: [
+                                { isPinned: 'desc' },
+                                { lastMessageAt: 'desc' }
+                            ],
+                            skip: isWhatsAppOnly ? skip : 0,
+                            take: waTake,
+                            select: whatsAppContactCardSelect
+                        }),
+                        prisma.whatsAppContact.count({ where: waWhere })
+                    ]);
+
+                    whatsappContacts = waRows;
+                    waContactTotal = waCount;
                 }
             } catch (waErr) {
                 console.error('⚠️ [UNIFIED] Error fetching WhatsApp contacts:', waErr.message);
@@ -305,84 +511,8 @@ const getUnifiedConversations = async (req, res) => {
         // ──────────────────────────────────────────────────────────
         // 3. Normalize all conversations into unified format
         // ──────────────────────────────────────────────────────────
-        const normalizedConversations = conversations.map(conv => {
-            const lastMsg = conv.messages?.[0];
-            let metadata = {};
-            try { metadata = conv.metadata ? JSON.parse(conv.metadata) : {}; } catch (e) { }
-
-            return {
-                id: conv.id,
-                platform: conv.channel?.toLowerCase() || 'facebook',
-                platformIcon: getPlatformIcon(conv.channel),
-                contactName: conv.customer
-                    ? `${conv.customer.firstName || ''} ${conv.customer.lastName || ''}`.trim()
-                    : 'Unknown',
-                contactAvatar: conv.customer?.avatar || null,
-                contactId: conv.customerId,
-                contactEmail: conv.customer?.email || null,
-                contactPhone: conv.customer?.phone || null,
-                lastMessage: sanitizeWhatsAppPreview(lastMsg?.content || conv.lastMessagePreview || ''),
-                lastMessageType: lastMsg?.type || 'TEXT',
-                lastMessageTime: conv.lastMessageAt || conv.updatedAt,
-                lastMessageIsFromCustomer: lastMsg?.isFromCustomer ?? conv.lastMessageIsFromCustomer,
-                unreadCount: conv.unreadCount || 0,
-                status: conv.status?.toLowerCase() || 'active',
-                assignedTo: conv.user ? {
-                    id: conv.user.id,
-                    name: `${conv.user.firstName || ''} ${conv.user.lastName || ''}`.trim(),
-                    avatar: conv.user.avatar
-                } : null,
-                isPinned: conv.isPinned || false,
-                isMuted: false,
-                tags: conv.tags ? conv.tags.split(',').map(t => t.trim()) : [],
-                aiEnabled: conv.aiEnabled !== false,
-                // 📦 Last order info for quick display in conversation list
-                lastOrderNumber: conv.customer?.orders?.[0]?.orderNumber || null,
-                lastOrderStatus: conv.customer?.orders?.[0]?.status || null,
-                totalOrders: conv.customer?._count?.orders || 0,
-                metadata: {
-                    pageId: metadata.pageId,
-                    pageName: metadata.pageName,
-                    conversationId: conv.id,
-                    channel: conv.channel
-                }
-            };
-        });
-
-        // Normalize WhatsApp contacts
-        const normalizedWhatsApp = whatsappContacts.map(contact => ({
-            id: `wa_${contact.id}`,
-            platform: 'whatsapp',
-            platformIcon: '📱',
-            contactName: contact.name || contact.pushName || contact.phoneNumber,
-            contactAvatar: contact.profilePicUrl || null,
-            contactId: contact.customer?.id || contact.id,
-            contactEmail: null,
-            contactPhone: contact.phoneNumber,
-            lastMessage: sanitizeWhatsAppPreview(contact.lastMessagePreview),
-            lastMessageType: 'TEXT',
-            lastMessageTime: contact.lastMessageAt,
-            lastMessageIsFromCustomer: contact.lastMessageIsFromMe !== undefined ? !contact.lastMessageIsFromMe : true,
-            unreadCount: contact.unreadCount || 0,
-            status: 'active',
-            assignedTo: null,
-            isPinned: contact.isPinned,
-            isMuted: contact.isMuted,
-            tags: [],
-            aiEnabled: contact.customer?.conversations?.[0]?.aiEnabled !== false,
-            // 📦 Last order info for quick display in WhatsApp conversation list
-            lastOrderNumber: contact.customer?.orders?.[0]?.orderNumber || null,
-            lastOrderStatus: contact.customer?.orders?.[0]?.status || null,
-            totalOrders: contact.customer?._count?.orders || 0,
-            metadata: {
-                sessionId: contact.sessionId,
-                jid: contact.jid,
-                sessionName: contact.whatsAppSession?.name,
-                isGroup: contact.isGroup,
-                category: contact.category,
-                channel: 'WHATSAPP'
-            }
-        }));
+        const normalizedConversations = conversations.map(normalizeConversationCard);
+        const normalizedWhatsApp = whatsappContacts.map(normalizeWhatsAppContactCard);
 
         // Merge and sort all conversations
         let allConversations;
@@ -405,9 +535,9 @@ const getUnifiedConversations = async (req, res) => {
         // 4. Get platform counts
         // WhatsApp count comes from WhatsAppContact (actual data source), not Conversation
         // ──────────────────────────────────────────────────────────
-        const waSessionIds = whatsappContacts.length > 0
-            ? [...new Set(whatsappContacts.map(c => c.sessionId))]
-            : (await prisma.whatsAppSession.findMany({ where: { companyId }, select: { id: true } })).map(s => s.id);
+        if (!waSessionIds) {
+            waSessionIds = (await prisma.whatsAppSession.findMany({ where: { companyId }, select: { id: true } })).map(s => s.id);
+        }
 
         const [fbCount, igCount, waCountRaw, tgCount, unrepliedCount] = await Promise.all([
             prisma.conversation.count({ where: { companyId, channel: 'FACEBOOK', status: { in: ['ACTIVE', 'PENDING'] } } }),
@@ -419,7 +549,9 @@ const getUnifiedConversations = async (req, res) => {
             prisma.conversation.count({
                 where: {
                     companyId,
-                    channel: { in: ['FACEBOOK', 'INSTAGRAM', 'WHATSAPP', 'TELEGRAM'] },
+                    // Shadow WHATSAPP conversations are excluded (WA is counted from
+                    // WhatsAppContact) so the unreplied badge is not double-counted.
+                    channel: { in: ['FACEBOOK', 'INSTAGRAM', 'TELEGRAM'] },
                     status: { in: ['ACTIVE', 'PENDING'] },
                     lastMessageIsFromCustomer: true
                 }
@@ -427,15 +559,23 @@ const getUnifiedConversations = async (req, res) => {
         ]);
         const waCount = waCountRaw;
 
+        // Real merged total (previous code summed the page-limited WA rows).
+        const total = isWhatsAppOnly
+            ? waContactTotal
+            : (!hasAll && !selectedPlatforms.includes('WHATSAPP'))
+                ? totalCount
+                : totalCount + waContactTotal;
+        const totalPages = Math.ceil(total / take);
+
         res.json({
             success: true,
             data: allConversations,
             warnings: warnings.length > 0 ? warnings : undefined,
             pagination: {
-                total: totalCount + whatsappContacts.length,
+                total,
                 page: parseInt(page),
                 limit: parseInt(limit),
-                totalPages: Math.ceil((totalCount + whatsappContacts.length) / parseInt(limit))
+                totalPages
             },
             counts: {
                 all: fbCount + igCount + waCount + tgCount,
@@ -450,6 +590,312 @@ const getUnifiedConversations = async (req, res) => {
     } catch (error) {
         console.error('❌ [UNIFIED] Error getting unified conversations:', error);
         res.status(500).json({ success: false, error: error.message });
+    }
+};
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// 🗂️ عدادات المجلدات (Folder counts)
+// ═══════════════════════════════════════════════════════════════════════════════
+
+/**
+ * Get per-folder / per-channel inbox counts
+ * GET /api/v1/unified-inbox/folders/counts
+ */
+const getFolderCounts = async (req, res) => {
+    try {
+        const companyId = req.user?.companyId;
+        if (!companyId) {
+            return res.status(403).json({ success: false, message: 'Company ID is required' });
+        }
+
+        const prisma = getSharedPrismaClient();
+        const activeStatus = { in: ['ACTIVE', 'PENDING'] };
+        const conversationChannels = { in: CONVERSATION_CARD_CHANNELS };
+
+        const waSessionIds = (await prisma.whatsAppSession.findMany({
+            where: { companyId },
+            select: { id: true }
+        })).map(s => s.id);
+
+        const [
+            facebook,
+            instagram,
+            telegram,
+            conversationUnread,
+            conversationUnreplied,
+            done,
+            conversationPinned
+        ] = await Promise.all([
+            prisma.conversation.count({ where: { companyId, channel: 'FACEBOOK', status: activeStatus } }),
+            prisma.conversation.count({ where: { companyId, channel: 'INSTAGRAM', status: activeStatus } }),
+            prisma.conversation.count({ where: { companyId, channel: 'TELEGRAM', status: activeStatus } }),
+            prisma.conversation.aggregate({
+                where: { companyId, channel: conversationChannels, status: activeStatus, unreadCount: { gt: 0 } },
+                _sum: { unreadCount: true }
+            }),
+            prisma.conversation.count({
+                where: { companyId, channel: conversationChannels, status: activeStatus, lastMessageIsFromCustomer: true }
+            }),
+            prisma.conversation.count({
+                where: { companyId, channel: conversationChannels, status: { in: ['RESOLVED', 'CLOSED'] } }
+            }),
+            prisma.conversation.count({
+                where: { companyId, channel: conversationChannels, status: activeStatus, isPinned: true }
+            })
+        ]);
+
+        let whatsapp = 0;
+        let whatsappUnread = 0;
+        let whatsappUnreplied = 0;
+        let whatsappPinned = 0;
+
+        if (waSessionIds.length > 0) {
+            const waBase = { sessionId: { in: waSessionIds }, isArchived: false };
+            const [waAll, waUnreadAgg, waUnreplied, waPinned] = await Promise.all([
+                prisma.whatsAppContact.count({ where: waBase }),
+                prisma.whatsAppContact.aggregate({
+                    where: { ...waBase, unreadCount: { gt: 0 } },
+                    _sum: { unreadCount: true }
+                }),
+                prisma.whatsAppContact.count({ where: { ...waBase, lastMessageIsFromMe: false } }),
+                prisma.whatsAppContact.count({ where: { ...waBase, isPinned: true } })
+            ]);
+            whatsapp = waAll;
+            whatsappUnread = waUnreadAgg?._sum?.unreadCount || 0;
+            whatsappUnreplied = waUnreplied;
+            whatsappPinned = waPinned;
+        }
+
+        const conversationUnreadTotal = conversationUnread?._sum?.unreadCount || 0;
+
+        res.json({
+            success: true,
+            data: {
+                all: facebook + instagram + telegram + whatsapp,
+                unread: conversationUnreadTotal + whatsappUnread,
+                unreplied: conversationUnreplied + whatsappUnreplied,
+                done,
+                pinned: conversationPinned + whatsappPinned,
+                facebook,
+                instagram,
+                whatsapp,
+                telegram
+            }
+        });
+    } catch (error) {
+        console.error('❌ [UNIFIED] Error getting folder counts:', error);
+        res.status(500).json({ success: false, error: error.message });
+    }
+};
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// 🧵 محادثة واحدة (Thread card — deep links / refresh)
+// ═══════════════════════════════════════════════════════════════════════════════
+
+/**
+ * Get a single unified conversation (supports `wa_<contactId>` ids)
+ * GET /api/v1/unified-inbox/conversations/:id
+ */
+const getConversationById = async (req, res) => {
+    try {
+        const companyId = req.user?.companyId;
+        if (!companyId) {
+            return res.status(403).json({ success: false, message: 'Company ID is required' });
+        }
+
+        const { id } = req.params;
+        const prisma = getSharedPrismaClient();
+
+        if (id.startsWith('wa_')) {
+            const contact = await findWhatsAppContactForCompany(prisma, id.slice(3), companyId, {
+                select: whatsAppContactCardSelect
+            });
+            if (!contact) {
+                return res.status(404).json({ success: false, message: 'Conversation not found' });
+            }
+            return res.json({ success: true, data: normalizeWhatsAppContactCard(contact) });
+        }
+
+        const conversation = await prisma.conversation.findFirst({
+            where: { id, companyId },
+            include: conversationCardInclude
+        });
+        if (!conversation) {
+            return res.status(404).json({ success: false, message: 'Conversation not found' });
+        }
+
+        return res.json({ success: true, data: normalizeConversationCard(conversation) });
+    } catch (error) {
+        console.error('❌ [UNIFIED] Error getting conversation:', error);
+        return res.status(500).json({ success: false, error: error.message });
+    }
+};
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// ✅ تعليم المحادثات كمقروءة
+// ═══════════════════════════════════════════════════════════════════════════════
+
+/**
+ * Mark a single conversation as read
+ * POST /api/v1/unified-inbox/conversations/:id/read
+ */
+const markConversationRead = async (req, res) => {
+    try {
+        const companyId = req.user?.companyId;
+        if (!companyId) {
+            return res.status(403).json({ success: false, message: 'Company ID is required' });
+        }
+
+        const { id } = req.params;
+        const prisma = getSharedPrismaClient();
+
+        if (id.startsWith('wa_')) {
+            const contact = await findWhatsAppContactForCompany(prisma, id.slice(3), companyId, {
+                select: { id: true }
+            });
+            if (!contact) {
+                return res.status(404).json({ success: false, message: 'Conversation not found' });
+            }
+
+            await prisma.whatsAppContact.update({
+                where: { id: contact.id },
+                data: { unreadCount: 0 }
+            });
+
+            emitCompanyEvent(companyId, 'conversation:read', {
+                conversationId: id,
+                platform: 'whatsapp',
+                unreadCount: 0
+            });
+
+            return res.json({ success: true, data: { unreadCount: 0 } });
+        }
+
+        const conversation = await prisma.conversation.findFirst({
+            where: { id, companyId },
+            select: { id: true, channel: true }
+        });
+        if (!conversation) {
+            return res.status(404).json({ success: false, message: 'Conversation not found' });
+        }
+
+        await Promise.all([
+            prisma.conversation.update({
+                where: { id },
+                data: { unreadCount: 0, isRead: true }
+            }),
+            prisma.message.updateMany({
+                where: { conversationId: id, isFromCustomer: true, isRead: false },
+                data: { isRead: true, readAt: new Date() }
+            })
+        ]);
+
+        emitCompanyEvent(companyId, 'conversation:read', {
+            conversationId: id,
+            platform: conversation.channel?.toLowerCase(),
+            unreadCount: 0
+        });
+
+        return res.json({ success: true, data: { unreadCount: 0 } });
+    } catch (error) {
+        console.error('❌ [UNIFIED] Error marking conversation as read:', error);
+        return res.status(500).json({ success: false, error: error.message });
+    }
+};
+
+/**
+ * Mark everything in the current scope as read
+ * POST /api/v1/unified-inbox/conversations/read-all
+ */
+const markAllConversationsRead = async (req, res) => {
+    try {
+        const companyId = req.user?.companyId;
+        if (!companyId) {
+            return res.status(403).json({ success: false, message: 'Company ID is required' });
+        }
+
+        const body = req.body || {};
+        const platformKey = String(body.platform || 'all').toLowerCase();
+        const validPlatforms = ['all', 'facebook', 'instagram', 'whatsapp', 'telegram'];
+        if (!validPlatforms.includes(platformKey)) {
+            return res.status(400).json({
+                success: false,
+                code: 'INVALID_PLATFORM',
+                message: `Unsupported platform: ${body.platform}`
+            });
+        }
+
+        const prisma = getSharedPrismaClient();
+        const activeStatus = { in: ['ACTIVE', 'PENDING'] };
+        const channel = INBOX_PLATFORM_TO_CHANNEL[platformKey] || null;
+        const wantConversations = platformKey !== 'whatsapp';
+        const wantWhatsApp = platformKey === 'all' || platformKey === 'whatsapp';
+
+        const conversationChannel = platformKey === 'all'
+            ? { in: CONVERSATION_CARD_CHANNELS }
+            : channel;
+
+        let conversationUpdated = 0;
+        let whatsAppUpdated = 0;
+
+        const operations = [];
+
+        if (wantConversations) {
+            operations.push(
+                prisma.conversation.updateMany({
+                    where: { companyId, channel: conversationChannel, status: activeStatus, unreadCount: { gt: 0 } },
+                    data: { unreadCount: 0, isRead: true }
+                }).then(result => {
+                    conversationUpdated = result?.count || 0;
+                })
+            );
+
+            operations.push(
+                prisma.message.updateMany({
+                    where: {
+                        isFromCustomer: true,
+                        isRead: false,
+                        conversation: { companyId, channel: conversationChannel, status: activeStatus }
+                    },
+                    data: { isRead: true, readAt: new Date() }
+                })
+            );
+        }
+
+        if (wantWhatsApp) {
+            operations.push((async () => {
+                const waSessionIds = (await prisma.whatsAppSession.findMany({
+                    where: { companyId },
+                    select: { id: true }
+                })).map(s => s.id);
+
+                if (waSessionIds.length === 0) return;
+
+                const result = await prisma.whatsAppContact.updateMany({
+                    where: {
+                        sessionId: { in: waSessionIds },
+                        isArchived: false,
+                        unreadCount: { gt: 0 }
+                    },
+                    data: { unreadCount: 0 }
+                });
+                whatsAppUpdated = result?.count || 0;
+            })());
+        }
+
+        await Promise.all(operations);
+
+        const updated = conversationUpdated + whatsAppUpdated;
+        emitCompanyEvent(companyId, 'conversation:read', {
+            platform: platformKey,
+            scope: 'all',
+            updated
+        });
+
+        return res.json({ success: true, data: { updated } });
+    } catch (error) {
+        console.error('❌ [UNIFIED] Error marking all conversations as read:', error);
+        return res.status(500).json({ success: false, error: error.message });
     }
 };
 
@@ -547,6 +993,8 @@ async function getStandardConversationMessages(req, res, companyId, id, skip, ta
                 mediaType: normalizedAttachments[0]?.type || attachments[0]?.type || metadata.attachmentType || null,
                 mediaFileName: attachments[0]?.name || null,
                 quotedMessage: quotedMessage,
+                isStarred: metadata.isStarred === true,
+                reactions: metadata.reactions || undefined,
                 isAIResponse: metadata.isAIResponse || (!msg.isFromCustomer && !msg.senderId) || false,
                 sender: msg.isFromCustomer ? 'customer' : (msg.senderId && msg.user ? `${msg.user.firstName} ${msg.user.lastName}`.trim() : (metadata.isAIResponse || !msg.senderId ? 'ai' : 'agent')),
                 senderAvatar: msg.user?.avatar || null,
@@ -557,7 +1005,12 @@ async function getStandardConversationMessages(req, res, companyId, id, skip, ta
         return res.json({
             success: true,
             data: normalizedMessages,
-            pagination: { total, page: parseInt(page), limit: parseInt(limit) }
+            pagination: {
+                total,
+                page: parseInt(page),
+                limit: parseInt(limit),
+                totalPages: Math.ceil(total / take)
+            }
         });
     } catch (error) {
         console.error('❌ [UNIFIED] Error getting standard messages:', error);
@@ -588,7 +1041,21 @@ const getConversationMessages = async (req, res) => {
         if (isWhatsAppContact) {
             // WhatsApp messages - use WhatsAppMessage model
             const contactId = id.replace('wa_', '');
-            const { sessionId, jid } = req.query;
+            let { sessionId, jid } = req.query;
+
+            // Resolve the target thread from the contact when possible (never trust
+            // arbitrary client sessionId/jid for `wa_` ids — tenant + thread scoped).
+            if (id.startsWith('wa_')) {
+                const contact = await findWhatsAppContactForCompany(prisma, contactId, companyId, {
+                    select: { id: true, sessionId: true, jid: true }
+                });
+                if (contact) {
+                    sessionId = contact.sessionId;
+                    jid = contact.jid;
+                } else if (!sessionId || !jid) {
+                    return res.status(404).json({ success: false, message: 'Conversation not found' });
+                }
+            }
 
             if (!sessionId || !jid) {
                 // Fall through to standard Conversation+Message model
@@ -605,9 +1072,11 @@ const getConversationMessages = async (req, res) => {
                 return res.status(404).json({ success: false, message: 'Session not found' });
             }
 
+            const messageWhere = { sessionId, remoteJid: jid, isHidden: false };
+
             const [messages, total] = await Promise.all([
                 prisma.whatsAppMessage.findMany({
-                    where: { sessionId, remoteJid: jid },
+                    where: messageWhere,
                     orderBy: { timestamp: 'desc' },
                     skip,
                     take,
@@ -626,38 +1095,49 @@ const getConversationMessages = async (req, res) => {
                         timestamp: true,
                         isAIResponse: true,
                         interactiveData: true,
+                        metadata: true,
                         participant: true
                     }
                 }),
-                prisma.whatsAppMessage.count({ where: { sessionId, remoteJid: jid } })
+                prisma.whatsAppMessage.count({ where: messageWhere })
             ]);
 
             // Normalize WhatsApp messages
-            const normalizedMessages = messages.map(msg => ({
-                id: msg.id,
-                platform: 'whatsapp',
-                messageId: msg.messageId,
-                content: msg.content || '',
-                type: msg.messageType?.toLowerCase() || 'text',
-                isFromCustomer: !msg.fromMe,
-                timestamp: msg.timestamp,
-                status: msg.status?.toLowerCase() || 'sent',
-                mediaUrl: msg.mediaUrl,
-                mediaType: msg.mediaType,
-                mediaFileName: msg.mediaFileName,
-                quotedMessage: msg.quotedContent ? {
-                    id: msg.quotedMessageId,
-                    content: msg.quotedContent
-                } : null,
-                isAIResponse: msg.isAIResponse,
-                sender: msg.fromMe ? (msg.isAIResponse ? 'ai' : 'agent') : (msg.participant || 'customer'),
-                interactiveData: msg.interactiveData ? tryParseJSON(msg.interactiveData) : null
-            })).reverse(); // Reverse to show oldest first
+            const normalizedMessages = messages.map(msg => {
+                const rawMetadata = parseJsonObject(msg.metadata);
+                return {
+                    id: msg.id,
+                    platform: 'whatsapp',
+                    messageId: msg.messageId,
+                    content: msg.content || '',
+                    type: msg.messageType?.toLowerCase() || 'text',
+                    isFromCustomer: !msg.fromMe,
+                    timestamp: msg.timestamp,
+                    status: msg.status?.toLowerCase() || 'sent',
+                    mediaUrl: msg.mediaUrl,
+                    mediaType: msg.mediaType,
+                    mediaFileName: msg.mediaFileName,
+                    quotedMessage: msg.quotedContent ? {
+                        id: msg.quotedMessageId,
+                        content: msg.quotedContent
+                    } : null,
+                    isStarred: rawMetadata.isStarred === true,
+                    reactions: rawMetadata.reactions || undefined,
+                    isAIResponse: msg.isAIResponse,
+                    sender: msg.fromMe ? (msg.isAIResponse ? 'ai' : 'agent') : (msg.participant || 'customer'),
+                    interactiveData: msg.interactiveData ? tryParseJSON(msg.interactiveData) : null
+                };
+            }).reverse(); // Reverse to show oldest first
 
             return res.json({
                 success: true,
                 data: normalizedMessages,
-                pagination: { total, page: parseInt(page), limit: parseInt(limit) }
+                pagination: {
+                    total,
+                    page: parseInt(page),
+                    limit: parseInt(limit),
+                    totalPages: Math.ceil(total / take)
+                }
             });
         }
 
@@ -687,7 +1167,7 @@ const sendUnifiedMessage = async (req, res) => {
         }
 
         const { id } = req.params;
-        const { content, type = 'text', platform, sessionId, jid, quotedMessageId, mediaUrl, mediaFileName } = req.body;
+        const { content, type = 'text', platform, sessionId, jid, quotedMessageId, mediaUrl, mediaFileName } = req.body || {};
 
         const isMedia = type.toLowerCase() !== 'text';
 
@@ -717,6 +1197,18 @@ const sendUnifiedMessage = async (req, res) => {
 
             if (!session) {
                 return res.status(404).json({ success: false, message: 'WhatsApp session not found' });
+            }
+
+            // For `wa_` thread ids, derive the target from the contact instead of
+            // trusting arbitrary client sessionId/jid (prevents within-tenant IDOR).
+            if (id.startsWith('wa_')) {
+                const contact = await prisma.whatsAppContact.findFirst({
+                    where: { id: id.slice(3), sessionId, jid },
+                    select: { id: true }
+                });
+                if (!contact) {
+                    return res.status(404).json({ success: false, message: 'Conversation not found' });
+                }
             }
 
             // Use WhatsApp service to send
@@ -1512,67 +2004,115 @@ const updateUnifiedConversation = async (req, res) => {
         }
 
         const { id } = req.params;
-        const { status, assignedTo, isPinned, aiEnabled } = req.body;
+        const body = req.body || {};
         const prisma = getSharedPrismaClient();
+        const warnings = [];
 
-        // Handle WhatsApp conversations
+        // Normalize the status aliases (case-insensitive) used by the inbox UI.
+        let mappedStatus = null;
+        if (body.status !== undefined && body.status !== null && String(body.status).trim() !== '') {
+            mappedStatus = CONVERSATION_STATUS_INPUT_MAP[String(body.status).trim().toLowerCase()] || null;
+            if (!mappedStatus) {
+                return res.status(400).json({
+                    success: false,
+                    code: 'INVALID_STATUS',
+                    message: `Unsupported status: ${body.status}`
+                });
+            }
+        }
+
+        const assignmentProvided = body.assignedUserId !== undefined || body.assignedTo !== undefined;
+        const rawAssignment = body.assignedUserId !== undefined ? body.assignedUserId : body.assignedTo;
+        const normalizedAssignment = rawAssignment === undefined || rawAssignment === null || rawAssignment === ''
+            ? null
+            : String(rawAssignment);
+
+        // ── WhatsApp thread (state lives on WhatsAppContact) ──
         if (id.startsWith('wa_')) {
-            const contactId = id.replace('wa_', '');
-            const contact = await prisma.whatsAppContact.findFirst({
-                where: { id: contactId, isArchived: false }
+            const contact = await findWhatsAppContactForCompany(prisma, id.slice(3), companyId, {
+                select: { id: true, customerId: true, isPinned: true, isMuted: true }
             });
             if (!contact) {
                 return res.status(404).json({ success: false, message: 'Conversation not found' });
             }
 
-            if (status === 'resolved' || status === 'closed') {
+            const contactData = {};
+            if (body.isPinned !== undefined) contactData.isPinned = Boolean(body.isPinned);
+            if (body.isMuted !== undefined) contactData.isMuted = Boolean(body.isMuted);
+            if (Object.keys(contactData).length > 0) {
                 await prisma.whatsAppContact.update({
-                    where: { id: contactId },
-                    data: {
-                        isArchived: true,
-                        lastMessageAt: new Date()
-                    }
+                    where: { id: contact.id },
+                    data: contactData
                 });
             }
 
-            if (aiEnabled !== undefined && contact.customerId) {
-                const waConvs = await prisma.conversation.findMany({
-                    where: { customerId: contact.customerId, channel: 'WHATSAPP', companyId }
-                });
-                for (const waConv of waConvs) {
-                    let meta = {};
-                    try { meta = typeof waConv.metadata === 'string' ? JSON.parse(waConv.metadata) : (waConv.metadata || {}); } catch (e) {}
-                    if (aiEnabled === true) {
-                        delete meta.aiPausedUntil;
-                    }
-                    await prisma.conversation.update({
-                        where: { id: waConv.id },
-                        data: {
-                            aiEnabled: Boolean(aiEnabled),
-                            metadata: JSON.stringify(meta),
-                            updatedAt: new Date()
-                        }
+            if (mappedStatus) {
+                warnings.push('status is not persisted for WhatsApp conversations');
+            }
+            if (assignmentProvided) {
+                warnings.push('assignment is not persisted for WhatsApp conversations');
+            }
+
+            let aiEnabled;
+            if (body.aiEnabled !== undefined) {
+                aiEnabled = Boolean(body.aiEnabled);
+                if (!contact.customerId) {
+                    warnings.push('aiEnabled cannot be persisted because this WhatsApp contact is not linked to a customer');
+                } else {
+                    const waConvs = await prisma.conversation.findMany({
+                        where: { customerId: contact.customerId, channel: 'WHATSAPP', companyId }
                     });
-                }
-                try {
-                    const socketService = require('../services/socketService');
-                    const io = socketService.getIO();
-                    if (io) {
-                        io.to(`company_${companyId}`).emit('conversation:ai_status_changed', {
-                            conversationId: id,
-                            channel: 'WHATSAPP',
-                            aiEnabled: Boolean(aiEnabled)
+                    for (const waConv of waConvs) {
+                        const meta = parseJsonObject(waConv.metadata);
+                        if (aiEnabled === true) {
+                            delete meta.aiPausedUntil;
+                        }
+                        await prisma.conversation.update({
+                            where: { id: waConv.id },
+                            data: {
+                                aiEnabled,
+                                metadata: JSON.stringify(meta),
+                                updatedAt: new Date()
+                            }
                         });
                     }
-                } catch (e) {}
+                    try {
+                        const socketService = require('../services/socketService');
+                        const io = socketService.getIO();
+                        if (io) {
+                            io.to(`company_${companyId}`).emit('conversation:ai_status_changed', {
+                                conversationId: id,
+                                channel: 'WHATSAPP',
+                                aiEnabled
+                            });
+                        }
+                    } catch (e) {}
+                }
             }
 
-            return res.json({ success: true, data: { id, status: status || 'active', aiEnabled } });
+            const isPinned = contactData.isPinned !== undefined ? contactData.isPinned : contact.isPinned;
+            emitCompanyEvent(companyId, 'conversation:updated', {
+                conversationId: id,
+                platform: 'whatsapp',
+                status: 'active',
+                assignedToId: null,
+                aiEnabled,
+                isPinned
+            });
+
+            return res.json({
+                success: true,
+                data: { id, status: 'active', assignedTo: null, aiEnabled, isPinned },
+                ...(warnings.length > 0 ? { warnings } : {})
+            });
         }
 
-        // Handle Conversation model (Facebook/Instagram/Telegram)
+        // ── Conversation-backed thread (Facebook / Instagram / Telegram) ──
         const conversation = await prisma.conversation.findFirst({
-            where: { id, companyId }
+            where: { id, companyId },
+            include: {
+                user: { select: { id: true, firstName: true, lastName: true, avatar: true } }
+            }
         });
 
         if (!conversation) {
@@ -1580,26 +2120,34 @@ const updateUnifiedConversation = async (req, res) => {
         }
 
         const updateData = {};
-        if (status) updateData.status = status.toUpperCase();
-        if (assignedTo !== undefined) updateData.assignedTo = assignedTo;
-        if (isPinned !== undefined) updateData.isPinned = isPinned;
-        if (aiEnabled !== undefined) {
-            updateData.aiEnabled = Boolean(aiEnabled);
-            if (aiEnabled === true) {
-                let meta = {};
-                try { meta = typeof conversation.metadata === 'string' ? JSON.parse(conversation.metadata) : (conversation.metadata || {}); } catch (e) {}
+        if (mappedStatus) updateData.status = mappedStatus;
+        if (normalizedAssignment !== undefined && assignmentProvided) updateData.assignedUserId = normalizedAssignment;
+        if (body.isPinned !== undefined) updateData.isPinned = Boolean(body.isPinned);
+        if (body.isMuted !== undefined) {
+            warnings.push('isMuted is not persisted for this channel');
+        }
+        if (body.aiEnabled !== undefined) {
+            updateData.aiEnabled = Boolean(body.aiEnabled);
+            if (body.aiEnabled === true) {
+                const meta = parseJsonObject(conversation.metadata);
                 delete meta.aiPausedUntil;
                 updateData.metadata = JSON.stringify(meta);
             }
         }
         updateData.updatedAt = new Date();
 
-        const updated = await prisma.conversation.update({
-            where: { id },
-            data: updateData
-        });
+        let updated = conversation;
+        if (Object.keys(updateData).length > 1 || mappedStatus || assignmentProvided || body.isPinned !== undefined) {
+            updated = await prisma.conversation.update({
+                where: { id },
+                data: updateData,
+                include: {
+                    user: { select: { id: true, firstName: true, lastName: true, avatar: true } }
+                }
+            });
+        }
 
-        if (aiEnabled !== undefined) {
+        if (body.aiEnabled !== undefined) {
             try {
                 const socketService = require('../services/socketService');
                 const io = socketService.getIO();
@@ -1607,19 +2155,38 @@ const updateUnifiedConversation = async (req, res) => {
                     io.to(`company_${companyId}`).emit('conversation:ai_status_changed', {
                         conversationId: updated.id,
                         channel: updated.channel,
-                        aiEnabled: Boolean(aiEnabled)
+                        aiEnabled: Boolean(body.aiEnabled)
                     });
                 }
             } catch (e) {}
         }
+
+        const assignedUser = updated.user || null;
+        const assignedTo = assignedUser ? {
+            id: assignedUser.id,
+            name: `${assignedUser.firstName || ''} ${assignedUser.lastName || ''}`.trim(),
+            avatar: assignedUser.avatar || null
+        } : null;
+
+        emitCompanyEvent(companyId, 'conversation:updated', {
+            conversationId: updated.id,
+            platform: updated.channel?.toLowerCase(),
+            status: updated.status?.toLowerCase(),
+            assignedToId: updated.assignedUserId || null,
+            aiEnabled: updated.aiEnabled,
+            isPinned: updated.isPinned
+        });
 
         res.json({
             success: true,
             data: {
                 id: updated.id,
                 status: updated.status?.toLowerCase(),
-                assignedTo: updated.assignedTo
-            }
+                assignedTo,
+                aiEnabled: updated.aiEnabled,
+                isPinned: updated.isPinned
+            },
+            ...(warnings.length > 0 ? { warnings } : {})
         });
 
     } catch (error) {
@@ -1648,9 +2215,8 @@ const deleteUnifiedConversation = async (req, res) => {
 
         // Handle WhatsApp conversations
         if (id.startsWith('wa_')) {
-            const contactId = id.replace('wa_', '');
-            const contact = await prisma.whatsAppContact.findFirst({
-                where: { id: contactId, isArchived: false }
+            const contact = await findWhatsAppContactForCompany(prisma, id.slice(3), companyId, {
+                select: { id: true, sessionId: true, jid: true }
             });
             if (!contact) {
                 return res.status(404).json({ success: false, message: 'Conversation not found' });
@@ -1661,7 +2227,7 @@ const deleteUnifiedConversation = async (req, res) => {
                 where: { sessionId: contact.sessionId, remoteJid: contact.jid }
             });
             await prisma.whatsAppContact.delete({
-                where: { id: contactId }
+                where: { id: contact.id }
             });
 
             return res.json({ success: true, message: 'Conversation deleted' });
@@ -1702,7 +2268,7 @@ const updateCustomer = async (req, res) => {
         }
 
         const { customerId } = req.params;
-        const { notes } = req.body;
+        const { notes } = req.body || {};
         const prisma = getSharedPrismaClient();
 
         const customer = await prisma.customer.findFirst({
@@ -1741,7 +2307,7 @@ const snoozeConversation = async (req, res) => {
         }
 
         const { id } = req.params;
-        const { snoozeUntil } = req.body;
+        const { snoozeUntil } = req.body || {};
         const prisma = getSharedPrismaClient();
 
         if (!snoozeUntil) {
@@ -1750,9 +2316,14 @@ const snoozeConversation = async (req, res) => {
 
         // WhatsApp conversations
         if (id.startsWith('wa_')) {
-            const contactId = id.replace('wa_', '');
+            const contact = await findWhatsAppContactForCompany(prisma, id.slice(3), companyId, {
+                select: { id: true }
+            });
+            if (!contact) {
+                return res.status(404).json({ success: false, message: 'Conversation not found' });
+            }
             await prisma.whatsAppContact.update({
-                where: { id: contactId },
+                where: { id: contact.id },
                 data: { isArchived: true, lastMessageAt: new Date() }
             });
             return res.json({ success: true, message: 'WhatsApp conversation snoozed' });
@@ -1767,7 +2338,7 @@ const snoozeConversation = async (req, res) => {
         }
 
         // Store snooze in metadata
-        const metadata = conversation.metadata ? JSON.parse(conversation.metadata) : {};
+        const metadata = parseJsonObject(conversation.metadata);
         metadata.snoozedUntil = snoozeUntil;
 
         await prisma.conversation.update({
@@ -1784,6 +2355,307 @@ const snoozeConversation = async (req, res) => {
     } catch (error) {
         console.error('❌ [UNIFIED] Error snoozing conversation:', error);
         res.status(500).json({ success: false, error: error.message });
+    }
+};
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// ⭐ إجراءات الرسائل (نجمة / تفاعل / حذف)
+// ═══════════════════════════════════════════════════════════════════════════════
+
+/**
+ * Toggle / force the star flag on a thread message
+ * PUT /api/v1/unified-inbox/conversations/:id/messages/:messageId/star
+ */
+const toggleUnifiedMessageStar = async (req, res) => {
+    try {
+        const companyId = req.user?.companyId;
+        if (!companyId) {
+            return res.status(403).json({ success: false, message: 'Company ID is required' });
+        }
+
+        const { id, messageId } = req.params;
+        const prisma = getSharedPrismaClient();
+        const thread = await resolveUnifiedThread(prisma, companyId, id);
+        if (!thread) {
+            return res.status(404).json({ success: false, message: 'Conversation not found' });
+        }
+
+        const requested = (req.body || {}).isStarred;
+        let isStarred = false;
+        const metadata = await applyMessageMetadataUpdate(prisma, thread, messageId, (current) => {
+            isStarred = typeof requested === 'boolean' ? requested : !current.isStarred;
+            current.isStarred = isStarred;
+        });
+        if (!metadata) {
+            return res.status(404).json({ success: false, message: 'Message not found' });
+        }
+
+        return res.json({ success: true, data: { isStarred } });
+    } catch (error) {
+        console.error('❌ [UNIFIED] Error toggling message star:', error);
+        return res.status(500).json({ success: false, error: error.message });
+    }
+};
+
+/**
+ * Toggle the current agent's reaction on a thread message
+ * PUT /api/v1/unified-inbox/conversations/:id/messages/:messageId/reaction
+ */
+const toggleUnifiedMessageReaction = async (req, res) => {
+    try {
+        const companyId = req.user?.companyId;
+        if (!companyId) {
+            return res.status(403).json({ success: false, message: 'Company ID is required' });
+        }
+
+        const { id, messageId } = req.params;
+        const rawReaction = (req.body || {}).reaction;
+        if (rawReaction === undefined || rawReaction === null) {
+            return res.status(400).json({ success: false, message: 'Reaction is required' });
+        }
+
+        const userId = req.user?.id || req.user?.userId;
+        if (!userId) {
+            return res.status(401).json({ success: false, message: 'Authentication required' });
+        }
+
+        const reaction = String(rawReaction).trim();
+        const prisma = getSharedPrismaClient();
+        const thread = await resolveUnifiedThread(prisma, companyId, id);
+        if (!thread) {
+            return res.status(404).json({ success: false, message: 'Conversation not found' });
+        }
+
+        let reactions = {};
+        const metadata = await applyMessageMetadataUpdate(prisma, thread, messageId, (current) => {
+            const existing = current.reactions && typeof current.reactions === 'object' ? current.reactions : {};
+            if (reaction) {
+                existing[userId] = reaction;
+            } else {
+                delete existing[userId];
+            }
+            current.reactions = existing;
+            reactions = existing;
+        });
+        if (!metadata) {
+            return res.status(404).json({ success: false, message: 'Message not found' });
+        }
+
+        return res.json({ success: true, data: { reactions } });
+    } catch (error) {
+        console.error('❌ [UNIFIED] Error toggling message reaction:', error);
+        return res.status(500).json({ success: false, error: error.message });
+    }
+};
+
+/**
+ * Delete a thread message (Conversation: hard delete, WhatsApp: isHidden=true)
+ * DELETE /api/v1/unified-inbox/conversations/:id/messages/:messageId
+ */
+const deleteUnifiedMessage = async (req, res) => {
+    try {
+        const companyId = req.user?.companyId;
+        if (!companyId) {
+            return res.status(403).json({ success: false, message: 'Company ID is required' });
+        }
+
+        const { id, messageId } = req.params;
+        const prisma = getSharedPrismaClient();
+        const thread = await resolveUnifiedThread(prisma, companyId, id);
+        if (!thread) {
+            return res.status(404).json({ success: false, message: 'Conversation not found' });
+        }
+
+        if (thread.type === 'whatsapp') {
+            const message = await prisma.whatsAppMessage.findFirst({
+                where: {
+                    id: messageId,
+                    sessionId: thread.contact.sessionId,
+                    remoteJid: thread.contact.jid
+                },
+                select: { id: true }
+            });
+            if (!message) {
+                return res.status(404).json({ success: false, message: 'Message not found' });
+            }
+            await prisma.whatsAppMessage.update({
+                where: { id: message.id },
+                data: { isHidden: true }
+            });
+            return res.json({ success: true });
+        }
+
+        const message = await prisma.message.findFirst({
+            where: { id: messageId, conversationId: thread.conversation.id },
+            select: { id: true }
+        });
+        if (!message) {
+            return res.status(404).json({ success: false, message: 'Message not found' });
+        }
+        await prisma.message.delete({ where: { id: message.id } });
+        return res.json({ success: true });
+    } catch (error) {
+        console.error('❌ [UNIFIED] Error deleting message:', error);
+        return res.status(500).json({ success: false, error: error.message });
+    }
+};
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// 🚫 حظر عميل (إعادة استخدام منطق الحظر القديم)
+// ═══════════════════════════════════════════════════════════════════════════════
+
+const resolveCustomerPageId = async (prisma, companyId, customerId, explicitPageId) => {
+    if (explicitPageId) return String(explicitPageId);
+
+    const conversations = await prisma.conversation.findMany({
+        where: { customerId, companyId },
+        orderBy: { lastMessageAt: 'desc' },
+        take: 5,
+        select: { metadata: true }
+    });
+    for (const conversation of conversations) {
+        const pageId = parseJsonObject(conversation.metadata).pageId;
+        if (pageId) return String(pageId);
+    }
+
+    // Single-page companies are unambiguous; multi-page companies must resolve
+    // through conversation metadata to avoid blocking on the wrong page.
+    const pageCount = await prisma.facebookPage.count({ where: { companyId } });
+    if (pageCount === 1) {
+        const onlyPage = await prisma.facebookPage.findFirst({
+            where: { companyId },
+            select: { pageId: true }
+        });
+        if (onlyPage?.pageId) return String(onlyPage.pageId);
+    }
+    return null;
+};
+
+const invokeLegacyCustomerBlockHandler = async (handlerName, { user, customerId, pageId, reason }) => {
+    const customerController = require('./customerController');
+    const handler = customerController[handlerName];
+    if (typeof handler !== 'function') {
+        throw new Error(`Legacy handler ${handlerName} is unavailable`);
+    }
+
+    let statusCode = 200;
+    let payload = null;
+    const fakeReq = { user, body: { customerId, pageId, reason }, params: {}, query: {} };
+    const fakeRes = {
+        status(code) { statusCode = code; return fakeRes; },
+        json(body) { payload = body; return fakeRes; }
+    };
+
+    await handler(fakeReq, fakeRes);
+    return { statusCode, payload };
+};
+
+/**
+ * Block / unblock a customer from the inbox (reuses the legacy page-block flow,
+ * falls back to the WhatsApp native block when the customer has no Facebook page).
+ * PUT /api/v1/unified-inbox/customer/:customerId/block
+ */
+const blockUnifiedCustomer = async (req, res) => {
+    try {
+        const companyId = req.user?.companyId;
+        if (!companyId) {
+            return res.status(403).json({ success: false, message: 'Company ID is required' });
+        }
+
+        const { customerId } = req.params;
+        const body = req.body || {};
+        const shouldBlock = body.blocked !== false;
+        const prisma = getSharedPrismaClient();
+
+        const customer = await prisma.customer.findFirst({
+            where: { id: customerId, companyId },
+            select: { id: true, facebookId: true }
+        });
+        if (!customer) {
+            return res.status(404).json({ success: false, message: 'Customer not found' });
+        }
+
+        const pageId = await resolveCustomerPageId(prisma, companyId, customer.id, body.pageId);
+
+        if (pageId) {
+            const facebookPage = await prisma.facebookPage.findFirst({
+                where: { pageId, companyId },
+                select: { id: true }
+            });
+            if (!facebookPage) {
+                return res.status(404).json({ success: false, message: 'Facebook page not found' });
+            }
+
+            const existingBlock = await prisma.blockedCustomersOnPage.findFirst({
+                where: { facebookPageId: facebookPage.id, customerId: customer.id },
+                select: { id: true }
+            });
+
+            if (shouldBlock && existingBlock) {
+                return res.json({ success: true, data: { blocked: true } });
+            }
+            if (!shouldBlock && !existingBlock) {
+                return res.json({ success: true, data: { blocked: false } });
+            }
+
+            const legacy = await invokeLegacyCustomerBlockHandler(
+                shouldBlock ? 'blockCustomerOnPage' : 'unblockCustomerOnPage',
+                { user: req.user, customerId: customer.id, pageId, reason: body.reason }
+            );
+
+            if (legacy.statusCode >= 400 || legacy.payload?.success === false) {
+                return res.status(legacy.statusCode >= 400 ? legacy.statusCode : 422).json({
+                    success: false,
+                    code: 'CUSTOMER_BLOCK_FAILED',
+                    message: legacy.payload?.message || legacy.payload?.error || 'تعذر تحديث حالة حظر العميل'
+                });
+            }
+
+            return res.json({ success: true, data: { blocked: shouldBlock } });
+        }
+
+        // WhatsApp-only customer: reuse the WhatsApp native block flow.
+        const waContact = await prisma.whatsAppContact.findFirst({
+            where: { customerId: customer.id, whatsAppSession: { companyId } },
+            select: { id: true, sessionId: true, jid: true }
+        });
+
+        if (!waContact) {
+            if (!shouldBlock) {
+                return res.json({ success: true, data: { blocked: false } });
+            }
+            return res.status(422).json({
+                success: false,
+                code: 'BLOCK_TARGET_UNRESOLVED',
+                message: 'تعذر تحديد الصفحة أو محادثة واتساب لهذا العميل'
+            });
+        }
+
+        const warnings = [];
+        try {
+            const WhatsAppManager = require('../services/whatsapp/WhatsAppManager');
+            if (shouldBlock) {
+                await WhatsAppManager.blockContact(waContact.sessionId, waContact.jid);
+            } else {
+                await WhatsAppManager.unblockContact(waContact.sessionId, waContact.jid);
+            }
+        } catch (waError) {
+            warnings.push('تعذر تحديث حظر واتساب من الخادم؛ تم تحديث السجل المحلي فقط');
+        }
+
+        await prisma.whatsAppContact.update({
+            where: { id: waContact.id },
+            data: { isBlocked: shouldBlock }
+        });
+
+        return res.json({
+            success: true,
+            data: { blocked: shouldBlock },
+            ...(warnings.length > 0 ? { warnings } : {})
+        });
+    } catch (error) {
+        console.error('❌ [UNIFIED] Error blocking customer:', error);
+        return res.status(500).json({ success: false, error: error.message });
     }
 };
 
@@ -1807,10 +2679,18 @@ function getPlatformIcon(channel) {
 
 module.exports = {
     getUnifiedConversations,
+    getFolderCounts,
+    getConversationById,
     getConversationMessages,
+    markConversationRead,
+    markAllConversationsRead,
     sendUnifiedMessage,
     updateUnifiedConversation,
     deleteUnifiedConversation,
+    toggleUnifiedMessageStar,
+    toggleUnifiedMessageReaction,
+    deleteUnifiedMessage,
+    blockUnifiedCustomer,
     getUnifiedStats,
     getCustomerProfile,
     updateCustomer,

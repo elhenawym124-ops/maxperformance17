@@ -221,5 +221,44 @@
     "notes": "Notes",
     "history": "Conversation History",
     "noData": "No customer data"
-  }
+  },
+  "folders": {
+    "pinned": "Pinned"
+  },
+  "markAllRead": "Mark all as read",
+  "markAllReadSuccess": "Conversations marked as read",
+  "retry": "Retry",
+  "noSearchResults": "No matching results",
+  "mode": {
+    "messages": "Messages",
+    "comments": "Comments"
+  },
+  "selectedCount": "{{count}} selected",
+  "clearSelection": "Clear selection",
+  "bulkResolve": "Mark resolved",
+  "bulkPending": "Mark pending",
+  "shortcuts": {
+    "title": "Keyboard shortcuts",
+    "search": "Focus search",
+    "send": "Send message",
+    "next": "Next conversation",
+    "prev": "Previous conversation",
+    "close": "Close",
+    "help": "Keyboard shortcuts"
+  },
+  "loadMore": "Load more",
+  "loadOlder": "Load older messages",
+  "noOrdersYet": "No orders yet",
+  "noTimelineYet": "No history yet",
+  "openProfile": "Open profile",
+  "statusLabel": "Status",
+  "assign": "Assign",
+  "unassigned": "Unassigned",
+  "searchUsers": "Search team member...",
+  "blocked": "Blocked",
+  "markAsRead": "Mark as read",
+  "moreActions": "More actions",
+  "messageActions": "Message actions",
+  "clearSearch": "Clear search",
+  "today": "Today"
 }

@@ -1,5 +1,3 @@
-import type { ConversationStatus } from '@/types/inbox.types';
-
 export interface UnifiedConversation {
   id: string;
   platform: 'facebook' | 'instagram' | 'whatsapp' | 'telegram';

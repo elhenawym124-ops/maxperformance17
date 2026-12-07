@@ -1,411 +1,313 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import PostsManagement from '@/pages/comments/PostsManagement';
+import { toast } from 'sonner';
 
-// Subcomponents
-import { UnifiedInboxHeaderBar } from './components/UnifiedInboxHeaderBar';
-import { UnifiedConversationSidebar } from './components/UnifiedConversationSidebar';
-import { UnifiedChatHeader } from './components/UnifiedChatHeader';
-import { UnifiedMessageStream } from './components/UnifiedMessageStream';
-import { UnifiedMessageComposer } from './components/UnifiedMessageComposer';
-import { UnifiedCustomerProfileDrawer } from './components/UnifiedCustomerProfileDrawer';
-import { UnifiedEmptyChatPlaceholder } from './components/UnifiedEmptyChatPlaceholder';
-import { UnifiedInboxModals } from './components/UnifiedInboxModals';
+import '@/styles/unified-inbox-base.css';
+import '@/styles/unified-inbox-primitives.css';
+import '@/styles/unified-inbox-responsive.css';
+import '@/styles/unified-inbox-list.css';
+import '@/styles/unified-inbox-thread.css';
+import '@/styles/unified-inbox-composer.css';
+import '@/styles/unified-inbox-panel.css';
 
-// Custom Hooks
+import { InboxTopBar } from './components/list/InboxTopBar';
+import { InboxStage } from './components/InboxStage';
+import { InboxCommentsPane } from './components/common/InboxCommentsPane';
+import { UnifiedInboxModalsHost } from './components/UnifiedInboxModalsHost';
+
 import { useUnifiedInboxData } from './hooks/useUnifiedInboxData';
 import { useUnifiedInboxMessages } from './hooks/useUnifiedInboxMessages';
 import { useUnifiedInboxCustomerProfile } from './hooks/useUnifiedInboxCustomerProfile';
 import { useUnifiedInboxActions } from './hooks/useUnifiedInboxActions';
 import { useUnifiedInboxSocket } from './hooks/useUnifiedInboxSocket';
+import { useUnifiedInboxModals } from './hooks/useUnifiedInboxModals';
+import { useInboxShortcuts } from './hooks/useInboxShortcuts';
 
-// Types
+import type { UnifiedConversation } from './types/unifiedInboxTypes';
 import type {
-  UnifiedConversation,
-  UnifiedMessage,
-} from './types/unifiedInboxTypes';
+  InboxChannel,
+  InboxFolder,
+  InboxMode,
+} from './types/unifiedInboxViewTypes';
 
+const FOLDERS: InboxFolder[] = ['all', 'unread', 'unreplied', 'done', 'pinned'];
+const CHANNELS: InboxChannel[] = [
+  'all',
+  'facebook',
+  'instagram',
+  'whatsapp',
+  'telegram',
+];
+const MODES: InboxMode[] = ['messages', 'fb-comments', 'ig-comments'];
+
+const readUrlState = () => {
+  if (typeof window === 'undefined') {
+    return {
+      conversationId: null as string | null,
+      folder: 'all' as InboxFolder,
+      channel: 'all' as InboxChannel,
+      mode: 'messages' as InboxMode,
+    };
+  }
+  const params = new URLSearchParams(window.location.search);
+  const folder = params.get('folder') as InboxFolder | null;
+  const channel = params.get('ch') as InboxChannel | null;
+  const mode = params.get('mode') as InboxMode | null;
+  return {
+    conversationId: params.get('c'),
+    folder: folder && FOLDERS.includes(folder) ? folder : 'all',
+    channel: channel && CHANNELS.includes(channel) ? channel : 'all',
+    mode: mode && MODES.includes(mode) ? mode : 'messages',
+  } as const;
+};
+
+/**
+ * Unified Inbox shell — composition root only (state, effects, wiring).
+ * Panes live in InboxStage; modals in UnifiedInboxModalsHost.
+ */
 export const UnifiedInbox: React.FC = () => {
-  const { i18n } = useTranslation();
-  const isRtl = i18n.dir() === 'rtl';
+  const { t } = useTranslation() as unknown as {
+    t: (key: string, options?: Record<string, unknown>) => string;
+  };
+  const initialUrl = useMemo(readUrlState, []);
 
-  // Selection & UI Drawer State
+  const [mode, setMode] = useState<InboxMode>(initialUrl.mode);
   const [selectedConversation, setSelectedConversation] =
     useState<UnifiedConversation | null>(null);
-  const [showProfilePanel, setShowProfilePanel] = useState(true);
+  const [showShortcuts, setShowShortcuts] = useState(false);
+  const [showProfilePanel, setShowProfilePanel] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return true;
+    return window.innerWidth >= 1280;
+  });
 
-  // Modals state
-  const [showQuickOrder, setShowQuickOrder] = useState(false);
-  const [showTextGallery, setShowTextGallery] = useState(false);
-  const [showImageGallery, setShowImageGallery] = useState(false);
-  const [showForwardModal, setShowForwardModal] = useState(false);
-  const [forwardMessage, setForwardMessage] = useState<UnifiedMessage | null>(
-    null,
-  );
+  const modals = useUnifiedInboxModals();
 
-  // Hook 1: Conversation list, filtering, search, pagination, bulk selection
-  const {
-    conversations,
-    setConversations,
-    loading,
-    loadingMore,
-    localSearchQuery,
-    selectedPlatforms,
-    setSelectedPlatforms,
-    activeFilter,
-    setActiveFilter,
-    activeTab,
-    setActiveTab,
-    selectedConvIds,
-    selectMode,
-    setSelectMode,
-    toggleSelectConv,
-    clearSelection,
-    handleConversationListScroll,
-    handleRefresh,
-    handleToggleConvStar,
-    handleBulkUpdate,
-    handleSearchChange,
-  } = useUnifiedInboxData(selectedConversation, setSelectedConversation);
-
-  // Hook 2: Message stream, sending, files, quick replies, AI correction
-  const {
-    messages,
-    setMessages,
-    loadingMessages,
-    sending,
-    sendError,
-    setSendError,
-    newMessage,
-    setNewMessage,
-    attachments,
-    setAttachments,
-    uploadingFile,
-    replyToMsg,
-    quickReplies,
-    showQuickReplies,
-    setShowQuickReplies,
-    editingMessageId,
-    setEditingMessageId,
-    correctionText,
-    setCorrectionText,
-    savingCorrection,
-    messagesEndRef,
-    messagesContainerRef,
-    loadMessages,
-    loadQuickReplies,
-    handleSendMessage,
-    handleFileSelect,
-    submitCorrection,
-    handleMsgStar,
-    handleMsgReact,
-    handleMsgDelete,
-    handleMsgReply,
-    handleCancelReply,
-    handleQuickReplySelect,
-    scrollToBottom,
-  } = useUnifiedInboxMessages(
+  const data = useUnifiedInboxData(selectedConversation, setSelectedConversation);
+  const messages = useUnifiedInboxMessages(
     selectedConversation,
-    setConversations,
+    data.setConversations,
     setSelectedConversation,
   );
-
-  // Hook 3: Customer profile & notes
-  const {
-    customerProfile,
-    setCustomerProfile,
-    loadingProfile,
-    profileActiveTab,
-    setProfileActiveTab,
-    editNote,
-    setEditNote,
-    noteText,
-    setNoteText,
-    loadCustomerProfile,
-    handleSaveNote,
-  } = useUnifiedInboxCustomerProfile(selectedConversation);
-
-  // Hook 4: Conversation actions (status, assign, resolve, snooze, etc.)
-  const {
-    handleStatusChange,
-    handleAssign,
-    handleMarkResolved,
-    handleMarkUnread,
-    handleArchiveConversation,
-    handleBlockCustomer,
-    handleDeleteConversation,
-    handleToggleAi,
-    handleTogglePriority,
-    handleCopyConversationLink,
-    handleSnooze,
-    handleForwardMessage,
-  } = useUnifiedInboxActions(
+  const profile = useUnifiedInboxCustomerProfile(selectedConversation);
+  const actions = useUnifiedInboxActions(
     selectedConversation,
     setSelectedConversation,
-    setConversations,
-    handleToggleConvStar,
+    data.setConversations,
+    data.handleToggleConvStar,
   );
 
-  // Hook 5: Real-time Socket sync
   useUnifiedInboxSocket(
     selectedConversation,
     setSelectedConversation,
-    setConversations,
-    setMessages,
-    scrollToBottom,
+    data.setConversations,
+    messages.setMessages,
+    messages.scrollToBottom,
   );
 
-  // Select conversation and load messages + profile
-  const selectConversation = useCallback(
-    (conv: UnifiedConversation) => {
-      setSelectedConversation(conv);
-      setSendError(null);
-      loadMessages(conv);
-      if (conv.contactId) {
-        loadCustomerProfile(conv.contactId);
+  const openConversation = useCallback(
+    (conversation: UnifiedConversation) => {
+      messages.setSendError(null);
+      setSelectedConversation(conversation);
+      void messages.loadMessages(conversation);
+      // WA threads expose the WhatsAppContact id as contactId; the profile
+      // endpoint expects a Customer id until Wave-2 adds metadata.customerId.
+      if (conversation.contactId && conversation.platform !== 'whatsapp') {
+        void profile.loadCustomerProfile(conversation.contactId);
       } else {
-        setCustomerProfile(null);
+        profile.setCustomerProfile(null);
       }
+      void data.markRead(conversation.id);
     },
-    [loadMessages, loadCustomerProfile, setCustomerProfile, setSendError],
+    [data, messages, profile],
   );
 
-  // Hash-based navigation: browser back returns to conversation list
+  // URL state sync for deep links (?c=&folder=&ch=&mode=)
+  const { folder, channel } = data;
   useEffect(() => {
-    if (!selectedConversation) {
-      if (window.location.hash === '#chat') {
-        window.history.back();
-      }
-      return;
-    }
-    window.location.hash = 'chat';
-    const onHashChange = () => {
-      if (window.location.hash !== '#chat' && selectedConversation) {
-        setSelectedConversation(null);
-      }
-    };
-    window.addEventListener('hashchange', onHashChange);
-    return () => window.removeEventListener('hashchange', onHashChange);
-  }, [selectedConversation]);
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    if (folder !== 'all') params.set('folder', folder);
+    else params.delete('folder');
+    if (channel !== 'all') params.set('ch', channel);
+    else params.delete('ch');
+    if (mode !== 'messages') params.set('mode', mode);
+    else params.delete('mode');
+    if (selectedConversation) params.set('c', selectedConversation.id);
+    else params.delete('c');
+    const next = params.toString();
+    window.history.replaceState(
+      null,
+      '',
+      `${window.location.pathname}${next ? `?${next}` : ''}`,
+    );
+  }, [folder, channel, mode, selectedConversation]);
 
-  // App shell class toggling
+  const hydratedRef = useRef(false);
+  useEffect(() => {
+    if (hydratedRef.current) return;
+    hydratedRef.current = true;
+    if (initialUrl.folder !== 'all') data.setFolder(initialUrl.folder);
+    if (initialUrl.channel !== 'all') data.setChannel(initialUrl.channel);
+    if (initialUrl.conversationId) {
+      void data
+        .loadConversationById(initialUrl.conversationId)
+        .then((conversation) => {
+          if (conversation) openConversation(conversation);
+        });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   useEffect(() => {
     if (typeof document === 'undefined') return undefined;
-    if (selectedConversation) {
-      document.body.classList.add('app-shell-chat-active');
-    } else {
-      document.body.classList.remove('app-shell-chat-active');
-    }
-    return () => {
-      document.body.classList.remove('app-shell-chat-active');
-    };
+    document.body.classList.toggle(
+      'app-shell-chat-active',
+      Boolean(selectedConversation),
+    );
+    return () => document.body.classList.remove('app-shell-chat-active');
   }, [selectedConversation]);
 
-  // Warn before closing if there's unsent message
   useEffect(() => {
-    const hasUnsent = newMessage.trim().length > 0;
-    if (!hasUnsent) return;
-    const handler = (e: BeforeUnloadEvent) => {
-      e.preventDefault();
-      e.returnValue = '';
+    if (!messages.newMessage.trim()) return undefined;
+    const handler = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = '';
     };
     window.addEventListener('beforeunload', handler);
     return () => window.removeEventListener('beforeunload', handler);
-  }, [newMessage]);
+  }, [messages.newMessage]);
 
-  const isCommentsActive =
-    activeTab === 'fb-comments' || activeTab === 'ig-comments';
+  const markAllRead = useCallback(async () => {
+    await data.markAllRead();
+    toast.success(t('unifiedInbox.markAllReadSuccess'));
+  }, [data, t]);
+
+  const nextConversation = useCallback(
+    (direction: 1 | -1) => {
+      if (!data.conversations.length) return;
+      const index = selectedConversation
+        ? data.conversations.findIndex((c) => c.id === selectedConversation.id)
+        : -1;
+      const nextIndex =
+        index === -1
+          ? 0
+          : (index + direction + data.conversations.length) %
+            data.conversations.length;
+      const next = data.conversations[nextIndex];
+      if (next) openConversation(next);
+    },
+    [data.conversations, selectedConversation, openConversation],
+  );
+
+  useInboxShortcuts({
+    onSearch: () => {
+      document.getElementById('mp-inbox-search')?.focus();
+    },
+    onSend: () => {
+      if (selectedConversation) void messages.handleSendMessage();
+    },
+    onNext: () => nextConversation(1),
+    onPrev: () => nextConversation(-1),
+    onClose: () => {
+      setShowShortcuts(false);
+      modals.closeAll();
+      if (window.innerWidth < 900 && selectedConversation) {
+        setSelectedConversation(null);
+      } else if (window.innerWidth < 1280 && showProfilePanel) {
+        setShowProfilePanel(false);
+      }
+    },
+    onHelp: () => setShowShortcuts(true),
+  });
+
+  const isCommentsMode = mode === 'fb-comments' || mode === 'ig-comments';
 
   return (
     <>
       <div
-        className="flex flex-col h-full w-full bg-background"
-        dir={isRtl ? 'rtl' : 'ltr'}
-        style={{ background: 'var(--color-background)' }}
+        className={[
+          'business-inbox-shell',
+          'mp-inbox',
+          selectedConversation
+            ? 'business-inbox-shell--conversation-active'
+            : '',
+        ]
+          .filter(Boolean)
+          .join(' ')}
+        data-pane={selectedConversation ? 'chat' : 'list'}
       >
-        {/* Top Header Bar */}
-        <UnifiedInboxHeaderBar
-          selectedPlatforms={selectedPlatforms}
-          setSelectedPlatforms={setSelectedPlatforms}
-          activeTab={activeTab}
-          setActiveTab={setActiveTab}
-          onRefresh={handleRefresh}
-          loading={loading}
-          selectMode={selectMode}
-          setSelectMode={setSelectMode}
+        <InboxTopBar
+          mode={mode}
+          onModeChange={setMode}
+          loading={data.loading}
+          onRefresh={data.handleRefresh}
+          selectMode={data.selectMode}
+          onToggleSelectMode={() => {
+            if (data.selectMode) {
+              data.clearSelection();
+              data.setSelectMode(false);
+            } else {
+              data.setSelectMode(true);
+            }
+          }}
+          onMarkAllRead={markAllRead}
+          unreadTotal={data.counts.unread}
+          onOpenShortcuts={() => setShowShortcuts(true)}
+          showProfilePanel={showProfilePanel}
+          hasSelection={Boolean(selectedConversation)}
+          onToggleProfilePanel={() => setShowProfilePanel((open) => !open)}
         />
 
-        {/* Content Area */}
-        <div className="flex-1 overflow-hidden relative flex flex-col">
-          {isCommentsActive ? (
-            <div className="absolute inset-0 overflow-hidden bg-muted/30 dark:bg-slate-900 p-2">
-              <PostsManagement
-                embedded
-                defaultPlatform={
-                  (activeTab === 'fb-comments' ? 'facebook' : 'instagram') as any
-                }
-              />
-            </div>
-          ) : (
-            <div
-              className={`business-inbox-shell w-full ${
-                selectedConversation
-                  ? 'business-inbox-shell--conversation-active'
-                  : ''
-              }`}
-            >
-              <div className="business-inbox-stage">
-                {/* Column 1: Conversations Sidebar */}
-                <UnifiedConversationSidebar
-                  conversations={conversations}
-                  selectedConversation={selectedConversation}
-                  selectConversation={selectConversation}
-                  loading={loading}
-                  loadingMore={loadingMore}
-                  localSearchQuery={localSearchQuery}
-                  onSearchChange={handleSearchChange}
-                  activeFilter={activeFilter}
-                  setActiveFilter={setActiveFilter}
-                  selectMode={selectMode}
-                  selectedConvIds={selectedConvIds}
-                  toggleSelectConv={toggleSelectConv}
-                  clearSelection={clearSelection}
-                  onBulkUpdate={handleBulkUpdate}
-                  onToggleConvStar={handleToggleConvStar}
-                  onScroll={handleConversationListScroll}
-                />
-
-                {/* Column 2: Chat Canvas */}
-                <div className="business-inbox-column flex-1">
-                  {selectedConversation ? (
-                    <>
-                      <UnifiedChatHeader
-                        selectedConversation={selectedConversation}
-                        onBackToList={() => setSelectedConversation(null)}
-                        onToggleAi={handleToggleAi}
-                        onOpenQuickOrder={() => setShowQuickOrder(true)}
-                        showProfilePanel={showProfilePanel}
-                        onToggleProfilePanel={() =>
-                          setShowProfilePanel((prev) => !prev)
-                        }
-                        onMarkResolved={handleMarkResolved}
-                        onTogglePriority={handleTogglePriority}
-                        onCopyLink={handleCopyConversationLink}
-                        onSnooze={handleSnooze}
-                        onDeleteConversation={handleDeleteConversation}
-                      />
-                      <UnifiedMessageStream
-                        messages={messages}
-                        loadingMessages={loadingMessages}
-                        messagesContainerRef={messagesContainerRef}
-                        messagesEndRef={messagesEndRef}
-                        onReplyMessage={handleMsgReply}
-                        onReactMessage={handleMsgReact}
-                        onStarMessage={handleMsgStar}
-                        onForwardMessage={(msg) => {
-                          setForwardMessage(msg);
-                          setShowForwardModal(true);
-                        }}
-                        onDeleteMessage={handleMsgDelete}
-                        editingMessageId={editingMessageId}
-                        setEditingMessageId={setEditingMessageId}
-                        correctionText={correctionText}
-                        setCorrectionText={setCorrectionText}
-                        submitCorrection={submitCorrection}
-                        savingCorrection={savingCorrection}
-                        sendError={sendError}
-                        onDismissSendError={() => setSendError(null)}
-                      />
-                      <UnifiedMessageComposer
-                        selectedConversation={selectedConversation}
-                        newMessage={newMessage}
-                        setNewMessage={setNewMessage}
-                        attachments={attachments}
-                        setAttachments={setAttachments}
-                        replyToMsg={replyToMsg}
-                        onCancelReply={handleCancelReply}
-                        onSendMessage={handleSendMessage}
-                        sending={sending}
-                        uploadingFile={uploadingFile}
-                        quickReplies={quickReplies}
-                        showQuickReplies={showQuickReplies}
-                        setShowQuickReplies={setShowQuickReplies}
-                        onSelectQuickReply={handleQuickReplySelect}
-                        onOpenTextGallery={() => setShowTextGallery(true)}
-                        onOpenImageGallery={() => setShowImageGallery(true)}
-                        onSelectFile={handleFileSelect}
-                      />
-                    </>
-                  ) : (
-                    <UnifiedEmptyChatPlaceholder />
-                  )}
-                </div>
-
-                {/* Column 3: Customer Profile Drawer */}
-                <UnifiedCustomerProfileDrawer
-                  selectedConversation={selectedConversation}
-                  showProfilePanel={showProfilePanel}
-                  onClose={() => setShowProfilePanel(false)}
-                  customerProfile={customerProfile}
-                  loadingProfile={loadingProfile}
-                  profileActiveTab={profileActiveTab}
-                  setProfileActiveTab={setProfileActiveTab}
-                  onStatusChange={handleStatusChange}
-                  onAssign={handleAssign}
-                  onMarkUnread={handleMarkUnread}
-                  onArchiveConversation={handleArchiveConversation}
-                  onBlockCustomer={handleBlockCustomer}
-                  editNote={editNote}
-                  setEditNote={setEditNote}
-                  noteText={noteText}
-                  setNoteText={setNoteText}
-                  onSaveNote={handleSaveNote}
-                />
-              </div>
-            </div>
-          )}
-        </div>
+        {isCommentsMode ? (
+          <InboxCommentsPane />
+        ) : (
+          <InboxStage
+            data={data}
+            messages={messages}
+            profile={profile}
+            actions={actions}
+            conversation={selectedConversation}
+            onSelect={openConversation}
+            onBackToList={() => setSelectedConversation(null)}
+            showProfilePanel={showProfilePanel}
+            onToggleProfilePanel={() => setShowProfilePanel((open) => !open)}
+            onCloseProfilePanel={() => setShowProfilePanel(false)}
+            onOpenQuickOrder={modals.openQuickOrder}
+            onOpenTextGallery={modals.openTextGallery}
+            onOpenImageGallery={modals.openImageGallery}
+            onForwardMessage={modals.openForward}
+            onBulkStatus={(status) =>
+              void data.handleBulkUpdate({ status }).then(data.handleRefresh)
+            }
+          />
+        )}
       </div>
 
-      {/* Modals Container */}
-      <UnifiedInboxModals
-        showQuickOrder={showQuickOrder}
-        setShowQuickOrder={setShowQuickOrder}
+      <UnifiedInboxModalsHost
+        modals={modals}
         selectedConversation={selectedConversation}
-        showTextGallery={showTextGallery}
-        setShowTextGallery={setShowTextGallery}
-        onTextGallerySelect={(text) => {
-          setNewMessage((prev) => prev + text.content);
-          setShowTextGallery(false);
-        }}
-        onLoadQuickReplies={loadQuickReplies}
-        showImageGallery={showImageGallery}
-        setShowImageGallery={setShowImageGallery}
-        onImageGallerySelect={(imageUrl, filename) => {
-          setAttachments((prev) => [
-            ...prev,
-            { url: imageUrl, name: filename, type: 'image' },
-          ]);
-          setShowImageGallery(false);
-        }}
-        onMultipleImagesSelect={(imgs) => {
-          setAttachments((prev) => [
-            ...prev,
-            ...imgs.map((im) => ({
-              url: im.url,
-              name: im.filename,
+        conversations={data.conversations}
+        onAppendText={(text) =>
+          messages.setNewMessage((previous) => previous + text)
+        }
+        onAddImages={(images) =>
+          messages.setAttachments((previous) => [
+            ...previous,
+            ...images.map((image) => ({
+              url: image.url,
+              name: image.filename,
               type: 'image',
             })),
-          ]);
-          setShowImageGallery(false);
-        }}
-        showForwardModal={showForwardModal}
-        setShowForwardModal={setShowForwardModal}
-        setForwardMessage={setForwardMessage}
-        onForwardMessage={(targetConvId) =>
-          handleForwardMessage(forwardMessage, targetConvId)
+          ])
         }
-        conversations={conversations}
+        onForward={(targetConversationId) =>
+          void actions.handleForwardMessage(
+            modals.forwardMessage,
+            targetConversationId,
+          )
+        }
+        showShortcuts={showShortcuts}
+        onCloseShortcuts={() => setShowShortcuts(false)}
       />
     </>
   );
