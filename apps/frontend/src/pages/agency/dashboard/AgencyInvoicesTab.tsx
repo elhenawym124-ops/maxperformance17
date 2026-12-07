@@ -1,10 +1,9 @@
 import React from "react";
 import { Receipt, RefreshCw } from "lucide-react";
-import { Badge } from "../../../components/ui/badge";
 import { Button } from "../../../components/ui/button";
-import { Input } from "../../../components/ui/input";
-import { Label } from "../../../components/ui/label";
 import { AgencyInvoiceCard } from "./AgencyInvoiceCard";
+import { MonthPicker } from "./MonthPicker";
+import { formatNumber } from "./money";
 import {
   AgencyClient,
   ClientInvoiceStatement,
@@ -48,91 +47,74 @@ export const AgencyInvoicesTab: React.FC<AgencyInvoicesTabProps> = ({
 }) => {
   return (
     <div className="space-y-4 sm:space-y-5">
-      {/* Header Bar with Month Picker */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-muted/20 p-3.5 sm:p-4 rounded-2xl border border-border/60">
-        <div>
-          <div className="flex items-center gap-2">
-            <Receipt className="size-5 text-primary" />
-            <h2 className="text-base font-black text-foreground">كشوف حساب وفواتير الوكالة</h2>
-            <Badge
-              variant="secondary"
-              className="text-[11px] font-bold bg-primary/10 text-primary border-primary/20"
-            >
-              {getArabicMonthName(selectedMonth)}
-            </Badge>
-          </div>
-          <p className="text-xs text-muted-foreground mt-1">
-            حساب أتعاب الوكالة آلياً بناءً على نموذج التسعير المعتمد، وإضافة النفقات الإضافية، والمشاركة عبر الواتساب
-          </p>
+      {/* شريط الفواتير — سطح واحد بدون كارت ملون */}
+      <div className="flex flex-col justify-between gap-3 border-b border-border/70 pb-3 sm:flex-row sm:items-center">
+        <div className="flex items-center gap-2">
+          <Receipt className="size-5 shrink-0 text-primary" />
+          <h2 className="text-[15px] font-bold text-foreground">كشوف حساب وفواتير الوكالة</h2>
         </div>
 
-        <div className="flex items-center gap-2 w-full sm:w-auto">
-          <Label className="text-xs font-bold text-muted-foreground shrink-0 hidden sm:inline">
-            شهر الفاتورة:
-          </Label>
-          <Input
-            type="month"
-            className="h-10 sm:h-9 flex-1 sm:w-44 text-base sm:text-xs font-bold bg-background rounded-xl"
+        <div className="flex w-full items-center gap-2 sm:w-auto">
+          <MonthPicker
             value={selectedMonth}
-            onChange={(e) => onMonthChange(e.target.value)}
+            onChange={onMonthChange}
+            className="min-w-0 flex-1 sm:w-[210px] sm:flex-none"
           />
           <Button
             type="button"
             size="sm"
             variant="outline"
             onClick={() => onRefreshInvoices(selectedMonth)}
-            className="h-10 sm:h-9 px-3 shrink-0 rounded-xl"
+            className="h-9 shrink-0 rounded-lg px-3"
             title="تحديث الفواتير"
           >
-            <RefreshCw
-              className={`size-4 sm:size-3.5 ${invoicesLoading ? "animate-spin" : ""}`}
-            />
+            <RefreshCw className={`size-4 sm:size-3.5 ${invoicesLoading ? "animate-spin" : ""}`} />
           </Button>
         </div>
       </div>
 
       {/* Invoice Summary Cards */}
       {invoicesData?.summary && (
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
-          <div className="p-3 sm:p-3.5 rounded-xl border border-border/60 bg-card/60">
-            <p className="text-[11px] sm:text-xs font-bold text-muted-foreground">
+        <div className="grid grid-cols-2 overflow-hidden rounded-lg border border-border/70 bg-card lg:grid-cols-4">
+          <div className="border-b border-e border-border/70 p-3 sm:p-3.5 lg:border-b-0">
+            <p className="text-[12px] font-semibold text-muted-foreground">
               إجمالي المستحقات
             </p>
             <p className="text-lg sm:text-xl font-black mt-0.5 text-foreground font-mono tabular-nums">
-              {invoicesData.summary.totalInvoiced.toLocaleString()} {currency}
+              {formatNumber(invoicesData.summary.totalInvoiced)} <span className="font-sans text-[12px] font-normal text-muted-foreground">{currency}</span>
             </p>
-            <p className="text-[10px] sm:text-[11px] text-muted-foreground mt-0.5">
+            <p className="text-[12px] text-muted-foreground mt-0.5">
               شامل الأتعاب والبنود الإضافية
             </p>
           </div>
-          <div className="p-3 sm:p-3.5 rounded-xl border border-border/60 bg-card/60">
-            <p className="text-[11px] sm:text-xs font-bold text-muted-foreground">تم تحصيله</p>
+          <div className="border-b border-border/70 p-3 sm:p-3.5 lg:border-b-0 lg:border-e">
+            <p className="text-[12px] font-semibold text-muted-foreground">تم تحصيله</p>
             <p className="text-lg sm:text-xl font-black mt-0.5 text-success font-mono tabular-nums">
-              {invoicesData.summary.totalPaid.toLocaleString()} {currency}
+              {formatNumber(invoicesData.summary.totalPaid)} <span className="font-sans text-[12px] font-normal text-muted-foreground">{currency}</span>
             </p>
-            <p className="text-[10px] sm:text-[11px] text-success font-bold mt-0.5">
+            <p className="text-[12px] text-success font-bold mt-0.5">
               فواتير مسددة بالكامل
             </p>
           </div>
-          <div className="p-3 sm:p-3.5 rounded-xl border border-border/60 bg-card/60">
-            <p className="text-[11px] sm:text-xs font-bold text-muted-foreground">
+          <div className="border-e border-border/70 p-3 sm:p-3.5">
+            <p className="text-[12px] font-semibold text-muted-foreground">
               بانتظار التحصيل
             </p>
             <p className="text-lg sm:text-xl font-black mt-0.5 text-warning font-mono tabular-nums">
-              {invoicesData.summary.totalUnpaid.toLocaleString()} {currency}
+              {formatNumber(invoicesData.summary.totalUnpaid)} <span className="font-sans text-[12px] font-normal text-muted-foreground">{currency}</span>
             </p>
-            <p className="text-[10px] sm:text-[11px] text-warning font-bold mt-0.5">
+            <p className="text-[12px] text-warning font-bold mt-0.5">
               مبالغ مستحقة لم تسدد
             </p>
           </div>
-          <div className="p-3 sm:p-3.5 rounded-xl border border-border/60 bg-card/60">
-            <p className="text-[11px] sm:text-xs font-bold text-muted-foreground">
+          <div className="p-3 sm:p-3.5">
+            <p className="text-[12px] font-semibold text-muted-foreground">
               العملاء المفوترين
             </p>
             <p className="text-lg sm:text-xl font-black mt-0.5 text-primary font-mono tabular-nums">
               {invoicesData.summary.totalClientsCount} عميل
             </p>
-            <p className="text-[10px] sm:text-[11px] text-muted-foreground mt-0.5">
+            <p className="text-[12px] text-muted-foreground mt-0.5">
               لـ {getArabicMonthName(selectedMonth)}
             </p>
           </div>

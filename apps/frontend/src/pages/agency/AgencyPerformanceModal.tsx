@@ -23,9 +23,9 @@ import { Badge } from "../../components/ui/badge";
 import { Textarea } from "../../components/ui/textarea";
 import { DateInput } from '../../components/ui/DateInput';
 import { calculateClientStatement } from "./dashboard/invoiceCalculations";
-import { AgencyClient, DailyLog, MonthlyLog, PRICING_MODEL_LABELS } from "./dashboard/types";
-import { AR_MONTHS, formatNumber } from "./dashboard/money";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../components/ui/select";
+import { AgencyClient, DailyLog, MonthlyLog, PricingModel, PRICING_MODEL_LABELS } from "./dashboard/types";
+import { formatNumber } from "./dashboard/money";
+import { MonthPicker } from "./dashboard/MonthPicker";
 
 export type { DailyLog, MonthlyLog };
 
@@ -46,7 +46,6 @@ export const AgencyPerformanceModal: React.FC<AgencyPerformanceModalProps> = ({
   currency,
   onSuccess,
 }) => {
-  const now = useMemo(() => new Date(), []);
   const [perfMode, setPerfMode] = useState<"daily" | "monthly">("daily");
   const [saving, setSaving] = useState(false);
   const [showDaysList, setShowDaysList] = useState(false);
@@ -348,46 +347,7 @@ export const AgencyPerformanceModal: React.FC<AgencyPerformanceModalProps> = ({
                   </button>
                 )}
               </div>
-              <div className="grid grid-cols-2 gap-2">
-                <Select
-                  value={String(Number(perfForm.month.slice(5, 7)) || 1)}
-                  onValueChange={(v) =>
-                    handleMonthChange(
-                      `${perfForm.month.slice(0, 4)}-${String(Number(v)).padStart(2, "0")}`,
-                    )
-                  }
-                >
-                  <SelectTrigger className="h-10 w-full rounded-lg bg-card text-[13px] font-semibold sm:h-9">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {AR_MONTHS.map((label, i) => (
-                      <SelectItem key={label} value={String(i + 1)}>
-                        {label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <Select
-                  value={perfForm.month.slice(0, 4)}
-                  onValueChange={(v) =>
-                    handleMonthChange(
-                      `${v}-${String(Number(perfForm.month.slice(5, 7)) || 1).padStart(2, "0")}`,
-                    )
-                  }
-                >
-                  <SelectTrigger className="h-10 w-full rounded-lg bg-card text-[13px] font-semibold tabular-nums sm:h-9">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {Array.from({ length: 5 }, (_, i) => String(now.getFullYear() - 2 + i)).map((y) => (
-                      <SelectItem key={y} value={y}>
-                        {y}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
+              <MonthPicker value={perfForm.month} onChange={handleMonthChange} className="w-full" />
             </div>
           )}
 
@@ -473,7 +433,7 @@ export const AgencyPerformanceModal: React.FC<AgencyPerformanceModalProps> = ({
                   {perfMode === "daily" ? "أتعاب اليوم التقديرية" : "أتعاب الشهر المحتسبة"}
                 </p>
                 <p className="mt-0.5 text-[12px] text-muted-foreground">
-                  {PRICING_MODEL_LABELS[previewFee.model]?.label || "اشتراك شهري ثابت"}
+                  {PRICING_MODEL_LABELS[previewFee.model as PricingModel]?.label || "اشتراك شهري ثابت"}
                 </p>
               </div>
               <p className="shrink-0 text-base font-bold tabular-nums text-success" dir="ltr">
