@@ -75,7 +75,7 @@ const DeveloperHubPage: React.FC = () => {
       </header>
 
       <Tabs value={tab} onValueChange={setTab} className="w-full min-w-0">
-        <TabsList className="mb-4 flex w-full max-w-full justify-start overflow-x-auto scrollbar-none">
+        <TabsList className="mb-4 flex h-auto w-full max-w-full flex-wrap justify-start gap-1">
           <TabsTrigger value="keys" className="shrink-0 gap-1.5 whitespace-nowrap">
             <KeyIcon className="h-4 w-4" />
             {s.tabs.keys}

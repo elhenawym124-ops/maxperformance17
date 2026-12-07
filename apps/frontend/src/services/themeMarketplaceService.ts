@@ -15,6 +15,8 @@ export type ThemeReleasePricing = {
 };
 
 export type ThemeReleaseManifest = {
+  name?: string | null;
+  description?: string | null;
   galleryImages?: string[];
   presets?: StorefrontThemeStylePreset[];
   highlights?: string[];
@@ -33,6 +35,7 @@ export type ThemeReleaseRecord = {
   assetBaseUrl?: string | null;
   changelog?: string | null;
   manifest?: ThemeReleaseManifest | null;
+  themeJson?: { name?: string | null; [key: string]: unknown } | null;
   checksum?: string | null;
   gateReport?: ThemeGateReport | null;
   reviewNotes?: string | null;

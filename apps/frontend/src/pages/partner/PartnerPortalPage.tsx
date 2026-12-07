@@ -107,7 +107,7 @@ export default function PartnerPortalPage() {
                 <span className="text-sm font-semibold tracking-tight">
                   MaxP <span className="font-normal text-white/70">partners</span>
                 </span>
-                <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-normal text-white/85">
+                <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-medium text-white">
                   {t("partner.title", "بوابة شركاء الإيجنت")}
                 </span>
               </div>
@@ -151,7 +151,7 @@ export default function PartnerPortalPage() {
         ) : !partner || partner.status === "REJECTED" ? (
           <PartnerJoinRequest partner={partner} onSubmitted={loadMe} />
         ) : partner.status === "PENDING" ? (
-          <div className="max-w-xl rounded-xl border border-border/60 bg-card p-5 text-center shadow-xs">
+          <div className="mx-auto max-w-xl rounded-xl border border-border/60 bg-card p-5 text-center shadow-xs">
             <Bot className="size-8 text-primary mx-auto mb-3 stroke-[1.5]" />
             <h2 className="text-sm font-bold text-foreground">
               {t("partner.pending.title", "طلبك قيد المراجعة")}

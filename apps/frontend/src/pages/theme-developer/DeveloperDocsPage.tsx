@@ -139,7 +139,11 @@ export default function DeveloperDocsPage() {
               دليل بناء القوالب (Theme JSON Spec)
             </h1>
             <p className="mt-1 text-sm text-muted-foreground">
-              المواصفات المباشرة التي يفرضها فاحص الباك إند (`themeValidator`) قبل قبول أي قالب.
+              المواصفات المباشرة التي يفرضها فاحص الباك إند (
+              <code dir="ltr" className="rounded bg-muted px-1.5 py-0.5 text-xs">
+                themeValidator
+              </code>
+              ) قبل قبول أي قالب.
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -209,7 +213,11 @@ export default function DeveloperDocsPage() {
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
               <div className="rounded-xl border border-border/70 bg-card p-5">
                 <h2 className="text-sm font-semibold">
-                  متغيرات التصميم المطلوبة (`tokens`)
+                  متغيرات التصميم المطلوبة (
+                  <code dir="ltr" className="rounded bg-muted px-1.5 py-0.5 text-xs">
+                    tokens
+                  </code>
+                  )
                 </h2>
                 <div className="mt-3 space-y-3 text-xs">
                   <div>
@@ -225,7 +233,13 @@ export default function DeveloperDocsPage() {
                     </div>
                   </div>
                   <div>
-                    <div className="mb-1.5 font-medium text-muted-foreground">الخطوط (`typography`)</div>
+                    <div className="mb-1.5 font-medium text-muted-foreground">
+                      الخطوط (
+                      <code dir="ltr" className="rounded bg-muted px-1.5 py-0.5 text-[11px]">
+                        typography
+                      </code>
+                      )
+                    </div>
                     <div className="flex flex-wrap gap-1.5" dir="ltr">
                       {(spec?.requiredTypography || []).map((t) => (
                         <code key={t} className="rounded bg-muted px-2 py-0.5">
@@ -235,7 +249,13 @@ export default function DeveloperDocsPage() {
                     </div>
                   </div>
                   <div>
-                    <div className="mb-1.5 font-medium text-muted-foreground">الحواف (`shape`)</div>
+                    <div className="mb-1.5 font-medium text-muted-foreground">
+                      الحواف (
+                      <code dir="ltr" className="rounded bg-muted px-1.5 py-0.5 text-[11px]">
+                        shape
+                      </code>
+                      )
+                    </div>
                     <div className="flex flex-wrap gap-1.5" dir="ltr">
                       {(spec?.requiredShape || []).map((s) => (
                         <code key={s} className="rounded bg-muted px-2 py-0.5">
@@ -268,7 +288,11 @@ export default function DeveloperDocsPage() {
                     السكشنات المسجلة والمسموح بها ({spec?.sectionTypes.length ?? 0})
                   </h2>
                   <p className="text-xs text-muted-foreground">
-                    استخدم هذه المعرفات فقط داخل `pages.*.sections`.
+                    استخدم هذه المعرفات فقط داخل{" "}
+                    <code dir="ltr" className="rounded bg-muted px-1.5 py-0.5 text-[11px]">
+                      pages.*.sections
+                    </code>
+                    .
                   </p>
                 </div>
                 <div className="relative w-full sm:w-64">
@@ -295,7 +319,13 @@ export default function DeveloperDocsPage() {
 
             <div className="rounded-xl border border-border/70 bg-card p-5">
               <div className="mb-3 flex items-center justify-between gap-3">
-                <h2 className="text-sm font-semibold">نموذج البداية (`community-starter-theme.json`)</h2>
+                <h2 className="text-sm font-semibold">
+                  نموذج البداية (
+                  <code dir="ltr" className="rounded bg-muted px-1.5 py-0.5 text-xs">
+                    community-starter-theme.json
+                  </code>
+                  )
+                </h2>
                 <button
                   type="button"
                   onClick={copyStarter}
@@ -318,7 +348,13 @@ export default function DeveloperDocsPage() {
                 <div className="flex items-center gap-2">
                   <Terminal className="size-4 text-emerald-600" />
                   <div>
-                    <h2 className="text-sm font-semibold">أداة سطر الأوامر (`maxp-theme-cli.js`) وربط GitHub</h2>
+                    <h2 className="text-sm font-semibold">
+                      أداة سطر الأوامر (
+                      <code dir="ltr" className="rounded bg-muted px-1.5 py-0.5 text-xs">
+                        maxp-theme-cli.js
+                      </code>
+                      ) وربط GitHub
+                    </h2>
                     <p className="text-xs text-muted-foreground">
                       افحص وارفع قوالبك مباشرة من جهازك أو عبر GitHub Actions مثل Shopify CLI.
                     </p>

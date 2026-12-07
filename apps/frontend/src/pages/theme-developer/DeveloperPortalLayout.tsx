@@ -86,7 +86,7 @@ export default function DeveloperPortalLayout({
     <div dir="rtl" className="flex min-h-screen flex-col bg-muted/25 text-foreground">
       <header className="sticky top-0 z-30 border-b border-white/10 bg-petrol text-white">
         <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-3.5 md:flex-row md:items-center md:justify-between md:px-6">
-          <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex min-w-0 flex-wrap items-center justify-between gap-4">
             <Link to="/developer" className="flex items-center gap-2.5 text-sm font-semibold tracking-tight">
               <span className="grid size-8 place-items-center rounded-lg bg-white/10 text-emerald-300">
                 <Code2 className="size-4" />
@@ -99,7 +99,7 @@ export default function DeveloperPortalLayout({
               </span>
             </Link>
 
-            <nav className="flex items-center gap-1 overflow-x-auto text-xs scrollbar-none">
+            <nav className="flex flex-wrap items-center gap-1 text-xs">
               {NAV_ITEMS.map((item) => {
                 const Icon = item.icon;
                 const active = item.exact

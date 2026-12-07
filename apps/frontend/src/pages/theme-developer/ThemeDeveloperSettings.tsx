@@ -59,7 +59,7 @@ export default function ThemeDeveloperSettings() {
   };
 
   return (
-    <DeveloperPortalLayout profile={loading ? undefined : profile}>
+    <DeveloperPortalLayout profile={loading ? undefined : profile} hideStatusBanner={!loading && profile === null}>
       <div className="mx-auto max-w-2xl">
         <div className="mb-4">
           <h1 className="text-2xl font-semibold">إعدادات المطور</h1>

@@ -175,8 +175,10 @@ const OAuthAppsTab: React.FC = () => {
               {lang === "en" ? "Your Registered Apps" : "التطبيقات المسجلة"}
             </h3>
             {apps.length === 0 ? (
-              <p className="rounded-lg border border-dashed border-border py-8 text-center text-sm text-muted-foreground">
-                {lang === "en" ? "No OAuth apps registered yet." : "لا توجد تطبيقات OAuth مسجلة بعد."}
+              <p className="rounded-lg border border-dashed border-border py-8 px-4 text-center text-sm text-muted-foreground">
+                {lang === "en"
+                  ? "No OAuth apps registered yet. New apps start in Private mode and can be submitted for Public App Directory review."
+                  : "لا توجد تطبيقات OAuth مسجلة بعد. أي تطبيق جديد يبدأ كتطبيق خاص ويمكنك تقديمه لاحقاً للنشر العام."}
               </p>
             ) : (
               <div className="space-y-2.5">
@@ -272,11 +274,17 @@ const OAuthAppsTab: React.FC = () => {
             )}
           </section>
 
-          {directoryApps.length > 0 && (
-            <section className="space-y-2">
-              <h3 className="text-sm font-semibold text-foreground">
-                {lang === "en" ? "Approved Public App Directory" : "دليل التطبيقات العامة المعتمدة"}
-              </h3>
+          <section className="space-y-2">
+            <h3 className="text-sm font-semibold text-foreground">
+              {lang === "en" ? "Approved Public App Directory" : "دليل التطبيقات العامة المعتمدة"}
+            </h3>
+            {directoryApps.length === 0 ? (
+              <p className="rounded-lg border border-dashed border-border py-6 px-4 text-center text-xs text-muted-foreground">
+                {lang === "en"
+                  ? "No public apps approved in the directory yet. Approved apps appear here for merchants to install with one click."
+                  : "لا توجد تطبيقات عامة منشورة في الدليل بعد. عند اعتماد أي تطبيق يظهر هنا ليتمكن التجار من تثبيته مباشرة."}
+              </p>
+            ) : (
               <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                 {directoryApps.map((app) => (
                   <div key={app.id} className="rounded-lg border border-border p-3 space-y-2 text-xs">
@@ -309,8 +317,8 @@ const OAuthAppsTab: React.FC = () => {
                   </div>
                 ))}
               </div>
-            </section>
-          )}
+            )}
+          </section>
         </>
       )}
 

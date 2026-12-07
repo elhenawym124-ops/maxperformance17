@@ -71,7 +71,7 @@ export default function PartnerJoinRequest({
   };
 
   return (
-    <div className="max-w-xl space-y-4">
+    <div className="mx-auto max-w-xl space-y-4">
       <div className="rounded-xl border border-primary/25 bg-primary/5 p-4 flex items-start gap-3">
         <ShieldCheck className="size-5 text-primary shrink-0 mt-0.5" />
         <div className="space-y-1 text-xs">
