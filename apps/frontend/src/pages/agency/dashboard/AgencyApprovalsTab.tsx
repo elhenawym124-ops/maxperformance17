@@ -82,7 +82,7 @@ export const AgencyApprovalsTab: React.FC<AgencyApprovalsTabProps> = ({
                 <CardHeader className="p-3.5 sm:p-5 pb-2.5">
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <Badge variant="secondary" className="text-[10px] font-bold mb-1">
+                      <Badge variant="secondary" className="text-[12px] font-bold mb-1">
                         {client?.name || item.clientName || "عميل"}
                       </Badge>
                       <CardTitle className="text-sm font-black text-foreground">
@@ -90,7 +90,7 @@ export const AgencyApprovalsTab: React.FC<AgencyApprovalsTabProps> = ({
                       </CardTitle>
                     </div>
                     <Badge
-                      className={`text-[10px] font-bold shrink-0 ${
+                      className={`text-[12px] font-bold shrink-0 ${
                         isApproved
                           ? "bg-success text-white"
                           : isChanges
@@ -125,7 +125,7 @@ export const AgencyApprovalsTab: React.FC<AgencyApprovalsTabProps> = ({
                   )}
                   {item.copyText && (
                     <div className="p-2.5 bg-muted/20 rounded-xl text-xs leading-relaxed font-medium">
-                      <p className="font-bold text-[10px] text-muted-foreground mb-0.5 uppercase">
+                      <p className="font-bold text-[12px] text-muted-foreground mb-0.5 uppercase">
                         نص الإعلان (Copy):
                       </p>
                       <p className="line-clamp-3 whitespace-pre-line">{item.copyText}</p>
@@ -133,7 +133,7 @@ export const AgencyApprovalsTab: React.FC<AgencyApprovalsTabProps> = ({
                   )}
                   {item.clientFeedback && (
                     <div className="p-2.5 bg-destructive/10 border border-destructive/20 text-destructive rounded-xl text-xs">
-                      <p className="font-bold text-[10px] mb-0.5">ملاحظات العميل:</p>
+                      <p className="font-bold text-[12px] mb-0.5">ملاحظات العميل:</p>
                       <p>{item.clientFeedback}</p>
                     </div>
                   )}

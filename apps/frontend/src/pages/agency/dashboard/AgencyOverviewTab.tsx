@@ -18,6 +18,7 @@ import {
   CardTitle,
 } from "../../../components/ui/card";
 import { AgencyClient, PRICING_MODEL_LABELS } from "./types";
+import { formatNumber } from "./money";
 
 interface AgencyOverviewTabProps {
   overview: {
@@ -54,13 +55,13 @@ export const AgencyOverviewTab: React.FC<AgencyOverviewTabProps> = ({
         <Card className="border-border/60 bg-card/60 backdrop-blur-xs shadow-xs">
           <CardContent className="p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
-              <p className="text-[11px] sm:text-xs font-bold text-muted-foreground">
+              <p className="text-[12px] sm:text-xs font-bold text-muted-foreground">
                 عملاء الوكالة
               </p>
               <p className="text-xl sm:text-2xl font-black mt-0.5 text-foreground font-mono tabular-nums">
                 {overview.totalClients}
               </p>
-              <p className="text-[10px] sm:text-[11px] text-success font-bold mt-0.5 font-mono tabular-nums">
+              <p className="text-[12px] sm:text-[12px] text-success font-bold mt-0.5 font-mono tabular-nums">
                 {overview.activeClients} عميل نشط
               </p>
             </div>
@@ -73,13 +74,13 @@ export const AgencyOverviewTab: React.FC<AgencyOverviewTabProps> = ({
         <Card className="border-border/60 bg-card/60 backdrop-blur-xs shadow-xs">
           <CardContent className="p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
-              <p className="text-[11px] sm:text-xs font-bold text-muted-foreground">
+              <p className="text-[12px] sm:text-xs font-bold text-muted-foreground">
                 أرباح الوكالة (الشهر)
               </p>
               <p className="text-xl sm:text-2xl font-black mt-0.5 text-success font-mono tabular-nums">
-                {overview.totalAgencyRevenue.toLocaleString()} {currency}
+                {formatNumber(overview.totalAgencyRevenue)} {currency}
               </p>
-              <p className="text-[10px] sm:text-[11px] text-muted-foreground mt-0.5">
+              <p className="text-[12px] sm:text-[12px] text-muted-foreground mt-0.5">
                 من كافة نماذج التسعير
               </p>
             </div>
@@ -92,20 +93,20 @@ export const AgencyOverviewTab: React.FC<AgencyOverviewTabProps> = ({
         <Card className="border-border/60 bg-card/60 backdrop-blur-xs shadow-xs">
           <CardContent className="p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
-              <p className="text-[11px] sm:text-xs font-bold text-muted-foreground">
+              <p className="text-[12px] sm:text-xs font-bold text-muted-foreground">
                 استهلاك الميزانيات
               </p>
               <p className="text-sm sm:text-xl font-black mt-0.5 text-primary break-words font-mono tabular-nums">
-                {overview.totalSpend.toLocaleString()} / {overview.totalBudget.toLocaleString()}{" "}
+                {formatNumber(overview.totalSpend)} / {formatNumber(overview.totalBudget)}{" "}
                 {currency}
               </p>
               <div className="flex items-center gap-1.5 mt-0.5">
-                <span className="text-[10px] sm:text-[11px] font-bold text-muted-foreground">
+                <span className="text-[12px] sm:text-[12px] font-bold text-muted-foreground">
                   الإنفاق:
                 </span>
                 <Badge
                   variant="outline"
-                  className={`text-[10px] font-black px-1.5 py-0 font-mono tabular-nums ${
+                  className={`text-[12px] font-black px-1.5 py-0 font-mono tabular-nums ${
                     overview.totalBudget > 0 &&
                     overview.totalSpend / overview.totalBudget > 1
                       ? "bg-destructive/10 text-destructive border-destructive/30"
@@ -128,13 +129,13 @@ export const AgencyOverviewTab: React.FC<AgencyOverviewTabProps> = ({
         <Card className="border-border/60 bg-card/60 backdrop-blur-xs shadow-xs">
           <CardContent className="p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
-              <p className="text-[11px] sm:text-xs font-bold text-muted-foreground">
+              <p className="text-[12px] sm:text-xs font-bold text-muted-foreground">
                 فواتير بانتظار التحصيل
               </p>
               <p className="text-xl sm:text-2xl font-black mt-0.5 text-warning font-mono tabular-nums">
-                {overview.totalUncollected.toLocaleString()} {currency}
+                {formatNumber(overview.totalUncollected)} {currency}
               </p>
-              <p className="text-[10px] sm:text-[11px] text-muted-foreground mt-0.5 font-mono tabular-nums">
+              <p className="text-[12px] sm:text-[12px] text-muted-foreground mt-0.5 font-mono tabular-nums">
                 {overview.unpaidInvoicesCount} غير مسددة
               </p>
             </div>
@@ -203,23 +204,23 @@ export const AgencyOverviewTab: React.FC<AgencyOverviewTabProps> = ({
                         <span className="font-black text-sm text-foreground">{c.name}</span>
                         <Badge
                           variant="outline"
-                          className={`text-[10px] font-bold ${PRICING_MODEL_LABELS[c.pricingModel]?.badgeColor}`}
+                          className={`text-[12px] font-bold ${PRICING_MODEL_LABELS[c.pricingModel]?.badgeColor}`}
                         >
                           {PRICING_MODEL_LABELS[c.pricingModel]?.label || c.pricingModel}
                         </Badge>
                         {c.isOffPlatform && (
-                          <Badge variant="secondary" className="text-[10px] font-medium">
+                          <Badge variant="secondary" className="text-[12px] font-medium">
                             خارج المنصة
                           </Badge>
                         )}
                       </div>
                       <div className="flex items-center justify-between sm:justify-end gap-2 font-bold font-mono tabular-nums">
                         <span className="text-muted-foreground">
-                          <strong className="text-foreground">{spend.toLocaleString()}</strong> /{" "}
-                          {budget.toLocaleString()} {currency}
+                          <strong className="text-foreground">{formatNumber(spend)}</strong> /{" "}
+                          {formatNumber(budget)} {currency}
                         </span>
                         <Badge
-                          className={`text-[10px] font-black ${
+                          className={`text-[12px] font-black ${
                             isOver ? "bg-destructive text-white" : "bg-success text-white"
                           }`}
                         >

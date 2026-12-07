@@ -8,6 +8,7 @@ import {
   ClientInvoiceStatement,
   PRICING_MODEL_LABELS,
 } from "./types";
+import { formatNumber } from "./money";
 
 interface AgencyInvoiceCardProps {
   stmt: ClientInvoiceStatement;
@@ -45,14 +46,14 @@ export const AgencyInvoiceCard: React.FC<AgencyInvoiceCardProps> = ({
             <span className="font-black text-base text-foreground">{stmt.clientName}</span>
             <Badge
               variant="outline"
-              className={`text-[10px] font-bold ${
+              className={`text-[12px] font-bold ${
                 PRICING_MODEL_LABELS[stmt.pricingModel]?.badgeColor
               }`}
             >
               {PRICING_MODEL_LABELS[stmt.pricingModel]?.label || stmt.pricingModel}
             </Badge>
             {stmt.isOffPlatform && (
-              <Badge variant="secondary" className="text-[10px]">
+              <Badge variant="secondary" className="text-[12px]">
                 خارج المنصة
               </Badge>
             )}
@@ -111,13 +112,13 @@ export const AgencyInvoiceCard: React.FC<AgencyInvoiceCardProps> = ({
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
           {/* Box 1: Actual Performance */}
           <div className="p-3 bg-muted/20 rounded-xl space-y-1.5 border border-border/30">
-            <p className="font-bold text-[11px] text-muted-foreground uppercase flex items-center justify-between">
+            <p className="font-bold text-[12px] text-muted-foreground uppercase flex items-center justify-between">
               <span>أرقام الأداء ({getArabicMonthName(selectedMonth)})</span>
               {clientObj && (
                 <button
                   type="button"
                   onClick={() => onOpenPerfModal(clientObj)}
-                  className="text-primary hover:underline text-[10px] font-bold"
+                  className="text-primary hover:underline text-[12px] font-bold"
                 >
                   تعديل الأرقام
                 </button>
@@ -127,13 +128,13 @@ export const AgencyInvoiceCard: React.FC<AgencyInvoiceCardProps> = ({
               <div className="flex justify-between">
                 <span className="text-muted-foreground font-sans">الإنفاق الإعلاني:</span>
                 <span className="text-primary font-black">
-                  {stmt.performance.spend.toLocaleString()} {currency}
+                  {formatNumber(stmt.performance.spend)} {currency}
                 </span>
               </div>
               <div className="flex justify-between">
                 <span className="text-muted-foreground font-sans">المبيعات المحققة:</span>
                 <span>
-                  {stmt.performance.sales.toLocaleString()} {currency}
+                  {formatNumber(stmt.performance.sales)} {currency}
                 </span>
               </div>
               <div className="flex justify-between">
@@ -145,9 +146,9 @@ export const AgencyInvoiceCard: React.FC<AgencyInvoiceCardProps> = ({
             </div>
 
             {/* ROAS, CPA, AOV Badges */}
-            <div className="grid grid-cols-3 gap-1 pt-1.5 border-t border-border/30 text-[10px] text-center font-bold">
+            <div className="grid grid-cols-3 gap-1 pt-1.5 border-t border-border/30 text-[12px] text-center font-bold">
               <div className="bg-background/80 p-1 rounded-sm border border-border/40">
-                <span className="text-muted-foreground block text-[9px]">عائد ROAS</span>
+                <span className="text-muted-foreground block text-[12px]">عائد ROAS</span>
                 <span className="text-success font-black font-mono tabular-nums">
                   {stmt.performance.roas ||
                     (stmt.performance.spend > 0
@@ -157,7 +158,7 @@ export const AgencyInvoiceCard: React.FC<AgencyInvoiceCardProps> = ({
                 </span>
               </div>
               <div className="bg-background/80 p-1 rounded-sm border border-border/40">
-                <span className="text-muted-foreground block text-[9px]">تكلفة CPA</span>
+                <span className="text-muted-foreground block text-[12px]">تكلفة CPA</span>
                 <span className="text-primary font-black font-mono tabular-nums">
                   {stmt.performance.cpa ||
                     (stmt.performance.orders > 0
@@ -167,7 +168,7 @@ export const AgencyInvoiceCard: React.FC<AgencyInvoiceCardProps> = ({
                 </span>
               </div>
               <div className="bg-background/80 p-1 rounded-sm border border-border/40">
-                <span className="text-muted-foreground block text-[9px]">متوسط AOV</span>
+                <span className="text-muted-foreground block text-[12px]">متوسط AOV</span>
                 <span className="text-foreground font-black font-mono tabular-nums">
                   {stmt.performance.aov ||
                     (stmt.performance.orders > 0
@@ -181,17 +182,17 @@ export const AgencyInvoiceCard: React.FC<AgencyInvoiceCardProps> = ({
 
           {/* Box 2: Core Agency Fee */}
           <div className="p-3 bg-muted/20 rounded-xl space-y-1.5 border border-border/30">
-            <p className="font-bold text-[11px] text-muted-foreground uppercase">
+            <p className="font-bold text-[12px] text-muted-foreground uppercase">
               أتعاب الوكالة الأساسية
             </p>
             <div className="space-y-1">
               <div className="flex justify-between items-baseline font-mono tabular-nums">
                 <span className="text-muted-foreground font-bold font-sans">المستحق:</span>
                 <span className="text-base font-black text-success">
-                  {stmt.baseAgencyFee.toLocaleString()} {currency}
+                  {formatNumber(stmt.baseAgencyFee)} {currency}
                 </span>
               </div>
-              <p className="text-[11px] text-muted-foreground font-medium">
+              <p className="text-[12px] text-muted-foreground font-medium">
                 {stmt.calculationExplanation}
               </p>
             </div>
@@ -200,14 +201,14 @@ export const AgencyInvoiceCard: React.FC<AgencyInvoiceCardProps> = ({
           {/* Box 3: Extra Services & Total */}
           <div className="p-3 bg-muted/20 rounded-xl space-y-1.5 border border-border/30">
             <div className="flex items-center justify-between">
-              <p className="font-bold text-[11px] text-muted-foreground uppercase">
+              <p className="font-bold text-[12px] text-muted-foreground uppercase">
                 بنود إضافية ({stmt.extraServices.length})
               </p>
               {clientObj && (
                 <button
                   type="button"
                   onClick={() => onOpenExtraModal(clientObj)}
-                  className="text-success font-bold hover:underline text-[10px] flex items-center"
+                  className="text-success font-bold hover:underline text-[12px] flex items-center"
                 >
                   <Plus className="size-3 ms-0.5" />
                   إضافة بند
@@ -216,7 +217,7 @@ export const AgencyInvoiceCard: React.FC<AgencyInvoiceCardProps> = ({
             </div>
 
             {stmt.extraServices.length === 0 ? (
-              <p className="text-[11px] text-muted-foreground italic">
+              <p className="text-[12px] text-muted-foreground italic">
                 لا توجد خدمات إضافية لهذا الشهر
               </p>
             ) : (
@@ -224,12 +225,12 @@ export const AgencyInvoiceCard: React.FC<AgencyInvoiceCardProps> = ({
                 {stmt.extraServices.map((extra) => (
                   <div
                     key={extra.id}
-                    className="flex items-center justify-between text-[11px] bg-background/60 p-1 rounded-sm"
+                    className="flex items-center justify-between text-[12px] bg-background/60 p-1 rounded-sm"
                   >
                     <span className="font-medium truncate max-w-[140px]">{extra.title}</span>
                     <div className="flex items-center gap-1 shrink-0 font-black text-primary font-mono tabular-nums">
                       <span>
-                        {extra.amount.toLocaleString()} {currency}
+                        {formatNumber(extra.amount)} {currency}
                       </span>
                       <button
                         type="button"
@@ -248,7 +249,7 @@ export const AgencyInvoiceCard: React.FC<AgencyInvoiceCardProps> = ({
             <div className="pt-2 border-t border-border/40 flex items-center justify-between font-mono tabular-nums">
               <span className="font-black text-xs font-sans">إجمالي الفاتورة:</span>
               <span className="font-black text-sm text-foreground">
-                {stmt.totalAmount.toLocaleString()} {currency}
+                {formatNumber(stmt.totalAmount)} {currency}
               </span>
             </div>
           </div>
