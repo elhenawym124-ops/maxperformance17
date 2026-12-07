@@ -464,6 +464,101 @@ describe('turboAiAreaResolver', () => {
     expect(result.reason).toBe('AI_AREA_NOT_IN_TURBO_MAP');
   });
 
+  // Real incident (order cmwxzht1r0a9rjuuste6ve3ui on swan): a storefront order for
+  // "مشروع 390 فدان، 6th of October" was classed as بورسعيد because Turbo also has an area
+  // literally named "6 اكتوبر" there, so the country-wide fallback swept the shipment
+  // out of أطراف القاهرة والجيزة. The inferred governorate must never be crossed silently.
+  function createOctoberIncidentTurboService(searchMatches) {
+    const governments = [
+      { id: '1', name: 'القاهرة' },
+      { id: '2', name: 'الجيزة' },
+      { id: '21', name: 'بورسعيد' },
+      { id: '28', name: 'أطراف القاهرة والجيزة' },
+    ];
+    const areasByGov = {
+      '1': [{ id: '101', name: 'مدينة نصر' }],
+      '2': [{ id: '202', name: 'العمرانية' }],
+      '21': [{ id: '2101', name: '6 اكتوبر' }, { id: '2102', name: 'الزهور' }],
+      '28': [{ id: '2801', name: '6 أكتوبر الحي المتميز' }],
+    };
+    return {
+      getGovernments: jest.fn().mockResolvedValue({ success: true, governments }),
+      getAreas: jest.fn().mockImplementation(async (govId) => ({ success: true, areas: areasByGov[String(govId)] || [] })),
+      searchAreaByText: jest.fn().mockResolvedValue({ success: true, matches: searchMatches }),
+    };
+  }
+
+  function octoberOrderArgs(turboService) {
+    return {
+      prisma: createMockPrisma(),
+      turboService,
+      companyId: 'comp_1',
+      order: { governorate: '6th of October', city: '6th of October' },
+      orderData: {
+        governorate: '6th of October',
+        city: '6th of October',
+        shippingAddress: JSON.stringify({
+          governorate: '6th of October',
+          city: '6th of October',
+          street: 'مشروع 390 فدان عماره 544 شقه 6',
+        }),
+      },
+    };
+  }
+
+  function mockGoogleAiKey() {
+    resolveAiKey.mockResolvedValue({
+      provider: 'GOOGLE',
+      apiKey: 'db-key',
+      baseUrl: 'https://generativelanguage.googleapis.com/v1beta',
+      model: 'gemini-2.5-flash',
+    });
+  }
+
+  test('never lets the country-wide area sweep relocate a 6th of October order to بورسعيد', async () => {
+    const turboService = createOctoberIncidentTurboService([
+      { governorate: 'بورسعيد', governorateId: '21', area: 'الزهور', areaId: '2102', confidence: 1 },
+    ]);
+    mockGoogleAiKey();
+    // AI keeps the right governorate but names an area that only exists in بورسعيد's map,
+    // so every candidate-governorate check misses and only the country-wide sweep is left.
+    callChatCompletion.mockResolvedValue(
+      JSON.stringify({
+        area: 'الزهور',
+        governorate: 'أطراف القاهرة والجيزة',
+        confidence: 0.9,
+        reason: 'المنطقة المذكورة تتطابق مع منطقة 6 أكتوبر في قائمة تربو.',
+      })
+    );
+
+    const result = await resolveTurboLocation(octoberOrderArgs(turboService));
+
+    expect(result.governorate).not.toBe('بورسعيد');
+    expect(result.resolved).toBe(false);
+    expect(result.reason).toBe('AI_AREA_NOT_IN_TURBO_MAP');
+  });
+
+  test('rejects an AI governorate that contradicts the governorate inferred from the address fields', async () => {
+    const turboService = createOctoberIncidentTurboService([
+      { governorate: 'بورسعيد', governorateId: '21', area: 'الزهور', areaId: '2102', confidence: 1 },
+    ]);
+    mockGoogleAiKey();
+    callChatCompletion.mockResolvedValue(
+      JSON.stringify({
+        area: 'الزهور',
+        governorate: 'بورسعيد',
+        confidence: 0.9,
+        reason: 'الزهور منطقة معروفة في بورسعيد',
+      })
+    );
+
+    const result = await resolveTurboLocation(octoberOrderArgs(turboService));
+
+    expect(result.governorate).not.toBe('بورسعيد');
+    expect(result.resolved).toBe(false);
+    expect(result.reason).toBe('AI_AREA_NOT_IN_TURBO_MAP');
+  });
+
   test('passes customer GPS location hint into AI prompt when coordinates/label exist on order metadata', async () => {
     const turboService = createMockTurboService({
       governments: [{ id: '3', name: 'الإسكندرية' }],

@@ -467,10 +467,25 @@ function isAllowedGovForExplicit(govObj, explicitGov) {
   return GREATER_CAIRO_GOVS.has(explicitGov.name) && GREATER_CAIRO_GOVS.has(govObj.name);
 }
 
+// Turbo reuses identical area names in far-away governorates ("6 اكتوبر" exists in بورسعيد),
+// so a name-only match must never relocate a shipment outside the governorate inferred from
+// the order's own address fields (see 2026-11-27 storefront-order misrouting to بورسعيد).
+function staysInInferredGov(govObj, inferredGov) {
+  if (!inferredGov || !govObj) return true;
+  if (govObj.id && inferredGov.id && String(govObj.id) === String(inferredGov.id)) return true;
+  if (normalizeArabic(govObj.name) === normalizeArabic(inferredGov.name)) return true;
+  return GREATER_CAIRO_GOVS.has(inferredGov.name) && GREATER_CAIRO_GOVS.has(govObj.name);
+}
+
   // Gather candidate governorates (explicit + Cairo/Giza/Outskirts siblings + searchAreaByText hits)
   const candidateGovsMap = new Map();
   const addCandidateGov = (g) => {
-    if (g?.id && !candidateGovsMap.has(String(g.id)) && isAllowedGovForExplicit(g, explicitGovInStreet)) {
+    if (
+      g?.id &&
+      !candidateGovsMap.has(String(g.id)) &&
+      isAllowedGovForExplicit(g, explicitGovInStreet) &&
+      staysInInferredGov(g, initialGov)
+    ) {
       candidateGovsMap.set(String(g.id), g);
     }
   };
@@ -584,7 +599,9 @@ function isAllowedGovForExplicit(govObj, explicitGov) {
   // 3) Programmatic Review: verify guessedArea exists in Turbo's map & auto-resolve governorate from the area's owner
   const guessedGovObj = findMatchingGovernment(guessedGov, governments);
   const targetGov =
-    (guessedGovObj && isAllowedGovForExplicit(guessedGovObj, explicitGovInStreet) ? guessedGovObj : null) || initialGov;
+    (guessedGovObj && isAllowedGovForExplicit(guessedGovObj, explicitGovInStreet) && staysInInferredGov(guessedGovObj, initialGov)
+      ? guessedGovObj
+      : null) || initialGov;
   if (targetGov) {
     const targetAreas = await getAreasForGov(targetGov);
     const verifiedArea = matchAreaInList(targetAreas, guessedArea, '', targetGov.name);
@@ -630,7 +647,8 @@ function isAllowedGovForExplicit(govObj, explicitGov) {
       top.area &&
       top.governorate &&
       top.confidence >= 0.75 &&
-      isAllowedGovForExplicit({ id: top.governorateId, name: top.governorate }, explicitGovInStreet)
+      isAllowedGovForExplicit({ id: top.governorateId, name: top.governorate }, explicitGovInStreet) &&
+      staysInInferredGov({ id: top.governorateId, name: top.governorate }, initialGov)
     ) {
       return {
         resolved: true,
