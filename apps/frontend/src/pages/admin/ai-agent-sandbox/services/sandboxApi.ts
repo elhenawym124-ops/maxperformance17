@@ -110,6 +110,20 @@ export interface AgentSkillDetail {
   requiresHumanApproval?: boolean;
 }
 
+export interface AgentActivity {
+  lastActiveAt: string | null;
+  sandbox: { sessions: number; messages: number; lastAt: string | null };
+  automation: {
+    total: number;
+    enabled: number;
+    successCount: number;
+    failureCount: number;
+    lastRunAt: string | null;
+    lastStatus: string | null;
+  };
+  tasks: { total: number; open: number; failed: number; lastAt: string | null };
+}
+
 export interface AgentProfileResponse {
   success: boolean;
   agent: {
@@ -398,6 +412,11 @@ export const sandboxApi = {
 
   async getAgentProfile(agentId: string): Promise<AgentProfileResponse> {
     return request(`ai-sandbox/agents/${agentId}/profile`);
+  },
+
+  /** What the agent actually did: trials, scheduled runs, tasks. */
+  async getAgentActivity(agentId: string): Promise<{ success: boolean; activity: AgentActivity }> {
+    return request(`ai-sandbox/agents/${agentId}/activity`);
   },
 
   /** Copies the template contract onto the instance (tools/skills/guardrails/version). */

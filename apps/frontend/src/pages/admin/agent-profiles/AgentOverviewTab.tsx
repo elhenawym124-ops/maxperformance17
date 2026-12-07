@@ -23,6 +23,7 @@ import {
   formatEscalationTarget,
   getAgentChannelLabel,
 } from "@/lib/agentLabels";
+import { AgentActivityStrip } from "./AgentActivityStrip";
 
 interface AgentOverviewTabProps {
   profile: AgentProfileResponse;
@@ -191,6 +192,8 @@ export default function AgentOverviewTab({ profile, onNavigate, onEdit }: AgentO
 
   return (
     <div className="max-w-3xl">
+      <AgentActivityStrip agentId={profile.agent.id} />
+
       <h3 className="text-sm font-bold text-foreground mb-2">
         {t("agentProfiles.overview.anatomyTitle", "بنية الإيجنت")}
       </h3>

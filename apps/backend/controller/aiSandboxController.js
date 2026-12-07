@@ -2117,9 +2117,98 @@ async function resumeRun(req, res) {
   }
 }
 
+/**
+ * Per-agent operating activity — what this agent actually did, not how it is configured.
+ * Sources: sandbox trials, scheduled automation runs, and agent tasks.
+ * Read-only, company-scoped, and every source degrades to an empty shape instead of failing.
+ */
+async function getAgentActivity(req, res) {
+  try {
+    const { agentId } = req.params;
+    if (!agentId) return res.status(400).json({ success: false, error: 'agentId required' });
+    const companyId = await resolveEffectiveCompanyId(req, agentId);
+    if (!companyId) return res.status(400).json({ success: false, error: 'companyId required' });
+
+    const prisma = getSharedPrismaClient();
+    const safe = async (fn, fallback) => {
+      try { return await fn(); } catch { return fallback; }
+    };
+
+    const sandbox = await safe(async () => {
+      const agg = await prisma.aiSandboxSession.aggregate({
+        where: { companyId, agentId, isDeleted: false },
+        _count: { _all: true },
+        _max: { updatedAt: true },
+        _sum: { messageCount: true },
+      });
+      return {
+        sessions: agg?._count?._all || 0,
+        messages: agg?._sum?.messageCount || 0,
+        lastAt: agg?._max?.updatedAt || null,
+      };
+    }, { sessions: 0, messages: 0, lastAt: null });
+
+    const automation = await safe(async () => {
+      const rows = await prisma.aiAgentSchedule.findMany({
+        where: { companyId, agentId },
+        select: { enabled: true, lastRunAt: true, lastStatus: true, successCount: true, failureCount: true },
+      });
+      const lastRunAt = rows.reduce((latest, row) => {
+        if (!row.lastRunAt) return latest;
+        const at = new Date(row.lastRunAt);
+        return !latest || at > latest ? at : latest;
+      }, null);
+      return {
+        total: rows.length,
+        enabled: rows.filter((row) => row.enabled).length,
+        successCount: rows.reduce((sum, row) => sum + (row.successCount || 0), 0),
+        failureCount: rows.reduce((sum, row) => sum + (row.failureCount || 0), 0),
+        lastRunAt,
+        lastStatus: rows.find((row) => row.lastRunAt && row.lastStatus)?.lastStatus || null,
+      };
+    }, { total: 0, enabled: 0, successCount: 0, failureCount: 0, lastRunAt: null, lastStatus: null });
+
+    const tasks = await safe(async () => {
+      const [total, open, failed, latest] = await Promise.all([
+        prisma.aiAgentTask.count({ where: { companyId, agentId } }),
+        prisma.aiAgentTask.count({
+          where: { companyId, agentId, status: { in: ['PENDING', 'CHECKED_OUT', 'IN_PROGRESS', 'APPROVAL_REQUIRED'] } },
+        }),
+        prisma.aiAgentTask.count({ where: { companyId, agentId, status: 'FAILED' } }),
+        prisma.aiAgentTask.findFirst({
+          where: { companyId, agentId },
+          orderBy: { createdAt: 'desc' },
+          select: { createdAt: true },
+        }),
+      ]);
+      return { total, open, failed, lastAt: latest?.createdAt || null };
+    }, { total: 0, open: 0, failed: 0, lastAt: null });
+
+    // A single "did this agent do anything lately" timestamp for the overview header row.
+    const lastActiveAt = [sandbox.lastAt, automation.lastRunAt, tasks.lastAt]
+      .filter(Boolean)
+      .map((value) => new Date(value))
+      .reduce((latest, value) => (!latest || value > latest ? value : latest), null);
+
+    return res.json({
+      success: true,
+      activity: {
+        lastActiveAt,
+        sandbox,
+        automation,
+        tasks,
+      },
+    });
+  } catch (error) {
+    console.error('[AI-SANDBOX] getAgentActivity error:', error);
+    return res.status(500).json({ success: false, error: 'AGENT_ACTIVITY_FAILED' });
+  }
+}
+
 module.exports = {
   listAgents,
   getAgentProfile,
+  getAgentActivity,
   reconcileAgentInstance,
   listModels,
   listSessions,
