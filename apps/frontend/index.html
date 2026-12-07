@@ -61,11 +61,6 @@
         "name": "MaxP",
         "publisher": {
           "@id": "https://maxp.online/#organization"
-        },
-        "potentialAction": {
-          "@type": "SearchAction",
-          "target": "https://maxp.online/search?q={search_term_string}",
-          "query-input": "required name=search_term_string"
         }
       }
     ]
@@ -254,37 +249,6 @@
        when the shell-preload decision is made. Runs at body-end originally,
        which was too late for that check and swapped the loader style late. -->
   <script src="/js/storefront-detection.js"></script>
-
-  <!-- Structured Data: Organization & WebSite (Strictly compliant, zero fake reviews) -->
-  <script type="application/ld+json">
-  {
-    "@context": "https://schema.org",
-    "@graph": [
-      {
-        "@type": "Organization",
-        "@id": "https://maxp.online/#organization",
-        "name": "MaxP",
-        "url": "https://maxp.online",
-        "logo": "https://maxp.online/og-cover.png",
-        "description": "منصة متكاملة لإدارة التواصل والتجارة الإلكترونية للشركات والتجار."
-      },
-      {
-        "@type": "WebSite",
-        "@id": "https://maxp.online/#website",
-        "url": "https://maxp.online",
-        "name": "MaxP",
-        "publisher": {
-          "@id": "https://maxp.online/#organization"
-        },
-        "potentialAction": {
-          "@type": "SearchAction",
-          "target": "https://maxp.online/?q={search_term_string}",
-          "query-input": "required name=search_term_string"
-        }
-      }
-    ]
-  }
-  </script>
 
   <!-- Pre-paint theme bootstrap: mirrors useTheme derivation so the dark class
        exists before first paint (kills the light-mode flash / FOUC on dark users).
