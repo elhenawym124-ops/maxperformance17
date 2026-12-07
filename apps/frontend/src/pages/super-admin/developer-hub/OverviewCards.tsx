@@ -29,6 +29,7 @@ export const OverviewCards: React.FC<OverviewCardsProps> = ({
     overview.webhooks.autoDisabled > 0 ||
     overview.webhooks.pendingRetries > 0 ||
     (overview.oauthApps.inReview || 0) > 0 ||
+    (overview.ecosystem.appPayoutsPending || 0) > 0 ||
     overview.ecosystem.agentPartnersPending > 0 ||
     overview.ecosystem.themeDevelopersPending > 0 ||
     overview.ecosystem.themePayoutsPending > 0;
@@ -151,6 +152,15 @@ export const OverviewCards: React.FC<OverviewCardsProps> = ({
                 className="inline-flex items-center gap-1 rounded-md bg-primary/10 px-2 py-0.5 font-medium text-primary hover:bg-primary/15"
               >
                 {overview.oauthApps.inReview} تطبيق OAuth بانتظار الاعتماد
+              </button>
+            )}
+            {(overview.ecosystem.appPayoutsPending || 0) > 0 && (
+              <button
+                type="button"
+                onClick={() => onSelectTab("oauth")}
+                className="inline-flex items-center gap-1 rounded-md bg-amber-500/15 px-2 py-0.5 font-medium text-amber-700 dark:text-amber-300"
+              >
+                {overview.ecosystem.appPayoutsPending} طلب سحب أرباح OAuth معلق
               </button>
             )}
             {overview.ecosystem.agentPartnersPending > 0 && (

@@ -31,6 +31,10 @@ export interface DevOAuthApp {
   reviewNotes?: string | null;
   reviewedAt?: string | null;
   submittedAt?: string | null;
+  pricingModel?: "FREE" | "ONE_TIME" | "MONTHLY" | string;
+  price?: number;
+  trialDays?: number;
+  currency?: string;
   isActive: boolean;
   createdAt: string;
 }
@@ -45,6 +49,55 @@ export interface DevPublicOAuthApp {
   distributionType: string;
   reviewStatus: string;
   reviewedAt: string | null;
+  pricingModel?: "FREE" | "ONE_TIME" | "MONTHLY" | string;
+  price?: number;
+  trialDays?: number;
+  currency?: string;
+}
+
+export interface DevOAuthAppEarningsSummary {
+  grossRevenue: number;
+  platformFee: number;
+  netEarnings: number;
+  pendingHoldBalance: number;
+  pendingPayoutBalance: number;
+  totalPaidOut: number;
+  availableBalance: number;
+  minPayoutAmount: number;
+  platformFeeRate: number;
+  holdDays: number;
+  currency: string;
+  totalCharges: number;
+}
+
+export interface DevOAuthAppChargeRow {
+  id: string;
+  appId: string;
+  appName?: string;
+  clientId: string;
+  merchantCompanyId: string;
+  chargeType: string;
+  grossAmount: number;
+  platformFee: number;
+  developerNetAmount: number;
+  currency: string;
+  status: string;
+  payoutStatus: string;
+  createdAt: string;
+}
+
+export interface DevOAuthPayoutRequestRow {
+  id: string;
+  amount: number;
+  currency: string;
+  method: string;
+  accountHolder: string;
+  accountNumber: string;
+  status: string;
+  adminNotes: string;
+  transferReference: string;
+  requestedAt: string;
+  processedAt: string | null;
 }
 
 export interface DevOAuthInstallation {

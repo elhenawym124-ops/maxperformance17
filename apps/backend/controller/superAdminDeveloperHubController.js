@@ -14,6 +14,7 @@ const { getSharedPrismaClientAsync } = require('../services/sharedDatabase');
 const tenantContext = require('../services/tenantContext');
 const developerApiService = require('../services/developerApiService');
 const orderWebhookService = require('../services/orderWebhookService');
+const oauthBillingService = require('../services/oauthBillingService');
 
 const parsePagination = (query = {}) => {
   const limit = Math.min(Math.max(parseInt(query.limit, 10) || 40, 1), 100);
@@ -101,6 +102,8 @@ const getOverview = async (_req, res) => {
         themeDevsPending,
         themeDevsActive,
         themePayoutsPending,
+        appPayoutsPending,
+        sandboxStoresActive,
         companies,
       ] = await Promise.all([
         safeCount(() => prisma.merchantApiCredential.count()),
@@ -150,6 +153,8 @@ const getOverview = async (_req, res) => {
         safeCount(() => prisma.themeDeveloper.count({ where: { status: 'PENDING' } })),
         safeCount(() => prisma.themeDeveloper.count({ where: { status: 'ACTIVE' } })),
         safeCount(() => prisma.themeDeveloperPayoutRequest.count({ where: { status: 'PENDING' } })),
+        safeCount(() => prisma.developerOAuthPayoutRequest.count({ where: { status: 'PENDING' } })),
+        safeCount(() => prisma.developerSandboxStore.count({ where: { status: 'ACTIVE' } })),
         safeList(() =>
           prisma.company.findMany({
             select: { id: true, name: true, slug: true },
@@ -209,6 +214,8 @@ const getOverview = async (_req, res) => {
           themeDevelopersPending: themeDevsPending,
           themeDevelopersActive: themeDevsActive,
           themePayoutsPending,
+          appPayoutsPending,
+          sandboxStoresActive,
         },
         companies,
       };
@@ -683,6 +690,10 @@ const listOAuthApps = async (req, res) => {
             reviewedBy: true,
             reviewedAt: true,
             submittedAt: true,
+            pricingModel: true,
+            price: true,
+            trialDays: true,
+            currency: true,
             isActive: true,
             createdAt: true,
             updatedAt: true,
@@ -735,6 +746,10 @@ const listOAuthApps = async (req, res) => {
             reviewedBy: app.reviewedBy || null,
             reviewedAt: app.reviewedAt || null,
             submittedAt: app.submittedAt || null,
+            pricingModel: app.pricingModel || 'FREE',
+            price: Number(app.price || 0),
+            trialDays: Number(app.trialDays || 0),
+            currency: app.currency || 'EGP',
             isActive: app.isActive,
             installationsTotal: stats.total,
             installationsActive: stats.active,
@@ -1528,6 +1543,51 @@ const exportUsageAndAuditCsv = async (req, res) => {
   }
 };
 
+/**
+ * GET /api/v1/super-admin/developer-hub/app-payouts
+ */
+const listAppPayouts = async (req, res) => {
+  try {
+    const { limit, offset } = parsePagination(req.query);
+    const data = await oauthBillingService.listSuperAdminAppPayouts({
+      status: req.query.status,
+      limit,
+      offset,
+    });
+    return res.status(200).json({ success: true, data });
+  } catch (error) {
+    console.error('❌ [SUPER-ADMIN-DEV-HUB] listAppPayouts error:', error);
+    return res.status(500).json({ success: false, message: 'تعذر تحميل طلبات سحب أرباح التطبيقات' });
+  }
+};
+
+/**
+ * POST /api/v1/super-admin/developer-hub/app-payouts/:id/decide
+ */
+const decideAppPayout = async (req, res) => {
+  try {
+    const updated = await oauthBillingService.decideSuperAdminAppPayout(
+      req.params.id,
+      req.user?.id || null,
+      req.body || {},
+    );
+    if (!updated) {
+      return res.status(404).json({ success: false, message: 'طلب السحب غير موجود' });
+    }
+    return res.status(200).json({
+      success: true,
+      message: 'تم تحديث حالة طلب سحب أرباح التطبيقات بنجاح',
+      data: updated,
+    });
+  } catch (error) {
+    if (error?.statusCode) {
+      return res.status(error.statusCode).json({ success: false, message: error.message });
+    }
+    console.error('❌ [SUPER-ADMIN-DEV-HUB] decideAppPayout error:', error);
+    return res.status(500).json({ success: false, message: 'تعذر تحديث طلب السحب' });
+  }
+};
+
 module.exports = {
   getOverview,
   listMerchantCredentials,
@@ -1540,6 +1600,8 @@ module.exports = {
   listOAuthAppInstallations,
   updateOAuthApp,
   reviewOAuthApp,
+  listAppPayouts,
+  decideAppPayout,
   revokeOAuthInstallation,
   listWebhooks,
   updateWebhook,

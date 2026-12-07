@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import {
+  BuildingStorefrontIcon,
   ChartBarIcon,
   CircleStackIcon,
   CubeTransparentIcon,
@@ -24,6 +25,7 @@ import McpTab from "./McpTab";
 import UsageTab from "./UsageTab";
 import OAuthAppsTab from "./OAuthAppsTab";
 import MetafieldsTab from "./MetafieldsTab";
+import SandboxStoresPanel from "../../../components/developer/SandboxStoresPanel";
 
 /**
  * Developer Hub - unified merchant & partner developer workbench hosting
@@ -100,6 +102,10 @@ const DeveloperHubPage: React.FC = () => {
             <CircleStackIcon className="h-4 w-4" />
             {i18n.language === "en" ? "Metafields" : "حقول Metafields"}
           </TabsTrigger>
+          <TabsTrigger value="sandbox" className="shrink-0 gap-1.5 whitespace-nowrap">
+            <BuildingStorefrontIcon className="h-4 w-4" />
+            {i18n.language === "en" ? "Dev Stores" : "متاجر التطوير Sandbox"}
+          </TabsTrigger>
           <TabsTrigger value="employee-keys" className="shrink-0 gap-1.5 whitespace-nowrap">
             <UsersIcon className="h-4 w-4" />
             مفاتيح الموظفين
@@ -123,6 +129,9 @@ const DeveloperHubPage: React.FC = () => {
         </TabsContent>
         <TabsContent value="metafields">
           <MetafieldsTab />
+        </TabsContent>
+        <TabsContent value="sandbox">
+          <SandboxStoresPanel apiBase="/developer" lang={i18n.language} />
         </TabsContent>
         <TabsContent value="employee-keys">
           <UserApiKeysPanel mode="company" />

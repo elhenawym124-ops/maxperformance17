@@ -50,6 +50,8 @@ export interface DeveloperHubOverview {
     themeDevelopersPending: number;
     themeDevelopersActive: number;
     themePayoutsPending: number;
+    appPayoutsPending?: number;
+    sandboxStoresActive?: number;
   };
   companies: CompanySummary[];
 }
@@ -116,6 +118,10 @@ export interface OAuthAppRow {
   reviewedBy?: string | null;
   reviewedAt?: string | null;
   submittedAt?: string | null;
+  pricingModel?: 'FREE' | 'ONE_TIME' | 'MONTHLY' | string;
+  price?: number;
+  trialDays?: number;
+  currency?: string;
   isActive: boolean;
   installationsTotal: number;
   installationsActive: number;
@@ -234,4 +240,20 @@ export interface CreateMerchantCredentialInput {
   environment: "LIVE" | "TEST";
   rateLimitPerMin: number;
   expiresInDays?: number;
+}
+
+export interface AdminAppPayoutRow {
+  id: string;
+  developerCompanyId: string;
+  developerUserId: string | null;
+  amount: number;
+  currency: string;
+  method: string;
+  accountHolder: string;
+  accountNumber: string;
+  status: "PENDING" | "APPROVED" | "PAID" | "REJECTED" | string;
+  adminNotes: string;
+  transferReference: string;
+  requestedAt: string;
+  processedAt: string | null;
 }

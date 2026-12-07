@@ -12,6 +12,7 @@ const {
   mockListDeveloperReviews,
   mockListDeveloperSupportTickets,
   mockCreateDeveloperPreviewToken,
+  mockDeleteDeveloperDraft,
   mockGetDeveloperSpec,
 } = vi.hoisted(() => ({
   mockGetDeveloperProfile: vi.fn(),
@@ -20,6 +21,7 @@ const {
   mockListDeveloperReviews: vi.fn(),
   mockListDeveloperSupportTickets: vi.fn(),
   mockCreateDeveloperPreviewToken: vi.fn(),
+  mockDeleteDeveloperDraft: vi.fn(),
   mockGetDeveloperSpec: vi.fn(),
 }));
 
@@ -27,11 +29,20 @@ vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn() },
 }));
 
+vi.mock("../../../services/apiClient", () => ({
+  apiClient: {
+    get: vi.fn(async () => ({ data: { stores: [] } })),
+    post: vi.fn(async () => ({ data: {} })),
+    delete: vi.fn(async () => ({ data: {} })),
+  },
+}));
+
 vi.mock("../../../hooks/useAuthSimple", () => ({
   useAuth: () => ({
     user: { id: "u-1", email: "sofy@gmail.com", role: "OWNER", firstName: "Sofy" },
     isAuthenticated: true,
     logout: vi.fn(),
+    switchCompany: vi.fn(),
   }),
 }));
 
@@ -43,6 +54,7 @@ vi.mock("../../../services/themeMarketplaceService", () => ({
     listDeveloperReviews: (...args: unknown[]) => mockListDeveloperReviews(...args),
     listDeveloperSupportTickets: (...args: unknown[]) => mockListDeveloperSupportTickets(...args),
     createDeveloperPreviewToken: (...args: unknown[]) => mockCreateDeveloperPreviewToken(...args),
+    deleteDeveloperDraft: (...args: unknown[]) => mockDeleteDeveloperDraft(...args),
     getDeveloperSpec: (...args: unknown[]) => mockGetDeveloperSpec(...args),
   },
 }));
@@ -112,6 +124,16 @@ describe("Theme Developer Portal UX & Responsive Fixes", () => {
       expect.stringContaining("previewToken=tok_preview_123"),
     );
     expect(screen.getByRole("button", { name: "نسخ الرابط" })).toBeInTheDocument();
+
+    mockDeleteDeveloperDraft.mockResolvedValue({ deleted: true });
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    mockListDeveloperReleases.mockResolvedValue([]);
+    fireEvent.click(screen.getAllByLabelText("حذف المسودة")[0]);
+
+    await waitFor(() => {
+      expect(mockDeleteDeveloperDraft).toHaveBeenCalledWith("rel-1");
+      expect(screen.queryByText(/رابط المعاينة جاهز لقالب:/)).not.toBeInTheDocument();
+    });
   });
 
   it("hides the incomplete-profile CTA banner when already on /developer/settings", async () => {

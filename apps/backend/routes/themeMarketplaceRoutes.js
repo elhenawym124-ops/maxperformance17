@@ -12,6 +12,7 @@ const {
   SUPPORTED_IMAGE_MIME_TYPES,
 } = require('../services/themeMarketplace/themeValidator');
 const controller = require('../controller/themeMarketplaceController');
+const devSandboxController = require('../controller/devSandboxController');
 
 const adminRouter = express.Router();
 adminRouter.use(authenticateToken);
@@ -124,6 +125,10 @@ developerRouter.delete('/releases/:releaseId', controller.deleteDeveloperDraft);
 developerRouter.get('/cli-tokens', controller.listCliTokens);
 developerRouter.post('/cli-tokens', controller.createCliToken);
 developerRouter.delete('/cli-tokens/:tokenId', controller.revokeCliToken);
+developerRouter.get('/sandbox-stores', devSandboxController.listSandboxStores);
+developerRouter.post('/sandbox-stores', devSandboxController.createSandboxStore);
+developerRouter.post('/sandbox-stores/:id/seed', devSandboxController.seedSandboxStore);
+developerRouter.delete('/sandbox-stores/:id', devSandboxController.archiveSandboxStore);
 
 const runtimeRouter = express.Router();
 runtimeRouter.get('/catalog', controller.getPublicCatalog);

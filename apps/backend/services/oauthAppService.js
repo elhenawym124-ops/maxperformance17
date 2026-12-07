@@ -9,6 +9,7 @@
 
 const crypto = require('crypto');
 const developerApiService = require('./developerApiService');
+const oauthBillingService = require('./oauthBillingService');
 
 const CLIENT_ID_PREFIX = 'mxp_app_';
 const CLIENT_SECRET_PREFIX = 'mxp_sec_';
@@ -99,6 +100,7 @@ async function ensureOAuthTables(prisma) {
       )
     `);
     await prisma.$executeRawUnsafe(`ALTER TABLE "developer_oauth_installations" ADD COLUMN IF NOT EXISTS "usedPkce" BOOLEAN NOT NULL DEFAULT false`);
+    await oauthBillingService.ensureBillingTables(prisma);
     _oauthTablesEnsured = true;
   } catch (err) {
     console.warn('[OAUTH-APP] table ensure skipped:', err?.message);
@@ -147,6 +149,10 @@ function serializeApp(app, { clientSecretOnce = null } = {}) {
     reviewedBy: app.reviewedBy || null,
     reviewedAt: app.reviewedAt || null,
     submittedAt: app.submittedAt || null,
+    pricingModel: app.pricingModel || 'FREE',
+    price: Number(app.price || 0),
+    trialDays: Number(app.trialDays || 0),
+    currency: app.currency || 'EGP',
     isActive: app.isActive !== false,
     createdAt: app.createdAt,
     updatedAt: app.updatedAt,
@@ -154,7 +160,18 @@ function serializeApp(app, { clientSecretOnce = null } = {}) {
   };
 }
 
-async function createApp({ ownerCompanyId, ownerUserId = null, name, description = '', redirectUris = [], scopes = [], webhookUrl = null }) {
+async function createApp({
+  ownerCompanyId,
+  ownerUserId = null,
+  name,
+  description = '',
+  redirectUris = [],
+  scopes = [],
+  webhookUrl = null,
+  pricingModel = 'FREE',
+  price = 0,
+  trialDays = 0,
+}) {
   const cleanName = String(name || '').trim();
   if (!cleanName) throw httpError(400, 'APP_NAME_REQUIRED', 'اسم التطبيق مطلوب');
   const cleanUris = sanitizeRedirectUris(redirectUris);
@@ -162,6 +179,7 @@ async function createApp({ ownerCompanyId, ownerUserId = null, name, description
     throw httpError(400, 'REDIRECT_URI_REQUIRED', 'يجب إدخال رابط إعادة توجيه صالح (http/https redirectUri)');
   }
   const cleanScopes = sanitizeOAuthScopes(scopes).filter((s) => s !== 'agents:write');
+  const pricing = oauthBillingService.normalizeAppPricing({ pricingModel, price, trialDays });
 
   const clientId = `${CLIENT_ID_PREFIX}${crypto.randomBytes(12).toString('hex')}`;
   const rawSecret = `${CLIENT_SECRET_PREFIX}${crypto.randomBytes(24).toString('hex')}`;
@@ -180,11 +198,41 @@ async function createApp({ ownerCompanyId, ownerUserId = null, name, description
       redirectUris: cleanUris,
       scopes: cleanScopes,
       webhookUrl: webhookUrl && /^https?:\/\//i.test(String(webhookUrl)) ? String(webhookUrl).trim() : null,
+      pricingModel: pricing.pricingModel,
+      price: pricing.price,
+      trialDays: pricing.trialDays,
+      currency: pricing.currency,
       isActive: true,
     },
   });
 
   return serializeApp(created, { clientSecretOnce: rawSecret });
+}
+
+async function updateAppPricing(ownerCompanyId, appId, pricingPayload = {}) {
+  const prisma = await getPrisma();
+  await ensureOAuthTables(prisma);
+  const existing = await prisma.developerOAuthApp.findFirst({
+    where: { id: String(appId), ownerCompanyId: String(ownerCompanyId) },
+  });
+  if (!existing) return null;
+
+  const pricing = oauthBillingService.normalizeAppPricing(pricingPayload);
+  const updated = await prisma.developerOAuthApp.update({
+    where: { id: existing.id },
+    data: {
+      pricingModel: pricing.pricingModel,
+      price: pricing.price,
+      trialDays: pricing.trialDays,
+      currency: pricing.currency,
+    },
+  });
+  return serializeApp(updated);
+}
+
+async function getConsentBillingInfo(app, merchantCompanyId) {
+  const prisma = await getPrisma();
+  return oauthBillingService.buildConsentBillingInfo(prisma, app, merchantCompanyId);
 }
 
 async function listApps(ownerCompanyId) {
@@ -358,6 +406,13 @@ async function exchangeCodeForToken({ clientId, clientSecret = null, code, redir
     throw httpError(401, 'INVALID_CLIENT', 'client_secret مطلوب لهذا التطبيق');
   }
 
+  const charge = await oauthBillingService.chargeMerchantOnInstall(prisma, {
+    app,
+    installationId: null,
+    merchantCompanyId: codeRow.companyId,
+    createdByUserId: codeRow.userId,
+  });
+
   await prisma.developerOAuthCode.update({
     where: { codeHash },
     data: { consumedAt: new Date() },
@@ -381,6 +436,13 @@ async function exchangeCodeForToken({ clientId, clientSecret = null, code, redir
       expiresAt,
     },
   });
+
+  if (charge?.id && typeof prisma?.developerOAuthAppCharge?.update === 'function') {
+    await prisma.developerOAuthAppCharge.update({
+      where: { id: charge.id },
+      data: { installationId: installation.id },
+    });
+  }
 
   return {
     token_type: 'Bearer',
@@ -556,6 +618,10 @@ async function listPublicDirectoryApps() {
       reviewStatus: true,
       reviewedAt: true,
       createdAt: true,
+      pricingModel: true,
+      price: true,
+      trialDays: true,
+      currency: true,
     },
   });
   return rows.map((r) => ({
@@ -568,6 +634,10 @@ async function listPublicDirectoryApps() {
     distributionType: r.distributionType,
     reviewStatus: r.reviewStatus,
     reviewedAt: r.reviewedAt,
+    pricingModel: r.pricingModel || 'FREE',
+    price: Number(r.price || 0),
+    trialDays: Number(r.trialDays || 0),
+    currency: r.currency || 'EGP',
   }));
 }
 
@@ -578,6 +648,9 @@ async function revokeInstallation(companyId, installationId) {
     where: { id: String(installationId), companyId: String(companyId), revokedAt: null },
     data: { revokedAt: new Date() },
   });
+  if (res.count > 0) {
+    await oauthBillingService.cancelChargesForInstallation(prisma, installationId, companyId);
+  }
   return res.count > 0;
 }
 
@@ -586,6 +659,8 @@ module.exports = {
   CLIENT_SECRET_PREFIX,
   ACCESS_TOKEN_PREFIX,
   createApp,
+  updateAppPricing,
+  getConsentBillingInfo,
   listApps,
   rotateAppSecret,
   submitAppForReview,

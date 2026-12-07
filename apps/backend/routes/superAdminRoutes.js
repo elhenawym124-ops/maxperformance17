@@ -295,6 +295,16 @@ router.post(
   checkPermission("canManageSettings"),
   superAdminDeveloperHubController.reviewOAuthApp,
 );
+router.get(
+  "/developer-hub/app-payouts",
+  checkPermission("canViewReports"),
+  superAdminDeveloperHubController.listAppPayouts,
+);
+router.post(
+  "/developer-hub/app-payouts/:id/decide",
+  checkPermission("canManageSettings"),
+  superAdminDeveloperHubController.decideAppPayout,
+);
 router.delete(
   "/developer-hub/oauth-installations/:installationId",
   checkPermission("canManageSettings"),

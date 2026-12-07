@@ -7,7 +7,24 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 
 interface ConsentInfo {
-  app: { name: string; description: string; clientId: string };
+  app: {
+    name: string;
+    description: string;
+    clientId: string;
+    pricingModel?: string;
+    price?: number;
+    trialDays?: number;
+    currency?: string;
+  };
+  billing?: {
+    pricingModel: string;
+    price: number;
+    trialDays: number;
+    currency: string;
+    isSandboxTest?: boolean;
+    alreadyCharged?: boolean;
+    requiresChargeNow?: boolean;
+  };
   requestedScopes: string[];
   pkceEnabled?: boolean;
   redirectUri: string;
@@ -135,6 +152,33 @@ export default function OAuthAuthorizePage() {
                 ))}
               </div>
             </div>
+
+            {info.billing && info.billing.pricingModel !== "FREE" && info.billing.price > 0 && (
+              <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-3.5 text-xs text-amber-950 space-y-1">
+                <div className="flex items-center justify-between font-semibold">
+                  <span>خطة التسعير والفوترة</span>
+                  <span>
+                    {info.billing.price} {info.billing.currency}{" "}
+                    {info.billing.pricingModel === "MONTHLY" ? "/ شهرياً" : "(دفعة واحدة)"}
+                  </span>
+                </div>
+                {info.billing.isSandboxTest ? (
+                  <p className="text-[11px] text-emerald-700">
+                    متجر التطوير / المالك معفى تلقائياً من الرسوم أثناء التجربة (0 ج.م).
+                  </p>
+                ) : info.billing.alreadyCharged ? (
+                  <p className="text-[11px] text-emerald-700">تم سداد اشتراك هذا التطبيق مسبقاً.</p>
+                ) : info.billing.trialDays > 0 ? (
+                  <p className="text-[11px]">
+                    يتضمن فترة تجربة مجانية لمدة {info.billing.trialDays} يوم قبل بدء الفوترة من محفظة المتجر.
+                  </p>
+                ) : (
+                  <p className="text-[11px]">
+                    سيتم خصم {info.billing.price} {info.billing.currency} مباشرة من محفظة المتجر عند إتمام الربط.
+                  </p>
+                )}
+              </div>
+            )}
 
             <div className="flex justify-end gap-2 pt-2">
               <Button variant="outline" onClick={() => navigate("/settings/developer")} disabled={busy}>

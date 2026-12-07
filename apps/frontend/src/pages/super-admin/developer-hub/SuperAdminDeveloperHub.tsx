@@ -23,6 +23,7 @@ import { WebhooksPanel } from "./WebhooksPanel";
 import { MetafieldsPanel } from "./MetafieldsPanel";
 import { UsageAndAuditPanel } from "./UsageAndAuditPanel";
 import {
+  AdminAppPayoutRow,
   ApiUsageRow,
   CreateMerchantCredentialInput,
   CredentialAuditRow,
@@ -61,6 +62,7 @@ export default function SuperAdminDeveloperHub() {
   const [oauthStatus, setOauthStatus] = useState("");
   const [oauthReviewStatus, setOauthReviewStatus] = useState("");
   const [oauthApps, setOauthApps] = useState<OAuthAppRow[]>([]);
+  const [appPayouts, setAppPayouts] = useState<AdminAppPayoutRow[]>([]);
   const [oauthLoading, setOauthLoading] = useState(false);
 
   // Webhooks state
@@ -129,8 +131,12 @@ export default function SuperAdminDeveloperHub() {
       if (oauthSearch.trim()) params.search = oauthSearch.trim();
       if (oauthStatus) params.status = oauthStatus;
       if (oauthReviewStatus) params.reviewStatus = oauthReviewStatus;
-      const res = await apiClient.get("/super-admin/developer-hub/oauth-apps", { params });
+      const [res, payoutsRes] = await Promise.all([
+        apiClient.get("/super-admin/developer-hub/oauth-apps", { params }),
+        apiClient.get("/super-admin/developer-hub/app-payouts").catch(() => null),
+      ]);
       setOauthApps(res.data?.data?.items || []);
+      setAppPayouts(payoutsRes?.data?.data?.items || []);
     } catch {
       toast.error("تعذر تحميل تطبيقات OAuth");
     } finally {
@@ -296,6 +302,17 @@ export default function SuperAdminDeveloperHub() {
       reviewNotes,
     });
     toast.success(res.data?.message || "تم تسجيل قرار المراجعة");
+    await Promise.all([loadOAuthApps(), loadOverview()]);
+  };
+
+  const handleDecideAppPayout = async (
+    payout: AdminAppPayoutRow,
+    decision: "APPROVE" | "MARK_PAID" | "REJECT",
+  ) => {
+    const res = await apiClient.post(`/super-admin/developer-hub/app-payouts/${payout.id}/decide`, {
+      decision,
+    });
+    toast.success(res.data?.message || "تم تحديث طلب السحب");
     await Promise.all([loadOAuthApps(), loadOverview()]);
   };
 
@@ -481,6 +498,7 @@ export default function SuperAdminDeveloperHub() {
         <TabsContent value="oauth">
           <OAuthAppsPanel
             apps={oauthApps}
+            appPayouts={appPayouts}
             loading={oauthLoading}
             search={oauthSearch}
             onSearchChange={setOauthSearch}
@@ -490,6 +508,7 @@ export default function SuperAdminDeveloperHub() {
             onReviewStatusFilterChange={setOauthReviewStatus}
             onToggleApp={handleToggleOAuthApp}
             onReviewApp={handleReviewOAuthApp}
+            onDecidePayout={handleDecideAppPayout}
             onLoadInstallations={handleLoadInstallations}
             onRevokeInstallation={handleRevokeInstallation}
           />

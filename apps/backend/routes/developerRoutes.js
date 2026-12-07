@@ -11,6 +11,7 @@ const verifyToken = require('../utils/verifyToken');
 const developerApiService = require('../services/developerApiService');
 const companyCapabilitiesService = require('../services/companyCapabilitiesService');
 const metafieldService = require('../services/metafieldService');
+const devSandboxController = require('../controller/devSandboxController');
 
 const resolveCompanyId = (req) =>
   req.user?.effectiveCompanyId || req.user?.companyId || null;
@@ -415,6 +416,12 @@ router.delete('/metafields/:id', forbidScopedUserKeyMutation, async (req, res) =
     return res.status(503).json({ success: false, message: 'تعذر حذف الحقل المخصص' });
   }
 });
+
+// Sandbox Development Stores (shared handler)
+router.get('/sandbox-stores', devSandboxController.listSandboxStores);
+router.post('/sandbox-stores', forbidScopedUserKeyMutation, devSandboxController.createSandboxStore);
+router.post('/sandbox-stores/:id/seed', forbidScopedUserKeyMutation, devSandboxController.seedSandboxStore);
+router.delete('/sandbox-stores/:id', forbidScopedUserKeyMutation, devSandboxController.archiveSandboxStore);
 
 // GET /api/v1/developer/usage?days=30
 router.get('/usage', async (req, res) => {

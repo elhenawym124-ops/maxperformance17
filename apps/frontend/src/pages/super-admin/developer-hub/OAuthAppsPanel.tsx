@@ -11,10 +11,11 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
-import { OAuthAppRow, OAuthInstallationRow } from "./types";
+import { AdminAppPayoutRow, OAuthAppRow, OAuthInstallationRow } from "./types";
 
 interface OAuthAppsPanelProps {
   apps: OAuthAppRow[];
+  appPayouts?: AdminAppPayoutRow[];
   loading: boolean;
   search: string;
   onSearchChange: (q: string) => void;
@@ -24,6 +25,7 @@ interface OAuthAppsPanelProps {
   onReviewStatusFilterChange: (r: string) => void;
   onToggleApp: (app: OAuthAppRow, revokeInstallations?: boolean) => Promise<void>;
   onReviewApp: (app: OAuthAppRow, decision: "APPROVED" | "REJECTED", reviewNotes?: string) => Promise<void>;
+  onDecidePayout?: (payout: AdminAppPayoutRow, decision: "APPROVE" | "MARK_PAID" | "REJECT") => Promise<void>;
   onLoadInstallations: (appId: string) => Promise<OAuthInstallationRow[]>;
   onRevokeInstallation: (installationId: string) => Promise<void>;
 }
@@ -39,6 +41,7 @@ const formatDate = (iso?: string | null) => {
 
 export const OAuthAppsPanel: React.FC<OAuthAppsPanelProps> = ({
   apps,
+  appPayouts = [],
   loading,
   search,
   onSearchChange,
@@ -48,6 +51,7 @@ export const OAuthAppsPanel: React.FC<OAuthAppsPanelProps> = ({
   onReviewStatusFilterChange,
   onToggleApp,
   onReviewApp,
+  onDecidePayout,
   onLoadInstallations,
   onRevokeInstallation,
 }) => {
@@ -243,6 +247,11 @@ export const OAuthAppsPanel: React.FC<OAuthAppsPanelProps> = ({
                                 ? "مرفوض"
                                 : "خاص"}
                         </Badge>
+                        <Badge variant="outline" className="text-[10px]">
+                          {!app.pricingModel || app.pricingModel === "FREE" || !app.price
+                            ? "مجاني"
+                            : `${app.price} ${app.currency || "EGP"}${app.pricingModel === "MONTHLY" ? "/شهر" : ""}`}
+                        </Badge>
                       </div>
                     </td>
                     <td className="px-3 py-2.5">
@@ -290,6 +299,60 @@ export const OAuthAppsPanel: React.FC<OAuthAppsPanelProps> = ({
           </table>
         )}
       </div>
+
+      {appPayouts.length > 0 && (
+        <div className="overflow-x-auto rounded-xl border border-border bg-card">
+          <div className="border-b border-border px-4 py-3 text-xs font-semibold text-foreground">
+            طلبات سحب أرباح مطوري تطبيقات OAuth ({appPayouts.length})
+          </div>
+          <table className="w-full text-right text-xs">
+            <thead className="border-b border-border bg-muted/40 text-muted-foreground">
+              <tr>
+                <th className="px-3 py-2 font-medium">الشركة</th>
+                <th className="px-3 py-2 font-medium">المبلغ</th>
+                <th className="px-3 py-2 font-medium">الوسيلة والحساب</th>
+                <th className="px-3 py-2 font-medium">الحالة</th>
+                <th className="px-3 py-2 font-medium">إجراءات</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {appPayouts.map((po) => (
+                <tr key={po.id}>
+                  <td className="px-3 py-2 font-mono text-[11px]">{po.developerCompanyId}</td>
+                  <td className="px-3 py-2 font-semibold tabular-nums">
+                    {po.amount} {po.currency}
+                  </td>
+                  <td className="px-3 py-2 text-muted-foreground">
+                    {po.method} · {po.accountHolder} ({po.accountNumber})
+                  </td>
+                  <td className="px-3 py-2">
+                    <Badge variant={po.status === "PAID" ? "default" : po.status === "REJECTED" ? "destructive" : "secondary"}>
+                      {po.status}
+                    </Badge>
+                  </td>
+                  <td className="px-3 py-2">
+                    {onDecidePayout && (po.status === "PENDING" || po.status === "APPROVED") && (
+                      <div className="flex flex-wrap gap-1.5">
+                        {po.status === "PENDING" && (
+                          <Button type="button" size="sm" variant="outline" onClick={() => void onDecidePayout(po, "APPROVE")} className="h-7 text-[11px]">
+                            اعتماد
+                          </Button>
+                        )}
+                        <Button type="button" size="sm" onClick={() => void onDecidePayout(po, "MARK_PAID")} className="h-7 text-[11px]">
+                          تم التحويل
+                        </Button>
+                        <Button type="button" size="sm" variant="destructive" onClick={() => void onDecidePayout(po, "REJECT")} className="h-7 text-[11px]">
+                          رفض
+                        </Button>
+                      </div>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
 
       <Dialog
         open={Boolean(inspectApp)}

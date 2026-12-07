@@ -10,6 +10,7 @@
 const express = require('express');
 const verifyToken = require('../utils/verifyToken');
 const oauthAppService = require('../services/oauthAppService');
+const oauthBillingService = require('../services/oauthBillingService');
 
 const resolveCompanyId = (req) => req.user?.effectiveCompanyId || req.user?.companyId || null;
 
@@ -82,6 +83,38 @@ appManagerRouter.post('/:id/submit-review', async (req, res) => {
   }
 });
 
+appManagerRouter.patch('/:id/pricing', async (req, res) => {
+  try {
+    const app = await oauthAppService.updateAppPricing(resolveCompanyId(req), req.params.id, req.body || {});
+    if (!app) return res.status(404).json({ success: false, message: 'التطبيق غير موجود' });
+    return res.json({ success: true, message: 'تم تحديث تسعير التطبيق بنجاح', app });
+  } catch (err) {
+    return res.status(err.statusCode || 500).json({ success: false, code: err.code, message: err.message });
+  }
+});
+
+appManagerRouter.get('/earnings', async (req, res) => {
+  try {
+    const earnings = await oauthBillingService.getDeveloperAppEarnings(resolveCompanyId(req));
+    return res.json({ success: true, ...earnings });
+  } catch (err) {
+    return res.status(err.statusCode || 500).json({ success: false, code: err.code, message: err.message });
+  }
+});
+
+appManagerRouter.post('/payout-requests', async (req, res) => {
+  try {
+    const payout = await oauthBillingService.createDeveloperAppPayoutRequest(
+      resolveCompanyId(req),
+      req.user?.id || req.user?.userId || null,
+      req.body || {},
+    );
+    return res.status(201).json({ success: true, message: 'تم إرسال طلب سحب أرباح التطبيقات بنجاح', payout });
+  } catch (err) {
+    return res.status(err.statusCode || 500).json({ success: false, code: err.code, message: err.message });
+  }
+});
+
 appManagerRouter.delete('/:id', async (req, res) => {
   try {
     const deleted = await oauthAppService.deleteApp(resolveCompanyId(req), req.params.id);
@@ -135,9 +168,19 @@ oauthPublicRouter.get(
       const requested = scopeRaw
         ? scopeRaw.split(/[\s,]+/).filter((s) => (app.scopes || []).includes(s))
         : (app.scopes || []);
+      const billing = await oauthAppService.getConsentBillingInfo(app, resolveCompanyId(req));
       return res.json({
         success: true,
-        app: { name: app.name, description: app.description, clientId: app.clientId },
+        app: {
+          name: app.name,
+          description: app.description,
+          clientId: app.clientId,
+          pricingModel: app.pricingModel || 'FREE',
+          price: Number(app.price || 0),
+          trialDays: Number(app.trialDays || 0),
+          currency: app.currency || 'EGP',
+        },
+        billing,
         requestedScopes: requested,
         pkceEnabled: Boolean(codeChallenge),
         redirectUri: redirectUri || (app.redirectUris && app.redirectUris[0]) || '',

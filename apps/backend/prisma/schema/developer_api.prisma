@@ -185,6 +185,10 @@ model DeveloperOAuthApp {
   reviewedBy         String?
   reviewedAt         DateTime?
   submittedAt        DateTime?
+  pricingModel       String    @default("FREE") // FREE | ONE_TIME | MONTHLY
+  price              Float     @default(0)
+  trialDays          Int       @default(0)
+  currency           String    @default("EGP")
   isActive           Boolean   @default(true)
   createdAt          DateTime  @default(now())
   updatedAt          DateTime  @updatedAt
@@ -264,4 +268,73 @@ model ResourceMetafield {
   @@index([companyId, ownerType, ownerId])
   @@index([companyId, namespace, key])
   @@map("resource_metafields")
+}
+
+// Developer Sandbox Stores (Dev Stores for testing themes, OAuth apps & webhooks)
+model DeveloperSandboxStore {
+  id             String   @id @default(cuid())
+  ownerUserId    String
+  companyId      String   @unique
+  storeName      String
+  slug           String   @unique
+  purpose        String   @default("THEME_AND_APP_DEV") // THEME_AND_APP_DEV | OAUTH_QA | DEMO
+  preset         String   @default("starter-retail")
+  seededProducts Int      @default(0)
+  seededOrders   Int      @default(0)
+  status         String   @default("ACTIVE") // ACTIVE | ARCHIVED
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([ownerUserId, status])
+  @@map("developer_sandbox_stores")
+}
+
+// Monetization & Revenue Share for Third-Party OAuth Apps (85% developer / 15% platform)
+model DeveloperOAuthAppCharge {
+  id                 String    @id @default(cuid())
+  appId              String
+  clientId           String
+  installationId     String?
+  merchantCompanyId  String
+  developerCompanyId String?
+  developerUserId    String?
+  chargeType         String    @default("SUBSCRIPTION") // ONE_TIME | SUBSCRIPTION
+  grossAmount        Float
+  platformFee        Float
+  developerNetAmount Float
+  currency           String    @default("EGP")
+  status             String    @default("ACTIVE") // ACTIVE | TRIALING | CANCELLED | REFUNDED
+  billingCycleEnd    DateTime?
+  escrowReleaseAt    DateTime?
+  payoutStatus       String    @default("HOLD") // HOLD | AVAILABLE | PAID_OUT
+  payoutRequestId    String?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  @@index([appId, merchantCompanyId])
+  @@index([developerCompanyId, createdAt])
+  @@index([merchantCompanyId, status])
+  @@map("developer_oauth_app_charges")
+}
+
+model DeveloperOAuthPayoutRequest {
+  id                 String    @id @default(cuid())
+  developerCompanyId String
+  developerUserId    String?
+  amount             Float
+  currency           String    @default("EGP")
+  method             String    @default("INSTAPAY") // INSTAPAY | VODAFONE_CASH | BANK_TRANSFER
+  accountHolder      String    @default("")
+  accountNumber      String    @default("")
+  status             String    @default("PENDING") // PENDING | APPROVED | PAID | REJECTED
+  adminNotes         String    @default("")
+  transferReference  String    @default("")
+  requestedAt        DateTime  @default(now())
+  processedAt        DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  @@index([developerCompanyId, requestedAt])
+  @@index([status])
+  @@map("developer_oauth_payout_requests")
 }

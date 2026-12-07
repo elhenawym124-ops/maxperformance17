@@ -21,6 +21,7 @@ import {
 } from "../../services/themeMarketplaceService";
 import { buildThemeDemoUrl } from "../marketplace/themeDemoUrl";
 import DeveloperPortalLayout from "./DeveloperPortalLayout";
+import SandboxStoresPanel from "../../components/developer/SandboxStoresPanel";
 
 const FALLBACK_STATUS = { label: "مسودة", cls: "bg-muted text-muted-foreground" };
 
@@ -66,6 +67,7 @@ export default function ThemeDeveloperDashboard() {
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [activePreview, setActivePreview] = useState<{
+    releaseId: string;
     slug: string;
     name: string;
     version: string;
@@ -128,6 +130,7 @@ export default function ThemeDeveloperDashboard() {
     setBusyId(release.id);
     try {
       await themeMarketplaceService.deleteDeveloperDraft(release.id);
+      setActivePreview((current) => (current?.releaseId === release.id ? null : current));
       toast.success("تم حذف المسودة");
       await loadData();
     } catch (error: any) {
@@ -220,6 +223,7 @@ export default function ThemeDeveloperDashboard() {
       });
       const name = getReleaseDisplayName(release);
       setActivePreview({
+        releaseId: release.id,
         slug: release.slug,
         name,
         version: release.version,
@@ -833,6 +837,8 @@ export default function ThemeDeveloperDashboard() {
             </div>
           )}
         </div>
+
+        <SandboxStoresPanel apiBase="/theme-developer" lang="ar" />
       </div>
     </DeveloperPortalLayout>
   );
