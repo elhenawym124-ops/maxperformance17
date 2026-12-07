@@ -7226,7 +7226,14 @@
     "channel": {
       "facebook": "Facebook",
       "whatsapp": "WhatsApp",
-      "dashboard": "Dashboard"
+      "instagram": "Instagram",
+      "telegram": "Telegram",
+      "dashboard": "Dashboard",
+      "storefront": "Storefront",
+      "browser": "Browser",
+      "voice": "Calls",
+      "email": "Email",
+      "sms": "SMS"
     },
     "create": {
       "title": "Create New Agent",

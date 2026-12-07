@@ -46,49 +46,49 @@ export default function AgentSettingsTab({
       label: t("agentProfiles.settings.reasoningNone", "فوري (بدون تفكير)"),
       desc: t("agentProfiles.settings.reasoningNoneDesc", "إيقاف التفكير تماماً - استجابة فائقة السرعة (< ثانية واحدة) لخدمة العملاء والردود المباشرة"),
       icon: Zap,
-      badge: "0 Token",
+      badge: "بدون استهلاك",
     },
     {
       key: "minimal",
       label: t("agentProfiles.settings.reasoningMinimal", "تدقيق خاطف"),
       desc: t("agentProfiles.settings.reasoningMinimalDesc", "استدلال خفيف جداً لتصنيف النوايا والتحقق السريع من المدخلات بدون استهلاك توكنز"),
       icon: Sparkles,
-      badge: "~1K",
+      badge: "استهلاك ضئيل",
     },
     {
       key: "low",
       label: t("agentProfiles.settings.reasoningLow", "تفكير سريع وموجز"),
       desc: t("agentProfiles.settings.reasoningLowDesc", "تفكير موجز للتحقق من المنتجات، بيانات الشحن، والأسئلة الشائعة"),
       icon: Gauge,
-      badge: "~2K",
+      badge: "استهلاك منخفض",
     },
     {
       key: "medium",
       label: t("agentProfiles.settings.reasoningMedium", "تفكير متزن"),
       desc: t("agentProfiles.settings.reasoningMediumDesc", "استدلال متوازن للقرارات متعددة الخطوات وفحص الخصومات وسياسات الاسترجاع"),
       icon: Scale,
-      badge: "~4K",
+      badge: "استهلاك متوسط",
     },
     {
       key: "high",
       label: t("agentProfiles.settings.reasoningHigh", "استدلال عميق"),
       desc: t("agentProfiles.settings.reasoningHighDesc", "تحليل منطقي مكثف وحسابات دقيقة للميديا باير، نسب العائد، ومطابقة البيانات المعقدة"),
       icon: Brain,
-      badge: "~8K",
+      badge: "استهلاك مرتفع",
     },
     {
       key: "xhigh",
       label: t("agentProfiles.settings.reasoningXHigh", "استدلال فائق"),
       desc: t("agentProfiles.settings.reasoningXHighDesc", "سلاسل تفكير موسعة لحل النزاعات المالية، تسوية المخزون المتشابك، وتخطيط مسارات العمل"),
       icon: Cpu,
-      badge: "~16K",
+      badge: "استهلاك عالٍ",
     },
     {
       key: "max",
       label: t("agentProfiles.settings.reasoningMax", "أقصى استدلال منطقي"),
       desc: t("agentProfiles.settings.reasoningMaxDesc", "أقصى ميزانية استدلال ممكنة للنموذج - مخصص للتدقيق المالي الشامل والعمليات الحساسة"),
       icon: Flame,
-      badge: "~32K+",
+      badge: "أقصى استهلاك",
     },
   ];
 
@@ -155,13 +155,13 @@ export default function AgentSettingsTab({
             {/* مستوى التفكير والاستدلال */}
             <div>
               <label className="block text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1">
-                {t("agentProfiles.settings.reasoningTitle", "مستوى التفكير والاستدلال المنطقي (DeepSeek Flash 4)")}
+                {t("agentProfiles.settings.reasoningTitle", "مستوى التفكير والاستدلال")}
               </label>
               <div className="flex items-center gap-2">
                 <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-primary/10 text-primary border border-primary/20">
                   <currentReasoningOpt.icon className="size-3.5" />
                   <span>{currentReasoningOpt.label}</span>
-                  <span className="text-[10px] bg-primary/15 text-primary px-1.5 py-0.5 rounded font-mono">
+                  <span className="text-[10px] bg-primary/15 text-primary px-1.5 py-0.5 rounded">
                     {currentReasoningOpt.badge}
                   </span>
                 </span>
@@ -248,7 +248,7 @@ export default function AgentSettingsTab({
             {/* مستوى التفكير والاستدلال */}
             <div>
               <label className="block text-xs font-semibold text-foreground mb-1.5">
-                {t("agentProfiles.settings.reasoningTitle", "مستوى التفكير والاستدلال المنطقي (DeepSeek Flash 4)")}
+                {t("agentProfiles.settings.reasoningTitle", "مستوى التفكير والاستدلال")}
               </label>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2 w-full">
                 {reasoningOptions.map((opt) => {

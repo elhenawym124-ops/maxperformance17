@@ -7226,7 +7226,14 @@
     "channel": {
       "facebook": "فيسبوك",
       "whatsapp": "واتساب",
-      "dashboard": "لوحة التحكم"
+      "instagram": "إنستجرام",
+      "telegram": "تيليجرام",
+      "dashboard": "لوحة التحكم",
+      "storefront": "المتجر",
+      "browser": "المتصفح",
+      "voice": "مكالمات",
+      "email": "البريد",
+      "sms": "رسائل SMS"
     },
     "create": {
       "title": "إنشاء وكيل جديد",

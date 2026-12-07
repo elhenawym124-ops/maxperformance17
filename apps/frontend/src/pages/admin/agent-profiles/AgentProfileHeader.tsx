@@ -9,17 +9,19 @@ import {
   Trash2,
   Archive,
   Loader2,
-  FlaskConical,
   MessageSquare,
   GraduationCap,
   GitFork,
   ChevronDown,
   Plus,
   CreditCard,
+  MoreHorizontal,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
+import { cn } from "@/lib/utils";
+import { getAgentChannelLabel } from "@/lib/agentLabels";
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -143,12 +145,13 @@ export default function AgentProfileHeader({
                   checked={active}
                   onCheckedChange={onToggleStatus}
                   disabled={statusSaving}
-                  aria-label={t("agentProfiles.header.status.active_toggle", "تفعيل")}
+                  aria-label={
+                    active
+                      ? t("agentProfiles.header.turnOff", "إيقاف الوكيل")
+                      : t("agentProfiles.header.turnOn", "تشغيل الوكيل")
+                  }
                   className="scale-90"
                 />
-                <span className="text-[11px] font-medium text-muted-foreground select-none">
-                  {statusSaving ? "..." : active ? t("agentProfiles.header.status.active_toggle", "مفعل") : t("agentProfiles.header.status.paused_toggle", "متوقف")}
-                </span>
               </div>
 
               {onCreateAgent && (
@@ -175,7 +178,7 @@ export default function AgentProfileHeader({
           </div>
 
           <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-2 flex-wrap">
+            <div className="flex items-center gap-2 min-w-0">
               {editing ? (
                 <Input
                   value={draftName}
@@ -183,29 +186,50 @@ export default function AgentProfileHeader({
                   className="h-8 text-base font-bold w-64 max-w-full"
                 />
               ) : (
-                <h2 className="text-base font-bold text-foreground truncate">{draftName}</h2>
+                <h2 className="text-base font-bold text-foreground truncate max-w-[460px]">
+                  {draftName}
+                </h2>
               )}
 
-              {/* Status indicator */}
+              {/* Status — stays glued to the name it describes */}
               <span
-                className={`inline-block size-2.5 rounded-full shrink-0 ${
-                  active ? "bg-success" : "bg-muted-foreground/30"
-                }`}
-                aria-hidden="true"
-              />
-              <span className="text-xs text-muted-foreground">
-                {active ? t("agentProfiles.header.status.active", "نشط") : t("agentProfiles.header.status.paused", "متوقف")}
-              </span>
-
-              {/* Channel Badges */}
-              {channels.map((ch) => (
+                className={cn(
+                  "inline-flex shrink-0 items-center gap-1.5 rounded-md border px-2 py-0.5 text-[11px] font-medium",
+                  active
+                    ? "border-success/30 bg-success/10 text-success"
+                    : "border-border/60 bg-muted/40 text-muted-foreground",
+                )}
+              >
                 <span
-                  key={ch}
-                  className="text-[11px] bg-muted/60 text-muted-foreground px-2 py-0.5 rounded font-medium border border-border/40"
-                >
-                  {t(`agentProfiles.channel.${ch.toLowerCase()}`, ch)}
-                </span>
-              ))}
+                  className={cn(
+                    "inline-block size-1.5 rounded-full",
+                    active ? "bg-success" : "bg-muted-foreground/40",
+                  )}
+                  aria-hidden="true"
+                />
+                {active
+                  ? t("agentProfiles.header.status.active", "نشط")
+                  : t("agentProfiles.header.status.paused", "متوقف")}
+              </span>
+            </div>
+
+            <p className="text-xs text-muted-foreground mt-1 truncate">
+              {getAgentRoleLabel(agentRole)}
+            </p>
+
+            {/* Channels + subscription: their own line, never fighting the name */}
+            <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+              {channels.map((ch) => {
+                const chKey = String(ch).toLowerCase();
+                return (
+                  <span
+                    key={ch}
+                    className="rounded border border-border/40 bg-muted/60 px-2 py-0.5 text-[11px] font-medium text-muted-foreground"
+                  >
+                    {t(`agentProfiles.channel.${chKey}`, getAgentChannelLabel(ch))}
+                  </span>
+                );
+              })}
 
               {subscription && (
                 <span
@@ -229,40 +253,39 @@ export default function AgentProfileHeader({
                 </span>
               )}
             </div>
-
-            <p className="text-xs text-muted-foreground mt-1">
-              {getAgentRoleLabel(agentRole)}
-            </p>
           </div>
         </div>
 
         {/* ── Status Switch & Actions ── */}
         <div className="flex items-center gap-2 shrink-0">
-          <div className="flex items-center gap-2 rounded-lg border border-border/60 bg-muted/30 px-3 py-1.5">
+          <div className="flex items-center gap-2 rounded-lg border border-border/60 bg-muted/30 px-2 py-1.5">
             <Switch
               checked={active}
               onCheckedChange={onToggleStatus}
               disabled={statusSaving}
-              aria-label={t("agentProfiles.header.status.active_toggle", "تفعيل")}
+              aria-label={
+                active
+                  ? t("agentProfiles.header.turnOff", "إيقاف الوكيل")
+                  : t("agentProfiles.header.turnOn", "تشغيل الوكيل")
+              }
             />
-            <span className="text-xs font-medium text-muted-foreground select-none">
-              {statusSaving ? "..." : active ? t("agentProfiles.header.status.active_toggle", "مفعل") : t("agentProfiles.header.status.paused_toggle", "متوقف")}
-            </span>
           </div>
 
           {agentRole !== "CEO" && (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="size-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
-                  aria-label={t("agentProfiles.header.actions", "خيارات الوكيل")}
-                  title={t("agentProfiles.header.deleteOrArchive", "حذف / أرشفة")}
-                >
-                  <Trash2 className="size-3.5" />
-                </Button>
-              </DropdownMenuTrigger>
+            <>
+              <span className="h-5 w-px bg-border/60" aria-hidden="true" />
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="size-8 text-muted-foreground hover:text-foreground"
+                    aria-label={t("agentProfiles.header.actions", "خيارات الوكيل")}
+                    title={t("agentProfiles.header.deleteOrArchive", "أرشفة / حذف")}
+                  >
+                    <MoreHorizontal className="size-4" />
+                  </Button>
+                </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56 text-right" dir="rtl">
                 <DropdownMenuItem
                   onClick={onArchive}
@@ -290,7 +313,8 @@ export default function AgentProfileHeader({
                   </div>
                 </DropdownMenuItem>
               </DropdownMenuContent>
-            </DropdownMenu>
+              </DropdownMenu>
+            </>
           )}
         </div>
       </div>

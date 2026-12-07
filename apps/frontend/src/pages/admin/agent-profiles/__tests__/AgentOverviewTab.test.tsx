@@ -107,9 +107,8 @@ describe("AgentOverviewTab — anatomy sheet", () => {
     expect(screen.getByText("2 قناة مربوطة")).toBeInTheDocument();
     expect(screen.queryByText("بدون أدوات")).not.toBeInTheDocument();
     expect(screen.queryByText("بدون مهارات")).not.toBeInTheDocument();
-
-    const chip = screen.getByText("تحديث القالب متاح");
-    expect(chip.closest("span")).toHaveClass("text-warning");
+    // The pending template update is the banner's job — it must not repeat here
+    expect(screen.queryByText("تحديث القالب متاح")).not.toBeInTheDocument();
   });
 });
 

@@ -15,6 +15,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
+import { getAgentToolDescription, getAgentToolLabel } from "@/lib/agentLabels";
 import tokenManager from "../../../utils/tokenManager";
 import { buildApiUrl } from "../../../utils/urlHelper";
 
@@ -116,7 +117,8 @@ export default function AgentToolsTab({
 
       return {
         name: toolName,
-        description: meta?.description,
+        label: getAgentToolLabel(toolName),
+        description: meta?.description || getAgentToolDescription(toolName) || undefined,
         sideEffects,
         group,
       };
@@ -147,6 +149,7 @@ export default function AgentToolsTab({
       list = list.filter(
         (tItem) =>
           tItem.name.toLowerCase().includes(q) ||
+          tItem.label.toLowerCase().includes(q) ||
           tItem.description?.toLowerCase().includes(q) ||
           tItem.group?.toLowerCase().includes(q)
       );
@@ -193,7 +196,7 @@ export default function AgentToolsTab({
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 flex-1 max-w-full sm:max-w-md">
           <div className="relative flex-1">
-            <Search className="absolute right-3 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground/50 pointer-events-none" />
+            <Search className="absolute start-3 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground/50 pointer-events-none" />
             <Input
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
@@ -274,8 +277,8 @@ export default function AgentToolsTab({
                   <div className="flex items-start justify-between gap-2 mb-1.5">
                     <div className="flex items-center gap-1.5 min-w-0">
                       <FileCode className="size-3.5 text-muted-foreground shrink-0" />
-                      <span className="font-mono text-xs font-bold text-foreground truncate" title={tItem.name}>
-                        {tItem.name}
+                      <span className="truncate text-xs font-bold text-foreground" title={tItem.name}>
+                        {tItem.label}
                       </span>
                     </div>
 
@@ -296,11 +299,7 @@ export default function AgentToolsTab({
                     <p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed">
                       {tItem.description}
                     </p>
-                  ) : (
-                    <p className="text-xs text-muted-foreground/50 italic">
-                      {t("agentProfiles.tools.noDescription", "أداة قياسية مدمجة في منصة MaxP")}
-                    </p>
-                  )}
+                  ) : null}
                 </div>
 
                 {groupName && (

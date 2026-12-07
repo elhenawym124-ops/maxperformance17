@@ -10,6 +10,7 @@ import {
   MessagesSquare,
   PhoneForwarded,
   PenLine,
+  ChevronLeft,
   AlertTriangle,
   CheckCircle2,
 } from "lucide-react";
@@ -17,20 +18,18 @@ import { cn } from "@/lib/utils";
 import { AgentProfilesTab } from "./types";
 import { type AgentProfileResponse } from "../ai-agent-sandbox/services/sandboxApi";
 import { getAgentCategoryLabel, getAgentRoleLabel } from "@/lib/agentCategories";
+import {
+  formatAgentModel,
+  formatEscalationTarget,
+  getAgentChannelLabel,
+} from "@/lib/agentLabels";
 
 interface AgentOverviewTabProps {
   profile: AgentProfileResponse;
   onNavigate: (tab: AgentProfilesTab) => void;
+  /** Opens the identity tab straight into edit mode (rows that are edited, not just read). */
+  onEdit?: () => void;
 }
-
-const CHANNEL_LABELS: Record<string, string> = {
-  whatsapp: "واتساب",
-  facebook: "فيسبوك",
-  dashboard: "لوحة التحكم",
-  storefront: "المتجر",
-  voice: "مكالمات",
-  browser: "المتصفح",
-};
 
 const REASONING_LABELS: Record<string, string> = {
   none: "فوري",
@@ -49,7 +48,7 @@ const TONE_LABELS: Record<string, string> = {
   detailed: "مفصل",
 };
 
-export default function AgentOverviewTab({ profile, onNavigate }: AgentOverviewTabProps) {
+export default function AgentOverviewTab({ profile, onNavigate, onEdit }: AgentOverviewTabProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
 
@@ -72,11 +71,9 @@ export default function AgentOverviewTab({ profile, onNavigate }: AgentOverviewT
     boundaries.push(String(config["soul_boundaries"]));
   }
 
-  const model = profile.agent.model || profile.modelPolicy?.default || null;
+  const model = formatAgentModel(profile.agent.model || profile.modelPolicy?.default || null);
   const reasoning = REASONING_LABELS[config["reasoning_effort"] || "none"] || null;
   const tone = TONE_LABELS[config["soul_tone"] || "friendly"] || null;
-
-  const updatePending = Boolean(profile.update?.available);
 
   // Each chip states the current truth: the label must switch with the state,
   // otherwise a ready agent reads as an empty one.
@@ -102,12 +99,6 @@ export default function AgentOverviewTab({ profile, onNavigate }: AgentOverviewT
           ? t("agentProfiles.overview.readyChannelsOn", "{{count}} قناة مربوطة", { count: channels.length })
           : t("agentProfiles.overview.readyChannelsOff", "بدون قنوات"),
     },
-    {
-      ok: !updatePending,
-      text: updatePending
-        ? t("agentProfiles.overview.readyUpdateOn", "تحديث القالب متاح")
-        : t("agentProfiles.overview.readyUpdateOff", "القالب محدّث"),
-    },
   ];
 
   const rows: {
@@ -116,6 +107,10 @@ export default function AgentOverviewTab({ profile, onNavigate }: AgentOverviewT
     label: string;
     value: React.ReactNode;
     tab: AgentProfilesTab | "channels";
+    /** Row opens the tab in edit mode instead of just navigating. */
+    edit?: boolean;
+    /** Value is a sentence, not a value: let it breathe over two lines. */
+    multiline?: boolean;
   }[] = [
     {
       key: "identity",
@@ -125,6 +120,7 @@ export default function AgentOverviewTab({ profile, onNavigate }: AgentOverviewT
         .filter(Boolean)
         .join(" · "),
       tab: "settings",
+      edit: true,
     },
     {
       key: "mind",
@@ -132,13 +128,14 @@ export default function AgentOverviewTab({ profile, onNavigate }: AgentOverviewT
       label: t("agentProfiles.overview.mind", "العقل"),
       value: [model, reasoning].filter(Boolean).join(" · ") || "—",
       tab: "settings",
+      edit: true,
     },
     {
       key: "capabilities",
       icon: <Wrench className="size-4 stroke-[1.5]" />,
       label: t("agentProfiles.overview.capabilities", "القدرات"),
       value: (
-        <span className="font-mono tabular-nums">
+        <span className="tabular-nums">
           {t("agentProfiles.overview.capabilitiesValue", "{{tools}} أداة · {{skills}} مهارة", {
             tools: toolCount,
             skills: skillCount,
@@ -168,6 +165,7 @@ export default function AgentOverviewTab({ profile, onNavigate }: AgentOverviewT
           ? boundaries.slice(0, 2).join(" · ")
           : t("agentProfiles.overview.boundariesDefault", "ضوابط القالب"),
       tab: "guardrails",
+      multiline: true,
     },
     {
       key: "channels",
@@ -175,7 +173,7 @@ export default function AgentOverviewTab({ profile, onNavigate }: AgentOverviewT
       label: t("agentProfiles.overview.channels", "القنوات"),
       value:
         channels.length > 0
-          ? channels.map((ch) => CHANNEL_LABELS[ch] || ch).join(" · ")
+          ? channels.map((ch) => getAgentChannelLabel(ch)).join(" · ")
           : t("agentProfiles.overview.noChannels", "لم تُربط قنوات"),
       tab: "channels",
     },
@@ -184,9 +182,10 @@ export default function AgentOverviewTab({ profile, onNavigate }: AgentOverviewT
       icon: <PhoneForwarded className="size-4 stroke-[1.5]" />,
       label: t("agentProfiles.overview.escalation", "التصعيد"),
       value: config["soul_escalation"]
-        ? String(config["soul_escalation"])
+        ? formatEscalationTarget(String(config["soul_escalation"]))
         : t("agentProfiles.overview.escalationDefault", "لإشعار فريق المتجر"),
       tab: "settings",
+      edit: true,
     },
   ];
 
@@ -208,7 +207,13 @@ export default function AgentOverviewTab({ profile, onNavigate }: AgentOverviewT
             <span className="text-xs font-semibold text-foreground w-20 shrink-0">
               {row.label}
             </span>
-            <span className="text-xs text-muted-foreground truncate flex-1 min-w-0">
+            <span
+              className={cn(
+                "min-w-0 flex-1 text-xs text-muted-foreground",
+                row.multiline ? "line-clamp-2" : "truncate",
+              )}
+              title={row.multiline && typeof row.value === "string" ? row.value : undefined}
+            >
               {row.value}
             </span>
             {row.tab === "channels" ? (
@@ -219,14 +224,23 @@ export default function AgentOverviewTab({ profile, onNavigate }: AgentOverviewT
               >
                 {t("agentProfiles.overview.manage", "إدارة")}
               </button>
+            ) : row.edit ? (
+              <button
+                type="button"
+                onClick={() => (onEdit ? onEdit() : onNavigate(row.tab as AgentProfilesTab))}
+                className="flex items-center gap-1 text-xs font-semibold text-primary hover:underline shrink-0"
+              >
+                <PenLine className="size-3" />
+                {t("agentProfiles.overview.edit", "تعديل")}
+              </button>
             ) : (
               <button
                 type="button"
                 onClick={() => onNavigate(row.tab as AgentProfilesTab)}
                 className="flex items-center gap-1 text-xs font-semibold text-primary hover:underline shrink-0"
               >
-                <PenLine className="size-3" />
-                {t("agentProfiles.overview.edit", "تعديل")}
+                {t("agentProfiles.overview.open", "فتح")}
+                <ChevronLeft className="size-3" />
               </button>
             )}
           </div>

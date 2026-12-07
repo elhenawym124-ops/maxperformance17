@@ -297,7 +297,14 @@ export default function AgentProfilesPage() {
               ) : (
                 <>
                   {tab === "overview" && (
-                    <AgentOverviewTab profile={profile} onNavigate={setTab} />
+                    <AgentOverviewTab
+                      profile={profile}
+                      onNavigate={setTab}
+                      onEdit={() => {
+                        setTab("settings");
+                        setEditing(true);
+                      }}
+                    />
                   )}
 
                   {tab === "settings" && (

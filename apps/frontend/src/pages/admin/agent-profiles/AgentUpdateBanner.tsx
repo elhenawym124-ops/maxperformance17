@@ -76,15 +76,14 @@ export const AgentUpdateBanner: React.FC<AgentUpdateBannerProps> = ({
     <div className="flex flex-wrap items-center gap-2 sm:gap-3 px-3 sm:px-4 lg:px-6 py-2.5 border-b border-primary/20 bg-primary/5 shrink-0">
       <ArrowUpCircle className="size-4 text-primary shrink-0 stroke-[1.5]" />
       <p className="text-xs font-semibold text-foreground">
-        {t("agentProfiles.update.title", "تحديث متاح للقالب {{version}}", {
-          version: update.templateVersion || "",
-        })}
+        {t("agentProfiles.update.title", "تحديث متاح للقالب")}
       </p>
       {confirming ? (
         <p className="text-xs font-medium text-warning">
           {t(
             "agentProfiles.update.confirmWarning",
-            "هيتم استبدال الأدوات والمهارات والقنوات بنسخة القالب، وأي تعديل على الهوية هيرجع لأصل القالب.",
+            "هيتم استبدال الأدوات والمهارات والقنوات بنسخة القالب {{version}}، وأي تعديل على الهوية هيرجع لأصل القالب.",
+            { version: update.templateVersion || "" },
           )}
         </p>
       ) : (
