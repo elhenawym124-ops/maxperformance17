@@ -3,11 +3,13 @@ import { buildApiUrl } from "../../../utils/urlHelper";
 
 export type AgentProfilesTab =
   | "overview"
+  | "chat"
   | "settings"
   | "skills"
   | "tools"
   | "guardrails"
-  | "automation";
+  | "automation"
+  | "history";
 
 export interface AgentItem {
   id: string;

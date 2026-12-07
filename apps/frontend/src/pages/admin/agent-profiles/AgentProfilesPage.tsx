@@ -13,6 +13,8 @@ import AgentToolsTab from "./AgentToolsTab";
 import CreateAgentDialog from "./CreateAgentDialog";
 import AgentGuardrailsTab from "./AgentGuardrailsTab";
 import { AgentAutomationTab } from "./AgentAutomationTab";
+import AgentChatTab from "./AgentChatTab";
+import AgentHistoryTab from "./AgentHistoryTab";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { useAgentProfilesState } from "./useAgentProfilesState";
@@ -306,6 +308,16 @@ export default function AgentProfilesPage() {
                       }}
                     />
                   )}
+
+                  {tab === "chat" && (
+                    <AgentChatTab
+                      agentId={selectedAgent.id}
+                      agentName={selectedAgent.name}
+                      agentRole={selectedAgent.role}
+                    />
+                  )}
+
+                  {tab === "history" && <AgentHistoryTab agentId={selectedAgent.id} />}
 
                   {tab === "settings" && (
                     <AgentSettingsTab

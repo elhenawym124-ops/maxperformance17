@@ -9,6 +9,8 @@ import {
   Play,
   ChevronDown,
   Check,
+  MessageSquare,
+  History,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
@@ -46,6 +48,11 @@ export const AgentProfilesTabsBar: React.FC<AgentProfilesTabsBarProps> = ({
       icon: <LayoutDashboard className="size-4" />,
     },
     {
+      key: "chat",
+      label: t("agentProfiles.tabs.chat", "التحدث للايجنت"),
+      icon: <MessageSquare className="size-4 text-primary" />,
+    },
+    {
       key: "settings",
       label: t("agentProfiles.tabs.identity", "الهوية والعقل"),
       icon: <Shield className="size-4" />,
@@ -71,6 +78,11 @@ export const AgentProfilesTabsBar: React.FC<AgentProfilesTabsBarProps> = ({
       key: "automation",
       label: t("agentProfiles.tabs.automation", "التشغيل التلقائي"),
       icon: <Play className="size-4 text-success" />,
+    },
+    {
+      key: "history",
+      label: t("agentProfiles.tabs.history", "سجل التغييرات"),
+      icon: <History className="size-4" />,
     },
   ];
 
