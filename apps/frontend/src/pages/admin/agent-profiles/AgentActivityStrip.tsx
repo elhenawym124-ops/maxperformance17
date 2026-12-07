@@ -71,11 +71,7 @@ export const AgentActivityStrip: React.FC<{ agentId: string }> = ({ agentId }) =
           <Tile
             label="تجارب الوكيل"
             value={sandbox.sessions}
-            hint={
-              sandbox.lastAt
-                ? `آخر تجربة ${relativeAr(sandbox.lastAt)}`
-                : "لسه متجربش"
-            }
+            hint={`${sandbox.messages} رسالة`}
           />
           <Tile
             label="تشغيل تلقائي"
@@ -83,17 +79,19 @@ export const AgentActivityStrip: React.FC<{ agentId: string }> = ({ agentId }) =
             hint={
               automation.total > 0
                 ? `${automation.successCount} ناجح · ${automation.failureCount} فاشل`
-                : "مفيش جدولة"
+                : null
             }
           />
           <Tile
             label="مهام الوكيل"
-            value={tasks.total > 0 ? `${tasks.open}/${tasks.total}` : "بدون"}
-            hint={
+            value={
               tasks.total > 0
-                ? `${tasks.failed} فاشلة · ${tasks.open} مفتوحة`
-                : "مفيش مهام"
+                ? tasks.open > 0
+                  ? `${tasks.open}/${tasks.total}`
+                  : String(tasks.total)
+                : "0"
             }
+            hint={tasks.total > 0 ? `${tasks.failed} فاشلة` : null}
           />
         </div>
       ) : (
