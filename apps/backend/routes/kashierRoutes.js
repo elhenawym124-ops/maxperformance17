@@ -556,10 +556,11 @@ router.post('/kashier/webhook', async (req, res) => {
     const isSuccess =
       !isRefunded &&
       (rawStatus === 'SUCCESS' || rawStatus === 'CAPTURED' || rawStatus === 'PAID' || eventData.transactionResponseCode === '00');
+    const EXPLICIT_FAILURE_STATUSES = ['FAILED', 'FAILURE', 'DECLINED', 'REJECTED', 'CANCELLED', 'CANCELED', 'EXPIRED'];
     const isExplicitFailure =
       !isRefunded &&
       !isSuccess &&
-      ['FAILED', 'FAILURE', 'DECLINED', 'REJECTED', 'CANCELLED', 'CANCELED', 'EXPIRED'].includes(rawStatus);
+      EXPLICIT_FAILURE_STATUSES.includes(rawStatus);
     const isPendingIntermediate = !isRefunded && !isSuccess && !isExplicitFailure;
     const paymentStatus = isRefunded ? 'REFUNDED' : (isSuccess ? 'COMPLETED' : 'FAILED');
 
@@ -917,6 +918,7 @@ router.post('/kashier/webhook', async (req, res) => {
     }
 
     let lifecycleResult = null;
+    let failureSkipReason = null;
     if (isSuccess) {
       lifecycleResult = await confirmOnlineOrderPayment({
         prisma,
@@ -981,27 +983,70 @@ router.post('/kashier/webhook', async (req, res) => {
         isSuccess: true,
       });
     } else {
-      await revokePendingOnlineDiscount({
-        prisma,
-        orderId: order.id,
-        companyId: order.companyId,
-        reason: `فشل الدفع عبر كاشير (${rawStatus || 'FAILED'})`,
-        triggeredBy: 'KASHIER_WEBHOOK',
-        markPaymentFailed: true,
-        kashierPayment,
-      });
+      // RISK-1: Verify failure status server-side against Kashier before revoking discount or marking FAILED.
+      if (!canonicalSessionId) {
+        failureSkipReason = 'missing_session_id';
+      } else if (sessionId && existingMeta.kashierSessionId && String(sessionId) !== String(existingMeta.kashierSessionId)) {
+        failureSkipReason = 'session_id_mismatch';
+      } else if (typeof KashierService.getSessionStatus !== 'function') {
+        failureSkipReason = 'session_verification_unavailable';
+      } else {
+        const liveFailureCheck = await KashierService.getSessionStatus(
+          canonicalSessionId,
+          order.companyId,
+          existingMeta.kashierMode || null,
+        ).catch(() => null);
+
+        if (!liveFailureCheck || !liveFailureCheck.success) {
+          failureSkipReason = `gateway_verification_failed:${liveFailureCheck?.error || 'unavailable'}`;
+        } else {
+          const liveFailureStatus = String(liveFailureCheck.status || '').toUpperCase();
+          if (
+            liveFailureCheck.merchantOrderId &&
+            order.orderNumber &&
+            String(liveFailureCheck.merchantOrderId) !== String(order.orderNumber)
+          ) {
+            failureSkipReason = `gateway_order_mismatch:${liveFailureCheck.merchantOrderId}`;
+          } else if (
+            !existingMeta.kashierSessionId &&
+            (!liveFailureCheck.merchantOrderId || String(liveFailureCheck.merchantOrderId) !== String(order.orderNumber))
+          ) {
+            failureSkipReason = 'unlinked_session_order_unverified';
+          } else if (!EXPLICIT_FAILURE_STATUSES.includes(liveFailureStatus)) {
+            failureSkipReason = `gateway_status_not_failed:${liveFailureStatus || 'EMPTY'}`;
+          }
+        }
+      }
+
+      if (failureSkipReason) {
+        console.warn(
+          `[KASHIER-WEBHOOK] Skipping revokePendingOnlineDiscount for ${order.orderNumber}: reason=${failureSkipReason} (webhook=${rawStatus || 'FAILED'}, sessionId=${canonicalSessionId || 'none'})`,
+        );
+      } else {
+        await revokePendingOnlineDiscount({
+          prisma,
+          orderId: order.id,
+          companyId: order.companyId,
+          reason: `فشل الدفع عبر كاشير (${rawStatus || 'FAILED'})`,
+          triggeredBy: 'KASHIER_WEBHOOK',
+          markPaymentFailed: true,
+          kashierPayment,
+        });
+      }
     }
 
-    console.log(`✅ [KASHIER-WEBHOOK] Order ${order.orderNumber} processed (${paymentStatus}) via ${resolvedPaymentMethod} (Tx: ${transactionId})`);
+    const effectiveResponsePaymentStatus = failureSkipReason ? order.paymentStatus : paymentStatus;
+    console.log(`✅ [KASHIER-WEBHOOK] Order ${order.orderNumber} processed (${effectiveResponsePaymentStatus}${failureSkipReason ? `, skipped=${failureSkipReason}` : ''}) via ${resolvedPaymentMethod} (Tx: ${transactionId})`);
     return res.json({
       success: true,
       message: 'Webhook processed',
       data: {
         orderNumber: order.orderNumber,
-        paymentStatus,
+        paymentStatus: effectiveResponsePaymentStatus,
         paymentMethod: resolvedPaymentMethod,
         transactionId,
         alreadyCompleted: Boolean(lifecycleResult?.alreadyCompleted),
+        ...(failureSkipReason ? { skipped: true, skipReason: failureSkipReason } : {}),
       },
     });
   } catch (error) {

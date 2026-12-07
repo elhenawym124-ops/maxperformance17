@@ -6968,15 +6968,20 @@ router.post('/simple/:orderNumber/payment-status', verifyToken.authenticateToken
       const upperPaymentStatus = paymentStatus.toUpperCase();
       const prismaClient = getSharedPrismaClient();
       const normalizedPrismaPaymentStatus = upperPaymentStatus === 'PAID' ? 'COMPLETED' : upperPaymentStatus;
+      const orderMeta = safeParseOrderMetadata(existingRegularOrder.metadata);
+      const hasPendingOnlineDiscount =
+        String(existingRegularOrder.discountStatus || orderMeta?.discountStatus || '').toUpperCase() === 'PENDING' ||
+        Number(existingRegularOrder.onlineDiscountAmount || 0) > 0 ||
+        String(orderMeta?.walletDiscount?.status || '').toUpperCase() === 'PENDING';
 
-      if (normalizedPrismaPaymentStatus === 'COMPLETED') {
+      if (normalizedPrismaPaymentStatus === 'COMPLETED' && hasPendingOnlineDiscount) {
         await confirmOnlineOrderPayment({
           prisma: prismaClient,
           orderId: existingRegularOrder.id,
           companyId,
           source: `MANUAL_ADMIN:${userId || 'SYSTEM'}`,
         });
-      } else if (normalizedPrismaPaymentStatus === 'FAILED') {
+      } else if (normalizedPrismaPaymentStatus === 'FAILED' && hasPendingOnlineDiscount) {
         await revokePendingOnlineDiscount({
           prisma: prismaClient,
           orderId: existingRegularOrder.id,

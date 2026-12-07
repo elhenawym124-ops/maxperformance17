@@ -55,6 +55,15 @@ function csvEscape(val) {
   return `"${str.replace(/"/g, '""')}"`;
 }
 
+function maskPhone(phone) {
+  const raw = String(phone ?? '').trim();
+  if (!raw) return '';
+  if (/\*{3,}/.test(raw)) return raw;
+  if (raw.length <= 4) return '****';
+  if (raw.length <= 8) return `${raw.slice(0, 2)}****${raw.slice(-2)}`;
+  return `${raw.slice(0, 3)}****${raw.slice(-4)}`;
+}
+
 function parseCliArgs(argv) {
   const opts = {
     companyId: null,
@@ -204,7 +213,7 @@ async function generateUnpaidOnlineDiscountReport({
       paymentMethod: order.paymentMethod,
       paymentStatus: order.paymentStatus,
       customerName: order.customerName || '',
-      customerPhone: order.customerPhone || '',
+      customerPhone: maskPhone(order.customerPhone),
       subtotal,
       shipping,
       tax,
@@ -260,7 +269,11 @@ function buildCsv(rows) {
 
   const lines = [headers.join(',')];
   for (const row of rows) {
-    lines.push(headers.map((h) => csvEscape(row[h])).join(','));
+    lines.push(
+      headers
+        .map((h) => csvEscape(h === 'customerPhone' ? maskPhone(row[h]) : row[h]))
+        .join(','),
+    );
   }
   return lines.join('\n');
 }
@@ -302,5 +315,6 @@ module.exports = {
   classifyOrderBucket,
   generateUnpaidOnlineDiscountReport,
   buildCsv,
+  maskPhone,
   parseCliArgs,
 };

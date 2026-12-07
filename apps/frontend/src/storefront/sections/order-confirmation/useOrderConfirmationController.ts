@@ -6,6 +6,7 @@ import { useStorefrontTheme } from '../../engine/ThemeProvider';
 import { useStorefrontSettings } from '../../hooks/useStorefrontSettings';
 import { useStorefrontFacebookTracking } from '../../hooks/useStorefrontFacebookTracking';
 import { buildCartItemId, useCartStore, type CartItem } from '../../store/useCartStore';
+import { useCheckoutStore } from '../../store/useCheckoutStore';
 import { trackConversionSuiteUsage } from '../../utils/conversionSuiteTracking';
 import {
   getOrderItemAttributes,
@@ -114,7 +115,13 @@ export const useOrderConfirmationController = (props: OrderConfirmationProps) =>
     trackPurchaseEvent,
     trackAddToCartEvent,
   } = useStorefrontFacebookTracking();
-  const { addItem } = useCartStore();
+  const { addItem, clearCart } = useCartStore();
+  const { resetCheckout } = useCheckoutStore();
+  const clearedKashierCartRef = useRef<string | null>(null);
+  const clearCartRef = useRef(clearCart);
+  clearCartRef.current = clearCart;
+  const resetCheckoutRef = useRef(resetCheckout);
+  resetCheckoutRef.current = resetCheckout;
   const { theme } = useStorefrontTheme();
   const {
     settings: storefrontSettings,
@@ -848,6 +855,11 @@ export const useOrderConfirmationController = (props: OrderConfirmationProps) =>
         const pStatus = String(res?.data?.paymentStatus || '').toUpperCase();
         if (pStatus === 'COMPLETED' || pStatus === 'PAID') {
           setKashierVerifyState('completed');
+          if (clearedKashierCartRef.current !== orderQueryParam) {
+            clearedKashierCartRef.current = orderQueryParam;
+            clearCartRef.current?.();
+            resetCheckoutRef.current?.();
+          }
         } else if (pStatus === 'FAILED') {
           setKashierVerifyState('failed');
         } else {
