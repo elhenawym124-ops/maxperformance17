@@ -1,0 +1,22 @@
+{
+  // Code-quality gate config (fallow 3.54.0). Consumed by
+  // scripts/agent-coord/coord.cjs `guard` before a push.
+  "$schema": "https://raw.githubusercontent.com/fallow-rs/fallow/main/schema.json",
+
+  // Generated/vendored files: never quality signal.
+  "ignorePatterns": [
+    "public/**",
+    "src/types/i18n-resources.d.ts",
+    "**/*.min.js"
+  ],
+
+  "duplicates": {
+    "ignore": ["src/types/i18n-resources.d.ts"]
+  },
+
+  "rules": {
+    // Routes/lazy imports are resolved at build time, so static reachability
+    // cannot see them ("caveat: incomplete import graph"). Report, never block.
+    "unused-file": "warn"
+  }
+}

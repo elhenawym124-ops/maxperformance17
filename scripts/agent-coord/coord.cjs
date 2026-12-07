@@ -94,6 +94,66 @@ function runGit(args, cwd, ignoreError = false) {
   }
 }
 
+const FALLOW_VERSION = '3.54.0';
+
+// Quality gate. Fallow (MIT) is run only in apps that ship a .fallowrc.json, so
+// adding a directory is a config change, not a code change.
+// Blocks on error-severity findings introduced by the pending commits; exits 0
+// when there is nothing to audit. Fails open (warn, continue) when the binary or
+// network is unavailable, so a broken tool can never block a release.
+function fallowGate(root, branch, agent) {
+  if (process.env.COORD_FALLOW === 'off') {
+    console.log('FALLOW SKIPPED: COORD_FALLOW=off');
+    return true;
+  }
+  if (!/^[A-Za-z0-9._\/-]+$/.test(branch)) {
+    console.error(`FALLOW SKIPPED: invalid branch name ${JSON.stringify(branch)}`);
+    return true;
+  }
+  const appsDir = path.join(root, 'apps');
+  if (!fs.existsSync(appsDir)) return true;
+  const dirs = fs.readdirSync(appsDir, { withFileTypes: true })
+    .filter(d => d.isDirectory() && fs.existsSync(path.join(appsDir, d.name, '.fallowrc.json')))
+    .map(d => path.join('apps', d.name));
+  if (dirs.length === 0) return true;
+
+  const base = `origin/${branch}`;
+  for (const rel of dirs) {
+    const started = Date.now();
+    console.log(`FALLOW: auditing ${rel} against ${base} ...`);
+    const r = spawnSync(
+      'npx',
+      ['--yes', `fallow@${FALLOW_VERSION}`, 'audit', '--base', base],
+      { cwd: path.join(root, rel), encoding: 'utf-8', shell: true, timeout: 420000, maxBuffer: 32 * 1024 * 1024 }
+    );
+    const secs = Number(((Date.now() - started) / 1000).toFixed(1));
+    const out = `${r.stdout || ''}${r.stderr || ''}`.trim();
+
+    if (r.status === 0) {
+      console.log(`FALLOW OK: ${rel} — no error-severity findings (${secs}s)`);
+      logEvent({ agent, event: 'fallow-passed', repo: root, dir: rel, secs });
+      continue;
+    }
+    if (r.status === 1) {
+      const tail = out.split('\n').slice(-16).join('\n');
+      console.error(`FALLOW FINDINGS: ${rel} — error-severity findings introduced by this change (${secs}s)\n${tail}`);
+      console.error(`Re-run:  cd ${rel} && npx fallow audit --base ${base}`);
+      logEvent({ agent, event: 'fallow-findings', repo: root, dir: rel, secs });
+      // Advisory until the team adopts it: set COORD_FALLOW=block to make the
+      // gate stop a push, or --skip-fallow to bypass a blocking run.
+      if (process.env.COORD_FALLOW !== 'block') {
+        console.error('FALLOW ADVISORY: push continues. Blocking mode: COORD_FALLOW=block');
+        continue;
+      }
+      console.error('FALLOW BLOCKED. Bypass with --skip-fallow (recorded in the coordination log).');
+      return false;
+    }
+    console.warn(`FALLOW SKIPPED: ${rel} — fallow could not run (exit ${r.status}). Continuing.`);
+    logEvent({ agent, event: 'fallow-skipped', repo: root, dir: rel, exit: r.status });
+  }
+  return true;
+}
+
 const args = process.argv.slice(2);
 const cmd = args[0] || 'status';
 
@@ -237,6 +297,17 @@ if (cmd === 'status') {
   }
 
   const ahead = parseInt(runGit(['rev-list', '--count', `origin/${branch}..HEAD`], root).stdout.trim() || '0', 10);
+
+  // Quality gate. `--fallow` runs it on demand (preflight, no push needed).
+  if (flags.fallow || (flags.push && ahead > 0)) {
+    if (flags['skip-fallow']) {
+      console.log('FALLOW SKIPPED: --skip-fallow');
+      logEvent({ agent, event: 'fallow-bypassed', repo: root });
+    } else if (!fallowGate(root, branch, agent)) {
+      process.exit(6);
+    }
+  }
+
   if (ahead === 0) {
     console.log('GUARD OK: nothing to push (HEAD is in sync with origin).');
     process.exit(0);
