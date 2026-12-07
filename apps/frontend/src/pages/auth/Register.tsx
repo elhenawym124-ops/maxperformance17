@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useMemo } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Building2, Lock, Mail, Phone, User, Eye, EyeOff, Globe2, Briefcase, ChevronDown, Check } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -11,14 +11,13 @@ import {
   trackPlatformSiteCustomEventWhenReady,
 } from "../../utils/platformSiteMetaPixel";
 import { getApiUrl } from "../../config/environment";
-
-interface BusinessSpecialty {
-  id: string;
-  slug: string;
-  nameAr: string;
-  nameEn: string;
-  icon: string;
-}
+import {
+  type BusinessSpecialty,
+  type MarketplaceAppSummary,
+  buildTrialDisclosure,
+  extractMarketplaceApps,
+  formatTrialAmount,
+} from "./trialAppsDisclosure";
 
 interface BusinessTypeSelectProps {
   specialties: BusinessSpecialty[];
@@ -226,7 +225,7 @@ const copyByLanguage = {
 };
 
 const Register: React.FC = () => {
-  const { i18n } = useTranslation();
+  const { t, i18n } = useTranslation();
   const language = i18n.language?.startsWith("en") ? "en" : "ar";
   const isArabic = language === "ar";
   const copy = {
@@ -286,6 +285,10 @@ const Register: React.FC = () => {
   const [error, setError] = useState("");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [specialties, setSpecialties] = useState<BusinessSpecialty[]>([]);
+  const [defaultTrialDays, setDefaultTrialDays] = useState<number>(0);
+  const [marketplaceApps, setMarketplaceApps] = useState<MarketplaceAppSummary[]>([]);
+  const [marketplaceStatus, setMarketplaceStatus] = useState<"idle" | "loading" | "ready" | "error">("idle");
+  const [trialConsent, setTrialConsent] = useState(false);
 
   const [formData, setFormData] = useState({
     fullName: "",
@@ -297,9 +300,19 @@ const Register: React.FC = () => {
   });
 
   useEffect(() => {
+    let active = true;
+
     fetch(`${getApiUrl()}/auth/business-specialties`)
-      .then((r) => r.json())
+      .then((r) => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        return r.json();
+      })
       .then((json) => {
+        if (!active) return;
+        const trialDaysValue = Number(json?.data?.defaultTrialDays);
+        if (Number.isFinite(trialDaysValue) && trialDaysValue > 0) {
+          setDefaultTrialDays(trialDaysValue);
+        }
         if (json?.data?.items) {
           const items: BusinessSpecialty[] = json.data.items;
           setSpecialties(items);
@@ -312,7 +325,44 @@ const Register: React.FC = () => {
         }
       })
       .catch(() => {});
+
+    if (!landingBundle) {
+      setMarketplaceStatus("loading");
+      fetch(`${getApiUrl()}/marketplace/apps?limit=500`)
+        .then((r) => {
+          if (!r.ok) throw new Error(`HTTP ${r.status}`);
+          return r.json();
+        })
+        .then((json) => {
+          if (!active) return;
+          const apps = extractMarketplaceApps(json);
+          setMarketplaceApps(apps);
+          setMarketplaceStatus(apps.length > 0 ? "ready" : "error");
+        })
+        .catch(() => {
+          if (!active) return;
+          setMarketplaceStatus("error");
+        });
+    }
+
+    return () => {
+      active = false;
+    };
   }, [landingBundle]);
+
+  const selectedSpecialty = useMemo(
+    () => specialties.find((s) => s.id === formData.businessSpecialtyId) || null,
+    [specialties, formData.businessSpecialtyId],
+  );
+
+  const trialDisclosure = useMemo(
+    () =>
+      buildTrialDisclosure(selectedSpecialty, marketplaceApps, {
+        landingBundle,
+        marketplaceFailed: marketplaceStatus === "error",
+      }),
+    [selectedSpecialty, marketplaceApps, landingBundle, marketplaceStatus],
+  );
 
   const { register: registerUser } = useAuth();
   const navigate = useNavigate();
@@ -336,6 +386,9 @@ const Register: React.FC = () => {
       const phoneClean = formData.phone.replace(/\s+/g, "");
       const egyptPhoneRegex = /^(\+20|0020|0)?1[0125][0-9]{8}$/;
       if (!egyptPhoneRegex.test(phoneClean)) errors.phone = copy.errors.phone;
+    }
+    if (trialDisclosure.requiresConsent && !trialConsent) {
+      errors.trialConsent = t("auth.trialDisclosure.consentRequired");
     }
     setFieldErrors(errors);
     return Object.keys(errors).length === 0;
@@ -553,7 +606,13 @@ const Register: React.FC = () => {
           <BusinessTypeSelect
             specialties={specialties}
             value={formData.businessSpecialtyId}
-            onChange={(id) => setFormData((prev) => ({ ...prev, businessSpecialtyId: id }))}
+            onChange={(id) => {
+              setFormData((prev) => ({ ...prev, businessSpecialtyId: id }));
+              setTrialConsent(false);
+              if (fieldErrors.trialConsent) {
+                setFieldErrors((prev) => ({ ...prev, trialConsent: "" }));
+              }
+            }}
             placeholder={copy.businessTypePlaceholder}
             label={copy.labels.businessType}
             isArabic={isArabic}
@@ -581,6 +640,127 @@ const Register: React.FC = () => {
           </div>
           {fieldErrors.password && <p className="elite-field-error">{fieldErrors.password}</p>}
         </div>
+
+        {trialDisclosure.shouldDisclose && (
+          <section
+            data-testid="trial-apps-disclosure"
+            className="elite-input-group rounded-xl border p-3 sm:p-4 text-start"
+            style={{
+              background: "var(--auth-input-bg)",
+              borderColor: fieldErrors.trialConsent
+                ? "var(--auth-accent)"
+                : "var(--auth-input-border)",
+            }}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-white/10">
+              <p className="text-sm font-semibold" style={{ color: "var(--auth-text-main)" }}>
+                {t("auth.trialDisclosure.title", { count: trialDisclosure.appCount })}
+              </p>
+              {defaultTrialDays > 0 && (
+                <span
+                  className="rounded-full border border-white/10 px-2.5 py-0.5 text-xs tabular-nums"
+                  style={{ color: "var(--auth-text-muted)" }}
+                >
+                  {t("auth.trialDisclosure.trialPeriod", { days: defaultTrialDays })}
+                </span>
+              )}
+            </div>
+
+            <div className="py-2.5 border-b border-white/10">
+              {marketplaceStatus === "loading" ? (
+                <p className="text-xs" style={{ color: "var(--auth-text-muted)" }}>
+                  {t("auth.trialDisclosure.loading")}
+                </p>
+              ) : trialDisclosure.pricesAvailable ? (
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+                  <span style={{ color: "var(--auth-text-muted)" }}>
+                    {t("auth.trialDisclosure.monthlyTotalLabel")}
+                  </span>
+                  <span
+                    data-testid="trial-apps-monthly-total"
+                    className="font-bold tabular-nums"
+                    style={{ color: "var(--auth-text-main)" }}
+                  >
+                    {t("auth.trialDisclosure.pricePerMonth", {
+                      price: formatTrialAmount(trialDisclosure.monthlyTotal),
+                    })}
+                  </span>
+                </div>
+              ) : (
+                <p className="text-xs" style={{ color: "var(--auth-text-muted)" }}>
+                  {t("auth.trialDisclosure.pricesUnavailable")}
+                </p>
+              )}
+            </div>
+
+            <ul className="max-h-44 overflow-y-auto divide-y divide-white/10 py-1">
+              {trialDisclosure.apps.map((app) => (
+                <li
+                  key={app.slug}
+                  data-testid={`trial-app-${app.slug}`}
+                  className="flex items-center justify-between gap-2 py-1.5 text-xs"
+                >
+                  <span className="truncate" style={{ color: "var(--auth-text-main)" }}>
+                    {app.name}
+                  </span>
+                  <span className="flex shrink-0 items-center gap-1.5">
+                    {app.isPayPerUse && (
+                      <span
+                        className="rounded-md border border-white/15 px-1.5 py-0.5 text-[11px]"
+                        style={{ color: "var(--auth-accent-text)" }}
+                      >
+                        {t("auth.trialDisclosure.payPerUseBadge")}
+                      </span>
+                    )}
+                    {app.priceKnown && (
+                      <span className="tabular-nums" style={{ color: "var(--auth-text-muted)" }}>
+                        {app.monthlyPrice > 0
+                          ? t("auth.trialDisclosure.pricePerMonth", {
+                              price: formatTrialAmount(app.monthlyPrice),
+                            })
+                          : !app.isPayPerUse
+                            ? t("auth.trialDisclosure.freeLabel")
+                            : null}
+                      </span>
+                    )}
+                  </span>
+                </li>
+              ))}
+            </ul>
+
+            <div className="mt-2.5 pt-2.5 border-t border-white/10">
+              <label
+                htmlFor="trial-apps-consent"
+                className="flex items-start gap-2.5 cursor-pointer text-xs sm:text-sm select-none"
+                style={{ color: "var(--auth-text-main)" }}
+              >
+                <input
+                  id="trial-apps-consent"
+                  name="trialConsent"
+                  type="checkbox"
+                  checked={trialConsent}
+                  onChange={(event) => {
+                    setTrialConsent(event.target.checked);
+                    if (fieldErrors.trialConsent) {
+                      setFieldErrors((prev) => ({ ...prev, trialConsent: "" }));
+                    }
+                  }}
+                  disabled={isLoading}
+                  required
+                  aria-invalid={Boolean(fieldErrors.trialConsent)}
+                  className="mt-0.5 size-4 shrink-0 cursor-pointer"
+                  style={{ accentColor: "var(--auth-accent)" }}
+                />
+                <span>{t("auth.trialDisclosure.consentLabel")}</span>
+              </label>
+              {fieldErrors.trialConsent && (
+                <p className="elite-field-error" role="alert">
+                  {fieldErrors.trialConsent}
+                </p>
+              )}
+            </div>
+          </section>
+        )}
 
         <button type="submit" disabled={isLoading} className="elite-submit-button">
           {isLoading ? (
