@@ -8121,7 +8121,9 @@ const AppContent = () => {
                   path="/tickets"
                   element={
                     <Layout>
-                      <TurboTickets />
+                      <AppAccessRoute requiredAppSlugs={SHIPPING_APP_ACCESS_SLUGS} redirectMode="screen">
+                        <TurboTickets />
+                      </AppAccessRoute>
                     </Layout>
                   }
                 />

@@ -81,6 +81,13 @@ export const TurboTicketsCockpit: React.FC = () => {
   // Notification tracker refs
   const prevSnapshotRef = useRef<Map<number, TicketSnapshot>>(new Map());
   const isInitialLoadRef = useRef(true);
+  const searchDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (searchDebounceRef.current) clearTimeout(searchDebounceRef.current);
+    };
+  }, []);
 
 
   // 1. Check if Turbo is enabled
@@ -455,7 +462,11 @@ export const TurboTicketsCockpit: React.FC = () => {
   const handleSearchChange = (query: string) => {
     setSearchQuery(query);
     setPage(1);
-    loadTickets(1, statusFilter, query, selectedAccount, categoryFilter);
+    // Debounce: بدون كده كل حرف = نداء كامل لـ Turbo API
+    if (searchDebounceRef.current) clearTimeout(searchDebounceRef.current);
+    searchDebounceRef.current = setTimeout(() => {
+      loadTickets(1, statusFilter, query, selectedAccount, categoryFilter);
+    }, 400);
   };
 
   const handlePageChange = (newPage: number) => {

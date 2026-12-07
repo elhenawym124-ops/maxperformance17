@@ -10,18 +10,44 @@ const verifyToken = require("../utils/verifyToken");
 const { checkAppAccess } = require('../middleware/checkAppAccess');
 const turboController = require('../controller/turboController');
 
+// 🛡️ [SECURITY] مسارات التشخيص: ممنوعة في الإنتاج ومحصورة بمدير النظام.
+// كانت مفتوحة في الإنتاج، وGET /debug/ghost-orders?action=mark_delivered
+// يغيّر حالة طلبات بالجملة بدون أي تأكيد.
+const debugToolsOnly = (req, res, next) => {
+  if (process.env.NODE_ENV === 'production') {
+    return res.status(404).json({ success: false, error: 'Not found' });
+  }
+  if (req.user?.role !== 'SUPER_ADMIN') {
+    return res.status(403).json({ success: false, error: 'Forbidden', message: 'مسار تشخيصي مخصص لمدير النظام' });
+  }
+  next();
+};
+
 // إعداد multer للتعامل مع رفع الملفات (في الذاكرة)
+const ALLOWED_IMAGE_MIME = new Set(['image/png', 'image/jpeg', 'image/jpg', 'image/webp', 'image/gif']);
+
+// 🛡️ [SECURITY] فحص بصمة الملف الحقيقية (magic bytes) — لا نثق بـ mimetype القادم من العميل
+const hasImageSignature = (buffer) => {
+  if (!Buffer.isBuffer(buffer) || buffer.length < 12) return false;
+  if (buffer[0] === 0x89 && buffer[1] === 0x50 && buffer[2] === 0x4e && buffer[3] === 0x47) return true; // PNG
+  if (buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) return true; // JPEG
+  if (buffer[0] === 0x47 && buffer[1] === 0x49 && buffer[2] === 0x46) return true; // GIF
+  if (buffer.toString('ascii', 0, 4) === 'RIFF' && buffer.toString('ascii', 8, 12) === 'WEBP') return true; // WEBP
+  return false;
+};
+
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: {
-    fileSize: 10 * 1024 * 1024 // 10MB max
+    fileSize: 10 * 1024 * 1024, // 10MB max
+    files: 1
   },
   fileFilter: (req, file, cb) => {
-    // السماح بصور فقط
-    if (file.mimetype && file.mimetype.startsWith('image/')) {
+    // صور فقط — SVG مرفوض صراحةً (يحمل سكربت)
+    if (file.mimetype && ALLOWED_IMAGE_MIME.has(String(file.mimetype).toLowerCase())) {
       cb(null, true);
     } else {
-      cb(new Error('Only image files are allowed'), false);
+      cb(new Error('يرجى إرفاق صورة PNG أو JPEG أو WEBP أو GIF'), false);
     }
   }
 });
@@ -39,6 +65,9 @@ const safeImageUpload = (req, res, next) => {
     // Backward compatibility: set req.file to the first image found
     if (!req.file && Array.isArray(req.files) && req.files.length > 0) {
       req.file = req.files.find(f => /image|media|file|attachment|screenshot/i.test(f.fieldname)) || req.files[0];
+    }
+    if (req.file?.buffer && !hasImageSignature(req.file.buffer)) {
+      return res.status(400).json({ success: false, error: 'الملف المرفق ليس صورة صالحة', message: 'الملف المرفق ليس صورة صالحة' });
     }
     next();
   });
@@ -264,7 +293,7 @@ router.get('/captains/:name/orders', verifyToken.authenticateToken, checkAppAcce
  * DEBUG: Test search-order directly and return raw Turbo API response
  * TEMP - Remove after debugging
  */
-router.get('/debug/search/:code', verifyToken.authenticateToken, async (req, res) => {
+router.get('/debug/search/:code', verifyToken.authenticateToken, debugToolsOnly, async (req, res) => {
   try {
     const { code } = req.params;
     const companyId = req.user?.companyId;
@@ -310,7 +339,7 @@ router.get('/debug/search/:code', verifyToken.authenticateToken, async (req, res
  * GET /api/turbo/debug/ghost-orders
  * Find processing orders NOT in current Turbo get-status (likely delivered/returned without webhook)
  */
-router.get('/debug/ghost-orders', verifyToken.authenticateToken, async (req, res) => {
+router.get('/debug/ghost-orders', verifyToken.authenticateToken, debugToolsOnly, async (req, res) => {
   try {
     const companyId = req.user?.companyId;
     const { getSharedPrismaClient, safeQuery } = require('../services/sharedDatabase');

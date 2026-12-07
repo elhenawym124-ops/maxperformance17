@@ -1,5 +1,6 @@
 import React from "react";
-import { KeyIcon, LinkIcon } from "@heroicons/react/24/outline";
+import { KeyIcon, LinkIcon, ClipboardDocumentIcon } from "@heroicons/react/24/outline";
+import { toast } from "sonner";
 
 interface TurboWebhookCardProps {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -8,6 +9,7 @@ interface TurboWebhookCardProps {
   webhookToken: string;
   onChangeWebhookUrl: (url: string) => void;
   onChangeWebhookToken: (token: string) => void;
+  fallbackSecret?: string;
 }
 
 export const TurboWebhookCard: React.FC<TurboWebhookCardProps> = ({
@@ -16,7 +18,28 @@ export const TurboWebhookCard: React.FC<TurboWebhookCardProps> = ({
   webhookToken,
   onChangeWebhookUrl,
   onChangeWebhookToken,
+  fallbackSecret,
 }) => {
+  const origin = typeof window !== "undefined" ? window.location.origin : "";
+  const endpoint = `${origin}/api/v1/turbo-webhook/webhook`;
+  const effectiveSecret = (webhookToken || fallbackSecret || "").trim();
+  const verifiedEndpoint = effectiveSecret
+    ? `${endpoint}?token=${encodeURIComponent(effectiveSecret)}`
+    : endpoint;
+  // لا نعرض السر كاملاً على الشاشة — يُنسخ كاملاً بالزر
+  const displayEndpoint = effectiveSecret
+    ? `${endpoint}?token=${effectiveSecret.slice(0, 4)}••••${effectiveSecret.slice(-4)}`
+    : endpoint;
+
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(verifiedEndpoint);
+      toast.success("تم نسخ رابط الويب هوك المُوثَّق");
+    } catch {
+      toast.error("تعذر النسخ — انسخ الرابط يدوياً");
+    }
+  };
+
   return (
     <>
       <div className="border-t dark:border-border pt-6">
@@ -40,8 +63,29 @@ export const TurboWebhookCard: React.FC<TurboWebhookCardProps> = ({
           </p>
           <p className="text-xs text-muted-foreground/80">
             {t("turbo.k_37")}{" "}
-            {typeof window !== "undefined" ? window.location.origin : ""}
-            /api/v1/turbo-webhook/webhook
+            {endpoint}
+          </p>
+
+          <div className="flex items-center gap-2">
+            <code
+              dir="ltr"
+              className="flex-1 min-w-0 truncate rounded-lg border border-border/70 bg-muted/40 px-3 py-2 font-mono text-[11px] tabular-nums text-foreground"
+              title={displayEndpoint}
+            >
+              {displayEndpoint}
+            </code>
+            <button
+              type="button"
+              onClick={handleCopy}
+              aria-label="نسخ رابط الويب هوك"
+              className="shrink-0 inline-flex items-center gap-1.5 rounded-lg border border-border/70 px-3 py-2 text-xs font-semibold text-foreground transition hover:bg-muted active:scale-[0.97]"
+            >
+              <ClipboardDocumentIcon className="h-4 w-4" />
+              <span>نسخ</span>
+            </button>
+          </div>
+          <p className="text-xs text-muted-foreground/80">
+            الصق هذا الرابط في لوحة تربو (Webhook URL). الويب هوك بدون توكن صالح يُرفض ولا يعدّل أي طلب.
           </p>
         </div>
       </div>

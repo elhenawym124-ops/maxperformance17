@@ -99,6 +99,7 @@ const TurboSettings: React.FC = () => {
           t={t}
           webhookUrl={settings.turboWebhookUrl}
           webhookToken={settings.turboWebhookToken}
+          fallbackSecret={settings.turboApiKey}
           onChangeWebhookUrl={(url) => setSettings((prev) => ({ ...prev, turboWebhookUrl: url }))}
           onChangeWebhookToken={(token) => setSettings((prev) => ({ ...prev, turboWebhookToken: token }))}
         />
