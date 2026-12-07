@@ -1,20 +1,44 @@
 import React from "react";
-import { AgencyPerformanceModal } from "./AgencyPerformanceModal";
-import { AgencyProposalsTab } from "./proposals/AgencyProposalsTab";
-import { AgencyVisualIdentityTab } from "./visual-identity/AgencyVisualIdentityTab";
 import {
   AgencyApprovalDialog,
   AgencyApprovalsTab,
   AgencyClientDialog,
   AgencyClientsTab,
   AgencyDashboardHeader,
-  AgencyExtraServiceDialog,
-  AgencyInvoiceDialog,
   AgencyInvoicesTab,
   AgencyOverviewTab,
-  AgencySuiteTab,
   useAgencyDashboardController,
 } from "./dashboard/index";
+
+/**
+ * تابات ومودالات الوكالة بتتحمّل عند الحاجة فقط:
+ * قبل كده كل التابات (عروض، هوية بصرية، أدوات) + 3 ديالوجات كانت في نفس
+ * الـchunk، فكانت بتتقري وتتنفذ مع أول رسم لتاب العملاء.
+ */
+const AgencyPerformanceModal = React.lazy(() =>
+  import("./AgencyPerformanceModal").then((m) => ({ default: m.AgencyPerformanceModal })),
+);
+const AgencyProposalsTab = React.lazy(() =>
+  import("./proposals/AgencyProposalsTab").then((m) => ({ default: m.AgencyProposalsTab })),
+);
+const AgencyVisualIdentityTab = React.lazy(() =>
+  import("./visual-identity/AgencyVisualIdentityTab").then((m) => ({ default: m.AgencyVisualIdentityTab })),
+);
+const AgencySuiteTab = React.lazy(() =>
+  import("./dashboard/AgencySuiteTab").then((m) => ({ default: m.AgencySuiteTab })),
+);
+const AgencyExtraServiceDialog = React.lazy(() =>
+  import("./dashboard/AgencyExtraServiceDialog").then((m) => ({ default: m.AgencyExtraServiceDialog })),
+);
+const AgencyInvoiceDialog = React.lazy(() =>
+  import("./dashboard/AgencyInvoiceDialog").then((m) => ({ default: m.AgencyInvoiceDialog })),
+);
+
+const LazyFallback = () => (
+  <div className="flex items-center justify-center py-10">
+    <div className="size-6 animate-spin rounded-full border-2 border-primary/30 border-t-primary" />
+  </div>
+);
 
 export type { PricingModel, HybridType } from "./dashboard/types";
 
@@ -51,7 +75,11 @@ export default function AgencyDashboard() {
         />
       )}
 
-      {c.activeTab === "proposals" && <AgencyProposalsTab />}
+      {c.activeTab === "proposals" && (
+        <React.Suspense fallback={<LazyFallback />}>
+          <AgencyProposalsTab />
+        </React.Suspense>
+      )}
 
       {c.activeTab === "clients" && (
         <AgencyClientsTab
@@ -112,11 +140,15 @@ export default function AgencyDashboard() {
       )}
 
       {c.activeTab === "suite" && (
-        <AgencySuiteTab onNavigate={c.navigate} />
+        <React.Suspense fallback={<LazyFallback />}>
+          <AgencySuiteTab onNavigate={c.navigate} />
+        </React.Suspense>
       )}
 
       {c.activeTab === "visual-identity" && (
-        <AgencyVisualIdentityTab />
+        <React.Suspense fallback={<LazyFallback />}>
+          <AgencyVisualIdentityTab />
+        </React.Suspense>
       )}
 
       {/* MODALS */}
@@ -131,28 +163,36 @@ export default function AgencyDashboard() {
         selectedMonth={c.selectedMonth}
       />
 
-      <AgencyPerformanceModal
-        open={c.perfModalOpen}
-        onOpenChange={c.setPerfModalOpen}
-        client={c.selectedClientForPerf}
-        selectedMonth={c.selectedMonth}
-        currency={c.currency}
-        onSuccess={() => {
-          c.fetchData();
-          c.fetchInvoices(c.selectedMonth);
-        }}
-      />
+      {c.perfModalOpen && (
+        <React.Suspense fallback={null}>
+          <AgencyPerformanceModal
+            open={c.perfModalOpen}
+            onOpenChange={c.setPerfModalOpen}
+            client={c.selectedClientForPerf}
+            selectedMonth={c.selectedMonth}
+            currency={c.currency}
+            onSuccess={() => {
+              c.fetchData();
+              c.fetchInvoices(c.selectedMonth);
+            }}
+          />
+        </React.Suspense>
+      )}
 
-      <AgencyExtraServiceDialog
-        open={c.extraModalOpen}
-        onOpenChange={c.setExtraModalOpen}
-        selectedClient={c.selectedClientForExtra}
-        extraForm={c.extraForm}
-        onFormChange={c.setExtraForm}
-        onSelectPresetCategory={c.handleSelectPresetCategory}
-        onSave={c.handleSaveExtraService}
-        currency={c.currency}
-      />
+      {c.extraModalOpen && (
+        <React.Suspense fallback={null}>
+          <AgencyExtraServiceDialog
+            open={c.extraModalOpen}
+            onOpenChange={c.setExtraModalOpen}
+            selectedClient={c.selectedClientForExtra}
+            extraForm={c.extraForm}
+            onFormChange={c.setExtraForm}
+            onSelectPresetCategory={c.handleSelectPresetCategory}
+            onSave={c.handleSaveExtraService}
+            currency={c.currency}
+          />
+        </React.Suspense>
+      )}
 
       <AgencyApprovalDialog
         open={c.approvalModalOpen}
@@ -166,14 +206,18 @@ export default function AgencyDashboard() {
         onSave={c.handleSaveApproval}
       />
 
-      <AgencyInvoiceDialog
-        open={c.invoiceModalOpen}
-        onOpenChange={c.setInvoiceModalOpen}
-        selectedInvoice={c.selectedInvoice}
-        invoicesData={c.invoicesData}
-        currency={c.currency}
-        onShareWhatsApp={c.handleShareInvoiceWhatsApp}
-      />
+      {c.invoiceModalOpen && (
+        <React.Suspense fallback={null}>
+          <AgencyInvoiceDialog
+            open={c.invoiceModalOpen}
+            onOpenChange={c.setInvoiceModalOpen}
+            selectedInvoice={c.selectedInvoice}
+            invoicesData={c.invoicesData}
+            currency={c.currency}
+            onShareWhatsApp={c.handleShareInvoiceWhatsApp}
+          />
+        </React.Suspense>
+      )}
     </div>
   );
 }
