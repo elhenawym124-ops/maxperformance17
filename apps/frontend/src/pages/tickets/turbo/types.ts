@@ -60,6 +60,8 @@ export interface TurboTicketItem {
   un_read_messages_count?: number;
   unread_messages_count?: number;
   is_seen?: boolean;
+  is_closed?: boolean;
+  related_to?: string;
   last_message?: {
     id?: number | string;
     content?: string;
