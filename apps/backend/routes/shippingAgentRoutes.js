@@ -9,7 +9,6 @@ const carrierTicketSyncCron = require('../cron/carrierTicketSyncCron');
 const manualTicketAdapter = require('../services/shipping/adapters/manualTicketAdapter');
 
 const ALLOWED_ROLES = ['OWNER', 'COMPANY_ADMIN', 'MANAGER', 'AGENT', 'SUPER_ADMIN', 'AI_SERVICE'];
-const THREAD_STATUSES = ['OPEN', 'PENDING_MERCHANT', 'PENDING_CUSTOMER', 'RESOLVED', 'CLOSED'];
 
 function requireShippingAgentRole(req, res, next) {
   if (!req.user) {
@@ -78,7 +77,7 @@ router.get('/threads', async (req, res) => {
       console.warn('[SHIPPING-AGENT-ROUTE] provider list failed:', groupErr.message);
     }
 
-    return res.json({ ...result, providers, statuses: THREAD_STATUSES });
+    return res.json({ ...result, providers });
   } catch (err) {
     console.error('[SHIPPING-AGENT-ROUTE] Error listing threads:', err);
     return res.status(500).json({ success: false, error: err.message });
