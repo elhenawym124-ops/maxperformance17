@@ -703,6 +703,40 @@ export const DEV_API_GROUPS: DevApiGroup[] = [
       },
     ],
   },
+  {
+    id: "metafields",
+    title_ar: "الحقول المخصصة (Metafields)",
+    title_en: "Resource Metafields",
+    endpoints: [
+      {
+        id: "metafields-list",
+        method: "GET",
+        path: "/metafields",
+        scope: "metafields:read",
+        summary_ar: "قائمة الحقول المخصصة",
+        summary_en: "List resource metafields",
+        description_ar: "جلب الحقول المخصصة للمنتجات أو الطلبات أو العملاء (PRODUCT / ORDER / CUSTOMER).",
+        description_en: "Lists typed metafields filtered by ownerType, ownerId, and namespace.",
+        params: [
+          { name: "ownerType", type: "string", required: false, description_ar: "PRODUCT | ORDER | CUSTOMER", description_en: "Resource type", example: "PRODUCT" },
+          { name: "ownerId", type: "string", required: false, description_ar: "معرّف المورد", description_en: "Resource ID", example: "prod_123" },
+        ],
+        responseExample: { success: true, data: [{ id: "mf_1", ownerType: "PRODUCT", ownerId: "prod_123", namespace: "custom", key: "fabric", type: "single_line_text_field", value: "Cotton 100%" }] },
+      },
+      {
+        id: "metafields-upsert",
+        method: "POST",
+        path: "/metafields",
+        scope: "metafields:write",
+        summary_ar: "إنشاء أو تحديث حقل مخصص",
+        summary_en: "Create or upsert metafield",
+        description_ar: "تخزين أو تحديث حقل مخصص بمفتاح فريد لكل مورد (يدعم json, integer, decimal, boolean).",
+        description_en: "Upserts a typed metafield keyed by (ownerType, ownerId, namespace, key).",
+        requestBodyExample: { ownerType: "PRODUCT", ownerId: "prod_123", namespace: "custom", key: "fabric", type: "single_line_text_field", value: "Cotton 100%" },
+        responseExample: { success: true, data: { id: "mf_1", namespace: "custom", key: "fabric", parsedValue: "Cotton 100%" } },
+      },
+    ],
+  },
 ];
 
 export const ALL_CATALOG_ENDPOINTS = DEV_API_GROUPS.flatMap((group) => group.endpoints);

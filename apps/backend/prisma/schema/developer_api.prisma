@@ -188,15 +188,17 @@ model DeveloperOAuthApp {
 }
 
 model DeveloperOAuthCode {
-  codeHash    String    @id
-  clientId    String
-  companyId   String
-  userId      String?
-  redirectUri String
-  scopes      String[]  @default([])
-  expiresAt   DateTime
-  consumedAt  DateTime?
-  createdAt   DateTime  @default(now())
+  codeHash            String    @id
+  clientId            String
+  companyId           String
+  userId              String?
+  redirectUri         String
+  scopes              String[]  @default([])
+  codeChallenge       String?
+  codeChallengeMethod String?
+  expiresAt           DateTime
+  consumedAt          DateTime?
+  createdAt           DateTime  @default(now())
 
   @@index([clientId, companyId])
   @@index([expiresAt])
@@ -210,6 +212,7 @@ model DeveloperOAuthInstallation {
   companyId          String
   installedByUserId  String?
   scopes             String[]  @default([])
+  usedPkce           Boolean   @default(false)
   accessTokenHash    String    @unique
   refreshTokenHash   String    @unique
   accessTokenPrefix  String
@@ -236,4 +239,22 @@ model ExternalApiIdempotencyKey {
   @@unique([companyId, keyHash])
   @@index([expiresAt])
   @@map("external_api_idempotency_keys")
+}
+
+model ResourceMetafield {
+  id        String   @id @default(cuid())
+  companyId String
+  ownerType String   // PRODUCT | ORDER | CUSTOMER
+  ownerId   String
+  namespace String   @default("custom")
+  key       String
+  type      String   @default("single_line_text_field")
+  value     String   @db.Text
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([companyId, ownerType, ownerId, namespace, key])
+  @@index([companyId, ownerType, ownerId])
+  @@index([companyId, namespace, key])
+  @@map("resource_metafields")
 }

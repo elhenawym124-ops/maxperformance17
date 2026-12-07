@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 interface ConsentInfo {
   app: { name: string; description: string; clientId: string };
   requestedScopes: string[];
+  pkceEnabled?: boolean;
   redirectUri: string;
 }
 
@@ -20,6 +21,8 @@ export default function OAuthAuthorizePage() {
   const redirectUri = searchParams.get("redirect_uri") || "";
   const scope = searchParams.get("scope") || "";
   const state = searchParams.get("state") || "";
+  const codeChallenge = searchParams.get("code_challenge") || "";
+  const codeChallengeMethod = searchParams.get("code_challenge_method") || "";
 
   const [info, setInfo] = useState<ConsentInfo | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -34,7 +37,12 @@ export default function OAuthAuthorizePage() {
     }
     apiClient
       .get<ConsentInfo>("/oauth/authorize-info", {
-        params: { client_id: clientId, redirect_uri: redirectUri, scope },
+        params: {
+          client_id: clientId,
+          redirect_uri: redirectUri,
+          scope,
+          ...(codeChallenge ? { code_challenge: codeChallenge, code_challenge_method: codeChallengeMethod || "S256" } : {}),
+        },
       })
       .then((res) => {
         setInfo(res.data as unknown as ConsentInfo);
@@ -43,7 +51,7 @@ export default function OAuthAuthorizePage() {
         setError(err?.response?.data?.message || "تعذر تحميل تفاصيل التطبيق");
       })
       .finally(() => setLoading(false));
-  }, [clientId, redirectUri, scope]);
+  }, [clientId, redirectUri, scope, codeChallenge, codeChallengeMethod]);
 
   const handleApprove = async () => {
     setBusy(true);
@@ -53,6 +61,7 @@ export default function OAuthAuthorizePage() {
         redirect_uri: redirectUri || info?.redirectUri,
         scope,
         state,
+        ...(codeChallenge ? { code_challenge: codeChallenge, code_challenge_method: codeChallengeMethod || "S256" } : {}),
       });
       const target = (res.data as { redirectUrl?: string })?.redirectUrl;
       if (target) {
@@ -100,7 +109,14 @@ export default function OAuthAuthorizePage() {
         ) : (
           <>
             <div className="rounded-xl border border-border/70 bg-muted/30 p-4 space-y-1">
-              <p className="text-sm font-bold text-foreground">{info.app.name}</p>
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-sm font-bold text-foreground">{info.app.name}</p>
+                {(info.pkceEnabled || Boolean(codeChallenge)) && (
+                  <Badge variant="outline" className="text-[10px] font-mono">
+                    PKCE
+                  </Badge>
+                )}
+              </div>
               {info.app.description && (
                 <p className="text-xs text-muted-foreground">{info.app.description}</p>
               )}

@@ -101,11 +101,12 @@ describe("Package 3 Frontend: OAuthAppsTab & OAuthAuthorizePage", () => {
     expect(screen.getByText(/Consent URL:\s*\/oauth\/authorize\?client_id=mxp_app_123456/)).toBeInTheDocument();
   });
 
-  it("renders OAuth merchant consent page with MaxP petrol branding and posts approval", async () => {
+  it("renders OAuth merchant consent page with MaxP petrol branding + PKCE badge and posts approval", async () => {
     mockApiGet.mockResolvedValueOnce({
       data: {
         app: { name: "Warehouse Connector", description: "Auto stock updates", clientId: "mxp_app_wh_1" },
         requestedScopes: ["inventory:read", "inventory:write"],
+        pkceEnabled: true,
         redirectUri: "https://wh.example.com/cb",
       },
     });
@@ -114,13 +115,14 @@ describe("Package 3 Frontend: OAuthAppsTab & OAuthAuthorizePage", () => {
     });
 
     const { container } = render(
-      <MemoryRouter initialEntries={["/oauth/authorize?client_id=mxp_app_wh_1&redirect_uri=https%3A%2F%2Fwh.example.com%2Fcb&scope=inventory%3Aread&state=s1"]}>
+      <MemoryRouter initialEntries={["/oauth/authorize?client_id=mxp_app_wh_1&redirect_uri=https%3A%2F%2Fwh.example.com%2Fcb&scope=inventory%3Aread&state=s1&code_challenge=dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk&code_challenge_method=S256"]}>
         <OAuthAuthorizePage />
       </MemoryRouter>,
     );
 
     expect(await screen.findByText("Warehouse Connector")).toBeInTheDocument();
     expect(container.querySelector(".bg-petrol")).toBeInTheDocument();
+    expect(screen.getByText("PKCE")).toBeInTheDocument();
     expect(screen.getByText("inventory:write")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "موافقة وتثبيت التطبيق" }));
@@ -129,6 +131,8 @@ describe("Package 3 Frontend: OAuthAppsTab & OAuthAuthorizePage", () => {
       expect(mockApiPost).toHaveBeenCalledWith("/oauth/authorize", expect.objectContaining({
         client_id: "mxp_app_wh_1",
         state: "s1",
+        code_challenge: "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk",
+        code_challenge_method: "S256",
       }));
     });
   });

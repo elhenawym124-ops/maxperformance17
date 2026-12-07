@@ -149,12 +149,15 @@ const makeInMemoryPrisma = () => {
     }],
   ]);
 
+  const metafields = new Map();
+
   const allScopes = [
     'products:read', 'products:write',
     'inventory:read', 'inventory:write',
     'orders:read', 'orders:write',
     'customers:read', 'customers:write',
     'webhooks:read', 'webhooks:write',
+    'metafields:read', 'metafields:write',
   ];
 
   const credentials = new Map([
@@ -353,6 +356,46 @@ const makeInMemoryPrisma = () => {
     },
     orderWebhookLog: {
       findMany: jest.fn(async () => webhookLogs),
+    },
+    resourceMetafield: {
+      findMany: jest.fn(async ({ where }) =>
+        [...metafields.values()].filter(
+          (m) => m.companyId === where.companyId
+            && (!where.ownerType || m.ownerType === where.ownerType)
+            && (!where.ownerId || m.ownerId === where.ownerId)
+            && (!where.namespace || m.namespace === where.namespace)
+            && (!where.key || m.key === where.key),
+        ),
+      ),
+      findFirst: jest.fn(async ({ where }) => {
+        const m = metafields.get(where.id);
+        return m && m.companyId === where.companyId ? m : null;
+      }),
+      upsert: jest.fn(async ({ where, create, update }) => {
+        const u = where.companyId_ownerType_ownerId_namespace_key;
+        const composite = `${u.companyId}:${u.ownerType}:${u.ownerId}:${u.namespace}:${u.key}`;
+        const existing = [...metafields.values()].find((m) => `${m.companyId}:${m.ownerType}:${m.ownerId}:${m.namespace}:${m.key}` === composite);
+        if (existing) {
+          Object.assign(existing, update, { updatedAt: new Date() });
+          return existing;
+        }
+        const row = { id: `mf-${seq++}`, ...create, createdAt: new Date(), updatedAt: new Date() };
+        metafields.set(row.id, row);
+        return row;
+      }),
+      update: jest.fn(async ({ where, data }) => {
+        const row = metafields.get(where.id);
+        Object.assign(row, data, { updatedAt: new Date() });
+        return row;
+      }),
+      deleteMany: jest.fn(async ({ where }) => {
+        const existing = metafields.get(where.id);
+        if (existing && existing.companyId === where.companyId) {
+          metafields.delete(where.id);
+          return { count: 1 };
+        }
+        return { count: 0 };
+      }),
     },
   };
 };
@@ -584,5 +627,99 @@ describe('Package 2 & 3: Public External API CRUD, Versioning, OpenAPI, Sandbox,
     });
     expect(missingWh.statusCode).toBe(404);
     expect(missingWh.body.code).toBe('WAREHOUSE_NOT_FOUND');
+  });
+
+  it('supports OAuth 2.0 PKCE (S256) public-client flow without client_secret while rejecting invalid verifier', async () => {
+    const app = await oauthAppService.createApp({
+      ownerCompanyId: 'comp-1',
+      name: 'Mobile SPA App',
+      redirectUris: ['https://mobile.example.com/cb'],
+      scopes: ['products:read', 'metafields:read'],
+    });
+
+    const verifier = 'dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk';
+    const challenge = crypto.createHash('sha256').update(verifier, 'utf8').digest('base64url');
+
+    const auth = await oauthAppService.createAuthorizationCode({
+      clientId: app.clientId,
+      companyId: 'comp-1',
+      userId: 'user-1',
+      redirectUri: 'https://mobile.example.com/cb',
+      codeChallenge: challenge,
+      codeChallengeMethod: 'S256',
+    });
+    expect(auth.pkceEnabled).toBe(true);
+
+    await expect(
+      oauthAppService.exchangeCodeForToken({
+        clientId: app.clientId,
+        code: auth.code,
+        redirectUri: 'https://mobile.example.com/cb',
+        codeVerifier: 'wrong_verifier_value_long_enough_to_pass_format_check_000',
+      }),
+    ).rejects.toMatchObject({ statusCode: 400, code: 'INVALID_GRANT' });
+
+    const tokens = await oauthAppService.exchangeCodeForToken({
+      clientId: app.clientId,
+      code: auth.code,
+      redirectUri: 'https://mobile.example.com/cb',
+      codeVerifier: verifier,
+    });
+    expect(tokens.access_token).toMatch(/^mxp_oat_/);
+
+    const refreshed = await oauthAppService.refreshAccessToken({
+      clientId: app.clientId,
+      refreshToken: tokens.refresh_token,
+    });
+    expect(refreshed.access_token).not.toBe(tokens.access_token);
+  });
+
+  it('manages typed ResourceMetafields CRUD and serves ?includeMetafields=true on products', async () => {
+    const createMf = await extRouter.dispatch({
+      method: 'POST',
+      url: '/metafields',
+      headers: { 'x-api-key': mockLiveKey },
+      body: {
+        ownerType: 'PRODUCT',
+        ownerId: 'prod-1',
+        namespace: 'specs',
+        key: 'warranty_months',
+        type: 'number_integer',
+        value: 24,
+      },
+    });
+    expect(createMf.statusCode).toBe(201);
+    expect(createMf.body.data.parsedValue).toBe(24);
+
+    const listMf = await extRouter.dispatch({
+      method: 'GET',
+      url: '/metafields?ownerType=PRODUCT&ownerId=prod-1',
+      headers: { 'x-api-key': mockLiveKey },
+    });
+    expect(listMf.statusCode).toBe(200);
+    expect(listMf.body.data).toHaveLength(1);
+
+    const prodWithMf = await extRouter.dispatch({
+      method: 'GET',
+      url: '/products/prod-1?includeMetafields=true',
+      headers: { 'x-api-key': mockLiveKey },
+    });
+    expect(prodWithMf.statusCode).toBe(200);
+    expect(prodWithMf.body.data.metafields[0].key).toBe('warranty_months');
+
+    const badType = await extRouter.dispatch({
+      method: 'POST',
+      url: '/metafields',
+      headers: { 'x-api-key': mockLiveKey },
+      body: { ownerType: 'PRODUCT', ownerId: 'prod-1', key: 'bad', type: 'number_integer', value: 'not-int' },
+    });
+    expect(badType.statusCode).toBe(422);
+
+    const delMf = await extRouter.dispatch({
+      method: 'DELETE',
+      url: `/metafields/${createMf.body.data.id}`,
+      headers: { 'x-api-key': mockLiveKey },
+    });
+    expect(delMf.statusCode).toBe(200);
   });
 });

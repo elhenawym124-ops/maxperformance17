@@ -94,6 +94,11 @@ oauthPublicRouter.get(
       const clientId = String(req.query.client_id || '').trim();
       const redirectUri = String(req.query.redirect_uri || '').trim();
       const scopeRaw = String(req.query.scope || '').trim();
+      const codeChallenge = String(req.query.code_challenge || '').trim();
+      const codeChallengeMethod = String(req.query.code_challenge_method || '').trim();
+      if (codeChallenge && codeChallengeMethod && !['S256', 'plain'].includes(codeChallengeMethod)) {
+        return res.status(400).json({ success: false, code: 'INVALID_PKCE_METHOD', message: 'طريقة PKCE المدعومة هي S256 أو plain فقط' });
+      }
       const app = await oauthAppService.getAppByClientId(clientId, redirectUri || null);
       if (!app) return res.status(404).json({ success: false, code: 'APP_NOT_FOUND', message: 'التطبيق غير موجود' });
       const requested = scopeRaw
@@ -103,6 +108,7 @@ oauthPublicRouter.get(
         success: true,
         app: { name: app.name, description: app.description, clientId: app.clientId },
         requestedScopes: requested,
+        pkceEnabled: Boolean(codeChallenge),
         redirectUri: redirectUri || (app.redirectUris && app.redirectUris[0]) || '',
       });
     } catch (err) {
@@ -119,7 +125,18 @@ oauthPublicRouter.post(
   requireManagementRole,
   async (req, res) => {
     try {
-      const { client_id, clientId, redirect_uri, redirectUri, scope, state } = req.body || {};
+      const {
+        client_id,
+        clientId,
+        redirect_uri,
+        redirectUri,
+        scope,
+        state,
+        code_challenge,
+        codeChallenge,
+        code_challenge_method,
+        codeChallengeMethod,
+      } = req.body || {};
       const resolvedRedirect = redirect_uri || redirectUri;
       const result = await oauthAppService.createAuthorizationCode({
         clientId: client_id || clientId,
@@ -127,6 +144,8 @@ oauthPublicRouter.post(
         userId: req.user?.id || null,
         redirectUri: resolvedRedirect,
         scope,
+        codeChallenge: code_challenge || codeChallenge,
+        codeChallengeMethod: code_challenge_method || codeChallengeMethod,
       });
       const url = new URL(resolvedRedirect);
       url.searchParams.set('code', result.code);
@@ -167,6 +186,7 @@ oauthPublicRouter.post('/token', async (req, res) => {
         clientSecret,
         code: body.code,
         redirectUri: body.redirect_uri || body.redirectUri,
+        codeVerifier: body.code_verifier || body.codeVerifier,
       });
       return res.json({ success: true, ...tokens });
     }

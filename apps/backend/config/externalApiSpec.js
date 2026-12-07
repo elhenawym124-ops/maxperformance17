@@ -223,6 +223,21 @@ function buildExternalOpenApiSpec({ baseUrl = '' } = {}) {
       '/webhooks/{id}/logs': {
         get: op('Webhooks', 'List webhook delivery logs & retry status', { scope: 'webhooks:read', params: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }] }),
       },
+      '/metafields': {
+        get: op('Metafields', 'List custom typed metafields (PRODUCT / ORDER / CUSTOMER)', {
+          scope: 'metafields:read',
+          params: [
+            { name: 'ownerType', in: 'query', schema: { type: 'string', enum: ['PRODUCT', 'ORDER', 'CUSTOMER'] } },
+            { name: 'ownerId', in: 'query', schema: { type: 'string' } },
+            { name: 'namespace', in: 'query', schema: { type: 'string' } },
+          ],
+        }),
+        post: op('Metafields', 'Create or upsert a typed metafield', { scope: 'metafields:write', hasBody: true, statusOk: '201' }),
+      },
+      '/metafields/{id}': {
+        put: op('Metafields', 'Update metafield value or type', { scope: 'metafields:write', hasBody: true, params: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }] }),
+        delete: op('Metafields', 'Delete metafield', { scope: 'metafields:write', params: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }] }),
+      },
       '/agents': { get: op('AI Agents', 'List company AI agents', { scope: 'agents:read' }) },
       '/agents/chat': { post: op('AI Agents', 'Send message to AI agent', { scope: 'agents:chat', hasBody: true }) },
       '/agents/chat/history': { get: op('AI Agents', 'Get AI agent session history', { scope: 'agents:read' }) },

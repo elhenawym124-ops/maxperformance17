@@ -26,6 +26,7 @@ const {
 } = require('../utils/externalOrderPayload');
 const externalApiWriteService = require('../services/externalApiWriteService');
 const orderWebhookService = require('../services/orderWebhookService');
+const metafieldService = require('../services/metafieldService');
 const {
   CURRENT_API_VERSION,
   MAX_CURSOR_LIMIT,
@@ -339,6 +340,15 @@ router.get('/products/:id', requireScope('products:read'), async (req, res) => {
     if (!product) {
       return res.status(404).json({ success: false, code: 'NOT_FOUND', message: 'المنتج غير موجود' });
     }
+    const wantMeta = String(req.query.includeMetafields || '').toLowerCase() === 'true';
+    const hasMetaScope = Array.isArray(req.merchantCredential.scopes) && req.merchantCredential.scopes.includes('metafields:read');
+    if (wantMeta && hasMetaScope) {
+      product.metafields = await metafieldService.listMetafields(prisma, {
+        companyId: req.merchantCredential.companyId,
+        ownerType: 'PRODUCT',
+        ownerId: product.id,
+      });
+    }
     return res.json({ success: true, data: product });
   } catch (error) {
     return degrade(res, 'product get', error);
@@ -633,7 +643,17 @@ router.get('/orders/:id', requireScope('orders:read'), async (req, res) => {
     if (!order) {
       return res.status(404).json({ success: false, code: 'NOT_FOUND', message: 'الطلب غير موجود' });
     }
-    return res.json({ success: true, data: formatExternalOrderDetail(order) });
+    const detail = formatExternalOrderDetail(order);
+    const wantMeta = String(req.query.includeMetafields || '').toLowerCase() === 'true';
+    const hasMetaScope = Array.isArray(req.merchantCredential.scopes) && req.merchantCredential.scopes.includes('metafields:read');
+    if (wantMeta && hasMetaScope) {
+      detail.metafields = await metafieldService.listMetafields(prisma, {
+        companyId: req.merchantCredential.companyId,
+        ownerType: 'ORDER',
+        ownerId: order.id,
+      });
+    }
+    return res.json({ success: true, data: detail });
   } catch (error) {
     return degrade(res, 'order get', error);
   }
@@ -825,6 +845,69 @@ router.delete('/webhooks/:id', requireScope('webhooks:write'), async (req, res) 
     return res.json({ success: true, deleted: true });
   } catch (error) {
     return degrade(res, 'webhook delete', error);
+  }
+});
+
+// ─── Metafields (custom typed data on Products / Orders / Customers) ─────────
+router.get('/metafields', requireScope('metafields:read'), async (req, res) => {
+  try {
+    const prisma = await getPrisma();
+    const data = await metafieldService.listMetafields(prisma, {
+      companyId: req.merchantCredential.companyId,
+      ownerType: req.query.ownerType || req.query.ownerResource || null,
+      ownerId: req.query.ownerId || null,
+      namespace: req.query.namespace || null,
+      key: req.query.key || null,
+      limit: req.query.limit,
+    });
+    return res.json({ success: true, data });
+  } catch (error) {
+    return degrade(res, 'metafields list', error);
+  }
+});
+
+router.post('/metafields', requireScope('metafields:write'), async (req, res) => {
+  try {
+    const prisma = await getPrisma();
+    const data = await metafieldService.upsertMetafield(prisma, {
+      companyId: req.merchantCredential.companyId,
+      body: req.body,
+    });
+    return res.status(201).json({ success: true, data });
+  } catch (error) {
+    return degrade(res, 'metafield upsert', error);
+  }
+});
+
+const handleMetafieldUpdate = async (req, res) => {
+  try {
+    const prisma = await getPrisma();
+    const data = await metafieldService.updateMetafield(prisma, {
+      companyId: req.merchantCredential.companyId,
+      id: req.params.id,
+      body: req.body,
+    });
+    return res.json({ success: true, data });
+  } catch (error) {
+    return degrade(res, 'metafield update', error);
+  }
+};
+router.put('/metafields/:id', requireScope('metafields:write'), handleMetafieldUpdate);
+router.patch('/metafields/:id', requireScope('metafields:write'), handleMetafieldUpdate);
+
+router.delete('/metafields/:id', requireScope('metafields:write'), async (req, res) => {
+  try {
+    const prisma = await getPrisma();
+    const deleted = await metafieldService.deleteMetafield(prisma, {
+      companyId: req.merchantCredential.companyId,
+      id: req.params.id,
+    });
+    if (!deleted) {
+      return res.status(404).json({ success: false, code: 'NOT_FOUND', message: 'الحقل المخصص غير موجود' });
+    }
+    return res.json({ success: true, deleted: true });
+  } catch (error) {
+    return degrade(res, 'metafield delete', error);
   }
 });
 

@@ -72,3 +72,41 @@ model ThemeDeveloper {
   @@index([status])
   @@map("theme_developers")
 }
+
+model ThemeDeveloperPayoutProfile {
+  id            String   @id @default(cuid())
+  userId        String   @unique
+  method        String   @default("INSTAPAY")
+  accountHolder String
+  bankName      String   @default("")
+  accountNumber String
+  taxId         String   @default("")
+  notes         String   @default("")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@map("theme_developer_payout_profiles")
+}
+
+model ThemeDeveloperPayoutRequest {
+  id                String    @id @default(cuid())
+  developerUserId   String
+  amount            Float
+  currency          String    @default("EGP")
+  method            String    @default("INSTAPAY")
+  accountHolder     String    @default("")
+  bankName          String    @default("")
+  accountNumber     String    @default("")
+  status            String    @default("PENDING") // PENDING | APPROVED | PAID | REJECTED
+  transferReference String    @default("")
+  notes             String    @default("")
+  adminNotes        String    @default("")
+  requestedAt       DateTime  @default(now())
+  processedAt       DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  @@index([developerUserId, requestedAt])
+  @@index([status])
+  @@map("theme_developer_payout_requests")
+}

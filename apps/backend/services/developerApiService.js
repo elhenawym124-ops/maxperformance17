@@ -39,6 +39,8 @@ const SCOPE_DEFINITIONS = [
   { key: 'analytics:read', group: 'analytics', label_ar: 'قراءة التحليلات', label_en: 'Read analytics' },
   { key: 'webhooks:read', group: 'webhooks', label_ar: 'قراءة اشتراكات الويب هوك', label_en: 'Read webhook subscriptions' },
   { key: 'webhooks:write', group: 'webhooks', label_ar: 'إدارة اشتراكات الويب هوك', label_en: 'Manage webhook subscriptions' },
+  { key: 'metafields:read', group: 'metafields', label_ar: 'قراءة الحقول المخصصة Metafields', label_en: 'Read resource metafields' },
+  { key: 'metafields:write', group: 'metafields', label_ar: 'إدارة الحقول المخصصة Metafields', label_en: 'Manage resource metafields' },
   { key: 'video:read', group: 'video', label_ar: 'قراءة مهام الفيديو', label_en: 'Read video tasks' },
   { key: 'video:create', group: 'video', label_ar: 'إنشاء فيديوهات Veo', label_en: 'Create Veo videos' },
   { key: 'agents:read', group: 'agents', label_ar: 'قراءة وكلاء الشركة', label_en: 'Read company agents' },

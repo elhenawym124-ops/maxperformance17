@@ -59,11 +59,15 @@ async function ensureOAuthTables(prisma) {
         "userId" TEXT,
         "redirectUri" TEXT NOT NULL,
         "scopes" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[],
+        "codeChallenge" TEXT,
+        "codeChallengeMethod" TEXT,
         "expiresAt" TIMESTAMP(3) NOT NULL,
         "consumedAt" TIMESTAMP(3),
         "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
       )
     `);
+    await prisma.$executeRawUnsafe(`ALTER TABLE "developer_oauth_codes" ADD COLUMN IF NOT EXISTS "codeChallenge" TEXT`);
+    await prisma.$executeRawUnsafe(`ALTER TABLE "developer_oauth_codes" ADD COLUMN IF NOT EXISTS "codeChallengeMethod" TEXT`);
     await prisma.$executeRawUnsafe(`
       CREATE TABLE IF NOT EXISTS "developer_oauth_installations" (
         "id" TEXT PRIMARY KEY,
@@ -72,6 +76,7 @@ async function ensureOAuthTables(prisma) {
         "companyId" TEXT NOT NULL,
         "installedByUserId" TEXT,
         "scopes" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[],
+        "usedPkce" BOOLEAN NOT NULL DEFAULT false,
         "accessTokenHash" TEXT NOT NULL UNIQUE,
         "refreshTokenHash" TEXT NOT NULL UNIQUE,
         "accessTokenPrefix" TEXT NOT NULL,
@@ -81,6 +86,7 @@ async function ensureOAuthTables(prisma) {
         "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
       )
     `);
+    await prisma.$executeRawUnsafe(`ALTER TABLE "developer_oauth_installations" ADD COLUMN IF NOT EXISTS "usedPkce" BOOLEAN NOT NULL DEFAULT false`);
     _oauthTablesEnsured = true;
   } catch (err) {
     console.warn('[OAUTH-APP] table ensure skipped:', err?.message);
@@ -215,10 +221,44 @@ async function getAppByClientId(clientId, redirectUri = null) {
   return app;
 }
 
-async function createAuthorizationCode({ clientId, companyId, userId = null, redirectUri, scope = '' }) {
+function normalizePkceParams(codeChallenge, codeChallengeMethod) {
+  const challenge = codeChallenge ? String(codeChallenge).trim() : '';
+  if (!challenge) return { codeChallenge: null, codeChallengeMethod: null };
+  if (!/^[A-Za-z0-9._~-]{43,128}$/.test(challenge)) {
+    throw httpError(400, 'INVALID_PKCE_CHALLENGE', 'قيمة code_challenge غير صالحة (RFC 7636)');
+  }
+  const method = codeChallengeMethod ? String(codeChallengeMethod).trim() : 'S256';
+  if (!['S256', 'plain'].includes(method)) {
+    throw httpError(400, 'INVALID_PKCE_METHOD', 'قيمة code_challenge_method المدعومة هي S256 أو plain فقط');
+  }
+  return { codeChallenge: challenge, codeChallengeMethod: method };
+}
+
+function verifyPkceVerifier({ codeChallenge, codeChallengeMethod, codeVerifier }) {
+  const verifier = codeVerifier ? String(codeVerifier).trim() : '';
+  if (!/^[A-Za-z0-9._~-]{43,128}$/.test(verifier)) return false;
+  const computed = codeChallengeMethod === 'plain'
+    ? verifier
+    : crypto.createHash('sha256').update(verifier, 'utf8').digest('base64url');
+  const a = Buffer.from(computed, 'utf8');
+  const b = Buffer.from(String(codeChallenge || ''), 'utf8');
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+
+async function createAuthorizationCode({
+  clientId,
+  companyId,
+  userId = null,
+  redirectUri,
+  scope = '',
+  codeChallenge = null,
+  codeChallengeMethod = null,
+}) {
   if (!companyId) throw httpError(400, 'COMPANY_REQUIRED', 'معرف الشركة مطلوب');
   const app = await getAppByClientId(clientId, redirectUri);
   if (!app) throw httpError(404, 'APP_NOT_FOUND', 'التطبيق غير موجود أو غير نشط');
+
+  const pkce = normalizePkceParams(codeChallenge, codeChallengeMethod);
 
   const requested = scope
     ? String(scope).split(/[\s,]+/).map((s) => s.trim()).filter(Boolean)
@@ -238,6 +278,8 @@ async function createAuthorizationCode({ clientId, companyId, userId = null, red
       userId: userId ? String(userId) : null,
       redirectUri: String(redirectUri).trim(),
       scopes: grantedScopes,
+      codeChallenge: pkce.codeChallenge,
+      codeChallengeMethod: pkce.codeChallengeMethod,
       expiresAt: new Date(Date.now() + CODE_TTL_MS),
     },
   });
@@ -246,16 +288,20 @@ async function createAuthorizationCode({ clientId, companyId, userId = null, red
     code: rawCode,
     expiresIn: Math.floor(CODE_TTL_MS / 1000),
     scopes: grantedScopes,
+    pkceEnabled: Boolean(pkce.codeChallenge),
     app: { id: app.id, name: app.name, clientId: app.clientId },
   };
 }
 
-async function exchangeCodeForToken({ clientId, clientSecret, code, redirectUri }) {
-  if (!clientId || !clientSecret || !code || !redirectUri) {
-    throw httpError(400, 'INVALID_REQUEST', 'client_id و client_secret و code و redirect_uri مطلوبة');
+async function exchangeCodeForToken({ clientId, clientSecret = null, code, redirectUri, codeVerifier = null }) {
+  if (!clientId || !code || !redirectUri) {
+    throw httpError(400, 'INVALID_REQUEST', 'client_id و code و redirect_uri مطلوبة');
   }
   const app = await getAppByClientId(clientId, redirectUri);
-  if (!app || app.clientSecretHash !== sha256(clientSecret)) {
+  if (!app) {
+    throw httpError(401, 'INVALID_CLIENT', 'بيانات اعتماد التطبيق غير صحيحة');
+  }
+  if (clientSecret && app.clientSecretHash !== sha256(clientSecret)) {
     throw httpError(401, 'INVALID_CLIENT', 'بيانات اعتماد التطبيق غير صحيحة');
   }
 
@@ -267,6 +313,19 @@ async function exchangeCodeForToken({ clientId, clientSecret, code, redirectUri 
   }
   if (codeRow.consumedAt || new Date(codeRow.expiresAt).getTime() < Date.now()) {
     throw httpError(400, 'EXPIRED_OR_USED_CODE', 'انتهت صلاحية رمز التفويض أو تم استخدامه مسبقاً');
+  }
+
+  const hasPkce = Boolean(codeRow.codeChallenge);
+  if (hasPkce) {
+    if (!verifyPkceVerifier({
+      codeChallenge: codeRow.codeChallenge,
+      codeChallengeMethod: codeRow.codeChallengeMethod || 'S256',
+      codeVerifier,
+    })) {
+      throw httpError(400, 'INVALID_GRANT', 'تحقق PKCE code_verifier فاشل أو مفقود');
+    }
+  } else if (!clientSecret) {
+    throw httpError(401, 'INVALID_CLIENT', 'client_secret مطلوب لهذا التطبيق');
   }
 
   await prisma.developerOAuthCode.update({
@@ -285,6 +344,7 @@ async function exchangeCodeForToken({ clientId, clientSecret, code, redirectUri 
       companyId: codeRow.companyId,
       installedByUserId: codeRow.userId,
       scopes: codeRow.scopes || [],
+      usedPkce: hasPkce && !clientSecret,
       accessTokenHash: sha256(accessToken),
       refreshTokenHash: sha256(refreshToken),
       accessTokenPrefix: accessToken.slice(0, 16),
@@ -303,12 +363,15 @@ async function exchangeCodeForToken({ clientId, clientSecret, code, redirectUri 
   };
 }
 
-async function refreshAccessToken({ clientId, clientSecret, refreshToken }) {
-  if (!clientId || !clientSecret || !refreshToken) {
-    throw httpError(400, 'INVALID_REQUEST', 'client_id و client_secret و refresh_token مطلوبة');
+async function refreshAccessToken({ clientId, clientSecret = null, refreshToken }) {
+  if (!clientId || !refreshToken) {
+    throw httpError(400, 'INVALID_REQUEST', 'client_id و refresh_token مطلوبة');
   }
   const app = await getAppByClientId(clientId);
-  if (!app || app.clientSecretHash !== sha256(clientSecret)) {
+  if (!app) {
+    throw httpError(401, 'INVALID_CLIENT', 'بيانات اعتماد التطبيق غير صحيحة');
+  }
+  if (clientSecret && app.clientSecretHash !== sha256(clientSecret)) {
     throw httpError(401, 'INVALID_CLIENT', 'بيانات اعتماد التطبيق غير صحيحة');
   }
 
@@ -318,6 +381,9 @@ async function refreshAccessToken({ clientId, clientSecret, refreshToken }) {
   });
   if (!installation || installation.clientId !== app.clientId || installation.revokedAt) {
     throw httpError(401, 'INVALID_REFRESH_TOKEN', 'refresh_token غير صالح أو تم إلغاؤه');
+  }
+  if (!clientSecret && !installation.usedPkce) {
+    throw httpError(401, 'INVALID_CLIENT', 'client_secret مطلوب لهذا التطبيق');
   }
   if (Date.now() - new Date(installation.updatedAt).getTime() > REFRESH_TTL_MS) {
     throw httpError(401, 'REFRESH_TOKEN_EXPIRED', 'انتهت صلاحية refresh_token');

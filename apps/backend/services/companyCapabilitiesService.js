@@ -68,6 +68,8 @@ const DEVELOPER_SCOPE_APP_MAP = {
   'analytics:read': [], // core dashboard/analytics
   'webhooks:read': [],
   'webhooks:write': [],
+  'metafields:read': [],
+  'metafields:write': [],
   'video:read': ['ai-operator', 'video-studio', 'ai-tools'],
   'video:create': ['ai-operator', 'video-studio', 'ai-tools'],
   'agents:read': ['ai-operator', 'ai-agents', 'ai-tools'],

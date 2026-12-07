@@ -18,6 +18,145 @@ const SUPPORT_TICKET_STATUSES = new Set(['OPEN', 'REPLIED', 'CLOSED']);
 const ACTIVE_INSTALLATION_STATUSES = new Set(['ACTIVE', 'TRIAL']);
 const DUMMY_PASSWORD_HASH = '$2b$10$wT8m9Z1N/7ZfK5Z1V9oZe.O3.8z1k0r7N1hG.4iO8q9r5m1k2t4mK';
 
+let _themePayoutTablesEnsured = false;
+const _backfilledThemePayoutUsers = new Set();
+
+const hasRelationalPayoutModels = (prisma) =>
+  Boolean(prisma?.themeDeveloperPayoutProfile?.findUnique && prisma?.themeDeveloperPayoutRequest?.findMany);
+
+async function ensureThemePayoutTables(prisma) {
+  if (_themePayoutTablesEnsured || typeof prisma?.$executeRawUnsafe !== 'function') return;
+  try {
+    await prisma.$executeRawUnsafe(`
+      CREATE TABLE IF NOT EXISTS "theme_developer_payout_profiles" (
+        "id" TEXT PRIMARY KEY,
+        "userId" TEXT NOT NULL UNIQUE,
+        "method" TEXT NOT NULL DEFAULT 'INSTAPAY',
+        "accountHolder" TEXT NOT NULL,
+        "bankName" TEXT NOT NULL DEFAULT '',
+        "accountNumber" TEXT NOT NULL,
+        "taxId" TEXT NOT NULL DEFAULT '',
+        "notes" TEXT NOT NULL DEFAULT '',
+        "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+      )
+    `);
+    await prisma.$executeRawUnsafe(`
+      CREATE TABLE IF NOT EXISTS "theme_developer_payout_requests" (
+        "id" TEXT PRIMARY KEY,
+        "developerUserId" TEXT NOT NULL,
+        "amount" DOUBLE PRECISION NOT NULL,
+        "currency" TEXT NOT NULL DEFAULT 'EGP',
+        "method" TEXT NOT NULL DEFAULT 'INSTAPAY',
+        "accountHolder" TEXT NOT NULL DEFAULT '',
+        "bankName" TEXT NOT NULL DEFAULT '',
+        "accountNumber" TEXT NOT NULL DEFAULT '',
+        "status" TEXT NOT NULL DEFAULT 'PENDING',
+        "transferReference" TEXT NOT NULL DEFAULT '',
+        "notes" TEXT NOT NULL DEFAULT '',
+        "adminNotes" TEXT NOT NULL DEFAULT '',
+        "requestedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        "processedAt" TIMESTAMP(3),
+        "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+      )
+    `);
+    await prisma.$executeRawUnsafe(`CREATE INDEX IF NOT EXISTS "theme_developer_payout_requests_developerUserId_requestedAt_idx" ON "theme_developer_payout_requests"("developerUserId", "requestedAt")`);
+    await prisma.$executeRawUnsafe(`CREATE INDEX IF NOT EXISTS "theme_developer_payout_requests_status_idx" ON "theme_developer_payout_requests"("status")`);
+    _themePayoutTablesEnsured = true;
+  } catch (err) {
+    console.warn('[THEME-DEV-PAYOUT] Auto-table ensure skipped:', err?.message || err);
+  }
+}
+
+async function ensureUserPayoutBackfilled(prisma, userId, legacySettings) {
+  if (!userId || !hasRelationalPayoutModels(prisma) || _backfilledThemePayoutUsers.has(userId)) return;
+  _backfilledThemePayoutUsers.add(userId);
+  try {
+    await ensureThemePayoutTables(prisma);
+    const parsed = parseUserSettingsJson(legacySettings);
+    const legacyProfile = serializePayoutSettings(parsed);
+    if (legacyProfile.configured) {
+      const existingProfile = await prisma.themeDeveloperPayoutProfile.findUnique({ where: { userId } });
+      if (!existingProfile) {
+        await prisma.themeDeveloperPayoutProfile.upsert({
+          where: { userId },
+          update: {},
+          create: {
+            id: `tdp_${crypto.randomBytes(6).toString('hex')}`,
+            userId,
+            method: legacyProfile.method,
+            accountHolder: legacyProfile.accountHolder,
+            bankName: legacyProfile.bankName,
+            accountNumber: legacyProfile.accountNumber,
+            taxId: legacyProfile.taxId,
+            notes: legacyProfile.notes,
+          },
+        });
+      }
+    }
+    const legacyRequests = serializePayoutRequests(parsed);
+    if (legacyRequests.length > 0) {
+      for (const reqItem of legacyRequests) {
+        await prisma.themeDeveloperPayoutRequest.upsert({
+          where: { id: reqItem.id },
+          update: {},
+          create: {
+            id: reqItem.id,
+            developerUserId: userId,
+            amount: reqItem.amount,
+            currency: reqItem.currency || 'EGP',
+            method: reqItem.method,
+            accountHolder: reqItem.accountHolder,
+            bankName: reqItem.bankName,
+            accountNumber: reqItem.accountNumber,
+            status: reqItem.status,
+            transferReference: reqItem.transferReference,
+            notes: reqItem.notes,
+            adminNotes: reqItem.adminNotes,
+            requestedAt: reqItem.requestedAt ? new Date(reqItem.requestedAt) : new Date(),
+            processedAt: reqItem.processedAt ? new Date(reqItem.processedAt) : null,
+          },
+        });
+      }
+    }
+  } catch (err) {
+    _backfilledThemePayoutUsers.delete(userId);
+    console.warn('[THEME-DEV-PAYOUT] Backfill skipped:', err?.message || err);
+  }
+}
+
+const formatRelationalPayoutProfile = (row) => {
+  if (!row) return null;
+  return serializePayoutSettings({
+    themeDeveloperPayout: {
+      method: row.method,
+      accountHolder: row.accountHolder,
+      bankName: row.bankName,
+      accountNumber: row.accountNumber,
+      taxId: row.taxId,
+      notes: row.notes,
+      updatedAt: row.updatedAt instanceof Date ? row.updatedAt.toISOString() : (row.updatedAt || null),
+    },
+  });
+};
+
+const formatRelationalPayoutRequest = (row) => ({
+  id: row.id,
+  amount: roundMoney(toSafeNumber(row.amount, 0)),
+  currency: normalizeText(row.currency) || 'EGP',
+  method: PAYOUT_METHODS.has(String(row.method || '').toUpperCase()) ? String(row.method).toUpperCase() : 'INSTAPAY',
+  accountHolder: normalizeText(row.accountHolder).slice(0, 120),
+  bankName: normalizeText(row.bankName).slice(0, 120),
+  accountNumber: normalizeText(row.accountNumber).slice(0, 80),
+  status: PAYOUT_REQUEST_STATUSES.has(String(row.status || '').toUpperCase()) ? String(row.status).toUpperCase() : 'PENDING',
+  transferReference: normalizeText(row.transferReference).slice(0, 120),
+  notes: normalizeText(row.notes).slice(0, 400),
+  adminNotes: normalizeText(row.adminNotes).slice(0, 400),
+  requestedAt: row.requestedAt instanceof Date ? row.requestedAt.toISOString() : (row.requestedAt || null),
+  processedAt: row.processedAt instanceof Date ? row.processedAt.toISOString() : (row.processedAt || null),
+});
+
 const normalizeText = (value) => (typeof value === 'string' ? value.trim() : '');
 const normalizeEmail = (value) => normalizeText(value).toLowerCase();
 const isRecord = (value) => Boolean(value) && typeof value === 'object' && !Array.isArray(value);
@@ -727,13 +866,20 @@ class ThemeDeveloperService {
   async getPayoutSettings(userId) {
     const normalizedUserId = normalizeText(userId);
     if (!normalizedUserId) return serializePayoutSettings(null);
-    const user = await runQuery((prisma) =>
-      prisma.user.findUnique({
+    return runQuery(async (prisma) => {
+      const user = await prisma.user.findUnique({
         where: { id: normalizedUserId },
         select: { settings: true },
-      }),
-    );
-    return serializePayoutSettings(parseUserSettingsJson(user?.settings));
+      });
+      await ensureUserPayoutBackfilled(prisma, normalizedUserId, user?.settings);
+      if (hasRelationalPayoutModels(prisma)) {
+        const rel = await prisma.themeDeveloperPayoutProfile.findUnique({
+          where: { userId: normalizedUserId },
+        });
+        if (rel) return formatRelationalPayoutProfile(rel);
+      }
+      return serializePayoutSettings(parseUserSettingsJson(user?.settings));
+    });
   }
 
   async savePayoutSettings(userId, payload = {}) {
@@ -774,7 +920,33 @@ class ThemeDeveloperService {
       updatedAt: new Date().toISOString(),
     };
 
-    const updatedUser = await runQuery(async (prisma) => {
+    const result = await runQuery(async (prisma) => {
+      let savedProfile = null;
+      if (hasRelationalPayoutModels(prisma)) {
+        await ensureThemePayoutTables(prisma);
+        savedProfile = await prisma.themeDeveloperPayoutProfile.upsert({
+          where: { userId: normalizedUserId },
+          create: {
+            id: `tdp_${crypto.randomBytes(6).toString('hex')}`,
+            userId: normalizedUserId,
+            method: nextPayout.method,
+            accountHolder: nextPayout.accountHolder,
+            bankName: nextPayout.bankName,
+            accountNumber: nextPayout.accountNumber,
+            taxId: nextPayout.taxId,
+            notes: nextPayout.notes,
+          },
+          update: {
+            method: nextPayout.method,
+            accountHolder: nextPayout.accountHolder,
+            bankName: nextPayout.bankName,
+            accountNumber: nextPayout.accountNumber,
+            taxId: nextPayout.taxId,
+            notes: nextPayout.notes,
+          },
+        });
+      }
+
       const existing = await prisma.user.findUnique({
         where: { id: normalizedUserId },
         select: { settings: true },
@@ -784,14 +956,17 @@ class ThemeDeveloperService {
         ...currentSettings,
         themeDeveloperPayout: nextPayout,
       };
-      return prisma.user.update({
+      const updatedUser = await prisma.user.update({
         where: { id: normalizedUserId },
         data: { settings: JSON.stringify(nextSettings) },
         select: { settings: true },
       });
+      return savedProfile
+        ? formatRelationalPayoutProfile(savedProfile)
+        : serializePayoutSettings(parseUserSettingsJson(updatedUser?.settings));
     });
 
-    return serializePayoutSettings(parseUserSettingsJson(updatedUser?.settings));
+    return result;
   }
 
   async getDeveloperAnalytics(userId) {
@@ -895,13 +1070,33 @@ class ThemeDeveloperService {
         : Promise.resolve([]),
     ]);
 
+    const payoutSettingsPayload = await runQuery(async (prisma) => {
+      const parsed = parseUserSettingsJson(userRow?.settings);
+      await ensureUserPayoutBackfilled(prisma, normalizedUserId, parsed);
+      if (hasRelationalPayoutModels(prisma)) {
+        const [relProfile, relRequests] = await Promise.all([
+          prisma.themeDeveloperPayoutProfile.findUnique({ where: { userId: normalizedUserId } }),
+          prisma.themeDeveloperPayoutRequest.findMany({
+            where: { developerUserId: normalizedUserId },
+            orderBy: { requestedAt: 'desc' },
+          }),
+        ]);
+        return {
+          ...parsed,
+          ...(relProfile ? { themeDeveloperPayout: formatRelationalPayoutProfile(relProfile) } : {}),
+          ...(relRequests.length > 0 ? { themeDeveloperPayoutRequests: relRequests.map(formatRelationalPayoutRequest) } : {}),
+        };
+      }
+      return parsed;
+    });
+
     return buildDeveloperAnalyticsReport({
       profile,
       releases,
       apps,
       companyApps,
       themeInstallations,
-      payoutSettings: parseUserSettingsJson(userRow?.settings),
+      payoutSettings: payoutSettingsPayload,
     });
   }
 
@@ -955,6 +1150,26 @@ class ThemeDeveloperService {
     };
 
     await runQuery(async (prisma) => {
+      if (hasRelationalPayoutModels(prisma)) {
+        await ensureThemePayoutTables(prisma);
+        await prisma.themeDeveloperPayoutRequest.create({
+          data: {
+            id: nextRequest.id,
+            developerUserId: normalizedUserId,
+            amount: nextRequest.amount,
+            currency: nextRequest.currency,
+            method: nextRequest.method,
+            accountHolder: nextRequest.accountHolder,
+            bankName: nextRequest.bankName,
+            accountNumber: nextRequest.accountNumber,
+            status: nextRequest.status,
+            notes: nextRequest.notes,
+            adminNotes: '',
+            transferReference: '',
+            requestedAt: new Date(nextRequest.requestedAt),
+          },
+        });
+      }
       const existing = await prisma.user.findUnique({
         where: { id: normalizedUserId },
         select: { settings: true },
@@ -981,35 +1196,59 @@ class ThemeDeveloperService {
     if (developers.length === 0) return [];
     const devByUserId = new Map(developers.map((d) => [d.userId, d]));
     const userIds = developers.map((d) => d.userId).filter(Boolean);
+    const normalizedFilter = normalizeText(status).toUpperCase();
 
-    const users = await runQuery((prisma) =>
-      prisma.user.findMany({
+    return runQuery(async (prisma) => {
+      const users = await prisma.user.findMany({
         where: { id: { in: userIds } },
         select: { id: true, settings: true },
-      }),
-    );
+      });
 
-    const normalizedFilter = normalizeText(status).toUpperCase();
-    const flattened = [];
-    for (const user of users) {
-      const dev = devByUserId.get(user.id);
-      if (!dev) continue;
-      const requests = serializePayoutRequests(parseUserSettingsJson(user.settings));
-      for (const reqItem of requests) {
-        if (normalizedFilter && reqItem.status !== normalizedFilter) continue;
-        flattened.push({
-          ...reqItem,
-          developerUserId: dev.userId,
-          developerSlug: dev.slug,
-          developerName: dev.displayName,
-          developerSupportEmail: dev.supportEmail || '',
+      if (hasRelationalPayoutModels(prisma)) {
+        await ensureThemePayoutTables(prisma);
+        for (const u of users) {
+          await ensureUserPayoutBackfilled(prisma, u.id, u.settings);
+        }
+        const rows = await prisma.themeDeveloperPayoutRequest.findMany({
+          where: normalizedFilter ? { status: normalizedFilter } : undefined,
+          orderBy: { requestedAt: 'desc' },
+          take: 250,
         });
+        return rows
+          .filter((r) => devByUserId.has(r.developerUserId))
+          .map((r) => {
+            const dev = devByUserId.get(r.developerUserId);
+            return {
+              ...formatRelationalPayoutRequest(r),
+              developerUserId: dev.userId,
+              developerSlug: dev.slug,
+              developerName: dev.displayName,
+              developerSupportEmail: dev.supportEmail || '',
+            };
+          });
       }
-    }
 
-    return flattened.sort(
-      (a, b) => new Date(b.requestedAt || 0).getTime() - new Date(a.requestedAt || 0).getTime(),
-    );
+      const flattened = [];
+      for (const user of users) {
+        const dev = devByUserId.get(user.id);
+        if (!dev) continue;
+        const requests = serializePayoutRequests(parseUserSettingsJson(user.settings));
+        for (const reqItem of requests) {
+          if (normalizedFilter && reqItem.status !== normalizedFilter) continue;
+          flattened.push({
+            ...reqItem,
+            developerUserId: dev.userId,
+            developerSlug: dev.slug,
+            developerName: dev.displayName,
+            developerSupportEmail: dev.supportEmail || '',
+          });
+        }
+      }
+
+      return flattened.sort(
+        (a, b) => new Date(b.requestedAt || 0).getTime() - new Date(a.requestedAt || 0).getTime(),
+      );
+    });
   }
 
   async updatePayoutRequestStatusForAdmin({
@@ -1039,45 +1278,77 @@ class ThemeDeveloperService {
         throw error;
       }
 
+      await ensureUserPayoutBackfilled(prisma, normalizedUserId, user.settings);
+
+      const processedAtDate = new Date();
+      let updatedItem = null;
+
+      if (hasRelationalPayoutModels(prisma)) {
+        const relRow = await prisma.themeDeveloperPayoutRequest.findUnique({
+          where: { id: normalizedReqId },
+        });
+        if (relRow && relRow.developerUserId === normalizedUserId) {
+          if (['PAID', 'REJECTED'].includes(String(relRow.status || '').toUpperCase())) {
+            const error = new Error('تم حسم طلب السحب مسبقاً ولا يمكن تعديله');
+            error.code = 'PAYOUT_REQUEST_LOCKED';
+            throw error;
+          }
+          const updatedRel = await prisma.themeDeveloperPayoutRequest.update({
+            where: { id: normalizedReqId },
+            data: {
+              status: nextStatus,
+              transferReference:
+                normalizeText(transferReference).slice(0, 120) || normalizeText(relRow.transferReference),
+              adminNotes:
+                normalizeText(adminNotes).slice(0, 400) || normalizeText(relRow.adminNotes),
+              processedAt: processedAtDate,
+            },
+          });
+          updatedItem = formatRelationalPayoutRequest(updatedRel);
+        }
+      }
+
       const currentSettings = parseUserSettingsJson(user.settings);
       const currentList = Array.isArray(currentSettings.themeDeveloperPayoutRequests)
         ? [...currentSettings.themeDeveloperPayoutRequests]
         : [];
       const index = currentList.findIndex((item) => normalizeText(item?.id) === normalizedReqId);
-      if (index === -1) {
+
+      if (!updatedItem && index === -1) {
         const error = new Error('طلب السحب غير موجود');
         error.code = 'PAYOUT_REQUEST_NOT_FOUND';
         throw error;
       }
 
-      const current = currentList[index];
-      if (['PAID', 'REJECTED'].includes(String(current?.status || '').toUpperCase())) {
-        const error = new Error('تم حسم طلب السحب مسبقاً ولا يمكن تعديله');
-        error.code = 'PAYOUT_REQUEST_LOCKED';
-        throw error;
+      if (index !== -1) {
+        const current = currentList[index];
+        if (!updatedItem && ['PAID', 'REJECTED'].includes(String(current?.status || '').toUpperCase())) {
+          const error = new Error('تم حسم طلب السحب مسبقاً ولا يمكن تعديله');
+          error.code = 'PAYOUT_REQUEST_LOCKED';
+          throw error;
+        }
+        updatedItem = updatedItem || {
+          ...current,
+          status: nextStatus,
+          transferReference:
+            normalizeText(transferReference).slice(0, 120) ||
+            normalizeText(current.transferReference),
+          adminNotes:
+            normalizeText(adminNotes).slice(0, 400) || normalizeText(current.adminNotes),
+          processedAt: processedAtDate.toISOString(),
+        };
+        currentList[index] = updatedItem;
+
+        await prisma.user.update({
+          where: { id: normalizedUserId },
+          data: {
+            settings: JSON.stringify({
+              ...currentSettings,
+              themeDeveloperPayoutRequests: currentList,
+            }),
+          },
+        });
       }
-
-      const updatedItem = {
-        ...current,
-        status: nextStatus,
-        transferReference:
-          normalizeText(transferReference).slice(0, 120) ||
-          normalizeText(current.transferReference),
-        adminNotes:
-          normalizeText(adminNotes).slice(0, 400) || normalizeText(current.adminNotes),
-        processedAt: new Date().toISOString(),
-      };
-      currentList[index] = updatedItem;
-
-      await prisma.user.update({
-        where: { id: normalizedUserId },
-        data: {
-          settings: JSON.stringify({
-            ...currentSettings,
-            themeDeveloperPayoutRequests: currentList,
-          }),
-        },
-      });
 
       void themeNotificationService.notifyPayoutUpdate({
         developerUserId: normalizedUserId,
