@@ -518,6 +518,7 @@ const { initializePostgresDatabase } = require("./services/postgresDatabase");
 const {
   globalSecurity,
   clearIPBlocks,
+  isPublicDeveloperPortalShellRequest,
 } = require("./middleware/globalSecurity");
 const { addPublicCORS } = require("./middleware/companyMiddleware");
 const {
@@ -2216,8 +2217,23 @@ const publicThemePageController = require("./controller/publicThemePageControlle
 app.get("/themes", publicThemePageController.renderThemeStore);
 app.get("/themes/:themeId", publicThemePageController.renderThemeDetails);
 
+const handleDeveloperPortalShell = async (req, res, next) => {
+  if (!isPublicDeveloperPortalShellRequest(req)) {
+    return next();
+  }
+  try {
+    const indexHtml = await storefrontHtmlController.loadIndexHtml();
+    res.set("Content-Type", "text/html; charset=utf-8");
+    res.set("Cache-Control", "no-store, no-cache, must-revalidate");
+    return res.status(200).send(indexHtml);
+  } catch (error) {
+    return next(error);
+  }
+};
+
 app.get(
   "*",
+  handleDeveloperPortalShell,
   extractSubdomainMiddleware,
   handleCourseSubdomainRedirect,
   handlePlatformSeo,

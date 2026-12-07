@@ -1,5 +1,6 @@
 const { getSharedPrismaClientAsync } = require('../services/sharedDatabase');
 const companyCacheService = require('../services/companyCacheService');
+const { isDeveloperPortalHost } = require('./globalSecurity');
 
 const COMPANY_SELECT = {
   id: true,
@@ -430,13 +431,22 @@ const extractSubdomainMiddleware = async (req, res, next) => {
 
     // Step A: Resolve hostCompany strictly from req.headers['host'] (Host-first priority)
     const rawHostHeader = getHeaderValues(req, ['host', 'Host'])[0] || '';
+    const hostHostname = normalizeHostname(rawHostHeader);
+    const forwardedSubdomainHost = normalizeHostname(getHeaderValues(req, ['x-subdomain', 'X-Subdomain'])[0] || '');
+    const portalHostCandidate =
+      !hostHostname || isLocalHostname(hostHostname)
+        ? forwardedSubdomainHost || hostHostname
+        : hostHostname;
+    if (isDeveloperPortalHost(portalHostCandidate, mainDomain)) {
+      return next();
+    }
+
     if (process.env.NODE_ENV !== 'production') {
       console.log('🔍 [SubdomainMW] Incoming Host:', rawHostHeader || '(none)');
     }
 
     let hostCompany = null;
     if (rawHostHeader) {
-      const hostHostname = normalizeHostname(rawHostHeader);
       exactHostname = hostHostname.startsWith('www.') ? hostHostname.slice(4) : hostHostname;
 
       if (process.env.NODE_ENV !== 'production') {

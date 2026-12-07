@@ -856,6 +856,13 @@ const PLATFORM_BASE_DOMAINS = new Set([
   'mokhtarelhenawy.online',
 ]);
 
+const DEVELOPER_PORTAL_SUBDOMAINS = new Set([
+  'developer',
+  'developers',
+  'partner',
+  'partners',
+]);
+
 const RESERVED_INFRA_SUBDOMAINS = new Set([
   'www',
   'app',
@@ -863,16 +870,22 @@ const RESERVED_INFRA_SUBDOMAINS = new Set([
   'api',
   'dashboard',
   'dev',
-  'developer',
-  'developers',
-  'partner',
-  'partners',
+  ...DEVELOPER_PORTAL_SUBDOMAINS,
   'staging',
   'mail',
 ]);
 
 const normalizeStorefrontHost = (value) =>
   String(value || '').split(':')[0].trim().toLowerCase();
+
+const buildBaseDomains = (configuredMainDomain) => {
+  const baseDomains = new Set(PLATFORM_BASE_DOMAINS);
+  const normalizedMain = normalizeStorefrontHost(configuredMainDomain);
+  if (normalizedMain) {
+    baseDomains.add(normalizedMain);
+  }
+  return baseDomains;
+};
 
 const isLocalStorefrontHost = (hostname) =>
   !hostname ||
@@ -883,6 +896,36 @@ const isLocalStorefrontHost = (hostname) =>
   hostname.endsWith('.lvh.me') ||
   hostname.endsWith('.local') ||
   /^(\d{1,3}\.){3}\d{1,3}$/.test(hostname);
+
+const isDeveloperPortalHost = (hostname, configuredMainDomain) => {
+  const normalizedHostname = normalizeStorefrontHost(hostname);
+  if (!normalizedHostname) {
+    return false;
+  }
+
+  const strippedHost = normalizedHostname.startsWith('www.')
+    ? normalizedHostname.slice(4)
+    : normalizedHostname;
+
+  if (isLocalStorefrontHost(strippedHost)) {
+    if (
+      (strippedHost.endsWith('.localhost') || strippedHost.endsWith('.lvh.me')) &&
+      strippedHost.split('.').length >= 2
+    ) {
+      return DEVELOPER_PORTAL_SUBDOMAINS.has(strippedHost.split('.')[0]);
+    }
+    return false;
+  }
+
+  for (const domain of buildBaseDomains(configuredMainDomain)) {
+    if (strippedHost.endsWith(`.${domain}`)) {
+      const prefix = strippedHost.slice(0, -(domain.length + 1));
+      return DEVELOPER_PORTAL_SUBDOMAINS.has(prefix);
+    }
+  }
+
+  return false;
+};
 
 const isTenantStorefrontHost = (hostname, configuredMainDomain) => {
   const normalizedHostname = normalizeStorefrontHost(hostname);
@@ -903,11 +946,7 @@ const isTenantStorefrontHost = (hostname, configuredMainDomain) => {
     return false;
   }
 
-  const baseDomains = new Set(PLATFORM_BASE_DOMAINS);
-  const normalizedMain = normalizeStorefrontHost(configuredMainDomain);
-  if (normalizedMain) {
-    baseDomains.add(normalizedMain);
-  }
+  const baseDomains = buildBaseDomains(configuredMainDomain);
 
   // Strip leading www. if present for domain matching (e.g. www.hawazin.shop -> hawazin.shop, www.maxp.online -> maxp.online)
   const strippedHost = normalizedHostname.startsWith('www.')
@@ -941,7 +980,7 @@ const isTenantStorefrontHost = (hostname, configuredMainDomain) => {
   return false;
 };
 
-function isPublicStorefrontShellRequest(req) {
+const isPublicShellCandidatePath = (req) => {
   const method = (req.method || 'GET').toUpperCase();
   const rawPath = req.originalUrl?.split('?')[0] || req.path || '/';
 
@@ -958,15 +997,35 @@ function isPublicStorefrontShellRequest(req) {
     return false;
   }
 
-  if (hasStaticFileExtension(rawPath)) {
+  return !hasStaticFileExtension(rawPath);
+};
+
+function isPublicStorefrontShellRequest(req) {
+  if (!isPublicShellCandidatePath(req)) {
     return false;
   }
 
-  const forwardedHost = normalizeStorefrontHost(req.headers['x-subdomain']);
-  const hostHeader = normalizeStorefrontHost(req.headers.host);
+  const forwardedHost = normalizeStorefrontHost(req.headers?.['x-subdomain']);
+  const hostHeader = normalizeStorefrontHost(req.headers?.host);
   const mainDomain = process.env.MAIN_DOMAIN || 'mokhtarelhenawy.online';
 
   return isTenantStorefrontHost(forwardedHost || hostHeader, mainDomain);
+}
+
+function isPublicDeveloperPortalShellRequest(req) {
+  if (!isPublicShellCandidatePath(req)) {
+    return false;
+  }
+
+  const forwardedHost = normalizeStorefrontHost(req.headers?.['x-subdomain']);
+  const hostHeader = normalizeStorefrontHost(req.headers?.host);
+  const mainDomain = process.env.MAIN_DOMAIN || 'mokhtarelhenawy.online';
+  const candidateHost =
+    !hostHeader || isLocalStorefrontHost(hostHeader)
+      ? forwardedHost || hostHeader
+      : hostHeader;
+
+  return isDeveloperPortalHost(candidateHost, mainDomain);
 }
 
 /**
@@ -993,9 +1052,10 @@ const globalAuthentication = async (req, res, next) => {
 
     const isPublic = isPublicRoute(method, path);
     const isPublicStorefrontShell = isPublicStorefrontShellRequest(req);
+    const isPublicDeveloperPortalShell = isPublicDeveloperPortalShellRequest(req);
     if (isAuthDebugEnabled()) {
       logAuthDebug(
-        `[SECURITY] ${method} ${path} | Public: ${isPublic} | StorefrontShell: ${isPublicStorefrontShell} | Auth: ${req.headers.authorization ? 'YES' : 'NO'}`
+        `[SECURITY] ${method} ${path} | Public: ${isPublic} | StorefrontShell: ${isPublicStorefrontShell} | DevPortalShell: ${isPublicDeveloperPortalShell} | Auth: ${req.headers.authorization ? 'YES' : 'NO'}`
       );
     }
 
@@ -1006,6 +1066,11 @@ const globalAuthentication = async (req, res, next) => {
 
     if (isPublicStorefrontShell) {
       logAuthDebug(`[PUBLIC-STOREFRONT] Skipping auth for storefront shell: ${path}`);
+      return next();
+    }
+
+    if (isPublicDeveloperPortalShell) {
+      logAuthDebug(`[PUBLIC-DEV-PORTAL] Skipping auth for developer portal shell: ${path}`);
       return next();
     }
 
@@ -1410,6 +1475,8 @@ module.exports = {
   securityLogger,
   isPublicRoute,
   isPublicStorefrontShellRequest,
+  isPublicDeveloperPortalShellRequest,
+  isDeveloperPortalHost,
   isTenantStorefrontHost,
   isAdminRoute,
   needsCompanyIsolation,

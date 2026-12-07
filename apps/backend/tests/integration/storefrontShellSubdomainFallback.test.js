@@ -2,7 +2,11 @@ const {
   isPublicStorefrontShellRequest,
   isTenantStorefrontHost,
 } = require('../../middleware/globalSecurity');
-const { inferSubdomainSlug } = require('../../middleware/subdomainMiddleware');
+const {
+  inferSubdomainSlug,
+  extractSubdomainMiddleware,
+} = require('../../middleware/subdomainMiddleware');
+const sharedDatabase = require('../../services/sharedDatabase');
 
 describe('Storefront shell subdomain fallback', () => {
   test('treats storefront shell requests on custom domains (e.g. hawazin.shop) as public for thank-you page', () => {
@@ -109,5 +113,42 @@ describe('Storefront shell subdomain fallback', () => {
   test('infers the slug from local dev wildcard hosts', () => {
     expect(inferSubdomainSlug('maxp.lvh.me', 'mokhtarelhenawy.online')).toBe('maxp');
     expect(inferSubdomainSlug('maxp.localhost', 'mokhtarelhenawy.online')).toBe('maxp');
+  });
+
+  test('skips all company/subdomain DB lookups on developer portal hosts', async () => {
+    const prismaSpy = jest.spyOn(sharedDatabase, 'getSharedPrismaClientAsync');
+    for (const host of [
+      'developer.maxp.online',
+      'developers.maxp.online',
+      'partner.maxp.online',
+      'partners.maxp.online',
+    ]) {
+      const req = {
+        method: 'GET',
+        originalUrl: '/developer/login?companyId=swan',
+        path: '/developer/login',
+        query: { companyId: 'swan' },
+        headers: {
+          host,
+          'x-subdomain': host,
+          'x-company-id': 'swan',
+          'x-company-slug': 'swan',
+        },
+      };
+      const res = {
+        status: jest.fn().mockReturnThis(),
+        json: jest.fn(),
+      };
+      const next = jest.fn();
+
+      await extractSubdomainMiddleware(req, res, next);
+
+      expect(next).toHaveBeenCalledTimes(1);
+      expect(req.company).toBeUndefined();
+      expect(req.companyId).toBeUndefined();
+      expect(res.status).not.toHaveBeenCalled();
+    }
+    expect(prismaSpy).not.toHaveBeenCalled();
+    prismaSpy.mockRestore();
   });
 });
