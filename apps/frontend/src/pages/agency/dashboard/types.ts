@@ -78,6 +78,7 @@ export interface AgencyClient {
   status: "active" | "lead" | "paused" | "completed";
   notes?: string;
   extraServices?: ExtraServiceItem[];
+  services?: ClientSubscribedService[];
   monthlyLogs?: MonthlyLog[];
   dailyLogs?: DailyLog[];
   createdAt: string;
@@ -104,6 +105,25 @@ export interface AgencyApproval {
   shareToken?: string;
   publicToken?: string;
   createdAt: string;
+}
+
+export interface AgencyService {
+  id: string;
+  name: string;
+  price: number;
+  billing: "MONTHLY" | "ONE_TIME" | "PERCENT" | string;
+  description?: string;
+  active?: boolean;
+  createdAt?: string;
+}
+
+export interface ClientSubscribedService {
+  serviceId: string;
+  name: string;
+  price: number;
+  billing: string;
+  status?: "active" | "paused";
+  addedAt?: string;
 }
 
 export interface AgencyPayment {
@@ -140,6 +160,8 @@ export interface ClientInvoiceStatement {
   calculationExplanation: string;
   extraServices: ExtraServiceItem[];
   extraServicesSum: number;
+  servicesSum?: number;
+  subscribedServices?: ClientSubscribedService[];
   totalAmount: number;
   isPaid: boolean;
   paidAt?: string | null;

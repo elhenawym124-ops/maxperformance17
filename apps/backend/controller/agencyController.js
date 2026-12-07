@@ -16,6 +16,8 @@ function parseAgencyData(settingsRaw) {
         clients: Array.isArray(agencyData.clients) ? agencyData.clients : [],
         approvals: Array.isArray(agencyData.approvals) ? agencyData.approvals : [],
         settings: agencyData.settings || {},
+        // كتالوج خدمات الوكالة — لازم يتحفظ مع كل saveAgencyData وإلا يتمسح
+        services: Array.isArray(agencyData.services) ? agencyData.services : [],
     };
 }
 
@@ -40,6 +42,14 @@ async function saveAgencyData(prisma, companyId, agencyData) {
 }
 
 // Calculation Engine for Agency Profit / Billing Models
+/** الخدمات المتعاقد عليها الشهرية (ONE_TIME مش بتتكرر كل شهر). */
+function monthlyServicesTotal(client) {
+    const services = Array.isArray(client.services) ? client.services : [];
+    return services
+        .filter((s) => s && s.status !== 'paused' && s.billing !== 'ONE_TIME')
+        .reduce((sum, s) => sum + (Number(s.price) || 0), 0);
+}
+
 function calculateClientFee(client, perf = {}) {
     const pricingModel = client.pricingModel || 'RETAINER';
     const spend = Number(perf.adSpend !== undefined ? perf.adSpend : (client.currentSpend || 0));
@@ -155,7 +165,8 @@ const getAgencyOverview = async (req, res) => {
             const extraServices = Array.isArray(client.extraServices) ? client.extraServices : [];
             const monthExtras = extraServices.filter((s) => !s.month || s.month === currentMonth);
             const extraSum = monthExtras.reduce((sum, s) => sum + (Number(s.amount) || 0), 0);
-            const totalClientDue = feeInfo.fee + extraSum;
+            const servicesSum = monthlyServicesTotal(client);
+            const totalClientDue = feeInfo.fee + extraSum + servicesSum;
 
             totalAgencyRevenue += totalClientDue;
             totalRetainers += Number(client.baseRetainer !== undefined ? client.baseRetainer : (client.monthlyRetainer || 0));
@@ -301,6 +312,7 @@ const createClient = async (req, res) => {
             assignedLead: (assignedLead || '').trim(),
             notes: (notes || '').trim(),
             extraServices: [],
+            services: [],
             monthlyLogs: [],
             dailyLogs: [],
             createdAt: new Date().toISOString(),
@@ -828,6 +840,130 @@ const deleteClientPayment = async (req, res) => {
     }
 };
 
+// 6. كتالوج خدمات الوكالة + الخدمات المتعاقد عليها لكل عميل
+const getAgencyServices = async (req, res) => {
+    try {
+        const prisma = getSharedPrismaClient();
+        const company = await prisma.company.findUnique({
+            where: { id: req.user.companyId },
+            select: { settings: true },
+        });
+        const agencyData = parseAgencyData(company?.settings);
+        res.json({ success: true, data: agencyData.services });
+    } catch (error) {
+        console.error('❌ [AGENCY] getAgencyServices error:', error);
+        res.status(500).json({ success: false, message: 'فشل تحميل كتالوج الخدمات' });
+    }
+};
+
+const createAgencyService = async (req, res) => {
+    try {
+        const { name, price = 0, billing = 'MONTHLY', description = '' } = req.body || {};
+        if (!name || !String(name).trim()) {
+            return res.status(400).json({ success: false, message: 'اسم الخدمة مطلوب' });
+        }
+        const numPrice = Number(price) || 0;
+        if (numPrice < 0) {
+            return res.status(400).json({ success: false, message: 'سعر الخدمة لا يقبل قيمة سالبة' });
+        }
+        const allowedBilling = ['MONTHLY', 'ONE_TIME', 'PERCENT'];
+
+        const prisma = getSharedPrismaClient();
+        const company = await prisma.company.findUnique({
+            where: { id: req.user.companyId },
+            select: { settings: true },
+        });
+        const agencyData = parseAgencyData(company?.settings);
+
+        const service = {
+            id: `svc_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`,
+            name: String(name).trim(),
+            price: numPrice,
+            billing: allowedBilling.includes(billing) ? billing : 'MONTHLY',
+            description: String(description || '').trim(),
+            active: true,
+            createdAt: new Date().toISOString(),
+        };
+
+        agencyData.services.unshift(service);
+        await saveAgencyData(prisma, req.user.companyId, agencyData);
+        res.status(201).json({ success: true, message: 'تم إضافة الخدمة للكتالوج', data: service });
+    } catch (error) {
+        console.error('❌ [AGENCY] createAgencyService error:', error);
+        res.status(500).json({ success: false, message: 'فشل إضافة الخدمة' });
+    }
+};
+
+const deleteAgencyService = async (req, res) => {
+    try {
+        const { serviceId } = req.params;
+        const prisma = getSharedPrismaClient();
+        const company = await prisma.company.findUnique({
+            where: { id: req.user.companyId },
+            select: { settings: true },
+        });
+        const agencyData = parseAgencyData(company?.settings);
+
+        agencyData.services = agencyData.services.filter((s) => s.id !== serviceId);
+        // إزالة الخدمة من اشتراكات العملاء عشان الفواتير ماتفضلش تحسبها
+        agencyData.clients.forEach((client) => {
+            if (Array.isArray(client.services)) {
+                client.services = client.services.filter((s) => s.serviceId !== serviceId);
+            }
+        });
+
+        await saveAgencyData(prisma, req.user.companyId, agencyData);
+        res.json({ success: true, message: 'تم حذف الخدمة من الكتالوج' });
+    } catch (error) {
+        console.error('❌ [AGENCY] deleteAgencyService error:', error);
+        res.status(500).json({ success: false, message: 'فشل حذف الخدمة' });
+    }
+};
+
+const updateClientServices = async (req, res) => {
+    try {
+        const { clientId } = req.params;
+        const incoming = Array.isArray(req.body?.services) ? req.body.services : null;
+        if (!incoming) {
+            return res.status(400).json({ success: false, message: 'قائمة الخدمات مطلوبة' });
+        }
+
+        const prisma = getSharedPrismaClient();
+        const company = await prisma.company.findUnique({
+            where: { id: req.user.companyId },
+            select: { settings: true },
+        });
+        const agencyData = parseAgencyData(company?.settings);
+        const client = agencyData.clients.find((c) => c.id === clientId);
+        if (!client) {
+            return res.status(404).json({ success: false, message: 'العميل غير موجود' });
+        }
+
+        const normalized = [];
+        incoming.forEach((item) => {
+            const catalogItem = agencyData.services.find((s) => s.id === item.serviceId);
+            if (!catalogItem) return;
+            normalized.push({
+                serviceId: catalogItem.id,
+                name: catalogItem.name,
+                price: Number(item.price) >= 0 ? Number(item.price) : Number(catalogItem.price) || 0,
+                billing: catalogItem.billing || 'MONTHLY',
+                status: item.status === 'paused' ? 'paused' : 'active',
+                addedAt: new Date().toISOString(),
+            });
+        });
+
+        client.services = normalized;
+        client.updatedAt = new Date().toISOString();
+        await saveAgencyData(prisma, req.user.companyId, agencyData);
+
+        res.json({ success: true, message: 'تم تحديث خدمات العميل', data: normalized });
+    } catch (error) {
+        console.error('❌ [AGENCY] updateClientServices error:', error);
+        res.status(500).json({ success: false, message: 'فشل تحديث خدمات العميل' });
+    }
+};
+
 // 5. Invoices & Billing Statements
 const getInvoices = async (req, res) => {
     try {
@@ -863,7 +999,12 @@ const getInvoices = async (req, res) => {
             const monthExtras = extraServices.filter((s) => !s.month || s.month === month);
             const extraServicesSum = monthExtras.reduce((sum, s) => sum + (Number(s.amount) || 0), 0);
 
-            const totalAmount = feeInfo.fee + extraServicesSum;
+            const subscribedServices = (Array.isArray(client.services) ? client.services : []).filter(
+                (s) => s && s.status !== 'paused'
+            );
+            const servicesSum = monthlyServicesTotal(client);
+
+            const totalAmount = feeInfo.fee + extraServicesSum + servicesSum;
             const legacyPaid = Boolean(monthLog.isPaid);
 
             // الدفعات هي المصدر؛ isPaid القديم يفضل fallback للبيانات قبل الميزة
@@ -918,6 +1059,8 @@ const getInvoices = async (req, res) => {
                 calculationExplanation: feeInfo.calculationExplanation,
                 extraServices: monthExtras,
                 extraServicesSum,
+                subscribedServices,
+                servicesSum,
                 totalAmount,
                 isPaid,
                 paidAt: monthLog.paidAt || (lastPayment ? lastPayment.createdAt || lastPayment.date || null : null),
@@ -1695,6 +1838,10 @@ module.exports = {
     deleteExtraService,
     addClientPayment,
     deleteClientPayment,
+    getAgencyServices,
+    createAgencyService,
+    deleteAgencyService,
+    updateClientServices,
     getInvoices,
     toggleInvoiceStatus,
     getApprovals,

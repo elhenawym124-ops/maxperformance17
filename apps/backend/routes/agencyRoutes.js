@@ -56,6 +56,10 @@ router.post('/clients/:clientId/extra-services', agencyAuth, agencyController.ad
 router.delete('/clients/:clientId/extra-services/:serviceId', agencyAuth, agencyController.deleteExtraService);
 router.post('/clients/:clientId/payments', agencyAuth, agencyController.addClientPayment);
 router.delete('/clients/:clientId/payments/:paymentId', agencyAuth, agencyController.deleteClientPayment);
+router.get('/services', agencyAuth, agencyController.getAgencyServices);
+router.post('/services', agencyAuth, agencyController.createAgencyService);
+router.delete('/services/:serviceId', agencyAuth, agencyController.deleteAgencyService);
+router.put('/clients/:clientId/services', agencyAuth, agencyController.updateClientServices);
 
 // Billing statements & invoices
 router.get('/invoices', agencyAuth, agencyController.getInvoices);

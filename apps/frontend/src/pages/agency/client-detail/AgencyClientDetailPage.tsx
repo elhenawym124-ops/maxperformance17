@@ -15,6 +15,7 @@ import { Button } from "../../../components/ui/button";
 import { AgencyPerformanceModal } from "../AgencyPerformanceModal";
 import { AgencyExtraServiceDialog } from "../dashboard/AgencyExtraServiceDialog";
 import { AgencyPaymentDialog } from "./AgencyPaymentDialog";
+import { AgencyClientServicesDialog } from "./AgencyClientServicesDialog";
 import { MonthPicker } from "../dashboard/MonthPicker";
 import { useAgencyClientDetail, AGENCY_CURRENCY } from "./useAgencyClientDetail";
 import { AgencyClient, PRICING_MODEL_LABELS } from "../dashboard/types";
@@ -83,6 +84,7 @@ const ConfirmDelete: React.FC<{ onConfirm: () => void; label: string }> = ({ onC
 
 export const AgencyClientDetailPage: React.FC<Props> = ({ clientId, onBack }) => {
   const d = useAgencyClientDetail(clientId);
+  const [servicesOpen, setServicesOpen] = React.useState(false);
   const { client, statement } = d;
 
   if (d.loading) {
@@ -222,6 +224,14 @@ export const AgencyClientDetailPage: React.FC<Props> = ({ clientId, onBack }) =>
                   بنود إضافية ({statement?.extraServices.length})
                 </span>
                 <span className="tabular-nums">{formatNumber(statement?.extraServicesSum)}</span>
+              </div>
+            )}
+            {(statement?.servicesSum || 0) > 0 && (
+              <div className="flex items-center justify-between gap-3 px-3 py-2 text-[12px]">
+                <span className="text-muted-foreground">
+                  خدمات متعاقد عليها ({statement?.subscribedServices?.length || 0})
+                </span>
+                <span className="tabular-nums">{formatNumber(statement?.servicesSum)}</span>
               </div>
             )}
             <div className="flex items-center justify-between gap-3 px-3 py-2.5 text-[13px] font-bold">
@@ -379,6 +389,41 @@ export const AgencyClientDetailPage: React.FC<Props> = ({ clientId, onBack }) =>
           )}
         </section>
 
+        {/* الخدمات المتعاقد عليها */}
+        <section className="space-y-2">
+          <div className="flex items-center justify-between">
+            <h2 className="text-[13px] font-bold text-foreground">
+              الخدمات المتعاقد عليها ({(client.services || []).length})
+            </h2>
+            <Button
+              size="sm"
+              variant="outline"
+              className="h-7 px-2 text-[12px] font-semibold"
+              onClick={() => setServicesOpen(true)}
+            >
+              <Plus className="me-1 size-3.5" />
+              إدارة
+            </Button>
+          </div>
+          {(client.services || []).length === 0 ? (
+            <p className="rounded-lg border border-dashed border-border/70 px-3 py-6 text-center text-[12px] text-muted-foreground">
+              مفيش خدمات متعاقد عليها — اختار من كتالوج الوكالة
+            </p>
+          ) : (
+            <div className="divide-y divide-border/70 rounded-lg border border-border/70">
+              {(client.services || []).map((service) => (
+                <div key={service.serviceId} className="flex items-center justify-between gap-2 px-3 py-2 text-[12px]">
+                  <span className="min-w-0 truncate text-foreground/90">{service.name}</span>
+                  <span className="shrink-0 text-muted-foreground">
+                    {service.billing === "ONE_TIME" ? "مرة واحدة" : "شهري"}
+                  </span>
+                  <span className="shrink-0 tabular-nums">{formatNumber(service.price)}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+
         {/* المدفوعات */}
         <section className="space-y-2">
           <div className="flex items-center justify-between">
@@ -485,6 +530,12 @@ export const AgencyClientDetailPage: React.FC<Props> = ({ clientId, onBack }) =>
         onSuccess={() => void d.refresh()}
       />
 
+      <AgencyClientServicesDialog
+        open={servicesOpen}
+        onOpenChange={setServicesOpen}
+        client={client as AgencyClient}
+        onSaved={() => void d.refresh()}
+      />
       <AgencyPaymentDialog
         open={d.paymentOpen}
         onOpenChange={d.setPaymentOpen}
