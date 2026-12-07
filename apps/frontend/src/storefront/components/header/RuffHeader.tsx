@@ -80,7 +80,7 @@ export const RuffHeader: React.FC<{ controller: StorefrontHeaderController }> = 
   const brandName = (theme.header?.brandName || 'RAFIQ').trim();
   const announcement = theme.header?.announcementText || 'Buy any 3 products and save 20%';
   const announcementLink = theme.header?.announcementLinkText || 'Shop Now';
-  const announcementTo = theme.header?.announcementLinkTo || '/shop';
+  const announcementTo = theme.header?.announcementLinkTo || '/shop?catalog=1';
 
   const href = React.useCallback(
     (to: string) => buildStorefrontPath(location.pathname, to, location.search),
@@ -173,7 +173,7 @@ export const RuffHeader: React.FC<{ controller: StorefrontHeaderController }> = 
                           <Link to={href('/shop?sort=newest')} className="ruff-mega__link">New In</Link>
                           <Link to={href('/shop?sort=popular')} className="ruff-mega__link">Bestsellers</Link>
                           <Link to={href('/shop?sale=1')} className="ruff-mega__link">Sale</Link>
-                          <Link to={href('/shop')} className="ruff-mega__link">Shop All</Link>
+                          <Link to={href('/shop?catalog=1')} className="ruff-mega__link">Shop All</Link>
                         </div>
                       </div>
                     ) : null}

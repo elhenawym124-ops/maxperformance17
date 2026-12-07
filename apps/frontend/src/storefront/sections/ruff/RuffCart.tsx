@@ -27,7 +27,7 @@ export const RuffCart: React.FC = () => {
               <br />
               Add your favorite items to your cart.
             </p>
-            <RuffLink to="/shop" className="ruff-button ruff-button--primary">
+            <RuffLink to="/shop?catalog=1" className="ruff-button ruff-button--primary">
               Start Shopping
             </RuffLink>
           </div>
@@ -53,7 +53,7 @@ export const RuffCart: React.FC = () => {
                 </div>
               ))}
               <div className="ruff-cart__continue">
-                <RuffLink to="/shop" className="ruff-button ruff-button--primary">
+                <RuffLink to="/shop?catalog=1" className="ruff-button ruff-button--primary">
                   Continue Shopping
                 </RuffLink>
               </div>

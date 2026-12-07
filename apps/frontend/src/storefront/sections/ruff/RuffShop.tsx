@@ -1,5 +1,5 @@
 import React from 'react';
-import { useLocation, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { buildStorefrontPath } from '../../utils/paths';
 import { useProductGridController } from '../product-grid/useProductGridController';
 import { useShopCommandBarController } from '../shop-command-bar/useShopCommandBarController';
@@ -43,6 +43,20 @@ export const RuffCollectionHero: React.FC<{
   const [params] = useSearchParams();
   const active = params.get('category') || '';
   const href = useRuffHref();
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  // The marketplace public demo starts at /shop. For this replica the reference
+  // landing page is the homepage, so only the bare marketplace URL redirects.
+  React.useEffect(() => {
+    const searchParams = new URLSearchParams(location.search);
+    if (searchParams.get('previewSource') !== 'marketplace') return;
+    if (searchParams.get('catalog') === '1') return;
+    const hasNonPreviewParam = [...searchParams.keys()].some((key) => !key.startsWith('preview'));
+    if (hasNonPreviewParam) return;
+    const homePath = location.pathname.replace(/\/shop\/?$/, '') || '/';
+    navigate({ pathname: homePath || '/', search: location.search }, { replace: true });
+  }, [location.pathname, location.search, navigate]);
 
   return (
     <section className="ruff-collection-hero">
@@ -53,7 +67,7 @@ export const RuffCollectionHero: React.FC<{
         </h1>
         <nav className="ruff-collection-hero__nav" aria-label="Product types">
           {RUFF_SHOP_CATEGORIES.map((item) => {
-            const target = item.category ? `/shop?category=${item.category}` : '/shop';
+            const target = item.category ? `/shop?category=${item.category}` : '/shop?catalog=1';
             const isActive = (item.category || '') === active;
             return (
               <a
@@ -111,7 +125,13 @@ export const RuffShopToolbar: React.FC<{
               <button
                 type="button"
                 className={!active ? 'is-active' : ''}
-                onClick={() => { ctrl.handleCategorySelect(null); setOpen(false); }}
+                onClick={() => {
+                  const next = new URLSearchParams(ctrl.searchParams);
+                  next.delete('category');
+                  next.set('catalog', '1');
+                  ctrl.setSearchParams(next);
+                  setOpen(false);
+                }}
               >
                 Shop All
               </button>

@@ -63,11 +63,11 @@
     "showCart": true,
     "announcementText": "Buy any 3 products and save 20%",
     "announcementLinkText": "Shop Now",
-    "announcementLinkTo": "/shop",
+    "announcementLinkTo": "/shop?catalog=1",
     "navigation": [
       {
         "label": "Shop",
-        "to": "/shop"
+        "to": "/shop?catalog=1"
       },
       {
         "label": "Collections",

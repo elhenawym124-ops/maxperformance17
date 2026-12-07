@@ -444,8 +444,8 @@ export const RUFF_BRANDS = [
 ];
 
 export const RUFF_NAV = [
-  { label: 'SHOP', to: '/shop' },
-  { label: 'COLLECTIONS', to: '/shop' },
+  { label: 'SHOP', to: '/shop?catalog=1' },
+  { label: 'COLLECTIONS', to: '/shop?catalog=1' },
   { label: 'EXPLORE', to: '/pages/about' },
   { label: 'FEATURES', to: '/pages/features' },
 ];

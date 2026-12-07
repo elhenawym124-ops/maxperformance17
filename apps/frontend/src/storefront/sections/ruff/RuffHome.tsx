@@ -80,7 +80,7 @@ const RuffHero: React.FC = () => {
           </span>
         </h1>
         <div className="ruff-hero__actions">
-          <RuffLink to="/shop" className="ruff-button ruff-button--primary">
+          <RuffLink to="/shop?catalog=1" className="ruff-button ruff-button--primary">
             Shop Products
           </RuffLink>
           <button
