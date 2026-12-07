@@ -252,7 +252,7 @@ try {
   check('no horizontal overflow at 390px', overflow <= 1, `overflow=${overflow}px`);
 
   const widthRatio = await mobile.evaluate(() => {
-    const section = document.querySelector('section');
+    const section = document.querySelector('[data-testid="carrier-inbox"]');
     if (!section) return 0;
     return Math.round((section.getBoundingClientRect().width / window.innerWidth) * 100);
   });

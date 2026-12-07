@@ -117,7 +117,10 @@ export const CarrierInboxPage: React.FC = () => {
 
   return (
     <div className="mx-auto w-full max-w-[1600px] p-2.5 sm:p-4">
-      <section className="flex h-[calc(100dvh-132px)] min-h-[520px] flex-col overflow-hidden rounded-xl border border-border/70 bg-card md:h-[calc(100dvh-168px)]">
+      <section
+        data-testid="carrier-inbox"
+        className="flex h-[calc(100dvh-132px)] min-h-[520px] flex-col overflow-hidden rounded-xl border border-border/70 bg-card md:h-[calc(100dvh-168px)]"
+      >
         <header className="flex shrink-0 items-center justify-between gap-3 border-b border-border/70 px-3.5 py-2.5">
           <div className="flex min-w-0 items-center gap-2">
             <ChatBubbleLeftRightIcon className="size-5 stroke-[1.5] text-primary" aria-hidden="true" />

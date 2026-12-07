@@ -8,7 +8,11 @@ export interface CarrierInboxEvent {
   newMessagesCount?: number;
 }
 
-const EVENTS = ['carrier:ticket:updated', 'carrier:ticket:read'] as const;
+/**
+ * Only `carrier:ticket:updated` is consumed. Listening to the read-receipt event
+ * as well created a loop: markRead → server emits read → refresh → markRead again.
+ */
+const EVENTS = ['carrier:ticket:updated'] as const;
 
 /**
  * Live inbox updates. Falls back silently to manual refresh when the socket is
