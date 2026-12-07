@@ -96,11 +96,39 @@ function runGit(args, cwd, ignoreError = false) {
 
 const FALLOW_VERSION = '3.54.0';
 
+// Resolve the native fallow binary directly. Spawning it through npx hangs on
+// Windows: npx leaves a grandchild holding the stdio pipe, so spawnSync never
+// returns even after the audit finishes.
+function fallowBinary(dir) {
+  const named = [
+    path.join(dir, 'node_modules', '@fallow-cli', 'win32-x64-msvc', 'fallow.exe'),
+    path.join(dir, 'node_modules', '.bin', 'fallow.exe'),
+  ];
+  for (const p of named) if (fs.existsSync(p)) return p;
+  const scoped = path.join(dir, 'node_modules', '@fallow-cli');
+  if (fs.existsSync(scoped)) {
+    for (const d of fs.readdirSync(scoped)) {
+      const p = path.join(scoped, d, process.platform === 'win32' ? 'fallow.exe' : 'fallow');
+      if (fs.existsSync(p)) return p;
+    }
+  }
+  // Last resort: the npx cache, so the gate works before fallow is a dependency.
+  const cache = path.join(process.env.LOCALAPPDATA || '', 'npm-cache', '_npx');
+  if (process.platform === 'win32' && fs.existsSync(cache)) {
+    const hits = [];
+    for (const d of fs.readdirSync(cache)) {
+      const p = path.join(cache, d, 'node_modules', '@fallow-cli', 'win32-x64-msvc', 'fallow.exe');
+      if (fs.existsSync(p)) hits.push({ p, mtime: fs.statSync(p).mtimeMs });
+    }
+    if (hits.length) return hits.sort((a, b) => b.mtime - a.mtime)[0].p;
+  }
+  return null;
+}
+
 // Quality gate. Fallow (MIT) is run only in apps that ship a .fallowrc.json, so
 // adding a directory is a config change, not a code change.
-// Blocks on error-severity findings introduced by the pending commits; exits 0
-// when there is nothing to audit. Fails open (warn, continue) when the binary or
-// network is unavailable, so a broken tool can never block a release.
+// Reports error-severity findings introduced by the pending commits. Fails open
+// (warn, continue) when the binary is missing, so a broken tool never blocks a push.
 function fallowGate(root, branch, agent) {
   if (process.env.COORD_FALLOW === 'off') {
     console.log('FALLOW SKIPPED: COORD_FALLOW=off');
@@ -119,13 +147,25 @@ function fallowGate(root, branch, agent) {
 
   const base = `origin/${branch}`;
   for (const rel of dirs) {
+    const cwd = path.join(root, rel);
+    const bin = fallowBinary(cwd);
+    if (!bin) {
+      console.warn(`FALLOW SKIPPED: ${rel} — fallow not installed. Run: pnpm add -D fallow@${FALLOW_VERSION} --dir ${rel}`);
+      logEvent({ agent, event: 'fallow-missing', repo: root, dir: rel });
+      continue;
+    }
     const started = Date.now();
     console.log(`FALLOW: auditing ${rel} against ${base} ...`);
-    const r = spawnSync(
-      'npx',
-      ['--yes', `fallow@${FALLOW_VERSION}`, 'audit', '--base', base],
-      { cwd: path.join(root, rel), encoding: 'utf-8', shell: true, timeout: 420000, maxBuffer: 32 * 1024 * 1024 }
-    );
+    const r = spawnSync(bin, ['audit', '--base', base], {
+      cwd,
+      encoding: 'utf-8',
+      stdio: ['ignore', 'pipe', 'pipe'],
+      // Measured 100s idle, up to 8 min when other agents run tsc/vite on the
+      // same box. The gate is opt-in for exactly this reason.
+      timeout: 900000,
+      maxBuffer: 32 * 1024 * 1024,
+      env: { ...process.env, CI: '1', NO_COLOR: '1' },
+    });
     const secs = Number(((Date.now() - started) / 1000).toFixed(1));
     const out = `${r.stdout || ''}${r.stderr || ''}`.trim();
 
@@ -139,16 +179,15 @@ function fallowGate(root, branch, agent) {
       console.error(`FALLOW FINDINGS: ${rel} — error-severity findings introduced by this change (${secs}s)\n${tail}`);
       console.error(`Re-run:  cd ${rel} && npx fallow audit --base ${base}`);
       logEvent({ agent, event: 'fallow-findings', repo: root, dir: rel, secs });
-      // Advisory until the team adopts it: set COORD_FALLOW=block to make the
-      // gate stop a push, or --skip-fallow to bypass a blocking run.
-      if (process.env.COORD_FALLOW !== 'block') {
-        console.error('FALLOW ADVISORY: push continues. Blocking mode: COORD_FALLOW=block');
-        continue;
+      if (process.env.COORD_FALLOW === 'block') {
+        console.error('FALLOW BLOCKED. Bypass with --skip-fallow (recorded in the coordination log).');
+        return false;
       }
-      console.error('FALLOW BLOCKED. Bypass with --skip-fallow (recorded in the coordination log).');
-      return false;
+      console.error('FALLOW ADVISORY: findings reported, push continues.');
+      continue;
     }
-    console.warn(`FALLOW SKIPPED: ${rel} — fallow could not run (exit ${r.status}). Continuing.`);
+    const why = r.status === null ? `timed out or killed after ${secs}s` : `exit ${r.status}`;
+    console.warn(`FALLOW SKIPPED: ${rel} — ${why}. Continuing.`);
     logEvent({ agent, event: 'fallow-skipped', repo: root, dir: rel, exit: r.status });
   }
   return true;
@@ -298,8 +337,13 @@ if (cmd === 'status') {
 
   const ahead = parseInt(runGit(['rev-list', '--count', `origin/${branch}..HEAD`], root).stdout.trim() || '0', 10);
 
-  // Quality gate. `--fallow` runs it on demand (preflight, no push needed).
-  if (flags.fallow || (flags.push && ahead > 0)) {
+  // Quality gate. Opt-in by design: a full audit costs ~100-150s on this repo,
+  // which is too much to add to every push on a shared, loaded box.
+  //   guard --fallow        run it now, print findings, never block
+  //   COORD_FALLOW=block    run it on push and stop the push on findings
+  //   COORD_FALLOW=off      disable even when requested
+  const fallowWanted = !!flags.fallow || (!!flags.push && ahead > 0 && process.env.COORD_FALLOW === 'block');
+  if (fallowWanted) {
     if (flags['skip-fallow']) {
       console.log('FALLOW SKIPPED: --skip-fallow');
       logEvent({ agent, event: 'fallow-bypassed', repo: root });
