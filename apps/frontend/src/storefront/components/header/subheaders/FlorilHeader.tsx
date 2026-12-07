@@ -95,7 +95,7 @@ export const FlorilHeader: React.FC<{ controller: StorefrontHeaderController }> 
       window.removeEventListener('scroll', update);
       window.removeEventListener('resize', update);
     };
-  }, [absolute]);
+  }, [location.pathname, theme.header?.transparentOnHome]);
 
   useEffect(() => {
     if (!mobileMenuOpen) return undefined;
