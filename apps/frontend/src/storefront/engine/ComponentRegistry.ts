@@ -42,6 +42,7 @@ const RuffProductGrid = React.lazy(() =>
   import('../sections/ruff/RuffShop').then((module) => ({ default: module.RuffShopGrid })),
 );
 const RuffPdp = React.lazy(() => import('../sections/ruff/RuffPdp'));
+const RuffCart = React.lazy(() => import('../sections/ruff/RuffCart'));
 const BazaarHome = React.lazy(() => import('../sections/bazaar/BazaarHome'));
 const BabyShopHome = React.lazy(() => import('../sections/BabyShopHome'));
 const BabyShopShopHeader = React.lazy(() => import('../sections/babyshop/BabyShopShopHeader'));
@@ -297,6 +298,7 @@ const baseComponentRegistry: Record<
   'ruff-toolbar': RuffToolbar,
   'ruff-product-grid': RuffProductGrid,
   'ruff-pdp': RuffPdp,
+  'ruff-cart': RuffCart,
   'bazaar-home': BazaarHome,
   'baby-shop-home': BabyShopHome,
   'baby-shop-shop-header': BabyShopShopHeader,

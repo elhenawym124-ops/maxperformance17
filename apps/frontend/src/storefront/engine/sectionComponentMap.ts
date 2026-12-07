@@ -126,6 +126,7 @@ export const STOREFRONT_SECTION_COMPONENT_MAP: Readonly<Record<string, string>> 
   'ruff-toolbar': 'ruff-toolbar',
   'ruff-product-grid': 'ruff-product-grid',
   'ruff-pdp': 'ruff-pdp',
+  'ruff-cart': 'ruff-cart',
   'bazaar-home': 'bazaar-home',
   'baby-shop-home': 'baby-shop-home',
   'baby-shop-shop-header': 'baby-shop-shop-header',

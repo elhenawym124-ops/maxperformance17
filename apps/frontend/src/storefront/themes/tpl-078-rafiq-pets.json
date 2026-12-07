@@ -244,21 +244,11 @@
     },
     "cart": {
       "pageGoal": "conversion",
-      "layoutHint": "sidebar-right",
+      "layoutHint": "stack",
       "sections": [
         {
-          "type": "cart-items",
-          "variant": "playful-basket",
-          "settings": {
-            "title": "Cart",
-            "emptyTitle": "Your cart is currently empty.",
-            "emptyText": "Add your favorite items to your cart.",
-            "continueLabel": "Start Shopping"
-          }
-        },
-        {
-          "type": "order-summary",
-          "variant": "highlighted"
+          "type": "ruff-cart",
+          "settings": {}
         }
       ]
     },

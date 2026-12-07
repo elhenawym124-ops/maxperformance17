@@ -4061,6 +4061,11 @@ export const STOREFRONT_SECTION_MANIFEST = {
     component: "ruff-pdp",
     note: "صفحة منتج مطابقة لقالب Crush Ruff: جاليري صورتين، تفاصيل المنتج، المقاسات، الشراء، Pairs Well With، قسم Details That Matter وأسئلة FAQ.",
   },
+  "ruff-cart": {
+    label: "Rafiq Cart Page",
+    component: "ruff-cart",
+    note: "صفحة سلة مطابقة لقالب Crush Ruff: عنوان Cart كبير، حالة سلة فاضية، ملخص طلب، ومنتجات مقترحة.",
+  },
   "lines-home": {
     label: "Lines Home (Glozin Kids Clone)",
     component: "lines-home",
