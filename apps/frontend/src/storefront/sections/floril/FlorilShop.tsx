@@ -6,8 +6,9 @@ import { formatStorefrontCurrency } from '../../utils/currency';
 import { buildStorefrontPath } from '../../utils/paths';
 import { getPrimaryProductImage } from '../../utils/productImages';
 import { resolvePreviewSource, resolvePreviewThemeId } from '../../preview/previewContext';
-import { FLORIL_PRODUCTS, florilAsset, type FlorilProduct } from './florilData';
+import { FLORIL_PRODUCTS, florilAsset } from './florilData';
 import { FlorilProductCard, type FlorilCard } from './FlorilProductCard';
+import FlorilHome from './FlorilHome';
 import './floril.css';
 
 const DEMO_CATEGORIES = ['Rose', 'Lavender', 'Canna', 'Colorado Columbine', 'Hydrangea'];
@@ -105,6 +106,10 @@ const FlorilShop: React.FC = () => {
   }, [activeCategory, baseCards, isPreview, liveProducts, sort, tab]);
 
   const closeFilters = () => setFiltersOpen(false);
+
+  // Marketplace preview links always land on /shop; show the reference home
+  // composition there so the preview matches the original Floril landing page.
+  if (isPreview) return <FlorilHome />;
 
   return (
     <div className="floril-theme" dir="ltr" lang="en">
