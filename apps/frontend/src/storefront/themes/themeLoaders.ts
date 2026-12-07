@@ -198,6 +198,10 @@ export const DYNAMIC_THEME_REGISTRY: Record<string, ThemeLoaderFn> = {
   "tpl-077-volt-sports": () => import("./tpl-077-volt-sports.json"),
   "tpl-078-rafiq-pets": () => import("./tpl-078-rafiq-pets.json"),
   "tpl-079-hadiya-gifts": () => import("./tpl-079-hadiya-gifts.json"),
+  "tpl-113-calm-clean-tools": () => import("./tpl-113-calm-clean-tools.json"),
+  "tpl-114-flex-store-tools": () => import("./tpl-114-flex-store-tools.json"),
+  "tpl-115-gulf-market-tools": () => import("./tpl-115-gulf-market-tools.json"),
+  "tpl-116-original-tools": () => import("./tpl-116-original-tools.json"),
 };
 
 const THEME_CACHE = new Map<string, StorefrontTheme>();
