@@ -50,8 +50,8 @@
   to { transform: translateY(0); }
 }
 .fl-header-inner {
-  width: calc(100% - 40px);
-  max-width: 1400px;
+  width: calc(100% - 30px);
+  max-width: 1670px;
   margin: 0 auto;
   height: 109px;
   display: grid;
@@ -59,15 +59,15 @@
   align-items: center;
   gap: 16px;
 }
-.fl-nav { display: flex; align-items: center; gap: 2px; }
+.fl-nav { display: flex; align-items: center; gap: 30px; }
 .fl-nav > a {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 10px 9px;
-  font-size: 13px;
-  font-weight: 400;
-  letter-spacing: 0.04em;
+  padding: 8px 0;
+  font-size: 16px;
+  font-weight: 500;
+  letter-spacing: normal;
   color: #333333;
   text-transform: none;
   transition: color 0.25s ease;
