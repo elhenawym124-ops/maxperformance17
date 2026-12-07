@@ -6045,7 +6045,7 @@ async function markStatusViewed(req, res) {
 // ═══════════════════════════════════════════════════════════════════════════════
 
 const facebookAppConfig = require('../config/facebookAppConfig');
-const META_GRAPH_VERSION = process.env.META_GRAPH_API_VERSION || 'v26.0';
+const META_GRAPH_VERSION = process.env.META_GRAPH_API_VERSION || require('../config/metaApi').DEFAULT_META_GRAPH_API_VERSION;
 const META_GRAPH_BASE = `https://graph.facebook.com/${META_GRAPH_VERSION}`;
 
 async function getFacebookConfig(req, res) {
@@ -6587,9 +6587,8 @@ async function facebookEmbeddedConnect(req, res) {
 
     } catch (error) {
         console.error('❌ Facebook Embedded Connect Error:', error.response?.data || error.message);
-        const errorMsg = error.response?.data?.error?.message
-            || error.response?.data?.error?.error_user_msg
-            || 'فشل ربط واتساب السحابي. الرجاء التحقق من الإعدادات والمحاولة مرة أخرى.';
+        // 🆕 أكواد Embedded Signup الجديدة (2026-11): 3441069/3441070 بدل 2494064 وغيرها.
+        const errorMsg = require('../utils/embeddedSignupErrors').resolveEmbeddedSignupErrorMessage(error);
         res.status(500).json({ error: errorMsg });
     }
 }

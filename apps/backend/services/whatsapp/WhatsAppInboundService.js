@@ -893,9 +893,32 @@ async function saveIncomingMessage(payload) {
   return savedMessage;
 }
 
+function parseMessageMetadata(value) {
+  if (!value) return {};
+  if (typeof value === 'object') return { ...value };
+  try {
+    const parsed = JSON.parse(value);
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch (_) {
+    return {};
+  }
+}
+
+/**
+ * 🆕 دمج بيانات حالة الرسالة في metadata بدون ما نمسح اللي موجود.
+ * ميتا بتبعت pricing في status webhook: { billable, pricing_model, category } —
+ * بنحفظه عشان تحليلات التكلفة تقدر تستخدمه بعدين (مفيش مبلغ في الـ webhook نفسه).
+ */
+function buildStatusMetadata(existingMetadata, { errors = [], pricing = null } = {}) {
+  const merged = parseMessageMetadata(existingMetadata);
+  if (Array.isArray(errors) && errors.length > 0) merged.errors = errors;
+  if (pricing && typeof pricing === 'object') merged.pricing = pricing;
+  return Object.keys(merged).length > 0 ? JSON.stringify(merged) : null;
+}
+
 async function updateMessageStatus(companyId, messageId, status, options = {}) {
   const prisma = getSharedPrismaClient();
-  const { errors = [], recipientId = null, timestamp } = options;
+  const { errors = [], recipientId = null, timestamp, pricing = null } = options;
 
   const existingMessages = await prisma.whatsAppMessage.findMany({
     where: { messageId },
@@ -903,7 +926,8 @@ async function updateMessageStatus(companyId, messageId, status, options = {}) {
       id: true,
       sessionId: true,
       remoteJid: true,
-      status: true
+      status: true,
+      metadata: true
     }
   });
 
@@ -916,8 +940,9 @@ async function updateMessageStatus(companyId, messageId, status, options = {}) {
       status,
       updatedAt: new Date()
     };
-    if (errors && errors.length > 0) {
-      updateData.metadata = JSON.stringify({ errors });
+    const metadata = buildStatusMetadata(messagesToUpdate[0]?.metadata, { errors, pricing });
+    if (metadata) {
+      updateData.metadata = metadata;
     }
     await prisma.whatsAppMessage.updateMany({
       where: {
@@ -1044,6 +1069,7 @@ module.exports = {
   saveIncomingMessage,
   updateMessageStatus,
   __testing: {
-    shouldApplyMessageStatus
+    shouldApplyMessageStatus,
+    buildStatusMetadata
   }
 };

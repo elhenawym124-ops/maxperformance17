@@ -446,6 +446,17 @@ async function postWebhook(req, res) {
             continue;
           }
 
+          // 🆕 تنزيل الوسيط فور الوصول: ميتا بتسمح بتحميل media id لمدة 7 أيام بس،
+          // وبعدها أي محادثة قديمة تفقد مرفقاتها (البروكسي بيحمّل وقت الطلب).
+          if (normalized.mediaUrl && String(normalized.mediaUrl).startsWith('meta-media:')) {
+            const mediaId = String(normalized.mediaUrl).slice('meta-media:'.length).trim();
+            if (mediaId) {
+              void require('../services/whatsapp/metaMediaPrefetch')
+                .prefetchInboundMedia({ session, messageId: msg.id, mediaId })
+                .catch(() => {});
+            }
+          }
+
           // 🚨 PRODUCTION-FIX: معالجة أزرار القوالب (QUICK_REPLY) من Meta webhook.
           // سابقاً كانت الرسالة تُحفظ فقط (BUTTON) بدون أي معالجة للزر —
           // لذا ضغط "تأكيد الأوردر" لم يكن يحوّل الطلب ولا يبعت تأكيداً.
@@ -489,7 +500,8 @@ async function postWebhook(req, res) {
           await updateMessageStatus(companyId, status.id, mappedStatus, {
             errors,
             recipientId,
-            timestamp
+            timestamp,
+            pricing: status.pricing || null
           });
         }
       }
