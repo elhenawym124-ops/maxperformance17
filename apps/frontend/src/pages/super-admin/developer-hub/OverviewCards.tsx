@@ -167,10 +167,14 @@ export const OverviewCards: React.FC<OverviewCardsProps> = ({
             )}
           </div>
           <div className="flex items-center gap-3 text-muted-foreground">
-            <span>
+            <button
+              type="button"
+              onClick={() => onSelectTab("metafields")}
+              className="underline-offset-2 hover:text-foreground hover:underline"
+            >
               Metafields — منتجات: {overview.metafields.PRODUCT} · طلبات: {overview.metafields.ORDER} · عملاء:{" "}
               {overview.metafields.CUSTOMER}
-            </span>
+            </button>
           </div>
         </div>
       )}

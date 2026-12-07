@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Loader2, Power, Search, Sliders } from "lucide-react";
+import { Check, Copy, Loader2, Plus, Power, RotateCw, Search, Sliders } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,7 +10,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { CompanySummary, MerchantCredentialRow, UserApiKeyRow } from "./types";
+import {
+  CompanySummary,
+  CreateMerchantCredentialInput,
+  MerchantCredentialRow,
+  UserApiKeyRow,
+} from "./types";
 
 interface MerchantKeysPanelProps {
   companies: CompanySummary[];
@@ -27,6 +32,8 @@ interface MerchantKeysPanelProps {
   onTypeFilterChange: (t: string) => void;
   statusFilter: string;
   onStatusFilterChange: (s: string) => void;
+  onCreateCredential: (input: CreateMerchantCredentialInput) => Promise<{ key: string } | null>;
+  onRotateCredential: (row: MerchantCredentialRow, graceHours: number) => Promise<{ key: string } | null>;
   onToggleCredential: (row: MerchantCredentialRow) => Promise<void>;
   onUpdateRateLimit: (row: MerchantCredentialRow, rateLimitPerMin: number) => Promise<void>;
   onToggleUserKey: (row: UserApiKeyRow) => Promise<void>;
@@ -59,6 +66,8 @@ export const MerchantKeysPanel: React.FC<MerchantKeysPanelProps> = ({
   onTypeFilterChange,
   statusFilter,
   onStatusFilterChange,
+  onCreateCredential,
+  onRotateCredential,
   onToggleCredential,
   onUpdateRateLimit,
   onToggleUserKey,
@@ -66,6 +75,18 @@ export const MerchantKeysPanel: React.FC<MerchantKeysPanelProps> = ({
   const [busyId, setBusyId] = useState<string | null>(null);
   const [rateTarget, setRateTarget] = useState<MerchantCredentialRow | null>(null);
   const [rateValue, setRateValue] = useState("60");
+  const [createOpen, setCreateOpen] = useState(false);
+  const [newCompanyId, setNewCompanyId] = useState("");
+  const [newName, setNewName] = useState("");
+  const [newType, setNewType] = useState<"API" | "MCP">("API");
+  const [newEnv, setNewEnv] = useState<"LIVE" | "TEST">("LIVE");
+  const [newRateLimit, setNewRateLimit] = useState("60");
+  const [newExpiresDays, setNewExpiresDays] = useState("");
+  const [creating, setCreating] = useState(false);
+  const [rotateTarget, setRotateTarget] = useState<MerchantCredentialRow | null>(null);
+  const [rotateGraceHours, setRotateGraceHours] = useState("24");
+  const [revealedKey, setRevealedKey] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
 
   const handleToggleMerchant = async (row: MerchantCredentialRow) => {
     setBusyId(row.id);
@@ -95,6 +116,57 @@ export const MerchantKeysPanel: React.FC<MerchantKeysPanelProps> = ({
       setRateTarget(null);
     } finally {
       setBusyId(null);
+    }
+  };
+
+  const handleCreate = async () => {
+    const cid = newCompanyId || companyId || companies[0]?.id || "";
+    if (!cid || !newName.trim()) return;
+    setCreating(true);
+    try {
+      const res = await onCreateCredential({
+        companyId: cid,
+        name: newName.trim(),
+        credentialType: newType,
+        environment: newType === "MCP" ? "LIVE" : newEnv,
+        rateLimitPerMin: Math.min(Math.max(parseInt(newRateLimit, 10) || 60, 10), 600),
+        expiresInDays: newExpiresDays ? parseInt(newExpiresDays, 10) : undefined,
+      });
+      setCreateOpen(false);
+      setNewName("");
+      setNewExpiresDays("");
+      if (res?.key) {
+        setRevealedKey(res.key);
+        setCopied(false);
+      }
+    } finally {
+      setCreating(false);
+    }
+  };
+
+  const handleConfirmRotate = async () => {
+    if (!rotateTarget) return;
+    setBusyId(rotateTarget.id);
+    try {
+      const grace = Math.min(Math.max(parseInt(rotateGraceHours, 10) || 0, 0), 168);
+      const res = await onRotateCredential(rotateTarget, grace);
+      setRotateTarget(null);
+      if (res?.key) {
+        setRevealedKey(res.key);
+        setCopied(false);
+      }
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleCopyRevealed = async () => {
+    if (!revealedKey) return;
+    try {
+      await navigator.clipboard.writeText(revealedKey);
+      setCopied(true);
+    } catch {
+      // Clipboard API unavailable in non-HTTPS contexts
     }
   };
 
@@ -166,6 +238,21 @@ export const MerchantKeysPanel: React.FC<MerchantKeysPanelProps> = ({
             <option value="DISABLED">موقوف</option>
             {subTab === "merchant" && <option value="EXPIRED">منتهي</option>}
           </select>
+
+          {subTab === "merchant" && (
+            <Button
+              type="button"
+              size="sm"
+              onClick={() => {
+                setNewCompanyId(companyId || companies[0]?.id || "");
+                setCreateOpen(true);
+              }}
+              className="gap-1.5 text-xs"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              إنشاء مفتاح لشركة
+            </Button>
+          )}
         </div>
       </div>
 
@@ -275,6 +362,19 @@ export const MerchantKeysPanel: React.FC<MerchantKeysPanelProps> = ({
                           title="تعديل الحد بالدقيقة"
                         >
                           <Sliders className="h-3.5 w-3.5" />
+                        </Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          disabled={busyId === row.id}
+                          onClick={() => {
+                            setRotateTarget(row);
+                            setRotateGraceHours("24");
+                          }}
+                          title="تدوير المفتاح"
+                        >
+                          <RotateCw className="h-3.5 w-3.5" />
                         </Button>
                         <Button
                           type="button"
@@ -391,6 +491,155 @@ export const MerchantKeysPanel: React.FC<MerchantKeysPanelProps> = ({
             </Button>
             <Button type="button" onClick={handleSaveRate} disabled={busyId === rateTarget?.id}>
               حفظ الحد
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
+        <DialogContent dir="rtl">
+          <DialogHeader>
+            <DialogTitle>إنشاء مفتاح API / MCP طارئ لشركة</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3 py-2 text-xs">
+            <div className="space-y-1">
+              <label className="text-muted-foreground">الشركة</label>
+              <select
+                value={newCompanyId}
+                onChange={(e) => setNewCompanyId(e.target.value)}
+                className="h-9 w-full rounded-md border border-input bg-background px-2.5 text-xs text-foreground"
+              >
+                {companies.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="space-y-1">
+              <label className="text-muted-foreground">اسم المفتاح</label>
+              <Input
+                value={newName}
+                onChange={(e) => setNewName(e.target.value)}
+                placeholder="مثال: Support Emergency Key"
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <div className="space-y-1">
+                <label className="text-muted-foreground">النوع</label>
+                <select
+                  value={newType}
+                  onChange={(e) => setNewType(e.target.value === "MCP" ? "MCP" : "API")}
+                  className="h-9 w-full rounded-md border border-input bg-background px-2.5 text-xs text-foreground"
+                >
+                  <option value="API">REST API</option>
+                  <option value="MCP">MCP</option>
+                </select>
+              </div>
+              <div className="space-y-1">
+                <label className="text-muted-foreground">البيئة</label>
+                <select
+                  value={newType === "MCP" ? "LIVE" : newEnv}
+                  disabled={newType === "MCP"}
+                  onChange={(e) => setNewEnv(e.target.value === "TEST" ? "TEST" : "LIVE")}
+                  className="h-9 w-full rounded-md border border-input bg-background px-2.5 text-xs text-foreground"
+                >
+                  <option value="LIVE">LIVE</option>
+                  <option value="TEST">TEST (Sandbox)</option>
+                </select>
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <div className="space-y-1">
+                <label className="text-muted-foreground">الحد / دقيقة</label>
+                <Input
+                  type="number"
+                  min={10}
+                  max={600}
+                  value={newRateLimit}
+                  onChange={(e) => setNewRateLimit(e.target.value)}
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-muted-foreground">الصلاحية بالأيام (اختياري)</label>
+                <Input
+                  type="number"
+                  min={1}
+                  placeholder="غير محدد"
+                  value={newExpiresDays}
+                  onChange={(e) => setNewExpiresDays(e.target.value)}
+                />
+              </div>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setCreateOpen(false)}>
+              إلغاء
+            </Button>
+            <Button
+              type="button"
+              onClick={handleCreate}
+              disabled={creating || !newName.trim() || !(newCompanyId || companies[0]?.id)}
+            >
+              إنشاء المفتاح
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={Boolean(rotateTarget)} onOpenChange={(open) => !open && setRotateTarget(null)}>
+        <DialogContent dir="rtl">
+          <DialogHeader>
+            <DialogTitle>تدوير المفتاح — {rotateTarget?.name}</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-2 py-2 text-xs">
+            <p className="text-muted-foreground">
+              اختر مهلة الانتقال بالساعات لإبقاء المفتاح القديم فعالاً (0 = إبطال فوري، 24 = مهلة يوم واحد).
+            </p>
+            <Input
+              type="number"
+              min={0}
+              max={168}
+              value={rotateGraceHours}
+              onChange={(e) => setRotateGraceHours(e.target.value)}
+            />
+          </div>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setRotateTarget(null)}>
+              إلغاء
+            </Button>
+            <Button
+              type="button"
+              onClick={handleConfirmRotate}
+              disabled={busyId === rotateTarget?.id}
+            >
+              تدوير الآن
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={Boolean(revealedKey)} onOpenChange={(open) => !open && setRevealedKey(null)}>
+        <DialogContent dir="rtl">
+          <DialogHeader>
+            <DialogTitle>تم إصدار المفتاح — انسخه الآن</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3 py-2 text-xs">
+            <p className="text-amber-600 dark:text-amber-400">
+              يُعرض هذا المفتاح مرة واحدة فقط ولن يتمكن النظام من إظهاره مجدداً.
+            </p>
+            <div className="flex items-center gap-2 rounded-lg border border-border bg-muted/50 p-2.5">
+              <code className="flex-1 select-all break-all font-mono text-xs text-foreground">
+                {revealedKey}
+              </code>
+              <Button type="button" size="sm" variant="outline" onClick={handleCopyRevealed}>
+                {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+              </Button>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button type="button" onClick={() => setRevealedKey(null)}>
+              تم النسخ
             </Button>
           </DialogFooter>
         </DialogContent>

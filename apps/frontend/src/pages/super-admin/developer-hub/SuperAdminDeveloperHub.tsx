@@ -6,6 +6,7 @@ import {
   Blocks,
   BookOpen,
   Code2,
+  Database,
   ExternalLink,
   Key,
   RefreshCw,
@@ -19,12 +20,15 @@ import { OverviewCards } from "./OverviewCards";
 import { MerchantKeysPanel } from "./MerchantKeysPanel";
 import { OAuthAppsPanel } from "./OAuthAppsPanel";
 import { WebhooksPanel } from "./WebhooksPanel";
+import { MetafieldsPanel } from "./MetafieldsPanel";
 import { UsageAndAuditPanel } from "./UsageAndAuditPanel";
 import {
   ApiUsageRow,
+  CreateMerchantCredentialInput,
   CredentialAuditRow,
   DeveloperHubOverview,
   MerchantCredentialRow,
+  MetafieldRow,
   OAuthAppRow,
   OAuthInstallationRow,
   UserApiKeyRow,
@@ -77,6 +81,13 @@ export default function SuperAdminDeveloperHub() {
   const [usageLogs, setUsageLogs] = useState<ApiUsageRow[]>([]);
   const [auditLogs, setAuditLogs] = useState<CredentialAuditRow[]>([]);
   const [logsLoading, setLogsLoading] = useState(false);
+
+  // Metafields state
+  const [mfCompanyId, setMfCompanyId] = useState("");
+  const [mfOwnerType, setMfOwnerType] = useState("");
+  const [mfSearch, setMfSearch] = useState("");
+  const [metafields, setMetafields] = useState<MetafieldRow[]>([]);
+  const [mfLoading, setMfLoading] = useState(false);
 
   const loadOverview = useCallback(async () => {
     try {
@@ -170,6 +181,22 @@ export default function SuperAdminDeveloperHub() {
     }
   }, [logCompanyId, logKind, logSearch, logSource, logStatusGroup]);
 
+  const loadMetafields = useCallback(async () => {
+    setMfLoading(true);
+    try {
+      const params: Record<string, string> = {};
+      if (mfCompanyId) params.companyId = mfCompanyId;
+      if (mfOwnerType) params.ownerType = mfOwnerType;
+      if (mfSearch.trim()) params.search = mfSearch.trim();
+      const res = await apiClient.get("/super-admin/developer-hub/metafields", { params });
+      setMetafields(res.data?.data?.items || []);
+    } catch {
+      toast.error("تعذر تحميل حقول Metafields");
+    } finally {
+      setMfLoading(false);
+    }
+  }, [mfCompanyId, mfOwnerType, mfSearch]);
+
   useEffect(() => {
     void loadOverview();
   }, [loadOverview]);
@@ -190,6 +217,10 @@ export default function SuperAdminDeveloperHub() {
     if (activeTab === "logs") void loadLogs();
   }, [activeTab, loadLogs]);
 
+  useEffect(() => {
+    if (activeTab === "metafields") void loadMetafields();
+  }, [activeTab, loadMetafields]);
+
   const handleRefreshAll = async () => {
     setRefreshing(true);
     try {
@@ -197,10 +228,27 @@ export default function SuperAdminDeveloperHub() {
       if (activeTab === "keys") await loadKeys();
       if (activeTab === "oauth") await loadOAuthApps();
       if (activeTab === "webhooks") await loadWebhooks();
+      if (activeTab === "metafields") await loadMetafields();
       if (activeTab === "logs") await loadLogs();
     } finally {
       setRefreshing(false);
     }
+  };
+
+  const handleCreateCredential = async (input: CreateMerchantCredentialInput) => {
+    const res = await apiClient.post("/super-admin/developer-hub/credentials", input);
+    toast.success(res.data?.message || "تم إنشاء المفتاح");
+    await Promise.all([loadKeys(), loadOverview()]);
+    return res.data?.data?.key ? { key: String(res.data.data.key) } : null;
+  };
+
+  const handleRotateCredential = async (row: MerchantCredentialRow, graceHours: number) => {
+    const res = await apiClient.post(`/super-admin/developer-hub/credentials/${row.id}/rotate`, {
+      graceHours,
+    });
+    toast.success(res.data?.message || "تم تدوير المفتاح");
+    await Promise.all([loadKeys(), loadOverview()]);
+    return res.data?.data?.key ? { key: String(res.data.data.key) } : null;
   };
 
   const handleToggleCredential = async (row: MerchantCredentialRow) => {
@@ -263,6 +311,55 @@ export default function SuperAdminDeveloperHub() {
     });
     toast.success(res.data?.message || "تم إعادة ضبط العداد");
     await Promise.all([loadWebhooks(), loadOverview()]);
+  };
+
+  const handleRetryWebhookLog = async (log: WebhookLogRow) => {
+    try {
+      const res = await apiClient.post(`/super-admin/developer-hub/webhook-logs/${log.id}/retry`);
+      if (res.data?.success) {
+        toast.success(res.data?.message || "تمت إعادة إرسال الويب هوك بنجاح");
+      } else {
+        toast.error(res.data?.message || "فشلت إعادة المحاولة");
+      }
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "تعذر إعادة إرسال الويب هوك");
+    } finally {
+      await Promise.all([loadWebhooks(), loadOverview()]);
+    }
+  };
+
+  const handleDeleteMetafield = async (row: MetafieldRow) => {
+    const res = await apiClient.delete(`/super-admin/developer-hub/metafields/${row.id}`);
+    toast.success(res.data?.message || "تم حذف الحقل");
+    await Promise.all([loadMetafields(), loadOverview()]);
+  };
+
+  const handleExportCsv = async () => {
+    try {
+      const params: Record<string, string> = { kind: logKind };
+      if (logCompanyId) params.companyId = logCompanyId;
+      if (logSearch.trim()) params.search = logSearch.trim();
+      if (logKind === "usage") {
+        if (logSource) params.source = logSource;
+        if (logStatusGroup) params.statusGroup = logStatusGroup;
+      }
+      const res = await apiClient.get("/super-admin/developer-hub/usage-logs/export", {
+        params,
+        responseType: "blob",
+      });
+      const blob = new Blob([res.data], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = logKind === "audit" ? "developer-audit-logs.csv" : "developer-usage-logs.csv";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      toast.success("تم تصدير ملف CSV بنجاح");
+    } catch {
+      toast.error("تعذر تصدير السجلات");
+    }
   };
 
   const companies = overview?.companies || [];
@@ -332,6 +429,10 @@ export default function SuperAdminDeveloperHub() {
             <Webhook className="h-4 w-4" />
             الويب هوك وإعادة المحاولة
           </TabsTrigger>
+          <TabsTrigger value="metafields" className="shrink-0 gap-1.5 whitespace-nowrap">
+            <Database className="h-4 w-4" />
+            حقول Metafields
+          </TabsTrigger>
           <TabsTrigger value="logs" className="shrink-0 gap-1.5 whitespace-nowrap">
             <Activity className="h-4 w-4" />
             حركة الطلبات والتدقيق
@@ -354,6 +455,8 @@ export default function SuperAdminDeveloperHub() {
             onTypeFilterChange={setKeyType}
             statusFilter={keyStatus}
             onStatusFilterChange={setKeyStatus}
+            onCreateCredential={handleCreateCredential}
+            onRotateCredential={handleRotateCredential}
             onToggleCredential={handleToggleCredential}
             onUpdateRateLimit={handleUpdateRateLimit}
             onToggleUserKey={handleToggleUserKey}
@@ -392,6 +495,22 @@ export default function SuperAdminDeveloperHub() {
             onLogStatusFilterChange={setWhLogStatus}
             onToggleWebhook={handleToggleWebhook}
             onResetFailures={handleResetWebhookFailures}
+            onRetryLog={handleRetryWebhookLog}
+          />
+        </TabsContent>
+
+        <TabsContent value="metafields">
+          <MetafieldsPanel
+            companies={companies}
+            metafields={metafields}
+            loading={mfLoading}
+            companyId={mfCompanyId}
+            onCompanyChange={setMfCompanyId}
+            ownerType={mfOwnerType}
+            onOwnerTypeChange={setMfOwnerType}
+            search={mfSearch}
+            onSearchChange={setMfSearch}
+            onDeleteMetafield={handleDeleteMetafield}
           />
         </TabsContent>
 
@@ -411,6 +530,7 @@ export default function SuperAdminDeveloperHub() {
             onStatusGroupChange={setLogStatusGroup}
             search={logSearch}
             onSearchChange={setLogSearch}
+            onExportCsv={handleExportCsv}
           />
         </TabsContent>
       </Tabs>

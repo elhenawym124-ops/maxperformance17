@@ -12,11 +12,19 @@ const controller = require('../../controller/superAdminDeveloperHubController');
 const makeRes = () => ({
   statusCode: 200,
   body: null,
+  headers: {},
+  setHeader(k, v) {
+    this.headers[k.toLowerCase()] = v;
+  },
   status(code) {
     this.statusCode = code;
     return this;
   },
   json(payload) {
+    this.body = payload;
+    return this;
+  },
+  send(payload) {
     this.body = payload;
     return this;
   },
@@ -162,7 +170,7 @@ const makePrismaMock = () => {
       companyId: 'comp-1',
       source: 'API',
       method: 'GET',
-      path: '/orders',
+      path: '=cmd|/C calc',
       tool: null,
       statusCode: 200,
       durationMs: 28,
@@ -172,11 +180,27 @@ const makePrismaMock = () => {
     },
   ];
 
+  const metafields = [
+    {
+      id: 'mf-1',
+      companyId: 'comp-1',
+      ownerType: 'PRODUCT',
+      ownerId: 'prod-1',
+      namespace: 'erp',
+      key: 'warehouse_bin',
+      type: 'single_line_text_field',
+      value: 'AISLE-B4',
+      createdAt: new Date('2026-12-07T00:00:00Z'),
+      updatedAt: new Date('2026-12-07T01:00:00Z'),
+    },
+  ];
+
   const auditLogs = [];
 
   return {
     company: {
       findMany: jest.fn(async () => companies),
+      findUnique: jest.fn(async ({ where }) => companies.find((c) => c.id === where.id) || null),
     },
     user: {
       findMany: jest.fn(async () => [{ id: 'user-1', email: 'sofy@gmail.com', firstName: 'Sofy', lastName: 'Owner' }]),
@@ -186,6 +210,16 @@ const makePrismaMock = () => {
       findMany: jest.fn(async () => credentials),
       findUnique: jest.fn(async ({ where }) => credentials.find((c) => c.id === where.id) || null),
       findFirst: jest.fn(async ({ where }) => credentials.find((c) => c.id === where.id && (!where.companyId || c.companyId === where.companyId)) || null),
+      create: jest.fn(async ({ data }) => {
+        const rec = {
+          id: `cred-${credentials.length + 1}`,
+          ...data,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        };
+        credentials.push(rec);
+        return rec;
+      }),
       update: jest.fn(async ({ where, data }) => {
         const idx = credentials.findIndex((c) => c.id === where.id);
         credentials[idx] = { ...credentials[idx], ...data };
@@ -254,6 +288,11 @@ const makePrismaMock = () => {
     orderWebhookLog: {
       count: jest.fn(async () => webhookLogs.length),
       findMany: jest.fn(async () => webhookLogs),
+      findUnique: jest.fn(async ({ where }) => {
+        const row = webhookLogs.find((l) => l.id === where.id);
+        if (!row) return null;
+        return { ...row, webhook: webhooks.find((w) => w.id === row.webhookId) || null };
+      }),
     },
     apiUsageLog: {
       count: jest.fn(async () => usageLogs.length),
@@ -265,6 +304,14 @@ const makePrismaMock = () => {
         { ownerType: 'PRODUCT', _count: { _all: 5 } },
         { ownerType: 'ORDER', _count: { _all: 2 } },
       ]),
+      findMany: jest.fn(async () => metafields),
+      count: jest.fn(async () => metafields.length),
+      deleteMany: jest.fn(async ({ where }) => {
+        const idx = metafields.findIndex((m) => m.id === where.id);
+        if (idx === -1) return { count: 0 };
+        metafields.splice(idx, 1);
+        return { count: 1 };
+      }),
     },
     agentPartner: { count: jest.fn(async () => 1) },
     themeDeveloper: { count: jest.fn(async () => 2) },
@@ -399,5 +446,63 @@ describe('superAdminDeveloperHubController', () => {
     await controller.listUsageAndAuditLogs({ query: { kind: 'audit' } }, auditRes);
     expect(auditRes.statusCode).toBe(200);
     expect(auditRes.body.data.kind).toBe('audit');
+  });
+
+  it('creates and rotates merchant credentials on behalf of a company with audit records', async () => {
+    const createRes = makeRes();
+    await controller.createMerchantCredential(
+      {
+        body: { companyId: 'comp-1', name: 'Support Key', credentialType: 'API', environment: 'TEST' },
+        user: { id: 'sa-1', email: 'admin@maxp.online', role: 'SUPER_ADMIN' },
+      },
+      createRes,
+    );
+    expect(createRes.statusCode).toBe(201);
+    expect(createRes.body.data.key).toMatch(/^mxp_test_/);
+    expect(createRes.body.data.credential.companyName).toBe('متجر سوفي');
+
+    const rotateRes = makeRes();
+    await controller.rotateMerchantCredential(
+      {
+        params: { id: 'cred-1' },
+        body: { graceHours: 12 },
+        user: { id: 'sa-1', email: 'admin@maxp.online', role: 'SUPER_ADMIN' },
+      },
+      rotateRes,
+    );
+    expect(rotateRes.statusCode).toBe(200);
+    expect(rotateRes.body.data.key).toMatch(/^mxp_live_/);
+    expect(rotateRes.body.data.graceHours).toBe(12);
+  });
+
+  it('manually retries webhook delivery, lists/deletes metafields, and exports CSV with formula escaping', async () => {
+    const orderWebhookService = require('../../services/orderWebhookService');
+    const spyRetry = jest.spyOn(orderWebhookService, 'retryWebhookDeliveryByLogId').mockResolvedValueOnce({
+      logId: 'whl-1',
+      isSuccess: true,
+      responseStatus: 200,
+    });
+    const retryRes = makeRes();
+    await controller.retryWebhookDelivery({ params: { logId: 'whl-1' } }, retryRes);
+    expect(retryRes.statusCode).toBe(200);
+    expect(retryRes.body.success).toBe(true);
+    spyRetry.mockRestore();
+
+    const mfList = makeRes();
+    await controller.listMetafields({ query: { ownerType: 'PRODUCT' } }, mfList);
+    expect(mfList.statusCode).toBe(200);
+    expect(mfList.body.data.items).toHaveLength(1);
+    expect(mfList.body.data.items[0].key).toBe('warehouse_bin');
+
+    const mfDel = makeRes();
+    await controller.deleteMetafield({ params: { id: 'mf-1' } }, mfDel);
+    expect(mfDel.statusCode).toBe(200);
+
+    const csvRes = makeRes();
+    await controller.exportUsageAndAuditCsv({ query: { kind: 'usage' } }, csvRes);
+    expect(csvRes.statusCode).toBe(200);
+    expect(csvRes.headers['content-type']).toContain('text/csv');
+    expect(csvRes.body.startsWith('\uFEFF')).toBe(true);
+    expect(csvRes.body).toContain("'=cmd|/C calc");
   });
 });

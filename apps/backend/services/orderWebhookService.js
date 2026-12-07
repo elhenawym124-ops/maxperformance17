@@ -1103,6 +1103,88 @@ async function processDueWebhookRetries(limit = 25) {
   return processed;
 }
 
+/**
+ * Manually trigger a single immediate retry for a specific OrderWebhookLog row
+ * (used by Super Admin Developer Hub operational console).
+ */
+async function retryWebhookDeliveryByLogId(logId) {
+  await ensureTablesExist();
+  const prisma = getSharedPrismaClient();
+  const cleanId = String(logId || '').trim();
+  if (!cleanId) {
+    throw Object.assign(new Error('معرف سجل الويب هوك مطلوب'), { statusCode: 400, code: 'VALIDATION_ERROR' });
+  }
+
+  let log = null;
+  try {
+    if (typeof prisma?.orderWebhookLog?.findUnique === 'function') {
+      log = await prisma.orderWebhookLog.findUnique({
+        where: { id: cleanId },
+        include: { webhook: true },
+      });
+    }
+  } catch (_) {
+    log = null;
+  }
+
+  if (!log && typeof prisma?.$queryRawUnsafe === 'function') {
+    const rows = await prisma.$queryRawUnsafe(
+      `SELECT l.*,
+              w."url" AS "w_url", w."secret" AS "w_secret", w."isActive" AS "w_isActive", w."consecutiveFailures" AS "w_consecutiveFailures"
+       FROM "order_webhook_logs" l
+       INNER JOIN "order_webhook_configs" w ON w."id" = l."webhookId" AND w."companyId" = l."companyId"
+       WHERE l."id" = $1
+       LIMIT 1`,
+      cleanId,
+    );
+    if (Array.isArray(rows) && rows[0]) {
+      const r = rows[0];
+      log = {
+        ...r,
+        webhook: {
+          id: r.webhookId,
+          companyId: r.companyId,
+          url: r.w_url,
+          secret: r.w_secret,
+          isActive: r.w_isActive,
+          consecutiveFailures: r.w_consecutiveFailures,
+        },
+      };
+    }
+  }
+
+  if (!log || !log.webhook) {
+    throw Object.assign(new Error('سجل التوصيل غير موجود'), { statusCode: 404, code: 'NOT_FOUND' });
+  }
+  if (!log.webhook.isActive) {
+    throw Object.assign(
+      new Error('الويب هوك موقوف حالياً — قم بتفعيله أولاً قبل إعادة الإرسال'),
+      { statusCode: 400, code: 'WEBHOOK_DISABLED' },
+    );
+  }
+
+  const parsedPayload = typeof log.payload === 'string'
+    ? safeJsonParse(log.payload, {})
+    : (log.payload || {});
+
+  const result = await sendWebhook(
+    log.webhook,
+    log.event,
+    parsedPayload,
+    log.orderId || null,
+    log.orderNumber || null,
+    { attempt: (Number(log.attemptCount) || 1) + 1, logId: log.id },
+  );
+
+  return {
+    logId: log.id,
+    webhookId: log.webhook.id,
+    companyId: log.companyId,
+    event: log.event,
+    ...result,
+  };
+}
+
 // ─── Shared CRUD helpers (reused by both /order-webhooks and /public/ext/webhooks) ──
 
 async function listWebhookConfigs(companyId) {
@@ -1332,6 +1414,7 @@ module.exports = {
   triggerOrderStatusUpdated,
   triggerDomainWebhook,
   processDueWebhookRetries,
+  retryWebhookDeliveryByLogId,
   listWebhookConfigs,
   createWebhookConfig,
   updateWebhookConfig,

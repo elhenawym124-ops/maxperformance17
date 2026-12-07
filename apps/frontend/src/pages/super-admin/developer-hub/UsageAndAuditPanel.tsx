@@ -1,5 +1,5 @@
-import React from "react";
-import { Activity, History, Loader2, Search } from "lucide-react";
+import React, { useState } from "react";
+import { Activity, Download, History, Loader2, Search } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -20,6 +20,7 @@ interface UsageAndAuditPanelProps {
   onStatusGroupChange: (g: string) => void;
   search: string;
   onSearchChange: (q: string) => void;
+  onExportCsv: () => Promise<void>;
 }
 
 const formatDate = (iso?: string | null) => {
@@ -46,7 +47,19 @@ export const UsageAndAuditPanel: React.FC<UsageAndAuditPanelProps> = ({
   onStatusGroupChange,
   search,
   onSearchChange,
+  onExportCsv,
 }) => {
+  const [exporting, setExporting] = useState(false);
+
+  const handleExport = async () => {
+    setExporting(true);
+    try {
+      await onExportCsv();
+    } finally {
+      setExporting(false);
+    }
+  };
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-3">
@@ -123,6 +136,18 @@ export const UsageAndAuditPanel: React.FC<UsageAndAuditPanelProps> = ({
               </select>
             </>
           )}
+
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={exporting}
+            onClick={handleExport}
+            className="gap-1.5 text-xs"
+          >
+            <Download className="h-3.5 w-3.5" />
+            تصدير CSV
+          </Button>
         </div>
       </div>
 

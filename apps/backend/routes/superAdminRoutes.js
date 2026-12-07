@@ -250,10 +250,20 @@ router.get(
   checkPermission("canViewReports"),
   superAdminDeveloperHubController.listMerchantCredentials,
 );
+router.post(
+  "/developer-hub/credentials",
+  checkPermission("canManageSettings"),
+  superAdminDeveloperHubController.createMerchantCredential,
+);
 router.patch(
   "/developer-hub/credentials/:id",
   checkPermission("canManageSettings"),
   superAdminDeveloperHubController.updateMerchantCredential,
+);
+router.post(
+  "/developer-hub/credentials/:id/rotate",
+  checkPermission("canManageSettings"),
+  superAdminDeveloperHubController.rotateMerchantCredential,
 );
 router.get(
   "/developer-hub/user-keys",
@@ -300,10 +310,30 @@ router.get(
   checkPermission("canViewReports"),
   superAdminDeveloperHubController.listWebhookLogs,
 );
+router.post(
+  "/developer-hub/webhook-logs/:logId/retry",
+  checkPermission("canManageSettings"),
+  superAdminDeveloperHubController.retryWebhookDelivery,
+);
+router.get(
+  "/developer-hub/metafields",
+  checkPermission("canViewReports"),
+  superAdminDeveloperHubController.listMetafields,
+);
+router.delete(
+  "/developer-hub/metafields/:id",
+  checkPermission("canManageSettings"),
+  superAdminDeveloperHubController.deleteMetafield,
+);
 router.get(
   "/developer-hub/usage-logs",
   checkPermission("canViewReports"),
   superAdminDeveloperHubController.listUsageAndAuditLogs,
+);
+router.get(
+  "/developer-hub/usage-logs/export",
+  checkPermission("canViewReports"),
+  superAdminDeveloperHubController.exportUsageAndAuditCsv,
 );
 
 // 👨‍💻 Team Management - Protected

@@ -204,3 +204,27 @@ export interface CredentialAuditRow {
   metadata: Record<string, unknown> | null;
   createdAt: string;
 }
+
+export interface MetafieldRow {
+  id: string;
+  companyId: string;
+  companyName: string;
+  ownerType: "PRODUCT" | "ORDER" | "CUSTOMER" | string;
+  ownerId: string;
+  namespace: string;
+  key: string;
+  type: string;
+  valuePreview: string;
+  valueLength: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateMerchantCredentialInput {
+  companyId: string;
+  name: string;
+  credentialType: "API" | "MCP";
+  environment: "LIVE" | "TEST";
+  rateLimitPerMin: number;
+  expiresInDays?: number;
+}

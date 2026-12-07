@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Loader2, Power, RefreshCw, Search, Webhook } from "lucide-react";
+import { Loader2, Power, RefreshCw, RotateCw, Search, Webhook } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -22,6 +22,7 @@ interface WebhooksPanelProps {
   onLogStatusFilterChange: (s: string) => void;
   onToggleWebhook: (webhook: WebhookConfigRow) => Promise<void>;
   onResetFailures: (webhook: WebhookConfigRow) => Promise<void>;
+  onRetryLog: (log: WebhookLogRow) => Promise<void>;
 }
 
 const formatDate = (iso?: string | null) => {
@@ -50,6 +51,7 @@ export const WebhooksPanel: React.FC<WebhooksPanelProps> = ({
   onLogStatusFilterChange,
   onToggleWebhook,
   onResetFailures,
+  onRetryLog,
 }) => {
   const [busyId, setBusyId] = useState<string | null>(null);
 
@@ -66,6 +68,15 @@ export const WebhooksPanel: React.FC<WebhooksPanelProps> = ({
     setBusyId(w.id);
     try {
       await onResetFailures(w);
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleRetry = async (log: WebhookLogRow) => {
+    setBusyId(log.id);
+    try {
+      await onRetryLog(log);
     } finally {
       setBusyId(null);
     }
@@ -275,12 +286,13 @@ export const WebhooksPanel: React.FC<WebhooksPanelProps> = ({
                 <th className="px-3 py-2.5 font-medium">الاستجابة</th>
                 <th className="px-3 py-2.5 font-medium">المحاولات / التوقيت</th>
                 <th className="px-3 py-2.5 font-medium">الحالة</th>
+                <th className="px-3 py-2.5 font-medium">إجراء</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
               {logs.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="px-4 py-8 text-center text-muted-foreground">
+                  <td colSpan={6} className="px-4 py-8 text-center text-muted-foreground">
                     لا توجد سجلات إرسال للويب هوك
                   </td>
                 </tr>
@@ -325,6 +337,25 @@ export const WebhooksPanel: React.FC<WebhooksPanelProps> = ({
                       >
                         {log.status}
                       </Badge>
+                    </td>
+                    <td className="px-3 py-2.5">
+                      {log.status !== "DELIVERED" ? (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          disabled={busyId === log.id}
+                          onClick={() => handleRetry(log)}
+                          className="gap-1 text-[11px]"
+                        >
+                          <RotateCw
+                            className={`h-3.5 w-3.5 ${busyId === log.id ? "animate-spin" : ""}`}
+                          />
+                          إعادة إرسال
+                        </Button>
+                      ) : (
+                        <span className="text-[11px] text-muted-foreground">—</span>
+                      )}
                     </td>
                   </tr>
                 ))

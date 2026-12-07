@@ -13,6 +13,7 @@
 const { getSharedPrismaClientAsync } = require('../services/sharedDatabase');
 const tenantContext = require('../services/tenantContext');
 const developerApiService = require('../services/developerApiService');
+const orderWebhookService = require('../services/orderWebhookService');
 
 const parsePagination = (query = {}) => {
   const limit = Math.min(Math.max(parseInt(query.limit, 10) || 40, 1), 100);
@@ -359,6 +360,122 @@ const updateMerchantCredential = async (req, res) => {
   } catch (error) {
     console.error('❌ [SUPER-ADMIN-DEV-HUB] updateMerchantCredential error:', error);
     return res.status(500).json({ success: false, message: 'تعذر تحديث حالة المفتاح' });
+  }
+};
+
+/**
+ * POST /api/v1/super-admin/developer-hub/credentials
+ * Emergency credential creation on behalf of a merchant company (secret shown once).
+ */
+const createMerchantCredential = async (req, res) => {
+  try {
+    const prisma = await getSharedPrismaClientAsync();
+    const {
+      companyId,
+      name,
+      credentialType = 'API',
+      environment = 'LIVE',
+      scopes,
+      rateLimitPerMin,
+      expiresInDays,
+    } = req.body || {};
+
+    const cleanCompanyId = String(companyId || '').trim();
+    const cleanName = String(name || '').trim();
+    if (!cleanCompanyId || !cleanName) {
+      return res.status(400).json({ success: false, message: 'معرف الشركة واسم المفتاح مطلوبان' });
+    }
+
+    const result = await tenantContext.bypass(async () => {
+      const company = await prisma.company.findUnique({
+        where: { id: cleanCompanyId },
+        select: { id: true, name: true, slug: true },
+      });
+      if (!company) return null;
+
+      const created = await developerApiService.createCredential({
+        companyId: company.id,
+        userId: req.user?.id || null,
+        actor: getActorMeta(req),
+        name: cleanName,
+        credentialType: credentialType === 'MCP' ? 'MCP' : 'API',
+        environment: String(environment || '').toUpperCase() === 'TEST' ? 'TEST' : 'LIVE',
+        scopes: Array.isArray(scopes) ? scopes : [],
+        rateLimitPerMin,
+        expiresInDays,
+      });
+
+      return { ...created, company };
+    });
+
+    if (!result) {
+      return res.status(404).json({ success: false, message: 'الشركة غير موجودة' });
+    }
+
+    return res.status(201).json({
+      success: true,
+      message: 'تم إنشاء المفتاح بنجاح — انسخ المفتاح الآن فلن يظهر مرة أخرى',
+      data: {
+        credential: {
+          ...result.credential,
+          companyName: result.company.name,
+          companySlug: result.company.slug || null,
+        },
+        key: result.rawKey,
+      },
+    });
+  } catch (error) {
+    console.error('❌ [SUPER-ADMIN-DEV-HUB] createMerchantCredential error:', error);
+    return res.status(error?.statusCode || 500).json({
+      success: false,
+      message: error?.statusCode ? error.message : 'تعذر إنشاء مفتاح التاجر',
+    });
+  }
+};
+
+/**
+ * POST /api/v1/super-admin/developer-hub/credentials/:id/rotate
+ * Rotate a merchant credential (supports optional graceHours transition window).
+ */
+const rotateMerchantCredential = async (req, res) => {
+  try {
+    const prisma = await getSharedPrismaClientAsync();
+    const id = String(req.params.id || '').trim();
+    if (!id) return res.status(400).json({ success: false, message: 'معرف المفتاح مطلوب' });
+
+    const graceHoursRaw = req.body?.graceHours;
+    const graceHours = graceHoursRaw === undefined ? 24 : Number(graceHoursRaw);
+
+    const rotated = await tenantContext.bypass(async () => {
+      const existing = await prisma.merchantApiCredential.findUnique({
+        where: { id },
+        select: { id: true, companyId: true },
+      });
+      if (!existing) return null;
+
+      return developerApiService.rotateCredential(existing.companyId, existing.id, {
+        graceHours: Number.isFinite(graceHours) ? graceHours : 24,
+        actor: getActorMeta(req),
+      });
+    });
+
+    if (!rotated) {
+      return res.status(404).json({ success: false, message: 'المفتاح غير موجود' });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: 'تم تدوير المفتاح بنجاح — انسخ المفتاح الجديد الآن',
+      data: {
+        credential: rotated.credential,
+        key: rotated.rawKey,
+        mode: rotated.mode,
+        graceHours: rotated.graceHours,
+      },
+    });
+  } catch (error) {
+    console.error('❌ [SUPER-ADMIN-DEV-HUB] rotateMerchantCredential error:', error);
+    return res.status(500).json({ success: false, message: 'تعذر تدوير المفتاح' });
   }
 };
 
@@ -977,6 +1094,218 @@ const listWebhookLogs = async (req, res) => {
 };
 
 /**
+ * Shared filter builders + formatters for usage & audit logs
+ */
+const buildAuditWhere = ({ companyId, action, search } = {}) => {
+  const where = {};
+  if (companyId) where.companyId = String(companyId).trim();
+  if (action && String(action).trim()) where.action = String(action).trim().toUpperCase();
+  if (search && String(search).trim()) {
+    const q = String(search).trim();
+    where.OR = [
+      { actorEmail: { contains: q, mode: 'insensitive' } },
+      { keyName: { contains: q, mode: 'insensitive' } },
+      { keyPrefix: { contains: q, mode: 'insensitive' } },
+    ];
+  }
+  return where;
+};
+
+const buildUsageWhere = ({ companyId, source, statusGroup, search } = {}) => {
+  const where = {};
+  if (companyId) where.companyId = String(companyId).trim();
+  if (source === 'API' || source === 'MCP') where.source = source;
+  if (statusGroup === '2xx') where.statusCode = { gte: 200, lt: 300 };
+  else if (statusGroup === '4xx') where.statusCode = { gte: 400, lt: 500 };
+  else if (statusGroup === '5xx') where.statusCode = { gte: 500 };
+  if (search && String(search).trim()) {
+    const q = String(search).trim();
+    where.OR = [
+      { path: { contains: q, mode: 'insensitive' } },
+      { tool: { contains: q, mode: 'insensitive' } },
+      { ip: { contains: q, mode: 'insensitive' } },
+    ];
+  }
+  return where;
+};
+
+const formatAuditItems = async (prisma, rows) => {
+  const companyMap = await fetchCompanyMap(prisma, rows.map((r) => r.companyId));
+  return rows.map((row) => ({
+    id: row.id,
+    credentialId: row.credentialId,
+    companyId: row.companyId,
+    companyName: companyMap.get(row.companyId)?.name || row.companyId,
+    actorEmail: row.actorEmail,
+    actorRole: row.actorRole,
+    action: row.action,
+    keyName: row.keyName,
+    maskedKey: row.keyPrefix ? developerApiService.maskKey(row.keyPrefix) : null,
+    metadata: row.metadata || null,
+    createdAt: row.createdAt,
+  }));
+};
+
+const formatUsageItems = async (prisma, rows) => {
+  const companyMap = await fetchCompanyMap(prisma, rows.map((r) => r.companyId));
+  return rows.map((row) => ({
+    id: row.id,
+    credentialId: row.credentialId,
+    credentialName: row.credential?.name || 'Deleted Key',
+    maskedKey: row.credential?.keyPrefix ? developerApiService.maskKey(row.credential.keyPrefix) : null,
+    environment: row.credential?.environment || 'LIVE',
+    companyId: row.companyId,
+    companyName: companyMap.get(row.companyId)?.name || row.companyId,
+    source: row.source,
+    method: row.method,
+    path: row.path,
+    tool: row.tool,
+    statusCode: row.statusCode,
+    durationMs: row.durationMs,
+    ip: row.ip,
+    createdAt: row.createdAt,
+  }));
+};
+
+const toSafeCsvCell = (raw) => {
+  let s = raw === null || raw === undefined ? '' : String(raw);
+  if (/^[=+\-@\t\r]/.test(s)) {
+    s = `'${s}`;
+  }
+  if (/[",\n\r]/.test(s)) {
+    return `"${s.replace(/"/g, '""')}"`;
+  }
+  return s;
+};
+
+const buildCsv = (headers, rows) => {
+  const lines = [headers.map(toSafeCsvCell).join(',')];
+  for (const row of rows) {
+    lines.push(row.map(toSafeCsvCell).join(','));
+  }
+  return `\uFEFF${lines.join('\r\n')}`;
+};
+
+/**
+ * POST /api/v1/super-admin/developer-hub/webhook-logs/:logId/retry
+ */
+const retryWebhookDelivery = async (req, res) => {
+  try {
+    const logId = String(req.params.logId || '').trim();
+    const result = await tenantContext.bypass(() =>
+      orderWebhookService.retryWebhookDeliveryByLogId(logId),
+    );
+    return res.status(200).json({
+      success: Boolean(result.isSuccess),
+      message: result.isSuccess
+        ? 'تمت إعادة إرسال الويب هوك واستلام رد ناجح'
+        : `أُعيدت المحاولة وفشل التسليم (${result.errorMessage || result.responseStatus || 'Error'})`,
+      data: result,
+    });
+  } catch (error) {
+    console.error('❌ [SUPER-ADMIN-DEV-HUB] retryWebhookDelivery error:', error);
+    return res.status(error?.statusCode || 500).json({
+      success: false,
+      code: error?.code || 'RETRY_FAILED',
+      message: error?.statusCode ? error.message : 'تعذر إعادة إرسال الويب هوك',
+    });
+  }
+};
+
+/**
+ * GET /api/v1/super-admin/developer-hub/metafields
+ */
+const listMetafields = async (req, res) => {
+  try {
+    const prisma = await getSharedPrismaClientAsync();
+    const { companyId, ownerType, namespace, search } = req.query;
+    const { limit, offset } = parsePagination(req.query);
+
+    const where = {};
+    if (companyId) where.companyId = String(companyId).trim();
+    if (ownerType && ['PRODUCT', 'ORDER', 'CUSTOMER'].includes(String(ownerType).toUpperCase())) {
+      where.ownerType = String(ownerType).toUpperCase();
+    }
+    if (namespace && String(namespace).trim()) {
+      where.namespace = String(namespace).trim().toLowerCase();
+    }
+    if (search && String(search).trim()) {
+      const q = String(search).trim();
+      where.OR = [
+        { key: { contains: q, mode: 'insensitive' } },
+        { namespace: { contains: q, mode: 'insensitive' } },
+        { ownerId: { contains: q, mode: 'insensitive' } },
+        { value: { contains: q, mode: 'insensitive' } },
+      ];
+    }
+
+    const result = await tenantContext.bypass(async () => {
+      const [rows, total] = await Promise.all([
+        safeList(() =>
+          prisma.resourceMetafield.findMany({
+            where,
+            orderBy: { updatedAt: 'desc' },
+            take: limit,
+            skip: offset,
+          }),
+        ),
+        safeCount(() => prisma.resourceMetafield.count({ where })),
+      ]);
+      const companyMap = await fetchCompanyMap(prisma, rows.map((r) => r.companyId));
+      return {
+        items: rows.map((row) => {
+          const valStr = String(row.value ?? '');
+          return {
+            id: row.id,
+            companyId: row.companyId,
+            companyName: companyMap.get(row.companyId)?.name || row.companyId,
+            ownerType: row.ownerType,
+            ownerId: row.ownerId,
+            namespace: row.namespace,
+            key: row.key,
+            type: row.type,
+            valuePreview: valStr.length > 240 ? `${valStr.slice(0, 240)}…` : valStr,
+            valueLength: valStr.length,
+            createdAt: row.createdAt,
+            updatedAt: row.updatedAt,
+          };
+        }),
+        total,
+        limit,
+        offset,
+      };
+    });
+
+    return res.status(200).json({ success: true, data: result });
+  } catch (error) {
+    console.error('❌ [SUPER-ADMIN-DEV-HUB] listMetafields error:', error);
+    return res.status(500).json({ success: false, message: 'تعذر تحميل حقول Metafields' });
+  }
+};
+
+/**
+ * DELETE /api/v1/super-admin/developer-hub/metafields/:id
+ */
+const deleteMetafield = async (req, res) => {
+  try {
+    const prisma = await getSharedPrismaClientAsync();
+    const id = String(req.params.id || '').trim();
+    if (!id) return res.status(400).json({ success: false, message: 'معرف الحقل مطلوب' });
+
+    const del = await tenantContext.bypass(() =>
+      prisma.resourceMetafield.deleteMany({ where: { id } }),
+    );
+    if (!del || del.count === 0) {
+      return res.status(404).json({ success: false, message: 'الحقل المخصص غير موجود' });
+    }
+    return res.status(200).json({ success: true, message: 'تم حذف الحقل المخصص بنجاح' });
+  } catch (error) {
+    console.error('❌ [SUPER-ADMIN-DEV-HUB] deleteMetafield error:', error);
+    return res.status(500).json({ success: false, message: 'تعذر حذف الحقل المخصص' });
+  }
+};
+
+/**
  * GET /api/v1/super-admin/developer-hub/usage-logs
  * Supports kind=usage (ApiUsageLog) or kind=audit (MerchantApiCredentialAudit)
  */
@@ -987,18 +1316,7 @@ const listUsageAndAuditLogs = async (req, res) => {
     const { limit, offset } = parsePagination(req.query);
 
     if (kind === 'audit') {
-      const where = {};
-      if (companyId) where.companyId = String(companyId).trim();
-      if (action && String(action).trim()) where.action = String(action).trim().toUpperCase();
-      if (search && String(search).trim()) {
-        const q = String(search).trim();
-        where.OR = [
-          { actorEmail: { contains: q, mode: 'insensitive' } },
-          { keyName: { contains: q, mode: 'insensitive' } },
-          { keyPrefix: { contains: q, mode: 'insensitive' } },
-        ];
-      }
-
+      const where = buildAuditWhere({ companyId, action, search });
       const result = await tenantContext.bypass(async () => {
         const [rows, total] = await Promise.all([
           prisma.merchantApiCredentialAudit.findMany({
@@ -1009,46 +1327,13 @@ const listUsageAndAuditLogs = async (req, res) => {
           }),
           prisma.merchantApiCredentialAudit.count({ where }),
         ]);
-        const companyMap = await fetchCompanyMap(prisma, rows.map((r) => r.companyId));
-        return {
-          kind: 'audit',
-          items: rows.map((row) => ({
-            id: row.id,
-            credentialId: row.credentialId,
-            companyId: row.companyId,
-            companyName: companyMap.get(row.companyId)?.name || row.companyId,
-            actorEmail: row.actorEmail,
-            actorRole: row.actorRole,
-            action: row.action,
-            keyName: row.keyName,
-            maskedKey: row.keyPrefix ? developerApiService.maskKey(row.keyPrefix) : null,
-            metadata: row.metadata || null,
-            createdAt: row.createdAt,
-          })),
-          total,
-          limit,
-          offset,
-        };
+        const items = await formatAuditItems(prisma, rows);
+        return { kind: 'audit', items, total, limit, offset };
       });
-
       return res.status(200).json({ success: true, data: result });
     }
 
-    const where = {};
-    if (companyId) where.companyId = String(companyId).trim();
-    if (source === 'API' || source === 'MCP') where.source = source;
-    if (statusGroup === '2xx') where.statusCode = { gte: 200, lt: 300 };
-    else if (statusGroup === '4xx') where.statusCode = { gte: 400, lt: 500 };
-    else if (statusGroup === '5xx') where.statusCode = { gte: 500 };
-    if (search && String(search).trim()) {
-      const q = String(search).trim();
-      where.OR = [
-        { path: { contains: q, mode: 'insensitive' } },
-        { tool: { contains: q, mode: 'insensitive' } },
-        { ip: { contains: q, mode: 'insensitive' } },
-      ];
-    }
-
+    const where = buildUsageWhere({ companyId, source, statusGroup, search });
     const result = await tenantContext.bypass(async () => {
       const [rows, total] = await Promise.all([
         prisma.apiUsageLog.findMany({
@@ -1073,30 +1358,8 @@ const listUsageAndAuditLogs = async (req, res) => {
         }),
         prisma.apiUsageLog.count({ where }),
       ]);
-      const companyMap = await fetchCompanyMap(prisma, rows.map((r) => r.companyId));
-      return {
-        kind: 'usage',
-        items: rows.map((row) => ({
-          id: row.id,
-          credentialId: row.credentialId,
-          credentialName: row.credential?.name || 'Deleted Key',
-          maskedKey: row.credential?.keyPrefix ? developerApiService.maskKey(row.credential.keyPrefix) : null,
-          environment: row.credential?.environment || 'LIVE',
-          companyId: row.companyId,
-          companyName: companyMap.get(row.companyId)?.name || row.companyId,
-          source: row.source,
-          method: row.method,
-          path: row.path,
-          tool: row.tool,
-          statusCode: row.statusCode,
-          durationMs: row.durationMs,
-          ip: row.ip,
-          createdAt: row.createdAt,
-        })),
-        total,
-        limit,
-        offset,
-      };
+      const items = await formatUsageItems(prisma, rows);
+      return { kind: 'usage', items, total, limit, offset };
     });
 
     return res.status(200).json({ success: true, data: result });
@@ -1106,10 +1369,99 @@ const listUsageAndAuditLogs = async (req, res) => {
   }
 };
 
+/**
+ * GET /api/v1/super-admin/developer-hub/usage-logs/export
+ */
+const exportUsageAndAuditCsv = async (req, res) => {
+  try {
+    const prisma = await getSharedPrismaClientAsync();
+    const { kind = 'usage', companyId, source, statusGroup, action, search } = req.query;
+    const maxRows = Math.min(Math.max(parseInt(req.query.limit, 10) || 1000, 1), 2000);
+
+    if (kind === 'audit') {
+      const where = buildAuditWhere({ companyId, action, search });
+      const items = await tenantContext.bypass(async () => {
+        const rows = await prisma.merchantApiCredentialAudit.findMany({
+          where,
+          orderBy: { createdAt: 'desc' },
+          take: maxRows,
+        });
+        return formatAuditItems(prisma, rows);
+      });
+      const csv = buildCsv(
+        ['ID', 'CompanyID', 'CompanyName', 'Action', 'KeyName', 'MaskedKey', 'ActorEmail', 'ActorRole', 'CreatedAt'],
+        items.map((r) => [
+          r.id,
+          r.companyId,
+          r.companyName,
+          r.action,
+          r.keyName || '',
+          r.maskedKey || '',
+          r.actorEmail || '',
+          r.actorRole || '',
+          r.createdAt ? new Date(r.createdAt).toISOString() : '',
+        ]),
+      );
+      res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+      res.setHeader('Content-Disposition', 'attachment; filename="developer-audit-logs.csv"');
+      return res.status(200).send(csv);
+    }
+
+    const where = buildUsageWhere({ companyId, source, statusGroup, search });
+    const items = await tenantContext.bypass(async () => {
+      const rows = await prisma.apiUsageLog.findMany({
+        where,
+        orderBy: { createdAt: 'desc' },
+        take: maxRows,
+        select: {
+          id: true,
+          credentialId: true,
+          companyId: true,
+          source: true,
+          method: true,
+          path: true,
+          tool: true,
+          statusCode: true,
+          durationMs: true,
+          ip: true,
+          createdAt: true,
+          credential: { select: { id: true, name: true, keyPrefix: true, environment: true } },
+        },
+      });
+      return formatUsageItems(prisma, rows);
+    });
+    const csv = buildCsv(
+      ['ID', 'CompanyID', 'CompanyName', 'CredentialName', 'MaskedKey', 'Source', 'Method', 'PathOrTool', 'StatusCode', 'DurationMs', 'IP', 'CreatedAt'],
+      items.map((r) => [
+        r.id,
+        r.companyId,
+        r.companyName,
+        r.credentialName,
+        r.maskedKey || '',
+        r.source,
+        r.method || '',
+        r.source === 'MCP' ? (r.tool || '') : (r.path || ''),
+        r.statusCode ?? '',
+        r.durationMs ?? '',
+        r.ip || '',
+        r.createdAt ? new Date(r.createdAt).toISOString() : '',
+      ]),
+    );
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', 'attachment; filename="developer-usage-logs.csv"');
+    return res.status(200).send(csv);
+  } catch (error) {
+    console.error('❌ [SUPER-ADMIN-DEV-HUB] exportUsageAndAuditCsv error:', error);
+    return res.status(500).json({ success: false, message: 'تعذر تصدير السجلات بصيغة CSV' });
+  }
+};
+
 module.exports = {
   getOverview,
   listMerchantCredentials,
+  createMerchantCredential,
   updateMerchantCredential,
+  rotateMerchantCredential,
   listUserApiKeys,
   updateUserApiKey,
   listOAuthApps,
@@ -1119,5 +1471,9 @@ module.exports = {
   listWebhooks,
   updateWebhook,
   listWebhookLogs,
+  retryWebhookDelivery,
+  listMetafields,
+  deleteMetafield,
   listUsageAndAuditLogs,
+  exportUsageAndAuditCsv,
 };

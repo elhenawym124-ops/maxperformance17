@@ -5,8 +5,9 @@ import "@testing-library/jest-dom/vitest";
 import { render, screen, fireEvent, waitFor, cleanup } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 
-const { mockGet, mockPatch, mockDelete } = vi.hoisted(() => ({
+const { mockGet, mockPost, mockPatch, mockDelete } = vi.hoisted(() => ({
   mockGet: vi.fn(),
+  mockPost: vi.fn(),
   mockPatch: vi.fn(),
   mockDelete: vi.fn(),
 }));
@@ -14,6 +15,7 @@ const { mockGet, mockPatch, mockDelete } = vi.hoisted(() => ({
 vi.mock("../../../../services/apiClient", () => ({
   apiClient: {
     get: (...args: unknown[]) => mockGet(...args),
+    post: (...args: unknown[]) => mockPost(...args),
     patch: (...args: unknown[]) => mockPatch(...args),
     delete: (...args: unknown[]) => mockDelete(...args),
   },
@@ -190,9 +192,35 @@ describe("SuperAdminDeveloperHub", () => {
           },
         };
       }
+      if (url === "/super-admin/developer-hub/metafields") {
+        return {
+          data: {
+            success: true,
+            data: {
+              items: [
+                {
+                  id: "mf-1",
+                  companyId: "comp-1",
+                  companyName: "متجر سوفي",
+                  ownerType: "PRODUCT",
+                  ownerId: "prod-1",
+                  namespace: "erp",
+                  key: "warehouse_bin",
+                  type: "single_line_text_field",
+                  valuePreview: "AISLE-B4",
+                  valueLength: 8,
+                  createdAt: "2026-12-07T00:00:00Z",
+                  updatedAt: "2026-12-07T00:00:00Z",
+                },
+              ],
+            },
+          },
+        };
+      }
       return { data: { success: true, data: { items: [] } } };
     });
 
+    mockPost.mockResolvedValue({ data: { success: true, message: "تم التنفيذ" } });
     mockPatch.mockResolvedValue({ data: { success: true, message: "تم التحديث" } });
     mockDelete.mockResolvedValue({ data: { success: true, message: "تم السحب" } });
   });
@@ -242,6 +270,19 @@ describe("SuperAdminDeveloperHub", () => {
     await waitFor(() => {
       expect(screen.getByText("Shipping Connector")).toBeInTheDocument();
       expect(screen.getByText(/PKCE \(2\)/)).toBeInTheDocument();
+    });
+
+    fireEvent.mouseDown(screen.getByRole("tab", { name: /حقول Metafields/ }));
+    fireEvent.click(screen.getByRole("tab", { name: /حقول Metafields/ }));
+
+    await waitFor(() => {
+      expect(screen.getByText("warehouse_bin")).toBeInTheDocument();
+      expect(screen.getByText("AISLE-B4")).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: /حذف/ }));
+    await waitFor(() => {
+      expect(mockDelete).toHaveBeenCalledWith("/super-admin/developer-hub/metafields/mf-1");
     });
   });
 });
