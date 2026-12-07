@@ -21165,7 +21165,19 @@
     "secureSignIn": "Secure Sign In",
     "sessionCheck": "Session Check",
     "businessOs": "Business OS",
-    "brandName": "Max P Business OS"
+    "brandName": "Max P Business OS",
+    "trialDisclosure": {
+      "title": "Auto-installed trial apps ({{count}} apps)",
+      "trialPeriod": "{{days}}-day trial",
+      "monthlyTotalLabel": "Monthly total after trial",
+      "pricePerMonth": "{{price}} EGP/mo",
+      "freeLabel": "Free",
+      "payPerUseBadge": "Pay per use",
+      "loading": "Loading trial apps and pricing...",
+      "pricesUnavailable": "Pricing details are currently unavailable — these apps will be installed as a trial:",
+      "consentLabel": "I agree to install these apps as a trial",
+      "consentRequired": "You must agree to installing the trial apps before creating an account"
+    }
   },
   "common": {
     "loading": "Loading...",
