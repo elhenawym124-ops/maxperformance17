@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { buildStorefrontPath } from '../../../utils/paths';
 import { StorefrontSearchResults as SearchResults } from '../../StorefrontSearchResults';
@@ -58,6 +58,10 @@ export const FlorilHeader: React.FC<{ controller: StorefrontHeaderController }> 
   } = controller;
   const [draft, setDraft] = useState(query);
   const [previewOffset, setPreviewOffset] = useState(0);
+  const [scrolled, setScrolled] = useState(false);
+  const [headerHeight, setHeaderHeight] = useState(0);
+  const [headerInFlow, setHeaderInFlow] = useState(!theme.header?.transparentOnHome);
+  const headerRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => setDraft(query), [query]);
   useEffect(() => {
@@ -78,6 +82,21 @@ export const FlorilHeader: React.FC<{ controller: StorefrontHeaderController }> 
       window.removeEventListener('resize', update);
     };
   }, [location.pathname, location.search]);
+  useEffect(() => {
+    const update = () => {
+      setScrolled(window.scrollY > 20);
+      setHeaderHeight(headerRef.current?.offsetHeight || 0);
+      setHeaderInFlow(!absolute || window.innerWidth < 1200);
+    };
+    update();
+    window.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update);
+    return () => {
+      window.removeEventListener('scroll', update);
+      window.removeEventListener('resize', update);
+    };
+  }, [absolute]);
+
   useEffect(() => {
     if (!mobileMenuOpen) return undefined;
     const previous = document.body.style.overflow;
@@ -102,10 +121,11 @@ export const FlorilHeader: React.FC<{ controller: StorefrontHeaderController }> 
   return (
     <div className="floril-theme">
       <header
-        className={`fl-header${absolute ? ' is-absolute' : ''}`}
+        ref={headerRef}
+        className={`fl-header${absolute && !scrolled ? ' is-absolute' : ''}${scrolled ? ' is-fixed' : ''}`}
         dir="ltr"
         lang="en"
-        style={absolute ? { top: previewOffset } : undefined}
+        style={absolute && !scrolled ? { top: previewOffset } : undefined}
       >
         <div className="fl-header-inner">
           <div className="fl-nav">
@@ -186,6 +206,7 @@ export const FlorilHeader: React.FC<{ controller: StorefrontHeaderController }> 
           </div>
         ) : null}
       </header>
+      {scrolled && headerInFlow ? <div aria-hidden="true" style={{ height: headerHeight }} /> : null}
 
       {mobileMenuOpen ? (
         <>
