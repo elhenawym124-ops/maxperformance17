@@ -8,6 +8,7 @@
 
 const crypto = require('crypto');
 const devSandboxService = require('./devSandboxService');
+const tenantContext = require('./tenantContext');
 
 const APP_PLATFORM_FEE_RATE = 0.15;
 const APP_ESCROW_HOLD_DAYS = 14;
@@ -197,7 +198,8 @@ async function chargeMerchantOnInstall(prisma, { app, installationId, merchantCo
     ? new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000)
     : null;
 
-  return prisma.$transaction(async (tx) => {
+  return tenantContext.run(String(merchantCompanyId), () =>
+    prisma.$transaction(async (tx) => {
     const wallet = await tx.companyWallet.findUnique({
       where: { companyId: String(merchantCompanyId) },
     });
@@ -264,7 +266,8 @@ async function chargeMerchantOnInstall(prisma, { app, installationId, merchantCo
         payoutStatus: 'HOLD',
       },
     });
-  });
+    }),
+  );
 }
 
 async function cancelChargesForInstallation(prisma, installationId, merchantCompanyId) {

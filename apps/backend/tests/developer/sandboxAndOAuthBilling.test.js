@@ -245,6 +245,7 @@ jest.mock('../../services/sharedDatabase', () => ({
 
 jest.mock('../../services/tenantContext', () => ({
   run: jest.fn(async (_companyId, fn) => fn()),
+  bypass: jest.fn(async (fn) => fn()),
 }));
 
 jest.mock('../../utils/initializeCompanyDefaults', () => ({

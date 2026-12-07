@@ -237,10 +237,12 @@ async function listSandboxStores(ownerUserId) {
   if (!ownerUserId) return [];
   const prisma = await getPrisma();
   await ensureSandboxTables(prisma);
-  const rows = await prisma.developerSandboxStore.findMany({
-    where: { ownerUserId: String(ownerUserId), status: 'ACTIVE' },
-    orderBy: { createdAt: 'desc' },
-  });
+  const rows = await tenantContext.bypass(() =>
+    prisma.developerSandboxStore.findMany({
+      where: { ownerUserId: String(ownerUserId), status: 'ACTIVE' },
+      orderBy: { createdAt: 'desc' },
+    }),
+  );
   return rows.map(serializeSandbox);
 }
 
@@ -263,9 +265,11 @@ async function createSandboxStore({
   const prisma = await getPrisma();
   await ensureSandboxTables(prisma);
 
-  const activeCount = await prisma.developerSandboxStore.count({
-    where: { ownerUserId: String(ownerUserId), status: 'ACTIVE' },
-  });
+  const activeCount = await tenantContext.bypass(() =>
+    prisma.developerSandboxStore.count({
+      where: { ownerUserId: String(ownerUserId), status: 'ACTIVE' },
+    }),
+  );
   if (activeCount >= MAX_ACTIVE_SANDBOX_STORES) {
     throw httpError(
       400,
@@ -282,59 +286,61 @@ async function createSandboxStore({
   const trialStartedAt = new Date();
   const trialEndsAt = new Date(Date.now() + SANDBOX_TRIAL_DAYS * 24 * 60 * 60 * 1000);
 
-  const created = await prisma.$transaction(async (tx) => {
-    const company = await tx.company.create({
-      data: {
-        name: cleanName,
-        slug: uniqueSlug,
-        publicCode,
-        email: sandboxEmail,
-        currency: 'EGP',
-        isActive: true,
-        trialModeEnabled: true,
-        trialStartedAt,
-        trialEndsAt,
-        notes: 'Developer Sandbox Store (MaxP Partners)',
-        settings: JSON.stringify({
-          isDeveloperSandbox: true,
-          ownerUserId: String(ownerUserId),
-          createdAt: trialStartedAt.toISOString(),
-        }),
-      },
-    });
-
-    if (tx.userCompany?.upsert) {
-      await tx.userCompany.upsert({
-        where: {
-          userId_companyId: { userId: String(ownerUserId), companyId: company.id },
-        },
-        update: { role: 'OWNER', isActive: true },
-        create: {
-          userId: String(ownerUserId),
-          companyId: company.id,
-          role: 'OWNER',
+  const created = await tenantContext.bypass(() =>
+    prisma.$transaction(async (tx) => {
+      const company = await tx.company.create({
+        data: {
+          name: cleanName,
+          slug: uniqueSlug,
+          publicCode,
+          email: sandboxEmail,
+          currency: 'EGP',
           isActive: true,
-          isDefault: false,
+          trialModeEnabled: true,
+          trialStartedAt,
+          trialEndsAt,
+          notes: 'Developer Sandbox Store (MaxP Partners)',
+          settings: JSON.stringify({
+            isDeveloperSandbox: true,
+            ownerUserId: String(ownerUserId),
+            createdAt: trialStartedAt.toISOString(),
+          }),
         },
       });
-    }
 
-    const row = await tx.developerSandboxStore.create({
-      data: {
-        ownerUserId: String(ownerUserId),
-        companyId: company.id,
-        storeName: cleanName,
-        slug: uniqueSlug,
-        purpose: String(purpose || 'THEME_AND_APP_DEV').slice(0, 40),
-        preset: cleanPreset,
-        seededProducts: 0,
-        seededOrders: 0,
-        status: 'ACTIVE',
-      },
-    });
+      if (tx.userCompany?.upsert) {
+        await tx.userCompany.upsert({
+          where: {
+            userId_companyId: { userId: String(ownerUserId), companyId: company.id },
+          },
+          update: { role: 'OWNER', isActive: true },
+          create: {
+            userId: String(ownerUserId),
+            companyId: company.id,
+            role: 'OWNER',
+            isActive: true,
+            isDefault: false,
+          },
+        });
+      }
 
-    return row;
-  });
+      const row = await tx.developerSandboxStore.create({
+        data: {
+          ownerUserId: String(ownerUserId),
+          companyId: company.id,
+          storeName: cleanName,
+          slug: uniqueSlug,
+          purpose: String(purpose || 'THEME_AND_APP_DEV').slice(0, 40),
+          preset: cleanPreset,
+          seededProducts: 0,
+          seededOrders: 0,
+          status: 'ACTIVE',
+        },
+      });
+
+      return row;
+    }),
+  );
 
   // Initialize storefront theme + default pages safely (non-fatal)
   try {
@@ -357,13 +363,15 @@ async function createSandboxStore({
   }
 
   const seeded = await seedSandboxCatalog(prisma, created.companyId, cleanPreset);
-  const updated = await prisma.developerSandboxStore.update({
-    where: { id: created.id },
-    data: {
-      seededProducts: seeded.seededProducts,
-      seededOrders: seeded.seededOrders,
-    },
-  });
+  const updated = await tenantContext.bypass(() =>
+    prisma.developerSandboxStore.update({
+      where: { id: created.id },
+      data: {
+        seededProducts: seeded.seededProducts,
+        seededOrders: seeded.seededOrders,
+      },
+    }),
+  );
 
   return serializeSandbox(updated);
 }
@@ -371,9 +379,11 @@ async function createSandboxStore({
 async function reseedSandboxStore(ownerUserId, sandboxId) {
   const prisma = await getPrisma();
   await ensureSandboxTables(prisma);
-  const existing = await prisma.developerSandboxStore.findFirst({
-    where: { id: String(sandboxId), ownerUserId: String(ownerUserId), status: 'ACTIVE' },
-  });
+  const existing = await tenantContext.bypass(() =>
+    prisma.developerSandboxStore.findFirst({
+      where: { id: String(sandboxId), ownerUserId: String(ownerUserId), status: 'ACTIVE' },
+    }),
+  );
   if (!existing) {
     throw httpError(404, 'SANDBOX_NOT_FOUND', 'متجر التطوير غير موجود');
   }
@@ -383,42 +393,48 @@ async function reseedSandboxStore(ownerUserId, sandboxId) {
     existing.companyId,
     existing.preset === 'empty' ? 'starter-retail' : existing.preset,
   );
-  const updated = await prisma.developerSandboxStore.update({
-    where: { id: existing.id },
-    data: {
-      seededProducts: existing.seededProducts + seeded.seededProducts,
-      seededOrders: existing.seededOrders + seeded.seededOrders,
-    },
-  });
+  const updated = await tenantContext.bypass(() =>
+    prisma.developerSandboxStore.update({
+      where: { id: existing.id },
+      data: {
+        seededProducts: existing.seededProducts + seeded.seededProducts,
+        seededOrders: existing.seededOrders + seeded.seededOrders,
+      },
+    }),
+  );
   return serializeSandbox(updated);
 }
 
 async function archiveSandboxStore(ownerUserId, sandboxId) {
   const prisma = await getPrisma();
   await ensureSandboxTables(prisma);
-  const existing = await prisma.developerSandboxStore.findFirst({
-    where: { id: String(sandboxId), ownerUserId: String(ownerUserId), status: 'ACTIVE' },
-  });
+  const existing = await tenantContext.bypass(() =>
+    prisma.developerSandboxStore.findFirst({
+      where: { id: String(sandboxId), ownerUserId: String(ownerUserId), status: 'ACTIVE' },
+    }),
+  );
   if (!existing) return false;
 
-  await prisma.$transaction(async (tx) => {
-    await tx.developerSandboxStore.update({
-      where: { id: existing.id },
-      data: { status: 'ARCHIVED' },
-    });
-    if (tx.userCompany?.updateMany) {
-      await tx.userCompany.updateMany({
-        where: { userId: String(ownerUserId), companyId: existing.companyId },
-        data: { isActive: false },
+  await tenantContext.bypass(() =>
+    prisma.$transaction(async (tx) => {
+      await tx.developerSandboxStore.update({
+        where: { id: existing.id },
+        data: { status: 'ARCHIVED' },
       });
-    }
-    if (tx.company?.updateMany) {
-      await tx.company.updateMany({
-        where: { id: existing.companyId },
-        data: { isActive: false },
-      });
-    }
-  });
+      if (tx.userCompany?.updateMany) {
+        await tx.userCompany.updateMany({
+          where: { userId: String(ownerUserId), companyId: existing.companyId },
+          data: { isActive: false },
+        });
+      }
+      if (tx.company?.updateMany) {
+        await tx.company.updateMany({
+          where: { id: existing.companyId },
+          data: { isActive: false },
+        });
+      }
+    }),
+  );
   return true;
 }
 
@@ -427,10 +443,12 @@ async function isSandboxCompanyId(companyId) {
   const prisma = await getPrisma();
   await ensureSandboxTables(prisma);
   if (typeof prisma?.developerSandboxStore?.findUnique !== 'function') return false;
-  const row = await prisma.developerSandboxStore.findUnique({
-    where: { companyId: String(companyId) },
-    select: { status: true },
-  });
+  const row = await tenantContext.bypass(() =>
+    prisma.developerSandboxStore.findUnique({
+      where: { companyId: String(companyId) },
+      select: { status: true },
+    }),
+  );
   return row?.status === 'ACTIVE';
 }
 
