@@ -46,11 +46,23 @@ async function ensureOAuthTables(prisma) {
         "redirectUris" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[],
         "scopes" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[],
         "webhookUrl" TEXT,
+        "distributionType" TEXT NOT NULL DEFAULT 'PRIVATE',
+        "reviewStatus" TEXT NOT NULL DEFAULT 'PRIVATE',
+        "reviewNotes" TEXT,
+        "reviewedBy" TEXT,
+        "reviewedAt" TIMESTAMP(3),
+        "submittedAt" TIMESTAMP(3),
         "isActive" BOOLEAN NOT NULL DEFAULT true,
         "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
         "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
       )
     `);
+    await prisma.$executeRawUnsafe(`ALTER TABLE "developer_oauth_apps" ADD COLUMN IF NOT EXISTS "distributionType" TEXT NOT NULL DEFAULT 'PRIVATE'`);
+    await prisma.$executeRawUnsafe(`ALTER TABLE "developer_oauth_apps" ADD COLUMN IF NOT EXISTS "reviewStatus" TEXT NOT NULL DEFAULT 'PRIVATE'`);
+    await prisma.$executeRawUnsafe(`ALTER TABLE "developer_oauth_apps" ADD COLUMN IF NOT EXISTS "reviewNotes" TEXT`);
+    await prisma.$executeRawUnsafe(`ALTER TABLE "developer_oauth_apps" ADD COLUMN IF NOT EXISTS "reviewedBy" TEXT`);
+    await prisma.$executeRawUnsafe(`ALTER TABLE "developer_oauth_apps" ADD COLUMN IF NOT EXISTS "reviewedAt" TIMESTAMP(3)`);
+    await prisma.$executeRawUnsafe(`ALTER TABLE "developer_oauth_apps" ADD COLUMN IF NOT EXISTS "submittedAt" TIMESTAMP(3)`);
     await prisma.$executeRawUnsafe(`
       CREATE TABLE IF NOT EXISTS "developer_oauth_codes" (
         "codeHash" TEXT PRIMARY KEY,
@@ -129,6 +141,12 @@ function serializeApp(app, { clientSecretOnce = null } = {}) {
     redirectUris: app.redirectUris || [],
     scopes: app.scopes || [],
     webhookUrl: app.webhookUrl || null,
+    distributionType: app.distributionType || 'PRIVATE',
+    reviewStatus: app.reviewStatus || 'PRIVATE',
+    reviewNotes: app.reviewNotes || null,
+    reviewedBy: app.reviewedBy || null,
+    reviewedAt: app.reviewedAt || null,
+    submittedAt: app.submittedAt || null,
     isActive: app.isActive !== false,
     createdAt: app.createdAt,
     updatedAt: app.updatedAt,
@@ -257,6 +275,18 @@ async function createAuthorizationCode({
   if (!companyId) throw httpError(400, 'COMPANY_REQUIRED', 'معرف الشركة مطلوب');
   const app = await getAppByClientId(clientId, redirectUri);
   if (!app) throw httpError(404, 'APP_NOT_FOUND', 'التطبيق غير موجود أو غير نشط');
+
+  if (
+    app.distributionType === 'PUBLIC' &&
+    app.reviewStatus !== 'APPROVED' &&
+    String(app.ownerCompanyId || '') !== String(companyId)
+  ) {
+    throw httpError(
+      403,
+      'APP_PENDING_REVIEW',
+      'التطبيق العام لم يُعتمد بعد للنشر في متجر التطبيقات؛ يمكن تثبيته فقط على متجر المطوّر للاختبار',
+    );
+  }
 
   const pkce = normalizePkceParams(codeChallenge, codeChallengeMethod);
 
@@ -476,6 +506,71 @@ async function listInstalledApps(companyId) {
   }));
 }
 
+async function submitAppForReview(ownerCompanyId, appId, { description = null } = {}) {
+  const prisma = await getPrisma();
+  await ensureOAuthTables(prisma);
+  const existing = await prisma.developerOAuthApp.findFirst({
+    where: { id: String(appId), ownerCompanyId: String(ownerCompanyId) },
+  });
+  if (!existing) return null;
+
+  const finalDescription = description !== null && String(description).trim()
+    ? String(description).trim().slice(0, 500)
+    : existing.description;
+  if (!finalDescription || String(finalDescription).trim().length < 5) {
+    throw httpError(400, 'DESCRIPTION_REQUIRED', 'يرجى إضافة وصف واضح للتطبيق قبل تقديمه للمراجعة');
+  }
+
+  const updated = await prisma.developerOAuthApp.update({
+    where: { id: existing.id },
+    data: {
+      description: finalDescription,
+      distributionType: 'PUBLIC',
+      reviewStatus: 'IN_REVIEW',
+      reviewNotes: null,
+      submittedAt: new Date(),
+    },
+  });
+  return serializeApp(updated);
+}
+
+async function listPublicDirectoryApps() {
+  const prisma = await getPrisma();
+  await ensureOAuthTables(prisma);
+  const rows = await prisma.developerOAuthApp.findMany({
+    where: {
+      isActive: true,
+      distributionType: 'PUBLIC',
+      reviewStatus: 'APPROVED',
+    },
+    orderBy: [{ reviewedAt: 'desc' }, { createdAt: 'desc' }],
+    take: 100,
+    select: {
+      id: true,
+      name: true,
+      description: true,
+      clientId: true,
+      redirectUris: true,
+      scopes: true,
+      distributionType: true,
+      reviewStatus: true,
+      reviewedAt: true,
+      createdAt: true,
+    },
+  });
+  return rows.map((r) => ({
+    id: r.id,
+    name: r.name,
+    description: r.description || '',
+    clientId: r.clientId,
+    redirectUri: Array.isArray(r.redirectUris) && r.redirectUris[0] ? r.redirectUris[0] : null,
+    scopes: r.scopes || [],
+    distributionType: r.distributionType,
+    reviewStatus: r.reviewStatus,
+    reviewedAt: r.reviewedAt,
+  }));
+}
+
 async function revokeInstallation(companyId, installationId) {
   const prisma = await getPrisma();
   await ensureOAuthTables(prisma);
@@ -493,6 +588,8 @@ module.exports = {
   createApp,
   listApps,
   rotateAppSecret,
+  submitAppForReview,
+  listPublicDirectoryApps,
   deleteApp,
   getAppByClientId,
   createAuthorizationCode,

@@ -18,7 +18,7 @@ import { Label } from "@/components/ui/label";
 import { getDirection } from "../../../i18n";
 import { devFetch } from "./devApi";
 import { getDevStrings } from "./devI18n";
-import { DevOAuthApp, DevOAuthInstallation, DevScopeDef } from "./devTypes";
+import { DevOAuthApp, DevOAuthInstallation, DevPublicOAuthApp, DevScopeDef } from "./devTypes";
 import KeyRevealDialog from "./KeyRevealDialog";
 
 const OAuthAppsTab: React.FC = () => {
@@ -28,6 +28,7 @@ const OAuthAppsTab: React.FC = () => {
 
   const [apps, setApps] = useState<DevOAuthApp[]>([]);
   const [installations, setInstallations] = useState<DevOAuthInstallation[]>([]);
+  const [directoryApps, setDirectoryApps] = useState<DevPublicOAuthApp[]>([]);
   const [scopes, setScopes] = useState<DevScopeDef[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -42,13 +43,15 @@ const OAuthAppsTab: React.FC = () => {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const [appsRes, instRes, scopesRes] = await Promise.all([
+      const [appsRes, instRes, scopesRes, dirRes] = await Promise.all([
         devFetch<{ apps: DevOAuthApp[] }>("/apps"),
         devFetch<{ installations: DevOAuthInstallation[] }>("/apps/installed"),
         devFetch<{ scopes: DevScopeDef[] }>("/scopes"),
+        devFetch<{ apps: DevPublicOAuthApp[] }>("/apps/directory").catch(() => ({ apps: [] })),
       ]);
       setApps(appsRes.apps || []);
       setInstallations(instRes.installations || []);
+      setDirectoryApps(dirRes.apps || []);
       setScopes((scopesRes.scopes || []).filter((sc) => sc.key !== "agents:write"));
     } catch (err) {
       toast.error((err as Error).message || s.common.loadFailed);
@@ -129,6 +132,21 @@ const OAuthAppsTab: React.FC = () => {
     }
   };
 
+  const handleSubmitForReview = async (app: DevOAuthApp) => {
+    try {
+      await devFetch(`/apps/${app.id}/submit-review`, {
+        method: "POST",
+        body: JSON.stringify({ description: app.description }),
+      });
+      toast.success(
+        lang === "en" ? "Submitted for public App Directory review" : "تم إرسال التطبيق للمراجعة للنشر العام",
+      );
+      await load();
+    } catch (err) {
+      toast.error((err as Error).message || s.common.loadFailed);
+    }
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -166,10 +184,40 @@ const OAuthAppsTab: React.FC = () => {
                   <div key={app.id} className="rounded-lg border border-border p-4 space-y-2">
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div>
-                        <p className="font-semibold text-foreground">{app.name}</p>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <p className="font-semibold text-foreground">{app.name}</p>
+                          <Badge
+                            variant={
+                              app.reviewStatus === "APPROVED"
+                                ? "default"
+                                : app.reviewStatus === "REJECTED"
+                                  ? "destructive"
+                                  : "secondary"
+                            }
+                            className="text-[10px]"
+                          >
+                            {app.reviewStatus === "IN_REVIEW"
+                              ? (lang === "en" ? "In Review" : "قيد المراجعة")
+                              : app.reviewStatus === "APPROVED"
+                                ? (lang === "en" ? "Public Approved" : "منشور بالمتجر")
+                                : app.reviewStatus === "REJECTED"
+                                  ? (lang === "en" ? "Rejected" : "مرفوض")
+                                  : (lang === "en" ? "Private App" : "تطبيق خاص")}
+                          </Badge>
+                        </div>
                         {app.description && <p className="text-xs text-muted-foreground">{app.description}</p>}
+                        {app.reviewStatus === "REJECTED" && app.reviewNotes && (
+                          <p className="mt-1 text-[11px] text-destructive">
+                            {lang === "en" ? "Review Notes:" : "ملاحظات المراجعة:"} {app.reviewNotes}
+                          </p>
+                        )}
                       </div>
-                      <div className="flex gap-2">
+                      <div className="flex flex-wrap gap-2">
+                        {(!app.reviewStatus || app.reviewStatus === "PRIVATE" || app.reviewStatus === "REJECTED") && (
+                          <Button variant="outline" size="sm" onClick={() => void handleSubmitForReview(app)}>
+                            {lang === "en" ? "Submit for Public Review" : "تقديم للنشر العام"}
+                          </Button>
+                        )}
                         <Button variant="outline" size="sm" onClick={() => void handleRotateSecret(app)}>
                           <ArrowPathIcon className="h-3.5 w-3.5 me-1" />
                           {lang === "en" ? "Rotate Secret" : "تدوير المفتاح السري"}
@@ -223,6 +271,46 @@ const OAuthAppsTab: React.FC = () => {
               </div>
             )}
           </section>
+
+          {directoryApps.length > 0 && (
+            <section className="space-y-2">
+              <h3 className="text-sm font-semibold text-foreground">
+                {lang === "en" ? "Approved Public App Directory" : "دليل التطبيقات العامة المعتمدة"}
+              </h3>
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                {directoryApps.map((app) => (
+                  <div key={app.id} className="rounded-lg border border-border p-3 space-y-2 text-xs">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <p className="font-semibold text-foreground">{app.name}</p>
+                        {app.description && (
+                          <p className="text-[11px] text-muted-foreground">{app.description}</p>
+                        )}
+                      </div>
+                      <Badge variant="default" className="text-[10px]">
+                        {lang === "en" ? "Verified" : "معتمد"}
+                      </Badge>
+                    </div>
+                    <div className="flex flex-wrap gap-1">
+                      {app.scopes.slice(0, 4).map((sc) => (
+                        <span key={sc} className="rounded bg-muted px-1.5 py-0.5 font-mono text-[10px]">
+                          {sc}
+                        </span>
+                      ))}
+                    </div>
+                    {app.redirectUri && (
+                      <a
+                        href={`/oauth/authorize?client_id=${encodeURIComponent(app.clientId)}&redirect_uri=${encodeURIComponent(app.redirectUri)}`}
+                        className="inline-flex items-center rounded-md border border-border px-2.5 py-1 text-[11px] font-medium hover:bg-muted"
+                      >
+                        {lang === "en" ? "Install in Store" : "تثبيت في متجرك"}
+                      </a>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
         </>
       )}
 

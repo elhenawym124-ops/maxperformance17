@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import {
   ChartBarIcon,
+  CircleStackIcon,
   CubeTransparentIcon,
   DocumentTextIcon,
   KeyIcon,
@@ -22,6 +23,7 @@ import ApiDocsTab from "./ApiDocsTab";
 import McpTab from "./McpTab";
 import UsageTab from "./UsageTab";
 import OAuthAppsTab from "./OAuthAppsTab";
+import MetafieldsTab from "./MetafieldsTab";
 
 /**
  * Developer Hub - unified merchant & partner developer workbench hosting
@@ -94,6 +96,10 @@ const DeveloperHubPage: React.FC = () => {
             <ChartBarIcon className="h-4 w-4" />
             {s.tabs.usage}
           </TabsTrigger>
+          <TabsTrigger value="metafields" className="shrink-0 gap-1.5 whitespace-nowrap">
+            <CircleStackIcon className="h-4 w-4" />
+            {i18n.language === "en" ? "Metafields" : "حقول Metafields"}
+          </TabsTrigger>
           <TabsTrigger value="employee-keys" className="shrink-0 gap-1.5 whitespace-nowrap">
             <UsersIcon className="h-4 w-4" />
             مفاتيح الموظفين
@@ -114,6 +120,9 @@ const DeveloperHubPage: React.FC = () => {
         </TabsContent>
         <TabsContent value="usage">
           <UsageTab />
+        </TabsContent>
+        <TabsContent value="metafields">
+          <MetafieldsTab />
         </TabsContent>
         <TabsContent value="employee-keys">
           <UserApiKeysPanel mode="company" />

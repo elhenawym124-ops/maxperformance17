@@ -81,6 +81,7 @@ const getOverview = async (_req, res) => {
         userKeysActive,
         oauthAppsTotal,
         oauthAppsActive,
+        oauthAppsInReview,
         oauthInstActive,
         oauthInstPkce,
         oauthInstTotal,
@@ -123,6 +124,7 @@ const getOverview = async (_req, res) => {
         ),
         safeCount(() => prisma.developerOAuthApp.count()),
         safeCount(() => prisma.developerOAuthApp.count({ where: { isActive: true } })),
+        safeCount(() => prisma.developerOAuthApp.count({ where: { reviewStatus: 'IN_REVIEW' } })),
         safeCount(() => prisma.developerOAuthInstallation.count({ where: { revokedAt: null } })),
         safeCount(() => prisma.developerOAuthInstallation.count({ where: { revokedAt: null, usedPkce: true } })),
         safeCount(() => prisma.developerOAuthInstallation.count()),
@@ -181,6 +183,7 @@ const getOverview = async (_req, res) => {
         oauthApps: {
           total: oauthAppsTotal,
           active: oauthAppsActive,
+          inReview: oauthAppsInReview,
           installationsTotal: oauthInstTotal,
           installationsActive: oauthInstActive,
           installationsPkce: oauthInstPkce,
@@ -637,13 +640,16 @@ const updateUserApiKey = async (req, res) => {
 const listOAuthApps = async (req, res) => {
   try {
     const prisma = await getSharedPrismaClientAsync();
-    const { search, status, companyId } = req.query;
+    const { search, status, reviewStatus, companyId } = req.query;
     const { limit, offset } = parsePagination(req.query);
 
     const where = {};
     if (companyId) where.ownerCompanyId = String(companyId).trim();
     if (status === 'ACTIVE') where.isActive = true;
     else if (status === 'DISABLED') where.isActive = false;
+    if (reviewStatus && ['PRIVATE', 'IN_REVIEW', 'APPROVED', 'REJECTED'].includes(String(reviewStatus).toUpperCase())) {
+      where.reviewStatus = String(reviewStatus).toUpperCase();
+    }
     if (search && String(search).trim()) {
       const q = String(search).trim();
       where.OR = [
@@ -671,6 +677,12 @@ const listOAuthApps = async (req, res) => {
             redirectUris: true,
             scopes: true,
             webhookUrl: true,
+            distributionType: true,
+            reviewStatus: true,
+            reviewNotes: true,
+            reviewedBy: true,
+            reviewedAt: true,
+            submittedAt: true,
             isActive: true,
             createdAt: true,
             updatedAt: true,
@@ -717,6 +729,12 @@ const listOAuthApps = async (req, res) => {
             redirectUris: app.redirectUris || [],
             scopes: app.scopes || [],
             webhookUrl: app.webhookUrl || null,
+            distributionType: app.distributionType || 'PRIVATE',
+            reviewStatus: app.reviewStatus || 'PRIVATE',
+            reviewNotes: app.reviewNotes || null,
+            reviewedBy: app.reviewedBy || null,
+            reviewedAt: app.reviewedAt || null,
+            submittedAt: app.submittedAt || null,
             isActive: app.isActive,
             installationsTotal: stats.total,
             installationsActive: stats.active,
@@ -838,6 +856,60 @@ const updateOAuthApp = async (req, res) => {
   } catch (error) {
     console.error('❌ [SUPER-ADMIN-DEV-HUB] updateOAuthApp error:', error);
     return res.status(500).json({ success: false, message: 'تعذر تحديث تطبيق OAuth' });
+  }
+};
+
+/**
+ * POST /api/v1/super-admin/developer-hub/oauth-apps/:appId/review
+ */
+const reviewOAuthApp = async (req, res) => {
+  try {
+    const prisma = await getSharedPrismaClientAsync();
+    const appId = String(req.params.appId || '').trim();
+    const decision = String(req.body?.decision || '').toUpperCase();
+    const reviewNotes = req.body?.reviewNotes ? String(req.body.reviewNotes).trim().slice(0, 500) : null;
+
+    if (!['APPROVED', 'REJECTED'].includes(decision)) {
+      return res.status(400).json({ success: false, message: 'قرار المراجعة يجب أن يكون APPROVED أو REJECTED' });
+    }
+    if (decision === 'REJECTED' && !reviewNotes) {
+      return res.status(400).json({ success: false, message: 'يرجى كتابة سبب الرفض ليظهر للمطور' });
+    }
+
+    const updated = await tenantContext.bypass(async () => {
+      const existing = await prisma.developerOAuthApp.findUnique({ where: { id: appId }, select: { id: true } });
+      if (!existing) return null;
+      return prisma.developerOAuthApp.update({
+        where: { id: appId },
+        data: {
+          distributionType: 'PUBLIC',
+          reviewStatus: decision,
+          reviewNotes,
+          reviewedBy: req.user?.email || req.user?.id || 'SUPER_ADMIN',
+          reviewedAt: new Date(),
+        },
+        select: {
+          id: true,
+          name: true,
+          distributionType: true,
+          reviewStatus: true,
+          reviewNotes: true,
+          reviewedBy: true,
+          reviewedAt: true,
+        },
+      });
+    });
+
+    if (!updated) return res.status(404).json({ success: false, message: 'تطبيق OAuth غير موجود' });
+
+    return res.status(200).json({
+      success: true,
+      message: decision === 'APPROVED' ? 'تم اعتماد ونشر التطبيق بنجاح' : 'تم رفض التطبيق مع إرفاق الملاحظات',
+      data: updated,
+    });
+  } catch (error) {
+    console.error('❌ [SUPER-ADMIN-DEV-HUB] reviewOAuthApp error:', error);
+    return res.status(500).json({ success: false, message: 'تعذر إتمام مراجعة التطبيق' });
   }
 };
 
@@ -1467,6 +1539,7 @@ module.exports = {
   listOAuthApps,
   listOAuthAppInstallations,
   updateOAuthApp,
+  reviewOAuthApp,
   revokeOAuthInstallation,
   listWebhooks,
   updateWebhook,

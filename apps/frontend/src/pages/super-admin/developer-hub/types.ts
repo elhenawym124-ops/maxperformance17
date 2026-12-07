@@ -19,6 +19,7 @@ export interface DeveloperHubOverview {
   oauthApps: {
     total: number;
     active: number;
+    inReview?: number;
     installationsTotal: number;
     installationsActive: number;
     installationsPkce: number;
@@ -109,6 +110,12 @@ export interface OAuthAppRow {
   redirectUris: string[];
   scopes: string[];
   webhookUrl: string | null;
+  distributionType?: 'PRIVATE' | 'PUBLIC' | string;
+  reviewStatus?: 'PRIVATE' | 'IN_REVIEW' | 'APPROVED' | 'REJECTED' | string;
+  reviewNotes?: string | null;
+  reviewedBy?: string | null;
+  reviewedAt?: string | null;
+  submittedAt?: string | null;
   isActive: boolean;
   installationsTotal: number;
   installationsActive: number;

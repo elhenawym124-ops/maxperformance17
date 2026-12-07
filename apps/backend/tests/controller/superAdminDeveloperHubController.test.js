@@ -505,4 +505,26 @@ describe('superAdminDeveloperHubController', () => {
     expect(csvRes.body.startsWith('\uFEFF')).toBe(true);
     expect(csvRes.body).toContain("'=cmd|/C calc");
   });
+
+  it('approves and rejects OAuth apps in the review workflow', async () => {
+    const badRes = makeRes();
+    await controller.reviewOAuthApp(
+      { params: { appId: 'app-1' }, body: { decision: 'REJECTED' }, user: { email: 'admin@maxp.online' } },
+      badRes,
+    );
+    expect(badRes.statusCode).toBe(400);
+
+    const approveRes = makeRes();
+    await controller.reviewOAuthApp(
+      {
+        params: { appId: 'app-1' },
+        body: { decision: 'APPROVED', reviewNotes: 'LGTM' },
+        user: { email: 'admin@maxp.online' },
+      },
+      approveRes,
+    );
+    expect(approveRes.statusCode).toBe(200);
+    expect(approveRes.body.data.reviewStatus).toBe('APPROVED');
+    expect(approveRes.body.data.reviewedBy).toBe('admin@maxp.online');
+  });
 });

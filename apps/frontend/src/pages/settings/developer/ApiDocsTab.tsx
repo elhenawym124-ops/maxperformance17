@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   ArrowDownTrayIcon,
@@ -11,6 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import {
   Table,
   TableBody,
@@ -50,7 +51,13 @@ const ApiDocsTab: React.FC = () => {
   const [selectedId, setSelectedId] = useState("products-list");
   const [query, setQuery] = useState("");
   const [tryKey, setTryKey] = useState("");
+  const [tryPathId, setTryPathId] = useState("");
+  const [tryQuery, setTryQuery] = useState("");
+  const [tryBody, setTryBody] = useState("");
+  const [tryVersion, setTryVersion] = useState("2026-10");
+  const [tryIdempotencyKey, setTryIdempotencyKey] = useState("");
   const [tryResult, setTryResult] = useState<string | null>(null);
+  const [tryMeta, setTryMeta] = useState<{ status: number; durationMs: number; headers: string } | null>(null);
   const [tryError, setTryError] = useState<string | null>(null);
   const [tryBusy, setTryBusy] = useState(false);
 
@@ -61,6 +68,20 @@ const ApiDocsTab: React.FC = () => {
       .filter((param) => !param.required && param.example)
       .map((param) => `${param.name}=${encodeURIComponent(param.example as string)}`)
       .join("&");
+
+  useEffect(() => {
+    const reqParam = (selected.params || []).find((p) => p.required);
+    setTryPathId(reqParam?.example ? String(reqParam.example) : "");
+    setTryQuery(filtersQuery(selected));
+    setTryBody(
+      selected.requestBodyExample !== undefined
+        ? JSON.stringify(selected.requestBodyExample, null, 2)
+        : "",
+    );
+    setTryResult(null);
+    setTryError(null);
+    setTryMeta(null);
+  }, [selected]);
 
   const filteredGroups = useMemo(() => {
     const needle = query.trim().toLowerCase();
@@ -86,24 +107,50 @@ const ApiDocsTab: React.FC = () => {
     setTryBusy(true);
     setTryResult(null);
     setTryError(null);
+    setTryMeta(null);
+    const started = performance.now();
     try {
-      const resolvedPath = selected.path.replace(
-        "{id}",
-        selected.params?.find((param) => param.required)?.example || "id",
-      );
-      const queryString = filtersQuery(selected);
-      const isPost = selected.method === "POST";
-      const response = await fetch(`${tryBase}${resolvedPath}${queryString ? `?${queryString}` : ""}`, {
+      const resolvedPath = selected.path.replace("{id}", encodeURIComponent(tryPathId.trim() || "id"));
+      const cleanQuery = tryQuery.trim().replace(/^\?/, "");
+      const hasBody = ["POST", "PUT", "PATCH"].includes(selected.method);
+
+      if (hasBody && tryBody.trim()) {
+        try {
+          JSON.parse(tryBody);
+        } catch {
+          setTryError(lang === "en" ? "Request JSON body is invalid" : "صيغة JSON في جسم الطلب غير صالحة");
+          setTryBusy(false);
+          return;
+        }
+      }
+
+      const reqHeaders: Record<string, string> = {
+        authorization: `Bearer ${tryKey.trim()}`,
+        "X-MaxP-API-Version": tryVersion,
+      };
+      if (hasBody) reqHeaders["Content-Type"] = "application/json";
+      if (tryIdempotencyKey.trim()) reqHeaders["Idempotency-Key"] = tryIdempotencyKey.trim();
+
+      const response = await fetch(`${tryBase}${resolvedPath}${cleanQuery ? `?${cleanQuery}` : ""}`, {
         method: selected.method,
-        headers: {
-          authorization: `Bearer ${tryKey.trim()}`,
-          ...(isPost ? { "Content-Type": "application/json" } : {}),
-        },
-        body: isPost && selected.requestBodyExample ? JSON.stringify(selected.requestBodyExample) : undefined,
+        headers: reqHeaders,
+        body: hasBody && tryBody.trim() ? tryBody : undefined,
       });
+      const durationMs = Math.round(performance.now() - started);
+      const headerSummary = [
+        `X-MaxP-API-Version: ${response.headers.get("x-maxp-api-version") || tryVersion}`,
+        response.headers.get("deprecation") ? `Deprecation: ${response.headers.get("deprecation")}` : null,
+        response.headers.get("x-idempotency-replayed")
+          ? `X-Idempotency-Replayed: ${response.headers.get("x-idempotency-replayed")}`
+          : null,
+      ]
+        .filter(Boolean)
+        .join(" · ");
+      setTryMeta({ status: response.status, durationMs, headers: headerSummary });
+
       const body = await response.json().catch(() => null);
       if (!response.ok) {
-        setTryError(`HTTP ${response.status} - ${body ? JSON.stringify(body) : response.statusText}`);
+        setTryError(`HTTP ${response.status} - ${body ? JSON.stringify(body, null, 2) : response.statusText}`);
       } else {
         setTryResult(JSON.stringify(body, null, 2));
       }
@@ -339,10 +386,20 @@ const ApiDocsTab: React.FC = () => {
             </pre>
           </div>
 
-          <div className="space-y-2 rounded-md border border-border p-3">
-            <p className="text-xs font-medium text-muted-foreground">{s.docs.tryItHint}</p>
-            <div className="flex flex-wrap items-end gap-2">
-              <div className="min-w-[220px] flex-1 space-y-1">
+          <div className="space-y-3 rounded-md border border-border bg-muted/15 p-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs font-semibold text-foreground">
+                {lang === "en" ? "Interactive API Playground" : "تجربة الـ API التفاعلية (Playground)"}
+              </p>
+              {tryKey.trim().startsWith("mxp_test_") && (
+                <Badge variant="secondary" className="text-[10px]">
+                  {lang === "en" ? "Sandbox Dry-Run Mode" : "وضع التجربة الآمن (Sandbox)"}
+                </Badge>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <div className="space-y-1">
                 <Label htmlFor="dev-try-key" className="text-xs">
                   {s.docs.authHint}
                 </Label>
@@ -350,16 +407,124 @@ const ApiDocsTab: React.FC = () => {
                   id="dev-try-key"
                   value={tryKey}
                   onChange={(event) => setTryKey(event.target.value)}
-                  placeholder="mxp_live_…"
+                  placeholder="mxp_live_… / mxp_test_…"
                   dir="ltr"
                   className="font-mono text-xs"
                 />
               </div>
+
+              <div className="space-y-1">
+                <Label htmlFor="dev-try-version" className="text-xs">
+                  API Version (X-MaxP-API-Version)
+                </Label>
+                <select
+                  id="dev-try-version"
+                  value={tryVersion}
+                  onChange={(e) => setTryVersion(e.target.value)}
+                  className="h-9 w-full rounded-md border border-input bg-background px-2.5 font-mono text-xs text-foreground"
+                >
+                  <option value="2026-10">2026-10 (Current)</option>
+                  <option value="2026-07">2026-07 (Deprecated)</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {selected.path.includes("{id}") && (
+                <div className="space-y-1">
+                  <Label htmlFor="dev-try-id" className="text-xs">
+                    Path {"{id}"}
+                  </Label>
+                  <Input
+                    id="dev-try-id"
+                    value={tryPathId}
+                    onChange={(e) => setTryPathId(e.target.value)}
+                    placeholder="cm..."
+                    dir="ltr"
+                    className="font-mono text-xs"
+                  />
+                </div>
+              )}
+
+              <div className="space-y-1">
+                <Label htmlFor="dev-try-query" className="text-xs">
+                  Query Params
+                </Label>
+                <Input
+                  id="dev-try-query"
+                  value={tryQuery}
+                  onChange={(e) => setTryQuery(e.target.value)}
+                  placeholder="limit=20"
+                  dir="ltr"
+                  className="font-mono text-xs"
+                />
+              </div>
+
+              {["POST", "PUT", "PATCH"].includes(selected.method) && (
+                <div className="space-y-1">
+                  <Label htmlFor="dev-try-idem" className="text-xs">
+                    Idempotency-Key ({s.docs.optional})
+                  </Label>
+                  <div className="flex gap-1.5">
+                    <Input
+                      id="dev-try-idem"
+                      value={tryIdempotencyKey}
+                      onChange={(e) => setTryIdempotencyKey(e.target.value)}
+                      placeholder="req-..."
+                      dir="ltr"
+                      className="font-mono text-xs"
+                    />
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() =>
+                        setTryIdempotencyKey(
+                          typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+                            ? crypto.randomUUID()
+                            : `idem-${Date.now()}`,
+                        )
+                      }
+                    >
+                      UUID
+                    </Button>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {["POST", "PUT", "PATCH"].includes(selected.method) && (
+              <div className="space-y-1">
+                <Label htmlFor="dev-try-body" className="text-xs">
+                  Request Body (JSON)
+                </Label>
+                <Textarea
+                  id="dev-try-body"
+                  rows={5}
+                  dir="ltr"
+                  value={tryBody}
+                  onChange={(e) => setTryBody(e.target.value)}
+                  className="font-mono text-xs"
+                />
+              </div>
+            )}
+
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <Button size="sm" onClick={() => void handleTry()} disabled={tryBusy || !tryKey.trim()}>
                 <PlayIcon className="h-4 w-4" />
-                <span className="ms-1">{s.docs.tryIt}</span>
+                <span className="ms-1">{tryBusy ? (lang === "en" ? "Running…" : "جاري التنفيذ…") : s.docs.tryIt}</span>
               </Button>
+              {tryMeta && (
+                <div dir="ltr" className="flex flex-wrap items-center gap-2 font-mono text-[11px] text-muted-foreground">
+                  <Badge variant={tryMeta.status >= 400 ? "destructive" : "default"}>
+                    HTTP {tryMeta.status}
+                  </Badge>
+                  <span>{tryMeta.durationMs}ms</span>
+                  {tryMeta.headers && <span>· {tryMeta.headers}</span>}
+                </div>
+              )}
             </div>
+
             {tryError && (
               <pre dir="ltr" className="overflow-x-auto rounded bg-destructive/10 p-2 font-mono text-xs text-destructive">
                 {tryError}

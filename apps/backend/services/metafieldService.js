@@ -310,6 +310,7 @@ async function deleteMetafield(prisma, { companyId, id }) {
 module.exports = {
   OWNER_TYPE_ALIASES,
   METAFIELD_TYPES,
+  normalizeOwnerType,
   listMetafields,
   upsertMetafield,
   updateMetafield,

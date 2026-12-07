@@ -155,6 +155,29 @@ router.delete('/:id', forbidScopedUserKeyMutation, async (req, res) => {
   }
 });
 
+// ── POST /api/v1/order-webhooks/:id/rotate-secret ───────────────────────
+// Rotate signing secret immediately and reveal the new secret once
+router.post('/:id/rotate-secret', forbidScopedUserKeyMutation, async (req, res) => {
+  try {
+    const companyId = getEffectiveCompanyId(req);
+    const rotated = await orderWebhookService.rotateWebhookSecret({
+      companyId,
+      id: req.params.id,
+    });
+    if (!rotated) {
+      return res.status(404).json({ success: false, error: 'الويب هوك غير موجود' });
+    }
+    res.json({
+      success: true,
+      message: 'تم تدوير مفتاح التوقيع بنجاح — احفظه الآن فلن يُعرض مرة أخرى',
+      data: rotated,
+    });
+  } catch (error) {
+    console.error('❌ [ORDER-WEBHOOK-ROUTES] POST /:id/rotate-secret error:', error.message);
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
 // ── POST /api/v1/order-webhooks/:id/test ────────────────────────────────
 // Send a test ping payload to verify webhook endpoint and signature
 router.post('/:id/test', forbidScopedUserKeyMutation, async (req, res) => {

@@ -28,6 +28,7 @@ export const OverviewCards: React.FC<OverviewCardsProps> = ({
   const hasAlerts =
     overview.webhooks.autoDisabled > 0 ||
     overview.webhooks.pendingRetries > 0 ||
+    (overview.oauthApps.inReview || 0) > 0 ||
     overview.ecosystem.agentPartnersPending > 0 ||
     overview.ecosystem.themeDevelopersPending > 0 ||
     overview.ecosystem.themePayoutsPending > 0;
@@ -141,6 +142,15 @@ export const OverviewCards: React.FC<OverviewCardsProps> = ({
                 className="inline-flex items-center gap-1 rounded-md bg-destructive/10 px-2 py-0.5 font-medium text-destructive hover:bg-destructive/15"
               >
                 {overview.webhooks.autoDisabled} ويب هوك متوقف تلقائياً
+              </button>
+            )}
+            {(overview.oauthApps.inReview || 0) > 0 && (
+              <button
+                type="button"
+                onClick={() => onSelectTab("oauth")}
+                className="inline-flex items-center gap-1 rounded-md bg-primary/10 px-2 py-0.5 font-medium text-primary hover:bg-primary/15"
+              >
+                {overview.oauthApps.inReview} تطبيق OAuth بانتظار الاعتماد
               </button>
             )}
             {overview.ecosystem.agentPartnersPending > 0 && (

@@ -59,6 +59,7 @@ export default function SuperAdminDeveloperHub() {
   // OAuth apps state
   const [oauthSearch, setOauthSearch] = useState("");
   const [oauthStatus, setOauthStatus] = useState("");
+  const [oauthReviewStatus, setOauthReviewStatus] = useState("");
   const [oauthApps, setOauthApps] = useState<OAuthAppRow[]>([]);
   const [oauthLoading, setOauthLoading] = useState(false);
 
@@ -127,6 +128,7 @@ export default function SuperAdminDeveloperHub() {
       const params: Record<string, string> = {};
       if (oauthSearch.trim()) params.search = oauthSearch.trim();
       if (oauthStatus) params.status = oauthStatus;
+      if (oauthReviewStatus) params.reviewStatus = oauthReviewStatus;
       const res = await apiClient.get("/super-admin/developer-hub/oauth-apps", { params });
       setOauthApps(res.data?.data?.items || []);
     } catch {
@@ -134,7 +136,7 @@ export default function SuperAdminDeveloperHub() {
     } finally {
       setOauthLoading(false);
     }
-  }, [oauthSearch, oauthStatus]);
+  }, [oauthReviewStatus, oauthSearch, oauthStatus]);
 
   const loadWebhooks = useCallback(async () => {
     setWebhooksLoading(true);
@@ -281,6 +283,19 @@ export default function SuperAdminDeveloperHub() {
       revokeInstallations,
     });
     toast.success(res.data?.message || "تم تحديث التطبيق");
+    await Promise.all([loadOAuthApps(), loadOverview()]);
+  };
+
+  const handleReviewOAuthApp = async (
+    app: OAuthAppRow,
+    decision: "APPROVED" | "REJECTED",
+    reviewNotes?: string,
+  ) => {
+    const res = await apiClient.post(`/super-admin/developer-hub/oauth-apps/${app.id}/review`, {
+      decision,
+      reviewNotes,
+    });
+    toast.success(res.data?.message || "تم تسجيل قرار المراجعة");
     await Promise.all([loadOAuthApps(), loadOverview()]);
   };
 
@@ -471,7 +486,10 @@ export default function SuperAdminDeveloperHub() {
             onSearchChange={setOauthSearch}
             statusFilter={oauthStatus}
             onStatusFilterChange={setOauthStatus}
+            reviewStatusFilter={oauthReviewStatus}
+            onReviewStatusFilterChange={setOauthReviewStatus}
             onToggleApp={handleToggleOAuthApp}
+            onReviewApp={handleReviewOAuthApp}
             onLoadInstallations={handleLoadInstallations}
             onRevokeInstallation={handleRevokeInstallation}
           />

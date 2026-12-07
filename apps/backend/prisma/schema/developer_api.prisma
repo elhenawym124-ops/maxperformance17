@@ -179,11 +179,18 @@ model DeveloperOAuthApp {
   redirectUris       String[]  @default([])
   scopes             String[]  @default([])
   webhookUrl         String?
+  distributionType   String    @default("PRIVATE") // PRIVATE | PUBLIC
+  reviewStatus       String    @default("PRIVATE") // PRIVATE | IN_REVIEW | APPROVED | REJECTED
+  reviewNotes        String?
+  reviewedBy         String?
+  reviewedAt         DateTime?
+  submittedAt        DateTime?
   isActive           Boolean   @default(true)
   createdAt          DateTime  @default(now())
   updatedAt          DateTime  @updatedAt
 
   @@index([ownerCompanyId])
+  @@index([distributionType, reviewStatus])
   @@map("developer_oauth_apps")
 }
 

@@ -10,6 +10,7 @@ const router = express.Router();
 const verifyToken = require('../utils/verifyToken');
 const developerApiService = require('../services/developerApiService');
 const companyCapabilitiesService = require('../services/companyCapabilitiesService');
+const metafieldService = require('../services/metafieldService');
 
 const resolveCompanyId = (req) =>
   req.user?.effectiveCompanyId || req.user?.companyId || null;
@@ -263,6 +264,155 @@ router.get('/partner-overview', async (req, res) => {
   } catch (error) {
     console.error('[developer] partner-overview failed:', error?.message || error);
     return res.status(503).json({ success: false, message: 'تعذر تحميل ملخص الشريك حالياً' });
+  }
+});
+
+// ── Merchant Metafields Self-Service (JWT + Company Scoped) ──────────────────
+router.get('/metafields/owners', async (req, res) => {
+  try {
+    const companyId = resolveCompanyId(req);
+    const { getSharedPrismaClientAsync } = require('../services/sharedDatabase');
+    const prisma = await getSharedPrismaClientAsync();
+    const ownerType = metafieldService.normalizeOwnerType(req.query.ownerType || 'PRODUCT');
+    const q = String(req.query.q || '').trim();
+    const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 25, 1), 50);
+
+    let items = [];
+    if (ownerType === 'PRODUCT') {
+      const rows = await prisma.product.findMany({
+        where: {
+          companyId,
+          deletedAt: null,
+          ...(q ? { OR: [{ name: { contains: q, mode: 'insensitive' } }, { sku: { contains: q, mode: 'insensitive' } }] } : {}),
+        },
+        select: { id: true, name: true, sku: true },
+        orderBy: { createdAt: 'desc' },
+        take: limit,
+      });
+      items = rows.map((r) => ({ id: r.id, label: r.name, subtitle: r.sku || r.id }));
+    } else if (ownerType === 'ORDER') {
+      const rows = await prisma.order.findMany({
+        where: {
+          companyId,
+          ...(q ? { OR: [{ orderNumber: { contains: q, mode: 'insensitive' } }, { customerName: { contains: q, mode: 'insensitive' } }] } : {}),
+        },
+        select: { id: true, orderNumber: true, customerName: true },
+        orderBy: { createdAt: 'desc' },
+        take: limit,
+      });
+      items = rows.map((r) => ({
+        id: r.id,
+        label: r.orderNumber ? `#${r.orderNumber}` : r.id,
+        subtitle: r.customerName || r.id,
+      }));
+    } else {
+      const rows = await prisma.customer.findMany({
+        where: {
+          companyId,
+          ...(q ? { OR: [{ firstName: { contains: q, mode: 'insensitive' } }, { phone: { contains: q, mode: 'insensitive' } }] } : {}),
+        },
+        select: { id: true, firstName: true, lastName: true, phone: true },
+        orderBy: { createdAt: 'desc' },
+        take: limit,
+      });
+      items = rows.map((r) => ({
+        id: r.id,
+        label: `${r.firstName || ''} ${r.lastName || ''}`.trim() || r.phone || r.id,
+        subtitle: r.phone || r.id,
+      }));
+    }
+
+    return res.json({ success: true, ownerType, items });
+  } catch (error) {
+    if (error?.statusCode) {
+      return res.status(error.statusCode).json({ success: false, code: error.code, message: error.message });
+    }
+    console.error('[developer] metafield owners failed:', error?.message || error);
+    return res.status(503).json({ success: false, message: 'تعذر تحميل الموارد' });
+  }
+});
+
+router.get('/metafields', async (req, res) => {
+  try {
+    const companyId = resolveCompanyId(req);
+    const { getSharedPrismaClientAsync } = require('../services/sharedDatabase');
+    const prisma = await getSharedPrismaClientAsync();
+    const metafields = await metafieldService.listMetafields(prisma, {
+      companyId,
+      ownerType: req.query.ownerType || null,
+      ownerId: req.query.ownerId || null,
+      namespace: req.query.namespace || null,
+      key: req.query.key || null,
+      limit: req.query.limit,
+    });
+    return res.json({ success: true, metafields });
+  } catch (error) {
+    if (error?.statusCode) {
+      return res.status(error.statusCode).json({ success: false, code: error.code, message: error.message });
+    }
+    console.error('[developer] list metafields failed:', error?.message || error);
+    return res.status(503).json({ success: false, message: 'تعذر تحميل الحقول المخصصة' });
+  }
+});
+
+router.post('/metafields', forbidScopedUserKeyMutation, async (req, res) => {
+  try {
+    const companyId = resolveCompanyId(req);
+    const { getSharedPrismaClientAsync } = require('../services/sharedDatabase');
+    const prisma = await getSharedPrismaClientAsync();
+    const metafield = await metafieldService.upsertMetafield(prisma, {
+      companyId,
+      body: req.body || {},
+    });
+    return res.status(201).json({ success: true, metafield });
+  } catch (error) {
+    if (error?.statusCode) {
+      return res.status(error.statusCode).json({ success: false, code: error.code, message: error.message });
+    }
+    console.error('[developer] upsert metafield failed:', error?.message || error);
+    return res.status(503).json({ success: false, message: 'تعذر حفظ الحقل المخصص' });
+  }
+});
+
+router.put('/metafields/:id', forbidScopedUserKeyMutation, async (req, res) => {
+  try {
+    const companyId = resolveCompanyId(req);
+    const { getSharedPrismaClientAsync } = require('../services/sharedDatabase');
+    const prisma = await getSharedPrismaClientAsync();
+    const metafield = await metafieldService.updateMetafield(prisma, {
+      companyId,
+      id: req.params.id,
+      body: req.body || {},
+    });
+    return res.json({ success: true, metafield });
+  } catch (error) {
+    if (error?.statusCode) {
+      return res.status(error.statusCode).json({ success: false, code: error.code, message: error.message });
+    }
+    console.error('[developer] update metafield failed:', error?.message || error);
+    return res.status(503).json({ success: false, message: 'تعذر تحديث الحقل المخصص' });
+  }
+});
+
+router.delete('/metafields/:id', forbidScopedUserKeyMutation, async (req, res) => {
+  try {
+    const companyId = resolveCompanyId(req);
+    const { getSharedPrismaClientAsync } = require('../services/sharedDatabase');
+    const prisma = await getSharedPrismaClientAsync();
+    const deleted = await metafieldService.deleteMetafield(prisma, {
+      companyId,
+      id: req.params.id,
+    });
+    if (!deleted) {
+      return res.status(404).json({ success: false, message: 'الحقل المخصص غير موجود' });
+    }
+    return res.json({ success: true });
+  } catch (error) {
+    if (error?.statusCode) {
+      return res.status(error.statusCode).json({ success: false, code: error.code, message: error.message });
+    }
+    console.error('[developer] delete metafield failed:', error?.message || error);
+    return res.status(503).json({ success: false, message: 'تعذر حذف الحقل المخصص' });
   }
 });
 

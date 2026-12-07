@@ -250,7 +250,22 @@ const makeInMemoryPrisma = () => {
         return row;
       }),
       findUnique: jest.fn(async ({ where }) => oauthApps.get(where.clientId) || null),
-      findMany: jest.fn(async () => [...oauthApps.values()]),
+      findFirst: jest.fn(async ({ where }) =>
+        [...oauthApps.values()].find(
+          (a) =>
+            (!where?.id || a.id === where.id) &&
+            (!where?.ownerCompanyId || a.ownerCompanyId === where.ownerCompanyId),
+        ) || null,
+      ),
+      findMany: jest.fn(async ({ where } = {}) =>
+        [...oauthApps.values()].filter(
+          (a) =>
+            (!where?.ownerCompanyId || a.ownerCompanyId === where.ownerCompanyId) &&
+            (where?.isActive === undefined || a.isActive === where.isActive) &&
+            (!where?.distributionType || a.distributionType === where.distributionType) &&
+            (!where?.reviewStatus || a.reviewStatus === where.reviewStatus),
+        ),
+      ),
       update: jest.fn(async ({ where, data }) => {
         const row = [...oauthApps.values()].find((a) => a.id === where.id);
         Object.assign(row, data);
@@ -721,5 +736,51 @@ describe('Package 2 & 3: Public External API CRUD, Versioning, OpenAPI, Sandbox,
       headers: { 'x-api-key': mockLiveKey },
     });
     expect(delMf.statusCode).toBe(200);
+  });
+
+  it('enforces OAuth App Store review lifecycle before third-party merchant installations and lists directory', async () => {
+    const app = await oauthAppService.createApp({
+      ownerCompanyId: 'comp-1',
+      name: 'Public Billing App',
+      description: 'Automates e-invoicing and tax sync',
+      redirectUris: ['https://billing.example.com/cb'],
+      scopes: ['orders:read'],
+    });
+    expect(app.distributionType).toBe('PRIVATE');
+
+    const submitted = await oauthAppService.submitAppForReview('comp-1', app.id, {
+      description: 'Automates e-invoicing and tax sync for Egyptian stores',
+    });
+    expect(submitted.reviewStatus).toBe('IN_REVIEW');
+
+    // Developer sandbox company (comp-1) can still test before approval
+    const ownerAuth = await oauthAppService.createAuthorizationCode({
+      clientId: app.clientId,
+      companyId: 'comp-1',
+      redirectUri: 'https://billing.example.com/cb',
+    });
+    expect(ownerAuth.code).toMatch(/^mxp_code_/);
+
+    // External merchant (comp-2) is blocked until approved
+    await expect(
+      oauthAppService.createAuthorizationCode({
+        clientId: app.clientId,
+        companyId: 'comp-2',
+        redirectUri: 'https://billing.example.com/cb',
+      }),
+    ).rejects.toMatchObject({ statusCode: 403, code: 'APP_PENDING_REVIEW' });
+
+    // Once approved, directory exposes it and external merchant can install
+    const stored = await oauthAppService.getAppByClientId(app.clientId);
+    stored.reviewStatus = 'APPROVED';
+    const directory = await oauthAppService.listPublicDirectoryApps();
+    expect(directory.some((d) => d.clientId === app.clientId)).toBe(true);
+
+    const extAuth = await oauthAppService.createAuthorizationCode({
+      clientId: app.clientId,
+      companyId: 'comp-2',
+      redirectUri: 'https://billing.example.com/cb',
+    });
+    expect(extAuth.code).toMatch(/^mxp_code_/);
   });
 });

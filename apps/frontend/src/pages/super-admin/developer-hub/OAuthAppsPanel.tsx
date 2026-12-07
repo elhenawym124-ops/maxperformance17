@@ -6,9 +6,11 @@ import { Input } from "@/components/ui/input";
 import {
   Dialog,
   DialogContent,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Textarea } from "@/components/ui/textarea";
 import { OAuthAppRow, OAuthInstallationRow } from "./types";
 
 interface OAuthAppsPanelProps {
@@ -18,7 +20,10 @@ interface OAuthAppsPanelProps {
   onSearchChange: (q: string) => void;
   statusFilter: string;
   onStatusFilterChange: (s: string) => void;
+  reviewStatusFilter: string;
+  onReviewStatusFilterChange: (r: string) => void;
   onToggleApp: (app: OAuthAppRow, revokeInstallations?: boolean) => Promise<void>;
+  onReviewApp: (app: OAuthAppRow, decision: "APPROVED" | "REJECTED", reviewNotes?: string) => Promise<void>;
   onLoadInstallations: (appId: string) => Promise<OAuthInstallationRow[]>;
   onRevokeInstallation: (installationId: string) => Promise<void>;
 }
@@ -39,7 +44,10 @@ export const OAuthAppsPanel: React.FC<OAuthAppsPanelProps> = ({
   onSearchChange,
   statusFilter,
   onStatusFilterChange,
+  reviewStatusFilter,
+  onReviewStatusFilterChange,
   onToggleApp,
+  onReviewApp,
   onLoadInstallations,
   onRevokeInstallation,
 }) => {
@@ -47,6 +55,8 @@ export const OAuthAppsPanel: React.FC<OAuthAppsPanelProps> = ({
   const [inspectApp, setInspectApp] = useState<OAuthAppRow | null>(null);
   const [installations, setInstallations] = useState<OAuthInstallationRow[]>([]);
   const [instLoading, setInstLoading] = useState(false);
+  const [reviewTarget, setReviewTarget] = useState<OAuthAppRow | null>(null);
+  const [reviewNotes, setReviewNotes] = useState("");
 
   const openInstallations = async (app: OAuthAppRow) => {
     setInspectApp(app);
@@ -84,6 +94,18 @@ export const OAuthAppsPanel: React.FC<OAuthAppsPanelProps> = ({
     }
   };
 
+  const handleSubmitDecision = async (decision: "APPROVED" | "REJECTED") => {
+    if (!reviewTarget) return;
+    setBusyId(reviewTarget.id);
+    try {
+      await onReviewApp(reviewTarget, decision, reviewNotes.trim() || undefined);
+      setReviewTarget(null);
+      setReviewNotes("");
+    } finally {
+      setBusyId(null);
+    }
+  };
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-3">
@@ -110,6 +132,17 @@ export const OAuthAppsPanel: React.FC<OAuthAppsPanelProps> = ({
             <option value="">كل الحالات</option>
             <option value="ACTIVE">نشط</option>
             <option value="DISABLED">موقوف</option>
+          </select>
+          <select
+            value={reviewStatusFilter}
+            onChange={(e) => onReviewStatusFilterChange(e.target.value)}
+            className="h-9 rounded-md border border-input bg-background px-2.5 text-xs text-foreground"
+          >
+            <option value="">كل حالات النشر</option>
+            <option value="IN_REVIEW">قيد المراجعة (IN_REVIEW)</option>
+            <option value="APPROVED">معتمد بالمتجر (APPROVED)</option>
+            <option value="REJECTED">مرفوض (REJECTED)</option>
+            <option value="PRIVATE">خاص (PRIVATE)</option>
           </select>
         </div>
       </div>
@@ -188,12 +221,45 @@ export const OAuthAppsPanel: React.FC<OAuthAppsPanelProps> = ({
                       </div>
                     </td>
                     <td className="px-3 py-2.5">
-                      <Badge variant={app.isActive ? "default" : "destructive"}>
-                        {app.isActive ? "نشط" : "موقوف"}
-                      </Badge>
+                      <div className="flex flex-col items-start gap-1">
+                        <Badge variant={app.isActive ? "default" : "destructive"}>
+                          {app.isActive ? "نشط" : "موقوف"}
+                        </Badge>
+                        <Badge
+                          variant={
+                            app.reviewStatus === "IN_REVIEW"
+                              ? "secondary"
+                              : app.reviewStatus === "REJECTED"
+                                ? "destructive"
+                                : "outline"
+                          }
+                          className="text-[10px]"
+                        >
+                          {app.reviewStatus === "IN_REVIEW"
+                            ? "قيد المراجعة"
+                            : app.reviewStatus === "APPROVED"
+                              ? "منشور عام"
+                              : app.reviewStatus === "REJECTED"
+                                ? "مرفوض"
+                                : "خاص"}
+                        </Badge>
+                      </div>
                     </td>
                     <td className="px-3 py-2.5">
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          onClick={() => {
+                            setReviewTarget(app);
+                            setReviewNotes(app.reviewNotes || "");
+                          }}
+                          className="gap-1 text-[11px]"
+                        >
+                          <ShieldCheck className="h-3.5 w-3.5" />
+                          مراجعة
+                        </Button>
                         <Button
                           type="button"
                           size="sm"
@@ -302,6 +368,45 @@ export const OAuthAppsPanel: React.FC<OAuthAppsPanelProps> = ({
               </table>
             </div>
           )}
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={Boolean(reviewTarget)}
+        onOpenChange={(open) => !open && setReviewTarget(null)}
+      >
+        <DialogContent dir="rtl">
+          <DialogHeader>
+            <DialogTitle>مراجعة نشر تطبيق OAuth — {reviewTarget?.name}</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3 py-2 text-xs">
+            <p className="text-muted-foreground">
+              اعتماد التطبيق يتيح ظهوره في دليل التطبيقات العام للتجار؛ وعند الرفض يجب إدخال السبب ليظهر للمطور.
+            </p>
+            <Textarea
+              rows={3}
+              value={reviewNotes}
+              onChange={(e) => setReviewNotes(e.target.value)}
+              placeholder="ملاحظات المراجعة أو سبب الرفض..."
+            />
+          </div>
+          <DialogFooter className="gap-2">
+            <Button
+              type="button"
+              variant="destructive"
+              disabled={busyId === reviewTarget?.id || !reviewNotes.trim()}
+              onClick={() => void handleSubmitDecision("REJECTED")}
+            >
+              رفض الطلب
+            </Button>
+            <Button
+              type="button"
+              disabled={busyId === reviewTarget?.id}
+              onClick={() => void handleSubmitDecision("APPROVED")}
+            >
+              اعتماد ونشر
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>

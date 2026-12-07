@@ -28,6 +28,15 @@ appManagerRouter.get('/', async (req, res) => {
   }
 });
 
+appManagerRouter.get('/directory', async (_req, res) => {
+  try {
+    const apps = await oauthAppService.listPublicDirectoryApps();
+    return res.json({ success: true, apps });
+  } catch (err) {
+    return res.status(err.statusCode || 500).json({ success: false, message: err.message });
+  }
+});
+
 appManagerRouter.post('/', async (req, res) => {
   try {
     const app = await oauthAppService.createApp({
@@ -48,6 +57,28 @@ appManagerRouter.post('/:id/rotate-secret', async (req, res) => {
     return res.json({ success: true, app });
   } catch (err) {
     return res.status(err.statusCode || 500).json({ success: false, message: err.message });
+  }
+});
+
+appManagerRouter.post('/:id/submit-review', async (req, res) => {
+  try {
+    const app = await oauthAppService.submitAppForReview(
+      resolveCompanyId(req),
+      req.params.id,
+      req.body || {},
+    );
+    if (!app) return res.status(404).json({ success: false, message: 'التطبيق غير موجود' });
+    return res.json({
+      success: true,
+      message: 'تم إرسال التطبيق لمراجعة النشر العام بنجاح',
+      app,
+    });
+  } catch (err) {
+    return res.status(err.statusCode || 500).json({
+      success: false,
+      code: err.code || 'REVIEW_SUBMIT_FAILED',
+      message: err.message,
+    });
   }
 });
 

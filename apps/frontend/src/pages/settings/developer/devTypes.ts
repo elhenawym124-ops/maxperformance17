@@ -26,8 +26,25 @@ export interface DevOAuthApp {
   redirectUris: string[];
   scopes: string[];
   webhookUrl?: string | null;
+  distributionType?: "PRIVATE" | "PUBLIC" | string;
+  reviewStatus?: "PRIVATE" | "IN_REVIEW" | "APPROVED" | "REJECTED" | string;
+  reviewNotes?: string | null;
+  reviewedAt?: string | null;
+  submittedAt?: string | null;
   isActive: boolean;
   createdAt: string;
+}
+
+export interface DevPublicOAuthApp {
+  id: string;
+  name: string;
+  description: string;
+  clientId: string;
+  redirectUri: string | null;
+  scopes: string[];
+  distributionType: string;
+  reviewStatus: string;
+  reviewedAt: string | null;
 }
 
 export interface DevOAuthInstallation {
@@ -81,6 +98,33 @@ export interface DevUsageSummary {
     credentialType: "API" | "MCP" | null;
   }>;
   topEndpoints: Array<{ label: string; count: number }>;
+}
+
+export interface DevMetafield {
+  id: string;
+  companyId: string;
+  ownerType: "PRODUCT" | "ORDER" | "CUSTOMER";
+  ownerId: string;
+  namespace: string;
+  key: string;
+  type:
+    | "single_line_text_field"
+    | "multi_line_text_field"
+    | "number_integer"
+    | "number_decimal"
+    | "boolean"
+    | "json"
+    | string;
+  value: string;
+  parsedValue?: unknown;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface DevMetafieldOwnerOption {
+  id: string;
+  label: string;
+  subtitle?: string;
 }
 
 export const formatDateTime = (value: string | null, lang: string | undefined): string => {

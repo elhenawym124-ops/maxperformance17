@@ -290,6 +290,11 @@ router.patch(
   checkPermission("canManageSettings"),
   superAdminDeveloperHubController.updateOAuthApp,
 );
+router.post(
+  "/developer-hub/oauth-apps/:appId/review",
+  checkPermission("canManageSettings"),
+  superAdminDeveloperHubController.reviewOAuthApp,
+);
 router.delete(
   "/developer-hub/oauth-installations/:installationId",
   checkPermission("canManageSettings"),
