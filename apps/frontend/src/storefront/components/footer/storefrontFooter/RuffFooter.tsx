@@ -41,6 +41,7 @@ export const RuffFooter: React.FC = () => {
   const location = useLocation();
   const { theme } = useStorefrontTheme();
   const brandName = (theme.header?.brandName || 'RAFIQ').trim();
+  const displayBrand = brandName ? `${brandName.charAt(0).toUpperCase()}${brandName.slice(1).toLowerCase()}` : 'Rafiq';
   const [email, setEmail] = React.useState('');
   const [subscribed, setSubscribed] = React.useState(false);
   const href = (to: string) => buildStorefrontPath(location.pathname, to, location.search);
@@ -110,14 +111,14 @@ export const RuffFooter: React.FC = () => {
                 rel="noreferrer"
                 className="ruff-footer__instagram-link"
               >
-                @{brandName.toLowerCase()}
+                @{displayBrand.toLowerCase()}
               </a>
             </div>
           </div>
         </div>
 
         <div className="ruff-footer__bottom">
-          <p className="ruff-footer__copyright">© 2026 {brandName}. All rights reserved.</p>
+          <p className="ruff-footer__copyright">© 2026 {displayBrand}. All rights reserved.</p>
           <div className="ruff-footer__social">
             {(['facebook', 'instagram', 'youtube', 'tiktok'] as const).map((name) => (
               <a

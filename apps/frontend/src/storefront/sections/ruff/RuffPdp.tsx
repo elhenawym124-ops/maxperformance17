@@ -1,11 +1,10 @@
 import React from 'react';
 import { useLocation, useParams } from 'react-router-dom';
-import { useStorefrontTheme } from '../../engine/ThemeProvider';
 import { useProduct } from '../../hooks/useProduct';
 import { useCartStore } from '../../store/useCartStore';
 import { buildStorefrontPath } from '../../utils/paths';
 import { RUFF_PRODUCT_BY_SLUG, formatRuffPrice, ruffAsset } from './ruffData';
-import { CheckIcon, RuffLink, useRuffEnglishLocale, useRuffHref } from './RuffShared';
+import { CheckIcon, RuffLink, useRuffBrandName, useRuffEnglishLocale, useRuffHref } from './RuffShared';
 import './ruff.css';
 
 const PDP_DETAIL_CARDS = [
@@ -65,8 +64,7 @@ const QualityIcon: React.FC<{ type: 'quality' | 'comfort' | 'care' }> = ({ type 
 export const RuffPdp: React.FC = () => {
   useRuffEnglishLocale();
   const { id } = useParams<{ id: string }>();
-  const { theme } = useStorefrontTheme();
-  const brandName = (theme.header?.brandName || 'RAFIQ').trim();
+  const brandName = useRuffBrandName();
   const { product, isLoading } = useProduct(id);
   const addItem = useCartStore((state) => state.addItem);
   const location = useLocation();

@@ -43,6 +43,12 @@ export const useRuffEnglishLocale = () => {
   }, []);
 };
 
+export const useRuffBrandName = () => {
+  const { theme } = useStorefrontTheme();
+  const raw = (theme.header?.brandName || 'RAFIQ').trim();
+  return raw ? `${raw.charAt(0).toUpperCase()}${raw.slice(1).toLowerCase()}` : 'Rafiq';
+};
+
 export const useRuffHref = () => {
   const location = useLocation();
   return React.useCallback(
