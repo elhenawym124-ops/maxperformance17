@@ -57,8 +57,27 @@ export const FlorilHeader: React.FC<{ controller: StorefrontHeaderController }> 
     brandHomeLinkProps,
   } = controller;
   const [draft, setDraft] = useState(query);
+  const [previewOffset, setPreviewOffset] = useState(0);
 
   useEffect(() => setDraft(query), [query]);
+  useEffect(() => {
+    const update = () => {
+      const banner = document.querySelector('.storefront-shell > div[class*="border-amber-200"]');
+      setPreviewOffset(banner ? banner.getBoundingClientRect().height : 0);
+    };
+    update();
+    const shell = document.querySelector('.storefront-shell');
+    const observer =
+      shell && typeof MutationObserver !== 'undefined'
+        ? new MutationObserver(update)
+        : null;
+    observer?.observe(shell as Node, { childList: true });
+    window.addEventListener('resize', update);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', update);
+    };
+  }, [location.pathname, location.search]);
   useEffect(() => {
     if (!mobileMenuOpen) return undefined;
     const previous = document.body.style.overflow;
@@ -82,7 +101,12 @@ export const FlorilHeader: React.FC<{ controller: StorefrontHeaderController }> 
 
   return (
     <div className="floril-theme">
-      <header className={`fl-header${absolute ? ' is-absolute' : ''}`} dir="ltr" lang="en">
+      <header
+        className={`fl-header${absolute ? ' is-absolute' : ''}`}
+        dir="ltr"
+        lang="en"
+        style={absolute ? { top: previewOffset } : undefined}
+      >
         <div className="fl-header-inner">
           <div className="fl-nav">
             {primaryNav.slice(0, 5).map((link, index) => (
