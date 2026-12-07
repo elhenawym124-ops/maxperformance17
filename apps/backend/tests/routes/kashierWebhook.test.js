@@ -31,13 +31,14 @@ jest.mock('../../services/sharedDatabase', () => ({
 
 jest.mock('../../services/kashierService', () => ({
   createPaymentSession: jest.fn(),
-  getSessionStatus: jest.fn(),
+  getSessionStatus: jest.fn().mockResolvedValue({ success: true, status: 'SUCCESS' }),
 }));
 
 jest.mock('../../services/pendingBillingService', () => ({
   processPendingUsageCharges: jest.fn().mockResolvedValue({ processed: 0, released: [] }),
 }));
 
+const KashierService = require('../../services/kashierService');
 const kashierRoutes = require('../../routes/kashierRoutes');
 
 describe('Kashier Webhook Route', () => {
@@ -45,6 +46,10 @@ describe('Kashier Webhook Route', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    KashierService.getSessionStatus.mockResolvedValue({ success: true, status: 'SUCCESS' });
+    mockPrisma.guestOrder.findFirst.mockResolvedValue(null);
+    mockPrisma.guestOrder.update.mockResolvedValue({});
+    mockPrisma.orderNote.create.mockResolvedValue({ id: 'note-1' });
     app = express();
     app.use(express.json());
     app.use('/api/v1/payment', kashierRoutes);
@@ -54,6 +59,10 @@ describe('Kashier Webhook Route', () => {
     const existingOrder = {
       id: 'order-uuid-1',
       orderNumber: 'ORD-469791-416',
+      subtotal: 2373,
+      shipping: 0,
+      tax: 0,
+      discount: 0,
       total: 2373,
       currency: 'EGP',
       status: 'PENDING',
@@ -63,7 +72,7 @@ describe('Kashier Webhook Route', () => {
     };
 
     mockPrisma.order.findFirst.mockResolvedValue(existingOrder);
-    mockPrisma.order.update.mockResolvedValue({ ...existingOrder, status: 'PENDING', paymentStatus: 'COMPLETED' });
+    mockPrisma.order.update.mockResolvedValue({ ...existingOrder, status: 'CONFIRMED', paymentStatus: 'COMPLETED' });
     mockPrisma.orderNote.create.mockResolvedValue({ id: 'note-1' });
 
     // Kashier dashboard export payload structure
@@ -130,7 +139,7 @@ describe('Kashier Webhook Route', () => {
         data: expect.objectContaining({
           paymentStatus: 'COMPLETED',
           paymentMethod: 'WALLET',
-          status: 'PENDING',
+          status: 'CONFIRMED',
         }),
       })
     );
@@ -148,7 +157,7 @@ describe('Kashier Webhook Route', () => {
       expect.objectContaining({
         data: expect.objectContaining({
           orderId: 'order-uuid-1',
-          content: expect.stringContaining('TX-4643658418'),
+          content: expect.stringContaining('تأكيد الدفع الإلكتروني'),
         }),
       })
     );
@@ -322,5 +331,214 @@ describe('Kashier Webhook Route', () => {
     expect(res.body.success).toBe(true);
     expect(res.body.message).toBe('Deposit already processed');
     expect(mockPrisma.companyWallet.upsert).not.toHaveBeenCalled();
+  });
+
+  describe('RISK-1 failure webhook server-side session verification', () => {
+    const buildPendingOnlineOrder = (overrides = {}) => ({
+      id: 'order-fail-1',
+      orderNumber: 'ORD-FAIL-1',
+      companyId: 'comp-1',
+      subtotal: 1000,
+      shipping: 50,
+      tax: 0,
+      discount: 0,
+      total: 1050,
+      onlineDiscountAmount: 100,
+      discountStatus: 'PENDING',
+      currency: 'EGP',
+      status: 'PENDING',
+      paymentStatus: 'PENDING',
+      paymentMethod: 'CREDIT_CARD',
+      metadata: JSON.stringify({
+        kashierSessionId: 'sess-real-1',
+        kashierMode: 'live',
+        discountStatus: 'PENDING',
+        walletDiscount: {
+          percent: 10,
+          discountAmount: 100,
+          status: 'PENDING',
+          appliedToTotal: false,
+          payableOnlineAmount: 950,
+        },
+      }),
+      ...overrides,
+    });
+
+    test('skips revokePendingOnlineDiscount when sessionId is missing (missing_session_id)', async () => {
+      const order = buildPendingOnlineOrder({
+        id: 'order-fail-nosess',
+        orderNumber: 'ORD-FAIL-NOSESS',
+        metadata: JSON.stringify({ discountStatus: 'PENDING' }),
+      });
+      mockPrisma.order.findFirst.mockResolvedValue(order);
+
+      const res = await request(app)
+        .post('/api/v1/payment/kashier/webhook')
+        .send({
+          merchantOrderId: 'ORD-FAIL-NOSESS',
+          status: 'FAILED',
+        });
+
+      expect(res.status).toBe(200);
+      expect(res.body.success).toBe(true);
+      expect(res.body.data.skipped).toBe(true);
+      expect(res.body.data.skipReason).toBe('missing_session_id');
+      expect(res.body.data.paymentStatus).toBe('PENDING');
+      expect(KashierService.getSessionStatus).not.toHaveBeenCalled();
+      expect(mockPrisma.order.update).not.toHaveBeenCalled();
+    });
+
+    test('skips revokePendingOnlineDiscount when webhook sessionId mismatches stored kashierSessionId (session_id_mismatch)', async () => {
+      const order = buildPendingOnlineOrder({
+        id: 'order-fail-mismatch',
+        orderNumber: 'ORD-FAIL-MISMATCH',
+      });
+      mockPrisma.order.findFirst.mockResolvedValue(order);
+
+      const res = await request(app)
+        .post('/api/v1/payment/kashier/webhook')
+        .send({
+          merchantOrderId: 'ORD-FAIL-MISMATCH',
+          sessionId: 'sess-attacker-forged',
+          status: 'FAILED',
+        });
+
+      expect(res.status).toBe(200);
+      expect(res.body.success).toBe(true);
+      expect(res.body.data.skipped).toBe(true);
+      expect(res.body.data.skipReason).toBe('session_id_mismatch');
+      expect(res.body.data.paymentStatus).toBe('PENDING');
+      expect(KashierService.getSessionStatus).not.toHaveBeenCalled();
+      expect(mockPrisma.order.update).not.toHaveBeenCalled();
+    });
+
+    test('skips revokePendingOnlineDiscount when Kashier gateway verification fails (gateway_verification_failed)', async () => {
+      const order = buildPendingOnlineOrder({
+        id: 'order-fail-gwerr',
+        orderNumber: 'ORD-FAIL-GWERR',
+      });
+      mockPrisma.order.findFirst.mockResolvedValue(order);
+      KashierService.getSessionStatus.mockResolvedValueOnce({
+        success: false,
+        error: 'gateway_timeout',
+      });
+
+      const res = await request(app)
+        .post('/api/v1/payment/kashier/webhook')
+        .send({
+          merchantOrderId: 'ORD-FAIL-GWERR',
+          sessionId: 'sess-real-1',
+          status: 'FAILED',
+        });
+
+      expect(res.status).toBe(200);
+      expect(res.body.success).toBe(true);
+      expect(res.body.data.skipped).toBe(true);
+      expect(res.body.data.skipReason).toBe('gateway_verification_failed:gateway_timeout');
+      expect(res.body.data.paymentStatus).toBe('PENDING');
+      expect(KashierService.getSessionStatus).toHaveBeenCalledWith('sess-real-1', 'comp-1', 'live');
+      expect(mockPrisma.order.update).not.toHaveBeenCalled();
+    });
+
+    test('skips revokePendingOnlineDiscount when Kashier gateway status is not an explicit failure (gateway_status_not_failed)', async () => {
+      const order = buildPendingOnlineOrder({
+        id: 'order-fail-open',
+        orderNumber: 'ORD-FAIL-OPEN',
+      });
+      mockPrisma.order.findFirst.mockResolvedValue(order);
+      KashierService.getSessionStatus.mockResolvedValueOnce({
+        success: true,
+        status: 'OPENED',
+        merchantOrderId: 'ORD-FAIL-OPEN',
+      });
+
+      const res = await request(app)
+        .post('/api/v1/payment/kashier/webhook')
+        .send({
+          merchantOrderId: 'ORD-FAIL-OPEN',
+          sessionId: 'sess-real-1',
+          status: 'DECLINED',
+        });
+
+      expect(res.status).toBe(200);
+      expect(res.body.success).toBe(true);
+      expect(res.body.data.skipped).toBe(true);
+      expect(res.body.data.skipReason).toBe('gateway_status_not_failed:OPENED');
+      expect(res.body.data.paymentStatus).toBe('PENDING');
+      expect(KashierService.getSessionStatus).toHaveBeenCalledWith('sess-real-1', 'comp-1', 'live');
+      expect(mockPrisma.order.update).not.toHaveBeenCalled();
+    });
+
+    test('skips revokePendingOnlineDiscount when Kashier gateway merchantOrderId mismatches orderNumber (gateway_order_mismatch)', async () => {
+      const order = buildPendingOnlineOrder({
+        id: 'order-fail-ordmis',
+        orderNumber: 'ORD-FAIL-ORDMIS',
+      });
+      mockPrisma.order.findFirst.mockResolvedValue(order);
+      KashierService.getSessionStatus.mockResolvedValueOnce({
+        success: true,
+        status: 'FAILED',
+        merchantOrderId: 'ORD-OTHER-999',
+      });
+
+      const res = await request(app)
+        .post('/api/v1/payment/kashier/webhook')
+        .send({
+          merchantOrderId: 'ORD-FAIL-ORDMIS',
+          sessionId: 'sess-real-1',
+          status: 'FAILED',
+        });
+
+      expect(res.status).toBe(200);
+      expect(res.body.success).toBe(true);
+      expect(res.body.data.skipped).toBe(true);
+      expect(res.body.data.skipReason).toBe('gateway_order_mismatch:ORD-OTHER-999');
+      expect(res.body.data.paymentStatus).toBe('PENDING');
+      expect(KashierService.getSessionStatus).toHaveBeenCalledWith('sess-real-1', 'comp-1', 'live');
+      expect(mockPrisma.order.update).not.toHaveBeenCalled();
+    });
+
+    test('revokes pending online discount when Kashier gateway confirms FAILED for matching order', async () => {
+      const order = buildPendingOnlineOrder({
+        id: 'order-fail-valid',
+        orderNumber: 'ORD-FAIL-VALID',
+      });
+      mockPrisma.order.findFirst.mockResolvedValue(order);
+      mockPrisma.order.update.mockImplementation(async ({ data }) => ({
+        ...order,
+        ...data,
+      }));
+      KashierService.getSessionStatus.mockResolvedValueOnce({
+        success: true,
+        status: 'FAILED',
+        merchantOrderId: 'ORD-FAIL-VALID',
+      });
+
+      const res = await request(app)
+        .post('/api/v1/payment/kashier/webhook')
+        .send({
+          merchantOrderId: 'ORD-FAIL-VALID',
+          sessionId: 'sess-real-1',
+          status: 'FAILED',
+        });
+
+      expect(res.status).toBe(200);
+      expect(res.body.success).toBe(true);
+      expect(res.body.data.skipped).toBeUndefined();
+      expect(res.body.data.paymentStatus).toBe('FAILED');
+      expect(KashierService.getSessionStatus).toHaveBeenCalledWith('sess-real-1', 'comp-1', 'live');
+      expect(mockPrisma.order.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 'order-fail-valid' },
+          data: expect.objectContaining({
+            paymentStatus: 'FAILED',
+            discount: 0,
+            total: 1050,
+            discountStatus: 'CANCELLED',
+            discountReason: 'بدون خصم',
+          }),
+        }),
+      );
+    });
   });
 });
