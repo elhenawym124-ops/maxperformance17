@@ -33,30 +33,35 @@ export const MonthPicker: React.FC<MonthPickerProps> = ({ value, onChange, class
 
   return (
     <div className={`flex items-center gap-1.5 ${className}`}>
-      <Select value={month} onValueChange={setMonth}>
-        <SelectTrigger className="h-9 w-full min-w-0 rounded-lg bg-card text-[13px] font-semibold">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {AR_MONTHS.map((label, i) => (
-            <SelectItem key={label} value={String(i + 1)}>
-              {label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-      <Select value={year} onValueChange={setYear}>
-        <SelectTrigger className="h-9 w-[92px] shrink-0 rounded-lg bg-card text-[13px] font-semibold tabular-nums">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {years.map((y) => (
-            <SelectItem key={y} value={y}>
-              {y}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+      {/* العرض بيتحدد على الغلاف: SelectTrigger عنده w-full افتراضي بيلغي أي عرض عليه */}
+      <div className="min-w-0 flex-1">
+        <Select value={month} onValueChange={setMonth}>
+          <SelectTrigger className="h-9 w-full rounded-lg bg-card text-[13px] font-semibold">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {AR_MONTHS.map((label, i) => (
+              <SelectItem key={label} value={String(i + 1)}>
+                {label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+      <div className="w-[92px] shrink-0">
+        <Select value={year} onValueChange={setYear}>
+          <SelectTrigger className="h-9 w-full rounded-lg bg-card text-[13px] font-semibold tabular-nums">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {years.map((y) => (
+              <SelectItem key={y} value={y}>
+                {y}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
     </div>
   );
 };
