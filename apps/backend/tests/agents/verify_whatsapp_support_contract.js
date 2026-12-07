@@ -93,7 +93,7 @@ for (const mustBlock of ['order_refund', 'shipping_update', 'shipping_ticket_rep
 assert.ok(!allowed.includes('whatsapp_send'), 'whatsapp_send must not be granted — the worker sends the reply');
 assert.ok(
   allowed.includes('escalate_to_human'),
-  'escalate_to_human must be granted — agent_handoff_to only moves between AI agents, never to a person'
+  'escalate_to_human must be granted — handoff_to_agent only moves between AI agents, never to a person'
 );
 for (const carrierTool of ['shipping_customer_answer', 'shipment_track', 'courier_status', 'shipping_ticket_create', 'shipping_ticket_get']) {
   assert.ok(allowed.includes(carrierTool), `carrier follow-up loop needs ${carrierTool}`);

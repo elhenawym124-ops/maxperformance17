@@ -64,7 +64,7 @@
     "knowledge.ask.merchant",
     "manage.todo",
     "delegate.task",
-    "agent.handoff.to",
+    "handoff_to_agent",
     "record_learned_rule",
     "manage_agent_skill",
     "update_agent_identity",

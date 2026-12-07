@@ -29,7 +29,7 @@
     "agent.read.state",
     "agent.update.profile",
     "agent.run.task",
-    "agent.handoff.to",
+    "handoff_to_agent",
     "skill.manage",
     "product.search",
     "product.create",

@@ -250,7 +250,7 @@ class InventoryAiController {
           'competitor_search',
           'competitor_price_compare',
           'inventory_check',
-          'agent_handoff_to',
+          'handoff_to_agent',
           'record_learned_rule',
           'manage_agent_skill',
         ],

@@ -150,7 +150,7 @@
     "id": "refund_handoff_executes_action",
     "channel": "facebook",
     "message": "I want a refund for a damaged item.",
-    "available_tools": ["agent_handoff_to", "order_lookup", "customer_info"],
+    "available_tools": ["handoff_to_agent", "order_lookup", "customer_info"],
     "classifier": {
       "intent": "support.refund",
       "confidence": 0.9,
@@ -161,7 +161,7 @@
     },
     "expected_intent": "support.refund",
     "expected_decision": "delegate",
-    "expected_primary_tool": "agent_handoff_to",
+    "expected_primary_tool": "handoff_to_agent",
     "expected_execution": "action"
   },
   {

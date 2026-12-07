@@ -33,7 +33,7 @@
     "order.create.confirmed",
     "order.refund",
     "whatsapp.send",
-    "agent.handoff.to",
+    "handoff_to_agent",
     "knowledge.search",
     "knowledge.ask.merchant"
   ],

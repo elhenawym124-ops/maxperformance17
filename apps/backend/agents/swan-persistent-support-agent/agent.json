@@ -64,9 +64,6 @@
     "readOnlyOnly": true,
     "strictNoDiscount": true,
     "strictNoHallucination": true,
-    "mandatoryEscalationOnAnger": true,
-    "mandatoryEscalationOnLegal": true,
-    "mandatoryEscalationOnRefund": true,
     "singleResponsePerMessage": true,
     "dedupeWindowMinutes": 10
   },
@@ -74,7 +71,7 @@
     "product.search",
     "order.lookup",
     "knowledge.search",
-    "agent.handoff.to"
+    "handoff_to_agent"
   ],
   "forbiddenTools": [
     "order.create",

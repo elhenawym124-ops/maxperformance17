@@ -29,7 +29,7 @@
     "hotel_reserve",
     "hotel_cancel_reservation",
     "hotel_my_reservations",
-    "agent_handoff_to",
+    "handoff_to_agent",
     "knowledge_search"
   ],
   "allowedSkills": [

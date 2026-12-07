@@ -60,6 +60,9 @@ function normalizeStringList(rawList, { max = MAX_LIST_ITEMS } = {}) {
 
 function normalizeRecipients(raw) {
   const src = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+  // A cleared list is a decision, not a missing value: when the owner unchecks
+  // every role and saves, resurrecting the defaults made the save look ignored.
+  const rolesProvided = Array.isArray(src.roles);
   const roles = normalizeStringList(src.roles, { max: 10 })
     .map((r) => r.toUpperCase())
     .filter((r) => VALID_ROLES.has(r));
@@ -68,7 +71,7 @@ function normalizeRecipients(raw) {
     .filter(Boolean)
     .slice(0, MAX_LIST_ITEMS);
   return {
-    roles: roles.length > 0 ? Array.from(new Set(roles)) : [...DEFAULT_RECIPIENTS.roles],
+    roles: rolesProvided ? Array.from(new Set(roles)) : [...DEFAULT_RECIPIENTS.roles],
     userIds: normalizeStringList(src.userIds),
     phones: Array.from(new Set(phones)),
     telegramChatIds: normalizeStringList(src.telegramChatIds),

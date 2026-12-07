@@ -42,7 +42,7 @@ roles:
     - help_guide
     - manage_todo
     - delegate_task
-    - agent_handoff_to
+    - handoff_to_agent
     - record_learned_rule
     - manage_agent_skill
     - update_agent_identity
@@ -112,7 +112,7 @@ roles:
     - competitor_get_ads
     - competitor_price_compare
     - session_search
-    - agent_handoff_to
+    - handoff_to_agent
     - affiliate_get_link
     - affiliates_list
     - affiliate_settings_read
@@ -127,7 +127,7 @@ roles:
     - shipping_rates
     - shipping_update
     - whatsapp_send
-    - agent_handoff_to
+    - handoff_to_agent
     - knowledge_search
     - knowledge_ask_merchant
     - session_search
@@ -147,7 +147,7 @@ roles:
     - order_refund
     - shipping_rates
     - facebook_reply
-    - agent_handoff_to
+    - handoff_to_agent
 
   ORDER_CONFIRMATION:
     - order_lookup
@@ -164,7 +164,7 @@ roles:
     - shipping_ticket_get
     - customer_info
     - whatsapp_send
-    - agent_handoff_to
+    - handoff_to_agent
 
   SHIPPING:
     - shipping_rates
@@ -187,7 +187,7 @@ roles:
     - order_confirm
     - customer_info
     - whatsapp_send
-    - agent_handoff_to
+    - handoff_to_agent
     - delayed_orders_check
     - shipping_thread_list
     - shipping_thread_get
@@ -207,7 +207,7 @@ roles:
     - shipping_company_areas
     - search_area_by_text
     - customer_info
-    - agent_handoff_to
+    - handoff_to_agent
 
   SALES:
     - product_search
@@ -246,7 +246,7 @@ roles:
     - conversion_tools_read
     - conversion_tool_toggle
     - conversion_tool_set_threshold
-    - agent_handoff_to
+    - handoff_to_agent
 
 
   MARKETING:
@@ -293,7 +293,7 @@ roles:
     - session_search
     - delegate_task
     - manage_todo
-    - agent_handoff_to
+    - handoff_to_agent
     - facebook_ad_update_status
     - facebook_ad_update_budget
     - facebook_ad_search_targeting
@@ -311,7 +311,7 @@ roles:
     - order_create_confirmed
     - shipping_rates
     - facebook_reply
-    - agent_handoff_to
+    - handoff_to_agent
     - knowledge_search
     - offers_list_active
     - coupon_validate
@@ -355,7 +355,7 @@ roles:
     - shipping_rates
     - whatsapp_send
     - knowledge_search
-    - agent_handoff_to
+    - handoff_to_agent
     - lead_score
     - abandoned_carts
     - pipeline_overview
@@ -387,7 +387,7 @@ roles:
     - booking_slots
     - booking_reserve
     - booking_status
-    - agent_handoff_to
+    - handoff_to_agent
     - knowledge_search
 
   PHYSIOTHERAPY:
@@ -395,7 +395,7 @@ roles:
     - booking_slots
     - booking_reserve
     - booking_status
-    - agent_handoff_to
+    - handoff_to_agent
     - knowledge_search
 
   EDUCATION_CENTER:
@@ -404,7 +404,7 @@ roles:
     - education_schedule_session
     - education_sessions
     - education_cancel_session
-    - agent_handoff_to
+    - handoff_to_agent
     - knowledge_search
     - knowledge_ask_merchant
     - escalate_to_human
@@ -415,7 +415,7 @@ roles:
     - hotel_reserve
     - hotel_my_reservations
     - hotel_cancel_reservation
-    - agent_handoff_to
+    - handoff_to_agent
     - knowledge_search
 
   MEDICAL_CENTER_MANAGER:
@@ -440,7 +440,7 @@ roles:
     - booking_appointment_update_status
     - booking_appointments_bulk_delete
     - booking_reports_summary
-    - agent_handoff_to
+    - handoff_to_agent
     - knowledge_search
 
 
@@ -513,7 +513,7 @@ roles:
     - session_search
     - manage_todo
     - delegate_task
-    - agent_handoff_to
+    - handoff_to_agent
     - unlock_advanced_tools
     - record_learned_rule
     - manage_agent_skill
@@ -551,7 +551,7 @@ roles:
     - hr_my_advances
     - hr_advance_request_create
     - knowledge_search
-    - agent_handoff_to
+    - handoff_to_agent
     - escalate_to_human
 
   AOV_SPECIALIST:
@@ -579,7 +579,7 @@ roles:
     - knowledge_search
     - knowledge_ask_merchant
     - session_search
-    - agent_handoff_to
+    - handoff_to_agent
     - unlock_advanced_tools
     - record_learned_rule
     - manage_agent_skill
@@ -620,7 +620,7 @@ roles:
     - coupon_validate
     - shipping_rates
     - knowledge_search
-    - agent_handoff_to
+    - handoff_to_agent
 
   AOV_AUDITOR:
     - order_summary
@@ -641,7 +641,7 @@ roles:
     - booking_slots
     - booking_reserve
     - booking_status
-    - agent_handoff_to
+    - handoff_to_agent
     - knowledge_search
 
   AESTHETIC:
@@ -649,7 +649,7 @@ roles:
     - booking_slots
     - booking_reserve
     - booking_status
-    - agent_handoff_to
+    - handoff_to_agent
     - knowledge_search
 
   MEDICAL_LAB:
@@ -657,7 +657,7 @@ roles:
     - booking_slots
     - booking_reserve
     - booking_status
-    - agent_handoff_to
+    - handoff_to_agent
     - knowledge_search
 
   MENTAL_HEALTH:
@@ -665,7 +665,7 @@ roles:
     - booking_slots
     - booking_reserve
     - booking_status
-    - agent_handoff_to
+    - handoff_to_agent
     - knowledge_search
 
   ACADEMY_GRADER:
@@ -689,4 +689,4 @@ roles:
     - sales_revenue
     - company_snapshot
     - whatsapp_send
-    - agent_handoff_to
+    - handoff_to_agent

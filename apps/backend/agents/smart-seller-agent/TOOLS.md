@@ -33,7 +33,7 @@
 - `order_refund` — Refund an order (requires approval).
 - `discount_create_draft` — Create a discount proposal (requires approval).
 - `whatsapp_send` — Send a WhatsApp message (requires approval).
-- `agent_handoff_to` — Hand off to another agent.
+- `handoff_to_agent` — Hand off to another agent.
 
 ## Rules
 - All write actions route through the approval flow. The merchant must approve before execution.

@@ -36,7 +36,7 @@
     "order.refund",
     "shipping.rates",
     "facebook.reply",
-    "agent.handoff.to"
+    "handoff_to_agent"
   ],
   "allowedSkills": [],
   "channels": [

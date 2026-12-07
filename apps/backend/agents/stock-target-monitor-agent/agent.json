@@ -37,7 +37,7 @@
     "sales.revenue",
     "company.snapshot",
     "whatsapp.send",
-    "agent.handoff.to"
+    "handoff_to_agent"
   ],
   "allowedSkills": [],
   "channels": [

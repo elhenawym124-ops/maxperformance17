@@ -62,8 +62,9 @@ async function loadFlaggedConversations(companyId, prisma, limit) {
 /**
  * @returns {Promise<{scanned:number, breached:number, notified:number, companies:number, results:Array}>}
  */
-async function runHandoverSlaSweep({ prisma: prismaOverride = null, now = Date.now(), limit = 200 } = {}) {
+async function runHandoverSlaSweep({ prisma: prismaOverride = null, now = Date.now(), limit = 200, escalate = null } = {}) {
   const prisma = prismaOverride || getSharedPrismaClient();
+  const escalation = escalate || require('./escalationService').escalate;
   const summary = { scanned: 0, breached: 0, notified: 0, companies: 0, results: [] };
   const nowIso = new Date(now).toISOString();
 
@@ -103,15 +104,18 @@ async function runHandoverSlaSweep({ prisma: prismaOverride = null, now = Date.n
       }
 
       try {
-        const { notifyEscalation } = require('./handoverNotifier');
-        const result = await notifyEscalation({
+        const result = await escalation({
           companyId: company.id,
           conversationId: row.id,
           reason: `تجاوزت المهلة (${settings.slaMinutes} دقيقة) ومحدش رد`,
           assignedUserId: row.assignedUserId || null,
+          source: 'sla',
+          isBump: true,
+          prisma,
+          now,
         });
-        if (result?.ok) summary.notified += 1;
-        summary.results.push({ conversationId: row.id, ok: Boolean(result?.ok) });
+        if (result?.notified) summary.notified += 1;
+        summary.results.push({ conversationId: row.id, ok: Boolean(result?.ok), duplicate: Boolean(result?.duplicate) });
       } catch (error) {
         console.warn('[HANDOVER-SLA] notify failed for', row.id, error.message);
         summary.results.push({ conversationId: row.id, ok: false, error: error.message });

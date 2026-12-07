@@ -45,7 +45,7 @@
     "booking_appointment_update_status",
     "booking_appointments_bulk_delete",
     "booking_reports_summary",
-    "agent_handoff_to",
+    "handoff_to_agent",
     "knowledge_search"
   ],
   "allowedSkills": [

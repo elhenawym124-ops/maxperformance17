@@ -1,0 +1,13 @@
+{
+  "id": "escalation-policy",
+  "displayName": "Escalation Policy",
+  "version": "1.0.0",
+  "description": "Decide between human escalation, merchant knowledge question, and agent handoff - no duplicate escalations.",
+  "allowedTools": [
+    "escalate_to_human",
+    "knowledge_ask_merchant",
+    "handoff_to_agent"
+  ],
+  "requiresHumanApproval": false,
+  "maxToolCount": 0
+}

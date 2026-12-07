@@ -41,7 +41,7 @@
     "search_area_by_text",
     "customer_info",
     "whatsapp_send",
-    "agent_handoff_to"
+    "handoff_to_agent"
   ],
   "allowedSkills": [
     "order-confirmation"

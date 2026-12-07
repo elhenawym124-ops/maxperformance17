@@ -120,7 +120,7 @@
 
 ## أدوات مساعدة
 
-### agent_handoff_to
+### handoff_to_agent
 تحويل المهمة لإيجنت آخر (مثل `medical-center-agent` لحجز موعد للعميل).
 - `agentRole`: دور الإيجنت المستهدف
 - `task`: وصف المهمة

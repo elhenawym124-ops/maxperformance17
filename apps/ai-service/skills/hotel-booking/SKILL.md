@@ -131,4 +131,4 @@
 ## الانتقال بين المهارات
 - **hotel-info → hotel-booking:** بعد عرض معلومات الفندق، انتقل للحجز إذا طلب الضيف
 - **hotel-booking → hotel-info:** ارجع للمعلومات إذا سأل الضيف عن أنواع الغرف أو الأسعار
-- **hotel-booking → Handoff:** إذا طلب الضيف شيئاً خارج نطاق الفندق، استخدم agent_handoff_to
+- **hotel-booking → Handoff:** إذا طلب الضيف شيئاً خارج نطاق الفندق، استخدم handoff_to_agent

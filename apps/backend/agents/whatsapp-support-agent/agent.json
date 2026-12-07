@@ -40,10 +40,7 @@
     "singleResponsePerMessage": true,
     "dedupeWindowMinutes": 10,
     "strictNoDiscount": true,
-    "strictNoHallucination": true,
-    "mandatoryEscalationOnAnger": true,
-    "mandatoryEscalationOnLegal": true,
-    "mandatoryEscalationOnRefund": true
+    "strictNoHallucination": true
   },
   "allowedTools": [
     "product_search",
@@ -67,11 +64,11 @@
     "shipping_thread_list",
     "shipping_thread_get",
     "courier_status",
-    "agent_handoff_to",
+    "handoff_to_agent",
     "escalate_to_human",
     "knowledge_ask_merchant"
   ],
-  "allowedSkills": ["order-cancellation", "exchange-support", "handoff-to-human", "customer-context-summary"],
+  "allowedSkills": ["escalation-policy", "order-cancellation", "exchange-support", "handoff-to-human", "customer-context-summary"],
   "forbiddenTools": [
     "order_refund",
     "order_create_draft",

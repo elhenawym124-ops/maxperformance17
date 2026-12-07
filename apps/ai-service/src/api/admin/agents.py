@@ -1412,6 +1412,7 @@ _SKILL_GROUP = {
     "catalog-search": "product", "pricing-review": "pricing",
     "customer-context-summary": "customer",
     "exchange-support": "support", "handoff-to-human": "support",
+    "escalation-policy": "support",
     "delegate-goal": "management", "hire-agent": "management",
     "read-company-state": "management", "review-agent-performance": "management",
     "low-stock-watch": "inventory", "order-support": "order",

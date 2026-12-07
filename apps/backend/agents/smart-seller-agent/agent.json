@@ -42,7 +42,7 @@
     "shipping_rates",
     "whatsapp_send",
     "knowledge_search",
-    "agent_handoff_to",
+    "handoff_to_agent",
     "lead_score",
     "abandoned_carts",
     "pipeline_overview",

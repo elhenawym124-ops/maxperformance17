@@ -23,7 +23,7 @@
     "shipping_company_areas",
     "customer_info",
     "whatsapp_send",
-    "agent_handoff_to"
+    "handoff_to_agent"
   ],
   "requiresHumanApproval": false,
   "maxToolCount": 8

@@ -87,36 +87,25 @@ test('sweep stamps + notifies exactly the breached conversations', async () => {
     },
   };
 
-  // Stub the notifier so the sweep never touches WhatsApp/Telegram here.
-  const notifierPath = require.resolve('../../services/handoverNotifier');
-  const original = require.cache[notifierPath];
+  // Stub the unified escalation service so the sweep never touches
+  // WhatsApp/Telegram here.
   const delivered = [];
-  require.cache[notifierPath] = {
-    id: notifierPath,
-    filename: notifierPath,
-    loaded: true,
-    exports: {
-      notifyEscalation: async (args) => {
-        delivered.push(args);
-        return { ok: true };
-      },
-    },
+  const escalate = async (args) => {
+    delivered.push(args);
+    return { ok: true, notified: true, duplicate: false };
   };
 
-  try {
-    const summary = await handoverSla.runHandoverSlaSweep({ prisma, now: nowMs });
-    assert.equal(summary.scanned, 2);
-    assert.equal(summary.breached, 1);
-    assert.equal(summary.notified, 1);
-    assert.equal(delivered.length, 1);
-    assert.equal(delivered[0].conversationId, 'conv-1');
-    assert.equal(delivered[0].assignedUserId, 'user-7');
-    assert.equal(updated.length, 1);
-    assert.ok(JSON.parse(updated[0].data.metadata).slaBumpedAt);
-  } finally {
-    if (original) require.cache[notifierPath] = original;
-    else delete require.cache[notifierPath];
-  }
+  const summary = await handoverSla.runHandoverSlaSweep({ prisma, now: nowMs, escalate });
+  assert.equal(summary.scanned, 2);
+  assert.equal(summary.breached, 1);
+  assert.equal(summary.notified, 1);
+  assert.equal(delivered.length, 1);
+  assert.equal(delivered[0].conversationId, 'conv-1');
+  assert.equal(delivered[0].assignedUserId, 'user-7');
+  assert.equal(delivered[0].source, 'sla');
+  assert.equal(delivered[0].isBump, true);
+  assert.equal(updated.length, 1);
+  assert.ok(JSON.parse(updated[0].data.metadata).slaBumpedAt);
 });
 
 test('cron expression runs every five minutes', () => {

@@ -12,6 +12,7 @@ logger = structlog.get_logger(__name__)
 _tracer = trace.get_tracer("maxp.agent_feedback")
 
 HANDOFF_SIGNALS = {
+    "handoff_to_agent",
     "agent_handoff_to",
     "agent.handoff",
     "agent.run_task",

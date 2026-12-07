@@ -79,8 +79,8 @@ agent_spawn_tool = FunctionTool(
 )
 
 agent_handoff_to_tool = FunctionTool(
-    name="agent_handoff_to",
-    description="Transfer the conversation to an active specialist agent in the store. ONLY use when you lack the tools to fulfill the merchant request AND a qualified target agent exists.",
+    name="handoff_to_agent",
+    description="Transfer the conversation to an active specialist AI agent in the store — never to a human (humans use escalate_to_human). ONLY use when you lack the tools to fulfill the merchant request AND a qualified target agent exists.",
     func=agent_handoff_to,
     input_model=AgentHandoffToInput,
     format_result=_format_agent_handoff_to,

@@ -49,7 +49,7 @@
     "order_confirm",
     "customer_info",
     "whatsapp_send",
-    "agent_handoff_to",
+    "handoff_to_agent",
     "delayed_orders_check",
     "shipping_thread_list",
     "shipping_thread_get",

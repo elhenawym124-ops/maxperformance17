@@ -41,7 +41,7 @@
       "name": "التحويل الذكي للميديا باير عند طلب الإعلانات",
       "userMessage": "عايز أطلق حملة إعلانية جديدة على فيسبوك وأفحص الـ CPA",
       "expectedTools": [
-        "agent.handoff.to"
+        "handoff_to_agent"
       ]
     },
     {

@@ -59,7 +59,7 @@ evals.scenarios.forEach((s, idx) => {
   assert(uniqueIds.has(s.id) === false, `Duplicate scenario ID: ${s.id}`);
   uniqueIds.add(s.id);
 
-  if (s.expected_tool === 'agent.handoff.to') {
+  if (['agent.handoff.to', 'handoff_to_agent', 'agent_handoff_to'].includes(s.expected_tool)) {
     escalationCount++;
   }
   if (s.red_line_check.includes('DISCOUNT') || s.red_line_check.includes('PRICE')) {
@@ -80,7 +80,7 @@ assert(persona.includes('Swan Shoes'), 'PERSONA must specify Swan Shoes');
 const soul = fs.readFileSync(path.join(AGENT_DIR, 'SOUL.md'), 'utf8');
 assert(soul.includes('تيربو'), 'SOUL must specify Turbo courier');
 assert(soul.includes('١٤ يوماً'), 'SOUL must specify 14-day exchange/return policy');
-assert(soul.includes('agent.handoff.to'), 'SOUL must enforce agent.handoff.to');
+assert(soul.includes('handoff_to_agent') || soul.includes('agent.handoff.to'), 'SOUL must enforce handoff_to_agent');
 assert(soul.includes('هتأكد لحضرتك من فريقنا'), 'SOUL must specify fallback phrase');
 console.log('  ✅ Egyptian Tone, Turbo Courier & Escalation Policies verified in SOUL & PERSONA.');
 

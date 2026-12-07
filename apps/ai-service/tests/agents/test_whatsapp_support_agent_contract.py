@@ -95,12 +95,12 @@ def test_reply_tool_is_not_granted():
 
 
 def test_human_escalation_is_wired():
-    """agent_handoff_to only moves between AI agents — a customer-facing template
+    """handoff_to_agent only moves between AI agents — a customer-facing template
     that never grants escalate_to_human has no way to reach a person."""
     manifest = _manifest()
     granted = {canonical_tool_name(n) for n in manifest["allowedTools"]}
     assert "escalate_to_human" in granted
-    assert "agent_handoff_to" in granted
+    assert "handoff_to_agent" in granted
 
 
 def test_escalation_scenarios_use_the_human_tool():

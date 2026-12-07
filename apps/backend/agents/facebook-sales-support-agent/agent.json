@@ -39,7 +39,7 @@
     "knowledge_search",
     "offers_list_active",
     "coupon_validate",
-    "agent_handoff_to"
+    "handoff_to_agent"
   ],
   "allowedSkills": [
     "catalog-search",

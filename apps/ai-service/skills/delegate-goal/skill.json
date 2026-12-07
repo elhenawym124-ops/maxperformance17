@@ -5,7 +5,7 @@
   "description": "Break a merchant goal into specialist tasks and assign them.",
   "allowedTools": [
     "audit_read",
-    "agent_handoff_to"
+    "handoff_to_agent"
   ],
   "requiresHumanApproval": false,
   "maxToolCount": 3

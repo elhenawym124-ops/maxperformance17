@@ -9,7 +9,7 @@
 - `competitor.search`: البحث عن منتجات المنافسين لنفس الصنف.
 - `competitor.price_compare`: مقارنة الأسعار مع السوق قبل التسعير.
 - `inventory.check`: التحقق من مستويات المخزون الحالية.
-- `agent.handoff.to`: تسليم المحادثة لوكيل تخصصي آخر.
+- `handoff_to_agent`: تسليم المحادثة لوكيل تخصصي آخر.
 
 ## Tool Rules
 

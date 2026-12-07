@@ -529,9 +529,6 @@ function publicSubmission(submission) {
 const PLATFORM_GUARDRAILS = {
   requireExplicitConfirmation: true,
   strictNoHallucination: true,
-  mandatoryEscalationOnAnger: true,
-  mandatoryEscalationOnLegal: true,
-  mandatoryEscalationOnRefund: true,
 };
 const PLATFORM_BUDGET = { dailyUsd: 3, maxToolCallsPerRun: 6 };
 

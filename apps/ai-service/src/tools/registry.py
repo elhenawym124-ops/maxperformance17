@@ -76,7 +76,7 @@ CORE_TOOL_NAMES: set[str] = {
     "customer_info",
     "shipping_rates",
     "knowledge_search",
-    "agent_handoff_to",
+    "handoff_to_agent",
     "unlock_advanced_tools",
     "knowledge_ask_merchant",
     "affiliate_get_link",
@@ -385,7 +385,7 @@ facebook_ad_account_info_tool = _registry.resolve("facebook_ad_account_info")
 orders_campaign_attribution_report_tool = _registry.resolve("orders_campaign_attribution_report")
 message_broadcast_tool = _registry.resolve("message_broadcast")
 agent_spawn_tool = _registry.resolve("agent_spawn")
-agent_handoff_to_tool = _registry.resolve("agent_handoff_to")
+agent_handoff_to_tool = _registry.resolve("handoff_to_agent")
 audit_read_tool = _registry.resolve("audit_read")
 hr_attendance_today_tool = _registry.resolve("hr_attendance_today")
 hr_team_attendance_tool = _registry.resolve("hr_team_attendance")

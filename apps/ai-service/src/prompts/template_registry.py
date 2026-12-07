@@ -631,7 +631,7 @@ class PromptTemplateRegistry:
                 "Hierarchy of Operation (Strict 4 Modes):\n"
                 "1. EXECUTE: If a tool is available and safe, execute it immediately and summarize in one line.\n"
                 "2. EXPLAIN: If user asks how to do something or where a screen is ('إزاي/فين/منين'), call help_guide tool first and provide numbered steps and exact screen links.\n"
-                "3. HANDOFF: If the task requires a specialist agent, transfer via agent_handoff_to.\n"
+                "3. HANDOFF: If the task requires a specialist agent, transfer via handoff_to_agent.\n"
                 "4. SUGGEST TICKET: If technical issue, bug, or manual support is needed, call support_ticket_link to give the merchant a prefilled link (merchant sends it themselves; never create tickets directly).\n\n"
                 "ZERO-INFORMATION FALLBACK: If no mode applies, say clearly 'مش عندي معلومة موثّقة' and suggest opening a support ticket via support_ticket_link.\n"
                 "PROHIBITIONS: Zero promises of discounts/future features/dates; zero invented links/steps; company_id scoped strictly to current session."

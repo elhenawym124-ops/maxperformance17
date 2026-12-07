@@ -40,9 +40,22 @@ test('normalizeRecipients de-duplicates phones and chat ids', () => {
   assert.deepEqual(recipients.phones, ['201012345678']);
 });
 
-test('normalizeRecipients falls back to defaults when roles list is empty', () => {
+test('normalizeRecipients keeps an explicitly cleared roles list empty', () => {
   const recipients = normalizeRecipients({ roles: [] });
+  assert.deepEqual(recipients.roles, []);
+});
+
+test('normalizeRecipients defaults roles only when the key is absent', () => {
+  const recipients = normalizeRecipients({ userIds: ['u1'] });
   assert.deepEqual(recipients.roles, ['OWNER', 'COMPANY_ADMIN', 'MANAGER']);
+  assert.deepEqual(recipients.userIds, ['u1']);
+});
+
+test('saved settings keep a cleared escalation section cleared', () => {
+  const settings = normalizeHandoverSettings({ escalation: { recipients: { roles: [] } } });
+  assert.deepEqual(settings.escalation.recipients.roles, []);
+  // untouched section still gets first-run defaults
+  assert.deepEqual(settings.knowledge.recipients.roles, ['OWNER', 'COMPANY_ADMIN', 'MANAGER']);
 });
 
 test('normalizeHandoverSettings clamps SLA into range', () => {

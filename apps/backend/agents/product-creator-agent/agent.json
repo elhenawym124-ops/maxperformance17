@@ -31,7 +31,7 @@
     "competitor.search",
     "competitor.price_compare",
     "inventory.check",
-    "agent.handoff.to"
+    "handoff_to_agent"
   ],
   "allowedSkills": [
     "product-catalog-creator",

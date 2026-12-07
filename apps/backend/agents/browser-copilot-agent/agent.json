@@ -28,7 +28,7 @@
   "successMetrics": {
     "primaryGoal": "user_assistance",
     "secondaryGoal": "operational_efficiency",
-    "failureEscalation": "agent_handoff_to"
+    "failureEscalation": "handoff_to_agent"
   },
   "allowedTools": [
     "product_search",
@@ -48,7 +48,7 @@
     "competitor_get_ads",
     "competitor_price_compare",
     "session_search",
-    "agent_handoff_to"
+    "handoff_to_agent"
   ],
   "allowedSkills": [
     "order-support",

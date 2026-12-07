@@ -80,7 +80,7 @@
     "session.search",
     "manage.todo",
     "delegate.task",
-    "agent.handoff.to",
+    "handoff_to_agent",
     "record_learned_rule",
     "record.learned.rule",
     "manage_agent_skill",

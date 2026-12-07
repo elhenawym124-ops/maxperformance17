@@ -8,7 +8,7 @@
     "order_cancel",
     "shipping_rates",
     "shipping_update",
-    "agent_handoff_to"
+    "handoff_to_agent"
   ],
   "requiresHumanApproval": false,
   "maxToolCount": 5

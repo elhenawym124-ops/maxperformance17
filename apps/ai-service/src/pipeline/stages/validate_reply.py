@@ -43,6 +43,7 @@ _STATE_CHANGING_TOOLS = {
     "hr_advance_request_create",
     # Human escalation must also be backed by a real tool execution
     "escalate_to_human",
+    "handoff_to_agent",
     "agent_handoff_to",
 }
 
@@ -164,6 +165,7 @@ _PROMISE_TARGET_PATTERNS = [
 _ACTION_TOOL_NAMES = {
     "escalate_to_human",
     "knowledge_ask_merchant",
+    "handoff_to_agent",
     "agent_handoff_to",
     "message_broadcast",
     "notify_management",
@@ -241,7 +243,7 @@ def _build_promise_correction(
                 f"الأدوات اللي اتنادت في الـ turn ده: {executed_names}\n"
                 f"نتائج الأدوات: {evidence_text or '(لا توجد)'}\n\n"
                 "نفّذ الإجراء دلوقتي بأداة فعلية (escalate_to_human أو knowledge_ask_merchant "
-                "أو agent_handoff_to حسب المتاح) واستنى نتيجتها. لو الأداة رجعت success → "
+                "أو handoff_to_agent حسب المتاح) واستنى نتيجتها. لو الأداة رجعت success → "
                 "قول للعميل إن الطلب اترفع فعلاً. لو الإجراء محتاج اعتماد → قول بالحرف إنه "
                 "«جاهز ومستني موافقتك». لو مفيش أداة متاحة → قول الحقيقة واطلب منه يبعت "
                 "التفاصيل أو يتواصل مع الإدارة، ومن غير أي وعد مستقبلي."

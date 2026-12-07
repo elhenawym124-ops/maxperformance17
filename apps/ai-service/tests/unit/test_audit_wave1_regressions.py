@@ -134,10 +134,11 @@ async def test_facebook_page_repository_uses_prisma_column_names() -> None:
 def test_canonical_tool_name_normalizes_handoff() -> None:
     from src.tools.names import canonical_tool_name
 
-    assert canonical_tool_name("agent.handoff") == "agent_handoff_to"
-    assert canonical_tool_name("agent.handoff.to") == "agent_handoff_to"
-    assert canonical_tool_name("agent_handoff") == "agent_handoff_to"
-    assert canonical_tool_name("agent_handoff_to") == "agent_handoff_to"
+    assert canonical_tool_name("agent.handoff") == "handoff_to_agent"
+    assert canonical_tool_name("agent.handoff.to") == "handoff_to_agent"
+    assert canonical_tool_name("agent_handoff") == "handoff_to_agent"
+    assert canonical_tool_name("agent_handoff_to") == "handoff_to_agent"
+    assert canonical_tool_name("handoff_to_agent") == "handoff_to_agent"
     assert canonical_tool_name("product.search") == "product_search"
 
 

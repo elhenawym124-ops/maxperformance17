@@ -87,10 +87,10 @@ docs/agent-builder/skill-integrity-check.cjs <-- حارس تقادم هذه ال
   "instructions": { "agents": "AGENTS.md", "soul": "SOUL.md", "tools": "TOOLS.md", "persona": "PERSONA.md" },
   "personaMeta": { "language": "arabic", "dialect": "egyptian_white", "tone": "warm_concise_helpful", "formality": "polite_friendly" },
   "channels": ["whatsapp", "messenger", "store_chat"],
-  "allowedTools": ["product_search", "order_lookup", "shipment_track", "knowledge_search", "escalate_to_human", "knowledge_ask_merchant", "agent_handoff_to"],
-  "allowedSkills": ["order-cancellation", "exchange-support", "handoff-to-human", "customer-context-summary"],
+  "allowedTools": ["product_search", "order_lookup", "shipment_track", "knowledge_search", "escalate_to_human", "knowledge_ask_merchant", "handoff_to_agent"],
+  "allowedSkills": ["escalation-policy", "order-cancellation", "exchange-support", "customer-context-summary"],
   "forbiddenTools": ["order_refund", "order_create_confirmed", "discount_create", "payment_execute", "message_broadcast"],
-  "guardrails": { "requireExplicitConfirmation": true, "singleResponsePerMessage": true, "strictNoHallucination": true, "mandatoryEscalationOnRefund": true },
+  "guardrails": { "requireExplicitConfirmation": true, "singleResponsePerMessage": true, "strictNoHallucination": true },
   "marketplace": { "category": "sales", "kind": "solo", "tier": "free", "priceMonthly": 0, "visible": true, "requiredAppSlug": "whatsapp-business", "allowedCompanyIds": [] },
   "budget": { "dailyUsd": 5, "maxToolCallsPerRun": 6, "maxRounds": 3 }
 }
@@ -104,7 +104,7 @@ docs/agent-builder/skill-integrity-check.cjs <-- حارس تقادم هذه ال
 | `allowedTools` | أسماء dotted في العقد (`product.search`) تتحول underscores للمطابقة (`names.py`) |
 | `forbiddenTools` | **deny-list حتمية** (ليست مرآة سجل) — لها اختبار عقد (`test_whatsapp_support_agent_contract.py`)؛ هي المنفذ الفعلي لحدود إيجنتات قنوات العملاء |
 | `allowedSkills` | مهارات جاهزة من `apps/ai-service/skills/<skill-id>/` — تُحمَّل عبر `create_skills_provider` ويحصل الإيجنت على أدوات `load_skill`/`read_skill_resource` (`agents/loader.py:87`) |
-| `guardrails` | أعلام صارمة: `strictNoHallucination`, `strictNoDiscount`, `mandatoryEscalationOnAnger/Legal/Refund`, `singleResponsePerMessage`, `dedupeWindowMinutes` |
+| `guardrails` | أعلام صارمة: `strictNoHallucination`, `strictNoDiscount`, `singleResponsePerMessage`, `dedupeWindowMinutes`. **قواعد التصعيد مكانها مهارة `escalation-policy` مش أعلام في العقد** |
 | `marketplace` | الظهور في سوق الوكلاء: `priceMonthly`, `tier`, `visible`, `requiredAppSlug`, **`allowedCompanyIds` (allowlist — خارجها = 403 `AGENT_NOT_AVAILABLE_FOR_COMPANY`)** |
 | `budget` | `dailyUsd` (ledger الفوترة) + `maxToolCallsPerRun` (إنفاذ الـpipeline، الافتراضي 10) + `maxRounds` |
 | `humanApproval` | (اختياري) `mode` + `requiredTools` + `approvalCode` + `merchantChannels` — موافقة برمز للقنوات التجارية |

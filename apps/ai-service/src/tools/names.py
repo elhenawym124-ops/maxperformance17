@@ -2,12 +2,16 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 
+# One concept, one name: handing the conversation to another AI agent.
+# The old identifiers stay accepted so stored manifests and evals keep working.
+_HANDOFF_TO_AGENT_ALIASES = frozenset({"agent_handoff", "agent_handoff_to", "handoff_to_agent"})
+
 
 def canonical_tool_name(name: str | None) -> str:
     """Return the Python registry name for a tool identifier."""
     canonical = str(name or "").strip().replace(".", "_")
-    if canonical in ("agent_handoff", "agent_handoff_to"):
-        return "agent_handoff_to"
+    if canonical in _HANDOFF_TO_AGENT_ALIASES:
+        return "handoff_to_agent"
     return canonical
 
 

@@ -54,7 +54,10 @@ _NARRATION_PATTERNS: tuple[re.Pattern[str], ...] = (
 
 _SENTENCE_SPLIT = re.compile(r"(?<=[.!؟\n])")
 
-_ESCALATION_TOOLS = {"escalate_to_human", "knowledge_ask_merchant", "agent_handoff_to"}
+# A knowledge question is NOT a human escalation: the merchant answers it and
+# the agent keeps the conversation. Only a real handoff means "a teammate will
+# call you", so the fallback must never promise that for knowledge_ask_merchant.
+_ESCALATION_TOOLS = {"escalate_to_human", "handoff_to_agent", "agent_handoff_to"}
 
 ESCALATED_FALLBACK = "الموضوع في إيد فريق المتجر يا فندم، وحد هيكلم حضرتك قريب."
 GENERIC_FALLBACK = "تحت أمرك يا فندم — قولّي إيه اللي محتاجه بالتحديد وأنا أظبطه معاك على طول."

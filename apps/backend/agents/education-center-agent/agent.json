@@ -29,7 +29,7 @@
     "education_schedule_session",
     "education_sessions",
     "education_cancel_session",
-    "agent_handoff_to",
+    "handoff_to_agent",
     "knowledge_search"
   ],
   "allowedSkills": [

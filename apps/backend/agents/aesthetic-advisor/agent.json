@@ -28,7 +28,7 @@
     "booking_slots",
     "booking_reserve",
     "booking_status",
-    "agent_handoff_to",
+    "handoff_to_agent",
     "knowledge_search"
   ],
   "allowedSkills": [
