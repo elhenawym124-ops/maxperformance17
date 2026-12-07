@@ -1593,7 +1593,37 @@
       "minFontSize": 16,
       "firstProductScreen": null,
       "updatedAt": "2026-11-29"
+    },
+    "tpl-077-volt-sports": {
+      "cls": 0.042,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 1,
+      "minFontSize": 8.5,
+      "firstProductScreen": 4.21,
+      "updatedAt": "2026-12-07"
+    },
+    "tpl-078-rafiq-pets": {
+      "cls": 0.015,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 1,
+      "minFontSize": 8.5,
+      "firstProductScreen": 4.67,
+      "updatedAt": "2026-12-07"
+    },
+    "tpl-079-hadiya-gifts": {
+      "cls": 0.045,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 2,
+      "minFontSize": 8.5,
+      "firstProductScreen": 2.85,
+      "updatedAt": "2026-12-07"
     }
   },
-  "updatedAt": "2026-12-06"
+  "updatedAt": "2026-12-07"
 }

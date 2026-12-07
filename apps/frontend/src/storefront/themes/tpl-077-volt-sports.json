@@ -21,8 +21,8 @@
       "ring": "74 90% 46%"
     },
     "typography": {
-      "headingFont": "Cairo, Tajawal, sans-serif",
-      "bodyFont": "Tajawal, Cairo, sans-serif",
+      "headingFont": "\"IBM Plex Sans Arabic\", Cairo, Tajawal, sans-serif",
+      "bodyFont": "\"IBM Plex Sans Arabic\", Tajawal, Cairo, sans-serif",
       "baseSize": "16px",
       "direction": "rtl"
     },
