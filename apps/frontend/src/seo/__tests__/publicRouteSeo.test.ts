@@ -47,7 +47,10 @@ describe("publicRouteSeo & Dashboard Hardening", () => {
       expect(isPrivateAppRoute("/wholesale")).toBe(true);
       expect(isPrivateAppRoute("/ai-agents")).toBe(true);
       expect(isPrivateAppRoute("/agency")).toBe(true);
-      expect(isPrivateAppRoute("/developer")).toBe(true);
+      expect(isPrivateAppRoute("/developer/themes")).toBe(true);
+      expect(isPrivateAppRoute("/developer/submit")).toBe(true);
+      expect(isPrivateAppRoute("/developer/payouts")).toBe(true);
+      expect(isPrivateAppRoute("/developer/settings")).toBe(true);
       expect(isPrivateAppRoute("/partner-dashboard")).toBe(true);
       expect(isPrivateAppRoute("/moderator-dashboard")).toBe(true);
       expect(isPrivateAppRoute("/my-dashboard")).toBe(true);
@@ -65,6 +68,8 @@ describe("publicRouteSeo & Dashboard Hardening", () => {
       expect(isPrivateAppRoute("/terms")).toBe(false);
       expect(isPrivateAppRoute("/portal")).toBe(false);
       expect(isPrivateAppRoute("/portal/course/cmuzmwaxs07r2juml2v04xon5")).toBe(false);
+      expect(isPrivateAppRoute("/developer")).toBe(false);
+      expect(isPrivateAppRoute("/developer/docs")).toBe(false);
     });
   });
 

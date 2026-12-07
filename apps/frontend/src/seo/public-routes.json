@@ -116,6 +116,32 @@
       "sitemap": { "include": true, "changefreq": "weekly", "priority": "0.8" }
     },
     {
+      "path": "/developer",
+      "title": "بوابة مطوري القوالب | MaxP Partners",
+      "description": "ابنِ قوالب متاجر MaxP واحتفظ بـ 85% من أرباح كل بيع مع الفحص الآلي، أنماط الألوان المتعددة، والمعاينة الحية.",
+      "sitemap": { "include": true, "changefreq": "weekly", "priority": "0.7" }
+    },
+    {
+      "path": "/developer/docs",
+      "title": "دليل مواصفات القوالب (Theme JSON Spec) | MaxP Partners",
+      "description": "المواصفات القياسية لبناء قوالب متاجر MaxP، السكشنات المدعومة، ملف البداية، وأداة سطر الأوامر maxp-theme-cli.",
+      "sitemap": { "include": true, "changefreq": "monthly", "priority": "0.6" }
+    },
+    {
+      "path": "/developer/login",
+      "title": "دخول بوابة المطورين | MaxP Partners",
+      "description": "تسجيل الدخول إلى بوابة مطوري قوالب MaxP.",
+      "noindex": true,
+      "sitemap": { "include": false }
+    },
+    {
+      "path": "/developer/register",
+      "title": "إنشاء حساب مطور | MaxP Partners",
+      "description": "أنشئ حساب مطور قوالب مستقل على منصة MaxP بدون الحاجة لمتجر.",
+      "noindex": true,
+      "sitemap": { "include": false }
+    },
+    {
       "path": "/privacy",
       "title": "سياسة الخصوصية | MaxP",
       "description": "كيف تجمع MaxP البيانات وتستخدمها وتحميها.",

@@ -1657,6 +1657,9 @@ const DeveloperRegisterPage = React.lazy(
 const DeveloperDocsPage = React.lazy(
   () => import("./pages/theme-developer/DeveloperDocsPage"),
 );
+const DeveloperNotFoundPage = React.lazy(
+  () => import("./pages/theme-developer/DeveloperNotFoundPage"),
+);
 const MarketplaceCoverageCenter = React.lazy(
   () => import("./pages/super-admin/MarketplaceCoverageCenter"),
 );
@@ -3914,6 +3917,9 @@ const AppContent = () => {
                 <Route path="/login" element={<Navigate to="/developer/login" replace />} />
                 <Route path="/register" element={<Navigate to="/developer/register" replace />} />
                 <Route path="/docs" element={<Navigate to="/developer/docs" replace />} />
+                <Route path="/submit" element={<Navigate to="/developer/submit" replace />} />
+                <Route path="/payouts" element={<Navigate to="/developer/payouts" replace />} />
+                <Route path="/settings" element={<Navigate to="/developer/settings" replace />} />
               </>
             )}
             <Route
@@ -4101,10 +4107,12 @@ const AppContent = () => {
                 <Route path="/developer/submit" element={<SubmitThemePage />} />
                 <Route path="/developer/settings" element={<ThemeDeveloperSettings />} />
                 <Route path="/developer/payouts" element={<ThemeDeveloperPayouts />} />
+                <Route path="/developer/*" element={<DeveloperNotFoundPage />} />
                 <Route path="/theme-developer" element={<Navigate to="/developer/themes" replace />} />
                 <Route path="/theme-developer/submit" element={<Navigate to="/developer/submit" replace />} />
                 <Route path="/theme-developer/settings" element={<Navigate to="/developer/settings" replace />} />
                 <Route path="/theme-developer/payouts" element={<Navigate to="/developer/payouts" replace />} />
+                <Route path="/theme-developer/*" element={<Navigate to="/developer/themes" replace />} />
                 <Route
                   path="/templates"
                   element={<Navigate to="/marketplace/themes" replace />}

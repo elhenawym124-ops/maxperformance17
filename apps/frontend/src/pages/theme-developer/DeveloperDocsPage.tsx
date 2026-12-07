@@ -140,7 +140,7 @@ export default function DeveloperDocsPage() {
             </h1>
             <p className="mt-1 text-sm text-muted-foreground">
               المواصفات المباشرة التي يفرضها فاحص الباك إند (
-              <code dir="ltr" className="rounded bg-muted px-1.5 py-0.5 text-xs">
+              <code dir="ltr" className="rounded bg-muted px-1.5 py-0.5 text-xs font-mono">
                 themeValidator
               </code>
               ) قبل قبول أي قالب.
@@ -199,13 +199,21 @@ export default function DeveloperDocsPage() {
 
               <div className="rounded-xl border border-border/70 bg-card p-5">
                 <div className="text-xs font-semibold text-muted-foreground">الأصول والـ Presets</div>
-                <div className="mt-2 text-lg font-semibold tabular-nums">
-                  {spec?.maxPresets ?? 6} Presets · {spec?.maxGalleryImages ?? 6} صور
+                <div className="mt-2 flex flex-wrap items-center gap-1.5 text-lg font-semibold tabular-nums">
+                  <span dir="ltr">{spec?.maxPresets ?? 6} Presets</span>
+                  <span>·</span>
+                  <span>{spec?.maxGalleryImages ?? 6} صور</span>
                 </div>
                 <p className="mt-1 text-[11px] text-muted-foreground">
                   يدعم <code dir="ltr">PNG / JPG / WebP</code> حتى{" "}
-                  {Math.round((spec?.maxImageUploadBytes ?? 10 * 1024 * 1024) / (1024 * 1024))}MB لكل صورة وتُحول تلقائياً لـ WebP. JSON حتى{" "}
-                  {Math.round((spec?.errorJsonBytes ?? 65536) / 1024)} KB.
+                  <span dir="ltr" className="inline-block">
+                    {Math.round((spec?.maxImageUploadBytes ?? 10 * 1024 * 1024) / (1024 * 1024))} MB
+                  </span>{" "}
+                  لكل صورة وتُحول تلقائياً لـ WebP. JSON حتى{" "}
+                  <span dir="ltr" className="inline-block">
+                    {Math.round((spec?.errorJsonBytes ?? 65536) / 1024)} KB
+                  </span>
+                  .
                 </p>
               </div>
             </div>
@@ -214,7 +222,7 @@ export default function DeveloperDocsPage() {
               <div className="rounded-xl border border-border/70 bg-card p-5">
                 <h2 className="text-sm font-semibold">
                   متغيرات التصميم المطلوبة (
-                  <code dir="ltr" className="rounded bg-muted px-1.5 py-0.5 text-xs">
+                  <code dir="ltr" className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs">
                     tokens
                   </code>
                   )
@@ -235,7 +243,7 @@ export default function DeveloperDocsPage() {
                   <div>
                     <div className="mb-1.5 font-medium text-muted-foreground">
                       الخطوط (
-                      <code dir="ltr" className="rounded bg-muted px-1.5 py-0.5 text-[11px]">
+                      <code dir="ltr" className="rounded bg-muted px-1 py-0.5 font-mono text-[11px]">
                         typography
                       </code>
                       )
@@ -251,7 +259,7 @@ export default function DeveloperDocsPage() {
                   <div>
                     <div className="mb-1.5 font-medium text-muted-foreground">
                       الحواف (
-                      <code dir="ltr" className="rounded bg-muted px-1.5 py-0.5 text-[11px]">
+                      <code dir="ltr" className="rounded bg-muted px-1 py-0.5 font-mono text-[11px]">
                         shape
                       </code>
                       )
@@ -275,8 +283,20 @@ export default function DeveloperDocsPage() {
                 <ul className="mt-3 list-disc space-y-1.5 ps-5 text-xs leading-6 text-muted-foreground">
                   <li>يُمنع تماماً حقن <code dir="ltr">&lt;script&gt;</code> أو <code dir="ltr">&lt;iframe&gt;</code> أو <code dir="ltr">javascript:</code> أو معالجات الأحداث.</li>
                   <li>يُمنع استخدام <code dir="ltr">slug</code> مملوك لقالب رسمي أو لمطور آخر.</li>
-                  <li>تُرفض الروابط الخارجية للمنافسين: <span dir="ltr">{(spec?.blockedHosts || []).join(", ")}</span>.</li>
-                  <li>تُرفض العلامات المحظورة في الاسم/الوصف: <span dir="ltr">{(spec?.brandTokens || []).join(", ")}</span>.</li>
+                  <li>
+                    تُرفض الروابط الخارجية للمنافسين:{" "}
+                    <span dir="ltr" className="inline-block">
+                      {(spec?.blockedHosts || []).join(", ")}
+                    </span>
+                    .
+                  </li>
+                  <li>
+                    تُرفض العلامات المحظورة في الاسم أو الوصف:{" "}
+                    <span dir="ltr" className="inline-block">
+                      {(spec?.brandTokens || []).join(", ")}
+                    </span>
+                    .
+                  </li>
                 </ul>
               </div>
             </div>
@@ -289,7 +309,7 @@ export default function DeveloperDocsPage() {
                   </h2>
                   <p className="text-xs text-muted-foreground">
                     استخدم هذه المعرفات فقط داخل{" "}
-                    <code dir="ltr" className="rounded bg-muted px-1.5 py-0.5 text-[11px]">
+                    <code dir="ltr" className="rounded bg-muted px-1 py-0.5 font-mono text-[11px]">
                       pages.*.sections
                     </code>
                     .
@@ -318,14 +338,23 @@ export default function DeveloperDocsPage() {
             </div>
 
             <div className="rounded-xl border border-border/70 bg-card p-5">
-              <div className="mb-3 flex items-center justify-between gap-3">
-                <h2 className="text-sm font-semibold">
-                  نموذج البداية (
-                  <code dir="ltr" className="rounded bg-muted px-1.5 py-0.5 text-xs">
-                    community-starter-theme.json
-                  </code>
-                  )
-                </h2>
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-sm font-semibold">
+                    نموذج البداية (
+                    <code dir="ltr" className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs">
+                      community-starter-theme.json
+                    </code>
+                    )
+                  </h2>
+                  <p className="mt-1 text-[11px] text-amber-700">
+                    مهم: غيّر قيمة{" "}
+                    <code dir="ltr" className="rounded bg-amber-50 px-1 py-0.5 font-mono">
+                      "id"
+                    </code>{" "}
+                    إلى معرّف فريد خاص بقالبك قبل الرفع لتجنب تعارض الملكية.
+                  </p>
+                </div>
                 <button
                   type="button"
                   onClick={copyStarter}
@@ -350,24 +379,37 @@ export default function DeveloperDocsPage() {
                   <div>
                     <h2 className="text-sm font-semibold">
                       أداة سطر الأوامر (
-                      <code dir="ltr" className="rounded bg-muted px-1.5 py-0.5 text-xs">
+                      <code dir="ltr" className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs">
                         maxp-theme-cli.js
                       </code>
                       ) وربط GitHub
                     </h2>
                     <p className="text-xs text-muted-foreground">
-                      افحص وارفع قوالبك مباشرة من جهازك أو عبر GitHub Actions مثل Shopify CLI.
+                      افحص وارفع قوالبك مباشرة من جهازك أو عبر GitHub Actions. أنشئ توكن النشر{" "}
+                      <code dir="ltr" className="font-mono">MAXP_DEVELOPER_TOKEN</code> من{" "}
+                      <Link to="/developer/settings" className="font-medium text-emerald-700 hover:underline">
+                        إعدادات المطور
+                      </Link>
+                      .
                     </p>
                   </div>
                 </div>
-                <a
-                  href="/api/v1/public/themes/cli-script"
-                  download="maxp-theme-cli.js"
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-medium text-white hover:bg-emerald-700"
-                >
-                  <Download className="size-3.5" />
-                  <span>تحميل maxp-theme-cli.js</span>
-                </a>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Link
+                    to="/developer/settings"
+                    className="rounded-lg border border-border/70 px-3 py-2 text-xs font-medium hover:bg-muted/40"
+                  >
+                    إدارة توكن CLI
+                  </Link>
+                  <a
+                    href="/api/v1/public/themes/cli-script"
+                    download="maxp-theme-cli.js"
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-medium text-white hover:bg-emerald-700"
+                  >
+                    <Download className="size-3.5" />
+                    <span>تحميل maxp-theme-cli.js</span>
+                  </a>
+                </div>
               </div>
 
               <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">

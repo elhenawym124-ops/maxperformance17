@@ -121,7 +121,7 @@ const notifyReleaseDecision = async ({ slug, version, status, reviewNotes = '', 
     `;
     const publicUrl = status === 'PUBLISHED'
       ? `https://maxp.online/themes/${encodeURIComponent(slug)}`
-      : 'https://developer.maxp.online/themes';
+      : 'https://developer.maxp.online/developer/themes';
     const emailService = getEmailService();
     if (!emailService?.sendHtmlEmail) return { success: false, reason: 'email_service_unavailable' };
     return await emailService.sendHtmlEmail({
@@ -172,7 +172,7 @@ const notifyNewReview = async ({ slug, review }) => {
         title: 'تقييم جديد من تاجر',
         subtitle: slug,
         bodyHtml,
-        ctaUrl: 'https://developer.maxp.online/themes',
+        ctaUrl: 'https://developer.maxp.online/developer/themes',
         ctaLabel: 'الرد على التقييم',
       }),
     });
@@ -206,7 +206,7 @@ const notifySupportTicket = async ({ developer, ticket }) => {
         title: 'تذكرة دعم جديدة من تاجر',
         subtitle: ticket?.slug,
         bodyHtml,
-        ctaUrl: 'https://developer.maxp.online/themes',
+        ctaUrl: 'https://developer.maxp.online/developer/themes',
         ctaLabel: 'الرد من لوحة المطور',
       }),
     });
@@ -273,7 +273,7 @@ const notifyPayoutUpdate = async ({ developerUserId, payoutRequest }) => {
         title: statusTitle,
         subtitle: payoutRequest?.id,
         bodyHtml,
-        ctaUrl: 'https://developer.maxp.online/payouts',
+        ctaUrl: 'https://developer.maxp.online/developer/payouts',
         ctaLabel: 'عرض سجل الأرباح والفواتير',
       }),
     });

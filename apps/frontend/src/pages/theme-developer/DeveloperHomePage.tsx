@@ -83,7 +83,7 @@ export default function DeveloperHomePage() {
   const themes = analytics?.themes || [];
 
   return (
-    <DeveloperPortalLayout profile={profile}>
+    <DeveloperPortalLayout profile={profile} skipProfileFetch={isAuthenticated}>
       {!isAuthenticated ? (
         <div className="space-y-8">
           <section className="overflow-hidden rounded-2xl border border-border/70 bg-gradient-to-bl from-emerald-50/60 via-card to-card p-7 md:p-12">
@@ -143,7 +143,11 @@ export default function DeveloperHomePage() {
             <div>
               <h2 className="text-base font-semibold">جاهز لتجهيز أول قالب؟</h2>
               <p className="mt-1 text-xs text-muted-foreground">
-                افتح دليل المواصفات وحمّل نموذج `starter-theme.json` الجاهز اللي بيجتاز الفحص الآلي بدرجة 100.
+                افتح دليل المواصفات وحمّل نموذج{" "}
+                <code dir="ltr" className="rounded bg-muted px-1.5 py-0.5 text-[11px] font-mono">
+                  starter-theme.json
+                </code>{" "}
+                الجاهز الذي يجتاز الفحص الآلي بدرجة 100.
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -226,7 +230,13 @@ export default function DeveloperHomePage() {
                   <Wallet className="size-3.5 text-emerald-600" />
                 </div>
                 <div className="mt-1 text-2xl font-semibold tabular-nums">
-                  {loading ? "…" : `${summary?.netEarnings ?? 0} ${summary?.currency || "EGP"}`}
+                  {loading ? (
+                    "…"
+                  ) : (
+                    <span dir="ltr" className="inline-block">
+                      {summary?.netEarnings ?? 0} {summary?.currency || "EGP"}
+                    </span>
+                  )}
                 </div>
                 <div className="mt-1 text-[11px] text-muted-foreground">
                   {summary?.totalPurchases ?? 0} عملية بيع مكتملة
@@ -239,7 +249,15 @@ export default function DeveloperHomePage() {
                   <Star className="size-3.5 text-amber-500" />
                 </div>
                 <div className="mt-1 text-2xl font-semibold tabular-nums">
-                  {loading ? "…" : summary && summary.averageRating > 0 ? `${summary.averageRating.toFixed(1)} / 5` : "—"}
+                  {loading ? (
+                    "…"
+                  ) : summary && summary.averageRating > 0 ? (
+                    <span dir="ltr" className="inline-block">
+                      {summary.averageRating.toFixed(1)} / 5
+                    </span>
+                  ) : (
+                    "—"
+                  )}
                 </div>
                 <div className="mt-1 text-[11px] text-muted-foreground">
                   {summary?.totalReviews ?? 0} تقييم من التجار
@@ -328,7 +346,7 @@ export default function DeveloperHomePage() {
               <Palette className="size-5 text-petrol" />
               <div className="mt-3 text-sm font-semibold">معرض القوالب العام</div>
               <p className="mt-1 text-xs text-muted-foreground">
-                شوف شكل عرض القوالب وصفحات التفاصيل والتقييمات عند التجار.
+                استعرض شكل عرض القوالب وصفحات التفاصيل والتقييمات لدى التجار.
               </p>
             </Link>
           </div>

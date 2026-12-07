@@ -79,7 +79,7 @@ const AdminAppBootstrap: React.FC = () => (
           <AppRoot />
         </RouteAwareErrorBoundary>
         <AppUpdateNotifier />
-        <Toaster position="top-right" richColors />
+        <Toaster position="top-left" richColors />
       </BrowserRouter>
     </ThemeProvider>
   </React.Suspense>

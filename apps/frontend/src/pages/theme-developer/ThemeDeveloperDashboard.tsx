@@ -1,6 +1,16 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Check, Copy, ExternalLink, LifeBuoy, MessageSquare, Search, Star, Trash2, X } from "lucide-react";
+import {
+  Check,
+  Copy,
+  ExternalLink,
+  LifeBuoy,
+  MessageSquare,
+  Search,
+  Star,
+  Trash2,
+  X,
+} from "lucide-react";
 import { toast } from "sonner";
 import {
   themeMarketplaceService,
@@ -58,6 +68,7 @@ export default function ThemeDeveloperDashboard() {
   const [activePreview, setActivePreview] = useState<{
     slug: string;
     name: string;
+    version: string;
     url: string;
     expiresIn: number;
   } | null>(null);
@@ -197,7 +208,6 @@ export default function ThemeDeveloperDashboard() {
   };
 
   const preview = async (release: ThemeReleaseRecord) => {
-    const previewWindow = window.open("", "_blank");
     setBusyId(release.id);
     try {
       const { token, expiresIn } = await themeMarketplaceService.createDeveloperPreviewToken(
@@ -212,20 +222,19 @@ export default function ThemeDeveloperDashboard() {
       setActivePreview({
         slug: release.slug,
         name,
+        version: release.version,
         url,
         expiresIn: expiresIn ?? 1800,
       });
       setCopiedPreview(false);
+      const previewWindow = window.open(url, "_blank", "noopener,noreferrer");
       if (previewWindow) {
-        previewWindow.opener = null;
-        previewWindow.location.href = url;
         toast.success("تم تجهيز رابط المعاينة وفتحه في تبويب جديد");
       } else {
-        toast.success("تم تجهيز رابط المعاينة أدناه — افتحه أو انسخ الرابط");
+        toast.info("تم تجهيز رابط المعاينة أدناه — افتحه أو انسخ الرابط");
       }
-    } catch {
-      previewWindow?.close();
-      toast.error("تعذر فتح معاينة القالب");
+    } catch (error: any) {
+      toast.error(error?.response?.data?.message ?? "تعذر فتح معاينة القالب");
     } finally {
       setBusyId(null);
     }
@@ -277,11 +286,11 @@ export default function ThemeDeveloperDashboard() {
       <>
         <button
           type="button"
-          className="rounded-md border border-border/70 px-2.5 py-1 text-[11px] active:scale-[0.97]"
+          className="rounded-md border border-border/70 px-2.5 py-1 text-[11px] active:scale-[0.97] disabled:opacity-60"
           disabled={busyId === release.id}
           onClick={() => preview(release)}
         >
-          معاينة
+          {busyId === release.id ? "جارٍ الفتح…" : "معاينة"}
         </button>
         {isPublished && (
           <>
@@ -363,7 +372,9 @@ export default function ThemeDeveloperDashboard() {
         return false;
       }
       if (!q) return true;
-      return `${release.slug} ${release.version}`.toLowerCase().includes(q);
+      return `${release.slug} ${getReleaseDisplayName(release)} ${release.version}`
+        .toLowerCase()
+        .includes(q);
     });
   }, [releases, statusFilter, searchQuery]);
 

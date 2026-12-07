@@ -1,11 +1,14 @@
 import React, { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { Mail, ArrowRight } from "lucide-react";
 import { AuthSurface, AuthNotice } from "../../components/auth/AuthSurface";
 import LoadingSpinner from "../../components/ui/LoadingSpinner";
 import axios from "axios";
 
 const ForgotPassword: React.FC = () => {
+  const [searchParams] = useSearchParams();
+  const isDeveloperLogin = searchParams.get("from") === "developer";
+  const loginReturnPath = isDeveloperLogin ? "/developer/login" : "/auth/login";
   const [email, setEmail] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -34,7 +37,7 @@ const ForgotPassword: React.FC = () => {
       footer={
         <div className="elite-form-link-row">
           <span>تذكرت كلمة المرور؟</span>
-          <Link to="/auth/login" className="elite-form-link">تسجيل الدخول</Link>
+          <Link to={loginReturnPath} className="elite-form-link">تسجيل الدخول</Link>
         </div>
       }
       visualTitle={<>الأمان <br /> يأتي <span style={{ color: "var(--auth-accent)" }}>أولاً</span></>}
@@ -48,7 +51,7 @@ const ForgotPassword: React.FC = () => {
           </div>
           <h3 className="text-2xl font-bold text-white mb-2">تحقق من بريدك</h3>
           <p className="text-zinc-300 mb-8">لقد أرسلنا رابط الاستعادة إلى {email}. يرجى التحقق من صندوق الوارد والرسائل المهملة.</p>
-          <Link to="/auth/login" className="elite-submit-button">العودة للدخول</Link>
+          <Link to={loginReturnPath} className="elite-submit-button">العودة للدخول</Link>
         </div>
       ) : (
         <>

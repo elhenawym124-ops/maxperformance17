@@ -5,9 +5,13 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const { getSharedPrismaClientAsync, executeWithRetry } = require('../sharedDatabase');
 const { getJwtSecret, getJwtRefreshSecret } = require('../../utils/jwtSecret');
+const { THEME_DEVELOPER_CLI_TOKEN_TYPE } = require('../../utils/themeDeveloperTokenScope');
 const themeNotificationService = require('./themeNotificationService');
 
 const THEME_DEVELOPER_ROLE = 'THEME_DEVELOPER';
+const MAX_CLI_TOKENS = 20;
+const DEFAULT_CLI_TOKEN_DAYS = 90;
+const MAX_CLI_TOKEN_DAYS = 365;
 const THEME_CATEGORY = 'THEME';
 const PLATFORM_FEE_RATE = 0.15;
 const ESCROW_HOLD_DAYS = 14;
@@ -1605,6 +1609,188 @@ class ThemeDeveloperService {
       },
       themes,
     };
+  }
+
+  async listCliTokens(userId) {
+    const normalizedUserId = normalizeText(userId);
+    if (!normalizedUserId) return [];
+    const user = await runQuery((prisma) =>
+      prisma.user.findUnique({
+        where: { id: normalizedUserId },
+        select: { settings: true },
+      }),
+    );
+    const settingsObj = parseUserSettingsJson(user?.settings);
+    const rawList = Array.isArray(settingsObj.themeDeveloperCliTokens)
+      ? settingsObj.themeDeveloperCliTokens
+      : [];
+    const nowMs = Date.now();
+    return rawList
+      .filter((entry) => {
+        if (!entry || !normalizeText(entry.id) || entry.revokedAt) return false;
+        if (entry.expiresAt) {
+          const expMs = new Date(entry.expiresAt).getTime();
+          if (Number.isFinite(expMs) && expMs <= nowMs) return false;
+        }
+        return true;
+      })
+      .map((entry) => ({
+        id: normalizeText(entry.id),
+        name: normalizeText(entry.name) || 'CLI / GitHub Actions',
+        tokenPrefix: normalizeText(entry.tokenPrefix),
+        createdAt: entry.createdAt || null,
+        expiresAt: entry.expiresAt || null,
+        lastUsedAt: entry.lastUsedAt || null,
+      }))
+      .sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
+  }
+
+  async createCliToken(userId, payload = {}) {
+    const normalizedUserId = normalizeText(userId);
+    if (!normalizedUserId) {
+      const error = new Error('Developer context is required');
+      error.code = 'DEVELOPER_REQUIRED';
+      throw error;
+    }
+
+    const tokenName = (normalizeText(payload.name) || 'CLI / GitHub Actions').slice(0, 80);
+    const rawDays = payload.expiresInDays !== undefined && payload.expiresInDays !== null
+      ? Number.parseInt(String(payload.expiresInDays), 10)
+      : DEFAULT_CLI_TOKEN_DAYS;
+    if (!Number.isFinite(rawDays) || rawDays < 1 || rawDays > MAX_CLI_TOKEN_DAYS) {
+      const error = new Error(`مدة صلاحية التوكن يجب أن تكون بين 1 و ${MAX_CLI_TOKEN_DAYS} يوماً`);
+      error.code = 'CLI_TOKEN_EXPIRY_INVALID';
+      throw error;
+    }
+
+    return runQuery(async (prisma) => {
+      const user = await prisma.user.findUnique({
+        where: { id: normalizedUserId },
+        select: {
+          id: true,
+          email: true,
+          role: true,
+          merchantId: true,
+          companyId: true,
+          isActive: true,
+          settings: true,
+        },
+      });
+      if (!user || user.isActive === false) {
+        const error = new Error('الحساب غير نشط أو غير موجود');
+        error.code = 'DEVELOPER_ACCOUNT_INACTIVE';
+        throw error;
+      }
+
+      const settingsObj = parseUserSettingsJson(user.settings);
+      const nowMs = Date.now();
+      const existingActive = (Array.isArray(settingsObj.themeDeveloperCliTokens)
+        ? settingsObj.themeDeveloperCliTokens
+        : []
+      ).filter((entry) => {
+        if (!entry || !normalizeText(entry.id) || entry.revokedAt) return false;
+        if (entry.expiresAt) {
+          const expMs = new Date(entry.expiresAt).getTime();
+          if (Number.isFinite(expMs) && expMs <= nowMs) return false;
+        }
+        return true;
+      });
+
+      if (existingActive.length >= MAX_CLI_TOKENS) {
+        const error = new Error(`تم الوصول للحد الأقصى للتوكنات النشطة (${MAX_CLI_TOKENS}) — احذف توكناً قديماً أولاً`);
+        error.code = 'CLI_TOKEN_LIMIT_REACHED';
+        throw error;
+      }
+
+      const jti = `tdv_${crypto.randomBytes(8).toString('hex')}`;
+      const createdAt = new Date(nowMs);
+      const expiresAt = new Date(nowMs + rawDays * 86400_000);
+      const token = jwt.sign(
+        {
+          userId: user.id,
+          email: user.email,
+          role: user.role,
+          merchantId: user.merchantId || null,
+          companyId: user.companyId || null,
+          tokenType: THEME_DEVELOPER_CLI_TOKEN_TYPE,
+          jti,
+        },
+        getJwtSecret(),
+        { expiresIn: `${rawDays}d` },
+      );
+
+      const tokenPrefix = token.length > 24
+        ? `${token.slice(0, 14)}...${token.slice(-6)}`
+        : `${token.slice(0, 8)}...`;
+
+      const record = {
+        id: jti,
+        name: tokenName,
+        tokenPrefix,
+        createdAt: createdAt.toISOString(),
+        expiresAt: expiresAt.toISOString(),
+        lastUsedAt: null,
+      };
+
+      const nextSettings = {
+        ...settingsObj,
+        themeDeveloperCliTokens: [record, ...existingActive].slice(0, MAX_CLI_TOKENS),
+      };
+      await prisma.user.update({
+        where: { id: user.id },
+        data: { settings: JSON.stringify(nextSettings) },
+      });
+
+      return { token, tokenRecord: record };
+    });
+  }
+
+  async revokeCliToken(userId, tokenId) {
+    const normalizedUserId = normalizeText(userId);
+    const normalizedTokenId = normalizeText(tokenId);
+    if (!normalizedUserId || !normalizedTokenId) {
+      const error = new Error('معرّف التوكن مطلوب');
+      error.code = 'CLI_TOKEN_INVALID';
+      throw error;
+    }
+
+    return runQuery(async (prisma) => {
+      const user = await prisma.user.findUnique({
+        where: { id: normalizedUserId },
+        select: { id: true, settings: true },
+      });
+      if (!user) {
+        const error = new Error('حساب المطور غير موجود');
+        error.code = 'DEVELOPER_NOT_FOUND';
+        throw error;
+      }
+
+      const settingsObj = parseUserSettingsJson(user.settings);
+      const existingList = Array.isArray(settingsObj.themeDeveloperCliTokens)
+        ? settingsObj.themeDeveloperCliTokens
+        : [];
+      const exists = existingList.some((entry) => normalizeText(entry?.id) === normalizedTokenId);
+      if (!exists) {
+        const error = new Error('التوكن غير موجود');
+        error.code = 'CLI_TOKEN_NOT_FOUND';
+        throw error;
+      }
+
+      const nextList = existingList.filter(
+        (entry) => normalizeText(entry?.id) !== normalizedTokenId,
+      );
+      await prisma.user.update({
+        where: { id: user.id },
+        data: {
+          settings: JSON.stringify({
+            ...settingsObj,
+            themeDeveloperCliTokens: nextList,
+          }),
+        },
+      });
+
+      return { id: normalizedTokenId, revoked: true };
+    });
   }
 }
 

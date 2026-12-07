@@ -125,9 +125,17 @@ export default function DeveloperLoginPage() {
             </div>
 
             <div>
-              <label htmlFor="dev-login-password" className="mb-1.5 block text-xs font-medium">
-                كلمة المرور
-              </label>
+              <div className="mb-1.5 flex items-center justify-between gap-2">
+                <label htmlFor="dev-login-password" className="text-xs font-medium">
+                  كلمة المرور
+                </label>
+                <Link
+                  to="/auth/forgot-password?from=developer"
+                  className="text-[11px] font-medium text-emerald-700 hover:underline"
+                >
+                  نسيت كلمة المرور؟
+                </Link>
+              </div>
               <div className="relative">
                 <Lock className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
                 <input
@@ -160,7 +168,13 @@ export default function DeveloperLoginPage() {
           </form>
 
           <div className="mt-5 border-t border-border/70 pt-4 text-center text-xs text-muted-foreground">
-            جديد في MaxP Partners؟{" "}
+            <span>
+              جديد في{" "}
+              <span dir="ltr" className="inline-block font-medium text-foreground">
+                MaxP Partners
+              </span>
+              ؟
+            </span>{" "}
             <Link to="/developer/register" className="font-medium text-emerald-700 hover:underline">
               أنشئ حساب مطور مستقل
             </Link>

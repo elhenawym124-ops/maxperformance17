@@ -1,10 +1,11 @@
-import { useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { strFromU8, unzipSync } from "fflate";
 import { ImagePlus, Plus, Trash2, UploadCloud } from "lucide-react";
 import {
   themeMarketplaceService,
+  type ThemeDeveloperProfile,
   type ThemeGateReport,
   type ThemeReleaseRecord,
 } from "../../services/themeMarketplaceService";
@@ -28,6 +29,7 @@ const IMAGE_EXTENSIONS: Record<string, string> = {
 
 const MAX_GALLERY = 6;
 const MAX_PRESETS = 6;
+const MAX_ZIP_IMAGES = 10;
 
 const normalizePresetSlug = (value: string) =>
   value
@@ -87,6 +89,28 @@ export default function SubmitThemePage() {
   const [accepted, setAccepted] = useState(false);
   const [uploadingAssets, setUploadingAssets] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [profile, setProfile] = useState<ThemeDeveloperProfile | null>(null);
+  const [profileLoading, setProfileLoading] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+    themeMarketplaceService
+      .getDeveloperProfile()
+      .then((data) => {
+        if (!cancelled) setProfile(data);
+      })
+      .catch(() => {
+        if (!cancelled) setProfile(null);
+      })
+      .finally(() => {
+        if (!cancelled) setProfileLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const canSubmitThemes = !profileLoading && profile?.status === "ACTIVE";
 
   const [newPresetName, setNewPresetName] = useState("");
   const [newPresetId, setNewPresetId] = useState("");
@@ -123,11 +147,12 @@ export default function SubmitThemePage() {
       const uploadedMap = new Map<string, string>();
       const uploadedGallery: string[] = [];
       let detectedCover = "";
+      const truncatedImagesCount = Math.max(0, imageEntries.length - MAX_ZIP_IMAGES);
 
       if (imageEntries.length > 0) {
         setUploadingAssets(true);
         try {
-          for (const [entryPath, bytes] of imageEntries.slice(0, 10)) {
+          for (const [entryPath, bytes] of imageEntries.slice(0, MAX_ZIP_IMAGES)) {
             const mime = getImageMimeType(entryPath) || "image/png";
             const baseName = entryPath.split("/").pop() || "asset.png";
             const copiedBytes = new Uint8Array(bytes.byteLength);
@@ -158,7 +183,8 @@ export default function SubmitThemePage() {
         json: parsedJson,
         detectedCover,
         uploadedGallery,
-        uploadedCount: uploadedMap.size > 0 ? imageEntries.slice(0, 10).length : 0,
+        uploadedCount: uploadedMap.size > 0 ? imageEntries.slice(0, MAX_ZIP_IMAGES).length : 0,
+        truncatedImagesCount,
         nonImageSkipped,
       };
     }
@@ -169,18 +195,34 @@ export default function SubmitThemePage() {
       detectedCover: "",
       uploadedGallery: [] as string[],
       uploadedCount: 0,
+      truncatedImagesCount: 0,
       nonImageSkipped: 0,
     };
   };
 
   const onFile = async (file: File | undefined) => {
     if (!file) return;
+    if (!canSubmitThemes) {
+      toast.error(
+        !profile
+          ? "أكمل ملف المطور في الإعدادات أولاً قبل رفع القوالب"
+          : "حساب المطور بانتظار الاعتماد أو غير نشط حالياً",
+      );
+      return;
+    }
     setFileName(file.name);
     try {
-      const { json, detectedCover, uploadedGallery, uploadedCount, nonImageSkipped } =
-        await readThemeFile(file);
-      setThemeJson(json);
-      const importedPresets = json["presets"];
+      const {
+        json,
+        detectedCover,
+        uploadedGallery,
+        uploadedCount,
+        truncatedImagesCount,
+        nonImageSkipped,
+      } = await readThemeFile(file);
+      const nextJson = prefillSlug && !json["id"] ? { ...json, id: prefillSlug } : json;
+      setThemeJson(nextJson);
+      const importedPresets = nextJson["presets"];
       if (Array.isArray(importedPresets)) {
         setPresets((importedPresets as StorefrontThemeStylePreset[]).slice(0, MAX_PRESETS));
       }
@@ -197,11 +239,15 @@ export default function SubmitThemePage() {
       if (uploadedCount > 0) {
         toast.success(`تم رفع وتحويل ${uploadedCount} صورة من الحزمة إلى WebP وربطها تلقائياً.`);
       }
+      if (truncatedImagesCount > 0) {
+        toast.warning(`تم رفع أول ${MAX_ZIP_IMAGES} صور فقط وتجاهل ${truncatedImagesCount} صورة إضافية.`);
+      }
       if (nonImageSkipped > 0) {
         toast.warning(`تم تجاهل ${nonImageSkipped} ملف غير مدعوم (يُدعم JSON والصور فقط).`);
       }
-    } catch {
-      toast.error("ملف القالب غير صالح أو تعذر قراءة الأصول");
+    } catch (err: any) {
+      const apiMsg = err?.response?.data?.message;
+      toast.error(apiMsg || err?.message || "ملف القالب غير صالح أو تعذر قراءة الأصول");
     }
   };
 
@@ -366,7 +412,10 @@ export default function SubmitThemePage() {
   };
 
   return (
-    <DeveloperPortalLayout>
+    <DeveloperPortalLayout
+      profile={profileLoading ? undefined : profile}
+      skipProfileFetch
+    >
       <div className="mx-auto max-w-4xl space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -384,6 +433,26 @@ export default function SubmitThemePage() {
           </button>
         </div>
 
+        {!profileLoading && !canSubmitThemes && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-xs text-amber-900">
+            <span>
+              {!profile
+                ? "يجب إنشاء ملف المطور أولاً قبل رفع أي قالب أو صور معاينة."
+                : profile.status === "PENDING"
+                  ? "رفع القوالب والصور غير متاح حالياً لأن حساب المطور قيد المراجعة والاعتماد."
+                  : "تم إيقاف حساب المطور مؤقتاً، ولا يمكن رفع قوالب جديدة."}
+            </span>
+            {!profile && (
+              <Link
+                to="/developer/settings"
+                className="rounded-lg bg-amber-900 px-3 py-1.5 font-medium text-white"
+              >
+                الانتقال للإعدادات
+              </Link>
+            )}
+          </div>
+        )}
+
         <div className="space-y-6 rounded-xl border border-border/70 bg-card p-6">
           {prefillSlug && (
             <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs text-emerald-900">
@@ -398,19 +467,85 @@ export default function SubmitThemePage() {
                 accept="application/json,.json,.zip,application/zip"
                 className="hidden"
                 id="theme-file"
+                disabled={!canSubmitThemes || uploadingAssets}
                 onChange={(e) => onFile(e.target.files?.[0])}
               />
               <label
                 htmlFor="theme-file"
-                className="inline-flex cursor-pointer items-center gap-2 text-sm font-medium text-foreground"
+                className={`inline-flex items-center gap-2 text-sm font-medium text-foreground ${
+                  !canSubmitThemes || uploadingAssets ? "cursor-not-allowed opacity-50" : "cursor-pointer"
+                }`}
               >
                 <UploadCloud className="size-4 text-emerald-600" />
                 <span>{fileName || "اختر ملف .json أو حزمة .zip من جهازك"}</span>
               </label>
               <div className="mt-1 text-[11px] text-muted-foreground">
-                عند رفع ملف .zip يحتوي على صور (PNG / JPG / WebP)، يتم تحويلها وربط روابطها داخل JSON القالب تلقائياً.
+                عند رفع ملف .zip يحتوي على صور (PNG / JPG / WebP)، يتم تحويلها وربط روابطها داخل JSON القالب تلقائياً (حتى 10 صور).
               </div>
             </div>
+
+            {themeJson && (
+              <div className="mt-3 space-y-3 rounded-lg border border-border/70 bg-background p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <span className="font-semibold text-foreground">بيانات القالب المستخرجة من الملف</span>
+                  <span className="text-muted-foreground">
+                    الاتجاه:{" "}
+                    <code dir="ltr" className="rounded bg-muted px-1.5 py-0.5">
+                      {String(themeJson["direction"] || "—")}
+                    </code>
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-1 block text-xs font-medium">معرّف القالب (Slug / id)</label>
+                    <input
+                      dir="ltr"
+                      value={String(themeJson["id"] ?? "")}
+                      onChange={(e) =>
+                        setThemeJson((prev) =>
+                          prev ? { ...prev, id: normalizePresetSlug(e.target.value) } : prev,
+                        )
+                      }
+                      placeholder="my-unique-theme"
+                      className="w-full rounded-lg border border-border/70 bg-background px-3 py-1.5 font-mono text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-medium">اسم القالب (Name)</label>
+                    <input
+                      value={String(themeJson["name"] ?? "")}
+                      onChange={(e) =>
+                        setThemeJson((prev) => (prev ? { ...prev, name: e.target.value } : prev))
+                      }
+                      placeholder="اسم القالب الظاهر للتجار"
+                      className="w-full rounded-lg border border-border/70 bg-background px-3 py-1.5 text-xs"
+                    />
+                  </div>
+                </div>
+                {String(themeJson["id"] ?? "") === "community-starter-theme" && !prefillSlug && (
+                  <p className="text-[11px] text-amber-700">
+                    تنبيه: المعرّف <code dir="ltr">community-starter-theme</code> مخصص للمثال التوضيحي — غيّره لمعرّف خاص بك لتفادي تعارض الملكية مع مطورين آخرين.
+                  </p>
+                )}
+                {prefillSlug && String(themeJson["id"] ?? "") !== prefillSlug && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] text-amber-900">
+                    <span>
+                      معرّف الملف الحالي (<code dir="ltr">{String(themeJson["id"] || "—")}</code>) لا يطابق{" "}
+                      <code dir="ltr">{prefillSlug}</code>.
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setThemeJson((prev) => (prev ? { ...prev, id: prefillSlug } : prev))
+                      }
+                      className="rounded bg-amber-900 px-2.5 py-1 font-medium text-white"
+                    >
+                      توحيد المعرّف
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
 
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
@@ -703,7 +838,11 @@ export default function SubmitThemePage() {
           <div className="grid grid-cols-1 gap-4 rounded-lg border border-border/70 bg-background p-4 md:grid-cols-2">
             <div>
               <label className="mb-1.5 block text-xs font-semibold">
-                أمثلة متاجر حية تعمل بالقالب (اختياري — حتى 4 روابط `https://*.maxp.online`)
+                أمثلة متاجر حية تعمل بالقالب (اختياري — حتى 4 روابط{" "}
+                <code dir="ltr" className="rounded bg-muted px-1 py-0.5 font-mono text-[11px]">
+                  https://*.maxp.online
+                </code>
+                )
               </label>
               <textarea
                 dir="ltr"
@@ -715,7 +854,11 @@ export default function SubmitThemePage() {
             </div>
             <div>
               <label className="mb-1.5 block text-xs font-semibold">
-                تنسيقات CSS مخصصة ومحكومة (`customCss` — اختياري حتى 32KB)
+                تنسيقات CSS مخصصة ومحكومة (
+                <code dir="ltr" className="rounded bg-muted px-1 py-0.5 font-mono text-[11px]">
+                  customCss
+                </code>{" "}
+                — اختياري حتى 32KB)
               </label>
               <textarea
                 dir="ltr"
@@ -725,7 +868,10 @@ export default function SubmitThemePage() {
                 className="min-h-[84px] w-full rounded-lg border border-border/70 bg-background px-3 py-2 font-mono text-xs"
               />
               <p className="mt-1 text-[10px] text-muted-foreground">
-                يُفحص آلياً لمنع `@import` و`expression()` و`&lt;script&gt;` وأي روابط خارجية غير مصرح بها.
+                يُفحص آلياً لمنع{" "}
+                <code dir="ltr" className="font-mono">@import</code> و{" "}
+                <code dir="ltr" className="font-mono">expression()</code> و{" "}
+                <code dir="ltr" className="font-mono">&lt;script&gt;</code> وأي روابط خارجية غير مصرح بها.
               </p>
             </div>
           </div>
@@ -777,7 +923,7 @@ export default function SubmitThemePage() {
             <button
               type="button"
               className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white active:scale-[0.97] disabled:opacity-60"
-              disabled={busy || uploadingAssets || !accepted}
+              disabled={busy || uploadingAssets || !accepted || !canSubmitThemes}
               onClick={upload}
             >
               {busy ? "جارٍ الحفظ…" : "رفع وفحص القالب"}

@@ -436,6 +436,18 @@ const authenticateToken = async (req, res, next) => {
       }
     }
 
+    const isThemeCliToken = decoded.tokenType === 'THEME_DEVELOPER_CLI';
+    if (isThemeCliToken) {
+      const { isAllowedThemeDeveloperCliPath } = require('./themeDeveloperTokenScope');
+      if (!isAllowedThemeDeveloperCliPath(req.originalUrl || req.path)) {
+        return res.status(403).json({
+          success: false,
+          message: 'رمز المطور (CLI Token) مخصص لإدارة ورفع القوالب فقط',
+          code: 'CLI_TOKEN_SCOPE_DENIED',
+        });
+      }
+    }
+
     const prisma = await getSharedPrismaClientAsync();
     const user = await executeWithRetry(async () =>
       prisma.user.findUnique({
@@ -449,7 +461,8 @@ const authenticateToken = async (req, res, next) => {
           merchantId: true,
           companyId: true,
           isActive: true,
-          sessionsValidAfter: true
+          sessionsValidAfter: true,
+          ...(isThemeCliToken ? { settings: true } : {}),
         }
       })
     );
@@ -480,6 +493,17 @@ const authenticateToken = async (req, res, next) => {
         message: 'انتهت صلاحية هذه الجلسة. سجّل الدخول مرة أخرى.',
         code: 'SESSION_REVOKED'
       });
+    }
+
+    if (isThemeCliToken) {
+      const { isThemeDeveloperCliTokenActive } = require('./themeDeveloperTokenScope');
+      if (!isThemeDeveloperCliTokenActive(decoded, user.settings)) {
+        return res.status(401).json({
+          success: false,
+          message: 'رمز المطور (CLI Token) غير صالح أو تم إلغاؤه',
+          code: 'CLI_TOKEN_REVOKED'
+        });
+      }
     }
 
     let effectiveCompanyId = companyId || user.companyId || null;

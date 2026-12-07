@@ -331,7 +331,7 @@ export default function ThemeDeveloperPayouts() {
                 <span>طلب سحب الرصيد المتاح</span>
               </div>
               <p className="mt-1 text-xs text-muted-foreground">
-                الحد الأدنى للسحب {minPayoutAmount} {currency}. تُحول الأرباح إلى طريقة الاستلام المفعّلة أدناه.
+                الحد الأدنى للسحب <span dir="ltr" className="inline-block">{minPayoutAmount} {currency}</span>. تُحول الأرباح إلى وسيلة الاستلام المفعّلة في قسم «بيانات استلام الأرباح».
               </p>
             </div>
             <div className="flex flex-wrap items-end gap-2">

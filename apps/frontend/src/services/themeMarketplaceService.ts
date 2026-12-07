@@ -135,6 +135,15 @@ export type ThemeDeveloperProfile = {
   status: string;
 };
 
+export type ThemeDeveloperCliTokenRecord = {
+  id: string;
+  name: string;
+  tokenPrefix: string;
+  createdAt: string | null;
+  expiresAt: string | null;
+  lastUsedAt: string | null;
+};
+
 export type ThemeReviewReply = {
   body: string;
   developerName: string;
@@ -605,6 +614,30 @@ export const themeMarketplaceService = {
     notes?: string;
   }): Promise<ThemeDeveloperPayoutSettings> => {
     const response = await apiClient.put("/theme-developer/payout-settings", payload);
+    return response?.data?.data;
+  },
+
+  listDeveloperCliTokens: async (): Promise<ThemeDeveloperCliTokenRecord[]> => {
+    const response = await apiClient.get<{ data: ThemeDeveloperCliTokenRecord[] }>(
+      "/theme-developer/cli-tokens",
+    );
+    return Array.isArray(response?.data?.data) ? response.data.data : [];
+  },
+
+  createDeveloperCliToken: async (payload: {
+    name: string;
+    expiresInDays?: number;
+  }): Promise<{ token: string; tokenRecord: ThemeDeveloperCliTokenRecord }> => {
+    const response = await apiClient.post<{
+      data: { token: string; tokenRecord: ThemeDeveloperCliTokenRecord };
+    }>("/theme-developer/cli-tokens", payload);
+    return response?.data?.data;
+  },
+
+  revokeDeveloperCliToken: async (tokenId: string): Promise<{ id: string; revoked: boolean }> => {
+    const response = await apiClient.delete<{ data: { id: string; revoked: boolean } }>(
+      `/theme-developer/cli-tokens/${encodeURIComponent(tokenId)}`,
+    );
     return response?.data?.data;
   },
 };

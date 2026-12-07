@@ -121,6 +121,9 @@ developerRouter.post('/releases/:releaseId/submit', controller.submitForReview);
 developerRouter.post('/releases/:releaseId/withdraw', controller.withdrawDeveloperRelease);
 developerRouter.post('/releases/:releaseId/yank', controller.yankDeveloperRelease);
 developerRouter.delete('/releases/:releaseId', controller.deleteDeveloperDraft);
+developerRouter.get('/cli-tokens', controller.listCliTokens);
+developerRouter.post('/cli-tokens', controller.createCliToken);
+developerRouter.delete('/cli-tokens/:tokenId', controller.revokeCliToken);
 
 const runtimeRouter = express.Router();
 runtimeRouter.get('/catalog', controller.getPublicCatalog);

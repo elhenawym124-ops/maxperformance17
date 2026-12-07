@@ -1213,6 +1213,55 @@ const globalAuthentication = async (req, res, next) => {
     // 4. Set User Info
     const userId = decoded.userId || decoded.id;
 
+    // 🔑 [THEME-DEVELOPER-CLI] Scoped CI/CLI tokens: strictly restricted to
+    // theme-developer endpoints and verified against live revocation state.
+    if (decoded.tokenType === 'THEME_DEVELOPER_CLI') {
+      const {
+        isAllowedThemeDeveloperCliPath,
+        isThemeDeveloperCliTokenActive,
+      } = require('../utils/themeDeveloperTokenScope');
+      if (!isAllowedThemeDeveloperCliPath(path)) {
+        return res.status(403).json({
+          success: false,
+          message: 'رمز المطور (CLI Token) مخصص لإدارة ورفع القوالب فقط',
+          code: 'CLI_TOKEN_SCOPE_DENIED',
+        });
+      }
+
+      const {
+        getSharedPrismaClient,
+        getSharedPrismaClientAsync,
+      } = require('../services/sharedDatabase');
+      const prisma =
+        typeof getSharedPrismaClientAsync === 'function'
+          ? await getSharedPrismaClientAsync()
+          : getSharedPrismaClient();
+      const cliUser = prisma?.user?.findUnique
+        ? await prisma.user.findUnique({
+            where: { id: userId },
+            select: {
+              id: true,
+              isActive: true,
+              settings: true,
+              sessionsValidAfter: true,
+            },
+          })
+        : null;
+      const { isSessionRevoked } = require('../utils/sessionRevocation');
+      if (
+        !cliUser ||
+        cliUser.isActive === false ||
+        isSessionRevoked(decoded.iat, cliUser.sessionsValidAfter) ||
+        !isThemeDeveloperCliTokenActive(decoded, cliUser.settings)
+      ) {
+        return res.status(401).json({
+          success: false,
+          message: 'رمز المطور (CLI Token) غير صالح أو تم إلغاؤه',
+          code: 'CLI_TOKEN_REVOKED',
+        });
+      }
+    }
+
     // 🛡️ PRODUCTION-FIX (tenant-isolation-2026-08-23):
     // الـ base companyId دايماً من الـ JWT. كان من قبل بياخد override من
     // `X-Company-Id` header لكل user، وده كان بيسمح لـ attacker يعمل

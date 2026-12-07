@@ -877,12 +877,71 @@ const downloadCliScript = async (_req, res) => {
   }
 };
 
+const listCliTokens = async (req, res) => {
+  try {
+    const tokens = await themeDeveloperService.listCliTokens(resolveReviewerId(req));
+    return res.json({ success: true, data: tokens });
+  } catch (error) {
+    return res.status(500).json({
+      success: false,
+      message: 'تعذر تحميل توكنات سطر الأوامر',
+      error: error.message,
+    });
+  }
+};
+
+const createCliToken = async (req, res) => {
+  try {
+    const created = await themeDeveloperService.createCliToken(resolveReviewerId(req), req.body || {});
+    return res.status(201).json({ success: true, data: created });
+  } catch (error) {
+    const status = [
+      'DEVELOPER_REQUIRED',
+      'CLI_TOKEN_EXPIRY_INVALID',
+      'CLI_TOKEN_LIMIT_REACHED',
+    ].includes(error.code)
+      ? 400
+      : error.code === 'DEVELOPER_ACCOUNT_INACTIVE'
+        ? 403
+        : 500;
+    return res.status(status).json({
+      success: false,
+      code: error.code || 'CLI_TOKEN_CREATE_FAILED',
+      message: error.message || 'تعذر إنشاء توكن المطور',
+    });
+  }
+};
+
+const revokeCliToken = async (req, res) => {
+  try {
+    const result = await themeDeveloperService.revokeCliToken(
+      resolveReviewerId(req),
+      req.params?.tokenId,
+    );
+    return res.json({ success: true, data: result });
+  } catch (error) {
+    const status = error.code === 'CLI_TOKEN_INVALID'
+      ? 400
+      : ['DEVELOPER_NOT_FOUND', 'CLI_TOKEN_NOT_FOUND'].includes(error.code)
+        ? 404
+        : 500;
+    return res.status(status).json({
+      success: false,
+      code: error.code || 'CLI_TOKEN_REVOKE_FAILED',
+      message: error.message || 'تعذر إلغاء التوكن',
+    });
+  }
+};
+
 module.exports = {
   registerDeveloperAccount,
   loginDeveloperAccount,
   getPublicDeveloperSpec,
   getPublicDeveloperProfile,
   downloadCliScript,
+  listCliTokens,
+  createCliToken,
+  revokeCliToken,
   createPublicThemeSupportTicket,
   listDeveloperSupportTickets,
   replyDeveloperSupportTicket,
