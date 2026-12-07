@@ -728,6 +728,106 @@ const deleteExtraService = async (req, res) => {
     }
 };
 
+/**
+ * دفعات العميل: سجل حقيقي بدل علامة isPaid الواحدة.
+ * kind: INVOICE (تحصيل فاتورة) | ADVANCE (دفعة مقدمة) | EXTRA (بند إضافي)
+ */
+const addClientPayment = async (req, res) => {
+    try {
+        const companyId = req.user.companyId;
+        const { clientId } = req.params;
+        const {
+            month = new Date().toISOString().slice(0, 7),
+            amount = 0,
+            method = 'CASH',
+            kind = 'INVOICE',
+            date = new Date().toISOString().slice(0, 10),
+            reference = '',
+            note = '',
+        } = req.body || {};
+
+        if (!/^\d{4}-\d{2}$/.test(String(month))) {
+            return res.status(400).json({ success: false, message: 'شهر غير صالح' });
+        }
+
+        const numAmount = Number(amount) || 0;
+        if (numAmount <= 0) {
+            return res.status(400).json({ success: false, message: 'المبلغ يجب أن يكون أكبر من صفر' });
+        }
+
+        const allowedMethods = ['CASH', 'BANK', 'WALLET', 'OTHER'];
+        const allowedKinds = ['INVOICE', 'ADVANCE', 'EXTRA'];
+
+        const prisma = getSharedPrismaClient();
+        const company = await prisma.company.findUnique({
+            where: { id: companyId },
+            select: { settings: true },
+        });
+
+        const agencyData = parseAgencyData(company?.settings);
+        const client = agencyData.clients.find((c) => c.id === clientId);
+        if (!client) {
+            return res.status(404).json({ success: false, message: 'العميل غير موجود' });
+        }
+
+        if (!Array.isArray(client.payments)) {
+            client.payments = [];
+        }
+
+        const payment = {
+            id: `pay_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`,
+            month,
+            amount: numAmount,
+            method: allowedMethods.includes(method) ? method : 'OTHER',
+            kind: allowedKinds.includes(kind) ? kind : 'INVOICE',
+            date,
+            reference: String(reference || '').trim(),
+            note: String(note || '').trim(),
+            createdAt: new Date().toISOString(),
+        };
+
+        client.payments.unshift(payment);
+        client.updatedAt = new Date().toISOString();
+
+        await saveAgencyData(prisma, companyId, agencyData);
+        res.status(201).json({ success: true, message: 'تم تسجيل الدفعة', data: payment });
+    } catch (error) {
+        console.error('❌ [AGENCY] addClientPayment error:', error);
+        res.status(500).json({ success: false, message: 'فشل تسجيل الدفعة' });
+    }
+};
+
+const deleteClientPayment = async (req, res) => {
+    try {
+        const companyId = req.user.companyId;
+        const { clientId, paymentId } = req.params;
+
+        const prisma = getSharedPrismaClient();
+        const company = await prisma.company.findUnique({
+            where: { id: companyId },
+            select: { settings: true },
+        });
+
+        const agencyData = parseAgencyData(company?.settings);
+        const client = agencyData.clients.find((c) => c.id === clientId);
+        if (!client) {
+            return res.status(404).json({ success: false, message: 'العميل غير موجود' });
+        }
+
+        if (Array.isArray(client.payments)) {
+            client.payments = client.payments.filter((p) => p.id !== paymentId);
+        }
+
+        client.updatedAt = new Date().toISOString();
+        await saveAgencyData(prisma, companyId, agencyData);
+
+        res.json({ success: true, message: 'تم حذف الدفعة' });
+    } catch (error) {
+        console.error('❌ [AGENCY] deleteClientPayment error:', error);
+        res.status(500).json({ success: false, message: 'فشل حذف الدفعة' });
+    }
+};
+
 // 5. Invoices & Billing Statements
 const getInvoices = async (req, res) => {
     try {
@@ -764,14 +864,29 @@ const getInvoices = async (req, res) => {
             const extraServicesSum = monthExtras.reduce((sum, s) => sum + (Number(s.amount) || 0), 0);
 
             const totalAmount = feeInfo.fee + extraServicesSum;
-            const isPaid = Boolean(monthLog.isPaid);
+            const legacyPaid = Boolean(monthLog.isPaid);
+
+            // الدفعات هي المصدر؛ isPaid القديم يفضل fallback للبيانات قبل الميزة
+            const payments = Array.isArray(client.payments) ? client.payments : [];
+            const monthPayments = payments.filter((p) => p && p.month === month);
+            const paidAmount = monthPayments.reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
+            const remainingAmount = Math.max(0, totalAmount - paidAmount);
+            const paymentStatus =
+                totalAmount > 0 && paidAmount >= totalAmount
+                    ? 'paid'
+                    : paidAmount > 0
+                        ? 'partial'
+                        : legacyPaid
+                            ? 'paid'
+                            : 'unpaid';
+            const isPaid = paymentStatus === 'paid';
+            const lastPayment = monthPayments
+                .slice()
+                .sort((a, b) => String(b.createdAt || b.date || '').localeCompare(String(a.createdAt || a.date || '')))[0];
 
             totalInvoiced += totalAmount;
-            if (isPaid) {
-                totalPaid += totalAmount;
-            } else {
-                totalUnpaid += totalAmount;
-            }
+            totalPaid += isPaid && !paidAmount ? totalAmount : paidAmount;
+            totalUnpaid += isPaid && !paidAmount ? 0 : remainingAmount;
 
             const spend = feeInfo.spend;
             const sales = feeInfo.sales;
@@ -805,7 +920,11 @@ const getInvoices = async (req, res) => {
                 extraServicesSum,
                 totalAmount,
                 isPaid,
-                paidAt: monthLog.paidAt || null,
+                paidAt: monthLog.paidAt || (lastPayment ? lastPayment.createdAt || lastPayment.date || null : null),
+                paidAmount,
+                remainingAmount,
+                paymentStatus,
+                payments: monthPayments,
             };
         });
 
@@ -1574,6 +1693,8 @@ module.exports = {
     deleteDailyLog,
     addExtraService,
     deleteExtraService,
+    addClientPayment,
+    deleteClientPayment,
     getInvoices,
     toggleInvoiceStatus,
     getApprovals,

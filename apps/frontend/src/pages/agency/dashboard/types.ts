@@ -106,6 +106,18 @@ export interface AgencyApproval {
   createdAt: string;
 }
 
+export interface AgencyPayment {
+  id: string;
+  month: string;
+  amount: number;
+  method: "CASH" | "BANK" | "WALLET" | "OTHER" | string;
+  kind: "INVOICE" | "ADVANCE" | "EXTRA" | string;
+  date?: string;
+  reference?: string;
+  note?: string;
+  createdAt?: string;
+}
+
 export interface ClientInvoiceStatement {
   clientId: string;
   clientName: string;
@@ -131,6 +143,10 @@ export interface ClientInvoiceStatement {
   totalAmount: number;
   isPaid: boolean;
   paidAt?: string | null;
+  paidAmount?: number;
+  remainingAmount?: number;
+  paymentStatus?: "paid" | "partial" | "unpaid";
+  payments?: AgencyPayment[];
 }
 
 export interface InvoicesResponse {

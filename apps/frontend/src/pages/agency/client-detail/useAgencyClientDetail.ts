@@ -9,6 +9,7 @@ import {
   InvoicesResponse,
 } from "../dashboard/types";
 import { calculateClientStatement } from "../dashboard/invoiceCalculations";
+import type { PaymentForm } from "./AgencyPaymentDialog";
 
 const currentMonth = () => new Date().toISOString().slice(0, 7);
 export const AGENCY_CURRENCY = "ج.م";
@@ -41,6 +42,17 @@ export function useAgencyClientDetail(clientId: string | undefined) {
   const [extraOpen, setExtraOpen] = React.useState(false);
   const [extraForm, setExtraForm] = React.useState<ExtraForm>(blankExtraForm(currentMonth()));
   const [savingExtra, setSavingExtra] = React.useState(false);
+  const [paymentOpen, setPaymentOpen] = React.useState(false);
+  const [savingPayment, setSavingPayment] = React.useState(false);
+  const [paymentForm, setPaymentForm] = React.useState<PaymentForm>({
+    month: currentMonth(),
+    amount: 0,
+    method: 'CASH',
+    kind: 'INVOICE',
+    date: new Date().toISOString().slice(0, 10),
+    reference: '',
+    note: '',
+  });
 
   const client = React.useMemo(
     () => clients.find((c) => c.id === clientId) || null,
@@ -218,6 +230,63 @@ export function useAgencyClientDetail(clientId: string | undefined) {
     toast.success("تم نسخ رابط بوابة العميل");
   }, []);
 
+  const openPaymentDialog = React.useCallback(() => {
+    const remaining = statement?.remainingAmount ?? statement?.totalAmount ?? 0;
+    setPaymentForm({
+      month: selectedMonth,
+      amount: remaining,
+      method: 'CASH',
+      kind: 'INVOICE',
+      date: new Date().toISOString().slice(0, 10),
+      reference: '',
+      note: '',
+    });
+    setPaymentOpen(true);
+  }, [selectedMonth, statement]);
+
+  const savePayment = React.useCallback(async () => {
+    if (!client) return;
+    if (Number(paymentForm.amount) <= 0) {
+      toast.error('المبلغ يجب أن يكون أكبر من صفر');
+      return;
+    }
+    try {
+      setSavingPayment(true);
+      const res = await apiClient.post(`/agency/clients/${client.id}/payments`, {
+        ...paymentForm,
+        amount: Number(paymentForm.amount),
+        month: selectedMonth,
+      });
+      if (res.data?.success) {
+        toast.success('تم تسجيل الدفعة');
+        setPaymentOpen(false);
+        await refresh();
+      }
+    } catch (err: any) {
+      toast.error(err.response?.data?.message || 'فشل تسجيل الدفعة');
+    } finally {
+      setSavingPayment(false);
+    }
+  }, [client, paymentForm, selectedMonth, refresh]);
+
+  const deletePayment = React.useCallback(
+    async (paymentId: string) => {
+      if (!client) return;
+      try {
+        const res = await apiClient.delete(
+          `/agency/clients/${client.id}/payments/${paymentId}`,
+        );
+        if (res.data?.success) {
+          toast.success('تم حذف الدفعة');
+          await refresh();
+        }
+      } catch (err: any) {
+        toast.error(err.response?.data?.message || 'فشل حذف الدفعة');
+      }
+    },
+    [client, refresh],
+  );
+
   return {
     loading,
     client,
@@ -239,6 +308,14 @@ export function useAgencyClientDetail(clientId: string | undefined) {
     deleteExtraService,
     togglePaid,
     copyApprovalLink,
+    paymentOpen,
+    setPaymentOpen,
+    paymentForm,
+    setPaymentForm,
+    savingPayment,
+    openPaymentDialog,
+    savePayment,
+    deletePayment,
     refresh,
   };
 }

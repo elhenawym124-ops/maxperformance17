@@ -54,6 +54,8 @@ router.post(
 // Extra billable services / add-on line items (logo design, video, photoshoot, expenses)
 router.post('/clients/:clientId/extra-services', agencyAuth, agencyController.addExtraService);
 router.delete('/clients/:clientId/extra-services/:serviceId', agencyAuth, agencyController.deleteExtraService);
+router.post('/clients/:clientId/payments', agencyAuth, agencyController.addClientPayment);
+router.delete('/clients/:clientId/payments/:paymentId', agencyAuth, agencyController.deleteClientPayment);
 
 // Billing statements & invoices
 router.get('/invoices', agencyAuth, agencyController.getInvoices);

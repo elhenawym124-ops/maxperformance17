@@ -3,7 +3,6 @@ import { useNavigate, useParams } from "react-router-dom";
 import {
   ArrowRight,
   CalendarDays,
-  CheckCircle2,
   Copy,
   FileSpreadsheet,
   Megaphone,
@@ -15,6 +14,7 @@ import {
 import { Button } from "../../../components/ui/button";
 import { AgencyPerformanceModal } from "../AgencyPerformanceModal";
 import { AgencyExtraServiceDialog } from "../dashboard/AgencyExtraServiceDialog";
+import { AgencyPaymentDialog } from "./AgencyPaymentDialog";
 import { MonthPicker } from "../dashboard/MonthPicker";
 import { useAgencyClientDetail, AGENCY_CURRENCY } from "./useAgencyClientDetail";
 import { AgencyClient, PRICING_MODEL_LABELS } from "../dashboard/types";
@@ -40,6 +40,13 @@ const CHANNEL_LABEL: Record<string, string> = {
   whatsapp: "واتساب",
   youtube: "يوتيوب",
   x: "إكس",
+};
+
+const PAYMENT_METHOD: Record<string, string> = {
+  CASH: "نقدي",
+  BANK: "تحويل بنكي",
+  WALLET: "محفظة",
+  OTHER: "أخرى",
 };
 
 const APPROVAL_STATUS: Record<string, { label: string; className: string }> = {
@@ -116,6 +123,10 @@ export const AgencyClientDetailPage: React.FC<Props> = ({ clientId, onBack }) =>
   const budget = Number(client.monthlyBudget) || 0;
   const pacing = budget > 0 ? Math.round(((perf?.spend || 0) / budget) * 100) : 0;
 
+  const payments = statement?.payments || [];
+  const paidAmount = statement?.paidAmount ?? (statement?.isPaid ? statement?.totalAmount || 0 : 0);
+  const remainingAmount = statement?.remainingAmount ?? Math.max(0, (statement?.totalAmount || 0) - paidAmount);
+  const paymentStatus = statement?.paymentStatus || (remainingAmount === 0 ? "paid" : paidAmount > 0 ? "partial" : "unpaid");
   const days = (client.dailyLogs || [])
     .filter((l) => l.date?.startsWith(d.selectedMonth))
     .sort((a, b) => (b.date || "").localeCompare(a.date || ""));
@@ -226,15 +237,40 @@ export const AgencyClientDetailPage: React.FC<Props> = ({ clientId, onBack }) =>
           <p className="text-[12px] leading-relaxed text-muted-foreground">
             {statement?.calculationExplanation}
           </p>
+
+          {/* حالة التحصيل */}
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-muted/30 px-3 py-2">
+            <span className="text-[12px] text-muted-foreground">
+              محصّل{" "}
+              <span className="tabular-nums font-semibold text-foreground">
+                {formatNumber(paidAmount)}
+              </span>
+              {" · "}متبقي{" "}
+              <span className="tabular-nums font-semibold text-foreground">
+                {formatNumber(remainingAmount)}
+              </span>
+            </span>
+            <span
+              className={`rounded-full px-2 py-0.5 text-[12px] font-bold ${
+                paymentStatus === "paid"
+                  ? "bg-success/10 text-success"
+                  : paymentStatus === "partial"
+                    ? "bg-warning/10 text-warning"
+                    : "bg-muted text-muted-foreground"
+              }`}
+            >
+              {paymentStatus === "paid" ? "مدفوعة" : paymentStatus === "partial" ? "مدفوعة جزئياً" : "غير مدفوعة"}
+            </span>
+          </div>
+
           <div className="flex flex-wrap items-center gap-2">
             <Button
               size="sm"
-              variant="outline"
               className="h-8 px-2.5 text-[12px] font-bold"
-              onClick={() => d.togglePaid(!statement?.isPaid)}
+              onClick={d.openPaymentDialog}
             >
-              <CheckCircle2 className={`me-1 size-3.5 ${statement?.isPaid ? "text-success" : ""}`} />
-              {statement?.isPaid ? "محصّلة — إرجاع لغير مسددة" : "تحديد كمحصّلة"}
+              <Plus className="me-1 size-3.5" />
+              تسجيل دفعة
             </Button>
             <Button
               size="sm"
@@ -343,6 +379,56 @@ export const AgencyClientDetailPage: React.FC<Props> = ({ clientId, onBack }) =>
           )}
         </section>
 
+        {/* المدفوعات */}
+        <section className="space-y-2">
+          <div className="flex items-center justify-between">
+            <h2 className="text-[13px] font-bold text-foreground">المدفوعات ({payments.length})</h2>
+            <Button
+              size="sm"
+              variant="outline"
+              className="h-7 px-2 text-[12px] font-semibold"
+              onClick={d.openPaymentDialog}
+            >
+              <Plus className="me-1 size-3.5" />
+              دفعة
+            </Button>
+          </div>
+          {payments.length === 0 ? (
+            <p className="rounded-lg border border-dashed border-border/70 px-3 py-6 text-center text-[12px] text-muted-foreground">
+              مفيش دفعات مسجلة في الشهر ده
+            </p>
+          ) : (
+            <div className="divide-y divide-border/70 rounded-lg border border-border/70">
+              {payments.map((payment) => (
+                <div key={payment.id} className="flex items-center justify-between gap-2 px-3 py-2 text-[12px]">
+                  <span className="min-w-0">
+                    <span className="tabular-nums text-[13px] font-bold text-foreground">
+                      {formatNumber(payment.amount)}
+                    </span>
+                    <span className="ms-1 text-[12px] text-muted-foreground">{AGENCY_CURRENCY}</span>
+                    <span className="mx-1.5 text-border">·</span>
+                    <span className="text-muted-foreground">
+                      {PAYMENT_METHOD[String(payment.method)] || payment.method}
+                    </span>
+                    {payment.kind === "ADVANCE" && (
+                      <span className="ms-1.5 rounded-full bg-primary/10 px-1.5 text-[12px] font-semibold text-primary">
+                        مقدمة
+                      </span>
+                    )}
+                  </span>
+                  <span className="shrink-0 tabular-nums text-[12px] text-muted-foreground">
+                    {formatDayMonth(payment.date || payment.createdAt)}
+                  </span>
+                  <ConfirmDelete
+                    label={`حذف دفعة ${payment.amount}`}
+                    onConfirm={() => d.deletePayment(payment.id)}
+                  />
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+
         {/* الموافقات */}
         <section className="space-y-2 lg:col-span-2">
           <div className="flex items-center justify-between">
@@ -397,6 +483,17 @@ export const AgencyClientDetailPage: React.FC<Props> = ({ clientId, onBack }) =>
         selectedMonth={d.selectedMonth}
         currency={AGENCY_CURRENCY}
         onSuccess={() => void d.refresh()}
+      />
+
+      <AgencyPaymentDialog
+        open={d.paymentOpen}
+        onOpenChange={d.setPaymentOpen}
+        form={d.paymentForm}
+        onFormChange={d.setPaymentForm}
+        onSave={d.savePayment}
+        saving={d.savingPayment}
+        remaining={remainingAmount}
+        totalAmount={statement?.totalAmount || 0}
       />
 
       <AgencyExtraServiceDialog

@@ -1,0 +1,206 @@
+import React from "react";
+import { Button } from "../../../components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "../../../components/ui/dialog";
+import { Input } from "../../../components/ui/input";
+import { Label } from "../../../components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "../../../components/ui/select";
+import { AGENCY_CURRENCY } from "./useAgencyClientDetail";
+import { formatDayMonth, formatNumber } from "../dashboard/money";
+
+export interface PaymentForm {
+  month: string;
+  amount: number;
+  method: string;
+  kind: string;
+  date: string;
+  reference: string;
+  note: string;
+}
+
+interface Props {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  form: PaymentForm;
+  onFormChange: (form: PaymentForm) => void;
+  onSave: () => void;
+  saving: boolean;
+  remaining: number;
+  totalAmount: number;
+}
+
+const KIND_OPTIONS = [
+  { value: "INVOICE", label: "تحصيل فاتورة" },
+  { value: "ADVANCE", label: "دفعة مقدمة" },
+  { value: "EXTRA", label: "بند إضافي" },
+];
+
+const METHOD_OPTIONS = [
+  { value: "CASH", label: "نقدي" },
+  { value: "BANK", label: "تحويل بنكي" },
+  { value: "WALLET", label: "محفظة إلكترونية" },
+  { value: "OTHER", label: "أخرى" },
+];
+
+export const AgencyPaymentDialog: React.FC<Props> = ({
+  open,
+  onOpenChange,
+  form,
+  onFormChange,
+  onSave,
+  saving,
+  remaining,
+  totalAmount,
+}) => {
+  const set = (patch: Partial<PaymentForm>) => onFormChange({ ...form, ...patch });
+  const over = Number(form.amount) > remaining && Number(form.amount) > 0;
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="flex max-h-[90dvh] flex-col p-0 sm:max-w-md" dir="rtl">
+        <DialogHeader className="shrink-0 border-b border-border/70 p-4 pe-12 sm:p-5 sm:pe-12">
+          <DialogTitle className="text-[15px] font-bold">تسجيل دفعة</DialogTitle>
+        </DialogHeader>
+
+        <div className="flex-1 space-y-4 overflow-y-auto p-4 sm:p-5">
+          <div className="flex items-center justify-between rounded-lg bg-muted/40 px-3 py-2 text-[12px]">
+            <span className="text-muted-foreground">إجمالي الشهر</span>
+            <span className="tabular-nums font-semibold">{formatNumber(totalAmount)} {AGENCY_CURRENCY}</span>
+          </div>
+          <div className="flex items-center justify-between rounded-lg bg-muted/40 px-3 py-2 text-[12px]">
+            <span className="text-muted-foreground">المتبقي</span>
+            <span className="tabular-nums font-semibold">{formatNumber(remaining)} {AGENCY_CURRENCY}</span>
+          </div>
+
+          <div>
+            <Label htmlFor="pay-amount" className="text-[12px] font-bold">
+              المبلغ ({AGENCY_CURRENCY})
+            </Label>
+            <Input
+              id="pay-amount"
+              type="number"
+              inputMode="decimal"
+              className={`mt-1 h-10 rounded-lg text-base tabular-nums sm:h-9 sm:text-[13px] ${over ? "border-warning" : ""}`}
+              value={form.amount || ""}
+              placeholder="0"
+              onChange={(e) => set({ amount: Number(e.target.value) })}
+            />
+            {over && (
+              <p className="mt-1 text-[12px] font-semibold text-warning">
+                المبلغ أكبر من المتبقي — هيبقى دفعة مقدمة للشهر التالي
+              </p>
+            )}
+            {remaining > 0 && (
+              <button
+                type="button"
+                className="mt-1 text-[12px] font-semibold text-primary hover:underline"
+                onClick={() => set({ amount: remaining })}
+              >
+                تحصيل المتبقي كامل ({formatNumber(remaining)})
+              </button>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <Label className="text-[12px] font-bold">النوع</Label>
+              <Select value={form.kind} onValueChange={(v) => set({ kind: v || "INVOICE" })}>
+                <SelectTrigger className="mt-1 h-10 w-full rounded-lg bg-card text-[13px] font-semibold sm:h-9">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {KIND_OPTIONS.map((o) => (
+                    <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label className="text-[12px] font-bold">طريقة الدفع</Label>
+              <Select value={form.method} onValueChange={(v) => set({ method: v || "CASH" })}>
+                <SelectTrigger className="mt-1 h-10 w-full rounded-lg bg-card text-[13px] font-semibold sm:h-9">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {METHOD_OPTIONS.map((o) => (
+                    <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <Label htmlFor="pay-date" className="text-[12px] font-bold">تاريخ الدفعة</Label>
+              <Input
+                id="pay-date"
+                type="date"
+                className="mt-1 h-10 rounded-lg text-base tabular-nums sm:h-9 sm:text-[13px]"
+                value={form.date}
+                onChange={(e) => set({ date: e.target.value })}
+              />
+            </div>
+            <div>
+              <Label htmlFor="pay-ref" className="text-[12px] font-bold">مرجع / رقم إيصال</Label>
+              <Input
+                id="pay-ref"
+                className="mt-1 h-10 rounded-lg text-base sm:h-9 sm:text-[13px]"
+                value={form.reference}
+                placeholder="اختياري"
+                onChange={(e) => set({ reference: e.target.value })}
+              />
+            </div>
+          </div>
+
+          <div>
+            <Label htmlFor="pay-note" className="text-[12px] font-bold">ملاحظة</Label>
+            <Input
+              id="pay-note"
+              className="mt-1 h-10 rounded-lg text-base sm:h-9 sm:text-[13px]"
+              value={form.note}
+              placeholder="اختياري"
+              onChange={(e) => set({ note: e.target.value })}
+            />
+          </div>
+
+          <p className="text-[12px] text-muted-foreground">
+            الدفعة بتتسجل على شهر <span className="tabular-nums font-semibold">{form.month}</span>
+            {" · "}
+            {formatDayMonth(form.date)}
+          </p>
+        </div>
+
+        <DialogFooter className="flex shrink-0 flex-col-reverse gap-2 border-t border-border/70 p-3.5 sm:flex-row sm:justify-start sm:p-4">
+          <Button
+            type="button"
+            onClick={onSave}
+            disabled={saving || Number(form.amount) <= 0}
+            className="h-11 w-full text-[13px] font-bold sm:h-9 sm:w-auto"
+          >
+            {saving ? "جاري الحفظ…" : "تسجيل الدفعة"}
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => onOpenChange(false)}
+            className="h-11 w-full text-[13px] font-semibold sm:h-9 sm:w-auto"
+          >
+            إلغاء
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+};
