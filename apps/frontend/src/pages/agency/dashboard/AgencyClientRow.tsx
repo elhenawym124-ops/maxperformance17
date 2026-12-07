@@ -1,5 +1,6 @@
 import React from "react";
 import {
+  ChevronDown,
   Edit2,
   FileSpreadsheet,
   Megaphone,
@@ -34,6 +35,8 @@ interface AgencyClientRowProps {
   onDeleteClient: (id: string, name: string) => void;
   onNavigateToMetaAds: (adAccountId: string) => void;
   onMetaSynced: () => void;
+  expanded: boolean;
+  onToggleExpand: (client: AgencyClient) => void;
 }
 
 const STATUS_META: Record<string, { label: string; dot: string; tone: string }> = {
@@ -81,6 +84,8 @@ export const AgencyClientRow: React.FC<AgencyClientRowProps> = ({
   onDeleteClient,
   onNavigateToMetaAds,
   onMetaSynced,
+  expanded,
+  onToggleExpand,
 }) => {
   const { syncing, uploading, isLinked, syncNow, importCsv, fileInputRef } = useAgencyMetaSync(
     client.id,
@@ -115,13 +120,26 @@ export const AgencyClientRow: React.FC<AgencyClientRowProps> = ({
       <div className="col-span-2 flex items-start justify-between gap-3 min-w-0 md:col-span-1 md:block">
         <div className="min-w-0">
           <div className="flex items-center gap-1.5">
-            <p
-              className={`truncate text-[14px] font-bold ${
-                client.status === "completed" ? "text-foreground/60" : "text-foreground"
-              }`}
+            <button
+              type="button"
+              onClick={() => onToggleExpand(client)}
+              aria-expanded={expanded}
+              aria-label={`تفاصيل ${client.name}`}
+              className="flex min-w-0 items-center gap-1 text-start"
             >
-              {client.name}
-            </p>
+              <ChevronDown
+                className={`size-3.5 shrink-0 text-muted-foreground transition-transform ${
+                  expanded ? "rotate-180" : ""
+                }`}
+              />
+              <span
+                className={`truncate text-[14px] font-bold ${
+                  client.status === "completed" ? "text-foreground/60" : "text-foreground"
+                }`}
+              >
+                {client.name}
+              </span>
+            </button>
             <span className={`flex items-center gap-1 text-[12px] xl:hidden ${status.tone}`}>
               <span className={`size-1.5 shrink-0 rounded-full ${status.dot}`} />
               {status.label}

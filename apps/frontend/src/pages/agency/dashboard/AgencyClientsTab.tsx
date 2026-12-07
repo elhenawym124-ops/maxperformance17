@@ -3,6 +3,8 @@ import { ChevronLeft, ChevronRight, Plus, Search, Users } from "lucide-react";
 import { Button } from "../../../components/ui/button";
 import { Input } from "../../../components/ui/input";
 import { AgencyClientRow, Money } from "./AgencyClientRow";
+import { AgencyClientDetail } from "./AgencyClientDetail";
+import { calculateClientStatement } from "./invoiceCalculations";
 import { AgencyClient } from "./types";
 
 interface AgencyClientsTabProps {
@@ -36,6 +38,7 @@ export const AgencyClientsTab: React.FC<AgencyClientsTabProps> = ({
   totalClientPages,
   onPageChange,
   currency,
+  selectedMonth,
   feeByClient,
   onOpenPerfModal,
   onOpenExtraModal,
@@ -45,6 +48,11 @@ export const AgencyClientsTab: React.FC<AgencyClientsTabProps> = ({
   onMetaSynced,
   onNavigateToMetaAds,
 }) => {
+  const [expandedId, setExpandedId] = React.useState<string | null>(null);
+  const toggleExpand = React.useCallback((client: AgencyClient) => {
+    setExpandedId((current) => (current === client.id ? null : client.id));
+  }, []);
+
   const monthTotal = useMemo(
     () => filteredClients.reduce((sum, c) => sum + (feeByClient[c.id] || 0), 0),
     [filteredClients, feeByClient],
@@ -102,19 +110,32 @@ export const AgencyClientsTab: React.FC<AgencyClientsTabProps> = ({
 
           <div className="divide-y divide-border/70">
             {paginatedClients.map((client) => (
-              <AgencyClientRow
-                key={client.id}
-                client={client}
-                currency={currency}
-                fee={feeByClient[client.id] || 0}
-                onOpenPerfModal={onOpenPerfModal}
-                onOpenExtraModal={onOpenExtraModal}
-                onOpenFormalInvoiceFromClient={onOpenFormalInvoiceFromClient}
-                onOpenEditClient={onOpenEditClient}
-                onDeleteClient={onDeleteClient}
-                onMetaSynced={onMetaSynced}
-                onNavigateToMetaAds={onNavigateToMetaAds}
-              />
+              <div key={client.id}>
+                <AgencyClientRow
+                  client={client}
+                  currency={currency}
+                  fee={feeByClient[client.id] || 0}
+                  expanded={expandedId === client.id}
+                  onToggleExpand={toggleExpand}
+                  onOpenPerfModal={onOpenPerfModal}
+                  onOpenExtraModal={onOpenExtraModal}
+                  onOpenFormalInvoiceFromClient={onOpenFormalInvoiceFromClient}
+                  onOpenEditClient={onOpenEditClient}
+                  onDeleteClient={onDeleteClient}
+                  onMetaSynced={onMetaSynced}
+                  onNavigateToMetaAds={onNavigateToMetaAds}
+                />
+                {expandedId === client.id && (
+                  <AgencyClientDetail
+                    client={client}
+                    statement={calculateClientStatement(client, selectedMonth, currency)}
+                    currency={currency}
+                    onOpenPerfModal={onOpenPerfModal}
+                    onOpenExtraModal={onOpenExtraModal}
+                    onOpenFormalInvoiceFromClient={onOpenFormalInvoiceFromClient}
+                  />
+                )}
+              </div>
             ))}
           </div>
 
