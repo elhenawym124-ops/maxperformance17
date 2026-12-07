@@ -351,7 +351,8 @@ export const useStorefrontLayoutController = ({
   const showPreviewThemeBanner =
     Boolean(previewThemeId) &&
     !isKhemetMinimalCommerce &&
-    !isKhemetLuxeInnerRoute;
+    !isKhemetLuxeInnerRoute &&
+    theme?.header?.variant !== 'ruff';
 
   const isHyperFurnitureHome =
     theme?.id === 'tpl-001-bulk-commerce-women-fashion';
