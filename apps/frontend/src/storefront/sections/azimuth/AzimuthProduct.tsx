@@ -26,20 +26,30 @@ const formatDemoPrice = (value: number) => `€${value.toFixed(2).replace('.', '
 
 const DEFAULT_SIZES = ['S', 'M', 'L'];
 
-const FEATURE_TAGS = [
-  'Sweat-Wicking',
-  'Quick-Dry Finish',
-  'Breathable',
-  'Targeted Mesh Zones',
-  'Lightweight',
-  '210gsm Fabric',
-  '4-Way Stretch',
-  '75% Nylon, 25% Elastane',
-  'Full Mobility',
-  'Gusseted Construction',
-  'Squat-Proof',
-  'Dense, Opaque Knit',
-];
+const FEATURES = [
+  { title: 'Sweat-Wicking', detail: 'Quick-Dry Finish', icon: 'drop' },
+  { title: 'Breathable', detail: 'Targeted Mesh Zones', icon: 'waves' },
+  { title: 'Lightweight', detail: '210gsm Fabric', icon: 'feather' },
+  { title: '4-Way Stretch', detail: '75% Nylon, 25% Elastane', icon: 'stretch' },
+  { title: 'Full Mobility', detail: 'Gusseted Construction', icon: 'mobility' },
+  { title: 'Squat-Proof', detail: 'Dense, Opaque Knit', icon: 'shield' },
+] as const;
+
+const FeatureGlyph: React.FC<{ name: (typeof FEATURES)[number]['icon'] }> = ({ name }) => {
+  const paths: Record<string, React.ReactNode> = {
+    drop: <path d="M12 3.5c3 3.7 5.5 6.7 5.5 9.5a5.5 5.5 0 0 1-11 0c0-2.8 2.5-5.8 5.5-9.5Z" />,
+    waves: <path d="M3 9c2.5 0 2.5 2 5 2s2.5-2 5-2 2.5 2 5 2M3 15c2.5 0 2.5 2 5 2s2.5-2 5-2 2.5 2 5 2" />,
+    feather: <path d="M19 5c-6 0-10 3.5-10 8.5V17l5-1c3.5-1 5-4 5-7V5ZM9.5 14.5 4 20" />,
+    stretch: <path d="M8 4H4v4M16 4h4v4M8 20H4v-4M16 20h4v-4M4 12h16" />,
+    mobility: <path d="M12 5.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM8 21l2-6 2 2v4M16 21l-2-6 2-2 2 2" />,
+    shield: <path d="M12 3.5 5.5 6v5c0 4 2.8 7.4 6.5 9 3.7-1.6 6.5-5 6.5-9V6L12 3.5Z" />,
+  };
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {paths[name]}
+    </svg>
+  );
+};
 
 const SPECS = [
   { label: 'Fabric', value: 'Recycled nylon stretch with targeted mesh panels.' },
@@ -155,7 +165,8 @@ const AzimuthProduct: React.FC = () => {
   const [quantity, setQuantity] = useState(1);
   const [activeImage, setActiveImage] = useState(0);
   const [activeColor, setActiveColor] = useState(0);
-  const [openSection, setOpenSection] = useState('details');
+  const [openSection, setOpenSection] = useState('');
+  const [pairIndex, setPairIndex] = useState(0);
   const [countdown, setCountdown] = useState(2 * 86400 + 2 * 3600 + 58 * 60 + 59);
 
   useEffect(() => {
@@ -336,9 +347,13 @@ const AzimuthProduct: React.FC = () => {
               </div>
             </div>
 
-            <div className="azp-tags">
-              {FEATURE_TAGS.map((tag) => (
-                <span key={tag}>{tag}</span>
+            <div className="azp-features">
+              {FEATURES.map((feature) => (
+                <div key={feature.title} className="azp-feature-tile">
+                  <FeatureGlyph name={feature.icon} />
+                  <strong>{feature.title}</strong>
+                  <span>{feature.detail}</span>
+                </div>
               ))}
             </div>
 
@@ -346,17 +361,35 @@ const AzimuthProduct: React.FC = () => {
               <div className="azp-pairs">
                 <div className="azp-pairs__head">
                   <span>Pairs Well With</span>
-                  <Link to={previewHref('/shop')}>Shop all</Link>
+                  <div className="azp-pairs__nav">
+                    <button
+                      type="button"
+                      aria-label="Previous pair"
+                      onClick={() => setPairIndex((current) => (current - 1 + related.length) % related.length)}
+                    >
+                      ‹
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="Next pair"
+                      onClick={() => setPairIndex((current) => (current + 1) % related.length)}
+                    >
+                      ›
+                    </button>
+                  </div>
                 </div>
-                <div className="azp-pairs__grid">
-                  {related.slice(0, 3).map((item) => (
-                    <Link key={item.id} to={previewHref(`/product/${item.slug}`)} className="azp-pair">
+                {(() => {
+                  const item = related[pairIndex % related.length];
+                  return (
+                    <Link to={previewHref(`/product/${item.slug}`)} className="azp-pair">
                       <img src={item.image} alt={item.name} loading="lazy" />
-                      <span>{item.name}</span>
-                      <small>{priceLabel(item.price)}</small>
+                      <div>
+                        <span>{item.name}</span>
+                        <small>{priceLabel(item.price)}</small>
+                      </div>
                     </Link>
-                  ))}
-                </div>
+                  );
+                })()}
               </div>
             ) : null}
 
@@ -384,7 +417,7 @@ const AzimuthProduct: React.FC = () => {
         </div>
 
       <section className="azp-media-banner" aria-label="Campaign">
-        <img src="/theme-assets/tpl-077-azimuth/demo-02-slider-02.webp" alt="" />
+        <img src="/theme-assets/tpl-077-azimuth/demo-02-slider-02.webp?v=20261207b" alt="" />
       </section>
 
       <section className="azp-multicolumn">
@@ -420,7 +453,7 @@ const AzimuthProduct: React.FC = () => {
           </p>
         </div>
         <div className="azp-hotspots__stage">
-          <img src="/theme-assets/tpl-077-azimuth/demo-02-hotspots-01.webp" alt="" loading="lazy" />
+          <img src="/theme-assets/tpl-077-azimuth/demo-02-hotspots-01.webp?v=20261207b" alt="" loading="lazy" />
           <span className="azp-hotspot" style={{ left: '38%', top: '46%' }}><i>+</i></span>
           <span className="azp-hotspot" style={{ left: '62%', top: '56%' }}><i>+</i></span>
         </div>
@@ -428,7 +461,7 @@ const AzimuthProduct: React.FC = () => {
 
       <section className="azp-showcase">
         <div className="azp-showcase__media">
-          <img src="/theme-assets/tpl-077-azimuth/demo-02-advantages-02.webp" alt="" loading="lazy" />
+          <img src="/theme-assets/tpl-077-azimuth/demo-02-advantages-02.webp?v=20261207b" alt="" loading="lazy" />
         </div>
         <div className="azp-showcase__body">
           <span className="azm-eyebrow">Made for the long run</span>
@@ -474,8 +507,8 @@ const AzimuthProduct: React.FC = () => {
             <p>Follow us for new drops, real training ideas and styling notes from women who move in Azimuth.</p>
           </div>
           <div className="azp-social-strip__images">
-            <img src="/theme-assets/tpl-077-azimuth/demo-02-social-media-01.webp" alt="" loading="lazy" />
-            <img src="/theme-assets/tpl-077-azimuth/demo-02-social-media-02.webp" alt="" loading="lazy" />
+            <img src="/theme-assets/tpl-077-azimuth/demo-02-social-media-01.webp?v=20261207b" alt="" loading="lazy" />
+            <img src="/theme-assets/tpl-077-azimuth/demo-02-social-media-02.webp?v=20261207b" alt="" loading="lazy" />
           </div>
         </div>
       </section>

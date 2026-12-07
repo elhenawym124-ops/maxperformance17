@@ -52,13 +52,13 @@ const AzimuthShop: React.FC = () => {
   const initialParams = new URLSearchParams(location.search);
   const initialCategory = initialParams.get('category')?.trim() || 'all';
   const [activeCategory, setActiveCategory] = useState(initialCategory);
-  const [sort, setSort] = useState<string>(initialParams.get('sort') || 'featured');
+  const [sort, setSort] = useState<string>(initialParams.get('sort') || 'az');
   const [page, setPage] = useState(1);
 
   useEffect(() => {
     const params = new URLSearchParams(location.search);
     setActiveCategory(params.get('category')?.trim() || 'all');
-    setSort(params.get('sort') || 'featured');
+    setSort(params.get('sort') || 'az');
     setPage(1);
   }, [location.search]);
 

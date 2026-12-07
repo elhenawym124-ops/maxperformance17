@@ -1,11 +1,15 @@
 /**
  * Curated demo content for the Azimuth / Workout replica.
  * Product and editorial imagery is self-hosted under
- * /assets/themes/tpl-077-volt-sports/azimuth.
+ * /theme-assets/tpl-077-azimuth.
+ *
+ * The version query busts Cloudflare's cached 404s for assets that were
+ * requested before their first deploy (404s are cached for 30 days).
  */
+export const AZIMUTH_ASSET_VERSION = '20261207b';
 
 export const azimuthAsset = (file: string) =>
-  `/theme-assets/tpl-077-azimuth/${file}`;
+  `/theme-assets/tpl-077-azimuth/${file}?v=${AZIMUTH_ASSET_VERSION}`;
 
 export interface AzimuthColorVariant {
   name: string;

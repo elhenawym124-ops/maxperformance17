@@ -4214,3 +4214,214 @@
     min-height: 1600px;
   }
 }
+
+/* PDP feature panel, pairs carousel and dividers (reference parity) */
+.azp-countdown {
+  margin-top: 8px;
+}
+
+.azp-option {
+  padding-top: 20px;
+  border-top: 1px solid var(--az-line);
+}
+
+.azp-buy {
+  padding-top: 10px;
+  border-top: 1px solid var(--az-line);
+}
+
+.azp-pickup {
+  margin-top: 10px;
+}
+
+.azp-features {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 26px 16px;
+  padding: 30px 22px;
+  border-radius: 12px;
+  background: var(--az-surface);
+  text-align: center;
+}
+
+.azp-feature-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+
+.azp-feature-tile svg {
+  width: 22px;
+  height: 22px;
+  margin-bottom: 5px;
+  color: var(--az-ink);
+}
+
+.azp-feature-tile strong {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.azp-feature-tile span {
+  color: var(--az-ink-soft);
+  font-size: 12px;
+  line-height: 1.3;
+}
+
+.azp-pairs {
+  gap: 14px;
+  padding-top: 10px;
+}
+
+.azp-pairs__head {
+  font-size: 20px;
+  font-weight: 500;
+}
+
+.azp-pairs__nav {
+  display: flex;
+  gap: 8px;
+}
+
+.azp-pairs__nav button {
+  display: inline-flex;
+  width: 34px;
+  height: 34px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 0 2px;
+  border: 1px solid var(--az-line);
+  border-radius: 999px;
+  background: var(--az-white);
+  color: var(--az-ink);
+  font-size: 18px;
+  line-height: 1;
+}
+
+.azp-pair {
+  flex-direction: row;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--az-surface);
+  font-size: 14px;
+}
+
+.azp-pair img {
+  width: 72px;
+  height: 72px;
+  flex: 0 0 auto;
+  border-radius: 0;
+  background: transparent;
+  object-fit: contain;
+}
+
+.azp-pair div {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.azp-pair span {
+  font-size: 14px;
+  font-weight: 500;
+  white-space: normal;
+}
+
+.azp-pair small {
+  color: var(--az-ink-soft);
+  font-size: 14px;
+}
+
+.azp-accordions {
+  margin-top: 14px;
+}
+
+@media (min-width: 990px) {
+  .azm-shop__head {
+    margin-bottom: 40px;
+  }
+}
+
+.azp-info {
+  gap: 32px;
+}
+
+.azp-info .azp-title {
+  margin-top: -8px;
+}
+
+.azp-info .azp-description {
+  margin-top: -8px;
+}
+
+.azp-price {
+  margin-top: -24px;
+}
+
+.azp-stock {
+  width: fit-content;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: #e8f3ec;
+  color: #2f6b4f;
+  font-size: 14px;
+  font-weight: 500;
+  text-transform: none;
+}
+
+.azp-stock::before {
+  content: "✓";
+  width: auto;
+  height: auto;
+  border-radius: 0;
+  background: none;
+  font-size: 12px;
+}
+
+.azp-countdown {
+  min-height: 54px;
+  margin-top: 0;
+  padding: 10px 16px;
+}
+
+.azp-option {
+  padding-top: 12px;
+  padding-bottom: 24px;
+}
+
+.azp-buy {
+  padding-top: 24px;
+}
+
+.azp-pickup {
+  margin-top: 12px;
+}
+
+.azp-features {
+  padding: 38px 22px;
+}
+
+.azp-pairs {
+  padding-top: 0;
+}
+
+.azp-accordions {
+  gap: 5px;
+  margin-top: 0;
+  border-top: 0;
+}
+
+.azp-accordion {
+  border-bottom: 0;
+}
+
+.azp-accordion__head {
+  padding: 2px 0;
+  font-size: 16px;
+}
