@@ -85,13 +85,18 @@ try {
   await page.fill('[data-testid="reply-input"]', replyText);
   await page.click('[data-testid="reply-send"]');
   await page.waitForSelector('text=تم إرسال الرد إلى شركة الشحن', { timeout: 60000 });
-  await page.waitForTimeout(2500);
-  const bubbles = await page
-    .locator('[data-testid="message-stream"] p.whitespace-pre-wrap')
-    .filter({ hasText: replyText })
-    .count();
+  let bubbles = 0;
+  for (let attempt = 0; attempt < 20; attempt += 1) {
+    bubbles = await page
+      .locator('[data-testid="message-stream"] p.whitespace-pre-wrap')
+      .filter({ hasText: replyText })
+      .count();
+    if (bubbles === 1) break;
+    await page.waitForTimeout(1000);
+  }
+  const streamTexts = await page.locator('[data-testid="message-stream"] p.whitespace-pre-wrap').allInnerTexts();
   const pill = await page.locator('[data-testid="thread-panel"] [data-testid="status-pill"]').innerText();
-  check('reply stored and shown once', bubbles === 1, `bubbles=${bubbles}`);
+  check('reply stored and shown once', bubbles === 1, `bubbles=${bubbles} stream=${streamTexts.length}`);
   check('thread resolved after reply', pill.includes('تم الرد'), pill);
   await shot(page, 'live-panel');
 
