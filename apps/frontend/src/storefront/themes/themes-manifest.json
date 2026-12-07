@@ -5859,6 +5859,130 @@
     }
   },
   {
+    "id": "tpl-109-horizon-gold-jewelry",
+    "name": "هورايزون — ذهب",
+    "description": "قالب مجوهرات بمنطق الإصدار: هيرو صورة واحدة كبيرة، أقسام مختارة، شبكة قطع بمساحات واسعة، موزايك إطلالات، تقييمات مختصرة ونشرة. ذهبي دافئ وحبر بني على عاجي — كثافة منخفضة وزوايا حادة، مبني لعلامة بتعرض قطعة واحدة كل مرة.",
+    "category": "luxury",
+    "categoryMeta": {
+      "primary": {
+        "id": "luxury",
+        "label": "فخامة"
+      },
+      "secondary": {
+        "id": "jewelry-watches",
+        "label": "مجوهرات وساعات"
+      }
+    },
+    "direction": "rtl",
+    "previewColors": [
+      "28 30% 22%",
+      "40 38% 92%",
+      "40 62% 46%"
+    ],
+    "previewImage": "/assets/themes/tpl-109-horizon-gold-jewelry/preview.png",
+    "pageStats": {
+      "homeSections": 8,
+      "shopSections": 5,
+      "checkoutSections": 0,
+      "pdpSections": 7,
+      "cartSections": 2,
+      "totalSections": 22
+    }
+  },
+  {
+    "id": "tpl-110-neve-jewelry",
+    "name": "نيف — فضة وستيل",
+    "description": "قالب مجوهرات حديث بمنطق الفضة والستيل: شريط عرض، هيرو نصين، أقسام واسعة، باقات هدايا، شبكة قطع، شريط ثقة، صور عملاء ودليل عناية. فضي بارد وأزرق ليلي على أبيض — مبني لعلامة فضة بتبيع للشباب والهدايا.",
+    "category": "luxury",
+    "categoryMeta": {
+      "primary": {
+        "id": "luxury",
+        "label": "فخامة"
+      },
+      "secondary": {
+        "id": "jewelry-watches",
+        "label": "مجوهرات وساعات"
+      }
+    },
+    "direction": "rtl",
+    "previewColors": [
+      "222 22% 24%",
+      "210 30% 93%",
+      "206 54% 48%"
+    ],
+    "previewImage": "/assets/themes/tpl-110-neve-jewelry/preview.png",
+    "pageStats": {
+      "homeSections": 9,
+      "shopSections": 5,
+      "checkoutSections": 0,
+      "pdpSections": 7,
+      "cartSections": 2,
+      "totalSections": 23
+    }
+  },
+  {
+    "id": "tpl-111-souq-jewelry",
+    "name": "سوق الذهب",
+    "description": "قالب سوق ذهب خليجي: شريط عرض، هيرو عريض، فئات معرض، شبكة قطع بالوزن، شريط خدمة، صور شركاء وتبويبات أقسام. ذهبي غامق وأسود على عاجي — مبني لسوق ذهب بيبيع بجرام اليوم وبفاتورة وزن.",
+    "category": "luxury",
+    "categoryMeta": {
+      "primary": {
+        "id": "luxury",
+        "label": "فخامة"
+      },
+      "secondary": {
+        "id": "jewelry-watches",
+        "label": "مجوهرات وساعات"
+      }
+    },
+    "direction": "rtl",
+    "previewColors": [
+      "36 44% 20%",
+      "40 34% 90%",
+      "40 68% 48%"
+    ],
+    "previewImage": "/assets/themes/tpl-111-souq-jewelry/preview.png",
+    "pageStats": {
+      "homeSections": 8,
+      "shopSections": 5,
+      "checkoutSections": 0,
+      "pdpSections": 7,
+      "cartSections": 2,
+      "totalSections": 22
+    }
+  },
+  {
+    "id": "tpl-112-atelier-jewelry",
+    "name": "أتيليه — قطعة باسمك",
+    "description": "قالب أتيليه أصلي بمنطق القطعة المفصّلة: هيرو سرعة، مخطّط اختيار، موزايك تفاصيل، فئات سريعة، شبكة قطع، عروض يومية، تقييمات وشريط نظام. أسود أتيليه وذهبي باهت على رمادي دافي — مبني لورشة بتعمل قطعة على المقاس.",
+    "category": "luxury",
+    "categoryMeta": {
+      "primary": {
+        "id": "luxury",
+        "label": "فخامة"
+      },
+      "secondary": {
+        "id": "jewelry-watches",
+        "label": "مجوهرات وساعات"
+      }
+    },
+    "direction": "rtl",
+    "previewColors": [
+      "30 10% 12%",
+      "38 16% 90%",
+      "38 48% 52%"
+    ],
+    "previewImage": "/assets/themes/tpl-112-atelier-jewelry/preview.png",
+    "pageStats": {
+      "homeSections": 9,
+      "shopSections": 5,
+      "checkoutSections": 0,
+      "pdpSections": 7,
+      "cartSections": 2,
+      "totalSections": 23
+    }
+  },
+  {
     "id": "tpl-113-calm-clean-tools",
     "name": "مِتر — أدوات بقياس",
     "description": "قالب أدوات بمنطق «أداة واحدة تعمل سنين»: شريط شروط، هيرو صورة هادي، أقسام حسب الشغل، شبكة منتجات بمساحات واسعة، موزايك استخدامات حقيقية، تقييمات من ورش ونشرة أسعار. حبر جرافيت وأخضر مريمي على ورق كريمي — كثافة منخفضة، مبني لمتجر بيبيع بالسمعة والضمان.",

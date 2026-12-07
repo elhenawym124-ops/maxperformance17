@@ -1,0 +1,533 @@
+{
+  "id": "tpl-112-atelier-jewelry",
+  "name": "أتيليه — قطعة باسمك",
+  "description": "قالب أتيليه أصلي بمنطق القطعة المفصّلة: هيرو سرعة، مخطّط اختيار، موزايك تفاصيل، فئات سريعة، شبكة قطع، عروض يومية، تقييمات وشريط نظام. أسود أتيليه وذهبي باهت على رمادي دافي — مبني لورشة بتعمل قطعة على المقاس.",
+  "direction": "rtl",
+  "tokens": {
+    "colors": {
+      "primary": "30 10% 12%",
+      "primaryForeground": "0 0% 100%",
+      "secondary": "38 16% 90%",
+      "secondaryForeground": "30 10% 10%",
+      "accent": "38 48% 52%",
+      "accentForeground": "30 10% 10%",
+      "background": "40 14% 96%",
+      "foreground": "30 10% 10%",
+      "muted": "38 12% 92%",
+      "mutedForeground": "30 6% 40%",
+      "border": "38 12% 84%",
+      "card": "0 0% 100%",
+      "cardForeground": "30 10% 10%",
+      "ring": "38 48% 52%"
+    },
+    "typography": {
+      "headingFont": "Cairo, Tajawal, sans-serif",
+      "bodyFont": "IBM Plex Sans Arabic, sans-serif",
+      "baseSize": "16px",
+      "direction": "rtl"
+    },
+    "shape": {
+      "borderRadius": "0.125rem",
+      "buttonRadius": "0.125rem"
+    },
+    "productCard": {
+      "borderRadius": "0.125rem",
+      "boxShadow": "0 6px 20px hsl(210 10% 12% / .06)",
+      "hoverShadow": "0 20px 38px -24px hsl(210 10% 12% / .22)"
+    },
+    "layout": {
+      "contentAlign": "center"
+    }
+  },
+  "seo": {
+    "titleTemplate": "%s | أتيليه",
+    "description": "قالب أتيليه أصلي بمنطق القطعة المفصّلة: هيرو سرعة، مخطّط اختيار، موزايك تفاصيل، فئات سريعة، شبكة قطع، عروض يومية، تقييمات وشريط نظام. أسود أتيليه وذهبي باهت على رمادي دافي — مبني لورشة بتعمل قطعة على المقاس."
+  },
+  "preview": {
+    "colors": [
+      "30 10% 12%",
+      "38 48% 52%",
+      "40 14% 96%"
+    ],
+    "imageUrl": "/assets/themes/tpl-112-atelier-jewelry/preview.png"
+  },
+  "header": {
+    "variant": "default",
+    "brandName": "أتيليه",
+    "transparentOnHome": true,
+    "showSearch": true,
+    "showCart": true,
+    "announcementText": "تفصيل على المقاس · معاينة قبل التسليم · ضمان سنة",
+    "announcementLinkText": "اعرف أكتر",
+    "announcementLinkTo": "/collections",
+    "navigation": [
+      {
+        "label": "القطع",
+        "to": "/shop"
+      },
+      {
+        "label": "خواتم",
+        "to": "/shop?category=rings"
+      },
+      {
+        "label": "سلاسل",
+        "to": "/shop?category=necklaces"
+      },
+      {
+        "label": "تفصيل",
+        "to": "/collections"
+      },
+      {
+        "label": "الورشة",
+        "to": "/contact"
+      }
+    ]
+  },
+  "footer": {
+    "variant": "default",
+    "phoneText": "خدمة العملاء أونلاين",
+    "description": "أتيليه — قالب أتيليه أصلي بمنطق القطعة المفصّلة.",
+    "copyrightText": "© 2026 أتيليه",
+    "socialLinks": {
+      "instagram": "https://instagram.com",
+      "facebook": "https://facebook.com"
+    },
+    "navigation": [
+      {
+        "title": "المتجر",
+        "links": [
+          {
+            "label": "القطع",
+            "to": "/shop"
+          },
+          {
+            "label": "خواتم",
+            "to": "/shop?category=rings"
+          },
+          {
+            "label": "سلاسل",
+            "to": "/shop?category=necklaces"
+          }
+        ]
+      },
+      {
+        "title": "المساعدة",
+        "links": [
+          {
+            "label": "الشحن",
+            "to": "/contact"
+          },
+          {
+            "label": "الاستبدال",
+            "to": "/contact"
+          },
+          {
+            "label": "كلمنا",
+            "to": "/contact"
+          }
+        ]
+      }
+    ],
+    "legalLinks": [
+      {
+        "label": "الخصوصية",
+        "to": "/contact"
+      },
+      {
+        "label": "الشروط",
+        "to": "/contact"
+      }
+    ]
+  },
+  "pages": {
+    "home": {
+      "pageGoal": "discovery",
+      "sections": [
+        {
+          "type": "hero-banner",
+          "variant": "speed-banner",
+          "settings": {
+            "eyebrow": "قطعة على المقاس",
+            "title": "اختار المقاس والحجر… وإحنا نعملها",
+            "subtitle": "ورشة بتفصّل القطعة على مقاسك — من ٧ أيام عمل، وبمعاينة قبل التسليم.",
+            "ctaText": "ابدأ التفصيل",
+            "ctaLink": "/collections",
+            "secondaryCtaText": "كل الأقسام",
+            "secondaryCtaLink": "/shop",
+            "backgroundImage": "/assets/themes/tpl-112-atelier-jewelry/hero.jpg",
+            "panelImage": "/assets/themes/tpl-112-atelier-jewelry/hero.jpg",
+            "panelEyebrow": "قطعة على المقاس",
+            "panelTitle": "اختار المقاس والحجر… وإحنا نعملها",
+            "panelSubtitle": "ورشة بتفصّل القطعة على مقاسك — من ٧ أيام عمل، وبمعاينة قبل التسليم.",
+            "highlights": [
+              {
+                "label": "الضمان",
+                "value": "سنة"
+              },
+              {
+                "label": "الشحن",
+                "value": "٢-٤ يوم"
+              },
+              {
+                "label": "الدفع",
+                "value": "عند الاستلام"
+              }
+            ]
+          }
+        },
+        {
+          "type": "look-planner",
+          "variant": "chips",
+          "settings": {
+            "title": "عايز تفصّل إيه؟",
+            "subtitle": "نوع القطعة ← المقاس",
+            "ctaText": "شوف الرف",
+            "ctaLink": "/collections",
+            "occasions": [
+              {
+                "label": "خاتم"
+              },
+              {
+                "label": "سلسلة"
+              },
+              {
+                "label": "طقم"
+              },
+              {
+                "label": "حجر"
+              }
+            ],
+            "moods": [
+              {
+                "label": "مقاس صغير"
+              },
+              {
+                "label": "مقاس وسط"
+              },
+              {
+                "label": "مقاس كبير"
+              }
+            ],
+            "looks": [
+              {
+                "title": "خاتم مقاس وسط",
+                "image": "/assets/themes/tpl-112-atelier-jewelry/aisle-1.jpg",
+                "occasions": [
+                  "خاتم"
+                ],
+                "moods": [
+                  "مقاس وسط"
+                ],
+                "price": "من ٣٬٢٠٠ ج.م",
+                "link": "/collections"
+              },
+              {
+                "title": "سلسلة بالاسم",
+                "image": "/assets/themes/tpl-112-atelier-jewelry/hero.jpg",
+                "occasions": [
+                  "سلسلة"
+                ],
+                "moods": [
+                  "مقاس وسط"
+                ],
+                "price": "من ٢٬٤٠٠ ج.م",
+                "link": "/collections"
+              },
+              {
+                "title": "طقم أفراح",
+                "image": "/assets/themes/tpl-112-atelier-jewelry/aisle-2.jpg",
+                "occasions": [
+                  "طقم"
+                ],
+                "moods": [
+                  "مقاس كبير"
+                ],
+                "price": "من ١٢٬٥٠٠ ج.م",
+                "link": "/collections"
+              }
+            ]
+          }
+        },
+        {
+          "type": "look-mosaic",
+          "variant": "bento",
+          "settings": {
+            "title": "تفاصيل الشغل",
+            "subtitle": "من الورشة — مش صور كتالوج",
+            "ctaText": "شوف الكل",
+            "ctaLink": "/collections",
+            "looks": [
+              {
+                "image": "/assets/themes/tpl-112-atelier-jewelry/aisle-1.jpg",
+                "title": "خاتم بمقاس",
+                "subtitle": "تفصيل ٧ أيام",
+                "priceLabel": "من ٣٬٢٠٠ ج.م",
+                "link": "/collections"
+              },
+              {
+                "image": "/assets/themes/tpl-112-atelier-jewelry/hero.jpg",
+                "title": "سلسلة بالاسم",
+                "subtitle": "كتابة عربي أو لاتيني",
+                "priceLabel": "من ٢٬٤٠٠ ج.م",
+                "link": "/collections"
+              },
+              {
+                "image": "/assets/themes/tpl-112-atelier-jewelry/aisle-2.jpg",
+                "title": "طقم أفراح",
+                "subtitle": "خاتمين + شبكة",
+                "priceLabel": "من ١٢٬٥٠٠ ج.م",
+                "link": "/collections"
+              }
+            ]
+          }
+        },
+        {
+          "type": "featured-collections",
+          "variant": "fast-nav-grid",
+          "settings": {
+            "title": "فئات التفصيل",
+            "subtitle": "خواتم · سلاسل · أطقم · أحجار",
+            "ctaText": "شوف الكل",
+            "ctaLink": "/collections"
+          }
+        },
+        {
+          "type": "product-grid",
+          "variant": "boutique-shelf",
+          "settings": {
+            "eyebrow": "من الورشة",
+            "title": "قطع جداد من الأتيليه",
+            "subtitle": "كل قطعة بمقاسها وحجرها — والسعر النهائي",
+            "ctaText": "شوف كل الأصناف",
+            "ctaLink": "/shop"
+          }
+        },
+        {
+          "type": "offer-bento",
+          "variant": "daily-picks",
+          "settings": {
+            "badge": "عروض الورشة",
+            "title": "باقات التفصيل",
+            "subtitle": "سعر الباقة ثابت — والميعاد مكتوب",
+            "cards": [
+              {
+                "label": "النهاردة",
+                "title": "باقة الخاتم",
+                "subtitle": "خاتم بمقاسك + حجر زركون",
+                "link": "/collections",
+                "ctaText": "اعرف أكتر",
+                "stat": "٣٬٢٠٠ ج.م"
+              },
+              {
+                "label": "النهاردة",
+                "title": "باقة السلسلة",
+                "subtitle": "سلسلة بالاسم — عيار ١٨",
+                "link": "/collections",
+                "ctaText": "اعرف أكتر",
+                "stat": "٢٬٤٠٠ ج.م"
+              },
+              {
+                "label": "النهاردة",
+                "title": "باقة الطقم",
+                "subtitle": "خاتمين + شبكة — أفراح",
+                "link": "/collections",
+                "ctaText": "اعرف أكتر",
+                "stat": "١٢٬٥٠٠ ج.م"
+              }
+            ]
+          }
+        },
+        {
+          "type": "reviews",
+          "variant": "voice-notes",
+          "settings": {
+            "title": "كلام اللي فصّلوا",
+            "intro": "تقييمات من أوردرات حقيقية بعد التوصيل.",
+            "reviews": [
+              {
+                "author": "دينا م.",
+                "text": "فصّلت خاتم بمقاسي وجالي بعد ٦ أيام — والمعاينة كانت قبل التسليم.",
+                "rating": 5
+              },
+              {
+                "author": "أمير ف.",
+                "text": "الاسم على السلسلة طلع زي ما طلبته بالظبط.",
+                "rating": 5
+              },
+              {
+                "author": "سارة ح.",
+                "text": "الطقم كان جاهز قبل الميعاد بيوم والجودة ممتازة.",
+                "rating": 4
+              }
+            ]
+          }
+        },
+        {
+          "type": "features-bar",
+          "variant": "system-assurance",
+          "settings": {
+            "title": "نظام الأتيليه",
+            "subtitle": "مقاس · معاينة · ضمان",
+            "items": [
+              {
+                "title": "تفصيل على المقاس",
+                "description": "بناخد مقاسك ونفصّل القطعة"
+              },
+              {
+                "title": "معاينة قبل التسليم",
+                "description": "بتشوف القطعة قبل ما تستلم"
+              },
+              {
+                "title": "ضمان سنة",
+                "description": "على الصناعة والأحجار"
+              },
+              {
+                "title": "مدة مكتوبة",
+                "description": "٧ أيام عمل — والميعاد مكتوب في الأوردر"
+              }
+            ]
+          }
+        },
+        {
+          "type": "newsletter",
+          "variant": "editorial-strip",
+          "settings": {
+            "title": "جديد الأتيليه في بريدك",
+            "subtitle": "قطع جديدة ومواعيد التفصيل — رسالة واحدة كل أسبوع.",
+            "buttonText": "اشترك",
+            "placeholder": "بريدك الإلكتروني"
+          }
+        }
+      ]
+    },
+    "shop": {
+      "pageGoal": "discovery",
+      "layoutHint": "sidebar-right",
+      "sections": [
+        {
+          "type": "shop-hero",
+          "settings": {
+            "title": "رف الأتيليه",
+            "subtitle": "قطع جاهزة وتفصيل على المقاس",
+            "ctaText": "الأحدث",
+            "ctaLink": "/shop?sort=new"
+          }
+        },
+        {
+          "type": "shop-command-bar",
+          "variant": "default-discovery"
+        },
+        {
+          "type": "filters-sidebar"
+        },
+        {
+          "type": "shop-product-grid"
+        },
+        {
+          "type": "shop-promo-rail",
+          "variant": "trust-rail"
+        }
+      ]
+    },
+    "pdp": {
+      "pageGoal": "conversion",
+      "layoutHint": "product-detail",
+      "sections": [
+        {
+          "type": "product-gallery",
+          "variant": "standard"
+        },
+        {
+          "type": "product-info",
+          "variant": "atelier-buybox",
+          "settings": {
+            "descriptionTitle": "المواصفات"
+          }
+        },
+        {
+          "type": "delivery-proof"
+        },
+        {
+          "type": "trusted-badges"
+        },
+        {
+          "type": "reviews",
+          "variant": "standard"
+        },
+        {
+          "type": "bought-together",
+          "variant": "pairing-rail"
+        },
+        {
+          "type": "related-products",
+          "variant": "list"
+        }
+      ]
+    },
+    "cart": {
+      "layoutHint": "sidebar-right",
+      "sections": [
+        {
+          "type": "cart-items",
+          "variant": "command-cart",
+          "settings": {
+            "title": "سلة الأتيليه",
+            "subtitle": "راجع القطع — المقاس وميعاد التفصيل بيتأكدوا.",
+            "emptyText": "السلة فاضية لسه.",
+            "continueLabel": "كمّل تسوّق"
+          }
+        },
+        {
+          "type": "order-summary",
+          "variant": "command-summary"
+        }
+      ]
+    },
+    "collections": {
+      "pageGoal": "discovery",
+      "sections": [
+        {
+          "type": "featured-collections",
+          "variant": "standard-showcase",
+          "settings": {
+            "title": "فئات التفصيل",
+            "subtitle": "خواتم · سلاسل · أطقم · أحجار",
+            "ctaText": "شوف الكل",
+            "ctaLink": "/collections"
+          }
+        },
+        {
+          "type": "product-grid",
+          "settings": {
+            "title": "كل الأصناف",
+            "ctaText": "شوف الكل",
+            "ctaLink": "/shop"
+          }
+        },
+        {
+          "type": "shop-promo-rail",
+          "variant": "campaign-rail"
+        }
+      ]
+    },
+    "contact": {
+      "pageGoal": "support",
+      "sections": [
+        {
+          "type": "contact-form",
+          "settings": {
+            "title": "كلمنا",
+            "subtitle": "اسأل عن مواصفة أو ضمان أو عرض سعر للكميات — بنرد في نفس اليوم."
+          }
+        },
+        {
+          "type": "info-content",
+          "settings": {
+            "title": "مكان الورشة",
+            "subtitle": "الجمعة إجازة — السبت للخميس من ٩ لـ٦."
+          }
+        }
+      ]
+    }
+  }
+}

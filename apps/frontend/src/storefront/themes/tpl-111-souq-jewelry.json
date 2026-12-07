@@ -1,0 +1,465 @@
+{
+  "id": "tpl-111-souq-jewelry",
+  "name": "سوق الذهب",
+  "description": "قالب سوق ذهب خليجي: شريط عرض، هيرو عريض، فئات معرض، شبكة قطع بالوزن، شريط خدمة، صور شركاء وتبويبات أقسام. ذهبي غامق وأسود على عاجي — مبني لسوق ذهب بيبيع بجرام الذهب اليومي وبفاتورة وزن.",
+  "direction": "rtl",
+  "tokens": {
+    "colors": {
+      "primary": "36 44% 20%",
+      "primaryForeground": "0 0% 100%",
+      "secondary": "40 34% 90%",
+      "secondaryForeground": "36 34% 14%",
+      "accent": "40 68% 48%",
+      "accentForeground": "36 44% 12%",
+      "background": "44 40% 97%",
+      "foreground": "36 30% 10%",
+      "muted": "42 28% 93%",
+      "mutedForeground": "36 12% 38%",
+      "border": "42 22% 84%",
+      "card": "0 0% 100%",
+      "cardForeground": "36 30% 10%",
+      "ring": "40 68% 48%"
+    },
+    "typography": {
+      "headingFont": "Reem Kufi, Cairo, sans-serif",
+      "bodyFont": "Tajawal, sans-serif",
+      "baseSize": "16px",
+      "direction": "rtl"
+    },
+    "shape": {
+      "borderRadius": "0.5rem",
+      "buttonRadius": "0.375rem"
+    },
+    "productCard": {
+      "borderRadius": "0.5rem",
+      "boxShadow": "0 6px 20px hsl(210 10% 12% / .06)",
+      "hoverShadow": "0 20px 38px -24px hsl(210 10% 12% / .22)"
+    },
+    "layout": {
+      "contentAlign": "center"
+    }
+  },
+  "seo": {
+    "titleTemplate": "%s | سوق الذهب",
+    "description": "قالب سوق ذهب خليجي: شريط عرض، هيرو عريض، فئات معرض، شبكة قطع بالوزن، شريط خدمة، صور شركاء وتبويبات أقسام. ذهبي غامق وأسود على عاجي — مبني لسوق ذهب بيبيع بجرام الذهب اليومي وبفاتورة وزن."
+  },
+  "preview": {
+    "colors": [
+      "36 44% 20%",
+      "40 68% 48%",
+      "44 40% 97%"
+    ],
+    "imageUrl": "/assets/themes/tpl-111-souq-jewelry/preview.png"
+  },
+  "header": {
+    "variant": "marketplace-bazaar",
+    "brandName": "سوق الذهب",
+    "transparentOnHome": true,
+    "showSearch": true,
+    "showCart": true,
+    "announcementText": "سعر الجرام محدَّث يوميًا · وزن على الفاتورة · استبدال بسعر السوق",
+    "announcementLinkText": "اعرف أكتر",
+    "announcementLinkTo": "/collections",
+    "navigation": [
+      {
+        "label": "السوق",
+        "to": "/shop"
+      },
+      {
+        "label": "عيار ٢١",
+        "to": "/shop?category=21k"
+      },
+      {
+        "label": "عيار ١٨",
+        "to": "/shop?category=18k"
+      },
+      {
+        "label": "أطقم",
+        "to": "/collections"
+      },
+      {
+        "label": "الاستبدال",
+        "to": "/contact"
+      }
+    ]
+  },
+  "footer": {
+    "variant": "default",
+    "phoneText": "خدمة العملاء أونلاين",
+    "description": "سوق الذهب — قالب سوق ذهب خليجي.",
+    "copyrightText": "© 2026 سوق الذهب",
+    "socialLinks": {
+      "instagram": "https://instagram.com",
+      "facebook": "https://facebook.com"
+    },
+    "navigation": [
+      {
+        "title": "المتجر",
+        "links": [
+          {
+            "label": "السوق",
+            "to": "/shop"
+          },
+          {
+            "label": "عيار ٢١",
+            "to": "/shop?category=21k"
+          },
+          {
+            "label": "عيار ١٨",
+            "to": "/shop?category=18k"
+          }
+        ]
+      },
+      {
+        "title": "المساعدة",
+        "links": [
+          {
+            "label": "الشحن",
+            "to": "/contact"
+          },
+          {
+            "label": "الاستبدال",
+            "to": "/contact"
+          },
+          {
+            "label": "كلمنا",
+            "to": "/contact"
+          }
+        ]
+      }
+    ],
+    "legalLinks": [
+      {
+        "label": "الخصوصية",
+        "to": "/contact"
+      },
+      {
+        "label": "الشروط",
+        "to": "/contact"
+      }
+    ]
+  },
+  "pages": {
+    "home": {
+      "pageGoal": "discovery",
+      "sections": [
+        {
+          "type": "promo-strip",
+          "variant": "sale-signal",
+          "settings": {
+            "badge": "سعر اليوم",
+            "message": "سعر الجرام محدَّث كل صباح — والقطعة بسعر وزنها + المصنعية",
+            "saleLabel": "مصنعية مكتوبة",
+            "shippingLabel": "شحن مؤمَّن",
+            "returnLabel": "فاتورة وزن",
+            "ctaText": "اعرف الشروط",
+            "ctaLink": "/contact"
+          }
+        },
+        {
+          "type": "hero-banner",
+          "variant": "full-bleed",
+          "settings": {
+            "eyebrow": "سوق الذهب",
+            "title": "سعر الجرام النهاردة… على كل قطعة",
+            "subtitle": "ذهب عيار ٢١ و١٨ بسعر الجرام اليومي — الوزن على الفاتورة والاستبدال بسعر السوق.",
+            "ctaText": "شوف الأسعار",
+            "ctaLink": "/shop",
+            "secondaryCtaText": "كل الأقسام",
+            "secondaryCtaLink": "/shop",
+            "backgroundImage": "/assets/themes/tpl-111-souq-jewelry/hero.jpg",
+            "panelImage": "/assets/themes/tpl-111-souq-jewelry/hero.jpg",
+            "panelEyebrow": "سوق الذهب",
+            "panelTitle": "سعر الجرام النهاردة… على كل قطعة",
+            "panelSubtitle": "ذهب عيار ٢١ و١٨ بسعر الجرام اليومي — الوزن على الفاتورة والاستبدال بسعر السوق.",
+            "highlights": [
+              {
+                "label": "الضمان",
+                "value": "سنة"
+              },
+              {
+                "label": "الشحن",
+                "value": "٢-٤ يوم"
+              },
+              {
+                "label": "الدفع",
+                "value": "عند الاستلام"
+              }
+            ]
+          }
+        },
+        {
+          "type": "featured-collections",
+          "variant": "standard-showcase",
+          "settings": {
+            "title": "أقسام السوق",
+            "subtitle": "عيار ٢١ · عيار ١٨ · أطقم · سبائك",
+            "ctaText": "شوف الكل",
+            "ctaLink": "/collections"
+          }
+        },
+        {
+          "type": "product-grid",
+          "variant": "luxury-card",
+          "settings": {
+            "eyebrow": "الأكثر طلبًا",
+            "title": "قطع بتتباع بالجرام",
+            "subtitle": "الوزن والسعر بيتحدثوا مع سعر الجرام اليومي",
+            "ctaText": "شوف كل الأصناف",
+            "ctaLink": "/shop"
+          }
+        },
+        {
+          "type": "features-bar",
+          "variant": "service-clarity",
+          "settings": {
+            "title": "خدمة السوق",
+            "subtitle": "سعر · وزن · استبدال — كله مكتوب",
+            "items": [
+              {
+                "title": "سعر الجرام اليومي",
+                "description": "بيتحدث كل صباح — والفرق مكتوب على القطعة"
+              },
+              {
+                "title": "وزن على الفاتورة",
+                "description": "وزن القطعة بالجرام ومصنعيتها"
+              },
+              {
+                "title": "استبدال بسعر السوق",
+                "description": "بتستبدل بسعر اليوم — من غير خسارة مصنعية كاملة"
+              },
+              {
+                "title": "شحن مؤمَّن",
+                "description": "بوكس مغلق ومؤمَّن لكل المحافظات"
+              }
+            ]
+          }
+        },
+        {
+          "type": "social-gallery",
+          "variant": "grid",
+          "settings": {
+            "badge": "من عملائنا",
+            "title": "شركاء السوق",
+            "subtitle": "صور من المعرض والعملاء",
+            "handle": "@souq.gold",
+            "images": [
+              "/assets/themes/tpl-111-souq-jewelry/hero.jpg",
+              "/assets/themes/tpl-111-souq-jewelry/aisle-1.jpg",
+              "/assets/themes/tpl-111-souq-jewelry/aisle-2.jpg"
+            ]
+          }
+        },
+        {
+          "type": "collection-tab",
+          "variant": "pills",
+          "settings": {
+            "badge": "الأقسام",
+            "title": "اختار القسم",
+            "subtitle": "كل قسم بعياره ومصنعيته",
+            "columns": 3,
+            "ctaText": "شوف القسم",
+            "ctaLink": "/collections",
+            "tabs": [
+              {
+                "label": "عيار ٢١",
+                "title": "ذهب عيار ٢١",
+                "subtitle": "الأكثر طلبًا للاستثمار",
+                "image": "/assets/themes/tpl-111-souq-jewelry/aisle-1.jpg",
+                "link": "/shop?category=21k"
+              },
+              {
+                "label": "عيار ١٨",
+                "title": "ذهب عيار ١٨",
+                "subtitle": "ألوان وأحجار",
+                "image": "/assets/themes/tpl-111-souq-jewelry/hero.jpg",
+                "link": "/shop?category=18k"
+              },
+              {
+                "label": "أطقم",
+                "title": "أطقم كاملة",
+                "subtitle": "شبكة + سلسلة + خاتم",
+                "image": "/assets/themes/tpl-111-souq-jewelry/aisle-2.jpg",
+                "link": "/collections"
+              }
+            ]
+          }
+        },
+        {
+          "type": "newsletter",
+          "variant": "standard",
+          "settings": {
+            "title": "سعر الذهب في بريدك",
+            "subtitle": "تحديث سعر الجرام والقطع الجديدة — كل أسبوع.",
+            "buttonText": "اطلب النشرة",
+            "placeholder": "بريدك الإلكتروني"
+          }
+        }
+      ]
+    },
+    "shop": {
+      "pageGoal": "discovery",
+      "layoutHint": "sidebar-right",
+      "sections": [
+        {
+          "type": "shop-hero",
+          "settings": {
+            "title": "سوق الذهب",
+            "subtitle": "عيار ٢١ و١٨ — بسعر الجرام",
+            "ctaText": "الأحدث",
+            "ctaLink": "/shop?sort=new"
+          }
+        },
+        {
+          "type": "shop-command-bar",
+          "variant": "spec-console"
+        },
+        {
+          "type": "filters-sidebar"
+        },
+        {
+          "type": "shop-product-grid"
+        },
+        {
+          "type": "shop-promo-rail",
+          "variant": "trust-rail"
+        }
+      ]
+    },
+    "pdp": {
+      "pageGoal": "conversion",
+      "layoutHint": "product-detail",
+      "sections": [
+        {
+          "type": "product-gallery",
+          "variant": "masonry"
+        },
+        {
+          "type": "product-info",
+          "variant": "marketplace-bazaar",
+          "settings": {
+            "descriptionTitle": "المواصفات"
+          }
+        },
+        {
+          "type": "delivery-proof"
+        },
+        {
+          "type": "trusted-badges"
+        },
+        {
+          "type": "reviews",
+          "variant": "standard"
+        },
+        {
+          "type": "bought-together",
+          "variant": "compact"
+        },
+        {
+          "type": "related-products",
+          "variant": "editorial"
+        }
+      ]
+    },
+    "cart": {
+      "layoutHint": "sidebar-right",
+      "sections": [
+        {
+          "type": "cart-items",
+          "variant": "market-basket",
+          "settings": {
+            "title": "سلة السوق",
+            "subtitle": "راجع القطع — الوزن والسعر بيتأكدوا قبل الشحن.",
+            "emptyText": "السلة فاضية لسه.",
+            "continueLabel": "كمّل تسوّق"
+          }
+        },
+        {
+          "type": "order-summary",
+          "variant": "market-summary"
+        }
+      ]
+    },
+    "collections": {
+      "pageGoal": "discovery",
+      "sections": [
+        {
+          "type": "featured-collections",
+          "variant": "standard-showcase",
+          "settings": {
+            "title": "أقسام السوق",
+            "subtitle": "عيار ٢١ · عيار ١٨ · أطقم · سبائك",
+            "ctaText": "شوف الكل",
+            "ctaLink": "/collections"
+          }
+        },
+        {
+          "type": "collection-tab",
+          "variant": "pills",
+          "settings": {
+            "badge": "الأقسام",
+            "title": "اختار القسم",
+            "subtitle": "كل قسم بعياره ومصنعيته",
+            "columns": 3,
+            "ctaText": "شوف القسم",
+            "ctaLink": "/collections",
+            "tabs": [
+              {
+                "label": "عيار ٢١",
+                "title": "ذهب عيار ٢١",
+                "subtitle": "الأكثر طلبًا للاستثمار",
+                "image": "/assets/themes/tpl-111-souq-jewelry/aisle-1.jpg",
+                "link": "/shop?category=21k"
+              },
+              {
+                "label": "عيار ١٨",
+                "title": "ذهب عيار ١٨",
+                "subtitle": "ألوان وأحجار",
+                "image": "/assets/themes/tpl-111-souq-jewelry/hero.jpg",
+                "link": "/shop?category=18k"
+              },
+              {
+                "label": "أطقم",
+                "title": "أطقم كاملة",
+                "subtitle": "شبكة + سلسلة + خاتم",
+                "image": "/assets/themes/tpl-111-souq-jewelry/aisle-2.jpg",
+                "link": "/collections"
+              }
+            ]
+          }
+        },
+        {
+          "type": "product-grid",
+          "settings": {
+            "title": "كل الأصناف",
+            "ctaText": "شوف الكل",
+            "ctaLink": "/shop"
+          }
+        },
+        {
+          "type": "shop-promo-rail",
+          "variant": "campaign-rail"
+        }
+      ]
+    },
+    "contact": {
+      "pageGoal": "support",
+      "sections": [
+        {
+          "type": "contact-form",
+          "settings": {
+            "title": "كلمنا",
+            "subtitle": "اسأل عن مواصفة أو ضمان أو عرض سعر للكميات — بنرد في نفس اليوم."
+          }
+        },
+        {
+          "type": "info-content",
+          "settings": {
+            "title": "مكان الورشة",
+            "subtitle": "الجمعة إجازة — السبت للخميس من ٩ لـ٦."
+          }
+        }
+      ]
+    }
+  }
+}

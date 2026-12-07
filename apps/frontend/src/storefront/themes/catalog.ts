@@ -579,6 +579,30 @@ export const STOREFRONT_THEME_CATEGORY_PRESETS: Record<
     "car-accessories",
     "قطع غيار وسيارات",
   ),
+  "tpl-109-horizon-gold-jewelry": createThemeCategoryMeta(
+    "luxury",
+    "فخامة",
+    "jewelry-watches",
+    "مجوهرات وساعات",
+  ),
+  "tpl-110-neve-jewelry": createThemeCategoryMeta(
+    "luxury",
+    "فخامة",
+    "jewelry-watches",
+    "مجوهرات وساعات",
+  ),
+  "tpl-111-souq-jewelry": createThemeCategoryMeta(
+    "luxury",
+    "فخامة",
+    "jewelry-watches",
+    "مجوهرات وساعات",
+  ),
+  "tpl-112-atelier-jewelry": createThemeCategoryMeta(
+    "luxury",
+    "فخامة",
+    "jewelry-watches",
+    "مجوهرات وساعات",
+  ),
   "mono-jewel-atelier": createThemeCategoryMeta(
     "luxury",
     "فخامة",
@@ -1331,6 +1355,14 @@ export const STOREFRONT_THEME_DESCRIPTIONS: Record<string, string> = {
     "قالب سوق خليجي لقطع الغيار: شريط عرض، هيرو عريض، فئات معرض، شبكة مواصفات، شريط خدمة، صور شركاء وتبويبات أقسام. رملي وجرافيت على عاجي — مبني لسوق قطع بيبيع للمحلات والورش بالكمية بفاتورة ضريبية.",
   "tpl-088-warsha-auto":
     "قالب ورشة سيارات أصلي بمنطق «قول العَرَض… ونجهّز القطعة»: هيرو سرعة، مخطّط عَرَض، موزايك أعطال، فئات سريعة، شبكة قطع، عروض يومية، تقييمات وشريط نظام. أسود ورشة وأصفر تحذير على رمادي فاتح — مبني لورشة بتكلّم العميل بلغة العَرَض.",
+  "tpl-109-horizon-gold-jewelry":
+    "قالب مجوهرات بمنطق الإصدار: هيرو صورة واحدة كبيرة، أقسام مختارة، شبكة قطع بمساحات واسعة، موزايك إطلالات، تقييمات مختصرة ونشرة. ذهبي دافئ وحبر بني على عاجي — كثافة منخفضة وزوايا حادة، مبني لعلامة بتعرض قطعة واحدة كل مرة.",
+  "tpl-110-neve-jewelry":
+    "قالب مجوهرات حديث بمنطق الفضة والستيل: شريط عرض، هيرو نصين، أقسام واسعة، باقات هدايا، شبكة قطع، شريط ثقة، صور عملاء ودليل عناية. فضي بارد وأزرق ليلي على أبيض — مبني لعلامة فضة بتبيع للشباب والهدايا.",
+  "tpl-111-souq-jewelry":
+    "قالب سوق ذهب خليجي: شريط عرض، هيرو عريض، فئات معرض، شبكة قطع بالوزن، شريط خدمة، صور شركاء وتبويبات أقسام. ذهبي غامق وأسود على عاجي — مبني لسوق ذهب بيبيع بجرام اليوم وبفاتورة وزن.",
+  "tpl-112-atelier-jewelry":
+    "قالب أتيليه أصلي بمنطق القطعة المفصّلة: هيرو سرعة، مخطّط اختيار، موزايك تفاصيل، فئات سريعة، شبكة قطع، عروض يومية، تقييمات وشريط نظام. أسود أتيليه وذهبي باهت على رمادي دافي — مبني لورشة بتعمل قطعة على المقاس.",
   "mono-jewel-atelier":
     "قالب مجوهرات أحادي اللون بمنطق الأتيليه: شريط إعلان رفيع، هيرو صورة واحدة كبيرة، فئات مختارة، شبكة منتجات ٤×٢، لوك بوك إصدارين، آراء ثلاثية، شريط مجلة، شبكة إنستجرام، ونشرة انضمام — حدود رقيقة وradius صغير.",
   "menswear-regent":
@@ -1664,6 +1696,14 @@ export const STOREFRONT_THEME_PREVIEW_IMAGES: Record<string, string> = {
     "/assets/themes/tpl-087-souq-auto-market/preview.png",
   "tpl-088-warsha-auto":
     "/assets/themes/tpl-088-warsha-auto/preview.png",
+  "tpl-109-horizon-gold-jewelry":
+    "/assets/themes/tpl-109-horizon-gold-jewelry/preview.png",
+  "tpl-110-neve-jewelry":
+    "/assets/themes/tpl-110-neve-jewelry/preview.png",
+  "tpl-111-souq-jewelry":
+    "/assets/themes/tpl-111-souq-jewelry/preview.png",
+  "tpl-112-atelier-jewelry":
+    "/assets/themes/tpl-112-atelier-jewelry/preview.png",
   "mono-jewel-atelier":
     "/assets/themes/mono-jewel-atelier/preview.png",
   "menswear-regent":

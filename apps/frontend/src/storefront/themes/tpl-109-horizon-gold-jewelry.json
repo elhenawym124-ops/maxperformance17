@@ -1,0 +1,438 @@
+{
+  "id": "tpl-109-horizon-gold-jewelry",
+  "name": "هورايزون — ذهب",
+  "description": "قالب مجوهرات بمنطق الإصدار: هيرو صورة واحدة كبيرة، أقسام مختارة، شبكة قطع بمساحات واسعة، موزايك إطلالات، تقييمات مختصرة ونشرة. ذهبي دافئ وحبر بني على عاجي — كثافة منخفضة وزوايا حادة، مبني لعلامة بتعرض قطعة واحدة كل مرة.",
+  "direction": "rtl",
+  "tokens": {
+    "colors": {
+      "primary": "28 30% 22%",
+      "primaryForeground": "0 0% 100%",
+      "secondary": "40 38% 92%",
+      "secondaryForeground": "28 24% 16%",
+      "accent": "40 62% 46%",
+      "accentForeground": "0 0% 100%",
+      "background": "40 44% 97%",
+      "foreground": "28 24% 12%",
+      "muted": "40 30% 94%",
+      "mutedForeground": "28 10% 40%",
+      "border": "40 24% 86%",
+      "card": "0 0% 100%",
+      "cardForeground": "28 24% 12%",
+      "ring": "40 62% 46%"
+    },
+    "typography": {
+      "headingFont": "Almarai, Cairo, sans-serif",
+      "bodyFont": "Almarai, sans-serif",
+      "baseSize": "16px",
+      "direction": "rtl"
+    },
+    "shape": {
+      "borderRadius": "0.125rem",
+      "buttonRadius": "0.125rem"
+    },
+    "productCard": {
+      "borderRadius": "0.125rem",
+      "boxShadow": "0 6px 20px hsl(210 10% 12% / .06)",
+      "hoverShadow": "0 20px 38px -24px hsl(210 10% 12% / .22)"
+    },
+    "layout": {
+      "contentAlign": "center"
+    }
+  },
+  "seo": {
+    "titleTemplate": "%s | هورايزون",
+    "description": "قالب مجوهرات بمنطق الإصدار: هيرو صورة واحدة كبيرة، أقسام مختارة، شبكة قطع بمساحات واسعة، موزايك إطلالات، تقييمات مختصرة ونشرة. ذهبي دافئ وحبر بني على عاجي — كثافة منخفضة وزوايا حادة، مبني لعلامة بتعرض قطعة واحدة كل مرة."
+  },
+  "preview": {
+    "colors": [
+      "28 30% 22%",
+      "40 62% 46%",
+      "40 44% 97%"
+    ],
+    "imageUrl": "/assets/themes/tpl-109-horizon-gold-jewelry/preview.png"
+  },
+  "header": {
+    "variant": "default",
+    "brandName": "هورايزون",
+    "transparentOnHome": true,
+    "showSearch": true,
+    "showCart": true,
+    "announcementText": "ذهب عيار ٢١ · وزن مكتوب · ضمان مدى الحياة",
+    "announcementLinkText": "اعرف أكتر",
+    "announcementLinkTo": "/collections",
+    "navigation": [
+      {
+        "label": "الإصدار",
+        "to": "/shop"
+      },
+      {
+        "label": "خواتم",
+        "to": "/shop?category=rings"
+      },
+      {
+        "label": "سلاسل",
+        "to": "/shop?category=necklaces"
+      },
+      {
+        "label": "أقراط",
+        "to": "/shop?category=earrings"
+      },
+      {
+        "label": "الضمان",
+        "to": "/contact"
+      }
+    ]
+  },
+  "footer": {
+    "variant": "default",
+    "phoneText": "خدمة العملاء أونلاين",
+    "description": "هورايزون — قالب مجوهرات بمنطق الإصدار.",
+    "copyrightText": "© 2026 هورايزون",
+    "socialLinks": {
+      "instagram": "https://instagram.com",
+      "facebook": "https://facebook.com"
+    },
+    "navigation": [
+      {
+        "title": "المتجر",
+        "links": [
+          {
+            "label": "الإصدار",
+            "to": "/shop"
+          },
+          {
+            "label": "خواتم",
+            "to": "/shop?category=rings"
+          },
+          {
+            "label": "سلاسل",
+            "to": "/shop?category=necklaces"
+          }
+        ]
+      },
+      {
+        "title": "المساعدة",
+        "links": [
+          {
+            "label": "الشحن",
+            "to": "/contact"
+          },
+          {
+            "label": "الاستبدال",
+            "to": "/contact"
+          },
+          {
+            "label": "كلمنا",
+            "to": "/contact"
+          }
+        ]
+      }
+    ],
+    "legalLinks": [
+      {
+        "label": "الخصوصية",
+        "to": "/contact"
+      },
+      {
+        "label": "الشروط",
+        "to": "/contact"
+      }
+    ]
+  },
+  "pages": {
+    "home": {
+      "pageGoal": "discovery",
+      "sections": [
+        {
+          "type": "promo-strip",
+          "variant": "benefit-ribbon",
+          "settings": {
+            "badge": "وزن مكتوب",
+            "message": "كل قطعة بتتباع بوزنها وعيارها على الفاتورة — من غير أي مفاجأة",
+            "saleLabel": "ضمان مدى الحياة",
+            "shippingLabel": "شحن مؤمَّن",
+            "returnLabel": "استبدال ٣٠ يوم",
+            "ctaText": "اعرف الشروط",
+            "ctaLink": "/contact"
+          }
+        },
+        {
+          "type": "hero-banner",
+          "variant": "dawn-image-banner",
+          "settings": {
+            "eyebrow": "إصدار الشهر",
+            "title": "قطعة واحدة… بتتقّل مع الوقت",
+            "subtitle": "ذهب عيار ٢١ بتصميم محلي — كل قطعة بوزنها وعيارها وضمان مدى الحياة.",
+            "ctaText": "شوف الإصدار",
+            "ctaLink": "/shop",
+            "secondaryCtaText": "كل الأقسام",
+            "secondaryCtaLink": "/shop",
+            "backgroundImage": "/assets/themes/tpl-109-horizon-gold-jewelry/hero.jpg",
+            "panelImage": "/assets/themes/tpl-109-horizon-gold-jewelry/hero.jpg",
+            "panelEyebrow": "إصدار الشهر",
+            "panelTitle": "قطعة واحدة… بتتقّل مع الوقت",
+            "panelSubtitle": "ذهب عيار ٢١ بتصميم محلي — كل قطعة بوزنها وعيارها وضمان مدى الحياة.",
+            "highlights": [
+              {
+                "label": "الضمان",
+                "value": "سنة"
+              },
+              {
+                "label": "الشحن",
+                "value": "٢-٤ يوم"
+              },
+              {
+                "label": "الدفع",
+                "value": "عند الاستلام"
+              }
+            ]
+          }
+        },
+        {
+          "type": "featured-collections",
+          "variant": "editorial-categories",
+          "settings": {
+            "title": "أقسام المجموعة",
+            "subtitle": "خواتم · سلاسل · أقراط · إصدارات",
+            "ctaText": "شوف الكل",
+            "ctaLink": "/collections"
+          }
+        },
+        {
+          "type": "product-grid",
+          "variant": "luxury-card",
+          "settings": {
+            "eyebrow": "الإصدار الحالي",
+            "title": "قطع بتتقّل مع الوقت",
+            "subtitle": "وزن القطعة وعيارها مكتوبين — والسعر بيتحدث يوميًا",
+            "ctaText": "شوف كل الأصناف",
+            "ctaLink": "/shop"
+          }
+        },
+        {
+          "type": "look-mosaic",
+          "variant": "masonry",
+          "settings": {
+            "title": "على الحقيقي",
+            "subtitle": "قطعة واحدة على ٣ أشكال استخدام",
+            "ctaText": "شوف الكل",
+            "ctaLink": "/collections",
+            "looks": [
+              {
+                "image": "/assets/themes/tpl-109-horizon-gold-jewelry/aisle-1.jpg",
+                "title": "خاتم",
+                "subtitle": "عيار ٢١ — ٣.٤ جرام",
+                "priceLabel": "٩٬٨٠٠ ج.م",
+                "link": "/shop?category=rings"
+              },
+              {
+                "image": "/assets/themes/tpl-109-horizon-gold-jewelry/hero.jpg",
+                "title": "سلسلة",
+                "subtitle": "عيار ٢١ — ٥.١ جرام",
+                "priceLabel": "١٤٬٢٠٠ ج.م",
+                "link": "/shop?category=necklaces"
+              },
+              {
+                "image": "/assets/themes/tpl-109-horizon-gold-jewelry/aisle-2.jpg",
+                "title": "أقراط",
+                "subtitle": "عيار ٢١ — ٢.٢ جرام",
+                "priceLabel": "٦٬٤٠٠ ج.م",
+                "link": "/shop?category=earrings"
+              }
+            ]
+          }
+        },
+        {
+          "type": "reviews",
+          "variant": "compact",
+          "settings": {
+            "title": "كلام أصحاب القطع",
+            "intro": "تقييمات من أوردرات حقيقية بعد التسليم.",
+            "reviews": [
+              {
+                "author": "مريم ع.",
+                "text": "الوزن مكتوب على الفاتورة واتطابق مع الميزان بالظبط.",
+                "rating": 5
+              },
+              {
+                "author": "هند س.",
+                "text": "الخاتم جالي في بوكس محترم والتغليف يستاهل يتبعت هدية.",
+                "rating": 5
+              },
+              {
+                "author": "نورا ف.",
+                "text": "السعر كان محدث يوم الشراء — والمندوب شرحت لي الفرق.",
+                "rating": 4
+              }
+            ]
+          }
+        },
+        {
+          "type": "features-bar",
+          "variant": "delivery-clarity",
+          "settings": {
+            "title": "ليه هورايزون",
+            "subtitle": "وزن · عيار · ضمان — مكتوبين على الفاتورة",
+            "items": [
+              {
+                "title": "وزن وعيار",
+                "description": "الجرام والعيار مكتوبين قبل الشراء وبعد الوزن"
+              },
+              {
+                "title": "ضمان مدى الحياة",
+                "description": "على الصناعة — تنضيف وتلميع مجاني"
+              },
+              {
+                "title": "شحن مؤمَّن",
+                "description": "بوكس مغلق ومؤمَّن لكل المحافظات"
+              },
+              {
+                "title": "استبدال ٣٠ يوم",
+                "description": "لو القطعة مش على مقاسك — استبدال"
+              }
+            ]
+          }
+        },
+        {
+          "type": "newsletter",
+          "variant": "minimal",
+          "settings": {
+            "title": "الإصدار الجديد في بريدك",
+            "subtitle": "رسالة واحدة كل شهر: إصدار جديد وتحديث أسعار الذهب.",
+            "buttonText": "اشترك",
+            "placeholder": "بريدك الإلكتروني"
+          }
+        }
+      ]
+    },
+    "shop": {
+      "pageGoal": "discovery",
+      "layoutHint": "sidebar-right",
+      "sections": [
+        {
+          "type": "shop-hero",
+          "settings": {
+            "title": "المجموعة",
+            "subtitle": "خواتم · سلاسل · أقراط — بالوزن والعيار",
+            "ctaText": "الأحدث",
+            "ctaLink": "/shop?sort=new"
+          }
+        },
+        {
+          "type": "shop-command-bar",
+          "variant": "minimal-toolbar"
+        },
+        {
+          "type": "filters-sidebar"
+        },
+        {
+          "type": "shop-product-grid"
+        },
+        {
+          "type": "shop-promo-rail",
+          "variant": "trust-rail"
+        }
+      ]
+    },
+    "pdp": {
+      "pageGoal": "conversion",
+      "layoutHint": "product-detail",
+      "sections": [
+        {
+          "type": "product-gallery",
+          "variant": "standard"
+        },
+        {
+          "type": "product-info",
+          "variant": "atelier-buybox",
+          "settings": {
+            "descriptionTitle": "المواصفات"
+          }
+        },
+        {
+          "type": "delivery-proof"
+        },
+        {
+          "type": "trusted-badges"
+        },
+        {
+          "type": "reviews",
+          "variant": "standard"
+        },
+        {
+          "type": "bought-together",
+          "variant": "compact"
+        },
+        {
+          "type": "related-products",
+          "variant": "standard"
+        }
+      ]
+    },
+    "cart": {
+      "layoutHint": "sidebar-right",
+      "sections": [
+        {
+          "type": "cart-items",
+          "variant": "standard",
+          "settings": {
+            "title": "سلة القطع",
+            "subtitle": "راجع القطع — الوزن والسعر النهائي بيتأكد قبل الشحن.",
+            "emptyText": "السلة فاضية لسه.",
+            "continueLabel": "كمّل تسوّق"
+          }
+        },
+        {
+          "type": "order-summary",
+          "variant": "minimal"
+        }
+      ]
+    },
+    "collections": {
+      "pageGoal": "discovery",
+      "sections": [
+        {
+          "type": "featured-collections",
+          "variant": "standard-showcase",
+          "settings": {
+            "title": "أقسام المجموعة",
+            "subtitle": "خواتم · سلاسل · أقراط · إصدارات",
+            "ctaText": "شوف الكل",
+            "ctaLink": "/collections"
+          }
+        },
+        {
+          "type": "product-grid",
+          "settings": {
+            "title": "كل الأصناف",
+            "ctaText": "شوف الكل",
+            "ctaLink": "/shop"
+          }
+        },
+        {
+          "type": "shop-promo-rail",
+          "variant": "campaign-rail"
+        }
+      ]
+    },
+    "contact": {
+      "pageGoal": "support",
+      "sections": [
+        {
+          "type": "contact-form",
+          "settings": {
+            "title": "كلمنا",
+            "subtitle": "اسأل عن مواصفة أو ضمان أو عرض سعر للكميات — بنرد في نفس اليوم."
+          }
+        },
+        {
+          "type": "info-content",
+          "settings": {
+            "title": "مكان الورشة",
+            "subtitle": "الجمعة إجازة — السبت للخميس من ٩ لـ٦."
+          }
+        }
+      ]
+    }
+  }
+}

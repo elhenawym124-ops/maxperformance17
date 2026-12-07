@@ -1703,6 +1703,46 @@
       "minFontSize": 8.5,
       "firstProductScreen": 5.67,
       "updatedAt": "2026-12-07"
+    },
+    "tpl-109-horizon-gold-jewelry": {
+      "cls": 0.1,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 1,
+      "minFontSize": 8.5,
+      "firstProductScreen": 3.67,
+      "updatedAt": "2026-12-07"
+    },
+    "tpl-110-neve-jewelry": {
+      "cls": 0.213,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 1,
+      "minFontSize": 10,
+      "firstProductScreen": 6.23,
+      "updatedAt": "2026-12-07"
+    },
+    "tpl-111-souq-jewelry": {
+      "cls": 0.053,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 1,
+      "minFontSize": 8.5,
+      "firstProductScreen": 3.63,
+      "updatedAt": "2026-12-07"
+    },
+    "tpl-112-atelier-jewelry": {
+      "cls": 0.002,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 0,
+      "minFontSize": 8.5,
+      "firstProductScreen": 5.73,
+      "updatedAt": "2026-12-07"
     }
   },
   "updatedAt": "2026-12-07"

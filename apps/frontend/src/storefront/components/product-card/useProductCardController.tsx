@@ -489,12 +489,16 @@ export const useProductCardController = (
     ? String((product as any)['editorialBadge'] || 'اختيار الصالون')
     : isPerfumeEg
       ? 'زجاجة أصلية'
-      : 'Signature';
+      : isRtl
+        ? 'قطعة مختارة'
+        : 'Signature';
   const luxuryAssistLabel = isElegantLuxe
     ? 'منسق للدار'
     : isPerfumeEg
       ? 'حجم واضح'
-      : 'Curated';
+      : isRtl
+        ? 'منسق بعناية'
+        : 'Curated';
   const luxurySummary = isElegantLuxe
     ? shopperSummary
     : isPerfumeEg

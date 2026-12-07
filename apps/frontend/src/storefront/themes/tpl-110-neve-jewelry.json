@@ -1,0 +1,462 @@
+{
+  "id": "tpl-110-neve-jewelry",
+  "name": "نيف — فضة وستيل",
+  "description": "قالب مجوهرات حديث بمنطق الفضة والستيل: شريط عرض، هيرو نصين، أقسام واسعة، باقات هدايا، شبكة قطع، شريط ثقة، صور عملاء ودليل عناية. فضي بارد وأزرق ليلي على أبيض — مبني لعلامة فضة بتبيع للشباب والهدايا.",
+  "direction": "rtl",
+  "tokens": {
+    "colors": {
+      "primary": "222 22% 24%",
+      "primaryForeground": "0 0% 100%",
+      "secondary": "210 30% 93%",
+      "secondaryForeground": "222 18% 18%",
+      "accent": "206 54% 48%",
+      "accentForeground": "0 0% 100%",
+      "background": "210 34% 98%",
+      "foreground": "222 18% 12%",
+      "muted": "210 24% 94%",
+      "mutedForeground": "222 8% 40%",
+      "border": "210 18% 86%",
+      "card": "0 0% 100%",
+      "cardForeground": "222 18% 12%",
+      "ring": "206 54% 48%"
+    },
+    "typography": {
+      "headingFont": "IBM Plex Sans Arabic, Cairo, sans-serif",
+      "bodyFont": "IBM Plex Sans Arabic, sans-serif",
+      "baseSize": "16px",
+      "direction": "rtl"
+    },
+    "shape": {
+      "borderRadius": "1rem",
+      "buttonRadius": "999px"
+    },
+    "productCard": {
+      "borderRadius": "1rem",
+      "boxShadow": "0 6px 20px hsl(210 10% 12% / .06)",
+      "hoverShadow": "0 20px 38px -24px hsl(210 10% 12% / .22)"
+    },
+    "layout": {
+      "contentAlign": "center"
+    }
+  },
+  "seo": {
+    "titleTemplate": "%s | نيف",
+    "description": "قالب مجوهرات حديث بمنطق الفضة والستيل: شريط عرض، هيرو نصين، أقسام واسعة، باقات هدايا، شبكة قطع، شريط ثقة، صور عملاء ودليل عناية. فضي بارد وأزرق ليلي على أبيض — مبني لعلامة فضة بتبيع للشباب والهدايا."
+  },
+  "preview": {
+    "colors": [
+      "222 22% 24%",
+      "206 54% 48%",
+      "210 34% 98%"
+    ],
+    "imageUrl": "/assets/themes/tpl-110-neve-jewelry/preview.png"
+  },
+  "header": {
+    "variant": "oceanwp",
+    "brandName": "نيف",
+    "transparentOnHome": true,
+    "showSearch": true,
+    "showCart": true,
+    "announcementText": "فضة ٩٢٥ · ضمان لون سنة · تغليف هدية مجاني",
+    "announcementLinkText": "اعرف أكتر",
+    "announcementLinkTo": "/collections",
+    "navigation": [
+      {
+        "label": "المتجر",
+        "to": "/shop"
+      },
+      {
+        "label": "خواتم",
+        "to": "/shop?category=rings"
+      },
+      {
+        "label": "سلاسل",
+        "to": "/shop?category=necklaces"
+      },
+      {
+        "label": "باقات هدايا",
+        "to": "/collections"
+      },
+      {
+        "label": "العناية",
+        "to": "/contact"
+      }
+    ]
+  },
+  "footer": {
+    "variant": "oceanwp",
+    "phoneText": "خدمة العملاء أونلاين",
+    "description": "نيف — قالب مجوهرات حديث بمنطق الفضة والستيل.",
+    "copyrightText": "© 2026 نيف",
+    "socialLinks": {
+      "instagram": "https://instagram.com",
+      "facebook": "https://facebook.com"
+    },
+    "navigation": [
+      {
+        "title": "المتجر",
+        "links": [
+          {
+            "label": "المتجر",
+            "to": "/shop"
+          },
+          {
+            "label": "خواتم",
+            "to": "/shop?category=rings"
+          },
+          {
+            "label": "سلاسل",
+            "to": "/shop?category=necklaces"
+          }
+        ]
+      },
+      {
+        "title": "المساعدة",
+        "links": [
+          {
+            "label": "الشحن",
+            "to": "/contact"
+          },
+          {
+            "label": "الاستبدال",
+            "to": "/contact"
+          },
+          {
+            "label": "كلمنا",
+            "to": "/contact"
+          }
+        ]
+      }
+    ],
+    "legalLinks": [
+      {
+        "label": "الخصوصية",
+        "to": "/contact"
+      },
+      {
+        "label": "الشروط",
+        "to": "/contact"
+      }
+    ]
+  },
+  "pages": {
+    "home": {
+      "pageGoal": "discovery",
+      "sections": [
+        {
+          "type": "promo-strip",
+          "variant": "sale-signal",
+          "settings": {
+            "badge": "عرض الهدايا",
+            "message": "تغليف هدية + كارت إهداء مجانًا على أي أوردر فوق ٨٠٠ ج.م",
+            "saleLabel": "تغليف مجاني",
+            "shippingLabel": "شحن ٢-٤ يوم",
+            "returnLabel": "ضمان اللون",
+            "ctaText": "اعرف الشروط",
+            "ctaLink": "/contact"
+          }
+        },
+        {
+          "type": "hero-banner",
+          "variant": "split-panel",
+          "settings": {
+            "eyebrow": "هدية الشهر",
+            "title": "فضة بتلمع من غير ما تغيّر لونها",
+            "subtitle": "فضة ٩٢٥ وستيل جراحي — بضمان عدم تغيّر اللون سنة، وبأسعار تبدأ من ٤٥٠ ج.م.",
+            "ctaText": "شوف الهدايا",
+            "ctaLink": "/collections",
+            "secondaryCtaText": "كل الأقسام",
+            "secondaryCtaLink": "/shop",
+            "backgroundImage": "/assets/themes/tpl-110-neve-jewelry/hero.jpg",
+            "panelImage": "/assets/themes/tpl-110-neve-jewelry/hero.jpg",
+            "panelEyebrow": "هدية الشهر",
+            "panelTitle": "فضة بتلمع من غير ما تغيّر لونها",
+            "panelSubtitle": "فضة ٩٢٥ وستيل جراحي — بضمان عدم تغيّر اللون سنة، وبأسعار تبدأ من ٤٥٠ ج.م.",
+            "highlights": [
+              {
+                "label": "الضمان",
+                "value": "سنة"
+              },
+              {
+                "label": "الشحن",
+                "value": "٢-٤ يوم"
+              },
+              {
+                "label": "الدفع",
+                "value": "عند الاستلام"
+              }
+            ]
+          }
+        },
+        {
+          "type": "featured-collections",
+          "variant": "standard-showcase",
+          "settings": {
+            "title": "أقسام المجموعة",
+            "subtitle": "خواتم · سلاسل · أقراط · إكسسوارات",
+            "ctaText": "شوف الكل",
+            "ctaLink": "/collections"
+          }
+        },
+        {
+          "type": "offer-bento",
+          "variant": "campaign-stack",
+          "settings": {
+            "badge": "باقات الهدايا",
+            "title": "بوكس هدية بسعر واحد",
+            "subtitle": "السعر النهائي مكتوب — والتغليف داخل",
+            "cards": [
+              {
+                "label": "للبداية",
+                "title": "بوكس الفضة الأساسي",
+                "subtitle": "سلسلة + أقراط + بوكس هدية",
+                "link": "/collections",
+                "ctaText": "اعرف أكتر",
+                "stat": "١٬٢٥٠ ج.م"
+              },
+              {
+                "label": "للخطوبة",
+                "title": "بوكس الخاتم",
+                "subtitle": "خاتم فضة + سلسلة + تغليف فاخر",
+                "link": "/collections",
+                "ctaText": "اعرف أكتر",
+                "stat": "٢٬٤٠٠ ج.م"
+              },
+              {
+                "label": "للعيبة",
+                "title": "بوكس ٣ قطع",
+                "subtitle": "سلسلة + إسورة + أقراط",
+                "link": "/collections",
+                "ctaText": "اعرف أكتر",
+                "stat": "١٬٩٥٠ ج.م"
+              }
+            ]
+          }
+        },
+        {
+          "type": "product-grid",
+          "variant": "minimal-card",
+          "settings": {
+            "eyebrow": "وصل حديثًا",
+            "title": "قطع الفضة الجديدة",
+            "subtitle": "أصناف واصلة الشهر ده — الكمية محدودة",
+            "ctaText": "شوف كل الأصناف",
+            "ctaLink": "/shop"
+          }
+        },
+        {
+          "type": "features-bar",
+          "variant": "trust-strip",
+          "settings": {
+            "title": "ليه نيف",
+            "subtitle": "فضة · ضمان لون · تغليف هدية",
+            "items": [
+              {
+                "title": "فضة ٩٢٥ معتمدة",
+                "description": "كل قطعة مختومة — والفاتورة فيها العيار"
+              },
+              {
+                "title": "ضمان لون سنة",
+                "description": "لو غيّر لونها بنستبدلها"
+              },
+              {
+                "title": "تغليف هدية",
+                "description": "بوكس وكارت إهداء — من غير رسوم"
+              },
+              {
+                "title": "شحن ٢-٤ يوم",
+                "description": "لكل المحافظات ودفع عند الاستلام"
+              }
+            ]
+          }
+        },
+        {
+          "type": "social-gallery",
+          "variant": "grid",
+          "settings": {
+            "badge": "من عملائنا",
+            "title": "من عملائنا",
+            "subtitle": "صور من هدايا حقيقية — بإذن أصحابها",
+            "handle": "@neve.silver",
+            "images": [
+              "/assets/themes/tpl-110-neve-jewelry/hero.jpg",
+              "/assets/themes/tpl-110-neve-jewelry/aisle-1.jpg",
+              "/assets/themes/tpl-110-neve-jewelry/aisle-2.jpg"
+            ]
+          }
+        },
+        {
+          "type": "journal-strip",
+          "variant": "editorial-cards",
+          "settings": {
+            "badge": "دليل العناية",
+            "title": "خلي الفضة تلمع",
+            "subtitle": "نصايح عناية مربوطة بقطعة على الرف",
+            "items": [
+              {
+                "tag": "عناية",
+                "title": "إزاي ترجّع لمعة الفضة؟",
+                "excerpt": "٣ خطوات بمكونات في البيت — من غير كيماويات.",
+                "image": "/assets/themes/tpl-110-neve-jewelry/aisle-1.jpg",
+                "link": "/collections"
+              },
+              {
+                "tag": "مقاسات",
+                "title": "تعرف مقاس خاتمك إزاي؟",
+                "excerpt": "شريط ورق ومسطرة — والطريقة الصح للقياس.",
+                "image": "/assets/themes/tpl-110-neve-jewelry/hero.jpg",
+                "link": "/shop?category=rings"
+              },
+              {
+                "tag": "هدايا",
+                "title": "هدية الفضة للراجل",
+                "excerpt": "سلاسل وإسورات مقاساتها وإمتى تختار ستيل.",
+                "image": "/assets/themes/tpl-110-neve-jewelry/aisle-2.jpg",
+                "link": "/shop?category=necklaces"
+              }
+            ]
+          }
+        },
+        {
+          "type": "newsletter",
+          "variant": "split-panel",
+          "settings": {
+            "title": "عروض نيف في بريدك",
+            "subtitle": "رسالة واحدة كل أسبوع: قطع جديدة وباقات هدايا.",
+            "buttonText": "اشترك في العروض",
+            "placeholder": "بريدك الإلكتروني"
+          }
+        }
+      ]
+    },
+    "shop": {
+      "pageGoal": "discovery",
+      "layoutHint": "sidebar-right",
+      "sections": [
+        {
+          "type": "shop-hero",
+          "settings": {
+            "title": "رف نيف",
+            "subtitle": "فضة وستيل — بالعيار والسعر",
+            "ctaText": "الأحدث",
+            "ctaLink": "/shop?sort=new"
+          }
+        },
+        {
+          "type": "shop-command-bar",
+          "variant": "decision-deck"
+        },
+        {
+          "type": "filters-sidebar"
+        },
+        {
+          "type": "shop-product-grid"
+        },
+        {
+          "type": "shop-promo-rail",
+          "variant": "trust-rail"
+        }
+      ]
+    },
+    "pdp": {
+      "pageGoal": "conversion",
+      "layoutHint": "product-detail",
+      "sections": [
+        {
+          "type": "product-gallery",
+          "variant": "grid"
+        },
+        {
+          "type": "product-info",
+          "variant": "atelier-buybox",
+          "settings": {
+            "descriptionTitle": "المواصفات"
+          }
+        },
+        {
+          "type": "delivery-proof"
+        },
+        {
+          "type": "trusted-badges"
+        },
+        {
+          "type": "reviews",
+          "variant": "standard"
+        },
+        {
+          "type": "bought-together",
+          "variant": "editorial"
+        },
+        {
+          "type": "related-products",
+          "variant": "standard"
+        }
+      ]
+    },
+    "cart": {
+      "layoutHint": "sidebar-right",
+      "sections": [
+        {
+          "type": "cart-items",
+          "variant": "compact",
+          "settings": {
+            "title": "سلة نيف",
+            "subtitle": "راجع القطع — التغليف بيتحدد مع الأوردر.",
+            "emptyText": "السلة فاضية لسه.",
+            "continueLabel": "كمّل تسوّق"
+          }
+        },
+        {
+          "type": "order-summary",
+          "variant": "standard"
+        }
+      ]
+    },
+    "collections": {
+      "pageGoal": "discovery",
+      "sections": [
+        {
+          "type": "featured-collections",
+          "variant": "standard-showcase",
+          "settings": {
+            "title": "أقسام المجموعة",
+            "subtitle": "خواتم · سلاسل · أقراط · إكسسوارات",
+            "ctaText": "شوف الكل",
+            "ctaLink": "/collections"
+          }
+        },
+        {
+          "type": "product-grid",
+          "settings": {
+            "title": "كل الأصناف",
+            "ctaText": "شوف الكل",
+            "ctaLink": "/shop"
+          }
+        },
+        {
+          "type": "shop-promo-rail",
+          "variant": "campaign-rail"
+        }
+      ]
+    },
+    "contact": {
+      "pageGoal": "support",
+      "sections": [
+        {
+          "type": "contact-form",
+          "settings": {
+            "title": "كلمنا",
+            "subtitle": "اسأل عن مواصفة أو ضمان أو عرض سعر للكميات — بنرد في نفس اليوم."
+          }
+        },
+        {
+          "type": "info-content",
+          "settings": {
+            "title": "مكان الورشة",
+            "subtitle": "الجمعة إجازة — السبت للخميس من ٩ لـ٦."
+          }
+        }
+      ]
+    }
+  }
+}
