@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 const fs = require('fs');
 const path = require('path');
+const { filesIntersectScope } = require('./scope');
 const crypto = require('crypto');
 const os = require('os');
 const { execSync, spawnSync } = require('child_process');
@@ -191,9 +192,30 @@ if (cmd === 'status') {
   const lk = readLock(root);
 
   if (lk && isActive(lk) && lk.agent !== agent && !flags.override) {
-    console.error(`GUARD REFUSED: '${lk.agent}' holds an active lock (task: ${JSON.stringify(lk.task)})`);
-    logEvent({ agent, event: 'guard-refused', repo: root, held_by: lk.agent });
-    process.exit(4);
+    // Scope-aware gate: a lock only blocks pushes that touch its own scope.
+    // Without this, a lock on frontend/agent-profiles blocked an ai-service
+    // push from a different agent for 90 minutes.
+    runGit(['fetch', 'origin', branch], root);
+    const pending = runGit(['diff', '--name-only', `origin/${branch}...HEAD`], root).stdout
+      .split('\n')
+      .map(s => s.trim())
+      .filter(Boolean);
+    const scope = String(lk.scope || '').trim();
+    const overlaps = scope ? filesIntersectScope(pending, scope) : true;
+    if (!overlaps && pending.length > 0) {
+      console.log(
+        `GUARD ALLOWED: '${lk.agent}' holds a lock scoped to ${scope || '(empty)'} — ` +
+          `${pending.length} pending file(s) outside that scope.`
+      );
+      logEvent({ agent, event: 'guard-allowed-disjoint-scope', repo: root, held_by: lk.agent, files: pending.length });
+    } else {
+      console.error(
+        `GUARD REFUSED: '${lk.agent}' holds an active lock (task: ${JSON.stringify(lk.task)})` +
+          (scope ? ` — scope: ${scope}` : '')
+      );
+      logEvent({ agent, event: 'guard-refused', repo: root, held_by: lk.agent, overlapping: overlaps });
+      process.exit(4);
+    }
   }
 
   if (lk && lk.agent === agent) {
