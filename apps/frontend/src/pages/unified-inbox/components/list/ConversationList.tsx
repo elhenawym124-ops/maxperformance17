@@ -104,18 +104,19 @@ export const ConversationList: React.FC<ConversationListProps> = ({
             onClear={onClearSelection}
           />
         ) : (
-          <FolderTabs
-            folder={folder}
-            onFolderChange={onFolderChange}
-            counts={counts}
-          />
+          <div className="mp-list-filters">
+            <FolderTabs
+              folder={folder}
+              onFolderChange={onFolderChange}
+              counts={counts}
+            />
+            <ChannelTabs
+              channel={channel}
+              onChannelChange={onChannelChange}
+              counts={counts}
+            />
+          </div>
         )}
-
-        <ChannelTabs
-          channel={channel}
-          onChannelChange={onChannelChange}
-          counts={counts}
-        />
       </div>
 
       <div

@@ -47,10 +47,6 @@ const ConversationRowBase: React.FC<ConversationRowProps> = ({
   const youPrefix = conversation.lastMessageIsFromCustomer
     ? ''
     : t('unifiedInbox.youPrefix');
-  const assigneeName = conversation.assignedTo?.name?.trim() || '';
-  const showAi = conversation.aiEnabled === true;
-  const showOrder = Boolean(conversation.lastOrderNumber);
-  const hasBadges = showAi || showOrder || conversation.isPinned || Boolean(assigneeName);
   const pinLabel = conversation.isPinned
     ? t('unifiedInbox.unstar')
     : t('unifiedInbox.star');
@@ -129,6 +125,11 @@ const ConversationRowBase: React.FC<ConversationRowProps> = ({
           <span className="mp-list-row__name" translate="no">
             {name}
           </span>
+          {conversation.isPinned ? (
+            <span className="mp-list-row__pin" title={pinLabel} aria-hidden="true">
+              <Bookmark size={11} fill="currentColor" />
+            </span>
+          ) : null}
           <span className="mp-list-row__meta">
             <span className="mp-list-row__time">{timeLabel}</span>
             <span className="mp-list-row__actions">
@@ -170,33 +171,6 @@ const ConversationRowBase: React.FC<ConversationRowProps> = ({
             </span>
           ) : null}
         </div>
-
-        {hasBadges ? (
-          <div className="mp-list-row__badges">
-            {showAi ? (
-              <span className="mp-list-row__badge mp-list-row__badge--ai">AI</span>
-            ) : null}
-            {showOrder ? (
-              <span className="mp-list-row__badge mp-list-row__badge--order">
-                {conversation.lastOrderNumber}
-              </span>
-            ) : null}
-            {conversation.isPinned ? (
-              <span className="mp-list-row__pin" title={t('unifiedInbox.star')}>
-                <Bookmark size={11} fill="currentColor" aria-hidden="true" />
-              </span>
-            ) : null}
-            {assigneeName ? (
-              <span
-                className="mp-list-row__assignee"
-                title={`${t('unifiedInbox.assignedTo')}: ${assigneeName}`}
-                translate="no"
-              >
-                {getInitial(assigneeName)}
-              </span>
-            ) : null}
-          </div>
-        ) : null}
       </div>
     </div>
   );
@@ -219,11 +193,7 @@ const arePropsEqual = (
   prev.conversation.contactAvatar === next.conversation.contactAvatar &&
   prev.conversation.platform === next.conversation.platform &&
   prev.conversation.unreadCount === next.conversation.unreadCount &&
-  prev.conversation.isPinned === next.conversation.isPinned &&
-  prev.conversation.aiEnabled === next.conversation.aiEnabled &&
-  prev.conversation.lastOrderNumber === next.conversation.lastOrderNumber &&
-  prev.conversation.assignedTo?.id === next.conversation.assignedTo?.id &&
-  prev.conversation.assignedTo?.name === next.conversation.assignedTo?.name;
+  prev.conversation.isPinned === next.conversation.isPinned;
 
 export const ConversationRow = React.memo(ConversationRowBase, arePropsEqual);
 

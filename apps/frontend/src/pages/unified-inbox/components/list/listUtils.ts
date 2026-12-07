@@ -1,7 +1,7 @@
 /**
  * Internal helpers for the unified-inbox conversation list (Builder B scope).
  * Icons are lucide outline glyphs so platform marks inherit `currentColor`
- * (no brand hex anywhere — Petrol & Persimmon law).
+ * (no brand hex anywhere — platform semantic tokens only).
  */
 import {
   Instagram,

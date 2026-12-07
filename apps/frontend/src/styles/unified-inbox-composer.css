@@ -11,7 +11,7 @@
 /* Error banner */
 .mp-composer__error {
   display: flex; align-items: center; gap: 6px; padding: 6px 6px 6px 10px;
-  border-radius: 10px; background: var(--mp-accent-tint); color: var(--mp-accent-ink);
+  border-radius: 10px; background: color-mix(in srgb, var(--color-destructive) 10%, var(--color-card)); color: var(--color-destructive);
   font-size: 12px; line-height: 1.5;
 }
 .mp-composer__error-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
@@ -21,11 +21,11 @@
 .mp-composer__field {
   position: relative; display: flex; flex-direction: column; min-width: 0;
   padding: 2px 6px 6px; border: 1px solid var(--mp-line-strong); border-radius: 16px;
-  background: var(--mp-canvas); transition: border-color 0.14s ease, box-shadow 0.14s ease;
+  background: var(--mp-surface); transition: border-color 0.14s ease, box-shadow 0.14s ease;
 }
 .mp-composer__field:focus-within {
-  border-color: var(--petrol);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--petrol) 22%, transparent);
+  border-color: var(--mp-primary);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--mp-primary) 22%, transparent);
 }
 /* `!important` beats the platform global textarea zoom-guard (styles/index.css). */
 .mp-composer__input {
@@ -55,7 +55,7 @@
 .mp-composer__send {
   display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto;
   width: 38px; height: 38px; margin-inline-start: auto; border: 0; border-radius: 999px;
-  background: var(--petrol); color: var(--on-petrol); cursor: pointer;
+  background: var(--mp-primary); color: var(--mp-primary-foreground); cursor: pointer;
   transition: opacity 0.14s ease, transform 0.12s ease;
 }
 .mp-composer__send:hover:not(:disabled) { opacity: 0.92; }
@@ -74,13 +74,13 @@
 /* Reply preview */
 .mp-composer-reply {
   display: flex; align-items: center; gap: 8px; min-width: 0;
-  padding: 5px 6px 5px 10px; border-inline-start: 2px solid var(--petrol);
+  padding: 5px 6px 5px 10px; border-inline-start: 2px solid var(--mp-primary);
   border-radius: 8px; background: var(--mp-hover);
 }
 .mp-composer-reply__body {
   display: flex; flex-direction: column; gap: 1px; flex: 1; min-width: 0;
 }
-.mp-composer-reply__label { font-size: 10.5px; font-weight: 600; color: var(--petrol); }
+.mp-composer-reply__label { font-size: 10.5px; font-weight: 600; color: var(--mp-primary); }
 .mp-composer-reply__sender { font-size: 11.5px; font-weight: 600; color: var(--mp-ink); }
 .mp-composer-reply__text {
   margin: 0; font-size: 11.5px; color: var(--mp-ink-muted);

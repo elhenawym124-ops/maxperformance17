@@ -178,11 +178,10 @@ export const ChatHeader: React.FC<ChatHeaderProps> = ({
             data-active={openMenu === 'status'}
             aria-haspopup="menu"
             aria-expanded={openMenu === 'status'}
+            aria-label={String(t('unifiedInbox.statusLabel'))}
+            title={String(t('unifiedInbox.statusLabel'))}
             onClick={() => toggleMenu('status')}
           >
-            <span className="mp-chat-status-chip__label">
-              {t('unifiedInbox.statusLabel')}
-            </span>
             <span
               className="mp-chat-status-chip__value"
               data-status={statusValue}

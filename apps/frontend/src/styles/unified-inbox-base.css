@@ -1,27 +1,32 @@
 /*
  * Unified Inbox — page-scoped chassis (Wave 1).
  * Everything here lives under `.mp-inbox`; no global selector is modified.
- * Colors are MaxP tokens only (Petrol & Persimmon law).
+ * Palette: aliases of the platform semantic tokens only — the inbox must not
+ * introduce its own colour identity. Primary blue = actions/outgoing bubbles;
+ * neutral surfaces = list/thread/panels; no page-local brand colour.
  */
 
 .mp-inbox {
-  /* Page variables (light) */
+  /* Page aliases (light) — every value derives from a platform token */
   --mp-surface: var(--color-card);
-  --mp-canvas: var(--color-background);
+  --mp-canvas: var(--color-card);
   --mp-ink: var(--color-foreground);
   --mp-ink-muted: var(--color-muted-foreground);
   --mp-line: color-mix(in srgb, var(--color-border) 70%, transparent);
   --mp-line-strong: var(--color-border);
   --mp-hover: color-mix(in srgb, var(--color-muted) 55%, transparent);
   --mp-pressed: color-mix(in srgb, var(--color-muted) 78%, transparent);
-  --mp-selected: var(--petrol-tint);
-  --mp-selected-border: color-mix(in srgb, var(--petrol) 28%, transparent);
-  --mp-accent: var(--accent);
-  --mp-accent-tint: var(--accent-tint);
-  --mp-accent-ink: var(--accent-ink);
-  --mp-out-bubble: var(--petrol);
-  --mp-out-text: var(--on-petrol);
-  --mp-in-bubble: color-mix(in srgb, var(--color-muted) 72%, var(--color-card));
+  --mp-primary: var(--color-primary);
+  --mp-primary-foreground: var(--color-primary-foreground);
+  --mp-selected: color-mix(in srgb, var(--color-primary) 8%, var(--color-card));
+  --mp-selected-border: color-mix(in srgb, var(--color-primary) 30%, transparent);
+  --mp-accent: var(--color-primary);
+  --mp-accent-tint: color-mix(in srgb, var(--color-primary) 12%, var(--color-card));
+  --mp-accent-ink: var(--color-primary);
+  --mp-on-accent: var(--color-primary-foreground);
+  --mp-out-bubble: var(--color-primary);
+  --mp-out-text: var(--color-primary-foreground);
+  --mp-in-bubble: var(--color-muted);
   --mp-in-text: var(--color-foreground);
   --mp-tick: color-mix(in srgb, var(--color-muted-foreground) 70%, transparent);
   --mp-radius: 14px;
@@ -40,12 +45,13 @@
 
 .dark .mp-inbox {
   --mp-surface: var(--color-card);
-  --mp-canvas: color-mix(in srgb, var(--color-card) 82%, black 18%);
+  --mp-canvas: var(--color-card);
   --mp-line: color-mix(in srgb, var(--color-border) 45%, transparent);
   --mp-hover: color-mix(in srgb, var(--color-muted) 22%, transparent);
   --mp-pressed: color-mix(in srgb, var(--color-muted) 32%, transparent);
-  --mp-selected: color-mix(in srgb, var(--petrol) 46%, var(--color-card));
-  --mp-selected-border: color-mix(in srgb, var(--petrol) 62%, transparent);
+  --mp-selected: color-mix(in srgb, var(--color-primary) 34%, var(--color-card));
+  --mp-selected-border: color-mix(in srgb, var(--color-primary) 55%, transparent);
+  --mp-accent-tint: color-mix(in srgb, var(--color-primary) 24%, var(--color-card));
   --mp-in-bubble: color-mix(in srgb, var(--color-muted) 26%, var(--color-card));
   --mp-in-text: var(--color-foreground);
   --mp-tick: color-mix(in srgb, var(--color-muted-foreground) 60%, transparent);
