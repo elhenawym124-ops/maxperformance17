@@ -6,8 +6,10 @@ const { getSharedPrismaClient } = require('../services/sharedDatabase');
 const { getTicketAdapter } = require('../services/shippingProviderService');
 const ticketThreadService = require('../services/shipping/ticketThreadService');
 const carrierTicketSyncCron = require('../cron/carrierTicketSyncCron');
+const manualTicketAdapter = require('../services/shipping/adapters/manualTicketAdapter');
 
 const ALLOWED_ROLES = ['OWNER', 'COMPANY_ADMIN', 'MANAGER', 'AGENT', 'SUPER_ADMIN', 'AI_SERVICE'];
+const THREAD_STATUSES = ['OPEN', 'PENDING_MERCHANT', 'PENDING_CUSTOMER', 'RESOLVED', 'CLOSED'];
 
 function requireShippingAgentRole(req, res, next) {
   if (!req.user) {
@@ -18,6 +20,28 @@ function requireShippingAgentRole(req, res, next) {
     return next();
   }
   return res.status(403).json({ success: false, error: 'Insufficient role permissions' });
+}
+
+/**
+ * TURBO is the only carrier with a live messaging adapter today. DEMO answers with
+ * canned data. Everything else resolves to the manual adapter, which reports
+ * `supported: false` — replying there used to look successful while nothing was sent.
+ */
+function resolveTicketAdapter(providerKey) {
+  const adapter = getTicketAdapter({ providerKey });
+  return { adapter, supported: adapter !== manualTicketAdapter };
+}
+
+/** Fire-and-forget realtime hint; never blocks or fails the HTTP response. */
+function notifyInbox(companyId, eventName, payload) {
+  try {
+    const socketService = require('../services/socketService');
+    if (typeof socketService.emitToCompany === 'function') {
+      socketService.emitToCompany(companyId, eventName, payload);
+    }
+  } catch (err) {
+    console.warn('[SHIPPING-AGENT-ROUTE] socket notify failed:', err.message);
+  }
 }
 
 // Global middlewares for shipping agent router
@@ -32,14 +56,29 @@ router.use(checkAppAccess('order-shipping-turbo'));
 router.get('/threads', async (req, res) => {
   try {
     const companyId = req.user.companyId;
-    const { status, unreadOnly, limit, cursor } = req.query;
+    const { status, unreadOnly, limit, cursor, search, providerKey } = req.query;
     const result = await ticketThreadService.listThreads(companyId, {
       status,
       unreadOnly,
       limit,
       cursor,
+      search,
+      providerKey,
     });
-    return res.json(result);
+
+    let providers = [];
+    try {
+      const rows = await getSharedPrismaClient().carrierTicket.groupBy({
+        by: ['providerKey'],
+        where: { companyId },
+        _count: { _all: true },
+      });
+      providers = rows.map((row) => ({ providerKey: row.providerKey, count: row._count?._all || 0 }));
+    } catch (groupErr) {
+      console.warn('[SHIPPING-AGENT-ROUTE] provider list failed:', groupErr.message);
+    }
+
+    return res.json({ ...result, providers, statuses: THREAD_STATUSES });
   } catch (err) {
     console.error('[SHIPPING-AGENT-ROUTE] Error listing threads:', err);
     return res.status(500).json({ success: false, error: err.message });
@@ -48,7 +87,7 @@ router.get('/threads', async (req, res) => {
 
 /**
  * GET /api/v1/shipping-agent/threads/:id
- * Get thread details and latest 50 messages
+ * Get thread details, latest 50 messages, linked order/shipment and reply capability
  */
 router.get('/threads/:id', async (req, res) => {
   try {
@@ -58,9 +97,42 @@ router.get('/threads/:id', async (req, res) => {
     if (!result.success) {
       return res.status(result.status || 404).json(result);
     }
-    return res.json(result);
+
+    const { supported } = resolveTicketAdapter(result.thread.providerKey);
+    return res.json({
+      ...result,
+      capabilities: {
+        canReply: supported && result.thread.status !== 'CLOSED',
+        canSync: supported,
+        canClose: result.thread.status !== 'CLOSED',
+        reason: supported ? null : 'PROVIDER_UNSUPPORTED',
+      },
+    });
   } catch (err) {
     console.error('[SHIPPING-AGENT-ROUTE] Error fetching thread:', err);
+    return res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+/**
+ * POST /api/v1/shipping-agent/threads/:id/read
+ * Persist the read state so the unread counter survives a refresh
+ */
+router.post('/threads/:id/read', async (req, res) => {
+  try {
+    const companyId = req.user.companyId;
+    const thread = await getSharedPrismaClient().carrierTicket.findFirst({
+      where: { id: req.params.id, companyId },
+      select: { id: true },
+    });
+    if (!thread) {
+      return res.status(404).json({ success: false, error: 'المحادثة غير موجودة' });
+    }
+    await ticketThreadService.markRead(companyId, thread.id);
+    notifyInbox(companyId, 'carrier:ticket:read', { threadId: thread.id });
+    return res.json({ success: true, unreadCount: 0 });
+  } catch (err) {
+    console.error('[SHIPPING-AGENT-ROUTE] Error marking thread read:', err);
     return res.status(500).json({ success: false, error: err.message });
   }
 });
@@ -85,14 +157,44 @@ router.post('/threads/:id/reply', async (req, res) => {
     }
 
     const thread = threadRes.thread;
-    const adapter = getTicketAdapter({ providerKey: thread.providerKey });
 
-    // 1) Send reply via carrier adapter
-    const replyResult = await adapter.reply({
-      companyId,
-      ticketId: thread.externalId,
-      message: String(message).trim(),
-    });
+    if (thread.status === 'CLOSED') {
+      return res.status(409).json({ success: false, code: 'THREAD_CLOSED', error: 'المحادثة مغلقة' });
+    }
+
+    const { adapter, supported } = resolveTicketAdapter(thread.providerKey);
+    if (!supported) {
+      return res.status(409).json({
+        success: false,
+        code: 'PROVIDER_UNSUPPORTED',
+        error: 'شركة الشحن هذه غير مربوطة برد آلي — تواصل معها من قناتها الرسمية',
+      });
+    }
+
+    // 1) Send reply via carrier adapter — a failed send must never be recorded as sent
+    let replyResult = null;
+    try {
+      replyResult = await adapter.reply({
+        companyId,
+        ticketId: thread.externalId,
+        message: String(message).trim(),
+      });
+    } catch (sendErr) {
+      console.error('[SHIPPING-AGENT-ROUTE] Carrier reply threw:', sendErr.message);
+      return res.status(502).json({
+        success: false,
+        code: 'REPLY_FAILED',
+        error: sendErr.message || 'فشل إرسال الرد إلى شركة الشحن',
+      });
+    }
+
+    if (!replyResult || replyResult.success !== true) {
+      return res.status(502).json({
+        success: false,
+        code: 'REPLY_FAILED',
+        error: replyResult?.error || 'شركة الشحن لم تؤكد استلام الرد',
+      });
+    }
 
     // 2) Append outbound message to local database
     const appendResult = await ticketThreadService.appendMessage(thread.id, {
@@ -111,6 +213,12 @@ router.post('/threads/:id/reply', async (req, res) => {
     await prisma.carrierTicket.update({
       where: { id: thread.id },
       data: { status: 'RESOLVED' },
+    });
+
+    notifyInbox(companyId, 'carrier:ticket:updated', {
+      threadId: thread.id,
+      status: 'RESOLVED',
+      direction: 'OUTBOUND',
     });
 
     return res.json({
@@ -148,6 +256,8 @@ router.post('/threads/:id/close', async (req, res) => {
       data: { status: 'CLOSED' },
     });
 
+    notifyInbox(companyId, 'carrier:ticket:updated', { threadId: id, status: 'CLOSED' });
+
     return res.json({ success: true, message: 'تم إغلاق المحادثة', status: 'CLOSED' });
   } catch (err) {
     console.error('[SHIPPING-AGENT-ROUTE] Error closing thread:', err);
@@ -157,12 +267,36 @@ router.post('/threads/:id/close', async (req, res) => {
 
 /**
  * POST /api/v1/shipping-agent/threads/sync
- * Manually trigger synchronization (e.g. for DEMO provider or cron test)
+ * Sync messages for one thread, or for every open thread of the company.
+ * `discover: true` additionally pulls the carrier's own ticket list (TURBO only).
+ *
+ * NOTE: this route used to inject a hardcoded DEMO ticket into every tenant that
+ * pressed the button. Demo data is now only reachable through an explicit
+ * providerKey=DEMO request, never as a side effect.
  */
 router.post('/threads/sync', async (req, res) => {
   try {
     const companyId = req.user.companyId;
-    const { providerKey, code, threadId } = req.body || {};
+    const { providerKey = null, code = null, threadId = null, discover = false } = req.body || {};
+
+    if (threadId) {
+      const thread = await getSharedPrismaClient().carrierTicket.findFirst({
+        where: { id: threadId, companyId },
+        select: { id: true },
+      });
+      if (!thread) {
+        return res.status(404).json({ success: false, error: 'المحادثة غير موجودة' });
+      }
+    }
+
+    if (discover === true) {
+      const discovery = await carrierTicketSyncCron.discoverTickets({
+        companyId,
+        providerKey: providerKey || 'TURBO',
+        limit: 10,
+      });
+      return res.json({ success: true, ...discovery });
+    }
 
     const syncResult = await carrierTicketSyncCron.syncTickets({
       companyId,
@@ -200,7 +334,24 @@ router.get('/settings', async (req, res) => {
 router.put('/settings', async (req, res) => {
   try {
     const companyId = req.user.companyId;
-    const updated = await ticketThreadService.updateSettings(companyId, req.body);
+    const body = req.body || {};
+    const updates = {};
+
+    if (typeof body.enabled === 'boolean') updates.enabled = body.enabled;
+    if (typeof body.autoReply === 'boolean') updates.autoReply = body.autoReply;
+    if (Array.isArray(body.autoReplyIntents)) {
+      const allowed = ['ADDRESS', 'APPOINTMENT'];
+      updates.autoReplyIntents = body.autoReplyIntents.filter((intent) => allowed.includes(intent));
+    }
+    if (body.maxPerRun !== undefined) {
+      const maxPerRun = Number(body.maxPerRun);
+      if (!Number.isFinite(maxPerRun) || maxPerRun < 1 || maxPerRun > 100) {
+        return res.status(400).json({ success: false, error: 'maxPerRun يجب أن يكون بين 1 و 100' });
+      }
+      updates.maxPerRun = Math.floor(maxPerRun);
+    }
+
+    const updated = await ticketThreadService.updateSettings(companyId, updates);
     return res.json({ success: true, settings: updated });
   } catch (err) {
     return res.status(500).json({ success: false, error: err.message });

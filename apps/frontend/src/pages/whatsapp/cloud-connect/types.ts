@@ -22,7 +22,7 @@ export const buildRedirectUri = () =>
   `${window.location.origin}/whatsapp/cloud-connect`;
 
 export const getFacebookOAuthUrl = (config: FacebookConfig, state: string) => {
-  const base = 'https://www.facebook.com/v25.0/dialog/oauth';
+  const base = 'https://www.facebook.com/v27.0/dialog/oauth';
   const params = new URLSearchParams({
     client_id: config.appId,
     redirect_uri: buildRedirectUri(),

@@ -33,7 +33,7 @@ export function useWhatsAppCloudConnectController() {
       const response = await apiClient.get('/whatsapp/facebook/config');
       setFbConfig(response.data as FacebookConfig | null);
     } catch {
-      setErrorMessage('تعذر تحميل إعدادات Facebook');
+      setErrorMessage('ØªØ¹Ø°Ø± ØªØ­Ù…ÙŠÙ„ Ø¥Ø¹Ø¯Ø§Ø¯Ø§Øª Facebook');
     }
   }, []);
 
@@ -54,7 +54,7 @@ export function useWhatsAppCloudConnectController() {
   useEffect(() => {
     if (!fbConfig?.appId || !fbConfig?.configId) return;
     if (window.FB) {
-      window.FB.init({ appId: fbConfig.appId, version: 'v25.0', autoLogAppEvents: true, xfbml: true });
+      window.FB.init({ appId: fbConfig.appId, version: 'v27.0', autoLogAppEvents: true, xfbml: true });
       setFbSdkReady(true);
       return;
     }
@@ -64,7 +64,7 @@ export function useWhatsAppCloudConnectController() {
     script.defer = true;
     script.crossOrigin = 'anonymous';
     script.onload = () => {
-      window.FB?.init({ appId: fbConfig.appId, version: 'v25.0', autoLogAppEvents: true, xfbml: true });
+      window.FB?.init({ appId: fbConfig.appId, version: 'v27.0', autoLogAppEvents: true, xfbml: true });
       setFbSdkReady(true);
     };
     document.body.appendChild(script);
@@ -105,7 +105,7 @@ export function useWhatsAppCloudConnectController() {
 
     if (error) {
       cleanUrl();
-      setErrorMessage('تم إلغاء الاتصال بحساب Facebook');
+      setErrorMessage('ØªÙ… Ø¥Ù„ØºØ§Ø¡ Ø§Ù„Ø§ØªØµØ§Ù„ Ø¨Ø­Ø³Ø§Ø¨ Facebook');
       setStep('error');
       return;
     }
@@ -136,7 +136,7 @@ export function useWhatsAppCloudConnectController() {
         cleanUrl();
         const apiErr = err as { response?: { data?: { error?: string } } };
         setErrorMessage(
-          apiErr.response?.data?.error || 'فشل الاتصال بحساب Facebook',
+          apiErr.response?.data?.error || 'ÙØ´Ù„ Ø§Ù„Ø§ØªØµØ§Ù„ Ø¨Ø­Ø³Ø§Ø¨ Facebook',
         );
         setStep('error');
       } finally {
@@ -148,7 +148,7 @@ export function useWhatsAppCloudConnectController() {
 
   const handleFBLoginCallback = useCallback((response: { authResponse?: { code: string } }) => {
     if (!response.authResponse) {
-      setErrorMessage('تم إلغاء الاتصال بحساب Facebook');
+      setErrorMessage('ØªÙ… Ø¥Ù„ØºØ§Ø¡ Ø§Ù„Ø§ØªØµØ§Ù„ Ø¨Ø­Ø³Ø§Ø¨ Facebook');
       setStep('error');
       return;
     }
@@ -171,7 +171,7 @@ export function useWhatsAppCloudConnectController() {
         setStep('success');
       } catch (err: unknown) {
         const apiErr = err as { response?: { data?: { error?: string } } };
-        setErrorMessage(apiErr.response?.data?.error || 'فشل الاتصال بحساب Facebook');
+        setErrorMessage(apiErr.response?.data?.error || 'ÙØ´Ù„ Ø§Ù„Ø§ØªØµØ§Ù„ Ø¨Ø­Ø³Ø§Ø¨ Facebook');
         setStep('error');
       } finally {
         setIsLoading(false);
@@ -182,7 +182,7 @@ export function useWhatsAppCloudConnectController() {
 
   const handleStartConnect = useCallback(() => {
     if (!fbConfig) {
-      setErrorMessage('لم يتم تحميل إعدادات Facebook بعد');
+      setErrorMessage('Ù„Ù… ÙŠØªÙ… ØªØ­Ù…ÙŠÙ„ Ø¥Ø¹Ø¯Ø§Ø¯Ø§Øª Facebook Ø¨Ø¹Ø¯');
       setStep('error');
       return;
     }

@@ -5,6 +5,18 @@ const ticketThreadService = require('../services/shipping/ticketThreadService');
 let cronInterval = null;
 let isRunning = false;
 
+/** Fire-and-forget realtime hint so an open inbox refreshes without polling. */
+function notifyThreadUpdated(companyId, threadId, newMessagesCount = 0) {
+  try {
+    const socketService = require('../services/socketService');
+    if (typeof socketService.emitToCompany === 'function') {
+      socketService.emitToCompany(companyId, 'carrier:ticket:updated', { threadId, newMessagesCount });
+    }
+  } catch (err) {
+    console.warn('[CARRIER-SYNC] socket notify failed:', err.message);
+  }
+}
+
 async function syncThreadMessages({ prisma, companyId, thread, adapter, settings }) {
   const messagesResult = await adapter.getMessages({
     companyId,
@@ -150,10 +162,17 @@ async function syncTickets(options = {}) {
   if (threadId) {
     const thread = await prisma.carrierTicket.findUnique({ where: { id: threadId } });
     if (!thread) return { success: false, error: 'Thread not found' };
+    // Never sync a thread that belongs to another tenant
+    if (companyId && thread.companyId !== companyId) {
+      return { success: false, error: 'Thread not found' };
+    }
 
     const settings = await ticketThreadService.getSettings(thread.companyId);
     const adapter = getTicketAdapter({ providerKey: thread.providerKey });
     const res = await syncThreadMessages({ prisma, companyId: thread.companyId, thread, adapter, settings });
+    if (res.newMessagesCount > 0) {
+      notifyThreadUpdated(thread.companyId, thread.id, res.newMessagesCount);
+    }
     return { success: true, syncedThreads: 1, newMessagesCount: res.newMessagesCount };
   }
 
@@ -216,6 +235,77 @@ async function syncTickets(options = {}) {
   return { success: true, syncedThreads, totalNewMessages };
 }
 
+/**
+ * Pull the carrier's own ticket list and register any ticket we do not track yet.
+ * Without this the inbox only ever shows tickets created from inside MaxP, which is
+ * why a merchant opening the page usually saw an empty list.
+ * User-triggered only (the 15-min cron stays cost-safe: it never calls listTickets).
+ */
+async function discoverTickets({ companyId, providerKey = 'TURBO', limit = 10 } = {}) {
+  const prisma = getSharedPrismaClient();
+  if (!companyId) return { success: false, error: 'companyId is required' };
+
+  const manualTicketAdapter = require('../services/shipping/adapters/manualTicketAdapter');
+  const adapter = getTicketAdapter({ providerKey });
+  if (!adapter || adapter === manualTicketAdapter || typeof adapter.listTickets !== 'function') {
+    return {
+      success: false,
+      code: 'PROVIDER_UNSUPPORTED',
+      error: 'شركة الشحن هذه لا تدعم جلب التذاكر تلقائياً',
+    };
+  }
+
+  const perPage = Math.min(Math.max(Number(limit) || 10, 1), 50);
+  let listed;
+  try {
+    listed = await adapter.listTickets({ companyId, page: 1, perPage });
+  } catch (listErr) {
+    return { success: false, code: 'LIST_FAILED', error: listErr.message };
+  }
+
+  if (!listed || listed.success !== true || !Array.isArray(listed.tickets)) {
+    return { success: false, code: 'LIST_FAILED', error: listed?.error || 'تعذر جلب تذاكر شركة الشحن' };
+  }
+
+  const settings = await ticketThreadService.getSettings(companyId);
+  let scanned = 0;
+  let created = 0;
+  let newMessagesCount = 0;
+
+  for (const ticket of listed.tickets) {
+    const externalId = String(ticket?.id ?? ticket?.ticket_id ?? ticket?.externalId ?? '').trim();
+    if (!externalId) continue;
+    scanned++;
+
+    const existing = await prisma.carrierTicket.findUnique({
+      where: { companyId_providerKey_externalId: { companyId, providerKey, externalId } },
+      select: { id: true },
+    });
+
+    const thread = await ticketThreadService.upsertThread({
+      companyId,
+      providerKey,
+      externalId,
+      code: ticket?.code ? String(ticket.code) : null,
+      subject: String(ticket?.subject || ticket?.title || '').trim().slice(0, 120) || null,
+    });
+
+    if (existing) continue;
+    created++;
+
+    try {
+      const res = await syncThreadMessages({ prisma, companyId, thread, adapter, settings });
+      newMessagesCount += res.newMessagesCount;
+    } catch (msgErr) {
+      console.warn(`[CARRIER-SYNC] Message sync failed for discovered ticket ${externalId}:`, msgErr.message);
+    }
+  }
+
+  if (created > 0) notifyThreadUpdated(companyId, null, newMessagesCount);
+
+  return { success: true, scanned, created, newMessagesCount };
+}
+
 function start() {
   if (cronInterval) return;
   console.log('🚀 [CARRIER-SYNC] Starting carrier ticket sync cron (every 15 min)...');
@@ -245,4 +335,5 @@ module.exports = {
   start,
   stop,
   syncTickets,
+  discoverTickets,
 };

@@ -96,8 +96,8 @@ class TicketThreadService {
     }
   }
 
-  async listThreads(companyId, { status = null, unreadOnly = false, limit = 25, cursor = null } = {}) {
-    if (!companyId) return { success: false, threads: [], error: 'companyId is required' };
+  async listThreads(companyId, { status = null, unreadOnly = false, limit = 25, cursor = null, search = null, providerKey = null } = {}) {
+    if (!companyId) return { success: false, threads: [], total: 0, error: 'companyId is required' };
 
     const take = Math.min(Number(limit) || 25, 100);
     const where = { companyId };
@@ -108,11 +108,23 @@ class TicketThreadService {
     if (unreadOnly === true || unreadOnly === 'true' || unreadOnly === '1') {
       where.unreadCount = { gt: 0 };
     }
+    if (providerKey && providerKey !== 'all') {
+      where.providerKey = providerKey;
+    }
+    const term = String(search || '').trim();
+    if (term) {
+      where.OR = [
+        { code: { contains: term, mode: 'insensitive' } },
+        { subject: { contains: term, mode: 'insensitive' } },
+        { externalId: { contains: term, mode: 'insensitive' } },
+      ];
+    }
 
     const queryOptions = {
       where,
       orderBy: [{ lastMessageAt: 'desc' }, { createdAt: 'desc' }],
-      take,
+      // take + 1 so `hasMore` is exact without a second paginated query
+      take: take + 1,
     };
 
     if (cursor) {
@@ -120,8 +132,21 @@ class TicketThreadService {
       queryOptions.skip = 1;
     }
 
-    const threads = await this.prisma.carrierTicket.findMany(queryOptions);
-    return { success: true, threads };
+    const [rows, total] = await Promise.all([
+      this.prisma.carrierTicket.findMany(queryOptions),
+      this.prisma.carrierTicket.count({ where }),
+    ]);
+
+    const hasMore = rows.length > take;
+    const threads = hasMore ? rows.slice(0, take) : rows;
+
+    return {
+      success: true,
+      threads,
+      total,
+      hasMore,
+      nextCursor: hasMore && threads.length ? threads[threads.length - 1].id : null,
+    };
   }
 
   async getThread(companyId, id) {
@@ -135,19 +160,89 @@ class TicketThreadService {
       return { success: false, error: 'المحادثة غير موجودة', status: 404 };
     }
 
-    const messages = await this.prisma.carrierTicketMessage.findMany({
+    // Latest 50 (descending) then flipped back to chronological order for the UI.
+    // Taking `asc` returned the OLDEST 50 and silently dropped the newest replies.
+    const recent = await this.prisma.carrierTicketMessage.findMany({
       where: { ticketId: id, companyId },
-      orderBy: { createdAt: 'asc' },
+      orderBy: { createdAt: 'desc' },
       take: 50,
     });
+    const messages = Array.isArray(recent) ? recent.slice().reverse() : [];
+
+    const context = await this.getThreadContext(companyId, thread);
 
     return {
       success: true,
       thread: {
         ...thread,
         messages,
+        ...context,
       },
     };
+  }
+
+  /**
+   * Order/shipment the ticket is about, so the merchant can jump straight to it.
+   * Best-effort: a missing row (or a tenant without the shipping schema) must never
+   * break the inbox — hence the per-lookup try/catch.
+   */
+  async getThreadContext(companyId, thread) {
+    const context = { order: null, shipment: null };
+    if (!companyId || !thread) return context;
+
+    const orderSelect = {
+      id: true,
+      orderNumber: true,
+      status: true,
+      paymentStatus: true,
+      customerName: true,
+      customerPhone: true,
+      city: true,
+      governorate: true,
+      total: true,
+      currency: true,
+      createdAt: true,
+    };
+
+    try {
+      if (thread.orderId) {
+        context.order = await this.prisma.order.findFirst({
+          where: { id: thread.orderId, companyId },
+          select: orderSelect,
+        });
+      }
+      // Threads created from a carrier ticket usually carry the order number in `code`
+      if (!context.order && thread.code) {
+        context.order = await this.prisma.order.findFirst({
+          where: { companyId, orderNumber: String(thread.code) },
+          select: orderSelect,
+        });
+      }
+    } catch (err) {
+      console.warn('[SHIPPING-THREAD] order context lookup failed:', err.message);
+    }
+
+    try {
+      if (thread.shipmentId) {
+        context.shipment = await this.prisma.shipment.findFirst({
+          where: { id: thread.shipmentId, companyId },
+          select: {
+            id: true,
+            orderId: true,
+            status: true,
+            trackingNumber: true,
+            carrierType: true,
+            destinationCity: true,
+            destinationGovernorate: true,
+            labelUrl: true,
+          },
+        });
+      }
+    } catch (err) {
+      console.warn('[SHIPPING-THREAD] shipment context lookup failed:', err.message);
+    }
+
+    return context;
   }
 
   async markRead(companyId, id) {
