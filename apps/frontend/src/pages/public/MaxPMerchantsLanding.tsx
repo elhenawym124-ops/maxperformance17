@@ -47,6 +47,8 @@ const steps = [
   },
 ];
 
+const DEMO_WHATSAPP_URL = `https://wa.me/201123087745?text=${encodeURIComponent("أريد حجز عرض توضيحي لـMaxP")}`;
+
 const MaxPMerchantsLanding: React.FC = () => {
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100" dir="rtl">
@@ -66,12 +68,14 @@ const MaxPMerchantsLanding: React.FC = () => {
             >
               دخول
             </Link>
-            <Link
-              to="/register/merchant?source=maxp-merchants-landing"
+            <a
+              href={DEMO_WHATSAPP_URL}
+              target="_blank"
+              rel="noopener noreferrer"
               className="rounded-full bg-emerald-400 px-5 py-2 text-sm font-bold text-slate-950 transition hover:bg-emerald-300"
             >
               اطلب ديمو
-            </Link>
+            </a>
           </div>
         </div>
       </header>
@@ -91,13 +95,21 @@ const MaxPMerchantsLanding: React.FC = () => {
                 ماكس بي يساعدك تجمع الشاتات والطلبات والمتابعة في نظام واحد، بدل التشتت بين واتساب وإنستجرام وفيسبوك وأدوات يدوية تضيّع عليك الوقت والفرص.
               </p>
 
-              <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+              <div className="mt-8 flex flex-col flex-wrap gap-3 sm:flex-row">
                 <Link
-                  to="/register/merchant?source=maxp-merchants-landing&intent=demo"
+                  to="/auth/register"
                   className="inline-flex items-center justify-center rounded-2xl bg-emerald-400 px-6 py-3 text-base font-bold text-slate-950 transition hover:bg-emerald-300"
                 >
-                  احجز ديمو
+                  ابدأ التجربة المجانية
                 </Link>
+                <a
+                  href={DEMO_WHATSAPP_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center justify-center rounded-2xl border border-emerald-400/40 bg-emerald-400/10 px-6 py-3 text-base font-bold text-emerald-200 transition hover:border-emerald-300/60 hover:bg-emerald-400/20"
+                >
+                  احجز ديمو
+                </a>
                 <a
                   href="#why-maxp"
                   className="inline-flex items-center justify-center rounded-2xl border border-white/15 px-6 py-3 text-base font-semibold text-white transition hover:border-white/30 hover:bg-white/5"
@@ -233,13 +245,21 @@ const MaxPMerchantsLanding: React.FC = () => {
             <p className="mx-auto mt-5 max-w-3xl text-lg leading-8 text-slate-300">
               لو عندك متجر أو براند في مصر وعايز تقلل التشتت بين الرسائل والطلبات والمتابعة، فخلّينا نوريك كيف ماكس بي يساعدك عمليًا.
             </p>
-            <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
+            <div className="mt-8 flex flex-col flex-wrap items-center justify-center gap-3 sm:flex-row">
               <Link
-                to="/register/merchant?source=maxp-merchants-landing&intent=demo"
+                to="/auth/register"
                 className="inline-flex items-center justify-center rounded-2xl bg-emerald-400 px-6 py-3 text-base font-bold text-slate-950 transition hover:bg-emerald-300"
               >
-                احجز ديمو
+                ابدأ التجربة المجانية
               </Link>
+              <a
+                href={DEMO_WHATSAPP_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center justify-center rounded-2xl border border-emerald-400/40 bg-emerald-400/10 px-6 py-3 text-base font-bold text-emerald-200 transition hover:border-emerald-300/60 hover:bg-emerald-400/20"
+              >
+                احجز ديمو
+              </a>
               <Link
                 to="/auth/login"
                 className="inline-flex items-center justify-center rounded-2xl border border-white/15 px-6 py-3 text-base font-semibold text-white transition hover:border-white/30 hover:bg-white/5"
