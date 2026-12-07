@@ -1,0 +1,539 @@
+{
+  "id": "tpl-116-original-tools",
+  "name": "صَنْعة — ورشة ومعدات",
+  "description": "قالب ورشة صناعي أصلي بمنطق «اختار على حسب الشغل»: هيرو سرعة، مخطّط شغل، قصة الورشة، فئات سريعة، شبكة صناعية، عروض يومية، تقييمات وشريط نظام. جرافيت وبرتقالي أمان على رمادي فاتح — مبني لورشة بتبيع للمحترفين اللي بيسألوا عن الاستخدام مش عن الشكل.",
+  "direction": "rtl",
+  "tokens": {
+    "colors": {
+      "primary": "210 8% 12%",
+      "primaryForeground": "0 0% 100%",
+      "secondary": "210 12% 90%",
+      "secondaryForeground": "210 8% 12%",
+      "accent": "18 84% 48%",
+      "accentForeground": "0 0% 100%",
+      "background": "210 12% 96%",
+      "foreground": "210 10% 10%",
+      "muted": "210 10% 92%",
+      "mutedForeground": "210 6% 40%",
+      "border": "210 8% 84%",
+      "card": "0 0% 100%",
+      "cardForeground": "210 10% 10%",
+      "ring": "18 84% 48%"
+    },
+    "typography": {
+      "headingFont": "Cairo, Tajawal, sans-serif",
+      "bodyFont": "IBM Plex Sans Arabic, sans-serif",
+      "baseSize": "16px",
+      "direction": "rtl"
+    },
+    "shape": {
+      "borderRadius": "0.125rem",
+      "buttonRadius": "0.125rem"
+    },
+    "productCard": {
+      "borderRadius": "0.125rem",
+      "boxShadow": "0 6px 20px hsl(210 10% 12% / .06)",
+      "hoverShadow": "0 20px 38px -24px hsl(210 10% 12% / .22)"
+    },
+    "layout": {
+      "contentAlign": "center"
+    }
+  },
+  "seo": {
+    "titleTemplate": "%s | صَنْعة",
+    "description": "قالب ورشة صناعي أصلي بمنطق «اختار على حسب الشغل»: هيرو سرعة، مخطّط شغل، قصة الورشة، فئات سريعة، شبكة صناعية، عروض يومية، تقييمات وشريط نظام. جرافيت وبرتقالي أمان على رمادي فاتح — مبني لورشة بتبيع للمحترفين اللي بيسألوا عن الاستخدام مش عن الشكل."
+  },
+  "preview": {
+    "colors": [
+      "210 8% 12%",
+      "18 84% 48%",
+      "210 12% 96%"
+    ],
+    "imageUrl": "/assets/themes/tpl-116-original-tools/preview.png"
+  },
+  "header": {
+    "variant": "default",
+    "brandName": "صَنْعة",
+    "transparentOnHome": true,
+    "showSearch": true,
+    "showCart": true,
+    "announcementText": "مخطّط الشغل · مواصفات كاملة · شحن ٢-٤ يوم",
+    "announcementLinkText": "اعرف أكتر",
+    "announcementLinkTo": "/collections",
+    "navigation": [
+      {
+        "label": "العدد",
+        "to": "/shop"
+      },
+      {
+        "label": "كهربائية",
+        "to": "/shop?category=power"
+      },
+      {
+        "label": "يدوية",
+        "to": "/shop?category=hand"
+      },
+      {
+        "label": "سلامة",
+        "to": "/shop?category=safety"
+      },
+      {
+        "label": "مخطّط الشغل",
+        "to": "/collections"
+      }
+    ]
+  },
+  "footer": {
+    "variant": "default",
+    "phoneText": "خدمة العملاء أونلاين",
+    "description": "صَنْعة — قالب ورشة صناعي أصلي بمنطق «اختار على حسب الشغل».",
+    "copyrightText": "© 2026 صَنْعة",
+    "socialLinks": {
+      "instagram": "https://instagram.com",
+      "facebook": "https://facebook.com"
+    },
+    "navigation": [
+      {
+        "title": "المتجر",
+        "links": [
+          {
+            "label": "العدد",
+            "to": "/shop"
+          },
+          {
+            "label": "كهربائية",
+            "to": "/shop?category=power"
+          },
+          {
+            "label": "يدوية",
+            "to": "/shop?category=hand"
+          }
+        ]
+      },
+      {
+        "title": "المساعدة",
+        "links": [
+          {
+            "label": "الشحن",
+            "to": "/contact"
+          },
+          {
+            "label": "الاستبدال",
+            "to": "/contact"
+          },
+          {
+            "label": "كلمنا",
+            "to": "/contact"
+          }
+        ]
+      }
+    ],
+    "legalLinks": [
+      {
+        "label": "الخصوصية",
+        "to": "/contact"
+      },
+      {
+        "label": "الشروط",
+        "to": "/contact"
+      }
+    ]
+  },
+  "pages": {
+    "home": {
+      "pageGoal": "discovery",
+      "sections": [
+        {
+          "type": "hero-banner",
+          "variant": "speed-banner",
+          "settings": {
+            "eyebrow": "شغل المحترفين",
+            "title": "اختار الأداة على حسب الشغل… مش على حسب الشكل",
+            "subtitle": "مخطّط بسيط يقولك الأداة المناسبة لمهمتك — وبعدها تشوف المواصفات والسعر في نفس الصفحة.",
+            "ctaText": "ابدأ من الشغل",
+            "ctaLink": "/shop",
+            "secondaryCtaText": "كل الأقسام",
+            "secondaryCtaLink": "/shop",
+            "backgroundImage": "/assets/themes/tpl-116-original-tools/hero.jpg",
+            "panelImage": "/assets/themes/tpl-116-original-tools/hero.jpg",
+            "panelEyebrow": "شغل المحترفين",
+            "panelTitle": "اختار الأداة على حسب الشغل… مش على حسب الشكل",
+            "panelSubtitle": "مخطّط بسيط يقولك الأداة المناسبة لمهمتك — وبعدها تشوف المواصفات والسعر في نفس الصفحة.",
+            "highlights": [
+              {
+                "label": "الضمان",
+                "value": "سنة"
+              },
+              {
+                "label": "الشحن",
+                "value": "٢-٤ يوم"
+              },
+              {
+                "label": "الدفع",
+                "value": "عند الاستلام"
+              }
+            ]
+          }
+        },
+        {
+          "type": "look-planner",
+          "variant": "chips",
+          "settings": {
+            "title": "مهمتك إيه؟",
+            "subtitle": "اختار الشغل والكمية — ونجهّز لك الرف",
+            "ctaText": "شوف الرف",
+            "ctaLink": "/collections",
+            "occasions": [
+              {
+                "label": "تثبيت"
+              },
+              {
+                "label": "قطع"
+              },
+              {
+                "label": "قياس"
+              },
+              {
+                "label": "سلامة"
+              }
+            ],
+            "moods": [
+              {
+                "label": "فرد"
+              },
+              {
+                "label": "ورشة"
+              },
+              {
+                "label": "موقع"
+              }
+            ],
+            "looks": [
+              {
+                "title": "تثبيت فرد",
+                "image": "/assets/themes/tpl-116-original-tools/aisle-1.jpg",
+                "occasions": [
+                  "تثبيت"
+                ],
+                "moods": [
+                  "فرد"
+                ],
+                "price": "من ٨٩٠ ج.م",
+                "link": "/shop?category=power"
+              },
+              {
+                "title": "قطع ورشة",
+                "image": "/assets/themes/tpl-116-original-tools/hero.jpg",
+                "occasions": [
+                  "قطع"
+                ],
+                "moods": [
+                  "ورشة"
+                ],
+                "price": "من ١٬٤٥٠ ج.م",
+                "link": "/shop?category=power"
+              },
+              {
+                "title": "قياس موقع",
+                "image": "/assets/themes/tpl-116-original-tools/aisle-2.jpg",
+                "occasions": [
+                  "قياس"
+                ],
+                "moods": [
+                  "موقع"
+                ],
+                "price": "من ٦٥٠ ج.م",
+                "link": "/shop?category=measure"
+              }
+            ]
+          }
+        },
+        {
+          "type": "look-mosaic",
+          "variant": "bento",
+          "settings": {
+            "title": "من رف الورشة",
+            "subtitle": "استخدامات حقيقية — مش صور كتالوج",
+            "ctaText": "شوف الكل",
+            "ctaLink": "/collections",
+            "looks": [
+              {
+                "image": "/assets/themes/tpl-116-original-tools/aisle-1.jpg",
+                "title": "تثبيت",
+                "subtitle": "مثقاب + رؤوس",
+                "priceLabel": "٨٩٠ ج.م",
+                "link": "/shop?category=power"
+              },
+              {
+                "image": "/assets/themes/tpl-116-original-tools/hero.jpg",
+                "title": "قطع",
+                "subtitle": "صاروخ ١٢٥ مم",
+                "priceLabel": "١٬٤٥٠ ج.م",
+                "link": "/shop?category=power"
+              },
+              {
+                "image": "/assets/themes/tpl-116-original-tools/aisle-2.jpg",
+                "title": "قياس",
+                "subtitle": "كاليبر ديجيتال",
+                "priceLabel": "٦٥٠ ج.م",
+                "link": "/shop?category=measure"
+              }
+            ]
+          }
+        },
+        {
+          "type": "featured-collections",
+          "variant": "fast-nav-grid",
+          "settings": {
+            "title": "فئات حسب الشغل",
+            "subtitle": "تثبيت · قطع · قياس · سلامة",
+            "ctaText": "شوف الكل",
+            "ctaLink": "/collections"
+          }
+        },
+        {
+          "type": "product-grid",
+          "variant": "spec-rack",
+          "settings": {
+            "eyebrow": "من الرف",
+            "title": "أدوات بتشتغل كل يوم",
+            "subtitle": "كل صنف مكتوب استخدامه ومواصفاته — والسعر النهائي",
+            "ctaText": "شوف كل الأصناف",
+            "ctaLink": "/shop"
+          }
+        },
+        {
+          "type": "offer-bento",
+          "variant": "daily-picks",
+          "settings": {
+            "badge": "عروض اليوم",
+            "title": "بوكسات جاهزة للشغل",
+            "subtitle": "سعر البوكس ثابت — ومكتوب فيه إيه بالظبط",
+            "cards": [
+              {
+                "label": "النهاردة",
+                "title": "بوكس التثبيت",
+                "subtitle": "مثقاب + طقم رؤوس + نظارة",
+                "link": "/collections",
+                "ctaText": "اعرف أكتر",
+                "stat": "١٬٢٩٠ ج.م"
+              },
+              {
+                "label": "النهاردة",
+                "title": "بوكس القطع",
+                "subtitle": "صاروخ + أقراص قطع + قفاز",
+                "link": "/collections",
+                "ctaText": "اعرف أكتر",
+                "stat": "١٬٧٩٠ ج.م"
+              },
+              {
+                "label": "النهاردة",
+                "title": "بوكس القياس",
+                "subtitle": "كاليبر + متر ليزر + شنطة",
+                "link": "/collections",
+                "ctaText": "اعرف أكتر",
+                "stat": "٩٩٠ ج.م"
+              }
+            ]
+          }
+        },
+        {
+          "type": "reviews",
+          "variant": "voice-notes",
+          "settings": {
+            "title": "كلام اللي شغّالين",
+            "intro": "تقييمات من أوردرات حقيقية بعد التوصيل.",
+            "reviews": [
+              {
+                "author": "وليد م.",
+                "text": "المخطّط وفّر عليّا وقت — دخلت على الأداة اللي محتاجها على طول.",
+                "rating": 5
+              },
+              {
+                "author": "سيد ع.",
+                "text": "المواصفات مكتوبة صح، والصاروخ اشتغل على حديد ٥ مم من غير مشاكل.",
+                "rating": 5
+              },
+              {
+                "author": "مينا ف.",
+                "text": "الضمان اتسجل والاستبدال كان سهل لما غيرت المقاس.",
+                "rating": 4
+              }
+            ]
+          }
+        },
+        {
+          "type": "features-bar",
+          "variant": "system-assurance",
+          "settings": {
+            "title": "نظام الورشة",
+            "subtitle": "أداة · استخدام · ضمان — كله مكتوب",
+            "items": [
+              {
+                "title": "مخطّط الشغل",
+                "description": "تختار المهمة وتطلع لك الأداة المناسبة"
+              },
+              {
+                "title": "مواصفات كاملة",
+                "description": "عزم · سرعة · مقاس · مادة — من غير مبالغة"
+              },
+              {
+                "title": "ضمان سنة",
+                "description": "على الكهربائي — إصلاح أو استبدال"
+              },
+              {
+                "title": "شحن سريع",
+                "description": "٢-٤ يوم لكل المحافظات"
+              }
+            ]
+          }
+        },
+        {
+          "type": "newsletter",
+          "variant": "editorial-strip",
+          "settings": {
+            "title": "جديد الرف في بريدك",
+            "subtitle": "دفعات جديدة وتخفيضات على العدد — رسالة واحدة كل أسبوع.",
+            "buttonText": "اشترك",
+            "placeholder": "بريدك الإلكتروني"
+          }
+        }
+      ]
+    },
+    "shop": {
+      "pageGoal": "discovery",
+      "layoutHint": "sidebar-right",
+      "sections": [
+        {
+          "type": "shop-hero",
+          "settings": {
+            "title": "رف العدد",
+            "subtitle": "كهربائي · يدوي · سلامة — حسب الشغل",
+            "ctaText": "الأحدث",
+            "ctaLink": "/shop?sort=new"
+          }
+        },
+        {
+          "type": "shop-command-bar",
+          "variant": "default-discovery"
+        },
+        {
+          "type": "filters-sidebar"
+        },
+        {
+          "type": "shop-product-grid"
+        },
+        {
+          "type": "shop-promo-rail",
+          "variant": "trust-rail"
+        }
+      ]
+    },
+    "pdp": {
+      "pageGoal": "conversion",
+      "layoutHint": "product-detail",
+      "sections": [
+        {
+          "type": "product-gallery",
+          "variant": "standard"
+        },
+        {
+          "type": "product-info",
+          "variant": "gear-loadout",
+          "settings": {
+            "descriptionTitle": "المواصفات والاستخدام",
+            "addToCartText": "أضف للرف",
+            "buyNowText": "اطلب الأداة",
+            "shippingTitle": "شحن العدد",
+            "shippingText": "كراتين مبطنة وحق فحص قبل الاستلام.",
+            "guaranteesTitle": "ضمان سنة",
+            "guaranteesSubtitle": "إصلاح أو استبدال على الكهربائي — واستبدال ١٤ يوم."
+          }
+        },
+        {
+          "type": "delivery-proof"
+        },
+        {
+          "type": "trusted-badges"
+        },
+        {
+          "type": "reviews",
+          "variant": "standard"
+        },
+        {
+          "type": "bought-together",
+          "variant": "pairing-rail"
+        },
+        {
+          "type": "related-products",
+          "variant": "list"
+        }
+      ]
+    },
+    "cart": {
+      "layoutHint": "sidebar-right",
+      "sections": [
+        {
+          "type": "cart-items",
+          "variant": "command-cart",
+          "settings": {
+            "title": "سلة الشغل",
+            "subtitle": "راجع العدد — كل صنف بضمانه.",
+            "emptyText": "السلة فاضية لسه.",
+            "continueLabel": "كمّل تسوّق"
+          }
+        },
+        {
+          "type": "order-summary",
+          "variant": "command-summary"
+        }
+      ]
+    },
+    "collections": {
+      "pageGoal": "discovery",
+      "sections": [
+        {
+          "type": "featured-collections",
+          "variant": "standard-showcase",
+          "settings": {
+            "title": "فئات حسب الشغل",
+            "subtitle": "تثبيت · قطع · قياس · سلامة",
+            "ctaText": "شوف الكل",
+            "ctaLink": "/collections"
+          }
+        },
+        {
+          "type": "product-grid",
+          "settings": {
+            "title": "كل الأصناف",
+            "ctaText": "شوف الكل",
+            "ctaLink": "/shop"
+          }
+        },
+        {
+          "type": "shop-promo-rail",
+          "variant": "campaign-rail"
+        }
+      ]
+    },
+    "contact": {
+      "pageGoal": "support",
+      "sections": [
+        {
+          "type": "contact-form",
+          "settings": {
+            "title": "كلمنا",
+            "subtitle": "اسأل عن مواصفة أو ضمان أو عرض سعر للكميات — بنرد في نفس اليوم."
+          }
+        },
+        {
+          "type": "info-content",
+          "settings": {
+            "title": "مكان الورشة",
+            "subtitle": "الجمعة إجازة — السبت للخميس من ٩ لـ٦."
+          }
+        }
+      ]
+    }
+  }
+}

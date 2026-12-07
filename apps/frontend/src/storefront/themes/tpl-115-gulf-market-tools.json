@@ -1,0 +1,465 @@
+{
+  "id": "tpl-115-gulf-market-tools",
+  "name": "عُدّة — سوق الأدوات",
+  "description": "قالب سوق خليجي بمنطق المعرض: شريط عرض، هيرو عريض، تبويبات أقسام، شبكة مواصفات، موزايك استخدامات، تقييمات وشريط خدمة. أخضر غامق وذهبي على عاجي — مبني لسوق أدوات بيبيع للمحلات والمقاولين بالكمية.",
+  "direction": "rtl",
+  "tokens": {
+    "colors": {
+      "primary": "158 52% 16%",
+      "primaryForeground": "0 0% 100%",
+      "secondary": "44 34% 92%",
+      "secondaryForeground": "158 40% 14%",
+      "accent": "40 52% 42%",
+      "accentForeground": "0 0% 100%",
+      "background": "45 40% 97%",
+      "foreground": "158 30% 12%",
+      "muted": "44 26% 93%",
+      "mutedForeground": "158 12% 38%",
+      "border": "44 22% 84%",
+      "card": "0 0% 100%",
+      "cardForeground": "158 30% 12%",
+      "ring": "40 52% 42%"
+    },
+    "typography": {
+      "headingFont": "Reem Kufi, Cairo, sans-serif",
+      "bodyFont": "Tajawal, sans-serif",
+      "baseSize": "16px",
+      "direction": "rtl"
+    },
+    "shape": {
+      "borderRadius": "0.75rem",
+      "buttonRadius": "0.5rem"
+    },
+    "productCard": {
+      "borderRadius": "0.75rem",
+      "boxShadow": "0 6px 20px hsl(210 10% 12% / .06)",
+      "hoverShadow": "0 20px 38px -24px hsl(210 10% 12% / .22)"
+    },
+    "layout": {
+      "contentAlign": "center"
+    }
+  },
+  "seo": {
+    "titleTemplate": "%s | عُدّة",
+    "description": "قالب سوق خليجي بمنطق المعرض: شريط عرض، هيرو عريض، تبويبات أقسام، شبكة مواصفات، موزايك استخدامات، تقييمات وشريط خدمة. أخضر غامق وذهبي على عاجي — مبني لسوق أدوات بيبيع للمحلات والمقاولين بالكمية."
+  },
+  "preview": {
+    "colors": [
+      "158 52% 16%",
+      "40 52% 42%",
+      "45 40% 97%"
+    ],
+    "imageUrl": "/assets/themes/tpl-115-gulf-market-tools/preview.png"
+  },
+  "header": {
+    "variant": "marketplace-bazaar",
+    "brandName": "عُدّة",
+    "transparentOnHome": true,
+    "showSearch": true,
+    "showCart": true,
+    "announcementText": "أسعار جملة للكميات · فاتورة ضريبية · توصيل على الموقع",
+    "announcementLinkText": "اعرف أكتر",
+    "announcementLinkTo": "/collections",
+    "navigation": [
+      {
+        "label": "السوق",
+        "to": "/shop"
+      },
+      {
+        "label": "معدات كهربائية",
+        "to": "/shop?category=power"
+      },
+      {
+        "label": "عدة يدوية",
+        "to": "/shop?category=hand"
+      },
+      {
+        "label": "مستلزمات سلامة",
+        "to": "/shop?category=safety"
+      },
+      {
+        "label": "طلب عرض سعر",
+        "to": "/contact"
+      }
+    ]
+  },
+  "footer": {
+    "variant": "default",
+    "phoneText": "خدمة العملاء أونلاين",
+    "description": "عُدّة — قالب سوق خليجي بمنطق المعرض.",
+    "copyrightText": "© 2026 عُدّة",
+    "socialLinks": {
+      "instagram": "https://instagram.com",
+      "facebook": "https://facebook.com"
+    },
+    "navigation": [
+      {
+        "title": "المتجر",
+        "links": [
+          {
+            "label": "السوق",
+            "to": "/shop"
+          },
+          {
+            "label": "معدات كهربائية",
+            "to": "/shop?category=power"
+          },
+          {
+            "label": "عدة يدوية",
+            "to": "/shop?category=hand"
+          }
+        ]
+      },
+      {
+        "title": "المساعدة",
+        "links": [
+          {
+            "label": "الشحن",
+            "to": "/contact"
+          },
+          {
+            "label": "الاستبدال",
+            "to": "/contact"
+          },
+          {
+            "label": "كلمنا",
+            "to": "/contact"
+          }
+        ]
+      }
+    ],
+    "legalLinks": [
+      {
+        "label": "الخصوصية",
+        "to": "/contact"
+      },
+      {
+        "label": "الشروط",
+        "to": "/contact"
+      }
+    ]
+  },
+  "pages": {
+    "home": {
+      "pageGoal": "discovery",
+      "sections": [
+        {
+          "type": "promo-strip",
+          "variant": "sale-signal",
+          "settings": {
+            "badge": "عرض الجملة",
+            "message": "خصم على الكميات من ١٠ قطع — عرض سعر رسمي خلال يوم عمل",
+            "saleLabel": "خصم كمية",
+            "shippingLabel": "توصيل على الموقع",
+            "returnLabel": "فاتورة ضريبية",
+            "ctaText": "اعرف الشروط",
+            "ctaLink": "/contact"
+          }
+        },
+        {
+          "type": "hero-banner",
+          "variant": "full-bleed",
+          "settings": {
+            "eyebrow": "سوق العدة",
+            "title": "عدة المعارض… بأسعار الجملة",
+            "subtitle": "أدوات ومعدات للمحلات والمقاولين — كميات، فاتورة ضريبية، وتوصيل على الموقع.",
+            "ctaText": "اطلب عرض سعر",
+            "ctaLink": "/contact",
+            "secondaryCtaText": "كل الأقسام",
+            "secondaryCtaLink": "/shop",
+            "backgroundImage": "/assets/themes/tpl-115-gulf-market-tools/hero.jpg",
+            "panelImage": "/assets/themes/tpl-115-gulf-market-tools/hero.jpg",
+            "panelEyebrow": "سوق العدة",
+            "panelTitle": "عدة المعارض… بأسعار الجملة",
+            "panelSubtitle": "أدوات ومعدات للمحلات والمقاولين — كميات، فاتورة ضريبية، وتوصيل على الموقع.",
+            "highlights": [
+              {
+                "label": "الضمان",
+                "value": "سنة"
+              },
+              {
+                "label": "الشحن",
+                "value": "٢-٤ يوم"
+              },
+              {
+                "label": "الدفع",
+                "value": "عند الاستلام"
+              }
+            ]
+          }
+        },
+        {
+          "type": "featured-collections",
+          "variant": "standard-showcase",
+          "settings": {
+            "title": "أقسام السوق",
+            "subtitle": "معدات كهربائية · عدة يدوية · قياس · سلامة",
+            "ctaText": "شوف الكل",
+            "ctaLink": "/collections"
+          }
+        },
+        {
+          "type": "product-grid",
+          "variant": "spec-rack",
+          "settings": {
+            "eyebrow": "الأكثر طلبًا",
+            "title": "أصناف بتتكرر في كل طلبية",
+            "subtitle": "اللي المحلات بتطلبه كل شهر — مواصفات كاملة وسعر جملة",
+            "ctaText": "شوف كل الأصناف",
+            "ctaLink": "/shop"
+          }
+        },
+        {
+          "type": "features-bar",
+          "variant": "service-clarity",
+          "settings": {
+            "title": "خدمة السوق",
+            "subtitle": "عرض سعر · فاتورة · توصيل — لكل طلبية",
+            "items": [
+              {
+                "title": "عرض سعر رسمي",
+                "description": "خلال يوم عمل — بالمواصفات والكمية والسعر"
+              },
+              {
+                "title": "فاتورة ضريبية",
+                "description": "لكل أوردر — تصلح للمحلات والمقاولين"
+              },
+              {
+                "title": "توصيل على الموقع",
+                "description": "شحن للمخزن أو موقع العمل بالكمية"
+              },
+              {
+                "title": "ضمان الوكيل",
+                "description": "ضمان معتمد على المعدات الكهربائية"
+              }
+            ]
+          }
+        },
+        {
+          "type": "social-gallery",
+          "variant": "grid",
+          "settings": {
+            "badge": "من عملائنا",
+            "title": "شركاء السوق",
+            "subtitle": "صور من مخازن ومواقع عملائنا",
+            "handle": "@odda.souq",
+            "images": [
+              "/assets/themes/tpl-115-gulf-market-tools/hero.jpg",
+              "/assets/themes/tpl-115-gulf-market-tools/aisle-1.jpg",
+              "/assets/themes/tpl-115-gulf-market-tools/aisle-2.jpg"
+            ]
+          }
+        },
+        {
+          "type": "collection-tab",
+          "variant": "pills",
+          "settings": {
+            "badge": "الأقسام",
+            "title": "اختار القسم",
+            "subtitle": "كل قسم بمواصفاته وأسعار كمياته",
+            "columns": 3,
+            "ctaText": "شوف القسم",
+            "ctaLink": "/collections",
+            "tabs": [
+              {
+                "label": "كهربائية",
+                "title": "معدات كهربائية",
+                "subtitle": "مثقاب · صاروخ · منشار",
+                "image": "/assets/themes/tpl-115-gulf-market-tools/aisle-1.jpg",
+                "link": "/shop?category=power"
+              },
+              {
+                "label": "يدوية",
+                "title": "عدة يدوية",
+                "subtitle": "مفكات · مفاتيح · طقم عدة",
+                "image": "/assets/themes/tpl-115-gulf-market-tools/hero.jpg",
+                "link": "/shop?category=hand"
+              },
+              {
+                "label": "قياس",
+                "title": "أدوات قياس",
+                "subtitle": "كاليبر · ليزر · متر",
+                "image": "/assets/themes/tpl-115-gulf-market-tools/aisle-2.jpg",
+                "link": "/shop?category=measure"
+              }
+            ]
+          }
+        },
+        {
+          "type": "newsletter",
+          "variant": "standard",
+          "settings": {
+            "title": "نشرة أسعار الجملة",
+            "subtitle": "أسعار الكميات والدفعات الجديدة — كل أسبوع.",
+            "buttonText": "اطلب النشرة",
+            "placeholder": "بريد الشركة"
+          }
+        }
+      ]
+    },
+    "shop": {
+      "pageGoal": "discovery",
+      "layoutHint": "sidebar-right",
+      "sections": [
+        {
+          "type": "shop-hero",
+          "settings": {
+            "title": "سوق العدة",
+            "subtitle": "معدات · عدة · قياس — أسعار جملة ومواصفات",
+            "ctaText": "الأحدث",
+            "ctaLink": "/shop?sort=new"
+          }
+        },
+        {
+          "type": "shop-command-bar",
+          "variant": "spec-console"
+        },
+        {
+          "type": "filters-sidebar"
+        },
+        {
+          "type": "shop-product-grid"
+        },
+        {
+          "type": "shop-promo-rail",
+          "variant": "trust-rail"
+        }
+      ]
+    },
+    "pdp": {
+      "pageGoal": "conversion",
+      "layoutHint": "product-detail",
+      "sections": [
+        {
+          "type": "product-gallery",
+          "variant": "masonry"
+        },
+        {
+          "type": "product-info",
+          "variant": "marketplace-bazaar",
+          "settings": {
+            "descriptionTitle": "المواصفات"
+          }
+        },
+        {
+          "type": "delivery-proof"
+        },
+        {
+          "type": "trusted-badges"
+        },
+        {
+          "type": "reviews",
+          "variant": "standard"
+        },
+        {
+          "type": "bought-together",
+          "variant": "compact"
+        },
+        {
+          "type": "related-products",
+          "variant": "editorial"
+        }
+      ]
+    },
+    "cart": {
+      "layoutHint": "sidebar-right",
+      "sections": [
+        {
+          "type": "cart-items",
+          "variant": "market-basket",
+          "settings": {
+            "title": "سلة الطلبية",
+            "subtitle": "راجع الأصناف والكمية — عرض الجملة بيتأكد قبل الشحن.",
+            "emptyText": "السلة فاضية لسه.",
+            "continueLabel": "كمّل تسوّق"
+          }
+        },
+        {
+          "type": "order-summary",
+          "variant": "market-summary"
+        }
+      ]
+    },
+    "collections": {
+      "pageGoal": "discovery",
+      "sections": [
+        {
+          "type": "featured-collections",
+          "variant": "standard-showcase",
+          "settings": {
+            "title": "أقسام السوق",
+            "subtitle": "معدات كهربائية · عدة يدوية · قياس · سلامة",
+            "ctaText": "شوف الكل",
+            "ctaLink": "/collections"
+          }
+        },
+        {
+          "type": "collection-tab",
+          "variant": "pills",
+          "settings": {
+            "badge": "الأقسام",
+            "title": "اختار القسم",
+            "subtitle": "كل قسم بمواصفاته وأسعار كمياته",
+            "columns": 3,
+            "ctaText": "شوف القسم",
+            "ctaLink": "/collections",
+            "tabs": [
+              {
+                "label": "كهربائية",
+                "title": "معدات كهربائية",
+                "subtitle": "مثقاب · صاروخ · منشار",
+                "image": "/assets/themes/tpl-115-gulf-market-tools/aisle-1.jpg",
+                "link": "/shop?category=power"
+              },
+              {
+                "label": "يدوية",
+                "title": "عدة يدوية",
+                "subtitle": "مفكات · مفاتيح · طقم عدة",
+                "image": "/assets/themes/tpl-115-gulf-market-tools/hero.jpg",
+                "link": "/shop?category=hand"
+              },
+              {
+                "label": "قياس",
+                "title": "أدوات قياس",
+                "subtitle": "كاليبر · ليزر · متر",
+                "image": "/assets/themes/tpl-115-gulf-market-tools/aisle-2.jpg",
+                "link": "/shop?category=measure"
+              }
+            ]
+          }
+        },
+        {
+          "type": "product-grid",
+          "settings": {
+            "title": "كل الأصناف",
+            "ctaText": "شوف الكل",
+            "ctaLink": "/shop"
+          }
+        },
+        {
+          "type": "shop-promo-rail",
+          "variant": "campaign-rail"
+        }
+      ]
+    },
+    "contact": {
+      "pageGoal": "support",
+      "sections": [
+        {
+          "type": "contact-form",
+          "settings": {
+            "title": "كلمنا",
+            "subtitle": "اسأل عن مواصفة أو ضمان أو عرض سعر للكميات — بنرد في نفس اليوم."
+          }
+        },
+        {
+          "type": "info-content",
+          "settings": {
+            "title": "مكان الورشة",
+            "subtitle": "الجمعة إجازة — السبت للخميس من ٩ لـ٦."
+          }
+        }
+      ]
+    }
+  }
+}

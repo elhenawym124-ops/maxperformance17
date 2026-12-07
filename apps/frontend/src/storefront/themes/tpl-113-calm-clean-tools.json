@@ -1,0 +1,438 @@
+{
+  "id": "tpl-113-calm-clean-tools",
+  "name": "مِتر — أدوات بقياس",
+  "description": "قالب أدوات بمنطق «أداة واحدة تعمل سنين»: هيرو صورة هادي، أقسام حسب الشغل، شبكة منتجات بمساحات واسعة، قصة اختبار الأداة، شريط شروط واضح ونشرة أسعار. حبر جرافيت وأخضر مريمي على ورق كريمي — كثافة منخفضة، مبني لمتجر بيبيع بالسمعة والضمان.",
+  "direction": "rtl",
+  "tokens": {
+    "colors": {
+      "primary": "150 12% 18%",
+      "primaryForeground": "0 0% 100%",
+      "secondary": "44 20% 92%",
+      "secondaryForeground": "150 10% 16%",
+      "accent": "152 26% 34%",
+      "accentForeground": "0 0% 100%",
+      "background": "44 24% 97%",
+      "foreground": "150 10% 12%",
+      "muted": "44 14% 93%",
+      "mutedForeground": "150 6% 40%",
+      "border": "44 12% 86%",
+      "card": "0 0% 100%",
+      "cardForeground": "150 10% 12%",
+      "ring": "152 26% 34%"
+    },
+    "typography": {
+      "headingFont": "IBM Plex Sans Arabic, Cairo, sans-serif",
+      "bodyFont": "IBM Plex Sans Arabic, sans-serif",
+      "baseSize": "16px",
+      "direction": "rtl"
+    },
+    "shape": {
+      "borderRadius": "0.25rem",
+      "buttonRadius": "0.25rem"
+    },
+    "productCard": {
+      "borderRadius": "0.25rem",
+      "boxShadow": "0 6px 20px hsl(210 10% 12% / .06)",
+      "hoverShadow": "0 20px 38px -24px hsl(210 10% 12% / .22)"
+    },
+    "layout": {
+      "contentAlign": "center"
+    }
+  },
+  "seo": {
+    "titleTemplate": "%s | مِتر",
+    "description": "قالب أدوات بمنطق «أداة واحدة تعمل سنين»: هيرو صورة هادي، أقسام حسب الشغل، شبكة منتجات بمساحات واسعة، قصة اختبار الأداة، شريط شروط واضح ونشرة أسعار. حبر جرافيت وأخضر مريمي على ورق كريمي — كثافة منخفضة، مبني لمتجر بيبيع بالسمعة والضمان."
+  },
+  "preview": {
+    "colors": [
+      "150 12% 18%",
+      "152 26% 34%",
+      "44 24% 97%"
+    ],
+    "imageUrl": "/assets/themes/tpl-113-calm-clean-tools/preview.png"
+  },
+  "header": {
+    "variant": "default",
+    "brandName": "مِتر",
+    "transparentOnHome": true,
+    "showSearch": true,
+    "showCart": true,
+    "announcementText": "شحن مجاني فوق ٢٥٠٠ ج.م · ضمان سنة على العدة · استبدال ١٤ يوم",
+    "announcementLinkText": "اعرف أكتر",
+    "announcementLinkTo": "/collections",
+    "navigation": [
+      {
+        "label": "الأدوات",
+        "to": "/shop"
+      },
+      {
+        "label": "عدة كهربائية",
+        "to": "/shop?category=power"
+      },
+      {
+        "label": "عدة يدوية",
+        "to": "/shop?category=hand"
+      },
+      {
+        "label": "قياس",
+        "to": "/shop?category=measure"
+      },
+      {
+        "label": "الضمان",
+        "to": "/contact"
+      }
+    ]
+  },
+  "footer": {
+    "variant": "default",
+    "phoneText": "خدمة العملاء أونلاين",
+    "description": "مِتر — قالب أدوات بمنطق «أداة واحدة تعمل سنين».",
+    "copyrightText": "© 2026 مِتر",
+    "socialLinks": {
+      "instagram": "https://instagram.com",
+      "facebook": "https://facebook.com"
+    },
+    "navigation": [
+      {
+        "title": "المتجر",
+        "links": [
+          {
+            "label": "الأدوات",
+            "to": "/shop"
+          },
+          {
+            "label": "عدة كهربائية",
+            "to": "/shop?category=power"
+          },
+          {
+            "label": "عدة يدوية",
+            "to": "/shop?category=hand"
+          }
+        ]
+      },
+      {
+        "title": "المساعدة",
+        "links": [
+          {
+            "label": "الشحن",
+            "to": "/contact"
+          },
+          {
+            "label": "الاستبدال",
+            "to": "/contact"
+          },
+          {
+            "label": "كلمنا",
+            "to": "/contact"
+          }
+        ]
+      }
+    ],
+    "legalLinks": [
+      {
+        "label": "الخصوصية",
+        "to": "/contact"
+      },
+      {
+        "label": "الشروط",
+        "to": "/contact"
+      }
+    ]
+  },
+  "pages": {
+    "home": {
+      "pageGoal": "discovery",
+      "sections": [
+        {
+          "type": "promo-strip",
+          "variant": "benefit-ribbon",
+          "settings": {
+            "badge": "شحن مجاني",
+            "message": "أي أوردر فوق ٢٥٠٠ ج.م — شحن مجاني لكل المحافظات، وبندفع عند الاستلام",
+            "saleLabel": "ضمان سنة",
+            "shippingLabel": "شحن ٢-٤ يوم",
+            "returnLabel": "استبدال ١٤ يوم",
+            "ctaText": "اعرف الشروط",
+            "ctaLink": "/contact"
+          }
+        },
+        {
+          "type": "hero-banner",
+          "variant": "dawn-image-banner",
+          "settings": {
+            "eyebrow": "اختيار محسوب",
+            "title": "أداة واحدة… بتعمل شغل سنين",
+            "subtitle": "بنختار أدوات بتتحمل الاستخدام اليومي — كل واحدة بمواصفات مكتوبة وضمان سنة، والسعر على الصفحة.",
+            "ctaText": "شوف الأدوات",
+            "ctaLink": "/shop",
+            "secondaryCtaText": "كل الأقسام",
+            "secondaryCtaLink": "/shop",
+            "backgroundImage": "/assets/themes/tpl-113-calm-clean-tools/hero.jpg",
+            "panelImage": "/assets/themes/tpl-113-calm-clean-tools/hero.jpg",
+            "panelEyebrow": "اختيار محسوب",
+            "panelTitle": "أداة واحدة… بتعمل شغل سنين",
+            "panelSubtitle": "بنختار أدوات بتتحمل الاستخدام اليومي — كل واحدة بمواصفات مكتوبة وضمان سنة، والسعر على الصفحة.",
+            "highlights": [
+              {
+                "label": "الضمان",
+                "value": "سنة"
+              },
+              {
+                "label": "الشحن",
+                "value": "٢-٤ يوم"
+              },
+              {
+                "label": "الدفع",
+                "value": "عند الاستلام"
+              }
+            ]
+          }
+        },
+        {
+          "type": "featured-collections",
+          "variant": "editorial-categories",
+          "settings": {
+            "title": "أدوات حسب الشغل",
+            "subtitle": "نجارة · سباكة · كهرباء · قياس دقيق",
+            "ctaText": "شوف الكل",
+            "ctaLink": "/collections"
+          }
+        },
+        {
+          "type": "product-grid",
+          "variant": "minimal-card",
+          "settings": {
+            "eyebrow": "مختار من الورش",
+            "title": "أدوات بيشتريها الصنايعي تاني",
+            "subtitle": "كل صنف بنستخدمه أسبوع في ورشة حقيقية قبل ما ندخله",
+            "ctaText": "شوف كل الأصناف",
+            "ctaLink": "/shop"
+          }
+        },
+        {
+          "type": "look-mosaic",
+          "variant": "masonry",
+          "settings": {
+            "title": "جربناها في الورشة",
+            "subtitle": "٣ استخدامات من شغل حقيقي بالأداة",
+            "ctaText": "شوف الكل",
+            "ctaLink": "/collections",
+            "looks": [
+              {
+                "image": "/assets/themes/tpl-113-calm-clean-tools/aisle-1.jpg",
+                "title": "تثبيت في حديد",
+                "subtitle": "مثقاب ٨٥٠ واط — ٣٢ ثقب متواصل",
+                "priceLabel": "٨٩٠ ج.م",
+                "link": "/shop?category=power"
+              },
+              {
+                "image": "/assets/themes/tpl-113-calm-clean-tools/hero.jpg",
+                "title": "قطع ورشة",
+                "subtitle": "صاروخ ١٢٥ مم على حديد ٥ مم",
+                "priceLabel": "١٬٤٥٠ ج.م",
+                "link": "/shop?category=power"
+              },
+              {
+                "image": "/assets/themes/tpl-113-calm-clean-tools/aisle-2.jpg",
+                "title": "قياس دقيق",
+                "subtitle": "كاليبر ديجيتال ٠.٠١ مم",
+                "priceLabel": "٦٥٠ ج.م",
+                "link": "/shop?category=measure"
+              }
+            ]
+          }
+        },
+        {
+          "type": "reviews",
+          "variant": "compact",
+          "settings": {
+            "title": "تقييمات من ورش حقيقية",
+            "intro": "تقييمات موثقة من أوردرات اتوصلت — مفيش تقييم من غير أوردر.",
+            "reviews": [
+              {
+                "author": "أحمد س.",
+                "text": "المثقاب وصل واشتغلت بيه على حديد ٣ مم — مش بيسخّن زي اللي عندي.",
+                "rating": 5
+              },
+              {
+                "author": "محمود ع.",
+                "text": "الطقم كامل والمقاسات مكتوبة، والضمان اتسجل في الفاتورة.",
+                "rating": 5
+              },
+              {
+                "author": "كريم ح.",
+                "text": "الشحن أخد ٣ أيام والقفل بتاع الشنطة كان متين.",
+                "rating": 4
+              }
+            ]
+          }
+        },
+        {
+          "type": "features-bar",
+          "variant": "delivery-clarity",
+          "settings": {
+            "title": "شروط مكتوبة",
+            "subtitle": "ضمان · شحن · استبدال — مكتوبين قبل ما تشتري",
+            "items": [
+              {
+                "title": "ضمان سنة",
+                "description": "على العدة الكهربائية واليدوية — إصلاح أو استبدال"
+              },
+              {
+                "title": "شحن ٢-٤ يوم",
+                "description": "لباب البيت في كل المحافظات، ومتابعة على واتساب"
+              },
+              {
+                "title": "استبدال ١٤ يوم",
+                "description": "لو الأداة مش مناسبة — بترجعها في حالتها"
+              },
+              {
+                "title": "مواصفات مكتوبة",
+                "description": "كل رقم على صفحة الصنف — من غير مبالغة"
+              }
+            ]
+          }
+        },
+        {
+          "type": "newsletter",
+          "variant": "minimal",
+          "settings": {
+            "title": "أسعار العدة في بريدك",
+            "subtitle": "رسالة واحدة كل أسبوع: اللي نزل سعره والدفعات الجديدة.",
+            "buttonText": "اشترك",
+            "placeholder": "بريدك الإلكتروني"
+          }
+        }
+      ]
+    },
+    "shop": {
+      "pageGoal": "discovery",
+      "layoutHint": "sidebar-right",
+      "sections": [
+        {
+          "type": "shop-hero",
+          "settings": {
+            "title": "عدة الورشة",
+            "subtitle": "كهربائي · يدوي · قياس — مواصفات وسعر مكتوبين",
+            "ctaText": "الأحدث",
+            "ctaLink": "/shop?sort=new"
+          }
+        },
+        {
+          "type": "shop-command-bar",
+          "variant": "minimal-toolbar"
+        },
+        {
+          "type": "filters-sidebar"
+        },
+        {
+          "type": "shop-product-grid"
+        },
+        {
+          "type": "shop-promo-rail",
+          "variant": "trust-rail"
+        }
+      ]
+    },
+    "pdp": {
+      "pageGoal": "conversion",
+      "layoutHint": "product-detail",
+      "sections": [
+        {
+          "type": "product-gallery",
+          "variant": "standard"
+        },
+        {
+          "type": "product-info",
+          "variant": "standard",
+          "settings": {
+            "descriptionTitle": "المواصفات"
+          }
+        },
+        {
+          "type": "delivery-proof"
+        },
+        {
+          "type": "trusted-badges"
+        },
+        {
+          "type": "reviews",
+          "variant": "standard"
+        },
+        {
+          "type": "bought-together",
+          "variant": "compact"
+        },
+        {
+          "type": "related-products",
+          "variant": "standard"
+        }
+      ]
+    },
+    "cart": {
+      "layoutHint": "sidebar-right",
+      "sections": [
+        {
+          "type": "cart-items",
+          "variant": "standard",
+          "settings": {
+            "title": "سلة العدة",
+            "subtitle": "راجع الأصناف والكمية — الضمان بيتسجل مع الفاتورة.",
+            "emptyText": "السلة فاضية لسه.",
+            "continueLabel": "كمّل تسوّق"
+          }
+        },
+        {
+          "type": "order-summary",
+          "variant": "minimal"
+        }
+      ]
+    },
+    "collections": {
+      "pageGoal": "discovery",
+      "sections": [
+        {
+          "type": "featured-collections",
+          "variant": "standard-showcase",
+          "settings": {
+            "title": "أدوات حسب الشغل",
+            "subtitle": "نجارة · سباكة · كهرباء · قياس دقيق",
+            "ctaText": "شوف الكل",
+            "ctaLink": "/collections"
+          }
+        },
+        {
+          "type": "product-grid",
+          "settings": {
+            "title": "كل الأصناف",
+            "ctaText": "شوف الكل",
+            "ctaLink": "/shop"
+          }
+        },
+        {
+          "type": "shop-promo-rail",
+          "variant": "campaign-rail"
+        }
+      ]
+    },
+    "contact": {
+      "pageGoal": "support",
+      "sections": [
+        {
+          "type": "contact-form",
+          "settings": {
+            "title": "كلمنا",
+            "subtitle": "اسأل عن مواصفة أو ضمان أو عرض سعر للكميات — بنرد في نفس اليوم."
+          }
+        },
+        {
+          "type": "info-content",
+          "settings": {
+            "title": "مكان الورشة",
+            "subtitle": "الجمعة إجازة — السبت للخميس من ٩ لـ٦."
+          }
+        }
+      ]
+    }
+  }
+}

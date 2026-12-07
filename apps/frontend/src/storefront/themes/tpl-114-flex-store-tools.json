@@ -1,0 +1,468 @@
+{
+  "id": "tpl-114-flex-store-tools",
+  "name": "وَرشة — عدة وقطع",
+  "description": "قالب مرن بمنطق محل العدة اللي بيغطي كل شغل: هيرو نصين، أقسام واسعة، باقات موفّرة، شبكة منتجات، شريط ثقة، صور عملاء ودليل شراء. كحلي غامق وعنبر على أبيض دافي — مبني لمحل بيبيع للورش وللبيت من نفس الرف.",
+  "direction": "rtl",
+  "tokens": {
+    "colors": {
+      "primary": "222 34% 22%",
+      "primaryForeground": "0 0% 100%",
+      "secondary": "36 40% 93%",
+      "secondaryForeground": "222 24% 18%",
+      "accent": "28 72% 44%",
+      "accentForeground": "0 0% 100%",
+      "background": "40 36% 98%",
+      "foreground": "222 22% 14%",
+      "muted": "38 26% 94%",
+      "mutedForeground": "222 10% 40%",
+      "border": "36 20% 86%",
+      "card": "0 0% 100%",
+      "cardForeground": "222 22% 14%",
+      "ring": "28 72% 44%"
+    },
+    "typography": {
+      "headingFont": "Almarai, Cairo, sans-serif",
+      "bodyFont": "Almarai, sans-serif",
+      "baseSize": "16px",
+      "direction": "rtl"
+    },
+    "shape": {
+      "borderRadius": "1rem",
+      "buttonRadius": "0.625rem"
+    },
+    "productCard": {
+      "borderRadius": "1rem",
+      "boxShadow": "0 6px 20px hsl(210 10% 12% / .06)",
+      "hoverShadow": "0 20px 38px -24px hsl(210 10% 12% / .22)"
+    },
+    "layout": {
+      "contentAlign": "center"
+    }
+  },
+  "seo": {
+    "titleTemplate": "%s | وَرشة",
+    "description": "قالب مرن بمنطق محل العدة اللي بيغطي كل شغل: هيرو نصين، أقسام واسعة، باقات موفّرة، شبكة منتجات، شريط ثقة، صور عملاء ودليل شراء. كحلي غامق وعنبر على أبيض دافي — مبني لمحل بيبيع للورش وللبيت من نفس الرف."
+  },
+  "preview": {
+    "colors": [
+      "222 34% 22%",
+      "28 72% 44%",
+      "40 36% 98%"
+    ],
+    "imageUrl": "/assets/themes/tpl-114-flex-store-tools/preview.png"
+  },
+  "header": {
+    "variant": "oceanwp",
+    "brandName": "وَرشة",
+    "transparentOnHome": true,
+    "showSearch": true,
+    "showCart": true,
+    "announcementText": "توصيل لكل المحافظات · فاتورة ضمان مع كل أوردر · سعر الجملة للورش",
+    "announcementLinkText": "اعرف أكتر",
+    "announcementLinkTo": "/collections",
+    "navigation": [
+      {
+        "label": "الورشة",
+        "to": "/shop"
+      },
+      {
+        "label": "عدة كهربائية",
+        "to": "/shop?category=power"
+      },
+      {
+        "label": "عدة يدوية",
+        "to": "/shop?category=hand"
+      },
+      {
+        "label": "قطع غيار",
+        "to": "/shop?category=parts"
+      },
+      {
+        "label": "عروض",
+        "to": "/collections"
+      }
+    ]
+  },
+  "footer": {
+    "variant": "oceanwp",
+    "phoneText": "خدمة العملاء أونلاين",
+    "description": "وَرشة — قالب مرن بمنطق محل العدة اللي بيغطي كل شغل.",
+    "copyrightText": "© 2026 وَرشة",
+    "socialLinks": {
+      "instagram": "https://instagram.com",
+      "facebook": "https://facebook.com"
+    },
+    "navigation": [
+      {
+        "title": "المتجر",
+        "links": [
+          {
+            "label": "الورشة",
+            "to": "/shop"
+          },
+          {
+            "label": "عدة كهربائية",
+            "to": "/shop?category=power"
+          },
+          {
+            "label": "عدة يدوية",
+            "to": "/shop?category=hand"
+          }
+        ]
+      },
+      {
+        "title": "المساعدة",
+        "links": [
+          {
+            "label": "الشحن",
+            "to": "/contact"
+          },
+          {
+            "label": "الاستبدال",
+            "to": "/contact"
+          },
+          {
+            "label": "كلمنا",
+            "to": "/contact"
+          }
+        ]
+      }
+    ],
+    "legalLinks": [
+      {
+        "label": "الخصوصية",
+        "to": "/contact"
+      },
+      {
+        "label": "الشروط",
+        "to": "/contact"
+      }
+    ]
+  },
+  "pages": {
+    "home": {
+      "pageGoal": "discovery",
+      "sections": [
+        {
+          "type": "promo-strip",
+          "variant": "sale-signal",
+          "settings": {
+            "badge": "عروض الشهر",
+            "message": "خصم على باقات العدة الكهربائية لحد آخر الشهر — والكمية محدودة",
+            "saleLabel": "خصم الباقة",
+            "shippingLabel": "شحن ٢-٤ يوم",
+            "returnLabel": "دفع عند الاستلام",
+            "ctaText": "اعرف الشروط",
+            "ctaLink": "/contact"
+          }
+        },
+        {
+          "type": "hero-banner",
+          "variant": "split-panel",
+          "settings": {
+            "eyebrow": "موسم الورش",
+            "title": "كل حاجة الورشة محتاجاها… في مكان واحد",
+            "subtitle": "عدة كهربائية ويدوية وقطع غيار ومستلزمات سلامة — أصناف بتتبدل لو فيها عيب، وفاتورة بضمان.",
+            "ctaText": "اتفرج على الأقسام",
+            "ctaLink": "/collections",
+            "secondaryCtaText": "كل الأقسام",
+            "secondaryCtaLink": "/shop",
+            "backgroundImage": "/assets/themes/tpl-114-flex-store-tools/hero.jpg",
+            "panelImage": "/assets/themes/tpl-114-flex-store-tools/hero.jpg",
+            "panelEyebrow": "موسم الورش",
+            "panelTitle": "كل حاجة الورشة محتاجاها… في مكان واحد",
+            "panelSubtitle": "عدة كهربائية ويدوية وقطع غيار ومستلزمات سلامة — أصناف بتتبدل لو فيها عيب، وفاتورة بضمان.",
+            "highlights": [
+              {
+                "label": "الضمان",
+                "value": "سنة"
+              },
+              {
+                "label": "الشحن",
+                "value": "٢-٤ يوم"
+              },
+              {
+                "label": "الدفع",
+                "value": "عند الاستلام"
+              }
+            ]
+          }
+        },
+        {
+          "type": "featured-collections",
+          "variant": "standard-showcase",
+          "settings": {
+            "title": "أقسام الورشة",
+            "subtitle": "عدة كهربائية · يدوية · قياس · قطع غيار · سلامة",
+            "ctaText": "شوف الكل",
+            "ctaLink": "/collections"
+          }
+        },
+        {
+          "type": "offer-bento",
+          "variant": "campaign-stack",
+          "settings": {
+            "badge": "عروض الشهر",
+            "title": "باقات بتوفّر على الورشة",
+            "subtitle": "كل باقة سعرها النهائي مكتوب — من غير شروط مخفية",
+            "cards": [
+              {
+                "label": "الأنسب للبداية",
+                "title": "باقة العدة الأساسية",
+                "subtitle": "مثقاب + طقم مفكات + شريط قياس + شنطة",
+                "link": "/collections",
+                "ctaText": "اعرف أكتر",
+                "stat": "٢٬٤٥٠ ج.م"
+              },
+              {
+                "label": "للورش",
+                "title": "باقة الكهرباء",
+                "subtitle": "صاروخ + مثقاب + طقم رؤوس + نظارة سلامة",
+                "link": "/collections",
+                "ctaText": "اعرف أكتر",
+                "stat": "٤٬٩٩٠ ج.م"
+              },
+              {
+                "label": "للصيانة",
+                "title": "باقة القياس",
+                "subtitle": "كاليبر + ميزان ليزر + متر قياس دقيق",
+                "link": "/collections",
+                "ctaText": "اعرف أكتر",
+                "stat": "١٬٨٩٠ ج.م"
+              }
+            ]
+          }
+        },
+        {
+          "type": "product-grid",
+          "variant": "retail-air-grid",
+          "settings": {
+            "eyebrow": "وصل حديثًا",
+            "title": "دفعة جديدة على الرف",
+            "subtitle": "أصناف واصلة الأسبوع ده — الكمية محدودة والسعر ثابت",
+            "ctaText": "شوف كل الأصناف",
+            "ctaLink": "/shop"
+          }
+        },
+        {
+          "type": "features-bar",
+          "variant": "trust-strip",
+          "settings": {
+            "title": "ليه تشتري من وَرشة",
+            "subtitle": "فاتورة · ضمان · استبدال — وكل حاجة مكتوبة",
+            "items": [
+              {
+                "title": "فاتورة ضمان",
+                "description": "كل أوردر بفاتورة موثقة — الضمان بيتسجل على الصنف"
+              },
+              {
+                "title": "استبدال ١٤ يوم",
+                "description": "لو فيه عيب مصنع — استبدال فوري من غير جدال"
+              },
+              {
+                "title": "سعر الورشة",
+                "description": "سعر جملة للورش والكميات — اطلب عرض سعر"
+              },
+              {
+                "title": "قطع غيار متوفرة",
+                "description": "قطع ومستهلكات الأساسيات على الرف طول السنة"
+              }
+            ]
+          }
+        },
+        {
+          "type": "social-gallery",
+          "variant": "grid",
+          "settings": {
+            "badge": "من عملائنا",
+            "title": "من ورش عملائنا",
+            "subtitle": "صور من شغل حقيقي بالأدوات — بإذن أصحابها",
+            "handle": "@warsha.tools",
+            "images": [
+              "/assets/themes/tpl-114-flex-store-tools/hero.jpg",
+              "/assets/themes/tpl-114-flex-store-tools/aisle-1.jpg",
+              "/assets/themes/tpl-114-flex-store-tools/aisle-2.jpg"
+            ]
+          }
+        },
+        {
+          "type": "journal-strip",
+          "variant": "editorial-cards",
+          "settings": {
+            "badge": "دليل الورشة",
+            "title": "اعرف تختار إيه",
+            "subtitle": "كل مقال مربوط بصنف على الرف — من غير كلام نظري",
+            "items": [
+              {
+                "tag": "دليل",
+                "title": "مثقاب كهربائي ولا لاسلكي؟",
+                "excerpt": "الفرق في العزم والبطارية — وإمتى تحتاج كل واحد.",
+                "image": "/assets/themes/tpl-114-flex-store-tools/aisle-1.jpg",
+                "link": "/shop?category=power"
+              },
+              {
+                "tag": "صيانة",
+                "title": "إزاي تحافظ على طقم المفكات",
+                "excerpt": "تنظيف، تشحيم، وتخزين صح — يطول معاك سنين.",
+                "image": "/assets/themes/tpl-114-flex-store-tools/hero.jpg",
+                "link": "/shop?category=hand"
+              },
+              {
+                "tag": "قياس",
+                "title": "الكاليبر ولا المتر؟",
+                "excerpt": "دقة القياس المطلوبة هي اللي تحدد الأداء.",
+                "image": "/assets/themes/tpl-114-flex-store-tools/aisle-2.jpg",
+                "link": "/shop?category=measure"
+              }
+            ]
+          }
+        },
+        {
+          "type": "newsletter",
+          "variant": "split-panel",
+          "settings": {
+            "title": "عروض الورشة في بريدك",
+            "subtitle": "رسالة واحدة كل أسبوع: باقات موفّرة وقطع غيار جديدة.",
+            "buttonText": "اشترك في العروض",
+            "placeholder": "بريدك الإلكتروني"
+          }
+        }
+      ]
+    },
+    "shop": {
+      "pageGoal": "discovery",
+      "layoutHint": "sidebar-right",
+      "sections": [
+        {
+          "type": "shop-hero",
+          "settings": {
+            "title": "رف الورشة",
+            "subtitle": "عدة · قطع غيار · مستلزمات سلامة — سعر وفاتورة ضمان",
+            "ctaText": "الأحدث",
+            "ctaLink": "/shop?sort=new"
+          }
+        },
+        {
+          "type": "shop-command-bar",
+          "variant": "decision-deck"
+        },
+        {
+          "type": "filters-sidebar"
+        },
+        {
+          "type": "shop-product-grid"
+        },
+        {
+          "type": "shop-promo-rail",
+          "variant": "trust-rail"
+        }
+      ]
+    },
+    "pdp": {
+      "pageGoal": "conversion",
+      "layoutHint": "product-detail",
+      "sections": [
+        {
+          "type": "product-gallery",
+          "variant": "grid"
+        },
+        {
+          "type": "product-info",
+          "variant": "gear-loadout",
+          "settings": {
+            "descriptionTitle": "المواصفات الكاملة",
+            "addToCartText": "أضف للورشة",
+            "buyNowText": "اطلب الأداة الآن",
+            "shippingTitle": "شحن العدة",
+            "shippingText": "توصيل في كراتين مبطنة، وحق فحص الأداة قبل الاستلام.",
+            "guaranteesTitle": "ضمان واستبدال",
+            "guaranteesSubtitle": "ضمان سنة على العدة الكهربائية واستبدال ١٤ يوم للعيب المصنع."
+          }
+        },
+        {
+          "type": "delivery-proof"
+        },
+        {
+          "type": "trusted-badges"
+        },
+        {
+          "type": "reviews",
+          "variant": "standard"
+        },
+        {
+          "type": "bought-together",
+          "variant": "editorial"
+        },
+        {
+          "type": "related-products",
+          "variant": "standard"
+        }
+      ]
+    },
+    "cart": {
+      "layoutHint": "sidebar-right",
+      "sections": [
+        {
+          "type": "cart-items",
+          "variant": "compact",
+          "settings": {
+            "title": "سلة الورشة",
+            "subtitle": "راجع الأصناف — فاتورة الضمان بتتطبع مع الأوردر.",
+            "emptyText": "السلة فاضية لسه.",
+            "continueLabel": "كمّل تسوّق"
+          }
+        },
+        {
+          "type": "order-summary",
+          "variant": "standard"
+        }
+      ]
+    },
+    "collections": {
+      "pageGoal": "discovery",
+      "sections": [
+        {
+          "type": "featured-collections",
+          "variant": "standard-showcase",
+          "settings": {
+            "title": "أقسام الورشة",
+            "subtitle": "عدة كهربائية · يدوية · قياس · قطع غيار · سلامة",
+            "ctaText": "شوف الكل",
+            "ctaLink": "/collections"
+          }
+        },
+        {
+          "type": "product-grid",
+          "settings": {
+            "title": "كل الأصناف",
+            "ctaText": "شوف الكل",
+            "ctaLink": "/shop"
+          }
+        },
+        {
+          "type": "shop-promo-rail",
+          "variant": "campaign-rail"
+        }
+      ]
+    },
+    "contact": {
+      "pageGoal": "support",
+      "sections": [
+        {
+          "type": "contact-form",
+          "settings": {
+            "title": "كلمنا",
+            "subtitle": "اسأل عن مواصفة أو ضمان أو عرض سعر للكميات — بنرد في نفس اليوم."
+          }
+        },
+        {
+          "type": "info-content",
+          "settings": {
+            "title": "مكان الورشة",
+            "subtitle": "الجمعة إجازة — السبت للخميس من ٩ لـ٦."
+          }
+        }
+      ]
+    }
+  }
+}

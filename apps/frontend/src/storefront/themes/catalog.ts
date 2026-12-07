@@ -531,6 +531,30 @@ export const STOREFRONT_THEME_CATEGORY_PRESETS: Record<
     "florist",
     "ورد وهدايا",
   ),
+  "tpl-113-calm-clean-tools": createThemeCategoryMeta(
+    "tools",
+    "أدوات ومعدات",
+    "tools-equipment",
+    "أدوات ومعدات",
+  ),
+  "tpl-114-flex-store-tools": createThemeCategoryMeta(
+    "tools",
+    "أدوات ومعدات",
+    "tools-equipment",
+    "أدوات ومعدات",
+  ),
+  "tpl-115-gulf-market-tools": createThemeCategoryMeta(
+    "tools",
+    "أدوات ومعدات",
+    "tools-equipment",
+    "أدوات ومعدات",
+  ),
+  "tpl-116-original-tools": createThemeCategoryMeta(
+    "tools",
+    "أدوات ومعدات",
+    "tools-equipment",
+    "أدوات ومعدات",
+  ),
   "mono-jewel-atelier": createThemeCategoryMeta(
     "luxury",
     "فخامة",
@@ -1267,6 +1291,14 @@ export const STOREFRONT_THEME_DESCRIPTIONS: Record<string, string> = {
     "قالب متجر حيوانات أليفة دافئ: هيرو غرفة معيشة، أقسام طعام وألعاب وعناية، شراء سريع بلمسة ودودة، وطبقة ثقة تطمن صاحب الحيوان قبل الشراء.",
   "tpl-079-hadiya-gifts":
     "قالب هدايا ومناسبات راقٍ: هيرو تحريري، تصفح حسب المناسبة، تغليف وبطاقة إهداء، وتجربة شراء هادئة تناسب متاجر الهدايا والورد والهدايا الشخصية.",
+  "tpl-113-calm-clean-tools":
+    "قالب أدوات بمنطق «أداة واحدة تعمل سنين»: شريط شروط، هيرو صورة هادي، أقسام حسب الشغل، شبكة منتجات بمساحات واسعة، موزايك استخدامات حقيقية، تقييمات من ورش ونشرة أسعار. حبر جرافيت وأخضر مريمي على ورق كريمي — كثافة منخفضة، مبني لمتجر بيبيع بالسمعة والضمان.",
+  "tpl-114-flex-store-tools":
+    "قالب مرن بمنطق محل العدة اللي بيغطي كل شغل: شريط عرض، هيرو نصين، أقسام واسعة، باقات موفّرة، شبكة منتجات، شريط ثقة، صور عملاء ودليل شراء. كحلي غامق وعنبر على أبيض دافي — مبني لمحل بيبيع للورش وللبيت من نفس الرف.",
+  "tpl-115-gulf-market-tools":
+    "قالب سوق خليجي بمنطق المعرض: شريط عرض، هيرو عريض، فئات معرض، شبكة مواصفات، شريط خدمة، صور شركاء وتبويبات أقسام. أخضر غامق وذهبي على عاجي — مبني لسوق أدوات بيبيع للمحلات والمقاولين بالكمية وفاتورة ضريبية.",
+  "tpl-116-original-tools":
+    "قالب ورشة صناعي أصلي بمنطق «اختار على حسب الشغل»: هيرو سرعة، مخطّط شغل، موزايك استخدامات، فئات سريعة، شبكة مواصفات، عروض يومية، تقييمات وشريط نظام. جرافيت وبرتقالي أمان على رمادي فاتح — مبني لورشة بتبيع للمحترفين.",
   "mono-jewel-atelier":
     "قالب مجوهرات أحادي اللون بمنطق الأتيليه: شريط إعلان رفيع، هيرو صورة واحدة كبيرة، فئات مختارة، شبكة منتجات ٤×٢، لوك بوك إصدارين، آراء ثلاثية، شريط مجلة، شبكة إنستجرام، ونشرة انضمام — حدود رقيقة وradius صغير.",
   "menswear-regent":
@@ -1584,6 +1616,14 @@ export const STOREFRONT_THEME_PREVIEW_IMAGES: Record<string, string> = {
     "/assets/themes/tpl-078-rafiq-pets/preview.png",
   "tpl-079-hadiya-gifts":
     "/assets/themes/tpl-079-hadiya-gifts/preview.png",
+  "tpl-113-calm-clean-tools":
+    "/assets/themes/tpl-113-calm-clean-tools/preview.png",
+  "tpl-114-flex-store-tools":
+    "/assets/themes/tpl-114-flex-store-tools/preview.png",
+  "tpl-115-gulf-market-tools":
+    "/assets/themes/tpl-115-gulf-market-tools/preview.png",
+  "tpl-116-original-tools":
+    "/assets/themes/tpl-116-original-tools/preview.png",
   "mono-jewel-atelier":
     "/assets/themes/mono-jewel-atelier/preview.png",
   "menswear-regent":
