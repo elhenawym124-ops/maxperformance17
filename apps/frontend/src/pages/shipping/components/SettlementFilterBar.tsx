@@ -12,6 +12,10 @@ interface SettlementFilterBarProps {
   statusFilter: string;
   onStatusFilterChange: (value: string) => void;
   statusOptions: SettlementStatusOption[];
+  dateFrom: string;
+  dateTo: string;
+  onDateFromChange: (value: string) => void;
+  onDateToChange: (value: string) => void;
   selectedCount: number;
   onBulkSettle: () => void;
   processing: boolean;
@@ -23,6 +27,10 @@ export const SettlementFilterBar: React.FC<SettlementFilterBarProps> = ({
   statusFilter,
   onStatusFilterChange,
   statusOptions,
+  dateFrom,
+  dateTo,
+  onDateFromChange,
+  onDateToChange,
   selectedCount,
   onBulkSettle,
   processing,
@@ -41,7 +49,7 @@ export const SettlementFilterBar: React.FC<SettlementFilterBarProps> = ({
           />
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <select
             value={statusFilter}
             onChange={(e) => onStatusFilterChange(e.target.value)}
@@ -53,6 +61,23 @@ export const SettlementFilterBar: React.FC<SettlementFilterBarProps> = ({
               </option>
             ))}
           </select>
+
+          <input
+            type="date"
+            value={dateFrom}
+            onChange={(e) => onDateFromChange(e.target.value)}
+            aria-label="من تاريخ"
+            title="من تاريخ"
+            className="px-3 py-2 text-xs border border-border/70 rounded-xl bg-muted/20 text-foreground focus:outline-hidden font-mono tabular-nums"
+          />
+          <input
+            type="date"
+            value={dateTo}
+            onChange={(e) => onDateToChange(e.target.value)}
+            aria-label="إلى تاريخ"
+            title="إلى تاريخ"
+            className="px-3 py-2 text-xs border border-border/70 rounded-xl bg-muted/20 text-foreground focus:outline-hidden font-mono tabular-nums"
+          />
 
           {selectedCount > 0 && (
             <button

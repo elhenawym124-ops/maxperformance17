@@ -54,6 +54,11 @@ const buildShipmentInclude = () => ({
   }
 });
 
+const mapCompany = (company) =>
+  company
+    ? { id: company.id, name: company.name, providerKey: company.providerKey }
+    : null;
+
 const mapShipmentEntry = (shipment) => {
   const delivered = isDelivered(shipment.order?.status, shipment.status);
   return {
@@ -61,6 +66,7 @@ const mapShipmentEntry = (shipment) => {
     trackingNumber: shipment.trackingNumber,
     externalShipmentId: shipment.externalShipmentId,
     shipmentStatus: shipment.status,
+    shippingCompany: mapCompany(shipment.shippingCompany),
     cost: normalizeAmount(shipment.cost),
     createdAt: shipment.createdAt,
     settlementStatus: shipment.settlementStatus || 'PENDING',
@@ -87,6 +93,7 @@ const mapTurboOrderEntry = (order) => {
     trackingNumber: order.turboTrackingNumber || null,
     externalShipmentId: order.turboShipmentId || null,
     shipmentStatus: order.turboShipmentStatus || null,
+    shippingCompany: { id: TURBO_COMPANY_KEY, name: TURBO_COMPANY_NAME, providerKey: TURBO_COMPANY_KEY },
     cost: normalizeAmount(order.shipping),
     createdAt: order.createdAt,
     settlementStatus: meta.settlementStatus || 'PENDING',

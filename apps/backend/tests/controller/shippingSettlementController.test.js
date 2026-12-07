@@ -170,7 +170,48 @@ describe('shippingSettlementController', () => {
       expect(body.data[0].sourceType).toBe('TURBO');
       expect(body.data[0].delivered).toBe(true);
       expect(body.data[0].order.orderNumber).toBe('ORD-2');
+      expect(body.data[0].shippingCompany).toEqual({
+        id: 'TURBO',
+        name: 'Turbo Express',
+        providerKey: 'TURBO',
+      });
       expect(body.data[1].sourceType).toBe('SHIPMENT');
+    });
+
+    test('maps the linked shipping company onto shipment rows', async () => {
+      mockPrisma.shipment.findMany.mockResolvedValue([
+        {
+          id: 's-9',
+          trackingNumber: 'TRK-9',
+          externalShipmentId: null,
+          status: 'DELIVERED',
+          cost: 25,
+          createdAt: new Date('2026-01-03T00:00:00.000Z'),
+          settlementStatus: 'PENDING',
+          settledAt: null,
+          shippingCompany: { id: 'sc-9', name: 'Bosta', providerKey: 'BOSTA' },
+          order: {
+            orderNumber: 'ORD-9',
+            customerName: 'Cust Z',
+            customerPhone: null,
+            total: 175,
+            shipping: 25,
+            status: 'DELIVERED',
+          },
+        },
+      ]);
+      mockPrisma.order.findMany.mockResolvedValue([]);
+
+      const res = mockRes();
+      await listOrders(baseReq({ query: { page: '1', limit: '20' } }), res);
+
+      const body = res.json.mock.calls[0][0];
+      expect(body.data[0].shippingCompany).toEqual({
+        id: 'sc-9',
+        name: 'Bosta',
+        providerKey: 'BOSTA',
+      });
+      expect(body.data[0].cost).toBe(25);
     });
 
     test('shippingCompanyId=TURBO loads only Turbo orders (skips Shipment query)', async () => {

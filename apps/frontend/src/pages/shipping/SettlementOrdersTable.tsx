@@ -6,8 +6,6 @@ import {
   Clock,
   ChevronLeft,
   ChevronRight,
-  Receipt,
-  RotateUndo,
 } from 'lucide-react';
 import { SettlementOrder } from '../../services/shippingSettlementService';
 
@@ -64,6 +62,9 @@ export const SettlementOrdersTable: React.FC<SettlementOrdersTableProps> = ({
     );
   };
 
+  const amountText = (value: number | null) =>
+    value == null || !Number.isFinite(value) ? '—' : formatPrice(value);
+
   return (
     <div className="space-y-3">
       <div className="overflow-x-auto rounded-xl border border-border/70 bg-card shadow-2xs">
@@ -81,6 +82,7 @@ export const SettlementOrdersTable: React.FC<SettlementOrdersTableProps> = ({
               <th className="px-4 py-3 text-right font-semibold">رقم الطلب / التتبع</th>
               <th className="px-4 py-3 text-right font-semibold">العميل</th>
               <th className="px-4 py-3 text-right font-semibold">شركة الشحن</th>
+              <th className="px-4 py-3 text-right font-semibold">التاريخ</th>
               <th className="px-4 py-3 text-right font-semibold">تحصيل (COD)</th>
               <th className="px-4 py-3 text-right font-semibold">تكلفة الشحن</th>
               <th className="px-4 py-3 text-right font-semibold">الصافي المستحق</th>
@@ -89,59 +91,72 @@ export const SettlementOrdersTable: React.FC<SettlementOrdersTableProps> = ({
             </tr>
           </thead>
           <tbody className="divide-y divide-border/60">
-            {orders.map((order) => {
-              const isSelected = selectedIds.includes(order.id);
+            {orders.map((entry) => {
+              const isSelected = selectedIds.includes(entry.id);
+              const detail = entry.order;
+              const collected = detail ? detail.total : null;
+              const shippingCost = Number.isFinite(entry.cost) ? entry.cost : null;
+              const net = collected == null ? null : collected - (shippingCost ?? 0);
+              const reference = detail?.orderNumber || entry.trackingNumber || '—';
+              const showTracking = Boolean(detail?.orderNumber && entry.trackingNumber);
 
               return (
                 <tr
-                  key={order.id}
+                  key={entry.id}
                   className={`hover:bg-muted/20 transition-colors ${isSelected ? 'bg-primary/5' : ''}`}
                 >
                   <td className="px-3 py-3 text-center">
                     <input
                       type="checkbox"
                       checked={isSelected}
-                      onChange={() => onToggleSelect(order.id)}
+                      onChange={() => onToggleSelect(entry.id)}
                       className="rounded border-border/80 text-primary focus:ring-0 cursor-pointer"
                     />
                   </td>
                   <td className="px-4 py-3">
-                    <div className="font-mono font-semibold text-foreground text-xs">{order.orderNumber}</div>
-                    {order.trackingNumber && (
+                    <div className="font-mono font-semibold text-foreground text-xs" dir="ltr">
+                      {reference}
+                    </div>
+                    {showTracking && (
                       <div className="font-mono text-[11px] text-muted-foreground mt-0.5" dir="ltr">
-                        #{order.trackingNumber}
+                        #{entry.trackingNumber}
                       </div>
                     )}
                   </td>
                   <td className="px-4 py-3">
-                    <div className="font-semibold text-foreground text-xs">{order.customerName || 'عميل'}</div>
-                    {order.customerPhone && (
+                    <div className="font-semibold text-foreground text-xs">
+                      {detail?.customerName || '—'}
+                    </div>
+                    {detail?.customerPhone && (
                       <div className="font-mono text-[11px] text-muted-foreground mt-0.5" dir="ltr">
-                        {order.customerPhone}
+                        {detail.customerPhone}
                       </div>
                     )}
                   </td>
                   <td className="px-4 py-3">
                     <span className="inline-flex items-center gap-1 font-medium text-foreground text-xs">
                       <Truck className="w-3.5 h-3.5 text-muted-foreground" />
-                      {order.shippingCompany}
+                      {entry.shippingCompany?.name || '—'}
                     </span>
                   </td>
+                  <td className="px-4 py-3 font-mono tabular-nums text-muted-foreground">
+                    {entry.createdAt ? formatDate(entry.createdAt) : '—'}
+                  </td>
                   <td className="px-4 py-3 font-mono tabular-nums text-foreground">
-                    {formatPrice(order.codAmount)}
+                    {amountText(collected)}
                   </td>
                   <td className="px-4 py-3 font-mono tabular-nums text-muted-foreground">
-                    {formatPrice(order.shippingFee)}
+                    {amountText(shippingCost)}
                   </td>
                   <td className="px-4 py-3 font-mono tabular-nums font-bold text-foreground">
-                    {formatPrice(order.netAmount)}
+                    {amountText(net)}
                   </td>
-                  <td className="px-4 py-3">{getStatusBadge(order)}</td>
+                  <td className="px-4 py-3">{getStatusBadge(entry)}</td>
                   <td className="px-4 py-3 text-center">
-                    {order.settlementStatus === 'SETTLED' && (
+                    {entry.settlementStatus === 'SETTLED' && (
                       <button
                         type="button"
-                        onClick={() => onUnsettle(order.id)}
+                        onClick={() => onUnsettle(entry.id)}
                         disabled={processing}
                         className="p-1.5 text-muted-foreground hover:text-warning hover:bg-warning/10 rounded-lg transition-colors text-[11px] font-semibold"
                         title="تراجع عن التسوية"

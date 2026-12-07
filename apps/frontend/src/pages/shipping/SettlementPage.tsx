@@ -28,6 +28,10 @@ const SettlementPage: React.FC = () => {
     setStatusFilter,
     search,
     setSearch,
+    dateFrom,
+    setDateFrom,
+    dateTo,
+    setDateTo,
     page,
     setPage,
     totalPages,
@@ -102,6 +106,10 @@ const SettlementPage: React.FC = () => {
         statusFilter={statusFilter}
         onStatusFilterChange={setStatusFilter}
         statusOptions={SETTLEMENT_STATUS_OPTIONS}
+        dateFrom={dateFrom}
+        dateTo={dateTo}
+        onDateFromChange={setDateFrom}
+        onDateToChange={setDateTo}
         selectedCount={selectedIds.length}
         onBulkSettle={() => handleBulkSettle()}
         processing={processing}

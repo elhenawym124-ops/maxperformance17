@@ -56,16 +56,24 @@ const mockSummary = [
 const mockOrders = [
   {
     id: 'ord-101',
-    orderNumber: 'ORD-101',
-    sourceType: 'TURBO',
     trackingNumber: 'TRK-9901',
-    customerName: 'أحمد محمود',
-    customerPhone: '01011112222',
-    codAmount: 450,
-    shippingFee: 50,
-    settlementStatus: 'PENDING',
-    status: 'DELIVERED',
+    externalShipmentId: 'TB-9901',
+    shipmentStatus: 'DELIVERED',
+    shippingCompany: { id: 'TURBO', name: 'Turbo Express', providerKey: 'TURBO' },
+    cost: 50,
     createdAt: '2026-10-18T10:00:00Z',
+    settlementStatus: 'PENDING',
+    settledAt: null,
+    delivered: true,
+    sourceType: 'TURBO',
+    order: {
+      orderNumber: 'ORD-101',
+      customerName: 'أحمد محمود',
+      customerPhone: '01011112222',
+      total: 450,
+      shipping: 50,
+      status: 'DELIVERED',
+    },
   },
 ];
 

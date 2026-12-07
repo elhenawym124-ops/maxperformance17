@@ -14,6 +14,7 @@ export interface SettlementOrder {
   trackingNumber: string | null;
   externalShipmentId: string | null;
   shipmentStatus: string;
+  shippingCompany?: { id: string; name: string; providerKey: string } | null;
   cost: number;
   createdAt: string;
   settlementStatus: string;
