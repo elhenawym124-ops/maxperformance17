@@ -84,6 +84,9 @@ export const TPL_PREFIX_TO_CANONICAL_ID: Record<string, string> = {
   'tpl-074': 'tpl-074-sabah-cafe',
   'tpl-075': 'tpl-075-layali-dining',
   'tpl-076': 'tpl-076-wasla-cloud-kitchen',
+  'tpl-077': 'tpl-077-volt-sports',
+  'tpl-078': 'tpl-078-rafiq-pets',
+  'tpl-079': 'tpl-079-hadiya-gifts',
 };
 
 const THEME_ID_ALIASES: Record<string, string> = {

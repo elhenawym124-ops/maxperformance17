@@ -3536,7 +3536,7 @@
   {
     "id": "tpl-009-modular-catalog-kids-fashion",
     "name": "Playground — أزياء أطفال",
-    "description": "Playground — قالب أزياء أطفال بروح تحريرية واسعة: هيدر داكن ومركز، هيرو سينمائي واسع، شريط صور أقسام، شبكة منتجات نظيفة، ومساحات تحريرية واسعة.",
+    "description": "Playground — قالب أزياء أطفال باتجاه Dark Luxury: خلفية فحمية وذهبي/نحاسي، هيرو مقسوم، فئات فقاعات، بنتو لوكات مدرسية، وآراء أمهات.",
     "category": "fashion",
     "categoryMeta": {
       "primary": {
@@ -5639,6 +5639,99 @@
       "pdpSections": 8,
       "cartSections": 2,
       "totalSections": 25
+    }
+  },
+  {
+    "id": "tpl-077-volt-sports",
+    "name": "VOLT — Sports & Fitness",
+    "description": "قالب رياضي جريء بهوية فحمية ولمسة ليمونية: هيرو أداء عالي، شبكة معدات، عروض تحديات، وطبقة ثقة ما قبل الشراء — جاهز لمتاجر اللياقة والمكملات والأجهزة الرياضية.",
+    "category": "sports",
+    "categoryMeta": {
+      "primary": {
+        "id": "sports",
+        "label": "رياضة ولياقة"
+      },
+      "secondary": {
+        "id": "fitness-gear",
+        "label": "معدات وأجهزة لياقة"
+      }
+    },
+    "direction": "rtl",
+    "previewColors": [
+      "74 90% 46%",
+      "210 18% 92%",
+      "210 24% 11%"
+    ],
+    "previewImage": "/assets/themes/tpl-077-volt-sports/preview.png",
+    "pageStats": {
+      "homeSections": 9,
+      "shopSections": 6,
+      "checkoutSections": 3,
+      "pdpSections": 8,
+      "cartSections": 2,
+      "totalSections": 28
+    }
+  },
+  {
+    "id": "tpl-078-rafiq-pets",
+    "name": "RAFIQ — Pets & Supplies",
+    "description": "قالب متجر حيوانات أليفة دافئ: هيرو غرفة معيشة، أقسام طعام وألعاب وعناية، شراء سريع بلمسة ودودة، وطبقة ثقة تطمن صاحب الحيوان قبل الشراء.",
+    "category": "pets",
+    "categoryMeta": {
+      "primary": {
+        "id": "pets",
+        "label": "حيوانات أليفة"
+      },
+      "secondary": {
+        "id": "pet-store",
+        "label": "متجر حيوانات أليفة"
+      }
+    },
+    "direction": "rtl",
+    "previewColors": [
+      "16 55% 42%",
+      "150 28% 90%",
+      "170 38% 32%"
+    ],
+    "previewImage": "/assets/themes/tpl-078-rafiq-pets/preview.png",
+    "pageStats": {
+      "homeSections": 9,
+      "shopSections": 6,
+      "checkoutSections": 3,
+      "pdpSections": 7,
+      "cartSections": 2,
+      "totalSections": 27
+    }
+  },
+  {
+    "id": "tpl-079-hadiya-gifts",
+    "name": "HADIYA — Gifts & Occasions",
+    "description": "قالب هدايا ومناسبات راقٍ: هيرو تحريري، تصفح حسب المناسبة، تغليف وبطاقة إهداء، وتجربة شراء هادئة تناسب متاجر الهدايا والورد والهدايا الشخصية.",
+    "category": "gifts",
+    "categoryMeta": {
+      "primary": {
+        "id": "gifts",
+        "label": "هدايا ومناسبات"
+      },
+      "secondary": {
+        "id": "florist",
+        "label": "ورد وهدايا"
+      }
+    },
+    "direction": "rtl",
+    "previewColors": [
+      "345 45% 30%",
+      "350 30% 94%",
+      "38 60% 34%"
+    ],
+    "previewImage": "/assets/themes/tpl-079-hadiya-gifts/preview.png",
+    "pageStats": {
+      "homeSections": 9,
+      "shopSections": 5,
+      "checkoutSections": 3,
+      "pdpSections": 7,
+      "cartSections": 2,
+      "totalSections": 26
     }
   },
   {

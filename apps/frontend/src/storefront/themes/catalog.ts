@@ -513,6 +513,24 @@ export const STOREFRONT_THEME_CATEGORY_PRESETS: Record<
     "restaurants",
     "مطاعم وكافيهات",
   ),
+  "tpl-077-volt-sports": createThemeCategoryMeta(
+    "sports",
+    "رياضة ولياقة",
+    "fitness-gear",
+    "معدات وأجهزة لياقة",
+  ),
+  "tpl-078-rafiq-pets": createThemeCategoryMeta(
+    "pets",
+    "حيوانات أليفة",
+    "pet-store",
+    "متجر حيوانات أليفة",
+  ),
+  "tpl-079-hadiya-gifts": createThemeCategoryMeta(
+    "gifts",
+    "هدايا ومناسبات",
+    "florist",
+    "ورد وهدايا",
+  ),
   "mono-jewel-atelier": createThemeCategoryMeta(
     "luxury",
     "فخامة",
@@ -1243,6 +1261,12 @@ export const STOREFRONT_THEME_DESCRIPTIONS: Record<string, string> = {
     "قالب عشاء شرقي بمنطق السفرة الكبيرة: شريط مناسب، هيرو بوتيك، فئات حسب المناسبة، شبكة أطباق، شريط ثقة، صور عملاء، تابات أطباق وتقييمات. نبيتي وذهبي على عاجي دافي — مبني لمطعم بيستقبل عزومات وحجوزات أكتر من أوردرات فردية.",
   "tpl-076-wasla-cloud-kitchen":
     "قالب مطبخ سحابي أصلي بمنطق «٤ مطابخ في مطبخ واحد»: هيرو سرعة، مخطّط وجبة، موزايك بوكسات، فئات ماركات، شبكة أطباق، عروض يومية، تقييمات وشريط نظام. أحمر طلب وأصفر سريع على أبيض — مبني لمطبخ سحابي بيطلّع ٤ براندات من مكان واحد.",
+  "tpl-077-volt-sports":
+    "قالب رياضي جريء بهوية فحمية ولمسة ليمونية: هيرو أداء عالي، شبكة معدات، عروض تحديات، وطبقة ثقة ما قبل الشراء — جاهز لمتاجر اللياقة والمكملات والأجهزة الرياضية.",
+  "tpl-078-rafiq-pets":
+    "قالب متجر حيوانات أليفة دافئ: هيرو غرفة معيشة، أقسام طعام وألعاب وعناية، شراء سريع بلمسة ودودة، وطبقة ثقة تطمن صاحب الحيوان قبل الشراء.",
+  "tpl-079-hadiya-gifts":
+    "قالب هدايا ومناسبات راقٍ: هيرو تحريري، تصفح حسب المناسبة، تغليف وبطاقة إهداء، وتجربة شراء هادئة تناسب متاجر الهدايا والورد والهدايا الشخصية.",
   "mono-jewel-atelier":
     "قالب مجوهرات أحادي اللون بمنطق الأتيليه: شريط إعلان رفيع، هيرو صورة واحدة كبيرة، فئات مختارة، شبكة منتجات ٤×٢، لوك بوك إصدارين، آراء ثلاثية، شريط مجلة، شبكة إنستجرام، ونشرة انضمام — حدود رقيقة وradius صغير.",
   "menswear-regent":
@@ -1554,6 +1578,12 @@ export const STOREFRONT_THEME_PREVIEW_IMAGES: Record<string, string> = {
     "/assets/themes/tpl-075-layali-dining/preview.png",
   "tpl-076-wasla-cloud-kitchen":
     "/assets/themes/tpl-076-wasla-cloud-kitchen/preview.png",
+  "tpl-077-volt-sports":
+    "/assets/themes/tpl-077-volt-sports/preview.png",
+  "tpl-078-rafiq-pets":
+    "/assets/themes/tpl-078-rafiq-pets/preview.png",
+  "tpl-079-hadiya-gifts":
+    "/assets/themes/tpl-079-hadiya-gifts/preview.png",
   "mono-jewel-atelier":
     "/assets/themes/mono-jewel-atelier/preview.png",
   "menswear-regent":

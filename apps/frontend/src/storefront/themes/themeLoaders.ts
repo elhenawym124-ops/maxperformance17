@@ -195,6 +195,9 @@ export const DYNAMIC_THEME_REGISTRY: Record<string, ThemeLoaderFn> = {
   "tpl-074-sabah-cafe": () => import("./tpl-074-sabah-cafe.json"),
   "tpl-075-layali-dining": () => import("./tpl-075-layali-dining.json"),
   "tpl-076-wasla-cloud-kitchen": () => import("./tpl-076-wasla-cloud-kitchen.json"),
+  "tpl-077-volt-sports": () => import("./tpl-077-volt-sports.json"),
+  "tpl-078-rafiq-pets": () => import("./tpl-078-rafiq-pets.json"),
+  "tpl-079-hadiya-gifts": () => import("./tpl-079-hadiya-gifts.json"),
 };
 
 const THEME_CACHE = new Map<string, StorefrontTheme>();

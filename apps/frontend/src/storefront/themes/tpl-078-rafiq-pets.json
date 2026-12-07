@@ -1,0 +1,612 @@
+{
+  "id": "tpl-078-rafiq-pets",
+  "name": "RAFIQ — Pets & Supplies",
+  "description": "قالب متجر حيوانات أليفة دافئ: هيرو غرفة معيشة، أقسام طعام وألعاب وعناية، شراء سريع بلمسة ودودة، وطبقة ثقة تطمن صاحب الحيوان قبل الشراء.",
+  "direction": "rtl",
+  "tokens": {
+    "colors": {
+      "primary": "16 55% 42%",
+      "primaryForeground": "0 0% 100%",
+      "secondary": "150 28% 90%",
+      "secondaryForeground": "160 40% 16%",
+      "accent": "170 38% 32%",
+      "accentForeground": "0 0% 100%",
+      "background": "40 45% 97%",
+      "foreground": "25 25% 15%",
+      "muted": "40 25% 92%",
+      "mutedForeground": "25 12% 42%",
+      "border": "35 20% 86%",
+      "card": "0 0% 100%",
+      "cardForeground": "25 25% 15%",
+      "ring": "16 55% 42%"
+    },
+    "typography": {
+      "headingFont": "Cairo, Quicksand, sans-serif",
+      "bodyFont": "Quicksand, Cairo, sans-serif",
+      "baseSize": "16px",
+      "direction": "rtl"
+    },
+    "shape": {
+      "borderRadius": "1.25rem",
+      "buttonRadius": "999px"
+    },
+    "productCard": {
+      "borderRadius": "1.5rem",
+      "boxShadow": "0 10px 30px -22px hsl(25 25% 15% / .18)",
+      "hoverShadow": "0 24px 46px -26px hsl(25 25% 15% / .26)",
+      "badgeRadius": "999px",
+      "buttonRadius": "999px",
+      "surfaceOpacity": "1"
+    },
+    "layout": {
+      "contentAlign": "start"
+    }
+  },
+  "seo": {
+    "titleTemplate": "%s | RAFIQ",
+    "description": "RAFIQ — طعام، ألعاب، ومستلزمات عناية للقطط والكلاب، مختارة بعناية وتوصيل سريع."
+  },
+  "preview": {
+    "colors": [
+      "16 55% 42%",
+      "150 28% 90%",
+      "170 38% 32%"
+    ],
+    "imageUrl": "/assets/themes/tpl-078-rafiq-pets/preview.png"
+  },
+  "header": {
+    "variant": "default",
+    "brandName": "RAFIQ",
+    "transparentOnHome": false,
+    "showSearch": true,
+    "showCart": true,
+    "announcementText": "توصيل مجاني للطلبات فوق 750 ج.م · استبدال سهل خلال 7 أيام",
+    "announcementLinkText": "اعرف أكتر",
+    "announcementLinkTo": "/collections",
+    "navigation": [
+      {
+        "label": "المتجر",
+        "to": "/shop"
+      },
+      {
+        "label": "طعام",
+        "to": "/shop?category=food"
+      },
+      {
+        "label": "ألعاب",
+        "to": "/shop?category=toys"
+      },
+      {
+        "label": "عناية",
+        "to": "/shop?category=care"
+      },
+      {
+        "label": "كلمنا",
+        "to": "/contact"
+      }
+    ],
+    "dropdowns": [
+      {
+        "label": "لصديقك",
+        "to": "/shop",
+        "items": [
+          {
+            "label": "قطط",
+            "to": "/shop?category=cats"
+          },
+          {
+            "label": "كلاب",
+            "to": "/shop?category=dogs"
+          },
+          {
+            "label": "صغار الحيوانات",
+            "to": "/shop?category=kittens-puppies"
+          }
+        ]
+      },
+      {
+        "label": "العناية",
+        "to": "/shop?category=care",
+        "items": [
+          {
+            "label": "شامبو وفرش",
+            "to": "/shop?category=grooming"
+          },
+          {
+            "label": "صحة ومكملات",
+            "to": "/shop?category=health"
+          },
+          {
+            "label": "سرائر وأدوات",
+            "to": "/shop?category=home"
+          }
+        ]
+      }
+    ]
+  },
+  "footer": {
+    "variant": "default",
+    "description": "RAFIQ — كل احتياجات صديقك في مكان واحد، بجودة تستاهل.",
+    "copyrightText": "© 2026 RAFIQ. جميع الحقوق محفوظة.",
+    "socialLinks": {
+      "instagram": "https://instagram.com",
+      "facebook": "https://facebook.com",
+      "tiktok": "https://tiktok.com",
+      "whatsapp": "https://wa.me/201000000000"
+    },
+    "navigation": [
+      {
+        "title": "المتجر",
+        "links": [
+          {
+            "label": "كل المنتجات",
+            "to": "/shop"
+          },
+          {
+            "label": "طعام",
+            "to": "/shop?category=food"
+          },
+          {
+            "label": "ألعاب",
+            "to": "/shop?category=toys"
+          },
+          {
+            "label": "عناية",
+            "to": "/shop?category=care"
+          }
+        ]
+      },
+      {
+        "title": "المساعدة",
+        "links": [
+          {
+            "label": "الشحن والتوصيل",
+            "to": "/contact"
+          },
+          {
+            "label": "الاستبدال",
+            "to": "/contact"
+          },
+          {
+            "label": "دليل العناية",
+            "to": "/collections"
+          },
+          {
+            "label": "تواصل معنا",
+            "to": "/contact"
+          }
+        ]
+      }
+    ],
+    "legalLinks": [
+      {
+        "label": "سياسة الخصوصية",
+        "to": "/contact"
+      },
+      {
+        "label": "الشروط والأحكام",
+        "to": "/contact"
+      }
+    ]
+  },
+  "pages": {
+    "home": {
+      "pageGoal": "discovery",
+      "sections": [
+        {
+          "type": "promo-strip",
+          "variant": "standard",
+          "settings": {
+            "badge": "عرض الترحيب",
+            "message": "خصم 10% على أول طلب لصديقك الجديد",
+            "saleLabel": "أول طلب",
+            "shippingLabel": "شحن مجاني فوق 750 ج.م",
+            "returnLabel": "استبدال 7 أيام",
+            "ctaText": "ابدأ التسوق",
+            "ctaLink": "/shop"
+          }
+        },
+        {
+          "type": "hero-banner",
+          "variant": "elessi-pet-sunroom",
+          "settings": {
+            "eyebrow": "بيت أليف واحد",
+            "title": "كل اللي صديقك محتاجه",
+            "subtitle": "أكل، ألعاب، وعناية مختارة بعناية — من كوباية المية لحد سرير النوم. وصّله لصديقك بسرعة وبراحة.",
+            "ctaText": "اتسوق لصديقك",
+            "ctaLink": "/shop",
+            "secondaryCtaText": "دليل العناية",
+            "secondaryCtaLink": "/collections",
+            "backgroundImage": "/assets/themes/tpl-078-rafiq-pets/hero.jpg",
+            "panelImage": "/assets/themes/tpl-078-rafiq-pets/care.jpg",
+            "highlights": [
+              {
+                "label": "طعام",
+                "value": "وصفات طبيعية"
+              },
+              {
+                "label": "توصيل",
+                "value": "24-48 ساعة"
+              },
+              {
+                "label": "استبدال",
+                "value": "7 أيام"
+              }
+            ],
+            "panelEyebrow": "ركن العناية",
+            "panelTitle": "روتين عناية هادي لصديقك",
+            "panelSubtitle": "فرشاة، شامبو لطيف، ومنشفة ناعمة بلمسة واحدة."
+          }
+        },
+        {
+          "type": "featured-collections",
+          "variant": "playful-bubbles",
+          "settings": {
+            "title": "اختار حسب صديقك",
+            "subtitle": "قطط، كلاب، أو صغار — كل قسم فيه اللي محتاجه.",
+            "ctaText": "كل الأقسام",
+            "ctaLink": "/collections",
+            "collections": [
+              {
+                "title": "طعام ومكافآت",
+                "description": "أكل جاف ورطب ومكافآت لذيذة بمكونات واضحة.",
+                "image": "/assets/themes/tpl-078-rafiq-pets/food.jpg",
+                "link": "/shop?category=food"
+              },
+              {
+                "title": "ألعاب وترفيه",
+                "description": "كرات، حبال، وألعاب ذهنية تقلل الملل.",
+                "image": "/assets/themes/tpl-078-rafiq-pets/toys.jpg",
+                "link": "/shop?category=toys"
+              },
+              {
+                "title": "عناية ونظافة",
+                "description": "شامبو، فرش، ورملة تواليت بجودة مريحة.",
+                "image": "/assets/themes/tpl-078-rafiq-pets/care.jpg",
+                "link": "/shop?category=care"
+              },
+              {
+                "title": "بيت ونوم",
+                "description": "سرائر، خانات سفر، وأدوات تنظيم.",
+                "image": "/assets/themes/tpl-078-rafiq-pets/hero.jpg",
+                "link": "/shop?category=home"
+              }
+            ],
+            "preferRuntimeCategories": false
+          }
+        },
+        {
+          "type": "features-bar",
+          "variant": "service-clarity",
+          "settings": {
+            "title": "اطمن على صديقك",
+            "subtitle": "جودة مختارة وخدمة تفهم الحيوانات.",
+            "items": [
+              {
+                "title": "مكونات آمنة",
+                "description": "منتجات بعلامات واضحة ومصادر موثوقة."
+              },
+              {
+                "title": "شحن مبرد",
+                "description": "الأكل الرطب بيوصل في تغليف مناسب."
+              },
+              {
+                "title": "استبدال 7 أيام",
+                "description": "لو المنتج مش مناسب، رجّعه بسهولة."
+              },
+              {
+                "title": "دعم بيطري",
+                "description": "نصيحة سريعة قبل ما تختار."
+              }
+            ]
+          }
+        },
+        {
+          "type": "product-grid",
+          "variant": "standard",
+          "settings": {
+            "eyebrow": "مختار لصديقك",
+            "title": "مفضلات البيوت",
+            "ctaText": "كل المنتجات",
+            "ctaLink": "/shop",
+            "limit": 8
+          }
+        },
+        {
+          "type": "offer-bento",
+          "variant": "boutique-duo",
+          "settings": {
+            "badge": "عروض ودودة",
+            "title": "باقات صغيرة بفرحة كبيرة",
+            "subtitle": "اختار باقة جاهزة ووفّر — والتغليف بيجي هدية.",
+            "cards": [
+              {
+                "label": "باقة الترحيب",
+                "title": "أسبوع كامل",
+                "subtitle": "أكل + مكافآت + لعبة لصديق جديد",
+                "link": "/shop",
+                "ctaText": "شوف الباقة",
+                "stat": "399 ج.م"
+              },
+              {
+                "label": "عرض العناية",
+                "title": "شامبو + فرشاة",
+                "subtitle": "روتين استحمام كامل بسعر واحد",
+                "link": "/shop?category=care",
+                "ctaText": "شوف التفاصيل",
+                "stat": "249 ج.م"
+              },
+              {
+                "label": "هدية",
+                "title": "لعبة شهر",
+                "subtitle": "لعبة ذهنية جديدة كل شهر لصديقك",
+                "link": "/shop?category=toys",
+                "ctaText": "اشترك",
+                "stat": "129 ج.م/شهر"
+              }
+            ]
+          }
+        },
+        {
+          "type": "reviews",
+          "variant": "elessi-trust-pile",
+          "settings": {
+            "title": "حكايات من البيوت",
+            "intro": "تقييمات من أصحاب قطط وكلاب بعد تجربة حقيقية.",
+            "reviews": [
+              {
+                "author": "نور ه.",
+                "text": "القطة قبلت الأكل من أول يوم، والتغليف كان محكم.",
+                "rating": 5
+              },
+              {
+                "author": "أحمد س.",
+                "text": "اللعبة الذهنية شغلت الكلب وقت طويل. جودة ممتازة.",
+                "rating": 5
+              },
+              {
+                "author": "مريم ع.",
+                "text": "الشامبو لطيف على الجلد وريحته هادية.",
+                "rating": 4
+              }
+            ]
+          }
+        },
+        {
+          "type": "newsletter",
+          "variant": "minimal",
+          "settings": {
+            "title": "نصايح عناية في بريدك",
+            "subtitle": "رسالة واحدة كل أسبوع عن صديقك.",
+            "buttonText": "اشترك",
+            "placeholder": "بريدك الإلكتروني"
+          }
+        },
+        {
+          "type": "whatsapp-cta",
+          "variant": "green",
+          "settings": {
+            "label": "محتار تختار إيه لصديقك؟",
+            "subtitle": "ابعتلنا نوع الحيوان وعمره وهنرشحلك المناسب.",
+            "phone": "+201000000000",
+            "message": "مرحباً، محتاج ترشيح منتجات لحيواني الأليف"
+          }
+        }
+      ]
+    },
+    "shop": {
+      "pageGoal": "discovery",
+      "layoutHint": "sidebar-right",
+      "sections": [
+        {
+          "type": "shop-hero",
+          "settings": {
+            "title": "كل احتياجات صديقك",
+            "subtitle": "فلتر حسب النوع، العمر، ونوع الطعام — بسهولة.",
+            "ctaText": "الأكثر مبيعاً",
+            "ctaLink": "/shop?sort=popular"
+          }
+        },
+        {
+          "type": "filters-sidebar"
+        },
+        {
+          "type": "shop-command-bar",
+          "variant": "minimal-toolbar"
+        },
+        {
+          "type": "shop-product-grid",
+          "settings": {
+            "title": "المنتجات",
+            "limit": 12
+          }
+        },
+        {
+          "type": "features-bar",
+          "variant": "service-clarity",
+          "settings": {
+            "title": "اطمن على صديقك",
+            "subtitle": "جودة مختارة وخدمة تفهم الحيوانات.",
+            "items": [
+              {
+                "title": "مكونات آمنة",
+                "description": "منتجات بعلامات واضحة ومصادر موثوقة."
+              },
+              {
+                "title": "شحن مبرد",
+                "description": "الأكل الرطب بيوصل في تغليف مناسب."
+              },
+              {
+                "title": "استبدال 7 أيام",
+                "description": "لو المنتج مش مناسب، رجّعه بسهولة."
+              },
+              {
+                "title": "دعم بيطري",
+                "description": "نصيحة سريعة قبل ما تختار."
+              }
+            ]
+          }
+        },
+        {
+          "type": "shop-promo-rail",
+          "variant": "trust-rail"
+        }
+      ]
+    },
+    "pdp": {
+      "pageGoal": "conversion",
+      "layoutHint": "product-detail",
+      "sections": [
+        {
+          "type": "product-gallery",
+          "variant": "standard"
+        },
+        {
+          "type": "product-info",
+          "variant": "elessi-pet-buybox",
+          "settings": {
+            "addToCartText": "أضف لسلة صديقك",
+            "buyNowText": "اطلب الآن",
+            "descriptionTitle": "المكونات وطريقة الاستخدام",
+            "shippingTitle": "الشحن والاستبدال",
+            "shippingText": "توصيل خلال 24-48 ساعة داخل القاهرة والجيزة، ومن 2 إلى 4 أيام لباقي المحافظات. استبدال خلال 7 أيام للمنتجات غير المفتوحة.",
+            "guaranteesTitle": "جودة تستاهل صديقك",
+            "guaranteesSubtitle": "منتجات مختارة ومفحوصة قبل الشحن.",
+            "guaranteeItems": "[{\"title\":\"مصادر موثوقة\",\"description\":\"منتجات من علامات معروفة بمكونات واضحة.\"},{\"title\":\"تغليف آمن\",\"description\":\"تغليف يحمي المنتج ويوصله بحالة ممتازة.\"},{\"title\":\"دعم بعد البيع\",\"description\":\"فريق متاح يساعدك في الاختيار والاستخدام.\"}]"
+          }
+        },
+        {
+          "type": "delivery-proof"
+        },
+        {
+          "type": "trusted-badges"
+        },
+        {
+          "type": "reviews",
+          "variant": "compact"
+        },
+        {
+          "type": "bought-together",
+          "variant": "compact"
+        },
+        {
+          "type": "related-products",
+          "variant": "compact"
+        }
+      ]
+    },
+    "cart": {
+      "layoutHint": "sidebar-right",
+      "sections": [
+        {
+          "type": "cart-items",
+          "variant": "playful-basket",
+          "settings": {
+            "title": "سلة صديقك",
+            "subtitle": "كل حاجة صديقك محتاجها في مكان واحد.",
+            "emptyTitle": "السلة فاضية",
+            "emptyText": "ابدأ من قسم الطعام أو الألعاب.",
+            "continueLabel": "كمّل تسوق"
+          }
+        },
+        {
+          "type": "order-summary",
+          "variant": "highlighted"
+        }
+      ]
+    },
+    "checkout": {
+      "pageGoal": "conversion",
+      "layoutHint": "stack",
+      "sections": [
+        {
+          "type": "promo-strip",
+          "variant": "standard",
+          "settings": {
+            "badge": "شحن مجاني",
+            "message": "شحن مجاني على الطلبات فوق 750 ج.م",
+            "saleLabel": "عرض الترحيب",
+            "shippingLabel": "توصيل 24-48 ساعة",
+            "returnLabel": "استبدال 7 أيام"
+          }
+        },
+        {
+          "type": "checkout-form",
+          "variant": "split"
+        },
+        {
+          "type": "payment",
+          "variant": "cards"
+        }
+      ]
+    },
+    "collections": {
+      "pageGoal": "discovery",
+      "sections": [
+        {
+          "type": "collection-tab",
+          "variant": "pills",
+          "settings": {
+            "badge": "أقسام صديقك",
+            "title": "كل قسم فيه حاجة",
+            "subtitle": "طعام، ألعاب، عناية، وبيت — اختار وابدأ.",
+            "ctaText": "كل المنتجات",
+            "ctaLink": "/shop",
+            "columns": 4,
+            "tabs": [
+              {
+                "label": "طعام",
+                "to": "/shop?category=food"
+              },
+              {
+                "label": "ألعاب",
+                "to": "/shop?category=toys"
+              },
+              {
+                "label": "عناية",
+                "to": "/shop?category=care"
+              },
+              {
+                "label": "بيت",
+                "to": "/shop?category=home"
+              }
+            ]
+          }
+        },
+        {
+          "type": "product-grid",
+          "variant": "standard",
+          "settings": {
+            "limit": 12
+          }
+        },
+        {
+          "type": "features-bar",
+          "variant": "trust-strip"
+        }
+      ]
+    },
+    "contact": {
+      "pageGoal": "trust",
+      "sections": [
+        {
+          "type": "contact-form",
+          "settings": {
+            "title": "كلمنا",
+            "subtitle": "سؤال عن صديقك أو أوردرك — هنرد عليك بسرعة."
+          }
+        },
+        {
+          "type": "whatsapp-cta",
+          "variant": "green",
+          "settings": {
+            "label": "واتساب أسرع",
+            "subtitle": "ابعتلنا صورة صديقك وهنرشحلك المناسب.",
+            "phone": "+201000000000",
+            "message": "مرحباً، عندي استفسار عن مستلزمات حيواني الأليف"
+          }
+        }
+      ]
+    }
+  }
+}
