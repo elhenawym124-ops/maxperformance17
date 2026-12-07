@@ -44,7 +44,7 @@
     }
   },
   "seo": {
-    "titleTemplate": "%s | RAFIQ",
+    "titleTemplate": "%s | RUFF",
     "description": "RAFIQ — gear for the park, trail and city. Harnesses, leashes, collars, toys and bowls for dogs and cats."
   },
   "preview": {
@@ -57,7 +57,7 @@
   },
   "header": {
     "variant": "ruff",
-    "brandName": "RAFIQ",
+    "brandName": "RUFF",
     "transparentOnHome": false,
     "showSearch": true,
     "showCart": true,
@@ -109,8 +109,8 @@
   },
   "footer": {
     "variant": "ruff",
-    "description": "RAFIQ — gear for the park, trail and city.",
-    "copyrightText": "© 2026 RAFIQ. All rights reserved.",
+    "description": "RUFF — gear for the park, trail and city.",
+    "copyrightText": "© 2026 RUFF. All rights reserved.",
     "socialLinks": {
       "instagram": "https://instagram.com",
       "facebook": "https://facebook.com",

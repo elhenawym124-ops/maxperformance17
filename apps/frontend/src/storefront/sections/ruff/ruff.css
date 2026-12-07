@@ -2287,8 +2287,8 @@
 
 [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-footer__wordmark {
   margin-top: 242px;
-  width: 125%;
-  transform: scaleX(0.8);
+  width: 100%;
+  transform: none;
   transform-origin: left top;
   font-family: var(--ruff-font-heading);
   font-size: 330px;
@@ -2449,9 +2449,9 @@
 
   [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-footer__wordmark {
     margin-top: 48px;
-    font-size: 150px;
-    width: 125%;
-    transform: scaleX(0.8);
+    font-size: 170px;
+    width: 100%;
+    transform: none;
   }
 
   [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-footer__bottom {
