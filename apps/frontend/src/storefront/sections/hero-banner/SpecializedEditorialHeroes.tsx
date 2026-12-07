@@ -489,14 +489,16 @@ export const CinematicPlinthHero: React.FC<HeroVariantProps> = (props) => {
   const isRedLine =
     theme.id === 'redline-auto' ||
     Boolean(theme.tokens?.colors?.primary?.startsWith('0 84%'));
-  const heroImage = props.backgroundImage || props.panel.image || '';
+  const heroImage = props.backgroundImage || props.panel?.image || '';
   const leadHighlights = props.highlights.slice(0, 3);
+  const toNonEmptyString = (value: unknown): string | undefined =>
+    typeof value === 'string' && value.trim() ? value.trim() : undefined;
   const propsWithSrcSet = props as HeroVariantProps & {
-    backgroundImageSrcSet?: string;
-    backgroundImageSizes?: string;
-    imageSrcSet?: string;
-    imageSizes?: string;
-    panel: HeroVariantProps['panel'] & { srcSet?: string; sizes?: string };
+    backgroundImageSrcSet?: unknown;
+    backgroundImageSizes?: unknown;
+    imageSrcSet?: unknown;
+    imageSizes?: unknown;
+    panel?: HeroVariantProps['panel'] & { srcSet?: unknown; sizes?: unknown };
   };
   const matchedThemeHeroSettings = (() => {
     if (!heroImage || !theme?.pages) return undefined;
@@ -521,26 +523,19 @@ export const CinematicPlinthHero: React.FC<HeroVariantProps> = (props) => {
     }
     return undefined;
   })();
-  const rawHeroSrcSet =
-    propsWithSrcSet.backgroundImageSrcSet ||
-    propsWithSrcSet.imageSrcSet ||
-    propsWithSrcSet.panel?.srcSet ||
-    (typeof matchedThemeHeroSettings?.backgroundImageSrcSet === 'string'
-      ? matchedThemeHeroSettings.backgroundImageSrcSet
-      : typeof matchedThemeHeroSettings?.imageSrcSet === 'string'
-        ? matchedThemeHeroSettings.imageSrcSet
-        : '');
-  const heroSrcSet = rawHeroSrcSet.trim() || undefined;
-  const rawHeroSizes =
-    propsWithSrcSet.backgroundImageSizes ||
-    propsWithSrcSet.imageSizes ||
-    propsWithSrcSet.panel?.sizes ||
-    (typeof matchedThemeHeroSettings?.backgroundImageSizes === 'string'
-      ? matchedThemeHeroSettings.backgroundImageSizes
-      : typeof matchedThemeHeroSettings?.imageSizes === 'string'
-        ? matchedThemeHeroSettings.imageSizes
-        : '');
-  const heroSizes = rawHeroSizes.trim() || '100vw';
+  const heroSrcSet =
+    toNonEmptyString(propsWithSrcSet.backgroundImageSrcSet) ||
+    toNonEmptyString(propsWithSrcSet.imageSrcSet) ||
+    toNonEmptyString(propsWithSrcSet.panel?.srcSet) ||
+    toNonEmptyString(matchedThemeHeroSettings?.backgroundImageSrcSet) ||
+    toNonEmptyString(matchedThemeHeroSettings?.imageSrcSet);
+  const heroSizes =
+    toNonEmptyString(propsWithSrcSet.backgroundImageSizes) ||
+    toNonEmptyString(propsWithSrcSet.imageSizes) ||
+    toNonEmptyString(propsWithSrcSet.panel?.sizes) ||
+    toNonEmptyString(matchedThemeHeroSettings?.backgroundImageSizes) ||
+    toNonEmptyString(matchedThemeHeroSettings?.imageSizes) ||
+    '100vw';
 
   return (
     <section className="relative overflow-hidden bg-[#07080a] text-white">

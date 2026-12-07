@@ -38,6 +38,9 @@ const toPieces = (value: unknown): string[] => {
   return [];
 };
 
+const toOptionalAttr = (value: unknown): string | undefined =>
+  typeof value === 'string' && value.trim() ? value.trim() : undefined;
+
 const LookMosaic: React.FC<{
   section?: { variant?: string; [key: string]: unknown };
   settings?: LookMosaicSettings;
@@ -66,7 +69,12 @@ const LookMosaic: React.FC<{
           ) : null}
         </div>
         <div className="impact-media-grid-track">
-          {looks.map((look, index) => (
+          {looks.map((look, index) => {
+            const lookSrcSet = toOptionalAttr(look.imageSrcSet);
+            const lookSizes = lookSrcSet
+              ? toOptionalAttr(look.imageSizes) || '(max-width: 767px) 100vw, 50vw'
+              : undefined;
+            return (
             <Link
               key={`${look.title || 'look'}-${index}`}
               to={toHref(location.pathname, location.search, look.link) || '#'}
@@ -75,8 +83,8 @@ const LookMosaic: React.FC<{
               {look.image ? (
                 <img
                   src={look.image}
-                  srcSet={look.imageSrcSet || undefined}
-                  sizes={look.imageSrcSet ? (look.imageSizes || '(max-width: 767px) 100vw, 50vw') : undefined}
+                  srcSet={lookSrcSet}
+                  sizes={lookSizes}
                   alt={look.title || ''}
                   loading="lazy"
                   decoding="async"
@@ -89,7 +97,8 @@ const LookMosaic: React.FC<{
                 {look.subtitle ? <span className="impact-media-subtitle">{look.subtitle}</span> : null}
               </span>
             </Link>
-          ))}
+            );
+          })}
         </div>
       </section>
     );
@@ -97,6 +106,10 @@ const LookMosaic: React.FC<{
 
   const lead = looks[0];
   const rest = looks.slice(1);
+  const leadSrcSet = toOptionalAttr(lead.imageSrcSet);
+  const leadSizes = leadSrcSet
+    ? toOptionalAttr(lead.imageSizes) || '(max-width: 767px) 100vw, 58vw'
+    : undefined;
 
   return (
     <section className="relative w-full overflow-hidden py-10 md:py-16">
@@ -129,8 +142,8 @@ const LookMosaic: React.FC<{
             {lead.image ? (
               <img
                 src={lead.image}
-                srcSet={lead.imageSrcSet || undefined}
-                sizes={lead.imageSrcSet ? (lead.imageSizes || '(max-width: 767px) 100vw, 58vw') : undefined}
+                srcSet={leadSrcSet}
+                sizes={leadSizes}
                 alt={lead.title || ''}
                 loading="lazy"
                 decoding="async"
@@ -162,6 +175,11 @@ const LookMosaic: React.FC<{
           <div className="grid grid-cols-2 gap-4 md:col-span-5">
             {rest.map((look, idx) => {
               const href = toHref(location.pathname, location.search, look.link) || '#';
+              const lookSrcSet = toOptionalAttr(look.imageSrcSet);
+              const lookSizes = lookSrcSet
+                ? toOptionalAttr(look.imageSizes) ||
+                  (idx === 0 ? '(max-width: 767px) 100vw, 42vw' : '(max-width: 767px) 50vw, 21vw')
+                : undefined;
               return (
                 <Link
                   key={idx}
@@ -173,12 +191,8 @@ const LookMosaic: React.FC<{
                   {look.image ? (
                     <img
                       src={look.image}
-                      srcSet={look.imageSrcSet || undefined}
-                      sizes={
-                        look.imageSrcSet
-                          ? (look.imageSizes || (idx === 0 ? '(max-width: 767px) 100vw, 42vw' : '(max-width: 767px) 50vw, 21vw'))
-                          : undefined
-                      }
+                      srcSet={lookSrcSet}
+                      sizes={lookSizes}
                       alt={look.title || ''}
                       loading="lazy"
                       decoding="async"
