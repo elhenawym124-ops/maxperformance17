@@ -2,7 +2,7 @@
   "slug": "whatsapp-support-agent",
   "name": "ياسمين — مسؤولة الدعم الفني",
   "role": "SUPPORT",
-  "version": "1.8.0",
+  "version": "1.9.0",
   "modelPolicy": {
     "default": "deepseek-flash",
     "fallback": "groq/openai/gpt-oss-120b"
@@ -64,11 +64,13 @@
     "shipping_thread_list",
     "shipping_thread_get",
     "courier_status",
+    "shipping_ticket_reply",
+    "whatsapp_send",
     "handoff_to_agent",
     "escalate_to_human",
     "knowledge_ask_merchant"
   ],
-  "allowedSkills": ["escalation-policy", "order-cancellation", "exchange-support", "handoff-to-human", "customer-context-summary"],
+  "allowedSkills": ["escalation-policy", "order-cancellation", "exchange-support", "handoff-to-human", "customer-context-summary", "carrier-ticket-management"],
   "forbiddenTools": [
     "order_refund",
     "order_create_draft",
@@ -76,7 +78,6 @@
     "order_update_details",
     "order_confirm",
     "shipping_update",
-    "shipping_ticket_reply",
     "shipping_thread_reply",
     "discount_create",
     "returns_request_review",

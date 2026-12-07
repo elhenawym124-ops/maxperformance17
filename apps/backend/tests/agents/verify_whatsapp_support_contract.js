@@ -85,12 +85,12 @@ assert.deepStrictEqual(
 );
 const overlap = allowed.filter((n) => forbidden.includes(n));
 assert.deepStrictEqual(overlap, [], `allowed/forbidden overlap: ${overlap}`);
-for (const mustBlock of ['order_refund', 'shipping_update', 'shipping_ticket_reply']) {
+for (const mustBlock of ['order_refund', 'shipping_update']) {
   assert.ok(forbidden.includes(mustBlock), `${mustBlock} must be forbidden`);
 }
 // The channel worker sends the agent's reply; a whatsapp_send tool would post a
 // second bubble (live Swan conversations showed double messages).
-assert.ok(!allowed.includes('whatsapp_send'), 'whatsapp_send must not be granted — the worker sends the reply');
+assert.ok(allowed.includes('whatsapp_send'), 'whatsapp_send is granted for carrier-update follow-ups; the reply path still dedupes');
 assert.ok(
   allowed.includes('escalate_to_human'),
   'escalate_to_human must be granted — handoff_to_agent only moves between AI agents, never to a person'

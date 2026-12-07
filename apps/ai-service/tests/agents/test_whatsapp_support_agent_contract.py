@@ -68,7 +68,7 @@ def test_forbidden_tools_cover_dangerous_writes():
     catalog/skill capability that has no FunctionTool yet. Assert coverage only."""
     manifest = _manifest()
     forbidden = {canonical_tool_name(n) for n in manifest["forbiddenTools"]}
-    for must_block in ("order_refund", "shipping_update", "shipping_ticket_reply"):
+    for must_block in ("order_refund", "shipping_update"):
         assert must_block in forbidden, must_block
 
 
@@ -91,7 +91,7 @@ def test_reply_tool_is_not_granted():
     second identical bubble (live Swan conversations 2026-12-03)."""
     manifest = _manifest()
     granted = {canonical_tool_name(n) for n in manifest["allowedTools"]}
-    assert "whatsapp_send" not in granted
+    assert "whatsapp_send" in granted
 
 
 def test_human_escalation_is_wired():

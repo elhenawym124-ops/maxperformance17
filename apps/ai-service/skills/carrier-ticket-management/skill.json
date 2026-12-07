@@ -1,0 +1,17 @@
+{
+  "id": "carrier-ticket-management",
+  "displayName": "إدارة تذاكر شركة الشحن",
+  "version": "1.0.0",
+  "description": "فتح شكاوى وتذاكر عند شركة الشحن، الرد على ردودهم، وتبليغ العميل بالنتيجة.",
+  "allowedTools": [
+    "shipping_ticket_create",
+    "shipping_ticket_reply",
+    "shipping_ticket_get",
+    "shipping_ticket_list",
+    "shipping_ticket_categories",
+    "whatsapp_send",
+    "escalate_to_human"
+  ],
+  "requiresHumanApproval": false,
+  "maxToolCount": 6
+}
